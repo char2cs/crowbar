@@ -1,93 +1,198 @@
 package sender_test
 
 import (
+	"context"
+	"errors"
 	"testing"
-	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
-	"github.com/char2cs/crowbar/api/internal/domain/chat"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/sender"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-func TestSendAssemblesTheHandoffOnlyUntilTheOutgoingRunnerHasTurned(t *testing.T) {
-	cases := []struct {
-		name      string
-		seed      func(*world.World, *testing.T)
-		assembled int
-	}{
-		{"the outgoing runner has not turned, planned again after it quits", (*world.World).Untouched, 2},
-		{"the outgoing runner has turned", (*world.World).Turned, 0},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			tc.seed(w, t)
+const threadID = "t1"
 
-			_, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
-
-			require.NoError(t, err)
-			assert.Equal(t, tc.assembled, w.Handoffs.Assembled)
-		})
-	}
+type flow struct {
+	recordErr  error
+	exiting    int
+	replayed   *submission.Submission
+	replayErr  error
+	typed      *submission.Submission
+	typedErr   error
+	relayed    *submission.Submission
+	idleErr    error
+	pendingErr error
+	live       bool
+	awaited    int
+	awaitErr   error
+	resolved   int
+	launched   []sender.Request
+	events     []string
 }
 
-func TestSendHandsOffFromTheLastTurnOnTheResumedSession(t *testing.T) {
-	w := world.New(t, "claude")
-	older, newer := time.Unix(100, 0), time.Unix(200, 0)
-	w.Handoffs.Past = []chat.LedgerTurn{
-		{Provider: "claude", SessionID: "s-1", At: newer},
-		{Provider: "claude", SessionID: "s-1", At: older},
-		{Provider: "claude", SessionID: "other", At: time.Unix(300, 0)},
-	}
-	w.Append(t, ledger.KindSessionBound, "", session.SessionBound{
-		Provider: "claude", SessionID: "s-1", Cause: runner.CauseAssigned,
+func newFlow() *flow {
+	return &flow{live: true}
+}
+
+func (f *flow) sender() *sender.Sender {
+	return sender.New(sender.Deps{
+		Holds: lease.NewHolds(lease.NewLocks(), lease.NewParks()),
+		Record: func(_ context.Context, id string) (record.Record, error) {
+			return record.Record{ID: id}, f.recordErr
+		},
+		View: func(string) (table.View, bool) {
+			view := table.View{Runner: model.Runner{ID: "r1", ProviderID: "claude"}, Exiting: f.exiting > 0}
+			if f.exiting > 0 {
+				f.exiting--
+			}
+			return view, f.live
+		},
+		AwaitDormant: func(context.Context, string) (model.Runner, bool, error) {
+			f.awaited++
+			f.live = f.live && f.awaitErr != nil
+			return model.Runner{}, false, f.awaitErr
+		},
+		ByThread: func(string) (model.Runner, bool) {
+			return model.Runner{ID: "r1", ProviderID: "claude"}, f.live
+		},
+		Target: func(context.Context, string, string) (submission.Target[*mapping.AliasDescriptor], error) {
+			return submission.Target[*mapping.AliasDescriptor]{Descriptor: &mapping.AliasDescriptor{ID: "claude"}}, nil
+		},
+		Replay: func(context.Context, string, string, string) (submission.Submission, bool, error) {
+			if f.replayed != nil {
+				return *f.replayed, true, f.replayErr
+			}
+			return submission.Submission{}, f.replayErr != nil, f.replayErr
+		},
+		RequireIdle:      func(context.Context, string, string) error { return f.idleErr },
+		RequireNoPending: func(context.Context, string) error { return f.pendingErr },
+		SendTyped: func(context.Context, sender.Request) (submission.Submission, bool, error) {
+			if f.typed != nil {
+				return *f.typed, true, f.typedErr
+			}
+			return submission.Submission{}, f.typedErr != nil, f.typedErr
+		},
+		SendRelay: func(context.Context, sender.Request) (submission.Submission, bool, error) {
+			if f.relayed != nil {
+				return *f.relayed, true, nil
+			}
+			return submission.Submission{}, false, nil
+		},
+		Resolve: func(
+			_ context.Context,
+			_ string,
+			provider string,
+			_ model.Runner,
+			_ *mapping.AliasDescriptor,
+		) (delivery.Plan[*mapping.AliasDescriptor], error) {
+			f.resolved++
+			return delivery.Plan[*mapping.AliasDescriptor]{Provider: provider}, nil
+		},
+		Launch: func(
+			_ context.Context,
+			_ *lease.Hold,
+			sending sender.Request,
+			_ delivery.Plan[*mapping.AliasDescriptor],
+		) (submission.Submission, error) {
+			f.launched = append(f.launched, sending)
+			return submission.Submission{RunnerID: "r2"}, nil
+		},
 	})
-	w.Append(t, ledger.KindTurnStarted, "T-1", session.TurnStarted{RunnerID: "old", Provider: "claude", SessionID: "s-1"})
-	ended, err := prompt.EndTurn(w.State(t), prompt.TurnStatusDone, "")
-	require.NoError(t, err)
-	_, _, err = w.Ledger.Append(t.Context(), world.ThreadID, ended...)
-	require.NoError(t, err)
-
-	_, err = w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
-
-	require.NoError(t, err)
-	assert.Equal(t, newer, w.Handoffs.LeftAt)
-	assert.True(t, w.Handoffs.Resuming)
 }
 
-func TestSendTypedFailureSettlesThePrompt(t *testing.T) {
+func send(
+	t *testing.T,
+	f *flow,
+	text string,
+) (
+	submission.Submission,
+	error,
+) {
+	t.Helper()
+	return f.sender().Send(t.Context(), threadID, text, requestID)
+}
+
+func TestSenderSend_RefusesInvalidInputBeforeTouchingTheThread(t *testing.T) {
+	f := newFlow()
+
+	_, err := send(t, f, " ")
+
+	require.Error(t, err)
+	assert.Empty(t, f.launched)
+}
+
+func TestSenderSend_OfAnUnknownThreadFails(t *testing.T) {
+	f := newFlow()
+	f.recordErr = record.ErrNotFound
+
+	_, err := send(t, f, "hello")
+
+	require.ErrorIs(t, err, record.ErrNotFound)
+}
+
+func TestSenderSend_ReplaysAPriorPromptWithTheSameRequestIDAndSendsNothing(t *testing.T) {
+	f := newFlow()
+	f.replayed = &submission.Submission{RunnerID: "r1", TerminalSessionID: "pty-1"}
+
+	got, err := send(t, f, "hello")
+
+	require.NoError(t, err)
+	assert.Equal(t, *f.replayed, got)
+	assert.Empty(t, f.launched)
+	assert.Zero(t, f.resolved)
+}
+
+func TestSenderSend_PassesTheRefusalOfAReusedRequestID(t *testing.T) {
+	f := newFlow()
+	f.replayErr = submission.ErrRequestIDConflict
+
+	_, err := send(t, f, "hello")
+
+	require.ErrorIs(t, err, submission.ErrRequestIDConflict)
+}
+
+func TestSenderHeld_LetsTheAdmitHookRefuseOrTakeOver(t *testing.T) {
 	cases := []struct {
-		name   string
-		err    error
-		want   error
-		reason string
+		name    string
+		admit   submission.Admit
+		want    submission.Submission
+		wantErr error
+		launch  int
 	}{
-		{"a vanished world.Session", port.ErrTerminalSessionNotFound, submission.ErrSessionUnavailable, prompt.ReasonDeliveryFailed},
-		{"an unknown failure", assert.AnError, submission.ErrOutcomeUnknown, prompt.ReasonDeliveryFailed},
+		{"it refuses", func(record.Record, string) (submission.Submission, bool, error) {
+			return submission.Submission{}, false, errors.New("no")
+		}, submission.Submission{}, errors.New("no"), 0},
+		{"it takes over", func(record.Record, string) (submission.Submission, bool, error) {
+			return submission.Submission{RunnerID: "hook"}, true, nil
+		}, submission.Submission{RunnerID: "hook"}, nil, 0},
+		{"it lets the send go on", func(record.Record, string) (submission.Submission, bool, error) {
+			return submission.Submission{}, false, nil
+		}, submission.Submission{RunnerID: "r2"}, nil, 1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.IdleComposer(t)
-			w.Term.Err = tc.err
+			f := newFlow()
+			held, _, err := lease.NewHolds(lease.NewLocks(), lease.NewParks()).Acquire(t.Context(), threadID)
+			require.NoError(t, err)
+			defer held.Release()
 
-			_, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
+			got, err := f.sender().Held(t.Context(), held, threadID, "hello", requestID, tc.admit)
 
-			require.ErrorIs(t, err, tc.want)
-			settled := w.Pending(t)
-			assert.Equal(t, prompt.PromptStatusSettled, settled.Status)
-			assert.Equal(t, tc.reason, settled.Reason)
+			if tc.wantErr != nil {
+				require.EqualError(t, err, tc.wantErr.Error())
+			} else {
+				require.NoError(t, err)
+			}
+			assert.Equal(t, tc.want, got)
+			assert.Len(t, f.launched, tc.launch)
 		})
 	}
 }

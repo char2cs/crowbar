@@ -4,46 +4,30 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
 )
 
-func TestSendWaitsForAnExitingRunnerToLeaveThenSeesNoLiveTUI(t *testing.T) {
-	w := world.New(t, "claude")
-	_, ok := w.Live.MarkExiting(world.RunnerOne, model.AgentExitStopped)
-	require.True(t, ok)
-	type outcome struct {
-		got submission.Submission
-		err error
-	}
-	done := make(chan outcome, 1)
-	go func() {
-		got, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
-		done <- outcome{got, err}
-	}()
+func TestSenderSend_WaitsForAnExitingRunnerToLeaveThenSeesNoLiveTUI(t *testing.T) {
+	f := newFlow()
+	f.exiting = 1
 
-	w.Live.Remove(world.RunnerOne)
-	result := <-done
+	_, err := send(t, f, "hello")
 
-	require.ErrorIs(t, result.err, submission.ErrSessionUnavailable)
-	assert.Empty(t, w.Spawner.Inputs)
+	require.ErrorIs(t, err, submission.ErrSessionUnavailable)
+	assert.Equal(t, 1, f.awaited)
+	assert.Empty(t, f.launched)
 }
 
-func TestSendGivesUpOnAnExitingRunnerWhenItsContextEnds(t *testing.T) {
-	w := world.New(t, "claude")
-	_, ok := w.Live.MarkExiting(world.RunnerOne, model.AgentExitStopped)
-	require.True(t, ok)
-	ctx, cancel := context.WithCancel(t.Context())
-	cancel()
+func TestSenderSend_GivesUpOnAnExitingRunnerWhenItsContextEnds(t *testing.T) {
+	f := newFlow()
+	f.exiting = 1
+	f.awaitErr = context.Canceled
 
-	_, err := w.Prompt.Send(ctx, world.ThreadID, "hello", world.RequestA)
+	_, err := send(t, f, "hello")
 
 	require.ErrorIs(t, err, context.Canceled)
-	assert.Empty(t, w.Spawner.Inputs)
+	assert.Empty(t, f.launched)
 }
