@@ -2,144 +2,99 @@ package extension_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/internal/spy"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-func TestNewRejectsARelativeInstallPath(t *testing.T) {
-	t.Parallel()
-	life := &spy.FakeLife{}
-	installs := extension.New(life, life, life, spy.FakeReads{}).Installs
-
-	_, err := installs.Install(context.Background(), "relative/path")
-
-	require.ErrorIs(t, err, installation.ErrPathNotAbsolute)
-	assert.Empty(t, life.Steps)
+type fakeLife struct {
+	steps []string
 }
 
-var errBoom = errors.New("boom")
-
-func TestCommandsReachTheFlow(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		name string
-		run  func(extension.Usecase) error
-		want string
-	}{
-		{name: "uninstall", run: func(m extension.Usecase) error { return m.Installs.Uninstall(context.Background(), "demo") }, want: "uninstall demo"},
-		{name: "enable", run: func(m extension.Usecase) error { return m.Power.Enable(context.Background(), "demo") }, want: "enable demo"},
-		{name: "disable", run: func(m extension.Usecase) error { return m.Power.Disable(context.Background(), "demo") }, want: "disable demo"},
-		{name: "restart", run: func(m extension.Usecase) error { return m.Power.Restart("demo") }, want: "restart demo"},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			life := &spy.FakeLife{}
-			manager := spy.NewRig(life)
-
-			require.NoError(t, tc.run(manager))
-
-			assert.Equal(t, []string{tc.want}, life.Steps)
-		})
-	}
+func (f *fakeLife) Install(
+	_ context.Context,
+	path string,
+) (
+	*registry.Record,
+	error,
+) {
+	f.steps = append(f.steps, "install "+path)
+	return &registry.Record{ID: "demo"}, nil
 }
 
-func TestCommandsRejectABadID(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		name string
-		run  func(extension.Usecase) error
-	}{
-		{name: "uninstall", run: func(m extension.Usecase) error { return m.Installs.Uninstall(context.Background(), "Bad Id") }},
-		{name: "enable", run: func(m extension.Usecase) error { return m.Power.Enable(context.Background(), "") }},
-		{name: "disable", run: func(m extension.Usecase) error { return m.Power.Disable(context.Background(), "9x") }},
-		{name: "restart", run: func(m extension.Usecase) error { return m.Power.Restart("a b") }},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			life := &spy.FakeLife{}
-			manager := spy.NewRig(life)
-
-			err := tc.run(manager)
-
-			assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
-			assert.Empty(t, life.Steps)
-		})
-	}
+func (f *fakeLife) Uninstall(
+	context.Context,
+	domainextension.ID,
+) error {
+	return nil
 }
 
-func TestCommandsReturnTheFlowRefusal(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		name string
-		run  func(extension.Usecase) error
-	}{
-		{name: "uninstall", run: func(m extension.Usecase) error { return m.Installs.Uninstall(context.Background(), "git") }},
-		{name: "enable", run: func(m extension.Usecase) error { return m.Power.Enable(context.Background(), "git") }},
-		{name: "disable", run: func(m extension.Usecase) error { return m.Power.Disable(context.Background(), "git") }},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			manager := spy.NewRig(&spy.FakeLife{Fail: errBoom})
-
-			require.ErrorIs(t, tc.run(manager), errBoom)
-		})
-	}
+func (f *fakeLife) Enable(
+	_ context.Context,
+	id domainextension.ID,
+) error {
+	f.steps = append(f.steps, "enable "+id.String())
+	return nil
 }
 
-func TestInstallRequiresAnAbsolutePath(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		name string
-		path string
-		fail error
-		want error
-	}{
-		{name: "relative", path: "a.crowbar-ext", want: installation.ErrPathNotAbsolute},
-		{name: "empty", path: "", want: installation.ErrPathNotAbsolute},
-		{name: "flow failure", path: "/tmp/a.crowbar-ext", fail: errBoom, want: errBoom},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			manager := spy.NewRig(&spy.FakeLife{Fail: tc.fail, Record: &registry.Record{}})
-
-			_, err := manager.Installs.Install(context.Background(), tc.path)
-
-			require.ErrorIs(t, err, tc.want)
-		})
-	}
+func (f *fakeLife) Disable(
+	context.Context,
+	domainextension.ID,
+) error {
+	return nil
 }
 
-func TestInstallReturnsTheView(t *testing.T) {
-	t.Parallel()
-	life := &spy.FakeLife{Record: &registry.Record{ID: "demo", State: "off", Desired: "disabled"}}
-	manager := spy.NewRig(life)
-
-	view, err := manager.Installs.Install(context.Background(), "/tmp/a.crowbar-ext")
-
-	require.NoError(t, err)
-	assert.Equal(t, "demo", view.ID)
-	assert.Equal(t, []string{"install /tmp/a.crowbar-ext"}, life.Steps)
+func (f *fakeLife) Restart(
+	domainextension.ID,
+) {
 }
 
-func TestListWrapsTheFailure(t *testing.T) {
+func (f *fakeLife) List(
+	context.Context,
+) (
+	[]*registry.Record,
+	error,
+) {
+	return nil, nil
+}
+
+func (f *fakeLife) Entry(
+	domainextension.ID,
+) (
+	registry.Entry,
+	bool,
+) {
+	return registry.Entry{}, false
+}
+
+func (f *fakeLife) Contributions() registry.Snapshot {
+	return registry.Snapshot{Revision: 7}
+}
+
+func (f *fakeLife) Catalogue() registry.Catalogue {
+	return registry.Catalogue{Revision: 9}
+}
+
+func (f *fakeLife) SafeMode() engine.SafeMode {
+	return engine.SafeMode{}
+}
+
+func TestNewWiresEveryRole(t *testing.T) {
 	t.Parallel()
-	manager := spy.NewRig(&spy.FakeLife{Fail: errBoom})
+	life := &fakeLife{}
+	cases := extension.New(life, life, life, life)
 
-	views, err := manager.Installs.List(context.Background())
+	_, installErr := cases.Installs.Install(context.Background(), "/tmp/a.crowbar-ext")
+	enableErr := cases.Power.Enable(context.Background(), "demo")
 
-	require.ErrorIs(t, err, errBoom)
-	assert.Nil(t, views)
+	require.NoError(t, installErr)
+	require.NoError(t, enableErr)
+	assert.Equal(t, []string{"install /tmp/a.crowbar-ext", "enable demo"}, life.steps)
+	assert.Equal(t, uint64(7), cases.Reads.Contributions().Cursor)
 }

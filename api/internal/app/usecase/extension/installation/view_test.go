@@ -8,9 +8,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
+
+func one[T any](
+	_ []T,
+) []T {
+	return make([]T, 1)
+}
 
 func TestListMapsEveryRecord(t *testing.T) {
 	t.Parallel()
@@ -19,9 +24,9 @@ func TestListMapsEveryRecord(t *testing.T) {
 	record := &registry.Record{ID: "demo", Desired: "enabled", State: "idle", Reason: "why", Staged: &staged, InstallID: "install-1"}
 	record.Current.Version = "1.0.0"
 	record.Current.Digest = "abc"
-	manager := spy.NewRig(&spy.FakeLife{Record: record})
+	installs := newInstalls(&fakeLife{Record: record})
 
-	views, err := manager.Installs.List(context.Background())
+	views, err := installs.List(context.Background())
 
 	require.NoError(t, err)
 	require.Len(t, views, 1)
@@ -37,9 +42,9 @@ func TestListMapsEveryRecord(t *testing.T) {
 
 func TestListWithoutStagedLeavesItEmpty(t *testing.T) {
 	t.Parallel()
-	manager := spy.NewRig(&spy.FakeLife{Record: &registry.Record{ID: "demo"}})
+	installs := newInstalls(&fakeLife{Record: &registry.Record{ID: "demo"}})
 
-	views, err := manager.Installs.List(context.Background())
+	views, err := installs.List(context.Background())
 
 	require.NoError(t, err)
 	assert.Empty(t, views[0].StagedVersion)
@@ -47,9 +52,9 @@ func TestListWithoutStagedLeavesItEmpty(t *testing.T) {
 
 func TestListWithoutADeclaredEntryHasEmptyAuthorAddsAndTools(t *testing.T) {
 	t.Parallel()
-	manager := spy.NewRig(&spy.FakeLife{Record: &registry.Record{ID: "demo"}})
+	installs := newInstalls(&fakeLife{Record: &registry.Record{ID: "demo"}})
 
-	views, err := manager.Installs.List(context.Background())
+	views, err := installs.List(context.Background())
 
 	require.NoError(t, err)
 	assert.Empty(t, views[0].Author)
@@ -66,26 +71,26 @@ func TestListCarriesTheRegistryEntry(t *testing.T) {
 	set.Folders.Owner = true
 	set.Decorations = []string{"badge"}
 	set.Actions = []registry.Action{{ID: "demo.go", Label: "Go"}}
-	set.IDETabs = spy.One(set.IDETabs)
+	set.IDETabs = one(set.IDETabs)
 	set.IDETabs[0].Title = "Tab"
-	set.Views = spy.One(set.Views)
+	set.Views = one(set.Views)
 	set.Views[0].ID = "view"
-	set.Sidebars = spy.One(set.Sidebars)
+	set.Sidebars = one(set.Sidebars)
 	set.Sidebars[0].Title = "Side"
-	set.Modals = spy.One(set.Modals)
+	set.Modals = one(set.Modals)
 	set.Modals[0].Title = "Modal"
-	set.Commands = spy.One(set.Commands)
+	set.Commands = one(set.Commands)
 	set.Commands[0].Title = "Command"
-	set.AttachmentTypes = spy.One(set.AttachmentTypes)
+	set.AttachmentTypes = one(set.AttachmentTypes)
 	set.AttachmentTypes[0].Title = "Attachment"
-	set.BlockRenderers = spy.One(set.BlockRenderers)
+	set.BlockRenderers = one(set.BlockRenderers)
 	set.BlockRenderers[0].Lang = "mermaid"
 	set.Settings = []registry.Setting{{Key: "demo.on", Title: "On"}}
 	set.SettingsPage = "ui/index.html#settings"
 	set.Tools = []registry.Tool{{Name: "demo_run", Description: "Runs demo"}}
-	manager := spy.NewRig(&spy.FakeLife{Record: &registry.Record{ID: "demo"}, Declared: &entry})
+	installs := newInstalls(&fakeLife{Record: &registry.Record{ID: "demo"}, Declared: &entry})
 
-	views, err := manager.Installs.List(context.Background())
+	views, err := installs.List(context.Background())
 
 	require.NoError(t, err)
 	assert.Equal(t, "Crowbar", views[0].Author)

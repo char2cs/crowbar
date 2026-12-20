@@ -1,0 +1,99 @@
+package power_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
+
+var errBoom = errors.New("boom")
+
+type fakeSwitcher struct {
+	steps []string
+	fail  error
+}
+
+func (f *fakeSwitcher) Enable(
+	_ context.Context,
+	id extension.ID,
+) error {
+	f.steps = append(f.steps, "enable "+id.String())
+	return f.fail
+}
+
+func (f *fakeSwitcher) Disable(
+	_ context.Context,
+	id extension.ID,
+) error {
+	f.steps = append(f.steps, "disable "+id.String())
+	return f.fail
+}
+
+func (f *fakeSwitcher) Restart(
+	id extension.ID,
+) {
+	f.steps = append(f.steps, "restart "+id.String())
+}
+
+func commands() []struct {
+	name string
+	run  func(power.Power, string) error
+} {
+	return []struct {
+		name string
+		run  func(power.Power, string) error
+	}{
+		{name: "enable", run: func(p power.Power, id string) error { return p.Enable(context.Background(), id) }},
+		{name: "disable", run: func(p power.Power, id string) error { return p.Disable(context.Background(), id) }},
+		{name: "restart", run: func(p power.Power, id string) error { return p.Restart(id) }},
+	}
+}
+
+func TestCommandsReachTheFlow(t *testing.T) {
+	t.Parallel()
+	for _, tc := range commands() {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			switcher := &fakeSwitcher{}
+
+			require.NoError(t, tc.run(power.New(switcher), "demo"))
+
+			assert.Equal(t, []string{tc.name + " demo"}, switcher.steps)
+		})
+	}
+}
+
+func TestCommandsRejectABadID(t *testing.T) {
+	t.Parallel()
+	for _, tc := range commands() {
+		for _, id := range []string{"", "Bad Id", "9x", "a b"} {
+			t.Run(tc.name+" "+id, func(t *testing.T) {
+				t.Parallel()
+				switcher := &fakeSwitcher{}
+
+				err := tc.run(power.New(switcher), id)
+
+				assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
+				assert.Empty(t, switcher.steps)
+			})
+		}
+	}
+}
+
+func TestCommandsReturnTheFlowRefusal(t *testing.T) {
+	t.Parallel()
+	for _, tc := range commands()[:2] {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			require.ErrorIs(t, tc.run(power.New(&fakeSwitcher{fail: errBoom}), "git"), errBoom)
+		})
+	}
+}
