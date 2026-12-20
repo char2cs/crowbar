@@ -1,4 +1,4 @@
-package quiet_test
+package phase_test
 
 import (
 	"context"
@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/cycle"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/harness"
-	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/quiet"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/phase"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/sampler"
 )
 
@@ -67,7 +67,7 @@ func sampleWhenIdle(
 	drained := make(chan struct{})
 	endpoint := double.ServeEngine(t, `{"data":{"pid":4242}}`, gatedStats(&count, arrived, drained, settled))
 	probe := sampler.NewProbe(endpoint, double.FixedRSS(1, nil), &double.SteppedClock{At: time.Unix(0, 0)})
-	var quiet quiet.Quiet
+	var quiet phase.Quiet
 	done := make(chan quietOutcome, 1)
 
 	go func() {
@@ -81,7 +81,7 @@ func sampleWhenIdle(
 
 func TestQuietWrapKeepsTheCyclesAndTheirNames(t *testing.T) {
 	var ran atomic.Int64
-	var quiet quiet.Quiet
+	var quiet phase.Quiet
 	cycles := []cycle.Cycle{addingCycle("one", &ran, 1), addingCycle("two", &ran, 10)}
 
 	wrapped := quiet.Wrap(cycles)
@@ -117,7 +117,7 @@ func TestQuietSampleReadsOnceAfterTheEngineReportsIdle(t *testing.T) {
 func TestQuietSampleFailsWhenTheEngineNeverReachesIdle(t *testing.T) {
 	endpoint := double.ServeEngine(t, `{"data":{"pid":4242}}`, double.RefuseWith(http.StatusServiceUnavailable, "bus still busy"))
 	probe := sampler.NewProbe(endpoint, double.FixedRSS(1, nil), &double.SteppedClock{At: time.Unix(0, 0)})
-	var quiet quiet.Quiet
+	var quiet phase.Quiet
 
 	_, err := quiet.Sample(t.Context(), probe)
 

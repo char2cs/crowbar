@@ -1,4 +1,4 @@
-package prepare_test
+package phase_test
 
 import (
 	"os"
@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/harness"
-	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/prepare"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/phase"
 )
 
 func TestPrepareSeedsBothSpacesAndFindsTheGitFolder(t *testing.T) {
@@ -22,7 +22,7 @@ func TestPrepareSeedsBothSpacesAndFindsTheGitFolder(t *testing.T) {
 	}}
 	workdir := t.TempDir()
 
-	targets, err := prepare.Targets(t.Context(), workdir, fixture, double.FlowOver(caller))
+	targets, err := phase.Targets(t.Context(), workdir, fixture, double.FlowOver(caller))
 
 	require.NoError(t, err)
 	assert.Equal(t, harness.Targets{Space: "space-9", RepoSpace: "space-9", GitFolder: "git-1"}, targets)
@@ -32,7 +32,7 @@ func TestPrepareSeedsBothSpacesAndFindsTheGitFolder(t *testing.T) {
 func TestPrepareFailsWhenTheFixtureIsMissing(t *testing.T) {
 	workdir, fixture := t.TempDir(), filepath.Join(t.TempDir(), "absent")
 
-	_, err := prepare.Targets(t.Context(), workdir, fixture, double.FlowOver(&double.ScriptedCaller{}))
+	_, err := phase.Targets(t.Context(), workdir, fixture, double.FlowOver(&double.ScriptedCaller{}))
 
 	require.Error(t, err)
 }
@@ -40,7 +40,7 @@ func TestPrepareFailsWhenTheFixtureIsMissing(t *testing.T) {
 func TestPrepareFailsWhenASpaceCannotBeCreated(t *testing.T) {
 	workdir, fixture := t.TempDir(), t.TempDir()
 
-	_, err := prepare.Targets(t.Context(), workdir, fixture, double.FlowOver(&double.ScriptedCaller{Failing: "space.create"}))
+	_, err := phase.Targets(t.Context(), workdir, fixture, double.FlowOver(&double.ScriptedCaller{Failing: "space.create"}))
 
 	require.ErrorIs(t, err, double.ErrScripted)
 }

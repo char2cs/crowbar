@@ -1,4 +1,4 @@
-package bar_test
+package phase_test
 
 import (
 	"testing"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/bar"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/phase"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/sampler"
 )
 
@@ -36,7 +36,7 @@ func TestVerifyIgnoresASawtoothEndpoint(t *testing.T) {
 	series := steady(21, 30*time.Minute)
 	series[len(series)-1].RSSKiB += 20 * 1024
 
-	require.NoError(t, bar.Verify(series, sampler.Window{Warmup: 2 * time.Hour, Duration: 10 * time.Hour}))
+	require.NoError(t, phase.Verify(series, sampler.Window{Warmup: 2 * time.Hour, Duration: 10 * time.Hour}))
 }
 
 func TestVerify(t *testing.T) {
@@ -61,7 +61,7 @@ func TestVerify(t *testing.T) {
 			series := steady(21, 30*time.Minute)
 			tt.mutate(series)
 
-			err := bar.Verify(series, window)
+			err := phase.Verify(series, window)
 
 			requireBar(t, err, tt.wantErr)
 		})
@@ -69,9 +69,9 @@ func TestVerify(t *testing.T) {
 }
 
 func TestVerifyNeedsSamplesAfterWarmup(t *testing.T) {
-	err := bar.Verify(steady(3, time.Minute), sampler.Window{Warmup: time.Hour, Duration: 2 * time.Hour})
+	err := phase.Verify(steady(3, time.Minute), sampler.Window{Warmup: time.Hour, Duration: 2 * time.Hour})
 
-	require.ErrorIs(t, err, bar.ErrTooFewSamples)
+	require.ErrorIs(t, err, phase.ErrTooFewSamples)
 }
 
 func TestVerifyScalesTheRSSAllowanceWithTheWindow(t *testing.T) {
@@ -81,14 +81,14 @@ func TestVerifyScalesTheRSSAllowanceWithTheWindow(t *testing.T) {
 		wantErr error
 	}{
 		{name: "inside one MiB an hour", growth: 30 * 1024},
-		{name: "past one MiB an hour", growth: 41 * 1024, wantErr: bar.ErrBar},
+		{name: "past one MiB an hour", growth: 41 * 1024, wantErr: phase.ErrBar},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			series := steady(5, 10*time.Hour)
 			series[len(series)-1].RSSKiB += tt.growth
 
-			err := bar.Verify(series, sampler.Window{Duration: 40 * time.Hour})
+			err := phase.Verify(series, sampler.Window{Duration: 40 * time.Hour})
 
 			require.ErrorIs(t, err, tt.wantErr)
 		})
@@ -103,14 +103,14 @@ func TestVerifyMeasuresRSSOnlyAfterTheFullWarmup(t *testing.T) {
 	}{
 		{name: "smoke run is inside the warm-up", window: sampler.PlanWindow(8 * time.Minute)},
 		{name: "just under the threshold", window: sampler.PlanWindow(119 * time.Minute)},
-		{name: "nightly", window: sampler.PlanWindow(8 * time.Hour), wantErr: bar.ErrBar},
+		{name: "nightly", window: sampler.PlanWindow(8 * time.Hour), wantErr: phase.ErrBar},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			series := steady(21, tt.window.Duration/20)
 			lift(series, 20*1024)
 
-			err := bar.Verify(series, tt.window)
+			err := phase.Verify(series, tt.window)
 
 			require.ErrorIs(t, err, tt.wantErr)
 		})
@@ -127,6 +127,6 @@ func requireBar(
 		require.NoError(t, err)
 		return
 	}
-	require.ErrorIs(t, err, bar.ErrBar)
+	require.ErrorIs(t, err, phase.ErrBar)
 	assert.ErrorContains(t, err, want)
 }
