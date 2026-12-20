@@ -10,5 +10,5 @@ func checkOpenBroker_BuildsTheBrokerAndItsRunDirectory(
 	t *testing.T,
 	built layers,
 ) {
-	assert.True(t, built.broker != nil && built.state != nil)
+	assert.True(t, built.broker.Runner != nil && built.state != nil)
 }

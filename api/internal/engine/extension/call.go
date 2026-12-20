@@ -182,7 +182,7 @@ func (e *extension) awaitTool(
 	result wittypes.ToolResult,
 	err error,
 ) {
-	encoded, err := e.continuations.Await(ctx, waitID, maxWait)
+	encoded, err := e.continuations.Waiter.Await(ctx, waitID, maxWait)
 	if err != nil {
 		return result, err
 	}
@@ -214,7 +214,7 @@ func (e *extension) Pending(
 	onTimeout []byte,
 	topic string,
 ) string {
-	return e.continuations.Pending(owner, timeout, onTimeout, topic)
+	return e.continuations.Waiter.Pending(owner, timeout, onTimeout, topic)
 }
 
 func (e *extension) Complete(
@@ -222,7 +222,7 @@ func (e *extension) Complete(
 	waitID string,
 	value []byte,
 ) error {
-	return e.continuations.Complete(owner, waitID, value)
+	return e.continuations.Settler.Complete(owner, waitID, value)
 }
 
 func (e *extension) Fail(
@@ -230,7 +230,7 @@ func (e *extension) Fail(
 	waitID string,
 	reason string,
 ) error {
-	return e.continuations.Fail(owner, waitID, reason)
+	return e.continuations.Settler.Fail(owner, waitID, reason)
 }
 
 const crashAction = "crash"
@@ -243,7 +243,7 @@ func (e *extension) Crash(
 	if !errors.Is(err, model.ErrFailed) {
 		return err
 	}
-	e.containment.Restart(id)
+	e.containment.Runner.Restart(id)
 	return nil
 }
 
@@ -294,7 +294,7 @@ func (e *extension) SpaceOpened(
 	spaceID string,
 ) {
 	e.opened.Add(spaceID)
-	e.timers.Open(spaceID)
+	e.timers.Spaces.Open(spaceID)
 }
 
 func (e *extension) SpaceClosed(
@@ -302,7 +302,7 @@ func (e *extension) SpaceClosed(
 	spaceID string,
 ) error {
 	e.opened.Remove(spaceID)
-	e.timers.Close(spaceID)
+	e.timers.Spaces.Close(spaceID)
 	return e.decorations.CloseSpace(ctx, spaceID)
 }
 

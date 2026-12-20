@@ -2,8 +2,9 @@ package trace_test
 
 import (
 	"context"
-	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
 	"testing"
+
+	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
 
 	"github.com/stretchr/testify/require"
 

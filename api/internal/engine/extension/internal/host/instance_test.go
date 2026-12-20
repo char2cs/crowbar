@@ -51,7 +51,7 @@ func TestPoolInstance_Usage(t *testing.T) {
 		}, guest.Usage{}},
 		{"an open instance is held and counted", func(t *testing.T) {
 			t.Helper()
-			_, err := instances.Call(context.Background(), pool.User, "action")
+			_, err := instances.Caller.Call(context.Background(), pool.User, "action")
 			require.NoError(t, err)
 		}, guest.Usage{Held: true, Memory: 512}},
 	}
@@ -70,6 +70,6 @@ func TestPoolInstance_Close(t *testing.T) {
 
 	require.NoError(t, instance.Close(context.Background()))
 
-	_, err := instances.Call(context.Background(), pool.User, "action")
+	_, err := instances.Caller.Call(context.Background(), pool.User, "action")
 	require.Error(t, err)
 }

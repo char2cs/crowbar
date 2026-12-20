@@ -108,3 +108,12 @@ func classify(
 		return model.Unavailable{Reason: "request failed"}
 	}
 }
+
+func New(
+	client *http.Client,
+	log *slog.Logger,
+) (
+	fetcher Fetcher,
+) {
+	return &exchange{client: client, log: log}
+}

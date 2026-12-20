@@ -35,8 +35,8 @@ const (
 )
 
 var (
-	_ extensionlife.ReconcileSweep = broker.Broker(nil)
-	_ extensionlife.CommandSecrets = broker.Broker(nil)
+	_ extensionlife.ReconcileSweep = broker.Broker{}.Sweeper
+	_ extensionlife.CommandSecrets = broker.Broker{}.Purger
 )
 
 type memoryBackend struct {
@@ -161,7 +161,7 @@ func TestBrokerRunsPrograms(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t, http.DefaultClient)
-			proc, err := fx.broker.Run(context.Background(), fx.shell(owner, tt.script))
+			proc, err := fx.broker.Runner.Run(context.Background(), fx.shell(owner, tt.script))
 			require.NoError(t, err)
 			stdout := collect(t, proc)
 			code, err := proc.Wait(context.Background())
@@ -177,7 +177,7 @@ func TestBrokerRunRefusesWorkingDirectoriesOutsideTheRoots(t *testing.T) {
 	spec := fx.shell(owner, `exit 0`)
 	spec.Dir = fx.home
 
-	_, err := fx.broker.Run(context.Background(), spec)
+	_, err := fx.broker.Runner.Run(context.Background(), spec)
 
 	require.ErrorIs(t, err, model.ErrWorkdirOutsideRoots)
 }
@@ -196,10 +196,10 @@ func TestBrokerDrainStopsCoveredProcessesOnly(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t, http.DefaultClient)
-			proc, err := fx.broker.Run(context.Background(), fx.shell(owner, `exec sleep 30`))
+			proc, err := fx.broker.Runner.Run(context.Background(), fx.shell(owner, `exec sleep 30`))
 			require.NoError(t, err)
 
-			fx.broker.Drain(context.Background(), tt.scope)
+			fx.broker.Runner.Drain(context.Background(), tt.scope)
 
 			tt.require(t, proc)
 		})
@@ -230,7 +230,7 @@ func requireRunning(
 func TestBrokerSweepOnAnEmptyRunDirectory(t *testing.T) {
 	fx := newFixture(t, http.DefaultClient)
 
-	require.NoError(t, fx.broker.Sweep(context.Background()))
+	require.NoError(t, fx.broker.Sweeper.Sweep(context.Background()))
 }
 
 func TestBrokerFiles(t *testing.T) {
@@ -240,25 +240,25 @@ func TestBrokerFiles(t *testing.T) {
 	file := filepath.Join(dir, "a.txt")
 	moved := filepath.Join(dir, "b.txt")
 
-	require.NoError(t, fx.broker.Mkdir(scope, dir))
-	require.NoError(t, fx.broker.Write(scope, file, []byte("hello world")))
+	require.NoError(t, fx.broker.Writer.Mkdir(scope, dir))
+	require.NoError(t, fx.broker.Writer.Write(scope, file, []byte("hello world")))
 
-	data, err := fx.broker.Read(scope, file, 6, 5)
+	data, err := fx.broker.Reader.Read(scope, file, 6, 5)
 	require.NoError(t, err)
 	require.Equal(t, "world", string(data))
 
-	entry, err := fx.broker.Stat(scope, file)
+	entry, err := fx.broker.Reader.Stat(scope, file)
 	require.NoError(t, err)
 	require.Equal(t, tree.KindFile, entry.Kind)
 	require.EqualValues(t, len("hello world"), entry.Size)
 
-	require.NoError(t, fx.broker.Rename(scope, file, moved))
-	entries, err := fx.broker.List(scope, dir)
+	require.NoError(t, fx.broker.Writer.Rename(scope, file, moved))
+	entries, err := fx.broker.Reader.List(scope, dir)
 	require.NoError(t, err)
 	require.Len(t, entries, 1)
 	require.Equal(t, "b.txt", entries[0].Name)
 
-	require.NoError(t, fx.broker.Remove(scope, dir, tree.DepthTree))
+	require.NoError(t, fx.broker.Remover.Remove(scope, dir, tree.DepthTree))
 	_, err = os.Stat(dir)
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
@@ -276,7 +276,7 @@ func TestBrokerFilesRefuse(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := fx.broker.Read(scope, tt.path, 0, 1)
+			_, err := fx.broker.Reader.Read(scope, tt.path, 0, 1)
 			require.ErrorIs(t, err, tt.want)
 		})
 	}
@@ -294,7 +294,7 @@ func TestBrokerFetchesOverHTTPS(t *testing.T) {
 	host, err := url.Parse(server.URL)
 	require.NoError(t, err)
 
-	res, err := fx.broker.Fetch(context.Background(), fetch.Request{
+	res, err := fx.broker.Fetcher.Fetch(context.Background(), fetch.Request{
 		Method: http.MethodGet,
 		URL:    server.URL,
 		Hosts:  []string{host.Hostname()},
@@ -308,7 +308,7 @@ func TestBrokerFetchesOverHTTPS(t *testing.T) {
 func TestBrokerFetchRefusesUngrantedHosts(t *testing.T) {
 	fx := newFixture(t, http.DefaultClient)
 
-	_, err := fx.broker.Fetch(context.Background(), fetch.Request{
+	_, err := fx.broker.Fetcher.Fetch(context.Background(), fetch.Request{
 		Method: http.MethodGet,
 		URL:    "https://example.com/",
 		Hosts:  []string{"other.example"},
@@ -319,15 +319,15 @@ func TestBrokerFetchRefusesUngrantedHosts(t *testing.T) {
 
 func TestBrokerPurgeDeletesOnlyTheExtensionsSecrets(t *testing.T) {
 	fx := newFixture(t, http.DefaultClient)
-	require.NoError(t, fx.broker.SecretSet(owner, secretName, "value"))
-	require.NoError(t, fx.broker.SecretSet(otherOwner, secretName, "kept"))
+	require.NoError(t, fx.broker.Secrets.Set(owner, secretName, "value"))
+	require.NoError(t, fx.broker.Secrets.Set(otherOwner, secretName, "kept"))
 
-	require.NoError(t, fx.broker.Purge(context.Background(), owner))
+	require.NoError(t, fx.broker.Purger.Purge(context.Background(), owner))
 
-	_, found, err := fx.broker.SecretGet(owner, secretName)
+	_, found, err := fx.broker.Secrets.Get(owner, secretName)
 	require.NoError(t, err)
 	require.False(t, found)
-	value, found, err := fx.broker.SecretGet(otherOwner, secretName)
+	value, found, err := fx.broker.Secrets.Get(otherOwner, secretName)
 	require.NoError(t, err)
 	require.True(t, found)
 	require.Equal(t, "kept", value)
@@ -338,28 +338,28 @@ func TestBrokerPurgeHonoursACancelledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	require.ErrorIs(t, fx.broker.Purge(ctx, owner), context.Canceled)
+	require.ErrorIs(t, fx.broker.Purger.Purge(ctx, owner), context.Canceled)
 }
 
 func TestBrokerSecrets(t *testing.T) {
 	fx := newFixture(t, http.DefaultClient)
 
-	_, found, err := fx.broker.SecretGet(owner, secretName)
+	_, found, err := fx.broker.Secrets.Get(owner, secretName)
 	require.NoError(t, err)
 	require.False(t, found)
 
-	require.NoError(t, fx.broker.SecretSet(owner, secretName, "value"))
-	value, found, err := fx.broker.SecretGet(owner, secretName)
+	require.NoError(t, fx.broker.Secrets.Set(owner, secretName, "value"))
+	value, found, err := fx.broker.Secrets.Get(owner, secretName)
 	require.NoError(t, err)
 	require.True(t, found)
 	require.Equal(t, "value", value)
 
-	_, found, err = fx.broker.SecretGet(otherOwner, secretName)
+	_, found, err = fx.broker.Secrets.Get(otherOwner, secretName)
 	require.NoError(t, err)
 	require.False(t, found)
 
-	require.NoError(t, fx.broker.SecretDelete(owner, secretName))
-	_, found, err = fx.broker.SecretGet(owner, secretName)
+	require.NoError(t, fx.broker.Secrets.Delete(owner, secretName))
+	_, found, err = fx.broker.Secrets.Get(owner, secretName)
 	require.NoError(t, err)
 	require.False(t, found)
 }

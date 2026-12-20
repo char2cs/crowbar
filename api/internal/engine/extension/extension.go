@@ -92,7 +92,7 @@ func New(
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	impl := &extension{
 		registry:      ports.Registry,
-		reader:        registry.NewReader(unpacker),
+		reader:        registry.NewReader(unpacker.Reader),
 		unpacker:      unpacker,
 		home:          ports.Home,
 		bundled:       ports.Bundled,
@@ -131,7 +131,7 @@ func (e *extension) runTimers(
 	ctx context.Context,
 ) {
 	defer close(e.stopped)
-	e.timers.Run(ctx)
+	e.timers.Runner.Run(ctx)
 }
 
 func poolLane(
@@ -174,7 +174,7 @@ func (e *extension) serve(
 func (e *extension) disableAll(
 	ctx context.Context,
 ) error {
-	ids, err := e.unpacker.Installed()
+	ids, err := e.unpacker.Catalog.Installed()
 	if err != nil {
 		return fmt.Errorf(installedFailure, err)
 	}
@@ -228,7 +228,7 @@ func (e *extension) component(
 	wasm []byte,
 	err error,
 ) {
-	manifest, err := e.unpacker.Manifest(id)
+	manifest, err := e.unpacker.Reader.Manifest(id)
 	if err != nil {
 		return nil, err
 	}
@@ -236,7 +236,7 @@ func (e *extension) component(
 	if err != nil {
 		return nil, err
 	}
-	return e.unpacker.File(id, spec.Wasm)
+	return e.unpacker.Reader.File(id, spec.Wasm)
 }
 
 func (e *extension) opener(
@@ -281,7 +281,7 @@ func (e *extension) standard(
 	results []any,
 	err error,
 ) {
-	return e.marked(ctx, id, e.containment.Run, invoke)
+	return e.marked(ctx, id, e.containment.Runner.Run, invoke)
 }
 
 func (e *extension) pulled(
@@ -292,7 +292,7 @@ func (e *extension) pulled(
 	results []any,
 	err error,
 ) {
-	return e.marked(ctx, id, e.containment.RunPulled, invoke)
+	return e.marked(ctx, id, e.containment.Runner.RunPulled, invoke)
 }
 
 func (e *extension) marked(
@@ -322,7 +322,7 @@ func (e *extension) Local() local.Local {
 func (e *extension) On(
 	id domainextension.ID,
 ) bool {
-	return e.registry.On(id) && e.containment.Status(id).State != crash.StateCrashed
+	return e.registry.On(id) && e.containment.Status.Status(id).State != crash.StateCrashed
 }
 
 func (e *extension) Display(

@@ -21,7 +21,7 @@ func newCalls(
 	extension extension.ID,
 	table continuation.Table,
 ) *contract.Calls {
-	return contract.NewCalls(extension, table, table)
+	return contract.NewCalls(extension, table.Waiter, table.Settler)
 }
 
 func newTable() continuation.Table {
@@ -58,7 +58,7 @@ func TestCallsPendingCompleteAndList(t *testing.T) {
 	require.Empty(t, elsewhere)
 	require.False(t, completed.Failed)
 	require.Empty(t, afterwards)
-	value, awaitErr := table.Await(context.Background(), id, time.Second)
+	value, awaitErr := table.Waiter.Await(context.Background(), id, time.Second)
 	require.NoError(t, awaitErr)
 	var decoded wittypes.ToolResult
 	require.NoError(t, json.Unmarshal(value, &decoded))
@@ -92,7 +92,7 @@ func TestCallsFailEndsTheWaitWithTheReason(t *testing.T) {
 
 	require.NoError(t, err)
 	require.False(t, result.Failed)
-	_, awaitErr := table.Await(context.Background(), id, time.Second)
+	_, awaitErr := table.Waiter.Await(context.Background(), id, time.Second)
 	require.ErrorIs(t, awaitErr, model.ErrFailed)
 }
 

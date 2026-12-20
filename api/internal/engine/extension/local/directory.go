@@ -6,16 +6,18 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"log/slog"
 	"net/url"
 	"os"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
+	glebarez "github.com/glebarez/sqlite"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/serve"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	glebarez "github.com/glebarez/sqlite"
 )
 
 const (

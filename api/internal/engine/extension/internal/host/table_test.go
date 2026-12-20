@@ -3,8 +3,9 @@ package host
 import (
 	"context"
 	"errors"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/stretchr/testify/require"
 
@@ -117,7 +118,7 @@ func TestHosts_Usage(t *testing.T) {
 		return running, nil
 	})
 	require.NoError(t, err)
-	_, err = running.Pool.Call(context.Background(), pool.User, "action")
+	_, err = running.Pool.Caller.Call(context.Background(), pool.User, "action")
 	require.NoError(t, err)
 
 	instances, memory := held.Usage("demo")

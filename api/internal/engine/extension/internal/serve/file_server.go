@@ -3,16 +3,18 @@ package serve
 import (
 	"errors"
 	"fmt"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
+	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version"
-	"gopkg.in/yaml.v3"
 )
 
 const (

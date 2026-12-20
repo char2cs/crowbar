@@ -4,8 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"sync"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/google/uuid"
 

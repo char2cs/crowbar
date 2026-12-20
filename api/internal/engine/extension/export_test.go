@@ -2,9 +2,10 @@ package extension
 
 import (
 	"context"
+	"time"
+
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
@@ -21,7 +22,7 @@ func UseContainmentClock(
 
 func NewDispatcher(
 	ext Extension,
-) schedule.Dispatcher {
+) schedule.DispatchFunc {
 	return schedule.DispatchFunc(ext.(*extension).dispatch)
 }
 

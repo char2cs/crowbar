@@ -3,11 +3,12 @@ package declaration_test
 import (
 	"context"
 	"encoding/json"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"maps"
 	"slices"
 	"sync"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/stretchr/testify/require"
 

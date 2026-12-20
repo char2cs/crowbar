@@ -3,8 +3,9 @@ package interop_test
 import (
 	"context"
 	"errors"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/stretchr/testify/require"
 

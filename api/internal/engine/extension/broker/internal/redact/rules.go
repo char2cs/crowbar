@@ -1,6 +1,9 @@
 package redact
 
-import "regexp"
+import (
+	"fmt"
+	"regexp"
+)
 
 const masked = "***"
 
@@ -40,4 +43,20 @@ func (r *rules) mask(
 		safe = pattern.ReplaceAllString(safe, r.replacements[index])
 	}
 	return safe
+}
+
+func New() (
+	masker Masker,
+	err error,
+) {
+	built := &rules{}
+	for _, rule := range secretRules() {
+		pattern, compileErr := regexp.Compile(rule[0])
+		if compileErr != nil {
+			return nil, fmt.Errorf("redact: compile secret pattern: %w", compileErr)
+		}
+		built.patterns = append(built.patterns, pattern)
+		built.replacements = append(built.replacements, rule[1])
+	}
+	return built, nil
 }

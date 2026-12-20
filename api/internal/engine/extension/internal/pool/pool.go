@@ -1,56 +1,27 @@
 package pool
 
 import (
-	"context"
-
-	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/role"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/seat"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/trace"
 )
 
-type Pool interface {
-	Call(ctx context.Context, lane Lane, export string, args ...any) (results []any, err error)
-	Serve(ctx context.Context, lane Lane, export string, args ...any) (results []any, err error)
-	Exclusive(ctx context.Context, run func(ctx context.Context) error) (err error)
-	FailCall(ctx context.Context, id domaintrace.ID, reason string) (err error)
-	Background(ctx context.Context, target, export string, args ...any) (results []any, err error)
-	Close(ctx context.Context) (err error)
-	Stats() (stats Stats)
+type Pool struct {
+	Caller    role.Caller
+	Excluder  role.Excluder
+	Lifecycle role.Lifecycle
 }
 
 func New(
 	opener instance.Opener,
-	clock clock.Sleeper,
+	sleeper clock.Sleeper,
 	reporter report.Reporter,
-) Pool {
-	return &instances{opener: opener, clock: clock, reporter: reporter, jobs: map[string]*job{}, cancels: trace.NewCancels()}
+) (
+	pool Pool,
+) {
+	opened := &instances{opener: opener, clock: sleeper, reporter: reporter, jobs: map[string]*seat.Job{}, cancels: trace.NewCancels()}
+	return Pool{Caller: opened, Excluder: opened, Lifecycle: opened}
 }
-
-type job struct {
-	export  string
-	args    []any
-	done    chan struct{}
-	results []any
-	err     error
-}
-
-type Lane = seat.Lane
-
-const (
-	Slot       = seat.Slot
-	User       = seat.User
-	Background = seat.Background
-)
-
-type Overflow int
-
-const (
-	Queue Overflow = iota
-	Refuse
-)
-
-type Stats = seat.Stats

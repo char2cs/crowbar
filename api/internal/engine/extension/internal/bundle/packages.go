@@ -206,3 +206,34 @@ func abandon(
 	}
 	return errors.Join(cause, os.RemoveAll(created))
 }
+
+func NewUnpacker(
+	home string,
+	specs unpack.SpecReader,
+	compiler unpack.Compiler,
+) Unpacker {
+	return assemble(&packages{Versions: version.New(home), home: home, specs: specs, compiler: compiler, admit: refuseReserved})
+}
+
+func NewBundledUnpacker(
+	home string,
+	specs unpack.SpecReader,
+	compiler unpack.Compiler,
+) Unpacker {
+	return assemble(&packages{Versions: version.New(home), home: home, specs: specs, compiler: compiler, admit: requireReserved})
+}
+
+func assemble(
+	opened *packages,
+) (
+	unpacker Unpacker,
+) {
+	return Unpacker{
+		Staging:  opened,
+		Intake:   opened,
+		Catalog:  opened.Versions,
+		Rotation: opened.Versions,
+		Removal:  opened.Versions,
+		Reader:   opened.Versions,
+	}
+}

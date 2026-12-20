@@ -4,19 +4,19 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/trace"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -443,4 +443,89 @@ func TestRunRecordsGroupAndRemovesItAtEnd(t *testing.T) {
 	_, err = proc.Wait(context.Background())
 	require.NoError(t, err)
 	require.Eventually(t, func() bool { return len(recordPaths(t, fx.runDir)) == 0 }, waitDeadline, waitInterval)
+}
+
+func TestRunProgramNotFound(t *testing.T) {
+	fx := newFixture(t, testLimits())
+	spec := fx.shell(ownerA, "")
+	spec.Program = "crowbar-no-such-program"
+	_, err := fx.runner.Run(context.Background(), spec)
+	require.ErrorIs(t, err, model.ErrProgramNotFound)
+}
+
+func TestRunOwnSession(t *testing.T) {
+	fx := newFixture(t, testLimits())
+	proc := fx.run(t, fx.shell(ownerA, `ps -o pgid= -p $$; ps -o sid= -p $$; echo $$`))
+	fields := strings.Fields(collect(t, proc).stdout)
+	require.Len(t, fields, 3)
+	require.Equal(t, fields[2], fields[0])
+	require.Equal(t, fields[2], fields[1])
+}
+
+func processGone(
+	pid string,
+) (
+	gone bool,
+) {
+	out, err := exec.CommandContext(context.Background(), "ps", "-o", "stat=", "-p", pid).Output()
+	state := strings.TrimSpace(string(out))
+	return err != nil || state == "" || strings.HasPrefix(state, "Z")
+}
+
+func TestStopReachesTheWholeGroup(t *testing.T) {
+	fx := newFixture(t, testLimits())
+	proc := fx.run(t, fx.shell(ownerA, `sleep 600 & echo $!; read line < "$1"`, newGate(t)))
+	chunk, err := proc.Read(context.Background())
+	require.NoError(t, err)
+	pid := strings.TrimSpace(string(chunk.Data))
+	_, err = strconv.Atoi(pid)
+	require.NoError(t, err)
+
+	proc.Drop()
+	_, err = proc.Wait(context.Background())
+	require.ErrorIs(t, err, model.ErrCancelled)
+	require.Eventually(t, func() bool { return processGone(pid) }, waitDeadline, waitInterval)
+}
+
+func TestDrainLetsProcessesFinish(t *testing.T) {
+	limits := testLimits()
+	limits.DrainWait = waitDeadline
+	fx := newFixture(t, limits)
+	gate := newGate(t)
+	proc := fx.run(t, fx.shell(ownerA, `read line < "$1"; exit 4`, gate))
+
+	drained := make(chan struct{})
+	go func() {
+		fx.runner.Drain(context.Background(), launch.StopScope{Owner: ownerA})
+		close(drained)
+	}()
+	openGate(t, gate)
+	<-drained
+	code, err := proc.Wait(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, 4, code)
+}
+
+func TestDrainStopsStragglers(t *testing.T) {
+	fx := newFixture(t, testLimits())
+	proc := fx.run(t, fx.shell(ownerA, readyHold, newGate(t)))
+	_, err := proc.Read(context.Background())
+	require.NoError(t, err)
+
+	fx.runner.Drain(context.Background(), launch.StopScope{})
+	_, err = proc.Wait(context.Background())
+	require.ErrorIs(t, err, model.ErrCancelled)
+}
+
+func TestDrainStopsWhenItsContextEnds(t *testing.T) {
+	limits := testLimits()
+	limits.DrainWait = waitDeadline
+	fx := newFixture(t, limits)
+	proc := fx.run(t, fx.shell(ownerA, holdScript, newGate(t)))
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	fx.runner.Drain(ctx, launch.StopScope{})
+	_, err := proc.Wait(context.Background())
+	require.ErrorIs(t, err, model.ErrCancelled)
 }

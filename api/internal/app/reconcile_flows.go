@@ -26,7 +26,7 @@ func newReconcile(
 	events := in.Engines.Bus
 	removals := reconcile.NewStoredRemovals(repos.Intents, repos.Intents, repos.OperationSettle, repos.Folder, threads, space,
 		repos.OperationStart, repos.Intents)
-	leases := reconcile.NewBootLeases(in.Broker, repos.Lease)
+	leases := reconcile.NewBootLeases(in.Broker.Sweeper, repos.Lease)
 	moves := reconcile.NewBootMoves(agents.Recover(), repos.SpaceReader, repos.Folder, threads)
 	placements := reconcile.NewBootPlacements(repos.SpaceReader, repos.Folder, threads, repos.OperationReader, repos.Folder, repos.Folder, threads)
 	operations := reconcile.NewBootOperations(repos.Intents, repos.OperationReader, repos.Intents, repos.OperationSettle, threads, threads,

@@ -1,12 +1,14 @@
 package secret
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -123,6 +125,19 @@ func translate(
 }
 
 func (k *vault) Purge(
+	ctx context.Context,
+	id extension.ID,
+) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := k.purge(id.String()); err != nil {
+		return fmt.Errorf("broker: purge secrets of %s: %w", id, err)
+	}
+	return nil
+}
+
+func (k *vault) purge(
 	extension string,
 ) error {
 	k.guard.Lock()

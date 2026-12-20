@@ -2,9 +2,10 @@ package submit_test
 
 import (
 	"errors"
+	"testing"
+
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/submit"
-	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

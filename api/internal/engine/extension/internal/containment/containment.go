@@ -1,28 +1,10 @@
 package containment
 
 import (
-	"context"
-	"time"
-
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment/internal/role"
 )
 
-type Containment interface {
-	Run(ctx context.Context, id extension.ID, invoke func(ctx context.Context) ([]any, error)) (results []any, err error)
-	RunPulled(ctx context.Context, id extension.ID, invoke func(ctx context.Context) ([]any, error)) (results []any, err error)
-	Restart(id extension.ID)
-	Status(id extension.ID) crash.Status
-	Latency(id extension.ID) (p50, p95 time.Duration)
-}
-
-func New(
-	now func() time.Time,
-) Containment {
-	return &monitor{
-		now:       now,
-		records:   map[extension.ID]*crash.Record{},
-		latencies: map[extension.ID]*latencyRing{},
-	}
+type Containment struct {
+	Runner role.Runner
+	Status role.Status
 }

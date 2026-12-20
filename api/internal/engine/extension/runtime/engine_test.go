@@ -88,7 +88,7 @@ func (clock *fakeClock) disarm(timer *fakeTimer) (wasActive bool) {
 }
 
 func (clock *fakeClock) ThreadCPU() (
-	cpu cpu.Thread,
+	thread cpu.Thread,
 	err error,
 ) {
 	return fakeThreadCPU{clock: clock}, nil
@@ -96,13 +96,13 @@ func (clock *fakeClock) ThreadCPU() (
 
 type fakeThreadCPU struct{ clock *fakeClock }
 
-func (cpu fakeThreadCPU) Used() (
+func (probe fakeThreadCPU) Used() (
 	used time.Duration,
 	err error,
 ) {
-	cpu.clock.mu.Lock()
-	defer cpu.clock.mu.Unlock()
-	return cpu.clock.cpu, nil
+	probe.clock.mu.Lock()
+	defer probe.clock.mu.Unlock()
+	return probe.clock.cpu, nil
 }
 
 func (clock *fakeClock) Advance(by time.Duration) {
@@ -150,8 +150,8 @@ func TestCheck4TimeBlockedInImportIsNotCharged(t *testing.T) {
 	clock := newFakeClock()
 	engine := newEngine(ctx, t, cpuConfig(sharedCache(), clock))
 	host, child := blockedHost()
-	instance := spawn(ctx, t, engine, compileFixture(ctx, t, engine, benchFixture), host)
-	finished := startBlocked(ctx, instance, child)
+	live := spawn(ctx, t, engine, compileFixture(ctx, t, engine, benchFixture), host)
+	finished := startBlocked(ctx, live, child)
 	clock.Advance(10 * cpuLimit)
 	close(child.release)
 	require.NoError(t, <-finished)
@@ -162,8 +162,8 @@ func TestCheck4WallTimeWithoutCPUDoesNotTrap(t *testing.T) {
 	clock := newFakeClock()
 	engine := newEngine(ctx, t, cpuConfig(sharedCache(), clock))
 	host, child := blockedHost()
-	instance := spawn(ctx, t, engine, compileFixture(ctx, t, engine, benchFixture), host)
-	finished := startBlocked(ctx, instance, child)
+	live := spawn(ctx, t, engine, compileFixture(ctx, t, engine, benchFixture), host)
+	finished := startBlocked(ctx, live, child)
 	clock.AdvanceWall(10 * cpuLimit)
 	close(child.release)
 	require.NoError(t, <-finished)
@@ -195,15 +195,15 @@ func TestPermissionRoundTrip(t *testing.T) {
 			fs := &checkFs{}
 			host := benchHost()
 			host.Fs = fs
-			instance := spawn(ctx, t, engine, compileFixture(ctx, t, engine, fixture.path), host)
-			denied, err := act(ctx, instance, "denied", "")
+			live := spawn(ctx, t, engine, compileFixture(ctx, t, engine, fixture.path), host)
+			denied, err := act(ctx, live, "denied", "")
 			require.NoError(t, err)
 			want := wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: denialScope}}
 			require.True(t, denied.Failed)
 			require.Equal(t, want, denied.Err)
 			require.Equal(t, int32(1), fs.reads.Load())
 			fs.approved.Store(true)
-			retried, err := act(ctx, instance, "denied", "")
+			retried, err := act(ctx, live, "denied", "")
 			require.NoError(t, err)
 			require.False(t, retried.Failed)
 			require.Equal(t, int32(2), fs.reads.Load())
@@ -233,9 +233,9 @@ func TestGuestCall(t *testing.T) {
 
 func TestGuestUsage(t *testing.T) {
 	ctx := context.Background()
-	instance := liveInstance(ctx, t)
+	live := liveInstance(ctx, t)
 
-	usage := instance.Usage()
+	usage := live.Usage()
 
 	require.False(t, usage.Held)
 	require.Positive(t, usage.Memory)
@@ -254,9 +254,9 @@ func TestWireTypesCarryAnActionCall(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
-			instance := liveInstance(ctx, t)
+			live := liveInstance(ctx, t)
 			value := wittypes.Context{SpaceId: testSpace, Origin: tc.origin}
-			results, err := instance.Call(ctx, "action", tc.id, value, "")
+			results, err := live.Call(ctx, "action", tc.id, value, "")
 			require.NoError(t, err)
 			result, isAction := results[0].(witabi.Result[wittypes.ActionResult, wittypes.Error])
 			require.True(t, isAction)
@@ -272,9 +272,9 @@ func TestWacogoInstantiateAndClose(t *testing.T) {
 	module, err := engine.Compile(ctx, benchWasm(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
-	instance, err := engine.Instantiate(ctx, module, benchHost())
+	live, err := engine.Instantiate(ctx, module, benchHost())
 	require.NoError(t, err)
-	require.NoError(t, instance.Close(ctx))
+	require.NoError(t, live.Close(ctx))
 }
 
 func cpuConfig(
@@ -293,15 +293,15 @@ func liveInstance(
 	ctx context.Context,
 	t *testing.T,
 ) (
-	instance guest.Instance,
+	live guest.Instance,
 ) {
 	t.Helper()
 	engine := benchRuntime(ctx, t, t.TempDir())
 	module, err := engine.Compile(ctx, benchWasm(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
-	instance, err = engine.Instantiate(ctx, module, benchHost())
+	live, err = engine.Instantiate(ctx, module, benchHost())
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, instance.Close(ctx)) })
-	return instance
+	t.Cleanup(func() { require.NoError(t, live.Close(ctx)) })
+	return live
 }

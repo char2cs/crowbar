@@ -99,7 +99,7 @@ func TestInstall_CompileFailure(t *testing.T) {
 
 			require.ErrorIs(t, err, archive.ErrRejected)
 			require.NoDirExists(t, filepath.Join(home, "demo", "2.0.0"))
-			version, currentErr := failing.Current("demo")
+			version, currentErr := failing.Catalog.Current("demo")
 			require.Equal(t, tt.prior, version)
 			require.Equal(t, tt.prior == "", currentErr != nil)
 		})
@@ -197,7 +197,7 @@ func TestInstall_KillAtEachStepLeavesOldOrNew(t *testing.T) {
 			restarted := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{})
 
 			require.Equal(t, tt.wantLive, current(t, restarted))
-			require.NoError(t, restarted.Recover())
+			require.NoError(t, restarted.Removal.Recover())
 			install(t, restarted, "2.0.0")
 			require.Equal(t, "2.0.0", current(t, restarted))
 		})
@@ -509,7 +509,7 @@ func TestInstalled(t *testing.T) {
 	t.Run("missing home", func(t *testing.T) {
 		stage := bundle.NewUnpacker(filepath.Join(t.TempDir(), "none"), fakeSpecs{}, &fakeCompiler{})
 
-		ids, err := stage.Installed()
+		ids, err := stage.Catalog.Installed()
 
 		require.NoError(t, err)
 		require.Empty(t, ids)
@@ -521,7 +521,7 @@ func TestInstalled(t *testing.T) {
 		require.NoError(t, os.MkdirAll(filepath.Join(home, ".unpack-x"), 0o700))
 		require.NoError(t, os.WriteFile(filepath.Join(home, "file"), nil, 0o600))
 
-		ids, err := stage.Installed()
+		ids, err := stage.Catalog.Installed()
 
 		require.NoError(t, err)
 		require.Equal(t, []extension.ID{"demo"}, ids)

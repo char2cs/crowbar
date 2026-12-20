@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	poolmodel "github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 
 	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
@@ -24,7 +26,7 @@ func (p *instances) Call(
 	results []any,
 	err error,
 ) {
-	return p.invoke(ctx, lane, Queue, export, args)
+	return p.invoke(ctx, lane, poolmodel.Queue, export, args)
 }
 
 func (p *instances) Serve(
@@ -36,13 +38,13 @@ func (p *instances) Serve(
 	results []any,
 	err error,
 ) {
-	return p.invoke(ctx, lane, Refuse, export, args)
+	return p.invoke(ctx, lane, poolmodel.Refuse, export, args)
 }
 
 func (p *instances) invoke(
 	ctx context.Context,
 	lane Lane,
-	overflow Overflow,
+	overflow poolmodel.Overflow,
 	export string,
 	args []any,
 ) (
@@ -99,14 +101,14 @@ func crashed(
 ) (
 	ok bool,
 ) {
-	var crash *crash.Error
-	return errors.As(err, &crash) || errors.Is(err, budget.ErrCPUBudget)
+	var trap *crash.Error
+	return errors.As(err, &trap) || errors.Is(err, budget.ErrCPUBudget)
 }
 
 func (p *instances) acquireGated(
 	ctx context.Context,
 	lane Lane,
-	overflow Overflow,
+	overflow poolmodel.Overflow,
 ) (
 	m *seat.Member,
 	leave func(),
@@ -127,12 +129,12 @@ func (p *instances) acquireGated(
 func (p *instances) acquire(
 	ctx context.Context,
 	lane Lane,
-	overflow Overflow,
+	overflow poolmodel.Overflow,
 ) (
 	m *seat.Member,
 	err error,
 ) {
-	if lane < Slot || int(lane) >= seat.Count {
+	if lane < Slot || int(lane) >= poolmodel.Count {
 		return nil, unknownLane()
 	}
 	for {
@@ -224,7 +226,7 @@ func (p *instances) Background(
 	if queued {
 		return p.join(ctx, j)
 	}
-	m, leave, err := p.acquireGated(ctx, Background, Queue)
+	m, leave, err := p.acquireGated(ctx, Background, poolmodel.Queue)
 	export, args = p.start(target, j)
 	if err != nil {
 		p.finish(j, nil, err)
@@ -241,23 +243,23 @@ func (p *instances) enqueue(
 	export string,
 	args []any,
 ) (
-	j *job,
+	j *seat.Job,
 	queued bool,
 ) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if j, queued = p.jobs[target]; queued {
-		j.export, j.args = export, args
+		j.Export, j.Args = export, args
 		return j, true
 	}
-	j = &job{export: export, args: args, done: make(chan struct{})}
+	j = &seat.Job{Export: export, Args: args, Done: make(chan struct{})}
 	p.jobs[target] = j
 	return j, false
 }
 
 func (p *instances) start(
 	target string,
-	j *job,
+	j *seat.Job,
 ) (
 	export string,
 	args []any,
@@ -265,28 +267,28 @@ func (p *instances) start(
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	delete(p.jobs, target)
-	return j.export, j.args
+	return j.Export, j.Args
 }
 
 func (p *instances) finish(
-	j *job,
+	j *seat.Job,
 	results []any,
 	err error,
 ) {
-	j.results, j.err = results, err
-	close(j.done)
+	j.Results, j.Err = results, err
+	close(j.Done)
 }
 
 func (p *instances) join(
 	ctx context.Context,
-	j *job,
+	j *seat.Job,
 ) (
 	results []any,
 	err error,
 ) {
 	select {
-	case <-j.done:
-		return j.results, j.err
+	case <-j.Done:
+		return j.Results, j.Err
 	case <-ctx.Done():
 		return nil, fmt.Errorf(joinFailure, ctx.Err())
 	}

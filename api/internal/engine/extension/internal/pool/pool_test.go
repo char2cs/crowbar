@@ -119,7 +119,7 @@ func newOpener() *fakeOpener {
 func (o *fakeOpener) Open(
 	context.Context,
 ) (
-	instance instance.Instance,
+	opened instance.Instance,
 	err error,
 ) {
 	o.mu.Lock()
@@ -183,7 +183,7 @@ func (r *rig) call(
 ) {
 	done = make(chan outcome, 1)
 	go func() {
-		results, err := r.pool.Call(context.Background(), lane, actionExport, args...)
+		results, err := r.pool.Caller.Call(context.Background(), lane, actionExport, args...)
 		done <- outcome{results: results, err: err}
 	}()
 	return done
@@ -197,7 +197,7 @@ func (r *rig) serve(
 ) {
 	done = make(chan outcome, 1)
 	go func() {
-		results, err := r.pool.Serve(context.Background(), lane, export)
+		results, err := r.pool.Caller.Serve(context.Background(), lane, export)
 		done <- outcome{results: results, err: err}
 	}()
 	return done
@@ -250,10 +250,10 @@ func TestCloseUnloadsIdleInstancesAndRefusesCalls(t *testing.T) {
 	rec, done := r.hold(pool.User)
 	finish(t, rec, done)
 
-	require.NoError(t, r.pool.Close(context.Background()))
+	require.NoError(t, r.pool.Lifecycle.Close(context.Background()))
 
 	require.Equal(t, 1, <-r.opener.closed)
-	_, err := r.pool.Call(context.Background(), pool.User, actionExport)
+	_, err := r.pool.Caller.Call(context.Background(), pool.User, actionExport)
 	require.Equal(t, "closed", reason(t, err))
 }
 
@@ -262,7 +262,7 @@ func TestCloseReleasesWaiters(t *testing.T) {
 	rec, done := r.hold(pool.Slot)
 	waiting := r.call(pool.Slot)
 
-	require.NoError(t, r.pool.Close(context.Background()))
+	require.NoError(t, r.pool.Lifecycle.Close(context.Background()))
 
 	require.Equal(t, "closed", reason(t, (<-waiting).err))
 	rec.finish <- nil
@@ -319,7 +319,7 @@ func TestStats(t *testing.T) {
 			r := newRig()
 			calls := holdLanes(r, tt.lanes, tt.memory)
 
-			require.Equal(t, tt.want, r.pool.Stats())
+			require.Equal(t, tt.want, r.pool.Lifecycle.Stats())
 
 			calls.finish(t)
 		})
@@ -332,7 +332,7 @@ func TestStatsCountsIdleInstances(t *testing.T) {
 	calls.finish(t)
 	r.clock.next(t, model.IdleUnload)
 
-	require.Equal(t, pool.Stats{Instances: 1, Memory: 5}, r.pool.Stats())
+	require.Equal(t, pool.Stats{Instances: 1, Memory: 5}, r.pool.Lifecycle.Stats())
 }
 
 func TestLaneLimits(t *testing.T) {
@@ -434,7 +434,7 @@ func TestCallRejectsUnknownLane(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig()
 
-			_, err := r.pool.Call(context.Background(), tt.lane, actionExport)
+			_, err := r.pool.Caller.Call(context.Background(), tt.lane, actionExport)
 
 			require.ErrorIs(t, err, model.ErrInvalid)
 			require.Zero(t, r.opener.opened())
@@ -446,16 +446,16 @@ func TestMemoryRefusalIsUnavailableMemory(t *testing.T) {
 	r := newRig()
 	r.opener.err = fmt.Errorf("admit: %w", wasmmemory.ErrUnavailable)
 
-	_, err := r.pool.Call(context.Background(), pool.User, actionExport)
+	_, err := r.pool.Caller.Call(context.Background(), pool.User, actionExport)
 
 	require.Equal(t, "memory", reason(t, err))
 }
 
 func TestClosedPoolIsUnavailableClosed(t *testing.T) {
 	r := newRig()
-	require.NoError(t, r.pool.Close(context.Background()))
+	require.NoError(t, r.pool.Lifecycle.Close(context.Background()))
 
-	_, err := r.pool.Call(context.Background(), pool.User, actionExport)
+	_, err := r.pool.Caller.Call(context.Background(), pool.User, actionExport)
 
 	require.Equal(t, "closed", reason(t, err))
 }
@@ -479,7 +479,7 @@ func TestCancelledWaiterLeavesWithoutHoldingAnInstance(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	failed := make(chan error, 1)
 	go func() {
-		_, err := r.pool.Call(ctx, pool.Slot, actionExport)
+		_, err := r.pool.Caller.Call(ctx, pool.Slot, actionExport)
 		failed <- err
 	}()
 
@@ -503,7 +503,7 @@ func TestCallRestartsTheIdleWindow(t *testing.T) {
 	r.clock.next(t, model.IdleUnload)
 	stale.fire <- time.Time{}
 
-	require.NoError(t, r.pool.Close(t.Context()))
+	require.NoError(t, r.pool.Lifecycle.Close(t.Context()))
 	require.Empty(t, r.opener.deactivated)
 }
 
@@ -531,7 +531,7 @@ func startExclusive(
 		leave:  make(chan struct{}),
 		result: make(chan error, 1),
 	}
-	go func() { run.result <- r.pool.Exclusive(context.Background(), run.hold) }()
+	go func() { run.result <- r.pool.Excluder.Exclusive(context.Background(), run.hold) }()
 	<-run.inside
 	return run
 }
@@ -557,11 +557,11 @@ func admitVia(
 ) {
 	switch path {
 	case "serve":
-		_, err = r.pool.Serve(ctx, pool.Slot, actionExport)
+		_, err = r.pool.Caller.Serve(ctx, pool.Slot, actionExport)
 	case "background":
-		_, err = r.pool.Background(ctx, "target", actionExport)
+		_, err = r.pool.Caller.Background(ctx, "target", actionExport)
 	default:
-		_, err = r.pool.Call(ctx, pool.Slot, actionExport)
+		_, err = r.pool.Caller.Call(ctx, pool.Slot, actionExport)
 	}
 	return err
 }
@@ -600,7 +600,7 @@ func TestGateSerialisesExclusiveRuns(t *testing.T) {
 	run := startExclusive(r)
 	second := newRunSpy(nil)
 	secondResult := make(chan error, 1)
-	go func() { secondResult <- r.pool.Exclusive(context.Background(), second.run) }()
+	go func() { secondResult <- r.pool.Excluder.Exclusive(context.Background(), second.run) }()
 
 	require.False(t, second.started())
 	close(run.leave)
@@ -617,7 +617,7 @@ func TestCancelsFailEveryCallOfOneTrace(t *testing.T) {
 	second := r.callTraced(traceOne, pool.User)
 	<-r.opener.started
 
-	require.NoError(t, r.pool.FailCall(context.Background(), traceOne, "denied"))
+	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, "denied"))
 
 	require.ErrorIs(t, (<-first).err, model.ErrFailed)
 	require.ErrorIs(t, (<-second).err, model.ErrFailed)
@@ -631,7 +631,7 @@ func TestCancelsForgetFinishedCalls(t *testing.T) {
 	secondRec := <-r.opener.started
 	finish(t, firstRec, first)
 
-	require.NoError(t, r.pool.FailCall(context.Background(), traceOne, "denied"))
+	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, "denied"))
 
 	require.ErrorIs(t, (<-second).err, model.ErrFailed)
 	secondRec.finish <- nil
@@ -641,7 +641,7 @@ func TestCancelsLeaveUntracedCallsUnfailable(t *testing.T) {
 	r := newRig()
 	rec, done := r.hold(pool.Slot)
 
-	err := r.pool.FailCall(context.Background(), traceOne, "denied")
+	err := r.pool.Excluder.FailCall(context.Background(), traceOne, "denied")
 
 	require.ErrorIs(t, err, model.ErrNotFound)
 	finish(t, rec, done)

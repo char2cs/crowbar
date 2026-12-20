@@ -9,18 +9,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
 )
 
-func TestClockFunc_After(t *testing.T) {
-	var got time.Duration
-	clock := clock.Func(func(delay time.Duration) <-chan time.Time {
-		got = delay
-		return nil
-	})
-
-	clock.After(3 * time.Second)
-
-	require.Equal(t, 3*time.Second, got)
-}
-
 func TestSystemClock_After(t *testing.T) {
 	tests := []struct {
 		name  string

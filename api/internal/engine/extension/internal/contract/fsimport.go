@@ -51,7 +51,7 @@ func (f *Fsimport) Read(
 	if offset > math.MaxInt64 {
 		return brokerFailed[[]uint8](model.Invalid{Reason: offsetReason}), nil
 	}
-	data, err := f.broker.Read(scope, path, int64(offset), int64(length))
+	data, err := f.broker.Reader.Read(scope, path, int64(offset), int64(length))
 	if err != nil {
 		return brokerFailed[[]uint8](err), nil
 	}
@@ -70,7 +70,7 @@ func (f *Fsimport) Write(
 	if err != nil {
 		return brokerFailed[witabi.Unit](err), nil
 	}
-	return unit(f.broker.Write(scope, path, data)), nil
+	return unit(f.broker.Writer.Write(scope, path, data)), nil
 }
 
 func (f *Fsimport) List(
@@ -84,7 +84,7 @@ func (f *Fsimport) List(
 	if err != nil {
 		return brokerFailed[[]witfs.Entry](err), nil
 	}
-	entries, err := f.broker.List(scope, path)
+	entries, err := f.broker.Reader.List(scope, path)
 	if err != nil {
 		return brokerFailed[[]witfs.Entry](err), nil
 	}
@@ -106,7 +106,7 @@ func (f *Fsimport) Stat(
 	if err != nil {
 		return brokerFailed[witfs.Entry](err), nil
 	}
-	entry, err := f.broker.Stat(scope, path)
+	entry, err := f.broker.Reader.Stat(scope, path)
 	if err != nil {
 		return brokerFailed[witfs.Entry](err), nil
 	}
@@ -125,7 +125,7 @@ func (f *Fsimport) Remove(
 	if err != nil {
 		return brokerFailed[witabi.Unit](err), nil
 	}
-	return unit(f.broker.Remove(scope, path, brokerDepth(depth))), nil
+	return unit(f.broker.Remover.Remove(scope, path, brokerDepth(depth))), nil
 }
 
 func (f *Fsimport) Rename(
@@ -140,7 +140,7 @@ func (f *Fsimport) Rename(
 	if err != nil {
 		return brokerFailed[witabi.Unit](err), nil
 	}
-	return unit(f.broker.Rename(scope, from, to)), nil
+	return unit(f.broker.Writer.Rename(scope, from, to)), nil
 }
 
 func (f *Fsimport) Mkdir(
@@ -154,7 +154,7 @@ func (f *Fsimport) Mkdir(
 	if err != nil {
 		return brokerFailed[witabi.Unit](err), nil
 	}
-	return unit(f.broker.Mkdir(scope, path)), nil
+	return unit(f.broker.Writer.Mkdir(scope, path)), nil
 }
 
 func (f *Fsimport) reading(

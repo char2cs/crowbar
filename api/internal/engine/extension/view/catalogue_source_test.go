@@ -2,12 +2,13 @@ package view_test
 
 import (
 	"context"
-	"github.com/char2cs/crowbar/api/internal/domain/catalogue"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"maps"
 	"slices"
 	"sync"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/catalogue"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

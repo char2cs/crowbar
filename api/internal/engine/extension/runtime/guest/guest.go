@@ -26,7 +26,7 @@ func New(
 	return &guest{inner: inner, budget: meter, limits: limits, account: account}
 }
 
-func (instance *guest) Call(
+func (wrapped *guest) Call(
 	ctx context.Context,
 	export string,
 	args ...any,
@@ -34,8 +34,8 @@ func (instance *guest) Call(
 	results []any,
 	err error,
 ) {
-	err = instance.budget.Run(ctx, instance.limits, func(callCtx context.Context) (callErr error) {
-		results, callErr = instance.inner.Call(callCtx, export, args...)
+	err = wrapped.budget.Run(ctx, wrapped.limits, func(callCtx context.Context) (callErr error) {
+		results, callErr = wrapped.inner.Call(callCtx, export, args...)
 		return callErr
 	})
 	if err != nil {
@@ -44,12 +44,12 @@ func (instance *guest) Call(
 	return results, nil
 }
 
-func (instance *guest) Usage() (usage Usage) {
-	return Usage{Held: instance.inner.Held(), Memory: instance.account.Used()}
+func (wrapped *guest) Usage() (usage Usage) {
+	return Usage{Held: wrapped.inner.Held(), Memory: wrapped.account.Used()}
 }
 
-func (instance *guest) Close(ctx context.Context) (err error) {
-	err = instance.inner.Close(ctx)
-	instance.account.Close()
+func (wrapped *guest) Close(ctx context.Context) (err error) {
+	err = wrapped.inner.Close(ctx)
+	wrapped.account.Close()
 	return err
 }

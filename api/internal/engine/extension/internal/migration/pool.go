@@ -16,5 +16,5 @@ func (m Pool) Exclusive(
 	_ extension.ID,
 	run func(ctx context.Context) error,
 ) error {
-	return m.Instances.Exclusive(ctx, run)
+	return m.Instances.Excluder.Exclusive(ctx, run)
 }

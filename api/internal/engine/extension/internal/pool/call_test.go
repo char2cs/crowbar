@@ -72,10 +72,10 @@ func BenchmarkColdActivation(b *testing.B) {
 	ctx := context.Background()
 	for range b.N {
 		p := pool.New(instantOpener{}, neverClock{}, discardReporter{})
-		if _, err := p.Call(ctx, pool.User, actionExport); err != nil {
+		if _, err := p.Caller.Call(ctx, pool.User, actionExport); err != nil {
 			b.Fatal(err)
 		}
-		if err := p.Close(ctx); err != nil {
+		if err := p.Lifecycle.Close(ctx); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -85,11 +85,11 @@ func BenchmarkWarmCall(b *testing.B) {
 	ctx := context.Background()
 	p := pool.New(instantOpener{}, neverClock{}, discardReporter{})
 	for range b.N {
-		if _, err := p.Call(ctx, pool.User, actionExport); err != nil {
+		if _, err := p.Caller.Call(ctx, pool.User, actionExport); err != nil {
 			b.Fatal(err)
 		}
 	}
-	if err := p.Close(ctx); err != nil {
+	if err := p.Lifecycle.Close(ctx); err != nil {
 		b.Fatal(err)
 	}
 }
@@ -136,7 +136,7 @@ func TestExclusiveRunsWithNothingInFlight(t *testing.T) {
 			r := newRig()
 			spy := newRunSpy(tt.err)
 
-			err := r.pool.Exclusive(context.Background(), spy.run)
+			err := r.pool.Excluder.Exclusive(context.Background(), spy.run)
 
 			require.ErrorIs(t, err, tt.err)
 			require.True(t, spy.started())
@@ -149,7 +149,7 @@ func TestExclusiveWaitsForInFlightCalls(t *testing.T) {
 	rec, done := r.hold(pool.Slot)
 	spy := newRunSpy(nil)
 	exclusive := make(chan error, 1)
-	go func() { exclusive <- r.pool.Exclusive(context.Background(), spy.run) }()
+	go func() { exclusive <- r.pool.Excluder.Exclusive(context.Background(), spy.run) }()
 
 	require.False(t, spy.started())
 	finish(t, rec, done)
@@ -163,7 +163,7 @@ func TestExclusiveCancelledWhileWaitingReopensAdmission(t *testing.T) {
 	rec, done := r.hold(pool.Slot)
 	ctx, cancel := context.WithCancel(context.Background())
 	exclusive := make(chan error, 1)
-	go func() { exclusive <- r.pool.Exclusive(ctx, newRunSpy(nil).run) }()
+	go func() { exclusive <- r.pool.Excluder.Exclusive(ctx, newRunSpy(nil).run) }()
 
 	cancel()
 
@@ -184,7 +184,7 @@ func (r *rig) callTraced(
 	done = make(chan outcome, 1)
 	ctx := trace.With(context.Background(), id)
 	go func() {
-		results, err := r.pool.Call(ctx, lane, actionExport)
+		results, err := r.pool.Caller.Call(ctx, lane, actionExport)
 		done <- outcome{results: results, err: err}
 	}()
 	return done
@@ -203,7 +203,7 @@ func TestFailCallEndsTheTracedCallWithTheReason(t *testing.T) {
 	done := r.callTraced(traceOne, pool.Slot)
 	<-r.opener.started
 
-	require.NoError(t, r.pool.FailCall(context.Background(), traceOne, "needs approval"))
+	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, "needs approval"))
 
 	got := <-done
 	require.ErrorIs(t, got.err, model.ErrFailed)
@@ -217,7 +217,7 @@ func TestFailCallLeavesOtherTracesRunning(t *testing.T) {
 	done := r.callTraced(traceOne, pool.Slot)
 	<-r.opener.started
 
-	require.NoError(t, r.pool.FailCall(context.Background(), traceOne, "denied"))
+	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, "denied"))
 
 	require.ErrorIs(t, (<-done).err, model.ErrFailed)
 	finish(t, otherRec, other)
@@ -226,7 +226,7 @@ func TestFailCallLeavesOtherTracesRunning(t *testing.T) {
 func TestFailCallNeverCalledTrace(t *testing.T) {
 	r := newRig()
 
-	err := r.pool.FailCall(context.Background(), traceOne, "late")
+	err := r.pool.Excluder.FailCall(context.Background(), traceOne, "late")
 
 	require.ErrorIs(t, err, model.ErrNotFound)
 }
@@ -235,7 +235,7 @@ func TestFailCallFinishedTrace(t *testing.T) {
 	r := newRig()
 	r.finishedTrace(t)
 
-	err := r.pool.FailCall(context.Background(), traceOne, "late")
+	err := r.pool.Excluder.FailCall(context.Background(), traceOne, "late")
 
 	require.ErrorIs(t, err, model.ErrNotFound)
 }
@@ -245,14 +245,14 @@ func TestWithTraceNamesTheCallItCarries(t *testing.T) {
 	ctx := trace.With(context.Background(), "named")
 	done := make(chan outcome, 1)
 	go func() {
-		results, err := r.pool.Call(ctx, pool.Slot, actionExport)
+		results, err := r.pool.Caller.Call(ctx, pool.Slot, actionExport)
 		done <- outcome{results: results, err: err}
 	}()
 	<-r.opener.started
 
-	wrong := r.pool.FailCall(context.Background(), "other", "denied")
+	wrong := r.pool.Excluder.FailCall(context.Background(), "other", "denied")
 	require.ErrorIs(t, wrong, model.ErrNotFound)
-	require.NoError(t, r.pool.FailCall(context.Background(), "named", "denied"))
+	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), "named", "denied"))
 
 	require.ErrorIs(t, (<-done).err, model.ErrFailed)
 }
@@ -285,7 +285,7 @@ func TestCallReportsOpenFailures(t *testing.T) {
 			r := newRig()
 			r.opener.err = tt.err
 
-			_, err := r.pool.Call(context.Background(), pool.User, actionExport)
+			_, err := r.pool.Caller.Call(context.Background(), pool.User, actionExport)
 
 			tt.check(t, err)
 		})
@@ -295,7 +295,7 @@ func TestCallReportsOpenFailures(t *testing.T) {
 func TestFailedOpenFreesTheLaneForTheNextCall(t *testing.T) {
 	r := newRig()
 	r.opener.err = errOpen
-	_, err := r.pool.Call(context.Background(), pool.User, actionExport)
+	_, err := r.pool.Caller.Call(context.Background(), pool.User, actionExport)
 	require.Error(t, err)
 	r.opener.err = nil
 
@@ -313,7 +313,7 @@ func (r *rig) background(
 ) {
 	done = make(chan outcome, 1)
 	go func() {
-		results, err := r.pool.Background(context.Background(), target, eventExport, args...)
+		results, err := r.pool.Caller.Background(context.Background(), target, eventExport, args...)
 		done <- outcome{results: results, err: err}
 	}()
 	return done

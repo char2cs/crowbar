@@ -3,13 +3,14 @@ package registry_test
 import (
 	"context"
 	"errors"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"maps"
 	"os"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

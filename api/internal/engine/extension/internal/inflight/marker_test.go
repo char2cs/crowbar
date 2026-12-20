@@ -1,9 +1,10 @@
 package inflight_test
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"os"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/stretchr/testify/require"
 

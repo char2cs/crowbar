@@ -174,11 +174,11 @@ func (files *jail) Rename(
 	if err != nil {
 		return err
 	}
-	if source.root != destination.root {
+	if source.Root != destination.Root {
 		return model.ErrCrossRoot
 	}
 	return files.open(source, func(root *os.Root) error {
-		if renameErr := root.Rename(source.rel, destination.rel); renameErr != nil {
+		if renameErr := root.Rename(source.Rel, destination.Rel); renameErr != nil {
 			return fmt.Errorf("fs: rename: %w", renameErr)
 		}
 		return nil

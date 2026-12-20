@@ -204,11 +204,20 @@ func TestSweepKillsOrphanedGroup(t *testing.T) {
 
 			require.NoError(t, newSweeper(t, dir).Sweep(context.Background()))
 
-			require.Eventually(t, func() bool { return processGone(proc.out) }, waitDeadline, waitInterval)
-			require.Eventually(t, proc.ended, waitDeadline, waitInterval)
-			require.Empty(t, recordPaths(t, dir))
+			requireSweptAway(t, dir, proc)
 		})
 	}
+}
+
+func requireSweptAway(
+	t *testing.T,
+	dir string,
+	proc leader,
+) {
+	t.Helper()
+	require.Eventually(t, func() bool { return processGone(proc.out) }, waitDeadline, waitInterval)
+	require.Eventually(t, proc.ended, waitDeadline, waitInterval)
+	require.Empty(t, recordPaths(t, dir))
 }
 
 func TestSweepWithoutRecordsDoesNothing(t *testing.T) {

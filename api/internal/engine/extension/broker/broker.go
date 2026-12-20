@@ -1,11 +1,8 @@
 package broker
 
 import (
-	"context"
 	"log/slog"
 	"net/http"
-
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
@@ -14,33 +11,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/secret"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 )
 
-type Broker interface {
-	Run(ctx context.Context, spec launch.Spec) (proc Process, err error)
-	Drain(ctx context.Context, scope launch.StopScope)
-	Sweep(ctx context.Context) (err error)
-	Read(scope tree.Scope, path string, offset, length int64) (data []byte, err error)
-	Write(scope tree.Scope, path string, data []byte) (err error)
-	List(scope tree.Scope, path string) (entries []tree.Entry, err error)
-	Stat(scope tree.Scope, path string) (entry tree.Entry, err error)
-	Remove(scope tree.Scope, path string, depth tree.Depth) (err error)
-	Rename(scope tree.Scope, from, to string) (err error)
-	Mkdir(scope tree.Scope, path string) (err error)
-	Fetch(ctx context.Context, req fetch.Request) (res fetch.Response, err error)
-	SecretGet(extension, name string) (value string, found bool, err error)
-	SecretSet(extension, name, value string) (err error)
-	SecretDelete(extension, name string) (err error)
-	Purge(ctx context.Context, id extension.ID) error
+type Broker struct {
+	Runner  process.Runner
+	Sweeper orphan.Sweeper
+	Reader  fs.Reader
+	Writer  fs.Writer
+	Remover fs.Remover
+	Fetcher brokernet.Fetcher
+	Secrets secret.Keychain
+	Purger  secret.Purger
 }
 
 func New(
 	env []string,
 	limits launch.Limits,
-	clock clock.Clock,
+	timer clock.Clock,
 	runDir string,
 	home string,
 	client *http.Client,
@@ -50,23 +38,27 @@ func New(
 	broker Broker,
 	err error,
 ) {
-	runner, err := process.New(binpath.NewResolver(), env, limits, clock, runDir, log)
+	runner, err := process.New(binpath.NewResolver(), env, limits, timer, runDir, log)
 	if err != nil {
-		return nil, err
+		return Broker{}, err
 	}
 	sweeper, err := orphan.NewSweeper(runDir, limits.Grace, log)
 	if err != nil {
-		return nil, err
+		return Broker{}, err
 	}
-	files, err := fs.New(home)
+	reader, writer, remover, err := fs.New(home)
 	if err != nil {
-		return nil, err
+		return Broker{}, err
 	}
-	return &hub{
-		runner:  runner,
-		sweeper: sweeper,
-		files:   files,
-		fetcher: brokernet.New(client, log),
-		vault:   secret.New(backend),
+	secrets, purger := secret.New(backend)
+	return Broker{
+		Runner:  runner,
+		Sweeper: sweeper,
+		Reader:  reader,
+		Writer:  writer,
+		Remover: remover,
+		Fetcher: brokernet.New(client, log),
+		Secrets: secrets,
+		Purger:  purger,
 	}, nil
 }

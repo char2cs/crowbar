@@ -20,7 +20,7 @@ func (s Swap) Restore(
 	restored bool,
 	err error,
 ) {
-	if err = s.Unpacker.Rollback(id); err != nil {
+	if err = s.Unpacker.Rotation.Rollback(id); err != nil {
 		return false, err
 	}
 	if err = s.Registry.Unstage(ctx, id); err != nil {

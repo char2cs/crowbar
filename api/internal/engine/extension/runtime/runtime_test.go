@@ -206,8 +206,8 @@ func requireCrash(
 	err error,
 ) {
 	t.Helper()
-	var crash *crash.Error
-	require.ErrorAs(t, err, &crash)
+	var trap *crash.Error
+	require.ErrorAs(t, err, &trap)
 }
 
 func cacheUnderFile(t *testing.T) (dir string) {

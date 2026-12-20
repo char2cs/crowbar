@@ -2,6 +2,8 @@ package seat
 
 import (
 	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/model"
 )
 
 type State struct {
@@ -55,7 +57,7 @@ func (s *State) Drain() (idle []*Member) {
 	return idle
 }
 
-func (s *State) AddTo(stats Stats) Stats {
+func (s *State) AddTo(stats model.Stats) model.Stats {
 	for _, m := range s.Members {
 		if m.Instance == nil {
 			continue

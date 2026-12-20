@@ -3,7 +3,6 @@ package version
 import (
 	"errors"
 	"fmt"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"maps"
 	"os"
 	"path"
@@ -11,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"

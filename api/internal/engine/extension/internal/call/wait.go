@@ -1,8 +1,9 @@
 package call
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type Wait interface {

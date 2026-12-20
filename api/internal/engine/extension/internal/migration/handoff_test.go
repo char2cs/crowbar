@@ -3,9 +3,10 @@ package migration_test
 import (
 	"context"
 	"encoding/json"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"sync"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/stretchr/testify/require"
 

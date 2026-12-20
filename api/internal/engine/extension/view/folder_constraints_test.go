@@ -3,9 +3,10 @@ package view_test
 import (
 	"context"
 	"errors"
+	"testing"
+
 	"github.com/char2cs/crowbar/api/internal/domain/constraint"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

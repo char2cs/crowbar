@@ -35,12 +35,12 @@ func (p Instance) Call(
 }
 
 func (p Instance) Usage() guest.Usage {
-	stats := p.Instances.Stats()
+	stats := p.Instances.Lifecycle.Stats()
 	return guest.Usage{Held: stats.Instances > 0, Memory: stats.Memory}
 }
 
 func (p Instance) Close(
 	ctx context.Context,
 ) error {
-	return p.Instances.Close(ctx)
+	return p.Instances.Lifecycle.Close(ctx)
 }

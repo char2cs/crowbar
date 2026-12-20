@@ -64,12 +64,12 @@ func TestBackoffGrowsThenCrashes(t *testing.T) {
 	}
 	for _, step := range steps {
 		require.Error(t, run(c, git, trap))
-		status := c.Status(git)
+		status := c.Status.Status(git)
 		require.Equal(t, step.state, status.State)
 		require.Equal(t, step.delay, retryIn(status, clock.Now(), step.state))
 		clock.advance(step.delay)
 	}
-	require.Equal(t, uint64(model.CrashLimit), c.Status(git).Counters.Crashes)
+	require.Equal(t, uint64(model.CrashLimit), c.Status.Status(git).Counters.Crashes)
 }
 
 func TestCrashesOutsideWindowDoNotAccumulate(t *testing.T) {
@@ -79,7 +79,7 @@ func TestCrashesOutsideWindowDoNotAccumulate(t *testing.T) {
 		clock.advance(model.CrashWindow)
 	}
 
-	require.Equal(t, crash.StateHealthy, c.Status(git).State)
+	require.Equal(t, crash.StateHealthy, c.Status.Status(git).State)
 	require.NoError(t, run(c, git, succeed))
 }
 
@@ -94,21 +94,21 @@ func TestTimeoutsAndLimits(t *testing.T) {
 	}{
 		{
 			name:      "pulled wall clock is a timeout",
-			run:       containment.Containment.RunPulled,
+			run:       runPulled,
 			invoke:    crashing{budget.ErrWallClock}.call,
 			wantLimit: crash.LimitWallClock,
 			wantState: crash.StateHealthy,
 		},
 		{
 			name:      "pulled deadline is a timeout",
-			run:       containment.Containment.RunPulled,
+			run:       runPulled,
 			invoke:    deadline,
 			wantLimit: crash.LimitWallClock,
 			wantState: crash.StateHealthy,
 		},
 		{
 			name:      "standard wall clock trap is a crash",
-			run:       containment.Containment.Run,
+			run:       runStandard,
 			invoke:    crashing{budget.ErrWallClock}.call,
 			wantCrash: 1,
 			wantLimit: crash.LimitWallClock,
@@ -116,7 +116,7 @@ func TestTimeoutsAndLimits(t *testing.T) {
 		},
 		{
 			name:      "cpu budget on a pulled call is a crash",
-			run:       containment.Containment.RunPulled,
+			run:       runPulled,
 			invoke:    crashing{budget.ErrCPUBudget}.call,
 			wantCrash: 1,
 			wantLimit: crash.LimitCPU,
@@ -130,7 +130,7 @@ func TestTimeoutsAndLimits(t *testing.T) {
 			_, err := tt.run(c, context.Background(), git, tt.invoke)
 
 			require.Error(t, err)
-			status := c.Status(git)
+			status := c.Status.Status(git)
 			require.Equal(t, tt.wantCrash, status.Counters.Crashes)
 			require.Equal(t, tt.wantLimit, status.Counters.LastLimit)
 			require.Equal(t, tt.wantState, status.State)
@@ -141,12 +141,12 @@ func TestTimeoutsAndLimits(t *testing.T) {
 func TestTimeoutCounterIncrements(t *testing.T) {
 	c, _ := newFixture()
 
-	_, first := c.RunPulled(context.Background(), git, crashing{budget.ErrWallClock}.call)
-	_, second := c.RunPulled(context.Background(), git, crashing{errors.Join(budget.ErrWallClock)}.call)
+	_, first := c.Runner.RunPulled(context.Background(), git, crashing{budget.ErrWallClock}.call)
+	_, second := c.Runner.RunPulled(context.Background(), git, crashing{errors.Join(budget.ErrWallClock)}.call)
 
 	require.Error(t, first)
 	require.Error(t, second)
-	counters := c.Status(git).Counters
+	counters := c.Status.Status(git).Counters
 	require.Equal(t, uint64(2), counters.Timeouts)
 	require.Equal(t, uint64(2), counters.Calls)
 }
@@ -156,7 +156,7 @@ func TestBackoffGrowsPerCrash(t *testing.T) {
 	for _, want := range []time.Duration{model.CrashBackoffFirst, model.CrashBackoffSecond} {
 		require.Error(t, run(c, git, trap))
 
-		status := c.Status(git)
+		status := c.Status.Status(git)
 		require.Equal(t, crash.StateBackoff, status.State)
 		require.Equal(t, want, status.RetryAt.Sub(clock.Now()))
 		clock.advance(want)
@@ -217,7 +217,7 @@ func TestCrashRecordStateTransitions(t *testing.T) {
 			crashAt(t, c, clock, start, tt.crash)
 			clock.set(start.Add(tt.at))
 
-			require.Equal(t, tt.expect, c.Status(git).State)
+			require.Equal(t, tt.expect, c.Status.Status(git).State)
 		})
 	}
 }
@@ -226,10 +226,34 @@ func TestCrashRecordRestartClearsHistory(t *testing.T) {
 	c, _ := newFixture()
 	for range model.CrashLimit {
 		require.Error(t, run(c, git, trap))
-		c.Restart(git)
+		c.Runner.Restart(git)
 	}
 
-	require.Equal(t, crash.StateHealthy, c.Status(git).State)
+	require.Equal(t, crash.StateHealthy, c.Status.Status(git).State)
 	require.Error(t, run(c, git, trap))
-	require.Equal(t, crash.StateBackoff, c.Status(git).State)
+	require.Equal(t, crash.StateBackoff, c.Status.Status(git).State)
+}
+
+func runStandard(
+	c containment.Containment,
+	ctx context.Context,
+	id extension.ID,
+	invoke func(context.Context) ([]any, error),
+) (
+	results []any,
+	err error,
+) {
+	return c.Runner.Run(ctx, id, invoke)
+}
+
+func runPulled(
+	c containment.Containment,
+	ctx context.Context,
+	id extension.ID,
+	invoke func(context.Context) ([]any, error),
+) (
+	results []any,
+	err error,
+) {
+	return c.Runner.RunPulled(ctx, id, invoke)
 }

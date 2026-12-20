@@ -4,8 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"math"
+
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
@@ -39,7 +40,7 @@ func (e *extension) Install(
 	}
 	outcome, err := e.registry.Decide(ctx, candidateOf(unpacked, 0))
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf(installFailure, err), e.unpacker.Discard(unpacked.ID, unpacked.Version))
+		return nil, errors.Join(fmt.Errorf(installFailure, err), e.unpacker.Removal.Discard(unpacked.ID, unpacked.Version))
 	}
 	switch outcome {
 	case registry.OutcomeInstall:
@@ -61,7 +62,7 @@ func (e *extension) first(
 	if err != nil {
 		return err
 	}
-	if err = e.unpacker.Activate(unpacked.ID, unpacked.Version); err != nil {
+	if err = e.unpacker.Rotation.Activate(unpacked.ID, unpacked.Version); err != nil {
 		return err
 	}
 	if err = e.registry.Install(ctx, candidateOf(unpacked, storage)); err != nil {
@@ -92,7 +93,7 @@ func (e *extension) Remove(
 	}
 	return errors.Join(
 		wrapRemoval(id, e.Drain(ctx, id)),
-		wrapRemoval(id, e.unpacker.Remove(id)),
+		wrapRemoval(id, e.unpacker.Removal.Remove(id)),
 		wrapRemoval(id, e.registry.Grants().Remove(ctx, id)),
 	)
 }
@@ -183,7 +184,7 @@ func (e *extension) apply(
 	if err = e.Drain(ctx, staged.ID); err != nil {
 		return err
 	}
-	if err = e.unpacker.Activate(staged.ID, staged.Version); err != nil {
+	if err = e.unpacker.Rotation.Activate(staged.ID, staged.Version); err != nil {
 		return err
 	}
 	return e.finish(ctx, staged)
@@ -209,7 +210,7 @@ func (e *extension) finish(
 	if err = e.registry.Accept(ctx, staged.ID, storage); err != nil {
 		return err
 	}
-	return errors.Join(e.unpacker.Settle(staged.ID), e.redeclare(staged.ID, offer))
+	return errors.Join(e.unpacker.Rotation.Settle(staged.ID), e.redeclare(staged.ID, offer))
 }
 
 func (e *extension) redeclare(
@@ -251,13 +252,13 @@ func (e *extension) offerOf(
 	storage int,
 	err error,
 ) {
-	return registry.NewReader(e.unpacker.Pinned(unpacked.Version)).Read(unpacked)
+	return registry.NewReader(e.unpacker.Catalog.Pinned(unpacked.Version)).Read(unpacked)
 }
 
 func (e *extension) recoverUpdates(
 	ctx context.Context,
 ) error {
-	ids, err := e.unpacker.Installed()
+	ids, err := e.unpacker.Catalog.Installed()
 	if err != nil {
 		return err
 	}
@@ -279,7 +280,7 @@ func (e *extension) recoverUpdate(
 	if !hasStagedUpdate(held) {
 		return nil
 	}
-	current, err := e.unpacker.Current(id)
+	current, err := e.unpacker.Catalog.Current(id)
 	if err != nil || current != held.Staged.Version.String() {
 		return err
 	}
@@ -311,7 +312,7 @@ func (e *extension) migrate(
 	}
 	instances := pool.New(opener, e.clock, e.reporter)
 	defer func() {
-		err = errors.Join(err, instance.Close(ctx), instances.Close(ctx))
+		err = errors.Join(err, instance.Close(ctx), instances.Lifecycle.Close(ctx))
 	}()
 	migrator := e.contract.Migrator(
 		migration.Pool{Instances: instances},
@@ -375,11 +376,11 @@ func (e *extension) Drain(
 	id domainextension.ID,
 ) error {
 	running, found := e.hosts.Take(id)
-	e.broker.Drain(ctx, launch.StopScope{Owner: id})
+	e.broker.Runner.Drain(ctx, launch.StopScope{Owner: id})
 	if !found {
 		return nil
 	}
-	if err := running.Pool.Close(ctx); err != nil {
+	if err := running.Pool.Lifecycle.Close(ctx); err != nil {
 		return fmt.Errorf(drainFailure, id, err)
 	}
 	return nil
@@ -393,9 +394,9 @@ func (e *extension) Shutdown(
 	<-e.stopped
 	failures := []error{e.inflight.MarkClean()}
 	for id, running := range e.hosts.TakeAll() {
-		e.broker.Drain(ctx, launch.StopScope{Owner: id})
-		failures = append(failures, running.Pool.Close(ctx))
+		e.broker.Runner.Drain(ctx, launch.StopScope{Owner: id})
+		failures = append(failures, running.Pool.Lifecycle.Close(ctx))
 	}
-	e.continuations.Shutdown()
+	e.continuations.Closer.Shutdown()
 	return errors.Join(failures...)
 }

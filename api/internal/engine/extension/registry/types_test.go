@@ -2,8 +2,9 @@ package registry_test
 
 import (
 	"context"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

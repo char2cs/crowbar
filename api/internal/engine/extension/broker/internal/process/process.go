@@ -22,7 +22,7 @@ func New(
 	programs resolver,
 	env []string,
 	limits launch.Limits,
-	clock clock.Clock,
+	timer clock.Clock,
 	runDir string,
 	log *slog.Logger,
 ) (
@@ -41,30 +41,11 @@ func New(
 		programs: programs,
 		env:      env,
 		limits:   limits,
-		clock:    clock,
+		clock:    timer,
 		log:      log,
 		slots:    slot.NewTable(limits.PerOwner, limits.Total),
 		redactor: masker,
 		records:  records,
 		live:     make(map[*child]struct{}),
 	}, nil
-}
-
-type resolver interface {
-	Program(name string) (path string)
-	Recover(name string) (changed bool)
-}
-
-type Runner interface {
-	Run(
-		ctx context.Context,
-		spec launch.Spec,
-	) (
-		proc Process,
-		err error,
-	)
-	Drain(
-		ctx context.Context,
-		scope launch.StopScope,
-	)
 }

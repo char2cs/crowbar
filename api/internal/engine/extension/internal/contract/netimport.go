@@ -77,7 +77,7 @@ func (n *Netimport) fetch(
 	if err != nil {
 		return fetch.Response{}, err
 	}
-	return n.broker.Fetch(ctx, brokerRequest(req, granted))
+	return n.broker.Fetcher.Fetch(ctx, brokerRequest(req, granted))
 }
 
 func brokerRequest(

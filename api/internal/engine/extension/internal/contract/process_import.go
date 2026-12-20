@@ -66,7 +66,7 @@ func (p *ProcessImport) Drain(
 	if !isProcess {
 		return
 	}
-	p.broker.Drain(ctx, launch.StopScope{Owner: p.owner, Template: template})
+	p.broker.Runner.Drain(ctx, launch.StopScope{Owner: p.owner, Template: template})
 }
 
 func (p *ProcessImport) start(
@@ -91,7 +91,7 @@ func (p *ProcessImport) start(
 	if err != nil {
 		return nil, err
 	}
-	return p.broker.Run(ctx, p.spec(call, scope, command, cmd))
+	return p.broker.Runner.Run(ctx, p.spec(call, scope, command, cmd))
 }
 
 func (p *ProcessImport) spec(

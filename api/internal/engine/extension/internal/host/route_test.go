@@ -169,7 +169,7 @@ func requireFailCallEndsRoute(
 	}()
 	<-started
 
-	require.NoError(t, instances.FailCall(context.Background(), "trace-1", "needs approval"))
+	require.NoError(t, instances.Excluder.FailCall(context.Background(), "trace-1", "needs approval"))
 
 	err := <-errs
 	require.ErrorIs(t, err, model.ErrFailed)
@@ -181,5 +181,5 @@ func closeAfter(
 	instances pool.Pool,
 ) {
 	t.Helper()
-	t.Cleanup(func() { require.NoError(t, instances.Close(context.Background())) })
+	t.Cleanup(func() { require.NoError(t, instances.Lifecycle.Close(context.Background())) })
 }

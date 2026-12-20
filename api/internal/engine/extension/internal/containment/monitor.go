@@ -131,3 +131,16 @@ func (c *monitor) settle(
 	rec.Crash(c.now())
 	return nil, model.Failed{Reason: result.err.Error()}
 }
+
+func New(
+	now func() time.Time,
+) (
+	containment Containment,
+) {
+	opened := &monitor{
+		now:       now,
+		records:   map[extension.ID]*crash.Record{},
+		latencies: map[extension.ID]*latencyRing{},
+	}
+	return Containment{Runner: opened, Status: opened}
+}

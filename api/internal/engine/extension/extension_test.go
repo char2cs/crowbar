@@ -851,7 +851,7 @@ func (r *rig) hold(
 	require.NoError(t, err)
 	signalled = filepath.Join(dir, "signalled")
 	require.NoError(t, syscall.Mkfifo(signalled, 0o600))
-	proc, err = r.broker.Run(t.Context(), launch.Spec{
+	proc, err = r.broker.Runner.Run(t.Context(), launch.Spec{
 		Owner:    demoID,
 		Template: "sh",
 		Program:  "sh",

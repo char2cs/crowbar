@@ -5,10 +5,11 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"os"
 	"slices"
 	"time"
+
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 
@@ -61,9 +62,9 @@ func (e *extension) Disable(
 	if err := e.registry.Disable(ctx, id); err != nil {
 		return fmt.Errorf(disableFailure, id, err)
 	}
-	e.timers.Unregister(id)
+	e.timers.Registrar.Unregister(id)
 	drained := e.Drain(ctx, id)
-	e.continuations.Disable(id, name)
+	e.continuations.Closer.Disable(id, name)
 	return errors.Join(
 		drained,
 		e.operations.End(ctx, id, name),
@@ -76,7 +77,7 @@ func (e *extension) Disable(
 func (e *extension) Restart(
 	id domainextension.ID,
 ) {
-	e.containment.Restart(id)
+	e.containment.Runner.Restart(id)
 }
 
 func (e *extension) declare(
@@ -113,7 +114,7 @@ func (e *extension) register(
 		}
 		entries = append(entries, schedule.Entry{ID: declared.ID, Every: every})
 	}
-	return e.timers.Register(id, entries)
+	return e.timers.Registrar.Register(id, entries)
 }
 
 func (e *extension) activate(
@@ -266,7 +267,7 @@ func (e *extension) Status(
 	if err != nil {
 		return status, fmt.Errorf(cacheFailure, id, err)
 	}
-	crash := e.containment.Status(id).Counters
+	crash := e.containment.Status.Status(id).Counters
 	status = model.Status{
 		Calls:        crash.Calls,
 		Timeouts:     crash.Timeouts,
@@ -274,7 +275,7 @@ func (e *extension) Status(
 		CacheEntries: entries,
 		LastLimit:    string(crash.LastLimit),
 	}
-	status.P50, status.P95 = e.containment.Latency(id)
+	status.P50, status.P95 = e.containment.Status.Latency(id)
 	status.Instances, status.Memory = e.hosts.Usage(id)
 	return status, nil
 }
@@ -303,8 +304,8 @@ func (e *extension) importPorts(
 		Emitter:     ports.Emitter,
 		EmitAtomic:  emit.NewAtomic(ports.Stores.Revisions),
 		Schemas:     declared,
-		Opener:      e.continuations,
-		Settler:     e.continuations,
+		Opener:      e.continuations.Waiter,
+		Settler:     e.continuations.Settler,
 		Grants:      ports.Registry.Grants(),
 		Leases:      e.hosts,
 		Allocations: ports.Folders.Allocated,

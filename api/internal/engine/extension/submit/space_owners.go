@@ -3,10 +3,11 @@ package submit
 import (
 	"context"
 	"fmt"
+	"slices"
+
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"slices"
 )
 
 const (

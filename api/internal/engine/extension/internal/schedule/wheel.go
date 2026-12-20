@@ -5,6 +5,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule/internal/role"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
@@ -15,7 +17,7 @@ const eventPrefix = "timer:"
 
 type wheel struct {
 	clock      clock.Clock
-	dispatcher Dispatcher
+	dispatcher role.Dispatcher
 	changed    chan struct{}
 	mu         sync.Mutex
 	entries    map[extension.ID][]Entry
@@ -31,27 +33,27 @@ func (t *wheel) wake() {
 }
 
 func (t *wheel) arm(
-	extension extension.ID,
+	owner extension.ID,
 	entry Entry,
 	space string,
 	now time.Time,
 ) {
-	key := dueKey{extension: extension, entry: entry.ID, space: space}
+	key := dueKey{extension: owner, entry: entry.ID, space: space}
 	t.due[key] = now.Add(entry.Every)
 }
 
 func (t *wheel) disarmExtension(
-	extension extension.ID,
+	owner extension.ID,
 ) {
 	for key := range t.due {
-		if key.extension == extension {
+		if key.extension == owner {
 			delete(t.due, key)
 		}
 	}
 }
 
 func (t *wheel) Register(
-	extension extension.ID,
+	owner extension.ID,
 	entries []Entry,
 ) error {
 	for _, entry := range entries {
@@ -61,12 +63,12 @@ func (t *wheel) Register(
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.disarmExtension(extension)
-	t.entries[extension] = entries
+	t.disarmExtension(owner)
+	t.entries[owner] = entries
 	now := t.clock.Now()
 	for space := range t.open {
 		for _, entry := range entries {
-			t.arm(extension, entry, space, now)
+			t.arm(owner, entry, space, now)
 		}
 	}
 	t.wake()
@@ -74,12 +76,12 @@ func (t *wheel) Register(
 }
 
 func (t *wheel) Unregister(
-	extension extension.ID,
+	owner extension.ID,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	delete(t.entries, extension)
-	t.disarmExtension(extension)
+	delete(t.entries, owner)
+	t.disarmExtension(owner)
 	t.wake()
 }
 
@@ -93,9 +95,9 @@ func (t *wheel) Open(
 	}
 	t.open[space] = struct{}{}
 	now := t.clock.Now()
-	for extension, entries := range t.entries {
+	for owner, entries := range t.entries {
 		for _, entry := range entries {
-			t.arm(extension, entry, space, now)
+			t.arm(owner, entry, space, now)
 		}
 	}
 	t.wake()
@@ -190,8 +192,19 @@ func (t *wheel) every(
 	return 0
 }
 
-type dueKey struct {
-	extension extension.ID
-	entry     string
-	space     string
+func New(
+	timer clock.Clock,
+	dispatcher role.Dispatcher,
+) (
+	timers Timers,
+) {
+	opened := &wheel{
+		clock:      timer,
+		dispatcher: dispatcher,
+		changed:    make(chan struct{}, 1),
+		entries:    map[extension.ID][]Entry{},
+		open:       map[string]struct{}{},
+		due:        map[dueKey]time.Time{},
+	}
+	return Timers{Registrar: opened, Spaces: opened, Runner: opened}
 }

@@ -2,10 +2,11 @@ package contribution_test
 
 import (
 	"errors"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 

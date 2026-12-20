@@ -1,8 +1,9 @@
 package serve
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"os"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type Server interface {

@@ -1,8 +1,9 @@
 package safemode
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const safeModeExits = 3

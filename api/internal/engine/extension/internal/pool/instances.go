@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"sync"
 
+	poolmodel "github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -19,11 +21,11 @@ type instances struct {
 	clock    clock.Sleeper
 	reporter report.Reporter
 	mu       sync.Mutex
-	lanes    [seat.Count]seat.State
-	jobs     map[string]*job
+	lanes    [poolmodel.Count]seat.State
+	jobs     map[string]*seat.Job
 	closed   bool
 	watchers sync.WaitGroup
-	gate     gate
+	gate     seat.Gate
 	cancels  trace.Cancels
 }
 
@@ -99,7 +101,7 @@ func unknownLane() error { return model.Invalid{Reason: reasonLane} }
 
 func (p *instances) admit(
 	lane Lane,
-	overflow Overflow,
+	overflow poolmodel.Overflow,
 ) (
 	a seat.Admission,
 	err error,
@@ -119,7 +121,7 @@ func (p *instances) admit(
 	if openable && !delay {
 		return seat.Admission{Member: p.reserve(lane), Fresh: true}, nil
 	}
-	if overflow == Refuse && !openable {
+	if overflow == poolmodel.Refuse && !openable {
 		return a, busy()
 	}
 	w := seat.NewWaiter()

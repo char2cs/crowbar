@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/seat"
 )
 
@@ -56,7 +57,7 @@ func TestState_DrainClaimsIdleMembersAndReleasesWaiters(t *testing.T) {
 func TestState_AddToCountsLiveInstances(t *testing.T) {
 	state := seat.State{Members: []*seat.Member{{}, {}}}
 
-	require.Equal(t, seat.Stats{}, state.AddTo(seat.Stats{}))
+	require.Equal(t, model.Stats{}, state.AddTo(model.Stats{}))
 }
 
 func TestState_RemoveDropsOneMember(t *testing.T) {

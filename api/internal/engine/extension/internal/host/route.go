@@ -31,7 +31,7 @@ func CallRoute(
 		results []any,
 		err error,
 	) {
-		return instances.Call(traced(ctx), lane, export, args...)
+		return instances.Caller.Call(traced(ctx), lane, export, args...)
 	}
 }
 
@@ -47,7 +47,7 @@ func ServeRoute(
 		results []any,
 		err error,
 	) {
-		return instances.Serve(traced(ctx), lane, export, args...)
+		return instances.Caller.Serve(traced(ctx), lane, export, args...)
 	}
 }
 
@@ -63,7 +63,7 @@ func CoalesceRoute(
 		results []any,
 		err error,
 	) {
-		return instances.Background(ctx, target, export, args...)
+		return instances.Caller.Background(ctx, target, export, args...)
 	}
 }
 

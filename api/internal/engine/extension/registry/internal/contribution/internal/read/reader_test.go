@@ -2,10 +2,11 @@ package read_test
 
 import (
 	"errors"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

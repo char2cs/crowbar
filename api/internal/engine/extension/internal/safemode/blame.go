@@ -2,6 +2,7 @@ package safemode
 
 import (
 	"bytes"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"

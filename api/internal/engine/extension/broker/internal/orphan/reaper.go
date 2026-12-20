@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"syscall"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan/internal/identity"
 )
 
 type reaper struct {
@@ -21,7 +23,7 @@ func (s *reaper) Sweep(
 	err error,
 ) {
 	records, loadErr := s.store.load()
-	boot, err := bootID()
+	boot, err := identity.BootID()
 	if err != nil {
 		return errors.Join(loadErr, err)
 	}
@@ -32,13 +34,13 @@ func (s *reaper) Sweep(
 }
 
 func (s *reaper) terminate(
-	records []record,
+	records []identity.Process,
 	boot string,
 ) (
-	targets []record,
+	targets []identity.Process,
 ) {
 	for _, rec := range records {
-		if !rec.owned(boot) {
+		if !rec.Owned(boot) {
 			s.forget(rec)
 			continue
 		}
@@ -50,7 +52,7 @@ func (s *reaper) terminate(
 
 func (s *reaper) wait(
 	ctx context.Context,
-	targets []record,
+	targets []identity.Process,
 ) (
 	err error,
 ) {
@@ -68,10 +70,10 @@ func (s *reaper) wait(
 }
 
 func (s *reaper) kill(
-	targets []record,
+	targets []identity.Process,
 ) {
 	for _, rec := range targets {
-		if !rec.replaced() {
+		if !rec.Replaced() {
 			s.signal(rec, syscall.SIGKILL)
 		}
 		s.forget(rec)
@@ -79,7 +81,7 @@ func (s *reaper) kill(
 }
 
 func (s *reaper) forget(
-	rec record,
+	rec identity.Process,
 ) {
 	err := s.store.Remove(rec.Group)
 	if err != nil {
@@ -88,7 +90,7 @@ func (s *reaper) forget(
 }
 
 func (s *reaper) signal(
-	rec record,
+	rec identity.Process,
 	signal syscall.Signal,
 ) {
 	err := signalGroup(rec.Group, signal)
@@ -108,10 +110,6 @@ func signalGroup(
 		return fmt.Errorf("orphan: signal group %d: %w", group, err)
 	}
 	return nil
-}
-
-type Sweeper interface {
-	Sweep(ctx context.Context) (err error)
 }
 
 func NewSweeper(

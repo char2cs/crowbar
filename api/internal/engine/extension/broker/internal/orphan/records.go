@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan/internal/identity"
 )
 
 const (
@@ -26,7 +28,7 @@ func (s *records) Add(
 ) (
 	err error,
 ) {
-	rec, alive, err := capture(pid)
+	rec, alive, err := identity.Capture(pid)
 	if err != nil {
 		return fmt.Errorf("orphan: capture group %d: %w", pid, err)
 	}
@@ -57,7 +59,7 @@ func (s *records) Remove(
 }
 
 func (s *records) load() (
-	records []record,
+	records []identity.Process,
 	err error,
 ) {
 	root, err := os.OpenRoot(s.dir)
@@ -85,16 +87,16 @@ func readRecord(
 	root *os.Root,
 	name string,
 ) (
-	rec record,
+	rec identity.Process,
 	ok bool,
 ) {
 	data, err := root.ReadFile(name)
 	if err != nil {
-		return record{}, false
+		return identity.Process{}, false
 	}
 	err = json.Unmarshal(data, &rec)
 	named := strings.TrimSuffix(name, recordSuffix) == strconv.Itoa(rec.Group)
-	return rec, err == nil && rec.valid() && named
+	return rec, err == nil && rec.Valid() && named
 }
 
 func (s *records) path(
@@ -116,11 +118,6 @@ func openRecords(
 		return nil, fmt.Errorf("orphan: create record directory %q: %w", dir, err)
 	}
 	return &records{dir: dir}, nil
-}
-
-type Store interface {
-	Add(pid int) (err error)
-	Remove(group int) (err error)
 }
 
 func NewStore(

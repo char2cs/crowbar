@@ -102,3 +102,16 @@ func (s *quota) admitFirst(
 	close(entry.granted)
 	return true
 }
+
+func NewTable(
+	perOwner int,
+	total int,
+) (
+	table Table,
+) {
+	return &quota{
+		perOwner: perOwner,
+		total:    total,
+		running:  make(map[extension.ID]int),
+	}
+}

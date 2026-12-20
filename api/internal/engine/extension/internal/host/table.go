@@ -3,11 +3,12 @@ package host
 import (
 	"context"
 	"fmt"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"maps"
 	"slices"
 	"sync"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
@@ -106,7 +107,7 @@ func (h *Table) Usage(
 	if !found {
 		return 0, 0
 	}
-	stats := running.Pool.Stats()
+	stats := running.Pool.Lifecycle.Stats()
 	return stats.Instances, stats.Memory
 }
 
@@ -119,7 +120,7 @@ func (h *Table) FailCall(
 	running := slices.Collect(maps.Values(h.held))
 	h.mu.Unlock()
 	for _, candidate := range running {
-		if err := candidate.Pool.FailCall(ctx, trace, reason); err == nil {
+		if err := candidate.Pool.Excluder.FailCall(ctx, trace, reason); err == nil {
 			return nil
 		}
 	}
