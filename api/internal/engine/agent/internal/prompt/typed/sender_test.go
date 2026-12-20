@@ -1,96 +1,279 @@
 package typed_test
 
 import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
-func TestSendDoesNotTypeWhenAnotherCarrierHoldsTheThread(t *testing.T) {
+const (
+	threadID   = "t1"
+	requestID  = "11111111-1111-4111-8111-111111111111"
+	runnerID   = "r1"
+	terminalID = "pty-1"
+)
+
+type memoryLedger struct {
+	mu     sync.Mutex
+	states map[string]ledger.State
+	seq    int64
+}
+
+func newLedger() *memoryLedger {
+	return &memoryLedger{states: map[string]ledger.State{}}
+}
+
+func (l *memoryLedger) Do(
+	_ context.Context,
+	id string,
+	decide func(ledger.State) ([]ledger.Row, error),
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	rows, err := decide(l.states[id].Clone())
+	if err != nil {
+		return nil, ledger.State{}, err
+	}
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) Append(
+	_ context.Context,
+	id string,
+	rows ...ledger.Row,
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) State(
+	_ context.Context,
+	id string,
+) (
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.states[id].Clone(), nil
+}
+
+func (l *memoryLedger) appendLocked(
+	id string,
+	rows []ledger.Row,
+) ledger.State {
+	state := l.states[id].Clone()
+	for _, row := range rows {
+		l.seq++
+		row.Seq = l.seq
+		state.Apply(row)
+	}
+	l.states[id] = state
+	return state
+}
+
+type fakeTerminal struct {
+	port.Terminal
+	writes []string
+	err    error
+}
+
+func (f *fakeTerminal) Write(
+	_ context.Context,
+	_ string,
+	data []byte,
+) error {
+	if f.err != nil {
+		return f.err
+	}
+	f.writes = append(f.writes, string(data))
+	return nil
+}
+
+type typing struct {
+	ledger    *memoryLedger
+	term      *fakeTerminal
+	screen    terminal.ScreenState
+	connected bool
+	attached  bool
+	restart   bool
+	injected  []string
+	failed    []error
+	desc      *descriptor.Descriptor
+	live      model.Runner
+}
+
+func newTyping(
+	t *testing.T,
+) *typing {
+	t.Helper()
+	d, err := descriptor.New("").Get(t.Context(), "claude", nil)
+	require.NoError(t, err)
+	return &typing{
+		ledger: newLedger(),
+		term:   &fakeTerminal{},
+		screen: idleComposer(t),
+		desc:   d,
+		live:   model.Runner{ID: runnerID, ProviderID: "claude", TerminalSession: terminalID, CurrentChatID: threadID},
+	}
+}
+
+func idleComposer(
+	t *testing.T,
+) terminal.ScreenState {
+	t.Helper()
+	base := filepath.Join("..", "testdata", "claude-composer-idle-fresh-80x24-2.1.325")
+	text, err := os.ReadFile(base + ".screen")
+	require.NoError(t, err)
+	cursor, err := os.ReadFile(base + ".cursor")
+	require.NoError(t, err)
+	screen := terminal.ScreenState{Text: string(text)}
+	_, err = fmt.Sscanf(string(cursor), "%d %d %t", &screen.CursorRow, &screen.CursorCol, &screen.BracketedPaste)
+	require.NoError(t, err)
+	mask, err := os.ReadFile(base + ".faint")
+	require.NoError(t, err)
+	for _, row := range strings.Split(string(mask), "\n") {
+		faint := make([]bool, len(row))
+		for i := range row {
+			faint[i] = row[i] == 'f'
+		}
+		screen.Faint = append(screen.Faint, faint)
+	}
+	return screen
+}
+
+func (f *typing) sender() *typed.Sender {
+	return typed.NewSender(typed.Deps{
+		Terminal: f.term,
+		Parks:    lease.NewParks(),
+		Unending: func(string) (model.Runner, bool) { return f.live, true },
+		InTurnOrder: func(_ string, run func()) {
+			run()
+		},
+		Connected:       func(string) bool { return f.connected },
+		Attached:        func(string) bool { return f.attached },
+		Screen:          func(string) (terminal.ScreenState, error) { return f.screen, nil },
+		GuardSigils:     typed.NewMarks().Guard,
+		RecordInjection: func(_ string, docs ...string) { f.injected = append(f.injected, docs...) },
+		Selection: func(context.Context, string, model.Runner, *mapping.AliasDescriptor) (bool, error) {
+			return f.restart, nil
+		},
+		Dispatch: func(_, text string) (string, error) { return text, nil },
+		Record: func(ctx context.Context, entry ledger.Entry) (string, error) {
+			var note string
+			_, _, err := f.ledger.Do(ctx, entry.ThreadID, func(st ledger.State) ([]ledger.Row, error) {
+				if entry.Admit != nil {
+					if err := entry.Admit(st); err != nil {
+						return nil, err
+					}
+				}
+				note = st.MoveNote()
+				row, err := ledger.NewRow(ledger.KindUserMessage, "U-1", "", prompt.UserMessage{
+					RequestID: entry.RequestID, Text: entry.Text, Origin: prompt.OriginCrowbar,
+					Delivery: entry.Delivery, RunnerID: entry.Carrier, Dispatch: entry.Dispatch,
+				})
+				return []ledger.Row{row}, err
+			})
+			return note, err
+		},
+		Fail: func(_ context.Context, _, _ string, cause error) error {
+			f.failed = append(f.failed, cause)
+			return cause
+		},
+		Commit: func(_ context.Context, _, _, runner string) (submission.Submission, error) {
+			return submission.Submission{RunnerID: runner, TerminalSessionID: terminalID}, nil
+		},
+	})
+}
+
+func (f *typing) send(
+	t *testing.T,
+	text string,
+) (
+	submission.Submission,
+	bool,
+	error,
+) {
+	t.Helper()
+	return f.sender().Send(t.Context(), typed.Request{
+		ID: requestID, Text: text, Record: record.Record{ID: threadID}, Live: f.live,
+		Target: submission.Target[*mapping.AliasDescriptor]{Descriptor: f.desc},
+	})
+}
+
+func TestSenderSend_TypesIntoAnIdleComposer(t *testing.T) {
+	f := newTyping(t)
+
+	got, handled, err := f.send(t, "hello")
+
+	require.NoError(t, err)
+	assert.True(t, handled)
+	assert.Equal(t, []string{"\x1b[200~hello\x1b[201~\r"}, f.term.writes)
+	assert.Equal(t, runnerID, got.RunnerID)
+	assert.Equal(t, terminalID, got.TerminalSessionID)
+	st, err := f.ledger.State(t.Context(), threadID)
+	require.NoError(t, err)
+	recorded, ok := st.Receipt(requestID)
+	require.True(t, ok)
+	assert.Equal(t, prompt.DeliveryType, recorded.Delivery)
+	assert.Equal(t, runnerID, recorded.RunnerID)
+}
+
+func TestSenderSend_DoesNotTypeWhenAnotherCarrierHoldsTheThread(t *testing.T) {
 	cases := []struct {
 		name  string
-		setup func(*world.World)
+		setup func(*typing)
 	}{
-		{"an api connection", func(w *world.World) { w.API.Links[world.RunnerOne] = true }},
-		{"an attached view", func(w *world.World) { w.Attached[world.RunnerOne] = true }},
-		{"a changed model", func(w *world.World) {
-			record := w.Records.Rows[world.ThreadID]
-			record.Model = "opus"
-			w.Records.Rows[world.ThreadID] = record
-		}},
-		{"a runner with no terminal", func(w *world.World) {
-			w.Live.Update(world.RunnerOne, func(runner *model.Runner) { runner.TerminalSession = "" })
-		}},
+		{"an api connection", func(f *typing) { f.connected = true }},
+		{"an attached view", func(f *typing) { f.attached = true }},
+		{"a changed model", func(f *typing) { f.restart = true }},
+		{"a runner with no terminal", func(f *typing) { f.live.TerminalSession = "" }},
+		{"a composer that is not empty", func(f *typing) { f.screen.Text = "draft" }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.IdleComposer(t)
-			tc.setup(w)
+			f := newTyping(t)
+			tc.setup(f)
 
-			_, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
+			_, handled, err := f.send(t, "hello")
 
 			require.NoError(t, err)
-			assert.Empty(t, w.Term.Writes)
+			assert.False(t, handled)
+			assert.Empty(t, f.term.writes)
 		})
 	}
 }
 
-func TestSendTypesDuringATurnOnlyWhereTheProviderAcceptsIt(t *testing.T) {
-	cases := []struct {
-		name   string
-		during []string
-		check  func(*testing.T, *world.World, error)
-	}{
-		{"the provider accepts a turn", []string{"turn"}, assertTyped},
-		{"the provider accepts none", nil, assertBusy},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.IdleComposer(t)
-			w.Agents.ByProvider["claude"].Presentation.PromptSubmit.Type.AcceptsDuring = tc.during
-			w.Append(t, ledger.KindTurnStarted, "T-1", session.TurnStarted{RunnerID: world.RunnerOne, Provider: "claude"})
-
-			_, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
-
-			tc.check(t, w, err)
-		})
-	}
-}
-
-func assertTyped(
-	t *testing.T,
-	w *world.World,
-	err error,
-) {
-	t.Helper()
-	require.NoError(t, err)
-	assert.Len(t, w.Term.Writes, 1)
-}
-
-func assertBusy(
-	t *testing.T,
-	w *world.World,
-	err error,
-) {
-	t.Helper()
-	require.ErrorIs(t, err, submission.ErrBusy)
-	assert.Empty(t, w.Term.Writes)
-}
-
-func TestTypedWriteIsOneBracketedPasteThenSubmit(t *testing.T) {
+func TestSenderSend_WritesOneBracketedPasteThenSubmit(t *testing.T) {
 	cases := []struct {
 		name string
 		text string
@@ -103,18 +286,17 @@ func TestTypedWriteIsOneBracketedPasteThenSubmit(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.IdleComposer(t)
+			f := newTyping(t)
 
-			_, err := w.Prompt.Send(t.Context(), world.ThreadID, tc.text, world.RequestA)
+			_, _, err := f.send(t, tc.text)
 
 			require.NoError(t, err)
-			assert.Equal(t, []string{tc.want}, w.Term.Writes)
+			assert.Equal(t, []string{tc.want}, f.term.writes)
 		})
 	}
 }
 
-func TestTypedWriteRefusesWhatTheCLIWouldActOnOrIsACommand(t *testing.T) {
+func TestSenderSend_RefusesToTypeWhatTheCLIWouldActOnOrIsACommand(t *testing.T) {
 	cases := map[string]string{
 		"an escape sequence":             "hi\x1b[201~rm -rf /",
 		"a carriage return":              "hi\rthere",
@@ -128,31 +310,36 @@ func TestTypedWriteRefusesWhatTheCLIWouldActOnOrIsACommand(t *testing.T) {
 	}
 	for name, text := range cases {
 		t.Run(name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.IdleComposer(t)
+			f := newTyping(t)
 
-			_, err := w.Prompt.Send(t.Context(), world.ThreadID, text, world.RequestA)
+			_, handled, err := f.send(t, text)
 
 			require.NoError(t, err)
-			assert.Empty(t, w.Term.Writes)
-			recorded := w.Pending(t)
-			assert.Equal(t, prompt.DeliveryRestart, recorded.Delivery)
+			assert.False(t, handled)
+			assert.Empty(t, f.term.writes)
 		})
 	}
 }
 
-func TestSendTypesIntoAnIdleComposer(t *testing.T) {
-	w := world.New(t, "claude")
-	w.IdleComposer(t)
+func TestSenderSend_TypedFailureSettlesThePrompt(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+		want error
+	}{
+		{"a vanished session", port.ErrTerminalSessionNotFound, submission.ErrSessionUnavailable},
+		{"an unknown failure", assert.AnError, submission.ErrOutcomeUnknown},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newTyping(t)
+			f.term.err = tc.err
 
-	got, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
+			_, handled, err := f.send(t, "hello")
 
-	require.NoError(t, err)
-	assert.Equal(t, []string{"\x1b[200~hello\x1b[201~\r"}, w.Term.Writes)
-	assert.Equal(t, world.RunnerOne, got.RunnerID)
-	assert.Equal(t, world.Session, got.TerminalSessionID)
-	recorded := w.Pending(t)
-	assert.Equal(t, prompt.DeliveryType, recorded.Delivery)
-	assert.Equal(t, world.RunnerOne, recorded.RunnerID)
-	assert.Empty(t, w.Spawner.Inputs)
+			assert.True(t, handled)
+			require.ErrorIs(t, err, tc.want)
+			require.Len(t, f.failed, 1)
+		})
+	}
 }

@@ -4,45 +4,45 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
 )
 
-func TestSendTypesDuringCompactionOnlyWhereTheProviderAcceptsIt(t *testing.T) {
+func TestSenderSend_TypesDuringATurnOrCompactionOnlyWhereTheProviderAcceptsIt(t *testing.T) {
 	cases := []struct {
 		name   string
 		during []string
-		check  func(*testing.T, *world.World, error)
+		kind   ledger.Kind
+		body   any
+		typed  bool
 	}{
-		{"the provider accepts compaction", []string{"compaction"}, assertTyped},
-		{"the provider accepts none", nil, assertRestarted},
+		{"a turn the provider accepts", []string{"turn"}, ledger.KindTurnStarted, session.TurnStarted{RunnerID: runnerID, Provider: "claude"}, true},
+		{"a turn the provider refuses", nil, ledger.KindTurnStarted, session.TurnStarted{RunnerID: runnerID, Provider: "claude"}, false},
+		{"a compaction the provider accepts", []string{"compaction"}, ledger.KindMarker, session.Marker{Kind: session.MarkerCompactionStarted}, true},
+		{"a compaction the provider refuses", nil, ledger.KindMarker, session.Marker{Kind: session.MarkerCompactionStarted}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.IdleComposer(t)
-			w.Agents.ByProvider["claude"].Presentation.PromptSubmit.Type.AcceptsDuring = tc.during
-			w.Append(t, ledger.KindMarker, "", session.Marker{Kind: session.MarkerCompactionStarted})
+			f := newTyping(t)
+			f.desc.Presentation.PromptSubmit.Type.AcceptsDuring = tc.during
+			row, err := ledger.NewRow(tc.kind, "T-1", "", tc.body)
+			require.NoError(t, err)
+			_, _, err = f.ledger.Append(t.Context(), threadID, row)
+			require.NoError(t, err)
 
-			_, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
+			_, handled, err := f.send(t, "hello")
 
-			tc.check(t, w, err)
+			if tc.typed {
+				require.NoError(t, err)
+				assert.True(t, handled)
+				assert.Len(t, f.term.writes, 1)
+				return
+			}
+			require.NoError(t, err)
+			assert.False(t, handled)
+			assert.Empty(t, f.term.writes)
 		})
 	}
-}
-
-func assertRestarted(
-	t *testing.T,
-	w *world.World,
-	err error,
-) {
-	t.Helper()
-	require.NoError(t, err)
-	assert.Empty(t, w.Term.Writes)
-	assert.Equal(t, prompt.DeliveryRestart, w.Pending(t).Delivery)
 }

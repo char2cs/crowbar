@@ -1,92 +1,175 @@
 package switcher_test
 
 import (
+	"context"
+	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
-	"github.com/char2cs/crowbar/api/internal/domain/chat"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/switcher"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
 )
 
-func TestSendWithSwitchToAnotherProviderLaunchesThatProvider(t *testing.T) {
-	w := world.New(t, "claude")
-	selection := &chat.Selection{Model: "m1"}
-	w.Offers.ModelList = []string{"m1"}
+const (
+	threadID  = "t1"
+	requestID = "11111111-1111-4111-8111-111111111111"
+)
 
-	got, err := w.Prompt.SendWithSwitch(t.Context(), world.ThreadID, "hello", world.RequestA, "codex", selection)
-
-	require.NoError(t, err)
-	require.Len(t, w.Spawner.Inputs, 1)
-	assert.Equal(t, selection, w.Spawner.Inputs[0].Selection)
-	assert.Equal(t, got.RunnerID, w.Spawner.Inputs[0].RunnerID)
-	provider, _ := w.Live.ByThread(world.ThreadID)
-	assert.Equal(t, "codex", provider.ProviderID)
+type switching struct {
+	row         record.Record
+	live        bool
+	liveProv    string
+	validateErr error
+	planErr     error
+	committed   []*selection.Chat
+	planned     []string
+	launched    []delivery.Plan[*mapping.AliasDescriptor]
+	chosen      *selection.Chat
+	entered     int
+	left        int
 }
 
-func TestSendWithSwitchToTheLiveProviderCommitsTheStagedSelectionAndRestartsToApplyIt(t *testing.T) {
-	w := world.New(t, "claude")
-	w.IdleComposer(t)
-	w.Offers.ModelList = []string{"m1"}
-	w.Append(t, ledger.KindTurnStarted, "T-1", session.TurnStarted{RunnerID: "old", Provider: "claude"})
-	ended, err := prompt.EndTurn(w.State(t), prompt.TurnStatusDone, "")
-	require.NoError(t, err)
-	_, _, err = w.Ledger.Append(t.Context(), world.ThreadID, ended...)
-	require.NoError(t, err)
-
-	_, err = w.Prompt.SendWithSwitch(t.Context(), world.ThreadID, "hello", world.RequestA, "claude", &chat.Selection{Model: "m1"})
-
-	require.NoError(t, err)
-	assert.Equal(t, "m1", w.Records.Rows[world.ThreadID].Model)
-	assert.Empty(t, w.Term.Writes)
-	assert.Len(t, w.Spawner.Inputs, 1)
+func newSwitching(
+	provider string,
+	live bool,
+) *switching {
+	return &switching{row: record.Record{ID: threadID, ProviderID: provider}, live: live, liveProv: provider}
 }
 
-func TestSendWithSwitchRefusesASelectionTheProviderDoesNotDeclare(t *testing.T) {
-	cases := []struct {
-		name      string
-		selection chat.Selection
-	}{
-		{"an unknown model", chat.Selection{Model: "nope"}},
-		{"an unknown effort", chat.Selection{Model: "m1", Effort: "nope"}},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.Offers.ModelList = []string{"m1"}
-			w.Offers.EffortList = []string{"low"}
-
-			_, err := w.Prompt.SendWithSwitch(t.Context(), world.ThreadID, "hello", world.RequestA, "", &tc.selection)
-
-			require.ErrorIs(t, err, problem.ErrInvalidArgument)
-			assert.Empty(t, w.Spawner.Inputs)
-		})
-	}
+func (s *switching) switcher() *switcher.Switcher {
+	return switcher.New(switcher.Deps{
+		Holds: lease.NewHolds(lease.NewLocks(), lease.NewParks()),
+		ByThread: func(string) (model.Runner, bool) {
+			return model.Runner{ID: "r1", ProviderID: s.liveProv}, s.live
+		},
+		Enter: func(context.Context, string, model.Phase) func() {
+			s.entered++
+			return func() { s.left++ }
+		},
+		ReplacementPhase: func(string) model.Phase { return model.Phase("") },
+		Validate: func(_ context.Context, _, _ string, _ *selection.Chat) error {
+			return s.validateErr
+		},
+		Commit: func(_ context.Context, _ string, chosen *selection.Chat) error {
+			s.committed = append(s.committed, chosen)
+			return nil
+		},
+		Held: func(
+			ctx context.Context,
+			held *lease.Hold,
+			_ string,
+			_ string,
+			_ string,
+			admit submission.Admit,
+		) (submission.Submission, error) {
+			got, handled, err := admit(s.row, requestID)
+			if handled || err != nil {
+				return got, err
+			}
+			return submission.Submission{RunnerID: "typed"}, nil
+		},
+		Plan: func(_ context.Context, _, provider string) (delivery.Plan[*mapping.AliasDescriptor], error) {
+			s.planned = append(s.planned, provider)
+			return delivery.Plan[*mapping.AliasDescriptor]{Provider: provider}, s.planErr
+		},
+		Launch: func(
+			_ context.Context,
+			_ *lease.Hold,
+			_ record.Record,
+			_ string,
+			_ string,
+			chosen *selection.Chat,
+			planned delivery.Plan[*mapping.AliasDescriptor],
+		) (submission.Submission, error) {
+			s.chosen = chosen
+			s.launched = append(s.launched, planned)
+			return submission.Submission{RunnerID: "launched"}, nil
+		},
+	})
 }
 
-func TestSendWithSwitchWithAnEmptySelectionValidatesNothing(t *testing.T) {
-	w := world.New(t, "claude")
-	w.IdleComposer(t)
+func (s *switching) send(
+	t *testing.T,
+	provider string,
+	chosen *selection.Chat,
+) (
+	submission.Submission,
+	error,
+) {
+	t.Helper()
+	return s.switcher().Send(t.Context(), threadID, "hello", requestID, provider, chosen)
+}
 
-	_, err := w.Prompt.SendWithSwitch(t.Context(), world.ThreadID, "hello", world.RequestA, "", &chat.Selection{})
+func TestSwitcherSend_ToAnotherProviderLaunchesThatProvider(t *testing.T) {
+	s := newSwitching("claude", true)
+	chosen := &selection.Chat{Model: "m1"}
+
+	got, err := s.send(t, "codex", chosen)
 
 	require.NoError(t, err)
+	assert.Equal(t, "launched", got.RunnerID)
+	assert.Equal(t, []string{"codex"}, s.planned)
+	assert.Same(t, chosen, s.chosen)
+	assert.Equal(t, 1, s.entered)
+	assert.Equal(t, 1, s.left)
 }
 
-func TestSendWithSwitchRefusesADisabledProvider(t *testing.T) {
-	w := world.New(t, "claude")
-	w.Live.Remove(world.RunnerOne)
-	w.Providers.Err = problem.ErrConflict
+func TestSwitcherSend_ToTheLiveProviderCommitsTheStagedSelectionAndGoesOnToTheDelivery(t *testing.T) {
+	s := newSwitching("claude", true)
+	chosen := &selection.Chat{Model: "m1"}
 
-	_, err := w.Prompt.SendWithSwitch(t.Context(), world.ThreadID, "hello", world.RequestA, "", nil)
+	got, err := s.send(t, "claude", chosen)
 
-	require.ErrorIs(t, err, problem.ErrConflict)
-	assert.Empty(t, w.Spawner.Inputs)
+	require.NoError(t, err)
+	assert.Equal(t, "typed", got.RunnerID)
+	assert.Equal(t, []*selection.Chat{chosen}, s.committed)
+	assert.Empty(t, s.launched)
+}
+
+func TestSwitcherSend_RevivesTheLastProviderOfAThreadWithNoLiveRunner(t *testing.T) {
+	s := newSwitching("claude", false)
+
+	got, err := s.send(t, "", nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, "launched", got.RunnerID)
+	assert.Equal(t, []string{"claude"}, s.planned)
+}
+
+func TestSwitcherSend_OfAThreadThatNoLongerRecordsItsProviderFails(t *testing.T) {
+	s := newSwitching("", false)
+
+	_, err := s.send(t, "", nil)
+
+	require.ErrorIs(t, err, submission.ErrProviderUnknown)
+	assert.Empty(t, s.launched)
+}
+
+func TestSwitcherSend_RefusesASelectionTheProviderDoesNotDeclare(t *testing.T) {
+	s := newSwitching("claude", true)
+	s.validateErr = problem.ErrInvalidArgument
+
+	_, err := s.send(t, "", &selection.Chat{Model: "nope"})
+
+	require.ErrorIs(t, err, problem.ErrInvalidArgument)
+	assert.Empty(t, s.launched)
+}
+
+func TestSwitcherSend_RefusesADisabledProvider(t *testing.T) {
+	s := newSwitching("claude", false)
+	s.planErr = errors.New("provider disabled")
+
+	_, err := s.send(t, "", nil)
+
+	require.ErrorIs(t, err, s.planErr)
+	assert.Empty(t, s.launched)
 }
