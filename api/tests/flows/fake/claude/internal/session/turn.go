@@ -13,12 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
 )
 
-type stepHandler func(
-	ctx context.Context,
-	step sequence.Step,
-	scope payload.Scope,
-) error
-
 type turn struct {
 	session  *Session
 	id       string
@@ -73,8 +67,16 @@ func (t *turn) run(
 	return handler(ctx, step, scope)
 }
 
-func (t *turn) handlers() map[contract.Kind]stepHandler {
-	return map[contract.Kind]stepHandler{
+func (t *turn) handlers() map[contract.Kind]func(
+	ctx context.Context,
+	step sequence.Step,
+	scope payload.Scope,
+) error {
+	return map[contract.Kind]func(
+		ctx context.Context,
+		step sequence.Step,
+		scope payload.Scope,
+	) error{
 		contract.KindText:        t.text,
 		contract.KindEcho:        t.echo,
 		contract.KindReason:      t.reason,
@@ -112,9 +114,9 @@ func (t *turn) emit(
 	ctx context.Context,
 	event string,
 	target string,
-	payload payload.Payload,
+	body payload.Payload,
 ) hook.Answer {
-	return t.session.config.Emitter.Emit(ctx, event, target, payload)
+	return t.session.config.Emitter.Emit(ctx, event, target, body)
 }
 
 func (t *turn) screen() *terminal.Screen {

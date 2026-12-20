@@ -30,9 +30,9 @@ type recordingArmer struct {
 
 func (a recordingArmer) Arm(
 	_ context.Context,
-	fault condition.Fault,
+	injected condition.Fault,
 ) error {
-	*a.calls = append(*a.calls, fmt.Sprintf("engine-error:%s:%d:%d", fault.Op, fault.Status, fault.Times))
+	*a.calls = append(*a.calls, fmt.Sprintf("engine-error:%s:%d:%d", injected.Op, injected.Status, injected.Times))
 	return nil
 }
 

@@ -16,13 +16,8 @@ import (
 
 var ErrTurnEnded = errors.New("hermes: the script ended the turn")
 
-type lifecycle interface {
-	DropConns()
-	LoseSessions() error
-}
-
 type Turn struct {
-	Gateway    lifecycle
+	Gateway    ambient.Lifecycle
 	Deps       ambient.Deps
 	Conn       *rpc.Conn
 	Session    *session.Session

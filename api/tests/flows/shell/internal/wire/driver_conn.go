@@ -21,7 +21,7 @@ const (
 
 var ErrMismatchedReply = errors.New("shell: driver answered a different request")
 
-type Conn struct {
+type driverConn struct {
 	mu     sync.Mutex
 	socket net.Conn
 	reader *bufio.Reader
@@ -33,7 +33,7 @@ func Dial(
 	path string,
 	poll time.Duration,
 ) (
-	conn *Conn,
+	conn Connection,
 	err error,
 ) {
 	ticker := time.NewTicker(poll)
@@ -42,7 +42,7 @@ func Dial(
 	for {
 		socket, dialErr := dialer.DialContext(ctx, dialNetwork, path)
 		if dialErr == nil {
-			return awaitReady(ctx, &Conn{socket: socket, reader: bufio.NewReader(socket)})
+			return awaitReady(ctx, &driverConn{socket: socket, reader: bufio.NewReader(socket)})
 		}
 		select {
 		case <-ctx.Done():
@@ -54,9 +54,9 @@ func Dial(
 
 func awaitReady(
 	ctx context.Context,
-	conn *Conn,
+	conn *driverConn,
 ) (
-	*Conn,
+	Connection,
 	error,
 ) {
 	if _, err := conn.Call(ctx, opReady, nil); err != nil {
@@ -65,7 +65,7 @@ func awaitReady(
 	return conn, nil
 }
 
-func (c *Conn) Call(
+func (c *driverConn) Call(
 	ctx context.Context,
 	op string,
 	fields map[string]any,
@@ -91,7 +91,7 @@ func (c *Conn) Call(
 	return c.exchange(c.nextID, op, fields)
 }
 
-func (c *Conn) exchange(
+func (c *driverConn) exchange(
 	id uint64,
 	op string,
 	fields map[string]any,
@@ -114,7 +114,7 @@ func (c *Conn) exchange(
 	return reply, nil
 }
 
-func (c *Conn) send(
+func (c *driverConn) send(
 	id uint64,
 	op string,
 	fields map[string]any,
@@ -133,7 +133,7 @@ func (c *Conn) send(
 	return nil
 }
 
-func (c *Conn) receive() (
+func (c *driverConn) receive() (
 	reply Reply,
 	err error,
 ) {
@@ -147,6 +147,6 @@ func (c *Conn) receive() (
 	return reply, nil
 }
 
-func (c *Conn) Close() error {
+func (c *driverConn) Close() error {
 	return c.socket.Close()
 }

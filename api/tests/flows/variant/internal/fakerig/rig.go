@@ -2,6 +2,7 @@ package fakerig
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
@@ -29,15 +30,17 @@ type Rig struct {
 	Device     endpoint.Link
 }
 
-func New() *Rig {
-	r := &Rig{}
+func New() (
+	r *Rig,
+) {
+	r = &Rig{}
 	r.Log = driver.Log{FailOn: map[string]error{}}
 	r.Endpoint = driver.Endpoint{
 		Log:     &r.Log,
-		Status:  200,
+		Status:  http.StatusOK,
 		Body:    `{"data":{}}`,
 		Args:    map[string]map[string]any{},
-		Replies: map[string]client.Response{"/space.list": {Status: 200, Body: []byte(`{"data":[{"id":"s1"}]}`)}},
+		Replies: map[string]client.Response{"/space.list": {Status: http.StatusOK, Body: []byte(`{"data":[{"id":"s1"}]}`)}},
 	}
 	r.Controls = driver.Controls{Log: &r.Log}
 	r.Admin = driver.Admin{Log: &r.Log}

@@ -3,6 +3,7 @@ package exitcheck
 import (
 	"context"
 	"os/exec"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -13,7 +14,9 @@ func ExitOf(
 	script string,
 ) error {
 	t.Helper()
-	err := exec.CommandContext(context.Background(), "sh", "-c", script).Run()
+	shell := exec.CommandContext(context.Background(), "sh")
+	shell.Stdin = strings.NewReader(script)
+	err := shell.Run()
 	var exit *exec.ExitError
 	require.ErrorAs(t, err, &exit)
 	return err
