@@ -7,13 +7,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/discard/internal/risk"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/discard/internal/row"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/discard/internal/thread"
-	repo "github.com/char2cs/crowbar/extensions/git/internal/wire/folder/repo"
 	worktreeport "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
 type Ports struct {
 	Folders    row.Folders
-	Locks      repo.Checker
+	Locks      row.Checker
 	Worktrees  row.Lister
 	Threads    thread.Source
 	Checkouts  tree.Worktrees

@@ -10,12 +10,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 )
 
 type folderView struct {
 	Index  Folders
-	Locks  wirefolder.Locks
+	Locks  locks
 	Lister Lister
 	Logger port.Logger
 }
@@ -130,13 +129,13 @@ func (f folderView) branchAt(
 
 func New(
 	index Folders,
-	locks wirefolder.Locks,
+	checker Checker,
 	lister Lister,
 	logger port.Logger,
 ) tree.Folders {
 	return folderView{
 		Index:  index,
-		Locks:  locks,
+		Locks:  locks{checker: checker},
 		Lister: lister,
 		Logger: logger,
 	}
