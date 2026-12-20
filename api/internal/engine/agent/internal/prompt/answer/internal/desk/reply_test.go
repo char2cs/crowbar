@@ -11,8 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/fixture"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -36,7 +34,7 @@ func (failingLedger) Do(
 }
 
 func wrapFailing(
-	store *fixture.Ledger,
+	store *memoryLedger,
 ) port.Ledger {
 	return failingLedger{Ledger: store}
 }

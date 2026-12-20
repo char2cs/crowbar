@@ -3,32 +3,25 @@ package answer_test
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	modelanswer "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-
-	"github.com/char2cs/crowbar/api/internal/domain/activity"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
-	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/fixture"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/choice"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/desk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const (
@@ -47,13 +40,13 @@ var errRender = errors.New("cannot render")
 type renderer struct {
 	port.AnswerRenderer
 	err      error
-	rendered []answer.Decision
+	rendered []modelanswer.Decision
 }
 
 func (r *renderer) RenderAnswer(
 	_ string,
 	_ []byte,
-	decision answer.Decision,
+	decision modelanswer.Decision,
 ) (
 	[]byte,
 	error,
@@ -80,13 +73,81 @@ func (h hookAgents) HookAgent(
 	return port.HookAgent{Answers: h.renderer}, h.err
 }
 
+type memoryLedger struct {
+	mu     sync.Mutex
+	states map[string]modelledger.State
+	seq    int64
+}
+
+func newLedger() *memoryLedger {
+	return &memoryLedger{states: map[string]modelledger.State{}}
+}
+
+func (l *memoryLedger) Do(
+	_ context.Context,
+	id string,
+	decide func(modelledger.State) ([]modelledger.Row, error),
+) (
+	[]modelledger.Row,
+	modelledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	rows, err := decide(l.states[id].Clone())
+	if err != nil {
+		return nil, modelledger.State{}, err
+	}
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) Append(
+	_ context.Context,
+	id string,
+	rows ...modelledger.Row,
+) (
+	[]modelledger.Row,
+	modelledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) State(
+	_ context.Context,
+	id string,
+) (
+	modelledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.states[id].Clone(), nil
+}
+
+func (l *memoryLedger) appendLocked(
+	id string,
+	rows []modelledger.Row,
+) modelledger.State {
+	state := l.states[id].Clone()
+	for _, row := range rows {
+		l.seq++
+		row.Seq = l.seq
+		state.Apply(row)
+	}
+	l.states[id] = state
+	return state
+}
+
 type choiceWorld struct {
 	t        *testing.T
-	desk     *desk.Desk
-	ledger   *fixture.Ledger
-	answers  *choice.Answerer
+	desk     *answer.Desk
+	ledger   *memoryLedger
+	answers  *answer.Answerer
 	renderer *renderer
-	live     *table.Table[struct{}]
+	live     map[string]model.Runner
 	agents   *hookAgents
 }
 
@@ -96,22 +157,29 @@ func newChoiceWorld(
 	w *choiceWorld,
 ) {
 	t.Helper()
-	store := fixture.NewLedger()
+	store := newLedger()
 	w = &choiceWorld{
 		t:        t,
-		desk:     desk.NewDesk(store, desk.Clock{Now: time.Now, After: time.After}),
+		desk:     answer.NewDesk(store, answer.Clock{Now: time.Now, After: time.After}),
 		ledger:   store,
 		renderer: &renderer{},
-		live:     table.NewTable[struct{}](),
+		live:     map[string]model.Runner{threadID: {ID: runnerOne, ProviderID: "claude", CurrentChatID: threadID}},
 	}
 	w.agents = &hookAgents{renderer: w.renderer}
-	require.NoError(t, w.live.Add(model.Runner{ID: runnerOne, ProviderID: "claude", CurrentChatID: threadID}))
-	w.answers = choice.NewAnswerer(choice.Deps{
-		Desk:    w.desk,
-		Records: fixture.NewRecords(map[string]record.Record{threadID: {ID: threadID}}),
-		Runners: w.live,
-		Ledger:  w.ledger,
-		Agents:  w.agents,
+	w.answers = answer.NewAnswerer(answer.Deps{
+		Desk: w.desk,
+		Record: func(_ context.Context, id string) (record.Record, error) {
+			if id != threadID {
+				return record.Record{}, record.ErrNotFound
+			}
+			return record.Record{ID: id}, nil
+		},
+		ByThread: func(id string) (model.Runner, bool) {
+			runner, ok := w.live[id]
+			return runner, ok
+		},
+		Ledger: w.ledger,
+		Agents: w.agents,
 	})
 	return w
 }
@@ -119,7 +187,7 @@ func newChoiceWorld(
 func (w *choiceWorld) askPermission() {
 	w.t.Helper()
 	row, err := modelledger.NewRow(modelledger.KindAsk, "T-1", "", session.Ask{
-		AskID: choiceOne, Event: canonical.HookPermission, Kind: activity.ChoiceKindPermission,
+		AskID: choiceOne, Event: canonical.HookPermission, Kind: modelchoice.KindToolPermission,
 		Options: []byte(`[{"id":"opt-allow","kind":"allow","label":"Allow"},{"id":"opt-deny","kind":"deny","label":"Deny"}]`),
 	})
 	require.NoError(w.t, err)
@@ -127,7 +195,7 @@ func (w *choiceWorld) askPermission() {
 	require.NoError(w.t, err)
 	w.desk.Hold(port.AnswerPrompt{
 		ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne, Event: canonical.HookPermission,
-		Keys: answer.Capability{Keys: []string{modelchoice.OptionAllow}},
+		Keys: modelanswer.Capability{Keys: []string{modelchoice.OptionAllow}},
 	})
 }
 
@@ -176,7 +244,7 @@ func (w *choiceWorld) arrange(
 	case "closed":
 		w.closeElsewhere()
 	case "runner gone":
-		w.live.Remove(runnerOne)
+		delete(w.live, threadID)
 	case "no descriptor":
 		w.agents.err = errRender
 	case "render fails":
@@ -222,9 +290,9 @@ func TestAnswerChoice(t *testing.T) {
 	cases := []choiceCase{
 		{name: "an allowed permission", thread: threadID, choice: choiceOne, options: allow},
 		{name: "a thread that is gone", thread: threadTwo, choice: choiceOne, options: allow, wantCode: problem.NotFound},
-		{name: "a prompt nobody holds", thread: threadID, choice: choiceTwo, options: allow, wantErr: answer.ErrNotWaiting},
-		{name: "a prompt the transcript no longer lists", setup: "closed", thread: threadID, choice: choiceOne, options: allow, wantErr: answer.ErrNotPending},
-		{name: "a deny the provider cannot express", thread: threadID, choice: choiceOne, options: []string{denyOption}, wantErr: answer.ErrUnexpressible},
+		{name: "a prompt nobody holds", thread: threadID, choice: choiceTwo, options: allow, wantErr: modelanswer.ErrNotWaiting},
+		{name: "a prompt the transcript no longer lists", setup: "closed", thread: threadID, choice: choiceOne, options: allow, wantErr: modelanswer.ErrNotPending},
+		{name: "a deny the provider cannot express", thread: threadID, choice: choiceOne, options: []string{denyOption}, wantErr: modelanswer.ErrUnexpressible},
 		{name: "an option not offered", thread: threadID, choice: choiceOne, options: []string{"opt-nonsense"}, wantCode: problem.InvalidArgument},
 		{name: "a runner that is gone", setup: "runner gone", thread: threadID, choice: choiceOne, options: allow, wantErr: record.ErrNoLiveRunner},
 		{name: "a provider with no descriptor", setup: "no descriptor", thread: threadID, choice: choiceOne, options: allow, wantErr: errRender},

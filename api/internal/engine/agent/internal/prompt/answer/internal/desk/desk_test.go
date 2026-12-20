@@ -14,12 +14,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/fixture"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/desk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/internal/desk"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -37,6 +35,74 @@ const (
 	denyOption  = "opt-deny"
 	answered    = "allow-stdout"
 )
+
+type memoryLedger struct {
+	mu     sync.Mutex
+	states map[string]modelledger.State
+	seq    int64
+}
+
+func newLedger() *memoryLedger {
+	return &memoryLedger{states: map[string]modelledger.State{}}
+}
+
+func (l *memoryLedger) Do(
+	_ context.Context,
+	id string,
+	decide func(modelledger.State) ([]modelledger.Row, error),
+) (
+	[]modelledger.Row,
+	modelledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	rows, err := decide(l.states[id].Clone())
+	if err != nil {
+		return nil, modelledger.State{}, err
+	}
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) Append(
+	_ context.Context,
+	id string,
+	rows ...modelledger.Row,
+) (
+	[]modelledger.Row,
+	modelledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) State(
+	_ context.Context,
+	id string,
+) (
+	modelledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.states[id].Clone(), nil
+}
+
+func (l *memoryLedger) appendLocked(
+	id string,
+	rows []modelledger.Row,
+) modelledger.State {
+	state := l.states[id].Clone()
+	for _, row := range rows {
+		l.seq++
+		row.Seq = l.seq
+		state.Apply(row)
+	}
+	l.states[id] = state
+	return state
+}
 
 type fakeClock struct {
 	mu     sync.Mutex
@@ -79,7 +145,7 @@ func (c *fakeClock) expire() {
 type deskWorld struct {
 	t      *testing.T
 	desk   *desk.Desk
-	ledger *fixture.Ledger
+	ledger *memoryLedger
 	clock  *fakeClock
 }
 
@@ -91,19 +157,19 @@ func newDeskWorld(
 }
 
 func wrapNothing(
-	store *fixture.Ledger,
+	store *memoryLedger,
 ) port.Ledger {
 	return store
 }
 
 func newDeskWorldOver(
 	t *testing.T,
-	over func(*fixture.Ledger) port.Ledger,
+	over func(*memoryLedger) port.Ledger,
 ) (
 	w *deskWorld,
 ) {
 	t.Helper()
-	w = &deskWorld{t: t, ledger: fixture.NewLedger(), clock: newFakeClock()}
+	w = &deskWorld{t: t, ledger: newLedger(), clock: newFakeClock()}
 	w.desk = desk.NewDesk(over(w.ledger), w.clock.clock())
 	return w
 }
@@ -120,7 +186,7 @@ func newGatedLedger() *gatedLedger {
 }
 
 func (g *gatedLedger) over(
-	store *fixture.Ledger,
+	store *memoryLedger,
 ) port.Ledger {
 	g.Ledger = store
 	return g
