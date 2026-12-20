@@ -22,6 +22,17 @@ type usecase struct {
 	slot   codepkg.Slot
 }
 
+func New(
+	reader ClientReader,
+	writer ClientWriter,
+) (
+	codes Codes,
+	clients Clients,
+) {
+	u := &usecase{reader: reader, writer: writer}
+	return u, u
+}
+
 func (u *usecase) Mint(
 	now time.Time,
 ) (

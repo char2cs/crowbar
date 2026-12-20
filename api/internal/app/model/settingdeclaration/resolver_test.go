@@ -50,12 +50,8 @@ func TestResolve(t *testing.T) {
 
 			decl, err := newResolver().Resolve(tc.key)
 
-			if tc.want == "" {
-				require.NoError(t, err)
-				assert.Equal(t, tc.key, string(decl.Key))
-				return
-			}
-			assert.Equal(t, tc.want, problem.CodeOf(err))
+			assert.Equal(t, tc.want, outcome(err))
+			assert.Equal(t, tc.want == "", string(decl.Key) == tc.key)
 		})
 	}
 }

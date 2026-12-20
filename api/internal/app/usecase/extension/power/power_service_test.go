@@ -42,14 +42,13 @@ func (f *fakeSwitcher) Restart(
 	f.steps = append(f.steps, "restart "+id.String())
 }
 
-func commands() []struct {
+type command struct {
 	name string
 	run  func(power.Power, string) error
-} {
-	return []struct {
-		name string
-		run  func(power.Power, string) error
-	}{
+}
+
+func commands() []command {
+	return []command{
 		{name: "enable", run: func(p power.Power, id string) error { return p.Enable(context.Background(), id) }},
 		{name: "disable", run: func(p power.Power, id string) error { return p.Disable(context.Background(), id) }},
 		{name: "restart", run: func(p power.Power, id string) error { return p.Restart(id) }},
@@ -70,20 +69,34 @@ func TestCommandsReachTheFlow(t *testing.T) {
 	}
 }
 
-func TestCommandsRejectABadID(t *testing.T) {
-	t.Parallel()
+type badIDCase struct {
+	command
+	id string
+}
+
+func badIDCases() (
+	cases []badIDCase,
+) {
 	for _, tc := range commands() {
 		for _, id := range []string{"", "Bad Id", "9x", "a b"} {
-			t.Run(tc.name+" "+id, func(t *testing.T) {
-				t.Parallel()
-				switcher := &fakeSwitcher{}
-
-				err := tc.run(power.New(switcher), id)
-
-				assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
-				assert.Empty(t, switcher.steps)
-			})
+			cases = append(cases, badIDCase{command: tc, id: id})
 		}
+	}
+	return cases
+}
+
+func TestCommandsRejectABadID(t *testing.T) {
+	t.Parallel()
+	for _, tc := range badIDCases() {
+		t.Run(tc.name+" "+tc.id, func(t *testing.T) {
+			t.Parallel()
+			switcher := &fakeSwitcher{}
+
+			err := tc.run(power.New(switcher), tc.id)
+
+			assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
+			assert.Empty(t, switcher.steps)
+		})
 	}
 }
 

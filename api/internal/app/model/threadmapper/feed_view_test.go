@@ -15,13 +15,15 @@ import (
 
 func feedOf(
 	frames ...agent.Frame,
-) <-chan agent.Frame {
-	feed := make(chan agent.Frame, len(frames))
+) (
+	feed <-chan agent.Frame,
+) {
+	buffered := make(chan agent.Frame, len(frames))
 	for _, frame := range frames {
-		feed <- frame
+		buffered <- frame
 	}
-	close(feed)
-	return feed
+	close(buffered)
+	return buffered
 }
 
 func TestFeedFrameViewsMapsEveryFrame(t *testing.T) {

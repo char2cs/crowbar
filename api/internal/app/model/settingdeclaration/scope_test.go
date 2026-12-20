@@ -4,12 +4,20 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/settingdeclaration"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
+
+func outcome(
+	err error,
+) problem.Code {
+	if err == nil {
+		return ""
+	}
+	return problem.CodeOf(err)
+}
 
 func TestCheckSpace(t *testing.T) {
 	t.Parallel()
@@ -30,13 +38,7 @@ func TestCheckSpace(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			err := settingdeclaration.CheckSpace(tc.decl, tc.space)
-
-			if tc.want == "" {
-				require.NoError(t, err)
-				return
-			}
-			assert.Equal(t, tc.want, problem.CodeOf(err))
+			assert.Equal(t, tc.want, outcome(settingdeclaration.CheckSpace(tc.decl, tc.space)))
 		})
 	}
 }

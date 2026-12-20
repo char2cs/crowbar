@@ -78,12 +78,12 @@ func (f *fakeEngine) record(
 func (f *fakeEngine) SetSurface(
 	_ context.Context,
 	id string,
-	surface string,
+	mode string,
 ) (
 	string,
 	error,
 ) {
-	return f.Terminal, f.record("surface %s %s", id, surface)
+	return f.Terminal, f.record("surface %s %s", id, mode)
 }
 
 func newService(
@@ -108,18 +108,26 @@ func runErrCases(
 		t.Run(tc.Name, func(t *testing.T) {
 			t.Parallel()
 
-			fake := &fakeEngine{}
-			err := tc.Run(newService(fake))
-			if tc.Fail != nil {
-				require.ErrorIs(t, err, tc.Fail)
-				assert.Empty(t, fake.Calls)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tc.Calls, fake.Calls)
-
-			failing := &fakeEngine{Err: errEngine}
-			require.ErrorIs(t, tc.Run(newService(failing)), errEngine)
+			checkCase(t, tc)
 		})
 	}
+}
+
+func checkCase(
+	t *testing.T,
+	tc errCase,
+) {
+	t.Helper()
+	fake := &fakeEngine{}
+	err := tc.Run(newService(fake))
+	if tc.Fail != nil {
+		require.ErrorIs(t, err, tc.Fail)
+		assert.Empty(t, fake.Calls)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, tc.Calls, fake.Calls)
+
+	failing := &fakeEngine{Err: errEngine}
+	require.ErrorIs(t, tc.Run(newService(failing)), errEngine)
 }

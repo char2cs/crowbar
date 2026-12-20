@@ -53,25 +53,20 @@ func (f fakeIcons) Icon(
 	return image, nil
 }
 
-func readFolder(
-	id string,
-	enabled bool,
-	denied bool,
-) structure.ReadFolder {
-	return structure.ReadFolder{
-		Folder:       domainfolder.Folder{ID: id, Space: "s1"},
-		OwnerEnabled: enabled,
-		FileWrite:    structure.ReadFileWrite{Denied: denied, Reason: "locked"},
-	}
-}
-
 func TestTreeMapsTheSnapshot(t *testing.T) {
 	t.Parallel()
 	reads := fakeReads{snapshot: structure.ReadSnapshot{
 		Space:   "s1",
 		Rev:     7,
 		Offsets: structure.ReadOffsets{Folders: 11, Threads: 13},
-		Folders: []structure.ReadFolder{readFolder("repo", true, true), readFolder("group", false, false)},
+		Folders: []structure.ReadFolder{
+			{
+				Folder:       domainfolder.Folder{ID: "repo", Space: "s1"},
+				OwnerEnabled: true,
+				FileWrite:    structure.ReadFileWrite{Denied: true, Reason: "locked"},
+			},
+			{Folder: domainfolder.Folder{ID: "group", Space: "s1"}},
+		},
 		Threads: []structure.ReadThread{
 			{Thread: agent.Thread{ID: "t2"}, Placement: domainfolder.Placement{Folder: "group", Order: 2}},
 			{Thread: agent.Thread{ID: "t1"}, Placement: domainfolder.Placement{Folder: "group", Order: 2}},

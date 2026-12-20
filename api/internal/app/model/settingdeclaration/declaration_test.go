@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/settingdeclaration"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -35,11 +34,7 @@ func TestNewDeclaresTheFallback(t *testing.T) {
 
 			decl, err := settingdeclaration.New("shell.size", tc.kind, tc.scope, tc.fallback)
 
-			if tc.wantErr {
-				require.Error(t, err)
-				return
-			}
-			require.NoError(t, err)
+			assert.Equal(t, tc.wantErr, err != nil)
 			assert.Equal(t, tc.want, decl.Fallback)
 		})
 	}
@@ -65,12 +60,8 @@ func TestFromRegistryRefusesWhatTheOwnerMayNotDeclare(t *testing.T) {
 
 			decl, err := settingdeclaration.FromRegistry("git", tc.setting)
 
-			if tc.ok {
-				require.NoError(t, err)
-				assert.Equal(t, domainsetting.Key("git.name"), decl.Key)
-				return
-			}
-			require.Error(t, err)
+			assert.Equal(t, tc.ok, err == nil)
+			assert.Equal(t, tc.ok, decl.Key == domainsetting.Key("git.name"))
 		})
 	}
 }

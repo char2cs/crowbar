@@ -117,15 +117,16 @@ func TestInstallReturnsTheView(t *testing.T) {
 func TestUninstall(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		name  string
-		id    string
-		fail  error
-		steps []string
-		check func(t *testing.T, err error)
+		name     string
+		id       string
+		fail     error
+		steps    []string
+		wantErr  error
+		wantCode problem.Code
 	}{
-		{name: "reaches the flow", id: "demo", steps: []string{"uninstall demo"}, check: func(t *testing.T, err error) { require.NoError(t, err) }},
-		{name: "bad id", id: "Bad Id", check: func(t *testing.T, err error) { assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err)) }},
-		{name: "flow refusal", id: "git", fail: errBoom, steps: []string{"uninstall git"}, check: func(t *testing.T, err error) { require.ErrorIs(t, err, errBoom) }},
+		{name: "reaches the flow", id: "demo", steps: []string{"uninstall demo"}},
+		{name: "bad id", id: "Bad Id", wantCode: problem.InvalidArgument},
+		{name: "flow refusal", id: "git", fail: errBoom, steps: []string{"uninstall git"}, wantErr: errBoom},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -134,10 +135,24 @@ func TestUninstall(t *testing.T) {
 
 			err := newInstalls(life).Uninstall(context.Background(), tc.id)
 
-			tc.check(t, err)
+			assert.Equal(t, tc.wantErr != nil, errors.Is(err, errBoom))
+			assert.Equal(t, tc.wantCode, codeOf(err))
 			assert.Equal(t, tc.steps, life.Steps)
 		})
 	}
+}
+
+func codeOf(
+	err error,
+) problem.Code {
+	if err == nil {
+		return ""
+	}
+	code := problem.CodeOf(err)
+	if code == problem.Internal {
+		return ""
+	}
+	return code
 }
 
 func TestListWrapsTheFailure(t *testing.T) {

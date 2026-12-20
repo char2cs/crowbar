@@ -18,14 +18,14 @@ import (
 func TestRetries(t *testing.T) {
 	t.Parallel()
 
-	retry := func(id string) func(retry.Retries) error {
+	retryOf := func(id string) func(retry.Retries) error {
 		return func(usecase retry.Retries) error {
 			return usecase.Retry(t.Context(), id)
 		}
 	}
 	runErrCases(t, []errCase{
-		{Name: "retry", Run: retry("t1"), Calls: []string{"retry t1"}},
-		{Name: "retry without thread", Run: retry(""), Fail: threadargument.ErrThreadRequired},
+		{Name: "retry", Run: retryOf("t1"), Calls: []string{"retry t1"}},
+		{Name: "retry without thread", Run: retryOf(""), Fail: threadargument.ErrThreadRequired},
 	})
 }
 
@@ -73,18 +73,26 @@ func runErrCases(
 		t.Run(tc.Name, func(t *testing.T) {
 			t.Parallel()
 
-			fake := &fakeEngine{}
-			err := tc.Run(newService(fake))
-			if tc.Fail != nil {
-				require.ErrorIs(t, err, tc.Fail)
-				assert.Empty(t, fake.Calls)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tc.Calls, fake.Calls)
-
-			failing := &fakeEngine{Err: errEngine}
-			require.ErrorIs(t, tc.Run(newService(failing)), errEngine)
+			checkCase(t, tc)
 		})
 	}
+}
+
+func checkCase(
+	t *testing.T,
+	tc errCase,
+) {
+	t.Helper()
+	fake := &fakeEngine{}
+	err := tc.Run(newService(fake))
+	if tc.Fail != nil {
+		require.ErrorIs(t, err, tc.Fail)
+		assert.Empty(t, fake.Calls)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, tc.Calls, fake.Calls)
+
+	failing := &fakeEngine{Err: errEngine}
+	require.ErrorIs(t, tc.Run(newService(failing)), errEngine)
 }
