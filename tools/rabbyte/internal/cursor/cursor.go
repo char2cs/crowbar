@@ -10,6 +10,7 @@ const (
 	newline       = '\n'
 	noByte        = 0
 	Escape        = '\\'
+	EscapeWidth   = 2
 	BlockOpen     = "/*"
 	BlockClose    = "*/"
 	ShebangMarker = "#!"

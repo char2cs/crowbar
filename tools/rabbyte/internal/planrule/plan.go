@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 )
 
 type plan struct {
@@ -15,7 +16,7 @@ func load(path string) (
 	loaded plan,
 	err error,
 ) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return plan{}, fmt.Errorf("plan: %w", err)
 	}

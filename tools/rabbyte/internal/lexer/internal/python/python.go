@@ -46,7 +46,7 @@ func (state *pythonState) triple(delimiter string) {
 	for !state.cursor.Done() {
 		switch {
 		case state.cursor.Byte() == cursor.Escape:
-			state.cursor.Skip(2)
+			state.cursor.Skip(cursor.EscapeWidth)
 		case state.cursor.HasPrefix(delimiter):
 			state.cursor.Skip(tripleLength)
 			return

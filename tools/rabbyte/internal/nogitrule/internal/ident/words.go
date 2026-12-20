@@ -7,17 +7,18 @@ import (
 )
 
 const (
-	blockOpen   = "/*"
-	blockClose  = "*/"
-	lineOpen    = "//"
-	rustSuffix  = ".rs"
-	escapedChar = '\\'
-	charWidth   = 3
-	doubleQuote = '"'
-	backtick    = '`'
-	apostrophe  = '\''
-	hash        = '#'
-	rawPrefix   = "r"
+	blockOpen     = "/*"
+	blockClose    = "*/"
+	lineOpen      = "//"
+	rustSuffix    = ".rs"
+	escapedChar   = '\\'
+	charWidth     = 3
+	closingOffset = 2
+	doubleQuote   = '"'
+	backtick      = '`'
+	apostrophe    = '\''
+	hash          = '#'
+	rawPrefix     = "r"
 )
 
 func Words(

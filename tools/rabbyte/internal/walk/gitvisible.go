@@ -10,13 +10,8 @@ import (
 
 const (
 	gitBinary    = "git"
-	gitDirFlag   = "-C"
 	nulSeparator = "\x00"
 )
-
-func lsFilesArgs(root string) []string {
-	return []string{gitDirFlag, root, "ls-files", "-co", "--exclude-standard", "-z", "--", "."}
-}
 
 func withoutIgnored(
 	root string,
@@ -35,7 +30,8 @@ func gitVisible(root string) (
 	visible map[string]bool,
 	ok bool,
 ) {
-	cmd := exec.CommandContext(context.Background(), gitBinary, lsFilesArgs(root)...)
+	cmd := exec.CommandContext(context.Background(), gitBinary, "ls-files", "-co", "--exclude-standard", "-z", "--", ".")
+	cmd.Dir = root
 	out, err := cmd.Output()
 	if err != nil {
 		return nil, false

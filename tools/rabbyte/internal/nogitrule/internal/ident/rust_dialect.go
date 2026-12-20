@@ -24,7 +24,7 @@ func skipRustQuote(at *cursor.Cursor) {
 		at.SkipPast(string(apostrophe))
 		return
 	}
-	if at.Ahead(2) == apostrophe {
+	if at.Ahead(closingOffset) == apostrophe {
 		at.Skip(charWidth)
 		return
 	}

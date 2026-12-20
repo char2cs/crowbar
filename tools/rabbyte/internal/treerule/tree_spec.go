@@ -11,6 +11,16 @@ func Allowed() []string {
 }
 
 func named() []string {
+	return slices.Concat(
+		foundationDirs(),
+		engineDirs(),
+		storageDirs(),
+		apiDirs(),
+		toolDirs(),
+	)
+}
+
+func foundationDirs() []string {
 	return []string{
 		"cmd/crowbar",
 		"internal",
@@ -42,6 +52,11 @@ func named() []string {
 		"internal/core/readonce",
 		"internal/core/safego",
 		"internal/core/svgicon",
+	}
+}
+
+func engineDirs() []string {
+	return []string{
 		"internal/engine",
 		"internal/engine/agent",
 		"internal/engine/agent/internal/thread",
@@ -120,6 +135,11 @@ func named() []string {
 		"internal/engine/bus/internal/signal",
 		"internal/engine/bus/internal/cursor",
 		"internal/engine/bus/internal/fanout",
+	}
+}
+
+func storageDirs() []string {
+	return []string{
 		"internal/adapter",
 		"internal/adapter/store",
 		"internal/adapter/store/ledger",
@@ -173,6 +193,11 @@ func named() []string {
 		"internal/app/access/hook",
 		"internal/app/access/extui",
 		"internal/app/access/decoration",
+	}
+}
+
+func apiDirs() []string {
+	return []string{
 		"internal/api",
 		"internal/api/route/resource/space",
 		"internal/api/route/resource/folder",
@@ -211,6 +236,11 @@ func named() []string {
 		"internal/api/middleware/origin",
 		"internal/api/middleware/idempotency",
 		"internal/api/middleware/trace",
+	}
+}
+
+func toolDirs() []string {
+	return []string{
 		"tests",
 		"tests/flows",
 		"tests/extkit",

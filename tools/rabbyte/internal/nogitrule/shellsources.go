@@ -52,7 +52,7 @@ func inspectSource(
 	findings []finding.Finding,
 	err error,
 ) {
-	src, err := os.ReadFile(path)
+	src, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", errorPrefix, err)
 	}

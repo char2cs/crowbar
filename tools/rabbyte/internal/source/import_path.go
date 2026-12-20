@@ -13,13 +13,29 @@ func importPath(dir string) string {
 		return ""
 	}
 	for root := absolute; ; root = filepath.Dir(root) {
-		module, err := gomod.Module(root)
-		if err == nil {
-			relative, _ := filepath.Rel(root, absolute)
-			return strings.TrimSuffix(module+"/"+filepath.ToSlash(relative), "/.")
+		if path, found := moduleImportPath(root, absolute); found {
+			return path
 		}
 		if root == filepath.Dir(root) {
 			return ""
 		}
 	}
+}
+
+func moduleImportPath(
+	root string,
+	absolute string,
+) (
+	path string,
+	found bool,
+) {
+	module, err := gomod.Module(root)
+	if err != nil {
+		return "", false
+	}
+	relative, err := filepath.Rel(root, absolute)
+	if err != nil {
+		return "", false
+	}
+	return strings.TrimSuffix(module+"/"+filepath.ToSlash(relative), "/."), true
 }

@@ -11,6 +11,8 @@ const (
 	expressionLeaders = "(,=:[!&|?+-*%>~^"
 	valueMarker       = 'a'
 	arrowMarker       = 1
+	interpolationOpen = "${"
+	whitespaceBytes   = " \t\n\r"
 )
 
 func Scan(src []byte) []int {
@@ -39,6 +41,15 @@ func (state *scriptState) token() {
 		state.cursor.SkipPast(cursor.BlockClose)
 	case state.cursor.Pos() == 0 && state.cursor.HasPrefix(cursor.ShebangMarker):
 		state.cursor.SkipLine()
+	case strings.IndexByte(whitespaceBytes, current) >= 0:
+		state.cursor.Step()
+	default:
+		state.code(current)
+	}
+}
+
+func (state *scriptState) code(current byte) {
+	switch {
 	case current == '"' || current == '\'':
 		state.cursor.SkipString(current)
 		state.value()
@@ -50,8 +61,6 @@ func (state *scriptState) token() {
 		state.regex()
 	case state.cursor.AtIdent():
 		state.word()
-	case current == ' ' || current == '\t' || current == '\n' || current == '\r':
-		state.cursor.Step()
 	default:
 		state.symbol(current)
 	}
@@ -154,9 +163,9 @@ func (state *scriptState) template() {
 	for !state.cursor.Done() {
 		switch {
 		case state.cursor.Byte() == cursor.Escape:
-			state.cursor.Skip(2)
-		case state.cursor.HasPrefix("${"):
-			state.cursor.Skip(2)
+			state.cursor.Skip(cursor.EscapeWidth)
+		case state.cursor.HasPrefix(interpolationOpen):
+			state.cursor.Skip(len(interpolationOpen))
 			state.embedded()
 		case state.cursor.Byte() == '`':
 			state.cursor.Step()

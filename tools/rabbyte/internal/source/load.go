@@ -78,7 +78,7 @@ func loadFile(path string) (
 	file *File,
 	err error,
 ) {
-	src, err := os.ReadFile(path)
+	src, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}

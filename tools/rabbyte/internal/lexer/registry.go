@@ -56,37 +56,39 @@ func byExtension(extension string) (
 	scan Scanner,
 	ok bool,
 ) {
-	switch extension {
-	case ".rs":
-		return rust.Scan, true
-	case ".ts", ".mts", ".cts", ".js", ".mjs", ".cjs":
-		return script.Scan, true
-	case ".tsx", ".jsx":
-		return script.JSX, true
-	case ".py":
-		return python.Scan, true
-	case ".awk":
-		return awk.Scan, true
-	case ".swift":
-		return swift.Scan, true
-	case ".html", ".htm":
-		return markup.HTML, true
-	case ".astro":
-		return markup.Astro, true
-	case ".c", ".h", ".m", ".mm":
-		return slash.Line, true
-	case ".sql":
-		return sql.Scan, true
-	case ".css":
-		return slash.Block, true
-	case ".wit":
-		return slash.Line, true
-	case ".yml", ".yaml":
-		return yaml.Scan, true
-	case ".toml":
-		return toml.Scan, true
-	case ".sh", ".bash", ".mk":
-		return shell.Scan, true
+	scan, ok = extensionScanners()[extension]
+	return scan, ok
+}
+
+func extensionScanners() map[string]Scanner {
+	return map[string]Scanner{
+		".rs":    rust.Scan,
+		".ts":    script.Scan,
+		".mts":   script.Scan,
+		".cts":   script.Scan,
+		".js":    script.Scan,
+		".mjs":   script.Scan,
+		".cjs":   script.Scan,
+		".tsx":   script.JSX,
+		".jsx":   script.JSX,
+		".py":    python.Scan,
+		".awk":   awk.Scan,
+		".swift": swift.Scan,
+		".html":  markup.HTML,
+		".htm":   markup.HTML,
+		".astro": markup.Astro,
+		".c":     slash.Line,
+		".h":     slash.Line,
+		".m":     slash.Line,
+		".mm":    slash.Line,
+		".sql":   sql.Scan,
+		".css":   slash.Block,
+		".wit":   slash.Line,
+		".yml":   yaml.Scan,
+		".yaml":  yaml.Scan,
+		".toml":  toml.Scan,
+		".sh":    shell.Scan,
+		".bash":  shell.Scan,
+		".mk":    shell.Scan,
 	}
-	return nil, false
 }

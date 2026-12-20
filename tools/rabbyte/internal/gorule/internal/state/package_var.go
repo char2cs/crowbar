@@ -96,8 +96,7 @@ func embeddedSpecs(tree *ast.File) (embedded map[*ast.ValueSpec]bool) {
 		if !ok || general.Tok != token.VAR {
 			continue
 		}
-		for _, spec := range general.Specs {
-			value := spec.(*ast.ValueSpec)
+		for _, value := range decl.Collect[*ast.ValueSpec](general) {
 			soleSpec := len(general.Specs) == 1 && hasEmbedDirective(general.Doc)
 			embedded[value] = len(value.Values) == 0 && (soleSpec || hasEmbedDirective(value.Doc))
 		}

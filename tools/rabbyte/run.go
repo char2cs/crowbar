@@ -6,20 +6,22 @@ import (
 	"io"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/check"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 )
 
 const (
-	exitClean      = 0
-	exitFindings   = 1
-	exitUsage      = 2
-	usage          = "usage: rabbyte <check> [--complete] [--allow <file>] <roots...>"
-	minArgs        = 2
-	completeFlag   = "complete"
-	completeUsage  = "tree: also report directories of the RFC tree that do not exist"
-	allowFlag      = "allow"
-	allowUsage     = "nogit: file of permitted '<path> <identifier>' pairs"
-	flagSetName    = "rabbyte"
-	noAllowlistArg = ""
+	exitClean         = 0
+	exitFindings      = 1
+	exitUsage         = 2
+	exitStreamFailure = 3
+	usage             = "usage: rabbyte <check> [--complete] [--allow <file>] <roots...>"
+	minArgs           = 2
+	completeFlag      = "complete"
+	completeUsage     = "tree: also report directories of the RFC tree that do not exist"
+	allowFlag         = "allow"
+	allowUsage        = "nogit: file of permitted '<path> <identifier>' pairs"
+	flagSetName       = "rabbyte"
+	noAllowlistArg    = ""
 )
 
 func run(
@@ -41,8 +43,8 @@ func run(
 	if err != nil {
 		return fail(stderr, err.Error())
 	}
-	for _, found := range findings {
-		if _, err := fmt.Fprintln(stdout, found); err != nil {
+	for _, line := range finding.Strings(findings) {
+		if _, err := fmt.Fprintln(stdout, line); err != nil {
 			return fail(stderr, err.Error())
 		}
 	}
@@ -71,6 +73,8 @@ func fail(
 	stderr io.Writer,
 	message string,
 ) int {
-	_, _ = fmt.Fprintln(stderr, message)
+	if _, err := fmt.Fprintln(stderr, message); err != nil {
+		return exitStreamFailure
+	}
 	return exitUsage
 }

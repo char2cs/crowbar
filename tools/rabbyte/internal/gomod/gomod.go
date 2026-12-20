@@ -59,7 +59,7 @@ func read(dir string) (
 	lines []string,
 	err error,
 ) {
-	data, err := os.ReadFile(filepath.Join(dir, fileName))
+	data, err := os.ReadFile(filepath.Clean(filepath.Join(dir, fileName)))
 	if err != nil {
 		return nil, fmt.Errorf("read: %w", err)
 	}

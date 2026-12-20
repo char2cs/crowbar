@@ -24,7 +24,7 @@ func Scan(src []byte) []int {
 func (state *shellState) token() {
 	switch state.cursor.Byte() {
 	case cursor.Escape:
-		state.cursor.Skip(2)
+		state.cursor.Skip(cursor.EscapeWidth)
 	case '\'':
 		state.cursor.SkipLiteral('\'')
 	case '"':
@@ -46,7 +46,7 @@ func (state *shellState) quoted() {
 	for !state.cursor.Done() {
 		switch {
 		case state.cursor.Byte() == cursor.Escape:
-			state.cursor.Skip(2)
+			state.cursor.Skip(cursor.EscapeWidth)
 		case state.cursor.Byte() == '"':
 			state.cursor.Step()
 			return

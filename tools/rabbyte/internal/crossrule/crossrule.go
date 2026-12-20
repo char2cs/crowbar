@@ -289,7 +289,7 @@ func inspectText(
 	findings []finding.Finding,
 	err error,
 ) {
-	data, err := os.ReadFile(file)
+	data, err := os.ReadFile(filepath.Clean(file))
 	if err != nil {
 		return nil, fmt.Errorf("crossfolder: read: %w", err)
 	}
