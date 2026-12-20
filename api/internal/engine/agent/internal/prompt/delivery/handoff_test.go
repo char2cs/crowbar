@@ -134,6 +134,8 @@ func startTurn(
 	t *testing.T,
 	l *memoryLedger,
 ) {
+	t.Helper()
+	t.Helper()
 	row, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", session.TurnStarted{RunnerID: runnerID, Provider: "claude"})
 	require.NoError(t, err)
 	_, _, err = l.Append(t.Context(), threadID, row)
@@ -145,6 +147,8 @@ func applied(
 	l *memoryLedger,
 	prepare func(*testing.T, *memoryLedger),
 ) {
+	t.Helper()
+	t.Helper()
 	if prepare != nil {
 		prepare(t, l)
 	}

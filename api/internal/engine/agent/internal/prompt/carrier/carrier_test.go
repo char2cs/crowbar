@@ -25,14 +25,13 @@ const (
 )
 
 type calls struct {
-	recorded   []ledger.Entry
-	spawned    []delivery.SpawnInput
-	failed     []error
-	spawnErr   error
-	session    string
-	connected  bool
-	replanning bool
-	displaced  int
+	recorded  []ledger.Entry
+	spawned   []delivery.SpawnInput
+	failed    []error
+	spawnErr  error
+	session   string
+	connected bool
+	displaced int
 }
 
 func (c *calls) carrier() *carrier.Carrier {

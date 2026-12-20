@@ -114,7 +114,23 @@ func New(
 		Resolve:          resolver.Resolve,
 		Launch:           carrying.Launch,
 	})
-	selector := staged.New(staged.Deps{
+	selector := newSelector(deps, pending)
+	reviving := newReviver(deps, pending, resolver, carrying)
+	return &Prompt{
+		sender:    sending,
+		switcher:  newSwitcher(deps, selector, sending, reviving),
+		selector:  selector,
+		retractor: newRetractor(deps),
+		settler:   settling,
+		reviver:   reviving,
+	}
+}
+
+func newSelector(
+	deps Deps,
+	pending *guard.Guard,
+) *staged.Selector {
+	return staged.New(staged.Deps{
 		Holds:            deps.Holds,
 		Ledger:           deps.Ledger,
 		Record:           deps.Records.Get,
@@ -124,7 +140,15 @@ func New(
 		Efforts:          deps.Offers.Efforts,
 		RequireAccepting: pending.RequireAccepting,
 	})
-	reviving := reviver.New(reviver.Deps{
+}
+
+func newReviver(
+	deps Deps,
+	pending *guard.Guard,
+	resolver *delivery.Resolver,
+	carrying *carrier.Carrier,
+) *reviver.Reviver {
+	return reviver.New(reviver.Deps{
 		RequireEnabled: deps.Providers.RequireEnabled,
 		RequireNotBusy: pending.RequireNotBusy,
 		Target:         deps.Agents.Resolve,
@@ -132,30 +156,37 @@ func New(
 		Resolve:        resolver.Resolve,
 		Launch:         carrying.Launch,
 	})
-	return &Prompt{
-		sender: sending,
-		switcher: switcher.New(switcher.Deps{
-			Holds:            deps.Holds,
-			ByThread:         deps.Runners.ByThread,
-			Enter:            deps.Phases.Enter,
-			ReplacementPhase: deps.Replacements.ReplacementPhase,
-			Validate:         selector.Validate,
-			Commit:           selector.Commit,
-			Held:             sending.Held,
-			Plan:             reviving.Plan,
-			Launch:           reviving.Launch,
-		}),
-		selector: selector,
-		retractor: retractor.New(retractor.Deps{
-			Holds:      deps.Holds,
-			Ledger:     deps.Ledger,
-			View:       deps.Settling.View,
-			Connected:  deps.API.Connected,
-			Interrupt:  deps.Interrupts.Interrupt,
-			MarkEnding: deps.Endings.MarkEnding,
-			EndMarked:  deps.Endings.EndMarked,
-		}),
-		settler: settling,
-		reviver: reviving,
-	}
+}
+
+func newRetractor(
+	deps Deps,
+) *retractor.Retractor {
+	return retractor.New(retractor.Deps{
+		Holds:      deps.Holds,
+		Ledger:     deps.Ledger,
+		View:       deps.Settling.View,
+		Connected:  deps.API.Connected,
+		Interrupt:  deps.Interrupts.Interrupt,
+		MarkEnding: deps.Endings.MarkEnding,
+		EndMarked:  deps.Endings.EndMarked,
+	})
+}
+
+func newSwitcher(
+	deps Deps,
+	selector *staged.Selector,
+	sending *sender.Sender,
+	reviving *reviver.Reviver,
+) *switcher.Switcher {
+	return switcher.New(switcher.Deps{
+		Holds:            deps.Holds,
+		ByThread:         deps.Runners.ByThread,
+		Enter:            deps.Phases.Enter,
+		ReplacementPhase: deps.Replacements.ReplacementPhase,
+		Validate:         selector.Validate,
+		Commit:           selector.Commit,
+		Held:             sending.Held,
+		Plan:             reviving.Plan,
+		Launch:           reviving.Launch,
+	})
 }

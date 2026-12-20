@@ -51,7 +51,7 @@ func TestDispatcherDispatchResolvesReferencesUnderTheHome(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := newDispatcher(home, tc.homeErr).Dispatch(threadID, tc.text)
 
-			assert.ErrorIs(t, err, tc.homeErr)
+			require.ErrorIs(t, err, tc.homeErr)
 			assert.Equal(t, tc.want, got)
 		})
 	}

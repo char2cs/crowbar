@@ -12,7 +12,7 @@ import (
 func TestCreatorMint_StartsReadyWithCwdFromPlacement(t *testing.T) {
 	w := newWorld()
 	w.footer = true
-	in := spec(threadID)
+	in := spec()
 	in.Prompt = ""
 
 	got, err := w.creating.Mint(t.Context(), in)
@@ -26,7 +26,7 @@ func TestCreatorMint_StartsReadyWithCwdFromPlacement(t *testing.T) {
 }
 
 func TestCreatorMint_RefusesAPrompt(t *testing.T) {
-	_, err := newWorld().creating.Mint(t.Context(), spec(threadID))
+	_, err := newWorld().creating.Mint(t.Context(), spec())
 
 	require.ErrorIs(t, err, record.ErrMintWithPrompt)
 }

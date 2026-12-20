@@ -197,6 +197,7 @@ func TestGuardRequireNoPending(t *testing.T) {
 			t *testing.T,
 			l *memoryLedger,
 		) {
+			t.Helper()
 			pendingReceipt(t, l, runnerID)
 		}, submission.ErrBusy},
 	}
@@ -228,6 +229,7 @@ func TestGuardRequireAcceptingNeedsAnIdleThreadWithNothingPending(t *testing.T) 
 			t *testing.T,
 			l *memoryLedger,
 		) {
+			t.Helper()
 			pendingReceipt(t, l, runnerID)
 		}, submission.ErrBusy},
 	}

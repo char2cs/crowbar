@@ -35,7 +35,6 @@ type flow struct {
 	awaitErr   error
 	resolved   int
 	launched   []sender.Request
-	events     []string
 }
 
 var errNo = errors.New("no")
@@ -279,7 +278,7 @@ func TestSenderHeld_LetsTheAdmitHookRefuseOrTakeOver(t *testing.T) {
 
 			got, err := f.sender().Held(t.Context(), held, threadID, "hello", requestID, tc.admit)
 
-			assert.ErrorIs(t, err, tc.wantErr)
+			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.want, got)
 			assert.Len(t, f.launched, tc.launch)
 		})

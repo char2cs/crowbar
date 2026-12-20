@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestGuardReplay(t *testing.T) {
@@ -32,7 +33,7 @@ func TestGuardReplay(t *testing.T) {
 			got, done, err := newGuard(l).Replay(t.Context(), threadID, tc.request, tc.text)
 
 			assert.Equal(t, tc.wantDone, done)
-			assert.ErrorIs(t, err, tc.wantErr)
+			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.want.RunnerID, got.RunnerID)
 			assert.Equal(t, tc.want.TerminalSessionID, got.TerminalSessionID)
 		})

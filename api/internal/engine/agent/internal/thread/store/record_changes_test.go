@@ -61,6 +61,7 @@ func forgetThread(
 	t *testing.T,
 	h harness,
 ) {
+	t.Helper()
 	require.NoError(t, h.Records.Forget(t.Context(), threadID))
 }
 

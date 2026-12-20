@@ -21,6 +21,8 @@ func settleAll(
 	t *testing.T,
 	l *memoryLedger,
 ) {
+	t.Helper()
+	t.Helper()
 	rows, err := prompt.Settle(state(t, l), func(prompt.Prompt) bool { return true }, prompt.ReasonRetracted)
 	require.NoError(t, err)
 	_, _, err = l.Append(t.Context(), threadID, rows...)

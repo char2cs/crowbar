@@ -135,17 +135,15 @@ func newImporter() (
 	return importing, records, at
 }
 
-func importSpec(
-	id string,
-) creation.ImportSpec {
+func importSpec() creation.ImportSpec {
 	return creation.ImportSpec{
-		ID: id, SpaceID: spaceID, Title: "Old chat", Cwd: "/w", ProviderID: "codex", Surface: model.SurfaceChat,
+		ID: threadID, SpaceID: spaceID, Title: "Old chat", Cwd: "/w", ProviderID: "codex", Surface: model.SurfaceChat,
 	}
 }
 
 func TestImporterImport_StoresTheRecordAndPlacesItWithItsOrder(t *testing.T) {
 	importing, _, at := newImporter()
-	spec := importSpec(threadID)
+	spec := importSpec()
 	spec.Folder = folderKey
 	spec.ParentThread = "parent"
 	spec.Order = 4
@@ -164,10 +162,10 @@ func TestImporterImport_StoresTheRecordAndPlacesItWithItsOrder(t *testing.T) {
 
 func TestImporterImport_IsIdempotentOnTheId(t *testing.T) {
 	importing, _, at := newImporter()
-	first, err := importing.Import(t.Context(), importSpec(threadID))
+	first, err := importing.Import(t.Context(), importSpec())
 	require.NoError(t, err)
 
-	again, err := importing.Import(t.Context(), importSpec(threadID))
+	again, err := importing.Import(t.Context(), importSpec())
 
 	require.NoError(t, err)
 	assert.Equal(t, first, again)
@@ -178,14 +176,14 @@ func TestImporterImport_AForgottenIdWritesNothing(t *testing.T) {
 	importing, records, _ := newImporter()
 	records.deleted[threadID] = true
 
-	_, err := importing.Import(t.Context(), importSpec(threadID))
+	_, err := importing.Import(t.Context(), importSpec())
 
 	require.ErrorIs(t, err, record.ErrDeleted)
 }
 
 func TestImporterImport_RejectsAnUnknownSurface(t *testing.T) {
 	importing, _, _ := newImporter()
-	spec := importSpec(threadID)
+	spec := importSpec()
 	spec.Surface = "voice"
 
 	_, err := importing.Import(t.Context(), spec)
@@ -197,12 +195,12 @@ func TestImporterImport_AFailedPlacementLeavesNoRecordAndRetries(t *testing.T) {
 	importing, records, at := newImporter()
 	at.fail = errors.New("place failed")
 
-	_, err := importing.Import(t.Context(), importSpec(threadID))
+	_, err := importing.Import(t.Context(), importSpec())
 
 	require.ErrorContains(t, err, "place failed")
 	_, getErr := records.Get(t.Context(), threadID)
 	require.ErrorIs(t, getErr, record.ErrNotFound)
 	at.fail = nil
-	_, err = importing.Import(t.Context(), importSpec(threadID))
+	_, err = importing.Import(t.Context(), importSpec())
 	require.NoError(t, err)
 }

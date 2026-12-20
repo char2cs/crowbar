@@ -113,6 +113,7 @@ func apply(
 	renaming *renamer.Renamer,
 	steps []renameStep,
 ) {
+	t.Helper()
 	for _, step := range steps {
 		require.NoError(t, renaming.Rename(t.Context(), threadID, step.title, step.source))
 	}

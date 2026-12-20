@@ -189,10 +189,8 @@ func newWorld() (
 	return w
 }
 
-func spec(
-	id string,
-) creator.Spec {
-	return creator.Spec{ID: id, SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: "claude", Surface: model.SurfaceChat}
+func spec() creator.Spec {
+	return creator.Spec{ID: threadID, SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: "claude", Surface: model.SurfaceChat}
 }
 
 func TestCreatorCreate_Cwd(t *testing.T) {
@@ -214,7 +212,7 @@ func TestCreatorCreate_Cwd(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld()
 			w.footer = tc.footer
-			in := spec(threadID)
+			in := spec()
 			tc.mutate(&in)
 
 			got, err := w.creating.Create(t.Context(), in)
@@ -228,7 +226,7 @@ func TestCreatorCreate_Cwd(t *testing.T) {
 
 func TestCreatorCreate_StoresThePromptPlacesTheThreadAndSeedsTheLevel(t *testing.T) {
 	w := newWorld()
-	in := spec(threadID)
+	in := spec()
 	in.ParentThread = "parent"
 
 	got, err := w.creating.Create(t.Context(), in)
@@ -246,10 +244,10 @@ func TestCreatorCreate_StoresThePromptPlacesTheThreadAndSeedsTheLevel(t *testing
 
 func TestCreatorCreate_IsIdempotentOnTheId(t *testing.T) {
 	w := newWorld()
-	first, err := w.creating.Create(t.Context(), spec(threadID))
+	first, err := w.creating.Create(t.Context(), spec())
 	require.NoError(t, err)
 
-	again, err := w.creating.Create(t.Context(), spec(threadID))
+	again, err := w.creating.Create(t.Context(), spec())
 
 	require.NoError(t, err)
 	assert.Equal(t, first, again)
@@ -260,7 +258,7 @@ func TestCreatorCreate_AForgottenIdWritesNothing(t *testing.T) {
 	w := newWorld()
 	w.records.deleted[threadID] = true
 
-	_, err := w.creating.Create(t.Context(), spec(threadID))
+	_, err := w.creating.Create(t.Context(), spec())
 
 	require.ErrorIs(t, err, record.ErrDeleted)
 	assert.Zero(t, w.records.applied)
@@ -269,7 +267,7 @@ func TestCreatorCreate_AForgottenIdWritesNothing(t *testing.T) {
 }
 
 func TestCreatorCreate_RejectsAnUnknownSurface(t *testing.T) {
-	in := spec(threadID)
+	in := spec()
 	in.Surface = "voice"
 
 	_, err := newWorld().creating.Create(t.Context(), in)
@@ -281,13 +279,13 @@ func TestCreatorCreate_AFailedPlacementLeavesNoRecordAndRetries(t *testing.T) {
 	w := newWorld()
 	w.placement.fail = errors.New("place failed")
 
-	_, err := w.creating.Create(t.Context(), spec(threadID))
+	_, err := w.creating.Create(t.Context(), spec())
 
 	require.ErrorContains(t, err, "place failed")
 	_, getErr := w.records.Get(t.Context(), threadID)
 	require.ErrorIs(t, getErr, record.ErrNotFound)
 	w.placement.fail = nil
-	_, err = w.creating.Create(t.Context(), spec(threadID))
+	_, err = w.creating.Create(t.Context(), spec())
 	require.NoError(t, err)
 	assert.Len(t, w.placement.placed, 1)
 }

@@ -180,6 +180,7 @@ func TestRecorderRecord_Refusals(t *testing.T) {
 				t *testing.T,
 				l *memoryLedger,
 			) {
+				t.Helper()
 				appendMessage(t, l, pendingMessage())
 			},
 			ledger.Entry{Delivery: prompt.DeliveryType, Text: "hello"},
@@ -191,6 +192,7 @@ func TestRecorderRecord_Refusals(t *testing.T) {
 				t *testing.T,
 				l *memoryLedger,
 			) {
+				t.Helper()
 				appendMessage(t, l, pendingMessage())
 			},
 			ledger.Entry{Delivery: prompt.DeliveryRestart, RequestID: "other", Text: "next"},
