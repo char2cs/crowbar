@@ -5,15 +5,12 @@ import (
 	"testing"
 	"time"
 
-	modelstore "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/command"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
 	"github.com/char2cs/asynx"
-	"github.com/char2cs/asynx/store"
+	asynxstore "github.com/char2cs/asynx/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -98,7 +95,7 @@ func writeLegacyHistory(
 	ctx := t.Context()
 	events, err := eventstore.NewEventStore(path)
 	require.NoError(t, err)
-	ax, err := asynx.New[legacyChat]().WithEventStore(events).WithSnapshotStore(store.NewSnapshots()).
+	ax, err := asynx.New[legacyChat]().WithEventStore(events).WithSnapshotStore(asynxstore.NewSnapshots()).
 		WithSchemaVersion(schema).Build()
 	require.NoError(t, err)
 	defer func() { require.NoError(t, ax.Shutdown(ctx)) }()
@@ -119,22 +116,22 @@ func TestRetiredFields_OldHistoryStillFolds(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "agent.db")
-			writeLegacyHistory(t, path, fixture.ThreadID, tc.schema)
+			writeLegacyHistory(t, path, threadID, tc.schema)
 
-			h := fixture.OpenAt(t, path)
+			h := openAt(t, path)
 
-			loaded, err := h.Records.Load(t.Context(), fixture.ThreadID)
+			loaded, err := h.Records.Load(t.Context(), threadID)
 			require.NoError(t, err)
-			assert.Equal(t, record.Record{ID: fixture.ThreadID, Title: "Notes, renamed"}, loaded)
-			healed, err := h.Records.Get(t.Context(), fixture.ThreadID)
+			assert.Equal(t, record.Record{ID: threadID, Title: "Notes, renamed"}, loaded)
+			healed, err := h.Records.Get(t.Context(), threadID)
 			require.NoError(t, err)
 			assert.Equal(t, loaded, healed)
-			_, err = h.Records.Apply(t.Context(), command.SetSelection{ThreadID: fixture.ThreadID, Model: "m"})
+			_, err = h.Records.Apply(t.Context(), command.SetSelection{ThreadID: threadID, Model: "m"})
 			require.NoError(t, err)
 		})
 	}
 }
 
 func TestSchemaVersion_FollowsDevelopsUpcasters(t *testing.T) {
-	assert.Equal(t, 3, modelstore.SchemaVersion)
+	assert.Equal(t, 3, store.SchemaVersion)
 }

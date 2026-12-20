@@ -1,76 +1,151 @@
 package starter_test
 
 import (
+	"context"
 	"testing"
 
-	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/failer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/starter"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
-
+	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestThreadsStart_MovesPendingToReadyAndDeliversThePrompt(t *testing.T) {
-	w := fixture.NewWorld(t)
-	w.Pending(t, fixture.ThreadID)
+const threadID = "t1"
 
-	record, err := w.Threads.Start(t.Context(), fixture.ThreadID)
-
-	require.NoError(t, err)
-	assert.Equal(t, modelrecord.StateReady, record.State)
-	assert.Equal(t, map[string]string{fixture.ThreadID: "hello"}, w.Prompts.Delivered)
+type memory struct {
+	rows map[string]record.Record
 }
 
-func TestThreadsStart_AThreadWithoutAPromptDeliversNothing(t *testing.T) {
-	w := fixture.NewWorld(t)
-	spec := w.Spec(fixture.ThreadID)
-	spec.Prompt = ""
-	_, err := w.Threads.Create(t.Context(), spec)
-	require.NoError(t, err)
-
-	_, err = w.Threads.Start(t.Context(), fixture.ThreadID)
-
-	require.NoError(t, err)
-	assert.Empty(t, w.Prompts.Delivered)
+func newMemory(
+	seed ...record.Record,
+) *memory {
+	m := &memory{rows: map[string]record.Record{}}
+	for _, row := range seed {
+		m.rows[row.ID] = row
+	}
+	return m
 }
 
-func TestThreadsStart_ARepeatDeliversOnce(t *testing.T) {
-	w := fixture.NewWorld(t)
-	w.Pending(t, fixture.ThreadID)
-	_, err := w.Threads.Start(t.Context(), fixture.ThreadID)
-	require.NoError(t, err)
-	delete(w.Prompts.Delivered, fixture.ThreadID)
-
-	_, err = w.Threads.Start(t.Context(), fixture.ThreadID)
-
-	require.NoError(t, err)
-	assert.Empty(t, w.Prompts.Delivered)
+func (m *memory) Get(
+	_ context.Context,
+	id string,
+) (
+	record.Record,
+	error,
+) {
+	row, ok := m.rows[id]
+	if !ok {
+		return record.Record{}, record.ErrNotFound
+	}
+	return row, nil
 }
 
-func TestThreadsStart_AFailedDeliveryFailsTheThreadKeepingThePrompt(t *testing.T) {
-	w := fixture.NewWorld(t)
-	w.Pending(t, fixture.ThreadID)
-	w.Prompts.Err = assert.AnError
+func (m *memory) Apply(
+	_ context.Context,
+	c asynxModels.Command[record.Record],
+) (
+	record.Record,
+	error,
+) {
+	var current *record.Record
+	if row, ok := m.rows[c.AggregateID()]; ok {
+		current = &row
+	}
+	if err := c.Validate(current); err != nil {
+		return record.Record{}, err
+	}
+	next := c.EmitEvent(current)
+	m.rows[c.AggregateID()] = next
+	return next, nil
+}
 
-	_, err := w.Threads.Start(t.Context(), fixture.ThreadID)
+type prompts struct {
+	delivered map[string]string
+	err       error
+}
+
+func (p *prompts) Deliver(
+	_ context.Context,
+	id string,
+	prompt string,
+) error {
+	if p.err != nil {
+		return p.err
+	}
+	p.delivered[id] = prompt
+	return nil
+}
+
+func newStarter(
+	records *memory,
+	sending *prompts,
+) *starter.Starter {
+	return starter.New(starter.Deps{
+		Prompts: sending,
+		Records: records,
+		Failer:  failer.New(failer.Deps{Records: records}),
+	})
+}
+
+func pendingThread() record.Record {
+	return record.Record{ID: threadID, Prompt: "hello", State: record.StatePending}
+}
+
+func TestStarterStart_MovesPendingToReadyAndDeliversThePrompt(t *testing.T) {
+	sending := &prompts{delivered: map[string]string{}}
+
+	got, err := newStarter(newMemory(pendingThread()), sending).Start(t.Context(), threadID)
+
+	require.NoError(t, err)
+	assert.Equal(t, record.StateReady, got.State)
+	assert.Equal(t, map[string]string{threadID: "hello"}, sending.delivered)
+}
+
+func TestStarterStart_AThreadWithoutAPromptDeliversNothing(t *testing.T) {
+	sending := &prompts{delivered: map[string]string{}}
+	bare := pendingThread()
+	bare.Prompt = ""
+
+	_, err := newStarter(newMemory(bare), sending).Start(t.Context(), threadID)
+
+	require.NoError(t, err)
+	assert.Empty(t, sending.delivered)
+}
+
+func TestStarterStart_ARepeatDeliversOnce(t *testing.T) {
+	sending := &prompts{delivered: map[string]string{}}
+	starting := newStarter(newMemory(pendingThread()), sending)
+	_, err := starting.Start(t.Context(), threadID)
+	require.NoError(t, err)
+	delete(sending.delivered, threadID)
+
+	_, err = starting.Start(t.Context(), threadID)
+
+	require.NoError(t, err)
+	assert.Empty(t, sending.delivered)
+}
+
+func TestStarterStart_AFailedDeliveryFailsTheThreadKeepingThePrompt(t *testing.T) {
+	records := newMemory(pendingThread())
+
+	_, err := newStarter(records, &prompts{delivered: map[string]string{}, err: assert.AnError}).Start(t.Context(), threadID)
 
 	require.ErrorIs(t, err, assert.AnError)
-	record, getErr := w.Threads.Get(t.Context(), fixture.ThreadID)
+	got, getErr := records.Get(t.Context(), threadID)
 	require.NoError(t, getErr)
-	assert.Equal(t, modelrecord.StateFailed, record.State)
-	assert.Equal(t, "hello", record.Prompt)
+	assert.Equal(t, record.StateFailed, got.State)
+	assert.Equal(t, "hello", got.Prompt)
 }
 
-func TestThreadsStart_RefusesAFailedThreadAndAMissingOne(t *testing.T) {
-	w := fixture.NewWorld(t)
-	w.Pending(t, fixture.ThreadID)
-	_, err := w.Threads.Fail(t.Context(), fixture.ThreadID, "boom")
-	require.NoError(t, err)
+func TestStarterStart_RefusesAFailedThreadAndAMissingOne(t *testing.T) {
+	starting := newStarter(newMemory(record.Record{ID: threadID, State: record.StateFailed}), &prompts{delivered: map[string]string{}})
 
-	_, failedErr := w.Threads.Start(t.Context(), fixture.ThreadID)
-	_, missingErr := w.Threads.Start(t.Context(), "missing")
+	_, failedErr := starting.Start(t.Context(), threadID)
+	_, missingErr := starting.Start(t.Context(), "missing")
 
-	require.ErrorIs(t, failedErr, modelrecord.ErrNotPending)
-	require.ErrorIs(t, missingErr, modelrecord.ErrNotFound)
+	require.ErrorIs(t, failedErr, record.ErrNotPending)
+	require.ErrorIs(t, missingErr, record.ErrNotFound)
 }

@@ -1,30 +1,51 @@
 package projection_test
 
 import (
-	"context"
+	"database/sql"
 	"testing"
 
-	modelstore "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/creation"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/projection"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
-
-	"github.com/char2cs/asynx/store"
+	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestProjection_NeedsTheWritersSQLTransaction(t *testing.T) {
-	ctx := t.Context()
-	records, err := modelstore.New(ctx, fixture.OpenDB(t, t.TempDir()+"/agent.db"), store.New(), store.NewSnapshots(), &fixture.Outbox{}, fixture.IgnoreParked)
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = records.Shutdown(context.WithoutCancel(ctx)) })
+type nativeTx struct {
+	asynxModels.Tx
+	native any
+}
 
-	_, err = records.Apply(ctx, creation.Create{ID: fixture.ThreadID, SpaceID: fixture.SpaceID})
+func (n nativeTx) Native() any {
+	return n.native
+}
+
+func TestProjection_NeedsTheWritersSQLTransaction(t *testing.T) {
+	rows, _ := openRows(t)
+	projecting := projection.New(rows, &outbox{})
+
+	err := projecting.Project(t.Context(), nativeTx{native: "not a transaction"}, asynxModels.Event[record.Record]{AggregateID: "t1"})
 
 	require.ErrorContains(t, err, "not *sql.Tx")
-	_, getErr := records.Get(ctx, fixture.ThreadID)
-	assert.ErrorIs(t, getErr, record.ErrNotFound)
+	_, findErr := rows.Find(t.Context(), "t1")
+	assert.ErrorIs(t, findErr, record.ErrNotFound)
+}
+
+func TestProjection_SavesTheRowAndEmitsItsFact(t *testing.T) {
+	rows, db := openRows(t)
+	emitted := &outbox{}
+	tx, err := db.BeginTx(t.Context(), &sql.TxOptions{})
+	require.NoError(t, err)
+
+	err = projection.New(rows, emitted).Project(t.Context(), nativeTx{native: tx}, asynxModels.Event[record.Record]{
+		AggregateID: "t1", EventName: "thread.created.t1", Version: 1, Aggregate: record.Record{ID: "t1", SpaceID: "s1"},
+	})
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit())
+
+	saved, findErr := rows.Find(t.Context(), "t1")
+	require.NoError(t, findErr)
+	assert.Equal(t, "s1", saved.SpaceID)
+	assert.Len(t, emitted.facts, 1)
 }

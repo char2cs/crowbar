@@ -6,14 +6,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func collectChanges(
-	h fixture.Harness,
+	h harness,
 ) (
 	changes *[]record.Change,
 ) {
@@ -31,7 +29,7 @@ func TestRecordChanges_ObserversSeeEveryApplyAndForget(t *testing.T) {
 	tests := []struct {
 		name          string
 		observers     int
-		after         func(t *testing.T, h fixture.Harness)
+		after         func(t *testing.T, h harness)
 		wantPerWatch  int
 		wantForgotten bool
 	}{
@@ -42,32 +40,32 @@ func TestRecordChanges_ObserversSeeEveryApplyAndForget(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := fixture.Open(t)
+			h := open(t)
 			seen := collectAll(h, tt.observers)
 
-			h.Create(t, fixture.ThreadID, fixture.SpaceID)
+			h.Create(t, threadID, spaceID)
 			tt.after(t, h)
 
-			requireLastChange(t, seen, tt.wantPerWatch, record.Change{ThreadID: fixture.ThreadID, Forgotten: tt.wantForgotten})
+			requireLastChange(t, seen, tt.wantPerWatch, record.Change{ThreadID: threadID, Forgotten: tt.wantForgotten})
 		})
 	}
 }
 
 func keepThread(
 	_ *testing.T,
-	_ fixture.Harness,
+	_ harness,
 ) {
 }
 
 func forgetThread(
 	t *testing.T,
-	h fixture.Harness,
+	h harness,
 ) {
-	require.NoError(t, h.Records.Forget(t.Context(), fixture.ThreadID))
+	require.NoError(t, h.Records.Forget(t.Context(), threadID))
 }
 
 func collectAll(
-	h fixture.Harness,
+	h harness,
 	observers int,
 ) (
 	seen []*[]record.Change,

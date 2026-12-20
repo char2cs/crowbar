@@ -3,28 +3,24 @@ package failer_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/failer"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/failer"
 
 	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestFailMark_FailsAThreadThatHasNotFailed(t *testing.T) {
+func TestMark_FailsAThreadThatHasNotFailed(t *testing.T) {
 	for name, from := range map[string]string{
 		"pending": record.StatePending,
 		"ready":   record.StateReady,
 		"legacy":  "",
 	} {
 		t.Run(name, func(t *testing.T) {
-			h := fixture.Open(t)
-			h.CreateIn(t, from)
+			records := newMemory(record.Record{ID: threadID, State: from})
 
-			got, err := h.Records.Apply(t.Context(), failer.Mark{ThreadID: fixture.ThreadID, Reason: "boom"})
+			got, err := records.Apply(t.Context(), failer.Mark{ThreadID: threadID, Reason: "boom"})
 
 			require.NoError(t, err)
 			assert.Equal(t, record.StateFailed, got.State)
@@ -33,11 +29,10 @@ func TestFailMark_FailsAThreadThatHasNotFailed(t *testing.T) {
 	}
 }
 
-func TestFailMark_RefusesAFailedThread(t *testing.T) {
-	h := fixture.Open(t)
-	h.CreateIn(t, record.StateFailed)
+func TestMark_RefusesAFailedThread(t *testing.T) {
+	records := newMemory(record.Record{ID: threadID, State: record.StateFailed})
 
-	_, err := h.Records.Apply(t.Context(), failer.Mark{ThreadID: fixture.ThreadID})
+	_, err := records.Apply(t.Context(), failer.Mark{ThreadID: threadID})
 
 	require.ErrorIs(t, err, asynxModels.ErrValidation)
 }

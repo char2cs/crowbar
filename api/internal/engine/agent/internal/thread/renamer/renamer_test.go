@@ -1,30 +1,82 @@
 package renamer_test
 
 import (
+	"context"
 	"testing"
 
-	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/renamer"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
-
+	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-type renameStep struct{ title, source string }
+const threadID = "t1"
 
-func renameAll(
-	t *testing.T,
-	w fixture.World,
-	steps []renameStep,
-) {
-	t.Helper()
-	for _, s := range steps {
-		require.NoError(t, w.Threads.Rename(t.Context(), fixture.ThreadID, s.title, s.source))
-	}
+type memory struct {
+	rows map[string]record.Record
 }
 
-func TestThreadsRename(t *testing.T) {
+func newMemory(
+	seed ...record.Record,
+) *memory {
+	m := &memory{rows: map[string]record.Record{}}
+	for _, row := range seed {
+		m.rows[row.ID] = row
+	}
+	return m
+}
+
+func (m *memory) Get(
+	_ context.Context,
+	id string,
+) (
+	record.Record,
+	error,
+) {
+	row, ok := m.rows[id]
+	if !ok {
+		return record.Record{}, record.ErrNotFound
+	}
+	return row, nil
+}
+
+func (m *memory) Apply(
+	_ context.Context,
+	c asynxModels.Command[record.Record],
+) (
+	record.Record,
+	error,
+) {
+	var current *record.Record
+	if row, ok := m.rows[c.AggregateID()]; ok {
+		current = &row
+	}
+	if err := c.Validate(current); err != nil {
+		return record.Record{}, err
+	}
+	next := c.EmitEvent(current)
+	m.rows[c.AggregateID()] = next
+	return next, nil
+}
+
+type runners map[string]string
+
+func (r runners) ByRunner(
+	runnerID string,
+) (
+	model.Runner,
+	bool,
+) {
+	threadID, ok := r[runnerID]
+	return model.Runner{ID: runnerID, CurrentChatID: threadID}, ok
+}
+
+type renameStep struct{ title, source string }
+
+func TestRenamerRename(t *testing.T) {
 	tests := []struct {
 		name   string
 		steps  []renameStep
@@ -41,23 +93,44 @@ func TestThreadsRename(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := fixture.NewWorld(t)
-			w.Pending(t, fixture.ThreadID)
-			renameAll(t, w, tc.steps)
+			records := newMemory(record.Record{ID: threadID})
+			renaming := renamer.New(renamer.Deps{Records: records})
+			for _, step := range tc.steps {
+				require.NoError(t, renaming.Rename(t.Context(), threadID, step.title, step.source))
+			}
 
-			record, err := w.Threads.Get(t.Context(), fixture.ThreadID)
+			got, err := records.Get(t.Context(), threadID)
 
 			require.NoError(t, err)
-			assert.Equal(t, tc.title, record.Title)
-			assert.Equal(t, tc.locked, record.TitleLocked)
+			assert.Equal(t, tc.title, got.Title)
+			assert.Equal(t, tc.locked, got.TitleLocked)
 		})
 	}
 }
 
-func TestThreadsRename_AMissingThread(t *testing.T) {
-	w := fixture.NewWorld(t)
+func TestRenamerRename_AMissingThread(t *testing.T) {
+	renaming := renamer.New(renamer.Deps{Records: newMemory()})
 
-	err := w.Threads.Rename(t.Context(), "missing", "x", "user")
+	err := renaming.Rename(t.Context(), "missing", "x", "user")
 
-	require.ErrorIs(t, err, modelrecord.ErrNotFound)
+	require.ErrorIs(t, err, record.ErrNotFound)
+}
+
+func TestRenamerRenameByRunner_RenamesTheRunnersThread(t *testing.T) {
+	records := newMemory(record.Record{ID: threadID})
+	renaming := renamer.New(renamer.Deps{Records: records, Runners: runners{"r1": threadID}})
+
+	require.NoError(t, renaming.RenameByRunner(t.Context(), "r1", "Named", "agent"))
+
+	got, err := records.Get(t.Context(), threadID)
+	require.NoError(t, err)
+	assert.Equal(t, "Named", got.Title)
+}
+
+func TestRenamerRenameByRunner_ARunnerThatIsNotLive(t *testing.T) {
+	renaming := renamer.New(renamer.Deps{Records: newMemory(), Runners: runners{}})
+
+	err := renaming.RenameByRunner(t.Context(), "gone", "x", "agent")
+
+	require.ErrorIs(t, err, record.ErrNoLiveRunner)
 }

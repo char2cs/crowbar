@@ -3,34 +3,30 @@ package creator_test
 import (
 	"testing"
 
-	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestThreadsMint_StartsReadyWithCwdFromPlacement(t *testing.T) {
-	w := fixture.NewWorld(t)
-	w.Footers[fixture.OwnerID] = true
-	spec := w.Spec(fixture.ThreadID)
-	spec.Prompt = ""
+func TestCreatorMint_StartsReadyWithCwdFromPlacement(t *testing.T) {
+	w := newWorld()
+	w.footer = true
+	in := spec(threadID)
+	in.Prompt = ""
 
-	record, err := w.Threads.Mint(t.Context(), spec)
+	got, err := w.creating.Mint(t.Context(), in)
 
 	require.NoError(t, err)
-	assert.Equal(t, modelrecord.StateReady, record.State)
-	assert.Equal(t, fixture.FolderDir, record.Cwd)
-	again, err := w.Threads.Mint(t.Context(), spec)
+	assert.Equal(t, record.StateReady, got.State)
+	assert.Equal(t, folderDir, got.Cwd)
+	again, err := w.creating.Mint(t.Context(), in)
 	require.NoError(t, err)
-	assert.Equal(t, record, again)
+	assert.Equal(t, got, again)
 }
 
-func TestThreadsMint_RefusesAPrompt(t *testing.T) {
-	w := fixture.NewWorld(t)
+func TestCreatorMint_RefusesAPrompt(t *testing.T) {
+	_, err := newWorld().creating.Mint(t.Context(), spec(threadID))
 
-	_, err := w.Threads.Mint(t.Context(), w.Spec(fixture.ThreadID))
-
-	require.ErrorIs(t, err, modelrecord.ErrMintWithPrompt)
+	require.ErrorIs(t, err, record.ErrMintWithPrompt)
 }

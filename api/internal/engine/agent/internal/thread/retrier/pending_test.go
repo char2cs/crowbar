@@ -4,36 +4,31 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/retrier"
 
 	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/retry"
 )
 
-func TestRetryPending_ReturnsAFailedThreadToPending(t *testing.T) {
-	h := fixture.Open(t)
-	h.CreateIn(t, record.StateFailed)
+func TestPending_ReturnsAFailedThreadToPending(t *testing.T) {
+	records := newMemory(record.Record{ID: threadID, State: record.StateFailed})
 
-	got, err := h.Records.Apply(t.Context(), retry.Pending{ThreadID: fixture.ThreadID})
+	got, err := records.Apply(t.Context(), retrier.Pending{ThreadID: threadID})
 
 	require.NoError(t, err)
 	assert.Equal(t, record.StatePending, got.State)
 }
 
-func TestRetryPending_RefusesAThreadThatDidNotFail(t *testing.T) {
+func TestPending_RefusesAThreadThatDidNotFail(t *testing.T) {
 	for name, from := range map[string]string{
 		"pending": record.StatePending,
 		"ready":   record.StateReady,
 	} {
 		t.Run(name, func(t *testing.T) {
-			h := fixture.Open(t)
-			h.CreateIn(t, from)
+			records := newMemory(record.Record{ID: threadID, State: from})
 
-			_, err := h.Records.Apply(t.Context(), retry.Pending{ThreadID: fixture.ThreadID})
+			_, err := records.Apply(t.Context(), retrier.Pending{ThreadID: threadID})
 
 			require.ErrorIs(t, err, asynxModels.ErrValidation)
 		})

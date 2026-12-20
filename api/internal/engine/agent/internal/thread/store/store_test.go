@@ -1,14 +1,22 @@
 package store_test
 
 import (
+	"context"
+	"database/sql"
+	"errors"
 	"path/filepath"
+	"sync"
 	"testing"
+	"time"
 
-	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/command"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/creation"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,84 +25,201 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-func TestRecords_CreateCommitsTheRecordAndItsFactTogether(t *testing.T) {
-	h := fixture.Open(t)
+const (
+	spaceID    = "s1"
+	threadID   = "t1"
+	countFacts = "SELECT COUNT(*) FROM fake_outbox"
+	createFake = "CREATE TABLE IF NOT EXISTS fake_outbox (id TEXT, name TEXT, target TEXT)"
+	insertFact = "INSERT INTO fake_outbox (id, name, target) VALUES (?, ?, ?)"
+)
 
-	record := h.Create(t, fixture.ThreadID, fixture.SpaceID)
+type outbox struct {
+	mu     sync.Mutex
+	facts  []event.Fact
+	failOn event.Name
+}
 
-	got, err := h.Records.Get(t.Context(), fixture.ThreadID)
+func (o *outbox) Emit(
+	ctx context.Context,
+	tx any,
+	fact event.Fact,
+) error {
+	conn, ok := tx.(*sql.Tx)
+	if !ok {
+		return errors.New("outbox: not the writer's transaction")
+	}
+	if _, err := conn.ExecContext(ctx, insertFact, fact.ID, fact.Name, fact.Target); err != nil {
+		return err
+	}
+	if fact.Name == o.failOn {
+		return assert.AnError
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.facts = append(o.facts, fact)
+	return nil
+}
+
+func (o *outbox) names() (
+	names []event.Name,
+) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	names = make([]event.Name, 0, len(o.facts))
+	for _, fact := range o.facts {
+		names = append(names, fact.Name)
+	}
+	return names
+}
+
+type harness struct {
+	Records *store.Store
+	DB      *sql.DB
+	Outbox  *outbox
+}
+
+func createdAt() time.Time {
+	return time.Unix(100, 0).UTC()
+}
+
+func ignoreParked(
+	context.Context,
+	string,
+	error,
+) {
+}
+
+func openAt(
+	t *testing.T,
+	path string,
+) harness {
+	t.Helper()
+	gormDB, err := sqlite.OpenDB(path)
 	require.NoError(t, err)
-	assert.Equal(t, record, got)
-	assert.Equal(t, modelrecord.Record{
-		ID: fixture.ThreadID, SpaceID: fixture.SpaceID, Cwd: "/work", Surface: "chat", ProviderID: "claude", CreatedAt: fixture.CreatedAt(),
+	db, err := gormDB.DB()
+	require.NoError(t, err)
+	_, err = db.ExecContext(t.Context(), createFake)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	events, err := eventstore.NewEventStore(path)
+	require.NoError(t, err)
+	snapshots, err := eventstore.NewSnapshotStore(path)
+	require.NoError(t, err)
+	box := &outbox{}
+	records, err := store.New(t.Context(), db, events, snapshots, box, ignoreParked)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = records.Shutdown(context.WithoutCancel(t.Context())) })
+	return harness{Records: records, DB: db, Outbox: box}
+}
+
+func open(
+	t *testing.T,
+) harness {
+	t.Helper()
+	return openAt(t, filepath.Join(t.TempDir(), "agent.db"))
+}
+
+func (h harness) Create(
+	t *testing.T,
+	id string,
+	space string,
+) record.Record {
+	t.Helper()
+	created, err := h.Records.Apply(t.Context(), creation.Create{
+		ID: id, SpaceID: space, Cwd: "/work", Surface: model.SurfaceChat, ProviderID: "claude", Now: createdAt(),
+	})
+	require.NoError(t, err)
+	return created
+}
+
+func (h harness) FactCount(
+	t *testing.T,
+) (
+	count int,
+) {
+	t.Helper()
+	require.NoError(t, h.DB.QueryRowContext(t.Context(), countFacts).Scan(&count))
+	return count
+}
+
+func TestRecords_CreateCommitsTheRecordAndItsFactTogether(t *testing.T) {
+	h := open(t)
+
+	created := h.Create(t, threadID, spaceID)
+
+	got, err := h.Records.Get(t.Context(), threadID)
+	require.NoError(t, err)
+	assert.Equal(t, created, got)
+	assert.Equal(t, record.Record{
+		ID: threadID, SpaceID: spaceID, Cwd: "/work", Surface: "chat", ProviderID: "claude", CreatedAt: createdAt(),
 	}, got)
-	assert.Equal(t, []event.Name{event.ThreadCreated}, h.Outbox.Names())
+	assert.Equal(t, []event.Name{event.ThreadCreated}, h.Outbox.names())
 	assert.Equal(t, 1, h.FactCount(t))
 }
 
 func TestRecords_EveryWriteEmitsItsFact(t *testing.T) {
-	h := fixture.Open(t)
+	h := open(t)
 	ctx := t.Context()
-	h.Create(t, fixture.ThreadID, fixture.SpaceID)
+	h.Create(t, threadID, spaceID)
 
-	_, err := h.Records.Apply(ctx, command.SetTitle{ThreadID: fixture.ThreadID, Title: "Notes", Source: "user"})
+	_, err := h.Records.Apply(ctx, command.SetTitle{ThreadID: threadID, Title: "Notes", Source: "user"})
 	require.NoError(t, err)
-	_, err = h.Records.Apply(ctx, command.SetSelection{ThreadID: fixture.ThreadID, Model: "m", Effort: "high"})
+	_, err = h.Records.Apply(ctx, command.SetSelection{ThreadID: threadID, Model: "m", Effort: "high"})
 	require.NoError(t, err)
-	require.NoError(t, h.Records.Forget(ctx, fixture.ThreadID))
+	require.NoError(t, h.Records.Forget(ctx, threadID))
 
 	assert.Equal(t, []event.Name{
 		event.ThreadCreated, event.ThreadChanged, event.ThreadChanged, event.ThreadDeleted,
-	}, h.Outbox.Names())
+	}, h.Outbox.names())
 	assert.Equal(t, 4, h.FactCount(t))
-	_, err = h.Records.Get(ctx, fixture.ThreadID)
-	assert.ErrorIs(t, err, modelrecord.ErrNotFound)
+	_, err = h.Records.Get(ctx, threadID)
+	assert.ErrorIs(t, err, record.ErrNotFound)
 }
 
 func TestRecords_AFailedEmitRollsBackTheWriteAndTheFact(t *testing.T) {
-	h := fixture.Open(t)
-	h.Outbox.FailOn = event.ThreadCreated
+	h := open(t)
+	h.Outbox.failOn = event.ThreadCreated
 	ctx := t.Context()
 
-	_, err := h.Records.Apply(ctx, creation.Create{ID: fixture.ThreadID, SpaceID: fixture.SpaceID})
+	_, err := h.Records.Apply(ctx, creation.Create{ID: threadID, SpaceID: spaceID})
 
 	require.ErrorIs(t, err, assert.AnError)
-	_, getErr := h.Records.Get(ctx, fixture.ThreadID)
-	require.ErrorIs(t, getErr, modelrecord.ErrNotFound)
-	_, loadErr := h.Records.Load(ctx, fixture.ThreadID)
-	require.ErrorIs(t, loadErr, modelrecord.ErrNotFound)
+	_, getErr := h.Records.Get(ctx, threadID)
+	require.ErrorIs(t, getErr, record.ErrNotFound)
+	_, loadErr := h.Records.Load(ctx, threadID)
+	require.ErrorIs(t, loadErr, record.ErrNotFound)
 	assert.Zero(t, h.FactCount(t))
 }
 
 func TestRecords_AFailedChangeEmitKeepsThePreviousRecord(t *testing.T) {
-	h := fixture.Open(t)
+	h := open(t)
 	ctx := t.Context()
-	h.Create(t, fixture.ThreadID, fixture.SpaceID)
-	h.Outbox.FailOn = event.ThreadChanged
+	h.Create(t, threadID, spaceID)
+	h.Outbox.failOn = event.ThreadChanged
 
-	_, err := h.Records.Apply(ctx, command.SetTitle{ThreadID: fixture.ThreadID, Title: "Lost"})
+	_, err := h.Records.Apply(ctx, command.SetTitle{ThreadID: threadID, Title: "Lost"})
 
 	require.ErrorIs(t, err, assert.AnError)
-	got, getErr := h.Records.Get(ctx, fixture.ThreadID)
+	got, getErr := h.Records.Get(ctx, threadID)
 	require.NoError(t, getErr)
 	assert.Empty(t, got.Title)
 	assert.Equal(t, 1, h.FactCount(t))
 }
 
 func idsOf(
-	records []modelrecord.Record,
+	records []record.Record,
 ) (
 	ids []string,
 ) {
 	ids = make([]string, 0, len(records))
-	for _, record := range records {
-		ids = append(ids, record.ID)
+	for _, row := range records {
+		ids = append(ids, row.ID)
 	}
 	return ids
 }
 
 func TestRecords_ListsEveryThreadInIDOrder(t *testing.T) {
-	h := fixture.Open(t)
+	h := open(t)
 	h.Create(t, "b", "s2")
 	h.Create(t, "a", "s1")
 	h.Create(t, "c", "s1")
@@ -106,7 +231,7 @@ func TestRecords_ListsEveryThreadInIDOrder(t *testing.T) {
 }
 
 func TestRecords_ListsBySpace(t *testing.T) {
-	h := fixture.Open(t)
+	h := open(t)
 	h.Create(t, "b", "s2")
 	h.Create(t, "a", "s1")
 	h.Create(t, "c", "s1")
@@ -129,7 +254,7 @@ func TestRecords_ListsBySpace(t *testing.T) {
 }
 
 func TestRecords_AMissingThreadIsNotFound(t *testing.T) {
-	h := fixture.Open(t)
+	h := open(t)
 	ctx := t.Context()
 
 	_, loadErr := h.Records.Load(ctx, "ghost")
@@ -138,20 +263,20 @@ func TestRecords_AMissingThreadIsNotFound(t *testing.T) {
 
 	for _, err := range []error{loadErr, forgetErr, getErr} {
 		var coded *problem.Error
-		require.ErrorIs(t, err, modelrecord.ErrNotFound)
+		require.ErrorIs(t, err, record.ErrNotFound)
 		require.ErrorAs(t, err, &coded)
 		assert.Equal(t, problem.NotFound, coded.Code)
 	}
 }
 
 func TestRecords_LoadReadsTheEventLogAndGetTheProjection(t *testing.T) {
-	h := fixture.Open(t)
+	h := open(t)
 	ctx := t.Context()
-	h.Create(t, fixture.ThreadID, fixture.SpaceID)
+	h.Create(t, threadID, spaceID)
 
-	loaded, err := h.Records.Load(ctx, fixture.ThreadID)
+	loaded, err := h.Records.Load(ctx, threadID)
 	require.NoError(t, err)
-	got, err := h.Records.Get(ctx, fixture.ThreadID)
+	got, err := h.Records.Get(ctx, threadID)
 	require.NoError(t, err)
 
 	assert.Equal(t, loaded, got)
@@ -159,16 +284,16 @@ func TestRecords_LoadReadsTheEventLogAndGetTheProjection(t *testing.T) {
 
 func TestRecords_ReopeningKeepsTheRowsAndHealsAnEmptyReadModel(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "agent.db")
-	first := fixture.OpenAt(t, path)
-	first.Create(t, fixture.ThreadID, fixture.SpaceID)
+	first := openAt(t, path)
+	first.Create(t, threadID, spaceID)
 	_, err := first.DB.ExecContext(t.Context(), "DELETE FROM thread_records")
 	require.NoError(t, err)
 	require.NoError(t, first.Records.Shutdown(t.Context()))
 
-	second := fixture.OpenAt(t, path)
+	second := openAt(t, path)
 
-	got, err := second.Records.Get(t.Context(), fixture.ThreadID)
+	got, err := second.Records.Get(t.Context(), threadID)
 	require.NoError(t, err)
-	assert.Equal(t, fixture.SpaceID, got.SpaceID)
-	assert.Empty(t, second.Outbox.Names(), "healing re-announces nothing")
+	assert.Equal(t, spaceID, got.SpaceID)
+	assert.Empty(t, second.Outbox.names(), "healing re-announces nothing")
 }

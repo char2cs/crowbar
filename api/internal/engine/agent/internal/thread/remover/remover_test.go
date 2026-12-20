@@ -1,93 +1,147 @@
 package remover_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/remover"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-func TestThreadsDelete_RemovesTheThreadAndItsSubThreadsWithOneFactEach(t *testing.T) {
-	w := fixture.NewWorld(t)
-	for _, id := range []string{"root", "child", "other"} {
-		w.Pending(t, id)
-	}
-	w.Subtree["root"] = []string{"root", "child"}
+type memory struct {
+	rows      map[string]bool
+	forgotten []string
+}
 
-	ids, err := w.Threads.Delete(t.Context(), "root")
+func (m *memory) Forget(
+	_ context.Context,
+	id string,
+) error {
+	if !m.rows[id] {
+		return record.ErrNotFound
+	}
+	delete(m.rows, id)
+	m.forgotten = append(m.forgotten, id)
+	return nil
+}
+
+type running map[string]bool
+
+func (r running) Is(
+	threadID string,
+) bool {
+	return r[threadID]
+}
+
+func (r running) RequireIdle(
+	threadIDs ...string,
+) error {
+	for _, id := range threadIDs {
+		if r[id] {
+			return record.ErrSubtreeWorking
+		}
+	}
+	return nil
+}
+
+type stopper struct {
+	running running
+	stopped []string
+}
+
+func (s *stopper) Stop(
+	_ context.Context,
+	id string,
+) error {
+	s.stopped = append(s.stopped, id)
+	delete(s.running, id)
+	return nil
+}
+
+type subtree map[string][]string
+
+func (s subtree) Subtree(
+	_ context.Context,
+	id string,
+) (
+	[]string,
+	error,
+) {
+	if members, ok := s[id]; ok {
+		return members, nil
+	}
+	return []string{id}, nil
+}
+
+type world struct {
+	records  *memory
+	running  running
+	stopper  *stopper
+	removing *remover.Remover
+}
+
+func newWorld(
+	ids ...string,
+) *world {
+	w := &world{records: &memory{rows: map[string]bool{}}, running: running{}}
+	for _, id := range ids {
+		w.records.rows[id] = true
+	}
+	w.stopper = &stopper{running: w.running}
+	w.removing = remover.New(remover.Deps{
+		Records: w.records,
+		Running: w.running,
+		Stopper: w.stopper,
+		Subtree: subtree{"root": {"root", "child"}},
+	})
+	return w
+}
+
+func TestRemoverDelete_RemovesTheThreadAndItsSubThreads(t *testing.T) {
+	w := newWorld("root", "child", "other")
+
+	ids, err := w.removing.Delete(t.Context(), "root")
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"root", "child"}, ids)
-
-	_, rootErr := w.Threads.Get(t.Context(), "root")
-	_, childErr := w.Threads.Get(t.Context(), "child")
-	_, otherErr := w.Threads.Get(t.Context(), "other")
-	require.ErrorIs(t, rootErr, record.ErrNotFound)
-	require.ErrorIs(t, childErr, record.ErrNotFound)
-	require.NoError(t, otherErr)
-	assert.Equal(t, 2, countNamed(w.H.Outbox.Names(), event.ThreadDeleted))
+	assert.Equal(t, []string{"root", "child"}, w.records.forgotten)
+	assert.True(t, w.records.rows["other"])
 }
 
-func TestThreadsDelete_RefusesWhileAnyThreadInTheSubtreeIsWorking(t *testing.T) {
-	w := fixture.NewWorld(t)
-	w.Pending(t, "root")
-	w.Pending(t, "child")
-	w.Subtree["root"] = []string{"root", "child"}
-	w.Running.Begin("child")
+func TestRemoverDelete_RefusesWhileAnyThreadInTheSubtreeIsWorking(t *testing.T) {
+	w := newWorld("root", "child")
+	w.running["child"] = true
 
-	ids, err := w.Threads.Delete(t.Context(), "root")
+	ids, err := w.removing.Delete(t.Context(), "root")
 
 	assert.Empty(t, ids)
 	require.ErrorIs(t, err, record.ErrSubtreeWorking)
-	_, getErr := w.Threads.Get(t.Context(), "root")
-	require.NoError(t, getErr)
-	assert.Empty(t, w.Stopper.Stopped)
+	assert.Empty(t, w.records.forgotten)
+	assert.Empty(t, w.stopper.stopped)
 }
 
-func TestThreadsDeleteStopping_StopsEachWorkingThreadThenDeletes(t *testing.T) {
-	w := fixture.NewWorld(t)
-	w.Pending(t, "root")
-	w.Pending(t, "child")
-	w.Subtree["root"] = []string{"root", "child"}
-	w.Running.Begin("child")
+func TestRemoverDeleteStopping_StopsEachWorkingThreadThenDeletes(t *testing.T) {
+	w := newWorld("root", "child")
+	w.running["child"] = true
 
-	ids, err := w.Threads.DeleteStopping(t.Context(), "root")
+	ids, err := w.removing.DeleteStopping(t.Context(), "root")
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"root", "child"}, ids)
-	assert.Equal(t, []string{"child"}, w.Stopper.Stopped)
-	_, getErr := w.Threads.Get(t.Context(), "child")
-	require.ErrorIs(t, getErr, record.ErrNotFound)
+	assert.Equal(t, []string{"child"}, w.stopper.stopped)
+	assert.Empty(t, w.records.rows)
 }
 
-func TestThreadsDelete_ARepeatIsHarmless(t *testing.T) {
-	w := fixture.NewWorld(t)
-	w.Pending(t, fixture.ThreadID)
-	_, first := w.Threads.Delete(t.Context(), fixture.ThreadID)
+func TestRemoverDelete_ARepeatIsHarmless(t *testing.T) {
+	w := newWorld("t1")
+	_, first := w.removing.Delete(t.Context(), "t1")
 
-	_, again := w.Threads.Delete(t.Context(), fixture.ThreadID)
+	_, again := w.removing.Delete(t.Context(), "t1")
 
 	require.NoError(t, first)
 	require.NoError(t, again)
-	assert.Equal(t, 1, countNamed(w.H.Outbox.Names(), event.ThreadDeleted))
-}
-
-func countNamed(
-	names []event.Name,
-	want event.Name,
-) (
-	count int,
-) {
-	for _, name := range names {
-		if name == want {
-			count++
-		}
-	}
-	return count
+	assert.Equal(t, []string{"t1"}, w.records.forgotten)
 }

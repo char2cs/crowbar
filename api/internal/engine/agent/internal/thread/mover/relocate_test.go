@@ -3,35 +3,32 @@ package mover_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/mover"
 
 	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/move"
 )
 
-func TestMoveRelocate_SetsTheCwd(t *testing.T) {
-	h := fixture.Open(t)
-	h.Create(t, fixture.ThreadID, fixture.SpaceID)
+func TestRelocate_SetsTheCwd(t *testing.T) {
+	w := newWorld(record.StatePending)
 
-	got, err := h.Records.Apply(t.Context(), move.Relocate{ThreadID: fixture.ThreadID, Cwd: "/elsewhere"})
+	got, err := w.records.Apply(t.Context(), mover.Relocate{ThreadID: threadID, Cwd: "/elsewhere"})
 
 	require.NoError(t, err)
 	assert.Equal(t, "/elsewhere", got.Cwd)
 }
 
-func TestMoveRelocate_Refusals(t *testing.T) {
-	for name, command := range map[string]move.Relocate{
-		"needs a directory": {ThreadID: fixture.ThreadID},
+func TestRelocate_Refusals(t *testing.T) {
+	for name, command := range map[string]mover.Relocate{
+		"needs a directory": {ThreadID: threadID},
 		"needs a thread":    {ThreadID: "missing", Cwd: "/elsewhere"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			h := fixture.Open(t)
-			h.Create(t, fixture.ThreadID, fixture.SpaceID)
+			w := newWorld(record.StatePending)
 
-			_, err := h.Records.Apply(t.Context(), command)
+			_, err := w.records.Apply(t.Context(), command)
 
 			require.ErrorIs(t, err, asynxModels.ErrValidation)
 		})
