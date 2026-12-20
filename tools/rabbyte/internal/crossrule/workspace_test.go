@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/crossrule"
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/findingtest"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 )
 
 func TestRunWorkspaces(t *testing.T) {
@@ -43,11 +43,12 @@ func assertFindings(
 ) {
 	t.Helper()
 	root := writeTree(t, files)
-	findings, err := crossrule.Run([]string{root})
+	t.Chdir(root)
+	findings, err := crossrule.Run([]string{"."})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := findingtest.Lines(findings, root); !slices.Equal(got, want) {
+	if got := finding.Strings(findings); !slices.Equal(got, want) {
 		t.Errorf("got %v want %v", got, want)
 	}
 }

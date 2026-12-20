@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/findingtest"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/layerrule"
 )
 
@@ -22,11 +22,12 @@ func assertRunFails(
 
 func TestRun(t *testing.T) {
 	root := filepath.Join("testdata", "api")
-	findings, err := layerrule.Run([]string{root})
+	t.Chdir(root)
+	findings, err := layerrule.Run([]string{"."})
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := findingtest.Lines(findings, root)
+	got := finding.Strings(findings)
 	want := []string{
 		"internal/adapter/adapter.go:5  rule 17  imports app/usecase/thread: adapter imports domain and core only",
 		"internal/app/usecase/thread/thread.go:5  rule 17  imports app/usecase/folder: usecase imports flow, repository and engine roots only, never another usecase",

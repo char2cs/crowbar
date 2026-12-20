@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/allowlist"
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/findingtest"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/nogitrule"
 )
 
@@ -19,11 +19,12 @@ func TestRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	findings, err := nogitrule.Run([]string{root}, allowed)
+	t.Chdir(root)
+	findings, err := nogitrule.Run([]string{"."}, allowed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := findingtest.Lines(findings, root)
+	got := finding.Strings(findings)
 	want := []string{
 		"internal/thread/terms.go:4  rule 17  identifier OpenPullRequest names the git concept PullRequest" + suffix,
 		"internal/thread/terms.go:5  rule 17  identifier ForkParentName names the git concept ForkParent" + suffix,
@@ -47,11 +48,12 @@ func TestRunWithoutAllowanceReportsOwnsWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	findings, err := nogitrule.Run([]string{root}, allowed)
+	t.Chdir(root)
+	findings, err := nogitrule.Run([]string{"."}, allowed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines := findingtest.Lines(findings, root)
+	lines := finding.Strings(findings)
 	want := "internal/thread/terms.go:10  rule 17  identifier OwnsWorkspace names the git concept OwnsWorkspace" + suffix
 	if !slices.Contains(lines, want) {
 		t.Errorf("no line %q in %v", want, lines)
@@ -74,11 +76,12 @@ func TestRunShellSources(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	findings, err := nogitrule.Run([]string{root}, allowed)
+	t.Chdir(root)
+	findings, err := nogitrule.Run([]string{"."}, allowed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := findingtest.Lines(findings, root)
+	got := finding.Strings(findings)
 	want := []string{
 		"crates/layout/src/lib.rs:1  rule 17  identifier Branch names the git concept Branch" + suffix,
 		"crates/layout/src/lib.rs:9  rule 17  identifier ForkParentName names the git concept ForkParent" + suffix,

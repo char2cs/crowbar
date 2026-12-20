@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/crossrule"
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/findingtest"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 )
 
 func writeTree(
@@ -41,11 +41,12 @@ func assertRunFails(
 
 func TestRun(t *testing.T) {
 	root := filepath.Join("testdata", "repo")
-	findings, err := crossrule.Run([]string{root})
+	t.Chdir(root)
+	findings, err := crossrule.Run([]string{"."})
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := findingtest.Lines(findings, root)
+	got := finding.Strings(findings)
 	want := []string{
 		"api/api.go:4  rule 16  reaches ../app/pkg outside its top-level folder",
 		"api/api.go:7  rule 16  imports example.com/gitext/guest from another top-level folder",
@@ -147,11 +148,12 @@ func assertSyntaxFindings(
 ) {
 	t.Helper()
 	root := writeTree(t, files)
-	findings, err := crossrule.Run([]string{root})
+	t.Chdir(root)
+	findings, err := crossrule.Run([]string{"."})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := findingtest.Lines(findings, root); !slices.Equal(got, want) {
+	if got := finding.Strings(findings); !slices.Equal(got, want) {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
@@ -180,7 +182,8 @@ func TestRunCleanTree(t *testing.T) {
 		"extensions/git/Makefile":   "bundle:\n\tcp -r ../../app/panes/dist build/web\n",
 		"extensions/git/ui/main.ts": "import x from \"react\";\n",
 	})
-	findings, err := crossrule.Run([]string{root})
+	t.Chdir(root)
+	findings, err := crossrule.Run([]string{"."})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/allowlist"
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/findingtest"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/nogitrule"
 )
 
@@ -34,7 +34,8 @@ func TestShellSourcesSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	findings, err := nogitrule.Run([]string{root}, allowed)
+	t.Chdir(root)
+	findings, err := nogitrule.Run([]string{"."}, allowed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +43,7 @@ func TestShellSourcesSelection(t *testing.T) {
 		"src/a.ts:1  rule 17  identifier Branch names the git concept Branch" + suffix,
 		"src/e.rs:1  rule 17  identifier Worktree names the git concept Worktree" + suffix,
 	}
-	if got := findingtest.Lines(findings, root); !slices.Equal(got, want) {
+	if got := finding.Strings(findings); !slices.Equal(got, want) {
 		t.Errorf("got %v want %v", got, want)
 	}
 }

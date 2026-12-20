@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/findingtest"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/treerule"
 )
 
@@ -43,9 +42,9 @@ func fixture(t *testing.T) string {
 	return root
 }
 
-func unexpectedLines(root string) []string {
+func unexpectedLines() []string {
 	return []string{
-		root + ":1  rule 15  directory . is not in the RFC tree",
+		".:1  rule 15  directory . is not in the RFC tree",
 		"internal/app/usecases:1  rule 15  directory internal/app/usecases is not in the RFC tree",
 		"internal/engine/agent/descriptor/descriptors:1  rule 15  directory internal/engine/agent/descriptor/descriptors is not in the RFC tree",
 		"internal/engine/agent/internal/extra:1  rule 15  directory internal/engine/agent/internal/extra is not in the RFC tree",
@@ -65,23 +64,24 @@ func assertRunFails(
 
 func TestRun(t *testing.T) {
 	root := fixture(t)
-	findings, err := treerule.Run([]string{root})
+	t.Chdir(root)
+	findings, err := treerule.Run([]string{"."})
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := findingtest.Lines(findings, root)
-	if !slices.Equal(got, unexpectedLines(root)) {
-		t.Errorf("got %q want %q", got, unexpectedLines(root))
+	got := finding.Strings(findings)
+	if !slices.Equal(got, unexpectedLines()) {
+		t.Errorf("got %q want %q", got, unexpectedLines())
 	}
 }
 
 func TestRunCompleteReportsMissingDirectories(t *testing.T) {
-	root := fixture(t)
-	findings, err := treerule.RunComplete([]string{root})
+	t.Chdir(fixture(t))
+	findings, err := treerule.RunComplete([]string{"."})
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines := findingtest.Lines(findings, root)
+	lines := finding.Strings(findings)
 	missing := slices.DeleteFunc(slices.Clone(lines), func(line string) bool {
 		return !strings.Contains(line, "does not exist")
 	})
@@ -93,8 +93,8 @@ func TestRunCompleteReportsMissingDirectories(t *testing.T) {
 	if !slices.Contains(lines, bus) {
 		t.Errorf("no line %q", bus)
 	}
-	if len(lines)-len(missing) != len(unexpectedLines(root)) {
-		t.Errorf("unexpected-directory findings = %d want %d", len(lines)-len(missing), len(unexpectedLines(root)))
+	if len(lines)-len(missing) != len(unexpectedLines()) {
+		t.Errorf("unexpected-directory findings = %d want %d", len(lines)-len(missing), len(unexpectedLines()))
 	}
 }
 
