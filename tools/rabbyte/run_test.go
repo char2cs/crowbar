@@ -94,3 +94,68 @@ func TestRunUsageErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestRunPlan(t *testing.T) {
+	tests := []struct {
+		name     string
+		plan     string
+		wantCode int
+		want     string
+	}{
+		{
+			name:     "clean plan",
+			plan:     `{"folders":{"api/internal/core/a":["a.go","b.go"]},"imports":{"api/internal/adapter/x":["api/internal/domain/y"]}}`,
+			wantCode: 0,
+		},
+		{
+			name:     "crowded folder",
+			plan:     `{"folders":{"api/internal/core/a":["a.go","b.go","c.go","d.go","e.go","f.go","g.go"]}}`,
+			wantCode: 1,
+			want:     "holds 7 source files",
+		},
+		{
+			name:     "layer violation",
+			plan:     `{"imports":{"api/internal/core/a":["api/internal/adapter/x"]}}`,
+			wantCode: 1,
+			want:     "rule 17",
+		},
+		{
+			name:     "cycle",
+			plan:     `{"imports":{"x":["y"],"y":["x"]}}`,
+			wantCode: 1,
+			want:     "import cycle x -> y -> x",
+		},
+		{
+			name:     "malformed plan",
+			plan:     `{`,
+			wantCode: 2,
+			want:     "plan",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			dir := writeFixture(t, "plan.json", test.plan)
+			assertRun(t, []string{"plan", filepath.Join(dir, "plan.json")}, test.wantCode, test.want)
+		})
+	}
+}
+
+func TestRunNewChecks(t *testing.T) {
+	tests := []struct {
+		name  string
+		check string
+		file  string
+		src   string
+		want  string
+	}{
+		{name: "import shadowing", check: "go", file: "a.go", src: "package p\n\nimport \"strings\"\n\nvar _ = strings.ToLower\n\nfunc f(strings int) {}\n", want: "rule 29"},
+		{name: "oversized interface", check: "go", file: "a.go", src: "package p\n\ntype A interface {\n\tA()\n\tB()\n\tC()\n\tD()\n}\n", want: "rule 28"},
+		{name: "single file folder", check: "folders", file: "a.go", src: "package p\n", want: "single source file"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			dir := writeFixture(t, test.file, test.src)
+			assertRun(t, []string{test.check, dir}, 1, test.want)
+		})
+	}
+}

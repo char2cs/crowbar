@@ -15,8 +15,12 @@ func sourceIn(root string) func(path string) bool {
 			return false
 		}
 		slashed := filepath.ToSlash(relative)
-		return isSource(slashed) && !isTest(slashed) && !isVendored(slashed)
+		return IsSource(slashed)
 	}
+}
+
+func IsSource(path string) bool {
+	return isSource(path) && !isTest(path) && !isVendored(path)
 }
 
 func isSource(path string) bool {

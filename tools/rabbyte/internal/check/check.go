@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/layerrule"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/nogitrule"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/planrule"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/treerule"
 )
@@ -23,6 +24,7 @@ const (
 	noGitCheck       = "nogit"
 	crossFolderCheck = "crossfolder"
 	foldersCheck     = "folders"
+	planCheck        = "plan"
 )
 
 var ErrUnknownCheck = errors.New("unknown check")
@@ -65,6 +67,8 @@ func dispatch(
 		return crossrule.Run(roots)
 	case foldersCheck:
 		return folderrule.Run(roots)
+	case planCheck:
+		return planrule.Run(roots)
 	}
 	return nil, ErrUnknownCheck
 }

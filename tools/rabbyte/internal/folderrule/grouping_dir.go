@@ -6,8 +6,11 @@ import (
 	"slices"
 )
 
-func allowedGrouping(dir string) bool {
-	return slices.Contains(groupingNames(), filepath.Base(dir)) || isModuleRoot(dir)
+func allowedGrouping(
+	dir string,
+	isModule func(dir string) bool,
+) bool {
+	return slices.Contains(groupingNames(), filepath.Base(dir)) || isModule(dir)
 }
 
 func groupingNames() []string {
@@ -15,12 +18,12 @@ func groupingNames() []string {
 }
 
 func isModuleRoot(dir string) bool {
-	return slices.ContainsFunc(moduleFiles(), func(name string) bool {
+	return slices.ContainsFunc(ModuleFiles(), func(name string) bool {
 		_, err := os.Stat(filepath.Join(dir, name))
 		return err == nil
 	})
 }
 
-func moduleFiles() []string {
+func ModuleFiles() []string {
 	return []string{"go.mod", "Cargo.toml", "package.json"}
 }
