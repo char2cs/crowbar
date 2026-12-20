@@ -2,7 +2,7 @@ package planrule
 
 import (
 	"fmt"
-	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -12,53 +12,108 @@ import (
 const (
 	cycleRule    = 20
 	cycleMessage = "import cycle %s"
+	tsSuffix     = ".ts"
+	tsxSuffix    = ".tsx"
 )
 
 func cycleFindings(
 	file string,
 	loaded plan,
 ) (findings []finding.Finding) {
-	var cycles [][]string
-	for _, start := range slices.Sorted(maps.Keys(loaded.Imports)) {
-		cycles = append(cycles, cyclesFrom(loaded.Imports, start, []string{start})...)
-	}
-	for _, cycle := range distinct(cycles) {
+	graph := goGraph(loaded)
+	for _, component := range stronglyConnected(graph) {
+		start := slices.Min(component)
+		cycle := shortestCycle(graph, component, start)
+		if cycle == nil {
+			continue
+		}
 		message := fmt.Sprintf(cycleMessage, strings.Join(cycle, " -> "))
 		findings = append(findings, finding.Finding{Path: file, Line: firstLine, Rule: cycleRule, Message: message})
 	}
+	slices.SortFunc(findings, compareMessages)
 	return findings
 }
 
-func distinct(cycles [][]string) (kept [][]string) {
-	var keys []string
-	for _, cycle := range cycles {
-		key := canonical(cycle)
-		if !slices.Contains(keys, key) {
-			keys = append(keys, key)
-			kept = append(kept, cycle)
-		}
-	}
-	return kept
+func compareMessages(
+	left finding.Finding,
+	right finding.Finding,
+) int {
+	return strings.Compare(left.Message, right.Message)
 }
 
-func cyclesFrom(
-	imports map[string][]string,
+func goGraph(loaded plan) (graph map[string][]string) {
+	scripts := scriptDirs(loaded.Folders)
+	graph = map[string][]string{}
+	for from, targets := range loaded.Imports {
+		if !scripts[from] {
+			graph[from] = slices.DeleteFunc(slices.Clone(targets), func(to string) bool {
+				return scripts[to]
+			})
+		}
+	}
+	return graph
+}
+
+func scriptDirs(folders map[string][]string) (scripts map[string]bool) {
+	scripts = map[string]bool{}
+	for dir, files := range folders {
+		scripts[dir] = slices.ContainsFunc(files, isScriptFile)
+	}
+	return scripts
+}
+
+func isScriptFile(file string) bool {
+	extension := path.Ext(file)
+	return extension == tsSuffix || extension == tsxSuffix
+}
+
+func shortestCycle(
+	graph map[string][]string,
+	component []string,
 	start string,
-	trail []string,
-) (cycles [][]string) {
-	for _, next := range imports[trail[len(trail)-1]] {
-		switch {
-		case next == start:
-			cycles = append(cycles, append(slices.Clone(trail), start))
-		case !slices.Contains(trail, next):
-			cycles = append(cycles, cyclesFrom(imports, start, append(slices.Clone(trail), next))...)
+) []string {
+	members := map[string]bool{}
+	for _, member := range component {
+		members[member] = true
+	}
+	parent := map[string]string{start: start}
+	queue := []string{start}
+	for len(queue) > 0 {
+		node := queue[0]
+		queue = queue[1:]
+		if slices.Contains(graph[node], start) {
+			return append(trail(parent, node, start), start)
+		}
+		for _, next := range graph[node] {
+			queue = append(queue, discover(parent, members, node, next)...)
 		}
 	}
-	return cycles
+	return nil
 }
 
-func canonical(cycle []string) string {
-	members := slices.Clone(cycle[:len(cycle)-1])
-	slices.Sort(members)
-	return strings.Join(members, ",")
+func discover(
+	parent map[string]string,
+	members map[string]bool,
+	node string,
+	next string,
+) []string {
+	if _, seen := parent[next]; seen || !members[next] {
+		return nil
+	}
+	parent[next] = node
+	return []string{next}
+}
+
+func trail(
+	parent map[string]string,
+	node string,
+	start string,
+) []string {
+	steps := []string{node}
+	for node != start {
+		node = parent[node]
+		steps = append(steps, node)
+	}
+	slices.Reverse(steps)
+	return steps
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/allowlist"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/contrastrule"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/crossrule"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/folderrule"
@@ -25,6 +26,7 @@ const (
 	crossFolderCheck = "crossfolder"
 	foldersCheck     = "folders"
 	planCheck        = "plan"
+	contrastCheck    = "contrast"
 )
 
 var ErrUnknownCheck = errors.New("unknown check")
@@ -69,6 +71,8 @@ func dispatch(
 		return folderrule.Run(roots)
 	case planCheck:
 		return planrule.Run(roots)
+	case contrastCheck:
+		return contrastrule.Run(roots)
 	}
 	return nil, ErrUnknownCheck
 }
