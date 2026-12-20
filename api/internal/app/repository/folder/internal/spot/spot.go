@@ -5,17 +5,17 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/lookup"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Spot struct {
-	lookup lookup.Lookup
+	lookup store.Lookup
 	roots  Roots
 }
 
 func New(
-	lookup lookup.Lookup,
+	lookup store.Lookup,
 	roots Roots,
 ) Spot {
 	return Spot{lookup: lookup, roots: roots}

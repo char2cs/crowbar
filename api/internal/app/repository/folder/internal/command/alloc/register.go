@@ -10,32 +10,32 @@ import (
 	storerecord "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 )
 
-type AllocRegister struct {
+type Register struct {
 	Space     string
 	Extension string
 	Path      string
 }
 
-func (c AllocRegister) AggregateID() string {
+func (c Register) AggregateID() string {
 	return c.Space
 }
 
-func (c AllocRegister) EventName() string {
+func (c Register) EventName() string {
 	return "folder.allocation-registered." + c.Space
 }
 
-func (c AllocRegister) ShouldSnapshot() bool {
+func (c Register) ShouldSnapshot() bool {
 	return true
 }
 
-func (c AllocRegister) Validate(
+func (c Register) Validate(
 	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
-func (c AllocRegister) EmitEvent(
+func (c Register) EmitEvent(
 	current *ledger.Aggregate,
 ) ledger.Aggregate {
 	next, err := c.next(current)
@@ -45,7 +45,7 @@ func (c AllocRegister) EmitEvent(
 	return next
 }
 
-func (c AllocRegister) next(
+func (c Register) next(
 	current *ledger.Aggregate,
 ) (
 	next ledger.Aggregate,
@@ -57,7 +57,7 @@ func (c AllocRegister) next(
 		return ledger.Aggregate{}, fmt.Errorf("folder: register %q: %w", c.Path, ErrAllocationScope)
 	}
 	path := filepath.Clean(c.Path)
-	if Allocated(&aggregate, c.Extension, path) {
+	if Held(&aggregate, c.Extension, path) {
 		return aggregate, nil
 	}
 	if allocatedToAnyone(aggregate, path) {

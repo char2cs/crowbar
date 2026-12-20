@@ -15,7 +15,7 @@ func CreateFolder(
 	label string,
 	index int,
 ) asynxModels.Command[ledger.Aggregate] {
-	return TreeEdit{
+	return Edit{
 		Space: space,
 		Name:  "created",
 		Apply: func(

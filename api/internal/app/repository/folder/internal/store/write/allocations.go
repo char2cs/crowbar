@@ -10,7 +10,7 @@ import (
 
 const insertAllocation = "INSERT OR IGNORE INTO allocations (space, path, extension) VALUES (?, ?, ?)"
 
-func WriteAllocations(
+func Allocations(
 	ctx context.Context,
 	conn *sql.Tx,
 	before ledger.Aggregate,
