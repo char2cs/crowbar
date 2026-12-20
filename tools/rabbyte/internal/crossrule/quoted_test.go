@@ -1,10 +1,10 @@
-package quoted_test
+package crossrule_test
 
 import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/quoted"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/crossrule"
 )
 
 func assertAfter(
@@ -14,7 +14,7 @@ func assertAfter(
 	want []string,
 ) {
 	t.Helper()
-	got := quoted.After(line, keys...)
+	got := crossrule.QuotedContinued("", line, keys...)
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q want %q", got, want)
 	}
@@ -60,7 +60,7 @@ func assertAll(
 	want []string,
 ) {
 	t.Helper()
-	if got := quoted.All(line); !slices.Equal(got, want) {
+	if got := crossrule.QuotedAll(line); !slices.Equal(got, want) {
 		t.Errorf("got %q want %q", got, want)
 	}
 }
@@ -111,7 +111,7 @@ func assertContinued(
 	want []string,
 ) {
 	t.Helper()
-	got := quoted.Continued(lead, line, keys...)
+	got := crossrule.QuotedContinued(lead, line, keys...)
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q want %q", got, want)
 	}

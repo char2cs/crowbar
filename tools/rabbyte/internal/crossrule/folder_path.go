@@ -1,4 +1,4 @@
-package folderpath
+package crossrule
 
 import (
 	"path/filepath"
@@ -7,7 +7,7 @@ import (
 
 const parentPrefix = ".." + string(filepath.Separator)
 
-func Escapes(
+func escapes(
 	folder string,
 	base string,
 	reference string,

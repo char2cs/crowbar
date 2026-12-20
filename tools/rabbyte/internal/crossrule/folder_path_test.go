@@ -1,9 +1,9 @@
-package folderpath_test
+package crossrule_test
 
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/folderpath"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/crossrule"
 )
 
 type escapesCase struct {
@@ -19,7 +19,7 @@ func assertEscapes(
 	test escapesCase,
 ) {
 	t.Helper()
-	if got := folderpath.Escapes(test.folder, test.base, test.reference); got != test.want {
+	if got := crossrule.Escapes(test.folder, test.base, test.reference); got != test.want {
 		t.Errorf("got %v want %v", got, test.want)
 	}
 }

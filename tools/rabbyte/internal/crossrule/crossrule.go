@@ -8,10 +8,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/folderpath"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/goimport"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gomod"
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/quoted"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/walk"
 )
 
@@ -216,7 +214,7 @@ func goFindings(
 	if isForeign(found.Path, foreign) {
 		findings = append(findings, report(found.File, found.Line, moduleMessage, found.Path))
 	}
-	if strings.HasPrefix(found.Path, relativePrefix) && folderpath.Escapes(dir, base, found.Path) {
+	if strings.HasPrefix(found.Path, relativePrefix) && escapes(dir, base, found.Path) {
 		findings = append(findings, report(found.File, found.Line, pathMessage, found.Path))
 	}
 	return findings
@@ -255,7 +253,7 @@ func escapingReplaces(
 	replaces []gomod.Local,
 ) (findings []finding.Finding) {
 	for _, replace := range replaces {
-		if folderpath.Escapes(dir, filepath.Dir(file), replace.Path) {
+		if escapes(dir, filepath.Dir(file), replace.Path) {
 			findings = append(findings, report(file, replace.Line, pathMessage, replace.Path))
 		}
 	}
@@ -329,7 +327,7 @@ func reaches(
 	if language.crateRelative {
 		base = crateRoot(dir, base)
 	}
-	if !folderpath.Escapes(dir, base, value) {
+	if !escapes(dir, base, value) {
 		return false
 	}
 	return !language.siblingOnly || entersSibling(dir, base, value)
@@ -384,9 +382,9 @@ func literals(
 	language syntax,
 ) []string {
 	if language.anyValue {
-		return quoted.All(line)
+		return quotedAll(line)
 	}
-	return quoted.Continued(lead, line, language.keys...)
+	return quotedContinued(lead, line, language.keys...)
 }
 
 func stripPrefix(

@@ -1,4 +1,4 @@
-package quoted
+package crossrule
 
 import (
 	"slices"
@@ -14,14 +14,7 @@ const (
 	notFound   = -1
 )
 
-func After(
-	line string,
-	keys ...string,
-) []string {
-	return Continued("", line, keys...)
-}
-
-func Continued(
+func quotedContinued(
 	lead string,
 	line string,
 	keys ...string,
@@ -31,7 +24,7 @@ func Continued(
 	})
 }
 
-func All(line string) []string {
+func quotedAll(line string) []string {
 	return scan("", line, func(string) bool {
 		return true
 	})

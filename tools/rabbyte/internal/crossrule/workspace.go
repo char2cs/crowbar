@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/folderpath"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/walk"
 )
 
@@ -58,7 +57,7 @@ func escapingFields(
 	line string,
 ) (findings []finding.Finding) {
 	for _, field := range strings.Fields(line) {
-		if strings.HasPrefix(field, relativePrefix) && folderpath.Escapes(dir, filepath.Dir(file), field) {
+		if strings.HasPrefix(field, relativePrefix) && escapes(dir, filepath.Dir(file), field) {
 			findings = append(findings, report(file, number, pathMessage, field))
 		}
 	}

@@ -47,8 +47,8 @@ func TestRun(t *testing.T) {
 	}
 	got := findingtest.Lines(findings, root)
 	want := []string{
+		"api/api.go:4  rule 16  reaches ../app/pkg outside its top-level folder",
 		"api/api.go:7  rule 16  imports example.com/gitext/guest from another top-level folder",
-		"api/api.go:8  rule 16  reaches ../app/pkg outside its top-level folder",
 		"api/api.go:11  rule 16  reaches ../app/panes/fixture.json outside its top-level folder",
 		"api/go.mod:5  rule 16  reaches ../extensions/git outside its top-level folder",
 		"api/go.work:5  rule 16  reaches ../app outside its top-level folder",
