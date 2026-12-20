@@ -52,11 +52,11 @@ func (o fakeOwners) RunnerStart(
 	_ string,
 ) (
 	string,
-	runner.RunnerStarted,
+	runner.Started,
 	bool,
 	error,
 ) {
-	return "", runner.RunnerStarted{}, false, nil
+	return "", runner.Started{}, false, nil
 }
 
 func announceOn(

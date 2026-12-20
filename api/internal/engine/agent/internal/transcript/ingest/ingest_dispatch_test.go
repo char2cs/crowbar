@@ -141,7 +141,7 @@ func TestIngestDispatch_AnExitedRunnersLastWordsAreItsTurns(
 ) {
 	f := ingestfix.NewIngestFixture(t)
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
-	exit, err := runner.Exit(f.State(t), runner.RunnerExited{RunnerID: draftfix.TestRunner, Reason: "exited"}, "exited")
+	exit, err := runner.Exit(f.State(t), runner.Exited{RunnerID: draftfix.TestRunner, Reason: "exited"}, "exited")
 	require.NoError(t, err)
 	_, _, err = f.Ledger.Append(t.Context(), draftfix.TestChat, exit...)
 	require.NoError(t, err)

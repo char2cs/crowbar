@@ -54,7 +54,7 @@ func (w world) seedSession(
 		ID: threadID, SpaceID: spaceID, Folder: folderKey, ProviderID: codex, Surface: agent.SurfaceChat,
 	})
 	require.NoError(t, err)
-	bound, err := modelledger.NewRow(modelledger.KindSessionBound, "", "", session.SessionBound{
+	bound, err := modelledger.NewRow(modelledger.KindSessionBound, "", "", session.Bound{
 		Provider: codex, SessionID: "S1", Cause: runner.CauseAssigned,
 	})
 	require.NoError(t, err)

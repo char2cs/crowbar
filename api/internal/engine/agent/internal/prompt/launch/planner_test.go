@@ -102,7 +102,7 @@ func bound(
 	l *memoryLedger,
 ) {
 	t.Helper()
-	row, err := ledger.NewRow(ledger.KindSessionBound, "", "", session.SessionBound{
+	row, err := ledger.NewRow(ledger.KindSessionBound, "", "", session.Bound{
 		Provider: "claude", SessionID: "s-1", Cause: runner.CauseAssigned,
 	})
 	require.NoError(t, err)

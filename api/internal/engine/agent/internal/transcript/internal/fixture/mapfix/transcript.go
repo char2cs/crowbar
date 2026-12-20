@@ -49,7 +49,7 @@ func LiveChatRows(
 	t *testing.T,
 ) *ChatRows {
 	t.Helper()
-	return NewChatRows(t, Row(t, modelledger.KindRunnerStarted, "", "", runner.RunnerStarted{RunnerID: "run-1", Provider: "p1"}))
+	return NewChatRows(t, Row(t, modelledger.KindRunnerStarted, "", "", runner.Started{RunnerID: "run-1", Provider: "p1"}))
 }
 
 func (c *ChatRows) Commit(

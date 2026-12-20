@@ -13,13 +13,13 @@ import (
 )
 
 type Recorder struct {
-	ledger port.Ledger
+	store port.Ledger
 }
 
 func NewRecorder(
-	ledger port.Ledger,
+	store port.Ledger,
 ) *Recorder {
-	return &Recorder{ledger: ledger}
+	return &Recorder{store: store}
 }
 
 func (r *Recorder) Record(
@@ -29,7 +29,7 @@ func (r *Recorder) Record(
 	note string,
 	err error,
 ) {
-	_, _, err = r.ledger.Do(
+	_, _, err = r.store.Do(
 		ctx,
 		entry.ThreadID,
 		func(
@@ -120,7 +120,7 @@ func refusedRetry(
 	if retryOf == "" || !ok {
 		return ""
 	}
-	if prior.Status != prompt.PromptStatusSettled || prior.Consumed {
+	if prior.Status != prompt.StatusSettled || prior.Consumed {
 		return ""
 	}
 	return retryOf

@@ -62,7 +62,7 @@ func (d *Displacer) displaceOutgoing(
 	}
 	receipt, _ := st.Receipt(requestID)
 	_, taken := d.deps.ByThread(threadID)
-	if taken || receipt.Status != prompt.PromptStatusPending {
+	if taken || receipt.Status != prompt.StatusPending {
 		return submission.ErrBusy
 	}
 	return nil

@@ -32,11 +32,11 @@ func (o *Renamer) Rename(
 	if title == "" {
 		return nil
 	}
-	record, err := o.deps.Records.Get(ctx, id)
+	current, err := o.deps.Records.Get(ctx, id)
 	if err != nil {
 		return fmt.Errorf("thread: rename %s: %w", id, err)
 	}
-	if skipsRename(record, source) {
+	if skipsRename(current, source) {
 		return nil
 	}
 	if _, err := o.deps.Records.Apply(ctx, command.SetTitle{ThreadID: id, Title: title, Source: titleSource(source)}); err != nil {
@@ -46,14 +46,14 @@ func (o *Renamer) Rename(
 }
 
 func skipsRename(
-	record record.Record,
+	current record.Record,
 	source string,
 ) bool {
 	switch source {
 	case titleSourceDerived:
-		return record.Title != ""
+		return current.Title != ""
 	case titleSourceAgent:
-		return record.TitleLocked
+		return current.TitleLocked
 	}
 	return false
 }

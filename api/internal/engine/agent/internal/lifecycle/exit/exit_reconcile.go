@@ -64,7 +64,7 @@ func (r *reconcile) Reconcile(
 	defer r.touch.Touch(ctx, threadID)
 	lost := r.losses.LoseRefusedExit(ctx, runnerID, claim.Exit)
 	reason := cmp.Or(claim.Cause, lost, model.AgentExitExited)
-	r.record(ctx, threadID, modelrunner.RunnerExited{
+	r.record(ctx, threadID, modelrunner.Exited{
 		RunnerID: runnerID, Reason: reason, ExitCode: claim.Exit.Code,
 	})
 	r.retirer.Retire(threadID, runnerID)
@@ -91,7 +91,7 @@ func (r *reconcile) claim(
 func (r *reconcile) record(
 	ctx context.Context,
 	threadID string,
-	exited modelrunner.RunnerExited,
+	exited modelrunner.Exited,
 ) {
 	_, _, err := r.store.Do(ctx, threadID, func(
 		st ledger.State,

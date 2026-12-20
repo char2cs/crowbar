@@ -19,7 +19,7 @@ func Prior(
 	if !ok {
 		return prior, false, nil
 	}
-	if prior.Text != text || prior.Status == prompt.PromptStatusSettled {
+	if prior.Text != text || prior.Status == prompt.StatusSettled {
 		return prior, false, submission.ErrRequestIDConflict
 	}
 	return prior, true, nil

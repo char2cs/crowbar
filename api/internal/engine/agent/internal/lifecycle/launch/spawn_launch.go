@@ -63,7 +63,7 @@ func (l SpawnLaunch) Steps(
 	if l.Assign == nil {
 		return nil, nil
 	}
-	bound, err := ledger.DecodeBody[session.SessionBound](*l.Assign)
+	bound, err := ledger.DecodeBody[session.Bound](*l.Assign)
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: assign session: %w", err)
 	}

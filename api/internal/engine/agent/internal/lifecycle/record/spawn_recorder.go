@@ -100,7 +100,7 @@ func (r *spawnRecorder) appendStarted(
 	runner model.Runner,
 	resumeID string,
 ) error {
-	row, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", modelrunner.RunnerStarted{
+	row, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", modelrunner.Started{
 		RunnerID: runner.ID, Provider: runner.ProviderID, TerminalSession: runner.TerminalSession,
 		LaunchModel: runner.LaunchModel, LaunchEffort: runner.LaunchEffort,
 		LaunchPermissionLevel: runner.LaunchPermissionLevel, ResumeSessionID: resumeID,

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcore"
@@ -172,7 +172,7 @@ func parse(
 	canonical string,
 	raw []byte,
 ) (
-	model.CanonicalEvent,
+	canonical.Event,
 	error,
 ) {
 	return parseOn(d, canonical, raw, descriptor.ChannelHooks)
@@ -214,7 +214,7 @@ func parseOn(
 	raw []byte,
 	channel descriptor.Channel,
 ) (
-	model.CanonicalEvent,
+	canonical.Event,
 	error,
 ) {
 	return inboundcore.NewCore(d, noOrigin{}).Parse(canonical, raw, channel)

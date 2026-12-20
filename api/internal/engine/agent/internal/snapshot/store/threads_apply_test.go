@@ -132,9 +132,9 @@ func TestThreadsApplyLedgerAnnouncesTheDifferenceFactsOfAThreadMakesVisible(t *t
 	o := newOwner(record.Record{ID: "t1"})
 	st := ledger.State{ChatID: "t1"}
 
-	threadfix.Appended(t, &st, ledger.KindRunnerStarted, runner.RunnerStarted{RunnerID: "r1", Provider: "claude"})
+	threadfix.Appended(t, &st, ledger.KindRunnerStarted, runner.Started{RunnerID: "r1", Provider: "claude"})
 	o.changes.ApplyLedger(t.Context(), "t1", state.LedgerChange{Facts: state.FactsOf(st)})
-	threadfix.Appended(t, &st, ledger.KindRunnerExited, runner.RunnerExited{RunnerID: "r1", Reason: "stopped"})
+	threadfix.Appended(t, &st, ledger.KindRunnerExited, runner.Exited{RunnerID: "r1", Reason: "stopped"})
 	o.changes.ApplyLedger(t.Context(), "t1", state.LedgerChange{Facts: state.FactsOf(st)})
 
 	exit := o.rec.last(t).Thread.Ledger.LastExit

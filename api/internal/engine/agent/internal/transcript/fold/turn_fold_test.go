@@ -53,7 +53,7 @@ func TestReadsTurnsAHarnessPromptKeepsItsRoleAndANoteIsCrowbars(t *testing.T) {
 
 func TestReadsTurnsAReplyWithNoStartIsItsRunnersProvider(t *testing.T) {
 	b := &foldfix.RowBook{T: t}
-	b.Add(modelledger.KindRunnerStarted, "", "", runner.RunnerStarted{RunnerID: "run-1", Provider: "p1"})
+	b.Add(modelledger.KindRunnerStarted, "", "", runner.Started{RunnerID: "run-1", Provider: "p1"})
 	b.Say("", "m1", "done thing")
 	b.Add(modelledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1"})
 

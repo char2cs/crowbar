@@ -57,12 +57,12 @@ func (s *Sender) Held(
 	if _, _, err := s.settledRunner(ctx, held, threadID); err != nil {
 		return submission.Submission{}, fmt.Errorf("prompt: send: %w", err)
 	}
-	if submission, done, err := s.deps.Replay(ctx, threadID, requestID, text); done {
-		return submission, err
+	if replayed, done, err := s.deps.Replay(ctx, threadID, requestID, text); done {
+		return replayed, err
 	}
 	if admit != nil {
-		if submission, handled, err := admit(record, requestID); handled || err != nil {
-			return submission, err
+		if admitted, handled, err := admit(record, requestID); handled || err != nil {
+			return admitted, err
 		}
 	}
 	return s.deliver(ctx, held, record, requestID, text)

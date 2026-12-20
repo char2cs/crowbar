@@ -11,7 +11,7 @@ import (
 type LedgerFacts struct {
 	Conversations []session.Conversation
 	Current       map[string]session.Conversation
-	LastExit      *runner.RunnerExit
+	LastExit      *runner.ExitRecord
 	Busy          bool
 	PendingMove   *runner.Move
 }
@@ -57,8 +57,8 @@ func (f LedgerFacts) pendingMoveID() string {
 }
 
 func sameExit(
-	a *runner.RunnerExit,
-	b *runner.RunnerExit,
+	a *runner.ExitRecord,
+	b *runner.ExitRecord,
 ) bool {
 	if a == nil || b == nil {
 		return a == b

@@ -45,13 +45,13 @@ func (o *Setter) SetPermissionLevel(
 func (o *Setter) SetSelection(
 	ctx context.Context,
 	id string,
-	model string,
+	modelID string,
 	effort string,
 ) error {
 	if _, err := o.deps.Records.Get(ctx, id); err != nil {
 		return fmt.Errorf("thread: set selection %s: %w", id, err)
 	}
-	if _, err := o.deps.Records.Apply(ctx, command.SetSelection{ThreadID: id, Model: model, Effort: effort}); err != nil {
+	if _, err := o.deps.Records.Apply(ctx, command.SetSelection{ThreadID: id, Model: modelID, Effort: effort}); err != nil {
 		return fmt.Errorf("thread: set selection %s: %w", id, err)
 	}
 	return nil

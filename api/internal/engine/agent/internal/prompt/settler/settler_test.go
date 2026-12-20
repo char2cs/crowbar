@@ -148,10 +148,10 @@ func TestSettlerOrphaned_SettlesPromptsOfRunnersThatAreGone(t *testing.T) {
 	tests := []struct {
 		name       string
 		runner     string
-		wantStatus prompt.PromptStatus
+		wantStatus prompt.Status
 	}{
-		{"live runner keeps it pending", runnerID, prompt.PromptStatusPending},
-		{"gone runner settles it", "gone", prompt.PromptStatusSettled},
+		{"live runner keeps it pending", runnerID, prompt.StatusPending},
+		{"gone runner settles it", "gone", prompt.StatusSettled},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -23,14 +23,14 @@ func (r recordedOwners) RunnerStart(
 	runnerID string,
 ) (
 	string,
-	runner.RunnerStarted,
+	runner.Started,
 	bool,
 	error,
 ) {
 	if runnerID != "r9" {
-		return "", runner.RunnerStarted{}, false, nil
+		return "", runner.Started{}, false, nil
 	}
-	return r.threadID, runner.RunnerStarted{Provider: claude, TerminalSession: "s9"}, true, nil
+	return r.threadID, runner.Started{Provider: claude, TerminalSession: "s9"}, true, nil
 }
 
 func TestRunnerLookup_ResolvesLiveRunnersAndRecordedStarts(t *testing.T) {

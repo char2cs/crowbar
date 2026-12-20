@@ -19,7 +19,7 @@ func TestSettlerOnBoot_SettlesEveryPendingPromptAsADaemonRestart(t *testing.T) {
 	require.NoError(t, err)
 	settled, ok := st.Receipt(requestID)
 	require.True(t, ok)
-	assert.Equal(t, prompt.PromptStatusSettled, settled.Status)
+	assert.Equal(t, prompt.StatusSettled, settled.Status)
 	assert.Equal(t, prompt.ReasonDaemonRestart, settled.Reason)
 	assert.Empty(t, st.PendingPrompts())
 }

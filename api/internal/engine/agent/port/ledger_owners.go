@@ -29,7 +29,7 @@ type LedgerOwners interface {
 		runnerID string,
 	) (
 		chatID string,
-		started runner.RunnerStarted,
+		started runner.Started,
 		ok bool,
 		err error,
 	)

@@ -18,7 +18,7 @@ const (
 )
 
 type (
-	RunnerExit    = ledger.RunnerExit
-	RunnerExited  = ledger.RunnerExited
-	RunnerStarted = ledger.RunnerStarted
+	ExitRecord = ledger.RunnerExit
+	Exited     = ledger.RunnerExited
+	Started    = ledger.RunnerStarted
 )

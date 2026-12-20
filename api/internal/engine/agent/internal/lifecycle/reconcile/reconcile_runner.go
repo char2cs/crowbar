@@ -72,7 +72,7 @@ func (r *bootRunner) exit(
 		if live, ok := st.LiveRunner(); !ok || live.RunnerID != runnerID {
 			return nil, nil
 		}
-		exited := modelrunner.RunnerExited{RunnerID: runnerID, Reason: model.AgentExitDaemonRestart}
+		exited := modelrunner.Exited{RunnerID: runnerID, Reason: model.AgentExitDaemonRestart}
 		return modelrunner.Exit(st, exited, prompt.ReasonDaemonRestart)
 	})
 	if err != nil {

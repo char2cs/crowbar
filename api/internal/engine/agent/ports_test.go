@@ -328,11 +328,11 @@ func (fakeLedgerOwners) RunnerStart(
 	string,
 ) (
 	string,
-	runner.RunnerStarted,
+	runner.Started,
 	bool,
 	error,
 ) {
-	return "", runner.RunnerStarted{}, false, nil
+	return "", runner.Started{}, false, nil
 }
 
 type fakeLedgerSweep struct{ ledger *fakeLedger }

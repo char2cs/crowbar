@@ -104,7 +104,7 @@ func (f *turnFold) applyEnded(
 func (f *turnFold) applyRunner(
 	r modelledger.Row,
 ) {
-	body, err := modelledger.DecodeBody[runner.RunnerStarted](r)
+	body, err := modelledger.DecodeBody[runner.Started](r)
 	if err != nil {
 		return
 	}

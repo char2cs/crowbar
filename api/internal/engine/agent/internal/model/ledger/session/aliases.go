@@ -33,8 +33,8 @@ const (
 )
 
 type (
-	SessionBound = ledger.SessionBound
-	ShellBody    = ledger.ShellBody
+	Bound     = ledger.SessionBound
+	ShellBody = ledger.ShellBody
 )
 
 const ShellStopping = ledger.ShellStopping

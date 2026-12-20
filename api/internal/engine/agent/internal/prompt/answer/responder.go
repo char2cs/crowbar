@@ -12,17 +12,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Answerer struct {
+type Responder struct {
 	deps Deps
 }
 
-func NewAnswerer(
+func NewResponder(
 	deps Deps,
-) *Answerer {
-	return &Answerer{deps: deps}
+) *Responder {
+	return &Responder{deps: deps}
 }
 
-func (a *Answerer) Answer(
+func (a *Responder) Answer(
 	ctx context.Context,
 	threadID string,
 	choiceID string,
@@ -55,7 +55,7 @@ func (a *Answerer) Answer(
 	return a.deps.Desk.Answer(ctx, threadID, choiceID, stdout, optionIDs)
 }
 
-func (a *Answerer) pendingChoice(
+func (a *Responder) pendingChoice(
 	ctx context.Context,
 	threadID string,
 	choiceID string,
@@ -75,7 +75,7 @@ func (a *Answerer) pendingChoice(
 	return activity.Choice{}, answer.ErrNotPending
 }
 
-func (a *Answerer) render(
+func (a *Responder) render(
 	ctx context.Context,
 	threadID string,
 	held port.AnswerPrompt,

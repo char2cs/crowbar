@@ -55,7 +55,7 @@ func (f FakeStates) State(
 	if f.ClearedAt.IsZero() {
 		return st, nil
 	}
-	row, err := modelledger.NewRow(modelledger.KindSessionBound, "", "", session.SessionBound{
+	row, err := modelledger.NewRow(modelledger.KindSessionBound, "", "", session.Bound{
 		Provider: "p1", SessionID: "s1", Cause: runner.CauseCleared,
 	})
 	if err != nil {

@@ -138,7 +138,7 @@ func TestRecorderRecord_RecordsAPendingPrompt(t *testing.T) {
 			require.NoError(t, err)
 			got, ok := state(t, l).Receipt(requestID)
 			require.True(t, ok)
-			assert.Equal(t, prompt.PromptStatusPending, got.Status)
+			assert.Equal(t, prompt.StatusPending, got.Status)
 			assert.Equal(t, tc.entry.Text, got.Text)
 			assert.Equal(t, tc.wantDispatch, got.Dispatch)
 			assert.Equal(t, runnerID, got.RunnerID)

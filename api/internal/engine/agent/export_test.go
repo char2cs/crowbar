@@ -106,7 +106,7 @@ type Stages struct {
 	Unviewed       unviewed.End
 	Prompt         *prompt.Prompt
 	Revive         *revive.Launcher[delivery.Plan]
-	Answer         *answer.Answerer
+	Answer         *answer.Responder
 	WaitAnswer     *termwait.Answerer
 	WaitCommands   *termwait.Commands
 	Snapshot       store.Threads

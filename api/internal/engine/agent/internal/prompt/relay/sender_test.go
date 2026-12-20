@@ -160,7 +160,7 @@ func (p *pushes) bind(
 	t *testing.T,
 ) {
 	t.Helper()
-	row, err := ledger.NewRow(ledger.KindSessionBound, "", "", session.SessionBound{
+	row, err := ledger.NewRow(ledger.KindSessionBound, "", "", session.Bound{
 		Provider: "codex", SessionID: "s-9", Cause: runner.CauseAssigned,
 	})
 	require.NoError(t, err)

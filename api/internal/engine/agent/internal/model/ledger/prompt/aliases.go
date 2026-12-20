@@ -12,14 +12,14 @@ const (
 )
 
 type (
-	Prompt       = ledger.Prompt
-	PromptStatus = ledger.PromptStatus
+	Prompt = ledger.Prompt
+	Status = ledger.PromptStatus
 )
 
 const (
-	PromptStatusDelivered = ledger.PromptStatusDelivered
-	PromptStatusPending   = ledger.PromptStatusPending
-	PromptStatusSettled   = ledger.PromptStatusSettled
+	StatusDelivered       = ledger.PromptStatusDelivered
+	StatusPending         = ledger.PromptStatusPending
+	StatusSettled         = ledger.PromptStatusSettled
 	ReasonDaemonRestart   = ledger.ReasonDaemonRestart
 	ReasonDeliveryFailed  = ledger.ReasonDeliveryFailed
 	ReasonProviderBuiltin = ledger.ReasonProviderBuiltin

@@ -11,7 +11,7 @@ import (
 
 type promptStages struct {
 	prompt           *prompt.Prompt
-	answer           *promptanswer.Answerer
+	answer           *promptanswer.Responder
 	termwaitAnswer   *termwait.Answerer
 	termwaitCommands *termwait.Commands
 	revive           *revive.Launcher[delivery.Plan]
@@ -25,7 +25,7 @@ func newPromptStages(
 	sending := prompt.New(newPromptDeps(ports, root))
 	return promptStages{
 		prompt: sending,
-		answer: promptanswer.NewAnswerer(promptanswer.Deps{
+		answer: promptanswer.NewResponder(promptanswer.Deps{
 			Desk:     root.promptBasics.desk,
 			Record:   root.records.Get,
 			ByThread: live.table.ByThread,

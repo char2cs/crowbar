@@ -149,7 +149,7 @@ func exitRunner(
 		[]ledger.Row,
 		error,
 	) {
-		return runner.Exit(st, runner.RunnerExited{RunnerID: draftfix.TestRunner, Reason: "exited"}, prompt.ReasonRunnerExited)
+		return runner.Exit(st, runner.Exited{RunnerID: draftfix.TestRunner, Reason: "exited"}, prompt.ReasonRunnerExited)
 	})
 	require.NoError(t, err)
 }

@@ -33,7 +33,7 @@ func planRetraction(
 	if !ok {
 		return retraction{}, fmt.Errorf("prompt %s: %w", requestID, problem.ErrNotFound)
 	}
-	if prompt.Status != modelprompt.PromptStatusPending {
+	if prompt.Status != modelprompt.StatusPending {
 		return planInterruption(st, prompt)
 	}
 	if held(prompt) {
@@ -58,7 +58,7 @@ func planInterruption(
 ) {
 	turn, running := st.RunningTurn()
 	carriesPrompt := running && turn.RequestID == prompt.RequestID
-	if prompt.Status != modelprompt.PromptStatusDelivered || !carriesPrompt {
+	if prompt.Status != modelprompt.StatusDelivered || !carriesPrompt {
 		return retraction{}, fmt.Errorf("prompt %s is settled or its turn closed: %w", prompt.RequestID, problem.ErrConflict)
 	}
 	rows, err := runner.Stopping(st)

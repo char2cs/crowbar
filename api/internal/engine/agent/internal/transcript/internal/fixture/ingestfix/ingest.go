@@ -534,7 +534,7 @@ func NewIngestFixture(
 	}
 	f.Build()
 	_, _, err := f.Ledger.Append(t.Context(), draftfix.TestChat,
-		mapfix.Row(t, modelledger.KindRunnerStarted, "", "", runner.RunnerStarted{RunnerID: fixtureRunner, Provider: TestProvider}))
+		mapfix.Row(t, modelledger.KindRunnerStarted, "", "", runner.Started{RunnerID: fixtureRunner, Provider: TestProvider}))
 	require.NoError(t, err)
 	return f
 }

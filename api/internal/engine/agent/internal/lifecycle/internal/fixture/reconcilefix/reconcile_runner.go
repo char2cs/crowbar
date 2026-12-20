@@ -14,7 +14,7 @@ func StartedRow(
 	runnerID string,
 ) ledger.Row {
 	t.Helper()
-	row, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", runner.RunnerStarted{RunnerID: runnerID, Provider: "claude"})
+	row, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", runner.Started{RunnerID: runnerID, Provider: "claude"})
 	require.NoError(t, err)
 	return row
 }

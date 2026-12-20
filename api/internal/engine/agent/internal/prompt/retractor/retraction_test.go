@@ -22,7 +22,7 @@ func TestRetractorRetract_TakesBackAPromptThatNoProviderHolds(t *testing.T) {
 	assert.Equal(t, retractor.Result{State: retractor.OutcomeRetracted, Text: "rename it"}, got)
 	settled, ok := w.state(t).Receipt(requestID)
 	require.True(t, ok)
-	assert.Equal(t, prompt.PromptStatusSettled, settled.Status)
+	assert.Equal(t, prompt.StatusSettled, settled.Status)
 	assert.Equal(t, prompt.ReasonRetracted, settled.Reason)
 	assert.Equal(t, []string{model.AgentExitRetracted}, w.marked)
 	assert.Equal(t, []string{runnerID}, w.ended)
@@ -49,7 +49,7 @@ func TestRetractorRetract_RefusesAPromptTheProviderAlreadyHolds(t *testing.T) {
 			require.ErrorIs(t, err, submission.ErrWithProvider)
 			pending, ok := w.state(t).Receipt(requestID)
 			require.True(t, ok)
-			assert.Equal(t, prompt.PromptStatusPending, pending.Status)
+			assert.Equal(t, prompt.StatusPending, pending.Status)
 			assert.Empty(t, w.marked)
 		})
 	}

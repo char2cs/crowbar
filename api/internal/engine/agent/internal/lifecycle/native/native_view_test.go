@@ -217,7 +217,7 @@ func (w *nativeWorld) seedSession(
 	t *testing.T,
 ) {
 	t.Helper()
-	bound, err := modelledger.NewRow(modelledger.KindSessionBound, "", "", session.SessionBound{
+	bound, err := modelledger.NewRow(modelledger.KindSessionBound, "", "", session.Bound{
 		Provider: "codex", SessionID: nativeSession, Cause: runner.CauseAssigned,
 	})
 	require.NoError(t, err)

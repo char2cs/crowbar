@@ -70,7 +70,7 @@ func (f *spawnFailure) Record(
 	if errors.Is(spawnErr, protocol.ErrApidriverSessionLost) {
 		reason, detail = model.AgentExitResumeFailed, ""
 	}
-	exited := runner.RunnerExited{RunnerID: runnerID, Reason: reason, Detail: detail}
+	exited := runner.Exited{RunnerID: runnerID, Reason: reason, Detail: detail}
 	_, _, err := f.store.Do(context.WithoutCancel(ctx), threadID, func(
 		st ledger.State,
 	) (

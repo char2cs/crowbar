@@ -145,7 +145,7 @@ type choiceWorld struct {
 	t        *testing.T
 	desk     *answer.Desk
 	ledger   *memoryLedger
-	answers  *answer.Answerer
+	answers  *answer.Responder
 	renderer *renderer
 	live     map[string]model.Runner
 	agents   *hookAgents
@@ -166,7 +166,7 @@ func newChoiceWorld(
 		live:     map[string]model.Runner{threadID: {ID: runnerOne, ProviderID: "claude", CurrentChatID: threadID}},
 	}
 	w.agents = &hookAgents{renderer: w.renderer}
-	w.answers = answer.NewAnswerer(answer.Deps{
+	w.answers = answer.NewResponder(answer.Deps{
 		Desk: w.desk,
 		Record: func(_ context.Context, id string) (record.Record, error) {
 			if id != threadID {

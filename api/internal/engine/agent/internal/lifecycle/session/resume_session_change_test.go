@@ -16,7 +16,7 @@ import (
 
 func TestResumeSessionChangeIgnoresNonMarkerRows(t *testing.T) {
 	h := newSessionHarness(t, session.MarkerSessionConflict)
-	turn, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", modelrunner.RunnerStarted{RunnerID: "r1"})
+	turn, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", modelrunner.Started{RunnerID: "r1"})
 	require.NoError(t, err)
 	h.announcer.Rows = append([]ledger.Row{turn}, h.announcer.Rows...)
 	runner := model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}
