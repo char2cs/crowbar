@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -61,11 +60,9 @@ func (tc settleCase) check(
 		RequestID: requestA, Text: tc.text, Origin: prompt.OriginCrowbar,
 		Delivery: prompt.DeliveryRestart, RunnerID: tc.runnerID,
 	})
-	live := table.NewTable[struct{}]()
-	if !tc.noRunner {
-		require.NoError(t, live.Add(w.runner(termSession)))
-	}
-	commands := termwait.NewCommands(live, commandAgents{err: tc.agentErr}, w.ledger)
+	commands := termwait.NewCommands(func(string) (model.Runner, bool) {
+		return w.runner(termSession), !tc.noRunner
+	}, commandAgents{err: tc.agentErr}, w.ledger)
 
 	commands.Settle(t.Context(), threadID)
 

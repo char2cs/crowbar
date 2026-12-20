@@ -14,12 +14,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
-	"github.com/char2cs/crowbar/api/internal/domain/activity"
-	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
 	modelprovider "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/fixture"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -44,6 +41,74 @@ const (
 	termProvider = "claude"
 	yesKeys      = "1\r"
 )
+
+type memoryLedger struct {
+	mu     sync.Mutex
+	states map[string]modelledger.State
+	seq    int64
+}
+
+func newLedger() *memoryLedger {
+	return &memoryLedger{states: map[string]modelledger.State{}}
+}
+
+func (l *memoryLedger) Do(
+	_ context.Context,
+	id string,
+	decide func(modelledger.State) ([]modelledger.Row, error),
+) (
+	[]modelledger.Row,
+	modelledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	rows, err := decide(l.states[id].Clone())
+	if err != nil {
+		return nil, modelledger.State{}, err
+	}
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) Append(
+	_ context.Context,
+	id string,
+	rows ...modelledger.Row,
+) (
+	[]modelledger.Row,
+	modelledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) State(
+	_ context.Context,
+	id string,
+) (
+	modelledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.states[id].Clone(), nil
+}
+
+func (l *memoryLedger) appendLocked(
+	id string,
+	rows []modelledger.Row,
+) modelledger.State {
+	state := l.states[id].Clone()
+	for _, row := range rows {
+		l.seq++
+		row.Seq = l.seq
+		state.Apply(row)
+	}
+	l.states[id] = state
+	return state
+}
 
 type fakeRunners struct {
 	mu    sync.Mutex
@@ -182,7 +247,7 @@ type termWorld struct {
 	wait      *termwait.Watcher
 	runners   *fakeRunners
 	screens   *fakeScreens
-	ledger    *fixture.Ledger
+	ledger    *memoryLedger
 	mu        sync.Mutex
 	published []publication
 	ended     []modelprovider.TerminalNotice
@@ -200,7 +265,7 @@ func newTermWorld(
 		t:        t,
 		runners:  &fakeRunners{},
 		screens:  newFakeScreens(),
-		ledger:   fixture.NewLedger(),
+		ledger:   newLedger(),
 		provider: providerScreens{known: map[string]bool{termProvider: true}},
 		signal:   make(chan struct{}, 16),
 	}
@@ -294,7 +359,7 @@ func (w *termWorld) awaitingPrompt() {
 
 func (w *termWorld) choicePending() {
 	w.t.Helper()
-	w.append(modelledger.KindAsk, "T-1", session.Ask{AskID: choiceOne, Event: canonical.HookPermission, Kind: activity.ChoiceKindPermission})
+	w.append(modelledger.KindAsk, "T-1", session.Ask{AskID: choiceOne, Event: canonical.HookPermission, Kind: modelchoice.KindToolPermission})
 }
 
 func (w *termWorld) showTrust() {

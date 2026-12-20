@@ -1,12 +1,12 @@
 package termwait_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/fixture"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,6 +15,21 @@ import (
 )
 
 var errTyping = errors.New("pty closed")
+
+type fakeTerminal struct {
+	port.Terminal
+	writes []string
+	err    error
+}
+
+func (f *fakeTerminal) Write(
+	_ context.Context,
+	_ string,
+	data []byte,
+) error {
+	f.writes = append(f.writes, string(data))
+	return f.err
+}
 
 type typedCase struct {
 	name      string
@@ -32,32 +47,34 @@ func (tc typedCase) check(
 	w := newTermWorld(t)
 	w.showTrust()
 	w.sweep()
-	live := table.NewTable[struct{}]()
-	require.NoError(t, live.Add(w.runner(termSession)))
-	term := &fixture.Terminal{}
-	answers := termwait.NewAnswerer(w.wait, live, term)
+	live := map[string]model.Runner{threadID: w.runner(termSession)}
+	term := &fakeTerminal{}
+	answers := termwait.NewAnswerer(w.wait, func(id string) (model.Runner, bool) {
+		runner, ok := live[id]
+		return runner, ok
+	}, term)
 	tc.arrange(w, live, term)
 
 	err := answers.Answer(t.Context(), threadID, tc.answerID)
 
 	require.ErrorIs(t, err, tc.wantErr)
-	assert.Equal(t, tc.wantTyped, term.Writes)
+	assert.Equal(t, tc.wantTyped, term.writes)
 }
 
 func (tc typedCase) arrange(
 	w *termWorld,
-	live *table.Table[struct{}],
-	term *fixture.Terminal,
+	live map[string]model.Runner,
+	term *fakeTerminal,
 ) {
 	if tc.cleared {
 		w.showIdle()
 		w.sweep()
 	}
 	if tc.stopped {
-		live.Remove(runnerOne)
+		delete(live, threadID)
 	}
 	if tc.failing {
-		term.Err = errTyping
+		term.err = errTyping
 	}
 }
 

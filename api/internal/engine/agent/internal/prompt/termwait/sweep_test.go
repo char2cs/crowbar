@@ -3,7 +3,6 @@ package termwait_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
 
 	"github.com/stretchr/testify/assert"
