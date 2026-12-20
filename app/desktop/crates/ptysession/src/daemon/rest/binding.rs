@@ -1,6 +1,6 @@
+use crate::daemon::rest::Rest;
+use crate::daemon::rest::session_paths::SessionPaths;
 use crate::error::Result;
-use crate::rest::Rest;
-use crate::rest::session_paths::SessionPaths;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Binding {

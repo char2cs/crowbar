@@ -1,3 +1,4 @@
+mod reconnect;
 mod recovery_event;
 
 use std::pin::pin;
@@ -8,9 +9,11 @@ use futures_util::future::ready;
 use terminal::{ClientMessage, DaemonFrame};
 use tokio::time::sleep;
 
-use crate::ends::Ends;
-use crate::stream::reconnect::Reconnect;
-use crate::stream::recovery::recovery_event::RecoveryEvent;
+use crate::daemon::stream::Ends;
+
+use crate::daemon::stream::recovery::recovery_event::RecoveryEvent;
+
+pub(crate) use reconnect::Reconnect;
 
 const WARNING_COLOR: &str = "\x1b[33m";
 const RESET: &str = "\x1b[0m";

@@ -1,3 +1,8 @@
+mod duplex;
+mod handshake;
+
+pub(crate) use handshake::{CONNECT_TIMEOUT, header, stream_error, within};
+
 use std::future::Future;
 use std::io;
 use std::pin::Pin;
@@ -5,7 +10,7 @@ use std::sync::Arc;
 
 use tokio::net::TcpStream;
 
-use crate::stream::duplex::Duplex;
+use duplex::Duplex;
 
 pub(crate) type Link = Box<dyn Duplex>;
 

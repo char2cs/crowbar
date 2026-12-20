@@ -1,6 +1,10 @@
-use protocol::RelayScope;
+mod end;
+mod ends;
 
-use crate::ends::Ends;
+pub(crate) use end::End;
+pub use ends::Ends;
+
+use protocol::RelayScope;
 
 #[derive(Debug, Clone)]
 pub(crate) struct Attachment {

@@ -36,8 +36,8 @@ mod tests {
     use tokio::sync::watch;
 
     use super::*;
-    use crate::report::Report;
-    use crate::rest::Binding;
+    use crate::daemon::rest::Binding;
+    use crate::terminal_sessions::Report;
     use crate::test_support::{View, daemon, refusing_dial, sessions};
 
     const SETTLE_TURNS: usize = 16;

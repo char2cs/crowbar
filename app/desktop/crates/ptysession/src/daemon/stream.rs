@@ -1,18 +1,12 @@
 mod attachment;
 pub(crate) mod dial;
-mod duplex;
-mod end;
-mod handshake;
-mod reconnect;
 mod recovery;
 mod wire;
 
-pub(crate) use attachment::Attachment;
-pub(crate) use dial::{Dial, tcp_dial};
-pub(crate) use end::End;
-pub(crate) use handshake::{CONNECT_TIMEOUT, header, stream_error, within};
-pub(crate) use reconnect::Reconnect;
-pub(crate) use recovery::recover;
+pub use attachment::Ends;
+pub(crate) use attachment::{Attachment, End};
+pub(crate) use dial::{CONNECT_TIMEOUT, Dial, header, stream_error, tcp_dial, within};
+pub(crate) use recovery::{Reconnect, recover};
 
 use std::ops::ControlFlow;
 use std::pin::pin;
@@ -26,8 +20,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
 
-use crate::ends::Ends;
-use crate::stream::wire::{frame_of, message_of};
+use crate::daemon::stream::wire::{frame_of, message_of};
 
 pub(crate) async fn pump<S>(
     socket: WebSocketStream<S>,

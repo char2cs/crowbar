@@ -1,8 +1,8 @@
 use async_channel::Sender;
 use protocol::PaneId;
 
-use crate::ends::Ends;
-use crate::report::Report;
+use crate::daemon::stream::Ends;
+use crate::terminal_sessions::Report;
 
 #[derive(Debug, Clone)]
 pub struct Connection {
