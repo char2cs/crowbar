@@ -10,10 +10,10 @@ use crate::schema::Row;
 use crate::schema::Section;
 use crate::values::Value;
 
-pub(in crate::catalog) const DEVICES: &str = "devices";
-pub(in crate::catalog) const ALLOW: &str = "deviceConnections";
-pub(in crate::catalog) const ADDRESS: &str = "deviceListenAddress";
-pub(in crate::catalog) const LISTENING: &str = "deviceListening";
+pub(in crate::schema::catalog) const DEVICES: &str = "devices";
+pub(in crate::schema::catalog) const ALLOW: &str = "deviceConnections";
+pub(in crate::schema::catalog) const ADDRESS: &str = "deviceListenAddress";
+pub(in crate::schema::catalog) const LISTENING: &str = "deviceListening";
 const ADD: &str = "devices.add";
 
 pub(super) fn page() -> Page {

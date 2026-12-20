@@ -1,6 +1,7 @@
 mod client;
 mod engine;
 mod extensions;
+mod number_setting;
 mod rows;
 mod search_index;
 

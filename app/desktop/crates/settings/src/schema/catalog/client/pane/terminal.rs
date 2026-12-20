@@ -1,9 +1,9 @@
-use crate::catalog::rows::number_setting::NumberSetting;
-use crate::catalog::rows::row;
 use crate::schema::Control;
 use crate::schema::ControlWidth;
 use crate::schema::Page;
 use crate::schema::Section;
+use crate::schema::catalog::number_setting::NumberSetting;
+use crate::schema::catalog::rows::row;
 use crate::values::Value;
 
 const FONT_HINT: &str = "Note: Selected font must be installed on your system to work correctly. If icons are missing, try installing a Nerd Font.";
@@ -14,10 +14,10 @@ const LETTER_SPACING: NumberSetting = NumberSetting::new((-5.0, 5.0, 0.1), 0.0);
 const SCROLLBACK: NumberSetting = NumberSetting::new((1000.0, 100_000.0, 1000.0), 10_000.0);
 const CURSOR_WIDTH: NumberSetting = NumberSetting::new((1.0, 6.0, 1.0), 2.0);
 
-pub(super) fn page() -> Page {
+pub(in crate::schema::catalog::client) fn page() -> Page {
     Page::new("terminal", "Terminal", "terminal-window")
-        .indexed(crate::catalog::search_index::entries(
-            crate::catalog::search_index::TERMINAL,
+        .indexed(crate::schema::catalog::search_index::entries(
+            crate::schema::catalog::search_index::TERMINAL,
         ))
         .block(typography())
         .block(cursor())

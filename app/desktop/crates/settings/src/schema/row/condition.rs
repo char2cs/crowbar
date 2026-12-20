@@ -1,4 +1,4 @@
-use crate::schema::scope::Scope;
+use crate::schema::Scope;
 use crate::values::Key;
 use crate::values::Value;
 

@@ -1,16 +1,16 @@
-use crate::catalog::rows::number_setting::NumberSetting;
-use crate::catalog::rows::row;
 use crate::schema::Control;
 use crate::schema::ControlWidth;
 use crate::schema::Page;
 use crate::schema::Section;
+use crate::schema::catalog::number_setting::NumberSetting;
+use crate::schema::catalog::rows::row;
 
 const UI_FONT_SIZE: NumberSetting = NumberSetting::normalized((10.0, 24.0, 0.5), 15.0);
 
 pub(super) fn page() -> Page {
     Page::new("appearance", "Appearance", "paint-brush")
-        .indexed(crate::catalog::search_index::entries(
-            crate::catalog::search_index::APPEARANCE,
+        .indexed(crate::schema::catalog::search_index::entries(
+            crate::schema::catalog::search_index::APPEARANCE,
         ))
         .block(icons())
         .block(typography())

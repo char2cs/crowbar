@@ -1,8 +1,5 @@
 use std::collections::HashSet;
 
-use crate::catalog::extensions::extension_section::ExtensionSection;
-use crate::catalog::extensions::extension_spec::ExtensionSpec;
-use crate::catalog::extensions::setting_spec::SettingSpec;
 use crate::schema::EmptyNotice;
 use crate::schema::Heading;
 use crate::schema::ListBlock;
@@ -11,6 +8,9 @@ use crate::schema::PageGroup;
 use crate::schema::SearchEntry;
 use crate::schema::Section;
 use crate::schema::WebviewSection;
+use crate::schema::catalog::extensions::extension_section::ExtensionSection;
+use crate::schema::catalog::extensions::extension_spec::ExtensionSpec;
+use crate::schema::catalog::extensions::setting_spec::SettingSpec;
 
 const ICON: &str = "books";
 
@@ -116,8 +116,8 @@ fn section(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::catalog::extensions::setting_kind::SettingKind;
     use crate::schema::Block;
+    use crate::schema::catalog::extensions::setting_kind::SettingKind;
     use crate::values::Value;
 
     type Case = (

@@ -1,18 +1,19 @@
 mod banner_block;
+mod button_spec;
 mod heading;
 mod list_block;
 mod section;
 mod webview_section;
 
 pub use banner_block::BannerBlock;
+pub use button_spec::{Action, ButtonFace, ButtonSpec, Confirm};
 pub use heading::Heading;
 pub use list_block::ListBlock;
 pub use section::Section;
 pub use webview_section::WebviewSection;
 
 use crate::keys::ShortcutGroup;
-use crate::schema::button_spec::ButtonSpec;
-use crate::schema::empty_notice::EmptyNotice;
+use crate::schema::EmptyNotice;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Block {
@@ -77,7 +78,7 @@ impl From<EmptyNotice> for Block {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::schema::button_spec::Action;
+    use crate::schema::Action;
 
     fn kind(block: &Block) -> &'static str {
         match block {

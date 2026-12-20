@@ -1,5 +1,3 @@
-use crate::catalog::rows::number_setting::NumberSetting;
-use crate::catalog::rows::row;
 use crate::schema::Action;
 use crate::schema::ButtonSpec;
 use crate::schema::Condition;
@@ -10,15 +8,17 @@ use crate::schema::Page;
 use crate::schema::Row;
 use crate::schema::Section;
 use crate::schema::Validator;
+use crate::schema::catalog::number_setting::NumberSetting;
+use crate::schema::catalog::rows::row;
 
 const CLEAR_DATA: &str = "browser.clearData";
 
 const PAGE_ZOOM: NumberSetting = NumberSetting::normalized((50.0, 300.0, 10.0), 100.0);
 
-pub(super) fn page() -> Page {
+pub(in crate::schema::catalog::client) fn page() -> Page {
     Page::new("browser", "Browser", "globe")
-        .indexed(crate::catalog::search_index::entries(
-            crate::catalog::search_index::BROWSER,
+        .indexed(crate::schema::catalog::search_index::entries(
+            crate::schema::catalog::search_index::BROWSER,
         ))
         .block(navigation())
         .block(Section::new("Display").row(row(

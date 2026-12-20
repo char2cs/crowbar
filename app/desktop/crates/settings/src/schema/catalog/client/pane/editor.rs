@@ -1,10 +1,10 @@
-use crate::catalog::rows::number_setting::NumberSetting;
-use crate::catalog::rows::row;
 use crate::schema::Control;
 use crate::schema::ControlWidth;
 use crate::schema::Page;
 use crate::schema::Row;
 use crate::schema::Section;
+use crate::schema::catalog::number_setting::NumberSetting;
+use crate::schema::catalog::rows::row;
 use crate::values::Value;
 
 const FONT_SIZE: NumberSetting = NumberSetting::new((8.0, 32.0, 1.0), 14.0);
@@ -13,10 +13,10 @@ const TAB_SIZE: NumberSetting = NumberSetting::new((1.0, 8.0, 1.0), 2.0);
 const MAX_OPEN_TABS: NumberSetting = NumberSetting::new((1.0, 100.0, 1.0), 100.0);
 const MARKDOWN_FONT_SIZE: NumberSetting = NumberSetting::normalized((12.0, 24.0, 1.0), 16.0);
 
-pub(super) fn page() -> Page {
+pub(in crate::schema::catalog::client) fn page() -> Page {
     Page::new("editor", "Editor", "code-block")
-        .indexed(crate::catalog::search_index::entries(
-            crate::catalog::search_index::EDITOR,
+        .indexed(crate::schema::catalog::search_index::entries(
+            crate::schema::catalog::search_index::EDITOR,
         ))
         .block(assist(saving(display(typing()))))
         .block(markdown())

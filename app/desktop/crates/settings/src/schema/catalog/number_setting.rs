@@ -4,14 +4,14 @@ use crate::schema::NumberRange;
 use crate::schema::OnLoad;
 
 #[derive(Debug, Clone, Copy)]
-pub(in crate::catalog) struct NumberSetting {
+pub(in crate::schema::catalog) struct NumberSetting {
     range: (f64, f64, f64),
-    pub(in crate::catalog) default: f64,
+    pub(in crate::schema::catalog) default: f64,
     on_load: OnLoad,
 }
 
 impl NumberSetting {
-    pub(in crate::catalog) const fn new(
+    pub(in crate::schema::catalog) const fn new(
         range: (f64, f64, f64),
         default: f64,
     ) -> Self {
@@ -22,14 +22,14 @@ impl NumberSetting {
         }
     }
 
-    pub(in crate::catalog) const fn normalized(
+    pub(in crate::schema::catalog) const fn normalized(
         range: (f64, f64, f64),
         default: f64,
     ) -> Self {
         Self::new(range, default).loaded_as(OnLoad::Normalized)
     }
 
-    pub(in crate::catalog) const fn loaded_as(
+    pub(in crate::schema::catalog) const fn loaded_as(
         mut self,
         on_load: OnLoad,
     ) -> Self {
@@ -42,14 +42,14 @@ impl NumberSetting {
         NumberRange::new(min, max, step).loaded_as(self.on_load)
     }
 
-    pub(in crate::catalog) fn plain(
+    pub(in crate::schema::catalog) fn plain(
         self,
         width: ControlWidth,
     ) -> Control {
         Control::number(self.number_range(), width)
     }
 
-    pub(in crate::catalog) fn snapped(
+    pub(in crate::schema::catalog) fn snapped(
         self,
         width: ControlWidth,
     ) -> Control {

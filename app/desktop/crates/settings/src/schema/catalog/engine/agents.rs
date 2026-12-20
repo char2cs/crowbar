@@ -1,4 +1,3 @@
-use crate::catalog::rows::row;
 use crate::schema::Action;
 use crate::schema::ButtonFace;
 use crate::schema::ButtonSpec;
@@ -9,10 +8,11 @@ use crate::schema::ListBlock;
 use crate::schema::Page;
 use crate::schema::Row;
 use crate::schema::Section;
+use crate::schema::catalog::rows::row;
 use crate::values::Value;
 
-pub(in crate::catalog) const AGENTS: &str = "agents";
-pub(in crate::catalog) const DESCRIPTORS: &str = "descriptors";
+pub(in crate::schema::catalog) const AGENTS: &str = "agents";
+pub(in crate::schema::catalog) const DESCRIPTORS: &str = "descriptors";
 
 const TITLE: &str = "Agents";
 const INTRO: &str = "Agents are the coding CLIs Crowbar runs your chats on — Claude Code, Codex, and any others you add. Crowbar starts one for you when you open a chat, and each keeps its own session and login.";
@@ -20,7 +20,7 @@ const REORDER_HINT: &str = "Drag to set which agent a new chat opens first, and 
 
 pub(super) fn page() -> Page {
     Page::new("providers", TITLE, "robot")
-        .indexed(crate::catalog::search_index::entries(crate::catalog::search_index::AGENTS))
+        .indexed(crate::schema::catalog::search_index::entries(crate::schema::catalog::search_index::AGENTS))
         .block(Heading::new(INTRO))
         .block(Section::new(TITLE).headerless().row(permission()))
         .block(upload())

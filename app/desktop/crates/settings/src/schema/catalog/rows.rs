@@ -1,5 +1,3 @@
-pub(super) mod number_setting;
-
 use crate::schema::Control;
 use crate::schema::Row;
 use crate::values::Value;

@@ -1,6 +1,6 @@
 use crate::keys::capture::Capture;
+use crate::keys::capture::refusal::Refusal;
 use crate::keys::pressed::Pressed;
-use crate::keys::refusal::Refusal;
 use chord::Chord;
 use chord::Primary;
 

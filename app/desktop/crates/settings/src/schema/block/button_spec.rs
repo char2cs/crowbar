@@ -6,7 +6,7 @@ pub use action::Action;
 pub use button_face::ButtonFace;
 pub use confirm::Confirm;
 
-use crate::schema::condition::Condition;
+use crate::schema::Condition;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ButtonSpec {

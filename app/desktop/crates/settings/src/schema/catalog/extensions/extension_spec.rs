@@ -1,5 +1,5 @@
-use crate::catalog::extensions::command_spec::CommandSpec;
-use crate::catalog::extensions::setting_spec::SettingSpec;
+use crate::schema::catalog::extensions::command_spec::CommandSpec;
+use crate::schema::catalog::extensions::setting_spec::SettingSpec;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExtensionSpec {
@@ -50,11 +50,11 @@ impl ExtensionSpec {
         self
     }
 
-    pub(in crate::catalog) fn name(&self) -> &str {
+    pub(in crate::schema::catalog) fn name(&self) -> &str {
         &self.name
     }
 
-    pub(in crate::catalog) fn commands(&self) -> &[CommandSpec] {
+    pub(in crate::schema::catalog) fn commands(&self) -> &[CommandSpec] {
         &self.commands
     }
 
@@ -80,7 +80,7 @@ impl ExtensionSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::catalog::extensions::setting_kind::SettingKind;
+    use crate::schema::catalog::extensions::setting_kind::SettingKind;
     use crate::values::Value;
 
     fn flag(key: &str) -> SettingSpec {

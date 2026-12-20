@@ -1,23 +1,20 @@
 mod appearance;
-mod browser;
-mod editor;
-mod files;
 mod general;
 pub(super) mod hosts;
 pub(super) mod keybindings;
-mod terminal;
+mod pane;
 
-use crate::catalog::ExtensionSpec;
 use crate::schema::Page;
+use crate::schema::catalog::ExtensionSpec;
 
 pub(super) fn pages(extensions: &[ExtensionSpec]) -> Vec<Page> {
     vec![
         general::page(),
         appearance::page(),
-        editor::page(),
-        terminal::page(),
-        files::page(),
-        browser::page(),
+        pane::editor::page(),
+        pane::terminal::page(),
+        pane::files::page(),
+        pane::browser::page(),
         keybindings::page(extensions),
         hosts::page(),
     ]

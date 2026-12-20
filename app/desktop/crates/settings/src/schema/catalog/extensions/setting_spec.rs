@@ -1,5 +1,5 @@
-use crate::catalog::extensions::setting_kind::SettingKind;
 use crate::schema::Row;
+use crate::schema::catalog::extensions::setting_kind::SettingKind;
 use crate::values::Value;
 
 const THIS_SPACE: &str = "this Space";

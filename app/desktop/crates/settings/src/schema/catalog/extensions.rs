@@ -16,9 +16,9 @@ use crate::schema::ListBlock;
 use crate::schema::Page;
 use crate::schema::PageGroup;
 
-pub(in crate::catalog) const EXTENSIONS: &str = "extensions";
+pub(in crate::schema::catalog) const EXTENSIONS: &str = "extensions";
 
-pub(in crate::catalog) const SAFE_MODE: &str = "extensions-safe-mode";
+pub(in crate::schema::catalog) const SAFE_MODE: &str = "extensions-safe-mode";
 
 const TITLE: &str = "All extensions";
 

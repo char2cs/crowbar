@@ -1,14 +1,14 @@
-use crate::catalog::rows::row;
 use crate::schema::Control;
 use crate::schema::ControlWidth;
 use crate::schema::Page;
 use crate::schema::Section;
+use crate::schema::catalog::rows::row;
 use crate::values::Value;
 
 pub(super) fn page() -> Page {
     Page::new("general", "General", "gear")
-        .indexed(crate::catalog::search_index::entries(
-            crate::catalog::search_index::GENERAL,
+        .indexed(crate::schema::catalog::search_index::entries(
+            crate::schema::catalog::search_index::GENERAL,
         ))
         .block(layout())
 }
