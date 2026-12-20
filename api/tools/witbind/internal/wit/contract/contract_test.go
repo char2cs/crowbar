@@ -37,8 +37,10 @@ func fixturePackage(
 	id ident.PackageID,
 	interfaceName string,
 	worldName string,
-) *Package {
-	pkg := &Package{ID: id}
+) (
+	pkg *Package,
+) {
+	pkg = &Package{ID: id}
 	pkg.Interfaces = []*model.Interface{{ID: id.Qualify(interfaceName), Name: interfaceName, Package: id}}
 	if worldName != "" {
 		pkg.Worlds = []*World{{ID: id.Qualify(worldName), Name: worldName, Package: id}}

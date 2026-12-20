@@ -92,7 +92,9 @@ func TestAnnounceReady_AfterKilledEngine(
 	socket := filepath.Join(t.TempDir(), "e.sock")
 	leftover, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", socket+".hooks")
 	require.NoError(t, err)
-	leftover.(*net.UnixListener).SetUnlinkOnClose(false)
+	unix, ok := leftover.(*net.UnixListener)
+	require.True(t, ok)
+	unix.SetUnlinkOnClose(false)
 	require.NoError(t, leftover.Close())
 	var out bytes.Buffer
 	require.NoError(t, New().AnnounceReady(t.Context(), &out, "unix://"+socket))

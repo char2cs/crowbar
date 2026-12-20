@@ -11,7 +11,7 @@ import (
 func TestCLIHelp(
 	t *testing.T,
 ) {
-	cmd := exec.Command("go", "run", ".", "--help")
+	cmd := exec.CommandContext(t.Context(), "go", "run", ".", "--help")
 	cmd.Dir = "."
 	out, err := cmd.CombinedOutput()
 	if err != nil {

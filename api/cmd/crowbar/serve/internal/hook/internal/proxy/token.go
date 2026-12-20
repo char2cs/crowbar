@@ -16,8 +16,8 @@ const (
 	tokenPath    = "/testhooks/token"
 	tokenField   = "token"
 	tokenFile    = "hook.curl"
-	tokenPrefix  = `header = "X-Crowbar-Runner-Token: `
-	tokenSuffix  = `"`
+	headerPrefix = `header = "X-Crowbar-Runner-Token: `
+	headerSuffix = `"`
 	runnersDir   = "runners"
 	runnerJoiner = "-"
 )
@@ -101,9 +101,9 @@ func tokenOf(
 	err error,
 ) {
 	for line := range strings.Lines(config) {
-		value, found := strings.CutPrefix(strings.TrimSpace(line), tokenPrefix)
+		value, found := strings.CutPrefix(strings.TrimSpace(line), headerPrefix)
 		if found {
-			return strings.TrimSuffix(value, tokenSuffix), nil
+			return strings.TrimSuffix(value, headerSuffix), nil
 		}
 	}
 	return "", fmt.Errorf("read token: %w", errTokenNotFound)
