@@ -71,7 +71,7 @@ func agentToken(spot place.Place) string {
 		return coreToken
 	case spot.Layer != place.LayerEngine:
 		return ""
-	case spot.Path == agentEngine+place.Separator+place.PortDir:
+	case isAgentPort(spot.Path):
 		return portToken
 	case spot.Path == agentEngine+place.Separator+descriptorToken:
 		return descriptorToken
@@ -99,4 +99,9 @@ func agentImports() map[string][]string {
 		attachmentStage: {modelName, domainToken, portToken},
 		snapshotStage:   {threadStage, transcriptStage, portToken},
 	}
+}
+
+func isAgentPort(path string) bool {
+	portRoot := agentEngine + place.Separator + place.PortDir
+	return path == portRoot || strings.HasPrefix(path, portRoot+place.Separator)
 }

@@ -43,12 +43,12 @@ func TestRunAllowsTheLimit(t *testing.T) {
 
 func TestRunReportsTheFolderWithItsCount(t *testing.T) {
 	root := t.TempDir()
-	crowd(t, root, "pkg/deep", numbered(8, ".rs"))
+	crowd(t, root, "deep", numbered(8, ".rs"))
 	findings, err := folderrule.Run([]string{root})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(findings) != 1 || !strings.HasSuffix(findings[0].Path, filepath.Join("pkg", "deep")) {
+	if len(findings) != 1 || !strings.HasSuffix(findings[0].Path, filepath.Join("deep")) {
 		t.Fatalf("findings = %v", findings)
 	}
 	if !strings.Contains(findings[0].Message, "8 source files") {
@@ -77,5 +77,27 @@ func assertFindings(
 	}
 	if len(findings) != want {
 		t.Errorf("got %d findings %v want %d", len(findings), findings, want)
+	}
+}
+
+func TestRunReportsSingleFileFolders(t *testing.T) {
+	tests := []struct {
+		name   string
+		dir    string
+		suffix string
+		count  int
+		want   int
+	}{
+		{name: "one go file", dir: "pkg", suffix: ".go", count: 1, want: 1},
+		{name: "one rust file", dir: "pkg", suffix: ".rs", count: 1, want: 1},
+		{name: "two files", dir: "pkg", suffix: ".go", count: 2},
+		{name: "one test file is not a source", dir: "pkg", suffix: "_test.go", count: 1},
+		{name: "one markdown file is not a source", dir: "pkg", suffix: ".md", count: 1},
+		{name: "testdata is skipped", dir: "testdata", suffix: ".go", count: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assertFindings(t, tt.dir, numbered(tt.count, tt.suffix), tt.want)
+		})
 	}
 }
