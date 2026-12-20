@@ -101,17 +101,47 @@ func (s *selections) selector(
 	return staged.New(staged.Deps{
 		Holds:  lease.NewHolds(lease.NewLocks(), lease.NewParks()),
 		Ledger: l,
-		Record: func(context.Context, string) (record.Record, error) { return s.row, nil },
-		SetSelection: func(_ context.Context, _, model, effort string) error {
+		Record: func(
+			context.Context,
+			string,
+		) (
+			record.Record,
+			error,
+		) {
+			return s.row, nil
+		},
+		SetSelection: func(
+			_ context.Context,
+			_,
+			model,
+			effort string,
+		) error {
 			s.row.Model, s.row.Effort = model, effort
 			return nil
 		},
-		Target: func(context.Context, string, string) (submission.Target[*mapping.AliasDescriptor], error) {
+		Target: func(
+			context.Context,
+			string,
+			string,
+		) (
+			submission.Target[*mapping.AliasDescriptor],
+			error,
+		) {
 			return submission.Target[*mapping.AliasDescriptor]{Descriptor: provider}, nil
 		},
-		Models:           func(*mapping.AliasDescriptor) []string { return s.models },
-		Efforts:          func(*mapping.AliasDescriptor, string) []string { return s.efforts },
-		RequireAccepting: func(context.Context, string) error { return nil },
+		Models: func(*mapping.AliasDescriptor) []string { return s.models },
+		Efforts: func(
+			*mapping.AliasDescriptor,
+			string,
+		) []string {
+			return s.efforts
+		},
+		RequireAccepting: func(
+			context.Context,
+			string,
+		) error {
+			return nil
+		},
 	})
 }
 

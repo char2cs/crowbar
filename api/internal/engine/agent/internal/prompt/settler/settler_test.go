@@ -137,7 +137,10 @@ func newSettler(
 	return settler.New(settler.Deps{
 		Ledger: l,
 		Sweep:  sweep{threadID},
-		ByThread: func(string) (model.Runner, bool) {
+		ByThread: func(string) (
+			model.Runner,
+			bool,
+		) {
 			return model.Runner{ID: runnerID}, true
 		},
 		Launching: func(id string) bool { return id == launching },

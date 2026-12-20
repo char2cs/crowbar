@@ -92,7 +92,12 @@ func newPlanner(
 ) *launch.Planner {
 	return launch.NewPlanner(
 		l,
-		func(*mapping.AliasDescriptor) (string, bool) { return "--session-id", assigns },
+		func(*mapping.AliasDescriptor) (
+			string,
+			bool,
+		) {
+			return "--session-id", assigns
+		},
 		func(*mapping.AliasDescriptor) bool { return pins },
 	)
 }

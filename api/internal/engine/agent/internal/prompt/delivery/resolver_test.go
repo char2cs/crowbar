@@ -23,16 +23,40 @@ func newResolver(
 	fresh bool,
 ) *delivery.Resolver {
 	t.Helper()
-	steps := func(*mapping.AliasDescriptor) ([]spawn.Step, bool) { return []spawn.Step{{}}, fresh }
+	steps := func(*mapping.AliasDescriptor) (
+		[]spawn.Step,
+		bool,
+	) {
+		return []spawn.Step{{}}, fresh
+	}
 	return delivery.NewResolver(delivery.Deps{
-		Plan: func(context.Context, string, *mapping.AliasDescriptor) (modeldelivery.SessionLaunch, error) {
+		Plan: func(
+			context.Context,
+			string,
+			*mapping.AliasDescriptor,
+		) (
+			modeldelivery.SessionLaunch,
+			error,
+		) {
 			return modeldelivery.SessionLaunch{}, nil
 		},
-		Require:     func(context.Context, string, model.Runner, *mapping.AliasDescriptor) error { return nil },
+		Require: func(
+			context.Context,
+			string,
+			model.Runner,
+			*mapping.AliasDescriptor,
+		) error {
+			return nil
+		},
 		FreshSteps:  steps,
 		ResumeSteps: steps,
-		ResumeArg:   func(*mapping.AliasDescriptor) (string, bool) { return "--resume", resumable },
-		Handoff:     delivery.NewHandoff(newLedger(), &handoffs{}),
+		ResumeArg: func(*mapping.AliasDescriptor) (
+			string,
+			bool,
+		) {
+			return "--resume", resumable
+		},
+		Handoff: delivery.NewHandoff(newLedger(), &handoffs{}),
 	})
 }
 

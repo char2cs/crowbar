@@ -30,8 +30,18 @@ func TestDispatcherDispatchResolvesReferencesUnderTheHome(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			d := reference.NewDispatcher(
-				func() (string, error) { return home, tc.homeErr },
-				func(root, _ string) string { return filepath.Join(root, "attachments") },
+				func() (
+					string,
+					error,
+				) {
+					return home, tc.homeErr
+				},
+				func(
+					root,
+					_ string,
+				) string {
+					return filepath.Join(root, "attachments")
+				},
 			)
 
 			got, err := d.Dispatch(threadID, tc.text)

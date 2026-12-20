@@ -52,13 +52,9 @@ func ignoreParked(
 ) {
 }
 
-func openThreads(
+func openStore(
 	t *testing.T,
-	active running,
-) (
-	*thread.Thread,
-	*store.Store,
-) {
+) *store.Store {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "agent.db")
 	gormDB, err := sqlite.OpenDB(path)
@@ -73,12 +69,13 @@ func openThreads(
 	records, err := store.New(t.Context(), db, events, snapshots, outbox{}, ignoreParked)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = records.Shutdown(context.WithoutCancel(t.Context())) })
-	return thread.New(thread.Deps{Records: records, Running: active}), records
+	return records
 }
 
 func TestThreadState_IsRunningWhileATurnIsInProgress(t *testing.T) {
 	active := running{}
-	threads, records := openThreads(t, active)
+	records := openStore(t)
+	threads := thread.New(thread.Deps{Records: records, Running: active})
 	_, err := records.Apply(t.Context(), creation.Create{ID: threadID, SpaceID: "s1", Surface: model.SurfaceChat, State: record.StateReady})
 	require.NoError(t, err)
 
@@ -93,7 +90,7 @@ func TestThreadState_IsRunningWhileATurnIsInProgress(t *testing.T) {
 }
 
 func TestThreadGetAndState_OfAMissingThread(t *testing.T) {
-	threads, _ := openThreads(t, running{})
+	threads := thread.New(thread.Deps{Records: openStore(t), Running: running{}})
 
 	_, getErr := threads.Get(t.Context(), "missing")
 	_, stateErr := threads.State(t.Context(), "missing")

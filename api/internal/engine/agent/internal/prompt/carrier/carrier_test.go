@@ -38,19 +38,41 @@ type calls struct {
 func (c *calls) carrier() *carrier.Carrier {
 	return carrier.NewCarrier(carrier.Deps{
 		BeginLaunch: func(string) func() { return func() {} },
-		ByRunner: func(runnerID string) (model.Runner, bool) {
+		ByRunner: func(runnerID string) (
+			model.Runner,
+			bool,
+		) {
 			return model.Runner{ID: runnerID, TerminalSession: c.session}, c.spawnErr == nil
 		},
 		Connected: func(string) bool { return c.connected },
-		Spawn: func(_ context.Context, _, _ string, in delivery.SpawnInput) (string, error) {
+		Spawn: func(
+			_ context.Context,
+			_,
+			_ string,
+			in delivery.SpawnInput,
+		) (
+			string,
+			error,
+		) {
 			c.spawned = append(c.spawned, in)
 			return in.RunnerID, c.spawnErr
 		},
-		Record: func(_ context.Context, entry ledger.Entry) (string, error) {
+		Record: func(
+			_ context.Context,
+			entry ledger.Entry,
+		) (
+			string,
+			error,
+		) {
 			c.recorded = append(c.recorded, entry)
 			return "moved", nil
 		},
-		Fail: func(_ context.Context, _, _ string, cause error) error {
+		Fail: func(
+			_ context.Context,
+			_,
+			_ string,
+			cause error,
+		) error {
 			c.failed = append(c.failed, cause)
 			return cause
 		},
@@ -59,7 +81,10 @@ func (c *calls) carrier() *carrier.Carrier {
 			_ *lease.Hold,
 			_ submission.Request[*mapping.AliasDescriptor],
 			planned delivery.Plan[*mapping.AliasDescriptor],
-		) (delivery.Plan[*mapping.AliasDescriptor], error) {
+		) (
+			delivery.Plan[*mapping.AliasDescriptor],
+			error,
+		) {
 			c.displaced++
 			return planned, nil
 		},

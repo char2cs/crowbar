@@ -48,18 +48,34 @@ func newSwitching(
 func (s *switching) switcher() *switcher.Switcher {
 	return switcher.New(switcher.Deps{
 		Holds: lease.NewHolds(lease.NewLocks(), lease.NewParks()),
-		ByThread: func(string) (model.Runner, bool) {
+		ByThread: func(string) (
+			model.Runner,
+			bool,
+		) {
 			return model.Runner{ID: "r1", ProviderID: s.liveProv}, s.live
 		},
-		Enter: func(context.Context, string, model.Phase) func() {
+		Enter: func(
+			context.Context,
+			string,
+			model.Phase,
+		) func() {
 			s.entered++
 			return func() { s.left++ }
 		},
 		ReplacementPhase: func(string) model.Phase { return model.Phase("") },
-		Validate: func(_ context.Context, _, _ string, _ *selection.Chat) error {
+		Validate: func(
+			_ context.Context,
+			_,
+			_ string,
+			_ *selection.Chat,
+		) error {
 			return s.validateErr
 		},
-		Commit: func(_ context.Context, _ string, chosen *selection.Chat) error {
+		Commit: func(
+			_ context.Context,
+			_ string,
+			chosen *selection.Chat,
+		) error {
 			s.committed = append(s.committed, chosen)
 			return nil
 		},
@@ -70,14 +86,24 @@ func (s *switching) switcher() *switcher.Switcher {
 			_ string,
 			_ string,
 			admit submission.Admit,
-		) (submission.Submission, error) {
+		) (
+			submission.Submission,
+			error,
+		) {
 			got, handled, err := admit(s.row, requestID)
 			if handled || err != nil {
 				return got, err
 			}
 			return submission.Submission{RunnerID: "typed"}, nil
 		},
-		Plan: func(_ context.Context, _, provider string) (delivery.Plan[*mapping.AliasDescriptor], error) {
+		Plan: func(
+			_ context.Context,
+			_,
+			provider string,
+		) (
+			delivery.Plan[*mapping.AliasDescriptor],
+			error,
+		) {
 			s.planned = append(s.planned, provider)
 			return delivery.Plan[*mapping.AliasDescriptor]{Provider: provider}, s.planErr
 		},
@@ -89,7 +115,10 @@ func (s *switching) switcher() *switcher.Switcher {
 			_ string,
 			chosen *selection.Chat,
 			planned delivery.Plan[*mapping.AliasDescriptor],
-		) (submission.Submission, error) {
+		) (
+			submission.Submission,
+			error,
+		) {
 			s.chosen = chosen
 			s.launched = append(s.launched, planned)
 			return submission.Submission{RunnerID: "launched"}, nil

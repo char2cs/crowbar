@@ -168,13 +168,22 @@ func newChoiceWorld(
 	w.agents = &hookAgents{renderer: w.renderer}
 	w.answers = answer.NewResponder(answer.Deps{
 		Desk: w.desk,
-		Record: func(_ context.Context, id string) (record.Record, error) {
+		Record: func(
+			_ context.Context,
+			id string,
+		) (
+			record.Record,
+			error,
+		) {
 			if id != threadID {
 				return record.Record{}, record.ErrNotFound
 			}
 			return record.Record{ID: id}, nil
 		},
-		ByThread: func(id string) (model.Runner, bool) {
+		ByThread: func(id string) (
+			model.Runner,
+			bool,
+		) {
 			runner, ok := w.live[id]
 			return runner, ok
 		},

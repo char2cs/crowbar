@@ -156,19 +156,33 @@ func TestRecorderRecord_Refusals(t *testing.T) {
 	}{
 		{
 			"admit hook refuses",
-			func(*testing.T, *memoryLedger) {},
+			func(
+				*testing.T,
+				*memoryLedger,
+			) {
+			},
 			ledger.Entry{Delivery: prompt.DeliveryType, Admit: func(ledger.State) error { return boom }},
 			boom,
 		},
 		{
 			"same request id again",
-			func(t *testing.T, l *memoryLedger) { appendMessage(t, l, pendingMessage()) },
+			func(
+				t *testing.T,
+				l *memoryLedger,
+			) {
+				appendMessage(t, l, pendingMessage())
+			},
 			ledger.Entry{Delivery: prompt.DeliveryType, Text: "hello"},
 			submission.ErrRequestIDConflict,
 		},
 		{
 			"restart delivery while another prompt is pending",
-			func(t *testing.T, l *memoryLedger) { appendMessage(t, l, pendingMessage()) },
+			func(
+				t *testing.T,
+				l *memoryLedger,
+			) {
+				appendMessage(t, l, pendingMessage())
+			},
 			ledger.Entry{Delivery: prompt.DeliveryRestart, RequestID: "other", Text: "next"},
 			submission.ErrBusy,
 		},

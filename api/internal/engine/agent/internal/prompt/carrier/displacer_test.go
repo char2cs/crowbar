@@ -44,23 +44,43 @@ type displacement struct {
 func (d *displacement) displacer() *carrier.Displacer {
 	return carrier.NewDisplacer(carrier.DisplacerDeps{
 		Ledger: pendingLedger{state: d.pendingTo},
-		ByThread: func(string) (model.Runner, bool) {
+		ByThread: func(string) (
+			model.Runner,
+			bool,
+		) {
 			return model.Runner{ID: "r2"}, d.retaken
 		},
-		InTurnOrder:   func(_ string, run func()) { run() },
+		InTurnOrder: func(
+			_ string,
+			run func(),
+		) {
+			run()
+		},
 		MarkDisplaced: func(string) { d.events = append(d.events, "mark") },
-		QuitOutgoing: func(context.Context, string) error {
+		QuitOutgoing: func(
+			context.Context,
+			string,
+		) error {
 			d.events = append(d.events, "quit")
 			return nil
 		},
-		RequireIdle: func(context.Context, string, string) error { return d.idleErr },
+		RequireIdle: func(
+			context.Context,
+			string,
+			string,
+		) error {
+			return d.idleErr
+		},
 		Resolve: func(
 			_ context.Context,
 			_ string,
 			provider string,
 			_ model.Runner,
 			_ *mapping.AliasDescriptor,
-		) (delivery.Plan[*mapping.AliasDescriptor], error) {
+		) (
+			delivery.Plan[*mapping.AliasDescriptor],
+			error,
+		) {
 			d.events = append(d.events, "resolve")
 			return delivery.Plan[*mapping.AliasDescriptor]{Provider: provider}, nil
 		},

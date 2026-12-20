@@ -28,18 +28,43 @@ type revival struct {
 
 func (r *revival) reviver() *reviver.Reviver {
 	return reviver.New(reviver.Deps{
-		RequireEnabled: func(context.Context, string) error { return r.disabled },
-		RequireNotBusy: func(context.Context, string) error { return r.busy },
-		Target: func(context.Context, string, string) (submission.Target[*mapping.AliasDescriptor], error) {
+		RequireEnabled: func(
+			context.Context,
+			string,
+		) error {
+			return r.disabled
+		},
+		RequireNotBusy: func(
+			context.Context,
+			string,
+		) error {
+			return r.busy
+		},
+		Target: func(
+			context.Context,
+			string,
+			string,
+		) (
+			submission.Target[*mapping.AliasDescriptor],
+			error,
+		) {
 			return submission.Target[*mapping.AliasDescriptor]{Descriptor: &mapping.AliasDescriptor{ID: "codex"}}, nil
 		},
-		ByThread: func(string) (model.Runner, bool) { return model.Runner{ID: "r1"}, true },
+		ByThread: func(string) (
+			model.Runner,
+			bool,
+		) {
+			return model.Runner{ID: "r1"}, true
+		},
 		Launch: func(
 			_ context.Context,
 			_ *lease.Hold,
 			sending reviver.Request,
 			planned delivery.Plan[*mapping.AliasDescriptor],
-		) (submission.Submission, error) {
+		) (
+			submission.Submission,
+			error,
+		) {
 			r.launched = append(r.launched, sending)
 			r.chosen = planned.Selection
 			return submission.Submission{RunnerID: "r2"}, nil
@@ -50,7 +75,10 @@ func (r *revival) reviver() *reviver.Reviver {
 			provider string,
 			live model.Runner,
 			d *mapping.AliasDescriptor,
-		) (delivery.Plan[*mapping.AliasDescriptor], error) {
+		) (
+			delivery.Plan[*mapping.AliasDescriptor],
+			error,
+		) {
 			r.resolved = append(r.resolved, provider+"/"+live.ID+"/"+d.ID)
 			return delivery.Plan[*mapping.AliasDescriptor]{Provider: provider}, nil
 		},

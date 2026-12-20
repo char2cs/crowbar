@@ -106,16 +106,30 @@ func newWorld() *world {
 	w.retractor = retractor.New(retractor.Deps{
 		Holds:  lease.NewHolds(lease.NewLocks(), lease.NewParks()),
 		Ledger: w.ledger,
-		View: func(string) (table.View, bool) {
+		View: func(string) (
+			table.View,
+			bool,
+		) {
 			return table.View{Runner: model.Runner{ID: runnerID}}, true
 		},
 		Connected: func(string) bool { return w.connected },
-		Interrupt: func(context.Context, model.Runner) bool { return w.interrupted },
-		MarkEnding: func(_ model.Runner, cause string) bool {
+		Interrupt: func(
+			context.Context,
+			model.Runner,
+		) bool {
+			return w.interrupted
+		},
+		MarkEnding: func(
+			_ model.Runner,
+			cause string,
+		) bool {
 			w.marked = append(w.marked, cause)
 			return true
 		},
-		EndMarked: func(_ context.Context, runner model.Runner) error {
+		EndMarked: func(
+			_ context.Context,
+			runner model.Runner,
+		) error {
 			w.ended = append(w.ended, runner.ID)
 			return nil
 		},

@@ -60,7 +60,10 @@ func (tc settleCase) check(
 		RequestID: requestA, Text: tc.text, Origin: prompt.OriginCrowbar,
 		Delivery: prompt.DeliveryRestart, RunnerID: tc.runnerID,
 	})
-	commands := termwait.NewCommands(func(string) (model.Runner, bool) {
+	commands := termwait.NewCommands(func(string) (
+		model.Runner,
+		bool,
+	) {
 		return w.runner(termSession), !tc.noRunner
 	}, commandAgents{err: tc.agentErr}, w.ledger)
 

@@ -111,27 +111,77 @@ func (p *pushes) sender() *relay.Sender {
 	return relay.NewSender(relay.Deps{
 		Ledger:    p.ledger,
 		Connected: func(string) bool { return p.connected },
-		Push: func(_ context.Context, _ string, values map[string]string) error {
+		Push: func(
+			_ context.Context,
+			_ string,
+			values map[string]string,
+		) error {
 			p.pushed = append(p.pushed, values)
 			return p.pushErr
 		},
-		LoseAPISession: func(context.Context, string, model.Runner, string, error) { p.lost++ },
-		RecordInjection: func(_ string, docs ...string) {
+		LoseAPISession: func(
+			context.Context,
+			string,
+			model.Runner,
+			string,
+			error,
+		) {
+			p.lost++
+		},
+		RecordInjection: func(
+			_ string,
+			docs ...string,
+		) {
 			p.injected = append(p.injected, docs...)
 		},
-		Selection: func(context.Context, string, model.Runner, *mapping.AliasDescriptor) (bool, error) {
+		Selection: func(
+			context.Context,
+			string,
+			model.Runner,
+			*mapping.AliasDescriptor,
+		) (
+			bool,
+			error,
+		) {
 			return p.restart, nil
 		},
-		Dispatch: func(_, text string) (string, error) { return text, nil },
-		Record: func(_ context.Context, entry ledger.Entry) (string, error) {
+		Dispatch: func(
+			_,
+			text string,
+		) (
+			string,
+			error,
+		) {
+			return text, nil
+		},
+		Record: func(
+			_ context.Context,
+			entry ledger.Entry,
+		) (
+			string,
+			error,
+		) {
 			p.recorded = append(p.recorded, entry)
 			return p.note, nil
 		},
-		Fail: func(_ context.Context, _, _ string, cause error) error {
+		Fail: func(
+			_ context.Context,
+			_,
+			_ string,
+			cause error,
+		) error {
 			p.failed = append(p.failed, cause)
 			return cause
 		},
-		Commit: func(_ context.Context, _, _, runner string) (submission.Submission, error) {
+		Commit: func(
+			_ context.Context,
+			_,
+			_,
+			runner string,
+		) (
+			submission.Submission,
+			error,
+		) {
 			return submission.Submission{RunnerID: runner}, nil
 		},
 	})

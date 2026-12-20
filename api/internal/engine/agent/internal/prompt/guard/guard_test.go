@@ -97,14 +97,28 @@ func newGuard(
 	runner := model.Runner{ID: runnerID, TerminalSession: terminal}
 	return guard.New(guard.Deps{
 		Ledger: l,
-		ByThread: func(id string) (model.Runner, bool) {
+		ByThread: func(id string) (
+			model.Runner,
+			bool,
+		) {
 			return runner, id == threadID
 		},
-		ByRunner: func(id string) (model.Runner, bool) {
+		ByRunner: func(id string) (
+			model.Runner,
+			bool,
+		) {
 			return runner, id == runnerID
 		},
 		Orphaned: l.State,
-		Prior: func(st ledger.State, request, text string) (prompt.Prompt, bool, error) {
+		Prior: func(
+			st ledger.State,
+			request,
+			text string,
+		) (
+			prompt.Prompt,
+			bool,
+			error,
+		) {
 			found, ok := st.Receipt(request)
 			if !ok {
 				return prompt.Prompt{}, false, nil
@@ -149,7 +163,11 @@ func TestGuardRequireNotBusy(t *testing.T) {
 		prepare func(*testing.T, *memoryLedger)
 		wantErr error
 	}{
-		{"idle thread", func(*testing.T, *memoryLedger) {}, nil},
+		{"idle thread", func(
+			*testing.T,
+			*memoryLedger,
+		) {
+		}, nil},
 		{"running turn", runningTurn, submission.ErrBusy},
 	}
 	for _, tc := range tests {
@@ -170,8 +188,17 @@ func TestGuardRequireNoPending(t *testing.T) {
 		prepare func(*testing.T, *memoryLedger)
 		wantErr error
 	}{
-		{"nothing pending", func(*testing.T, *memoryLedger) {}, nil},
-		{"a live runner's prompt pending", func(t *testing.T, l *memoryLedger) { pendingReceipt(t, l, runnerID) }, submission.ErrBusy},
+		{"nothing pending", func(
+			*testing.T,
+			*memoryLedger,
+		) {
+		}, nil},
+		{"a live runner's prompt pending", func(
+			t *testing.T,
+			l *memoryLedger,
+		) {
+			pendingReceipt(t, l, runnerID)
+		}, submission.ErrBusy},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -191,9 +218,18 @@ func TestGuardRequireAcceptingNeedsAnIdleThreadWithNothingPending(t *testing.T) 
 		prepare func(*testing.T, *memoryLedger)
 		wantErr error
 	}{
-		{"idle", func(*testing.T, *memoryLedger) {}, nil},
+		{"idle", func(
+			*testing.T,
+			*memoryLedger,
+		) {
+		}, nil},
 		{"busy", runningTurn, submission.ErrBusy},
-		{"pending", func(t *testing.T, l *memoryLedger) { pendingReceipt(t, l, runnerID) }, submission.ErrBusy},
+		{"pending", func(
+			t *testing.T,
+			l *memoryLedger,
+		) {
+			pendingReceipt(t, l, runnerID)
+		}, submission.ErrBusy},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -49,7 +49,10 @@ func (tc typedCase) check(
 	w.sweep()
 	live := map[string]model.Runner{threadID: w.runner(termSession)}
 	term := &fakeTerminal{}
-	answers := termwait.NewAnswerer(w.wait, func(id string) (model.Runner, bool) {
+	answers := termwait.NewAnswerer(w.wait, func(id string) (
+		model.Runner,
+		bool,
+	) {
 		runner, ok := live[id]
 		return runner, ok
 	}, term)

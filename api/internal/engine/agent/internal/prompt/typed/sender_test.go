@@ -175,22 +175,65 @@ func (f *typing) sender() *typed.Sender {
 	return typed.NewSender(typed.Deps{
 		Terminal: f.term,
 		Parks:    lease.NewParks(),
-		Unending: func(string) (model.Runner, bool) { return f.live, true },
-		InTurnOrder: func(_ string, run func()) {
+		Unending: func(string) (
+			model.Runner,
+			bool,
+		) {
+			return f.live, true
+		},
+		InTurnOrder: func(
+			_ string,
+			run func(),
+		) {
 			run()
 		},
-		Connected:       func(string) bool { return f.connected },
-		Attached:        func(string) bool { return f.attached },
-		Screen:          func(string) (terminal.ScreenState, error) { return f.screen, nil },
-		GuardSigils:     typed.NewMarks().Guard,
-		RecordInjection: func(_ string, docs ...string) { f.injected = append(f.injected, docs...) },
-		Selection: func(context.Context, string, model.Runner, *mapping.AliasDescriptor) (bool, error) {
+		Connected: func(string) bool { return f.connected },
+		Attached:  func(string) bool { return f.attached },
+		Screen: func(string) (
+			terminal.ScreenState,
+			error,
+		) {
+			return f.screen, nil
+		},
+		GuardSigils: typed.NewMarks().Guard,
+		RecordInjection: func(
+			_ string,
+			docs ...string,
+		) {
+			f.injected = append(f.injected, docs...)
+		},
+		Selection: func(
+			context.Context,
+			string,
+			model.Runner,
+			*mapping.AliasDescriptor,
+		) (
+			bool,
+			error,
+		) {
 			return f.restart, nil
 		},
-		Dispatch: func(_, text string) (string, error) { return text, nil },
-		Record: func(ctx context.Context, entry ledger.Entry) (string, error) {
+		Dispatch: func(
+			_,
+			text string,
+		) (
+			string,
+			error,
+		) {
+			return text, nil
+		},
+		Record: func(
+			ctx context.Context,
+			entry ledger.Entry,
+		) (
+			string,
+			error,
+		) {
 			var note string
-			_, _, err := f.ledger.Do(ctx, entry.ThreadID, func(st ledger.State) ([]ledger.Row, error) {
+			_, _, err := f.ledger.Do(ctx, entry.ThreadID, func(st ledger.State) (
+				[]ledger.Row,
+				error,
+			) {
 				if entry.Admit != nil {
 					if err := entry.Admit(st); err != nil {
 						return nil, err
@@ -205,11 +248,24 @@ func (f *typing) sender() *typed.Sender {
 			})
 			return note, err
 		},
-		Fail: func(_ context.Context, _, _ string, cause error) error {
+		Fail: func(
+			_ context.Context,
+			_,
+			_ string,
+			cause error,
+		) error {
 			f.failed = append(f.failed, cause)
 			return cause
 		},
-		Commit: func(_ context.Context, _, _, runner string) (submission.Submission, error) {
+		Commit: func(
+			_ context.Context,
+			_,
+			_,
+			runner string,
+		) (
+			submission.Submission,
+			error,
+		) {
 			return submission.Submission{RunnerID: runner, TerminalSessionID: terminalID}, nil
 		},
 	})

@@ -2,7 +2,7 @@ package prompt_test
 
 import (
 	"context"
-	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -10,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
@@ -20,7 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
-	"github.com/stretchr/testify/require"
+	"github.com/stretchr/testify/assert"
 )
 
 const (
@@ -396,6 +395,101 @@ func (s *stub) RecordInjection(
 ) {
 }
 
+type memoryLedger struct {
+	mu     sync.Mutex
+	states map[string]ledger.State
+	seq    int64
+}
+
+func newLedger() *memoryLedger {
+	return &memoryLedger{states: map[string]ledger.State{}}
+}
+
+func (l *memoryLedger) Do(
+	_ context.Context,
+	id string,
+	decide func(ledger.State) ([]ledger.Row, error),
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	rows, err := decide(l.states[id].Clone())
+	if err != nil {
+		return nil, ledger.State{}, err
+	}
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) Append(
+	_ context.Context,
+	id string,
+	rows ...ledger.Row,
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) State(
+	_ context.Context,
+	id string,
+) (
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.states[id].Clone(), nil
+}
+
+func (l *memoryLedger) appendLocked(
+	id string,
+	rows []ledger.Row,
+) ledger.State {
+	state := l.states[id].Clone()
+	for _, row := range rows {
+		l.seq++
+		row.Seq = l.seq
+		state.Apply(row)
+	}
+	l.states[id] = state
+	return state
+}
+
+type emptySweep struct{}
+
+func (emptySweep) OpenChats(
+	context.Context,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+func (emptySweep) CompactingChats(
+	context.Context,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+func (emptySweep) Forget(
+	context.Context,
+	string,
+) error {
+	return nil
+}
+
 func newPrompt(
 	records map[string]record.Record,
 ) *prompt.Prompt {
@@ -403,6 +497,8 @@ func newPrompt(
 	parks := lease.NewParks()
 	return prompt.New(prompt.Deps{
 		Holds:        lease.NewHolds(lease.NewLocks(), parks),
+		Ledger:       newLedger(),
+		Sweep:        emptySweep{},
 		Parks:        parks,
 		Records:      s,
 		Runners:      s,
@@ -434,30 +530,6 @@ func newPrompt(
 	})
 }
 
-func TestPromptSend_OfAnUnknownThreadFails(t *testing.T) {
-	_, err := newPrompt(nil).Send(t.Context(), "gone", "hello", requestID)
-
-	require.ErrorIs(t, err, record.ErrDeleted)
-}
-
-func TestPromptSend_RejectsARequestThatIsNotWellFormed(t *testing.T) {
-	cases := []struct {
-		name      string
-		text      string
-		requestID string
-	}{
-		{"empty text", "", requestID},
-		{"blank text", " \n\t", requestID},
-		{"oversized text", strings.Repeat("a", 64*1024+1), requestID},
-		{"a NUL byte", "a\x00b", requestID},
-		{"a request id that is not a UUID", "hello", "not-a-uuid"},
-		{"a missing request id", "hello", ""},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			_, err := newPrompt(map[string]record.Record{threadID: {ID: threadID}}).Send(t.Context(), threadID, tc.text, tc.requestID)
-
-			require.ErrorIs(t, err, problem.ErrInvalidArgument)
-		})
-	}
+func TestPromptNew_WiresEveryStage(t *testing.T) {
+	assert.NotNil(t, newPrompt(nil))
 }

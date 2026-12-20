@@ -45,42 +45,102 @@ func newFlow() *flow {
 func (f *flow) sender() *sender.Sender {
 	return sender.New(sender.Deps{
 		Holds: lease.NewHolds(lease.NewLocks(), lease.NewParks()),
-		Record: func(_ context.Context, id string) (record.Record, error) {
+		Record: func(
+			_ context.Context,
+			id string,
+		) (
+			record.Record,
+			error,
+		) {
 			return record.Record{ID: id}, f.recordErr
 		},
-		View: func(string) (table.View, bool) {
+		View: func(string) (
+			table.View,
+			bool,
+		) {
 			view := table.View{Runner: model.Runner{ID: "r1", ProviderID: "claude"}, Exiting: f.exiting > 0}
 			if f.exiting > 0 {
 				f.exiting--
 			}
 			return view, f.live
 		},
-		AwaitDormant: func(context.Context, string) (model.Runner, bool, error) {
+		AwaitDormant: func(
+			context.Context,
+			string,
+		) (
+			model.Runner,
+			bool,
+			error,
+		) {
 			f.awaited++
 			f.live = f.live && f.awaitErr != nil
 			return model.Runner{}, false, f.awaitErr
 		},
-		ByThread: func(string) (model.Runner, bool) {
+		ByThread: func(string) (
+			model.Runner,
+			bool,
+		) {
 			return model.Runner{ID: "r1", ProviderID: "claude"}, f.live
 		},
-		Target: func(context.Context, string, string) (submission.Target[*mapping.AliasDescriptor], error) {
+		Target: func(
+			context.Context,
+			string,
+			string,
+		) (
+			submission.Target[*mapping.AliasDescriptor],
+			error,
+		) {
 			return submission.Target[*mapping.AliasDescriptor]{Descriptor: &mapping.AliasDescriptor{ID: "claude"}}, nil
 		},
-		Replay: func(context.Context, string, string, string) (submission.Submission, bool, error) {
+		Replay: func(
+			context.Context,
+			string,
+			string,
+			string,
+		) (
+			submission.Submission,
+			bool,
+			error,
+		) {
 			if f.replayed != nil {
 				return *f.replayed, true, f.replayErr
 			}
 			return submission.Submission{}, f.replayErr != nil, f.replayErr
 		},
-		RequireIdle:      func(context.Context, string, string) error { return f.idleErr },
-		RequireNoPending: func(context.Context, string) error { return f.pendingErr },
-		SendTyped: func(context.Context, sender.Request) (submission.Submission, bool, error) {
+		RequireIdle: func(
+			context.Context,
+			string,
+			string,
+		) error {
+			return f.idleErr
+		},
+		RequireNoPending: func(
+			context.Context,
+			string,
+		) error {
+			return f.pendingErr
+		},
+		SendTyped: func(
+			context.Context,
+			sender.Request,
+		) (
+			submission.Submission,
+			bool,
+			error,
+		) {
 			if f.typed != nil {
 				return *f.typed, true, f.typedErr
 			}
 			return submission.Submission{}, f.typedErr != nil, f.typedErr
 		},
-		SendRelay: func(context.Context, sender.Request) (submission.Submission, bool, error) {
+		SendRelay: func(
+			context.Context,
+			sender.Request,
+		) (
+			submission.Submission,
+			bool,
+			error,
+		) {
 			if f.relayed != nil {
 				return *f.relayed, true, nil
 			}
@@ -92,7 +152,10 @@ func (f *flow) sender() *sender.Sender {
 			provider string,
 			_ model.Runner,
 			_ *mapping.AliasDescriptor,
-		) (delivery.Plan[*mapping.AliasDescriptor], error) {
+		) (
+			delivery.Plan[*mapping.AliasDescriptor],
+			error,
+		) {
 			f.resolved++
 			return delivery.Plan[*mapping.AliasDescriptor]{Provider: provider}, nil
 		},
@@ -101,7 +164,10 @@ func (f *flow) sender() *sender.Sender {
 			_ *lease.Hold,
 			sending sender.Request,
 			_ delivery.Plan[*mapping.AliasDescriptor],
-		) (submission.Submission, error) {
+		) (
+			submission.Submission,
+			error,
+		) {
 			f.launched = append(f.launched, sending)
 			return submission.Submission{RunnerID: "r2"}, nil
 		},
@@ -167,13 +233,34 @@ func TestSenderHeld_LetsTheAdmitHookRefuseOrTakeOver(t *testing.T) {
 		wantErr error
 		launch  int
 	}{
-		{"it refuses", func(record.Record, string) (submission.Submission, bool, error) {
+		{"it refuses", func(
+			record.Record,
+			string,
+		) (
+			submission.Submission,
+			bool,
+			error,
+		) {
 			return submission.Submission{}, false, errors.New("no")
 		}, submission.Submission{}, errors.New("no"), 0},
-		{"it takes over", func(record.Record, string) (submission.Submission, bool, error) {
+		{"it takes over", func(
+			record.Record,
+			string,
+		) (
+			submission.Submission,
+			bool,
+			error,
+		) {
 			return submission.Submission{RunnerID: "hook"}, true, nil
 		}, submission.Submission{RunnerID: "hook"}, nil, 0},
-		{"it lets the send go on", func(record.Record, string) (submission.Submission, bool, error) {
+		{"it lets the send go on", func(
+			record.Record,
+			string,
+		) (
+			submission.Submission,
+			bool,
+			error,
+		) {
 			return submission.Submission{}, false, nil
 		}, submission.Submission{RunnerID: "r2"}, nil, 1},
 	}

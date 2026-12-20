@@ -15,7 +15,11 @@ func TestSelectorSet_DividesTheChatOnlyAfterItsFirstTurn(t *testing.T) {
 		seed  func(*testing.T, *memoryLedger)
 		kinds int
 	}{
-		{"before any turn", func(*testing.T, *memoryLedger) {}, 0},
+		{"before any turn", func(
+			*testing.T,
+			*memoryLedger,
+		) {
+		}, 0},
 		{"after a turn", turned, 2},
 	}
 	for _, tc := range cases {

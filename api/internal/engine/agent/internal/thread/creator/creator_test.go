@@ -152,13 +152,37 @@ func newWorld() *world {
 		Records:   w.records,
 		Placement: w.placement,
 		Owners:    w.placement,
-		DeclaresFooter: func(context.Context, extension.ID) (bool, error) {
+		DeclaresFooter: func(
+			context.Context,
+			extension.ID,
+		) (
+			bool,
+			error,
+		) {
 			return w.footer, nil
 		},
-		RequireProvider: func(context.Context, string) error { return nil },
-		SpaceRoot:       func(context.Context, string) (string, error) { return rootDir, nil },
-		DefaultLevel:    func(context.Context) (string, error) { return "default", nil },
-		Now:             func() time.Time { return time.Unix(100, 0).UTC() },
+		RequireProvider: func(
+			context.Context,
+			string,
+		) error {
+			return nil
+		},
+		SpaceRoot: func(
+			context.Context,
+			string,
+		) (
+			string,
+			error,
+		) {
+			return rootDir, nil
+		},
+		DefaultLevel: func(context.Context) (
+			string,
+			error,
+		) {
+			return "default", nil
+		},
+		Now: func() time.Time { return time.Unix(100, 0).UTC() },
 	})
 	return w
 }
