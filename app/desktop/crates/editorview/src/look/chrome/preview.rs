@@ -2,7 +2,7 @@ use gpui::{Context, Hsla};
 use gpui_kit::component::input::{RangeDecoration, RangeDecorationStyle};
 use ui::{Appearance, Theme};
 
-use super::GotoLine;
+use crate::look::chrome::goto_line::GotoLine;
 
 const DARK_LINE_HIGHLIGHT: u32 = 0xffff_ff0b;
 const LIGHT_LINE_HIGHLIGHT: u32 = 0xfdff_0033;
@@ -31,7 +31,7 @@ impl GotoLine {
             .with_color(fill);
         self.highlight.set(vec![decoration], cx);
         self.editor.update(cx, |state, cx| {
-            crate::view::editor_view::widget::reveal::centring::reveal_centered(state, offset, cx);
+            crate::view::editor_view::widget::centring::reveal_centered(state, offset, cx);
         });
         cx.notify();
     }

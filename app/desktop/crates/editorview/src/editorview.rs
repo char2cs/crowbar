@@ -1,7 +1,7 @@
 use gpui::{App, KeyBinding};
 
 use crate::look::theme::follow_shell;
-use crate::view::keys::save_key::{CHORD, CONTEXT, Save};
+use crate::view::save_key::{CHORD, CONTEXT, Save};
 
 pub fn init(cx: &mut App) {
     gpui_kit::component::init(cx);
