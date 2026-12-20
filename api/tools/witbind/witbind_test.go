@@ -29,12 +29,12 @@ func readDir(
 		t.Fatalf("ReadDir %s: %v", dir, err)
 	}
 	files = make(map[string]string, len(entries))
-	for _, entry := range entries {
-		data, readErr := os.ReadFile(filepath.Join(dir, entry.Name()))
+	for _, item := range entries {
+		data, readErr := os.ReadFile(filepath.Join(dir, item.Name()))
 		if readErr != nil {
-			t.Fatalf("ReadFile %s: %v", entry.Name(), readErr)
+			t.Fatalf("ReadFile %s: %v", item.Name(), readErr)
 		}
-		files[entry.Name()] = string(data)
+		files[item.Name()] = string(data)
 	}
 	return files
 }

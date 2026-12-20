@@ -6,6 +6,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/spec"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit"
 )
 
 const (
@@ -35,11 +39,11 @@ func run(
 	args []string,
 	stderr io.Writer,
 ) error {
-	wit, out, options, err := parseArgs(args, stderr)
+	witDir, out, options, err := parseArgs(args, stderr)
 	if err != nil {
 		return err
 	}
-	files, err := bind(wit, options)
+	files, err := bind(witDir, options)
 	if err != nil {
 		return err
 	}
@@ -50,36 +54,36 @@ func parseArgs(
 	args []string,
 	stderr io.Writer,
 ) (
-	wit string,
+	witDir string,
 	out string,
-	options GenOptions,
+	options spec.Options,
 	err error,
 ) {
 	set := flag.NewFlagSet(flagSetName, flag.ContinueOnError)
 	set.SetOutput(stderr)
-	set.StringVar(&wit, flagWit, "", usageWit)
+	set.StringVar(&witDir, flagWit, "", usageWit)
 	set.StringVar(&out, flagOut, "", usageOut)
 	set.StringVar(&options.Package, flagPackage, "", usagePackage)
 	set.StringVar(&options.World, flagWorld, defaultWorld, usageWorld)
 	if err = set.Parse(args); err != nil {
-		return "", "", GenOptions{}, fmt.Errorf(parseFailure, err)
+		return "", "", spec.Options{}, fmt.Errorf(parseFailure, err)
 	}
 	if set.NArg() > 0 {
-		return "", "", GenOptions{}, fmt.Errorf(unexpectedArgs, set.Args())
+		return "", "", spec.Options{}, fmt.Errorf(unexpectedArgs, set.Args())
 	}
-	if missing := missingFlagName(wit, out, options.Package); missing != "" {
-		return "", "", GenOptions{}, fmt.Errorf(missingFlag, missing)
+	if missing := missingFlagName(witDir, out, options.Package); missing != "" {
+		return "", "", spec.Options{}, fmt.Errorf(missingFlag, missing)
 	}
-	return wit, out, options, nil
+	return witDir, out, options, nil
 }
 
 func missingFlagName(
-	wit string,
+	witDir string,
 	out string,
 	pkg string,
 ) string {
 	switch {
-	case wit == "":
+	case witDir == "":
 		return flagWit
 	case out == "":
 		return flagOut
@@ -90,21 +94,21 @@ func missingFlagName(
 }
 
 func bind(
-	wit string,
-	options GenOptions,
+	witDir string,
+	options spec.Options,
 ) (
-	files []GenFile,
+	files []spec.File,
 	err error,
 ) {
-	dir, err := filepath.Abs(wit)
+	dir, err := filepath.Abs(witDir)
 	if err != nil {
-		return nil, fmt.Errorf(resolveFailure, wit, err)
+		return nil, fmt.Errorf(resolveFailure, witDir, err)
 	}
-	contract, err := LoadWit(os.DirFS(filepath.Dir(dir)), filepath.Base(dir))
+	loaded, err := wit.Load(os.DirFS(filepath.Dir(dir)), filepath.Base(dir))
 	if err != nil {
-		return nil, fmt.Errorf(loadFailure, wit, err)
+		return nil, fmt.Errorf(loadFailure, witDir, err)
 	}
-	files, err = Generate(contract, options)
+	files, err = gen.Build(loaded, options)
 	if err != nil {
 		return nil, fmt.Errorf(generateFailure, options.World, err)
 	}
@@ -113,7 +117,7 @@ func bind(
 
 func writeOutput(
 	dir string,
-	files []GenFile,
+	files []spec.File,
 ) error {
 	if err := os.MkdirAll(dir, outputDirMode); err != nil {
 		return fmt.Errorf(createDirFailure, dir, err)
