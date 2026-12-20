@@ -9,6 +9,8 @@ import (
 	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	listing "github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 
+	"go.bytecodealliance.org/cm"
+
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	domainfile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
@@ -18,7 +20,6 @@ import (
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/file"
-	"go.bytecodealliance.org/cm"
 )
 
 var (

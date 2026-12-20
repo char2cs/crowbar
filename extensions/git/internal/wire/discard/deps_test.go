@@ -13,6 +13,8 @@ import (
 	audit "github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
+	"go.bytecodealliance.org/cm"
+
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
@@ -21,7 +23,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
-	"go.bytecodealliance.org/cm"
 )
 
 const (

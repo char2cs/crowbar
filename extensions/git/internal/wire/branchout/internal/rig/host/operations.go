@@ -1,12 +1,13 @@
 package host
 
 import (
+	"go.bytecodealliance.org/cm"
+
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	domainoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	"go.bytecodealliance.org/cm"
 )
 
 type Operations struct {

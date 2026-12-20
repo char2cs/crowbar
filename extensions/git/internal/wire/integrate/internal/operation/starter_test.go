@@ -11,6 +11,8 @@ import (
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 
+	"go.bytecodealliance.org/cm"
+
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
@@ -26,7 +28,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
-	"go.bytecodealliance.org/cm"
 )
 
 func TestStarterOpensAnOperationOnTheFolder(t *testing.T) {

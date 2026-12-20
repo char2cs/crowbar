@@ -7,7 +7,7 @@ import (
 
 type keyed struct {
 	parse    func(key string) (owner lineage.Owner, found bool)
-	worktree func(root string, path string) string
+	worktree func(root, path string) string
 }
 
 func OwnerKeys() Keys {
