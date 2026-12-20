@@ -361,7 +361,8 @@ func instantiateFixture(
 	tb.Helper()
 	built, err := New(ctx, linker, module, withHostBasics(imports), testAccount(tb))
 	require.NoError(tb, err)
-	instance = built.(*running)
+	instance, ok := built.(*running)
+	require.True(tb, ok)
 	tb.Cleanup(func() { require.NoError(tb, instance.Close(ctx)) })
 	return instance
 }

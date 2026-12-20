@@ -24,10 +24,19 @@ func TestMember_ClaimMarksBusyAndReleasesTheParkedWaiter(t *testing.T) {
 
 			require.True(t, member.Busy)
 			require.Nil(t, member.Parked)
-			if tt.parked != nil {
-				_, open := <-tt.parked
-				require.False(t, open)
-			}
+			requireClosed(t, tt.parked)
 		})
 	}
+}
+
+func requireClosed(
+	t *testing.T,
+	parked chan struct{},
+) {
+	t.Helper()
+	if parked == nil {
+		return
+	}
+	_, open := <-parked
+	require.False(t, open)
 }

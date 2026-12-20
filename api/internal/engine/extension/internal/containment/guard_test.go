@@ -86,7 +86,7 @@ func TestCrashesOutsideWindowDoNotAccumulate(t *testing.T) {
 func TestTimeoutsAndLimits(t *testing.T) {
 	tests := []struct {
 		name      string
-		run       func(containment.Containment, context.Context, extension.ID, func(context.Context) ([]any, error)) ([]any, error)
+		run       func(context.Context, containment.Containment, extension.ID, func(context.Context) ([]any, error)) ([]any, error)
 		invoke    func(ctx context.Context) ([]any, error)
 		wantCrash uint64
 		wantLimit crash.Limit
@@ -127,7 +127,7 @@ func TestTimeoutsAndLimits(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			c, _ := newFixture()
 
-			_, err := tt.run(c, context.Background(), git, tt.invoke)
+			_, err := tt.run(context.Background(), c, git, tt.invoke)
 
 			require.Error(t, err)
 			status := c.Status.Status(git)
@@ -235,8 +235,8 @@ func TestCrashRecordRestartClearsHistory(t *testing.T) {
 }
 
 func runStandard(
-	c containment.Containment,
 	ctx context.Context,
+	c containment.Containment,
 	id extension.ID,
 	invoke func(context.Context) ([]any, error),
 ) (
@@ -247,8 +247,8 @@ func runStandard(
 }
 
 func runPulled(
-	c containment.Containment,
 	ctx context.Context,
+	c containment.Containment,
 	id extension.ID,
 	invoke func(context.Context) ([]any, error),
 ) (

@@ -27,14 +27,14 @@ type vault struct {
 }
 
 func (k *vault) Get(
-	extension string,
+	owner string,
 	name string,
 ) (
 	value string,
 	found bool,
 	err error,
 ) {
-	key, err := itemKey(extension, name)
+	key, err := itemKey(owner, name)
 	if err != nil {
 		return "", false, err
 	}
@@ -49,11 +49,11 @@ func (k *vault) Get(
 }
 
 func (k *vault) Set(
-	extension string,
+	owner string,
 	name string,
 	value string,
 ) error {
-	key, err := itemKey(extension, name)
+	key, err := itemKey(owner, name)
 	if err != nil {
 		return err
 	}
@@ -62,14 +62,14 @@ func (k *vault) Set(
 	if err = translate("set", k.backend.Set(key, value)); err != nil {
 		return err
 	}
-	return k.remember(extension, name)
+	return k.remember(owner, name)
 }
 
 func (k *vault) Delete(
-	extension string,
+	owner string,
 	name string,
 ) error {
-	key, err := itemKey(extension, name)
+	key, err := itemKey(owner, name)
 	if err != nil {
 		return err
 	}
@@ -79,11 +79,11 @@ func (k *vault) Delete(
 	if err != nil && !errors.Is(err, model.ErrSecretMissing) {
 		return translate("delete", err)
 	}
-	return k.forget(extension, name)
+	return k.forget(owner, name)
 }
 
 func itemKey(
-	extension string,
+	owner string,
 	name string,
 ) (
 	key string,
@@ -92,7 +92,7 @@ func itemKey(
 	if !validName(name) {
 		return "", model.Invalid{Reason: invalidNameReason}
 	}
-	key = keyPrefix + extension + keySeparator + name
+	key = keyPrefix + owner + keySeparator + name
 	return key, nil
 }
 
@@ -138,11 +138,11 @@ func (k *vault) Purge(
 }
 
 func (k *vault) purge(
-	extension string,
+	owner string,
 ) error {
 	k.guard.Lock()
 	defer k.guard.Unlock()
-	names, err := k.names(extension)
+	names, err := k.names(owner)
 	if errors.Is(err, model.ErrUnavailable) {
 		return nil
 	}
@@ -151,9 +151,9 @@ func (k *vault) purge(
 	}
 	failures := make([]error, 0, len(names)+1)
 	for _, name := range names {
-		failures = append(failures, k.discard(keyPrefix+extension+keySeparator+name))
+		failures = append(failures, k.discard(keyPrefix+owner+keySeparator+name))
 	}
-	failures = append(failures, k.discard(indexKey(extension)))
+	failures = append(failures, k.discard(indexKey(owner)))
 	return errors.Join(failures...)
 }
 
@@ -168,35 +168,35 @@ func (k *vault) discard(
 }
 
 func (k *vault) remember(
-	extension string,
+	owner string,
 	name string,
 ) error {
-	names, err := k.names(extension)
+	names, err := k.names(owner)
 	if err != nil || slices.Contains(names, name) {
 		return err
 	}
-	return k.save(extension, append(names, name))
+	return k.save(owner, append(names, name))
 }
 
 func (k *vault) forget(
-	extension string,
+	owner string,
 	name string,
 ) error {
-	names, err := k.names(extension)
+	names, err := k.names(owner)
 	position := slices.Index(names, name)
 	if err != nil || position < 0 {
 		return err
 	}
-	return k.save(extension, slices.Delete(names, position, position+1))
+	return k.save(owner, slices.Delete(names, position, position+1))
 }
 
 func (k *vault) names(
-	extension string,
+	owner string,
 ) (
 	names []string,
 	err error,
 ) {
-	raw, err := k.backend.Get(indexKey(extension))
+	raw, err := k.backend.Get(indexKey(owner))
 	if errors.Is(err, model.ErrSecretMissing) {
 		return nil, nil
 	}
@@ -207,17 +207,17 @@ func (k *vault) names(
 }
 
 func (k *vault) save(
-	extension string,
+	owner string,
 	names []string,
 ) error {
 	if len(names) == 0 {
-		return k.discard(indexKey(extension))
+		return k.discard(indexKey(owner))
 	}
-	return translate("index", k.backend.Set(indexKey(extension), strings.Join(names, nameSeparator)))
+	return translate("index", k.backend.Set(indexKey(owner), strings.Join(names, nameSeparator)))
 }
 
 func indexKey(
-	extension string,
+	owner string,
 ) string {
-	return keyPrefix + extension
+	return keyPrefix + owner
 }

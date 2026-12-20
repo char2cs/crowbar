@@ -2,15 +2,24 @@
 
 package cpu
 
-import "golang.org/x/sys/unix"
+import (
+	"math"
+
+	"golang.org/x/sys/unix"
+)
 
 const (
 	cpuClockPerThread = 4
 	cpuClockSched     = 2
 	cpuClockIDShift   = 3
+	maxThreadID       = math.MaxInt32 >> cpuClockIDShift
 )
 
 func threadClockID() (clockID int32) {
-	tid := uint32(unix.Gettid())
-	return int32(^tid<<cpuClockIDShift | cpuClockPerThread | cpuClockSched)
+	tid := unix.Gettid()
+	if tid < 0 || tid > maxThreadID {
+		return unix.CLOCK_THREAD_CPUTIME_ID
+	}
+	thread := int32(tid)
+	return ^thread<<cpuClockIDShift | cpuClockPerThread | cpuClockSched
 }

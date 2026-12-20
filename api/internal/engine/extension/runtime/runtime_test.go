@@ -217,26 +217,47 @@ func cacheUnderFile(t *testing.T) (dir string) {
 	return filepath.Join(blocker, "cache")
 }
 
+func usableCacheDir(t *testing.T) (dir string) {
+	t.Helper()
+	return t.TempDir()
+}
+
+func requireOpened(
+	ctx context.Context,
+	t *testing.T,
+	engine *runtime.Engine,
+	err error,
+) {
+	t.Helper()
+	require.NoError(t, err)
+	require.NoError(t, engine.Close(ctx))
+}
+
+func requireRefused(
+	_ context.Context,
+	t *testing.T,
+	engine *runtime.Engine,
+	err error,
+) {
+	t.Helper()
+	require.Error(t, err)
+	require.Nil(t, engine)
+}
+
 func TestNew(t *testing.T) {
 	tests := []struct {
 		name     string
 		cacheDir func(t *testing.T) string
-		wantErr  bool
+		check    func(context.Context, *testing.T, *runtime.Engine, error)
 	}{
-		{name: "usable cache directory", cacheDir: func(t *testing.T) string { return t.TempDir() }},
-		{name: "cache directory under a file", cacheDir: cacheUnderFile, wantErr: true},
+		{name: "usable cache directory", cacheDir: usableCacheDir, check: requireOpened},
+		{name: "cache directory under a file", cacheDir: cacheUnderFile, check: requireRefused},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
 			engine, err := runtime.New(ctx, benchConfig(tt.cacheDir(t), memory.GlobalLimit))
-			if tt.wantErr {
-				require.Error(t, err)
-				require.Nil(t, engine)
-				return
-			}
-			require.NoError(t, err)
-			require.NoError(t, engine.Close(ctx))
+			tt.check(ctx, t, engine, err)
 		})
 	}
 }

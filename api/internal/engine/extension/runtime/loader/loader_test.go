@@ -127,6 +127,7 @@ func parseWASIImport(
 	t *testing.T,
 	text []byte,
 ) []byte {
+	t.Helper()
 	tool, err := wasmtools.Default(ctx)
 	require.NoError(t, err)
 	wasm, err := tool.Parse(ctx, text)
@@ -140,6 +141,7 @@ func closeInstantiated(
 	loader *Loader,
 	module Module,
 ) {
+	t.Helper()
 	if module == nil {
 		return
 	}

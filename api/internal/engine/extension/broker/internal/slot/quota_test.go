@@ -76,7 +76,7 @@ func TestTable_WaitsForASlot(t *testing.T) {
 			admitted := make(chan extension.ID, 1)
 
 			enqueue(table, tt.second, Foreground, admitted)
-			require.Eventually(t, func() bool { return waiting(table) == 1 }, waitDeadline, waitInterval)
+			requireWaiting(t, table, 1)
 			requireNotAdmitted(t, admitted)
 
 			table.Release(ownerA)
@@ -107,4 +107,13 @@ func requireNotAdmitted(
 		require.Fail(t, "admitted before a slot was free")
 	default:
 	}
+}
+
+func requireWaiting(
+	t *testing.T,
+	table Table,
+	count int,
+) {
+	t.Helper()
+	require.Eventually(t, func() bool { return waiting(table) == count }, waitDeadline, waitInterval)
 }
