@@ -48,7 +48,6 @@ type folderActionsCase struct {
 	name     string
 	edit     func(manifest string) string
 	rename   string
-	icon     string
 	retry    string
 	declared bool
 	held     bool
@@ -56,7 +55,7 @@ type folderActionsCase struct {
 
 func TestFolderActions(t *testing.T) {
 	tests := []folderActionsCase{
-		{name: "an owner declaring the folder actions", edit: owning, rename: "demo.rename", icon: "demo.icon", retry: "demo.retry", declared: true, held: true},
+		{name: "an owner declaring the folder actions", edit: owning, rename: "demo.rename", retry: "demo.retry", declared: true, held: true},
 		{name: "an extension declaring none", edit: identity},
 	}
 	for _, tc := range tests {
@@ -69,11 +68,10 @@ func (c folderActionsCase) check(t *testing.T) {
 	r.turnOnEdited(t, c.edit)
 
 	rename, renames := r.ext.RenameAction(demoID)
-	icon, icons := r.ext.IconAction(demoID)
 	retry, retries := r.ext.RetryAction(demoID)
 
-	assert.Equal(t, []string{c.rename, c.icon, c.retry}, []string{rename, icon, retry})
-	assert.Equal(t, []bool{c.declared, c.declared, c.declared}, []bool{renames, icons, retries})
+	assert.Equal(t, []string{c.rename, c.retry}, []string{rename, retry})
+	assert.Equal(t, []bool{c.declared, c.declared}, []bool{renames, retries})
 	assert.Equal(t, c.held, r.ext.HeldAction(demoID, "demo.discard"))
 	assert.False(t, r.ext.HeldAction(demoID, "demo.retry"))
 }
