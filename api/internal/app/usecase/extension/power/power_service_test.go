@@ -47,11 +47,32 @@ type command struct {
 	run  func(power.Power, string) error
 }
 
+func enable(
+	p power.Power,
+	id string,
+) error {
+	return p.Enable(context.Background(), id)
+}
+
+func disable(
+	p power.Power,
+	id string,
+) error {
+	return p.Disable(context.Background(), id)
+}
+
+func restart(
+	p power.Power,
+	id string,
+) error {
+	return p.Restart(id)
+}
+
 func commands() []command {
 	return []command{
-		{name: "enable", run: func(p power.Power, id string) error { return p.Enable(context.Background(), id) }},
-		{name: "disable", run: func(p power.Power, id string) error { return p.Disable(context.Background(), id) }},
-		{name: "restart", run: func(p power.Power, id string) error { return p.Restart(id) }},
+		{name: "enable", run: enable},
+		{name: "disable", run: disable},
+		{name: "restart", run: restart},
 	}
 }
 
