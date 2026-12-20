@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 )
 
-type AllocPath struct {
+type Path struct {
 	Home      string
 	Space     string
 	Extension string
@@ -19,33 +19,33 @@ type AllocPath struct {
 	Key       string
 }
 
-func (c AllocPath) AggregateID() string {
+func (c Path) AggregateID() string {
 	return c.Space
 }
 
-func (c AllocPath) EventName() string {
+func (c Path) EventName() string {
 	return "folder.allocated." + c.Space
 }
 
-func (c AllocPath) ShouldSnapshot() bool {
+func (c Path) ShouldSnapshot() bool {
 	return true
 }
 
-func (c AllocPath) CommandID() string {
+func (c Path) CommandID() string {
 	if c.Key == "" {
 		return ""
 	}
 	return fmt.Sprintf("folder.allocate/%s/%s/%s", c.Space, c.Extension, c.Key)
 }
 
-func (c AllocPath) Validate(
+func (c Path) Validate(
 	current *ledger.Aggregate,
 ) error {
 	_, err := c.Path(current)
 	return err
 }
 
-func (c AllocPath) EmitEvent(
+func (c Path) EmitEvent(
 	current *ledger.Aggregate,
 ) ledger.Aggregate {
 	next := owned.Unchanged(current, c.Space)
@@ -61,7 +61,7 @@ func (c AllocPath) EmitEvent(
 	return next
 }
 
-func (c AllocPath) Path(
+func (c Path) Path(
 	current *ledger.Aggregate,
 ) (
 	path string,

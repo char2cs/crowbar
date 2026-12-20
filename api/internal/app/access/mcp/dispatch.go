@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
@@ -18,7 +17,7 @@ const methodInitialize = "initialize"
 type Dispatch struct {
 	engine      DispatchEngine
 	runners     DispatchRunners
-	folders     folder.Reader
+	folders     FolderReader
 	spaces      DispatchSpaces
 	servers     DispatchServers
 	core        DispatchCore

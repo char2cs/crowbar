@@ -5,14 +5,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestPlacementsOf(t *testing.T) {
-	tree := spy.WithThread(t, spy.Fixture(t, spy.TestSpace), "t-b", folder.Placement{Folder: "u-b"})
+	tree := WithThread(t, Fixture(t, TestSpace), "t-b", folder.Placement{Folder: "u-b"})
 	cases := []struct {
 		name string
 		ids  []thread.ID
@@ -27,13 +26,13 @@ func TestPlacementsOf(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, place.PlacementsOf(tree, tc.ids))
+			assert.Equal(t, tc.want, place.ByThread(tree, tc.ids))
 		})
 	}
 }
 
 func TestNearestOwnedFolder(t *testing.T) {
-	tree := spy.Fixture(t, spy.TestSpace)
+	tree := Fixture(t, TestSpace)
 	cases := []struct {
 		name  string
 		from  string

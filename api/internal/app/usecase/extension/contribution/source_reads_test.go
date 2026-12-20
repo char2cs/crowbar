@@ -2,21 +2,69 @@ package contribution_test
 
 import (
 	"encoding/json"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/internal/spy"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
+type fakeSource struct {
+	safe shape.SafeMode
+}
+
+func (fakeSource) Contributions() registry.Snapshot {
+	return registry.Snapshot{Revision: 7, Entries: []registry.Entry{{ID: "bare", UIDigest: "d"}, richEntry()}}
+}
+
+func (fakeSource) Catalogue() registry.Catalogue {
+	return registry.Catalogue{Revision: 9}
+}
+
+func (f fakeSource) SafeMode() shape.SafeMode {
+	return f.safe
+}
+
+func one[T any](
+	_ []T,
+) []T {
+	return make([]T, 1)
+}
+
+func richEntry() (
+	entry registry.Entry,
+) {
+	entry = registry.Entry{ID: "rich", Name: "Rich", UIDigest: "d"}
+	set := &entry.Contributions
+	set.IDETabs = one(set.IDETabs)
+	set.IDETabs[0].ID, set.IDETabs[0].Title, set.IDETabs[0].Entry = "t", "T", "e"
+	set.Views = one(set.Views)
+	set.Views[0].ID, set.Views[0].Entry, set.Views[0].For = "v", "e", "f"
+	set.Modals = one(set.Modals)
+	set.Modals[0].Params = []string{"p"}
+	set.Commands = one(set.Commands)
+	set.Commands[0].Opens = &registry.Opens{Modal: "m"}
+	set.Actions = one(set.Actions)
+	set.Actions[0].Opens = &registry.Opens{NewThread: &registry.NewThreadOpen{Mode: "fresh"}}
+	set.Actions[0].Input = &registry.DirectoryInput{Title: "Dir"}
+	set.Actions[0].Confirm = &registry.Confirm{Destructive: true}
+	set.Settings = []registry.Setting{{
+		Key: "rich.on", Section: "S", Title: "On", Description: "d", Type: "boolean", Default: true, Scope: "global",
+	}}
+	set.SettingsPage = "ui/index.html#settings"
+	set.Folders.Owner, set.Folders.Rename, set.Folders.Icon, set.Folders.Remove = true, "git.rename", "git.change-icon", "git.remove"
+	set.Folders.IconSources = []registry.IconSource{{ID: "forge", Label: "GitHub", Icon: "star"}}
+	return entry
+}
+
 func TestReaderServesTheRootSnapshots(t *testing.T) {
 	t.Parallel()
-	reads := spy.NewRig(&spy.FakeLife{}).Reads
+	reads := contribution.New(fakeSource{})
 
 	assert.Equal(t, uint64(7), reads.Contributions().Cursor)
 	assert.Equal(t, uint64(9), reads.Catalogue().Revision)
@@ -24,7 +72,7 @@ func TestReaderServesTheRootSnapshots(t *testing.T) {
 
 func TestContributionsViewIsCamelCaseWithEmptySlices(t *testing.T) {
 	t.Parallel()
-	view := spy.NewRig(&spy.FakeLife{}).Reads.Contributions()
+	view := contribution.New(fakeSource{}).Contributions()
 
 	body, err := json.Marshal(view.Extensions[0])
 
@@ -40,7 +88,7 @@ func TestContributionsViewIsCamelCaseWithEmptySlices(t *testing.T) {
 
 func TestContributionsViewMapsEverySurface(t *testing.T) {
 	t.Parallel()
-	view := spy.NewRig(&spy.FakeLife{}).Reads.Contributions()
+	view := contribution.New(fakeSource{}).Contributions()
 
 	rich := view.Extensions[1]
 	assert.Equal(t, model.ContributionIDETab{ID: "t", Title: "T", Entry: "e"}, rich.IDETabs[0])
@@ -54,7 +102,7 @@ func TestContributionsViewMapsEverySurface(t *testing.T) {
 
 func TestContributionsViewCarriesTheFoldersDeclaration(t *testing.T) {
 	t.Parallel()
-	view := spy.NewRig(&spy.FakeLife{}).Reads.Contributions()
+	view := contribution.New(fakeSource{}).Contributions()
 
 	body, err := json.Marshal(view.Extensions[1].Folders)
 
@@ -75,8 +123,7 @@ func TestSafeModeView(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			life := &spy.FakeLife{}
-			_, _, reads := extension.New(life, life, life, spy.FakeReads{Safe: tc.safe})
+			reads := contribution.New(fakeSource{safe: tc.safe})
 
 			assert.Equal(t, tc.want, reads.SafeMode())
 		})

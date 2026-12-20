@@ -265,15 +265,6 @@ func (e *extension) RenameAction(
 	return e.registry.RenameAction(owner)
 }
 
-func (e *extension) IconAction(
-	owner domainextension.ID,
-) (
-	action string,
-	declared bool,
-) {
-	return e.registry.IconAction(owner)
-}
-
 func (e *extension) RetryAction(
 	owner domainextension.ID,
 ) (

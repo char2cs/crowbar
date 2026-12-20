@@ -11,7 +11,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 )
 
@@ -23,7 +22,7 @@ func TestProject_ReportsAWriteThatTheDatabaseRefuses(t *testing.T) {
 	err = events.Atomically(ctx, func(tx models.Tx) error {
 		return store.Project(ctx, tx, models.Event[ledger.Aggregate]{
 			Version:   1,
-			Aggregate: ledger.NewAggregate(spy.TestSpace),
+			Aggregate: ledger.NewAggregate(TestSpace),
 		})
 	})
 

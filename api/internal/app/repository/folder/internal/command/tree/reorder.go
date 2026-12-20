@@ -17,7 +17,7 @@ func ReorderFolder(
 	index int,
 	working threadview.Working,
 ) asynxModels.Command[ledger.Aggregate] {
-	return TreeEdit{
+	return Edit{
 		Space: space,
 		Name:  "reordered",
 		Apply: func(

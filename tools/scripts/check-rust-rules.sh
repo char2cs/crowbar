@@ -170,6 +170,17 @@ run_dir() {
   fi
 }
 
+scan_roots() {
+  local r abs rel
+  for r in "$@"; do
+    [[ -d $r ]] || continue
+    abs=$(cd "$r" && pwd)
+    rel=${abs#"$repo"/}
+    scope_prefix="$rel/"
+    run_dir "$abs" | sed -E "s#^([^ :]+:[0-9]+: \\[)#$rel/\\1#"
+  done | awk '!seen[$0]++'
+}
+
 self_test() {
   local td="$here/testdata/rust-rules" rc=0 out case_dir tag tmp
   scope_prefix=""
@@ -180,6 +191,8 @@ self_test() {
     out=$(run_dir "$case_dir" 2>&1)
     if grep -q "\[$tag\]" <<<"$out"; then echo "ok   bad/$tag"; else echo "FAIL bad/$tag not detected"; echo "$out"; rc=1; fi
   done
+  out=$(scan_roots "$td/bad/module-count" "$td/bad/module-count/crates/c" | grep -c '\[module-count\]')
+  if [[ $out == 1 ]]; then echo "ok   module-count reported once"; else echo "FAIL module-count reported $out times"; rc=1; fi
   tmp=$(mktemp -d); mkdir -p "$tmp/src"
   seq 1 501 | sed 's/.*/const X: u32 = 1;/' >"$tmp/src/big.rs"
   out=$(run_dir "$tmp" 2>&1); rm -rf "$tmp"
@@ -210,13 +223,7 @@ done
 [[ -n $base ]] && collect_changed "$base"
 trap '[[ -n $changed_list ]] && rm -f "$changed_list"' EXIT
 findings=$(mktemp)
-for r in "${roots[@]}"; do
-  [[ -d $r ]] || continue
-  abs=$(cd "$r" && pwd)
-  rel=${abs#"$repo"/}
-  scope_prefix="$rel/"
-  run_dir "$abs" | sed -E "s#^([^ :]+:[0-9]+: \\[)#$rel/\\1#" >>"$findings"
-done
+scan_roots "${roots[@]}" >"$findings"
 cat "$findings"
 count=$(wc -l <"$findings")
 rm -f "$findings"

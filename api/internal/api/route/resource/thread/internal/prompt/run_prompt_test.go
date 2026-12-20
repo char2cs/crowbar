@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
-	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
 )
 
 func TestPrompt(t *testing.T) {

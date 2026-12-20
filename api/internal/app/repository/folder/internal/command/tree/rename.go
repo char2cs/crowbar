@@ -12,7 +12,7 @@ func RenameFolder(
 	id string,
 	label string,
 ) asynxModels.Command[ledger.Aggregate] {
-	return TreeEdit{
+	return Edit{
 		Space: space,
 		Name:  "renamed",
 		Apply: func(

@@ -7,15 +7,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 )
 
 func TestProject_FactCarriesTheFolderAndAStableID(t *testing.T) {
-	f := spy.Open(t)
-	created := spy.UserFolder(t, "first")
-	require.NoError(t, f.Project(t, ledger.NewAggregate(spy.TestSpace), spy.AggregateOf(t, created), 4))
+	f := Open(t)
+	created := UserFolder(t, "first")
+	require.NoError(t, f.Project(t, ledger.NewAggregate(TestSpace), AggregateOf(t, created), 4))
 
 	var decoded struct {
 		ID      string
@@ -31,14 +30,14 @@ func TestProject_FactCarriesTheFolderAndAStableID(t *testing.T) {
 	assert.Equal(t, "space-1/4/first", decoded.ID)
 	assert.Equal(t, "folder.created", decoded.Name)
 	assert.Equal(t, "first", decoded.Target)
-	assert.Equal(t, spy.TestSpace, decoded.Space)
+	assert.Equal(t, TestSpace, decoded.Space)
 	assert.Equal(t, record.FolderRecordOf(created).Label, decoded.Payload.Label)
 }
 
 func TestProject_DeletedFactCarriesTheLastKnownFolder(t *testing.T) {
-	f := spy.Open(t)
-	gone := spy.UserFolder(t, "gone")
-	require.NoError(t, f.Project(t, spy.AggregateOf(t, gone), ledger.NewAggregate(spy.TestSpace), 5))
+	f := Open(t)
+	gone := UserFolder(t, "gone")
+	require.NoError(t, f.Project(t, AggregateOf(t, gone), ledger.NewAggregate(TestSpace), 5))
 
 	var decoded struct {
 		Payload record.FolderRecord

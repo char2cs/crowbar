@@ -5,8 +5,8 @@ import (
 	"io"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/view"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 )
 
 type uploadService struct {
@@ -41,11 +41,11 @@ func (s *uploadService) Append(
 	next int64,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return 0, fmt.Errorf("thread: append upload: %w", err)
 	}
 	if uploadID == "" {
-		return 0, fmt.Errorf("thread: append upload: %w", argument.ErrUploadRequired)
+		return 0, fmt.Errorf("thread: append upload: %w", threadargument.ErrUploadRequired)
 	}
 	if offset < 0 {
 		return 0, fmt.Errorf("thread: append upload: %w", ErrOffsetInvalid)
@@ -73,7 +73,7 @@ func (s *uploadService) Complete(
 	if err != nil {
 		return model.ThreadAttachmentView{}, fmt.Errorf("thread: complete upload %s of %s: %w", uploadID, id, err)
 	}
-	return view.AttachmentView(kept), nil
+	return threadmapper.AttachmentView(kept), nil
 }
 
 func checkUpload(
@@ -81,11 +81,17 @@ func checkUpload(
 	uploadID string,
 	fileName string,
 ) error {
-	if err := argument.RequireThread(id); err != nil {
+	if err := threadargument.RequireThread(id); err != nil {
 		return err
 	}
 	if uploadID == "" || fileName == "" {
-		return argument.ErrUploadRequired
+		return threadargument.ErrUploadRequired
 	}
 	return nil
+}
+
+func New(
+	chunker Chunker,
+) Upload {
+	return &uploadService{chunker: chunker}
 }

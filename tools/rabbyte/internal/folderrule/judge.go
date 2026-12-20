@@ -21,27 +21,27 @@ const (
 
 func Judge(
 	root string,
-	counts map[string]int,
+	sources map[string][]string,
 	isModule func(dir string) bool,
 ) (findings []finding.Finding) {
-	findings = append(findings, crowded(counts)...)
-	findings = append(findings, lonely(counts)...)
-	return append(findings, grouping(root, counts, isModule)...)
+	findings = append(findings, crowded(sources)...)
+	findings = append(findings, lonely(sources)...)
+	return append(findings, grouping(root, sources, isModule)...)
 }
 
-func crowded(counts map[string]int) (findings []finding.Finding) {
-	for _, dir := range slices.Sorted(maps.Keys(counts)) {
-		if counts[dir] > maxSources {
-			message := fmt.Sprintf(crowdedMessage, counts[dir], maxSources)
+func crowded(sources map[string][]string) (findings []finding.Finding) {
+	for _, dir := range slices.Sorted(maps.Keys(sources)) {
+		if len(sources[dir]) > maxSources {
+			message := fmt.Sprintf(crowdedMessage, len(sources[dir]), maxSources)
 			findings = append(findings, folderFinding(dir, message))
 		}
 	}
 	return findings
 }
 
-func lonely(counts map[string]int) (findings []finding.Finding) {
-	for _, dir := range slices.Sorted(maps.Keys(counts)) {
-		if counts[dir] == 1 {
+func lonely(sources map[string][]string) (findings []finding.Finding) {
+	for _, dir := range slices.Sorted(maps.Keys(sources)) {
+		if len(sources[dir]) == 1 && !exemptSingleFile(dir, sources[dir][0]) {
 			findings = append(findings, folderFinding(dir, lonelyMessage))
 		}
 	}
@@ -50,17 +50,17 @@ func lonely(counts map[string]int) (findings []finding.Finding) {
 
 func grouping(
 	root string,
-	counts map[string]int,
+	sources map[string][]string,
 	isModule func(dir string) bool,
 ) (findings []finding.Finding) {
 	ancestors := map[string]bool{}
-	for dir := range counts {
+	for dir := range sources {
 		for parent := filepath.Dir(dir); within(root, parent); parent = filepath.Dir(parent) {
 			ancestors[parent] = true
 		}
 	}
 	for _, dir := range slices.Sorted(maps.Keys(ancestors)) {
-		if counts[dir] == 0 && !allowedGrouping(dir, isModule) {
+		if len(sources[dir]) == 0 && !allowedGrouping(dir, isModule) {
 			findings = append(findings, folderFinding(dir, emptyMessage))
 		}
 	}

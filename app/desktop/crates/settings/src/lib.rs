@@ -1,25 +1,17 @@
-mod catalog;
 mod keys;
-mod records;
 mod schema;
 mod state;
 mod test_support;
 mod values;
 
-pub use catalog::{
+pub use keys::Capture;
+pub use keys::ChordSource;
+pub use keys::{ModifierKey, Pressed, Refusal, Shortcut, ShortcutGroup};
+pub use schema::catalog::{
     AGENT_RECORDS, DESCRIPTOR_RECORDS, DEVICE_ADDRESS, DEVICE_CONNECTIONS, DEVICE_LISTENING,
     DEVICE_RECORDS, EXTENSION_RECORDS, EXTENSION_SAFE_MODE, ExtensionSection, ExtensionSpec,
     HOST_RECORDS, KEYBINDING_OVERRIDES, KEYBINDING_PRESET, SESSION_RECORDS, SettingKind,
     SettingSpec, default_schema, preset_overrides, schema_with_extensions,
-};
-pub use keys::Capture;
-pub use keys::ChordSource;
-pub use keys::{ModifierKey, Pressed, Refusal, Shortcut, ShortcutGroup};
-#[cfg(feature = "fake")]
-pub use records::FakeBackend;
-pub use records::{
-    FlagLook, Line, Record, RecordAction, RecordBackend, RecordCommand, RecordFlag, Records,
-    Review, ReviewAsk, ReviewTool, Tone,
 };
 pub use schema::{Action, Block, ButtonFace, ButtonSpec};
 pub use schema::{
@@ -28,6 +20,12 @@ pub use schema::{
 };
 pub use schema::{ChoiceSource, Confirm, Control, ControlWidth};
 pub use state::Effect;
+#[cfg(feature = "fake")]
+pub use state::records::FakeBackend;
+pub use state::records::{
+    FlagLook, Line, Record, RecordAction, RecordBackend, RecordCommand, RecordFlag, Records,
+    Review, ReviewAsk, ReviewTool, Tone,
+};
 pub use state::{Prompt, RailMove, State};
 pub use values::{
     Backend, Follow, Key, Listener, Read, Snapshot, Subscription, Value, Values, Write,

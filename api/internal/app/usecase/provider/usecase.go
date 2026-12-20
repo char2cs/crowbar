@@ -12,6 +12,6 @@ type Usecase struct {
 	Catalog     catalog.Catalog
 	Selection   selection.Selection
 	Manifest    manifest.Manifest
-	Descriptors descriptor.Descriptors
+	Descriptors descriptor.Descriptor
 	Slash       slash.Slash
 }

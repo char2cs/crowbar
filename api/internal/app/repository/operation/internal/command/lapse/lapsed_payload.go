@@ -1,5 +1,5 @@
 package lapse
 
-type leaseLapsedPayload struct {
+type lapsedPayload struct {
 	Reason string `json:"reason"`
 }

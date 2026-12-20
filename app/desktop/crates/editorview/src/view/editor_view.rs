@@ -13,7 +13,7 @@ use crate::look::theme::highlight_name;
 use crate::look::theme::ink;
 use crate::view::editor_view::find::occurrence_session::OccurrenceSession;
 use crate::view::editor_view::widget::text_area::presented_scroll::PresentedScroll;
-use crate::view::keys::save_key::CONTEXT;
+use crate::view::save_key::CONTEXT;
 use crate::{Access, Caret, DocumentEvent, EditorEvent, Opening, Settings};
 
 const BODY: &str = "editor-body";

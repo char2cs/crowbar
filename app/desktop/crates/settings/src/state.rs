@@ -15,6 +15,7 @@ use chord::Primary;
 
 mod display;
 mod edit;
+pub(crate) mod records;
 mod schema_follow;
 mod shortcuts;
 #[cfg(test)]

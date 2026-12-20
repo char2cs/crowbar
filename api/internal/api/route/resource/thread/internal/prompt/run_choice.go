@@ -8,13 +8,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/reply"
 )
 
 func answerChoice(
-	reads read.Reads,
-	answers answer.Answers,
+	reads read.Read,
+	answers reply.Answers,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -31,7 +31,7 @@ func answerChoice(
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return
 		}
-		err := answers.Answer(c.Request.Context(), answer.AnswerRequest{
+		err := answers.Answer(c.Request.Context(), reply.AnswerRequest{
 			Thread:  c.Param(scope.ThreadParam),
 			Choice:  c.Param(choiceParam),
 			Options: in.OptionIDs,

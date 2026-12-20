@@ -16,12 +16,12 @@ func Expire(
 	ops store.Operations,
 	now time.Time,
 ) error {
-	return lapse.LapseWhere(ctx, ops, now, TimedOut, expiredAt(now))
+	return lapse.Where(ctx, ops, now, TimedOut, expiredAt(now))
 }
 
 func expiredAt(
 	now time.Time,
-) lapse.LeaseDue {
+) lapse.Due {
 	return func(op domainoperation.Operation) bool {
 		return lapse.IsHeld(op) && op.Lease.Expired(now)
 	}

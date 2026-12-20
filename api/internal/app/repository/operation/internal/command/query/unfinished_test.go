@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/query"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -29,10 +28,10 @@ func idsOf(
 func TestUnfinished(t *testing.T) {
 	t.Parallel()
 
-	ops, _ := spy.Seeded(t)
+	ops, _ := Seeded(t)
 
 	got, err := query.Unfinished(context.Background(), ops)
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{spy.RunningID, spy.LapsedID, spy.CreateID, spy.LapsedNew}, idsOf(got))
+	assert.Equal(t, []string{RunningID, LapsedID, CreateID, LapsedNew}, idsOf(got))
 }

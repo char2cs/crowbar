@@ -6,7 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	extensioninstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	extensioninstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 

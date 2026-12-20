@@ -1,11 +1,12 @@
 package tree
 
 import (
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/gin-gonic/gin"
 
+	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
 )
 
@@ -22,7 +23,7 @@ func Register(
 }
 
 func tree(
-	reader read.Reader,
+	reader reading.Reader,
 ) (
 	handler gin.HandlerFunc,
 ) {

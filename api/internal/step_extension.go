@@ -6,7 +6,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
-	folderextension "github.com/char2cs/crowbar/api/internal/app/repository/folder/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
@@ -69,7 +68,7 @@ func extensionPorts(
 		Logger:     e.logger,
 		Home:       e.home.Root(),
 		Bundled:    extension.BundledGit(),
-		Spaces:     in.repos.SpaceReader,
+		Spaces:     in.repos.Space.Reader,
 		Settings:   in.repos.SettingExt,
 		Emitter:    in.bus,
 		Signals:    in.bus,
@@ -89,17 +88,15 @@ func extensionPorts(
 func extensionFolders(
 	in layers,
 ) wire.FolderPorts {
-	repo := in.repos.Folder
-	folders := folderextension.NewFolders(repo)
-	paths := folderextension.NewPaths(repo)
+	roles := in.repos.Folder.Extension
 	return wire.FolderPorts{
-		Lister:      folders,
-		Writer:      folders,
-		Ignore:      folderextension.NewIgnore(repo),
-		Icons:       folderextension.NewIcons(repo),
-		Allocator:   paths,
-		Allocations: paths,
-		Allocated:   folderextension.NewAllocations(repo),
+		Lister:      roles.Folders,
+		Writer:      roles.Folders,
+		Ignore:      roles.Ignore,
+		Icons:       roles.Icons,
+		Allocator:   roles.Paths,
+		Allocations: roles.Paths,
+		Allocated:   roles.Allocations,
 	}
 }
 
@@ -113,7 +110,7 @@ func extensionThreads(
 func extensionOperations(
 	in layers,
 ) wire.OperationPorts {
-	ops := in.repos.ExtensionOps
+	ops := in.repos.Operation.Extension
 	return wire.OperationPorts{Starter: ops, Lease: ops, Cancel: ops, Finisher: ops}
 }
 

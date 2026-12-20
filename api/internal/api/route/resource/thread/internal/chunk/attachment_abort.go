@@ -10,8 +10,8 @@ import (
 )
 
 func abortUpload(
-	reads read.Reads,
-	attachments threadattachment.Attachments,
+	reads read.Read,
+	attachments threadattachment.Attachment,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !scope.InSpace(c, reads) {

@@ -24,7 +24,7 @@ BEGIN { inblock = 0; types = 0; run_len = 0; mocks = 0; comps = 0; classes = 0 }
   if (mode == "src" && code ~ /[A-Za-z0-9_)\]]!(\.|\[|\)|;|,|$)/ && code !~ /!==|!=/) report(NR, "non-null", "non-null assertion (!): narrow with a guard instead")
   if (code ~ /export \* from/) report(NR, "barrel", "export * barrel: import from the defining module")
   if (mode == "src" && code ~ /^(let|var) /) report(NR, "global", "module-level mutable binding (let/var): pass state in")
-  if (code ~ /^(export )?const [A-Za-z0-9_]+ *(:[^=]+)?= *new (Map|Set|WeakMap|WeakSet)\(/ && mode == "src") report(NR, "global", "module-level mutable collection: own it in a class/store passed in")
+  if (code ~ /^(export )?const [A-Za-z0-9_]+ *(:[^=]+)?= *new (Map|Set|WeakMap|WeakSet)(<[^(]*>)? *\(/ && mode == "src") report(NR, "global", "module-level mutable collection: own it in a class/store passed in")
   if (code ~ /(globalThis|window)\.[A-Za-z_]+ *=[^=]/) report(NR, "global", "assigning to globalThis/window")
   if (code ~ /console\.(log|debug|info)\(/ && mode == "src") report(NR, "console", "console output in source: use the logging/report path")
   if (mode == "src") {

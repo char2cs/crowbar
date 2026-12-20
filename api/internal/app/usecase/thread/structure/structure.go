@@ -22,11 +22,3 @@ type Structure interface {
 		err error,
 	)
 }
-
-func New(
-	mover Mover,
-	canceller MoveCanceller,
-	deleter Deleter,
-) Structure {
-	return &structureService{mover: mover, canceller: canceller, deleter: deleter}
-}

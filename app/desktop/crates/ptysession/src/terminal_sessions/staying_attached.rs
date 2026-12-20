@@ -1,15 +1,15 @@
 use tokio_tungstenite::client_async;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 
+use crate::daemon::rest::SessionPaths;
+use crate::daemon::stream::Attachment;
+use crate::daemon::stream::End;
+use crate::daemon::stream::Reconnect;
+use crate::daemon::stream::pump;
+use crate::daemon::stream::recover;
+use crate::daemon::stream::{header, stream_error, within};
 use crate::error::Result;
 use crate::journal_sink::emit;
-use crate::rest::SessionPaths;
-use crate::stream::Attachment;
-use crate::stream::End;
-use crate::stream::Reconnect;
-use crate::stream::pump;
-use crate::stream::recover;
-use crate::stream::{header, stream_error, within};
 use crate::terminal_sessions::TerminalSessions;
 use crate::terminal_sessions::terminal_session_event::TerminalSessionEvent;
 
@@ -85,8 +85,8 @@ impl TerminalSessions {
 
 #[cfg(test)]
 mod tests {
-    use crate::report::Report;
-    use crate::rest::Binding;
+    use crate::daemon::rest::Binding;
+    use crate::terminal_sessions::Report;
     use crate::test_support::{
         CREATED, NONE_LISTED, View, all_reports, daemon_answering, memory_dial, serve_then_drop,
         sessions,

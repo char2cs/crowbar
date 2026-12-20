@@ -10,34 +10,34 @@ import (
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
-type OwnerRemove struct {
+type Remove struct {
 	Space   string
 	Owner   folder.Owner
 	Key     string
-	Removal OwnerRemoval
+	Removal Removal
 	Working threadview.Working
 }
 
-func (c OwnerRemove) AggregateID() string {
+func (c Remove) AggregateID() string {
 	return c.Space
 }
 
-func (c OwnerRemove) EventName() string {
+func (c Remove) EventName() string {
 	return "folder.owner-removed." + c.Space
 }
 
-func (c OwnerRemove) ShouldSnapshot() bool {
+func (c Remove) ShouldSnapshot() bool {
 	return true
 }
 
-func (c OwnerRemove) Validate(
+func (c Remove) Validate(
 	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
-func (c OwnerRemove) EmitEvent(
+func (c Remove) EmitEvent(
 	current *ledger.Aggregate,
 ) ledger.Aggregate {
 	next, err := c.next(current)
@@ -47,7 +47,7 @@ func (c OwnerRemove) EmitEvent(
 	return next
 }
 
-func (c OwnerRemove) next(
+func (c Remove) next(
 	current *ledger.Aggregate,
 ) (
 	next ledger.Aggregate,
@@ -70,13 +70,13 @@ func (c OwnerRemove) next(
 	return c.apply(aggregate, tree, stored)
 }
 
-func (c OwnerRemove) wrap(
+func (c Remove) wrap(
 	err error,
 ) error {
 	return fmt.Errorf("folder: remove %s: %w", c.Key, err)
 }
 
-func (c OwnerRemove) permitted(
+func (c Remove) permitted(
 	stored folder.Folder,
 ) error {
 	if c.Removal.LeaseHeldByOther {
@@ -90,7 +90,7 @@ func (c OwnerRemove) permitted(
 	return nil
 }
 
-func (c OwnerRemove) apply(
+func (c Remove) apply(
 	aggregate ledger.Aggregate,
 	tree domaintree.Tree,
 	stored folder.Folder,
@@ -108,7 +108,7 @@ func (c OwnerRemove) apply(
 	return aggregate.WithTree(removed), nil
 }
 
-func (c OwnerRemove) leavesDetached(
+func (c Remove) leavesDetached(
 	tree domaintree.Tree,
 	stored folder.Folder,
 ) bool {
@@ -117,7 +117,7 @@ func (c OwnerRemove) leavesDetached(
 	return pathGone && ready && len(tree.Children(stored.ID)) > 0
 }
 
-func (c OwnerRemove) detach(
+func (c Remove) detach(
 	aggregate ledger.Aggregate,
 	tree domaintree.Tree,
 	stored folder.Folder,

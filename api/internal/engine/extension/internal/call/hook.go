@@ -11,12 +11,6 @@ type Hook interface {
 		action string,
 		declared bool,
 	)
-	IconAction(
-		owner extension.ID,
-	) (
-		action string,
-		declared bool,
-	)
 	RetryAction(
 		owner extension.ID,
 	) (

@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
 )
 
 func TestRunPromptBodySelection(t *testing.T) {

@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/alloc"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -15,16 +14,16 @@ import (
 
 func allocateOf(
 	hint string,
-) alloc.AllocPath {
-	return alloc.AllocPath{Home: spy.TestHome, Space: spy.TestSpace, Extension: spy.Extension, Hint: hint, Key: "call-1"}
+) alloc.Path {
+	return alloc.Path{Home: TestHome, Space: TestSpace, Extension: Extension, Hint: hint, Key: "call-1"}
 }
 
 func allocated(
 	paths ...string,
 ) *ledger.Aggregate {
-	aggregate := ledger.NewAggregate(spy.TestSpace)
+	aggregate := ledger.NewAggregate(TestSpace)
 	for _, path := range paths {
-		aggregate.Allocations = append(aggregate.Allocations, record.AllocationRecord{Space: spy.TestSpace, Path: path, Extension: spy.Extension})
+		aggregate.Allocations = append(aggregate.Allocations, record.AllocationRecord{Space: TestSpace, Path: path, Extension: Extension})
 	}
 	return &aggregate
 }
@@ -36,13 +35,13 @@ func TestAllocate_ReturnsTheNextGenerationUnderTheExtensionDirectory(t *testing.
 		hint    string
 		want    string
 	}{
-		{"first allocation", nil, "feat-x", spy.ExtDir + "feat-x.1"},
-		{"empty aggregate", allocated(), "feat-x", spy.ExtDir + "feat-x.1"},
-		{"after one", allocated(spy.ExtDir + "feat-x.1"), "feat-x", spy.ExtDir + "feat-x.2"},
-		{"after a gap", allocated(spy.ExtDir+"feat-x.1", spy.ExtDir+"feat-x.5"), "feat-x", spy.ExtDir + "feat-x.6"},
-		{"other hint is unaffected", allocated(spy.ExtDir + "feat-y.4"), "feat-x", spy.ExtDir + "feat-x.1"},
-		{"a longer name is not a generation", allocated(spy.ExtDir + "feat-x.2.bak"), "feat-x", spy.ExtDir + "feat-x.1"},
-		{"nested hint", allocated(spy.ExtDir + "a/b.1"), "a/b", spy.ExtDir + "a/b.2"},
+		{"first allocation", nil, "feat-x", ExtDir + "feat-x.1"},
+		{"empty aggregate", allocated(), "feat-x", ExtDir + "feat-x.1"},
+		{"after one", allocated(ExtDir + "feat-x.1"), "feat-x", ExtDir + "feat-x.2"},
+		{"after a gap", allocated(ExtDir+"feat-x.1", ExtDir+"feat-x.5"), "feat-x", ExtDir + "feat-x.6"},
+		{"other hint is unaffected", allocated(ExtDir + "feat-y.4"), "feat-x", ExtDir + "feat-x.1"},
+		{"a longer name is not a generation", allocated(ExtDir + "feat-x.2.bak"), "feat-x", ExtDir + "feat-x.1"},
+		{"nested hint", allocated(ExtDir + "a/b.1"), "a/b", ExtDir + "a/b.2"},
 	}
 
 	for _, tc := range tests {
@@ -56,27 +55,27 @@ func TestAllocate_ReturnsTheNextGenerationUnderTheExtensionDirectory(t *testing.
 }
 
 func TestAllocate_RecordsTheAllocationDurablyWithoutTouchingTheInput(t *testing.T) {
-	current := allocated(spy.ExtDir + "feat-x.1")
+	current := allocated(ExtDir + "feat-x.1")
 
-	got := spy.Applied(t, allocateOf("feat-x"), current)
+	got := Applied(t, allocateOf("feat-x"), current)
 
 	assert.Len(t, current.Allocations, 1)
 	require.Len(t, got.Allocations, 2)
-	assert.Equal(t, record.AllocationRecord{Space: spy.TestSpace, Path: spy.ExtDir + "feat-x.2", Extension: spy.Extension}, got.Allocations[1])
-	assert.True(t, alloc.Allocated(&got, spy.Extension, spy.ExtDir+"feat-x.2"))
+	assert.Equal(t, record.AllocationRecord{Space: TestSpace, Path: ExtDir + "feat-x.2", Extension: Extension}, got.Allocations[1])
+	assert.True(t, alloc.Held(&got, Extension, ExtDir+"feat-x.2"))
 }
 
 func TestAllocate_AnAggregateThatNeverExistedGetsTheFirstRecord(t *testing.T) {
-	got := spy.Applied(t, allocateOf("feat-x"), nil)
+	got := Applied(t, allocateOf("feat-x"), nil)
 
-	assert.Equal(t, spy.TestSpace, got.Space)
+	assert.Equal(t, TestSpace, got.Space)
 	assert.Len(t, got.Allocations, 1)
 }
 
 func TestAllocate_RefusesAHintOutsideTheExtensionDirectory(t *testing.T) {
 	for _, hint := range []string{"", ".", "..", "../other", "/etc", "a/../../b"} {
 		t.Run(hint, func(t *testing.T) {
-			spy.RefusedWith(t, allocateOf(hint), allocated(), problem.InvalidArgument)
+			RefusedWith(t, allocateOf(hint), allocated(), problem.InvalidArgument)
 		})
 	}
 }
@@ -87,8 +86,8 @@ func TestAllocate_RefusesWithoutASpaceOrAnExtension(t *testing.T) {
 	noExtension := allocateOf("feat-x")
 	noExtension.Extension = ""
 
-	spy.RefusedWith(t, noSpace, nil, problem.InvalidArgument)
-	spy.RefusedWith(t, noExtension, allocated(), problem.InvalidArgument)
+	RefusedWith(t, noSpace, nil, problem.InvalidArgument)
+	RefusedWith(t, noExtension, allocated(), problem.InvalidArgument)
 }
 
 func TestAllocate_AReplayCarriesTheSameCommandID(t *testing.T) {
@@ -107,7 +106,7 @@ func TestAllocate_AReplayCarriesTheSameCommandID(t *testing.T) {
 func TestAllocate_IdentifiesItsAggregateAndEvent(t *testing.T) {
 	cmd := allocateOf("feat-x")
 
-	assert.Equal(t, spy.TestSpace, cmd.AggregateID())
-	assert.Equal(t, "folder.allocated."+spy.TestSpace, cmd.EventName())
+	assert.Equal(t, TestSpace, cmd.AggregateID())
+	assert.Equal(t, "folder.allocated."+TestSpace, cmd.EventName())
 	assert.True(t, cmd.ShouldSnapshot())
 }

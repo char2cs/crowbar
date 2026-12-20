@@ -63,7 +63,7 @@ func (c timerCase) check(t *testing.T) {
 	ticker := fakeTicker{now: at, ticks: make(chan time.Time)}
 	expirer := fakeExpirer{seen: make(chan time.Time), err: c.expireErr}
 	reports := make(chan error, 2)
-	running := timer.NewLeaseTimer(expirer, ticker, func(err error) { reports <- err })
+	running := timer.New(expirer, ticker, func(err error) { reports <- err })
 	require.NoError(t, running.Start(context.Background()))
 
 	for range 2 {
@@ -82,7 +82,7 @@ func TestLeaseTimerStartTwice(t *testing.T) {
 	t.Parallel()
 
 	ticker := fakeTicker{ticks: make(chan time.Time)}
-	running := timer.NewLeaseTimer(fakeExpirer{seen: make(chan time.Time)}, ticker, func(error) {})
+	running := timer.New(fakeExpirer{seen: make(chan time.Time)}, ticker, func(error) {})
 	require.NoError(t, running.Start(context.Background()))
 
 	err := running.Start(context.Background())

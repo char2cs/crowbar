@@ -10,7 +10,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/importer"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
@@ -22,8 +21,8 @@ const (
 )
 
 type migrateDrop struct {
-	operations importer.Importer
-	view       string
+	importOperation func(context.Context, domainoperation.Operation) error
+	view            string
 }
 
 func (m migrateDrop) Open(
@@ -41,7 +40,7 @@ func (m migrateDrop) PutOperation(
 	ctx context.Context,
 	op domainoperation.Operation,
 ) error {
-	return m.operations.Import(ctx, op)
+	return m.importOperation(ctx, op)
 }
 
 func (m migrateDrop) DropLegacy(

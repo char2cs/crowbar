@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	commandtree "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -18,21 +17,21 @@ func TestCreateFolder_PlacesAUserFolderAtTheDropIndex(t *testing.T) {
 		index  int
 		want   []string
 	}{
-		{"first at the top", spy.NoParent, 0, []string{"new", "u-a", "u-b", "repo"}},
-		{"middle at the top", spy.NoParent, 2, []string{"u-a", "u-b", "new", "repo"}},
-		{"past the end clamps", spy.NoParent, 99, []string{"u-a", "u-b", "repo", "new"}},
+		{"first at the top", NoParent, 0, []string{"new", "u-a", "u-b", "repo"}},
+		{"middle at the top", NoParent, 2, []string{"u-a", "u-b", "new", "repo"}},
+		{"past the end clamps", NoParent, 99, []string{"u-a", "u-b", "repo", "new"}},
 		{"inside a user folder", "u-a", 1, []string{"u-deep", "new", "u-deep2", "t-a"}},
 		{"inside an owned folder", "repo", 0, []string{"new", "u-in"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := spy.SeededTree(t)
+			ax := SeededTree(t)
 
-			tree, err := spy.Send(t, ax, commandtree.CreateFolder(spy.TestSpace, "new", tc.parent, " Fresh ", tc.index))
+			tree, err := Send(t, ax, commandtree.CreateFolder(TestSpace, "new", tc.parent, " Fresh ", tc.index))
 
 			require.NoError(t, err)
-			assert.Equal(t, tc.want, spy.Orders(tree, tc.parent))
-			spy.GapFree(t, tree)
+			assert.Equal(t, tc.want, Orders(tree, tc.parent))
+			GapFree(t, tree)
 			created, _ := tree.Folder("new")
 			assert.True(t, created.Owner().IsUser())
 			assert.Equal(t, "Fresh", created.Style.Label)
@@ -57,9 +56,9 @@ func TestCreateFolder_Refusals(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := spy.SeededTree(t)
+			ax := SeededTree(t)
 
-			_, err := spy.Send(t, ax, commandtree.CreateFolder(spy.TestSpace, tc.id, tc.parent, tc.label, 0))
+			_, err := Send(t, ax, commandtree.CreateFolder(TestSpace, tc.id, tc.parent, tc.label, 0))
 
 			assert.Equal(t, tc.code, problem.CodeOf(err))
 		})

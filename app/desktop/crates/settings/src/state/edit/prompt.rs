@@ -1,5 +1,3 @@
-mod buttons;
-
 use crate::schema::Confirm;
 use crate::state::edit::Effect;
 

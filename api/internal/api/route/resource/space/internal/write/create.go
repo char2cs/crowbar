@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	spacecreate "github.com/char2cs/crowbar/api/internal/app/usecase/space/create"
+	spacecreate "github.com/char2cs/crowbar/api/internal/app/usecase/space/creation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 

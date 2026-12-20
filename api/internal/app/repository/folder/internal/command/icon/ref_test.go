@@ -20,7 +20,7 @@ func TestIconRef_IsTheSha256OfTheImage(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, icon.IconRef([]byte(tc.image)))
+			assert.Equal(t, tc.want, icon.Ref([]byte(tc.image)))
 		})
 	}
 }

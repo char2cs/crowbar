@@ -12,7 +12,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainowned "github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
@@ -20,6 +19,7 @@ import (
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"

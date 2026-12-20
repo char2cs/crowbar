@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -21,9 +20,9 @@ func carriedFailure(
 	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	return domainoperation.Operation{
 		ID:        id,
-		Kind:      spy.TestKind,
+		Kind:      TestKind,
 		Label:     "Adding worktree",
-		Space:     spy.TestSpace,
+		Space:     TestSpace,
 		State:     domainoperation.Failed,
 		Items:     []domainoperation.Item{{ID: "a", Label: "A", State: domainoperation.Failed}},
 		Error:     &problem.Problem{Code: problem.Internal, Message: "boom"},
@@ -41,9 +40,9 @@ type importCase struct {
 }
 
 func TestImport(t *testing.T) {
-	open := carriedFailure(spy.OtherID)
+	open := carriedFailure(OtherID)
 	open.State = domainoperation.Running
-	lapsed := carriedFailure(spy.OtherID)
+	lapsed := carriedFailure(OtherID)
 	lapsed.State = domainoperation.Lapsed
 	lapsed.Origin = origin.User()
 	lapsed.Action = &domainoperation.Action{ID: "space.delete", Target: "s1"}
@@ -55,7 +54,7 @@ func TestImport(t *testing.T) {
 		{"carries an unfinished delete as it was", lapsed, ""},
 		{"refuses a lapsed operation not made by the user", unattributed, problem.InvalidArgument},
 		{"refuses a lapsed operation without an action", actionless, problem.InvalidArgument},
-		{"carries a failed operation as it was", carriedFailure(spy.OtherID), ""},
+		{"carries a failed operation as it was", carriedFailure(OtherID), ""},
 		{"refuses an operation without an id", carriedFailure(""), problem.InvalidArgument},
 		{"refuses an id that is not a UUID", carriedFailure("not-a-uuid"), problem.InvalidArgument},
 		{"refuses an operation still open", open, problem.InvalidArgument},
@@ -68,30 +67,30 @@ func TestImport(t *testing.T) {
 func (c importCase) check(t *testing.T) {
 	t.Parallel()
 
-	ops, db := spy.NewOps(t)
+	ops, db := NewOps(t)
 
 	err := start.Import(context.Background(), ops, c.op)
 
-	assert.Equal(t, c.code, spy.CodeOf(err))
+	assert.Equal(t, c.code, CodeOf(err))
 	if c.code != "" {
-		assert.Empty(t, spy.FactsOf(t, db))
+		assert.Empty(t, FactsOf(t, db))
 		return
 	}
-	assert.Equal(t, c.op, spy.MustFind(t, ops, c.op.ID))
-	assert.Len(t, spy.FactsOf(t, db), 1)
+	assert.Equal(t, c.op, MustFind(t, ops, c.op.ID))
+	assert.Len(t, FactsOf(t, db), 1)
 }
 
 func TestImport_RunningTwiceKeepsTheFirstRow(t *testing.T) {
 	t.Parallel()
 
-	ops, db := spy.NewOps(t)
-	first := carriedFailure(spy.OtherID)
+	ops, db := NewOps(t)
+	first := carriedFailure(OtherID)
 	require.NoError(t, start.Import(context.Background(), ops, first))
 	second := first
 	second.Label = "Changed"
 
 	require.NoError(t, start.Import(context.Background(), ops, second))
 
-	assert.Equal(t, first, spy.MustFind(t, ops, spy.OtherID))
-	assert.Len(t, spy.FactsOf(t, db), 1)
+	assert.Equal(t, first, MustFind(t, ops, OtherID))
+	assert.Len(t, FactsOf(t, db), 1)
 }

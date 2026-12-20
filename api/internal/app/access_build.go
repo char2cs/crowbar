@@ -11,7 +11,6 @@ import (
 	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	folderaccess "github.com/char2cs/crowbar/api/internal/app/repository/folder/access"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file"
@@ -36,13 +35,13 @@ func (a *Access) addFiles(
 	repos := in.Repositories
 	bench := in.Engines.Workbench
 	constraints := view.NewFolderConstraints(in.Engines.Extensions.Constraints)
-	folders := folderaccess.NewFolders(repos.Folder, repos.SpaceReader)
+	folders := repos.Folder.Access.Folders
 	threads := fileaccess.New(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	spaces := fileaccess.NewSpace(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	a.FileViewer, a.FileMaker, a.FileChanger = threads, threads, threads
 	a.SpaceFileViewer, a.SpaceFileMaker, a.SpaceFileChanger = spaces, spaces, spaces
 	a.Search = searchaccess.New(folders, constraints, file.NewMatchers(), bench.Search)
-	documents := documentaccess.New(folderaccess.NewDocuments(repos.Folder, repos.SpaceReader), constraints, bench.File, bench.File, in.StateRoot)
+	documents := documentaccess.New(repos.Folder.Access.Documents, constraints, bench.File, bench.File, in.StateRoot)
 	a.DocumentReader, a.DocumentWriter, a.DocumentAdmitter = documents, documents, documents
 }
 
@@ -50,7 +49,7 @@ func (a *Access) addWorkbench(
 	in Inputs,
 ) {
 	bench := in.Engines.Workbench
-	placement := folderaccess.NewTerminal(in.Repositories.Folder, in.Repositories.SpaceReader)
+	placement := in.Repositories.Folder.Access.Terminal
 	a.TerminalLauncher = terminalaccess.NewLauncher(bench.Terminal, placement)
 	a.TerminalRoster = terminalaccess.NewRoster(bench.Terminal)
 	a.TerminalReaper = terminalaccess.NewReaper(bench.Terminal)
@@ -79,7 +78,7 @@ func (a *Access) addRunner(
 		mcpaccess.NewBrowserTools(in.Engines.Workbench.Browser),
 		mcpaccess.NewCore(agents.Threads(), agents.ChatReader(), agents.ChatReader(), repos.Folder, mcpaccess.NewCoreMetrics()),
 	)
-	dispatch := mcpaccess.New(in.Engines.MCP, agents.Runners(), repos.Folder, repos.SpaceReader, in.Toolset, core,
+	dispatch := mcpaccess.New(in.Engines.MCP, agents.Runners(), repos.Folder, repos.Space.Reader, in.Toolset, core,
 		registry.NewCallDirectory(in.Registry), in.Engines.Extensions, in.Identifiers, in.Engines.Bus)
 	a.RunnerMCP, a.Relay = dispatch, dispatch
 	hooks := hookaccess.New(agents.Runners(), agents.Runners())
@@ -91,7 +90,7 @@ func (a *Access) addExtensions(
 	holds extuiaccess.Holds,
 ) {
 	host := in.Engines.Extensions
-	ui := extuiaccess.New(host, host, host, in.Repositories.SpaceReader, in.Repositories.Folder, holds)
+	ui := extuiaccess.New(host, host, host, in.Repositories.Space.Reader, in.Repositories.Folder, holds)
 	a.ExtensionFiles, a.ExtensionActions = ui, ui
 	a.ExtensionStatuses = view.NewStatuses(host.Status)
 	a.Decorations = decorationaccess.New(host)

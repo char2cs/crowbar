@@ -12,8 +12,8 @@ import (
 )
 
 func compact(
-	reads read.Reads,
-	sessions session.Sessions,
+	reads read.Read,
+	sessions session.Session,
 ) (
 	handler gin.HandlerFunc,
 ) {

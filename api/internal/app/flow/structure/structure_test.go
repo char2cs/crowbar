@@ -3,23 +3,23 @@ package structure_test
 import (
 	"context"
 	"errors"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
 	spaceID    = "s1"
-	gitOwner   = extension.ID("git")
+	gitOwner   = domainextension.ID("git")
 	lockReason = "Read-only: this branch is locked"
 	folderRev  = 7
 	folderSeq  = 11
@@ -61,20 +61,20 @@ func (f fakeThreads) Snapshot(
 }
 
 type fakeExtensions struct {
-	on    []extension.ID
+	on    []domainextension.ID
 	rules map[string][]shape.ConstraintRule
 	err   error
 }
 
 func (f fakeExtensions) On(
-	id extension.ID,
+	id domainextension.ID,
 ) bool {
 	return slices.Contains(f.on, id)
 }
 
 func (f fakeExtensions) Constraints(
 	_ context.Context,
-	_ extension.ID,
+	_ domainextension.ID,
 	folderID string,
 ) (
 	rules []shape.ConstraintRule,
@@ -151,13 +151,13 @@ func newWorld(
 ) world {
 	return world{
 		folders: fakeFolders{snapshot: folder.Snapshot{
-			Tree:   tree.Load(spaceID, folders, placements),
+			Tree:   domaintree.Load(spaceID, folders, placements),
 			Rev:    folderRev,
 			Offset: folderSeq,
 		}},
 		threads: fakeThreads{records: records, offset: threadSeq},
 		extensions: fakeExtensions{
-			on:    []extension.ID{gitOwner},
+			on:    []domainextension.ID{gitOwner},
 			rules: map[string][]shape.ConstraintRule{},
 		},
 	}

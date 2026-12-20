@@ -1,3 +1,10 @@
+mod connection;
+mod readiness;
+mod report;
+
+pub use connection::Connection;
+pub use readiness::{Readiness, Wait};
+pub use report::Report;
 mod staying_attached;
 mod terminal_session_event;
 
@@ -9,18 +16,15 @@ use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
-use crate::connection::Connection;
+use crate::daemon::rest::Binding;
+use crate::daemon::rest::Rest;
+use crate::daemon::rest::SessionPaths;
+use crate::daemon::stream::Attachment;
+use crate::daemon::stream::CONNECT_TIMEOUT;
+use crate::daemon::stream::End;
+use crate::daemon::stream::{Dial, tcp_dial};
 use crate::error::{Error, Result};
 use crate::journal_sink::emit;
-use crate::readiness::Readiness;
-use crate::report::Report;
-use crate::rest::Binding;
-use crate::rest::Rest;
-use crate::rest::SessionPaths;
-use crate::stream::Attachment;
-use crate::stream::CONNECT_TIMEOUT;
-use crate::stream::End;
-use crate::stream::{Dial, tcp_dial};
 use crate::terminal_sessions::terminal_session_event::TerminalSessionEvent;
 
 #[derive(Clone)]

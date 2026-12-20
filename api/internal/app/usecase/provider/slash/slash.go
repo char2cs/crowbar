@@ -15,9 +15,3 @@ type Slash interface {
 		err error,
 	)
 }
-
-func New(
-	source SlashSource,
-) Slash {
-	return &slashService{slash: source}
-}

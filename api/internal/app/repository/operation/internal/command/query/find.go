@@ -12,12 +12,12 @@ import (
 func OpenByThread(
 	ctx context.Context,
 	ops store.Operations,
-	thread thread.ID,
+	id thread.ID,
 ) (
 	found []domainoperation.Operation,
 	err error,
 ) {
 	return unfinishedWhere(ctx, ops, func(op domainoperation.Operation) bool {
-		return op.Thread == thread
+		return op.Thread == id
 	})
 }

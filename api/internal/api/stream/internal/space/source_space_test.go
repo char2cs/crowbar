@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/space"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	folderread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
+	folderread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )

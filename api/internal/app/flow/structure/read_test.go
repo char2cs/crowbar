@@ -1,16 +1,16 @@
 package structure_test
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -29,7 +29,7 @@ func TestTree_ThreadsComeWithTheirPlacement(t *testing.T) {
 	placement := domainfolder.Placement{Folder: "u", Order: 2}
 	w := newWorld(
 		[]domainfolder.Folder{user("u", "")},
-		map[thread.ID]domainfolder.Placement{"t1": placement},
+		map[domainthread.ID]domainfolder.Placement{"t1": placement},
 		record("t1"),
 		record("unplaced"),
 	)
@@ -45,12 +45,12 @@ func TestTree_ThreadsComeWithTheirPlacement(t *testing.T) {
 func TestTree_OwnerEnabledComesFromTheExtensionHost(t *testing.T) {
 	tests := []struct {
 		name string
-		on   []extension.ID
+		on   []domainextension.ID
 		want bool
 	}{
-		{"owner on", []extension.ID{gitOwner}, true},
+		{"owner on", []domainextension.ID{gitOwner}, true},
 		{"owner off keeps its folders listed", nil, false},
-		{"only another owner on keeps its folders listed", []extension.ID{otherOwner}, false},
+		{"only another owner on keeps its folders listed", []domainextension.ID{otherOwner}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -166,7 +166,7 @@ func TestTree_UnfinishedDeleteHidesTheSubtree(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(
 				[]domainfolder.Folder{ownedFixture("repo", ""), user("u", ""), ownedFixture("wt", "repo")},
-				map[thread.ID]domainfolder.Placement{
+				map[domainthread.ID]domainfolder.Placement{
 					"t-root": {Folder: ""},
 					"t-wt":   {Folder: "wt"},
 					"t-sub":  {ParentThread: "t-wt"},
