@@ -21,6 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
 	"github.com/char2cs/crowbar/api/internal/internal/boot"
+	stepmigrate "github.com/char2cs/crowbar/api/internal/internal/migrate"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 	"github.com/char2cs/crowbar/api/internal/internal/system"
 	"github.com/char2cs/crowbar/api/internal/option"
@@ -111,7 +112,7 @@ func (c *Container) boot(
 	if halt := c.session.Halt(); halt != nil {
 		return halt
 	}
-	if err := c.session.RunPreOpen(ctx, observeSteps(cfg.CommitHook, migration.PreOpenImpls())); err != nil {
+	if err := c.session.RunPreOpen(ctx, stepmigrate.Observe(cfg.CommitHook, migration.PreOpenImpls())); err != nil {
 		return fmt.Errorf("internal: migrate: %w", err)
 	}
 	crowbarBin, err := paths.SelfExecutable()

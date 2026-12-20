@@ -11,27 +11,33 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/app"
 	domainagent "github.com/char2cs/crowbar/api/internal/app/repository/folder/agent"
-	"github.com/char2cs/crowbar/api/internal/engine"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	rootengine "github.com/char2cs/crowbar/api/internal/engine"
+	engineextension "github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/internal/agent"
+	"github.com/char2cs/crowbar/api/internal/internal/data"
+	"github.com/char2cs/crowbar/api/internal/internal/engine"
+	"github.com/char2cs/crowbar/api/internal/internal/event"
+	"github.com/char2cs/crowbar/api/internal/internal/extension"
+	stepmigrate "github.com/char2cs/crowbar/api/internal/internal/migrate"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 func (c *Container) buildSteps() []stack.Step {
 	return []stack.Step{
-		{Name: "adapter", Open: stack.Plain(openAdapter)},
-		{Name: "bus", Open: stack.Plain(openBus)},
-		{Name: "repositories", Open: openRepositories},
-		{Name: "workbench", Open: stack.Plain(openWorkbench)},
-		{Name: "mcp", Open: stack.Plain(openMCP)},
-		{Name: "registry", Open: stack.Plain(openRegistry)},
-		{Name: "toolset", Open: stack.Plain(openToolset)},
+		{Name: "adapter", Open: stack.Plain(data.OpenAdapter)},
+		{Name: "bus", Open: stack.Plain(event.OpenBus)},
+		{Name: "repositories", Open: data.OpenRepositories},
+		{Name: "workbench", Open: stack.Plain(engine.OpenWorkbench)},
+		{Name: "mcp", Open: stack.Plain(engine.OpenMCP)},
+		{Name: "registry", Open: stack.Plain(engine.OpenRegistry)},
+		{Name: "toolset", Open: stack.Plain(engine.OpenToolset)},
 		{Name: "hooks", Open: c.openHooks},
-		{Name: "agent", Open: openAgent},
-		{Name: "broker", Open: openBroker},
-		{Name: "wasm", Open: openWasm},
-		{Name: "extension", Open: openExtension},
-		{Name: "migrate", Open: openMigrate},
+		{Name: "agent", Open: agent.Open},
+		{Name: "broker", Open: engine.OpenBroker},
+		{Name: "wasm", Open: engine.OpenWasm},
+		{Name: "extension", Open: extension.Open},
+		{Name: "migrate", Open: stepmigrate.Open},
 		{Name: "app", Open: openApp},
 		{Name: "reconcile", Open: runReconcile},
 		{Name: "hub", Open: c.openHub},
@@ -100,7 +106,7 @@ func (c *Container) openAPI(
 	}
 	c.api = crowbarapi.New(apiUseCases(in.App.Usecases), apiAccess(in.App.Access), c.hub, crowbarapi.Options{
 		Exposure:           e.Exposure,
-		Catalogue:          extension.NewCatalogueSource(in.Extension),
+		Catalogue:          engineextension.NewCatalogueSource(in.Extension),
 		DeadLetters:        in.Agent.Runners(),
 		Idempotency:        idempotency,
 		Logs:               e.Config.Logs,
@@ -125,7 +131,7 @@ func openApp(
 ) {
 	in.App, err = app.New(app.Inputs{
 		Repositories: in.Repos,
-		Engines: &engine.Container{
+		Engines: &rootengine.Container{
 			Agents: in.Agent, Extensions: in.Extension, Workbench: in.Bench, MCP: in.Mcp, Bus: in.Bus,
 		},
 		Registry:    in.Registry,

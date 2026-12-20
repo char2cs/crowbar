@@ -15,15 +15,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	crowbarapi "github.com/char2cs/crowbar/api/internal/api"
 	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/core/exposure"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 	"github.com/char2cs/crowbar/api/internal/internal/system"
 	"github.com/char2cs/crowbar/api/internal/option"
@@ -131,22 +128,6 @@ func fullLayers(
 		assert.NoError(t, os.RemoveAll(root))
 	})
 	return builtStack{Layers: opened.Layers, hooks: c.hooks, hub: c.hub, api: c.api}
-}
-
-func seedImportedFolder(
-	t *testing.T,
-	in stack.Layers,
-	args migration.ImplArgs,
-	id string,
-) {
-	t.Helper()
-	spaces, err := args.Spaces.Open(t.Context(), in.Adapters.Home())
-	require.NoError(t, err)
-	user, err := domainfolder.New(id, "imported-space", domainfolder.UserOwner(), "")
-	require.NoError(t, err)
-	user.Style.Label = id
-	require.NoError(t, spaces.PutSpace(t.Context(), space.Space{ID: "imported-space", Name: "Imported", Root: t.TempDir()}))
-	require.NoError(t, spaces.PutFolder(t.Context(), user))
 }
 
 type journal struct {
