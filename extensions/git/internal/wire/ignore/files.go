@@ -1,4 +1,4 @@
-package file
+package ignore
 
 import (
 	"errors"
@@ -12,15 +12,15 @@ import (
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 )
 
-type Adapter struct {
+type files struct {
 	files listing.Files
 }
 
-func NewFiles(files entry.Files) Adapter {
-	return Adapter{files: hostfs.IgnoreView(files)}
+func NewFiles(source entry.Files) listing.Files {
+	return files{files: hostfs.IgnoreView(source)}
 }
 
-func (f Adapter) ReadFile(path string) (
+func (f files) ReadFile(path string) (
 	content []byte,
 	err error,
 ) {
@@ -28,7 +28,7 @@ func (f Adapter) ReadFile(path string) (
 	return content, missing(err)
 }
 
-func (f Adapter) ReadDir(path string) (
+func (f files) ReadDir(path string) (
 	entries []listing.Entry,
 	err error,
 ) {

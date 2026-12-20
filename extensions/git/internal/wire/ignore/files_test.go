@@ -1,4 +1,4 @@
-package file_test
+package ignore_test
 
 import (
 	"errors"
@@ -11,7 +11,7 @@ import (
 
 	clifile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/file"
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 )
 
 type disk struct {
@@ -57,7 +57,7 @@ func (d disk) Remove(path string) error {
 }
 
 func TestFilesReadContentAndEntries(t *testing.T) {
-	files := file.NewFiles(disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: "a"}, {Name: "d", Dir: true}}})
+	files := wire.NewFiles(disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: "a"}, {Name: "d", Dir: true}}})
 	content, err := files.ReadFile("/r/.gitignore")
 	if err != nil || string(content) != "*.log\n" {
 		t.Fatalf("content = %q err = %v", content, err)
@@ -76,7 +76,7 @@ type missingCase struct {
 }
 
 func (tc missingCase) run(t *testing.T) {
-	files := file.NewFiles(disk{failure: tc.failure})
+	files := wire.NewFiles(disk{failure: tc.failure})
 	_, fileErr := files.ReadFile("/r/.gitignore")
 	_, dirErr := files.ReadDir("/r")
 	for _, err := range []error{fileErr, dirErr} {
