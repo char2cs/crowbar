@@ -1,78 +1,225 @@
 package retractor_test
 
 import (
+	"context"
+	"sync"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
-	"github.com/char2cs/crowbar/api/internal/domain/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/retractor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/retract"
 )
 
-func queued(
+const (
+	threadID  = "t1"
+	requestID = "11111111-1111-4111-8111-111111111111"
+	runnerID  = "r1"
+)
+
+type memoryLedger struct {
+	mu     sync.Mutex
+	states map[string]ledger.State
+	seq    int64
+}
+
+func newLedger() *memoryLedger {
+	return &memoryLedger{states: map[string]ledger.State{}}
+}
+
+func (l *memoryLedger) Do(
+	_ context.Context,
+	id string,
+	decide func(ledger.State) ([]ledger.Row, error),
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	rows, err := decide(l.states[id].Clone())
+	if err != nil {
+		return nil, ledger.State{}, err
+	}
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) Append(
+	_ context.Context,
+	id string,
+	rows ...ledger.Row,
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) State(
+	_ context.Context,
+	id string,
+) (
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.states[id].Clone(), nil
+}
+
+func (l *memoryLedger) appendLocked(
+	id string,
+	rows []ledger.Row,
+) ledger.State {
+	state := l.states[id].Clone()
+	for _, row := range rows {
+		l.seq++
+		row.Seq = l.seq
+		state.Apply(row)
+	}
+	l.states[id] = state
+	return state
+}
+
+type world struct {
+	ledger      *memoryLedger
+	connected   bool
+	interrupted bool
+	marked      []string
+	ended       []string
+	retractor   *retractor.Retractor
+}
+
+func newWorld() *world {
+	w := &world{ledger: newLedger()}
+	w.retractor = retractor.New(retractor.Deps{
+		Holds:  lease.NewHolds(lease.NewLocks(), lease.NewParks()),
+		Ledger: w.ledger,
+		View: func(string) (table.View, bool) {
+			return table.View{Runner: model.Runner{ID: runnerID}}, true
+		},
+		Connected: func(string) bool { return w.connected },
+		Interrupt: func(context.Context, model.Runner) bool { return w.interrupted },
+		MarkEnding: func(_ model.Runner, cause string) bool {
+			w.marked = append(w.marked, cause)
+			return true
+		},
+		EndMarked: func(_ context.Context, runner model.Runner) error {
+			w.ended = append(w.ended, runner.ID)
+			return nil
+		},
+	})
+	return w
+}
+
+func (w *world) append(
 	t *testing.T,
-	w *world.World,
+	kind ledger.Kind,
+	turnID string,
+	body any,
+) {
+	t.Helper()
+	row, err := ledger.NewRow(kind, turnID, "", body)
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), threadID, row)
+	require.NoError(t, err)
+}
+
+func (w *world) state(
+	t *testing.T,
+) ledger.State {
+	t.Helper()
+	st, err := w.ledger.State(t.Context(), threadID)
+	require.NoError(t, err)
+	return st
+}
+
+func (w *world) queued(
+	t *testing.T,
 	delivery string,
 ) {
 	t.Helper()
-	w.Append(t, ledger.KindUserMessage, "U-1", prompt.UserMessage{
-		RequestID: world.RequestA, Text: "rename it", Origin: prompt.OriginCrowbar, Delivery: delivery, RunnerID: world.RunnerOne,
+	w.append(t, ledger.KindUserMessage, "U-1", prompt.UserMessage{
+		RequestID: requestID, Text: "rename it", Origin: prompt.OriginCrowbar, Delivery: delivery, RunnerID: runnerID,
 	})
 }
 
-func took(
+func (w *world) took(
 	t *testing.T,
-	w *world.World,
 ) {
 	t.Helper()
-	w.Append(t, ledger.KindTurnStarted, "T-1", session.TurnStarted{RequestID: world.RequestA, RunnerID: world.RunnerOne, Provider: "claude"})
+	w.append(t, ledger.KindTurnStarted, "T-1", session.TurnStarted{RequestID: requestID, RunnerID: runnerID, Provider: "claude"})
 }
 
-func TestRetractTakesBackAPromptThatNoProviderHolds(t *testing.T) {
-	w := world.New(t, "claude")
-	queued(t, w, prompt.DeliveryRestart)
+func TestRetractorRetract_OfAnUnknownPromptIsNotFound(t *testing.T) {
+	w := newWorld()
 
-	got, err := w.Prompt.Retract(t.Context(), world.ThreadID, world.RequestA)
+	_, err := w.retractor.Retract(t.Context(), threadID, requestID)
 
-	require.NoError(t, err)
-	assert.Equal(t, retract.Result{State: retract.OutcomeRetracted, Text: "rename it"}, got)
-	settled := w.Pending(t)
-	assert.Equal(t, prompt.PromptStatusSettled, settled.Status)
-	assert.Equal(t, prompt.ReasonRetracted, settled.Reason)
-	assert.Equal(t, []string{agent.ExitRetracted}, w.Endings.Marked)
-	assert.Equal(t, []string{world.RunnerOne}, w.Endings.Ended)
+	require.ErrorIs(t, err, problem.ErrNotFound)
 }
 
-func TestRetractRefusesAPromptTheProviderAlreadyHolds(t *testing.T) {
+func TestRetractorRetract_InterruptsTheTurnOfADeliveredPrompt(t *testing.T) {
 	cases := []struct {
-		name     string
-		delivery string
-		api      bool
+		name        string
+		interrupted bool
+		marked      []string
+		ended       []string
 	}{
-		{"typed", prompt.DeliveryType, false},
-		{"pushed over api", prompt.DeliveryAPI, false},
-		{"restarted onto an api connection", prompt.DeliveryRestart, true},
+		{"the provider takes the interrupt", true, nil, nil},
+		{"the runner is stopped instead", false, []string{model.AgentExitStopped}, []string{runnerID}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.API.Links[world.RunnerOne] = tc.api
-			queued(t, w, tc.delivery)
+			w := newWorld()
+			w.interrupted = tc.interrupted
+			w.queued(t, prompt.DeliveryType)
+			w.took(t)
 
-			_, err := w.Prompt.Retract(t.Context(), world.ThreadID, world.RequestA)
+			got, err := w.retractor.Retract(t.Context(), threadID, requestID)
 
-			require.ErrorIs(t, err, submission.ErrWithProvider)
-			assert.Equal(t, prompt.PromptStatusPending, w.Pending(t).Status)
-			assert.Empty(t, w.Endings.Marked)
+			require.NoError(t, err)
+			assert.Equal(t, retractor.Result{State: retractor.OutcomeInterrupted, Text: "rename it"}, got)
+			assert.Equal(t, tc.marked, w.marked)
+			assert.Equal(t, tc.ended, w.ended)
+			_, running := w.state(t).RunningTurn()
+			assert.False(t, running)
 		})
 	}
+}
+
+func TestRetractorRetract_OfASettledPromptWhoseTurnClosedConflicts(t *testing.T) {
+	w := newWorld()
+	w.queued(t, prompt.DeliveryType)
+	w.took(t)
+	ended, err := prompt.EndTurn(w.state(t), prompt.TurnStatusDone, "")
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), threadID, ended...)
+	require.NoError(t, err)
+
+	_, err = w.retractor.Retract(t.Context(), threadID, requestID)
+
+	require.ErrorIs(t, err, problem.ErrConflict)
+}
+
+func TestRetractorRetract_OfAnAlreadyRetractedPromptConflicts(t *testing.T) {
+	w := newWorld()
+	w.queued(t, prompt.DeliveryRestart)
+	_, err := w.retractor.Retract(t.Context(), threadID, requestID)
+	require.NoError(t, err)
+
+	_, err = w.retractor.Retract(t.Context(), threadID, requestID)
+
+	require.ErrorIs(t, err, problem.ErrConflict)
 }

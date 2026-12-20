@@ -3,77 +3,54 @@ package retractor_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
-
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
-
-	"github.com/char2cs/crowbar/api/internal/domain/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/retractor"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/retract"
 )
 
-func TestRetractOfAnUnknownPromptIsNotFound(t *testing.T) {
-	w := world.New(t, "claude")
+func TestRetractorRetract_TakesBackAPromptThatNoProviderHolds(t *testing.T) {
+	w := newWorld()
+	w.queued(t, prompt.DeliveryRestart)
 
-	_, err := w.Prompt.Retract(t.Context(), world.ThreadID, world.RequestA)
+	got, err := w.retractor.Retract(t.Context(), threadID, requestID)
 
-	require.ErrorIs(t, err, problem.ErrNotFound)
+	require.NoError(t, err)
+	assert.Equal(t, retractor.Result{State: retractor.OutcomeRetracted, Text: "rename it"}, got)
+	settled, ok := w.state(t).Receipt(requestID)
+	require.True(t, ok)
+	assert.Equal(t, prompt.PromptStatusSettled, settled.Status)
+	assert.Equal(t, prompt.ReasonRetracted, settled.Reason)
+	assert.Equal(t, []string{model.AgentExitRetracted}, w.marked)
+	assert.Equal(t, []string{runnerID}, w.ended)
 }
 
-func TestRetractInterruptsTheTurnOfADeliveredPrompt(t *testing.T) {
+func TestRetractorRetract_RefusesAPromptTheProviderAlreadyHolds(t *testing.T) {
 	cases := []struct {
-		name        string
-		interrupted bool
-		marked      []string
-		ended       []string
+		name      string
+		delivery  string
+		connected bool
 	}{
-		{"the provider takes the interrupt", true, nil, nil},
-		{"the runner is stopped instead", false, []string{agent.ExitStopped}, []string{world.RunnerOne}},
+		{"typed", prompt.DeliveryType, false},
+		{"pushed over api", prompt.DeliveryAPI, false},
+		{"restarted onto an api connection", prompt.DeliveryRestart, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.Interrupts.OK = tc.interrupted
-			queued(t, w, prompt.DeliveryType)
-			took(t, w)
+			w := newWorld()
+			w.connected = tc.connected
+			w.queued(t, tc.delivery)
 
-			got, err := w.Prompt.Retract(t.Context(), world.ThreadID, world.RequestA)
+			_, err := w.retractor.Retract(t.Context(), threadID, requestID)
 
-			require.NoError(t, err)
-			assert.Equal(t, retract.Result{State: retract.OutcomeInterrupted, Text: "rename it"}, got)
-			assert.Equal(t, tc.marked, w.Endings.Marked)
-			assert.Equal(t, tc.ended, w.Endings.Ended)
-			_, running := w.State(t).RunningTurn()
-			assert.False(t, running)
+			require.ErrorIs(t, err, submission.ErrWithProvider)
+			pending, ok := w.state(t).Receipt(requestID)
+			require.True(t, ok)
+			assert.Equal(t, prompt.PromptStatusPending, pending.Status)
+			assert.Empty(t, w.marked)
 		})
 	}
-}
-
-func TestRetractOfASettledPromptWhoseTurnClosedConflicts(t *testing.T) {
-	w := world.New(t, "claude")
-	queued(t, w, prompt.DeliveryType)
-	took(t, w)
-	ended, err := prompt.EndTurn(w.State(t), prompt.TurnStatusDone, "")
-	require.NoError(t, err)
-	_, _, err = w.Ledger.Append(t.Context(), world.ThreadID, ended...)
-	require.NoError(t, err)
-
-	_, err = w.Prompt.Retract(t.Context(), world.ThreadID, world.RequestA)
-
-	require.ErrorIs(t, err, problem.ErrConflict)
-}
-
-func TestRetractOfAnAlreadyRetractedPromptConflicts(t *testing.T) {
-	w := world.New(t, "claude")
-	queued(t, w, prompt.DeliveryRestart)
-	_, err := w.Prompt.Retract(t.Context(), world.ThreadID, world.RequestA)
-	require.NoError(t, err)
-
-	_, err = w.Prompt.Retract(t.Context(), world.ThreadID, world.RequestA)
-
-	require.ErrorIs(t, err, problem.ErrConflict)
 }
