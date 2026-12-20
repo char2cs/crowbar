@@ -179,7 +179,8 @@ func TestPlanRepeatRunsTheWholeSelectionEachRound(t *testing.T) {
 func TestPlanSelection(t *testing.T) {
 	files := suite("holds: []\n", twoFlowFiles())
 	files["scenarios/THR/UF-THR-03.yaml"] = &fstest.MapFile{Data: []byte(strings.Replace(
-		scenarioFile("UF-THR-03", "[api]", "[]"), "surfaces:", "tags: [\"@real\"]\nsurfaces:", 1))}
+		scenarioFile("UF-THR-03", "[api]", "[]"), "surfaces:", "tags: [\"@real\"]\nsurfaces:", 1,
+	))}
 	tests := []struct {
 		name string
 		env  map[string]string

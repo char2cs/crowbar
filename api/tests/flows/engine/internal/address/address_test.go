@@ -5,9 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/flows/engine/internal/address"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
-	"github.com/stretchr/testify/require"
 )
 
 const scriptMode = 0o700
