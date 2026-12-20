@@ -12,8 +12,8 @@ import (
 )
 
 func permission(
-	reads read.Reads,
-	edits edit.Edits,
+	reads read.Read,
+	edits edit.Edit,
 ) (
 	handler gin.HandlerFunc,
 ) {

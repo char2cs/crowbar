@@ -10,7 +10,7 @@ import (
 )
 
 func retract(
-	reads read.Reads,
+	reads read.Read,
 	prompts threadprompt.Prompts,
 ) (
 	handler gin.HandlerFunc,

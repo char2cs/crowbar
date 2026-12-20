@@ -147,7 +147,7 @@ type (
 	stubspaceusecaseCreator         struct{ spacecreation.Creator }
 	stubspaceusecaseDeletions       struct{ spaceread.Deletions }
 	stubspaceusecaseEditor          struct{ spaceedit.Editor }
-	stubspaceusecaseIcons           struct{ icon.Icons }
+	stubspaceusecaseIcons           struct{ icon.Icon }
 	stubspaceusecaseReader          struct{ spaceread.Reader }
 	stubspaceusecaseRemover         struct{ removal.Remover }
 	stubterminalaccessAttachment    struct{ terminalaccess.Attachment }
@@ -158,18 +158,18 @@ type (
 	stubterminalaccessRoster        struct{ terminalaccess.Roster }
 	stubterminalaccessTheme         struct{ terminalaccess.Theme }
 	stubthreadusecaseAnswers        struct{ reply.Answers }
-	stubthreadusecaseArtifacts      struct{ artifact.Artifacts }
-	stubthreadusecaseAttachments    struct{ attachment.Attachments }
+	stubthreadusecaseArtifacts      struct{ artifact.Artifact }
+	stubthreadusecaseAttachments    struct{ attachment.Attachment }
 	stubthreadusecaseCreation       struct{ creation.Creation }
-	stubthreadusecaseEdits          struct{ edit.Edits }
-	stubthreadusecaseFeeds          struct{ feed.Feeds }
-	stubthreadusecaseHalts          struct{ halt.Halts }
+	stubthreadusecaseEdits          struct{ edit.Edit }
+	stubthreadusecaseFeeds          struct{ feed.Feed }
+	stubthreadusecaseHalts          struct{ halt.Halt }
 	stubthreadusecasePrompts        struct{ message.Prompts }
-	stubthreadusecaseReads          struct{ read.Reads }
-	stubthreadusecaseSessions       struct{ session.Sessions }
+	stubthreadusecaseReads          struct{ read.Read }
+	stubthreadusecaseSessions       struct{ session.Session }
 	stubthreadusecaseStructure      struct{ structure.Structure }
 	stubthreadusecaseSurface        struct{ surface.Surface }
-	stubthreadusecaseUploads        struct{ upload.Uploads }
+	stubthreadusecaseUploads        struct{ upload.Upload }
 )
 
 type fakeClients struct {
@@ -336,7 +336,7 @@ func (fakeSpaces) Get(
 }
 
 type fakeSpaceIcons struct {
-	icon.Icons
+	icon.Icon
 	mu     sync.Mutex
 	images []string
 	emojis []string

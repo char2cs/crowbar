@@ -23,7 +23,7 @@ func Register(
 	reader reading.Reader,
 	creator creation.Creator,
 	editor editing.Editor,
-	icons domainicon.Icons,
+	icons domainicon.Icon,
 	remover domainremove.Remover,
 	deletions reading.Deletions,
 	pictures Pictures,

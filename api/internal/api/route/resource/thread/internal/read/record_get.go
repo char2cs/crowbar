@@ -10,7 +10,7 @@ import (
 )
 
 func get(
-	reads read.Reads,
+	reads read.Read,
 ) (
 	handler gin.HandlerFunc,
 ) {

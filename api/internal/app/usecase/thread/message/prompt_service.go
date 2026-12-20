@@ -58,3 +58,9 @@ func engineSelection(
 	}
 	return &agent.ChatSelection{Model: selection.Model, Effort: selection.Effort}
 }
+
+func New(
+	prompter Prompter,
+) Prompts {
+	return &promptService{prompter: prompter}
+}

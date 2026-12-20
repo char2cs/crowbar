@@ -19,7 +19,7 @@ const (
 func Register(
 	guarded *gin.RouterGroup,
 	reader reading.Reader,
-	icons domainicon.Icons,
+	icons domainicon.Icon,
 	pictures picture.Pictures,
 ) {
 	guarded.GET(pathIcon, serveIcon(reader, pictures))

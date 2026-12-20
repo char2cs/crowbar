@@ -69,3 +69,9 @@ func (s *feedService) Row(
 	}
 	return row, nil
 }
+
+func New(
+	pages Pages,
+) Feed {
+	return &feedService{pages: pages}
+}

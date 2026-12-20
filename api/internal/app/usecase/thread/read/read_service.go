@@ -68,3 +68,10 @@ func (s *readService) Snapshot(
 	}
 	return threadmapper.SnapshotView(snapshot), nil
 }
+
+func New(
+	registry Registry,
+	snapshots Snapshots,
+) Read {
+	return &readService{registry: registry, snapshots: snapshots}
+}

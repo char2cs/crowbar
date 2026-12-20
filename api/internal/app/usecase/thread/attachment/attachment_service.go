@@ -67,3 +67,9 @@ func (s *attachmentService) Abort(
 	}
 	return nil
 }
+
+func New(
+	storage Storage,
+) Attachment {
+	return &attachmentService{storage: storage}
+}

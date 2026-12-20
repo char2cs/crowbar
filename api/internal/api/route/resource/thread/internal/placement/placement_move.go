@@ -12,7 +12,7 @@ import (
 )
 
 func place(
-	reads read.Reads,
+	reads read.Read,
 	moves structure.Structure,
 ) (
 	handler gin.HandlerFunc,

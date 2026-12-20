@@ -67,3 +67,9 @@ func checkAnswer(
 	}
 	return nil
 }
+
+func New(
+	answerer Answerer,
+) Answers {
+	return &answerService{answerer: answerer}
+}

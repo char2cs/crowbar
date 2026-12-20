@@ -37,3 +37,9 @@ func (r sourceReads) SafeMode() (
 	}
 	return view
 }
+
+func New(
+	source Source,
+) Reader {
+	return sourceReads{source: source}
+}

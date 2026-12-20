@@ -458,7 +458,7 @@ type rig struct {
 	reading.Reader
 	spacecreate.Creator
 	editing.Editor
-	icon.Icons
+	icon.Icon
 	removal.Remover
 }
 
@@ -468,7 +468,7 @@ func newRig(
 ) rig {
 	t.Helper()
 	reads, creates, edits, icons, removes := space.New(w, w, w, w, w, w, w)
-	return rig{Reader: reads, Creator: creates, Editor: edits, Icons: icons, Remover: removes}
+	return rig{Reader: reads, Creator: creates, Editor: edits, Icon: icons, Remover: removes}
 }
 
 func seeded(

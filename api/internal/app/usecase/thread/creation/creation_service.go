@@ -71,3 +71,10 @@ func checkCreate(
 	}
 	return threadargument.CheckSurface(req.Surface)
 }
+
+func New(
+	creator Creator,
+	submitter Submitter,
+) Creation {
+	return &creationService{creator: creator, submitter: submitter}
+}

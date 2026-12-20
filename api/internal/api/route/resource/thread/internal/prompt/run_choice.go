@@ -13,7 +13,7 @@ import (
 )
 
 func answerChoice(
-	reads read.Reads,
+	reads read.Read,
 	answers reply.Answers,
 ) (
 	handler gin.HandlerFunc,

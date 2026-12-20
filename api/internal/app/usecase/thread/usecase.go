@@ -20,16 +20,16 @@ import (
 type Usecase struct {
 	Creation    creation.Creation
 	Retries     retry.Retries
-	Reads       read.Reads
-	Edits       edit.Edits
+	Reads       read.Read
+	Edits       edit.Edit
 	Surface     surface.Surface
 	Structure   structure.Structure
 	Prompts     message.Prompts
 	Answers     reply.Answers
-	Halts       halt.Halts
-	Sessions    session.Sessions
-	Attachments attachment.Attachments
-	Uploads     upload.Uploads
-	Feeds       feed.Feeds
-	Artifacts   artifact.Artifacts
+	Halts       halt.Halt
+	Sessions    session.Session
+	Attachments attachment.Attachment
+	Uploads     upload.Upload
+	Feeds       feed.Feed
+	Artifacts   artifact.Artifact
 }

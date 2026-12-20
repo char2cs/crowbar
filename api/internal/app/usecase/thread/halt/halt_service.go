@@ -53,3 +53,9 @@ func (s *haltService) StopShell(
 	}
 	return nil
 }
+
+func New(
+	stopper Stopper,
+) Halt {
+	return &haltService{stopper: stopper}
+}

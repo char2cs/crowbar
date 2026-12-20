@@ -12,7 +12,7 @@ import (
 )
 
 func switchTerminal(
-	reads read.Reads,
+	reads read.Read,
 	surface threadsurface.Surface,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -29,7 +29,7 @@ func switchTerminal(
 }
 
 func switchNative(
-	reads read.Reads,
+	reads read.Read,
 	surface threadsurface.Surface,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {

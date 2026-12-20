@@ -24,3 +24,9 @@ func (s *retryService) Retry(
 	}
 	return nil
 }
+
+func New(
+	retrier Retrier,
+) Retries {
+	return &retryService{retrier: retrier}
+}

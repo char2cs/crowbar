@@ -68,3 +68,10 @@ func (s *artifactService) Blob(
 	}
 	return data, nil
 }
+
+func New(
+	evidence Evidence,
+	surface TelemetrySurface,
+) Artifact {
+	return &artifactService{evidence: evidence, surface: surface}
+}

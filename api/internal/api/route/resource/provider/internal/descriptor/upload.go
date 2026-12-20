@@ -16,7 +16,7 @@ import (
 const maxDescriptorBytes = 1 << 20
 
 func upload(
-	descriptors descriptor.Descriptors,
+	descriptors descriptor.Descriptor,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -31,7 +31,7 @@ func upload(
 
 func install(
 	c *gin.Context,
-	descriptors descriptor.Descriptors,
+	descriptors descriptor.Descriptor,
 	raw []byte,
 ) {
 	ctx := c.Request.Context()

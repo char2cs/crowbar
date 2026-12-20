@@ -9,7 +9,7 @@ import (
 )
 
 type surfaceService struct {
-	surfaces SurfaceSetter
+	surfaces Setter
 }
 
 func (s *surfaceService) SwitchToTerminal(
@@ -46,4 +46,10 @@ func (s *surfaceService) set(
 		return "", fmt.Errorf("thread: switch %s to %s: %w", id, surface, err)
 	}
 	return terminalSessionID, nil
+}
+
+func New(
+	surfaces Setter,
+) Surface {
+	return &surfaceService{surfaces: surfaces}
 }

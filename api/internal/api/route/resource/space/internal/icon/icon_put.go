@@ -11,7 +11,7 @@ import (
 
 func putIcon(
 	reader reading.Reader,
-	icons domainicon.Icons,
+	icons domainicon.Icon,
 	pictures picture.Pictures,
 ) (
 	handler gin.HandlerFunc,

@@ -25,7 +25,7 @@ type UseCases struct {
 	SpaceReader         spaceread.Reader
 	SpaceCreator        creation.Creator
 	SpaceEditor         editing.Editor
-	SpaceIcons          icon.Icons
+	SpaceIcons          icon.Icon
 	SpaceRemover        removal.Remover
 	SpaceDeletions      spaceread.Deletions
 	Folders             folderusecase.Usecase

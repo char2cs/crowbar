@@ -60,3 +60,11 @@ func (s *structureService) Delete(
 	}
 	return taken, nil
 }
+
+func New(
+	mover Mover,
+	canceller MoveCanceller,
+	deleter Deleter,
+) Structure {
+	return &structureService{mover: mover, canceller: canceller, deleter: deleter}
+}

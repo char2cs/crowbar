@@ -60,3 +60,9 @@ func (s *sessionService) Compact(
 	}
 	return nil
 }
+
+func New(
+	resumer Resumer,
+) Session {
+	return &sessionService{resumer: resumer}
+}

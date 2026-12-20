@@ -25,7 +25,7 @@ type Ports struct {
 	Deleter       structure.Deleter
 	Registry      read.Registry
 	Settings      edit.Settings
-	SurfaceSetter surface.SurfaceSetter
+	SurfaceSetter surface.Setter
 	MoveCanceller structure.MoveCanceller
 	Prompter      message.Prompter
 	Answerer      reply.Answerer

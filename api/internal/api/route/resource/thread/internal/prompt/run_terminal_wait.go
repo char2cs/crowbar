@@ -14,7 +14,7 @@ import (
 const messageAnswerRequired = "answerId is required"
 
 func answerTerminalWait(
-	reads read.Reads,
+	reads read.Read,
 	answers reply.Answers,
 ) (
 	handler gin.HandlerFunc,

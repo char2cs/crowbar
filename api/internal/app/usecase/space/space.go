@@ -21,7 +21,7 @@ func New(
 	reads reading.Reader,
 	creates creation.Creator,
 	edits editing.Editor,
-	pictures icon.Icons,
+	pictures icon.Icon,
 	removes removal.Remover,
 ) {
 	return reading.New(reader, deletions),

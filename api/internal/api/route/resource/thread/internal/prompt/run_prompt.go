@@ -12,7 +12,7 @@ import (
 )
 
 func prompt(
-	reads read.Reads,
+	reads read.Read,
 	prompts domainprompt.Prompts,
 ) (
 	handler gin.HandlerFunc,

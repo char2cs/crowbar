@@ -15,9 +15,3 @@ type Power interface {
 		id string,
 	) error
 }
-
-func New(
-	switcher Switcher,
-) Power {
-	return &powerService{switcher: switcher}
-}

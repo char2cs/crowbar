@@ -89,3 +89,9 @@ func checkUpload(
 	}
 	return nil
 }
+
+func New(
+	chunker Chunker,
+) Upload {
+	return &uploadService{chunker: chunker}
+}

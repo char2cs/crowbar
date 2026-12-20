@@ -32,7 +32,7 @@ type Usecases struct {
 	SpaceReader         spaceread.Reader
 	SpaceCreator        creation.Creator
 	SpaceEditor         editing.Editor
-	SpaceIcons          icon.Icons
+	SpaceIcons          icon.Icon
 	SpaceRemover        removal.Remover
 	SpaceDeletions      spaceread.Deletions
 	Folders             folderusecase.Usecase
@@ -49,7 +49,7 @@ type Usecases struct {
 	OperationReader     reading.Reader
 	OperationController controlling.Controller
 	OperationDismisser  dismissal.Dismisser
-	Slots               slot.Slots
+	Slots               slot.Slot
 }
 
 func newUsecases(

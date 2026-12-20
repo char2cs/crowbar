@@ -54,3 +54,9 @@ func (s *editService) SetSelection(
 	}
 	return nil
 }
+
+func New(
+	settings Settings,
+) Edit {
+	return &editService{settings: settings}
+}
