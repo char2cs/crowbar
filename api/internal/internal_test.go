@@ -29,7 +29,6 @@ import (
 	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	reposetting "github.com/char2cs/crowbar/api/internal/app/repository/setting"
-	"github.com/char2cs/crowbar/api/internal/app/repository/space/opener"
 	usesetting "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
 	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
 	"github.com/char2cs/crowbar/api/internal/core/home"
@@ -57,7 +56,6 @@ var (
 	_ busport.Log                                             = (*buslog.Log)(nil)
 	_ busport.DeadLetters                                     = (*buslog.Log)(nil)
 	_ busport.Source                                          = (*outbox.Outbox)(nil)
-	_ busport.Spaces                                          = opener.Opener(nil)
 	_ extensionspace.SettingReader                            = (*reposetting.ExtensionSettings)(nil)
 	_ extensionlife.CommandSettings                           = (*reposetting.Values)(nil)
 	_ usesetting.Store                                        = (*reposetting.Values)(nil)

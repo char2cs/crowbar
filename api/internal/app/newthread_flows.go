@@ -24,19 +24,19 @@ func newNewthread(
 	threads := in.Engines.Agents.Threads()
 	registry := in.Registry
 	host := in.Engines.Extensions
-	fail := newthread.NewFail(threads, repos.OperationSettle)
-	start := newthread.NewStart(repos.Folder, repos.OperationReader, repos.OperationStep, repos.OperationSettle, threads, fail)
+	fail := newthread.NewFail(threads, repos.Operation.Settler)
+	start := newthread.NewStart(repos.Folder, repos.Operation.Reader, repos.Operation.Progressor, repos.Operation.Settler, threads, fail)
 	pull := newthread.NewPull(extension.NewFooters(slots))
 	place := newthread.NewPlace(repos.Folder, threads)
 	roster := newthread.NewRoster(repos.Folder, registry)
-	submit := newthread.NewSubmit(extension.NewSubmits(host), pull, place, repos.Intents, repos.OperationStep, threads)
-	driver := newthread.NewRetryDriver(repos.Intents, repos.OperationStep, repos.Folder, extension.NewRetries(host), pull, place)
-	retry := newthread.NewRetry(repos.OperationReader, repos.Intents, threads, driver, start, fail)
+	submit := newthread.NewSubmit(extension.NewSubmits(host), pull, place, repos.Operation.Intents, repos.Operation.Progressor, threads)
+	driver := newthread.NewRetryDriver(repos.Operation.Intents, repos.Operation.Progressor, repos.Folder, extension.NewRetries(host), pull, place)
+	retry := newthread.NewRetry(repos.Operation.Reader, repos.Operation.Intents, threads, driver, start, fail)
 	return newthreadFlows{
-		create:      newthread.New(threads, repos.OperationStart, repos.OperationSettle, repos.Folder, registry),
+		create:      newthread.New(threads, repos.Operation.Starter, repos.Operation.Settler, repos.Folder, registry),
 		start:       start,
 		fail:        fail,
 		provision:   &provisionAsync{flow: newthread.NewProvision(roster, submit, start, fail), running: running},
-		reprovision: &reprovisionAsync{flow: newthread.NewReprovision(repos.OperationReader, roster, retry), running: running},
+		reprovision: &reprovisionAsync{flow: newthread.NewReprovision(repos.Operation.Reader, roster, retry), running: running},
 	}
 }

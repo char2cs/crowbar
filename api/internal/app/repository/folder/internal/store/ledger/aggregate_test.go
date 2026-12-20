@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -17,18 +16,18 @@ import (
 )
 
 func TestAggregate_SurvivesASnapshotRoundTrip(t *testing.T) {
-	owned, err := folder.New("wt", spy.TestSpace, folder.ExtensionOwner(extension.ID("git")), "key:wt")
+	owned, err := folder.New("wt", TestSpace, folder.ExtensionOwner(extension.ID("git")), "key:wt")
 	require.NoError(t, err)
 	owned.Path = "/work/wt"
 	owned.State = folder.Busy("op-1")
 	owned.Style.Icon = "image:abc"
-	tree, err := domaintree.Empty(spy.TestSpace).InsertFolder(owned, 0)
+	tree, err := domaintree.Empty(TestSpace).InsertFolder(owned, 0)
 	require.NoError(t, err)
 	tree, err = tree.InsertThread(thread.ID("t1"), folder.Placement{Folder: "wt"}, 0)
 	require.NoError(t, err)
-	original := ledger.NewAggregate(spy.TestSpace).WithTree(tree)
+	original := ledger.NewAggregate(TestSpace).WithTree(tree)
 	original.Ignore = map[string][]string{"wt": {"dist"}}
-	original.Allocations = []record.AllocationRecord{{Space: spy.TestSpace, Path: "/work/wt", Extension: "git"}}
+	original.Allocations = []record.AllocationRecord{{Space: TestSpace, Path: "/work/wt", Extension: "git"}}
 
 	raw, err := json.Marshal(original)
 	require.NoError(t, err)
@@ -46,11 +45,11 @@ func TestAggregate_SurvivesASnapshotRoundTrip(t *testing.T) {
 }
 
 func TestAggregate_WithTreeDropsPatternsOfRemovedFolders(t *testing.T) {
-	kept := spy.UserFolder(t, "kept")
-	gone := spy.UserFolder(t, "gone")
-	full := spy.AggregateOf(t, kept, gone)
+	kept := UserFolder(t, "kept")
+	gone := UserFolder(t, "gone")
+	full := AggregateOf(t, kept, gone)
 	full.Ignore = map[string][]string{"kept": {"a"}, "gone": {"b"}}
-	smaller, err := domaintree.Empty(spy.TestSpace).InsertFolder(kept, 0)
+	smaller, err := domaintree.Empty(TestSpace).InsertFolder(kept, 0)
 	require.NoError(t, err)
 
 	got := full.WithTree(smaller)

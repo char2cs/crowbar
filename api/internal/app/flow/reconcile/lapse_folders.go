@@ -17,7 +17,7 @@ type LapseFolders interface {
 	)
 	Upsert(
 		ctx context.Context,
-		cmd folder.OwnerUpsert,
+		cmd folder.Upsert,
 	) (
 		tree.Tree,
 		error,

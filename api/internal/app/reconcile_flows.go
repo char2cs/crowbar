@@ -24,18 +24,18 @@ func newReconcile(
 	threads := agents.Threads()
 	host := in.Engines.Extensions
 	events := in.Engines.Bus
-	removals := reconcile.NewStoredRemovals(repos.Intents, repos.Intents, repos.OperationSettle, repos.Folder, threads, space,
-		repos.OperationStart, repos.Intents)
-	leases := reconcile.NewBootLeases(in.Broker, repos.Lease)
-	moves := reconcile.NewBootMoves(agents.Recover(), repos.SpaceReader, repos.Folder, threads)
-	placements := reconcile.NewBootPlacements(repos.SpaceReader, repos.Folder, threads, repos.OperationReader, repos.Folder, repos.Folder, threads)
-	operations := reconcile.NewBootOperations(repos.Intents, repos.OperationReader, repos.Intents, repos.OperationSettle, threads, threads,
+	removals := reconcile.NewStoredRemovals(repos.Operation.Intents, repos.Operation.Intents, repos.Operation.Settler, repos.Folder, threads, space,
+		repos.Operation.Starter, repos.Operation.Intents)
+	leases := reconcile.NewBootLeases(in.Broker, repos.Operation.Lease)
+	moves := reconcile.NewBootMoves(agents.Recover(), repos.Space.Reader, repos.Folder, threads)
+	placements := reconcile.NewBootPlacements(repos.Space.Reader, repos.Folder, threads, repos.Operation.Reader, repos.Folder, repos.Folder, threads)
+	operations := reconcile.NewBootOperations(repos.Operation.Intents, repos.Operation.Reader, repos.Operation.Intents, repos.Operation.Settler, threads, threads,
 		repos.Folder, registry.NewBootOwners(in.Registry), removals, agents.Recover())
 	return reconcileFlows{
-		watch: reconcile.New(events, repos.SpaceReader, repos.OperationReader, repos.Folder, threads, repos.Folder, in.Files,
-			repos.OperationReader, repos.OperationSettle, host, in.Engines.Workbench.Terminal, repos.Folder, threads),
+		watch: reconcile.New(events, repos.Space.Reader, repos.Operation.Reader, repos.Folder, threads, repos.Folder, in.Files,
+			repos.Operation.Pending, repos.Operation.Settler, host, in.Engines.Workbench.Terminal, repos.Folder, threads),
 		boot:     reconcile.NewBoot(leases, moves, placements, operations, extension.NewBootPass(host).Run, events.Drain),
-		retry:    reconcile.NewRetry(repos.Folder, repos.OperationReader, repos.Intents, repos.OperationSettle, folderRetry),
+		retry:    reconcile.NewRetry(repos.Folder, repos.Operation.Reader, repos.Operation.Intents, repos.Operation.Settler, folderRetry),
 		removals: removals,
 	}
 }

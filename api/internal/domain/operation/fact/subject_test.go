@@ -3,6 +3,8 @@ package fact_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -27,9 +29,7 @@ func TestSubjectOf(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := fact.SubjectOf(tc.op); got != tc.want {
-				t.Fatalf("SubjectOf = %+v, want %+v", got, tc.want)
-			}
+			assert.Equal(t, tc.want, fact.SubjectOf(tc.op))
 		})
 	}
 }

@@ -25,14 +25,14 @@ func newStructure(
 	agents := in.Engines.Agents
 	threads := agents.Threads()
 	host := in.Engines.Extensions
-	flows.read = structure.New(repos.Folder, threads, host, repos.Intents)
+	flows.read = structure.New(repos.Folder, threads, host, repos.Operation.Intents)
 	flows.creator = structure.NewCreator(repos.Folder, host)
 	flows.deleter = structure.NewDelete(repos.Folder, threads)
 	flows.renamer = structure.NewRenamer(repos.Folder, host)
-	flows.space = structure.NewSpace(repos.OperationStart, repos.OperationSettle, repos.Intents, repos.Folder, threads,
-		extension.NewSpaceOwners(host), repos.SpaceRemover)
-	flows.mover = structure.NewMover(repos.Folder, repos.Folder, threads, repos.SpaceReader, host, threads)
+	flows.space = structure.NewSpace(repos.Operation.Starter, repos.Operation.Settler, repos.Operation.Intents, repos.Folder, threads,
+		extension.NewSpaceOwners(host), repos.Space.Remover)
+	flows.mover = structure.NewMover(repos.Folder, repos.Folder, threads, repos.Space.Reader, host, threads)
 	flows.folderRe = structure.NewFolderRetry(host)
-	flows.due = structure.NewDue(in.Engines.Bus, agents.DueMoves(), threads, host, repos.Folder, repos.SpaceReader)
+	flows.due = structure.NewDue(in.Engines.Bus, agents.DueMoves(), threads, host, repos.Folder, repos.Space.Reader)
 	return flows
 }
