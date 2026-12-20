@@ -1,4 +1,4 @@
-package capture
+package client
 
 import (
 	"fmt"
