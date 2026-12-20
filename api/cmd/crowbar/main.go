@@ -10,6 +10,12 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/char2cs/crowbar/api/cmd/crowbar/descriptor"
+	"github.com/char2cs/crowbar/api/cmd/crowbar/ext"
+	"github.com/char2cs/crowbar/api/cmd/crowbar/pair"
+	"github.com/char2cs/crowbar/api/cmd/crowbar/paths"
+	"github.com/char2cs/crowbar/api/cmd/crowbar/relay"
+
 	"github.com/spf13/cobra"
 
 	"github.com/char2cs/crowbar/api/internal"
@@ -26,7 +32,7 @@ func newRootCmd() (
 		Use:   "crowbar",
 		Short: "Crowbar — self-improving agentic development platform",
 	}
-	root.AddCommand(newServeCmd(), newVersionCmd(), newHandoffCmd(), newMCPCmd(), newDescriptorCmd(), newPathsCmd(), newMigrateCmd(), newPairCmd(), newExtCmd())
+	root.AddCommand(newServeCmd(), newVersionCmd(), newHandoffCmd(), relay.Command(), descriptor.Command(), paths.Command(), newMigrateCmd(), pair.Command(), ext.Command())
 	return root
 }
 
@@ -138,6 +144,6 @@ func embeddedStaticFS() (
 
 func main() {
 	if err := newRootCmd().Execute(); err != nil {
-		os.Exit(exitCodeOf(err))
+		os.Exit(ext.ExitCode(err))
 	}
 }
