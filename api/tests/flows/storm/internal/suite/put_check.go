@@ -16,7 +16,7 @@ import (
 func Check(
 	ctx context.Context,
 	env link.Env,
-	route route.Route,
+	way route.Route,
 	put Replace,
 ) (
 	err error,
@@ -26,33 +26,33 @@ func Check(
 		world, err = put.Prepare.Run(ctx, env, world)
 	}
 	if err != nil {
-		return fmt.Errorf("storm put %s: %w", route.Action, err)
+		return fmt.Errorf("storm put %s: %w", way.Action, err)
 	}
-	request, err := env.Resolver.Resolve(daemon.V1, route.Action, put.Args(world))
+	request, err := env.Resolver.Resolve(daemon.V1, way.Action, put.Args(world))
 	if err != nil {
-		return fmt.Errorf("storm put %s: %w", route.Action, err)
+		return fmt.Errorf("storm put %s: %w", way.Action, err)
 	}
-	if err = replaced(ctx, env, route, request, "first"); err != nil {
-		return fmt.Errorf("storm put %s: %w", route.Action, err)
+	if err = replaced(ctx, env, way, request, "first"); err != nil {
+		return fmt.Errorf("storm put %s: %w", way.Action, err)
 	}
 	stored, err := observed(ctx, env, world, put)
 	if err != nil {
-		return fmt.Errorf("storm put %s: %w", route.Action, err)
+		return fmt.Errorf("storm put %s: %w", way.Action, err)
 	}
-	if err = replaced(ctx, env, route, request, "second"); err != nil {
-		return fmt.Errorf("storm put %s: %w", route.Action, err)
+	if err = replaced(ctx, env, way, request, "second"); err != nil {
+		return fmt.Errorf("storm put %s: %w", way.Action, err)
 	}
 	again, err := observed(ctx, env, world, put)
 	if err != nil {
-		return fmt.Errorf("storm put %s: %w", route.Action, err)
+		return fmt.Errorf("storm put %s: %w", way.Action, err)
 	}
-	return SameStored(route.Action, stored, again)
+	return SameStored(way.Action, stored, again)
 }
 
 func replaced(
 	ctx context.Context,
 	env link.Env,
-	route route.Route,
+	way route.Route,
 	request binding.Request,
 	call string,
 ) error {
@@ -60,7 +60,7 @@ func replaced(
 	if err != nil {
 		return fmt.Errorf("%s call: %w", call, err)
 	}
-	if err = Reached(route.Action, response); err != nil {
+	if err = Reached(way.Action, response); err != nil {
 		return fmt.Errorf("%s call: %w", call, err)
 	}
 	return nil

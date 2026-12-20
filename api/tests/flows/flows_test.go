@@ -353,7 +353,7 @@ func runLive(
 	if artifacts == "" {
 		artifacts = t.TempDir()
 	}
-	live := live.NewLive(live.Config{
+	runner := live.NewLive(live.Config{
 		Binary:    binary,
 		Builds:    developBuilds(t),
 		Version:   config.Version,
@@ -370,7 +370,7 @@ func runLive(
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), config.Deadline)
 	defer cancel()
-	outcomes := variant.NewRunner(config.Workers, play.NewActor(config.Version, live)).Run(ctx, jobs)
+	outcomes := variant.NewRunner(config.Workers, play.NewActor(config.Version, runner)).Run(ctx, jobs)
 	platform, err := matrix.PlatformOf(runtime.GOOS)
 	require.NoError(t, err)
 	failed, err := conclude(t, config.JUnit, platform, append(outcomes, extra...))

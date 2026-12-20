@@ -312,12 +312,12 @@ func TestProcessStopReapsDaemonsOutsideItsGroup(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			process, daemon := startDaemonFake(t)
+			process, pid := startDaemonFake(t)
 			tc.strike(t, process)
 
 			_ = process.Stop(context.Background())
 
-			requireGone(t, daemon)
+			requireGone(t, pid)
 		})
 	}
 }
@@ -360,10 +360,10 @@ func startDaemonFake(
 	t.Helper()
 	process, home, err := startFake(t, "daemon", quick())
 	require.NoError(t, err)
-	daemon := daemonPID(t, home)
-	t.Cleanup(func() { _ = syscall.Kill(daemon, syscall.SIGKILL) })
-	require.NoError(t, syscall.Kill(daemon, 0))
-	return process, daemon
+	pid := daemonPID(t, home)
+	t.Cleanup(func() { _ = syscall.Kill(pid, syscall.SIGKILL) })
+	require.NoError(t, syscall.Kill(pid, 0))
+	return process, pid
 }
 
 func runOwnerHelper() {

@@ -42,6 +42,7 @@ func replaceIn(
 	old string,
 	replacement string,
 ) string {
+	t.Helper()
 	return strings.Replace(validScenario(t), old, replacement, 1)
 }
 

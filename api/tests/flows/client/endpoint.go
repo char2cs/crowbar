@@ -3,10 +3,14 @@ package client
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/gorilla/websocket"
@@ -25,9 +29,10 @@ const (
 var ErrUnsupportedAddress = errors.New("client: address must be unix://, http:// or https://")
 
 type Endpoint struct {
-	socket string
-	base   string
-	secure bool
+	socket   string
+	base     string
+	secure   bool
+	certFile string
 }
 
 func NewEndpoint(
@@ -48,6 +53,30 @@ func NewEndpoint(
 	return Endpoint{}, fmt.Errorf("new endpoint: %q: %w", address, ErrUnsupportedAddress)
 }
 
+func (e Endpoint) Pinned(
+	certFile string,
+) Endpoint {
+	e.certFile = certFile
+	return e
+}
+
+func (e Endpoint) trustedRoots() *x509.CertPool {
+	if e.certFile == "" {
+		return nil
+	}
+	pool := x509.NewCertPool()
+	handle, err := os.OpenInRoot(filepath.Dir(e.certFile), filepath.Base(e.certFile))
+	if err != nil {
+		return pool
+	}
+	pem, readErr := io.ReadAll(handle)
+	if err = errors.Join(readErr, handle.Close()); err != nil {
+		return pool
+	}
+	pool.AppendCertsFromPEM(pem)
+	return pool
+}
+
 func IsUnixAddress(
 	address string,
 ) bool {
@@ -61,7 +90,7 @@ func (e Endpoint) IsUnix() bool {
 func (e Endpoint) HTTPClient() *http.Client {
 	transport := &http.Transport{DialContext: e.dial}
 	if e.secure {
-		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: e.secure}
+		transport.TLSClientConfig = &tls.Config{RootCAs: e.trustedRoots(), MinVersion: tls.VersionTLS13}
 	}
 	return &http.Client{Transport: transport}
 }

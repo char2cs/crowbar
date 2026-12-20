@@ -2,22 +2,23 @@ package double
 
 import (
 	"errors"
+	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
 )
 
 func RequireEveryError(
-	t Reporter,
+	tb testing.TB,
 	err error,
 	wants []error,
 ) {
-	t.Helper()
+	tb.Helper()
 	if len(wants) == 0 && err != nil {
-		t.Fatalf("unexpected error: %v", err)
+		tb.Fatalf("unexpected error: %v", err)
 	}
 	for _, want := range wants {
 		if !errors.Is(err, want) {
-			t.Fatalf("error %v is not %v", err, want)
+			tb.Fatalf("error %v is not %v", err, want)
 		}
 	}
 }

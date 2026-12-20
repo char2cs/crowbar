@@ -158,7 +158,7 @@ func (l Live) connect(
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
-	link, err := channel.DialLink(ctx, l.config.Resolver, cli, l.config.Version, locate, home.Logs)
+	link, err := channel.DialLink(ctx, l.config.Resolver, cli, l.config.Version, locate, home.TLSCert(), home.Logs)
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -180,7 +180,7 @@ func (l Live) connect(
 		Version:  l.config.Version,
 		Packages: filepath.Join(l.config.Testdata, bundled.ExtensionsDir),
 	}
-	device, err := channel.DeviceLinkTo(placement.DeviceURL)
+	device, err := channel.DeviceLinkTo(placement.DeviceURL, home.TLSCert())
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}

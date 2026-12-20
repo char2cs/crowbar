@@ -2,6 +2,7 @@ package testkit
 
 import (
 	"io"
+	"log/slog"
 	"net/http"
 	"path"
 	"sync"
@@ -21,7 +22,11 @@ func (r *HookReceiver) ServeHTTP(
 	w http.ResponseWriter,
 	req *http.Request,
 ) {
-	raw, _ := io.ReadAll(req.Body)
+	raw, err := io.ReadAll(req.Body)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 	r.Mutex.Lock()
 	route := path.Base(req.URL.Path)
 	r.Routes = append(r.Routes, req.URL.Path)
@@ -38,5 +43,7 @@ func (r *HookReceiver) ServeHTTP(
 	if r.Status != 0 {
 		w.WriteHeader(r.Status)
 	}
-	_, _ = w.Write([]byte(reply))
+	if _, err = w.Write([]byte(reply)); err != nil {
+		slog.Debug("hook receiver: write reply: the client is gone", "error", err)
+	}
 }

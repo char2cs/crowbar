@@ -19,6 +19,7 @@ const (
 	BasicScript  = "steps:\n  - do: text\n    text: hi\n"
 	eventsBuffer = 256
 	asksBuffer   = 16
+	exitsBuffer  = 4
 )
 
 type Rig struct {
@@ -48,7 +49,7 @@ func NewRigFor(
 	r *Rig,
 ) {
 	t.Helper()
-	r = &Rig{t: t, Exits: make(chan int, 4), Relays: &RelayFarm{}}
+	r = &Rig{t: t, Exits: make(chan int, exitsBuffer), Relays: &RelayFarm{}}
 	deps := ambient.Deps{
 		Sleep: r.sleep,
 		Exit:  func(code int) { r.Exits <- code },

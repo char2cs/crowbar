@@ -41,12 +41,21 @@ func TestStarterFailures(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			for range tc.prior {
-				_, err := tc.starter.Start(context.Background(), newSpec(t), "a")
-				require.NoError(t, err)
-			}
+			startPrior(t, tc.starter, tc.prior)
 			_, err := tc.starter.Start(context.Background(), newSpec(t), "a")
 			require.ErrorIs(t, err, tc.wantErr)
 		})
+	}
+}
+
+func startPrior(
+	t *testing.T,
+	s *starter.Starter,
+	count int,
+) {
+	t.Helper()
+	for range count {
+		_, err := s.Start(context.Background(), newSpec(t), "a")
+		require.NoError(t, err)
 	}
 }

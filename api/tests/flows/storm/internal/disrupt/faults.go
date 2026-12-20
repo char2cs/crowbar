@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"syscall"
 	"time"
 
@@ -16,7 +15,7 @@ import (
 
 const (
 	shimPackage   = "./tests/flows/fake/git"
-	shimName      = "git"
+	shimBinEnv    = "GOBIN"
 	ballastName   = "ballast"
 	ballastChunk  = 1 << 20
 	ballastMode   = 0o600
@@ -37,8 +36,9 @@ func BuildShim(
 	dir string,
 	err error,
 ) {
-	build := exec.CommandContext(ctx, "go", "build", "-tags", "noEmbed", "-o", filepath.Join(outDir, shimName), shimPackage)
+	build := exec.CommandContext(ctx, "go", "install", "-tags", "noEmbed", shimPackage)
 	build.Dir = apiDir
+	build.Env = append(os.Environ(), shimBinEnv+"="+outDir)
 	if output, runErr := build.CombinedOutput(); runErr != nil {
 		return "", fmt.Errorf("build git shim: %w: %s", runErr, output)
 	}

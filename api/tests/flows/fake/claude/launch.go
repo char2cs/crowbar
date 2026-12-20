@@ -70,7 +70,7 @@ func OpenLaunch(
 	if err != nil {
 		return Launch{}, err
 	}
-	session := session.NewSession(emission.SessionConfig{
+	running := session.NewSession(emission.SessionConfig{
 		ID:      id,
 		Cwd:     env.Cwd,
 		Home:    home,
@@ -81,7 +81,7 @@ func OpenLaunch(
 		Input:   input,
 		MCP:     mcp.NewMCPClient(servers),
 	})
-	return Launch{Session: session, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer}, nil
+	return Launch{Session: running, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer}, nil
 }
 
 func sessionID(

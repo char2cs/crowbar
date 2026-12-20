@@ -2,6 +2,7 @@ package double
 
 import (
 	"context"
+	"testing"
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
@@ -31,28 +32,28 @@ func Attempt(
 
 func Call(
 	ctx context.Context,
-	t Reporter,
+	tb testing.TB,
 	rig *storm.Rig,
 	action string,
 	args map[string]any,
 ) client.Response {
-	t.Helper()
+	tb.Helper()
 	answer, err := Attempt(ctx, rig, action, args)
 	if err != nil {
-		t.Fatalf("call %s: %v", action, err)
+		tb.Fatalf("call %s: %v", action, err)
 	}
 	return answer
 }
 
 func Seeded(
 	ctx context.Context,
-	t Reporter,
+	tb testing.TB,
 	rig *storm.Rig,
 ) scene.World {
-	t.Helper()
-	world, err := suite.Seed(ctx, EnvOver(t, rig))
+	tb.Helper()
+	world, err := suite.Seed(ctx, EnvOver(tb, rig))
 	if err != nil {
-		t.Fatalf("seed: %v", err)
+		tb.Fatalf("seed: %v", err)
 	}
 	return world
 }

@@ -13,7 +13,7 @@ import (
 )
 
 type skipRecorder struct {
-	double.Reporter
+	testing.TB
 	skipped bool
 }
 

@@ -23,9 +23,7 @@ func TestLogRecordsOperationsInOrderAndReturnsConfiguredFailure(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			log := driver.Log{FailOn: tc.failOn}
-			for index, op := range tc.ops {
-				require.ErrorIs(t, log.Record(op), tc.wantErr[index])
-			}
+			requireRecorded(t, &log, tc.ops, tc.wantErr)
 			require.Equal(t, tc.ops, log.Ops())
 		})
 	}
@@ -37,4 +35,16 @@ func TestLogOpsReturnsACopy(t *testing.T) {
 	ops := log.Ops()
 	ops[0] = "changed"
 	require.Equal(t, []string{"a"}, log.Ops())
+}
+
+func requireRecorded(
+	t *testing.T,
+	log *driver.Log,
+	ops []string,
+	wantErr []error,
+) {
+	t.Helper()
+	for index, op := range ops {
+		require.ErrorIs(t, log.Record(op), wantErr[index])
+	}
 }

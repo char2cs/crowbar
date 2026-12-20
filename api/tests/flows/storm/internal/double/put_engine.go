@@ -35,7 +35,7 @@ func (e *PutEngine) Do(
 ) {
 	switch request.Path {
 	case "/space.create":
-		return client.Response{Status: 201, Body: []byte(`{"data":{"id":"seed"}}`)}, nil
+		return client.Response{Status: http.StatusCreated, Body: []byte(`{"data":{"id":"seed"}}`)}, nil
 	case "/probe":
 		if !e.Growing {
 			e.Value = 0
@@ -45,5 +45,5 @@ func (e *PutEngine) Do(
 	case "/probe.get":
 		return client.Response{Status: http.StatusOK, Body: []byte(fmt.Sprintf(`{"value":%d}`, e.Value))}, nil
 	}
-	return client.Response{Status: 201, Body: []byte(`{"data":{}}`)}, nil
+	return client.Response{Status: http.StatusCreated, Body: []byte(`{"data":{}}`)}, nil
 }

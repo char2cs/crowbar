@@ -85,11 +85,11 @@ func (s *Session) Relay(
 	if index < 0 {
 		return nil, fmt.Errorf("relay %s: %w", name, ErrUnknownServer)
 	}
-	peer, err := spawn(context.WithoutCancel(ctx), s.servers[index])
+	link, err := spawn(context.WithoutCancel(ctx), s.servers[index])
 	if err != nil {
 		return nil, err
 	}
-	if client, err = mcp.OpenMCP(ctx, peer); err != nil {
+	if client, err = mcp.OpenMCP(ctx, link); err != nil {
 		return nil, fmt.Errorf("relay %s: %w", name, err)
 	}
 	s.relays[name] = client

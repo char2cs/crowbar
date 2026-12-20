@@ -32,7 +32,8 @@ func TestReadingHelpers(t *testing.T) {
 }
 
 func TestEditorListsEveryServer(t *testing.T) {
-	servers := testkit.Editor("crw", "crw_git")["mcp_servers"].([]map[string]any)
+	servers, ok := testkit.Editor("crw", "crw_git")["mcp_servers"].([]map[string]any)
+	require.True(t, ok)
 	require.Len(t, servers, 2)
 	require.Equal(t, "crw_git", servers[1]["name"])
 }

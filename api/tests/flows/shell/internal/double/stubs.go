@@ -3,15 +3,23 @@ package double
 import (
 	"bufio"
 	"context"
-	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"syscall"
+)
+
+const (
+	busFD      = 3
+	logMode    = 0o600
+	stubXWDHex = "000000640000000700000002000000180000000200000001000000000000000000000020000000000000002000000020000000080000000400ff00000000ff00000000ff000000080000010000000000000000020000000100000000000000000000000030201000c0b0a000"
 )
 
 func Dispatch() {
@@ -61,11 +69,11 @@ func runStubBus() {
 		os.Exit(1)
 	}
 	if path := os.Getenv(BusPIDEnv); path != "" {
-		if err := os.WriteFile(path, []byte(strconv.Itoa(os.Getpid())), 0o600); err != nil {
+		if err := writeFile(path, strconv.Itoa(os.Getpid())); err != nil {
 			os.Exit(1)
 		}
 	}
-	if _, err := os.NewFile(uintptr(3), "busfd").WriteString(StubBusAddress + "\n"); err != nil {
+	if _, err := os.NewFile(uintptr(busFD), "busfd").WriteString(StubBusAddress + "\n"); err != nil {
 		os.Exit(1)
 	}
 	stop := make(chan os.Signal, 1)
@@ -88,16 +96,11 @@ func answerXTools() {
 }
 
 func stubXWD() []byte {
-	const words = 25
-	header := make([]byte, words*4)
-	fields := map[int]uint32{
-		0: 100, 1: 7, 2: 2, 3: 24, 4: 2, 5: 1, 8: 32, 10: 32, 11: 32, 12: 8, 13: 4,
-		14: 0xff0000, 15: 0xff00, 16: 0xff, 17: 8, 18: 256, 20: 2, 21: 1,
+	raw, err := hex.DecodeString(stubXWDHex)
+	if err != nil {
+		os.Exit(1)
 	}
-	for index, value := range fields {
-		binary.BigEndian.PutUint32(header[index*4:], value)
-	}
-	return append(header, 0x30, 0x20, 0x10, 0, 0xc0, 0xb0, 0xa0, 0)
+	return raw
 }
 
 func runStubShell() {
@@ -105,7 +108,7 @@ func runStubShell() {
 	if err := appendLine(StartsFile, "DISPLAY="+os.Getenv("DISPLAY")+" BUS="+os.Getenv("DBUS_SESSION_BUS_ADDRESS")); err != nil {
 		os.Exit(1)
 	}
-	if err := os.Remove(socket); err != nil && !os.IsNotExist(err) {
+	if err := removeFile(socket); err != nil && !errors.Is(err, os.ErrNotExist) {
 		os.Exit(1)
 	}
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket)
@@ -160,14 +163,45 @@ func stubReply(
 func appendLine(
 	name string,
 	line string,
-) error {
-	file, err := os.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+) (
+	err error,
+) {
+	root, err := os.OpenRoot(".")
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, root.Close()) }()
+	file, err := root.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_APPEND, logMode)
 	if err != nil {
 		return err
 	}
 	_, writeErr := file.WriteString(line + "\n")
-	if closeErr := file.Close(); closeErr != nil {
-		return closeErr
+	return errors.Join(writeErr, file.Close())
+}
+
+func writeFile(
+	path string,
+	content string,
+) (
+	err error,
+) {
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return err
 	}
-	return writeErr
+	defer func() { err = errors.Join(err, root.Close()) }()
+	return root.WriteFile(filepath.Base(path), []byte(content), logMode)
+}
+
+func removeFile(
+	path string,
+) (
+	err error,
+) {
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, root.Close()) }()
+	return root.Remove(filepath.Base(path))
 }

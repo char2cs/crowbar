@@ -87,8 +87,8 @@ func TestQuietWrapKeepsTheCyclesAndTheirNames(t *testing.T) {
 	wrapped := quiet.Wrap(cycles)
 
 	require.Len(t, wrapped, 2)
-	for _, cycle := range wrapped {
-		require.NoError(t, cycle.Run(t.Context(), harness.Flow{}))
+	for _, routine := range wrapped {
+		require.NoError(t, routine.Run(t.Context(), harness.Flow{}))
 	}
 	assert.Equal(t, "one", wrapped[0].Name)
 	assert.Equal(t, "two", wrapped[1].Name)

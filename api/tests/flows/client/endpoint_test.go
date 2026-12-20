@@ -2,9 +2,11 @@ package client_test
 
 import (
 	"context"
+	"encoding/pem"
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -82,4 +84,61 @@ func TestEndpointKnowsAUnixSocket(t *testing.T) {
 	require.False(t, tcp.IsUnix())
 	require.True(t, client.IsUnixAddress("unix:///tmp/s"))
 	require.False(t, client.IsUnixAddress("https://127.0.0.1:9"))
+}
+
+func TestEndpointPinnedTrustsOnlyTheGivenCertificate(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(server.Close)
+	other := httptest.NewTLSServer(http.NotFoundHandler())
+	t.Cleanup(other.Close)
+	tests := []struct {
+		name       string
+		cert       []byte
+		wantErr    bool
+		wantStatus int
+	}{
+		{name: "the server certificate", cert: pemOf(server), wantStatus: http.StatusNoContent},
+		{name: "another certificate", cert: pemOf(other), wantErr: true},
+		{name: "no certificate at all", cert: []byte("not pem"), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			file := filepath.Join(t.TempDir(), "cert.pem")
+			require.NoError(t, os.WriteFile(file, tc.cert, 0o600))
+			endpoint, err := client.NewEndpoint(server.URL)
+			require.NoError(t, err)
+			pinned := endpoint.Pinned(file)
+			status, err := statusOf(t, pinned)
+			require.Equal(t, tc.wantStatus, status)
+			require.Equal(t, tc.wantErr, err != nil)
+		})
+	}
+}
+
+func statusOf(
+	t *testing.T,
+	endpoint client.Endpoint,
+) (
+	status int,
+	err error,
+) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, endpoint.URL("/"), http.NoBody)
+	require.NoError(t, err)
+	res, err := endpoint.HTTPClient().Do(req)
+	if err != nil {
+		return 0, err
+	}
+	return res.StatusCode, res.Body.Close()
+}
+
+func pemOf(
+	server *httptest.Server,
+) []byte {
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw})
 }

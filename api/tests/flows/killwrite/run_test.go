@@ -23,10 +23,10 @@ func TestKillWrite_SurvivesAKillAtEveryCommit(t *testing.T) {
 	}
 	config, err := world.ConfigFromEnv(os.Getenv)
 	require.NoError(t, err)
-	for _, point := range point.All(config) {
-		t.Run(point.Name, func(t *testing.T) {
+	for _, site := range point.All(config) {
+		t.Run(site.Name, func(t *testing.T) {
 			t.Parallel()
-			require.NoError(t, killwrite.Run(t.Context(), config, testkit.SocketDir(t), point))
+			require.NoError(t, killwrite.Run(t.Context(), config, testkit.SocketDir(t), site))
 		})
 	}
 	t.Run(killwrite.PointBootMigration, func(t *testing.T) {
@@ -36,10 +36,10 @@ func TestKillWrite_SurvivesAKillAtEveryCommit(t *testing.T) {
 }
 
 func TestRun_KillsEveryCommitOfEveryPoint(t *testing.T) {
-	for _, point := range point.All(testkit.Config(t)) {
-		t.Run(point.Name, func(t *testing.T) {
+	for _, site := range point.All(testkit.Config(t)) {
+		t.Run(site.Name, func(t *testing.T) {
 			t.Parallel()
-			require.NoError(t, testkit.RunPoint(t, point.Name))
+			require.NoError(t, testkit.RunPoint(t, site.Name))
 		})
 	}
 }

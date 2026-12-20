@@ -3,7 +3,6 @@ package double
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -38,7 +37,14 @@ func LinesOf(
 	name string,
 ) []string {
 	t.Helper()
-	content, err := os.ReadFile(filepath.Join(home.Root, name))
+	root, err := os.OpenRoot(home.Root)
+	if err != nil {
+		t.Fatalf("open %s: %v", home.Root, err)
+	}
+	content, err := root.ReadFile(name)
+	if closeErr := root.Close(); closeErr != nil {
+		t.Fatalf("close %s: %v", home.Root, closeErr)
+	}
 	if err != nil {
 		t.Fatalf("read %s: %v", name, err)
 	}

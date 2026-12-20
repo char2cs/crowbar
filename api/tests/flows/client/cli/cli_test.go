@@ -36,8 +36,8 @@ func TestCLI_Run(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			cli := cli.CLI{Binary: writeScript(t, tc.script), Dir: t.TempDir(), Env: []string{"HOME=/h"}}
-			got, err := cli.Run(context.Background(), tc.stdin, "arg")
+			command := cli.CLI{Binary: writeScript(t, tc.script), Dir: t.TempDir(), Env: []string{"HOME=/h"}}
+			got, err := command.Run(context.Background(), tc.stdin, "arg")
 			require.NoError(t, err)
 			require.Equal(t, tc.want, got)
 		})

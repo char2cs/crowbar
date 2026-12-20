@@ -259,8 +259,8 @@ func TestSlowFileSystemStillGivesOneEffectPerKey(t *testing.T) {
 	cases := suite.Cases()
 	for _, action := range []string{"space.update", "home.folder.create", "home.thread.rename", "home.thread.create"} {
 		t.Run(action, func(t *testing.T) {
-			route := route.Route{Action: action}
-			require.NoError(t, suite.Storm(ctx, double.EnvOver(t, rig), route, cases[action]))
+			way := route.Route{Action: action}
+			require.NoError(t, suite.Storm(ctx, double.EnvOver(t, rig), way, cases[action]))
 		})
 	}
 }

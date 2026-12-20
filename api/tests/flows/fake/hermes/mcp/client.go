@@ -29,26 +29,26 @@ type Client struct {
 
 func OpenMCP(
 	ctx context.Context,
-	peer peer.Peer,
+	link peer.Peer,
 ) (
 	client *Client,
 	err error,
 ) {
-	client = &Client{peer: peer}
+	client = &Client{peer: link}
 	_, err = client.call(ctx, mcpInitialize, map[string]any{
 		"protocolVersion": rpc.McpProtocolVersion,
 		"capabilities":    map[string]any{},
 		"clientInfo":      map[string]any{"name": rpc.McpClientName, "version": rpc.McpClientVersion},
 	})
 	if err != nil {
-		return nil, errors.Join(err, peer.Close())
+		return nil, errors.Join(err, link.Close())
 	}
 	notice, err := json.Marshal(map[string]any{"jsonrpc": rpc.JsonRPCVersion, "method": mcpInitialized})
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("encode initialized: %w", err), peer.Close())
+		return nil, errors.Join(fmt.Errorf("encode initialized: %w", err), link.Close())
 	}
-	if err = peer.Send(notice); err != nil {
-		return nil, errors.Join(err, peer.Close())
+	if err = link.Send(notice); err != nil {
+		return nil, errors.Join(err, link.Close())
 	}
 	return client, nil
 }

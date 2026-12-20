@@ -11,7 +11,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 )
 
-const engineLog = "engine log"
+const (
+	engineLog     = "engine log"
+	engineLogMode = 0o600
+)
 
 var ErrStartFailed = errors.New("variant: stub engine start failed")
 
@@ -42,7 +45,7 @@ func (s *Starter) Start(
 	if s.FailAfter > 0 && len(s.Specs) > s.FailAfter {
 		return nil, ErrStartFailed
 	}
-	if err = os.WriteFile(spec.Home.LogPath(), []byte(engineLog), 0o600); err != nil {
+	if err = os.WriteFile(spec.Home.LogPath(), []byte(engineLog), engineLogMode); err != nil {
 		return nil, fmt.Errorf("start: write engine log: %w", err)
 	}
 	stub := &StubEngine{Addr: address, HealthErr: s.Health, StopErr: s.StopErr}

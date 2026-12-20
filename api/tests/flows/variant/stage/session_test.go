@@ -216,7 +216,7 @@ func newGatewayRig(
 }
 
 func (g *gatewayRig) config() live.Config {
-	cfg := g.LiveRig.Config()
+	cfg := g.Config()
 	cfg.Start = g.start
 	cfg.Binary = daemon.Binary{Path: g.binary}
 	return cfg

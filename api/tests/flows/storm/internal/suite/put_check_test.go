@@ -44,9 +44,9 @@ func TestEveryReplacingRouteTwiceHasTheSameState(t *testing.T) {
 	env := double.EnvOver(t, rig)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
-	for _, route := range routes {
-		t.Run(route.Action, func(t *testing.T) {
-			require.NoError(t, suite.Check(ctx, env, route, cases[route.Action]))
+	for _, way := range routes {
+		t.Run(way.Action, func(t *testing.T) {
+			require.NoError(t, suite.Check(ctx, env, way, cases[way.Action]))
 		})
 	}
 }

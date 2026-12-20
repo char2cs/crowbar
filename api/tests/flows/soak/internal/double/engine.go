@@ -1,17 +1,13 @@
 package double
 
 import (
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 )
-
-type Reporter interface {
-	Helper()
-	Cleanup(func())
-	Fatalf(format string, args ...any)
-}
 
 func WriteBody(
 	body string,
@@ -20,7 +16,9 @@ func WriteBody(
 		w http.ResponseWriter,
 		_ *http.Request,
 	) {
-		_, _ = w.Write([]byte(body))
+		if _, err := w.Write([]byte(body)); err != nil {
+			slog.Debug("soak double: write body: the client is gone", "error", err)
+		}
 	}
 }
 
@@ -37,31 +35,31 @@ func RefuseWith(
 }
 
 func ServeEngine(
-	t Reporter,
+	tb testing.TB,
 	health string,
 	stats http.HandlerFunc,
 ) client.Endpoint {
-	t.Helper()
+	tb.Helper()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v1/health", WriteBody(health))
 	mux.HandleFunc("/testhooks/stats", stats)
 	server := httptest.NewServer(mux)
-	t.Cleanup(server.Close)
+	tb.Cleanup(server.Close)
 	endpoint, err := client.NewEndpoint(server.URL)
 	if err != nil {
-		t.Fatalf("serve engine: %v", err)
+		tb.Fatalf("serve engine: %v", err)
 	}
 	return endpoint
 }
 
 func EngineStub(
-	t Reporter,
+	tb testing.TB,
 	stats int,
 ) client.Endpoint {
-	t.Helper()
+	tb.Helper()
 	handler := WriteBody(`{"goroutines":120,"expiredLeases":1}`)
 	if stats != http.StatusOK {
 		handler = RefuseWith(stats, "down")
 	}
-	return ServeEngine(t, `{"data":{"status":"ok","pid":4242,"chatDeadLetters":3}}`, handler)
+	return ServeEngine(tb, `{"data":{"status":"ok","pid":4242,"chatDeadLetters":3}}`, handler)
 }

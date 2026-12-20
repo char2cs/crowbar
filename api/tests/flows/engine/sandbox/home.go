@@ -19,6 +19,8 @@ const (
 	EnvFakes    = "CROWBAR_FLOWS_FAKES"
 	envPairFmt  = "%s=%s"
 	LogFileName = "engine.log"
+	tlsDirName  = "tls"
+	tlsCertName = "cert.pem"
 
 	gitConfigName = ".gitconfig"
 	gitConfigBody = "[user]\n\tname = Flows\n\temail = flows@example.invalid\n"
@@ -67,6 +69,10 @@ func CrowbarDirIn(
 	root string,
 ) string {
 	return corehome.DefaultRootIn(root)
+}
+
+func (h Home) TLSCert() string {
+	return filepath.Join(CrowbarDirIn(h.Root), tlsDirName, tlsCertName)
 }
 
 func (h Home) LogPath() string {

@@ -25,11 +25,11 @@ type handler func(
 func HandlerFor(
 	kind contract.Kind,
 ) (
-	play handler,
+	perform handler,
 	known bool,
 ) {
-	play, known = handlers()[kind]
-	return play, known
+	perform, known = handlers()[kind]
+	return perform, known
 }
 
 func handlers() map[contract.Kind]handler {
@@ -58,7 +58,7 @@ func handlers() map[contract.Kind]handler {
 }
 
 func typed[A contract.Action](
-	play func(ctx context.Context, t *turn.Turn, payload A) error,
+	perform func(ctx context.Context, t *turn.Turn, payload A) error,
 ) handler {
 	return func(
 		ctx context.Context,
@@ -69,18 +69,18 @@ func typed[A contract.Action](
 		if !matches {
 			return fmt.Errorf("play %T: %w", action, errPayload)
 		}
-		return play(ctx, t, payload)
+		return perform(ctx, t, payload)
 	}
 }
 
 func bare(
-	play func(ctx context.Context, t *turn.Turn) error,
+	perform func(ctx context.Context, t *turn.Turn) error,
 ) handler {
 	return func(
 		ctx context.Context,
 		t *turn.Turn,
 		_ contract.Action,
 	) error {
-		return play(ctx, t)
+		return perform(ctx, t)
 	}
 }

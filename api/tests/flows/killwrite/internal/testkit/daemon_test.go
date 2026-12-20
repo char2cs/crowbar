@@ -18,12 +18,17 @@ func TestNewDaemon_ParsesTheBehaviourFlags(t *testing.T) {
 }
 
 func TestCallAndData_RoundTripAnEnvelope(t *testing.T) {
-	routes := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	written := make(chan error, 1)
+	routes := http.HandlerFunc(func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
 		_, err := w.Write([]byte(`{"data":["a"]}`))
-		require.NoError(t, err)
+		written <- err
 	})
 
 	recorder := testkit.Call(t, routes, http.MethodGet, "/", "")
 
+	require.NoError(t, <-written)
 	require.Equal(t, []string{"a"}, testkit.Data[[]string](t, recorder))
 }

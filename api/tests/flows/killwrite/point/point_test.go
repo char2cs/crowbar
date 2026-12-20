@@ -13,8 +13,8 @@ import (
 
 func TestAll_NameEveryDurableWriteOfTheList(t *testing.T) {
 	var names []string
-	for _, point := range point.All(world.Config{}) {
-		names = append(names, point.Name)
+	for _, site := range point.All(world.Config{}) {
+		names = append(names, site.Name)
 	}
 	require.ElementsMatch(t, []string{
 		"new thread",

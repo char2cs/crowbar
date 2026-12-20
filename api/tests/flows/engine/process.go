@@ -108,7 +108,7 @@ func (p *Process) PID() int {
 func (p *Process) WaitHealthy(
 	ctx context.Context,
 ) error {
-	health, err := health.NewHealth(p.address, p.spec.Version, p.spec.Timeouts.Poll)
+	monitor, err := health.NewHealth(p.address, p.spec.Version, p.spec.Timeouts.Poll)
 	if err != nil {
 		return fmt.Errorf("wait healthy: %w", err)
 	}
@@ -121,7 +121,7 @@ func (p *Process) WaitHealthy(
 		case <-ctx.Done():
 		}
 	}()
-	err = health.Wait(ctx)
+	err = monitor.Wait(ctx)
 	if err == nil {
 		return nil
 	}

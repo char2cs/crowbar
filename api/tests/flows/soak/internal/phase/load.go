@@ -50,9 +50,9 @@ func (l Load) work(
 	ticks, stop := l.Flow.Clock.Ticker(l.Every)
 	defer stop()
 	for turn := worker; ctx.Err() == nil; turn++ {
-		cycle := l.Cycles[turn%len(l.Cycles)]
-		if err := cycle.Run(ctx, l.Flow); err != nil && ctx.Err() == nil {
-			failure = errors.Join(failure, fmt.Errorf("worker %d: %s: %w", worker, cycle.Name, err))
+		routine := l.Cycles[turn%len(l.Cycles)]
+		if err := routine.Run(ctx, l.Flow); err != nil && ctx.Err() == nil {
+			failure = errors.Join(failure, fmt.Errorf("worker %d: %s: %w", worker, routine.Name, err))
 		}
 		select {
 		case <-ticks:

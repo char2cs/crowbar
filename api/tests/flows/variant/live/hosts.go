@@ -93,33 +93,33 @@ func (l Live) startHost(
 			return endpoint.Host{}, err
 		}
 	}
-	boot := boot.HostBoot{Name: remote.Name, Home: home, Engine: engineHost, Url: url, Binary: binary, Version: version}
-	return l.pairHost(ctx, boot, scope, stack)
+	prepared := boot.HostBoot{Name: remote.Name, Home: home, Engine: engineHost, Url: url, Binary: binary, Version: version}
+	return l.pairHost(ctx, prepared, scope, stack)
 }
 
 func (l Live) pairHost(
 	ctx context.Context,
-	boot boot.HostBoot,
+	prepared boot.HostBoot,
 	scope *ledger.Scope,
 	stack *Cleanups,
 ) (
 	paired endpoint.Host,
 	err error,
 ) {
-	home := boot.Home
-	cli := domaincli.CLI{Binary: boot.Binary.Path, Dir: home.Root, Env: home.Env(nil)}
-	code, err := mintFor(ctx, cli, boot.Url)
+	home := prepared.Home
+	cli := domaincli.CLI{Binary: prepared.Binary.Path, Dir: home.Root, Env: home.Env(nil)}
+	code, err := mintFor(ctx, cli, prepared.Url)
 	if err != nil {
 		return endpoint.Host{}, err
 	}
-	link, err := channel.DialLink(ctx, l.config.Resolver, cli, boot.Version, locateEngine(boot.Engine), home.Logs)
+	link, err := channel.DialLink(ctx, l.config.Resolver, cli, prepared.Version, locateEngine(prepared.Engine), home.TLSCert(), home.Logs)
 	if err != nil {
 		return endpoint.Host{}, err
 	}
 	stack.Add(func(context.Context) error { return link.Close() })
-	scope.Set(arrange.HostURL(boot.Name), boot.Url)
+	scope.Set(arrange.HostURL(prepared.Name), prepared.Url)
 	if code != "" {
-		scope.Set(arrange.HostCode(boot.Name), code)
+		scope.Set(arrange.HostCode(prepared.Name), code)
 	}
 	return endpoint.Host{Link: link, Commands: cli}, nil
 }
