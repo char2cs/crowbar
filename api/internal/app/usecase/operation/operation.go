@@ -12,10 +12,10 @@ func New(
 	settler repooperation.Settler,
 	dismisser repooperation.Dismisser,
 	retrier controlling.Retrier,
-) (
-	reading.Reader,
-	controlling.Controller,
-	dismissal.Dismisser,
-) {
-	return reading.New(reader), controlling.New(settler, retrier), dismissal.New(dismisser)
+) Usecase {
+	return Usecase{
+		Reader:     reading.New(reader),
+		Controller: controlling.New(settler, retrier),
+		Dismisser:  dismissal.New(dismisser),
+	}
 }

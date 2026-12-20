@@ -76,7 +76,7 @@ func TestSafeModeView(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			life := &spy.FakeLife{}
-			_, _, reads := extension.New(life, life, life, spy.FakeReads{Safe: tc.safe})
+			reads := extension.New(life, life, life, spy.FakeReads{Safe: tc.safe}).Reads
 
 			assert.Equal(t, tc.want, reads.SafeMode())
 		})

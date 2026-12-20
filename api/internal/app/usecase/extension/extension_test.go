@@ -18,7 +18,7 @@ import (
 func TestNewRejectsARelativeInstallPath(t *testing.T) {
 	t.Parallel()
 	life := &spy.FakeLife{}
-	installs, _, _ := extension.New(life, life, life, spy.FakeReads{})
+	installs := extension.New(life, life, life, spy.FakeReads{}).Installs
 
 	_, err := installs.Install(context.Background(), "relative/path")
 
@@ -32,13 +32,13 @@ func TestCommandsReachTheFlow(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name string
-		run  func(spy.Rig) error
+		run  func(extension.Usecase) error
 		want string
 	}{
-		{name: "uninstall", run: func(m spy.Rig) error { return m.Installs.Uninstall(context.Background(), "demo") }, want: "uninstall demo"},
-		{name: "enable", run: func(m spy.Rig) error { return m.Power.Enable(context.Background(), "demo") }, want: "enable demo"},
-		{name: "disable", run: func(m spy.Rig) error { return m.Power.Disable(context.Background(), "demo") }, want: "disable demo"},
-		{name: "restart", run: func(m spy.Rig) error { return m.Power.Restart("demo") }, want: "restart demo"},
+		{name: "uninstall", run: func(m extension.Usecase) error { return m.Installs.Uninstall(context.Background(), "demo") }, want: "uninstall demo"},
+		{name: "enable", run: func(m extension.Usecase) error { return m.Power.Enable(context.Background(), "demo") }, want: "enable demo"},
+		{name: "disable", run: func(m extension.Usecase) error { return m.Power.Disable(context.Background(), "demo") }, want: "disable demo"},
+		{name: "restart", run: func(m extension.Usecase) error { return m.Power.Restart("demo") }, want: "restart demo"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -57,12 +57,12 @@ func TestCommandsRejectABadID(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name string
-		run  func(spy.Rig) error
+		run  func(extension.Usecase) error
 	}{
-		{name: "uninstall", run: func(m spy.Rig) error { return m.Installs.Uninstall(context.Background(), "Bad Id") }},
-		{name: "enable", run: func(m spy.Rig) error { return m.Power.Enable(context.Background(), "") }},
-		{name: "disable", run: func(m spy.Rig) error { return m.Power.Disable(context.Background(), "9x") }},
-		{name: "restart", run: func(m spy.Rig) error { return m.Power.Restart("a b") }},
+		{name: "uninstall", run: func(m extension.Usecase) error { return m.Installs.Uninstall(context.Background(), "Bad Id") }},
+		{name: "enable", run: func(m extension.Usecase) error { return m.Power.Enable(context.Background(), "") }},
+		{name: "disable", run: func(m extension.Usecase) error { return m.Power.Disable(context.Background(), "9x") }},
+		{name: "restart", run: func(m extension.Usecase) error { return m.Power.Restart("a b") }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -82,11 +82,11 @@ func TestCommandsReturnTheFlowRefusal(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name string
-		run  func(spy.Rig) error
+		run  func(extension.Usecase) error
 	}{
-		{name: "uninstall", run: func(m spy.Rig) error { return m.Installs.Uninstall(context.Background(), "git") }},
-		{name: "enable", run: func(m spy.Rig) error { return m.Power.Enable(context.Background(), "git") }},
-		{name: "disable", run: func(m spy.Rig) error { return m.Power.Disable(context.Background(), "git") }},
+		{name: "uninstall", run: func(m extension.Usecase) error { return m.Installs.Uninstall(context.Background(), "git") }},
+		{name: "enable", run: func(m extension.Usecase) error { return m.Power.Enable(context.Background(), "git") }},
+		{name: "disable", run: func(m extension.Usecase) error { return m.Power.Disable(context.Background(), "git") }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

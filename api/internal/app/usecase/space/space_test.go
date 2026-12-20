@@ -467,8 +467,8 @@ func newRig(
 	w *world,
 ) rig {
 	t.Helper()
-	reads, creates, edits, icons, removes := space.New(w, w, w, w, w, w, w)
-	return rig{Reader: reads, Creator: creates, Editor: edits, Icon: icons, Remover: removes}
+	cases := space.New(w, w, w, w, w, w, w)
+	return rig{Reader: cases.Reader, Creator: cases.Creator, Editor: cases.Editor, Icon: cases.Icons, Remover: cases.Remover}
 }
 
 func seeded(

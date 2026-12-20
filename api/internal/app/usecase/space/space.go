@@ -17,16 +17,12 @@ func New(
 	deleter removal.Deleter,
 	deletions reading.Deletions,
 	roots creation.Roots,
-) (
-	reads reading.Reader,
-	creates creation.Creator,
-	edits editing.Editor,
-	pictures icon.Icon,
-	removes removal.Remover,
-) {
-	return reading.New(reader, deletions),
-		creation.New(creator, roots),
-		editing.New(editor),
-		icon.New(icons),
-		removal.New(deleter)
+) Usecase {
+	return Usecase{
+		Reader:  reading.New(reader, deletions),
+		Creator: creation.New(creator, roots),
+		Editor:  editing.New(editor),
+		Icons:   icon.New(icons),
+		Remover: removal.New(deleter),
+	}
 }

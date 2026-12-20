@@ -11,9 +11,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/operation"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/controlling"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/dismissal"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/reading"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -150,11 +147,7 @@ func (f *fake) Run(
 
 func newUsecase(
 	f *fake,
-) (
-	reading.Reader,
-	controlling.Controller,
-	dismissal.Dismisser,
-) {
+) operation.Usecase {
 	return operation.New(f, f, f, f)
 }
 
@@ -192,7 +185,7 @@ func TestCancel(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, controller, _ := newUsecase(tc.fake)
+			controller := newUsecase(tc.fake).Controller
 			op, err := controller.Cancel(context.Background(), tc.id)
 			assertOutcome(t, err, tc.wantErr, tc.wantCode)
 			assert.Equal(t, tc.wantIDs, tc.fake.cancelled)
@@ -216,7 +209,7 @@ func TestDismiss(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, _, dismisser := newUsecase(tc.fake)
+			dismisser := newUsecase(tc.fake).Dismisser
 			_, err := dismisser.Dismiss(context.Background(), tc.id)
 			assertOutcome(t, err, tc.wantErr, tc.wantCode)
 			assert.Equal(t, tc.wantIDs, tc.fake.dismissed)
@@ -243,7 +236,7 @@ func TestDismissFailed(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, _, dismisser := newUsecase(tc.fake)
+			dismisser := newUsecase(tc.fake).Dismisser
 			err := dismisser.DismissFailed(context.Background(), tc.kind, subject)
 			assertOutcome(t, err, tc.wantErr, tc.wantCode)
 			assert.Equal(t, tc.wantSubj, tc.fake.failed)
@@ -273,7 +266,7 @@ func TestList(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			reader, _, _ := newUsecase(tc.fake)
+			reader := newUsecase(tc.fake).Reader
 			got, err := reader.List(context.Background())
 			assertOutcome(t, err, tc.wantErr, "")
 			assert.Equal(t, tc.want, idsOf(got))
@@ -318,7 +311,7 @@ func TestReplay(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			reader, _, _ := newUsecase(tc.fake)
+			reader := newUsecase(tc.fake).Reader
 			op, found, err := reader.Replay(context.Background(), tc.key, domainoperation.ThreadCreate, tc.subject)
 			assertOutcome(t, err, tc.wantErr, tc.wantCode)
 			assert.Equal(t, tc.wantFound, found)
@@ -344,7 +337,7 @@ func TestRetry(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, controller, _ := newUsecase(tc.fake)
+			controller := newUsecase(tc.fake).Controller
 			err := controller.Retry(context.Background(), tc.space, tc.folder)
 			assertOutcome(t, err, tc.wantErr, tc.wantCode)
 			assert.Equal(t, tc.wantRetried, tc.fake.retried)

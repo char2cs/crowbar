@@ -11,10 +11,10 @@ func New(
 	switcher power.Switcher,
 	records installation.Records,
 	source contribution.Source,
-) (
-	installs installation.Installs,
-	powers power.Power,
-	reads contribution.Reader,
-) {
-	return installation.New(installer, records), power.New(switcher), contribution.New(source)
+) Usecase {
+	return Usecase{
+		Installs: installation.New(installer, records),
+		Power:    power.New(switcher),
+		Reads:    contribution.New(source),
+	}
 }
