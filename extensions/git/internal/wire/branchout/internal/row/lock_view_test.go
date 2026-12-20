@@ -44,9 +44,7 @@ func TestLockViewReportsARefusedRenameAsLocked(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			view := row.LockView{Checker: scriptedLock{refused: map[string]bool{"wt": tc.refused}, failure: tc.failure}}
 			locked, err := view.Locked("wt")
-			if got := [2]bool{locked, err != nil}; got != [2]bool{tc.wantLocked, tc.wantErr} {
-				t.Fatalf("Locked = %v, want %v", got, [2]bool{tc.wantLocked, tc.wantErr})
-			}
+			requireEqual(t, [2]bool{locked, err != nil}, [2]bool{tc.wantLocked, tc.wantErr})
 		})
 	}
 }

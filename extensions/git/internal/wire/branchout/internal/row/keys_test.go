@@ -24,15 +24,8 @@ func TestKeysParseAndBuildOwnerKeys(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			got, found := keys.Parse(tc.key)
-			if got != tc.want {
-				t.Fatalf("Parse = %v, want %v", got, tc.want)
-			}
-			if found != tc.found {
-				t.Fatalf("found = %v, want %v", found, tc.found)
-			}
+			requireEqual(t, [2]any{got, found}, [2]any{tc.want, tc.found})
 		})
 	}
-	if got := keys.Worktree("/r", "/w"); got != domainownerx.WorktreeKey("/r", "/w") {
-		t.Fatalf("Worktree = %q", got)
-	}
+	requireEqual(t, keys.Worktree("/r", "/w"), domainownerx.WorktreeKey("/r", "/w"))
 }

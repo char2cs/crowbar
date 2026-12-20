@@ -1,7 +1,6 @@
 package tool_test
 
 import (
-	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -16,8 +15,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
-
-var errPort = errors.New("port down")
 
 type fakeBranch struct{}
 
