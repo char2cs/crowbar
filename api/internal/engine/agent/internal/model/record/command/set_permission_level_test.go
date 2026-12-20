@@ -5,16 +5,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/command"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
-
 	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestRecordSetPermissionLevel(t *testing.T) {
-	h := fixture.Open(t)
-	h.Create(t, fixture.ThreadID, fixture.SpaceID)
+	h := open(t)
+	h.Create(t, threadID, spaceID)
 	tests := []struct {
 		name     string
 		level    string
@@ -25,7 +23,7 @@ func TestRecordSetPermissionLevel(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := h.Records.Apply(t.Context(), command.SetPermissionLevel{ThreadID: fixture.ThreadID, Level: tc.level, Explicit: tc.explicit})
+			got, err := h.Records.Apply(t.Context(), command.SetPermissionLevel{ThreadID: threadID, Level: tc.level, Explicit: tc.explicit})
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.level, got.PermissionLevel)
@@ -35,10 +33,10 @@ func TestRecordSetPermissionLevel(t *testing.T) {
 }
 
 func TestRecordSetPermissionLevel_RejectsAMissingLevel(t *testing.T) {
-	h := fixture.Open(t)
-	h.Create(t, fixture.ThreadID, fixture.SpaceID)
+	h := open(t)
+	h.Create(t, threadID, spaceID)
 
-	_, err := h.Records.Apply(t.Context(), command.SetPermissionLevel{ThreadID: fixture.ThreadID})
+	_, err := h.Records.Apply(t.Context(), command.SetPermissionLevel{ThreadID: threadID})
 
 	require.ErrorIs(t, err, asynxModels.ErrValidation)
 }

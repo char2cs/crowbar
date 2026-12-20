@@ -5,19 +5,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/command"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
-
 	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestRecordSetSurface(t *testing.T) {
-	h := fixture.Open(t)
-	h.Create(t, fixture.ThreadID, fixture.SpaceID)
+	h := open(t)
+	h.Create(t, threadID, spaceID)
 	for _, surface := range []string{"terminal", "chat", ""} {
 		t.Run(surface, func(t *testing.T) {
-			got, err := h.Records.Apply(t.Context(), command.SetSurface{ThreadID: fixture.ThreadID, Surface: surface})
+			got, err := h.Records.Apply(t.Context(), command.SetSurface{ThreadID: threadID, Surface: surface})
 
 			require.NoError(t, err)
 			assert.Equal(t, surface, got.Surface)
@@ -26,10 +24,10 @@ func TestRecordSetSurface(t *testing.T) {
 }
 
 func TestRecordSetSurface_RejectsAnUnknownSurface(t *testing.T) {
-	h := fixture.Open(t)
-	h.Create(t, fixture.ThreadID, fixture.SpaceID)
+	h := open(t)
+	h.Create(t, threadID, spaceID)
 
-	_, err := h.Records.Apply(t.Context(), command.SetSurface{ThreadID: fixture.ThreadID, Surface: "voice"})
+	_, err := h.Records.Apply(t.Context(), command.SetSurface{ThreadID: threadID, Surface: "voice"})
 
 	require.ErrorIs(t, err, asynxModels.ErrValidation)
 }

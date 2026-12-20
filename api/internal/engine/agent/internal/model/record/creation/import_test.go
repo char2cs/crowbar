@@ -8,8 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/creation"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
-
 	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -22,10 +20,10 @@ func importSpec(
 ) creation.ImportSpec {
 	return creation.ImportSpec{
 		ID:                      id,
-		SpaceID:                 fixture.SpaceID,
+		SpaceID:                 spaceID,
 		Title:                   "Old chat",
 		TitleLocked:             true,
-		CreatedAt:               fixture.CreatedAt(),
+		CreatedAt:               createdAt(),
 		Cwd:                     "/w",
 		ProviderID:              "codex",
 		Model:                   "gpt",
@@ -37,17 +35,17 @@ func importSpec(
 }
 
 func TestRecordImport_KeepsEveryImportedFieldAndStartsReady(t *testing.T) {
-	h := fixture.Open(t)
+	h := open(t)
 
 	got, err := h.Records.Apply(t.Context(), creation.Import{Spec: importSpec("old")})
 
 	require.NoError(t, err)
 	assert.Equal(t, record.Record{
 		ID:                      "old",
-		SpaceID:                 fixture.SpaceID,
+		SpaceID:                 spaceID,
 		Title:                   "Old chat",
 		TitleLocked:             true,
-		CreatedAt:               fixture.CreatedAt(),
+		CreatedAt:               createdAt(),
 		Cwd:                     "/w",
 		ProviderID:              "codex",
 		Model:                   "gpt",
@@ -60,12 +58,12 @@ func TestRecordImport_KeepsEveryImportedFieldAndStartsReady(t *testing.T) {
 }
 
 func TestRecordImport_RejectsMissingIDs(t *testing.T) {
-	h := fixture.Open(t)
+	h := open(t)
 	tests := []struct {
 		name string
 		spec creation.ImportSpec
 	}{
-		{"missing id", creation.ImportSpec{SpaceID: fixture.SpaceID}},
+		{"missing id", creation.ImportSpec{SpaceID: spaceID}},
 		{"missing space", creation.ImportSpec{ID: "x"}},
 	}
 	for _, tc := range tests {
@@ -78,8 +76,8 @@ func TestRecordImport_RejectsMissingIDs(t *testing.T) {
 }
 
 func TestRecordImport_RejectsAnExistingID(t *testing.T) {
-	h := fixture.Open(t)
-	h.Create(t, "taken", fixture.SpaceID)
+	h := open(t)
+	h.Create(t, "taken", spaceID)
 
 	_, err := h.Records.Apply(t.Context(), creation.Import{Spec: importSpec("taken")})
 
