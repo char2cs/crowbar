@@ -50,6 +50,7 @@ func closeAll(
 	tb testing.TB,
 	files ...*os.File,
 ) {
+	tb.Helper()
 	for _, f := range files {
 		if err := f.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
 			tb.Errorf("stdio pipe: close: %v", err)

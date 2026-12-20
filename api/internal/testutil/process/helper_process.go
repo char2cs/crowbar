@@ -1,11 +1,9 @@
 package process
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"os"
-	osexec "os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -39,42 +37,92 @@ func runHelper(
 ) int {
 	switch mode {
 	case "stdout":
-		_, _ = fmt.Fprint(os.Stdout, payload)
+		return writeTo(os.Stdout, payload)
 	case "stderr":
-		_, _ = fmt.Fprint(os.Stderr, payload)
+		return writeTo(os.Stderr, payload)
 	case "flood":
-		count, _ := strconv.Atoi(payload)
-		for range count {
-			_, _ = fmt.Fprint(os.Stdout, strings.Repeat("x", floodChunk))
-		}
+		return flood(payload)
 	case "exit":
-		code, _ := strconv.Atoi(payload)
-		return code
+		return exitCode(payload)
 	case "block":
 		select {}
 	case "fork":
 		return forkGrandchild()
 	case "cat":
-		_, _ = io.Copy(os.Stdout, os.Stdin)
+		return copyStdin()
 	case "env":
-		_, _ = fmt.Fprint(os.Stdout, os.Getenv(HelperPayload))
+		return writeTo(os.Stdout, os.Getenv(HelperPayload))
 	case "pwd":
-		wd, _ := os.Getwd()
-		resolved, err := filepath.EvalSymlinks(wd)
-		if err == nil {
-			wd = resolved
-		}
-		_, _ = fmt.Fprint(os.Stdout, wd)
+		return printWorkingDir()
 	}
 	return 0
 }
 
-func forkGrandchild() int {
-	grandchild := osexec.CommandContext(context.Background(), os.Args[0])
-	grandchild.Env = HelperEnv("block", "")
-	if err := grandchild.Start(); err != nil {
+func writeTo(
+	w io.Writer,
+	text string,
+) int {
+	if _, err := fmt.Fprint(w, text); err != nil {
 		return 1
 	}
-	_, _ = fmt.Fprintln(os.Stdout, os.Getpid(), grandchild.Process.Pid)
+	return 0
+}
+
+func flood(
+	payload string,
+) int {
+	count, err := strconv.Atoi(payload)
+	if err != nil {
+		return 1
+	}
+	for range count {
+		if writeTo(os.Stdout, strings.Repeat("x", floodChunk)) != 0 {
+			return 1
+		}
+	}
+	return 0
+}
+
+func exitCode(
+	payload string,
+) int {
+	code, err := strconv.Atoi(payload)
+	if err != nil {
+		return 1
+	}
+	return code
+}
+
+func copyStdin() int {
+	if _, err := io.Copy(os.Stdout, os.Stdin); err != nil {
+		return 1
+	}
+	return 0
+}
+
+func printWorkingDir() int {
+	wd, err := os.Getwd()
+	if err != nil {
+		return 1
+	}
+	resolved, err := filepath.EvalSymlinks(wd)
+	if err == nil {
+		wd = resolved
+	}
+	return writeTo(os.Stdout, wd)
+}
+
+func forkGrandchild() int {
+	self, err := os.Executable()
+	if err != nil {
+		return 1
+	}
+	grandchild, err := os.StartProcess(self, []string{self}, &os.ProcAttr{Env: HelperEnv("block", "")})
+	if err != nil {
+		return 1
+	}
+	if _, err := fmt.Fprintln(os.Stdout, os.Getpid(), grandchild.Pid); err != nil {
+		return 1
+	}
 	select {}
 }
