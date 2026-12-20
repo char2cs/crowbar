@@ -1,0 +1,25 @@
+package combine
+
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+)
+
+type Merger interface {
+	Merge(req MergeRequest) (
+		result MergeResult,
+		err error,
+	)
+	MergeAction(
+		call invocation.Call,
+		raw string,
+	) (
+		result answer.ActionResult,
+		err error,
+	)
+}
+
+func New(session *lifecycle.Session) Merger {
+	return &combiner{session: session}
+}

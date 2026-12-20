@@ -2,7 +2,7 @@ package adapter
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/action"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 )
 
 const ActionsSurface = "row.actions"

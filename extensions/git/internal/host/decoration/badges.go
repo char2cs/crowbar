@@ -1,17 +1,16 @@
 package decoration
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/surface"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/adapter"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	badge "github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 )
 
-const surfaceBadges = "row.badges"
-
 type Badges interface {
-	Set(folder string, items []lock.Badge) error
+	Set(folder string, items []badge.Badge) error
 	Clear(folder string) error
 }
 
-func NewBadges(imports Imports) Badges {
-	return importedBadges{store: surface.Client{Imports: imports}}
+func NewBadges(imports surface.Imports) Badges {
+	return adapter.Badges{Store: surface.Client{Imports: imports}}
 }

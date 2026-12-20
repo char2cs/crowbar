@@ -1,12 +1,12 @@
 package tool
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/tool"
+	port "github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/tool/internal/scope"
 )
 
-func NewDeps(ports Ports) tool.Deps {
-	return tool.Deps{
+func NewDeps(ports Ports) port.Deps {
+	return port.Deps{
 		BranchOut: ports.Branch,
 		Rename:    ports.Branch,
 		Reader:    thread.reader{Reviews: ports.Reviews},

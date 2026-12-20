@@ -1,7 +1,7 @@
 package port
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/side"
+	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
 )
 
 type Sides interface {
@@ -11,7 +11,7 @@ type Sides interface {
 		path string,
 		oldPath string,
 	) (
-		texts side.Texts,
+		texts source.Texts,
 		err error,
 	)
 }

@@ -8,8 +8,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/perform"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/preview"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/retry"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spawn"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
 )
 
 type Service interface {

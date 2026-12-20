@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/refuse"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 )
 
 const saveFormat = `{"kind":"integrate","folders":[%s]}`

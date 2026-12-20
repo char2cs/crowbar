@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/status/internal/porcelain"
+	"github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
 )
 
 type Reader struct {

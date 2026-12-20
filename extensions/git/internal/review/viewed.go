@@ -5,10 +5,10 @@ import (
 	"maps"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/record"
 )
 
 func readViewed(

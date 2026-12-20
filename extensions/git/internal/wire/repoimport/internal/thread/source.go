@@ -1,16 +1,16 @@
 package thread
 
 import (
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
 type Source interface {
-	Create(spec hostthread.Spec) (
+	Create(spec state.Spec) (
 		id string,
 		err error,
 	)
 	List(folder string) (
-		listed []hostthread.Thread,
+		listed []state.Thread,
 		err error,
 	)
 }

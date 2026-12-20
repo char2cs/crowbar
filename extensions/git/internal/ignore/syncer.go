@@ -1,16 +1,17 @@
 package ignore
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/push"
+	listing "github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/push"
 )
 
 type Syncer interface {
 	Sync(
 		space string,
-		checkout Checkout,
+		checkout listing.Checkout,
 	) error
 }
 
-func New(deps Deps) Syncer {
+func New(deps push.Deps) Syncer {
 	return push.New(deps)
 }

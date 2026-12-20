@@ -5,19 +5,20 @@ import (
 	"reflect"
 	"testing"
 
+	audit "github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
-	domainmerge "github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
 )
 
 type riskMerge struct {
-	requests []domainmerge.RiskRequest
-	risk     domainmerge.Risk
+	requests []audit.RiskRequest
+	risk     audit.Risk
 	err      error
 }
 
-func (m *riskMerge) WorkAtRisk(req domainmerge.RiskRequest) (
-	risk domainmerge.Risk,
+func (m *riskMerge) WorkAtRisk(req audit.RiskRequest) (
+	risk audit.Risk,
 	err error,
 ) {
 	m.requests = append(m.requests, req)
@@ -28,7 +29,7 @@ type riskCase struct {
 	name        string
 	query       risk.Query
 	source      riskMerge
-	wantRequest domainmerge.RiskRequest
+	wantRequest audit.RiskRequest
 	wantRisk    risk.Risk
 	wantErr     error
 }
@@ -43,7 +44,7 @@ func checkRisk(
 	if got != tc.wantRisk || !errors.Is(err, tc.wantErr) {
 		t.Fatalf("assess = (%+v, %v), want (%+v, %v)", got, err, tc.wantRisk, tc.wantErr)
 	}
-	if !reflect.DeepEqual(source.requests, []domainmerge.RiskRequest{tc.wantRequest}) {
+	if !reflect.DeepEqual(source.requests, []audit.RiskRequest{tc.wantRequest}) {
 		t.Fatalf("requests = %+v, want %+v", source.requests, tc.wantRequest)
 	}
 }
@@ -53,8 +54,8 @@ func TestRisksAssessThroughMergeWorkAtRisk(t *testing.T) {
 		{
 			"forced removal",
 			risk.Query{Repo: "/r", Worktree: "/w", Forced: true, DropBranch: "feat"},
-			riskMerge{risk: domainmerge.Risk{UncommittedFiles: 2, UnmergedCommits: 3}},
-			domainmerge.RiskRequest{Repo: "/r", Worktree: "/w", Removal: domainmerge.RemovalForced, DropBranch: "feat"},
+			riskMerge{risk: audit.Risk{UncommittedFiles: 2, UnmergedCommits: 3}},
+			audit.RiskRequest{Repo: "/r", Worktree: "/w", Removal: audit.RemovalForced, DropBranch: "feat"},
 			risk.Risk{UncommittedFiles: 2, UnmergedCommits: 3},
 			nil,
 		},
@@ -62,7 +63,7 @@ func TestRisksAssessThroughMergeWorkAtRisk(t *testing.T) {
 			"plain removal",
 			risk.Query{Repo: "/r", Worktree: "/w"},
 			riskMerge{},
-			domainmerge.RiskRequest{Repo: "/r", Worktree: "/w", Removal: domainmerge.RemovalPlain},
+			audit.RiskRequest{Repo: "/r", Worktree: "/w", Removal: audit.RemovalPlain},
 			risk.Risk{},
 			nil,
 		},
@@ -70,7 +71,7 @@ func TestRisksAssessThroughMergeWorkAtRisk(t *testing.T) {
 			"merge failure",
 			risk.Query{Repo: "/r"},
 			riskMerge{err: errBoom},
-			domainmerge.RiskRequest{Repo: "/r", Removal: domainmerge.RemovalPlain},
+			audit.RiskRequest{Repo: "/r", Removal: audit.RemovalPlain},
 			risk.Risk{},
 			errBoom,
 		},

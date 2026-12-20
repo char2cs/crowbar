@@ -3,6 +3,8 @@ package preview_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig/vcs"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -29,14 +31,14 @@ func TestSlotOffering(t *testing.T) {
 		{name: "repo row", Key: func(r *rig.Rig) string { return r.RepoKey() }, wantItems: 1},
 		{
 			name:      "worktree row",
-			Key:       func(r *rig.Rig) string { return rig.TestKeys{}.Worktree(r.Repo.Dir(), r.Repo.Dir()) },
+			Key:       func(r *rig.Rig) string { return vcs.Keys{}.Worktree(r.Repo.Dir(), r.Repo.Dir()) },
 			wantItems: 1,
 		},
 		{name: "space level offers nothing", Key: func(*rig.Rig) string { return "" }},
 		{name: "user folder offers nothing", Key: func(*rig.Rig) string { return "user:folder" }},
 		{
 			name: "placeholder offers nothing",
-			Key:  func(r *rig.Rig) string { return rig.RepoPrefix + r.Repo.Dir() + rig.BranchMark + "feat" },
+			Key:  func(r *rig.Rig) string { return vcs.RepoPrefix + r.Repo.Dir() + vcs.BranchMark + "feat" },
 		},
 	}
 	for _, tc := range cases {

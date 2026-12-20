@@ -1,19 +1,20 @@
 package git_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"testing"
 
+	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
+	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/side"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 )
 
 func TestFilesSatisfyTheSideAndMergeDependencies(t *testing.T) {
 	var (
-		files             = wire.NewFiles(newWorld(fake.NewRepo(t)).files)
-		_     side.Files  = files
-		_     merge.Files = files
+		files              = wire.NewFiles(newWorld(fake.NewRepo(t)).files)
+		_     source.Files = files
+		_     dep.Files    = files
 	)
 }
 

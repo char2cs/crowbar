@@ -4,8 +4,9 @@ import (
 	"slices"
 	"testing"
 
+	port "github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
 )
 
@@ -37,5 +38,5 @@ func TestRigServiceRunsOnTheWiredDeps(t *testing.T) {
 	}
 	rig.RequireEqual(t, r.ReviewIcon(), "")
 	rig.RequireEqual(t, len(r.Chips()), 0)
-	var _ schedule.Deps = r.Deps()
+	var _ port.Deps = r.Deps()
 }

@@ -1,7 +1,7 @@
 package checkout
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 type Source interface {
@@ -9,9 +9,9 @@ type Source interface {
 		repo string,
 		path string,
 		branch string,
-		parent worktree.Parent,
+		parent checkout.Parent,
 	) (
-		added worktree.Added,
+		added checkout.Added,
 		err error,
 	)
 	AddBranch(
@@ -20,7 +20,7 @@ type Source interface {
 		branch string,
 		start string,
 	) (
-		added worktree.Added,
+		added checkout.Added,
 		err error,
 	)
 	AddExisting(
@@ -28,7 +28,7 @@ type Source interface {
 		path string,
 		branch string,
 	) (
-		added worktree.Added,
+		added checkout.Added,
 		err error,
 	)
 }

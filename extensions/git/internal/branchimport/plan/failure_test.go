@@ -4,9 +4,10 @@ import (
 	"errors"
 	"testing"
 
+	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	fault "github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 func TestRefusalCarriesTheReasonAndActions(t *testing.T) {
@@ -22,7 +23,7 @@ func TestReasonOf(t *testing.T) {
 		cause error
 		want  string
 	}{
-		{name: "existing branch", cause: &worktree.BranchExistsError{Branch: "feat", Cause: errors.New("x")}, want: "branch feat already exists"},
+		{name: "existing branch", cause: &fault.BranchExistsError{Branch: "feat", Cause: errors.New("x")}, want: "branch feat already exists"},
 		{name: "other failure", cause: errors.New("boom"), want: "boom"},
 	}
 	for _, tc := range tests {
@@ -45,7 +46,7 @@ func TestIsRepair(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.id, func(t *testing.T) {
-			if got := plan.IsRepair(lock.State{ID: tc.id}); got != tc.want {
+			if got := plan.IsRepair(action.State{ID: tc.id}); got != tc.want {
 				t.Fatalf("IsRepair(%q) = %v", tc.id, got)
 			}
 		})

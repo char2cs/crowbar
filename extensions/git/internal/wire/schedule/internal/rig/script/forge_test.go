@@ -4,12 +4,12 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
+	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 )
 
 func TestScriptedForgeReturnsTheScriptedPullOrError(t *testing.T) {
-	pull := &schedule.PullRequest{Status: "open"}
-	forge := &Forge{Pulls: map[string]*schedule.PullRequest{"feat": pull}}
+	pull := &pr.PullRequest{Status: "open"}
+	forge := &Forge{Pulls: map[string]*pr.PullRequest{"feat": pull}}
 	got, err := forge.PollOnView("", "feat")
 	if err != nil || got != pull {
 		t.Fatalf("PollOnView = %v, %v", got, err)

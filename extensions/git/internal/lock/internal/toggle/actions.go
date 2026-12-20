@@ -2,7 +2,7 @@ package toggle
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/keeper"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 )
 
 func (s toggler) Actions() map[string]route.ActionFunc {

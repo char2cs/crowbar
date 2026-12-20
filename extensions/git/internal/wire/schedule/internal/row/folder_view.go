@@ -4,12 +4,14 @@ import (
 	"errors"
 	"fmt"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	domainlock "github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/remote"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type folderView struct {
@@ -19,15 +21,15 @@ type folderView struct {
 }
 
 func (v folderView) List(space string) (
-	folders []schedule.Folder,
+	folders []row.Folder,
 	err error,
 ) {
 	listed, err := v.Folders.List(space)
 	if err != nil {
 		return nil, err
 	}
-	known := map[string][]worktree.Entry{}
-	folders = make([]schedule.Folder, 0, len(listed))
+	known := map[string][]checkout.Entry{}
+	folders = make([]row.Folder, 0, len(listed))
 	for _, entry := range listed {
 		view, viewErr := v.viewOf(entry, known)
 		if viewErr != nil {
@@ -47,14 +49,14 @@ func (v folderView) Reparent(
 }
 
 func (v folderView) viewOf(
-	entry folder.Folder,
-	known map[string][]worktree.Entry,
+	entry spec.Folder,
+	known map[string][]checkout.Entry,
 ) (
-	view schedule.Folder,
+	view row.Folder,
 	err error,
 ) {
 	spec := entry.Spec
-	view = schedule.Folder{ID: entry.ID, Key: spec.Key, Busy: spec.State.Phase == folder.PhaseBusy}
+	view = row.Folder{ID: entry.ID, Key: spec.Key, Busy: spec.State.Phase == spec.PhaseBusy}
 	if spec.Parent != nil {
 		view.Parent = *spec.Parent
 	}
@@ -71,7 +73,7 @@ func (v folderView) viewOf(
 		return view, err
 	}
 	if owner.Kind == folderowner.KindRepo || owner.Kind == folderowner.KindWorktree {
-		view.Kind = schedule.Kind(owner.Kind)
+		view.Kind = row.Kind(owner.Kind)
 	}
 	view.Locked, err = v.locked(spec.Key)
 	return view, err
@@ -81,8 +83,8 @@ func (v folderView) locked(key string) (
 	locked bool,
 	err error,
 ) {
-	err = v.Checker.Check(key, domainlock.Rename)
-	var refused domainlock.RefusedError
+	err = v.Checker.Check(key, scope.Rename)
+	var refused veto.RefusedError
 	if errors.As(err, &refused) {
 		return true, nil
 	}

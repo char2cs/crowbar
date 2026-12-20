@@ -3,6 +3,10 @@ package branch_test
 import (
 	"testing"
 
+	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
@@ -18,8 +22,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	domainthreadx "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -101,7 +103,7 @@ func newRig(t *testing.T) (r *rig) {
 		Remotes:    service,
 		Forge:      stubForge{},
 		Locks:      r.locks,
-		Actions:    memoryActions{states: map[string][]lock.State{}},
+		Actions:    memoryActions{states: map[string][]action.State{}},
 		Git:        wiregit.NewGit(runner),
 		Logger:     log,
 	})
@@ -113,10 +115,10 @@ func newRig(t *testing.T) (r *rig) {
 }
 
 type recordingLocks struct {
-	locked []lock.Folder
+	locked []site.Folder
 }
 
-func (l *recordingLocks) Lock(folder lock.Folder) error {
+func (l *recordingLocks) Lock(folder site.Folder) error {
 	l.locked = append(l.locked, folder)
 	return nil
 }
@@ -196,7 +198,7 @@ type hostThreads struct {
 	host *fake.Host
 }
 
-func (h hostThreads) Create(spec domainthreadx.Spec) (
+func (h hostThreads) Create(spec state.Spec) (
 	id string,
 	err error,
 ) {
@@ -261,16 +263,16 @@ func (f stubForge) OpenPullRequests(string) []pull.PRLink {
 }
 
 type memoryActions struct {
-	states map[string][]lock.State
+	states map[string][]action.State
 }
 
-func (a memoryActions) Get(folder string) []lock.State {
+func (a memoryActions) Get(folder string) []action.State {
 	return a.states[folder]
 }
 
 func (a memoryActions) Set(
 	folder string,
-	items []lock.State,
+	items []action.State,
 ) error {
 	a.states[folder] = items
 	return nil

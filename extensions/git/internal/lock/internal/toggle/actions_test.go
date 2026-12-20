@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/keeper"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 )
 
 func TestActionsExposeTheirIds(t *testing.T) {

@@ -4,12 +4,13 @@ import (
 	"fmt"
 	"path/filepath"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type folderView struct {
@@ -27,7 +28,7 @@ func (f folderView) List(space string) (
 	if err != nil {
 		return nil, err
 	}
-	branches := map[string][]worktree.Entry{}
+	branches := map[string][]checkout.Entry{}
 	for _, entry := range stored {
 		view, err := f.viewOf(entry.Spec, branches)
 		if err != nil {
@@ -72,8 +73,8 @@ func (f folderView) Remove(
 }
 
 func (f folderView) viewOf(
-	spec domainfolder.Spec,
-	branches map[string][]worktree.Entry,
+	spec spec.Spec,
+	branches map[string][]checkout.Entry,
 ) (
 	view tree.Folder,
 	err error,
@@ -82,7 +83,7 @@ func (f folderView) viewOf(
 		Key:   spec.Key,
 		Label: spec.Style.Label,
 		Kind:  tree.KindUser,
-		Busy:  spec.State.Phase == domainfolder.PhaseBusy,
+		Busy:  spec.State.Phase == spec.PhaseBusy,
 	}
 	if spec.Parent != nil {
 		view.Parent = *spec.Parent
@@ -108,7 +109,7 @@ func (f folderView) viewOf(
 
 func (f folderView) branchAt(
 	owner domainowner.Owner,
-	cache map[string][]worktree.Entry,
+	cache map[string][]checkout.Entry,
 ) string {
 	entries, cached := cache[owner.Root]
 	if !cached {

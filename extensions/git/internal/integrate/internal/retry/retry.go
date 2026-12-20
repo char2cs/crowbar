@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retrystate"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/retrystate"
 )
 
 func (s *repeater) Retry(req Request) error {

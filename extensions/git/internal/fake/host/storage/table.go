@@ -3,17 +3,18 @@ package storagefake
 import (
 	"fmt"
 
+	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+
 	"go.bytecodealliance.org/cm"
 
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 )
 
-func TableOf(store *domainstorage.Storage) storage.Imports {
-	return storage.Imports{
+func TableOf(store *domainstorage.Storage) kv.Imports {
+	return kv.Imports{
 		Get: func(key string) cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error] {
 			entry, found, err := store.Get(key)
 			if err != nil {

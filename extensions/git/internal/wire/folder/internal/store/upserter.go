@@ -1,15 +1,15 @@
 package store
 
 import (
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 )
 
 type Upserter interface {
 	Upsert(
-		spec domainfolder.Spec,
+		spec spec.Spec,
 		expectedRev *uint64,
 	) (
-		folder domainfolder.Folder,
+		folder spec.Folder,
 		err error,
 	)
 }

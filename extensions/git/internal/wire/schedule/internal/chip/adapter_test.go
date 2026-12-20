@@ -6,11 +6,12 @@ import (
 	"path/filepath"
 	"testing"
 
+	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 )
 
 func TestChipsSetPlacesTheRouteChipOnTheGivenThreads(t *testing.T) {
@@ -32,7 +33,7 @@ func TestChipsSetShowsTheForgePullAndTheDiffCounts(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(path, "a.txt"), []byte("changed\nmore\n"), 0o600); err != nil {
 		t.Fatalf("write: %v", err)
 	}
-	r.Forge.Pulls[rig.FeatBranch] = &schedule.PullRequest{Status: "closed", Base: rig.MainBranch}
+	r.Forge.Pulls[rig.FeatBranch] = &pr.PullRequest{Status: "closed", Base: rig.MainBranch}
 	if err := r.Deps().Chips.Set(rig.SpaceID, key, []string{rig.ThreadID}); err != nil {
 		t.Fatalf("Set: %v", err)
 	}
@@ -55,7 +56,7 @@ func TestChipsSetIgnoresAForgeFailureAndAnUnplacedFolder(t *testing.T) {
 }
 
 type pullCase struct {
-	pull schedule.Pull
+	pull pr.Pull
 	want string
 }
 
@@ -77,9 +78,9 @@ func TestChipsPullPushesTheStateToEveryThreadUnderTheFolder(t *testing.T) {
 	r.Seed("user:1", key, "/u1", "")
 	r.Host.Threads.Seed(thread.Info{ID: rig.ThreadID, SpaceID: rig.SpaceID}, "user:1")
 	cases := []pullCase{
-		{schedule.PullOpen, "git-pull-request"},
-		{schedule.PullMerged, "git-merge"},
-		{schedule.PullClosed, "git-fork"},
+		{pr.PullOpen, "git-pull-request"},
+		{pr.PullMerged, "git-merge"},
+		{pr.PullClosed, "git-fork"},
 	}
 	for _, tc := range cases {
 		t.Run(string(tc.pull), tc.run(r, key))
@@ -92,7 +93,7 @@ func TestChipsPullReportsHostFailures(t *testing.T) {
 	r.Thread(key)
 	for _, call := range []fault.CallName{fault.CallFoldersList, fault.CallThreadsList, fault.CallDecorationsSet} {
 		r.Host.Faults.Inject(call, fault.NewError(fault.KindFailed, "boom"), 1)
-		if err := r.Deps().Chips.Pull(rig.SpaceID, key, schedule.PullOpen); err == nil {
+		if err := r.Deps().Chips.Pull(rig.SpaceID, key, pr.PullOpen); err == nil {
 			t.Fatalf("Pull ignored a %s failure", call)
 		}
 	}
@@ -106,7 +107,7 @@ func TestChipsPullReportsAStatusFailure(t *testing.T) {
 	r := rig.New(t)
 	key, path := r.Branch(rig.FeatBranch, r.RepoKey())
 	r.Repo.Git("worktree", "remove", "--force", path)
-	if err := r.Deps().Chips.Pull(rig.SpaceID, key, schedule.PullOpen); err == nil {
+	if err := r.Deps().Chips.Pull(rig.SpaceID, key, pr.PullOpen); err == nil {
 		t.Fatal("Pull ignored a status failure")
 	}
 }

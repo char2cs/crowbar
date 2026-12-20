@@ -1,13 +1,10 @@
 package decoration
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/alert"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
+	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 )
 
-type (
-	BranchOutNotices = alert.BranchOutNotices
-)
-
-func NewBranchOutNotices(imports Imports) BranchOutNotices {
+func NewBranchOutNotices(imports surface.Imports) alert.BranchOutNotices {
 	return alert.NewBranchOutNotices(imports)
 }

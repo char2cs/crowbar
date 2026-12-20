@@ -1,10 +1,10 @@
 package merge
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/audit"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/join"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/move"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/save"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/move"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 )
 
 type mergeService struct {

@@ -3,17 +3,19 @@ package guard_test
 import (
 	"testing"
 
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 const placeholderKey = rig.RepoKey + "/branch:develop"
 
 type heldCase struct {
 	name   string
-	holder worktree.Holder
+	holder checkout.Holder
 	state  record.State
 }
 
@@ -34,7 +36,7 @@ func (c heldCase) run(t *testing.T) {
 	if spec.Style.Font != record.FontMono || *spec.Parent != rig.RepoKey {
 		t.Fatalf("spec = %+v", spec)
 	}
-	want := lock.Folder{ID: stored.ID, Owner: placeholderKey, Kind: lock.KindPlaceholder}
+	want := site.Folder{ID: stored.ID, Owner: placeholderKey, Kind: scope.KindPlaceholder}
 	if len(w.Locks) != 1 || w.Locks[0] != want {
 		t.Fatalf("locks = %v, want %v", w.Locks, want)
 	}
@@ -48,22 +50,22 @@ func TestHeldBranchesBecomePlaceholders(t *testing.T) {
 	tests := []heldCase{
 		{
 			name:   "held by the main checkout",
-			holder: worktree.Holder{Kind: worktree.HeldByHome, Path: rig.RepoPath},
+			holder: checkout.Holder{Kind: checkout.HeldByHome, Path: rig.RepoPath},
 			state:  ready,
 		},
 		{
 			name:   "held inside the space",
-			holder: worktree.Holder{Kind: worktree.HeldByExternal, Path: "/work/other"},
+			holder: checkout.Holder{Kind: checkout.HeldByExternal, Path: "/work/other"},
 			state:  ready,
 		},
 		{
 			name:   "held outside the space",
-			holder: worktree.Holder{Kind: worktree.HeldByExternal, Path: "/home/u/other"},
+			holder: checkout.Holder{Kind: checkout.HeldByExternal, Path: "/home/u/other"},
 			state:  record.State{Phase: record.PhaseFailed, Detail: "held outside this Space"},
 		},
 		{
 			name:   "held by another Crowbar worktree",
-			holder: worktree.Holder{Kind: worktree.HeldByManaged, Path: "/home/u/.crowbar/x"},
+			holder: checkout.Holder{Kind: checkout.HeldByManaged, Path: "/home/u/.crowbar/x"},
 			state: record.State{
 				Phase:  record.PhaseFailed,
 				Detail: "branch is checked out in another Crowbar workspace",

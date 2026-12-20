@@ -4,10 +4,11 @@ import (
 	"reflect"
 	"testing"
 
+	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 )
 
 type commitActionCase struct {
@@ -15,7 +16,7 @@ type commitActionCase struct {
 	key    string
 	values string
 	Kind   problem.ErrorKind
-	want   []merge.CommitRequest
+	want   []save.CommitRequest
 }
 
 func (tc commitActionCase) run(t *testing.T) {
@@ -39,7 +40,7 @@ func TestCommitAction(t *testing.T) {
 			name:   "commits the chosen paths with the message",
 			key:    fake.AKey,
 			values: `{"workspace":"f1","message":"fix","paths":["a.ts"]}`,
-			want:   []merge.CommitRequest{{Dir: "/w/a", Chosen: []string{"a.ts"}, Subject: "fix"}},
+			want:   []save.CommitRequest{{Dir: "/w/a", Chosen: []string{"a.ts"}, Subject: "fix"}},
 		},
 		{name: "a locked branch", key: fake.LockedKey, values: `{"message":"fix","paths":["a.ts"]}`, Kind: problem.KindConflict},
 		{name: "malformed values", key: fake.AKey, values: `[`, Kind: problem.KindInvalid},

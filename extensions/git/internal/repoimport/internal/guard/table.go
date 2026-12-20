@@ -4,12 +4,13 @@ import (
 	"fmt"
 	"strings"
 
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
 )
 
 const (
@@ -23,7 +24,7 @@ func (s *table) Spec(
 	branch string,
 ) (
 	spec record.Spec,
-	kind lock.Kind,
+	kind scope.Kind,
 	err error,
 ) {
 	holder, err := s.checkouts.ResolveHolder(top, branch)
@@ -32,10 +33,10 @@ func (s *table) Spec(
 	}
 	parent := owner.RepoKey(top)
 	spec = record.Spec{Parent: &parent, Style: lockedStyle(branch)}
-	if holder.Kind != worktree.Free {
+	if holder.Kind != checkout.Free {
 		spec.Key = owner.BranchKey(top, branch)
 		spec.State = heldState(space, holder)
-		return spec, lock.KindPlaceholder, nil
+		return spec, scope.KindPlaceholder, nil
 	}
 	path, err := s.checkout(space.ID, top, branch)
 	if err != nil {
@@ -44,7 +45,7 @@ func (s *table) Spec(
 	spec.Key = owner.WorktreeKey(top, path)
 	spec.Path = &path
 	spec.State = record.State{Phase: record.PhaseReady}
-	return spec, lock.KindWorktree, nil
+	return spec, scope.KindWorktree, nil
 }
 
 func (s *table) checkout(
@@ -67,10 +68,10 @@ func (s *table) checkout(
 
 func heldState(
 	space locale.Space,
-	holder worktree.Holder,
+	holder checkout.Holder,
 ) record.State {
 	switch {
-	case holder.Kind == worktree.HeldByManaged:
+	case holder.Kind == checkout.HeldByManaged:
 		return record.State{Phase: record.PhaseFailed, Detail: reasonHeldManaged}
 	case !owner.Inside(space.Root, holder.Path):
 		return record.State{Phase: record.PhaseFailed, Detail: reasonHeldOutside}

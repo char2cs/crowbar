@@ -6,9 +6,9 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/trial"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
 )
 
 const (

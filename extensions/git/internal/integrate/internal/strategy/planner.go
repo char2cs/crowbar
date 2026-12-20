@@ -1,7 +1,7 @@
 package strategy
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 )
 
 type planner struct {

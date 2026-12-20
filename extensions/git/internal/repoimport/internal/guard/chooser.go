@@ -1,9 +1,9 @@
 package guard
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/store"
 )
 
 func (s *chooser) Branches(top string) []string {

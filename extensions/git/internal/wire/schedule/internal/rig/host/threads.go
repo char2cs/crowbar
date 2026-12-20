@@ -2,7 +2,7 @@ package host
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
 type Threads struct {
@@ -10,20 +10,20 @@ type Threads struct {
 }
 
 func (h Threads) List(folder string) (
-	listed []thread.Thread,
+	listed []state.Thread,
 	err error,
 ) {
 	infos, err := h.Host.Threads.List(folder)
 	for _, info := range infos {
-		listed = append(listed, thread.Thread{ID: info.ID, SpaceID: info.SpaceID, FolderID: info.FolderID})
+		listed = append(listed, state.Thread{ID: info.ID, SpaceID: info.SpaceID, FolderID: info.FolderID})
 	}
 	return listed, err
 }
 
 func (h Threads) Get(id string) (
-	found thread.Thread,
+	found state.Thread,
 	err error,
 ) {
 	info, err := h.Host.Threads.Get(id)
-	return thread.Thread{ID: info.ID, SpaceID: info.SpaceID, FolderID: info.FolderID}, err
+	return state.Thread{ID: info.ID, SpaceID: info.SpaceID, FolderID: info.FolderID}, err
 }

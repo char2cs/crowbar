@@ -3,8 +3,8 @@ package pull
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pr"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/row"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 )
 
 func (s *Pull) adopt(

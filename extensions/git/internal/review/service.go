@@ -1,11 +1,11 @@
 package review
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/record"
 )
 
 const (

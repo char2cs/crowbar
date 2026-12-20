@@ -1,6 +1,7 @@
 package decorationfake
 
 import (
+	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"go.bytecodealliance.org/cm"
 
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
@@ -9,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
 	domainpair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 )
 
 func settled(err error) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
@@ -118,8 +118,8 @@ func wireOf(item domaindecoration.Decoration) types.Decoration {
 	return types.DecorationActions(cm.ToList(states))
 }
 
-func TableOf(source *domaindecoration.Fake) decoration.Imports {
-	return decoration.Imports{
+func TableOf(source *domaindecoration.Fake) surface.Imports {
+	return surface.Imports{
 		Get: func(
 			target witdecorations.Target,
 			surface string,

@@ -5,8 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/style"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/style"
 )
 
 type RetryFixture struct {

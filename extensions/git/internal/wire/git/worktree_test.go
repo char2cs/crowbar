@@ -7,6 +7,9 @@ import (
 	"testing"
 	"time"
 
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
@@ -17,12 +20,12 @@ import (
 type resultCase struct {
 	name   string
 	runner *scriptedRunner
-	want   worktree.Result
+	want   port.Result
 	failed bool
 }
 
 func (tc resultCase) run(t *testing.T) {
-	got, err := wire.NewWorktree(tc.runner).Run(worktree.Request{Cwd: "/repo"})
+	got, err := wire.NewWorktree(tc.runner).Run(port.Request{Cwd: "/repo"})
 	if (err != nil) != tc.failed {
 		t.Fatalf("err = %v, failed want %v", err, tc.failed)
 	}
@@ -36,7 +39,7 @@ func TestWorktreeRunMapsResult(t *testing.T) {
 		{
 			name:   "result shape",
 			runner: &scriptedRunner{result: cli.Result{Stdout: "o", Stderr: "e", ExitCode: 2}},
-			want:   worktree.Result{Stdout: "o", Stderr: "e", ExitCode: 2},
+			want:   port.Result{Stdout: "o", Stderr: "e", ExitCode: 2},
 		},
 		{
 			name:   "failure",
@@ -51,7 +54,7 @@ func TestWorktreeRunMapsResult(t *testing.T) {
 
 func TestWorktreeRunPassesRequestToTheGitTemplate(t *testing.T) {
 	runner := &scriptedRunner{}
-	req := worktree.Request{Cwd: "/repo", Args: []string{"worktree", "list"}, Timeout: time.Minute}
+	req := port.Request{Cwd: "/repo", Args: []string{"worktree", "list"}, Timeout: time.Minute}
 	if _, err := wire.NewWorktree(runner).Run(req); err != nil {
 		t.Fatalf("run: %v", err)
 	}
@@ -71,18 +74,18 @@ func TestWorktreeServiceRunsOverRealRepository(t *testing.T) {
 	service := worktree.New(runner, log, wire.NewRoots(func() invocation.Call { return call }, space))
 	path := filepath.Join(allocated, "feat.1")
 
-	if _, err := service.Create(repo.Dir(), path, "feat", worktree.Parent{Branch: "main"}); err != nil {
+	if _, err := service.Create(repo.Dir(), path, "feat", checkout.Parent{Branch: "main"}); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	holder, err := service.ResolveHolder(repo.Dir(), "feat")
-	managed := holder.Kind == worktree.HeldByManaged && holder.Path == path
+	managed := holder.Kind == checkout.HeldByManaged && holder.Path == path
 	if err != nil || !managed {
 		t.Fatalf("holder = %+v err=%v", holder, err)
 	}
 
 	call.SpaceID = "s2"
 	holder, err = service.ResolveHolder(repo.Dir(), "feat")
-	if err != nil || holder.Kind != worktree.HeldByExternal {
+	if err != nil || holder.Kind != checkout.HeldByExternal {
 		t.Fatalf("holder in another space = %+v err=%v", holder, err)
 	}
 

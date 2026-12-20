@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/dep"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 )
 
 type session struct {

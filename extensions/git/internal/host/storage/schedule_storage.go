@@ -1,7 +1,8 @@
 package storage
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/kv"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 )
 
 type ScheduleStorage interface {
@@ -9,6 +10,6 @@ type ScheduleStorage interface {
 	Delete(key string) error
 }
 
-func NewScheduleStorage(imports Imports) ScheduleStorage {
-	return importedScheduleStorage{store: kv.Client{Imports: imports}}
+func NewScheduleStorage(imports kv.Imports) ScheduleStorage {
+	return store.Schedule{Store: kv.Client{Imports: imports}}
 }

@@ -4,9 +4,10 @@ import (
 	"slices"
 	"testing"
 
+	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+
 	fsfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/fs"
 	domainrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/view"
 )
 
@@ -23,7 +24,7 @@ func TestFolderViewListsAndReads(t *testing.T) {
 	}
 }
 
-func seeded(t *testing.T) fs.Files {
+func seeded(t *testing.T) entry.Files {
 	t.Helper()
 	files, err := fsfake.Seeded()
 	if err != nil {

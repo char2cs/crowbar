@@ -3,10 +3,11 @@ package storage
 import (
 	"errors"
 
+	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -40,8 +41,8 @@ func tstorageEncodeFault(err error) types.Error {
 	return types.ErrorFailed(fault.Message)
 }
 
-func Table(store *Storage) domainstorage.Imports {
-	return domainstorage.Imports{
+func Table(store *Storage) kv.Imports {
+	return kv.Imports{
 		Get: func(key string) cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error] {
 			entry, found, err := store.Get(key)
 			if err != nil {

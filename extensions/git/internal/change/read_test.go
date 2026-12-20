@@ -5,14 +5,15 @@ import (
 	"reflect"
 	"testing"
 
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
 func read(
@@ -37,7 +38,7 @@ func text(value *string) string {
 
 func TestReadWorktreeComposesEveryOwnersRead(t *testing.T) {
 	w := newWorld()
-	w.strategy = lock.StrategySquash
+	w.strategy = scope.StrategySquash
 	w.summaries = []summary.Summary{
 		{Path: "a.ts", Status: summary.StatusModified, Additions: 3, Deletions: 1},
 		{Path: "b.ts", Status: summary.StatusAdded, Additions: 4, Uncommitted: true},
@@ -53,7 +54,7 @@ func TestReadWorktreeComposesEveryOwnersRead(t *testing.T) {
 		Threads: map[string]int{},
 		Merge: &changepayload.MergeBox{
 			Parent:      ptr(parentName),
-			Strategy:    lock.StrategySquash,
+			Strategy:    scope.StrategySquash,
 			Blocked:     ptr("1 uncommitted change — commit them first."),
 			Uncommitted: []string{"b.ts"},
 			Work:        changepayload.WorkIdle,
@@ -71,7 +72,7 @@ func TestReadWorktreeComposesEveryOwnersRead(t *testing.T) {
 
 func TestReadWithoutForkPointDiffsAgainstHead(t *testing.T) {
 	w := newWorld()
-	w.point = status.ForkPoint{}
+	w.point = porcelain.ForkPoint{}
 	read(t, w, childKey)
 	if !reflect.DeepEqual(w.diffRefs, []string{"HEAD"}) {
 		t.Fatalf("refs = %v", w.diffRefs)
@@ -80,7 +81,7 @@ func TestReadWithoutForkPointDiffsAgainstHead(t *testing.T) {
 
 func TestReadRepoHasNoMergeBox(t *testing.T) {
 	w := newWorld()
-	w.snap = status.Snapshot{Branch: parentName}
+	w.snap = porcelain.Snapshot{Branch: parentName}
 	payload := read(t, w, repoKey)
 	noMerge := payload.Merge == nil && payload.Parent == nil
 	if !noMerge || payload.Branch != parentName {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
 func (p *port) Running(folder string) (

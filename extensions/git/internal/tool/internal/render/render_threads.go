@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 const (

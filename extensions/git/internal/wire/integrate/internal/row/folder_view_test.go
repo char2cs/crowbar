@@ -6,6 +6,12 @@ import (
 	"path/filepath"
 	"testing"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	lifecycle "github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
+
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
@@ -17,11 +23,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	domainfolderx "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 	domainkind "github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	domainlock "github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -167,7 +170,7 @@ type rig struct {
 	ports     wire.Ports
 }
 
-func (r *rig) deps() integrate.Deps {
+func (r *rig) deps() lifecycle.Deps {
 	r.ports.Locks = r.locks
 	r.ports.Threads = r.threads
 	r.ports.Listing = r.listing
@@ -251,13 +254,13 @@ type lockChecker struct {
 
 func (c lockChecker) Check(
 	owner string,
-	operation domainlock.Operation,
+	operation scope.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
 	if c.refused[owner] {
-		return domainlock.RefusedError{Operation: operation, Reason: "locked"}
+		return veto.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }
@@ -291,7 +294,7 @@ type hostFolders struct {
 }
 
 func (h hostFolders) List(space string) (
-	folders []domainfolderx.Folder,
+	folders []spec.Folder,
 	err error,
 ) {
 	listed, err := h.host.Folders.List(space)
@@ -304,7 +307,7 @@ func (h hostFolders) List(space string) (
 func (h hostFolders) SetState(
 	space string,
 	key string,
-	state domainfolderx.State,
+	state spec.State,
 ) error {
 	found, ok := h.host.Folders.Find(space, key)
 	if !ok {
@@ -333,12 +336,12 @@ type worktreeRunner struct {
 	git execGit
 }
 
-func (r worktreeRunner) Run(req worktree.Request) (
-	result worktree.Result,
+func (r worktreeRunner) Run(req port.Request) (
+	result port.Result,
 	err error,
 ) {
 	out, err := r.git.Run(req.Cwd, req.Args...)
-	return worktree.Result{Stdout: out.Stdout, Stderr: out.Stderr, ExitCode: out.ExitCode}, err
+	return port.Result{Stdout: out.Stdout, Stderr: out.Stderr, ExitCode: out.ExitCode}, err
 }
 
 type hostOperations struct {
@@ -414,32 +417,32 @@ func (diskFiles) Stat(path string) (
 type fixedStrategy struct{}
 
 func (fixedStrategy) Strategy(string) (
-	strategy domainlock.Strategy,
+	strategy scope.Strategy,
 	err error,
 ) {
-	return domainlock.StrategyMerge, nil
+	return scope.StrategyMerge, nil
 }
 
 func (fixedStrategy) SetStrategy(
 	string,
-	domainlock.Strategy,
+	scope.Strategy,
 ) error {
 	return nil
 }
 
 const gitTemplate = "git"
 
-func hostFolderOf(entry domainfolder.Folder) domainfolderx.Folder {
+func hostFolderOf(entry domainfolder.Folder) spec.Folder {
 	spec := entry.Spec
-	return domainfolderx.Folder{
+	return spec.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
-		Spec: domainfolderx.Spec{
+		Spec: spec.Spec{
 			SpaceID: spec.SpaceID,
 			Key:     spec.Key,
 			Parent:  spec.Parent,
 			Path:    spec.Path,
-			State:   domainfolderx.State{Phase: domainfolderx.Phase(spec.State.Phase), Detail: spec.State.Detail},
+			State:   spec.State{Phase: spec.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		},
 	}
 }

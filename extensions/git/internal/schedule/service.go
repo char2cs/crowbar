@@ -4,8 +4,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/cleanup"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/origin"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/place"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pull"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
 )
 
 type Service struct {

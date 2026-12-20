@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/row"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 )
 
 const (

@@ -3,7 +3,7 @@ package mint
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 )
 
 type Creator interface {

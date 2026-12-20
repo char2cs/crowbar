@@ -3,13 +3,15 @@ package guard
 import (
 	"fmt"
 
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	domainstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	domainlock "github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/store"
 )
 
 func (s *guardian) Provision(
@@ -68,13 +70,13 @@ func (s *guardian) provisionBranch(
 func (s *guardian) place(
 	space string,
 	spec record.Spec,
-	kind domainlock.Kind,
+	kind scope.Kind,
 ) error {
 	stored, err := s.creator.Upsert(space, spec, 0)
 	if err != nil {
 		return err
 	}
-	err = s.locks.SyncProtected(domainlock.Folder{ID: stored.ID, Owner: spec.Key, Kind: kind})
+	err = s.locks.SyncProtected(site.Folder{ID: stored.ID, Owner: spec.Key, Kind: kind})
 	if err != nil {
 		return fmt.Errorf("repoimport: lock %s: %w", spec.Key, err)
 	}

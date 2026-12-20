@@ -4,18 +4,19 @@ import (
 	"slices"
 	"testing"
 
+	intake "github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 const feature = "feat/x"
 
 func TestImportCreatesTheWorktreeForThePendingThread(t *testing.T) {
 	w := newWorld()
-	key, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
+	key, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
 	if err != nil {
 		t.Fatalf("import: %v", err)
 	}
@@ -45,7 +46,7 @@ func (c refusalCase) run(t *testing.T) {
 	}
 	in := call(c.row)
 	in.PendingThreadID = c.pending
-	_, err := w.service().Import(in, provision.ImportRequest{Branch: c.branch})
+	_, err := w.service().Import(in, intake.ImportRequest{Branch: c.branch})
 	requireKind(t, err, c.kind)
 	expect(t, "worktrees created", len(w.created), 0)
 	expect(t, "operations started", len(w.started), 0)
@@ -79,7 +80,7 @@ type infraCase struct {
 func (c infraCase) run(t *testing.T) {
 	w := newWorld()
 	c.prepare(w)
-	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
+	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
 	if err == nil {
 		t.Fatal("import succeeded")
 	}
@@ -100,11 +101,11 @@ func TestImportReportsInfrastructureErrors(t *testing.T) {
 
 func TestImportIsIdempotentOnceReady(t *testing.T) {
 	w := newWorld()
-	first, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
+	first, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
 	if err != nil {
 		t.Fatalf("first: %v", err)
 	}
-	second, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
+	second, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
 	if err != nil {
 		t.Fatalf("second: %v", err)
 	}
@@ -115,7 +116,7 @@ func TestImportIsIdempotentOnceReady(t *testing.T) {
 
 func TestImportLocksWhenAsked(t *testing.T) {
 	w := newWorld()
-	key, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature, Lock: true})
+	key, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature, Lock: true})
 	if err != nil {
 		t.Fatalf("import: %v", err)
 	}
@@ -126,7 +127,7 @@ func TestImportLocksWhenAsked(t *testing.T) {
 
 func TestImportLeavesTheBranchUnlockedByDefault(t *testing.T) {
 	w := newWorld()
-	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature}); err != nil {
+	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature}); err != nil {
 		t.Fatalf("import: %v", err)
 	}
 	expect(t, "locks", len(w.locks), 0)
@@ -135,7 +136,7 @@ func TestImportLeavesTheBranchUnlockedByDefault(t *testing.T) {
 func TestImportReturnsALockFailure(t *testing.T) {
 	w := newWorld()
 	w.lockErr = errBoom
-	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature, Lock: true})
+	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature, Lock: true})
 	if err == nil {
 		t.Fatal("import succeeded")
 	}
@@ -156,7 +157,7 @@ func (c nestCase) run(t *testing.T) {
 	for branch, key := range c.seeded {
 		w.place(branch, key)
 	}
-	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: c.branch}); err != nil {
+	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: c.branch}); err != nil {
 		t.Fatalf("import: %v", err)
 	}
 	for branch, parent := range c.wantParent {
@@ -245,7 +246,7 @@ func TestImportKeepsGoingWhenABaseFails(t *testing.T) {
 	w := newWorld()
 	w.links = []pull.PRLink{{Head: "feat/b", Base: "feat/a"}}
 	w.createErr["feat/a"] = errBoom
-	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/b"}); err != nil {
+	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: "feat/b"}); err != nil {
 		t.Fatalf("import: %v", err)
 	}
 	base := w.get(worktreeKey("feat/a"))
@@ -259,7 +260,7 @@ func TestImportSkipsABaseWhoseThreadCannotBeMade(t *testing.T) {
 	w := newWorld()
 	w.links = []pull.PRLink{{Head: "feat/b", Base: "feat/a"}}
 	w.threadErr = errBoom
-	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/b"}); err != nil {
+	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: "feat/b"}); err != nil {
 		t.Fatalf("import: %v", err)
 	}
 	expect(t, "base thread", deref(w.get(worktreeKey("feat/a")).Spec.ForThread), "")
@@ -270,7 +271,7 @@ func TestImportSkipsABaseWhosePathCannotBeAllocated(t *testing.T) {
 	w := newWorld()
 	w.links = []pull.PRLink{{Head: "feat/b", Base: "feat/a"}}
 	w.allocateFailFor = "feat-a"
-	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/b"}); err != nil {
+	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: "feat/b"}); err != nil {
 		t.Fatalf("import: %v", err)
 	}
 	expect(t, "base folder", w.get(worktreeKey("feat/a")).ID, "")

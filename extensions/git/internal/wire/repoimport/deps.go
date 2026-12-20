@@ -2,12 +2,12 @@ package repoimport
 
 import (
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	domainrepoimport "github.com/char2cs/crowbar/extensions/git/internal/repoimport"
+	setup "github.com/char2cs/crowbar/extensions/git/internal/repoimport/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/repo"
 )
 
-func NewDeps(ports Ports) domainrepoimport.Deps {
-	return domainrepoimport.Deps{
+func NewDeps(ports Ports) setup.Deps {
+	return setup.Deps{
 		Spaces:     space.spaceView{Source: ports.Spaces},
 		Listing:    ports.Listing,
 		Upserts:    ports.Upserts,

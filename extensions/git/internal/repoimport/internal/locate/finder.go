@@ -4,7 +4,7 @@ import (
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/setup"
 )
 
 const reasonNoRepo = "no such repository in this Space"

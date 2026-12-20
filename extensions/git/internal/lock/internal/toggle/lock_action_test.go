@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/keeper"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 )
 
 type actionCase struct {

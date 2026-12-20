@@ -1,13 +1,13 @@
 package integrate
 
 import (
-	domainintegrate "github.com/char2cs/crowbar/extensions/git/internal/integrate"
+	lifecycle "github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/integrate/internal/restore"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/integrate/internal/row"
 )
 
-func NewDeps(ports Ports) domainintegrate.Deps {
-	return domainintegrate.Deps{
+func NewDeps(ports Ports) lifecycle.Deps {
+	return lifecycle.Deps{
 		Folders:    row.folderView{Folders: ports.Folders, Lister: ports.Lister, Checker: ports.Locks},
 		Threads:    ports.Threads,
 		Operations: operation.starter{Operations: ports.Operations},

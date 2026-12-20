@@ -2,7 +2,8 @@ package row
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 )
 
 type folderView struct {
@@ -39,7 +40,7 @@ func (v folderView) Remove(
 	return v.Folders.Remove(space, key)
 }
 
-func specOf(spec folder.Spec) record.Spec {
+func specOf(spec spec.Spec) record.Spec {
 	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
@@ -60,21 +61,21 @@ func specOf(spec folder.Spec) record.Spec {
 func hostSpecOf(
 	space string,
 	spec record.Spec,
-) folder.Spec {
-	return folder.Spec{
+) spec.Spec {
+	return spec.Spec{
 		SpaceID: space,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
 		Path:    spec.Path,
-		Style: folder.Style{
+		Style: style.Style{
 			Icon:      spec.Style.Icon,
-			Font:      folder.Font(spec.Style.Font),
+			Font:      style.Font(spec.Style.Font),
 			Label:     spec.Style.Label,
 			Subtext:   spec.Style.Subtext,
-			TitleFrom: folder.TitleFrom(spec.Style.TitleFrom),
+			TitleFrom: style.TitleFrom(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     folder.State{Phase: folder.Phase(spec.State.Phase), Detail: spec.State.Detail},
+		State:     spec.State{Phase: spec.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }

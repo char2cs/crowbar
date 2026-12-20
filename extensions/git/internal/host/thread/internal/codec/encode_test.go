@@ -5,7 +5,7 @@ import (
 
 	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
 type encodeCase struct {

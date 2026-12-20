@@ -1,7 +1,7 @@
 package thread
 
 import (
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
 type creator struct {
@@ -15,5 +15,5 @@ func (t creator) Create(
 	id string,
 	err error,
 ) {
-	return t.Threads.Create(domainthread.Spec{SpaceID: space, Folder: folder})
+	return t.Threads.Create(state.Spec{SpaceID: space, Folder: folder})
 }

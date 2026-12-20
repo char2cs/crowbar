@@ -4,9 +4,9 @@ import (
 	"fmt"
 
 	domainstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/store"
 )
 
 func (s *stamper) Mark(

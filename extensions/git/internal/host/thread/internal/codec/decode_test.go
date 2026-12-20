@@ -7,8 +7,8 @@ import (
 	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
 	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	domainturn "github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/state"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/turn"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
 )
 
 type decodeCase struct {

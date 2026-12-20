@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/chat"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/place"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pull"
 )

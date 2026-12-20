@@ -7,8 +7,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/filescope"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 const (

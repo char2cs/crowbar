@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/check"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/logger"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/plan"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 type Case struct {

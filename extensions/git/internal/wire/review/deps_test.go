@@ -7,6 +7,10 @@ import (
 	"testing"
 	"time"
 
+	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
+	record "github.com/char2cs/crowbar/extensions/git/internal/review/record"
+	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
@@ -24,12 +28,12 @@ type storeView struct {
 }
 
 func (s storeView) Get(key string) (
-	entry review.Entry,
+	entry record.Entry,
 	found bool,
 	err error,
 ) {
 	stored, found, err := s.storage.Get(key)
-	return review.Entry{Value: stored.Value, Revision: stored.Revision}, found, err
+	return record.Entry{Value: stored.Value, Revision: stored.Revision}, found, err
 }
 
 func (s storeView) List(prefix string) (
@@ -65,7 +69,7 @@ func (w waitView) List(topic string) []string {
 
 func (w waitView) Complete(
 	waitID string,
-	value review.ToolResult,
+	value render.ToolResult,
 ) error {
 	return w.calls.Complete(waitID, turn.ToolResult{Text: value.Text})
 }
@@ -115,13 +119,13 @@ func (r *rig) post(
 	t *testing.T,
 	owner string,
 	body string,
-) review.Thread {
+) discussion.Thread {
 	t.Helper()
-	thread, err := r.service.Post(owner, review.PostInput{
-		Comment:    review.Comment{Author: "ada", Body: body},
+	thread, err := r.service.Post(owner, discussion.PostInput{
+		Comment:    discussion.Comment{Author: "ada", Body: body},
 		FilePath:   "a.go",
 		LineNumber: 3,
-		Side:       review.SideRight,
+		Side:       discussion.SideRight,
 	})
 	if err != nil {
 		t.Fatalf("post: %v", err)

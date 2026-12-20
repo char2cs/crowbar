@@ -5,17 +5,16 @@ import (
 	"fmt"
 	"slices"
 
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 const (
@@ -31,8 +30,8 @@ func (s *Service) Detach(
 	result answer.ActionResult,
 	err error,
 ) {
-	owner, owned := folderowner.ParseKey(call.FolderKey)
-	if !owned || owner.Kind == folderowner.KindRepo {
+	owner, owned := owner.ParseKey(call.FolderKey)
+	if !owned || owner.Kind == owner.KindRepo {
 		return answer.ActionResult{}, problem.Invalid(reasonNotHeld)
 	}
 	known, err := s.rosterOf(call.SpaceID, owner.Root)
@@ -60,11 +59,11 @@ func (s *Service) release(
 		return fmt.Errorf("branchimport: resolve holder of %s: %w", branch, err)
 	}
 	switch {
-	case holder.Kind == worktree.Free:
+	case holder.Kind == checkout.Free:
 		return nil
-	case holder.Kind == worktree.HeldByManaged:
+	case holder.Kind == checkout.HeldByManaged:
 		return problem.Failed(plan.ReasonHeldManaged)
-	case !folderowner.Inside(call.SpaceRoot, holder.Path):
+	case !owner.Inside(call.SpaceRoot, holder.Path):
 		return problem.Failed(plan.ReasonHeldOutside)
 	}
 	if err = s.deps.Detacher.Detach(holder.Path); err != nil {
@@ -163,9 +162,9 @@ func (s *Service) heldFailure(a plan.Attempt) (
 		return plan.Failure{}, false
 	}
 	switch {
-	case holder.Kind == worktree.Free:
+	case holder.Kind == checkout.Free:
 		return plan.Failure{}, false
-	case holder.Kind == worktree.HeldByManaged:
+	case holder.Kind == checkout.HeldByManaged:
 		return plan.Refusal(plan.ReasonHeldManaged, plan.RetryAction), true
 	case !owner.Inside(a.SpaceRoot, holder.Path):
 		return plan.Refusal(plan.ReasonHeldOutside), true
@@ -179,7 +178,7 @@ func (s *Service) offer(
 ) error {
 	kept := slices.DeleteFunc(slices.Clone(s.deps.Actions.Get(folderID)), plan.IsRepair)
 	for _, action := range actions {
-		kept = append(kept, lock.State{ID: action, Enabled: true})
+		kept = append(kept, action.State{ID: action, Enabled: true})
 	}
 	if err := s.deps.Actions.Set(folderID, kept); err != nil {
 		return fmt.Errorf("branchimport: offer %s: %w", folderID, err)

@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
 const (

@@ -3,7 +3,7 @@ package rig
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 )
 
 func (w *World) PutIcon(image []byte) (
@@ -39,7 +39,7 @@ func (w *World) Read(path string) (
 	return w.Files[path], nil
 }
 
-func (w *World) SyncProtected(locked lock.Folder) error {
+func (w *World) SyncProtected(locked site.Folder) error {
 	w.Locks = append(w.Locks, locked)
 	return nil
 }

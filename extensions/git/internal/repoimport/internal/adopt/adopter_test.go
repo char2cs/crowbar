@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 )
 
 type addFailure struct {

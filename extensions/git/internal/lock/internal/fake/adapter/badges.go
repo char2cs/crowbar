@@ -3,7 +3,7 @@ package adapter
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 )
 
 const BadgesSurface = "row.badges"

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	forgecache "time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/cache"
 	forgekind "github.com/char2cs/crowbar/extensions/git/internal/forge/kind"
@@ -109,7 +110,7 @@ func (f *Forge) detect(cwd string) forgekind.Detection {
 		return cached
 	}
 	found := f.probe(cwd)
-	ttl := cache.DetectMissTTL
+	ttl := forgecache.Minute
 	if found.Enabled {
 		ttl = cache.DetectTTL
 	}

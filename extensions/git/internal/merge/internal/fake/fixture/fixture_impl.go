@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/check"
@@ -30,11 +32,11 @@ func (f *fixtureImpl) TempDir() string {
 	return f.t.TempDir()
 }
 
-func (f *fixtureImpl) Git() merge.Git {
+func (f *fixtureImpl) Git() dep.Git {
 	return f.git
 }
 
-func (f *fixtureImpl) Files() merge.Files {
+func (f *fixtureImpl) Files() dep.Files {
 	return diskFiles{}
 }
 

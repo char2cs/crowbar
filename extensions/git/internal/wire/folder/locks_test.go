@@ -2,8 +2,10 @@ package folder_test
 
 import (
 	"errors"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"testing"
+
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 )
@@ -14,7 +16,7 @@ type checker struct {
 
 func (c checker) Check(
 	owner string,
-	operation lock.Operation,
+	operation scope.Operation,
 ) error {
 	return c.failure
 }
@@ -37,7 +39,7 @@ func TestLocksReportTheLockedState(t *testing.T) {
 	boom := errors.New("boom")
 	cases := []lockedCase{
 		{"unlocked", nil, false, nil},
-		{"locked", lock.RefusedError{Operation: lock.Rename, Reason: "workspace is locked"}, true, nil},
+		{"locked", veto.RefusedError{Operation: scope.Rename, Reason: "workspace is locked"}, true, nil},
 		{"failed", boom, false, boom},
 	}
 	for _, tc := range cases {

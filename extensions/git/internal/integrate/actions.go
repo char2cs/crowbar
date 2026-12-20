@@ -2,10 +2,10 @@ package integrate
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/combine"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/commit"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/reparent"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/strategy"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/reparent"
 )
 
 func (s *service) Actions() (

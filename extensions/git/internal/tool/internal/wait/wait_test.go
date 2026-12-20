@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/wait"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 )
 
 func TestNewWaiterReportsAPortFailureFromItsDeps(t *testing.T) {

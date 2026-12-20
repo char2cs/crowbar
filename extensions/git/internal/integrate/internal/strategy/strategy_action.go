@@ -3,8 +3,8 @@ package strategy
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/refuse"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 )
 
 func (s *planner) StrategyAction(

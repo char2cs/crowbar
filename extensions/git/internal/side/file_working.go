@@ -4,8 +4,8 @@ import (
 	"fmt"
 	pathpkg "path"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/side/internal/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/side/internal/source"
+	"github.com/char2cs/crowbar/extensions/git/internal/side/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/side/source"
 )
 
 type FileWorking struct {

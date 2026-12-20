@@ -4,10 +4,12 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig/vcs"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 )
 
 type refusalCase struct {
@@ -39,7 +41,7 @@ func TestRetryRefusals(t *testing.T) {
 		{
 			name: "unknown folder",
 			retryOf: func(rig.RetryFixture) string {
-				return rig.RepoPrefix + "/nowhere" + rig.WorktreeMark + "/x"
+				return vcs.RepoPrefix + "/nowhere" + vcs.WorktreeMark + "/x"
 			},
 			State:    noState,
 			wantKind: problem.KindNotFound,
@@ -72,7 +74,7 @@ func TestRetryRefusals(t *testing.T) {
 func TestRetryPlaceholderAddsTheExistingBranch(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Repo.Git("branch", "feature")
-	key := rig.RepoPrefix + r.Repo.Dir() + rig.BranchMark + "feature"
+	key := vcs.RepoPrefix + r.Repo.Dir() + vcs.BranchMark + "feature"
 	parent := r.RepoKey()
 	r.Seed(spec.Spec{
 		Key:    key,

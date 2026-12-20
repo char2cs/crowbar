@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig/vcs"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -43,7 +45,7 @@ func TestNewThreadNewBranch(t *testing.T) {
 	rig.RequireEqual(t, len(allocations), 1)
 	rig.RequireEqual(t, allocations[0].Hint, "feat-x")
 	path := allocations[0].Path
-	key := rig.TestKeys{}.Worktree(r.Repo.Dir(), path)
+	key := vcs.Keys{}.Worktree(r.Repo.Dir(), path)
 	rig.RequireEqual(t, rig.FolderOf(t, result), key)
 
 	folder := r.Folder(key)
@@ -74,7 +76,7 @@ func TestNewThreadOnAWorktreeRowForksItsBranch(t *testing.T) {
 	baseWorktree := r.Path("base-wt")
 	r.Repo.Git("worktree", "add", "--quiet", baseWorktree, "base")
 	call := r.Call()
-	call.FolderKey = rig.TestKeys{}.Worktree(r.Repo.Dir(), baseWorktree)
+	call.FolderKey = vcs.Keys{}.Worktree(r.Repo.Dir(), baseWorktree)
 
 	result, err := r.NewThread(call, rig.NewBranchValues)
 	if err != nil {
@@ -97,7 +99,7 @@ func TestNewThreadFailures(t *testing.T) {
 		{
 			name: "a revoked grant is denied and fails the folder",
 			prepare: func(r *rig.Rig) {
-				r.Worktrees.Git = &rig.ExecGit{Exec: r.Git.Exec, Failure: problem.NeedsApproval("process:git")}
+				r.Worktrees.Git = &vcs.Exec{Exec: r.Git.Exec, Failure: problem.NeedsApproval("process:git")}
 			},
 			wantKind:   problem.KindNeedsApproval,
 			wantReason: "needs approval",
@@ -105,7 +107,7 @@ func TestNewThreadFailures(t *testing.T) {
 		{
 			name: "any other failure carries its text",
 			prepare: func(r *rig.Rig) {
-				r.Worktrees.Git = &rig.ExecGit{Exec: r.Git.Exec, Failure: fault.NewError(fault.KindFailed, "disk full")}
+				r.Worktrees.Git = &vcs.Exec{Exec: r.Git.Exec, Failure: fault.NewError(fault.KindFailed, "disk full")}
 			},
 			wantKind:   problem.KindFailed,
 			wantReason: "failed: disk full",

@@ -6,6 +6,9 @@ import (
 	"slices"
 	"testing"
 
+	intake "github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
+	panel "github.com/char2cs/crowbar/extensions/git/internal/provision/panel"
+
 	"go.bytecodealliance.org/cm"
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
@@ -183,12 +186,12 @@ func operationPort(host *fake.Host) *hostoperation.Port {
 }
 
 type recordingImporter struct {
-	requests []provision.ImportRequest
+	requests []intake.ImportRequest
 }
 
 func (i *recordingImporter) Import(
 	_ invocation.Call,
-	request provision.ImportRequest,
+	request intake.ImportRequest,
 ) (
 	key string,
 	err error,
@@ -272,7 +275,7 @@ func (r *rig) createdFolder(result answer.ActionResult) folder.Folder {
 
 func TestNewThreadOnANewBranchProvisionsTheWorktree(t *testing.T) {
 	r := newRig(t)
-	result, err := r.service.Actions()[provision.ActionNewThread](r.call(), `{"where":"new-branch","name":"feat/x"}`)
+	result, err := r.service.Actions()[panel.SubmitAction](r.call(), `{"where":"new-branch","name":"feat/x"}`)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
@@ -297,7 +300,7 @@ func TestNewThreadOnANewBranchProvisionsTheWorktree(t *testing.T) {
 
 func TestNewThreadOnAnExistingBranchFailsTheOperation(t *testing.T) {
 	r := newRig(t)
-	_, err := r.service.Actions()[provision.ActionNewThread](r.call(), `{"where":"new-branch","name":"main"}`)
+	_, err := r.service.Actions()[panel.SubmitAction](r.call(), `{"where":"new-branch","name":"main"}`)
 	var failure problem.Error
 	if !errors.As(err, &failure) {
 		t.Fatalf("err = %v", err)
@@ -325,11 +328,11 @@ func TestNewThreadOnAnExistingBranchFailsTheOperation(t *testing.T) {
 
 func TestNewThreadImportGoesToTheImporter(t *testing.T) {
 	r := newRig(t)
-	result, err := r.service.Actions()[provision.ActionNewThread](r.call(), `{"where":"import","remote":"feature/tax","lock":true}`)
+	result, err := r.service.Actions()[panel.SubmitAction](r.call(), `{"where":"import","remote":"feature/tax","lock":true}`)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
-	if len(r.importer.requests) != 1 || r.importer.requests[0] != (provision.ImportRequest{Branch: "feature/tax", Lock: true}) {
+	if len(r.importer.requests) != 1 || r.importer.requests[0] != (intake.ImportRequest{Branch: "feature/tax", Lock: true}) {
 		t.Fatalf("requests = %+v", r.importer.requests)
 	}
 	if result.Value != `{"folder":"imported"}` {

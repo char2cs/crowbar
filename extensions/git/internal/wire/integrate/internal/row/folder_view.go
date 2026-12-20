@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"slices"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	domainlock "github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type folderView struct {
@@ -26,7 +28,7 @@ func (v folderView) List(space string) (
 	if err != nil {
 		return nil, err
 	}
-	branches := map[string][]worktree.Entry{}
+	branches := map[string][]checkout.Entry{}
 	folders = make([]kind.Folder, 0, len(listed))
 	for _, entry := range listed {
 		view, viewErr := v.viewOf(entry, branches)
@@ -43,7 +45,7 @@ func (v folderView) SetState(
 	key string,
 	state kind.State,
 ) error {
-	return v.Folders.SetState(space, key, folder.State{Phase: folder.Phase(state.Phase), Detail: state.Detail})
+	return v.Folders.SetState(space, key, spec.State{Phase: spec.Phase(state.Phase), Detail: state.Detail})
 }
 
 func (v folderView) Move(
@@ -55,14 +57,14 @@ func (v folderView) Move(
 }
 
 func (v folderView) viewOf(
-	entry folder.Folder,
-	branches map[string][]worktree.Entry,
+	entry spec.Folder,
+	branches map[string][]checkout.Entry,
 ) (
 	view kind.Folder,
 	err error,
 ) {
 	spec := entry.Spec
-	view = kind.Folder{Key: spec.Key, Kind: kind.User, Busy: spec.State.Phase == folder.PhaseBusy}
+	view = kind.Folder{Key: spec.Key, Kind: kind.User, Busy: spec.State.Phase == spec.PhaseBusy}
 	if spec.Parent != nil {
 		view.Parent = *spec.Parent
 	}
@@ -86,7 +88,7 @@ func (v folderView) viewOf(
 func (v folderView) branchOf(
 	owner domainowner.Owner,
 	path string,
-	branches map[string][]worktree.Entry,
+	branches map[string][]checkout.Entry,
 ) (
 	branch string,
 	err error,
@@ -105,7 +107,7 @@ func (v folderView) branchOf(
 		}
 		branches[owner.Root] = entries
 	}
-	at := slices.IndexFunc(entries, func(candidate worktree.Entry) bool { return candidate.Path == path })
+	at := slices.IndexFunc(entries, func(candidate checkout.Entry) bool { return candidate.Path == path })
 	if at < 0 {
 		return "", nil
 	}
@@ -116,8 +118,8 @@ func (v folderView) locked(key string) (
 	locked bool,
 	err error,
 ) {
-	err = v.Checker.Check(key, domainlock.Rename)
-	var refused domainlock.RefusedError
+	err = v.Checker.Check(key, scope.Rename)
+	var refused veto.RefusedError
 	if errors.As(err, &refused) {
 		return true, nil
 	}

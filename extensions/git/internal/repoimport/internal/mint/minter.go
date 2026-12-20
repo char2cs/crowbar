@@ -8,10 +8,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	domainstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/store"
 )
 
 const reasonAlreadyAdded = "this repository is already added in the Space “%s”"

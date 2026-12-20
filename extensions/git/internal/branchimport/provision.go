@@ -3,14 +3,15 @@ package branchimport
 import (
 	"fmt"
 
+	trial "github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 const (
@@ -33,7 +34,7 @@ func (s *Service) provisionBranch(a plan.Attempt) (
 	if err = s.save(operation, a); err != nil {
 		return s.abandon(operation, a, busy, err)
 	}
-	if _, err = s.deps.Checkouts.Create(a.Repo, a.Path, a.Branch, worktree.Parent{}); err != nil {
+	if _, err = s.deps.Checkouts.Create(a.Repo, a.Path, a.Branch, checkout.Parent{}); err != nil {
 		return s.abandon(operation, a, busy, err)
 	}
 	return s.settled(operation, a, busy)
@@ -67,7 +68,7 @@ func (s *Service) save(
 	if err != nil {
 		return fmt.Errorf("branchimport: resolve tip of %s: %w", a.Branch, err)
 	}
-	encoded, err := codec.EncodeJSON(provision.RetryState{Kind: provision.RetryKind, Branch: a.Branch, Sha: sha})
+	encoded, err := codec.EncodeJSON(trial.RetryState{Kind: trial.RetryKind, Branch: a.Branch, Sha: sha})
 	if err != nil {
 		return fmt.Errorf("branchimport: encode retry state: %w", err)
 	}

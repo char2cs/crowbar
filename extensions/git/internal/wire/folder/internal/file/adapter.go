@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io/fs"
 
+	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
@@ -14,7 +16,7 @@ type Adapter struct {
 	files repo.Files
 }
 
-func NewFiles(files hostfs.Files) Adapter {
+func NewFiles(files entry.Files) Adapter {
 	return Adapter{files: hostfs.FolderView(files)}
 }
 

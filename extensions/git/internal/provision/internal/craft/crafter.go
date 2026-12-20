@@ -3,9 +3,9 @@ package craft
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/lineage"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/trial"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
 )
 
 func (s *crafter) Build(

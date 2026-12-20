@@ -1,7 +1,7 @@
 package rig
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 func (w *World) TopLevel(dir string) (
@@ -51,7 +51,7 @@ func (w *World) ResolveHolder(
 	_ string,
 	branch string,
 ) (
-	holder worktree.Holder,
+	holder checkout.Holder,
 	err error,
 ) {
 	return w.Holders[branch], nil
@@ -62,14 +62,14 @@ func (w *World) AddExisting(
 	path string,
 	_ string,
 ) (
-	added worktree.Added,
+	added checkout.Added,
 	err error,
 ) {
 	if w.AddErr != nil {
-		return worktree.Added{}, w.AddErr
+		return checkout.Added{}, w.AddErr
 	}
 	w.CheckedOut = append(w.CheckedOut, path)
-	return worktree.Added{}, nil
+	return checkout.Added{}, nil
 }
 
 func (w *World) ProtectedBranches(_ string) []string {

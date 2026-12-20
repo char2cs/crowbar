@@ -2,17 +2,16 @@ package provision
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/panel"
+	provisionpanel "github.com/char2cs/crowbar/extensions/git/internal/provision/panel"
 )
 
 const (
-	ActionNewThread = panel.SubmitAction
-	SlotNewThread   = "new-thread.footer"
+	SlotNewThread = "new-thread.footer"
 )
 
 func (s *provisionService) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
-		ActionNewThread: s.creator.NewThread,
+		provisionpanel.SubmitAction: s.creator.NewThread,
 	}
 }
 

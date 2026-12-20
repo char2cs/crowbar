@@ -2,15 +2,15 @@ package repoimport
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/adopt"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/guard"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locate"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rename"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/stamp"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/swap"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/setup"
 )
 
 type Service interface {

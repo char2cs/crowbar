@@ -2,7 +2,7 @@ package adopt
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 )
 
 type Finisher interface {

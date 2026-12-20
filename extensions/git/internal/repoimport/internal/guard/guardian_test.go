@@ -4,10 +4,12 @@ import (
 	"slices"
 	"testing"
 
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 )
 
 type protectedCase struct {
@@ -67,7 +69,7 @@ func TestProtectedWorktreeIsLockedAndOwnsAThread(t *testing.T) {
 	if spec.ForThread == nil {
 		t.Fatalf("spec = %+v", spec)
 	}
-	want := lock.Folder{ID: stored.ID, Owner: rig.DevelopKey, Kind: lock.KindWorktree}
+	want := site.Folder{ID: stored.ID, Owner: rig.DevelopKey, Kind: scope.KindWorktree}
 	if len(w.Locks) != 1 || w.Locks[0] != want {
 		t.Fatalf("locks = %v, want %v", w.Locks, want)
 	}

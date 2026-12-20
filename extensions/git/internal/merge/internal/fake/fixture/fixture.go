@@ -3,6 +3,8 @@ package fixture
 import (
 	"path/filepath"
 
+	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/check"
@@ -22,8 +24,8 @@ type Fixture interface {
 	Child() string
 	TempDir() string
 	Service() merge.Service
-	Git() merge.Git
-	Files() merge.Files
+	Git() dep.Git
+	Files() dep.Files
 	In(
 		dir string,
 		args ...string,

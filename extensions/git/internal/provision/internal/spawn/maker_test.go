@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/intake"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
 )
 

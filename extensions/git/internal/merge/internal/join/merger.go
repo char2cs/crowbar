@@ -1,9 +1,9 @@
 package join
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/dep"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/plan"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/settle"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 type Merger interface {

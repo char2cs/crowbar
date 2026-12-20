@@ -5,16 +5,18 @@ import (
 	"fmt"
 	"io/fs"
 
+	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	listing "github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 )
 
 type Adapter struct {
-	files ignore.Files
+	files listing.Files
 }
 
-func NewFiles(files hostfs.Files) Adapter {
+func NewFiles(files entry.Files) Adapter {
 	return Adapter{files: hostfs.IgnoreView(files)}
 }
 
@@ -27,7 +29,7 @@ func (f Adapter) ReadFile(path string) (
 }
 
 func (f Adapter) ReadDir(path string) (
-	entries []ignore.Entry,
+	entries []listing.Entry,
 	err error,
 ) {
 	entries, err = f.files.ReadDir(path)

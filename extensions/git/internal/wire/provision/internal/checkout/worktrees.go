@@ -1,8 +1,8 @@
 package checkout
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	lineage "github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 type worktrees struct {
@@ -13,7 +13,7 @@ func (w worktrees) Create(
 	repo string,
 	path string,
 	branch string,
-	parent provision.Parent,
+	parent lineage.Parent,
 ) error {
 	_, err := w.Checkouts.Create(repo, path, branch, parentOf(parent))
 	return err
@@ -38,6 +38,6 @@ func (w worktrees) AddExisting(
 	return err
 }
 
-func parentOf(parent provision.Parent) worktree.Parent {
-	return worktree.Parent{Branch: parent.Branch, Worktree: parent.Worktree}
+func parentOf(parent lineage.Parent) checkout.Parent {
+	return checkout.Parent{Branch: parent.Branch, Worktree: parent.Worktree}
 }

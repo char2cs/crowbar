@@ -4,9 +4,10 @@ import (
 	"errors"
 	"fmt"
 
+	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	fault "github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 const (
@@ -36,13 +37,13 @@ func ReasonOf(
 	cause error,
 	branch string,
 ) string {
-	var exists *worktree.BranchExistsError
+	var exists *fault.BranchExistsError
 	if errors.As(cause, &exists) {
 		return fmt.Sprintf(reasonExists, branch)
 	}
 	return cause.Error()
 }
 
-func IsRepair(state lock.State) bool {
+func IsRepair(state action.State) bool {
 	return state.ID == RetryAction || state.ID == DetachAction
 }

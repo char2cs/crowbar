@@ -6,11 +6,12 @@ import (
 	"strings"
 	"testing"
 
+	filescope "github.com/char2cs/crowbar/extensions/git/internal/tool/filescope"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
 )
 
@@ -68,12 +69,12 @@ func TestScopeMapsFilesAndOutline(t *testing.T) {
 		}},
 	}
 	scope, err := wire.NewDeps(wire.Ports{Diff: source, Refs: &fixedRefs{}}).Scopes.Scope(worktreeOwner)
-	want := tool.Scope{
+	want := filescope.Scope{
 		Base:  baseCommit,
-		Files: []tool.ScopeFile{{Path: "b.go", OldPath: "a.go", Status: "R", Additions: 2, Deletions: 3}},
-		Outline: []tool.FileOutline{{
+		Files: []filescope.ScopeFile{{Path: "b.go", OldPath: "a.go", Status: "R", Additions: 2, Deletions: 3}},
+		Outline: []filescope.FileOutline{{
 			Path: "b.go", OldPath: "a.go", IsPartial: true,
-			Hunks: []tool.Hunk{{OldStart: 1, OldLines: 2, NewStart: 3, NewLines: 4}},
+			Hunks: []filescope.Hunk{{OldStart: 1, OldLines: 2, NewStart: 3, NewLines: 4}},
 		}},
 	}
 	if err != nil {

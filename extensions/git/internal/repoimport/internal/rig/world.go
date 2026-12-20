@@ -5,21 +5,22 @@ import (
 	"fmt"
 	"slices"
 
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/adopt"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/guard"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locate"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rename"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/stamp"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/swap"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/setup"
 )
 
 const (
@@ -40,7 +41,7 @@ type World struct {
 	Head           string
 	Local          map[string]bool
 	Tracking       map[string]bool
-	Holders        map[string]worktree.Holder
+	Holders        map[string]checkout.Holder
 	CheckedOut     []string
 	Protected      []string
 	Owner          []byte
@@ -49,7 +50,7 @@ type World struct {
 	StatErr        error
 	Stored         [][]byte
 	PutErr         error
-	Locks          []lock.Folder
+	Locks          []site.Folder
 	Reconciled     []string
 	ReconciledKeys []string
 	Warnings       []string
@@ -70,7 +71,7 @@ func NewWorld() *World {
 		Verified: map[string]bool{},
 		Local:    map[string]bool{},
 		Tracking: map[string]bool{},
-		Holders:  map[string]worktree.Holder{},
+		Holders:  map[string]checkout.Holder{},
 		Files:    map[string][]byte{},
 	}
 }

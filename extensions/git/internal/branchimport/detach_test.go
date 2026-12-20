@@ -1,12 +1,13 @@
 package branchimport_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"testing"
+
+	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 const (
@@ -22,13 +23,13 @@ func (w *world) hold(
 	stored := w.folders[key]
 	stored.Spec.State = state
 	w.folders[key] = stored
-	w.actions[stored.ID] = []lock.State{{ID: "git.detach", Enabled: true}, {ID: "git.lock", Enabled: true}}
+	w.actions[stored.ID] = []action.State{{ID: "git.detach", Enabled: true}, {ID: "git.lock", Enabled: true}}
 }
 
 type detachCase struct {
 	name         string
 	key          string
-	holder       worktree.Holder
+	holder       checkout.Holder
 	wantDetached []string
 }
 
@@ -55,20 +56,20 @@ func TestDetachReleasesTheHolderAndProvisionsTheBranch(t *testing.T) {
 		{
 			name:         "a branch held inside the Space",
 			key:          heldKey,
-			holder:       worktree.Holder{Kind: worktree.HeldByExternal, Path: heldInOne},
+			holder:       checkout.Holder{Kind: checkout.HeldByExternal, Path: heldInOne},
 			wantDetached: []string{heldInOne},
 		},
 		{
 			name:         "the main checkout",
 			key:          heldKey,
-			holder:       worktree.Holder{Kind: worktree.HeldByHome, Path: repoPath},
+			holder:       checkout.Holder{Kind: checkout.HeldByHome, Path: repoPath},
 			wantDetached: []string{repoPath},
 		},
 		{name: "a holder that left meanwhile", key: heldKey},
 		{
 			name:         "a failed import's worktree row",
 			key:          worktreeKey(feature),
-			holder:       worktree.Holder{Kind: worktree.HeldByExternal, Path: heldInOne},
+			holder:       checkout.Holder{Kind: checkout.HeldByExternal, Path: heldInOne},
 			wantDetached: []string{heldInOne},
 		},
 	}
@@ -80,7 +81,7 @@ func TestDetachReleasesTheHolderAndProvisionsTheBranch(t *testing.T) {
 type detachRefusal struct {
 	name       string
 	row        string
-	holder     worktree.Holder
+	holder     checkout.Holder
 	wantReason string
 	wantKind   problem.ErrorKind
 }
@@ -101,14 +102,14 @@ func TestDetachRefusesWhatItMustNotTouch(t *testing.T) {
 		{
 			name:       "a holder outside the Space",
 			row:        heldKey,
-			holder:     worktree.Holder{Kind: worktree.HeldByExternal, Path: "/home/u/other"},
+			holder:     checkout.Holder{Kind: checkout.HeldByExternal, Path: "/home/u/other"},
 			wantReason: "held outside this Space",
 			wantKind:   problem.KindFailed,
 		},
 		{
 			name:       "a holder under the Crowbar home",
 			row:        heldKey,
-			holder:     worktree.Holder{Kind: worktree.HeldByManaged, Path: "/work/.crowbar/x"},
+			holder:     checkout.Holder{Kind: checkout.HeldByManaged, Path: "/work/.crowbar/x"},
 			wantReason: "branch is checked out in another Crowbar workspace",
 			wantKind:   problem.KindFailed,
 		},
@@ -135,7 +136,7 @@ type detachInfra struct {
 func (c detachInfra) run(t *testing.T) {
 	w := newWorld()
 	w.hold(heldKey, record.State{Phase: record.PhaseFailed})
-	w.holders[feature] = worktree.Holder{Kind: worktree.HeldByExternal, Path: heldInOne}
+	w.holders[feature] = checkout.Holder{Kind: checkout.HeldByExternal, Path: heldInOne}
 	c.prepare(w)
 	if _, err := w.service().Detach(call(heldKey), ""); err == nil {
 		t.Fatal("detach succeeded")

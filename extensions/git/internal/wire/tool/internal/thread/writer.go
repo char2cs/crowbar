@@ -1,8 +1,8 @@
 package thread
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool"
+	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
+	thread "github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 type writer struct {
@@ -11,21 +11,21 @@ type writer struct {
 
 func (w writer) Post(
 	owner string,
-	in tool.Posting,
+	in thread.Posting,
 ) (
-	thread tool.Thread,
+	thread thread.Thread,
 	err error,
 ) {
-	posted, err := w.Comments.Post(owner, review.PostInput{
+	posted, err := w.Comments.Post(owner, discussion.PostInput{
 		Comment:    agentComment(in.Comment),
 		FilePath:   in.FilePath,
 		LineNumber: in.EndLine,
 		StartLine:  in.StartLine,
 		EndLine:    in.EndLine,
-		Side:       review.Side(in.Side),
+		Side:       discussion.Side(in.Side),
 	})
 	if err != nil {
-		return tool.Thread{}, err
+		return thread.Thread{}, err
 	}
 	return toolThread(posted), nil
 }
@@ -33,7 +33,7 @@ func (w writer) Post(
 func (w writer) Reply(
 	owner string,
 	id string,
-	in tool.Comment,
+	in thread.Comment,
 ) error {
 	_, err := w.Comments.Reply(owner, id, agentComment(in))
 	return err
@@ -47,8 +47,8 @@ func (w writer) Resolve(
 	return err
 }
 
-func agentComment(comment tool.Comment) review.Comment {
-	return review.Comment{
+func agentComment(comment thread.Comment) discussion.Comment {
+	return discussion.Comment{
 		Author:     comment.Author,
 		IsAgent:    true,
 		ProviderID: comment.ProviderID,

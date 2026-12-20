@@ -6,16 +6,17 @@ import (
 	"reflect"
 	"testing"
 
+	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+
 	clifile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	domainfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/file"
 )
 
 type disk struct {
 	content []byte
-	entries []domainfs.Entry
+	entries []entry.Entry
 	failure error
 }
 
@@ -38,7 +39,7 @@ func (d disk) ReadFile(path string) (
 }
 
 func (d disk) ReadDir(path string) (
-	entries []domainfs.Entry,
+	entries []entry.Entry,
 	err error,
 ) {
 	return d.entries, d.failure
@@ -56,7 +57,7 @@ func (d disk) Remove(path string) error {
 }
 
 func TestFilesReadContentAndEntries(t *testing.T) {
-	files := file.NewFiles(disk{content: []byte("*.log\n"), entries: []domainfs.Entry{{Name: "a"}, {Name: "d", Dir: true}}})
+	files := file.NewFiles(disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: "a"}, {Name: "d", Dir: true}}})
 	content, err := files.ReadFile("/r/.gitignore")
 	if err != nil || string(content) != "*.log\n" {
 		t.Fatalf("content = %q err = %v", content, err)

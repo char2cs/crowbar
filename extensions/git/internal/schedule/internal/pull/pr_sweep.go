@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/badge"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/row"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 )
 
 const surfaceChips = "thread-header.chips"

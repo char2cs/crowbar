@@ -4,6 +4,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	port "github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
+	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
@@ -52,7 +55,7 @@ func New(t *testing.T) (r *Rig) {
 		Repo:   repo,
 		Host:   h,
 		git:    git,
-		Forge:  &script.Forge{Pulls: map[string]*schedule.PullRequest{}},
+		Forge:  &script.Forge{Pulls: map[string]*pr.PullRequest{}},
 		Locks:  script.Lock{Refused: map[string]bool{}},
 		log:    log,
 		marked: script.Marked{ByFolder: map[string][]string{}},
@@ -79,7 +82,7 @@ func New(t *testing.T) (r *Rig) {
 	return r
 }
 
-func (r *Rig) Deps() schedule.Deps {
+func (r *Rig) Deps() port.Deps {
 	r.ports.Locks = r.Locks
 	return wire.NewDeps(r.ports)
 }

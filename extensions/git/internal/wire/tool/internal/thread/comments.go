@@ -1,30 +1,30 @@
 package thread
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
+	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 )
 
 type Comments interface {
 	Post(
 		owner string,
-		in review.PostInput,
+		in discussion.PostInput,
 	) (
-		thread review.Thread,
+		thread discussion.Thread,
 		err error,
 	)
 	Reply(
 		owner string,
 		id string,
-		in review.Comment,
+		in discussion.Comment,
 	) (
-		thread review.Thread,
+		thread discussion.Thread,
 		err error,
 	)
 	Resolve(
 		owner string,
 		id string,
 	) (
-		thread review.Thread,
+		thread discussion.Thread,
 		err error,
 	)
 }

@@ -3,7 +3,7 @@ package swap
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/input"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
 )

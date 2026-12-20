@@ -4,10 +4,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/lineage"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/panel"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/panel"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
 )
 
 func (s *previewer) Slot(call invocation.Call) (

@@ -5,21 +5,22 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool"
+	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
+	thread "github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
 )
 
 type recordedReview struct {
-	listed   []review.Thread
-	posted   []review.PostInput
-	replied  []review.Comment
+	listed   []discussion.Thread
+	posted   []discussion.PostInput
+	replied  []discussion.Comment
 	resolved []string
 	err      error
 }
 
 func (r *recordedReview) List(string) (
-	threads []review.Thread,
+	threads []discussion.Thread,
 	err error,
 ) {
 	return r.listed, r.err
@@ -27,53 +28,53 @@ func (r *recordedReview) List(string) (
 
 func (r *recordedReview) Post(
 	_ string,
-	in review.PostInput,
+	in discussion.PostInput,
 ) (
-	thread review.Thread,
+	thread discussion.Thread,
 	err error,
 ) {
 	r.posted = append(r.posted, in)
-	return review.Thread{ID: "t1", FilePath: in.FilePath, StartLine: in.StartLine, EndLine: in.EndLine, Side: in.Side}, r.err
+	return discussion.Thread{ID: "t1", FilePath: in.FilePath, StartLine: in.StartLine, EndLine: in.EndLine, Side: in.Side}, r.err
 }
 
 func (r *recordedReview) Reply(
 	_ string,
 	_ string,
-	in review.Comment,
+	in discussion.Comment,
 ) (
-	thread review.Thread,
+	thread discussion.Thread,
 	err error,
 ) {
 	r.replied = append(r.replied, in)
-	return review.Thread{}, r.err
+	return discussion.Thread{}, r.err
 }
 
 func (r *recordedReview) Resolve(
 	_ string,
 	id string,
 ) (
-	thread review.Thread,
+	thread discussion.Thread,
 	err error,
 ) {
 	r.resolved = append(r.resolved, id)
-	return review.Thread{}, r.err
+	return discussion.Thread{}, r.err
 }
 
 func TestThreadListViewsReviewThreads(t *testing.T) {
-	source := &recordedReview{listed: []review.Thread{
+	source := &recordedReview{listed: []discussion.Thread{
 		{
-			ID: "t1", FilePath: "a.go", StartLine: 1, EndLine: 2, Side: review.SideLeft, Status: review.StatusResolved,
-			Messages: []review.Message{{Author: "ada", Body: "hi"}, {Author: "claude", IsAgent: true, Body: "ok"}},
+			ID: "t1", FilePath: "a.go", StartLine: 1, EndLine: 2, Side: discussion.SideLeft, Status: discussion.StatusResolved,
+			Messages: []discussion.Message{{Author: "ada", Body: "hi"}, {Author: "claude", IsAgent: true, Body: "ok"}},
 		},
-		{ID: "t2", Status: review.StatusOpen},
+		{ID: "t2", Status: discussion.StatusOpen},
 	}}
 	got, err := wire.NewDeps(wire.Ports{Reviews: source, Comments: source}).Reader.List("o")
-	want := []tool.Thread{
+	want := []thread.Thread{
 		{
-			ID: "t1", FilePath: "a.go", StartLine: 1, EndLine: 2, Side: tool.SideLeft, IsResolved: true,
-			Messages: []tool.Message{{Author: "ada", Body: "hi"}, {Author: "claude", IsAgent: true, Body: "ok"}},
+			ID: "t1", FilePath: "a.go", StartLine: 1, EndLine: 2, Side: thread.SideLeft, IsResolved: true,
+			Messages: []thread.Message{{Author: "ada", Body: "hi"}, {Author: "claude", IsAgent: true, Body: "ok"}},
 		},
-		{ID: "t2", Messages: []tool.Message{}},
+		{ID: "t2", Messages: []thread.Message{}},
 	}
 	if err != nil {
 		t.Fatalf("list: %v", err)

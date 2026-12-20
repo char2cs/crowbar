@@ -8,7 +8,7 @@ import (
 	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
 	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
 func failureOf(

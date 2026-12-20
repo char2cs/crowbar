@@ -1,7 +1,7 @@
 package toggle
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 )
 
 type Switch interface {

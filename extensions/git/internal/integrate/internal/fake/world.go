@@ -2,16 +2,21 @@ package fake
 
 import (
 	"errors"
+	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/commit"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retry"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/strategy"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	move "github.com/char2cs/crowbar/extensions/git/internal/merge/move"
+	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
+	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 )
 
 var ErrBoom = errors.New("boom")
@@ -24,15 +29,15 @@ type World struct {
 	operation *operationRecord
 	states    []string
 	moves     []string
-	merges    []merge.Request
-	reparents []merge.ReparentRequest
-	commits   []merge.CommitRequest
+	merges    []plan.Request
+	reparents []move.ReparentRequest
+	commits   []save.CommitRequest
 	restored  []string
 	refreshed []string
-	chosen    lock.Strategy
+	chosen    scope.Strategy
 	stored    []string
 	warns     []string
-	outcome   merge.Outcome
+	outcome   plan.Outcome
 	started   int
 }
 
@@ -42,7 +47,7 @@ func NewWorld() *World {
 		live:    map[string]bool{},
 		scripts: map[string]cli.Result{},
 		faults:  map[string]error{},
-		chosen:  lock.StrategySquash,
+		chosen:  scope.StrategySquash,
 	}
 }
 
@@ -67,11 +72,11 @@ func (w *World) MarkRunning(
 	}
 }
 
-func (w *World) SetOutcome(outcome merge.Outcome) {
+func (w *World) SetOutcome(outcome plan.Outcome) {
 	w.outcome = outcome
 }
 
-func (w *World) SetChosen(chosen lock.Strategy) {
+func (w *World) SetChosen(chosen scope.Strategy) {
 	w.chosen = chosen
 }
 
@@ -125,4 +130,213 @@ func (w *World) DidWork() bool {
 
 func (w *World) Heal(name string) {
 	delete(w.faults, name)
+}
+
+const (
+	Space     = "space-1"
+	RepoKey   = "repo:/r"
+	AKey      = "wt:a"
+	BKey      = "wt:b"
+	CKey      = "wt:c"
+	LockedKey = "wt:l"
+	UnderLock = "wt:ul"
+	HolderKey = "ph:p"
+	UnderHold = "wt:uh"
+	UserKey   = "user:u"
+	UnderUser = "wt:uu"
+	LostKey   = "wt:lost"
+	otherRepo = "repo:/q"
+	OtherKey  = "wt:q1"
+)
+
+func tree() []kind.Folder {
+	return []kind.Folder{
+		{Key: RepoKey, Kind: kind.Repo, Root: "/r", Path: "/r", Branch: "main"},
+		worktree(AKey, RepoKey, "/w/a", "feat/a"),
+		worktree(BKey, AKey, "/w/b", "feat/b"),
+		worktree(CKey, RepoKey, "/w/c", "feat/c"),
+		{Key: LockedKey, Parent: RepoKey, Kind: kind.Worktree, Root: "/r", Path: "/w/l", Branch: "protected", Locked: true},
+		worktree(UnderLock, LockedKey, "/w/ul", "feat/ul"),
+		{Key: HolderKey, Parent: RepoKey, Kind: kind.Placeholder, Root: "/r", Branch: "feat/p"},
+		worktree(UnderHold, HolderKey, "/w/uh", "feat/uh"),
+		{Key: UserKey, Parent: AKey, Kind: kind.User},
+		worktree(UnderUser, UserKey, "/w/uu", "feat/uu"),
+		{Key: LostKey, Kind: kind.Worktree, Root: "/r", Path: "/w/lost", Branch: "feat/lost"},
+		{Key: otherRepo, Kind: kind.Repo, Root: "/q", Path: "/q", Branch: "main"},
+		{Key: OtherKey, Parent: otherRepo, Kind: kind.Worktree, Root: "/q", Path: "/w/q1", Branch: "feat/q"},
+	}
+}
+
+func worktree(
+	key string,
+	parent string,
+	path string,
+	branch string,
+) kind.Folder {
+	return kind.Folder{Key: key, Parent: parent, Kind: kind.Worktree, Root: "/r", Path: path, Branch: branch}
+}
+
+func (w *World) Edit(
+	key string,
+	change func(*kind.Folder),
+) {
+	index := slices.IndexFunc(w.folders, func(folder kind.Folder) bool {
+		return folder.Key == key
+	})
+	change(&w.folders[index])
+}
+
+func (w *World) List(string) (
+	folders []kind.Folder,
+	err error,
+) {
+	return slices.Clone(w.folders), w.faults["list"]
+}
+
+func (w *World) SetState(
+	_ string,
+	key string,
+	state kind.State,
+) error {
+	if err := w.faults["state:"+string(state.Phase)]; err != nil {
+		return err
+	}
+	w.states = append(w.states, fmt.Sprintf("%s=%s:%s", key, state.Phase, state.Detail))
+	return nil
+}
+
+func (w *World) States() []string {
+	return w.states
+}
+
+func (w *World) Move(
+	_ string,
+	key string,
+	parent string,
+) error {
+	if err := w.faults["move"]; err != nil {
+		return err
+	}
+	w.moves = append(w.moves, key+">"+parent)
+	return nil
+}
+
+func (w *World) Moves() []string {
+	return w.moves
+}
+
+func (w *World) Running(folder string) (
+	running bool,
+	err error,
+) {
+	return w.live[folder], w.faults["running"]
+}
+
+func (w *World) ClearStates() {
+	w.states = nil
+}
+
+func (w *World) Script(
+	dir string,
+	stdout string,
+	args ...string,
+) {
+	w.scripts[dir+" "+strings.Join(args, " ")] = cli.Result{Stdout: stdout}
+}
+
+func (w *World) Run(
+	dir string,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	if err = w.faults["git"]; err != nil {
+		return cli.Result{}, err
+	}
+	scripted, found := w.scripts[dir+" "+strings.Join(args, " ")]
+	if !found {
+		return cli.Result{ExitCode: 1, Stderr: "unscripted"}, nil
+	}
+	return scripted, nil
+}
+
+func (w *World) Merge(req plan.Request) (
+	outcome plan.Outcome,
+	err error,
+) {
+	w.merges = append(w.merges, req)
+	return w.outcome, w.faults["merge"]
+}
+
+func (w *World) Merges() []plan.Request {
+	return w.merges
+}
+
+func (w *World) Reparent(req move.ReparentRequest) (
+	outcome plan.Outcome,
+	err error,
+) {
+	w.reparents = append(w.reparents, req)
+	return w.outcome, w.faults["reparent"]
+}
+
+func (w *World) Reparents() []move.ReparentRequest {
+	return w.reparents
+}
+
+func (w *World) Commit(req save.CommitRequest) error {
+	w.commits = append(w.commits, req)
+	return w.faults["commit"]
+}
+
+func (w *World) Commits() []save.CommitRequest {
+	return w.commits
+}
+
+func (w *World) LeaveAsFound(dir string) error {
+	w.restored = append(w.restored, dir)
+	return w.faults["restore:"+dir]
+}
+
+func (w *World) Restored() []string {
+	return w.restored
+}
+
+func (w *World) Strategy(string) (
+	strategy scope.Strategy,
+	err error,
+) {
+	return w.chosen, w.faults["strategy"]
+}
+
+func (w *World) SetStrategy(
+	owner string,
+	strategy scope.Strategy,
+) error {
+	w.stored = append(w.stored, owner+"="+string(strategy))
+	return w.faults["set-strategy"]
+}
+
+func (w *World) Stored() []string {
+	return w.stored
+}
+
+func (w *World) Refresh(
+	_ string,
+	key string,
+) error {
+	w.refreshed = append(w.refreshed, key)
+	return w.faults["refresh"]
+}
+
+func (w *World) Refreshed() []string {
+	return w.refreshed
+}
+
+func (w *World) Unscript(
+	dir string,
+	args ...string,
+) {
+	delete(w.scripts, dir+" "+strings.Join(args, " "))
 }

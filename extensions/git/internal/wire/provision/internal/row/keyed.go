@@ -2,11 +2,11 @@ package row
 
 import (
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	lineage "github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 )
 
 type keyed struct {
-	parse    func(key string) (owner provision.Owner, found bool)
+	parse    func(key string) (owner lineage.Owner, found bool)
 	worktree func(root string, path string) string
 }
 
@@ -15,7 +15,7 @@ func OwnerKeys() Keys {
 }
 
 func (k keyed) Parse(key string) (
-	owner provision.Owner,
+	owner lineage.Owner,
 	found bool,
 ) {
 	return k.parse(key)
@@ -29,15 +29,15 @@ func (k keyed) Worktree(
 }
 
 func ownerOf(key string) (
-	owner provision.Owner,
+	owner lineage.Owner,
 	found bool,
 ) {
 	parsed, found := domainowner.ParseKey(key)
 	if !found {
-		return provision.Owner{}, false
+		return lineage.Owner{}, false
 	}
-	return provision.Owner{
-		Kind:   provision.Kind(parsed.Kind),
+	return lineage.Owner{
+		Kind:   lineage.Kind(parsed.Kind),
 		Root:   parsed.Root,
 		Path:   parsed.Path,
 		Branch: parsed.Branch,

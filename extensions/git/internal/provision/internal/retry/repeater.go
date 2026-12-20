@@ -7,13 +7,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/lineage"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/perform"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/setup"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/trial"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/where"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
 )
 
 func (s *repeater) Retry(

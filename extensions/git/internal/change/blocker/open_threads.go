@@ -1,7 +1,7 @@
 package blocker
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
+	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 )
 
 type OpenThreads struct {
@@ -9,7 +9,7 @@ type OpenThreads struct {
 	Total  int
 }
 
-func CountOpen(threads []review.Thread) (open OpenThreads) {
+func CountOpen(threads []discussion.Thread) (open OpenThreads) {
 	open = OpenThreads{ByPath: map[string]int{}}
 	for _, thread := range threads {
 		if thread.IsResolved() {

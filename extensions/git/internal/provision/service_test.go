@@ -3,6 +3,8 @@ package provision_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig/vcs"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -23,7 +25,7 @@ func TestServiceSlotOfAPlaceholderIsEmpty(t *testing.T) {
 		wantItems int
 	}{
 		{name: "repo row", key: r.RepoKey(), wantItems: 1},
-		{name: "placeholder row", key: rig.RepoPrefix + r.Repo.Dir() + rig.BranchMark + "main", wantItems: 0},
+		{name: "placeholder row", key: vcs.RepoPrefix + r.Repo.Dir() + vcs.BranchMark + "main", wantItems: 0},
 		{name: "unowned row", key: "user:folder", wantItems: 0},
 	}
 	for _, tc := range cases {

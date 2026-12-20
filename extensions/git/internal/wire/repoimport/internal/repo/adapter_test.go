@@ -5,9 +5,10 @@ import (
 	"reflect"
 	"testing"
 
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 var errBoom = errors.New("boom")
@@ -30,12 +31,12 @@ func (r *runner) Run(
 }
 
 type lister struct {
-	entries []worktree.Entry
+	entries []checkout.Entry
 	err     error
 }
 
 func (l lister) List(repo string) (
-	entries []worktree.Entry,
+	entries []checkout.Entry,
 	err error,
 ) {
 	return l.entries, l.err
@@ -140,8 +141,8 @@ func checkHeadRef(
 
 func TestHeadRef(t *testing.T) {
 	cases := []headRefCase{
-		{"main checkout branch", lister{entries: []worktree.Entry{{Path: "/work/app", Branch: "trunk"}}}, "trunk", true},
-		{"detached main checkout", lister{entries: []worktree.Entry{{Path: "/work/app"}}}, "", false},
+		{"main checkout branch", lister{entries: []checkout.Entry{{Path: "/work/app", Branch: "trunk"}}}, "trunk", true},
+		{"detached main checkout", lister{entries: []checkout.Entry{{Path: "/work/app"}}}, "", false},
 		{"no entries", lister{}, "", false},
 		{"list failure", lister{err: errBoom}, "", false},
 	}

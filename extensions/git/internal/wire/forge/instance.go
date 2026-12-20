@@ -6,9 +6,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/check"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/identity"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
+	port "github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
+	reviewport "github.com/char2cs/crowbar/extensions/git/internal/review/port"
+	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 )
 
@@ -39,19 +39,19 @@ func (i *Instance) BranchImport() repo.Forge {
 	return i.forge
 }
 
-func (i *Instance) RepoImport() repoimport.Forge {
+func (i *Instance) RepoImport() port.Forge {
 	return i.forge
 }
 
-func (i *Instance) Schedule() schedule.Forge {
+func (i *Instance) Schedule() pr.Forge {
 	return scheduleView{forge: i.forge}
 }
 
-func (i *Instance) ReviewAvatars() review.Avatars {
+func (i *Instance) ReviewAvatars() reviewport.Avatars {
 	return i.avatars
 }
 
-func (i *Instance) RepoAvatars() repoimport.Avatars {
+func (i *Instance) RepoAvatars() port.Avatars {
 	return repoAvatars{forge: i.forge, avatars: i.avatars}
 }
 

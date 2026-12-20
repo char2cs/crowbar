@@ -4,12 +4,13 @@ import (
 	"errors"
 	"testing"
 
+	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 )
 
 func TestFolderViewListDescribesEveryFolder(t *testing.T) {
@@ -26,14 +27,14 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	byKey := map[string]schedule.Folder{}
+	byKey := map[string]row.Folder{}
 	for _, entry := range listed {
 		entry.ID = ""
 		byKey[entry.Key] = entry
 	}
-	want := map[string]schedule.Folder{
-		r.RepoKey(): {Key: r.RepoKey(), Kind: schedule.KindRepo, Root: r.Repo.Dir(), Path: r.Repo.Dir(), Branch: rig.MainBranch},
-		key:         {Key: key, Parent: r.RepoKey(), Kind: schedule.KindWorktree, Root: r.Repo.Dir(), Path: path, Branch: rig.FeatBranch, Locked: true, Busy: true},
+	want := map[string]row.Folder{
+		r.RepoKey(): {Key: r.RepoKey(), Kind: row.KindRepo, Root: r.Repo.Dir(), Path: r.Repo.Dir(), Branch: rig.MainBranch},
+		key:         {Key: key, Parent: r.RepoKey(), Kind: row.KindWorktree, Root: r.Repo.Dir(), Path: path, Branch: rig.FeatBranch, Locked: true, Busy: true},
 		"user:1":    {Key: "user:1", Parent: key, Path: "/somewhere"},
 	}
 	rig.RequireEqual(t, len(byKey), len(want))

@@ -1,7 +1,7 @@
 package thread
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
 type Writer interface {

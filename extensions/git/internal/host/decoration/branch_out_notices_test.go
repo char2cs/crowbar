@@ -3,6 +3,8 @@ package decoration_test
 import (
 	"testing"
 
+	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	domaindecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
@@ -15,19 +17,19 @@ import (
 func TestNoticesPushOnTheThreadSurface(t *testing.T) {
 	cases := []struct {
 		name string
-		push func(imports decoration.Imports) error
+		push func(imports surface.Imports) error
 		want view.Notice
 	}{
 		{
 			"branch out",
-			func(imports decoration.Imports) error {
+			func(imports surface.Imports) error {
 				return decoration.NewBranchOutNotices(imports).Set("t1", notice.Notice{Text: "Branched", Tone: notice.ToneNeutral})
 			},
 			view.Notice{Text: "Branched", Tone: "neutral"},
 		},
 		{
 			"migrate",
-			func(imports decoration.Imports) error {
+			func(imports surface.Imports) error {
 				return decoration.NewMigrateNotices(imports).Set("t1", report.Notice{Text: "Moved", Tone: report.ToneNeutral})
 			},
 			view.Notice{Text: "Moved", Tone: "neutral"},

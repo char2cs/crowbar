@@ -1,12 +1,12 @@
 package row
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	lineage "github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 )
 
 type Keys interface {
 	Parse(key string) (
-		owner provision.Owner,
+		owner lineage.Owner,
 		found bool,
 	)
 	Worktree(

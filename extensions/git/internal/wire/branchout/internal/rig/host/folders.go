@@ -3,7 +3,8 @@ package host
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 )
 
 type Folders struct {
@@ -11,7 +12,7 @@ type Folders struct {
 }
 
 func (h Folders) List(space string) (
-	folders []domainfolder.Folder,
+	folders []spec.Folder,
 	err error,
 ) {
 	listed, err := h.Host.Folders.List(space)
@@ -22,10 +23,10 @@ func (h Folders) List(space string) (
 }
 
 func (h Folders) Upsert(
-	spec domainfolder.Spec,
+	spec spec.Spec,
 	expectedRev *uint64,
 ) (
-	stored domainfolder.Folder,
+	stored spec.Folder,
 	err error,
 ) {
 	upserted, err := h.Host.Folders.Upsert(fakeSpecOf(spec), expectedRev)
@@ -49,31 +50,31 @@ func (h Folders) AllocatePath(
 	return h.Host.Folders.AllocatePath(space, hint)
 }
 
-func hostFolderOf(entry folder.Folder) domainfolder.Folder {
+func hostFolderOf(entry folder.Folder) spec.Folder {
 	spec := entry.Spec
-	return domainfolder.Folder{
+	return spec.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
-		Spec: domainfolder.Spec{
+		Spec: spec.Spec{
 			SpaceID: spec.SpaceID,
 			Key:     spec.Key,
 			Parent:  spec.Parent,
 			Path:    spec.Path,
-			Style: domainfolder.Style{
+			Style: style.Style{
 				Icon:      spec.Style.Icon,
-				Font:      domainfolder.Font(spec.Style.Font),
+				Font:      style.Font(spec.Style.Font),
 				Label:     spec.Style.Label,
 				Subtext:   spec.Style.Subtext,
-				TitleFrom: domainfolder.TitleFrom(spec.Style.TitleFrom),
+				TitleFrom: style.TitleFrom(spec.Style.TitleFrom),
 				View:      spec.Style.View,
 			},
-			State:     domainfolder.State{Phase: domainfolder.Phase(spec.State.Phase), Detail: spec.State.Detail},
+			State:     spec.State{Phase: spec.Phase(spec.State.Phase), Detail: spec.State.Detail},
 			ForThread: spec.ForThread,
 		},
 	}
 }
 
-func fakeSpecOf(spec domainfolder.Spec) folder.Spec {
+func fakeSpecOf(spec spec.Spec) folder.Spec {
 	return folder.Spec{
 		SpaceID: spec.SpaceID,
 		Key:     spec.Key,

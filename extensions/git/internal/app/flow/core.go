@@ -13,11 +13,12 @@ import (
 	wireforge "github.com/char2cs/crowbar/extensions/git/internal/wire/forge"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	worktreeport "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
 type Core struct {
 	runner    *cli.Runner
-	removable worktree.Roots
+	removable worktreeport.Roots
 	removals  *worktree.Service
 	Git       *wiregit.git
 	Worktrees *worktree.Service

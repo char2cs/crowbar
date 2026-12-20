@@ -1,7 +1,7 @@
 package wait
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 )
 
 type Wait struct {

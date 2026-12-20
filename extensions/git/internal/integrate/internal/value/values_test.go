@@ -3,8 +3,9 @@ package value_test
 import (
 	"testing"
 
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 func TestDecodeValues(t *testing.T) {
@@ -16,7 +17,7 @@ func TestDecodeValues(t *testing.T) {
 	}{
 		{name: "empty input", raw: ""},
 		{name: "bad json", raw: "{", failed: true},
-		{name: "valid json", raw: `{"strategy":"rebase"}`, want: value.StrategyValues{Strategy: lock.StrategyRebase}},
+		{name: "valid json", raw: `{"strategy":"rebase"}`, want: value.StrategyValues{Strategy: scope.StrategyRebase}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -35,7 +36,7 @@ func TestEncodeValue(t *testing.T) {
 		want   string
 		failed bool
 	}{
-		{name: "a struct", value: value.StrategyValues{Strategy: lock.StrategySquash}, want: `{"strategy":"squash"}`},
+		{name: "a struct", value: value.StrategyValues{Strategy: scope.StrategySquash}, want: `{"strategy":"squash"}`},
 		{name: "a value json cannot hold", value: make(chan int), failed: true},
 	}
 	for _, tc := range cases {

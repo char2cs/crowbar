@@ -4,11 +4,11 @@ import (
 	"fmt"
 
 	domainstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locate"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
 )
 
 const (

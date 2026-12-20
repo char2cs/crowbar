@@ -1,11 +1,10 @@
 package decoration
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/alert"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
+	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 )
 
-type MigrateNotices = alert.MigrateNotices
-
-func NewMigrateNotices(imports Imports) MigrateNotices {
+func NewMigrateNotices(imports surface.Imports) alert.MigrateNotices {
 	return alert.NewMigrateNotices(imports)
 }

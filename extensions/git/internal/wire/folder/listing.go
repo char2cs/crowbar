@@ -3,7 +3,7 @@ package folder
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
 )
 
@@ -30,7 +30,7 @@ func (l Listing) List(space string) (
 	return stored, nil
 }
 
-func storedOf(listed domainfolder.Folder) folderstore.Entry {
+func storedOf(listed spec.Folder) folderstore.Entry {
 	return folderstore.Entry{
 		ID:       listed.ID,
 		Rev:      listed.Rev,
@@ -39,7 +39,7 @@ func storedOf(listed domainfolder.Folder) folderstore.Entry {
 	}
 }
 
-func specOf(spec domainfolder.Spec) record.Spec {
+func specOf(spec spec.Spec) record.Spec {
 	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,

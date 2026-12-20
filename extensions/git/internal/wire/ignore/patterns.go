@@ -3,8 +3,9 @@ package ignore
 import (
 	"errors"
 
+	fault "github.com/char2cs/crowbar/extensions/git/internal/ignore/fault"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 )
 
 type patterns struct {
@@ -22,7 +23,7 @@ func (p patterns) SetIgnorePatterns(
 ) error {
 	err := p.pusher.SetIgnorePatterns(space, key, patterns)
 	if reason, denied := refusal(err); denied {
-		return ignore.RefusedError{Reason: reason}
+		return fault.RefusedError{Reason: reason}
 	}
 	return err
 }

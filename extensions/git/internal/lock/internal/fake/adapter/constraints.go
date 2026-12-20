@@ -5,8 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/rule"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/veto"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/rule"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 type constraints struct {

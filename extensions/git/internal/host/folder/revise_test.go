@@ -10,7 +10,7 @@ import (
 	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 )
 
 func TestSetStateRewritesOnlyTheState(t *testing.T) {

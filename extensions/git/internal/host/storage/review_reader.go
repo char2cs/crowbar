@@ -1,13 +1,10 @@
 package storage
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/reviewstore"
+	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/reviewstore"
 )
 
-type (
-	ReviewReader = reviewstore.ReviewReader
-)
-
-func NewReviewReader(imports Imports) ReviewReader {
+func NewReviewReader(imports kv.Imports) reviewstore.ReviewReader {
 	return reviewstore.NewReviewReader(imports)
 }

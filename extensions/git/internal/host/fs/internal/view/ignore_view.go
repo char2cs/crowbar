@@ -1,8 +1,8 @@
 package view
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/entry"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	listing "github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 )
 
 type ignoreView struct {
@@ -17,16 +17,16 @@ func (v ignoreView) ReadFile(path string) (
 }
 
 func (v ignoreView) ReadDir(path string) (
-	entries []ignore.Entry,
+	entries []listing.Entry,
 	err error,
 ) {
 	listed, err := v.files.ReadDir(path)
 	for _, entry := range listed {
-		entries = append(entries, ignore.Entry{Name: entry.Name, Dir: entry.Dir})
+		entries = append(entries, listing.Entry{Name: entry.Name, Dir: entry.Dir})
 	}
 	return entries, err
 }
 
-func Ignore(files entry.Files) ignore.Files {
+func Ignore(files entry.Files) listing.Files {
 	return ignoreView{files: files}
 }

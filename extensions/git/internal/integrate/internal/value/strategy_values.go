@@ -1,9 +1,9 @@
 package value
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 )
 
 type StrategyValues struct {
-	Strategy lock.Strategy `json:"strategy"`
+	Strategy scope.Strategy `json:"strategy"`
 }

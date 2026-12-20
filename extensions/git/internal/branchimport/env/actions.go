@@ -1,13 +1,13 @@
 package env
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 )
 
 type Actions interface {
-	Get(folder string) []lock.State
+	Get(folder string) []action.State
 	Set(
 		folder string,
-		items []lock.State,
+		items []action.State,
 	) error
 }

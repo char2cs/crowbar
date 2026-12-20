@@ -1,12 +1,12 @@
 package integrate
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/combine"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/commit"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/lifecycle"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/reparent"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retry"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/strategy"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/reparent"
 )
 
 type service struct {
@@ -17,7 +17,7 @@ type service struct {
 	strategist strategy.Strategist
 }
 
-func New(deps Deps) Integrator {
+func New(deps lifecycle.Deps) Integrator {
 	session := lifecycle.NewSession(deps)
 	return &service{
 		committer:  commit.New(session),
@@ -28,15 +28,15 @@ func New(deps Deps) Integrator {
 	}
 }
 
-func (s *service) Merge(req MergeRequest) (
-	result MergeResult,
+func (s *service) Merge(req combine.MergeRequest) (
+	result combine.MergeResult,
 	err error,
 ) {
 	return s.merger.Merge(req)
 }
 
-func (s *service) Reparent(req ReparentRequest) (
-	result ReparentResult,
+func (s *service) Reparent(req reparent.Request) (
+	result reparent.Result,
 	err error,
 ) {
 	return s.reparenter.Reparent(req)

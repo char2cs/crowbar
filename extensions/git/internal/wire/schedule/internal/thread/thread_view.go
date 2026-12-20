@@ -3,8 +3,9 @@ package thread
 import (
 	"fmt"
 
+	chat "github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"
 )
 
@@ -29,20 +30,20 @@ func (v threadView) List(key string) (
 }
 
 func (v threadView) Get(id string) (
-	thread schedule.Thread,
+	thread chat.Thread,
 	err error,
 ) {
 	found, err := v.Threads.Get(id)
 	if err != nil {
-		return schedule.Thread{}, err
+		return chat.Thread{}, err
 	}
-	thread = schedule.Thread{ID: found.ID}
+	thread = chat.Thread{ID: found.ID}
 	if found.FolderID == nil {
 		return thread, nil
 	}
 	listed, err := v.Folders.List(found.SpaceID)
 	if err != nil {
-		return schedule.Thread{}, fmt.Errorf("schedule: list folders of %s: %w", found.SpaceID, err)
+		return chat.Thread{}, fmt.Errorf("schedule: list folders of %s: %w", found.SpaceID, err)
 	}
 	thread.Owned = nearestOwned(row.Tree(listed), *found.FolderID)
 	return thread, nil

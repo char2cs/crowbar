@@ -7,9 +7,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	alert "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
+	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/net"
@@ -19,13 +22,14 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	reviewstore "github.com/char2cs/crowbar/extensions/git/internal/host/storage/reviewstore"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
 
 type Set struct {
 	Process         spawn.Process
 	Clock           cliclock.Clock
-	Files           fs.Files
+	Files           entry.Files
 	FolderEditor    FolderEditor
 	FolderMover     FolderMover
 	FolderReader    folder.Reader
@@ -41,14 +45,14 @@ type Set struct {
 	Badges          decoration.Badges
 	Actions         decoration.Actions
 	ScheduleDecor   decoration.Schedule
-	BranchNotices   decoration.BranchOutNotices
-	MigrateNotices  decoration.MigrateNotices
-	DecorationTable decoration.Imports
+	BranchNotices   alert.BranchOutNotices
+	MigrateNotices  alert.MigrateNotices
+	DecorationTable surface.Imports
 	LockStore       storage.LockStore
 	Marked          storage.Marked
 	MigrateStore    storage.MigrateStore
-	ReviewReader    storage.ReviewReader
-	ReviewWriter    storage.ReviewWriter
+	ReviewReader    reviewstore.ReviewReader
+	ReviewWriter    reviewstore.ReviewWriter
 	ScheduleStore   storage.ScheduleStorage
 	Settings        setting.Reader
 	Logger          log.Writer

@@ -6,28 +6,29 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool"
+	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
+	thread "github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
 )
 
 func TestThreadPostAnchorsAnAgentComment(t *testing.T) {
 	source := &recordedReview{}
-	posting := tool.Posting{
-		Comment:   tool.Comment{Author: "claude", ProviderID: "claude", ChatID: "chat-1", Body: "nit"},
+	posting := thread.Posting{
+		Comment:   thread.Comment{Author: "claude", ProviderID: "claude", ChatID: "chat-1", Body: "nit"},
 		FilePath:  "a.go",
 		StartLine: 2,
 		EndLine:   3,
-		Side:      tool.SideRight,
+		Side:      thread.SideRight,
 	}
 	thread, err := wire.NewDeps(wire.Ports{Reviews: source, Comments: source}).Writer.Post("o", posting)
-	want := []review.PostInput{{
-		Comment:    review.Comment{Author: "claude", IsAgent: true, ProviderID: "claude", ChatID: "chat-1", Body: "nit"},
+	want := []discussion.PostInput{{
+		Comment:    discussion.Comment{Author: "claude", IsAgent: true, ProviderID: "claude", ChatID: "chat-1", Body: "nit"},
 		FilePath:   "a.go",
 		LineNumber: 3,
 		StartLine:  2,
 		EndLine:    3,
-		Side:       review.SideRight,
+		Side:       discussion.SideRight,
 	}}
 	if err != nil {
 		t.Fatalf("post: %v", err)
@@ -43,13 +44,13 @@ func TestThreadPostAnchorsAnAgentComment(t *testing.T) {
 func TestThreadReplyAndResolveReachTheReviewService(t *testing.T) {
 	source := &recordedReview{}
 	writer := wire.NewDeps(wire.Ports{Reviews: source, Comments: source}).Writer
-	if err := writer.Reply("o", "t1", tool.Comment{Author: "claude", Body: "done"}); err != nil {
+	if err := writer.Reply("o", "t1", thread.Comment{Author: "claude", Body: "done"}); err != nil {
 		t.Fatalf("reply: %v", err)
 	}
 	if err := writer.Resolve("o", "t1"); err != nil {
 		t.Fatalf("resolve: %v", err)
 	}
-	wantReply := []review.Comment{{Author: "claude", IsAgent: true, Body: "done"}}
+	wantReply := []discussion.Comment{{Author: "claude", IsAgent: true, Body: "done"}}
 	if !reflect.DeepEqual(source.replied, wantReply) {
 		t.Fatalf("replied %+v, want %+v", source.replied, wantReply)
 	}
@@ -61,8 +62,8 @@ func TestThreadReplyAndResolveReachTheReviewService(t *testing.T) {
 func TestThreadWriterPropagatesReviewFailures(t *testing.T) {
 	source := &recordedReview{err: errors.New("down")}
 	writer := wire.NewDeps(wire.Ports{Comments: source}).Writer
-	_, postErr := writer.Post("o", tool.Posting{})
-	replyErr := writer.Reply("o", "t1", tool.Comment{})
+	_, postErr := writer.Post("o", thread.Posting{})
+	replyErr := writer.Reply("o", "t1", thread.Comment{})
 	resolveErr := writer.Resolve("o", "t1")
 	for _, err := range []error{postErr, replyErr, resolveErr} {
 		if !errors.Is(err, source.err) {

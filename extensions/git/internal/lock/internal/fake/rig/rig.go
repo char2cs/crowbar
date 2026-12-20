@@ -6,8 +6,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/adapter"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/site"
+	keeper "github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 )
 
 const (
@@ -27,7 +28,7 @@ type Rig interface {
 func New(t Reporter) Rig {
 	t.Helper()
 	host := fake.NewHost(t.TempDir())
-	service := lock.New(lock.Deps{
+	service := lock.New(keeper.Deps{
 		Store:       adapter.NewStorage(host.Storage),
 		Badges:      adapter.NewBadges(host.Decorations),
 		Actions:     adapter.NewActions(host.Decorations),

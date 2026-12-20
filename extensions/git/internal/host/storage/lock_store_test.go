@@ -5,12 +5,13 @@ import (
 	"reflect"
 	"testing"
 
+	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+
 	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 func TestLockStoreGet(t *testing.T) {
@@ -41,7 +42,7 @@ func lockConflictOf(err error) (
 	revision uint64,
 	conflicted bool,
 ) {
-	var conflict lock.ConflictError
+	var conflict veto.ConflictError
 	conflicted = errors.As(err, &conflict)
 	return conflict.Revision, conflicted
 }
