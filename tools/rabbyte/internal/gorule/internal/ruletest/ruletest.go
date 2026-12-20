@@ -99,7 +99,23 @@ func assertPackageCase(
 		dir = "dir"
 	}
 	pkg := source.NewPackage(dir, ParseFiles(t, test.Files))
+	linkPeers(t, pkg, test.Peers)
 	assertLines(t, describe(check(pkg)), test.Want)
+}
+
+func linkPeers(
+	t *testing.T,
+	pkg *source.Package,
+	peers map[string]map[string]string,
+) {
+	t.Helper()
+	module := []*source.Package{pkg}
+	for _, importPath := range slices.Sorted(maps.Keys(peers)) {
+		peer := source.NewPackage(importPath, ParseFiles(t, peers[importPath]))
+		peer.ImportPath = importPath
+		module = append(module, peer)
+	}
+	source.Index(module)
 }
 
 func RunFileCases(

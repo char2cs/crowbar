@@ -30,6 +30,7 @@ func Load(roots []string) (
 		}
 		packages = appendNonEmpty(packages, pkg)
 	}
+	Index(packages)
 	return packages, nil
 }
 
@@ -58,7 +59,9 @@ func loadDir(
 		}
 		files = appendNonNil(files, file)
 	}
-	return NewPackage(dir, files), nil
+	pkg = NewPackage(dir, files)
+	pkg.ImportPath = importPath(dir)
+	return pkg, nil
 }
 
 func appendNonNil(

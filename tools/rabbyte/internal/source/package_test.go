@@ -74,3 +74,14 @@ func TestNewPackage(t *testing.T) {
 		})
 	}
 }
+
+func TestIndex(t *testing.T) {
+	first := source.NewPackage("a", parseAll(t, map[string]string{"a.go": "package a\n"}))
+	second := source.NewPackage("b", parseAll(t, map[string]string{"b.go": "package b\n"}))
+	first.ImportPath = "example.com/m/a"
+	second.ImportPath = "example.com/m/b"
+	source.Index([]*source.Package{first, second})
+	if first.Module["example.com/m/b"] != second || second.Module["example.com/m/a"] != first {
+		t.Errorf("packages are not linked: %v", first.Module)
+	}
+}

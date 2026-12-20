@@ -5,9 +5,11 @@ import (
 )
 
 type Package struct {
-	Dir   string
-	Name  string
-	Files []*File
+	Dir        string
+	Name       string
+	ImportPath string
+	Module     map[string]*Package
+	Files      []*File
 }
 
 func NewPackage(
@@ -35,4 +37,14 @@ func (pkg *Package) Stems() (stems map[string]bool) {
 		stems[file.Stem()] = true
 	}
 	return stems
+}
+
+func Index(packages []*Package) {
+	module := make(map[string]*Package, len(packages))
+	for _, pkg := range packages {
+		module[pkg.ImportPath] = pkg
+	}
+	for _, pkg := range packages {
+		pkg.Module = module
+	}
 }

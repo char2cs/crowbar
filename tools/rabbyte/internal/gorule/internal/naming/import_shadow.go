@@ -4,10 +4,6 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
-	"path"
-	"regexp"
-	"strconv"
-	"strings"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule/internal/decl"
@@ -19,8 +15,6 @@ const (
 	importShadowMessage = "identifier %q shadows the imported package of the same name; rename it"
 	blankName           = "_"
 	dotName             = "."
-	goPrefix            = "go-"
-	goSuffix            = ".go"
 )
 
 func importShadowCheck(file *source.File) (findings []finding.Finding) {
@@ -40,7 +34,7 @@ func importShadowCheck(file *source.File) (findings []finding.Finding) {
 func importedNames(tree *ast.File) (names map[string]bool) {
 	names = map[string]bool{}
 	for _, spec := range tree.Imports {
-		name := importName(spec)
+		name := decl.ImportName(spec)
 		if isNamed(name) {
 			names[name] = true
 		}
@@ -50,30 +44,6 @@ func importedNames(tree *ast.File) (names map[string]bool) {
 
 func isNamed(name string) bool {
 	return name != "" && name != blankName && name != dotName
-}
-
-func importName(spec *ast.ImportSpec) string {
-	if spec.Name != nil {
-		return spec.Name.Name
-	}
-	value, err := strconv.Unquote(spec.Path.Value)
-	if err != nil {
-		return ""
-	}
-	base := path.Base(withoutVersion(value))
-	return strings.ReplaceAll(strings.TrimSuffix(strings.TrimPrefix(base, goPrefix), goSuffix), "-", "")
-}
-
-func withoutVersion(importPath string) string {
-	parent, last := path.Split(strings.TrimSuffix(importPath, "/"))
-	if !versionElement().MatchString(last) || parent == "" {
-		return importPath
-	}
-	return strings.TrimSuffix(parent, "/")
-}
-
-func versionElement() *regexp.Regexp {
-	return regexp.MustCompile(`^v[0-9]+$`)
 }
 
 func localIdents(tree *ast.File) (idents []*ast.Ident) {
