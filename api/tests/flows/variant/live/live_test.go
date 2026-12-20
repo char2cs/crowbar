@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	domainprovider "github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
@@ -91,7 +91,7 @@ func TestLiveProviderScriptReachesTheEngineEnvironment(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rig := liverig.NewLiveRig(t)
 			session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, tc.variant, arrange.Fixture{Provider: "scripted"}))
-			scriptPath := rig.Specs[0].Env[script.EnvScript]
+			scriptPath := rig.Specs[0].Env[fake.EnvScript]
 			require.Equal(t, tc.want, filepath.Base(scriptPath))
 			require.Equal(t, filepath.Join(filepath.Dir(scriptPath), "claude-home"), rig.Specs[0].Env[sandbox.EnvClaudeConfig])
 			require.NoError(t, session.Close(context.Background()))

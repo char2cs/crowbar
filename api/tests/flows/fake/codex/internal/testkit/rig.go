@@ -11,9 +11,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
@@ -43,14 +43,14 @@ func Start(
 	source string,
 ) *Rig {
 	t.Helper()
-	plan, err := script.Parse([]byte(source))
+	plan, err := fake.Parse([]byte(source))
 	require.NoError(t, err)
 	return StartPlan(t, plan, port.NewFileSessions(t.TempDir()))
 }
 
 func StartPlan(
 	t *testing.T,
-	plan script.Script,
+	plan fake.Script,
 	sessions port.Sessions,
 ) (
 	r *Rig,

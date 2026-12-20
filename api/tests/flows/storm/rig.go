@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/crash"
@@ -97,7 +97,7 @@ func engineEnv(
 	if err != nil {
 		return nil, fmt.Errorf("start rig: %w", err)
 	}
-	env[script.EnvScript] = isolated.Script
+	env[fake.EnvScript] = isolated.Script
 	env[sandbox.EnvClaudeConfig] = isolated.ClaudeConfig
 	return env, nil
 }

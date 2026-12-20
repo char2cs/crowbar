@@ -5,15 +5,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/disrupt"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/internal/testkit"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/sequence"
 )
 
 func TestAStepWithTheWrongActionFailsTheTurnAndFreesTheSession(t *testing.T) {
-	mismatched := script.Script{Steps: []sequence.Step{{Kind: contract.KindText, Action: &disrupt.Sleep{}}}}
+	mismatched := fake.Script{Steps: []sequence.Step{{Kind: contract.KindText, Action: &disrupt.Sleep{}}}}
 	r := testkit.NewRigFor(t, mismatched)
 	session := r.Client.Create()
 	require.Nil(t, testkit.ErrorOf(r.Client.Submit(session, "go")))

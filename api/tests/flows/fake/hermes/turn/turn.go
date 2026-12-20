@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/rpc"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/session"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/sequence"
 )
 
 var ErrTurnEnded = errors.New("hermes: the script ended the turn")

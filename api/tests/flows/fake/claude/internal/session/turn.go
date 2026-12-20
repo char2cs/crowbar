@@ -9,8 +9,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/sequence"
 )
 
 type turn struct {

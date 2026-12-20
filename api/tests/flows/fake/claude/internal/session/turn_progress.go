@@ -7,10 +7,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/setting"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/progress"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/sequence"
 )
 
 const (

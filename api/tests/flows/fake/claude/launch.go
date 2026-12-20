@@ -15,7 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 )
 
 var (
@@ -28,7 +28,7 @@ type Launch struct {
 	Input   *terminal.Input
 	Resumed bool
 	Prompt  string
-	Typing  *script.Composer
+	Typing  *fake.Composer
 }
 
 func OpenLaunch(
@@ -39,14 +39,14 @@ func OpenLaunch(
 	launch Launch,
 	err error,
 ) {
-	selected, err := script.FromEnv(env.Lookup)
+	selected, err := fake.FromEnv(env.Lookup)
 	if err != nil {
 		return Launch{}, err
 	}
 	if selected.Refuses(invocation.Prompt) {
 		return Launch{}, fmt.Errorf("open launch: %q: %w", invocation.Prompt, ErrLaunchRefused)
 	}
-	scriptPath, _ := env.Lookup(script.EnvScript)
+	scriptPath, _ := env.Lookup(fake.EnvScript)
 	home, err := host.OpenHome(env.Lookup, scriptPath)
 	if err != nil {
 		return Launch{}, err
@@ -98,7 +98,7 @@ func sessionID(
 
 func openInput(
 	env host.Environment,
-	selected script.Script,
+	selected fake.Script,
 	screen *terminal.Screen,
 ) (
 	*terminal.Input,

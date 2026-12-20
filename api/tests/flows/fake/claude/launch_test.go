@@ -14,7 +14,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 )
 
 type launchWant struct {
@@ -72,7 +72,7 @@ func TestOpenLaunch(t *testing.T) {
 		{name: "resume wins over a session id", lookup: good, invocation: Invocation{Resume: "kept", SessionID: "other"}, wantSession: "kept", wantResumed: true},
 		{name: "resume of an unknown session", lookup: good, invocation: Invocation{Resume: "unknown"}, wantErr: ErrNoConversation},
 		{name: "resume of a lost session", lookup: good, invocation: Invocation{Resume: "lost"}, wantErr: ErrNoConversation},
-		{name: "no script", lookup: map[string]string{"CLAUDE_CONFIG_DIR": home}, wantErr: script.ErrNoScript},
+		{name: "no script", lookup: map[string]string{"CLAUDE_CONFIG_DIR": home}, wantErr: fake.ErrNoScript},
 		{name: "no home", lookup: map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath}, wantErr: host.ErrUnsafeHome},
 		{name: "bad settings", lookup: good, invocation: Invocation{Settings: filepath.Join(root, "none.json")}, wantErr: os.ErrNotExist},
 		{name: "bad mcp config", lookup: good, invocation: Invocation{MCPConfig: "{"}, wantFail: true},

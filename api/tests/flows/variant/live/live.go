@@ -14,8 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	domainstage "github.com/char2cs/crowbar/api/tests/flows/engine/stage"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
 	domainboot "github.com/char2cs/crowbar/api/tests/flows/fault/boot"
@@ -262,7 +262,7 @@ func (l Live) specFor(
 ) {
 	env := map[string]string{}
 	if placement.Provider != "" {
-		env[script.EnvScript] = placement.Provider
+		env[fake.EnvScript] = placement.Provider
 		env[sandbox.EnvClaudeConfig] = placement.ClaudeConfig
 	}
 	if placement.Path != "" {

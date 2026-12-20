@@ -26,8 +26,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/utter"
 )
 
 func dig(
@@ -102,7 +102,7 @@ func newHarness(
 	stdin string,
 ) *harness {
 	t.Helper()
-	parsed, err := script.Parse([]byte(scriptYAML))
+	parsed, err := fake.Parse([]byte(scriptYAML))
 	require.NoError(t, err)
 	receiver := &testkit.HookReceiver{Replies: map[string][]string{}}
 	server := httptest.NewServer(receiver)

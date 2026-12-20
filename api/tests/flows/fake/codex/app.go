@@ -6,11 +6,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 )
 
 type app struct {
-	plan     script.Script
+	plan     fake.Script
 	pace     port.Pacer
 	ids      port.Minter
 	sessions port.Sessions

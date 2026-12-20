@@ -5,7 +5,7 @@ import (
 
 	"github.com/rivo/uniseg"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/utter"
 )
 
 const (

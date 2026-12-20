@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon"
 )
 
@@ -24,7 +24,7 @@ func Main(
 }
 
 func serve() int {
-	if err := fakedaemon.Serve(os.Getenv(script.EnvScript)); err != nil {
+	if err := fakedaemon.Serve(os.Getenv(fake.EnvScript)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return fakeServeFailed
 	}

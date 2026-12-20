@@ -5,10 +5,10 @@ import (
 	"errors"
 	"strconv"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	hermesfake "github.com/char2cs/crowbar/api/tests/flows/fake/hermes"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/ambient"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/peer"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
@@ -36,7 +36,7 @@ func serve(
 	ctx context.Context,
 	env Environment,
 ) int {
-	selected, err := script.FromEnv(env.Lookup)
+	selected, err := fake.FromEnv(env.Lookup)
 	if err != nil {
 		return exitFailure
 	}

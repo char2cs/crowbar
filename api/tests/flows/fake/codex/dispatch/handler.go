@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/play"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/turn"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
 )
 
 var (

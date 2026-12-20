@@ -8,10 +8,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/utter"
 )
 
 func TestActionOf(t *testing.T) {

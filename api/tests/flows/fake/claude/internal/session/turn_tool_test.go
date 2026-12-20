@@ -13,7 +13,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/inquiry"
 )
 
 func TestTurnToolOutcomes(t *testing.T) {

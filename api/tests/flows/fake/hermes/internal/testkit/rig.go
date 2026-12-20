@@ -10,8 +10,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/ambient"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
@@ -37,14 +37,14 @@ func NewRig(
 	source string,
 ) *Rig {
 	t.Helper()
-	parsed, err := script.Parse([]byte(source))
+	parsed, err := fake.Parse([]byte(source))
 	require.NoError(t, err)
 	return NewRigFor(t, parsed)
 }
 
 func NewRigFor(
 	t *testing.T,
-	parsed script.Script,
+	parsed fake.Script,
 ) (
 	r *Rig,
 ) {
