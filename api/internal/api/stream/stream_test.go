@@ -13,7 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
 	domaincursor "github.com/char2cs/crowbar/api/internal/domain/cursor"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
@@ -64,10 +64,10 @@ func (fakeTree) Tree(
 	_ context.Context,
 	spaceID string,
 ) (
-	snapshot read.Snapshot,
+	snapshot reading.Snapshot,
 	err error,
 ) {
-	return read.Snapshot{Tree: model.TreeView{Space: spaceID, Folders: []model.FolderView{{ID: "f1", Space: spaceID}}}}, nil
+	return reading.Snapshot{Tree: model.TreeView{Space: spaceID, Folders: []model.FolderView{{ID: "f1", Space: spaceID}}}}, nil
 }
 
 type fakeThreads struct{}

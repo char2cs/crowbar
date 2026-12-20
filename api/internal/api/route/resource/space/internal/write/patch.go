@@ -4,12 +4,12 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/edit"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/editing"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func patch(
-	editor edit.Editor,
+	editor editing.Editor,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -33,7 +33,7 @@ func patch(
 
 func apply(
 	c *gin.Context,
-	editor edit.Editor,
+	editor editing.Editor,
 	in patchBody,
 ) error {
 	ctx := c.Request.Context()

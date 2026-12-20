@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/space/internal/picture"
 	domainicon "github.com/char2cs/crowbar/api/internal/app/usecase/space/icon"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/reading"
 )
 
 const (
@@ -18,7 +18,7 @@ const (
 
 func Register(
 	guarded *gin.RouterGroup,
-	reader read.Reader,
+	reader reading.Reader,
 	icons domainicon.Icons,
 	pictures picture.Pictures,
 ) {
@@ -29,7 +29,7 @@ func Register(
 }
 
 func serveIcon(
-	reader read.Reader,
+	reader reading.Reader,
 	pictures picture.Pictures,
 ) (
 	handler gin.HandlerFunc,

@@ -6,15 +6,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/control"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/dismiss"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/read"
-	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/controlling"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/dismissal"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/reading"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 var errBoom = errors.New("boom")
@@ -150,9 +151,9 @@ func (f *fake) Run(
 func newUsecase(
 	f *fake,
 ) (
-	read.Reader,
-	control.Controller,
-	dismiss.Dismisser,
+	reading.Reader,
+	controlling.Controller,
+	dismissal.Dismisser,
 ) {
 	return operation.New(f, f, f, f)
 }

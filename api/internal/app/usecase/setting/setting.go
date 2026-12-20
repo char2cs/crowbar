@@ -6,17 +6,17 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/settingdeclaration"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/write"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/reading"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/writing"
 )
 
 func New(
 	store Store,
-	declarations read.Declarations,
+	declarations reading.Declarations,
 	core []Definition,
 ) (
-	reader read.Reader,
-	writer write.Writer,
+	reader reading.Reader,
+	writer writing.Writer,
 	err error,
 ) {
 	coreDeclared, err := coreDeclarations(core)
@@ -24,7 +24,7 @@ func New(
 		return nil, nil, err
 	}
 	resolver := settingdeclaration.Resolver{Core: coreDeclared, Source: declarations}
-	return read.New(store, declarations, coreDeclared), write.New(store, resolver), nil
+	return reading.New(store, declarations, coreDeclared), writing.New(store, resolver), nil
 }
 
 func coreDeclarations(

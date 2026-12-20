@@ -5,13 +5,14 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestNewRejectsARelativeInstallPath(t *testing.T) {
@@ -21,7 +22,7 @@ func TestNewRejectsARelativeInstallPath(t *testing.T) {
 
 	_, err := installs.Install(context.Background(), "relative/path")
 
-	require.ErrorIs(t, err, install.ErrPathNotAbsolute)
+	require.ErrorIs(t, err, installation.ErrPathNotAbsolute)
 	assert.Empty(t, life.Steps)
 }
 
@@ -105,8 +106,8 @@ func TestInstallRequiresAnAbsolutePath(t *testing.T) {
 		fail error
 		want error
 	}{
-		{name: "relative", path: "a.crowbar-ext", want: install.ErrPathNotAbsolute},
-		{name: "empty", path: "", want: install.ErrPathNotAbsolute},
+		{name: "relative", path: "a.crowbar-ext", want: installation.ErrPathNotAbsolute},
+		{name: "empty", path: "", want: installation.ErrPathNotAbsolute},
 		{name: "flow failure", path: "/tmp/a.crowbar-ext", fail: errBoom, want: errBoom},
 	}
 	for _, tc := range tests {

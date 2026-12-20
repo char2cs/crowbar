@@ -2,11 +2,11 @@ package space
 
 import (
 	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/create"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/edit"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/creation"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/editing"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space/icon"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/remove"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/reading"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/removal"
 )
 
 func New(
@@ -14,19 +14,19 @@ func New(
 	creator repospace.Creator,
 	editor repospace.Editor,
 	icons repospace.Icons,
-	deleter remove.Deleter,
-	deletions read.Deletions,
-	roots create.Roots,
+	deleter removal.Deleter,
+	deletions reading.Deletions,
+	roots creation.Roots,
 ) (
-	reads read.Reader,
-	creates create.Creator,
-	edits edit.Editor,
+	reads reading.Reader,
+	creates creation.Creator,
+	edits editing.Editor,
 	pictures icon.Icons,
-	removes remove.Remover,
+	removes removal.Remover,
 ) {
-	return read.New(reader, deletions),
-		create.New(creator, roots),
-		edit.New(editor),
+	return reading.New(reader, deletions),
+		creation.New(creator, roots),
+		editing.New(editor),
 		icon.New(icons),
-		remove.New(deleter)
+		removal.New(deleter)
 }

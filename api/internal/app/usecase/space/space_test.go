@@ -12,12 +12,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model/spaceargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/create"
-	spacecreate "github.com/char2cs/crowbar/api/internal/app/usecase/space/create"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/edit"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/creation"
+	spacecreate "github.com/char2cs/crowbar/api/internal/app/usecase/space/creation"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/editing"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space/icon"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/remove"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/reading"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/removal"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainspace "github.com/char2cs/crowbar/api/internal/domain/space"
@@ -277,8 +277,8 @@ func TestCreateRefusals(t *testing.T) {
 		want    error
 	}{
 		{"blank name", [2]string{"  ", "/work"}, nil, spaceargument.ErrNameEmpty},
-		{"relative root", [2]string{"Work", "work"}, nil, create.ErrRootNotAbsolute},
-		{"missing root", [2]string{"Work", "/work"}, fs.ErrNotExist, create.ErrFolderNotFound},
+		{"relative root", [2]string{"Work", "work"}, nil, creation.ErrRootNotAbsolute},
+		{"missing root", [2]string{"Work", "/work"}, fs.ErrNotExist, creation.ErrFolderNotFound},
 		{"unreadable root", [2]string{"Work", "/work"}, unreadable, unreadable},
 	}
 	for _, tc := range tests {
@@ -455,11 +455,11 @@ func (w *world) indexOf(
 }
 
 type rig struct {
-	read.Reader
+	reading.Reader
 	spacecreate.Creator
-	edit.Editor
+	editing.Editor
 	icon.Icons
-	remove.Remover
+	removal.Remover
 }
 
 func newRig(

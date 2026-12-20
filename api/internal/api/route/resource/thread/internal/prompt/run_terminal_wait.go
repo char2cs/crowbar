@@ -7,15 +7,15 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/reply"
 )
 
 const messageAnswerRequired = "answerId is required"
 
 func answerTerminalWait(
 	reads read.Reads,
-	answers answer.Answers,
+	answers reply.Answers,
 ) (
 	handler gin.HandlerFunc,
 ) {

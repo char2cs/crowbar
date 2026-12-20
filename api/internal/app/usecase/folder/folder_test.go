@@ -15,8 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrange"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrangement"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/writing"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
@@ -35,8 +35,8 @@ func TestNew_EveryRoleReachesItsPort(t *testing.T) {
 	roles := w.usecase()
 
 	_, readErr := roles.Reader.Tree(context.Background(), spaceID)
-	_, createErr := roles.Writer.Create(context.Background(), write.CreateInput{Space: spaceID, ID: "n", Label: "a"})
-	moveErr := roles.Arranger.Move(context.Background(), arrange.MoveInput{Space: spaceID, ID: "n"})
+	_, createErr := roles.Writer.Create(context.Background(), writing.CreateInput{Space: spaceID, ID: "n", Label: "a"})
+	moveErr := roles.Arranger.Move(context.Background(), arrangement.MoveInput{Space: spaceID, ID: "n"})
 
 	require.NoError(t, readErr)
 	require.NoError(t, createErr)
@@ -339,7 +339,7 @@ func expect(
 
 type createCase struct {
 	name       string
-	in         write.CreateInput
+	in         writing.CreateInput
 	fail       error
 	omit       bool
 	want       error
@@ -378,14 +378,14 @@ func sentMintedID(
 }
 
 func TestCreate(t *testing.T) {
-	in := write.CreateInput{Space: spaceID, ID: "new", Label: "  Notes  "}
-	minted := write.CreateInput{Space: spaceID, Label: "Notes"}
+	in := writing.CreateInput{Space: spaceID, ID: "new", Label: "  Notes  "}
+	minted := writing.CreateInput{Space: spaceID, Label: "Notes"}
 	tests := []createCase{
 		{name: "label is trimmed", in: in, wantLabel: "Notes"},
 		{name: "id is minted when absent", in: minted, wantLabel: "Notes", wantMinted: true},
-		{name: "space required", in: write.CreateInput{Label: "a"}, want: folderargument.ErrSpaceRequired},
-		{name: "label required", in: write.CreateInput{Space: spaceID, Label: "   "}, want: folderargument.ErrLabelRequired},
-		{name: "index negative", in: write.CreateInput{Space: spaceID, Label: "a", Index: -1}, want: folderargument.ErrIndexInvalid},
+		{name: "space required", in: writing.CreateInput{Label: "a"}, want: folderargument.ErrSpaceRequired},
+		{name: "label required", in: writing.CreateInput{Space: spaceID, Label: "   "}, want: folderargument.ErrLabelRequired},
+		{name: "index negative", in: writing.CreateInput{Space: spaceID, Label: "a", Index: -1}, want: folderargument.ErrIndexInvalid},
 		{name: "flow refuses", in: in, fail: errBoom, want: errBoom, wantLabel: "Notes"},
 	}
 	for _, tc := range tests {
@@ -397,7 +397,7 @@ func TestCreate_FolderMissingAfterCreate(t *testing.T) {
 	w := newWorld(nil, nil)
 	w.creates.omit = true
 
-	_, err := w.usecase().Writer.Create(context.Background(), write.CreateInput{Space: spaceID, ID: "x", Label: "a"})
+	_, err := w.usecase().Writer.Create(context.Background(), writing.CreateInput{Space: spaceID, ID: "x", Label: "a"})
 
 	require.Error(t, err)
 }
@@ -462,7 +462,7 @@ func TestRename_SpaceRequired(t *testing.T) {
 
 type moveCase struct {
 	name string
-	in   arrange.MoveInput
+	in   arrangement.MoveInput
 	fail error
 	want error
 	sent []structure.MoveFolderRequest
@@ -483,12 +483,12 @@ func (c moveCase) run(
 func TestMove(t *testing.T) {
 	asked := structure.MoveFolderRequest{Space: spaceID, ID: "a", Parent: "b", Index: 3}
 	tests := []moveCase{
-		{name: "moves", in: arrange.MoveInput{Space: spaceID, ID: "a", Parent: "b", Index: 3}, sent: []structure.MoveFolderRequest{asked}},
-		{name: "space required", in: arrange.MoveInput{ID: "a"}, want: folderargument.ErrSpaceRequired},
-		{name: "id required", in: arrange.MoveInput{Space: spaceID}, want: folderargument.ErrIDRequired},
-		{name: "index negative", in: arrange.MoveInput{Space: spaceID, ID: "a", Index: -2}, want: folderargument.ErrIndexInvalid},
+		{name: "moves", in: arrangement.MoveInput{Space: spaceID, ID: "a", Parent: "b", Index: 3}, sent: []structure.MoveFolderRequest{asked}},
+		{name: "space required", in: arrangement.MoveInput{ID: "a"}, want: folderargument.ErrSpaceRequired},
+		{name: "id required", in: arrangement.MoveInput{Space: spaceID}, want: folderargument.ErrIDRequired},
+		{name: "index negative", in: arrangement.MoveInput{Space: spaceID, ID: "a", Index: -2}, want: folderargument.ErrIndexInvalid},
 		{
-			name: "flow refuses", in: arrange.MoveInput{Space: spaceID, ID: "a"}, fail: errBoom, want: errBoom,
+			name: "flow refuses", in: arrangement.MoveInput{Space: spaceID, ID: "a"}, fail: errBoom, want: errBoom,
 			sent: []structure.MoveFolderRequest{{Space: spaceID, ID: "a"}},
 		},
 	}

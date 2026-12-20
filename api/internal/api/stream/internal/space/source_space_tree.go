@@ -3,7 +3,7 @@ package space
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
 )
 
 type Tree interface {
@@ -11,7 +11,7 @@ type Tree interface {
 		ctx context.Context,
 		space string,
 	) (
-		snapshot read.Snapshot,
+		snapshot reading.Snapshot,
 		err error,
 	)
 }

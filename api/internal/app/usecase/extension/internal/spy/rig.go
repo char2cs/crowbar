@@ -3,12 +3,12 @@ package spy
 import (
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 )
 
 type Rig struct {
-	Installs install.Installs
+	Installs installation.Installs
 	Power    power.Power
 	Reads    contribution.Reader
 }

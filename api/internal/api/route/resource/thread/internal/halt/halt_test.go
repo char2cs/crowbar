@@ -13,8 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/halt"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/reply"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -101,9 +101,9 @@ func serve(
 var errBusy = problem.New(problem.ChatBusy, "chat is busy")
 
 type fakeRuns struct {
-	sends     []prompt.SendRequest
+	sends     []message.SendRequest
 	retracted [2]string
-	answered  answer.AnswerRequest
+	answered  reply.AnswerRequest
 	waited    [2]string
 	switched  session.SwitchRequest
 	resumed   string
@@ -116,7 +116,7 @@ type fakeRuns struct {
 
 func (f *fakeRuns) Send(
 	_ context.Context,
-	req prompt.SendRequest,
+	req message.SendRequest,
 ) (
 	submission model.ThreadPromptSubmissionView,
 	err error,
@@ -139,7 +139,7 @@ func (f *fakeRuns) Retract(
 
 func (f *fakeRuns) Answer(
 	_ context.Context,
-	req answer.AnswerRequest,
+	req reply.AnswerRequest,
 ) error {
 	f.answered = req
 	return f.err

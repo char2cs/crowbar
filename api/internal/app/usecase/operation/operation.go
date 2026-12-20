@@ -2,20 +2,20 @@ package operation
 
 import (
 	repooperation "github.com/char2cs/crowbar/api/internal/app/repository/operation"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/control"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/dismiss"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/controlling"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/dismissal"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/reading"
 )
 
 func New(
 	reader repooperation.Reader,
 	settler repooperation.Settler,
 	dismisser repooperation.Dismisser,
-	retrier control.Retrier,
+	retrier controlling.Retrier,
 ) (
-	read.Reader,
-	control.Controller,
-	dismiss.Dismisser,
+	reading.Reader,
+	controlling.Controller,
+	dismissal.Dismisser,
 ) {
-	return read.New(reader), control.New(settler, retrier), dismiss.New(dismisser)
+	return reading.New(reader), controlling.New(settler, retrier), dismissal.New(dismisser)
 }

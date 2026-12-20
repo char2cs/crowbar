@@ -7,15 +7,16 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	setting "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/write"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/reading"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/writing"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestNewRejectsInvalidCoreDeclarations(t *testing.T) {
@@ -212,14 +213,14 @@ func coreDefinitions() []setting.Definition {
 }
 
 type handles struct {
-	read.Reader
-	write.Writer
+	reading.Reader
+	writing.Writer
 }
 
 func newUsecase(
 	t *testing.T,
 	store *fakeStore,
-	declarations read.Declarations,
+	declarations reading.Declarations,
 ) handles {
 	t.Helper()
 	reader, writer, err := setting.New(store, declarations, coreDefinitions())
@@ -441,7 +442,7 @@ func TestListInstalledCarriesEachDeclarationWithItsValue(t *testing.T) {
 	entries, err := usecase.ListInstalled(ctx, spaceOne)
 
 	require.NoError(t, err)
-	assert.Equal(t, []read.ExtensionEntry{
+	assert.Equal(t, []reading.ExtensionEntry{
 		{Extension: gitID, Setting: declarations[gitID][0], Value: domainsetting.Value{Key: gitCompact, Raw: "true"}},
 		{Extension: gitID, Setting: declarations[gitID][1], Value: domainsetting.Value{Key: gitTree, Raw: "true"}},
 		{Extension: gitID, Setting: declarations[gitID][2], Value: domainsetting.Value{Key: gitTabWidth, Space: spaceOne, Raw: "4"}},

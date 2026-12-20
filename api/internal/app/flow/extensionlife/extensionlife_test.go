@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
@@ -20,7 +20,7 @@ const extensionID = extension.ID("flow")
 var (
 	_ extensionlife.QueueInstaller     = (*extensionlife.Extensionlife)(nil)
 	_ extensionlife.ReconcileUninstall = (*extensionlife.Extensionlife)(nil)
-	_ install.Installer                = (*extensionlife.Extensionlife)(nil)
+	_ installation.Installer           = (*extensionlife.Extensionlife)(nil)
 )
 
 var errBoom = errors.New("boom")

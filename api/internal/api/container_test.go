@@ -37,12 +37,12 @@ import (
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 	folderusecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrange"
-	folderread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrangement"
+	folderread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/writing"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
 	permissionusecase "github.com/char2cs/crowbar/api/internal/app/usecase/permission"
 	providerusecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
@@ -50,23 +50,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/manifest"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/selection"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/slash"
-	settingread "github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
-	settingwrite "github.com/char2cs/crowbar/api/internal/app/usecase/setting/write"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/create"
-	spaceedit "github.com/char2cs/crowbar/api/internal/app/usecase/space/edit"
+	settingread "github.com/char2cs/crowbar/api/internal/app/usecase/setting/reading"
+	settingwrite "github.com/char2cs/crowbar/api/internal/app/usecase/setting/writing"
+	spacecreation "github.com/char2cs/crowbar/api/internal/app/usecase/space/creation"
+	spaceedit "github.com/char2cs/crowbar/api/internal/app/usecase/space/editing"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space/icon"
-	spaceread "github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/remove"
+	spaceread "github.com/char2cs/crowbar/api/internal/app/usecase/space/reading"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/removal"
 	threadusecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/attachment"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/creation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/edit"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/feed"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/halt"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/reply"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/surface"
@@ -88,15 +88,15 @@ type (
 	stubextActions                 struct{ ext.Actions }
 	stubextFiles                   struct{ ext.Files }
 	stubextStatuses                struct{ ext.Statuses }
-	stubextensionusecaseInstalls   struct{ install.Installs }
+	stubextensionusecaseInstalls   struct{ installation.Installs }
 	stubextensionusecasePower      struct{ power.Power }
 	stubextensionusecaseReader     struct{ contribution.Reader }
 	stubfileaccessChanger          struct{ fileaccess.Changer }
 	stubfileaccessMaker            struct{ fileaccess.Maker }
 	stubfileaccessViewer           struct{ fileaccess.Viewer }
-	stubfolderusecaseArranger      struct{ arrange.Arranger }
+	stubfolderusecaseArranger      struct{ arrangement.Arranger }
 	stubfolderusecaseReader        struct{ folderread.Reader }
-	stubfolderusecaseWriter        struct{ write.Writer }
+	stubfolderusecaseWriter        struct{ writing.Writer }
 	stublspaccessActions           struct{ lspaccess.Actions }
 	stublspaccessAssistant         struct{ lspaccess.Assistant }
 	stublspaccessCommander         struct{ lspaccess.Commander }
@@ -144,12 +144,12 @@ type (
 	stubsettingusecaseReader        struct{ settingread.Reader }
 	stubsettingusecaseWriter        struct{ settingwrite.Writer }
 	stubslotReader                  struct{ slot.Reader }
-	stubspaceusecaseCreator         struct{ create.Creator }
+	stubspaceusecaseCreator         struct{ spacecreation.Creator }
 	stubspaceusecaseDeletions       struct{ spaceread.Deletions }
 	stubspaceusecaseEditor          struct{ spaceedit.Editor }
 	stubspaceusecaseIcons           struct{ icon.Icons }
 	stubspaceusecaseReader          struct{ spaceread.Reader }
-	stubspaceusecaseRemover         struct{ remove.Remover }
+	stubspaceusecaseRemover         struct{ removal.Remover }
 	stubterminalaccessAttachment    struct{ terminalaccess.Attachment }
 	stubterminalaccessLauncher      struct{ terminalaccess.Launcher }
 	stubterminalaccessProfileEditor struct{ terminalaccess.ProfileEditor }
@@ -157,14 +157,14 @@ type (
 	stubterminalaccessReaper        struct{ terminalaccess.Reaper }
 	stubterminalaccessRoster        struct{ terminalaccess.Roster }
 	stubterminalaccessTheme         struct{ terminalaccess.Theme }
-	stubthreadusecaseAnswers        struct{ answer.Answers }
+	stubthreadusecaseAnswers        struct{ reply.Answers }
 	stubthreadusecaseArtifacts      struct{ artifact.Artifacts }
 	stubthreadusecaseAttachments    struct{ attachment.Attachments }
 	stubthreadusecaseCreation       struct{ creation.Creation }
 	stubthreadusecaseEdits          struct{ edit.Edits }
 	stubthreadusecaseFeeds          struct{ feed.Feeds }
 	stubthreadusecaseHalts          struct{ halt.Halts }
-	stubthreadusecasePrompts        struct{ prompt.Prompts }
+	stubthreadusecasePrompts        struct{ message.Prompts }
 	stubthreadusecaseReads          struct{ read.Reads }
 	stubthreadusecaseSessions       struct{ session.Sessions }
 	stubthreadusecaseStructure      struct{ structure.Structure }

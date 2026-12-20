@@ -6,11 +6,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/space/internal/picture"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	domainicon "github.com/char2cs/crowbar/api/internal/app/usecase/space/icon"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/reading"
 )
 
 func putIcon(
-	reader read.Reader,
+	reader reading.Reader,
 	icons domainicon.Icons,
 	pictures picture.Pictures,
 ) (
