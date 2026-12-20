@@ -3,7 +3,9 @@ package internal
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"net/http"
 	"time"
 )
 
@@ -59,4 +61,35 @@ func (c *Container) Close() {
 	if err := errors.Join(errs...); err != nil {
 		slog.Warn("internal: close", "err", err)
 	}
+}
+
+func (c *Container) serve(
+	run func() error,
+) {
+	c.serving.Go(func() { c.serveErr <- run() })
+}
+
+func (c *Container) Run(
+	ctx context.Context,
+) error {
+	if c.stack != nil {
+		c.serve(c.hooks.Serve)
+	}
+	select {
+	case <-ctx.Done():
+		err := c.shutdown(ctx)
+		c.serving.Wait()
+		return err
+	case err := <-c.serveErr:
+		return serveFailure(err)
+	}
+}
+
+func serveFailure(
+	err error,
+) error {
+	if err == nil || errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return fmt.Errorf("internal: serve: %w", err)
 }

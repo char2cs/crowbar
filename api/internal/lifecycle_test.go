@@ -1,14 +1,16 @@
-package internal_test
+package internal
 
 import (
 	"bufio"
 	"context"
 	"crypto/tls"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime/pprof"
 	"strings"
 	"testing"
 	"time"
@@ -16,15 +18,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
+	"github.com/char2cs/crowbar/api/internal/core/exposure"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/tlsid"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestRun_CancelledContext_Returns(t *testing.T) {
-	c, err := internal.New(
+	c, err := New(
 		context.Background(),
 		"tcp://127.0.0.1:0",
 		nil,
@@ -42,7 +46,7 @@ func TestRun_CancelledContext_Returns(t *testing.T) {
 
 func TestRun_ServesOnlyTheRunnerHookRouteOnALoopbackPort(t *testing.T) {
 	home := t.TempDir()
-	c, err := internal.New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(home))
+	c, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(home))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 	url, err := hookurl.Read(home)
@@ -80,7 +84,7 @@ func TestRun_ServesOnlyTheRunnerHookRouteOnALoopbackPort(t *testing.T) {
 func TestRegression_DeviceAccess_OpenPairRevokeCloseReopen(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	sock := testutil.ShortSocket(t)
-	c, err := internal.New(context.Background(), "unix://"+sock, nil, option.WithHomeDir(h.Root()))
+	c, err := New(context.Background(), "unix://"+sock, nil, option.WithHomeDir(h.Root()))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 	d := &device{t: t, local: testutil.UnixClient(t, sock), port: freePort(t)}
@@ -148,7 +152,7 @@ func TestRegression_DeviceAccess_SurvivesARestart(t *testing.T) {
 		func(),
 	) {
 		sock := testutil.ShortSocket(t)
-		c, err := internal.New(context.Background(), "unix://"+sock, nil, option.WithHomeDir(h.Root()))
+		c, err := New(context.Background(), "unix://"+sock, nil, option.WithHomeDir(h.Root()))
 		require.NoError(t, err)
 		return &device{t: t, local: testutil.UnixClient(t, sock), port: port}, c.Close
 	}
@@ -170,7 +174,7 @@ func TestRun_ServeError_SurfacesNotHangs(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, ln.Close())
 
-	c := internal.NewServing(t, &http.Server{Handler: http.NewServeMux()}, ln)
+	c := newServing(t, &http.Server{Handler: http.NewServeMux()}, ln)
 
 	done := make(chan error, 1)
 	go func() { done <- c.Run(context.Background()) }()
@@ -189,7 +193,7 @@ func TestRun_ServesEveryListener(t *testing.T) {
 	tcpLn, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 
-	c := internal.NewServing(t, &http.Server{Handler: http.HandlerFunc(respondOK)}, unixLn, tcpLn)
+	c := newServing(t, &http.Server{Handler: http.HandlerFunc(respondOK)}, unixLn, tcpLn)
 	done := make(chan error, 1)
 	go func() { done <- c.Run(context.Background()) }()
 
@@ -210,7 +214,7 @@ func TestRun_ServesEveryListener(t *testing.T) {
 func TestRun_ClosesAnIdleKeepAliveConnection(t *testing.T) {
 	tcpLn, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
-	c := internal.NewServing(t, internal.NewHTTPServer(http.HandlerFunc(echoOrOK), 50*time.Millisecond), tcpLn)
+	c := newServing(t, newHTTPServer(http.HandlerFunc(echoOrOK), 50*time.Millisecond), tcpLn)
 	done := make(chan error, 1)
 	go func() { done <- c.Run(context.Background()) }()
 	t.Cleanup(func() {
@@ -317,4 +321,176 @@ func get(
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 	return string(body)
+}
+
+func TestClose_ReleasesTheHomeLock(t *testing.T) {
+	for name, layout := range map[string]string{"serving": "", "halted": "9\n"} {
+		t.Run(name, func(t *testing.T) {
+			closeAndReopen(t, layout)
+		})
+	}
+}
+
+func closeAndReopen(
+	t *testing.T,
+	layout string,
+) {
+	t.Helper()
+	h := testutil.FixtureHome(t)
+	if layout != "" {
+		testutil.WriteFile(t, h, "LAYOUT", layout)
+	}
+	c, err := New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, option.WithHomeDir(h.Root()))
+	require.NoError(t, err)
+
+	c.Close()
+
+	again, err := New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, option.WithHomeDir(h.Root()))
+	require.NoError(t, err)
+	again.Close()
+}
+
+func TestClose_SecondCloseIsANoOp(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	c, err := New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, option.WithHomeDir(h.Root()))
+	require.NoError(t, err)
+	warnings := testutil.CaptureLog(t, func(r slog.Record) bool { return r.Message == "internal: close" })
+
+	c.Close()
+	c.Close()
+
+	assert.Empty(t, warnings)
+}
+
+func TestClose_ClosesOnlyWhatWasBuilt(t *testing.T) {
+	tests := map[string]struct {
+		built []string
+		want  []string
+	}{
+		"nothing built":  {built: nil, want: nil},
+		"two built":      {built: []string{"adapter", "bus"}, want: []string{"close bus", "close adapter"}},
+		"closed once":    {built: []string{"adapter"}, want: []string{"close adapter"}},
+		"every step too": {built: []string{"one", "two", "three"}, want: []string{"close three", "close two", "close one"}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			j := &journal{}
+			c := &Container{exposure: exposure.New(exposure.Config{}), server: &http.Server{}, stack: openedStack(t, j.steps(tc.built...)...)}
+
+			c.Close()
+			c.Close()
+
+			assert.Equal(t, tc.want, j.closes())
+		})
+	}
+}
+
+func TestRun_ShutsDownHTTPThenEnginesInReverse(t *testing.T) {
+	j := &journal{}
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	c := newServing(t, &http.Server{Handler: http.NewServeMux()}, ln)
+	probe := func(ctx context.Context) error {
+		conn, dialErr := (&net.Dialer{}).DialContext(ctx, "tcp", ln.Addr().String())
+		if dialErr == nil {
+			_ = conn.Close()
+			j.events = append(j.events, "close probe: http still serving")
+		}
+		return nil
+	}
+	c.stack = openedStack(t, append(j.steps("adapter", "bus", "extension"), stack.Step{Name: "probe", Open: closing(probe)})...)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+ln.Addr().String(), nil)
+	require.NoError(t, err)
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	require.NoError(t, c.Run(ctx))
+
+	assert.Equal(t, []string{"close extension", "close bus", "close adapter"}, j.closes())
+	assert.NotContains(t, j.events, "close probe: http still serving")
+}
+
+func TestRun_ReturnsEveryEngineCloseFailure(t *testing.T) {
+	j := &journal{}
+	c := newServing(t, &http.Server{Handler: http.NewServeMux()})
+	c.stack = openedStack(t, append(j.steps("adapter", "bus"), stack.Step{Name: "failing", Open: closing(failClose)})...)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	err := c.Run(ctx)
+
+	require.ErrorIs(t, err, errStepFailed)
+	assert.Equal(t, []string{"close bus", "close adapter"}, j.closes())
+}
+
+func TestRun_LeavesNoServingGoroutineBehind(t *testing.T) {
+	c := newServing(t, &http.Server{Handler: http.NewServeMux()})
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	require.NoError(t, c.Run(ctx))
+
+	require.Eventually(t, func() bool {
+		var dump strings.Builder
+		require.NoError(t, pprof.Lookup("goroutine").WriteTo(&dump, 1))
+		return !strings.Contains(dump.String(), "(*Container).serve")
+	}, 5*time.Second, 10*time.Millisecond)
+}
+
+func openedStack(
+	t *testing.T,
+	steps ...stack.Step,
+) *stack.Stack {
+	t.Helper()
+	s, err := stack.Open(t.Context(), stack.Env{}, steps)
+	require.NoError(t, err)
+	return s
+}
+
+func newServing(
+	t *testing.T,
+	server *http.Server,
+	listeners ...net.Listener,
+) (
+	c *Container,
+) {
+	t.Helper()
+	hooks, err := hooklistener.Listen(context.Background(), http.NewServeMux(), noPublish{})
+	require.NoError(t, err)
+	c = &Container{
+		exposure:  exposure.New(exposure.Config{}),
+		server:    server,
+		listeners: listeners,
+		serveErr:  make(chan error, len(listeners)+1),
+		hooks:     hooks,
+	}
+	s, err := stack.Open(t.Context(), stack.Env{}, []stack.Step{{Name: "hooks", Open: func(
+		_ context.Context,
+		_ stack.Env,
+		in stack.Layers,
+	) (
+		stack.Layers,
+		stack.Closer,
+		error,
+	) {
+		return in, func(context.Context) error { return hooks.Close() }, nil
+	}}})
+	require.NoError(t, err)
+	c.stack = s
+	for _, ln := range listeners {
+		c.serve(func() error { return server.Serve(ln) })
+	}
+	t.Cleanup(c.Close)
+	return c
+}
+
+type noPublish struct{}
+
+func (noPublish) Publish(
+	string,
+) error {
+	return nil
 }

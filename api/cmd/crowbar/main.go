@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/metadata"
 	"github.com/char2cs/crowbar/api/internal/core/shellenv"
 	"github.com/char2cs/crowbar/api/internal/option"
@@ -81,7 +82,7 @@ func runServe(
 	if err != nil {
 		return err
 	}
-	return serve(ctx, host, staticFS, option.WithLogRing(installLogRing()))
+	return serve(ctx, host, staticFS, option.WithHomeDir(os.Getenv(home.EnvVar)), option.WithLogRing(installLogRing()))
 }
 
 func serve(
