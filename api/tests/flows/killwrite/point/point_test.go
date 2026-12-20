@@ -1,10 +1,12 @@
 package point_test
 
 import (
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/point"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
 )
@@ -29,4 +31,8 @@ func TestAll_NameEveryDurableWriteOfTheList(t *testing.T) {
 		"disable",
 		"uninstall",
 	}, names)
+}
+
+func TestMain(m *testing.M) {
+	os.Exit(testkit.Main(m))
 }

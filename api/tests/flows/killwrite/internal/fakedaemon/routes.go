@@ -3,10 +3,8 @@ package fakedaemon
 import (
 	"net/http"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/extroute"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/handler"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/spaceroute"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/threadroute"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/wire"
 )
 
@@ -39,9 +37,9 @@ func routes(
 	) error {
 		return wire.Reply(w, []any{})
 	}))
-	spaceroute.Register(mux, d)
-	threadroute.Register(mux, d)
-	extroute.Register(mux, d)
+	handler.RegisterSpace(mux, d)
+	handler.RegisterThread(mux, d)
+	handler.RegisterExtension(mux, d)
 	return mux
 }
 

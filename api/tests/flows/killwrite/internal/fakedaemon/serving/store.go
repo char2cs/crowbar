@@ -1,4 +1,4 @@
-package persist
+package serving
 
 import (
 	"encoding/json"
@@ -9,7 +9,6 @@ import (
 	"syscall"
 
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/flags"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/model"
 )
 
@@ -22,14 +21,14 @@ const (
 )
 
 type Store struct {
-	Behaviour flags.Set
+	Behaviour Behaviour
 	State     model.State
 	Armed     int
 	Count     int
 }
 
 func Load(
-	behaviour flags.Set,
+	behaviour Behaviour,
 ) (
 	store *Store,
 	err error,

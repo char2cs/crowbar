@@ -1,4 +1,4 @@
-package daemontest
+package testkit
 
 import (
 	"encoding/json"
@@ -9,20 +9,18 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/flags"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/persist"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
 )
 
-func New(
+func NewDaemon(
 	t *testing.T,
 	names ...string,
 ) *serving.Daemon {
 	t.Helper()
 	t.Chdir(t.TempDir())
-	behaviour, err := flags.Parse(strings.Join(append([]string{flags.ScriptName}, names...), flags.ScriptSplit))
+	behaviour, err := serving.ParseBehaviour(strings.Join(append([]string{serving.ScriptName}, names...), serving.ScriptSplit))
 	require.NoError(t, err)
-	store, err := persist.Load(behaviour)
+	store, err := serving.Load(behaviour)
 	require.NoError(t, err)
 	return &serving.Daemon{Behaviour: behaviour, Store: store}
 }

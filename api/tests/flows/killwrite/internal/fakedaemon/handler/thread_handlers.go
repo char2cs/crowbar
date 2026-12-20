@@ -1,4 +1,4 @@
-package threadroute
+package handler
 
 import (
 	"encoding/json"
@@ -23,13 +23,13 @@ const (
 	gitOwner          = "git"
 )
 
-type handlers struct{ *serving.Daemon }
+type threadHandlers struct{ *serving.Daemon }
 
-func Register(
+func RegisterThread(
 	mux *http.ServeMux,
 	daemon *serving.Daemon,
 ) {
-	d := &handlers{daemon}
+	d := &threadHandlers{daemon}
 	mux.HandleFunc(routeThreads, d.Locked(d.listThreads))
 	mux.HandleFunc(routeThreadCreate, d.Locked(d.createThread))
 	mux.HandleFunc(routeThreadDelete, d.Locked(d.deleteThread))
@@ -38,7 +38,7 @@ func Register(
 	mux.HandleFunc(routeAction, d.Locked(d.action))
 }
 
-func (d *handlers) listThreads(
+func (d *threadHandlers) listThreads(
 	w http.ResponseWriter,
 	r *http.Request,
 ) error {
@@ -49,7 +49,7 @@ func (d *handlers) listThreads(
 	return wire.Reply(w, held.Records)
 }
 
-func (d *handlers) createThread(
+func (d *threadHandlers) createThread(
 	w http.ResponseWriter,
 	r *http.Request,
 ) error {
@@ -72,7 +72,7 @@ func (d *handlers) createThread(
 	return wire.Ack(w)
 }
 
-func (d *handlers) prompt(
+func (d *threadHandlers) prompt(
 	w http.ResponseWriter,
 	r *http.Request,
 ) error {
@@ -87,7 +87,7 @@ func (d *handlers) prompt(
 	return wire.Ack(w)
 }
 
-func (d *handlers) createIn(
+func (d *threadHandlers) createIn(
 	held *model.Space,
 	id string,
 	folder string,
@@ -100,7 +100,7 @@ func (d *handlers) createIn(
 	d.addThread(held, id, folder)
 }
 
-func (d *handlers) addThread(
+func (d *threadHandlers) addThread(
 	held *model.Space,
 	id string,
 	folder string,
@@ -113,7 +113,7 @@ func (d *handlers) addThread(
 	held.Records = append(held.Records, model.Record{ID: id, Phase: phase})
 }
 
-func (d *handlers) branchThread(
+func (d *threadHandlers) branchThread(
 	held *model.Space,
 	id string,
 ) {
@@ -124,12 +124,12 @@ func (d *handlers) branchThread(
 	}
 }
 
-func (d *handlers) worktree() model.Folder {
+func (d *threadHandlers) worktree() model.Folder {
 	id := d.Store.State.Next(worktreePrefix)
 	return model.Folder{ID: id, Owner: gitOwner, OwnerKey: id}
 }
 
-func (d *handlers) deleteThread(
+func (d *threadHandlers) deleteThread(
 	w http.ResponseWriter,
 	r *http.Request,
 ) error {
@@ -151,7 +151,7 @@ func (d *handlers) deleteThread(
 	return wire.Reply(w, map[string][]string{"takenChatIds": {}})
 }
 
-func (d *handlers) moveThread(
+func (d *threadHandlers) moveThread(
 	w http.ResponseWriter,
 	r *http.Request,
 ) error {

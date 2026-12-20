@@ -1,4 +1,4 @@
-package spaceroute
+package handler
 
 import (
 	"net/http"
@@ -17,13 +17,13 @@ const (
 	routeFolderCreate = "POST /v1/spaces/{id}/folders"
 )
 
-type handlers struct{ *serving.Daemon }
+type spaceHandlers struct{ *serving.Daemon }
 
-func Register(
+func RegisterSpace(
 	mux *http.ServeMux,
 	daemon *serving.Daemon,
 ) {
-	d := &handlers{daemon}
+	d := &spaceHandlers{daemon}
 	mux.HandleFunc(routeSpaces, d.Locked(d.listSpaces))
 	mux.HandleFunc(routeSpaceCreate, d.Locked(d.createSpace))
 	mux.HandleFunc(routeSpaceDelete, d.Locked(d.deleteSpace))
@@ -31,7 +31,7 @@ func Register(
 	mux.HandleFunc(routeFolderCreate, d.Locked(d.createFolder))
 }
 
-func (d *handlers) listSpaces(
+func (d *spaceHandlers) listSpaces(
 	w http.ResponseWriter,
 	_ *http.Request,
 ) error {
@@ -42,7 +42,7 @@ func (d *handlers) listSpaces(
 	return wire.Reply(w, listed)
 }
 
-func (d *handlers) createSpace(
+func (d *spaceHandlers) createSpace(
 	w http.ResponseWriter,
 	_ *http.Request,
 ) error {
@@ -58,7 +58,7 @@ func (d *handlers) createSpace(
 	return wire.Reply(w, map[string]string{"id": created.ID})
 }
 
-func (d *handlers) spaceTree(
+func (d *spaceHandlers) spaceTree(
 	w http.ResponseWriter,
 	r *http.Request,
 ) error {
@@ -73,7 +73,7 @@ func (d *handlers) spaceTree(
 	return wire.Reply(w, map[string]any{"folders": held.Folders, "threads": held.Threads})
 }
 
-func (d *handlers) createFolder(
+func (d *spaceHandlers) createFolder(
 	w http.ResponseWriter,
 	r *http.Request,
 ) error {
@@ -94,7 +94,7 @@ func (d *handlers) createFolder(
 	return wire.Ack(w)
 }
 
-func (d *handlers) deleteSpace(
+func (d *spaceHandlers) deleteSpace(
 	w http.ResponseWriter,
 	r *http.Request,
 ) error {

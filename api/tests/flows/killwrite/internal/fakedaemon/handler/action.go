@@ -1,4 +1,4 @@
-package threadroute
+package handler
 
 import (
 	"net/http"
@@ -16,7 +16,7 @@ const (
 	repoID    = "repo"
 )
 
-func (d *handlers) action(
+func (d *threadHandlers) action(
 	w http.ResponseWriter,
 	r *http.Request,
 ) error {

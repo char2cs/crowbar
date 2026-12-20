@@ -1,4 +1,4 @@
-package flags
+package serving
 
 import (
 	"errors"
@@ -24,7 +24,7 @@ const (
 
 var ErrUnknown = errors.New("fake daemon: unknown behaviour flag")
 
-type Set struct {
+type Behaviour struct {
 	Refuse    bool
 	NoRepo    bool
 	NoThread  bool
@@ -38,10 +38,10 @@ type Set struct {
 	SigKill   bool
 }
 
-func Parse(
+func ParseBehaviour(
 	script string,
 ) (
-	set Set,
+	set Behaviour,
 	err error,
 ) {
 	switches := map[string]*bool{
@@ -63,7 +63,7 @@ func Parse(
 		}
 		enabled, known := switches[name]
 		if !known {
-			return Set{}, fmt.Errorf("parse %q: %w", name, ErrUnknown)
+			return Behaviour{}, fmt.Errorf("parse %q: %w", name, ErrUnknown)
 		}
 		*enabled = true
 	}

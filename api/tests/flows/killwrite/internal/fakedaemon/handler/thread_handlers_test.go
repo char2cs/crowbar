@@ -1,4 +1,4 @@
-package threadroute_test
+package handler_test
 
 import (
 	"net/http"
@@ -6,11 +6,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/daemontest"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/flags"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/model"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/threadroute"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
 )
 
 func spaceDaemon(
@@ -18,25 +16,25 @@ func spaceDaemon(
 	names ...string,
 ) *serving.Daemon {
 	t.Helper()
-	d := daemontest.New(t, names...)
+	d := testkit.NewDaemon(t, names...)
 	d.Store.State.Spaces = []*model.Space{{ID: "s"}}
 	return d
 }
 
 func TestThreadRoutes_CreateAddsAThreadAndRecord(t *testing.T) {
-	d := spaceDaemon(t, flags.Live)
+	d := spaceDaemon(t, serving.Live)
 
-	daemontest.Call(t, handler(d), http.MethodPost, "/v1/spaces/s/threads", `{"id":"t","folder":"f"}`)
+	testkit.Call(t, routes(d), http.MethodPost, "/v1/spaces/s/threads", `{"id":"t","folder":"f"}`)
 
 	require.Equal(t, []model.Thread{{Thread: "t", Folder: "f"}}, d.Store.State.Spaces[0].Threads)
-	listed := daemontest.Data[[]model.Record](t, daemontest.Call(t, handler(d), http.MethodGet, "/v1/spaces/s/threads", ""))
+	listed := testkit.Data[[]model.Record](t, testkit.Call(t, routes(d), http.MethodGet, "/v1/spaces/s/threads", ""))
 	require.Equal(t, []model.Record{{ID: "t", Phase: "live"}}, listed)
 }
 
 func TestThreadRoutes_CreateWithFootersBranchesIntoAWorktree(t *testing.T) {
 	d := spaceDaemon(t)
 
-	daemontest.Call(t, handler(d), http.MethodPost, "/v1/spaces/s/threads", `{"id":"t","footers":[{}]}`)
+	testkit.Call(t, routes(d), http.MethodPost, "/v1/spaces/s/threads", `{"id":"t","footers":[{}]}`)
 
 	held := d.Store.State.Spaces[0]
 	require.Len(t, held.Folders, 1)
@@ -44,9 +42,9 @@ func TestThreadRoutes_CreateWithFootersBranchesIntoAWorktree(t *testing.T) {
 }
 
 func TestThreadRoutes_BranchWithoutAThreadLeavesTheWorktree(t *testing.T) {
-	d := spaceDaemon(t, flags.NoThread)
+	d := spaceDaemon(t, serving.NoThread)
 
-	daemontest.Call(t, handler(d), http.MethodPost, "/v1/spaces/s/threads", `{"id":"t","footers":[{}]}`)
+	testkit.Call(t, routes(d), http.MethodPost, "/v1/spaces/s/threads", `{"id":"t","footers":[{}]}`)
 
 	require.Len(t, d.Store.State.Spaces[0].Folders, 1)
 	require.Empty(t, d.Store.State.Spaces[0].Threads)
@@ -55,18 +53,18 @@ func TestThreadRoutes_BranchWithoutAThreadLeavesTheWorktree(t *testing.T) {
 func TestThreadRoutes_PromptAddsAWorktree(t *testing.T) {
 	d := spaceDaemon(t)
 
-	daemontest.Call(t, handler(d), http.MethodPost, "/v1/spaces/s/threads/t/prompts", "")
+	testkit.Call(t, routes(d), http.MethodPost, "/v1/spaces/s/threads/t/prompts", "")
 
 	require.Len(t, d.Store.State.Spaces[0].Folders, 1)
 }
 
 func TestThreadRoutes_DeleteRemovesThreadAndRecord(t *testing.T) {
-	d := spaceDaemon(t, flags.Torn)
+	d := spaceDaemon(t, serving.Torn)
 	held := d.Store.State.Spaces[0]
 	held.Threads = []model.Thread{{Thread: "t"}}
 	held.Records = []model.Record{{ID: "t"}}
 
-	recorder := daemontest.Call(t, handler(d), http.MethodDelete, "/v1/spaces/s/threads/t", "")
+	recorder := testkit.Call(t, routes(d), http.MethodDelete, "/v1/spaces/s/threads/t", "")
 
 	require.Equal(t, http.StatusOK, recorder.Code)
 	require.Empty(t, held.Threads)
@@ -74,20 +72,12 @@ func TestThreadRoutes_DeleteRemovesThreadAndRecord(t *testing.T) {
 }
 
 func TestThreadRoutes_MoveRepointsTheThread(t *testing.T) {
-	for _, names := range [][]string{nil, {flags.Torn}} {
+	for _, names := range [][]string{nil, {serving.Torn}} {
 		d := spaceDaemon(t, names...)
 		d.Store.State.Spaces[0].Threads = []model.Thread{{Thread: "t", Folder: "a"}}
 
-		daemontest.Call(t, handler(d), http.MethodPatch, "/v1/spaces/s/threads/t/placement", `{"parentId":"b"}`)
+		testkit.Call(t, routes(d), http.MethodPatch, "/v1/spaces/s/threads/t/placement", `{"parentId":"b"}`)
 
 		require.Equal(t, []model.Thread{{Thread: "t", Folder: "b"}}, d.Store.State.Spaces[0].Threads)
 	}
-}
-
-func handler(
-	d *serving.Daemon,
-) http.Handler {
-	mux := http.NewServeMux()
-	threadroute.Register(mux, d)
-	return mux
 }

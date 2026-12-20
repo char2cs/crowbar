@@ -1,4 +1,4 @@
-package persist_test
+package serving_test
 
 import (
 	"os"
@@ -6,17 +6,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/flags"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/model"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/persist"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
 )
 
 func freshStore(
 	t *testing.T,
-) *persist.Store {
+) *serving.Store {
 	t.Helper()
 	t.Chdir(t.TempDir())
-	store, err := persist.Load(flags.Set{})
+	store, err := serving.Load(serving.Behaviour{})
 	require.NoError(t, err)
 	return store
 }
@@ -26,7 +25,7 @@ func TestStore_CommitPersistsAcrossLoads(t *testing.T) {
 	store.State.Spaces = []*model.Space{{ID: "space-1"}}
 	require.NoError(t, store.Commit())
 
-	reloaded, err := persist.Load(flags.Set{})
+	reloaded, err := serving.Load(serving.Behaviour{})
 
 	require.NoError(t, err)
 	require.Equal(t, "space-1", reloaded.State.Spaces[0].ID)
@@ -36,7 +35,7 @@ func TestLoad_RejectsACorruptFile(t *testing.T) {
 	t.Chdir(t.TempDir())
 	require.NoError(t, os.WriteFile("daemon.json", []byte("{"), 0o600))
 
-	_, err := persist.Load(flags.Set{})
+	_, err := serving.Load(serving.Behaviour{})
 
 	require.Error(t, err)
 }
@@ -46,8 +45,8 @@ func TestStore_MigrateBootCompletesEveryStep(t *testing.T) {
 
 	require.NoError(t, store.MigrateBoot())
 
-	require.Equal(t, persist.BootSteps, store.State.Migrated)
-	require.Len(t, store.State.Spaces, persist.BootSteps)
+	require.Equal(t, serving.BootSteps, store.State.Migrated)
+	require.Len(t, store.State.Spaces, serving.BootSteps)
 }
 
 func TestStore_MigrateBootResumesAfterPartialProgress(t *testing.T) {
@@ -57,7 +56,7 @@ func TestStore_MigrateBootResumesAfterPartialProgress(t *testing.T) {
 
 	require.NoError(t, store.MigrateBoot())
 
-	require.Len(t, store.State.Spaces, persist.BootSteps)
+	require.Len(t, store.State.Spaces, serving.BootSteps)
 }
 
 func TestStore_MigrateBootRejectsABadExitStep(t *testing.T) {

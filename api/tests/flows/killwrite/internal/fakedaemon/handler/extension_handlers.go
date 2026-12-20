@@ -1,4 +1,4 @@
-package extroute
+package handler
 
 import (
 	"net/http"
@@ -21,13 +21,13 @@ const (
 	versionSeparator      = "@"
 )
 
-type handlers struct{ *serving.Daemon }
+type extensionHandlers struct{ *serving.Daemon }
 
-func Register(
+func RegisterExtension(
 	mux *http.ServeMux,
 	daemon *serving.Daemon,
 ) {
-	d := &handlers{daemon}
+	d := &extensionHandlers{daemon}
 	mux.HandleFunc(routeExtensions, d.Locked(func(
 		w http.ResponseWriter,
 		_ *http.Request,
@@ -50,7 +50,7 @@ func Register(
 	mux.HandleFunc(routeExtensionRemove, d.Locked(d.uninstall))
 }
 
-func (d *handlers) install(
+func (d *extensionHandlers) install(
 	w http.ResponseWriter,
 	r *http.Request,
 ) error {
@@ -77,7 +77,7 @@ func (d *handlers) install(
 	return wire.Ack(w)
 }
 
-func (d *handlers) setDesired(
+func (d *extensionHandlers) setDesired(
 	w http.ResponseWriter,
 	r *http.Request,
 	desired string,
@@ -94,7 +94,7 @@ func (d *handlers) setDesired(
 	return wire.Ack(w)
 }
 
-func (d *handlers) uninstall(
+func (d *extensionHandlers) uninstall(
 	w http.ResponseWriter,
 	r *http.Request,
 ) error {
