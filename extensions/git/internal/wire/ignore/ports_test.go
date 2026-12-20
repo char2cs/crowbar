@@ -19,7 +19,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/badge"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/file"
 )
 
 var (
@@ -68,7 +67,7 @@ func TestDepsDriveTheSyncerOverHostPorts(t *testing.T) {
 	if err := ignore.New(deps).Sync("space", checkout); err == nil {
 		t.Fatal("sync of a checkout whose directory is missing succeeded")
 	}
-	deps.Files = file.NewFiles(disk{})
+	deps.Files = wire.NewFiles(disk{})
 	if err := ignore.New(deps).Sync("space", checkout); err != nil {
 		t.Fatalf("sync: %v", err)
 	}

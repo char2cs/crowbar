@@ -9,52 +9,9 @@ import (
 	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	listing "github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 
-	clifile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 )
-
-type disk struct {
-	content []byte
-	entries []entry.Entry
-	failure error
-}
-
-func (d disk) Read(
-	path string,
-	offset uint64,
-	length uint32,
-) (
-	data []byte,
-	err error,
-) {
-	return d.content, d.failure
-}
-
-func (d disk) ReadFile(path string) (
-	content []byte,
-	err error,
-) {
-	return d.content, d.failure
-}
-
-func (d disk) ReadDir(path string) (
-	entries []entry.Entry,
-	err error,
-) {
-	return d.entries, d.failure
-}
-
-func (d disk) Stat(path string) (
-	entry clifile.Entry,
-	err error,
-) {
-	return clifile.Entry{}, d.failure
-}
-
-func (d disk) Remove(path string) error {
-	return d.failure
-}
 
 func TestFilesReadContentAndEntries(t *testing.T) {
 	files := wire.NewFiles(disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: "a"}, {Name: "d", Dir: true}}})
