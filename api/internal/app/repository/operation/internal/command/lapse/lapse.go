@@ -81,7 +81,7 @@ func encodeLapsed(
 	fact []byte,
 	err error,
 ) {
-	payload, err := json.Marshal(leaseLapsedPayload{Reason: op.Lease.Reason})
+	payload, err := json.Marshal(lapsedPayload{Reason: op.Lease.Reason})
 	if err != nil {
 		return nil, fmt.Errorf("encode payload: %w", err)
 	}

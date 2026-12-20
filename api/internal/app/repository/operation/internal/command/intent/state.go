@@ -44,3 +44,21 @@ func saving(
 		return tx.Touched(op, now), nil
 	}
 }
+
+func ReadState(
+	ctx context.Context,
+	ops store.Operations,
+	id string,
+) (
+	state json.RawMessage,
+	err error,
+) {
+	found, err := ops.ByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if found == nil {
+		return nil, problem.New(problem.NotFound, "no operation "+id)
+	}
+	return found.RetryState, nil
+}

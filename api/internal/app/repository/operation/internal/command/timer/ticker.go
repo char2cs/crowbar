@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
 
-type LeaseTicker interface {
+type Ticker interface {
 	fact.Clock
 	After(
 		d time.Duration,

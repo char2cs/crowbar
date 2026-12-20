@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/dismiss"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -20,7 +19,7 @@ func TestCancelled(t *testing.T) {
 	tests := []cancelledCase{
 		{name: "an open operation is not cancelled", lookup: cancelledID},
 		{name: "a cancelled operation is", cancel: true, lookup: cancelledID, want: true},
-		{name: "an unknown operation is refused", lookup: spy.OtherID, wantCode: problem.NotFound},
+		{name: "an unknown operation is refused", lookup: OtherID, wantCode: problem.NotFound},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -38,9 +37,9 @@ type cancelledCase struct {
 func (c cancelledCase) check(t *testing.T) {
 	t.Parallel()
 
-	ops, _ := spy.NewOps(t)
-	clock := spy.NewClock()
-	spy.MustStart(t, ops, clock, spy.TestSpec(cancelledID))
+	ops, _ := NewOps(t)
+	clock := NewClock()
+	MustStart(t, ops, clock, SpecOf(cancelledID))
 	if c.cancel {
 		_, err := dismiss.Cancel(context.Background(), ops, clock, cancelledID)
 		require.NoError(t, err)
@@ -48,6 +47,6 @@ func (c cancelledCase) check(t *testing.T) {
 
 	got, err := dismiss.Cancelled(context.Background(), ops, c.lookup)
 
-	assert.Equal(t, c.wantCode, spy.CodeOf(err))
+	assert.Equal(t, c.wantCode, CodeOf(err))
 	assert.Equal(t, c.want, got)
 }

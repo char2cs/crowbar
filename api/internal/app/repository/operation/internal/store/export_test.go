@@ -50,7 +50,7 @@ func fullOperation(
 	t *testing.T,
 ) domainoperation.Operation {
 	t.Helper()
-	origin, err := origin.New(origin.KindAgent, "claude")
+	agentOrigin, err := origin.New(origin.KindAgent, "claude")
 	require.NoError(t, err)
 	at := time.Date(2026, 12, 7, 9, 30, 0, 0, time.UTC)
 	failure := problem.Problem{Code: problem.Timeout, Message: "timed out"}
@@ -67,7 +67,7 @@ func fullOperation(
 		Lease:         domainoperation.Lease{Until: at.Add(time.Minute), Reason: "timed out"},
 		Dismissed:     true,
 		Version:       7,
-		Origin:        origin,
+		Origin:        agentOrigin,
 		Action:        &domainoperation.Action{ID: "git.discard", Target: "folder-1", Values: []byte(`{"x":1}`)},
 		Consent:       consent.DiscardWorkAtRisk,
 		ResumeConsent: consent.KeepWorkAtRisk,
