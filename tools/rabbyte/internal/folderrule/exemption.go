@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/treerule"
 )
 
 const (
@@ -11,6 +13,7 @@ const (
 	featuresDir  = "app/panes/src/features"
 	swiftSources = "Sources"
 	adaptersDir  = "adapters"
+	apiDir       = "api"
 )
 
 func exemptGrouping(dir string) bool {
@@ -19,8 +22,16 @@ func exemptGrouping(dir string) bool {
 		return pathIs(slashed, exempt)
 	}) ||
 		filepath.Base(slashed) == swiftSources ||
+		namedInTree(slashed) ||
 		pathUnder(slashed, routesDir) ||
 		pathParentIs(slashed, featuresDir)
+}
+
+func namedInTree(dir string) bool {
+	relative, ok := strings.CutPrefix(dir, apiDir+"/")
+	return ok && slices.ContainsFunc(treerule.Directories(), func(named string) bool {
+		return named == relative || strings.HasPrefix(named, relative+"/")
+	})
 }
 
 func exemptSingleFile(
@@ -36,19 +47,10 @@ func exemptSingleFile(
 
 func groupingExemptions() []string {
 	return []string{
-		"api/internal/domain",
-		"api/internal/core",
-		"api/internal/adapter",
-		"api/internal/engine",
-		"api/internal/app",
-		"api/internal/engine/workbench",
-		"api/internal/app/flow",
-		"api/internal/app/access",
 		"api/route",
 		"api/route/resource",
 		"api/route/capability",
 		"api/route/system",
-		"api/tests",
 		"extensions",
 		"extensions/git/tests",
 		featuresDir,
