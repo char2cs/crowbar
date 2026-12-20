@@ -9,12 +9,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	repoclient "github.com/char2cs/crowbar/api/internal/app/repository/client"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
 	pairingcode "github.com/char2cs/crowbar/api/internal/app/usecase/pairing/internal/code"
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 type fakeClients struct {

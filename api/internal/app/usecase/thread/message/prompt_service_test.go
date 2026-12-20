@@ -1,6 +1,9 @@
 package message_test
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -8,28 +11,27 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
+	"github.com/char2cs/crowbar/api/internal/domain/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 func TestPrompts(t *testing.T) {
 	t.Parallel()
 
-	send := func(req message.SendRequest) func(thread.Usecase) error {
-		return func(usecase thread.Usecase) error {
-			_, err := usecase.Prompts.Send(t.Context(), req)
+	send := func(req message.SendRequest) func(message.Prompts) error {
+		return func(usecase message.Prompts) error {
+			_, err := usecase.Send(t.Context(), req)
 			return err
 		}
 	}
-	retract := func(id string) func(thread.Usecase) error {
-		return func(usecase thread.Usecase) error {
-			_, err := usecase.Prompts.Retract(t.Context(), id, "r1")
+	retract := func(id string) func(message.Prompts) error {
+		return func(usecase message.Prompts) error {
+			_, err := usecase.Retract(t.Context(), id, "r1")
 			return err
 		}
 	}
-	spy.RunErrCases(t, []spy.ErrCase{
+	runErrCases(t, []errCase{
 		{
 			Name:  "send",
 			Run:   send(message.SendRequest{Thread: "t1", Text: "hi", RequestID: "r1", Provider: "claude"}),
@@ -44,10 +46,10 @@ func TestPrompts(t *testing.T) {
 func TestSendCarriesTheRetriedRequest(t *testing.T) {
 	t.Parallel()
 
-	fake := &spy.Agent{Runner: "runner"}
-	usecase := spy.NewUsecase(fake, &spy.Files{})
+	fake := &fakeEngine{Runner: "runner"}
+	usecase := newService(fake)
 
-	submission, err := usecase.Prompts.Send(t.Context(), message.SendRequest{Thread: "t1", RetryOf: "r0"})
+	submission, err := usecase.Send(t.Context(), message.SendRequest{Thread: "t1", RetryOf: "r0"})
 
 	require.NoError(t, err)
 	assert.Equal(t, "runner", submission.RunnerID)
@@ -57,10 +59,10 @@ func TestSendCarriesTheRetriedRequest(t *testing.T) {
 func TestSendMapsSelectionAndSubmission(t *testing.T) {
 	t.Parallel()
 
-	fake := &spy.Agent{Runner: "runner", Terminal: "term1"}
-	usecase := spy.NewUsecase(fake, &spy.Files{})
+	fake := &fakeEngine{Runner: "runner", Terminal: "term1"}
+	usecase := newService(fake)
 
-	submission, err := usecase.Prompts.Send(t.Context(), message.SendRequest{
+	submission, err := usecase.Send(t.Context(), message.SendRequest{
 		Thread:    "t1",
 		Selection: &message.SendSelection{Model: "opus", Effort: "high"},
 	})
@@ -73,10 +75,10 @@ func TestSendMapsSelectionAndSubmission(t *testing.T) {
 func TestSendWithoutSelectionPassesNone(t *testing.T) {
 	t.Parallel()
 
-	fake := &spy.Agent{}
-	usecase := spy.NewUsecase(fake, &spy.Files{})
+	fake := &fakeEngine{}
+	usecase := newService(fake)
 
-	_, err := usecase.Prompts.Send(t.Context(), message.SendRequest{Thread: "t1"})
+	_, err := usecase.Send(t.Context(), message.SendRequest{Thread: "t1"})
 
 	require.NoError(t, err)
 	assert.Nil(t, fake.Selection)
@@ -85,11 +87,96 @@ func TestSendWithoutSelectionPassesNone(t *testing.T) {
 func TestRetractReturnsTheView(t *testing.T) {
 	t.Parallel()
 
-	fake := &spy.Agent{Retracted: agent.RetractResult{State: "retracted", Text: "hi"}}
-	usecase := spy.NewUsecase(fake, &spy.Files{})
+	fake := &fakeEngine{Retracted: agent.RetractResult{State: "retracted", Text: "hi"}}
+	usecase := newService(fake)
 
-	result, err := usecase.Prompts.Retract(t.Context(), "t1", "r1")
+	result, err := usecase.Retract(t.Context(), "t1", "r1")
 
 	require.NoError(t, err)
 	assert.Equal(t, model.ThreadRetractView{State: "retracted", Text: "hi"}, result)
+}
+
+var errEngine = errors.New("engine failed")
+
+type fakeEngine struct {
+	Err       error
+	Calls     []string
+	Runner    string
+	RetryOf   string
+	Selection *agent.ChatSelection
+	Retracted agent.RetractResult
+	Terminal  string
+}
+
+func (f *fakeEngine) record(
+	format string,
+	args ...any,
+) error {
+	f.Calls = append(f.Calls, fmt.Sprintf(format, args...))
+	return f.Err
+}
+
+func (f *fakeEngine) Send(
+	ctx context.Context,
+	threadID string,
+	text string,
+	requestID string,
+	provider string,
+	selection *agent.ChatSelection,
+) (
+	agent.PromptSubmission,
+	error,
+) {
+	f.RetryOf = prompt.RetryOf(ctx)
+	f.Selection = selection
+	return agent.PromptSubmission{RunnerID: f.Runner, TerminalSessionID: f.Terminal}, f.record("send %s %s %s %s", threadID, text, requestID, provider)
+}
+
+func (f *fakeEngine) Retract(
+	_ context.Context,
+	threadID string,
+	requestID string,
+) (
+	agent.RetractResult,
+	error,
+) {
+	return f.Retracted, f.record("retract %s %s", threadID, requestID)
+}
+
+func newService(
+	fake *fakeEngine,
+) message.Prompts {
+	return message.New(fake)
+}
+
+type errCase struct {
+	Name  string
+	Run   func(message.Prompts) error
+	Fail  error
+	Calls []string
+}
+
+func runErrCases(
+	t *testing.T,
+	cases []errCase,
+) {
+	t.Helper()
+	for _, tc := range cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			t.Parallel()
+
+			fake := &fakeEngine{}
+			err := tc.Run(newService(fake))
+			if tc.Fail != nil {
+				require.ErrorIs(t, err, tc.Fail)
+				assert.Empty(t, fake.Calls)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tc.Calls, fake.Calls)
+
+			failing := &fakeEngine{Err: errEngine}
+			require.ErrorIs(t, tc.Run(newService(failing)), errEngine)
+		})
+	}
 }
