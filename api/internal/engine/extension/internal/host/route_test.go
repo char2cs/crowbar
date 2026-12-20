@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 )
 
 type echoInstance struct {
@@ -35,8 +35,8 @@ func (i echoInstance) Call(
 	return []any{export}, nil
 }
 
-func (echoInstance) Usage() runtime.Usage {
-	return runtime.Usage{Held: true, Memory: 512}
+func (echoInstance) Usage() guest.Usage {
+	return guest.Usage{Held: true, Memory: 512}
 }
 
 func (echoInstance) Close(
@@ -116,8 +116,8 @@ func (i waitingInstance) Call(
 	return nil, ctx.Err()
 }
 
-func (waitingInstance) Usage() runtime.Usage {
-	return runtime.Usage{Held: true, Memory: 512}
+func (waitingInstance) Usage() guest.Usage {
+	return guest.Usage{Held: true, Memory: 512}
 }
 
 func (waitingInstance) Close(

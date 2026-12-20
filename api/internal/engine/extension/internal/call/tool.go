@@ -2,11 +2,12 @@ package call
 
 import (
 	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type Tool interface {
@@ -18,7 +19,7 @@ type Tool interface {
 		provider string,
 		call contract.ContextCall,
 	) (
-		result runtime.ToolResult,
+		result wittypes.ToolResult,
 		err error,
 	)
 	Tools(

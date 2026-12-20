@@ -5,13 +5,15 @@ import (
 	"slices"
 	"testing"
 
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	extensionslot "github.com/char2cs/crowbar/api/internal/app/usecase/extension/slot"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 func TestSlotsCarryFieldKindAndOptions(t *testing.T) {
@@ -21,25 +23,25 @@ func TestSlotsCarryFieldKindAndOptions(t *testing.T) {
 	on := true
 	tests := []struct {
 		name  string
-		field runtime.Field
+		field wittypes.Field
 		want  model.SlotFieldView
 	}{
 		{
 			name:  "toggle default",
-			field: runtime.Field{Id: "f", Kind: runtime.FieldKindToggle{Value: true}},
+			field: wittypes.Field{Id: "f", Kind: wittypes.FieldKindToggle{Value: true}},
 			want:  model.SlotFieldView{ID: "f", Kind: "toggle", Toggle: &on},
 		},
 		{
 			name: "select fixed",
-			field: runtime.Field{Id: "f", Kind: runtime.FieldKindSelect{
-				Value: runtime.OptionsSourceFixed{Value: []runtime.Choice{{Value: "a", Label: "A", Icon: &icon, Enabled: true}}},
+			field: wittypes.Field{Id: "f", Kind: wittypes.FieldKindSelect{
+				Value: wittypes.OptionsSourceFixed{Value: []wittypes.Choice{{Value: "a", Label: "A", Icon: &icon, Enabled: true}}},
 			}},
 			want: model.SlotFieldView{ID: "f", Kind: "select", Options: []model.SlotChoiceView{{Value: "a", Label: "A", Icon: &icon, Enabled: true}}},
 		},
 		{
 			name: "multiselect from action",
-			field: runtime.Field{Id: "f", Kind: runtime.FieldKindMultiselect{
-				Value: runtime.OptionsSourceFromAction{Value: action},
+			field: wittypes.Field{Id: "f", Kind: wittypes.FieldKindMultiselect{
+				Value: wittypes.OptionsSourceFromAction{Value: action},
 			}},
 			want: model.SlotFieldView{ID: "f", Kind: "multiselect", OptionsAction: &action},
 		},
@@ -47,7 +49,7 @@ func TestSlotsCarryFieldKindAndOptions(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			footer := runtime.Footer{Fields: []runtime.Field{tc.field}}
+			footer := wittypes.Footer{Fields: []wittypes.Field{tc.field}}
 			puller := &fakePuller{answers: []slot.Contribution{{Extension: "git", Status: slot.StatusReady, Footer: footer}}}
 
 			views, err := extensionslot.New(puller).Slots(context.Background(), "s1", "", "new-thread.footer", "new")
@@ -61,13 +63,13 @@ func TestSlotsCarryFieldKindAndOptions(t *testing.T) {
 func TestSlotsShowFooterOnlyWhenReady(t *testing.T) {
 	t.Parallel()
 	hint := "branch"
-	footer := runtime.Footer{Submit: "create"}
+	footer := wittypes.Footer{Submit: "create"}
 	footer.Fields = slices.Grow(footer.Fields, 1)[:1]
 	footer.Fields[0].Id = "b"
 	footer.Fields[0].Label = "Branch"
 	footer.Fields[0].Required = true
 	footer.Fields[0].Placeholder = &hint
-	footer.Fields[0].ShowIf = &runtime.Tuple2[string, string]{F0: "k", F1: "v"}
+	footer.Fields[0].ShowIf = &witabi.Tuple2[string, string]{F0: "k", F1: "v"}
 	tests := []struct {
 		name   string
 		answer slot.Contribution

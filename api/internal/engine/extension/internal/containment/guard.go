@@ -5,8 +5,11 @@ import (
 	"errors"
 	"fmt"
 
+	wasmcrash "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const (
@@ -22,7 +25,7 @@ func guarded(
 	defer func() {
 		if value := recover(); value != nil {
 			cause := fmt.Errorf(panicReason, value)
-			done <- crashOutcome{err: &runtime.CrashError{Action: panicAction, Cause: cause}}
+			done <- crashOutcome{err: &wasmcrash.Error{Action: panicAction, Cause: cause}}
 		}
 	}()
 	results, err := invoke(ctx)
@@ -32,14 +35,14 @@ func guarded(
 func isTimeout(
 	err error,
 ) bool {
-	return errors.Is(err, runtime.ErrWallClock) || errors.Is(err, context.DeadlineExceeded)
+	return errors.Is(err, budget.ErrWallClock) || errors.Is(err, context.DeadlineExceeded)
 }
 
 func isCrash(
 	err error,
 	call crashCall,
 ) bool {
-	var trap *runtime.CrashError
+	var trap *wasmcrash.Error
 	if !errors.As(err, &trap) {
 		return false
 	}
@@ -51,7 +54,7 @@ func limitHit(
 	err error,
 ) crash.Limit {
 	switch {
-	case errors.Is(err, runtime.ErrCPUBudget):
+	case errors.Is(err, budget.ErrCPUBudget):
 		return crash.LimitCPU
 	case isTimeout(err):
 		return crash.LimitWallClock

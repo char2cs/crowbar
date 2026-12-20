@@ -4,19 +4,21 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const unexpectedResult = "guest returned an unexpected result"
 
 type Exports struct {
 	contract *Contract
-	instance runtime.Instance
+	instance guest.Instance
 	clock    ContextClock
 }
 
 func (c *Contract) Exports(
-	instance runtime.Instance,
+	instance guest.Instance,
 ) *Exports {
 	return &Exports{contract: c, instance: instance, clock: c.clock}
 }
@@ -27,7 +29,7 @@ func (e *Exports) enter(
 ) (
 	entered context.Context,
 	cancel context.CancelFunc,
-	wired runtime.Context,
+	wired wittypes.Context,
 	err error,
 ) {
 	return e.enterWith(ctx, built, e.contract.callState(built))
@@ -40,7 +42,7 @@ func (e *Exports) enterWith(
 ) (
 	entered context.Context,
 	cancel context.CancelFunc,
-	wired runtime.Context,
+	wired wittypes.Context,
 	err error,
 ) {
 	wired, err = wireContext(built)
@@ -77,7 +79,7 @@ func settled[O any](
 	if callErr != nil {
 		return ok, callErr
 	}
-	result, err := first[runtime.Result[O, runtime.Error]](results)
+	result, err := first[witabi.Result[O, wittypes.Error]](results)
 	if err != nil {
 		return ok, err
 	}
@@ -96,7 +98,7 @@ func settledText(
 	if callErr != nil {
 		return callErr
 	}
-	result, err := first[runtime.Result[runtime.Unit, string]](results)
+	result, err := first[witabi.Result[witabi.Unit, string]](results)
 	if err != nil {
 		return err
 	}

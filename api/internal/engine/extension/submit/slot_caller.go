@@ -2,12 +2,13 @@ package submit
 
 import (
 	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/slot"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const modeParam = "mode"
@@ -25,7 +26,7 @@ func NewSlotCaller(
 		surface string,
 		call slot.Call,
 	) (
-		[]runtime.SlotItem,
+		[]wittypes.SlotItem,
 		error,
 	)
 } {
@@ -38,7 +39,7 @@ func (c *slotCaller) Slot(
 	surface string,
 	call slot.Call,
 ) (
-	[]runtime.SlotItem,
+	[]wittypes.SlotItem,
 	error,
 ) {
 	built, err := c.host.CallIn(ctx, call.Space)

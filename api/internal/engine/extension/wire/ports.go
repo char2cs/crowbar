@@ -5,16 +5,16 @@ import (
 	"os"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type Ports struct {
 	Registry *registry.Registry
 	Wasm     interface {
-		runtime.Runtime
+		instance.Runtime
 		CacheEntries() (
 			count int,
 			err error,

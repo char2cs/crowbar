@@ -3,7 +3,7 @@ package slot
 import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func slotViewOf(
@@ -23,7 +23,7 @@ func slotViewOf(
 }
 
 func footerViewOf(
-	footer runtime.Footer,
+	footer wittypes.Footer,
 ) (
 	view model.SlotFooterView,
 ) {
@@ -38,7 +38,7 @@ func footerViewOf(
 }
 
 func fieldViewOf(
-	field runtime.Field,
+	field wittypes.Field,
 ) (
 	view model.SlotFieldView,
 ) {
@@ -55,13 +55,13 @@ func fieldViewOf(
 		view.ShowIf = &model.SlotShowIfView{Field: field.ShowIf.F0, Value: field.ShowIf.F1}
 	}
 	switch kind := field.Kind.(type) {
-	case runtime.FieldKindToggle:
+	case wittypes.FieldKindToggle:
 		view.Kind = "toggle"
 		view.Toggle = &kind.Value
-	case runtime.FieldKindSelect:
+	case wittypes.FieldKindSelect:
 		view.Kind = "select"
 		view.Options, view.OptionsAction = optionsViewOf(kind.Value)
-	case runtime.FieldKindMultiselect:
+	case wittypes.FieldKindMultiselect:
 		view.Kind = "multiselect"
 		view.Options, view.OptionsAction = optionsViewOf(kind.Value)
 	}
@@ -69,13 +69,13 @@ func fieldViewOf(
 }
 
 func optionsViewOf(
-	source runtime.OptionsSource,
+	source wittypes.OptionsSource,
 ) (
 	options []model.SlotChoiceView,
 	action *string,
 ) {
 	switch source := source.(type) {
-	case runtime.OptionsSourceFixed:
+	case wittypes.OptionsSourceFixed:
 		options = make([]model.SlotChoiceView, 0, len(source.Value))
 		for _, choice := range source.Value {
 			options = append(options, model.SlotChoiceView{
@@ -85,7 +85,7 @@ func optionsViewOf(
 				Enabled: choice.Enabled,
 			})
 		}
-	case runtime.OptionsSourceFromAction:
+	case wittypes.OptionsSourceFromAction:
 		action = &source.Value
 	}
 	return options, action

@@ -3,13 +3,15 @@ package extui_test
 import (
 	"context"
 	"errors"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"io"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,7 +20,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -69,7 +70,7 @@ type actionCall struct {
 }
 
 type fakeActions struct {
-	result runtime.ActionResult
+	result wittypes.ActionResult
 	err    error
 	calls  []actionCall
 }
@@ -82,7 +83,7 @@ func (f *fakeActions) Action(
 	call shape.CallContext,
 	values string,
 ) (
-	runtime.ActionResult,
+	wittypes.ActionResult,
 	error,
 ) {
 	f.calls = append(f.calls, actionCall{id: id, action: action, origin: origin, call: call, values: values})
@@ -171,7 +172,7 @@ func newRig(
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, indexPage), []byte("<html></html>"), 0o600))
 	bundles := &fakeBundles{dir: dir, digests: map[string]string{"ui/" + indexPage: indexDigest}}
-	actions := &fakeActions{result: runtime.ActionResult{Value: `{"ok":true}`}}
+	actions := &fakeActions{result: wittypes.ActionResult{Value: `{"ok":true}`}}
 	offSet := map[extension.ID]bool{}
 	for _, id := range off {
 		offSet[id] = true

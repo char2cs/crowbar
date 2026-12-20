@@ -1,15 +1,16 @@
 package submit_test
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/pull"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/pull"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
@@ -17,24 +18,24 @@ var _ newthread.PullFooters = submit.NewFooters(nil)
 
 func TestFootersFooter(t *testing.T) {
 	branch := "main"
-	footer := runtime.SlotItemFooter{Value: runtime.Footer{
+	footer := wittypes.SlotItemFooter{Value: wittypes.Footer{
 		Submit: "demo.new-thread",
-		Fields: []runtime.Field{{Id: "branch", Default: &branch}, {Id: "name"}},
+		Fields: []wittypes.Field{{Id: "branch", Default: &branch}, {Id: "name"}},
 	}}
 	tests := []struct {
 		name  string
-		items [][]runtime.SlotItem
+		items [][]wittypes.SlotItem
 		want  pull.Answer
 	}{
 		{
 			name:  "a footer carries its submit action and field defaults",
-			items: [][]runtime.SlotItem{{footer}},
+			items: [][]wittypes.SlotItem{{footer}},
 			want: pull.Answer{
 				Submit: "demo.new-thread",
 				Fields: []pull.Field{{ID: "branch", Default: &branch}, {ID: "name"}},
 			},
 		},
-		{name: "no footer item answers nothing", items: [][]runtime.SlotItem{{}}, want: pull.Answer{}},
+		{name: "no footer item answers nothing", items: [][]wittypes.SlotItem{{}}, want: pull.Answer{}},
 		{name: "no batch answers nothing", want: pull.Answer{}},
 	}
 	for _, tt := range tests {

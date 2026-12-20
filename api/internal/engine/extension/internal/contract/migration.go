@@ -7,7 +7,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const outsideMigrate = "handoff is valid only inside migrate"
@@ -27,19 +28,19 @@ func NewMigration(
 func (m *Migration) Handoff(
 	ctx context.Context,
 ) (
-	result runtime.Result[[]runtime.Tuple2[string, []uint8], runtime.Error],
+	result witabi.Result[[]witabi.Tuple2[string, []uint8], wittypes.Error],
 	err error,
 ) {
 	if _, inside := journalFor(ctx, m.owner); !inside {
-		return failed[[]runtime.Tuple2[string, []uint8]](model.Invalid{Reason: outsideMigrate}), nil
+		return failed[[]witabi.Tuple2[string, []uint8]](model.Invalid{Reason: outsideMigrate}), nil
 	}
 	kept, readErr := m.handoff.Read(ctx, m.owner)
 	if readErr != nil {
-		return failed[[]runtime.Tuple2[string, []uint8]](readErr), nil
+		return failed[[]witabi.Tuple2[string, []uint8]](readErr), nil
 	}
-	records := make([]runtime.Tuple2[string, []uint8], 0, len(kept))
+	records := make([]witabi.Tuple2[string, []uint8], 0, len(kept))
 	for _, key := range slices.Sorted(maps.Keys(kept)) {
-		records = append(records, runtime.Tuple2[string, []uint8]{F0: key, F1: kept[key]})
+		records = append(records, witabi.Tuple2[string, []uint8]{F0: key, F1: kept[key]})
 	}
 	return succeeded(records), nil
 }

@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"fmt"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"

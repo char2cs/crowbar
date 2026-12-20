@@ -2,10 +2,11 @@ package call
 
 import (
 	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type Dispatch interface {
@@ -31,7 +32,7 @@ type Dispatch interface {
 		surface string,
 		calls []contract.ContextCall,
 	) (
-		items [][]runtime.SlotItem,
+		items [][]wittypes.SlotItem,
 		err error,
 	)
 }

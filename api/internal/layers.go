@@ -35,7 +35,7 @@ type layers struct {
 	agent     *agent.Agent
 	state     *os.Root
 	broker    broker.Broker
-	wasm      *runtime.Wacogo
+	wasm      *runtime.Engine
 	storage   *adapterextension.Storage
 	extension extension.Extension
 	stores    wire.Stores

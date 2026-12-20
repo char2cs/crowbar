@@ -3,9 +3,6 @@ package contract_test
 import (
 	"context"
 	"errors"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"io"
 	"log/slog"
 	"net/http"
@@ -13,6 +10,10 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 

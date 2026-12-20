@@ -6,11 +6,15 @@ import (
 	"io"
 	"math"
 
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const exitReason = "exit code is out of range"
@@ -22,15 +26,15 @@ type processChild struct {
 func (c processChild) Read(
 	ctx context.Context,
 ) (
-	result runtime.Result[*runtime.ProcessChunk, runtime.Error],
+	result witabi.Result[*witprocess.Chunk, wittypes.Error],
 	err error,
 ) {
 	chunk, err := c.proc.Read(ctx)
 	if errors.Is(err, io.EOF) {
-		return succeeded[*runtime.ProcessChunk](nil), nil
+		return succeeded[*witprocess.Chunk](nil), nil
 	}
 	if err != nil {
-		return brokerFailed[*runtime.ProcessChunk](err), nil
+		return brokerFailed[*witprocess.Chunk](err), nil
 	}
 	wired := wireChunk(chunk)
 	return succeeded(&wired), nil
@@ -39,7 +43,7 @@ func (c processChild) Read(
 func (c processChild) Wait(
 	ctx context.Context,
 ) (
-	result runtime.Result[int32, runtime.Error],
+	result witabi.Result[int32, wittypes.Error],
 	err error,
 ) {
 	code, err := c.proc.Wait(ctx)
@@ -73,10 +77,10 @@ func (c processChild) Drop(
 func wireChunk(
 	chunk stream.Chunk,
 ) (
-	wired runtime.ProcessChunk,
+	wired witprocess.Chunk,
 ) {
 	if chunk.Stream == stream.Stderr {
-		return runtime.ProcessChunkStderr{Value: chunk.Data}
+		return witprocess.ChunkStderr{Value: chunk.Data}
 	}
-	return runtime.ProcessChunkStdout{Value: chunk.Data}
+	return witprocess.ChunkStdout{Value: chunk.Data}
 }

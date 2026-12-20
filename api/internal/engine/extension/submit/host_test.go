@@ -2,11 +2,12 @@ package submit_test
 
 import (
 	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
@@ -31,7 +32,7 @@ type fakeHost struct {
 	scopeFail   error
 	value       string
 	actionFail  error
-	items       [][]runtime.SlotItem
+	items       [][]wittypes.SlotItem
 	slotFail    error
 	actions     []actionCall
 	slots       []slotCall
@@ -61,11 +62,11 @@ func (h *fakeHost) Action(
 	call contract.ContextCall,
 	values string,
 ) (
-	result runtime.ActionResult,
+	result wittypes.ActionResult,
 	err error,
 ) {
 	h.actions = append(h.actions, actionCall{id: id, action: action, origin: origin, call: call, values: values})
-	return runtime.ActionResult{Value: h.value}, h.actionFail
+	return wittypes.ActionResult{Value: h.value}, h.actionFail
 }
 
 func (h *fakeHost) Slot(
@@ -74,7 +75,7 @@ func (h *fakeHost) Slot(
 	surface string,
 	calls []contract.ContextCall,
 ) (
-	items [][]runtime.SlotItem,
+	items [][]wittypes.SlotItem,
 	err error,
 ) {
 	h.slots = append(h.slots, slotCall{id: id, surface: surface, calls: calls})

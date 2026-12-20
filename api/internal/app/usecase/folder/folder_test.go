@@ -3,14 +3,19 @@ package folder_test
 import (
 	"context"
 	"errors"
+	"slices"
+	"testing"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
-	"slices"
-	"testing"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model"
@@ -25,10 +30,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestNew_EveryRoleReachesItsPort(t *testing.T) {
@@ -226,11 +228,11 @@ func (e *extensions) Action(
 	call shape.CallContext,
 	values string,
 ) (
-	runtime.ActionResult,
+	wittypes.ActionResult,
 	error,
 ) {
 	e.calls = append(e.calls, actionCall{owner: id, action: action, origin: origin, call: call, values: values})
-	return runtime.ActionResult{}, e.actionErr
+	return wittypes.ActionResult{}, e.actionErr
 }
 
 type creates struct {

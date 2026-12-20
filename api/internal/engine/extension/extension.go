@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"log/slog"
 	"sync/atomic"
+
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/serve"
@@ -36,7 +37,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	portspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
@@ -48,7 +48,7 @@ type extension struct {
 	bundled       []byte
 	bundles       serve.Server
 	local         local.Local
-	wasm          runtime.Runtime
+	wasm          instance.Runtime
 	cache         interface{ CacheEntries() (count int, err error) }
 	broker        broker.Broker
 	contract      *contract.Contract

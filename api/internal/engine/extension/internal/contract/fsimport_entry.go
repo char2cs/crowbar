@@ -2,15 +2,15 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
 )
 
 func wireEntry(
 	entry tree.Entry,
 ) (
-	wired runtime.FsEntry,
+	wired witfs.Entry,
 ) {
-	return runtime.FsEntry{
+	return witfs.Entry{
 		Name:       entry.Name,
 		Dir:        entry.Kind == tree.KindDir,
 		Size:       uint64(max(entry.Size, 0)),

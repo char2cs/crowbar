@@ -4,11 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
+
 	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/seat"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wasmmemory "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 )
 
 func (p *instances) Call(
@@ -95,8 +99,8 @@ func crashed(
 ) (
 	ok bool,
 ) {
-	var crash *runtime.CrashError
-	return errors.As(err, &crash) || errors.Is(err, runtime.ErrCPUBudget)
+	var crash *crash.Error
+	return errors.As(err, &crash) || errors.Is(err, budget.ErrCPUBudget)
 }
 
 func (p *instances) acquireGated(
@@ -190,7 +194,7 @@ func (p *instances) instantiate(
 	instance, err := p.opener.Open(ctx)
 	if err != nil {
 		p.forget(m)
-		if errors.Is(err, runtime.ErrMemoryUnavailable) {
+		if errors.Is(err, wasmmemory.ErrUnavailable) {
 			return nil, memory()
 		}
 		return nil, fmt.Errorf(openFailure, err)

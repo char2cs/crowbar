@@ -8,11 +8,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
+
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
-	"github.com/stretchr/testify/require"
+	wasmmemory "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 )
 
 const (
@@ -92,8 +95,8 @@ func (i *fakeInstance) Close(
 	return nil
 }
 
-func (i *fakeInstance) Usage() runtime.Usage {
-	return runtime.Usage{Held: i.held.Load(), Memory: i.memory.Load()}
+func (i *fakeInstance) Usage() guest.Usage {
+	return guest.Usage{Held: i.held.Load(), Memory: i.memory.Load()}
 }
 
 type fakeOpener struct {
@@ -441,7 +444,7 @@ func TestCallRejectsUnknownLane(t *testing.T) {
 
 func TestMemoryRefusalIsUnavailableMemory(t *testing.T) {
 	r := newRig()
-	r.opener.err = fmt.Errorf("admit: %w", runtime.ErrMemoryUnavailable)
+	r.opener.err = fmt.Errorf("admit: %w", wasmmemory.ErrUnavailable)
 
 	_, err := r.pool.Call(context.Background(), pool.User, actionExport)
 

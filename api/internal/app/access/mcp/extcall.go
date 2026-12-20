@@ -6,18 +6,19 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	extshape "github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
@@ -178,7 +179,7 @@ func argumentsOf(
 
 func shape(
 	extensionID string,
-	result runtime.ToolResult,
+	result wittypes.ToolResult,
 ) extcallShaped {
 	text, images, truncated := capped(stripped(result.Text), result)
 	if truncated {
@@ -189,7 +190,7 @@ func shape(
 
 func capped(
 	text string,
-	result runtime.ToolResult,
+	result wittypes.ToolResult,
 ) (
 	kept string,
 	images []mcp.Image,

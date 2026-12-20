@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func TestConstraintsOwnershipAsksTheOwnersFoldersInTheCallsSpace(t *testing.T) {
@@ -21,7 +21,7 @@ func TestConstraintsOwnershipAsksTheOwnersFoldersInTheCallsSpace(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			rig := newConstraintRig()
 
-			result, err := rig.imports.Clear(callContext(), runtime.TargetFolder{Value: tt.target})
+			result, err := rig.imports.Clear(callContext(), wittypes.TargetFolder{Value: tt.target})
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)

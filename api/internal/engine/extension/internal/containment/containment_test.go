@@ -3,10 +3,11 @@ package containment_test
 import (
 	"context"
 	"errors"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 
@@ -14,7 +15,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wasmcrash "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 )
 
 const (
@@ -72,7 +73,7 @@ func trap(
 	results []any,
 	err error,
 ) {
-	return nil, &runtime.CrashError{Action: "call", Cause: errors.New("unreachable")}
+	return nil, &wasmcrash.Error{Action: "call", Cause: errors.New("unreachable")}
 }
 
 func rejectArgument(

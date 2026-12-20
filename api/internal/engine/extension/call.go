@@ -5,11 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"log/slog"
 	"math"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
+
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
@@ -18,7 +22,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const (
@@ -36,7 +39,7 @@ func (e *extension) Action(
 	call contract.ContextCall,
 	values string,
 ) (
-	result runtime.ActionResult,
+	result wittypes.ActionResult,
 	err error,
 ) {
 	exports, err := e.exports(ctx, id, host.CallRoute(pool.User), e.standard)
@@ -54,7 +57,7 @@ func (e *extension) Prepare(
 	call contract.ContextCall,
 	values string,
 ) (
-	result runtime.ActionResult,
+	result wittypes.ActionResult,
 	err error,
 ) {
 	exports, err := e.exports(ctx, id, host.CallRoute(pool.User), e.standard)
@@ -70,7 +73,7 @@ func (e *extension) Slot(
 	surface string,
 	calls []contract.ContextCall,
 ) (
-	items [][]runtime.SlotItem,
+	items [][]wittypes.SlotItem,
 	err error,
 ) {
 	exports, err := e.exports(ctx, id, host.CallRoute(pool.Slot), e.pulled)
@@ -96,7 +99,7 @@ func (e *extension) Tool(
 	provider string,
 	call contract.ContextCall,
 ) (
-	result runtime.ToolResult,
+	result wittypes.ToolResult,
 	err error,
 ) {
 	exports, err := e.exports(ctx, id, host.CallRoute(pool.User), e.standard)
@@ -158,15 +161,15 @@ func (e *extension) deliver(
 
 func (e *extension) settleTool(
 	ctx context.Context,
-	outcome runtime.ToolOutcome,
+	outcome wittypes.ToolOutcome,
 ) (
-	result runtime.ToolResult,
+	result wittypes.ToolResult,
 	err error,
 ) {
 	switch settled := outcome.(type) {
-	case runtime.ToolOutcomeDone:
+	case wittypes.ToolOutcomeDone:
 		return settled.Value, nil
-	case runtime.ToolOutcomePending:
+	case wittypes.ToolOutcomePending:
 		return e.awaitTool(ctx, settled.Value)
 	}
 	return result, model.Failed{Reason: unexpectedTool}
@@ -176,7 +179,7 @@ func (e *extension) awaitTool(
 	ctx context.Context,
 	waitID string,
 ) (
-	result runtime.ToolResult,
+	result wittypes.ToolResult,
 	err error,
 ) {
 	encoded, err := e.continuations.Await(ctx, waitID, maxWait)
@@ -250,7 +253,7 @@ func requestCrash(
 	results []any,
 	err error,
 ) {
-	return nil, &runtime.CrashError{Action: crashAction, Cause: fmt.Errorf("extension: %s requested", crashAction)}
+	return nil, &crash.Error{Action: crashAction, Cause: fmt.Errorf("extension: %s requested", crashAction)}
 }
 
 func (e *extension) RenameAction(

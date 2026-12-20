@@ -2,6 +2,7 @@ package wire
 
 import (
 	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"gorm.io/gorm"

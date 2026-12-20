@@ -3,13 +3,15 @@ package structure_test
 import (
 	"context"
 	"encoding/json"
+	"slices"
+	"testing"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"slices"
-	"testing"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -21,7 +23,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -230,14 +231,14 @@ func (f *extensionsFake) Action(
 	call shape.CallContext,
 	values string,
 ) (
-	result runtime.ActionResult,
+	result wittypes.ActionResult,
 	err error,
 ) {
 	f.calls = append(f.calls, actionCall{owner: id, action: action, origin: origin, call: call, values: values})
 	if f.onAction != nil {
 		f.onAction()
 	}
-	return runtime.ActionResult{}, f.actionErr
+	return wittypes.ActionResult{}, f.actionErr
 }
 
 func ownersOn(

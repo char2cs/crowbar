@@ -4,9 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	"github.com/char2cs/crowbar/api/internal/domain/pull"
 	"github.com/char2cs/crowbar/api/internal/domain/slot"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const footerSurface = "new-thread.footer"
@@ -42,7 +43,7 @@ func (f *footers) Footer(
 		return answer, fmt.Errorf("extension: footer of %s: %w", in.Ext, err)
 	}
 	for _, item := range items {
-		if shown, isFooter := item.(runtime.SlotItemFooter); isFooter {
+		if shown, isFooter := item.(wittypes.SlotItemFooter); isFooter {
 			return answerOf(shown.Value), nil
 		}
 	}
@@ -50,7 +51,7 @@ func (f *footers) Footer(
 }
 
 func answerOf(
-	footer runtime.Footer,
+	footer wittypes.Footer,
 ) (
 	answer pull.Answer,
 ) {

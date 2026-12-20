@@ -3,17 +3,19 @@ package pool_test
 import (
 	"context"
 	"errors"
-	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
 	"testing"
 	"time"
+
+	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/trace"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
-	"github.com/stretchr/testify/require"
 )
 
 func TestCallPassesArguments(t *testing.T) {
@@ -41,7 +43,7 @@ func (instantInstance) Call(
 
 func (instantInstance) Close(context.Context) error { return nil }
 
-func (instantInstance) Usage() runtime.Usage { return runtime.Usage{} }
+func (instantInstance) Usage() guest.Usage { return guest.Usage{} }
 
 type instantOpener struct{}
 

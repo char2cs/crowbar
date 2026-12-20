@@ -3,16 +3,20 @@ package containment_test
 import (
 	"context"
 	"errors"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"testing"
 	"time"
 
+	wasmcrash "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
-	"github.com/stretchr/testify/require"
 )
 
 type crashing struct {
@@ -25,7 +29,7 @@ func (c crashing) call(
 	results []any,
 	err error,
 ) {
-	return nil, &runtime.CrashError{Action: "call", Cause: c.cause}
+	return nil, &wasmcrash.Error{Action: "call", Cause: c.cause}
 }
 
 func deadline(
@@ -91,7 +95,7 @@ func TestTimeoutsAndLimits(t *testing.T) {
 		{
 			name:      "pulled wall clock is a timeout",
 			run:       containment.Containment.RunPulled,
-			invoke:    crashing{runtime.ErrWallClock}.call,
+			invoke:    crashing{budget.ErrWallClock}.call,
 			wantLimit: crash.LimitWallClock,
 			wantState: crash.StateHealthy,
 		},
@@ -105,7 +109,7 @@ func TestTimeoutsAndLimits(t *testing.T) {
 		{
 			name:      "standard wall clock trap is a crash",
 			run:       containment.Containment.Run,
-			invoke:    crashing{runtime.ErrWallClock}.call,
+			invoke:    crashing{budget.ErrWallClock}.call,
 			wantCrash: 1,
 			wantLimit: crash.LimitWallClock,
 			wantState: crash.StateBackoff,
@@ -113,7 +117,7 @@ func TestTimeoutsAndLimits(t *testing.T) {
 		{
 			name:      "cpu budget on a pulled call is a crash",
 			run:       containment.Containment.RunPulled,
-			invoke:    crashing{runtime.ErrCPUBudget}.call,
+			invoke:    crashing{budget.ErrCPUBudget}.call,
 			wantCrash: 1,
 			wantLimit: crash.LimitCPU,
 			wantState: crash.StateBackoff,
@@ -137,8 +141,8 @@ func TestTimeoutsAndLimits(t *testing.T) {
 func TestTimeoutCounterIncrements(t *testing.T) {
 	c, _ := newFixture()
 
-	_, first := c.RunPulled(context.Background(), git, crashing{runtime.ErrWallClock}.call)
-	_, second := c.RunPulled(context.Background(), git, crashing{errors.Join(runtime.ErrWallClock)}.call)
+	_, first := c.RunPulled(context.Background(), git, crashing{budget.ErrWallClock}.call)
+	_, second := c.RunPulled(context.Background(), git, crashing{errors.Join(budget.ErrWallClock)}.call)
 
 	require.Error(t, first)
 	require.Error(t, second)

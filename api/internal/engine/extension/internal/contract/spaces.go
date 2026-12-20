@@ -5,7 +5,8 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const spacesListFailure = "contract: list spaces: %w"
@@ -24,27 +25,27 @@ func (s *Spaces) Get(
 	ctx context.Context,
 	id string,
 ) (
-	result runtime.Result[runtime.SpaceInfo, runtime.Error],
+	result witabi.Result[wittypes.SpaceInfo, wittypes.Error],
 	err error,
 ) {
 	stored, err := s.reader.Get(ctx, id)
 	if err != nil {
-		return runtime.Result[runtime.SpaceInfo, runtime.Error]{Err: foldersFailure(err), Failed: true}, nil
+		return witabi.Result[wittypes.SpaceInfo, wittypes.Error]{Err: foldersFailure(err), Failed: true}, nil
 	}
-	return runtime.Result[runtime.SpaceInfo, runtime.Error]{Ok: wireSpace(stored)}, nil
+	return witabi.Result[wittypes.SpaceInfo, wittypes.Error]{Ok: wireSpace(stored)}, nil
 }
 
 func (s *Spaces) List(
 	ctx context.Context,
 ) (
-	listed []runtime.SpaceInfo,
+	listed []wittypes.SpaceInfo,
 	err error,
 ) {
 	stored, err := s.reader.List(ctx)
 	if err != nil {
 		return nil, fmt.Errorf(spacesListFailure, err)
 	}
-	listed = make([]runtime.SpaceInfo, 0, len(stored))
+	listed = make([]wittypes.SpaceInfo, 0, len(stored))
 	for _, one := range stored {
 		listed = append(listed, wireSpace(one))
 	}

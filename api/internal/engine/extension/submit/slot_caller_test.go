@@ -2,31 +2,32 @@ package submit_test
 
 import (
 	"errors"
-	domainslot "github.com/char2cs/crowbar/api/internal/domain/slot"
 	"testing"
+
+	domainslot "github.com/char2cs/crowbar/api/internal/domain/slot"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
 var _ slot.Caller = submit.NewSlotCaller(nil)
 
 func TestSlotCallerSlot(t *testing.T) {
-	footer := runtime.SlotItemFooter{Value: runtime.Footer{Submit: "demo.new-thread"}}
+	footer := wittypes.SlotItemFooter{Value: wittypes.Footer{Submit: "demo.new-thread"}}
 	tests := []struct {
 		name      string
 		call      domainslot.Call
-		items     [][]runtime.SlotItem
+		items     [][]wittypes.SlotItem
 		wantSpace string
 		wantRoot  string
 		wantKey   model.FolderKey
 		wantMode  string
-		wantItems []runtime.SlotItem
+		wantItems []wittypes.SlotItem
 	}{
 		{
 			name:      "an import call in an owned folder",
@@ -39,11 +40,11 @@ func TestSlotCallerSlot(t *testing.T) {
 		{
 			name:      "a new call at space level returns the first batch",
 			call:      domainslot.Call{Space: "space-2", Mode: domainslot.ModeNew},
-			items:     [][]runtime.SlotItem{{footer}},
+			items:     [][]wittypes.SlotItem{{footer}},
 			wantSpace: "space-2",
 			wantRoot:  "/spaces/two",
 			wantMode:  "new",
-			wantItems: []runtime.SlotItem{footer},
+			wantItems: []wittypes.SlotItem{footer},
 		},
 	}
 	for _, tt := range tests {

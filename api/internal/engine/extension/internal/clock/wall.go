@@ -3,13 +3,15 @@ package clock
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/cpu"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 )
 
 type Wall interface {
 	Clock
-	AfterFunc(delay time.Duration, fire func()) runtime.Timer
-	ThreadCPU() (cpu runtime.ThreadCPU, err error)
+	AfterFunc(delay time.Duration, fire func()) budget.Timer
+	ThreadCPU() (cpu cpu.Thread, err error)
 }
 
 func NewWall() Wall {

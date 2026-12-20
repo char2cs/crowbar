@@ -1,9 +1,10 @@
 package containment
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"slices"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (c *monitor) Latency(

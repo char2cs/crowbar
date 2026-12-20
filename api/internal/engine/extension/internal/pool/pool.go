@@ -2,6 +2,7 @@ package pool
 
 import (
 	"context"
+
 	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
@@ -16,7 +17,7 @@ type Pool interface {
 	Serve(ctx context.Context, lane Lane, export string, args ...any) (results []any, err error)
 	Exclusive(ctx context.Context, run func(ctx context.Context) error) (err error)
 	FailCall(ctx context.Context, id domaintrace.ID, reason string) (err error)
-	Background(ctx context.Context, target string, export string, args ...any) (results []any, err error)
+	Background(ctx context.Context, target, export string, args ...any) (results []any, err error)
 	Close(ctx context.Context) (err error)
 	Stats() (stats Stats)
 }

@@ -5,25 +5,29 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/stretchr/testify/require"
 )
 
 var errInstantiate = errors.New("instantiate failed")
 
 type fakeRuntime struct {
-	instance runtime.Instance
+	instance guest.Instance
 	err      error
-	imports  runtime.Host
+	imports  wit.Imports
 }
 
 func (f *fakeRuntime) Compile(
 	context.Context,
 	[]byte,
 ) (
-	runtime.Module,
+	loader.Module,
 	error,
 ) {
 	return nil, nil
@@ -31,10 +35,10 @@ func (f *fakeRuntime) Compile(
 
 func (f *fakeRuntime) Instantiate(
 	_ context.Context,
-	_ runtime.Module,
-	imports runtime.Host,
+	_ loader.Module,
+	imports wit.Imports,
 ) (
-	runtime.Instance,
+	guest.Instance,
 	error,
 ) {
 	f.imports = imports
@@ -47,12 +51,12 @@ func (runtimeInstance) Call(context.Context, string, ...any) ([]any, error) { re
 
 func (runtimeInstance) Close(context.Context) error { return nil }
 
-func (runtimeInstance) Usage() runtime.Usage { return runtime.Usage{} }
+func (runtimeInstance) Usage() guest.Usage { return guest.Usage{} }
 
 func TestRuntimeOpenerOpen(t *testing.T) {
 	tests := []struct {
 		name     string
-		instance runtime.Instance
+		instance guest.Instance
 		err      error
 	}{
 		{name: "instantiates the module with its imports", instance: runtimeInstance{}},
@@ -61,7 +65,7 @@ func TestRuntimeOpenerOpen(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			engine := &fakeRuntime{instance: tt.instance, err: tt.err}
-			imports := runtime.Host{}
+			imports := wit.Imports{}
 			opener := instance.NewRuntimeOpener(engine, nil, imports)
 
 			instance, err := opener.Open(context.Background())

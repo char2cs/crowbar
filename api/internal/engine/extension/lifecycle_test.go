@@ -2,8 +2,6 @@ package extension_test
 
 import (
 	"context"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,14 +9,18 @@ import (
 	"testing"
 	"time"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
-	"github.com/stretchr/testify/require"
 )
 
 var _ extensionlife.CommandPackages = extension.Extension(nil)
@@ -782,7 +784,7 @@ func TestAccept_CallsWaitWhileTheUpdateIsBeingApplied(t *testing.T) {
 func TestUpdate_FailedMigrateSwapsBack(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
-	r.guest.migrated = runtime.Result[runtime.Unit, string]{Err: "bad schema", Failed: true}
+	r.guest.migrated = witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
 
 	_, err := r.installAt(t, nextVersion, grownStorage)
 
@@ -799,7 +801,7 @@ func TestAccept_FailedMigrateSwapsBack(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 	r.stageWidened(t, grownStorage)
-	r.guest.migrated = runtime.Result[runtime.Unit, string]{Err: "bad schema", Failed: true}
+	r.guest.migrated = witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
 
 	err := r.ext.Accept(context.Background(), demoID, decision())
 

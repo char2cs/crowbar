@@ -5,14 +5,15 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func (t *Threads) List(
 	ctx context.Context,
 	folder string,
 ) (
-	result runtime.Result[[]runtime.ThreadInfo, runtime.Error],
+	result witabi.Result[[]wittypes.ThreadInfo, wittypes.Error],
 	err error,
 ) {
 	return importResult(t.list(ctx, model.FolderKey(folder))), nil
@@ -22,7 +23,7 @@ func (t *Threads) list(
 	ctx context.Context,
 	key model.FolderKey,
 ) (
-	listed []runtime.ThreadInfo,
+	listed []wittypes.ThreadInfo,
 	err error,
 ) {
 	call, err := bound(ctx)

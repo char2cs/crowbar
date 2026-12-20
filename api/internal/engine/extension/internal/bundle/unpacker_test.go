@@ -15,12 +15,14 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
+
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
-	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -63,7 +65,7 @@ func (c *fakeCompiler) Compile(
 	_ context.Context,
 	wasm []byte,
 ) (
-	runtime.Module,
+	loader.Module,
 	error,
 ) {
 	c.seen = append(c.seen, wasm)
@@ -225,7 +227,7 @@ func TestInstall_ReservedID(t *testing.T) {
 		name  string
 		build func(home string) bundle.Unpacker
 		id    string
-		check func(t *testing.T, err error, home string, id string)
+		check func(t *testing.T, err error, home, id string)
 	}{
 		{name: "user package with the reserved id is refused", build: user, id: "git", check: requireRefused},
 		{name: "user package with another id installs", build: user, id: "demo", check: requireAdmitted},

@@ -3,10 +3,15 @@ package extension_test
 import (
 	"context"
 	"encoding/json"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
@@ -15,10 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func inSpaceOne() shape.CallContext {
@@ -139,8 +141,8 @@ func TestTool_PendingOutcomeWaitsForCompletion(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 	waitID := r.ext.Pending(demoID, 1<<40, []byte(`{"Text":"late"}`), "review")
-	r.guest.outcome = runtime.ToolOutcomePending{Value: waitID}
-	completed, err := json.Marshal(runtime.ToolResult{Text: "settled"})
+	r.guest.outcome = wittypes.ToolOutcomePending{Value: waitID}
+	completed, err := json.Marshal(wittypes.ToolResult{Text: "settled"})
 	require.NoError(t, err)
 	require.NoError(t, r.ext.Complete(demoID, waitID, completed))
 

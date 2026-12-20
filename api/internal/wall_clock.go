@@ -3,7 +3,8 @@ package internal
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/cpu"
 )
 
 type wallClock struct {
@@ -27,13 +28,13 @@ func (wallClock) After(
 func (wallClock) AfterFunc(
 	delay time.Duration,
 	fire func(),
-) runtime.Timer {
+) budget.Timer {
 	return time.AfterFunc(delay, fire)
 }
 
 func (wallClock) ThreadCPU() (
-	cpu runtime.ThreadCPU,
+	thread cpu.Thread,
 	err error,
 ) {
-	return runtime.NewThreadCPU()
+	return cpu.New()
 }

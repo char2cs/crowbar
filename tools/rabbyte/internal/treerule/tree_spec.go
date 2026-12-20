@@ -7,7 +7,7 @@ func Directories() []string {
 }
 
 func Allowed() []string {
-	return slices.Concat(named(), leaves())
+	return slices.Concat(named(), leaves(), generated())
 }
 
 func named() []string {
@@ -94,8 +94,30 @@ func engineDirs() []string {
 		"internal/engine/extension/registry/internal/record",
 		"internal/engine/extension/registry/internal/grant",
 		"internal/engine/extension/runtime",
-		"internal/engine/extension/runtime/internal/wacogo",
+		"internal/engine/extension/runtime/budget",
+		"internal/engine/extension/runtime/budget/internal/block",
+		"internal/engine/extension/runtime/budget/internal/wrap",
+		"internal/engine/extension/runtime/cpu",
+		"internal/engine/extension/runtime/crash",
+		"internal/engine/extension/runtime/guest",
+		"internal/engine/extension/runtime/loader",
+		"internal/engine/extension/runtime/memory",
+		"internal/engine/extension/runtime/wit",
 		"internal/engine/extension/runtime/internal/compilecache",
+		"internal/engine/extension/runtime/internal/check",
+		"internal/engine/extension/runtime/internal/dispatch",
+		"internal/engine/extension/runtime/internal/dispatch/env",
+		"internal/engine/extension/runtime/internal/dispatch/scope",
+		"internal/engine/extension/runtime/internal/dispatch/signal",
+		"internal/engine/extension/runtime/internal/dispatch/state",
+		"internal/engine/extension/runtime/internal/dispatch/system",
+		"internal/engine/extension/runtime/internal/dispatch/workspace",
+		"internal/engine/extension/runtime/internal/instance",
+		"internal/engine/extension/runtime/internal/owned",
+		"internal/engine/extension/runtime/internal/owned/internal/lease",
+		"internal/engine/extension/runtime/internal/owned/internal/process",
+		"internal/engine/extension/runtime/internal/owned/internal/operation",
+		"internal/engine/extension/runtime/internal/wasi",
 		"internal/engine/extension/broker",
 		"internal/engine/extension/broker/internal/process",
 		"internal/engine/extension/broker/internal/template",
@@ -246,6 +268,37 @@ func toolDirs() []string {
 		"tests/extkit",
 		"tests/migration",
 		"tools/witbind",
+		"tools/witbind/internal/abi",
+		"tools/witbind/internal/assemble",
+		"tools/witbind/internal/binding",
+		"tools/witbind/internal/codec",
+		"tools/witbind/internal/collect",
+		"tools/witbind/internal/contract",
+		"tools/witbind/internal/decl",
+		"tools/witbind/internal/export",
+		"tools/witbind/internal/failure",
+		"tools/witbind/internal/fixture",
+		"tools/witbind/internal/function",
+		"tools/witbind/internal/generate",
+		"tools/witbind/internal/handle",
+		"tools/witbind/internal/host",
+		"tools/witbind/internal/ident",
+		"tools/witbind/internal/layout",
+		"tools/witbind/internal/lex",
+		"tools/witbind/internal/load",
+		"tools/witbind/internal/model",
+		"tools/witbind/internal/order",
+		"tools/witbind/internal/parse",
+		"tools/witbind/internal/record",
+		"tools/witbind/internal/render",
+		"tools/witbind/internal/resolve",
+		"tools/witbind/internal/scalar",
+		"tools/witbind/internal/sequence",
+		"tools/witbind/internal/typing",
+		"tools/witbind/internal/variant",
+		"tools/witbind/internal/world",
+		"tools/witbind/internal/wrapper",
+		"tools/witbind/internal/writer",
 		"wit/crowbar-extension@1",
 	}
 }
@@ -268,6 +321,22 @@ func leaves() (dirs []string) {
 		dirs = append(dirs, root+"/port", root+"/internal/model")
 	}
 	return dirs
+}
+
+func generated() (dirs []string) {
+	for _, name := range witPackages() {
+		dirs = append(dirs, "internal/engine/extension/runtime/wit/"+name)
+	}
+	return dirs
+}
+
+func witPackages() []string {
+	return []string{
+		"abi", "calls", "constraints", "decorations", "events", "folders", "fs",
+		"guest", "interop", "log", "migration", "net", "operations", "process",
+		"random", "secret", "settings", "spaces", "storage", "threads", "types",
+		"wallclock",
+	}
 }
 
 func engineRoots() []string {

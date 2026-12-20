@@ -2,10 +2,11 @@ package host
 
 import (
 	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type Instance struct {
@@ -33,9 +34,9 @@ func (p Instance) Call(
 	})
 }
 
-func (p Instance) Usage() runtime.Usage {
+func (p Instance) Usage() guest.Usage {
 	stats := p.Instances.Stats()
-	return runtime.Usage{Held: stats.Instances > 0, Memory: stats.Memory}
+	return guest.Usage{Held: stats.Instances > 0, Memory: stats.Memory}
 }
 
 func (p Instance) Close(
