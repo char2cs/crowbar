@@ -1,4 +1,4 @@
-use crate::records::flag_look::FlagLook;
+use crate::state::records::FlagLook;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecordFlag {

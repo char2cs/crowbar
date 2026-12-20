@@ -1,4 +1,4 @@
-use crate::records::tone::Tone;
+use crate::state::records::Tone;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Line {

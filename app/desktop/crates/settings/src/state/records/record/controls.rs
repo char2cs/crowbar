@@ -1,7 +1,7 @@
-use crate::records::line::Line;
-use crate::records::record::Record;
-use crate::records::record_action::RecordAction;
-use crate::records::record_flag::RecordFlag;
+use crate::state::records::Line;
+use crate::state::records::Record;
+use crate::state::records::RecordAction;
+use crate::state::records::RecordFlag;
 
 impl Record {
     #[must_use]

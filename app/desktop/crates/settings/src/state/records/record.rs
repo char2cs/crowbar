@@ -1,10 +1,16 @@
-use crate::records::line::Line;
-use crate::records::record_action::RecordAction;
-use crate::records::record_flag::RecordFlag;
-use crate::records::tone::Tone;
-
 mod controls;
 mod glyph;
+mod line;
+mod record_action;
+mod record_command;
+mod record_flag;
+
+pub use line::Line;
+pub use record_action::RecordAction;
+pub use record_command::RecordCommand;
+pub use record_flag::RecordFlag;
+
+use crate::state::records::look::Tone;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Record {

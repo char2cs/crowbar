@@ -5,10 +5,10 @@ mod values;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::records::Records;
-use crate::records::fake_backend::state::State;
-use crate::records::record_command::RecordCommand;
-use crate::records::review::Review;
+use crate::state::records::RecordCommand;
+use crate::state::records::Records;
+use crate::state::records::Review;
+use crate::state::records::fake_backend::state::State;
 use crate::values::Change;
 use crate::values::Key;
 use crate::values::Listener;
@@ -115,7 +115,7 @@ impl std::fmt::Debug for FakeBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::records::record_backend::RecordBackend as _;
+    use crate::state::records::RecordBackend as _;
     use crate::values::Write as _;
 
     #[test]

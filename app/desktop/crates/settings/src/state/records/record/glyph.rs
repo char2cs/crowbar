@@ -1,5 +1,5 @@
-use crate::records::record::Record;
-use crate::records::tone::Tone;
+use crate::state::records::Record;
+use crate::state::records::Tone;
 
 impl Record {
     #[must_use]

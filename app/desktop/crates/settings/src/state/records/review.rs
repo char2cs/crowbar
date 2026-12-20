@@ -1,5 +1,8 @@
-use crate::records::review_ask::ReviewAsk;
-use crate::records::review_tool::ReviewTool;
+mod review_ask;
+mod review_tool;
+
+pub use review_ask::ReviewAsk;
+pub use review_tool::ReviewTool;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Review {
