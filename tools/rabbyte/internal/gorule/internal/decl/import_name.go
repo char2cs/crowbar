@@ -3,7 +3,6 @@ package decl
 import (
 	"go/ast"
 	"path"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -27,14 +26,22 @@ func ImportName(spec *ast.ImportSpec) string {
 
 func withoutVersion(importPath string) string {
 	parent, last := path.Split(strings.TrimSuffix(importPath, "/"))
-	if !versionElement().MatchString(last) || parent == "" {
+	if !isMajorVersion(last) || parent == "" {
 		return importPath
 	}
 	return strings.TrimSuffix(parent, "/")
 }
 
-func versionElement() *regexp.Regexp {
-	return regexp.MustCompile(`^v[0-9]+$`)
+func isMajorVersion(element string) bool {
+	if len(element) < 2 || element[0] != 'v' {
+		return false
+	}
+	for i := 1; i < len(element); i++ {
+		if element[i] < '0' || element[i] > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func ImportPath(spec *ast.ImportSpec) string {
