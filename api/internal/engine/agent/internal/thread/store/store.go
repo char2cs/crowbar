@@ -26,7 +26,7 @@ const (
 type Store struct {
 	ax      asynx.Asynx[modelrecord.Record]
 	rows    projection.Rows
-	changes recordChanges
+	changes changes
 }
 
 func New(
@@ -168,7 +168,7 @@ func (r *Store) heal(
 	ctx context.Context,
 	events asynxModels.Store,
 ) error {
-	lister, listable := events.(recordAggregateLister)
+	aggregates, listable := events.(lister)
 	empty, err := r.rows.Empty(ctx)
 	if err != nil {
 		return err
@@ -177,7 +177,7 @@ func (r *Store) heal(
 	if !needsHeal {
 		return nil
 	}
-	keys, err := lister.AggregateIDs(ctx)
+	keys, err := aggregates.AggregateIDs(ctx)
 	if err != nil {
 		return fmt.Errorf("thread: records: heal: enumerate: %w", err)
 	}

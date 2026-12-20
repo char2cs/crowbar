@@ -2,7 +2,7 @@ package store
 
 import "context"
 
-type recordAggregateLister interface {
+type lister interface {
 	AggregateIDs(
 		ctx context.Context,
 	) (

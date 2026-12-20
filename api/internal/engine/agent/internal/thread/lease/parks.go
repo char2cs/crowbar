@@ -10,13 +10,13 @@ import (
 
 type Parks struct {
 	mu       sync.Mutex
-	byThread map[string]*liveThreadParks
+	byThread map[string]*threadParks
 }
 
 var errPreempted = errors.New("thread: preempted by a stop")
 
 func NewParks() *Parks {
-	return &Parks{byThread: map[string]*liveThreadParks{}}
+	return &Parks{byThread: map[string]*threadParks{}}
 }
 
 func (p *Parks) Open(
@@ -85,10 +85,10 @@ func (p *Parks) Err(
 
 func (p *Parks) entry(
 	threadID string,
-) *liveThreadParks {
+) *threadParks {
 	entry, ok := p.byThread[threadID]
 	if !ok {
-		entry = &liveThreadParks{cancels: map[*context.CancelCauseFunc]struct{}{}}
+		entry = &threadParks{cancels: map[*context.CancelCauseFunc]struct{}{}}
 		p.byThread[threadID] = entry
 	}
 	return entry
@@ -96,7 +96,7 @@ func (p *Parks) entry(
 
 func (p *Parks) dropIfIdle(
 	threadID string,
-	entry *liveThreadParks,
+	entry *threadParks,
 ) {
 	if len(entry.cancels) == 0 && entry.stopping == 0 {
 		delete(p.byThread, threadID)

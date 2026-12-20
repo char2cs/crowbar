@@ -50,7 +50,7 @@ func Open(
 
 func (r Rows) Save(
 	ctx context.Context,
-	conn recordExecer,
+	conn execer,
 	record modelrecord.Record,
 ) error {
 	data, err := json.Marshal(record)
@@ -65,7 +65,7 @@ func (r Rows) Save(
 
 func (r Rows) Remove(
 	ctx context.Context,
-	conn recordExecer,
+	conn execer,
 	id string,
 ) error {
 	if _, err := conn.ExecContext(ctx, deleteRow, id); err != nil {

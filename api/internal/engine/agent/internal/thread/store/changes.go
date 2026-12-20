@@ -7,18 +7,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
 
-type recordChanges struct {
+type changes struct {
 	mu        sync.RWMutex
 	observers []func(context.Context, record.Change)
 }
 
-func (c *recordChanges) subscribe(observer func(context.Context, record.Change)) {
+func (c *changes) subscribe(observer func(context.Context, record.Change)) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.observers = append(c.observers, observer)
 }
 
-func (c *recordChanges) notify(
+func (c *changes) notify(
 	ctx context.Context,
 	change record.Change,
 ) {

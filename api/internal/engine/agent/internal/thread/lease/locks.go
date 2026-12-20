@@ -8,11 +8,11 @@ import (
 
 type Locks struct {
 	mu    sync.Mutex
-	slots map[string]*liveLockSlot
+	slots map[string]*lockSlot
 }
 
 func NewLocks() *Locks {
-	return &Locks{slots: map[string]*liveLockSlot{}}
+	return &Locks{slots: map[string]*lockSlot{}}
 }
 
 func (l *Locks) Lock(
@@ -37,12 +37,12 @@ func (l *Locks) Lock(
 
 func (l *Locks) retain(
 	threadID string,
-) *liveLockSlot {
+) *lockSlot {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	slot, ok := l.slots[threadID]
 	if !ok {
-		slot = &liveLockSlot{token: make(chan struct{}, 1)}
+		slot = &lockSlot{token: make(chan struct{}, 1)}
 		l.slots[threadID] = slot
 	}
 	slot.refs++
@@ -51,7 +51,7 @@ func (l *Locks) retain(
 
 func (l *Locks) release(
 	threadID string,
-	slot *liveLockSlot,
+	slot *lockSlot,
 ) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

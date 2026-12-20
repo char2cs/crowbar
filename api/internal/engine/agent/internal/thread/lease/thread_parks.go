@@ -2,7 +2,7 @@ package lease
 
 import "context"
 
-type liveThreadParks struct {
+type threadParks struct {
 	cancels  map[*context.CancelCauseFunc]struct{}
 	stopping int
 	stopped  chan struct{}

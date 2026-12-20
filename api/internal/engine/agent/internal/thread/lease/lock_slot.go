@@ -1,6 +1,6 @@
 package lease
 
-type liveLockSlot struct {
+type lockSlot struct {
 	token chan struct{}
 	refs  int
 }

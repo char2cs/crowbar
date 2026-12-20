@@ -11,13 +11,13 @@ import (
 
 type Table[X any] struct {
 	mu        sync.Mutex
-	byThread  map[string]*liveEntry[X]
-	byRunner  map[string]*liveEntry[X]
+	byThread  map[string]*entry[X]
+	byRunner  map[string]*entry[X]
 	launching sync.Map
 }
 
 func NewTable[X any]() *Table[X] {
-	return &Table[X]{byThread: map[string]*liveEntry[X]{}, byRunner: map[string]*liveEntry[X]{}}
+	return &Table[X]{byThread: map[string]*entry[X]{}, byRunner: map[string]*entry[X]{}}
 }
 
 func (t *Table[X]) Add(
@@ -28,8 +28,8 @@ func (t *Table[X]) Add(
 	if _, taken := t.byThread[runner.CurrentChatID]; taken {
 		return record.ErrHasLiveRunner
 	}
-	entry := &liveEntry[X]{runner: runner, turnOrder: &sync.Mutex{}, exited: make(chan struct{})}
-	t.byThread[runner.CurrentChatID], t.byRunner[runner.ID] = entry, entry
+	tracked := &entry[X]{runner: runner, turnOrder: &sync.Mutex{}, exited: make(chan struct{})}
+	t.byThread[runner.CurrentChatID], t.byRunner[runner.ID] = tracked, tracked
 	return nil
 }
 
@@ -41,16 +41,16 @@ func (t *Table[X]) View(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	entry, ok := t.byThread[threadID]
+	tracked, ok := t.byThread[threadID]
 	if !ok {
 		return View{}, false
 	}
 	return View{
-		Runner:  entry.runner,
-		Started: entry.started,
-		Exiting: entry.exiting,
-		Claimed: entry.claimed,
-		Exited:  entry.exited,
+		Runner:  tracked.runner,
+		Started: tracked.started,
+		Exiting: tracked.exiting,
+		Claimed: tracked.claimed,
+		Exited:  tracked.exited,
 	}, true
 }
 
@@ -72,11 +72,11 @@ func (t *Table[X]) ByRunner(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	entry, ok := t.byRunner[runnerID]
+	tracked, ok := t.byRunner[runnerID]
 	if !ok {
 		return model.Runner{}, false
 	}
-	return entry.runner, true
+	return tracked.runner, true
 }
 
 func (t *Table[X]) Settled(
@@ -99,9 +99,9 @@ func (t *Table[X]) Started() (
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	started = make([]model.Runner, 0, len(t.byRunner))
-	for _, entry := range t.byRunner {
-		if entry.started {
-			started = append(started, entry.runner)
+	for _, tracked := range t.byRunner {
+		if tracked.started {
+			started = append(started, tracked.runner)
 		}
 	}
 	return started
@@ -112,11 +112,11 @@ func (t *Table[X]) InTurnOrder(
 	run func(),
 ) {
 	t.mu.Lock()
-	entry, ok := t.byThread[threadID]
+	tracked, ok := t.byThread[threadID]
 	t.mu.Unlock()
 	if ok {
-		entry.turnOrder.Lock()
-		defer entry.turnOrder.Unlock()
+		tracked.turnOrder.Lock()
+		defer tracked.turnOrder.Unlock()
 	}
 	run()
 }
@@ -129,11 +129,11 @@ func (t *Table[X]) Unending(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	entry, ok := t.byRunner[runnerID]
-	if !ok || entry.exiting {
+	tracked, ok := t.byRunner[runnerID]
+	if !ok || tracked.exiting {
 		return model.Runner{}, false
 	}
-	return entry.runner, true
+	return tracked.runner, true
 }
 
 func (t *Table[X]) Update(
@@ -145,12 +145,12 @@ func (t *Table[X]) Update(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	entry, ok := t.byRunner[runnerID]
-	if !ok || entry.claimed {
+	tracked, ok := t.byRunner[runnerID]
+	if !ok || tracked.claimed {
 		return model.Runner{}, false
 	}
-	change(&entry.runner)
-	return entry.runner, true
+	change(&tracked.runner)
+	return tracked.runner, true
 }
 
 func (t *Table[X]) MarkStarted(
@@ -160,12 +160,12 @@ func (t *Table[X]) MarkStarted(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	entry, ok := t.byRunner[runnerID]
+	tracked, ok := t.byRunner[runnerID]
 	if !ok {
 		return false
 	}
-	entry.started = true
-	return entry.exitedEarly
+	tracked.started = true
+	return tracked.exitedEarly
 }
 
 func (t *Table[X]) ExitBeforeStart(
@@ -173,11 +173,11 @@ func (t *Table[X]) ExitBeforeStart(
 ) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	entry, ok := t.byRunner[runnerID]
-	if !ok || entry.started {
+	tracked, ok := t.byRunner[runnerID]
+	if !ok || tracked.started {
 		return false
 	}
-	entry.exitedEarly = true
+	tracked.exitedEarly = true
 	return true
 }
 
@@ -190,13 +190,13 @@ func (t *Table[X]) MarkExiting(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	entry, ok := t.byRunner[runnerID]
+	tracked, ok := t.byRunner[runnerID]
 	if !ok {
 		return nil, false
 	}
-	t.noteCause(entry, cause)
-	entry.exiting = true
-	return entry.exited, true
+	t.noteCause(tracked, cause)
+	tracked.exiting = true
+	return tracked.exited, true
 }
 
 func (t *Table[X]) NoteCause(
@@ -205,8 +205,8 @@ func (t *Table[X]) NoteCause(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if entry, ok := t.byRunner[runnerID]; ok {
-		t.noteCause(entry, cause)
+	if tracked, ok := t.byRunner[runnerID]; ok {
+		t.noteCause(tracked, cause)
 	}
 }
 
@@ -215,8 +215,8 @@ func (t *Table[X]) KeepLive(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if entry, ok := t.byRunner[runnerID]; ok && !entry.claimed {
-		entry.exiting, entry.cause = false, ""
+	if tracked, ok := t.byRunner[runnerID]; ok && !tracked.claimed {
+		tracked.exiting, tracked.cause = false, ""
 	}
 }
 
@@ -226,8 +226,8 @@ func (t *Table[X]) NoteExit(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if entry, ok := t.byRunner[runnerID]; ok {
-		entry.exit = exit
+	if tracked, ok := t.byRunner[runnerID]; ok {
+		tracked.exit = exit
 	}
 }
 
@@ -239,12 +239,12 @@ func (t *Table[X]) ClaimExit(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	entry, ok := t.byRunner[runnerID]
-	if !ok || entry.claimed {
+	tracked, ok := t.byRunner[runnerID]
+	if !ok || tracked.claimed {
 		return Claim[X]{}, false
 	}
-	entry.claimed, entry.exiting = true, true
-	return Claim[X]{Runner: entry.runner, Started: entry.started, Cause: entry.cause, Exit: entry.exit}, true
+	tracked.claimed, tracked.exiting = true, true
+	return Claim[X]{Runner: tracked.runner, Started: tracked.started, Cause: tracked.cause, Exit: tracked.exit}, true
 }
 
 func (t *Table[X]) Remove(
@@ -252,13 +252,13 @@ func (t *Table[X]) Remove(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	entry, ok := t.byRunner[runnerID]
+	tracked, ok := t.byRunner[runnerID]
 	if !ok {
 		return
 	}
 	delete(t.byRunner, runnerID)
-	delete(t.byThread, entry.runner.CurrentChatID)
-	close(entry.exited)
+	delete(t.byThread, tracked.runner.CurrentChatID)
+	close(tracked.exited)
 }
 
 func (t *Table[X]) ExitAll(
@@ -266,9 +266,9 @@ func (t *Table[X]) ExitAll(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	for _, entry := range t.byRunner {
-		t.noteCause(entry, cause)
-		entry.exiting = true
+	for _, tracked := range t.byRunner {
+		t.noteCause(tracked, cause)
+		tracked.exiting = true
 	}
 }
 
@@ -324,10 +324,10 @@ func (t *Table[X]) ReplacementPhase(
 }
 
 func (t *Table[X]) noteCause(
-	entry *liveEntry[X],
+	tracked *entry[X],
 	cause string,
 ) {
-	if entry.cause == "" {
-		entry.cause = cause
+	if tracked.cause == "" {
+		tracked.cause = cause
 	}
 }

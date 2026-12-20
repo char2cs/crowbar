@@ -5,7 +5,7 @@ import (
 	"database/sql"
 )
 
-type recordExecer interface {
+type execer interface {
 	ExecContext(
 		ctx context.Context,
 		query string,
