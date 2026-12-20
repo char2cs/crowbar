@@ -3,22 +3,26 @@ package turn
 import (
 	"github.com/google/uuid"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func OpenProviderTurn(
-	st ledger.State,
+	st modelledger.State,
 	providerTurnID string,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	if !src.Held || !StartsOn(st, src.RunnerID) {
 		return nil, nil
 	}
-	started := ledger.TurnStarted{
+	started := session.TurnStarted{
 		ProviderTurnID: providerTurnID, RunnerID: src.RunnerID, Provider: src.Provider,
 		SessionID: src.SessionID, Persists: src.Persists,
 	}
@@ -32,7 +36,7 @@ func OpenProviderTurn(
 	case known:
 		started.ProviderTurnID = ""
 	}
-	rows, err := ledger.EndTurn(st, ledger.TurnStatusDone, ledger.ReasonSuperseded)
+	rows, err := prompt.EndTurn(st, prompt.TurnStatusDone, ledger.ReasonSuperseded)
 	if err != nil {
 		return nil, err
 	}
@@ -41,11 +45,11 @@ func OpenProviderTurn(
 }
 
 func openRows(
-	st ledger.State,
-	started ledger.TurnStarted,
+	st modelledger.State,
+	started session.TurnStarted,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	switch src.Prompt.Origin {
@@ -58,21 +62,21 @@ func openRows(
 }
 
 func openProviderPrompt(
-	st ledger.State,
-	started ledger.TurnStarted,
+	st modelledger.State,
+	started session.TurnStarted,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	if taken := receivedFor(st, src); len(taken) > 0 {
 		started.RequestID = taken[0].RequestID
-		row, err := ledger.NewRow(ledger.KindTurnStarted, taken[0].TurnID, "", started)
+		row, err := modelledger.NewRow(modelledger.KindTurnStarted, taken[0].TurnID, "", started)
 		if err != nil {
 			return nil, err
 		}
 		joined, err := settleJoined(st, taken[1:])
-		return append([]ledger.Row{row}, joined...), err
+		return append([]modelledger.Row{row}, joined...), err
 	}
 	if src.Prompt.Text == "" {
 		return bareTurn(started)
@@ -86,38 +90,38 @@ func openProviderPrompt(
 }
 
 func providerPromptTurn(
-	started ledger.TurnStarted,
+	started session.TurnStarted,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	turnID := uuid.NewString()
-	message, err := ledger.NewRow(ledger.KindUserMessage, turnID, "",
-		ledger.UserMessage{Text: src.Prompt.Text, Origin: src.Prompt.Origin})
+	message, err := modelledger.NewRow(modelledger.KindUserMessage, turnID, "",
+		prompt.UserMessage{Text: src.Prompt.Text, Origin: src.Prompt.Origin})
 	if err != nil {
 		return nil, err
 	}
-	row, err := ledger.NewRow(ledger.KindTurnStarted, turnID, "", started)
-	return []ledger.Row{message, row}, err
+	row, err := modelledger.NewRow(modelledger.KindTurnStarted, turnID, "", started)
+	return []modelledger.Row{message, row}, err
 }
 
 func bareTurn(
-	started ledger.TurnStarted,
+	started session.TurnStarted,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
-	row, err := ledger.NewRow(ledger.KindTurnStarted, uuid.NewString(), "", started)
-	return []ledger.Row{row}, err
+	row, err := modelledger.NewRow(modelledger.KindTurnStarted, uuid.NewString(), "", started)
+	return []modelledger.Row{row}, err
 }
 
 func UnannouncedTurn(
-	st ledger.State,
+	st modelledger.State,
 	providerTurnID string,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	skips := !src.OpensTurn || !src.Held || providerTurnID == "" || !StartsOn(st, src.RunnerID)
@@ -131,7 +135,7 @@ func UnannouncedTurn(
 	if announced || compactingIn == providerTurnID {
 		return nil, nil
 	}
-	return bareTurn(ledger.TurnStarted{
+	return bareTurn(session.TurnStarted{
 		ProviderTurnID: providerTurnID, RunnerID: src.RunnerID, Provider: src.Provider,
 		SessionID: src.SessionID, Persists: src.Persists,
 	})

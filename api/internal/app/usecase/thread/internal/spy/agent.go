@@ -4,9 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/prompt"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"

@@ -3,6 +3,11 @@ package fold
 import (
 	"cmp"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
@@ -10,7 +15,7 @@ type turnFold struct {
 	text    ledger.MessageFold
 	Turns   map[string]*turnFact
 	runners map[string]string
-	users   []turnRowFact[ledger.UserMessage]
+	users   []turnRowFact[prompt.UserMessage]
 	notices []turnRowFact[string]
 }
 
@@ -30,7 +35,7 @@ func (f *turnFold) turn(
 }
 
 func (f *turnFold) apply(
-	r ledger.Row,
+	r modelledger.Row,
 ) {
 	f.text.Apply(r)
 	if r.Scope != "" {
@@ -42,40 +47,40 @@ func (f *turnFold) apply(
 }
 
 func (f *turnFold) handler(
-	kind ledger.Kind,
-) func(ledger.Row) {
-	if kind == ledger.KindUserMessage {
+	kind modelledger.Kind,
+) func(modelledger.Row) {
+	if kind == modelledger.KindUserMessage {
 		return f.applyUser
 	}
-	if kind == ledger.KindTurnStarted {
+	if kind == modelledger.KindTurnStarted {
 		return f.applyStarted
 	}
-	if kind == ledger.KindTurnFailed {
+	if kind == modelledger.KindTurnFailed {
 		return f.applyFailed
 	}
-	if kind == ledger.KindTurnEnded {
+	if kind == modelledger.KindTurnEnded {
 		return f.applyEnded
 	}
-	if kind == ledger.KindRunnerStarted {
+	if kind == modelledger.KindRunnerStarted {
 		return f.applyRunner
 	}
 	return nil
 }
 
 func (f *turnFold) applyUser(
-	r ledger.Row,
+	r modelledger.Row,
 ) {
-	body, err := ledger.DecodeBody[ledger.UserMessage](r)
+	body, err := modelledger.DecodeBody[prompt.UserMessage](r)
 	if err != nil {
 		return
 	}
-	f.users = append(f.users, turnRowFact[ledger.UserMessage]{seq: r.Seq, at: r.At, turnID: r.TurnID, body: body})
+	f.users = append(f.users, turnRowFact[prompt.UserMessage]{seq: r.Seq, at: r.At, turnID: r.TurnID, body: body})
 }
 
 func (f *turnFold) applyStarted(
-	r ledger.Row,
+	r modelledger.Row,
 ) {
-	body, err := ledger.DecodeBody[ledger.TurnStarted](r)
+	body, err := modelledger.DecodeBody[session.TurnStarted](r)
 	if err != nil {
 		return
 	}
@@ -87,9 +92,9 @@ func (f *turnFold) applyStarted(
 }
 
 func (f *turnFold) applyEnded(
-	r ledger.Row,
+	r modelledger.Row,
 ) {
-	body, err := ledger.DecodeBody[ledger.TurnEnded](r)
+	body, err := modelledger.DecodeBody[ledger.TurnEnded](r)
 	if err != nil {
 		return
 	}
@@ -97,9 +102,9 @@ func (f *turnFold) applyEnded(
 }
 
 func (f *turnFold) applyRunner(
-	r ledger.Row,
+	r modelledger.Row,
 ) {
-	body, err := ledger.DecodeBody[ledger.RunnerStarted](r)
+	body, err := modelledger.DecodeBody[runner.RunnerStarted](r)
 	if err != nil {
 		return
 	}
@@ -107,9 +112,9 @@ func (f *turnFold) applyRunner(
 }
 
 func (f *turnFold) applyFailed(
-	r ledger.Row,
+	r modelledger.Row,
 ) {
-	body, err := ledger.DecodeBody[ledger.TurnFailed](r)
+	body, err := modelledger.DecodeBody[session.TurnFailed](r)
 	if err != nil {
 		return
 	}

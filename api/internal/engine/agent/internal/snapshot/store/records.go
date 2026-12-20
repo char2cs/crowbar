@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
 
 type Records interface {
@@ -11,7 +11,7 @@ type Records interface {
 		ctx context.Context,
 		threadID string,
 	) (
-		thread.Record,
+		record.Record,
 		error,
 	)
 }

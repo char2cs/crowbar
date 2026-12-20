@@ -5,9 +5,12 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -110,7 +113,7 @@ func (l *losses) lose(
 		[]ledger.Row,
 		error,
 	) {
-		return ledger.Lose(st, providerID, sessionID, reason, runnerID)
+		return modelrunner.Lose(st, providerID, sessionID, reason, runnerID)
 	})
 	if err != nil {
 		slog.ErrorContext(ctx, "lifecycle: lose a refused session", "thread_id", threadID, "err", err)

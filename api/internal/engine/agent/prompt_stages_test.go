@@ -3,13 +3,14 @@ package agent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/domain/permission"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const promptRequestID = "6f1c2f6e-3f0a-4c3e-8d0b-1a2b3c4d5e6f"

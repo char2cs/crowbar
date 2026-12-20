@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/manifestfetch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelcatalog"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelprobe"
@@ -25,7 +27,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const catalogueJSON = `{"models":[` +
@@ -156,19 +157,19 @@ func (e *fakeExecutor) set(
 
 type memoryStore struct {
 	mu   sync.Mutex
-	rows map[string]model.ManifestSetting
+	rows map[string]selection.ManifestSetting
 	err  error
 }
 
 func newMemoryStore() *memoryStore {
-	return &memoryStore{rows: map[string]model.ManifestSetting{}}
+	return &memoryStore{rows: map[string]selection.ManifestSetting{}}
 }
 
 func (s *memoryStore) FindByKey(
 	_ context.Context,
 	id string,
 ) (
-	*model.ManifestSetting,
+	*selection.ManifestSetting,
 	error,
 ) {
 	s.mu.Lock()
@@ -185,7 +186,7 @@ func (s *memoryStore) FindByKey(
 
 func (s *memoryStore) Save(
 	_ context.Context,
-	item model.ManifestSetting,
+	item selection.ManifestSetting,
 ) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

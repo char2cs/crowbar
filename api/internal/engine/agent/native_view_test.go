@@ -4,15 +4,24 @@ import (
 	"os"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -21,7 +30,7 @@ const codex = "codex"
 func (w world) liveAPIRunner(
 	t *testing.T,
 	threadID string,
-) *thread.LiveConn[protocol.Conn, *spawn.AliasDescriptor] {
+) *link.Conn[protocol.Conn, *spawn.AliasDescriptor] {
 	t.Helper()
 	w.seedTurnedSession(t, threadID)
 	return w.bindAPIRunner(t, threadID)
@@ -30,7 +39,7 @@ func (w world) liveAPIRunner(
 func (w world) liveUnturnedAPIRunner(
 	t *testing.T,
 	threadID string,
-) *thread.LiveConn[protocol.Conn, *spawn.AliasDescriptor] {
+) *link.Conn[protocol.Conn, *spawn.AliasDescriptor] {
 	t.Helper()
 	w.seedSession(t, threadID)
 	return w.bindAPIRunner(t, threadID)
@@ -45,8 +54,8 @@ func (w world) seedSession(
 		ID: threadID, SpaceID: spaceID, Folder: folderKey, ProviderID: codex, Surface: agent.SurfaceChat,
 	})
 	require.NoError(t, err)
-	bound, err := ledger.NewRow(ledger.KindSessionBound, "", "", ledger.SessionBound{
-		Provider: codex, SessionID: "S1", Cause: ledger.CauseAssigned,
+	bound, err := modelledger.NewRow(modelledger.KindSessionBound, "", "", session.SessionBound{
+		Provider: codex, SessionID: "S1", Cause: runner.CauseAssigned,
 	})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), threadID, bound)
@@ -59,9 +68,9 @@ func (w world) seedTurnedSession(
 ) {
 	t.Helper()
 	w.seedSession(t, threadID)
-	started, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{Provider: codex, SessionID: "S1"})
+	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{Provider: codex, SessionID: "S1"})
 	require.NoError(t, err)
-	ended, err := ledger.NewRow(ledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(ledger.TurnStatusDone)})
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(prompt.TurnStatusDone)})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), threadID, started, ended)
 	require.NoError(t, err)
@@ -70,7 +79,7 @@ func (w world) seedTurnedSession(
 func (w world) bindAPIRunner(
 	t *testing.T,
 	threadID string,
-) *thread.LiveConn[protocol.Conn, *spawn.AliasDescriptor] {
+) *link.Conn[protocol.Conn, *spawn.AliasDescriptor] {
 	t.Helper()
 	stages := agent.StagesOf(w.agent)
 	d, err := stages.Descriptors.Get(t.Context(), codex, nil)
@@ -79,8 +88,8 @@ func (w world) bindAPIRunner(
 	go serveHandshake(peer)
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
-	conn := thread.NewLiveConn[protocol.Conn, *spawn.AliasDescriptor](driver, func() {}, func() {})
-	conn.Bind(d, model.TemplateCtx{Cwd: folderDir, ChatID: threadID, Tmp: t.TempDir()})
+	conn := link.NewConn[protocol.Conn, *spawn.AliasDescriptor](driver, func() {}, func() {})
+	conn.Bind(d, template.Values{Cwd: folderDir, ChatID: threadID, Tmp: t.TempDir()})
 	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: codex, CurrentChatID: threadID}))
 	stages.Live.Table.MarkStarted("r1")
 	stages.Live.Conns.Set("r1", conn)
@@ -145,6 +154,6 @@ func TestThreadsSetSurface_RefusesTheNativeViewWhileATurnRuns(t *testing.T) {
 
 	_, err := w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
 
-	require.ErrorIs(t, err, thread.ErrBusy)
+	require.ErrorIs(t, err, record.ErrBusy)
 	assert.False(t, conn.Detached())
 }

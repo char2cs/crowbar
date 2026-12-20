@@ -8,10 +8,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/hookdep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingest"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingestrole"
@@ -30,18 +37,18 @@ const (
 
 type chatLedger struct {
 	mu      sync.Mutex
-	Chats   map[string]*ledger.State
-	Rows    map[string][]ledger.Row
+	Chats   map[string]*modelledger.State
+	Rows    map[string][]modelledger.Row
 	letters []port.DeadLetter
 }
 
 func newChatLedger() *chatLedger {
-	return &chatLedger{Chats: map[string]*ledger.State{}, Rows: map[string][]ledger.Row{}}
+	return &chatLedger{Chats: map[string]*modelledger.State{}, Rows: map[string][]modelledger.Row{}}
 }
 
 func (m *chatLedger) stateOf(
 	chatID string,
-) *ledger.State {
+) *modelledger.State {
 	st, ok := m.Chats[chatID]
 	if !ok {
 		fresh := ledger.Fold(chatID, nil)
@@ -54,10 +61,10 @@ func (m *chatLedger) stateOf(
 func (m *chatLedger) Do(
 	_ context.Context,
 	chatID string,
-	decide func(ledger.State) ([]ledger.Row, error),
+	decide func(modelledger.State) ([]modelledger.Row, error),
 ) (
-	[]ledger.Row,
-	ledger.State,
+	[]modelledger.Row,
+	modelledger.State,
 	error,
 ) {
 	m.mu.Lock()
@@ -74,10 +81,10 @@ func (m *chatLedger) Do(
 func (m *chatLedger) Append(
 	_ context.Context,
 	chatID string,
-	rows ...ledger.Row,
+	rows ...modelledger.Row,
 ) (
-	[]ledger.Row,
-	ledger.State,
+	[]modelledger.Row,
+	modelledger.State,
 	error,
 ) {
 	m.mu.Lock()
@@ -88,10 +95,10 @@ func (m *chatLedger) Append(
 
 func (m *chatLedger) Commit(
 	chatID string,
-	rows []ledger.Row,
+	rows []modelledger.Row,
 ) (
-	[]ledger.Row,
-	ledger.State,
+	[]modelledger.Row,
+	modelledger.State,
 ) {
 	st := m.stateOf(chatID)
 	for i := range rows {
@@ -107,7 +114,7 @@ func (m *chatLedger) State(
 	_ context.Context,
 	chatID string,
 ) (
-	ledger.State,
+	modelledger.State,
 	error,
 ) {
 	m.mu.Lock()
@@ -151,14 +158,14 @@ type scriptedAgent struct {
 	Injected          func(string) bool
 	sigils            []string
 	escape            string
-	Capability        model.AnswerCapability
+	Capability        answer.Capability
 	Capable           bool
 	Denial            string
 	Denies            bool
 	Rendered          []byte
 	renderErr         error
 	CompactText       string
-	RecordedTelemetry model.Telemetry
+	RecordedTelemetry telemetry.Telemetry
 	TelemetryErr      error
 }
 
@@ -171,7 +178,7 @@ func (a *scriptedAgent) ParseTelemetry(
 	time.Time,
 	model.Channel,
 ) (
-	model.Telemetry,
+	telemetry.Telemetry,
 	error,
 ) {
 	return a.RecordedTelemetry, a.TelemetryErr
@@ -180,7 +187,7 @@ func (a *scriptedAgent) ParseTelemetry(
 func (a *scriptedAgent) AnswerCapability(
 	string,
 ) (
-	model.AnswerCapability,
+	answer.Capability,
 	bool,
 ) {
 	return a.Capability, a.Capable
@@ -189,7 +196,7 @@ func (a *scriptedAgent) AnswerCapability(
 func (a *scriptedAgent) RenderAnswer(
 	string,
 	[]byte,
-	model.AnswerDecision,
+	answer.Decision,
 ) (
 	[]byte,
 	error,
@@ -345,14 +352,14 @@ func (h *heldAnswers) Hold(
 }
 
 type memoryTelemetry struct {
-	reports map[string]model.Telemetry
+	reports map[string]telemetry.Telemetry
 	Gone    []string
 }
 
 func (m *memoryTelemetry) Set(
 	_ context.Context,
 	chatID string,
-	report model.Telemetry,
+	report telemetry.Telemetry,
 ) {
 	m.reports[chatID] = report
 }
@@ -360,7 +367,7 @@ func (m *memoryTelemetry) Set(
 func (m *memoryTelemetry) Get(
 	chatID string,
 ) (
-	model.Telemetry,
+	telemetry.Telemetry,
 	bool,
 ) {
 	report, ok := m.reports[chatID]
@@ -391,12 +398,12 @@ func (r *recordedTitles) RenameThread(
 }
 
 type frameSpy struct {
-	Deltas []ledger.FeedDelta
+	Deltas []session.FeedDelta
 }
 
 func (f *frameSpy) FeedDelta(
 	_ string,
-	delta ledger.FeedDelta,
+	delta session.FeedDelta,
 ) {
 	f.Deltas = append(f.Deltas, delta)
 }
@@ -450,7 +457,7 @@ func (i InjectedPrefixes) ConsumeInjectedPrefix(
 
 type recorderTurns struct {
 	Ending  bool
-	Started []model.CanonicalEvent
+	Started []canonical.Event
 }
 
 func (r *recorderTurns) TurnRunner(
@@ -469,7 +476,7 @@ func (r *recorderTurns) TurnRunner(
 func (r *recorderTurns) HandleSessionStart(
 	_ context.Context,
 	_ model.Runner,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) error {
 	r.Started = append(r.Started, ev)
 	return nil
@@ -518,7 +525,7 @@ func NewIngestFixture(
 		Titles:            &recordedTitles{},
 		Frames:            &frameSpy{},
 		Answers:           &heldAnswers{},
-		RecordedTelemetry: &memoryTelemetry{reports: map[string]model.Telemetry{}},
+		RecordedTelemetry: &memoryTelemetry{reports: map[string]telemetry.Telemetry{}},
 		Surface:           &surfaceSpy{},
 		Blobs:             &blobShelf{data: map[string][]byte{}},
 		Naming:            &namingCounter{},
@@ -527,7 +534,7 @@ func NewIngestFixture(
 	}
 	f.Build()
 	_, _, err := f.Ledger.Append(t.Context(), draftfix.TestChat,
-		mapfix.Row(t, ledger.KindRunnerStarted, "", "", ledger.RunnerStarted{RunnerID: fixtureRunner, Provider: TestProvider}))
+		mapfix.Row(t, modelledger.KindRunnerStarted, "", "", runner.RunnerStarted{RunnerID: fixtureRunner, Provider: TestProvider}))
 	require.NoError(t, err)
 	return f
 }
@@ -551,7 +558,7 @@ type Ingested struct {
 
 func (f *IngestFixture) Dispatch(
 	t *testing.T,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) (
 	[]byte,
 	string,
@@ -564,7 +571,7 @@ func (f *IngestFixture) Dispatch(
 func (f *IngestFixture) DispatchOn(
 	t *testing.T,
 	channel model.Channel,
-	evs ...model.CanonicalEvent,
+	evs ...canonical.Event,
 ) {
 	t.Helper()
 	for _, ev := range evs {
@@ -573,13 +580,13 @@ func (f *IngestFixture) DispatchOn(
 	}
 }
 
-func (f *IngestFixture) Rows() []ledger.Row {
+func (f *IngestFixture) Rows() []modelledger.Row {
 	return f.Ledger.Rows[draftfix.TestChat]
 }
 
 func (f *IngestFixture) State(
 	t *testing.T,
-) ledger.State {
+) modelledger.State {
 	t.Helper()
 	st, err := f.Ledger.State(t.Context(), draftfix.TestChat)
 	require.NoError(t, err)

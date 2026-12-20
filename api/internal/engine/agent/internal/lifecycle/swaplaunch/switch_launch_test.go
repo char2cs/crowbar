@@ -5,9 +5,13 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
@@ -18,8 +22,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type fakeSwitchSpawner struct {
@@ -100,7 +102,7 @@ func TestSwitchLaunchSwitchLocked(t *testing.T) {
 		{name: "fresh switch spawns the target", resolver: d, want: "runner-for-codex", wantSpawns: 1},
 		{name: "provider disabled", Providers: preparefix.FakeProviders{RequireErr: errors.New("disabled")}, resolver: d, wantErr: "disabled"},
 		{name: "descriptor unresolvable", resolver: capabilityfix.FakeCapabilityDescriptors{Err: errors.New("gone")}, wantErr: "resolve descriptor"},
-		{name: "work in progress refuses", runners: runner, Rows: haltfix.RunningTurnRows(t, "r1"), resolver: d, wantErr: thread.ErrBusy.Error()},
+		{name: "work in progress refuses", runners: runner, Rows: haltfix.RunningTurnRows(t, "r1"), resolver: d, wantErr: record.ErrBusy.Error()},
 		{name: "spawn fails", resolver: d, spawnErr: errors.New("exec"), wantErr: "exec", wantSpawns: 1},
 		{
 			name: "outgoing CLI is quit then the switch goes around again", runners: runner, resolver: d,

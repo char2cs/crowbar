@@ -4,12 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 type recordedOwners struct {
@@ -22,14 +23,14 @@ func (r recordedOwners) RunnerStart(
 	runnerID string,
 ) (
 	string,
-	ledger.RunnerStarted,
+	runner.RunnerStarted,
 	bool,
 	error,
 ) {
 	if runnerID != "r9" {
-		return "", ledger.RunnerStarted{}, false, nil
+		return "", runner.RunnerStarted{}, false, nil
 	}
-	return r.threadID, ledger.RunnerStarted{Provider: claude, TerminalSession: "s9"}, true, nil
+	return r.threadID, runner.RunnerStarted{Provider: claude, TerminalSession: "s9"}, true, nil
 }
 
 func TestRunnerLookup_ResolvesLiveRunnersAndRecordedStarts(t *testing.T) {

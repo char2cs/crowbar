@@ -9,26 +9,29 @@ import (
 	"slices"
 	"sync"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
+
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 var errNotOwned = errors.New("fake: the extension owns no such folder")
 
 type fakeScreen struct {
-	state model.ScreenState
+	state terminal.ScreenState
 }
 
 func (f fakeScreen) ScreenState(
 	string,
 ) (
-	model.ScreenState,
+	terminal.ScreenState,
 	error,
 ) {
 	return f.state, nil
@@ -325,11 +328,11 @@ func (fakeLedgerOwners) RunnerStart(
 	string,
 ) (
 	string,
-	ledger.RunnerStarted,
+	runner.RunnerStarted,
 	bool,
 	error,
 ) {
-	return "", ledger.RunnerStarted{}, false, nil
+	return "", runner.RunnerStarted{}, false, nil
 }
 
 type fakeLedgerSweep struct{ ledger *fakeLedger }
@@ -370,7 +373,7 @@ type fakeLedgerWindow struct{}
 func (fakeLedgerWindow) Window(
 	context.Context,
 	string,
-	model.WindowSpec,
+	modelledger.WindowSpec,
 	[]string,
 ) (
 	int64,
@@ -460,14 +463,14 @@ func (fakeTexts) Lineage() string {
 
 type memoryTelemetry struct {
 	mu   sync.Mutex
-	rows map[string]agent.ChatTelemetry
+	rows map[string]telemetry.ChatTelemetry
 }
 
 func (m *memoryTelemetry) FindByKey(
 	_ context.Context,
 	id string,
 ) (
-	*agent.ChatTelemetry,
+	*telemetry.ChatTelemetry,
 	error,
 ) {
 	m.mu.Lock()
@@ -481,12 +484,12 @@ func (m *memoryTelemetry) FindByKey(
 
 func (m *memoryTelemetry) Save(
 	_ context.Context,
-	item agent.ChatTelemetry,
+	item telemetry.ChatTelemetry,
 ) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.rows == nil {
-		m.rows = map[string]agent.ChatTelemetry{}
+		m.rows = map[string]telemetry.ChatTelemetry{}
 	}
 	m.rows[item.ChatID] = item
 	return nil
@@ -505,7 +508,7 @@ func (m *memoryTelemetry) Delete(
 func (m *memoryTelemetry) FindAll(
 	context.Context,
 ) (
-	rows []agent.ChatTelemetry,
+	rows []telemetry.ChatTelemetry,
 	err error,
 ) {
 	m.mu.Lock()

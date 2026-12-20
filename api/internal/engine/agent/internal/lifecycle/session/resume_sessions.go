@@ -6,12 +6,16 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -21,7 +25,7 @@ type ResumeSessions interface {
 	HandleSessionStart(
 		ctx context.Context,
 		runner model.Runner,
-		event model.CanonicalEvent,
+		event canonical.Event,
 	) error
 
 	Origin(
@@ -38,7 +42,7 @@ type resumeSessions struct {
 	ender     runner.Ender
 	agents    port.HookAgents
 	live      *live.RunnerLive
-	touch     thread.LiveSnapshots
+	touch     progress.Snapshots
 }
 
 func NewResumeSessions(
@@ -48,7 +52,7 @@ func NewResumeSessions(
 	ender runner.Ender,
 	agents port.HookAgents,
 	live *live.RunnerLive,
-	touch thread.LiveSnapshots,
+	touch progress.Snapshots,
 ) ResumeSessions {
 	return &resumeSessions{
 		announcer: announcer, settler: settler, retirer: retirer, ender: ender, agents: agents, live: live, touch: touch,
@@ -58,7 +62,7 @@ func NewResumeSessions(
 func (s *resumeSessions) HandleSessionStart(
 	ctx context.Context,
 	runner model.Runner,
-	event model.CanonicalEvent,
+	event canonical.Event,
 ) error {
 	if event.SessionID == "" {
 		return nil
@@ -82,7 +86,7 @@ func (s *resumeSessions) HandleSessionStart(
 func (s *resumeSessions) announce(
 	ctx context.Context,
 	runner model.Runner,
-	event model.CanonicalEvent,
+	event canonical.Event,
 ) (
 	[]ledger.Row,
 	error,
@@ -162,7 +166,7 @@ func (s *resumeSessions) leave(
 		if err != nil {
 			return nil, err
 		}
-		left, err := ledger.Leave(st, runner.ID, command)
+		left, err := modelrunner.Leave(st, runner.ID, command)
 		return append(salvaged, left...), err
 	})
 	s.retirer.Retire(threadID, runner.ID)

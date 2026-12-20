@@ -3,13 +3,14 @@ package agent
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 type descriptorPlans struct {
-	fresh    func(*descriptor.Descriptor) ([]model.SpawnStep, bool)
-	resume   func(*descriptor.Descriptor) ([]model.SpawnStep, bool)
+	fresh    func(*descriptor.Descriptor) ([]modelspawn.Step, bool)
+	resume   func(*descriptor.Descriptor) ([]modelspawn.Step, bool)
 	resumeAt func(*descriptor.Descriptor) (string, bool)
 	assign   func(*descriptor.Descriptor) (string, bool)
 	pins     func(*descriptor.Descriptor) bool
@@ -30,7 +31,7 @@ func newDescriptorPlans() descriptorPlans {
 func (p descriptorPlans) FreshPromptSteps(
 	d *descriptor.Descriptor,
 ) (
-	[]model.SpawnStep,
+	[]modelspawn.Step,
 	bool,
 ) {
 	return p.fresh(d)
@@ -39,7 +40,7 @@ func (p descriptorPlans) FreshPromptSteps(
 func (p descriptorPlans) ResumePromptSteps(
 	d *descriptor.Descriptor,
 ) (
-	[]model.SpawnStep,
+	[]modelspawn.Step,
 	bool,
 ) {
 	return p.resume(d)
@@ -71,8 +72,8 @@ func (p descriptorPlans) SessionPinsRelay(
 
 func (p descriptorPlans) RestartRequired(
 	d *descriptor.Descriptor,
-	launched model.Selection,
-	desired model.Selection,
+	launched selection.Selection,
+	desired selection.Selection,
 ) bool {
 	return p.restart(d, discovery.Selection(launched), discovery.Selection(desired))
 }

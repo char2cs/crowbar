@@ -3,7 +3,7 @@ package live
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 )
 
-type RunnerConns = thread.LiveConns[protocol.Conn, *spawn.AliasDescriptor]
+type RunnerConns = link.Conns[protocol.Conn, *spawn.AliasDescriptor]

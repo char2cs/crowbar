@@ -3,24 +3,24 @@ package runstep_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestExpand(t *testing.T) {
 	tests := []struct {
 		name string
 		text string
-		ctx  model.TemplateCtx
+		ctx  template.Values
 		want string
 	}{
 		{
 			name: "declared placeholders",
 			text: "{tmp}|{id}|{cwd}|{crowbar}|{segid}|{provider}|{project_id}",
-			ctx: model.TemplateCtx{
+			ctx: template.Values{
 				Tmp: "/tmp/seg", ID: "s1", Cwd: "/work", CrowbarBin: "/bin/crowbar",
 				Segid: "seg", Provider: "claude", ProjectID: "p",
 			},
@@ -34,13 +34,13 @@ func TestExpand(t *testing.T) {
 		{
 			name: "replacement text is not rescanned",
 			text: "{message}",
-			ctx:  model.TemplateCtx{Message: "{cwd}", Cwd: "/secret"},
+			ctx:  template.Values{Message: "{cwd}", Cwd: "/secret"},
 			want: "{cwd}",
 		},
 		{
 			name: "permission variables",
 			text: "{permission.mode}",
-			ctx:  model.TemplateCtx{PermissionVars: map[string]string{"mode": "plan"}},
+			ctx:  template.Values{PermissionVars: map[string]string{"mode": "plan"}},
 			want: "plan",
 		},
 	}

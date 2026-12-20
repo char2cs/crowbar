@@ -4,6 +4,9 @@ import (
 	"errors"
 	"testing"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -15,7 +18,7 @@ import (
 func TestReadsTurnsReadsEveryPageOfTheLedger(t *testing.T) {
 	b := &foldfix.RowBook{T: t}
 	for range 512 {
-		b.Add(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerNotification})
+		b.Add(modelledger.KindMarker, "", "", session.Marker{Kind: ledger.MarkerNotification})
 	}
 	b.Open("T1", "past the first page")
 

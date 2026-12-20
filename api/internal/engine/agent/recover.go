@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
@@ -16,7 +18,7 @@ type Recover struct {
 	reconcile reconcile.Boot
 	moves     due.Watch
 	prompt    *prompt.Prompt
-	records   *thread.RecordStore
+	records   *store.Store
 	parked    *ParkedReports
 }
 

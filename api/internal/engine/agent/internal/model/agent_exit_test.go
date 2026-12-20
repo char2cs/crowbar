@@ -3,11 +3,11 @@ package model_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestAgentExitConstants(t *testing.T) {

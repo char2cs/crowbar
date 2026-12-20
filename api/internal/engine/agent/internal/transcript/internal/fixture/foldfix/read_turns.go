@@ -5,6 +5,10 @@ import (
 	"testing"
 	"time"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/stretchr/testify/require"
 
 	domainchat "github.com/char2cs/crowbar/api/internal/domain/chat"
@@ -16,7 +20,7 @@ const ReadChat = "chat-1"
 
 type RowBook struct {
 	T    *testing.T
-	Rows []ledger.Row
+	Rows []modelledger.Row
 	Err  error
 }
 
@@ -26,7 +30,7 @@ func (b *RowBook) Read(
 	afterSeq int64,
 	limit int,
 ) (
-	page []ledger.Row,
+	page []modelledger.Row,
 	err error,
 ) {
 	if b.Err != nil {
@@ -43,7 +47,7 @@ func (b *RowBook) Read(
 func (b *RowBook) View(
 	context.Context,
 	string,
-	func(ledger.State) error,
+	func(modelledger.State) error,
 ) error {
 	return nil
 }
@@ -52,21 +56,21 @@ func (b *RowBook) Watch(
 	context.Context,
 	string,
 ) (
-	ledger.State,
+	modelledger.State,
 	<-chan struct{},
 	error,
 ) {
-	return ledger.State{}, nil, nil
+	return modelledger.State{}, nil, nil
 }
 
 func (b *RowBook) Add(
-	kind ledger.Kind,
+	kind modelledger.Kind,
 	turnID string,
 	scope string,
 	body any,
 ) {
 	b.T.Helper()
-	r, err := ledger.NewRow(kind, turnID, scope, body)
+	r, err := modelledger.NewRow(kind, turnID, scope, body)
 	require.NoError(b.T, err)
 	r.ChatID, r.Seq = ReadChat, int64(len(b.Rows)+1)
 	r.At = time.Unix(1_700_000_000+r.Seq, 0).UTC()
@@ -77,8 +81,8 @@ func (b *RowBook) Open(
 	turnID string,
 	text string,
 ) {
-	b.Add(ledger.KindUserMessage, turnID, "", ledger.UserMessage{Text: text, Origin: ledger.OriginProvider})
-	b.Add(ledger.KindTurnStarted, turnID, "", ledger.TurnStarted{Provider: "p1", RunnerID: "run-1"})
+	b.Add(modelledger.KindUserMessage, turnID, "", prompt.UserMessage{Text: text, Origin: ledger.OriginProvider})
+	b.Add(modelledger.KindTurnStarted, turnID, "", session.TurnStarted{Provider: "p1", RunnerID: "run-1"})
 }
 
 func (b *RowBook) Say(

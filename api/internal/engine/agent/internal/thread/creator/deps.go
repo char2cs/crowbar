@@ -1,0 +1,20 @@
+package creator
+
+import (
+	"context"
+	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+)
+
+type Deps struct {
+	Records         Records
+	Placement       port.Placement
+	Owners          port.PlacementOwner
+	DeclaresFooter  func(ctx context.Context, owner extension.ID) (bool, error)
+	RequireProvider func(ctx context.Context, providerID string) error
+	SpaceRoot       func(ctx context.Context, spaceID string) (string, error)
+	DefaultLevel    func(ctx context.Context) (string, error)
+	Now             func() time.Time
+}

@@ -6,9 +6,14 @@ import (
 	"log/slog"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelprompt "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
+
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/conversation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/guard"
@@ -25,7 +30,7 @@ func (r *ingest) Dispatch(
 	ctx context.Context,
 	runner model.Runner,
 	agent port.HookAgent,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	raw []byte,
 	channel model.Channel,
 ) (
@@ -61,14 +66,14 @@ func (r *ingest) Dispatch(
 func (r *ingest) settleSession(
 	ctx context.Context,
 	runner model.Runner,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	st ledger.State,
 	src row.Source,
 ) (
 	handled bool,
 	err error,
 ) {
-	topLevelStart := src.Scope == "" && ev.Kind == model.HookSessionStart
+	topLevelStart := src.Scope == "" && ev.Kind == canonical.HookSessionStart
 	switch {
 	case topLevelStart && !turn.StartsOn(st, runner.ID):
 		return true, fmt.Errorf("transcript: hook: a past runner's session: %w", port.ErrHookNotRecorded)
@@ -109,17 +114,17 @@ func (r *ingest) record(
 }
 
 func acknowledgedOnly(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src row.Source,
 ) bool {
-	return ev.Kind == model.HookSessionEnd || src.Scope != "" && ev.Kind == model.HookSessionStart
+	return ev.Kind == canonical.HookSessionEnd || src.Scope != "" && ev.Kind == canonical.HookSessionStart
 }
 
 func (r *ingest) withRunnerDir(
 	ctx context.Context,
 	runner model.Runner,
-	ev model.CanonicalEvent,
-) model.CanonicalEvent {
+	ev canonical.Event,
+) canonical.Event {
 	if ev.Tool == nil || ev.Tool.Cwd != "" {
 		return ev
 	}
@@ -206,7 +211,7 @@ func (r *ingest) Mark(
 func (r *ingest) FailTurnOnNotice(
 	ctx context.Context,
 	runner model.Runner,
-	notice model.TerminalNotice,
+	notice provider.TerminalNotice,
 ) {
 	chatID, err := r.chatForRunner(ctx, runner)
 	if err != nil {
@@ -243,7 +248,7 @@ func noticeEnds(
 	if turn, running := st.RunningTurn(); running {
 		return turn.RunnerID == runnerID
 	}
-	return slices.ContainsFunc(st.PendingPrompts(), func(prompt ledger.Prompt) bool {
+	return slices.ContainsFunc(st.PendingPrompts(), func(prompt modelprompt.Prompt) bool {
 		return prompt.RunnerID == runnerID
 	})
 }

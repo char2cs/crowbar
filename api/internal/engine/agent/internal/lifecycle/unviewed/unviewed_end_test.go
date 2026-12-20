@@ -4,15 +4,19 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type retireRecorder struct {
@@ -52,7 +56,7 @@ func settleBusy(
 	if !st.Busy() {
 		return nil, nil
 	}
-	return ledger.Stop(st, "", "")
+	return modelrunner.Stop(st, "", "")
 }
 
 type unviewedCase struct {
@@ -85,8 +89,8 @@ func (c unviewedCase) run(
 	recorder := retireRecorder{
 		Live: live, Retired: make(chan string, 4), Marked: make(chan string, 4), exiting: make(chan bool, 4),
 	}
-	background := thread.NewLiveBackground()
-	end := unviewed.NewEnd(store, thread.NewLiveLocks(), live, recorder, background, unviewed.NewSet())
+	background := presence.NewBackground()
+	end := unviewed.NewEnd(store, lease.NewLocks(), live, recorder, background, unviewed.NewSet())
 	end.Unviewed(ctx, "t1")
 	if c.viewed {
 		end.Viewed("t1")

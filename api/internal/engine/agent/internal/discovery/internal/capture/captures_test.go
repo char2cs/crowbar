@@ -8,6 +8,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/capture"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelshape"
@@ -17,8 +19,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestSlashCaptures_Probe_ReadsEveryMarkedBlock(t *testing.T) {
@@ -31,7 +31,7 @@ func TestSlashCaptures_Probe_ReadsEveryMarkedBlock(t *testing.T) {
 	got, err := slashProbe(t, descriptorWith(textSectionSpec()), exec)
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{"a", "b"}, labelsOfKind(got, model.CatalogItemKindSkill))
+	assert.Equal(t, []string{"a", "b"}, labelsOfKind(got, slash.CatalogItemKindSkill))
 }
 
 func TestSlashCaptures_Probe_AnUnclosedBlockIsMalformed(t *testing.T) {
@@ -94,7 +94,7 @@ func slashProbe(
 	d *descriptor.Descriptor,
 	exec slashprobe.Executor,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	t.Helper()
@@ -125,7 +125,7 @@ func textSectionSpec() *descriptor.SlashCatalogSpec {
 }
 
 func labelsOfKind(
-	cat model.SlashCatalog,
+	cat slash.Catalog,
 	kind string,
 ) (
 	labels []string,
@@ -166,7 +166,7 @@ func slashProbeIn(
 	d *descriptor.Descriptor,
 	exec slashprobe.Executor,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	t.Helper()

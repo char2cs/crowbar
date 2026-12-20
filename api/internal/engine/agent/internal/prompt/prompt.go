@@ -1,35 +1,161 @@
 package prompt
 
 import (
-	"context"
-	"fmt"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/carrier"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/entry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/guard"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/reference"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/relay"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/retractor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/reviver"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/sender"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/settler"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/staged"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/switcher"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed"
 )
 
 type Prompt struct {
-	deps Deps
+	sender    *sender.Sender
+	switcher  *switcher.Switcher
+	selector  *staged.Selector
+	retractor *retractor.Retractor
+	settler   *settler.Settler
+	reviver   *reviver.Reviver
 }
 
 func New(
 	deps Deps,
 ) *Prompt {
-	return &Prompt{deps: deps}
-}
-
-func (p *Prompt) Send(
-	ctx context.Context,
-	threadID string,
-	text string,
-	clientRequestID string,
-) (
-	model.AgentPromptSubmission,
-	error,
-) {
-	hold, ctx, err := p.deps.Holds.Acquire(ctx, threadID)
-	if err != nil {
-		return model.AgentPromptSubmission{}, fmt.Errorf("prompt: send: %w", err)
+	settling := settler.New(settler.Deps{
+		Ledger:    deps.Ledger,
+		Sweep:     deps.Sweep,
+		ByThread:  deps.Runners.ByThread,
+		Launching: deps.Launches.Launching,
+	})
+	pending := guard.New(guard.Deps{
+		Ledger:   deps.Ledger,
+		ByThread: deps.Runners.ByThread,
+		ByRunner: deps.Runners.ByRunner,
+		Orphaned: settling.Orphaned,
+		Prior:    entry.Prior,
+	})
+	recorder := entry.NewRecorder(deps.Ledger)
+	restarter := launch.New(deps.Records, deps.RestartPlans.RestartRequired)
+	dispatcher := reference.NewDispatcher(deps.Homes.Home, deps.Paths.AttachmentsDir)
+	resolver := delivery.NewResolver(delivery.Deps{
+		Plan:        launch.NewPlanner(deps.Ledger, deps.SessionArgs.SessionAssignArg, deps.RestartPlans.SessionPinsRelay).Plan,
+		Require:     restarter.Require,
+		FreshSteps:  deps.PromptPlans.FreshPromptSteps,
+		ResumeSteps: deps.PromptPlans.ResumePromptSteps,
+		ResumeArg:   deps.SessionArgs.ResumeArg,
+		Handoff:     delivery.NewHandoff(deps.Ledger, deps.Handoffs),
+	})
+	displacer := carrier.NewDisplacer(carrier.DisplacerDeps{
+		Ledger:        deps.Ledger,
+		ByThread:      deps.Runners.ByThread,
+		InTurnOrder:   deps.Order.InTurnOrder,
+		MarkDisplaced: deps.Displacer.MarkDisplaced,
+		QuitOutgoing:  deps.Displacer.QuitOutgoing,
+		RequireIdle:   pending.RequireIdle,
+		Resolve:       resolver.Resolve,
+	})
+	carrying := carrier.NewCarrier(carrier.Deps{
+		BeginLaunch: deps.Launches.BeginLaunch,
+		ByRunner:    deps.Runners.ByRunner,
+		Connected:   deps.API.Connected,
+		Spawn:       deps.Spawner.Spawn,
+		Record:      recorder.Record,
+		Fail:        settling.Fail,
+		Displace:    displacer.Displace,
+	})
+	typing := typed.NewSender(typed.Deps{
+		Terminal:        deps.Terminal,
+		Parks:           deps.Parks,
+		Unending:        deps.Runners.Unending,
+		InTurnOrder:     deps.Order.InTurnOrder,
+		Connected:       deps.API.Connected,
+		Attached:        deps.Attached.Attached,
+		Screen:          deps.Screens.Screen,
+		GuardSigils:     deps.Sigils.Guard,
+		RecordInjection: deps.Injections.RecordInjection,
+		Selection:       restarter.Selection,
+		Dispatch:        dispatcher.Dispatch,
+		Record:          recorder.Record,
+		Fail:            settling.Fail,
+		Commit:          carrying.Commit,
+	})
+	relaying := relay.NewSender(relay.Deps{
+		Ledger:          deps.Ledger,
+		Connected:       deps.API.Connected,
+		Push:            deps.API.Push,
+		LoseAPISession:  deps.Losses.LoseAPISession,
+		RecordInjection: deps.Injections.RecordInjection,
+		Selection:       restarter.Selection,
+		Dispatch:        dispatcher.Dispatch,
+		Record:          recorder.Record,
+		Fail:            settling.Fail,
+		Commit:          carrying.Commit,
+	})
+	sending := sender.New(sender.Deps{
+		Holds:            deps.Holds,
+		Record:           deps.Records.Get,
+		View:             deps.Settling.View,
+		AwaitDormant:     deps.Settling.AwaitDormant,
+		ByThread:         deps.Runners.ByThread,
+		Target:           deps.Agents.Resolve,
+		Replay:           pending.Replay,
+		RequireIdle:      pending.RequireIdle,
+		RequireNoPending: pending.RequireNoPending,
+		SendTyped:        typing.Send,
+		SendRelay:        relaying.Send,
+		Resolve:          resolver.Resolve,
+		Launch:           carrying.Launch,
+	})
+	selector := staged.New(staged.Deps{
+		Holds:            deps.Holds,
+		Ledger:           deps.Ledger,
+		Record:           deps.Records.Get,
+		SetSelection:     deps.Selections.SetSelection,
+		Target:           deps.Agents.Resolve,
+		Models:           deps.Offers.Models,
+		Efforts:          deps.Offers.Efforts,
+		RequireAccepting: pending.RequireAccepting,
+	})
+	reviving := reviver.New(reviver.Deps{
+		RequireEnabled: deps.Providers.RequireEnabled,
+		RequireNotBusy: pending.RequireNotBusy,
+		Target:         deps.Agents.Resolve,
+		ByThread:       deps.Runners.ByThread,
+		Resolve:        resolver.Resolve,
+		Launch:         carrying.Launch,
+	})
+	return &Prompt{
+		sender: sending,
+		switcher: switcher.New(switcher.Deps{
+			Holds:            deps.Holds,
+			ByThread:         deps.Runners.ByThread,
+			Enter:            deps.Phases.Enter,
+			ReplacementPhase: deps.Replacements.ReplacementPhase,
+			Validate:         selector.Validate,
+			Commit:           selector.Commit,
+			Held:             sending.Held,
+			Plan:             reviving.Plan,
+			Launch:           reviving.Launch,
+		}),
+		selector: selector,
+		retractor: retractor.New(retractor.Deps{
+			Holds:      deps.Holds,
+			Ledger:     deps.Ledger,
+			View:       deps.Settling.View,
+			Connected:  deps.API.Connected,
+			Interrupt:  deps.Interrupts.Interrupt,
+			MarkEnding: deps.Endings.MarkEnding,
+			EndMarked:  deps.Endings.EndMarked,
+		}),
+		settler: settling,
+		reviver: reviving,
 	}
-	defer hold.Release()
-	return p.sendHeld(ctx, hold, threadID, text, clientRequestID, nil)
 }

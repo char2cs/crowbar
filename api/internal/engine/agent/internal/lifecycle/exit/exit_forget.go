@@ -3,7 +3,7 @@ package exit
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
 )
 
 type Forget interface {
@@ -14,13 +14,13 @@ type Forget interface {
 
 type forget struct {
 	injections spawnport.SpawnInjections
-	surfaces   *thread.LiveSurfaces
+	surfaces   *presence.Surfaces
 	answers    runner.AnswerReleaser
 }
 
 func NewForget(
 	injections spawnport.SpawnInjections,
-	surfaces *thread.LiveSurfaces,
+	surfaces *presence.Surfaces,
 	answers runner.AnswerReleaser,
 ) Forget {
 	return &forget{injections: injections, surfaces: surfaces, answers: answers}

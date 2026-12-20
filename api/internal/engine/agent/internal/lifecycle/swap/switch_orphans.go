@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -58,6 +60,6 @@ func (o *switchOrphans) settler(
 		[]ledger.Row,
 		error,
 	) {
-		return ledger.SettleOrphaned(st, owned)
+		return prompt.SettleOrphaned(st, owned)
 	}
 }

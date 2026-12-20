@@ -4,10 +4,13 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapvalue"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const (
@@ -23,7 +26,7 @@ func (r Renderer) replacer(
 	event descriptor.AnswerEventSpec,
 	canonical string,
 	raw []byte,
-	decision model.AnswerDecision,
+	decision answer.Decision,
 ) *strings.Replacer {
 	picked := r.pickedSuggestions(canonical, raw, decision.Picked)
 	return strings.NewReplacer(
@@ -52,7 +55,7 @@ func (r Renderer) pickedSuggestions(
 	}
 	offered := mapvalue.EventSuggestions(r.descriptor, canonical, decoded)
 	for _, id := range picked {
-		index, ok := model.SuggestionIndex(id)
+		index, ok := choice.SuggestionIndex(id)
 		if ok && index < len(offered) {
 			out = append(out, offered[index])
 		}

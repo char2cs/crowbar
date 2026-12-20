@@ -4,10 +4,14 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -68,8 +72,8 @@ func (r *bootRunner) exit(
 		if live, ok := st.LiveRunner(); !ok || live.RunnerID != runnerID {
 			return nil, nil
 		}
-		exited := ledger.RunnerExited{RunnerID: runnerID, Reason: model.AgentExitDaemonRestart}
-		return ledger.Exit(st, exited, ledger.ReasonDaemonRestart)
+		exited := modelrunner.RunnerExited{RunnerID: runnerID, Reason: model.AgentExitDaemonRestart}
+		return modelrunner.Exit(st, exited, prompt.ReasonDaemonRestart)
 	})
 	if err != nil {
 		return fmt.Errorf("lifecycle: boot reconcile: thread %s: %w", threadID, err)

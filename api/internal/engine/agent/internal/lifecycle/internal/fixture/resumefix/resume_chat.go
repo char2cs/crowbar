@@ -4,11 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type FakeSwitcher struct {
@@ -19,7 +22,7 @@ type FakeSwitcher struct {
 
 func (s *FakeSwitcher) SwitchLocked(
 	_ context.Context,
-	_ *thread.LiveHold,
+	_ *lease.Hold,
 	threadID string,
 	providerID string,
 ) (
@@ -43,7 +46,7 @@ func LiveWith(
 	runners []model.Runner,
 ) *live.RunnerLive {
 	t.Helper()
-	live := thread.NewLiveTable[live.RunnerExit]()
+	live := table.NewTable[live.RunnerExit]()
 	for _, runner := range runners {
 		require.NoError(t, live.Add(runner))
 	}

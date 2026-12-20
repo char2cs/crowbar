@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/wait"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type Watch interface {
@@ -23,13 +25,13 @@ type Watch interface {
 type watch struct {
 	executor   Executor
 	waiting    wait.DueWaiting
-	background *thread.LiveBackground
+	background *presence.Background
 }
 
 func NewWatch(
 	executor Executor,
 	waiting wait.DueWaiting,
-	background *thread.LiveBackground,
+	background *presence.Background,
 ) Watch {
 	return &watch{executor: executor, waiting: waiting, background: background}
 }
@@ -38,7 +40,7 @@ func (w *watch) Changed(
 	threadID string,
 	st ledger.State,
 ) {
-	if move, ready := st.MoveReady(); !ready || move.Phase != ledger.MoveRequested {
+	if move, ready := st.MoveReady(); !ready || move.Phase != runner.MoveRequested {
 		return
 	}
 	w.kick(context.Background(), threadID)

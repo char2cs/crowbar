@@ -5,10 +5,13 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -28,19 +31,19 @@ type End interface {
 
 type end struct {
 	store      port.Ledger
-	locks      *thread.LiveLocks
+	locks      *lease.Locks
 	live       *live.RunnerLive
 	ender      Ender
-	background *thread.LiveBackground
+	background *presence.Background
 	unviewed   Set
 }
 
 func NewEnd(
 	store port.Ledger,
-	locks *thread.LiveLocks,
+	locks *lease.Locks,
 	live *live.RunnerLive,
 	ender Ender,
-	background *thread.LiveBackground,
+	background *presence.Background,
 	unviewed Set,
 ) End {
 	return &end{

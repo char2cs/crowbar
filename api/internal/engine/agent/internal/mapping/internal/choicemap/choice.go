@@ -3,11 +3,12 @@ package choicemap
 import (
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/hookdoc"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapvalue"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const (
@@ -29,7 +30,7 @@ func declaresChoice(fields descriptor.FieldMap) bool {
 }
 
 func MarkReasons(
-	options []model.ChoiceOption,
+	options []choice.Option,
 	d *descriptor.Descriptor,
 	canonical string,
 ) {
@@ -42,7 +43,7 @@ func MarkReasons(
 	}
 }
 
-func PermissionChoice(payload hookdoc.Payload) *model.ChoicePrompt {
+func PermissionChoice(payload hookdoc.Payload) *choice.Prompt {
 	if !declaresChoice(payload.Fields) {
 		return nil
 	}
@@ -53,21 +54,21 @@ func PermissionChoice(payload hookdoc.Payload) *model.ChoicePrompt {
 	return prompt
 }
 
-func toolChoice(payload hookdoc.Payload) *model.ChoicePrompt {
+func toolChoice(payload hookdoc.Payload) *choice.Prompt {
 	promptID := payload.Get("prompt_id")
 	toolName := payload.Get("tool_name")
 	questions := mapvalue.Objects(payload.Decoded, payload.Fields["questions"])
 	if len(questions) > 0 {
 		return questionChoice(payload.Fields, questions, promptID, toolName)
 	}
-	return &model.ChoicePrompt{
-		Kind:     model.ChoiceToolPermission,
+	return &choice.Prompt{
+		Kind:     choice.KindToolPermission,
 		PromptID: promptID,
 		ToolName: toolName,
 		Title:    toolName,
-		Options: []model.ChoiceOption{
-			{ID: model.ChoiceOptionAllow, Kind: model.ChoiceOptionAllow, Label: "Allow"},
-			{ID: model.ChoiceOptionDeny, Kind: model.ChoiceOptionDeny, Label: "Deny"},
+		Options: []choice.Option{
+			{ID: choice.OptionAllow, Kind: choice.OptionAllow, Label: "Allow"},
+			{ID: choice.OptionDeny, Kind: choice.OptionDeny, Label: "Deny"},
 		},
 	}
 }
@@ -75,9 +76,9 @@ func toolChoice(payload hookdoc.Payload) *model.ChoicePrompt {
 func ElicitationChoice(
 	payload hookdoc.Payload,
 	message string,
-) *model.ChoicePrompt {
-	return &model.ChoicePrompt{
-		Kind:      model.ChoiceElicitation,
+) *choice.Prompt {
+	return &choice.Prompt{
+		Kind:      choice.KindElicitation,
 		Title:     payload.Get("mcp_server"),
 		MCPServer: payload.Get("mcp_server"),
 		Question:  message,

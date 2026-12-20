@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
@@ -20,7 +21,7 @@ type Session interface {
 		conn *live.RunnerConn,
 		runnerID string,
 		providerID string,
-		tctx model.TemplateCtx,
+		tctx template.Values,
 	) (
 		sessionID string,
 		err error,
@@ -44,7 +45,7 @@ func (s *session) Establish(
 	conn *live.RunnerConn,
 	runnerID string,
 	providerID string,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 ) (
 	sessionID string,
 	err error,
@@ -62,7 +63,7 @@ func (s *session) Establish(
 }
 
 func sessionValues(
-	tctx model.TemplateCtx,
+	tctx template.Values,
 ) (
 	values map[string]string,
 ) {

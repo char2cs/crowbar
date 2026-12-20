@@ -3,8 +3,9 @@ package feed
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type Feeds interface {

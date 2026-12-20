@@ -3,35 +3,38 @@ package agent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
 func TestSpawnInput_ConvertsThePromptInputToTheLifecycleInput(t *testing.T) {
-	steps := []model.SpawnStep{{Verb: "pass_arg"}}
+	steps := []spawn.Step{{Verb: "pass_arg"}}
 	tests := []struct {
 		name string
-		in   prompt.SpawnInput
+		in   delivery.SpawnInput
 		want launch.SpawnInput
 	}{
-		{"empty", prompt.SpawnInput{}, launch.SpawnInput{}},
+		{"empty", delivery.SpawnInput{}, launch.SpawnInput{}},
 		{
 			"full",
-			prompt.SpawnInput{
-				RunnerID: "r1", Launch: &prompt.SessionLaunch{ResumeID: "s1", RelayID: "relay", AfterLoss: true},
+			delivery.SpawnInput{
+				RunnerID: "r1", Launch: &delivery.SessionLaunch{ResumeID: "s1", RelayID: "relay", AfterLoss: true},
 				FinalSteps: steps, Conversation: "c", Resuming: true, PromptMessage: "p", MoveNote: "m",
 				Selection: &chat.Selection{Model: "m1", Effort: "high"},
 			},
 			launch.SpawnInput{
 				RunnerID: "r1", Launch: &launch.SpawnLaunch{ResumeID: "s1", RelayID: "relay", AfterLoss: true},
 				FinalSteps: steps, Conversation: "c", Resuming: true, PromptMessage: "p", MoveNote: "m",
-				Selection: &model.Selection{Model: "m1", Effort: "high"},
+				Selection: &selection.Selection{Model: "m1", Effort: "high"},
 			},
 		},
 	}

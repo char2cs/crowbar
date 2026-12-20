@@ -3,14 +3,16 @@ package revive
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 )
 
 type Carrier[D any] interface {
 	Plan(
 		ctx context.Context,
-		record thread.Record,
+		record modelrecord.Record,
 		providerID string,
 	) (
 		D,
@@ -18,12 +20,12 @@ type Carrier[D any] interface {
 	)
 	Launch(
 		ctx context.Context,
-		hold *thread.LiveHold,
-		record thread.Record,
+		hold *lease.Hold,
+		record modelrecord.Record,
 		delivery D,
 		request Request,
 	) (
-		model.AgentPromptSubmission,
+		submission.Submission,
 		error,
 	)
 }

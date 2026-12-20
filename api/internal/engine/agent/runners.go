@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -15,10 +17,10 @@ import (
 type Runners struct {
 	injector *mcpinject.Injector
 	hook     deadletter.IngestHook
-	desk     *prompt.AnswerDesk
+	desk     *answer.Desk
 	lookup   runnerLookup
 	owners   port.LedgerOwners
-	records  *thread.RecordStore
+	records  *store.Store
 }
 
 func newRunners(

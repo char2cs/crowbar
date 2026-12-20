@@ -4,19 +4,20 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelprobe"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const manifestSettingKey = "default"
 
 type Fetch struct {
-	prefs port.Store[model.ManifestSetting, string]
+	prefs port.Store[selection.ManifestSetting, string]
 }
 
-func NewFetch(prefs port.Store[model.ManifestSetting, string]) *Fetch {
+func NewFetch(prefs port.Store[selection.ManifestSetting, string]) *Fetch {
 	return &Fetch{prefs: prefs}
 }
 
@@ -35,16 +36,16 @@ func (m *Fetch) Enabled(ctx context.Context) (
 }
 
 func (m *Fetch) Enable(ctx context.Context) error {
-	return m.save(ctx, model.ManifestSetting{ID: manifestSettingKey, Enabled: true})
+	return m.save(ctx, selection.ManifestSetting{ID: manifestSettingKey, Enabled: true})
 }
 
 func (m *Fetch) Disable(ctx context.Context) error {
-	return m.save(ctx, model.ManifestSetting{ID: manifestSettingKey, Enabled: false})
+	return m.save(ctx, selection.ManifestSetting{ID: manifestSettingKey, Enabled: false})
 }
 
 func (m *Fetch) save(
 	ctx context.Context,
-	row model.ManifestSetting,
+	row selection.ManifestSetting,
 ) error {
 	if err := m.prefs.Save(ctx, row); err != nil {
 		return fmt.Errorf("discovery: set model manifest fetch: %w", err)

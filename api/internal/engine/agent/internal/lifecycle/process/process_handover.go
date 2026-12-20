@@ -3,9 +3,10 @@ package process
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type Handover interface {
@@ -24,14 +25,14 @@ type Handover interface {
 
 type handover struct {
 	conns    *live.RunnerConns
-	attached *thread.LiveAttached[*spawn.AliasDescriptor]
+	attached *binding.Attached[*spawn.AliasDescriptor]
 	live     *live.RunnerLive
 	exits    live.RunnerExits
 }
 
 func NewHandover(
 	conns *live.RunnerConns,
-	attached *thread.LiveAttached[*spawn.AliasDescriptor],
+	attached *binding.Attached[*spawn.AliasDescriptor],
 	live *live.RunnerLive,
 	exits live.RunnerExits,
 ) Handover {

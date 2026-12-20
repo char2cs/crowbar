@@ -7,8 +7,11 @@ import (
 	"slices"
 	"strings"
 
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -19,11 +22,11 @@ type SpawnPlanner interface {
 	Build(
 		ctx context.Context,
 		d *spawn.AliasDescriptor,
-		tctx model.TemplateCtx,
+		tctx template.Values,
 		steps []spawn.Step,
 		attachArgv []string,
 	) (
-		plan *model.SpawnPlan,
+		plan *modelspawn.Plan,
 		err error,
 	)
 }
@@ -43,11 +46,11 @@ func NewSpawnPlanner(
 func (p *spawnPlanner) Build(
 	ctx context.Context,
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 	steps []spawn.Step,
 	attachArgv []string,
 ) (
-	plan *model.SpawnPlan,
+	plan *modelspawn.Plan,
 	err error,
 ) {
 	injection, err := p.injector.Inject(ctx, mcpinject.Request{
@@ -83,7 +86,7 @@ func withPWD(
 }
 
 func (p *spawnPlanner) pointAtAttach(
-	plan *model.SpawnPlan,
+	plan *modelspawn.Plan,
 	attachArgv []string,
 ) {
 	if len(attachArgv) == 0 {

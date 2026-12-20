@@ -4,13 +4,14 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/injection"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
 type promptTraits struct {
 	descriptor *descriptor.Descriptor
-	origin     *prompt.Origin
+	origin     *injection.Origin
 }
 
 func (p promptTraits) PromptIsCommand(

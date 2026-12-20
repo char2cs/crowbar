@@ -4,10 +4,13 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/haltdep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type StopEnd interface {
@@ -19,9 +22,9 @@ type StopEnd interface {
 }
 
 type stopEnd struct {
-	parks  *thread.LiveParks
-	locks  *thread.LiveLocks
-	phases *thread.LivePhases
+	parks  *lease.Parks
+	locks  *lease.Locks
+	phases *progress.Phases
 	live   *live.RunnerLive
 	stale  StopStale
 	runner StopRunner
@@ -29,9 +32,9 @@ type stopEnd struct {
 }
 
 func NewStopEnd(
-	parks *thread.LiveParks,
-	locks *thread.LiveLocks,
-	phases *thread.LivePhases,
+	parks *lease.Parks,
+	locks *lease.Locks,
+	phases *progress.Phases,
 	live *live.RunnerLive,
 	stale StopStale,
 	runner StopRunner,
@@ -46,7 +49,7 @@ func (e *stopEnd) End(
 	interrupts haltdep.StopInterrupts,
 ) error {
 	defer e.parks.Preempt(threadID)()
-	defer e.phases.Enter(ctx, threadID, thread.PhaseStopping)()
+	defer e.phases.Enter(ctx, threadID, model.PhaseStopping)()
 	for {
 		done, err := e.step(ctx, threadID, interrupts)
 		if done || err != nil {

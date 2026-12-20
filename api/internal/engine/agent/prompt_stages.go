@@ -3,14 +3,18 @@ package agent
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	promptanswer "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/target"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
 )
 
 type promptStages struct {
 	prompt           *prompt.Prompt
-	answer           *prompt.AnswerChoice
-	termwaitAnswer   *prompt.TermwaitAnswer
-	termwaitCommands *prompt.TermwaitCommands
-	revive           *revive.Launcher[prompt.Delivery]
+	answer           *promptanswer.Answerer
+	termwaitAnswer   *termwait.Answerer
+	termwaitCommands *termwait.Commands
+	revive           *revive.Launcher[delivery.Plan]
 }
 
 func newPromptStages(
@@ -21,15 +25,15 @@ func newPromptStages(
 	sending := prompt.New(newPromptDeps(ports, root))
 	return promptStages{
 		prompt: sending,
-		answer: prompt.NewAnswerChoice(prompt.AnswerDeps{
-			Desk:    root.promptBasics.desk,
-			Records: root.records,
-			Runners: live.table,
-			Ledger:  ports.Ledger,
-			Agents:  root.agents,
+		answer: promptanswer.NewAnswerer(promptanswer.Deps{
+			Desk:     root.promptBasics.desk,
+			Record:   root.records.Get,
+			ByThread: live.table.ByThread,
+			Ledger:   ports.Ledger,
+			Agents:   root.agents,
 		}),
-		termwaitAnswer:   prompt.NewTermwaitAnswer(root.termwait, live.table, ports.Terminal),
-		termwaitCommands: prompt.NewTermwaitCommands(live.table, root.agents, ports.Ledger),
+		termwaitAnswer:   termwait.NewAnswerer(root.termwait, live.table.ByThread, ports.Terminal),
+		termwaitCommands: termwait.NewCommands(live.table.ByThread, root.agents, ports.Ledger),
 		revive: revive.NewLauncher(
 			live.table, live.phases, root.capabilities.provider, reviveCarrier{prompt: sending},
 		),
@@ -53,7 +57,7 @@ func newPromptDeps(
 		Settling:     live.table,
 		Order:        live.table,
 		Launches:     live.table,
-		Agents:       prompt.NewTargets(root.records, root.lookup),
+		Agents:       target.NewResolver(root.records, root.lookup),
 		Homes:        promptHomes{home: ports.Home},
 		PromptPlans:  plans,
 		SessionArgs:  plans,

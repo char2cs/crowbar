@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/hub"
@@ -70,14 +72,14 @@ func (f *feed) Subscribe(
 
 func (f *feed) Appended(
 	threadID string,
-	rows []ledger.Row,
+	rows []modelledger.Row,
 ) {
 	f.pushing.Rows(threadID, rows)
 }
 
 func (f *feed) Delta(
 	threadID string,
-	delta ledger.FeedDelta,
+	delta session.FeedDelta,
 ) {
 	f.pushing.Delta(threadID, delta)
 }
@@ -134,7 +136,7 @@ func (f *feed) attach(
 	if err != nil {
 		return err
 	}
-	err = f.replay(ctx, threadID, after, head, previewLimitOf(windowBytes), func(row ledger.Row) bool {
+	err = f.replay(ctx, threadID, after, head, previewLimitOf(windowBytes), func(row modelledger.Row) bool {
 		frame := hub.RowFrame(row)
 		frame.From, from = from, 0
 		return emit(frame)
@@ -150,7 +152,7 @@ func (f *feed) openWindow(
 	threadID string,
 	since int64,
 	windowBytes int64,
-	st ledger.State,
+	st modelledger.State,
 ) (
 	after int64,
 	from int64,
@@ -171,7 +173,7 @@ func (f *feed) settle(
 	ctx context.Context,
 	threadID string,
 	head int64,
-	st ledger.State,
+	st modelledger.State,
 	emit func(frame.Frame) bool,
 ) error {
 	if !emit(frame.Frame{Type: frame.Ready, Seq: head}) {
@@ -191,7 +193,7 @@ func (f *feed) replay(
 	after int64,
 	upto int64,
 	previewLimit int,
-	visit func(ledger.Row) bool,
+	visit func(modelledger.Row) bool,
 ) error {
 	for after < upto {
 		rows, err := f.ledger.Read(ctx, threadID, after, int(min(upto-after, replayPage)))
@@ -210,13 +212,13 @@ func (f *feed) replay(
 }
 
 func visitAll(
-	rows []ledger.Row,
+	rows []modelledger.Row,
 	previewLimit int,
-	visit func(ledger.Row) bool,
+	visit func(modelledger.Row) bool,
 ) bool {
 	for _, row := range rows {
 		if previewLimit > 0 {
-			row = ledger.Preview(row, previewLimit)
+			row = modelledger.Preview(row, previewLimit)
 		}
 		if !visit(row) {
 			return false
@@ -241,7 +243,7 @@ func previewLimitOf(
 }
 
 func openTurns(
-	st ledger.State,
+	st modelledger.State,
 ) (
 	ids []string,
 ) {

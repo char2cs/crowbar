@@ -5,13 +5,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/telemetrymap"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func telemetryNow() time.Time {
@@ -49,7 +51,7 @@ func parseCallback(
 	raw string,
 	channel model.Channel,
 ) (
-	model.Telemetry,
+	telemetry.Telemetry,
 	error,
 ) {
 	t.Helper()
@@ -91,7 +93,7 @@ func TestTelemetryParser_ParseTelemetryMapsEveryReportedFact(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, telemetryNow(), got.ObservedAt)
-	assert.Equal(t, model.TelemetrySourceCallback, got.Source)
+	assert.Equal(t, telemetry.SourceCallback, got.Source)
 	require.NotNil(t, got.Context)
 	assert.Equal(t, 200000, *got.Context.CapacityTokens)
 	assert.Equal(t, 37117, *got.Context.UsedTokens)
@@ -174,7 +176,7 @@ func TestTelemetryParser_ParseTelemetryFallsBackToTheTelemetryEvent(t *testing.T
 	got, err := parseCallback(t, d, raw, descriptor.ChannelHooks)
 
 	require.NoError(t, err)
-	assert.Equal(t, model.TelemetrySourceCallback, got.Source)
+	assert.Equal(t, telemetry.SourceCallback, got.Source)
 	require.NotNil(t, got.Context)
 	assert.Equal(t, 120, *got.Context.UsedTokens)
 	assert.Equal(t, 272000, *got.Context.CapacityTokens)
@@ -250,7 +252,7 @@ func TestTelemetryParser_ParseProbeMapsTheFactsOfTheProbeOutput(t *testing.T) {
 	got, err := telemetrymap.NewParser(d).ParseProbe([]byte(`{"context_window":400000}`), telemetryNow())
 
 	require.NoError(t, err)
-	assert.Equal(t, model.TelemetrySourceProbe, got.Source)
+	assert.Equal(t, telemetry.SourceProbe, got.Source)
 	assert.Equal(t, telemetryNow(), got.ObservedAt)
 	assert.Equal(t, 400000, *got.Context.CapacityTokens)
 	assert.Empty(t, got.RateLimits)

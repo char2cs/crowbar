@@ -3,7 +3,7 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 )
 
 type LedgerOwners interface {
@@ -29,7 +29,7 @@ type LedgerOwners interface {
 		runnerID string,
 	) (
 		chatID string,
-		started ledger.RunnerStarted,
+		started runner.RunnerStarted,
 		ok bool,
 		err error,
 	)

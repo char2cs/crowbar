@@ -3,18 +3,19 @@ package connfix
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/surfacefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func NewConns() *live.RunnerConns {
-	return thread.NewLiveConns[protocol.Conn, *spawn.AliasDescriptor]()
+	return link.NewConns[protocol.Conn, *spawn.AliasDescriptor]()
 }
 
 func NewConn(
@@ -37,7 +38,7 @@ func NewConnServing(
 	}()
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
-	return thread.NewLiveConn[protocol.Conn, *spawn.AliasDescriptor](driver, func() {}, func() {})
+	return link.NewConn[protocol.Conn, *spawn.AliasDescriptor](driver, func() {}, func() {})
 }
 
 func serveHandshake(
@@ -67,5 +68,5 @@ func NewFailingConn(
 	}()
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
-	return thread.NewLiveConn[protocol.Conn, *spawn.AliasDescriptor](driver, func() {}, func() {})
+	return link.NewConn[protocol.Conn, *spawn.AliasDescriptor](driver, func() {}, func() {})
 }

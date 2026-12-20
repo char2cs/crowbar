@@ -4,15 +4,18 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/feedfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -36,7 +39,7 @@ func TestFeedSubscribeReplaysAfterSinceThenReadyThenLive(t *testing.T) {
 }
 
 func TestFeedSubscribeDraftsFollowReady(t *testing.T) {
-	draft := ledger.FeedDelta{ID: "m1", Stream: "answer", N: 2, Text: "ab", Replace: true}
+	draft := session.FeedDelta{ID: "m1", Stream: "answer", N: 2, Text: "ab", Replace: true}
 	feed, _, _ := feedfix.NewFeed(feedfix.SeqRows(1, 1), draft)
 	out, err := feed.Subscribe(t.Context(), "t1", 0, 0)
 	require.NoError(t, err)
@@ -75,7 +78,7 @@ func TestFeedSubscribeWindowOpensOnTheNewestRowsAndSaysWhere(t *testing.T) {
 }
 
 func TestFeedSubscribeWindowKeepsTheTurnsOfOpenWork(t *testing.T) {
-	turn, err := ledger.NewRow(ledger.KindTurnStarted, "T1", "", ledger.TurnStarted{RequestID: "T1"})
+	turn, err := ledger.NewRow(ledger.KindTurnStarted, "T1", "", session.TurnStarted{RequestID: "T1"})
 	require.NoError(t, err)
 	turn.ChatID, turn.Seq = "t1", 1
 	feed, led, _ := feedfix.NewFeed([]ledger.Row{turn})
@@ -132,10 +135,10 @@ func TestFeedAnnounceDeliversTheThreadsLiveStateToItsSubscribers(t *testing.T) {
 	other, err := feed.Subscribe(t.Context(), "t1", 0, 0)
 	require.NoError(t, err)
 	<-other
-	live := state.Thread{Record: thread.Record{ID: "t1"}, Phase: thread.PhaseLive, Version: 3}
+	live := state.Thread{Record: record.Record{ID: "t1"}, Phase: model.PhaseLive, Version: 3}
 
 	feed.Announce(state.Announcement{Thread: live})
-	feed.Announce(state.Announcement{Thread: state.Thread{Record: thread.Record{ID: "t1"}}, Deleted: true})
+	feed.Announce(state.Announcement{Thread: state.Thread{Record: record.Record{ID: "t1"}}, Deleted: true})
 
 	assert.Equal(t, frame.Frame{Type: frame.Live, Live: &live}, <-out)
 	assert.Equal(t, frame.Frame{Type: frame.Live, Live: &live}, <-other)

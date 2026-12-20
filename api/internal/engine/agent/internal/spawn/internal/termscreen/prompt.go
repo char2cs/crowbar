@@ -3,23 +3,24 @@ package termscreen
 import (
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func MatchTerminalPrompt(
 	d *descriptor.Descriptor,
 	screen string,
 ) (
-	prompt model.TerminalPrompt,
+	prompt provider.TerminalPrompt,
 	matched bool,
 ) {
 	if !TerminalPromptDeclared(d) || screen == "" {
-		return model.TerminalPrompt{}, false
+		return provider.TerminalPrompt{}, false
 	}
 	haystack := squeeze(screen)
 	if haystack == "" {
-		return model.TerminalPrompt{}, false
+		return provider.TerminalPrompt{}, false
 	}
 	for index, declared := range d.TerminalPrompts {
 		needle := squeeze(declared.Needle)
@@ -28,10 +29,10 @@ func MatchTerminalPrompt(
 		}
 		answers := promptAnswers(d, index, screen)
 		if declared.Kind != "" {
-			return model.TerminalPrompt{Kind: declared.Kind, Needle: declared.Needle, Answers: answers}, true
+			return provider.TerminalPrompt{Kind: declared.Kind, Needle: declared.Needle, Answers: answers}, true
 		}
 		if !matched {
-			prompt = model.TerminalPrompt{Needle: declared.Needle, Answers: answers}
+			prompt = provider.TerminalPrompt{Needle: declared.Needle, Answers: answers}
 			matched = true
 		}
 	}
@@ -49,7 +50,7 @@ func promptAnswers(
 	index int,
 	screen string,
 ) (
-	answers []model.TerminalPromptAnswer,
+	answers []provider.TerminalPromptAnswer,
 ) {
 	declared := d.TerminalPrompts[index]
 	for _, answer := range declared.Answers {
@@ -62,7 +63,7 @@ func promptAnswers(
 		}
 		keys, aimed := aim.keysFor(screen)
 		if aimed {
-			answers = append(answers, model.TerminalPromptAnswer{ID: answer.ID, Label: answer.Label, Keys: keys})
+			answers = append(answers, provider.TerminalPromptAnswer{ID: answer.ID, Label: answer.Label, Keys: keys})
 		}
 	}
 	return answers

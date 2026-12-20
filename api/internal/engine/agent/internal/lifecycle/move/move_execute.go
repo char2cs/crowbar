@@ -5,13 +5,18 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	asynxmodels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -26,25 +31,25 @@ type Execute interface {
 }
 
 type execute struct {
-	holds    *thread.LiveHolds
+	holds    *lease.Holds
 	store    port.Ledger
 	live     *live.RunnerLive
 	ender    Ender
 	prepares Prepares
 	due      due.Emit
 	applier  Applier
-	touch    thread.LiveSnapshots
+	touch    progress.Snapshots
 }
 
 func NewExecute(
-	holds *thread.LiveHolds,
+	holds *lease.Holds,
 	store port.Ledger,
 	live *live.RunnerLive,
 	ender Ender,
 	prepares Prepares,
 	due due.Emit,
 	applier Applier,
-	touch thread.LiveSnapshots,
+	touch progress.Snapshots,
 ) Execute {
 	return &execute{
 		holds: holds, store: store, live: live, ender: ender, prepares: prepares, due: due, applier: applier, touch: touch,
@@ -80,14 +85,14 @@ func (e *execute) quiesce(
 	outside func(wait func() error) error,
 	threadID string,
 ) (
-	move ledger.Move,
+	move modelrunner.Move,
 	ready bool,
 	err error,
 ) {
 	for {
 		move, ready, err = e.pending(ctx, threadID)
 		if err != nil || !ready {
-			return ledger.Move{}, false, err
+			return modelrunner.Move{}, false, err
 		}
 		runner, live := e.live.ByThread(threadID)
 		if !live {
@@ -97,7 +102,7 @@ func (e *execute) quiesce(
 			return e.ender.Quit(ctx, runner, model.AgentExitRebound)
 		})
 		if err != nil {
-			return ledger.Move{}, false, fmt.Errorf("lifecycle: move: end the CLI: %w", err)
+			return modelrunner.Move{}, false, fmt.Errorf("lifecycle: move: end the CLI: %w", err)
 		}
 	}
 }
@@ -106,13 +111,13 @@ func (e *execute) pending(
 	ctx context.Context,
 	threadID string,
 ) (
-	move ledger.Move,
+	move modelrunner.Move,
 	ready bool,
 	err error,
 ) {
 	st, err := e.store.State(ctx, threadID)
 	if err != nil {
-		return ledger.Move{}, false, fmt.Errorf("lifecycle: move: %w", err)
+		return modelrunner.Move{}, false, fmt.Errorf("lifecycle: move: %w", err)
 	}
 	move, ready = st.MoveReady()
 	return move, ready, nil
@@ -121,17 +126,17 @@ func (e *execute) pending(
 func (e *execute) settle(
 	ctx context.Context,
 	threadID string,
-	move ledger.Move,
+	move modelrunner.Move,
 ) (
 	ran bool,
 	err error,
 ) {
 	prepare := e.prepares.PrepareOf(move)
-	if prepare != "" && move.Phase == ledger.MoveRequested {
+	if prepare != "" && move.Phase == modelrunner.MoveRequested {
 		return true, e.due.Emit(ctx, threadID, move, prepare)
 	}
 	err = e.applier.ApplyMove(ctx, threadID, move.RequestID, move.Note)
-	if errors.Is(err, ledger.ErrMoveWaits) || errors.Is(err, thread.ErrMoveTargetBusy) {
+	if errors.Is(err, ledger.ErrMoveWaits) || errors.Is(err, record.ErrMoveTargetBusy) {
 		return false, nil
 	}
 	if err == nil {

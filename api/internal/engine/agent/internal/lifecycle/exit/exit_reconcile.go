@@ -5,12 +5,17 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -27,7 +32,7 @@ type reconcile struct {
 	store   port.Ledger
 	losses  resume.Losses
 	retirer runner.TurnRetirer
-	touch   thread.LiveSnapshots
+	touch   progress.Snapshots
 }
 
 func NewReconcile(
@@ -36,7 +41,7 @@ func NewReconcile(
 	store port.Ledger,
 	losses resume.Losses,
 	retirer runner.TurnRetirer,
-	touch thread.LiveSnapshots,
+	touch progress.Snapshots,
 ) Reconcile {
 	return &reconcile{forget: forget, live: live, store: store, losses: losses, retirer: retirer, touch: touch}
 }
@@ -59,7 +64,7 @@ func (r *reconcile) Reconcile(
 	defer r.touch.Touch(ctx, threadID)
 	lost := r.losses.LoseRefusedExit(ctx, runnerID, claim.Exit)
 	reason := cmp.Or(claim.Cause, lost, model.AgentExitExited)
-	r.record(ctx, threadID, ledger.RunnerExited{
+	r.record(ctx, threadID, modelrunner.RunnerExited{
 		RunnerID: runnerID, Reason: reason, ExitCode: claim.Exit.Code,
 	})
 	r.retirer.Retire(threadID, runnerID)
@@ -70,12 +75,12 @@ func (r *reconcile) Reconcile(
 func (r *reconcile) claim(
 	runnerID string,
 ) (
-	claim thread.LiveClaim[live.RunnerExit],
+	claim table.Claim[live.RunnerExit],
 	ok bool,
 ) {
 	runner, ok := r.live.ByRunner(runnerID)
 	if !ok {
-		return thread.LiveClaim[live.RunnerExit]{}, false
+		return table.Claim[live.RunnerExit]{}, false
 	}
 	r.live.InTurnOrder(runner.CurrentChatID, func() {
 		claim, ok = r.live.ClaimExit(runnerID)
@@ -86,7 +91,7 @@ func (r *reconcile) claim(
 func (r *reconcile) record(
 	ctx context.Context,
 	threadID string,
-	exited ledger.RunnerExited,
+	exited modelrunner.RunnerExited,
 ) {
 	_, _, err := r.store.Do(ctx, threadID, func(
 		st ledger.State,
@@ -98,7 +103,7 @@ func (r *reconcile) record(
 		if err != nil {
 			return nil, err
 		}
-		ended, err := ledger.Exit(st, exited, ledger.ReasonRunnerExited)
+		ended, err := modelrunner.Exit(st, exited, prompt.ReasonRunnerExited)
 		return append(salvaged, ended...), err
 	})
 	if err != nil {

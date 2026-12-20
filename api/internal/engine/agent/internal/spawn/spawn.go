@@ -2,7 +2,9 @@ package spawn
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/probeexec"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/procenv"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runproc"
@@ -15,7 +17,7 @@ import (
 
 func APIAttachArgv(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
+	ctx template.Values,
 	extra []Step,
 ) (
 	[]string,
@@ -26,7 +28,7 @@ func APIAttachArgv(
 
 func APIServeArgv(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
+	ctx template.Values,
 	extra []Step,
 ) (
 	[]string,
@@ -44,7 +46,7 @@ func ClearEnv(
 
 func Expand(
 	text string,
-	ctx model.TemplateCtx,
+	ctx template.Values,
 ) string {
 	return runstep.Expand(text, ctx)
 }
@@ -62,7 +64,7 @@ func MatchTerminalNotice(
 	d *descriptor.Descriptor,
 	screen string,
 ) (
-	model.TerminalNotice,
+	provider.TerminalNotice,
 	bool,
 ) {
 	return termscreen.MatchTerminalNotice(d, screen)
@@ -72,7 +74,7 @@ func MatchTerminalPrompt(
 	d *descriptor.Descriptor,
 	screen string,
 ) (
-	model.TerminalPrompt,
+	provider.TerminalPrompt,
 	bool,
 ) {
 	return termscreen.MatchTerminalPrompt(d, screen)
@@ -98,12 +100,12 @@ func NewRunner(
 
 func Plan(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
+	ctx template.Values,
 	baseEnv []string,
 	injected []string,
 	extra []Step,
 ) (
-	*model.SpawnPlan,
+	*spawn.Plan,
 	error,
 ) {
 	return spawnplan.Plan(d, ctx, baseEnv, injected, extra)
@@ -162,7 +164,7 @@ func SessionPinsRelay(
 
 func WriteMCPFiles(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
+	ctx template.Values,
 ) error {
 	return spawnplan.WriteMCPFiles(d, ctx)
 }

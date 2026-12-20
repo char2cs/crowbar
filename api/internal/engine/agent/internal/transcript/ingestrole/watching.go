@@ -2,15 +2,19 @@ package ingestrole
 
 import (
 	"context"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
 )
 
 type Watching interface {
 	Snapshot(
 		chatID string,
 		st ledger.State,
-	) []ledger.FeedDelta
+	) []session.FeedDelta
 	LiveDiff(
 		chatID string,
 		runnerID string,
@@ -18,6 +22,6 @@ type Watching interface {
 	FailTurnOnNotice(
 		ctx context.Context,
 		runner model.Runner,
-		notice model.TerminalNotice,
+		notice provider.TerminalNotice,
 	)
 }

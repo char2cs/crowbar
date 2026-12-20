@@ -1,7 +1,8 @@
 package draft
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 )
 
@@ -10,12 +11,12 @@ type Observing interface {
 		chatID string,
 		runnerID string,
 		deltaValue delta.RowDraftDelta,
-	) *ledger.FeedDelta
+	) *session.FeedDelta
 	Snapshot(
 		chatID string,
 		st ledger.State,
 	) (
-		frames []ledger.FeedDelta,
+		frames []session.FeedDelta,
 	)
 	Unrecorded(
 		chatID string,

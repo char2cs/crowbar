@@ -3,8 +3,8 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -18,7 +18,7 @@ func (f feedLedger) State(
 	ctx context.Context,
 	threadID string,
 ) (
-	ledger.State,
+	modelledger.State,
 	error,
 ) {
 	return f.ledger.State(ctx, threadID)
@@ -30,7 +30,7 @@ func (f feedLedger) Read(
 	afterSeq int64,
 	limit int,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	return f.reader.Read(ctx, threadID, afterSeq, limit)
@@ -39,7 +39,7 @@ func (f feedLedger) Read(
 func (f feedLedger) Window(
 	ctx context.Context,
 	threadID string,
-	spec model.WindowSpec,
+	spec modelledger.WindowSpec,
 	keep []string,
 ) (
 	after int64,

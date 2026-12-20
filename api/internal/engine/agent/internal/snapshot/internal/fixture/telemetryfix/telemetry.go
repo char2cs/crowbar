@@ -3,14 +3,13 @@ package telemetryfix
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 )
 
-func Report() thread.AliasModelTelemetry {
-	return thread.AliasModelTelemetry{
+func Report() telemetry.Telemetry {
+	return telemetry.Telemetry{
 		ObservedAt: time.Unix(2_000, 0).UTC(),
-		Source:     model.TelemetrySourceCallback,
-		Model:      &model.Identity{ID: "opus"},
+		Source:     telemetry.SourceCallback,
+		Model:      &telemetry.Identity{ID: "opus"},
 	}
 }

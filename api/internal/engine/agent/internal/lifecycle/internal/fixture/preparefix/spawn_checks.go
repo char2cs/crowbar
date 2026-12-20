@@ -5,10 +5,10 @@ import (
 	"errors"
 	"sync"
 
-	asynxModels "github.com/char2cs/asynx/models"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	asynxModels "github.com/char2cs/asynx/models"
 )
 
 type FakeLedger struct {
@@ -94,8 +94,8 @@ func (l *FakeLedger) Kinds() (
 
 type FakeRecords struct {
 	mu      sync.Mutex
-	Records map[string]thread.Record
-	Applied []asynxModels.Command[thread.Record]
+	Records map[string]modelrecord.Record
+	Applied []asynxModels.Command[modelrecord.Record]
 	Err     error
 }
 
@@ -103,29 +103,29 @@ func (r *FakeRecords) Get(
 	_ context.Context,
 	id string,
 ) (
-	thread.Record,
+	modelrecord.Record,
 	error,
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	record, ok := r.Records[id]
 	if !ok {
-		return thread.Record{}, errors.New("no such thread")
+		return modelrecord.Record{}, errors.New("no such thread")
 	}
 	return record, nil
 }
 
 func (r *FakeRecords) Apply(
 	_ context.Context,
-	command asynxModels.Command[thread.Record],
+	command asynxModels.Command[modelrecord.Record],
 ) (
-	thread.Record,
+	modelrecord.Record,
 	error,
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.Applied = append(r.Applied, command)
-	return thread.Record{}, r.Err
+	return modelrecord.Record{}, r.Err
 }
 
 type FakeProviders struct {

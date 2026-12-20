@@ -5,6 +5,14 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve"
@@ -32,7 +40,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type shippedDescriptors struct {
@@ -125,10 +132,10 @@ func NewSpawnHarness(
 	t.Helper()
 	h = &spawnHarness{
 		home: t.TempDir(), cwd: t.TempDir(), Store: preparefix.NewFakeLedger(), Providers: &preparefix.FakeProviders{}, Terminal: &processfix.FakeTerminal{},
-		Dirs: &renderfix.FakeDirs{}, Exits: &processfix.FakeExits{}, Conns: connfix.NewConns(), Live: thread.NewLiveTable[live.RunnerExit](),
+		Dirs: &renderfix.FakeDirs{}, Exits: &processfix.FakeExits{}, Conns: connfix.NewConns(), Live: table.NewTable[live.RunnerExit](),
 		Wake: &fakeWake{}, Carried: &fakeCarried{}, Injection: &abandonfix.FakeInjections{},
 	}
-	h.Records = &preparefix.FakeRecords{Records: map[string]thread.Record{
+	h.Records = &preparefix.FakeRecords{Records: map[string]modelrecord.Record{
 		"t1": {ID: "t1", SpaceID: "sp", Cwd: h.cwd, ProviderID: "codex", Model: "gpt", PermissionLevel: "ask"},
 	}}
 	h.Wire(t)
@@ -141,7 +148,7 @@ func (h *spawnHarness) Wire(
 	t.Helper()
 	cfg := render.SpawnConfig{Home: h.home, DaemonHost: "127.0.0.1:1", CrowbarBin: "crowbar", NoAPITransport: !h.ApiTransport}
 	descriptors := shippedDescriptors{source: descriptor.New(t.TempDir())}
-	surfaces := thread.NewLiveSurfaces()
+	surfaces := presence.NewSurfaces()
 	divider := workdir.NewRunnerDivider(h.Store)
 	abandonValue := abandon.NewSpawnAbandon(h.Conns, h.Injection, surfaces, h.Dirs)
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
@@ -151,7 +158,7 @@ func (h *spawnHarness) Wire(
 		apiserve.NewSession(h.Conns, losses), pump, apiservefix.FakePlan{}, divider,
 	)
 	teardown := abandon.NewSpawnTeardown(h.Terminal, h.Conns)
-	_, _, ender := process.NewEnder(h.Terminal, thread.NewLiveAttached[*spawn.AliasDescriptor](), h.Conns, h.Live, h.Exits)
+	_, _, ender := process.NewEnder(h.Terminal, binding.NewAttached[*spawn.AliasDescriptor](), h.Conns, h.Live, h.Exits)
 	h.Prepare = prepare.NewSpawnPrepare(
 		prepare.NewSpawnChecks(h.Providers, preparefix.FakeThreadContexts{}, h.Records, h.Store),
 		render.NewSpawnSite(h.home, h.Dirs, renderfix.FakePaths{}), descriptors, h.Store, fakeSigils{}, fakeAttachments{}, abandonValue,
@@ -170,7 +177,7 @@ func (h *spawnHarness) Wire(
 	h.Launcher = spawnrun.NewSpawnLauncher(h.Store, apiservefix.FakePlan{}, h.Fork, h.Recorder, abandonValue, h.Injection)
 	h.Failure = spawnrun.NewSpawnFailure(h.Store, h.Live, ender, losses, resumefix.FakeSnapshots{})
 	h.Runner = spawnrun.NewSpawnRunner(
-		thread.NewLiveHolds(thread.NewLiveLocks(), thread.NewLiveParks()), thread.NewLivePhases(resumefix.FakeSnapshots{}),
+		lease.NewHolds(lease.NewLocks(), lease.NewParks()), progress.NewPhases(resumefix.FakeSnapshots{}),
 		h.Records, h.Providers, descriptors, h.Prepare, h.Assemble, h.Launcher, h.Failure,
 	)
 }

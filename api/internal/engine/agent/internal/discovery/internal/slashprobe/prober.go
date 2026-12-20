@@ -5,6 +5,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/capture"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelprobe"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelshape"
@@ -13,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/slashtext"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const catalogUnavailablePrefix = "Plugin skills could not be listed: "
@@ -35,15 +36,15 @@ func (p *Prober) Probe(
 	d *descriptor.Descriptor,
 	opts probecmd.ModelProbeOptions,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	if d == nil || d.Presentation.SlashCatalog == nil {
-		return model.SlashCatalog{}, capture.ErrCatalogUnsupported
+		return slash.Catalog{}, capture.ErrCatalogUnsupported
 	}
 	cwd, err := modelprobe.ValidWorkdir(opts.Cwd)
 	if err != nil {
-		return model.SlashCatalog{}, capture.ErrCatalogInvalidWorkdir
+		return slash.Catalog{}, capture.ErrCatalogInvalidWorkdir
 	}
 	sc := d.Presentation.SlashCatalog
 	static := slashtext.StaticItems(sc, cwd)
@@ -60,23 +61,23 @@ func (p *Prober) probeWith(
 	d *descriptor.Descriptor,
 	runner probecmd.ModelRunner,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	sc := d.Presentation.SlashCatalog
 	adapter, ok := slashinventory.SlashAdapterFor(sc.Pipeline.Adapter, p.paths)
 	if !ok {
-		return model.SlashCatalog{}, capture.ErrCatalogMalformedOutput
+		return slash.Catalog{}, capture.ErrCatalogMalformedOutput
 	}
 	probeCtx, cancel := context.WithTimeout(ctx, time.Duration(sc.EffectiveTimeoutMS())*time.Millisecond)
 	defer cancel()
 	result, err := adapter.Probe(probeCtx, sc, runner)
 	if err != nil {
-		return model.SlashCatalog{}, classifyProbe(ctx.Err(), probeCtx.Err(), err)
+		return slash.Catalog{}, classifyProbe(ctx.Err(), probeCtx.Err(), err)
 	}
 	items, truncation := slashtext.MapItems(result.Candidates, sc.Pipeline.Item, sc.EffectiveMaxItems())
 	warnings := append(result.Warnings, truncation...)
-	return model.SlashCatalog{
+	return slash.Catalog{
 		ProviderID:   d.ID,
 		Completeness: string(sc.Completeness),
 		Items:        items,
@@ -87,17 +88,17 @@ func (p *Prober) probeWith(
 func partialCatalog(
 	ctx context.Context,
 	d *descriptor.Descriptor,
-	static []model.SlashCatalogItem,
+	static []slash.CatalogItem,
 	err error,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	noStatic := len(static) == 0
 	if noStatic || ctx.Err() != nil {
-		return model.SlashCatalog{}, err
+		return slash.Catalog{}, err
 	}
-	return model.SlashCatalog{
+	return slash.Catalog{
 		ProviderID:   d.ID,
 		Completeness: string(d.Presentation.SlashCatalog.Completeness),
 		Items:        static,

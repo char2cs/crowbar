@@ -1,7 +1,7 @@
 package runstate
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 )
 
 type Waits interface {

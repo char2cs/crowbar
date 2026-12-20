@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/conversation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/held"
@@ -85,7 +87,7 @@ func (r *ingest) settleUnclaimed(
 ) {
 	var rest []held.Frame
 	for _, frame := range frames {
-		if frame.Ev.Kind != model.HookSubagentResult {
+		if frame.Ev.Kind != canonical.HookSubagentResult {
 			rest = append(rest, frame)
 			continue
 		}

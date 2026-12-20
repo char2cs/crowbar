@@ -1,13 +1,15 @@
 package surface
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
 type SpawnAssembled struct {
-	Selection  model.Selection
-	Staged     *model.Selection
-	Template   model.TemplateCtx
+	Selection  selection.Selection
+	Staged     *selection.Selection
+	Template   template.Values
 	AttachArgv []string
-	Plan       *model.SpawnPlan
+	Plan       *spawn.Plan
 }

@@ -5,10 +5,13 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/hook"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -60,9 +63,9 @@ func TestHandlerHandle(t *testing.T) {
 			ingest := &fakeIngest{reply: tc.reply, err: tc.err}
 			raw := []byte(`{"a":1}`)
 
-			got, err := hook.NewHandler(ingest).Handle(context.Background(), "seg", "claude", model.HookToolPre, raw, tc.channel)
+			got, err := hook.NewHandler(ingest).Handle(context.Background(), "seg", "claude", canonical.HookToolPre, raw, tc.channel)
 
-			require.Equal(t, []ingestCall{{"seg", "claude", model.HookToolPre, raw, tc.channel}}, ingest.calls)
+			require.Equal(t, []ingestCall{{"seg", "claude", canonical.HookToolPre, raw, tc.channel}}, ingest.calls)
 			require.ErrorIs(t, err, tc.err)
 			require.Equal(t, tc.reply.Body, got.Body)
 			require.Equal(t, tc.reply.Ask, got.Ask)

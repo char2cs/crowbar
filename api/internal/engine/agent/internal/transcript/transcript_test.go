@@ -7,11 +7,14 @@ import (
 	"strings"
 	"testing"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
@@ -23,7 +26,7 @@ func recordedRows(
 	t *testing.T,
 	name string,
 ) (
-	rows []ledger.Row,
+	rows []modelledger.Row,
 ) {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("testdata", "live3", name))
@@ -39,21 +42,21 @@ func recordedRows(
 }
 
 type recordedFrame struct {
-	Type string     `json:"type"`
-	Row  ledger.Row `json:"row"`
+	Type string          `json:"type"`
+	Row  modelledger.Row `json:"row"`
 }
 
 func replay(
 	t *testing.T,
-	recorded []ledger.Row,
+	recorded []modelledger.Row,
 ) (
-	out []ledger.Row,
+	out []modelledger.Row,
 ) {
 	t.Helper()
 	c := mapfix.NewChatRows(t)
-	var spoken []ledger.Row
+	var spoken []modelledger.Row
 	for _, r := range recorded {
-		var decided []ledger.Row
+		var decided []modelledger.Row
 		decided, spoken = replayRow(t, c, r, spoken)
 		out = append(out, decided...)
 	}
@@ -63,25 +66,25 @@ func replay(
 func replayRow(
 	t *testing.T,
 	c *mapfix.ChatRows,
-	r ledger.Row,
-	spoken []ledger.Row,
+	r modelledger.Row,
+	spoken []modelledger.Row,
 ) (
-	decided []ledger.Row,
-	rest []ledger.Row,
+	decided []modelledger.Row,
+	rest []modelledger.Row,
 ) {
 	t.Helper()
 	turn, _ := c.St.LastTurn()
-	text, _ := ledger.DecodeBody[ledger.AssistantText](r)
-	end, _ := ledger.DecodeBody[ledger.TurnEnded](r)
+	text, _ := modelledger.DecodeBody[ledger.AssistantText](r)
+	end, _ := modelledger.DecodeBody[ledger.TurnEnded](r)
 	whole := r.Kind == ledger.KindAssistantText && text.Index == ledger.IndexComplete
 	switch {
 	case whole && text.Phase != "":
-		return replayEvent(t, c, model.CanonicalEvent{Kind: model.HookMessageComplete, Complete: &model.MessageComplete{
+		return replayEvent(t, c, canonical.Event{Kind: canonical.HookMessageComplete, Complete: &canonical.MessageComplete{
 			TurnID: turn.ProviderTurnID, MessageID: text.MessageID, Text: text.Text, Phase: text.Phase,
 		}}, row.Source{RunnerID: turn.RunnerID}), nil
 	case r.Kind == ledger.KindReasoning || whole:
 		return nil, append(spoken, r)
-	case r.Kind == ledger.KindTurnEnded && (end.Reason == "" || end.Reason == ledger.ReasonProviderIdle):
+	case r.Kind == modelledger.KindTurnEnded && (end.Reason == "" || end.Reason == ledger.ReasonProviderIdle):
 		ev, src := recordedEnd(t, c.St, r.TurnID, end, spoken)
 		return replayEvent(t, c, ev, src), nil
 	}
@@ -92,10 +95,10 @@ func replayRow(
 func replayEvent(
 	t *testing.T,
 	c *mapfix.ChatRows,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src row.Source,
 ) (
-	rows []ledger.Row,
+	rows []modelledger.Row,
 ) {
 	t.Helper()
 	rows, _, err := transcript.Map(c.St, ev, src, payload.Refs{})
@@ -106,21 +109,21 @@ func replayEvent(
 
 func recordedEnd(
 	t *testing.T,
-	st ledger.State,
+	st modelledger.State,
 	turnID string,
 	end ledger.TurnEnded,
-	spoken []ledger.Row,
+	spoken []modelledger.Row,
 ) (
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src row.Source,
 ) {
 	t.Helper()
 	turn, _ := st.LastTurn()
 	last, _ := st.LastMessage(turnID)
 	status := map[string]string{"done": "completed", "interrupted": "interrupted"}[end.Status]
-	ev = model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: turn.ProviderTurnID, Effort: end.Effort, TurnStatus: status}
+	ev = canonical.Event{Kind: canonical.HookTurnStop, TurnID: turn.ProviderTurnID, Effort: end.Effort, TurnStatus: status}
 	if end.Reason == ledger.ReasonProviderIdle {
-		ev = model.CanonicalEvent{Kind: model.HookIdle}
+		ev = canonical.Event{Kind: canonical.HookIdle}
 	}
 	src = row.Source{RunnerID: end.RunnerID}
 	for _, r := range spoken {
@@ -156,14 +159,14 @@ type runCounts struct {
 }
 
 func countRun(
-	rows []ledger.Row,
+	rows []modelledger.Row,
 ) (
 	counts runCounts,
 ) {
 	counts = runCounts{ends: map[string]int{}, wholes: map[string]int{}, said: map[string]struct{}{}}
 	for _, r := range rows {
-		text, _ := ledger.DecodeBody[ledger.AssistantText](r)
-		if r.Kind == ledger.KindTurnEnded || r.Kind == ledger.KindTurnFailed {
+		text, _ := modelledger.DecodeBody[ledger.AssistantText](r)
+		if r.Kind == modelledger.KindTurnEnded || r.Kind == modelledger.KindTurnFailed {
 			counts.ends[r.TurnID]++
 		}
 		if r.Kind == ledger.KindAssistantText && text.Index == ledger.IndexComplete {
@@ -176,7 +179,7 @@ func countRun(
 
 func assertRecordedRun(
 	t *testing.T,
-	recorded []ledger.Row,
+	recorded []modelledger.Row,
 ) {
 	t.Helper()
 	replayed, original := countRun(replay(t, recorded)), countRun(recorded)

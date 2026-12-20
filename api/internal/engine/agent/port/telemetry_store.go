@@ -3,19 +3,19 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 )
 
 type TelemetryStore interface {
 	Set(
 		ctx context.Context,
 		chatID string,
-		report model.Telemetry,
+		report telemetry.Telemetry,
 	)
 	Get(
 		chatID string,
 	) (
-		model.Telemetry,
+		telemetry.Telemetry,
 		bool,
 	)
 	Forget(

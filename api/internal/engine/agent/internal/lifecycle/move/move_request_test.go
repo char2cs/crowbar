@@ -4,9 +4,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/unviewedfix"
@@ -16,7 +18,7 @@ import (
 type moveRequestCase struct {
 	name      string
 	Rows      []ledger.Row
-	move      ledger.Move
+	move      runner.Move
 	wantReady bool
 	wantKinds int
 	wantID    string
@@ -36,13 +38,13 @@ func (c moveRequestCase) run(
 	pending, ok := st.PendingMove()
 	require.True(t, ok)
 	require.Equal(t, c.wantID, pending.RequestID)
-	require.Equal(t, ledger.MoveRequested, pending.Phase)
+	require.Equal(t, runner.MoveRequested, pending.Phase)
 }
 
 func TestMoveRequestRequest(t *testing.T) {
-	first := ledger.Move{RequestID: "m1", To: "f1"}
-	second := ledger.Move{RequestID: "m2", To: "f2"}
-	prior := unviewedfix.MoveRow(t, ledger.Move{Phase: ledger.MoveRequested, RequestID: "m1", To: "f1"})
+	first := runner.Move{RequestID: "m1", To: "f1"}
+	second := runner.Move{RequestID: "m2", To: "f2"}
+	prior := unviewedfix.MoveRow(t, runner.Move{Phase: runner.MoveRequested, RequestID: "m1", To: "f1"})
 	tests := []moveRequestCase{
 		{name: "an idle thread is ready at once", move: first, wantReady: true, wantKinds: 1, wantID: "m1"},
 		{name: "a running turn makes the move wait", Rows: haltfix.RunningTurnRows(t, "r1"), move: first, wantKinds: 2, wantID: "m1"},

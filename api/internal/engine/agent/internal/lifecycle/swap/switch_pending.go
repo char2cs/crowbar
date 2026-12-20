@@ -5,14 +5,15 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type SwitchPending interface {
 	WaitOut(
 		ctx context.Context,
-		hold *thread.LiveHold,
+		hold *lease.Hold,
 		threadID string,
 	) (
 		waited bool,
@@ -34,7 +35,7 @@ func NewSwitchPending(
 
 func (p *switchPending) WaitOut(
 	ctx context.Context,
-	hold *thread.LiveHold,
+	hold *lease.Hold,
 	threadID string,
 ) (
 	waited bool,

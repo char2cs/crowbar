@@ -5,19 +5,20 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/duefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type dueEmitCase struct {
 	name       string
-	Records    map[string]thread.Record
+	Records    map[string]record.Record
 	announceOn error
 	wantErr    string
 	wantSent   bool
@@ -29,7 +30,7 @@ func (c dueEmitCase) run(
 	t.Helper()
 	announcer := &duefix.DueRecorder{Err: c.announceOn}
 	dueValue := due.NewEmit(&preparefix.FakeRecords{Records: c.Records}, announcer)
-	err := dueValue.Emit(context.Background(), "t1", ledger.Move{RequestID: "m1"}, "git.branch-out-cut")
+	err := dueValue.Emit(context.Background(), "t1", runner.Move{RequestID: "m1"}, "git.branch-out-cut")
 	capabilityfix.RequireFailure(t, err, c.wantErr)
 	want := due.Payload{Thread: "t1", Move: "m1", Prepare: "git.branch-out-cut"}
 	if c.wantSent {
@@ -41,7 +42,7 @@ func (c dueEmitCase) run(
 }
 
 func TestDueEmitEmit(t *testing.T) {
-	known := map[string]thread.Record{"t1": {ID: "t1", SpaceID: "s1"}}
+	known := map[string]record.Record{"t1": {ID: "t1", SpaceID: "s1"}}
 	tests := []dueEmitCase{
 		{name: "the due move is announced to the thread's Space", Records: known, wantSent: true},
 		{name: "an unknown thread announces nothing", wantErr: "no such thread"},

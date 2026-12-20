@@ -3,13 +3,13 @@ package termscreen_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/termscreen"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const aimingPrompts = "terminal_prompts:\n" +
@@ -17,7 +17,7 @@ const aimingPrompts = "terminal_prompts:\n" +
 	"    answers:\n      - { id: accept, label: Trust, option: 'Yes, I trust this folder', keys: \"\\r\" }\n"
 
 func answerKeys(
-	prompt model.TerminalPrompt,
+	prompt provider.TerminalPrompt,
 ) (
 	keys []string,
 ) {

@@ -4,7 +4,8 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -17,7 +18,7 @@ const (
 type Payloads interface {
 	Put(
 		ctx context.Context,
-		tool *model.ToolEvent,
+		tool *modeltool.Event,
 	) Refs
 }
 
@@ -33,7 +34,7 @@ func NewPayloads(
 
 func (p *payloads) Put(
 	ctx context.Context,
-	tool *model.ToolEvent,
+	tool *modeltool.Event,
 ) Refs {
 	if tool == nil {
 		return Refs{}
@@ -61,7 +62,7 @@ func (p *payloads) store(
 }
 
 func resultPayload(
-	tool *model.ToolEvent,
+	tool *modeltool.Event,
 ) []byte {
 	if len(tool.Result) == 0 && len(tool.Error) > maxCaption {
 		return []byte(tool.Error)

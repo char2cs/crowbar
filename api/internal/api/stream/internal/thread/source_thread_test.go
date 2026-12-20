@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -16,7 +18,6 @@ import (
 	domainfeed "github.com/char2cs/crowbar/api/internal/app/usecase/thread/feed"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 

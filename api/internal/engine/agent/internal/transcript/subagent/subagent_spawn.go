@@ -2,14 +2,16 @@ package subagent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 )
 
 func SpawnRows(
-	st ledger.State,
-	call ledger.ToolCall,
+	st modelledger.State,
+	call session.ToolCall,
 	turnID string,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	if call.Kind != ledger.ToolKindSubagent {
@@ -18,20 +20,20 @@ func SpawnRows(
 	spawned, seen := st.SpawnedBy(call.ToolID)
 	switch {
 	case call.Phase == ledger.ToolPre && !seen:
-		row, err := ledger.NewRow(ledger.KindSubagent, turnID, "", ledger.SubagentBody{
+		row, err := modelledger.NewRow(ledger.KindSubagent, turnID, "", ledger.SubagentBody{
 			Phase: ledger.SubagentStart, SpawnToolID: call.ToolID, Title: call.Title,
 		})
-		return []ledger.Row{row}, err
+		return []modelledger.Row{row}, err
 	case call.SpawnsScope != "" && (spawned.Scope != call.SpawnsScope || !seen):
-		row, err := ledger.NewRow(ledger.KindSubagent, turnID, call.SpawnsScope, ledger.SubagentBody{
+		row, err := modelledger.NewRow(ledger.KindSubagent, turnID, call.SpawnsScope, ledger.SubagentBody{
 			Phase: ledger.SubagentBound, SpawnToolID: call.ToolID, Title: call.Title,
 		})
-		return []ledger.Row{row}, err
+		return []modelledger.Row{row}, err
 	case call.Phase == ledger.ToolFail && seen && spawned.Status == ledger.SubagentStarting:
-		row, err := ledger.NewRow(ledger.KindSubagent, spawned.TurnID, "", ledger.SubagentBody{
+		row, err := modelledger.NewRow(ledger.KindSubagent, spawned.TurnID, "", ledger.SubagentBody{
 			Phase: ledger.SubagentStop, SpawnToolID: call.ToolID, Status: string(ledger.SubagentFailed),
 		})
-		return []ledger.Row{row}, err
+		return []modelledger.Row{row}, err
 	}
 	return nil, nil
 }

@@ -3,12 +3,13 @@ package fixture
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/convert"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/legacychat"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/output"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func Nobody(

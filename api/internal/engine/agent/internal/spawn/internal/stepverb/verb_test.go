@@ -3,7 +3,8 @@ package stepverb_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnplan"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/stepverb"
 
@@ -22,7 +23,7 @@ func TestApplyStep_RefusesAnUnknownVerb(t *testing.T) {
 
 func scratch(
 	t *testing.T,
-) model.TemplateCtx {
+) template.Values {
 	t.Helper()
-	return model.TemplateCtx{Tmp: t.TempDir(), Cwd: t.TempDir()}
+	return template.Values{Tmp: t.TempDir(), Cwd: t.TempDir()}
 }

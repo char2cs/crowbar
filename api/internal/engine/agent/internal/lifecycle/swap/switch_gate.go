@@ -4,15 +4,17 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type SwitchGate interface {
 	Clear(
 		ctx context.Context,
-		hold *thread.LiveHold,
+		hold *lease.Hold,
 		threadID string,
 	) (
 		retry bool,
@@ -38,7 +40,7 @@ func NewSwitchGate(
 
 func (g *switchGate) Clear(
 	ctx context.Context,
-	hold *thread.LiveHold,
+	hold *lease.Hold,
 	threadID string,
 ) (
 	retry bool,
@@ -55,7 +57,7 @@ func (g *switchGate) Clear(
 		return false, fmt.Errorf("lifecycle: switch provider: %w", err)
 	}
 	if st.Busy() {
-		return false, thread.ErrBusy
+		return false, record.ErrBusy
 	}
 	return g.pending.WaitOut(ctx, hold, threadID)
 }

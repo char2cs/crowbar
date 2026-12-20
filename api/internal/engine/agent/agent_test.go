@@ -15,6 +15,9 @@ import (
 	"testing"
 	"time"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelterminal "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/permission"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -26,9 +29,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -132,20 +133,20 @@ func (p *fakePlacement) Owner(
 
 type fakeLedger struct {
 	mu     sync.Mutex
-	states map[string]ledger.State
-	rows   map[string][]ledger.Row
+	states map[string]modelledger.State
+	rows   map[string][]modelledger.Row
 	seq    int64
 
-	subscribers []func(string, []ledger.Row, ledger.State)
+	subscribers []func(string, []modelledger.Row, modelledger.State)
 }
 
 func (l *fakeLedger) Do(
 	_ context.Context,
 	id string,
-	decide func(ledger.State) ([]ledger.Row, error),
+	decide func(modelledger.State) ([]modelledger.Row, error),
 ) (
-	[]ledger.Row,
-	ledger.State,
+	[]modelledger.Row,
+	modelledger.State,
 	error,
 ) {
 	l.mu.Lock()
@@ -164,10 +165,10 @@ func (l *fakeLedger) Do(
 func (l *fakeLedger) Append(
 	_ context.Context,
 	id string,
-	rows ...ledger.Row,
+	rows ...modelledger.Row,
 ) (
-	[]ledger.Row,
-	ledger.State,
+	[]modelledger.Row,
+	modelledger.State,
 	error,
 ) {
 	l.mu.Lock()
@@ -178,7 +179,7 @@ func (l *fakeLedger) Append(
 }
 
 func (l *fakeLedger) Subscribe(
-	fn func(chatID string, rows []ledger.Row, state ledger.State),
+	fn func(chatID string, rows []modelledger.Row, state modelledger.State),
 ) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -187,11 +188,11 @@ func (l *fakeLedger) Subscribe(
 
 func (l *fakeLedger) notify(
 	id string,
-	rows []ledger.Row,
-	state ledger.State,
+	rows []modelledger.Row,
+	state modelledger.State,
 ) {
 	l.mu.Lock()
-	subscribers := append([]func(string, []ledger.Row, ledger.State){}, l.subscribers...)
+	subscribers := append([]func(string, []modelledger.Row, modelledger.State){}, l.subscribers...)
 	l.mu.Unlock()
 	for _, fn := range subscribers {
 		fn(id, rows, state)
@@ -202,7 +203,7 @@ func (l *fakeLedger) State(
 	_ context.Context,
 	id string,
 ) (
-	ledger.State,
+	modelledger.State,
 	error,
 ) {
 	l.mu.Lock()
@@ -212,8 +213,8 @@ func (l *fakeLedger) State(
 
 func (l *fakeLedger) appendLocked(
 	id string,
-	rows []ledger.Row,
-) ledger.State {
+	rows []modelledger.Row,
+) modelledger.State {
 	state := l.states[id].Clone()
 	for i := range rows {
 		l.seq++
@@ -231,7 +232,7 @@ func (l *fakeLedger) Read(
 	afterSeq int64,
 	limit int,
 ) (
-	page []ledger.Row,
+	page []modelledger.Row,
 	err error,
 ) {
 	l.mu.Lock()
@@ -247,7 +248,7 @@ func (l *fakeLedger) Read(
 func (l *fakeLedger) View(
 	_ context.Context,
 	id string,
-	fn func(ledger.State) error,
+	fn func(modelledger.State) error,
 ) error {
 	l.mu.Lock()
 	state := l.states[id].Clone()
@@ -259,7 +260,7 @@ func (l *fakeLedger) Watch(
 	_ context.Context,
 	id string,
 ) (
-	ledger.State,
+	modelledger.State,
 	<-chan struct{},
 	error,
 ) {
@@ -408,7 +409,7 @@ func newWorldWith(
 		blobs:       &fakeBlobs{},
 		preferences: &fakePreferences{},
 		placement:   &fakePlacement{paths: map[string]string{folderKey: folderDir, targetKey: targetDir}},
-		ledger:      &fakeLedger{states: map[string]ledger.State{}, rows: map[string][]ledger.Row{}},
+		ledger:      &fakeLedger{states: map[string]modelledger.State{}, rows: map[string][]modelledger.Row{}},
 		terminal:    &fakeTerminal{},
 		letters:     &fakeDeadLetters{},
 		telemetry:   &memoryTelemetry{},
@@ -444,7 +445,7 @@ func newWorldWith(
 		PlacementFolders:    fakeFolders{},
 		FooterDeclarer:      fakeFooters{},
 		PlacementTree:       w.subtrees,
-		TerminalScreen:      fakeScreen{state: model.ScreenState{Text: "❯\u00a0", CursorCol: 2, BracketedPaste: true}},
+		TerminalScreen:      fakeScreen{state: modelterminal.ScreenState{Text: "❯\u00a0", CursorCol: 2, BracketedPaste: true}},
 		Paths:               fakePaths{},
 		BinPath:             bin,
 		HookURL:             fakeHookURL{},

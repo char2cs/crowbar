@@ -3,14 +3,16 @@ package stepverb_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnplan"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestPassArg(t *testing.T) {
@@ -26,9 +28,9 @@ func TestPassArg(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			plan := &model.SpawnPlan{}
+			plan := &spawn.Plan{}
 
-			err := spawnplan.Inject(probe(t, ""), model.TemplateCtx{}, plan, []runstep.Step{{Verb: "pass_arg", Args: tc.args}})
+			err := spawnplan.Inject(probe(t, ""), template.Values{}, plan, []runstep.Step{{Verb: "pass_arg", Args: tc.args}})
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, plan.Argv)

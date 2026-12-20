@@ -5,14 +5,16 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type fakeStopInterrupts struct {
@@ -45,7 +47,7 @@ func (c stopRunnerCase) run(
 	t.Helper()
 	store := haltfix.StoreWith(t, c.Rows)
 	ender := &haltfix.FakeStopEnder{MarkOK: c.MarkOK}
-	background := thread.NewLiveBackground()
+	background := presence.NewBackground()
 	called := make(chan struct{}, 1)
 	interrupts := fakeStopInterrupts{}
 	if c.interrupting {

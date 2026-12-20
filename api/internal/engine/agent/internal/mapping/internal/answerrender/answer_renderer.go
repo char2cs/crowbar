@@ -8,8 +8,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 var (
@@ -31,21 +32,21 @@ func NewRenderer(d *descriptor.Descriptor) Renderer {
 }
 
 func (r Renderer) AnswerCapability(canonical string) (
-	model.AnswerCapability,
+	answer.Capability,
 	bool,
 ) {
 	if r.descriptor == nil {
-		return model.AnswerCapability{}, false
+		return answer.Capability{}, false
 	}
 	event, ok := r.descriptor.AnswerFor(canonical)
 	if !ok {
-		return model.AnswerCapability{}, false
+		return answer.Capability{}, false
 	}
 	keys := expressibleKeys(event.Responses)
 	if len(keys) == 0 {
-		return model.AnswerCapability{}, false
+		return answer.Capability{}, false
 	}
-	return model.AnswerCapability{
+	return answer.Capability{
 		Wait: time.Duration(event.TimeoutSeconds) * time.Second,
 		Keys: keys,
 	}, true
@@ -54,7 +55,7 @@ func (r Renderer) AnswerCapability(canonical string) (
 func (r Renderer) RenderAnswer(
 	canonical string,
 	raw []byte,
-	decision model.AnswerDecision,
+	decision answer.Decision,
 ) (
 	[]byte,
 	error,

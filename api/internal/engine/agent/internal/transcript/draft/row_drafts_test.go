@@ -3,10 +3,12 @@ package draft_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
 )
@@ -35,7 +37,7 @@ func framed(
 	drafts draftfix.Drafts,
 	runnerID string,
 	delta delta.RowDraftDelta,
-) *ledger.FeedDelta {
+) *session.FeedDelta {
 	return drafts.Observe(draftfix.TestChat, runnerID, delta)
 }
 
@@ -134,7 +136,7 @@ func TestRowDraftsForgetDropsWhatEnded(t *testing.T) {
 
 func TestRowDraftsEachDeltaCarriesOnlyTheNewSuffix(t *testing.T) {
 	drafts := draftfix.NewDrafts()
-	var got []ledger.FeedDelta
+	var got []session.FeedDelta
 	for _, text := range []string{"a", "b", "c"} {
 		frame := framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "m1", Text: text})
 		require.NotNil(t, frame)
@@ -147,14 +149,14 @@ func TestRowDraftsEachDeltaCarriesOnlyTheNewSuffix(t *testing.T) {
 		TurnID: "T1", ID: "r1", Kind: delta.KindReasoning, Index: 1, Text: "so",
 	})
 
-	assert.Equal(t, []ledger.FeedDelta{
+	assert.Equal(t, []session.FeedDelta{
 		{ID: "m1", TurnID: "T1", Stream: delta.StreamAnswer, N: 1, Text: "a"},
 		{ID: "m1", TurnID: "T1", Stream: delta.StreamAnswer, N: 2, Text: "b"},
 		{ID: "m1", TurnID: "T1", Stream: delta.StreamAnswer, N: 3, Text: "c"},
 	}, got, "the stream so far is a, ab, abc: each frame is what it added")
-	assert.Equal(t, ledger.FeedDelta{ID: "r1", TurnID: "T1", Stream: delta.KindReasoning, N: 1, Text: "hm"}, *think)
+	assert.Equal(t, session.FeedDelta{ID: "r1", TurnID: "T1", Stream: delta.KindReasoning, N: 1, Text: "hm"}, *think)
 	assert.Equal(t,
-		ledger.FeedDelta{ID: "r1", TurnID: "T1", Stream: delta.KindReasoning, N: 2, Text: "\n\nso"}, *paragraph,
+		session.FeedDelta{ID: "r1", TurnID: "T1", Stream: delta.KindReasoning, N: 2, Text: "\n\nso"}, *paragraph,
 		"numbered per stream, and a new block is its separator too")
 	assert.Nil(t, framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "n", Numbered: true, Text: "x"}),
 		"a numbered increment is a row: the row frame carries it")
@@ -162,7 +164,7 @@ func TestRowDraftsEachDeltaCarriesOnlyTheNewSuffix(t *testing.T) {
 
 func TestRowDraftsRewriteThatDoesNotExtendIsAReplace(t *testing.T) {
 	drafts := draftfix.NewDrafts()
-	diff := func(text string) *ledger.FeedDelta {
+	diff := func(text string) *session.FeedDelta {
 		return framed(drafts, "run-1", delta.RowDraftDelta{
 			TurnID: "T1", ID: "T1", Kind: delta.KindDiff, Replace: true, Text: text,
 		})
@@ -172,7 +174,7 @@ func TestRowDraftsRewriteThatDoesNotExtendIsAReplace(t *testing.T) {
 	}
 
 	assert.Equal(t,
-		&ledger.FeedDelta{ID: "T1", TurnID: "T1", Stream: delta.KindDiff, N: 4, Text: "xy", Replace: true},
+		&session.FeedDelta{ID: "T1", TurnID: "T1", Stream: delta.KindDiff, N: 4, Text: "xy", Replace: true},
 		diff("xy"))
 	assert.Nil(t, diff("xy"), "a restatement that changes nothing is no frame")
 	assert.Equal(t, 5, diff("xyz").N)
@@ -187,7 +189,7 @@ func TestRowDraftsSnapshotHasOneReplacePerLiveStream(t *testing.T) {
 	framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "n", Numbered: true, Text: "a row holds this"})
 	drafts.Observe("chat-2", "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "m3", Text: "elsewhere"})
 
-	assert.Equal(t, []ledger.FeedDelta{
+	assert.Equal(t, []session.FeedDelta{
 		{ID: "m1", TurnID: "T1", Stream: delta.StreamAnswer, N: 2, Text: "one more", Replace: true},
 		{ID: "tool-1", TurnID: "T1", Stream: delta.KindToolOutput, N: 1, Text: "$ ls", Replace: true},
 		{ID: "m2", TurnID: "T1", Scope: "agent-1", Stream: delta.StreamAnswer, N: 1, Text: "two", Replace: true},

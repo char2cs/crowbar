@@ -3,9 +3,12 @@ package commit_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/ingestfix"
 )
 
@@ -27,7 +30,7 @@ func TestIngestTitle_IsThePromptsFirstLine(
 		) {
 			f := ingestfix.NewIngestFixture(t)
 
-			f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: tc.Prompt})
+			f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: tc.Prompt})
 
 			assert.Equal(t, []string{tc.want}, f.Titles.Titles)
 		})

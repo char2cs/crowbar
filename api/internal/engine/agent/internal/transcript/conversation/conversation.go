@@ -3,15 +3,20 @@ package conversation
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func BoundSession(
-	st ledger.State,
+	st modelledger.State,
 	provider string,
 ) string {
-	if conversation, ok := st.Conversation(provider); ok && conversation.State == ledger.ConversationBound {
+	if conversation, ok := st.Conversation(provider); ok && conversation.State == session.ConversationBound {
 		return conversation.SessionID
 	}
 	return ""
@@ -19,10 +24,10 @@ func BoundSession(
 
 func NamesAnotherConversation(
 	bound string,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	channel model.Channel,
 ) bool {
-	quiet := ev.SessionID == "" || ev.Kind == model.HookSessionStart && channel != model.ChannelAPI
+	quiet := ev.SessionID == "" || ev.Kind == canonical.HookSessionStart && channel != model.ChannelAPI
 	if quiet {
 		return false
 	}
@@ -30,20 +35,20 @@ func NamesAnotherConversation(
 }
 
 func AwaitsBind(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 ) bool {
-	if ev.Kind == model.HookPermission || ev.Kind == model.HookElicitation {
+	if ev.Kind == canonical.HookPermission || ev.Kind == canonical.HookElicitation {
 		return false
 	}
 	return StartingSubagent(st)
 }
 
 func HandsBackUnbound(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 ) bool {
-	unnamed := ev.Kind != model.HookSubagentResult || ev.Subagent == nil || ev.Subagent.ID == ""
+	unnamed := ev.Kind != canonical.HookSubagentResult || ev.Subagent == nil || ev.Subagent.ID == ""
 	if unnamed {
 		return false
 	}
@@ -52,7 +57,7 @@ func HandsBackUnbound(
 }
 
 func StartingSubagent(
-	st ledger.State,
+	st modelledger.State,
 ) bool {
 	return slices.ContainsFunc(st.Subagents(), func(subagent ledger.Subagent) bool {
 		return subagent.Status == ledger.SubagentStarting

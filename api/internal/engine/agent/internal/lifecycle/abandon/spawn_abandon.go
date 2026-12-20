@@ -3,11 +3,12 @@ package abandon
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type SpawnAbandon interface {
@@ -21,14 +22,14 @@ type SpawnAbandon interface {
 type spawnAbandon struct {
 	conns      *live.RunnerConns
 	injections spawnport.SpawnInjections
-	surfaces   *thread.LiveSurfaces
+	surfaces   *presence.Surfaces
 	dirs       runner.Dirs
 }
 
 func NewSpawnAbandon(
 	conns *live.RunnerConns,
 	injections spawnport.SpawnInjections,
-	surfaces *thread.LiveSurfaces,
+	surfaces *presence.Surfaces,
 	dirs runner.Dirs,
 ) SpawnAbandon {
 	return &spawnAbandon{conns: conns, injections: injections, surfaces: surfaces, dirs: dirs}

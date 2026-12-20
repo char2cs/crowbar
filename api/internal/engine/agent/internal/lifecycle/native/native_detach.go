@@ -6,30 +6,35 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type Detach interface {
 	Detach(
 		ctx context.Context,
-		hold *thread.LiveHold,
+		hold *lease.Hold,
 		runner model.Runner,
-		view thread.LiveAttachedView[*spawn.AliasDescriptor],
+		view binding.AttachedView[*spawn.AliasDescriptor],
 	) error
 }
 
 type detach struct {
 	live      *live.RunnerLive
-	attached  *thread.LiveAttached[*spawn.AliasDescriptor]
-	surfaces  *thread.LiveSurfaces
-	running   *thread.LiveRunning
-	phases    *thread.LivePhases
+	attached  *binding.Attached[*spawn.AliasDescriptor]
+	surfaces  *presence.Surfaces
+	running   *presence.Running
+	phases    *progress.Phases
 	terminal  port.Terminal
 	transport ViewTransport
 	watch     conn.ApiserveWatch
@@ -39,10 +44,10 @@ type detach struct {
 
 func NewDetach(
 	live *live.RunnerLive,
-	attached *thread.LiveAttached[*spawn.AliasDescriptor],
-	surfaces *thread.LiveSurfaces,
-	running *thread.LiveRunning,
-	phases *thread.LivePhases,
+	attached *binding.Attached[*spawn.AliasDescriptor],
+	surfaces *presence.Surfaces,
+	running *presence.Running,
+	phases *progress.Phases,
 	terminal port.Terminal,
 	transport ViewTransport,
 	watch conn.ApiserveWatch,
@@ -57,16 +62,16 @@ func NewDetach(
 
 func (d *detach) Detach(
 	ctx context.Context,
-	hold *thread.LiveHold,
+	hold *lease.Hold,
 	runner model.Runner,
-	view thread.LiveAttachedView[*spawn.AliasDescriptor],
+	view binding.AttachedView[*spawn.AliasDescriptor],
 ) error {
 	threadID := runner.CurrentChatID
 	if err := d.running.RequireIdle(threadID); err != nil {
 		return fmt.Errorf("lifecycle: hide native view: %w", err)
 	}
 	ctx = context.WithoutCancel(ctx)
-	defer d.phases.Enter(ctx, threadID, thread.PhaseSwitching)()
+	defer d.phases.Enter(ctx, threadID, model.PhaseSwitching)()
 	d.attached.Drop(runner.ID)
 	err := hold.Outside(ctx, func() error {
 		d.endView(ctx, runner.ID, view)
@@ -87,7 +92,7 @@ func (d *detach) Detach(
 func (d *detach) endView(
 	ctx context.Context,
 	runnerID string,
-	view thread.LiveAttachedView[*spawn.AliasDescriptor],
+	view binding.AttachedView[*spawn.AliasDescriptor],
 ) {
 	err := d.terminal.TerminateGraceful(ctx, view.TerminalSessionID)
 	if err != nil && !errors.Is(err, port.ErrTerminalSessionNotFound) {
@@ -99,7 +104,7 @@ func (d *detach) endView(
 func (d *detach) reconnect(
 	ctx context.Context,
 	runner model.Runner,
-	view thread.LiveAttachedView[*spawn.AliasDescriptor],
+	view binding.AttachedView[*spawn.AliasDescriptor],
 ) {
 	_, err := d.transport.ForSurface(ctx, runner.ID, view.Agent, view.Template, "", "")
 	if err != nil {
@@ -111,7 +116,7 @@ func (d *detach) reconnect(
 func (d *detach) watchOrExit(
 	ctx context.Context,
 	runner model.Runner,
-	view thread.LiveAttachedView[*spawn.AliasDescriptor],
+	view binding.AttachedView[*spawn.AliasDescriptor],
 ) {
 	if runner.TerminalSession != "" {
 		return

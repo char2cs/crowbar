@@ -3,11 +3,12 @@ package choicemap
 import (
 	"strconv"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapfield"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapvalue"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const maxChoiceQuestions = 32
@@ -17,9 +18,9 @@ func questionChoice(
 	questions []map[string]any,
 	promptID string,
 	toolName string,
-) (prompt *model.ChoicePrompt) {
-	prompt = &model.ChoicePrompt{
-		Kind:     model.ChoiceQuestion,
+) (prompt *choice.Prompt) {
+	prompt = &choice.Prompt{
+		Kind:     choice.KindQuestion,
 		PromptID: promptID,
 		ToolName: toolName,
 	}
@@ -40,13 +41,13 @@ func choiceQuestion(
 	fields descriptor.FieldMap,
 	question map[string]any,
 	index int,
-) model.PromptQuestion {
+) choice.Question {
 	multi, _ := mapfield.Bool(question, fields["question_multi"])
 	id := mapfield.String(question, fields["question_id"])
 	if id == "" {
 		id = "q" + strconv.Itoa(index)
 	}
-	return model.PromptQuestion{
+	return choice.Question{
 		ID:      id,
 		Title:   mapfield.String(question, fields["question_title"]),
 		Text:    mapfield.String(question, fields["question_text"]),
@@ -59,20 +60,20 @@ func answerOptions(
 	fields descriptor.FieldMap,
 	question map[string]any,
 	questionID string,
-) (out []model.ChoiceOption) {
-	options := make([]model.ChoiceOption, 0)
+) (out []choice.Option) {
+	options := make([]choice.Option, 0)
 	for _, option := range mapvalue.Objects(question, fields["question_options"]) {
-		options = append(options, model.ChoiceOption{
+		options = append(options, choice.Option{
 			Label:       mapfield.String(option, fields["option_label"]),
 			Description: mapfield.String(option, fields["option_description"]),
 		})
 	}
 	for _, label := range mapvalue.Strings(question, fields["question_choices"]) {
-		options = append(options, model.ChoiceOption{Label: label})
+		options = append(options, choice.Option{Label: label})
 	}
 	for i, option := range options[:min(len(options), maxChoiceOptions)] {
 		option.ID = questionID + "-answer-" + strconv.Itoa(i)
-		option.Kind = model.ChoiceOptionAnswer
+		option.Kind = choice.OptionAnswer
 		out = append(out, option)
 	}
 	return out

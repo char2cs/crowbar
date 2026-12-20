@@ -7,14 +7,18 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiproc"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -30,7 +34,7 @@ type Start interface {
 		ctx context.Context,
 		runnerID string,
 		d *spawn.AliasDescriptor,
-		tctx model.TemplateCtx,
+		tctx template.Values,
 	) (
 		conn *live.RunnerConn,
 		connCtx context.Context,
@@ -60,7 +64,7 @@ func (s *start) Start(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 ) (
 	conn *live.RunnerConn,
 	connCtx context.Context,
@@ -73,7 +77,7 @@ func (s *start) Start(
 	if apiDialed(d) {
 		return s.dial(ctx, runnerID, d, tctx, origin)
 	}
-	steps := s.plan.APISteps(d, model.Selection{Model: tctx.Model, Effort: tctx.Effort})
+	steps := s.plan.APISteps(d, selection.Selection{Model: tctx.Model, Effort: tctx.Effort})
 	argv, declared := spawn.APIServeArgv(d, tctx, steps)
 	if !declared {
 		return nil, nil, nil
@@ -111,7 +115,7 @@ func (s *start) dial(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 	origin protocol.ApidriverOrigin,
 ) (
 	conn *live.RunnerConn,
@@ -144,7 +148,7 @@ func (s *start) register(
 	connCtx context.Context,
 ) {
 	connCtx, cancel := context.WithCancel(context.Background())
-	conn = thread.NewLiveConn[protocol.Conn, *spawn.AliasDescriptor](driver, cancel, kill)
+	conn = link.NewConn[protocol.Conn, *spawn.AliasDescriptor](driver, cancel, kill)
 	s.conns.Set(runnerID, conn)
 	return conn, connCtx
 }
@@ -184,7 +188,7 @@ func apiDialed(
 
 func expandArgv(
 	argv []string,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 ) (
 	expanded []string,
 ) {

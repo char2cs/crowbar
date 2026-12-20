@@ -3,8 +3,9 @@ package hookdoc_test
 import (
 	"testing"
 
+	modelcanonical "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcore"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -48,7 +49,7 @@ func parse(
 	canonical string,
 	raw []byte,
 ) (
-	model.CanonicalEvent,
+	modelcanonical.Event,
 	error,
 ) {
 	return parseOn(d, canonical, raw, descriptor.ChannelHooks)
@@ -68,7 +69,7 @@ func parseOn(
 	raw []byte,
 	channel descriptor.Channel,
 ) (
-	model.CanonicalEvent,
+	modelcanonical.Event,
 	error,
 ) {
 	return inboundcore.NewCore(d, noOrigin{}).Parse(canonical, raw, channel)

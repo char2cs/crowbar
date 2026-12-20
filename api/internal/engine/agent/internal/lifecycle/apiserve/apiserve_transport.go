@@ -6,12 +6,16 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+
+	modelsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiproc"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
@@ -23,7 +27,7 @@ type Transport interface {
 		ctx context.Context,
 		runnerID string,
 		d *spawn.AliasDescriptor,
-		tctx model.TemplateCtx,
+		tctx template.Values,
 		resumeContext string,
 		storedSurface string,
 	) (
@@ -32,7 +36,7 @@ type Transport interface {
 	)
 	AttachArgv(
 		d *spawn.AliasDescriptor,
-		tctx model.TemplateCtx,
+		tctx template.Values,
 	) []string
 }
 
@@ -58,7 +62,7 @@ func (t *transport) ForSurface(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 	resumeContext string,
 	storedSurface string,
 ) (
@@ -75,7 +79,7 @@ func (t *transport) ForSurface(
 	if surface.APIIsOnlyChannel(d, storedSurface) {
 		return nil, &apiproc.ApiserveFailure{Cause: err}
 	}
-	t.divider.Divide(ctx, tctx.ChatID, ledger.MarkerWarning, fmt.Sprintf(
+	t.divider.Divide(ctx, tctx.ChatID, modelsession.MarkerWarning, fmt.Sprintf(
 		"Crowbar could not connect to %s (%v). Stop the chat and send again to retry.", d.DisplayName, err,
 	))
 	return nil, nil
@@ -85,7 +89,7 @@ func (t *transport) apply(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 	resumeContext string,
 ) (
 	attachArgv []string,
@@ -109,7 +113,7 @@ func (t *transport) injectResumeContext(
 	ctx context.Context,
 	conn *live.RunnerConn,
 	runnerID string,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 	resumeContext string,
 ) {
 	if resumeContext == "" {
@@ -126,7 +130,7 @@ func (t *transport) injectResumeContext(
 
 func (t *transport) attachArgv(
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 ) []string {
 	if !d.Runtime.Hotswap {
 		return nil
@@ -136,9 +140,9 @@ func (t *transport) attachArgv(
 
 func (t *transport) AttachArgv(
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 ) []string {
-	selection := model.Selection{Model: tctx.Model, Effort: tctx.Effort, PermissionLevel: tctx.PermissionLevel}
+	selection := modelselection.Selection{Model: tctx.Model, Effort: tctx.Effort, PermissionLevel: tctx.PermissionLevel}
 	argv, declared := spawn.APIAttachArgv(d, tctx, t.plan.Steps(d, selection))
 	if !declared {
 		return nil

@@ -7,23 +7,26 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/runstate"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type fakeRecords struct {
 	mu      sync.Mutex
-	records map[string]thread.Record
+	records map[string]modelrecord.Record
 	gets    int
 	Err     error
 }
@@ -32,18 +35,18 @@ func (f *fakeRecords) Get(
 	_ context.Context,
 	threadID string,
 ) (
-	thread.Record,
+	modelrecord.Record,
 	error,
 ) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.gets++
 	if f.Err != nil {
-		return thread.Record{}, f.Err
+		return modelrecord.Record{}, f.Err
 	}
 	record, ok := f.records[threadID]
 	if !ok {
-		return thread.Record{}, thread.ErrNotFound
+		return modelrecord.Record{}, modelrecord.ErrNotFound
 	}
 	return record, nil
 }
@@ -79,23 +82,23 @@ func (f *fakeViews) View(
 
 type fakeRuntime struct {
 	mu       sync.Mutex
-	phases   map[string]thread.LivePhase
-	Live     map[string]thread.AliasModelRunner
+	phases   map[string]model.Phase
+	Live     map[string]model.Runner
 	sessions map[string]string
 	waits    map[string]terminal.Wait
 }
 
 func newFakeRuntime() *fakeRuntime {
 	return &fakeRuntime{
-		phases:   map[string]thread.LivePhase{},
-		Live:     map[string]thread.AliasModelRunner{},
+		phases:   map[string]model.Phase{},
+		Live:     map[string]model.Runner{},
 		sessions: map[string]string{},
 		waits:    map[string]terminal.Wait{},
 	}
 }
 
 func (r *fakeRuntime) place(
-	runner thread.AliasModelRunner,
+	runner model.Runner,
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -104,7 +107,7 @@ func (r *fakeRuntime) place(
 
 func (r *fakeRuntime) Of(
 	threadID string,
-) thread.LivePhase {
+) model.Phase {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.phases[threadID]
@@ -121,7 +124,7 @@ func (r *fakeRuntime) TerminalWait(
 func (r *fakeRuntime) ByThread(
 	threadID string,
 ) (
-	thread.AliasModelRunner,
+	model.Runner,
 	bool,
 ) {
 	r.mu.Lock()
@@ -181,12 +184,12 @@ type owner struct {
 }
 
 func newOwner(
-	records ...thread.Record,
+	records ...modelrecord.Record,
 ) (
 	o owner,
 ) {
 	o = owner{
-		records: &fakeRecords{records: map[string]thread.Record{}},
+		records: &fakeRecords{records: map[string]modelrecord.Record{}},
 		views:   &fakeViews{states: map[string]ledger.State{}, errs: map[string]error{}},
 		runtime: newFakeRuntime(),
 		rec:     &recordingAnnouncer{},
@@ -200,16 +203,16 @@ func newOwner(
 	return o
 }
 
-func liveRunnerOf() thread.AliasModelRunner {
-	return thread.AliasModelRunner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude", StartedAt: threadfix.TestTime()}
+func liveRunnerOf() model.Runner {
+	return model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude", StartedAt: threadfix.TestTime()}
 }
 
 func TestThreadsGetBuildsTheViewFromRecordLedgerAndRuntime(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1", SpaceID: "s1", ProviderID: "claude"})
+	o := newOwner(modelrecord.Record{ID: "t1", SpaceID: "s1", ProviderID: "claude"})
 	o.views.states["t1"] = threadfix.BoundTo(t, [2]string{"claude", "S1"})
 	o.runtime.place(liveRunnerOf())
 	o.runtime.sessions["r1"] = "term-1"
-	o.runtime.phases["t1"] = thread.PhaseSwitching
+	o.runtime.phases["t1"] = model.PhaseSwitching
 	o.runtime.waits["t1"] = terminal.Wait{Waiting: true, Kind: terminal.WaitTrust}
 
 	got, err := o.threads.Get(t.Context(), "t1")
@@ -217,7 +220,7 @@ func TestThreadsGetBuildsTheViewFromRecordLedgerAndRuntime(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "s1", got.Record.SpaceID)
 	assert.Equal(t, liveRunnerOf(), *got.Live)
-	assert.Equal(t, thread.PhaseSwitching, got.Phase)
+	assert.Equal(t, model.PhaseSwitching, got.Phase)
 	assert.Equal(t, "term-1", got.AttachedSessionID)
 	assert.True(t, got.TerminalWait.Waiting)
 	session, ok := got.Conversation()
@@ -226,23 +229,23 @@ func TestThreadsGetBuildsTheViewFromRecordLedgerAndRuntime(t *testing.T) {
 }
 
 func TestThreadsGetPhaseWithoutARunnerIsDormant(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(modelrecord.Record{ID: "t1"})
 
 	got, err := o.threads.Get(t.Context(), "t1")
 
 	require.NoError(t, err)
-	assert.Equal(t, thread.PhaseDormant, got.Phase)
+	assert.Equal(t, model.PhaseDormant, got.Phase)
 	assert.Nil(t, got.Live)
 }
 
 func TestThreadsGetPhaseWithARunnerIsLive(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(modelrecord.Record{ID: "t1"})
 	o.runtime.place(liveRunnerOf())
 
 	got, err := o.threads.Get(t.Context(), "t1")
 
 	require.NoError(t, err)
-	assert.Equal(t, thread.PhaseLive, got.Phase)
+	assert.Equal(t, model.PhaseLive, got.Phase)
 }
 
 func TestThreadsGetUnknownThreadIsNotFoundAndLeavesNoState(t *testing.T) {
@@ -257,7 +260,7 @@ func TestThreadsGetUnknownThreadIsNotFoundAndLeavesNoState(t *testing.T) {
 }
 
 func TestThreadsGetRecordStoreFailureIsReturned(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(modelrecord.Record{ID: "t1"})
 	o.records.Err = errors.New("disk gone")
 
 	_, err := o.threads.Get(t.Context(), "t1")
@@ -266,7 +269,7 @@ func TestThreadsGetRecordStoreFailureIsReturned(t *testing.T) {
 }
 
 func TestThreadsGetReadsEachSourceOnce(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(modelrecord.Record{ID: "t1"})
 
 	first, err := o.threads.Get(t.Context(), "t1")
 	require.NoError(t, err)
@@ -280,7 +283,7 @@ func TestThreadsGetReadsEachSourceOnce(t *testing.T) {
 }
 
 func TestThreadsGetDeletedThreadIsNotFound(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(modelrecord.Record{ID: "t1"})
 	o.changes.Changed(t.Context(), state.ThreadChange{ThreadID: "t1", Forgotten: true})
 
 	_, err := o.threads.Get(t.Context(), "t1")
@@ -290,7 +293,7 @@ func TestThreadsGetDeletedThreadIsNotFound(t *testing.T) {
 }
 
 func TestThreadsGetUnreadableLedgerLeavesOnlyItsThreadWithoutFacts(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1", ProviderID: "p1"}, thread.Record{ID: "t2"}, thread.Record{ID: "t3"})
+	o := newOwner(modelrecord.Record{ID: "t1", ProviderID: "p1"}, modelrecord.Record{ID: "t2"}, modelrecord.Record{ID: "t3"})
 	o.views.errs["t2"] = fmt.Errorf("scan: %w", ledger.ErrUnreadableRow)
 	o.views.errs["t3"] = errors.New("disk gone")
 	o.views.states["t1"] = threadfix.BoundTo(t, [2]string{"p1", "S1"})

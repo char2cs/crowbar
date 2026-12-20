@@ -4,12 +4,14 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const compactStartEvent = "compact_start"
@@ -53,7 +55,7 @@ func (c *thread) Compact(
 	providerID := view.Record.ProviderID
 	wire, payload, ok := c.calls.OutboundCall(view.Descriptor, compactStartEvent, map[string]string{invoke.SessionIDKey: threadID})
 	if !ok {
-		return fmt.Errorf("lifecycle: compact: %q declares no compaction gesture: %w", providerID, model.ErrProblemNotFound)
+		return fmt.Errorf("lifecycle: compact: %q declares no compaction gesture: %w", providerID, problem.ErrNotFound)
 	}
 	if wire == invoke.PromptWire {
 		return c.prompt(ctx, threadID, providerID, payload[invoke.TextKey])
@@ -69,7 +71,7 @@ func (c *thread) prompt(
 ) error {
 	if text == "" {
 		return fmt.Errorf("lifecycle: compact: %q declares compact_start with no text: %w",
-			providerID, model.ErrProblemInvalidArgument)
+			providerID, problem.ErrInvalidArgument)
 	}
 	if err := c.prompts.Submit(ctx, threadID, text, uuid.NewString()); err != nil {
 		return fmt.Errorf("lifecycle: compact: %w", err)
@@ -87,7 +89,7 @@ func (c *thread) send(
 	conn, ok := c.conns.Get(runner.ID)
 	if !ok {
 		return fmt.Errorf("lifecycle: compact: %q compacts over the %q wire, which needs a live api "+
-			"connection this thread does not currently have: %w", providerID, wire, model.ErrProblemUnavailable)
+			"connection this thread does not currently have: %w", providerID, wire, problem.ErrUnavailable)
 	}
 	if err := conn.Driver.Send(ctx, compactStartEvent, nil); err != nil {
 		return fmt.Errorf("lifecycle: compact: %w", err)

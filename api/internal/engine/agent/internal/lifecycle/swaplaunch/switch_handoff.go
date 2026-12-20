@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swapdep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 type SwitchHandoff interface {
@@ -70,7 +71,7 @@ func (h *switchHandoff) whole(
 }
 
 func lastTurnOn(
-	turns []model.LedgerTurn,
+	turns []ledger.Turn,
 	providerID string,
 	sessionID string,
 ) (
@@ -86,7 +87,7 @@ func lastTurnOn(
 }
 
 func countAfter(
-	turns []model.LedgerTurn,
+	turns []ledger.Turn,
 	cut time.Time,
 ) (
 	count int,

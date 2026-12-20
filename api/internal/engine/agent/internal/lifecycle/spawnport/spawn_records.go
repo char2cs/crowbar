@@ -3,9 +3,9 @@ package spawnport
 import (
 	"context"
 
-	asynxModels "github.com/char2cs/asynx/models"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	asynxModels "github.com/char2cs/asynx/models"
 )
 
 type SpawnRecords interface {
@@ -13,14 +13,14 @@ type SpawnRecords interface {
 		ctx context.Context,
 		id string,
 	) (
-		thread.Record,
+		record.Record,
 		error,
 	)
 	Apply(
 		ctx context.Context,
-		command asynxModels.Command[thread.Record],
+		command asynxModels.Command[record.Record],
 	) (
-		thread.Record,
+		record.Record,
 		error,
 	)
 }

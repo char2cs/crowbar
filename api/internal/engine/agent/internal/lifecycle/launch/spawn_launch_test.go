@@ -4,9 +4,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/surfacefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
@@ -24,7 +26,7 @@ func TestPlanLaunchFreshThread(t *testing.T) {
 
 func TestPlanLaunchResumesABoundSession(t *testing.T) {
 	d := surfacefix.ShippedDescriptor(t, "claude")
-	row, err := ledger.Assign(ledger.State{}, d.ID, "sess-1")
+	row, err := session.Assign(ledger.State{}, d.ID, "sess-1")
 	require.NoError(t, err)
 	store := preparefix.NewFakeLedger()
 	_, state, err := store.Append(context.Background(), "t1", row)

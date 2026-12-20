@@ -3,18 +3,22 @@ package subagent
 import (
 	"fmt"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
 )
 
 func MapSubagent(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 	src row.Source,
 ) (
-	rows []ledger.Row,
+	rows []modelledger.Row,
 	err error,
 ) {
 	if ev.Subagent == nil || ev.Subagent.ID == "" {
@@ -22,11 +26,11 @@ func MapSubagent(
 	}
 	sub := ev.Subagent
 	known, seen := st.SubagentOf(sub.ID)
-	if ev.Kind == model.HookSubagentPre && !seen {
+	if ev.Kind == canonical.HookSubagentPre && !seen {
 		turnID, _ := turn.For(st, src, "", ev.TurnID)
 		return started(turnID, sub)
 	}
-	if ev.Kind == model.HookSubagentPre {
+	if ev.Kind == canonical.HookSubagentPre {
 		return resumed(known)
 	}
 	finished := seen && !known.Status.Live()
@@ -41,21 +45,21 @@ func MapSubagent(
 			return nil, err
 		}
 	}
-	row, err := ledger.NewRow(ledger.KindSubagent, turnID, sub.ID, ended(ledger.SubagentStop, sub))
+	row, err := modelledger.NewRow(ledger.KindSubagent, turnID, sub.ID, ended(ledger.SubagentStop, sub))
 	return append(rows, row), err
 }
 
 func resumed(
 	known ledger.Subagent,
 ) (
-	rows []ledger.Row,
+	rows []modelledger.Row,
 	err error,
 ) {
 	if known.Status.Live() {
 		return nil, nil
 	}
 	if known.Result != "" {
-		said, err := ledger.NewRow(ledger.KindAssistantText, known.TurnID, known.Scope, ledger.AssistantText{
+		said, err := modelledger.NewRow(ledger.KindAssistantText, known.TurnID, known.Scope, ledger.AssistantText{
 			MessageID: fmt.Sprintf("%s-%d", ledger.ReplyID(known.Scope), known.EndSeq),
 			Index:     ledger.IndexComplete, Text: known.Result,
 		})
@@ -64,26 +68,26 @@ func resumed(
 		}
 		rows = append(rows, said)
 	}
-	row, err := ledger.NewRow(ledger.KindSubagent, known.TurnID, known.Scope, ledger.SubagentBody{Phase: ledger.SubagentResume})
+	row, err := modelledger.NewRow(ledger.KindSubagent, known.TurnID, known.Scope, ledger.SubagentBody{Phase: ledger.SubagentResume})
 	return append(rows, row), err
 }
 
 func started(
 	turnID string,
-	sub *model.SubagentEvent,
+	sub *subagent.Event,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
-	row, err := ledger.NewRow(ledger.KindSubagent, turnID, sub.ID, ledger.SubagentBody{
+	row, err := modelledger.NewRow(ledger.KindSubagent, turnID, sub.ID, ledger.SubagentBody{
 		Phase: ledger.SubagentStart, Type: sub.AgentType, Title: sub.Title,
 	})
-	return []ledger.Row{row}, err
+	return []modelledger.Row{row}, err
 }
 
 func ended(
 	phase string,
-	sub *model.SubagentEvent,
+	sub *subagent.Event,
 ) (
 	body ledger.SubagentBody,
 ) {

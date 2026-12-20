@@ -5,13 +5,15 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -22,7 +24,7 @@ type SpawnFork interface {
 		attachArgv []string,
 	) (
 		terminalSessionID string,
-		carried model.Selection,
+		carried selection.Selection,
 		err error,
 	)
 }
@@ -62,7 +64,7 @@ func (f *spawnFork) Run(
 	attachArgv []string,
 ) (
 	terminalSessionID string,
-	carried model.Selection,
+	carried selection.Selection,
 	err error,
 ) {
 	if _, connected := f.conns.Get(req.RunnerID); connected && len(attachArgv) == 0 {

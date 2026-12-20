@@ -5,19 +5,23 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingestrole"
 )
 
 type noticeFailer struct {
-	locks  *thread.LiveLocks
+	locks  *lease.Locks
 	ingest ingestrole.Watching
 }
 
 func (n noticeFailer) FailTurn(
 	ctx context.Context,
 	runner model.Runner,
-	notice model.TerminalNotice,
+	notice provider.TerminalNotice,
 ) {
 	unlock, err := n.locks.Lock(ctx, runner.CurrentChatID)
 	if err != nil {

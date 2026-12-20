@@ -4,9 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/stretchr/testify/require"
 )
 
 const testEpoch = 1_000
@@ -22,7 +23,7 @@ func BoundTo(
 	t.Helper()
 	st = ledger.State{ChatID: "t1"}
 	for i, ps := range sessions {
-		row, err := ledger.Assign(st, ps[0], ps[1])
+		row, err := session.Assign(st, ps[0], ps[1])
 		require.NoError(t, err)
 		row.Seq, row.At = int64(i+1), TestTime()
 		st.Apply(row)

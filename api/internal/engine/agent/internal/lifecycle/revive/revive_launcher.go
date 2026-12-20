@@ -4,22 +4,26 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type Launcher[D any] struct {
 	Live     *live.RunnerLive
-	phases   *thread.LivePhases
+	phases   *progress.Phases
 	provider resume.Provider
 	carrier  Carrier[D]
 }
 
 func NewLauncher[D any](
 	live *live.RunnerLive,
-	phases *thread.LivePhases,
+	phases *progress.Phases,
 	provider resume.Provider,
 	carrier Carrier[D],
 ) *Launcher[D] {
@@ -28,7 +32,7 @@ func NewLauncher[D any](
 
 func (r *Launcher[D]) Target(
 	ctx context.Context,
-	record thread.Record,
+	record modelrecord.Record,
 	staged string,
 ) (
 	providerID string,
@@ -55,18 +59,18 @@ func (r *Launcher[D]) Target(
 
 func (r *Launcher[D]) Launch(
 	ctx context.Context,
-	hold *thread.LiveHold,
-	record thread.Record,
+	hold *lease.Hold,
+	record modelrecord.Record,
 	providerID string,
 	request Request,
 ) (
-	model.AgentPromptSubmission,
+	submission.Submission,
 	error,
 ) {
 	defer r.phases.Enter(ctx, record.ID, r.Live.ReplacementPhase(record.ID))()
 	delivery, err := r.carrier.Plan(ctx, record, providerID)
 	if err != nil {
-		return model.AgentPromptSubmission{}, err
+		return submission.Submission{}, err
 	}
 	return r.carrier.Launch(ctx, hold, record, delivery, request)
 }

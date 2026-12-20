@@ -5,15 +5,18 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/sessionmove"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 type fakeOwners struct {
@@ -49,11 +52,11 @@ func (o fakeOwners) RunnerStart(
 	_ string,
 ) (
 	string,
-	ledger.RunnerStarted,
+	runner.RunnerStarted,
 	bool,
 	error,
 ) {
-	return "", ledger.RunnerStarted{}, false, nil
+	return "", runner.RunnerStarted{}, false, nil
 }
 
 func announceOn(
@@ -69,7 +72,7 @@ func announceOn(
 		[]ledger.Row,
 		error,
 	) {
-		return ledger.Announce(st, "claude", "s1", "", relayID, nil)
+		return runner.Announce(st, "claude", "s1", "", relayID, nil)
 	})
 	require.NoError(t, err)
 }

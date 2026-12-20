@@ -6,6 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/apiprocfix"
@@ -13,13 +17,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/surfacefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 func TestSpawnPlannerBuild(t *testing.T) {
 	d := surfacefix.ShippedDescriptor(t, "codex")
-	tctx := model.TemplateCtx{Segid: "r1", Provider: "codex", Cwd: t.TempDir(), Tmp: t.TempDir()}
+	tctx := template.Values{Segid: "r1", Provider: "codex", Cwd: t.TempDir(), Tmp: t.TempDir()}
 	injected := mcpinject.Injection{Args: []string{"--injected"}, Env: []string{"INJECTED=1"}}
 	tests := []struct {
 		name       string
@@ -46,7 +49,7 @@ func TestSpawnPlannerBuild(t *testing.T) {
 
 func TestSpawnPlannerBuild_InjectedFlagsPrecedeTheOptionsEnd(t *testing.T) {
 	d := surfacefix.ShippedDescriptor(t, "claude")
-	tctx := model.TemplateCtx{Segid: "r1", Provider: "claude", Cwd: t.TempDir(), Tmp: t.TempDir()}
+	tctx := template.Values{Segid: "r1", Provider: "claude", Cwd: t.TempDir(), Tmp: t.TempDir()}
 	injector := &launchfix.FakeInjector{Injection: mcpinject.Injection{Args: []string{"--mcp-config", "mcp.json"}}}
 	steps := []spawn.Step{positional("--"), positional("hello")}
 
@@ -57,7 +60,7 @@ func TestSpawnPlannerBuild_InjectedFlagsPrecedeTheOptionsEnd(t *testing.T) {
 }
 
 func argvOf(
-	plan *model.SpawnPlan,
+	plan *modelspawn.Plan,
 ) string {
 	if plan == nil {
 		return ""
@@ -66,7 +69,7 @@ func argvOf(
 }
 
 func envOf(
-	plan *model.SpawnPlan,
+	plan *modelspawn.Plan,
 ) string {
 	if plan == nil {
 		return ""

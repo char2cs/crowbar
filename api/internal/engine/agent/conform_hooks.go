@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/injection"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
 type conformHooks struct {
@@ -17,7 +19,7 @@ type conformHooks struct {
 
 func newConformHooks(d *descriptor.Descriptor) conformHooks {
 	return conformHooks{
-		inbound:   mapping.NewInbound(d, prompt.NewOrigin(d)),
+		inbound:   mapping.NewInbound(d, injection.NewOrigin(d)),
 		telemetry: mapping.NewTelemetryParser(d),
 	}
 }

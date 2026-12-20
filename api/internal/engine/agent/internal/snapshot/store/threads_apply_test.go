@@ -3,25 +3,28 @@ package store_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func TestThreadsChangedPublishesTheRecordWithAGrowingVersion(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(record.Record{ID: "t1"})
 	first, err := o.threads.Get(t.Context(), "t1")
 	require.NoError(t, err)
 
 	o.changes.Changed(t.Context(), state.ThreadChange{
-		ThreadID: "t1", Record: thread.Record{Title: "renamed", SpaceID: "s1"}, Version: 2,
+		ThreadID: "t1", Record: record.Record{Title: "renamed", SpaceID: "s1"}, Version: 2,
 	})
 	o.changes.Changed(t.Context(), state.ThreadChange{
-		ThreadID: "t1", Record: thread.Record{Title: "again"}, Version: 3,
+		ThreadID: "t1", Record: record.Record{Title: "again"}, Version: 3,
 	})
 
 	published := o.rec.last(t)
@@ -37,11 +40,11 @@ func TestThreadsChangedPublishesTheRecordWithAGrowingVersion(t *testing.T) {
 func TestThreadsChangedStaleVersionStillAnnouncesButKeepsTheNewerRecord(t *testing.T) {
 	o := newOwner()
 	o.changes.Changed(t.Context(), state.ThreadChange{
-		ThreadID: "t1", Record: thread.Record{Title: "new"}, Version: 5,
+		ThreadID: "t1", Record: record.Record{Title: "new"}, Version: 5,
 	})
 
 	o.changes.Changed(t.Context(), state.ThreadChange{
-		ThreadID: "t1", Record: thread.Record{Title: "old"}, Version: 4,
+		ThreadID: "t1", Record: record.Record{Title: "old"}, Version: 4,
 	})
 
 	assert.Equal(t, 2, o.rec.count())
@@ -49,35 +52,35 @@ func TestThreadsChangedStaleVersionStillAnnouncesButKeepsTheNewerRecord(t *testi
 }
 
 func TestThreadsChangedForgottenAnnouncesDeletionOnceAndIgnoresLaterChanges(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1", SpaceID: "s1"})
-	o.changes.Changed(t.Context(), state.ThreadChange{ThreadID: "t1", Record: thread.Record{SpaceID: "s1"}, Version: 1})
+	o := newOwner(record.Record{ID: "t1", SpaceID: "s1"})
+	o.changes.Changed(t.Context(), state.ThreadChange{ThreadID: "t1", Record: record.Record{SpaceID: "s1"}, Version: 1})
 
 	o.changes.Changed(t.Context(), state.ThreadChange{
-		ThreadID: "t1", Record: thread.Record{SpaceID: "s1"}, Forgotten: true,
+		ThreadID: "t1", Record: record.Record{SpaceID: "s1"}, Forgotten: true,
 	})
 	announced := o.rec.count()
 	deleted := o.rec.last(t)
-	o.changes.Changed(t.Context(), state.ThreadChange{ThreadID: "t1", Record: thread.Record{Title: "late"}, Version: 9})
+	o.changes.Changed(t.Context(), state.ThreadChange{ThreadID: "t1", Record: record.Record{Title: "late"}, Version: 9})
 	o.changes.Touch(t.Context(), "t1")
 
 	assert.True(t, deleted.Deleted)
-	assert.Equal(t, thread.Record{ID: "t1", SpaceID: "s1"}, deleted.Thread.Record)
+	assert.Equal(t, record.Record{ID: "t1", SpaceID: "s1"}, deleted.Thread.Record)
 	assert.Equal(t, announced, o.rec.count())
 }
 
 func TestThreadsTouchAnnouncesTheCurrentView(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
-	o.runtime.phases["t1"] = thread.PhaseStopping
+	o := newOwner(record.Record{ID: "t1"})
+	o.runtime.phases["t1"] = model.PhaseStopping
 
 	o.changes.Touch(t.Context(), "t1")
 
 	require.Equal(t, 1, o.rec.count())
-	assert.Equal(t, thread.PhaseStopping, o.rec.last(t).Thread.Phase)
+	assert.Equal(t, model.PhaseStopping, o.rec.last(t).Thread.Phase)
 }
 
 func TestThreadsTouchAnnouncesNothingForAnEmptyOrUnknownThread(t *testing.T) {
 	for _, threadID := range []string{"", "nope"} {
-		o := newOwner(thread.Record{ID: "t1"})
+		o := newOwner(record.Record{ID: "t1"})
 
 		o.changes.Touch(t.Context(), threadID)
 
@@ -86,7 +89,7 @@ func TestThreadsTouchAnnouncesNothingForAnEmptyOrUnknownThread(t *testing.T) {
 }
 
 func TestThreadsApplyLedgerBumpsTheVersionOnlyWhenFactsChange(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1", ProviderID: "p1"})
+	o := newOwner(record.Record{ID: "t1", ProviderID: "p1"})
 	before, err := o.threads.Get(t.Context(), "t1")
 	require.NoError(t, err)
 	facts := state.FactsOf(threadfix.BoundTo(t, [2]string{"p1", "S1"}))
@@ -103,7 +106,7 @@ func TestThreadsApplyLedgerBumpsTheVersionOnlyWhenFactsChange(t *testing.T) {
 }
 
 func TestThreadsApplyLedgerAnnouncesBusyFlipsAndMovedTurns(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1", SpaceID: "s1"})
+	o := newOwner(record.Record{ID: "t1", SpaceID: "s1"})
 	_, err := o.threads.Get(t.Context(), "t1")
 	require.NoError(t, err)
 	tests := []struct {
@@ -126,12 +129,12 @@ func TestThreadsApplyLedgerAnnouncesBusyFlipsAndMovedTurns(t *testing.T) {
 }
 
 func TestThreadsApplyLedgerAnnouncesTheDifferenceFactsOfAThreadMakesVisible(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(record.Record{ID: "t1"})
 	st := ledger.State{ChatID: "t1"}
 
-	threadfix.Appended(t, &st, ledger.KindRunnerStarted, ledger.RunnerStarted{RunnerID: "r1", Provider: "claude"})
+	threadfix.Appended(t, &st, ledger.KindRunnerStarted, runner.RunnerStarted{RunnerID: "r1", Provider: "claude"})
 	o.changes.ApplyLedger(t.Context(), "t1", state.LedgerChange{Facts: state.FactsOf(st)})
-	threadfix.Appended(t, &st, ledger.KindRunnerExited, ledger.RunnerExited{RunnerID: "r1", Reason: "stopped"})
+	threadfix.Appended(t, &st, ledger.KindRunnerExited, runner.RunnerExited{RunnerID: "r1", Reason: "stopped"})
 	o.changes.ApplyLedger(t.Context(), "t1", state.LedgerChange{Facts: state.FactsOf(st)})
 
 	exit := o.rec.last(t).Thread.Ledger.LastExit
@@ -140,7 +143,7 @@ func TestThreadsApplyLedgerAnnouncesTheDifferenceFactsOfAThreadMakesVisible(t *t
 }
 
 func TestThreadsApplyLedgerOnADeletedThreadIsIgnored(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(record.Record{ID: "t1"})
 	o.changes.Changed(t.Context(), state.ThreadChange{ThreadID: "t1", Forgotten: true})
 	announced := o.rec.count()
 
@@ -150,7 +153,7 @@ func TestThreadsApplyLedgerOnADeletedThreadIsIgnored(t *testing.T) {
 }
 
 func TestThreadsGetNeverReplacesPublishedFactsWithAnOlderRead(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1", ProviderID: "p1"})
+	o := newOwner(record.Record{ID: "t1", ProviderID: "p1"})
 	stale := threadfix.BoundTo(t, [2]string{"p1", "S1"})
 	published := state.FactsOf(threadfix.BoundTo(t, [2]string{"p1", "S1"}, [2]string{"p1", "S2"}))
 	o.views.states["t1"] = stale

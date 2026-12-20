@@ -6,9 +6,9 @@ import (
 	"maps"
 	"slices"
 
-	"gorm.io/gorm"
-
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
+	"gorm.io/gorm"
 )
 
 func ledgerTables() []string {

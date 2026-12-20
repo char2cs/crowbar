@@ -5,11 +5,17 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -24,7 +30,7 @@ type Attach interface {
 		ctx context.Context,
 		runner model.Runner,
 		conn *live.RunnerConn,
-		tctx model.TemplateCtx,
+		tctx template.Values,
 		argv []string,
 		onExit func(int, string),
 	) error
@@ -32,30 +38,30 @@ type Attach interface {
 
 type attach struct {
 	conns     *live.RunnerConns
-	attached  *thread.LiveAttached[*spawn.AliasDescriptor]
-	surfaces  *thread.LiveSurfaces
-	running   *thread.LiveRunning
+	attached  *binding.Attached[*spawn.AliasDescriptor]
+	surfaces  *presence.Surfaces
+	running   *presence.Running
 	terminal  port.Terminal
 	bin       port.BinPath
 	ledger    port.Ledger
 	records   ViewRecords
 	transport ViewTransport
 	handover  process.Handover
-	touch     thread.LiveSnapshots
+	touch     progress.Snapshots
 }
 
 func NewAttach(
 	conns *live.RunnerConns,
-	attached *thread.LiveAttached[*spawn.AliasDescriptor],
-	surfaces *thread.LiveSurfaces,
-	running *thread.LiveRunning,
+	attached *binding.Attached[*spawn.AliasDescriptor],
+	surfaces *presence.Surfaces,
+	running *presence.Running,
 	terminal port.Terminal,
 	bin port.BinPath,
 	ledger port.Ledger,
 	records ViewRecords,
 	transport ViewTransport,
 	handover process.Handover,
-	touch thread.LiveSnapshots,
+	touch progress.Snapshots,
 ) Attach {
 	return &attach{
 		conns: conns, attached: attached, surfaces: surfaces, running: running, terminal: terminal, bin: bin,
@@ -88,7 +94,7 @@ func (a *attach) plan(
 	conn *live.RunnerConn,
 ) (
 	argv []string,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 	attachable bool,
 	err error,
 ) {
@@ -110,7 +116,7 @@ func (a *attach) Fork(
 	ctx context.Context,
 	runner model.Runner,
 	conn *live.RunnerConn,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 	argv []string,
 	onExit func(int, string),
 ) error {
@@ -126,7 +132,7 @@ func (a *attach) Fork(
 		a.handover.ExitUnlessAnother(ctx, runner.ID)
 		return fmt.Errorf("lifecycle: show native view: fork native view: %w", err)
 	}
-	a.attached.Set(runner.ID, thread.LiveAttachedView[*spawn.AliasDescriptor]{
+	a.attached.Set(runner.ID, binding.AttachedView[*spawn.AliasDescriptor]{
 		TerminalSessionID: sessionID, Agent: conn.Agent, Template: tctx,
 	})
 	a.surfaces.Set(runner.ID, model.SurfaceTerminal)
