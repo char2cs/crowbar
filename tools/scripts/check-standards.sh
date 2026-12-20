@@ -73,7 +73,7 @@ while (($#)); do
 done
 
 [[ -n $base ]] && changed_paths
-(cd "$repo/tools/rabbyte" && go build -o "$work/rabbyte" ./cmd/rabbyte) || exit 2
+(cd "$repo/tools/rabbyte" && go build -o "$work/rabbyte" .) || exit 2
 
 run_rabbyte go api extensions tools/rabbyte
 run_rabbyte comments api app extensions tools .github

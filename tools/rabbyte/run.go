@@ -1,4 +1,4 @@
-package cli
+package main
 
 import (
 	"flag"
@@ -22,7 +22,7 @@ const (
 	noAllowlistArg = ""
 )
 
-func Run(
+func run(
 	args []string,
 	stdout io.Writer,
 	stderr io.Writer,

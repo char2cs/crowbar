@@ -208,7 +208,7 @@ jobs:
           go-version: '1.26.2'
           cache-dependency-path: tools/rabbyte/go.mod
       - name: No import by path across api/, app/ and extensions/git/
-        run: cd tools/rabbyte && go run ./cmd/rabbyte crossfolder ../..
+        run: cd tools/rabbyte && go run . crossfolder ../..
 
   rabbyte-checks:
     needs: changes

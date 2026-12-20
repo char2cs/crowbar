@@ -4,7 +4,7 @@ GOFUMPT ?= gofumpt
 .PHONY: build test lint check
 
 build:
-	$(GO) build -o bin/rabbyte ./cmd/rabbyte
+	$(GO) build -o bin/rabbyte .
 
 test:
 	$(GO) test -race ./...
@@ -14,4 +14,4 @@ lint:
 	$(GO) vet ./...
 
 check:
-	$(GO) run ./cmd/rabbyte go .
+	$(GO) run . go .

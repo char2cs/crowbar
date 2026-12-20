@@ -1,4 +1,4 @@
-package cli_test
+package main
 
 import (
 	"bytes"
@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/cli"
 )
 
 func writeFixture(
@@ -31,7 +29,7 @@ func assertRun(
 ) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	code := cli.Run(args, &stdout, &stderr)
+	code := run(args, &stdout, &stderr)
 	if code != wantCode {
 		t.Errorf("exit code = %d want %d", code, wantCode)
 	}
