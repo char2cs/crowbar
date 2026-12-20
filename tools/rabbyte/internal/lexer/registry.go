@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/awk"
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/dockerfile"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/markup"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/python"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/rust"
@@ -48,7 +47,7 @@ func byName(base string) (
 	case strings.HasSuffix(base, declarationSuffix):
 		return script.Declaration, true
 	case base == dockerfileName || strings.HasPrefix(base, dockerfileName+".") || strings.HasSuffix(base, "."+dockerfileName):
-		return dockerfile.Scan, true
+		return shell.Dockerfile, true
 	}
 	return nil, false
 }

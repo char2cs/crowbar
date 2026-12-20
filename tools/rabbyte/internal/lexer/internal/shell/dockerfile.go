@@ -1,8 +1,8 @@
-package dockerfile
+package shell
 
 import "github.com/char2cs/crowbar/tools/rabbyte/internal/cursor"
 
-func Scan(src []byte) (lines []int) {
+func Dockerfile(src []byte) (lines []int) {
 	cur := cursor.New(src)
 	for !cur.Done() {
 		for cur.Byte() == ' ' || cur.Byte() == '\t' {

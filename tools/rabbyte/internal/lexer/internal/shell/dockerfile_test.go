@@ -1,15 +1,14 @@
-package dockerfile_test
+package shell_test
 
 import (
 	"testing"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/scantest"
-
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/dockerfile"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/shell"
 )
 
 func TestDockerfile(t *testing.T) {
-	scantest.Run(t, dockerfile.Scan, []scantest.Case{
+	scantest.Run(t, shell.Dockerfile, []scantest.Case{
 		{Name: "comment line", Src: "FROM a\n# x\nRUN b\n", Want: []int{2}},
 		{Name: "indented comment", Src: "RUN a \\\n  # x\n  && b\n", Want: []int{2}},
 		{Name: "parser directive is a comment", Src: "# syntax=docker/dockerfile:1\nFROM a\n", Want: []int{1}},
