@@ -1,9 +1,10 @@
-package run
+package main
 
 import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/forge/internal/fixture"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/forge/internal/invocation"
@@ -32,7 +33,11 @@ const (
 	errorFormat        = "%v\n"
 )
 
-func Run(
+func main() {
+	os.Exit(run(invocation.ProcessEnvironment()))
+}
+
+func run(
 	env invocation.Environment,
 ) int {
 	args := invocation.Arguments(env.Args)

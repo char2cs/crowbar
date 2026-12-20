@@ -1,4 +1,4 @@
-package run
+package main
 
 import (
 	"bytes"
@@ -31,7 +31,7 @@ func invoke(
 		require.NoError(t, os.WriteFile(filepath.Join(dir, file), []byte(content), 0o600))
 	}
 	var stdout, stderr bytes.Buffer
-	code := Run(invocation.Environment{
+	code := run(invocation.Environment{
 		Name:   name,
 		Args:   args,
 		Lookup: flowskit.Environ{fixturesEnv: dir}.Lookup,
