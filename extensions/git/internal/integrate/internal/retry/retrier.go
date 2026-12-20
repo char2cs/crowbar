@@ -3,7 +3,6 @@ package retry
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 )
 
 type Retrier interface {
@@ -15,8 +14,4 @@ type Retrier interface {
 		result answer.ActionResult,
 		err error,
 	)
-}
-
-func New(session *lifecycle.Session) Retrier {
-	return &repeater{session: session}
 }

@@ -8,3 +8,7 @@ import (
 func NewReviewReader(imports kv.Imports) reviewstore.ReviewReader {
 	return reviewstore.NewReviewReader(imports)
 }
+
+func NewReviewWriter(imports kv.Imports) reviewstore.ReviewWriter {
+	return reviewstore.NewReviewWriter(imports)
+}

@@ -4,11 +4,15 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 )
 
-type HeadStarts struct{}
+type HeadStarts func(parent lineage.Parent) string
 
-func (HeadStarts) ParentStart(
+func NewHeadStarts() HeadStarts {
+	return startOf
+}
+
+func (h HeadStarts) ParentStart(
 	_ string,
 	parent lineage.Parent,
 ) string {
-	return startOf(parent)
+	return h(parent)
 }

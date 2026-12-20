@@ -37,7 +37,8 @@ func TestMergeCountsRefreshesOnlyTheStaleEntries(t *testing.T) {
 	fresh := map[string]summary.Count{"b": {Additions: 20}}
 	got := tree.MergeCounts(entries, committed, stale, fresh)
 	want := map[string]summary.Count{"a": {Additions: 1}, "b": {Additions: 20}}
-	if len(got) != len(want) || got["a"] != want["a"] || got["b"] != want["b"] {
+	failed := len(got) != len(want) || got["a"] != want["a"] || got["b"] != want["b"]
+	if failed {
 		t.Fatalf("MergeCounts = %v, want %v", got, want)
 	}
 }

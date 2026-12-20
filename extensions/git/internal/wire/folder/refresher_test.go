@@ -120,11 +120,11 @@ func hostFolder(
 	path string,
 	label string,
 ) spec.Folder {
-	spec := spec.Spec{SpaceID: spaceID, Key: key, Style: style.Style{Icon: "icon-" + label, Label: label}}
+	item := spec.Spec{SpaceID: spaceID, Key: key, Style: style.Style{Icon: "icon-" + label, Label: label}}
 	if path != "" {
-		spec.Path = pointerTo(path)
+		item.Path = pointerTo(path)
 	}
-	return spec.Folder{ID: id, Spec: spec}
+	return spec.Folder{ID: id, Spec: item}
 }
 
 func storedTree() store.Entry {

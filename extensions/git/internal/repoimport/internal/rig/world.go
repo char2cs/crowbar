@@ -5,11 +5,9 @@ import (
 	"fmt"
 	"slices"
 
-	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
-	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/adopt"
@@ -21,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/swap"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/setup"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 const (
@@ -192,3 +191,126 @@ const (
 	DevelopPath = "/home/u/.crowbar/spaces/space-1/git/develop.1"
 	DevelopKey  = RepoKey + "/wt:" + DevelopPath
 )
+
+func (w *World) TopLevel(dir string) (
+	top string,
+	found bool,
+	err error,
+) {
+	top, found = w.Tops[dir]
+	return top, found, w.TopErr
+}
+
+func (w *World) Verify(
+	_ string,
+	rev string,
+) bool {
+	return w.Verified[rev]
+}
+
+func (w *World) HeadRef(_ string) (
+	ref string,
+	found bool,
+) {
+	return w.Head, w.Head != ""
+}
+
+func (w *World) HasLocalBranch(
+	_ string,
+	branch string,
+) (
+	exists bool,
+	err error,
+) {
+	return w.Local[branch], nil
+}
+
+func (w *World) HasTrackingBranch(
+	_ string,
+	branch string,
+) (
+	exists bool,
+	err error,
+) {
+	return w.Tracking[branch], nil
+}
+
+func (w *World) ResolveHolder(
+	_ string,
+	branch string,
+) (
+	holder checkout.Holder,
+	err error,
+) {
+	return w.Holders[branch], nil
+}
+
+func (w *World) AddExisting(
+	_ string,
+	path string,
+	_ string,
+) (
+	added checkout.Added,
+	err error,
+) {
+	if w.AddErr != nil {
+		return checkout.Added{}, w.AddErr
+	}
+	w.CheckedOut = append(w.CheckedOut, path)
+	return checkout.Added{}, nil
+}
+
+func (w *World) ProtectedBranches(_ string) []string {
+	return w.Protected
+}
+
+func (w *World) PutIcon(image []byte) (
+	reference string,
+	err error,
+) {
+	if w.PutErr != nil {
+		return "", w.PutErr
+	}
+	w.Stored = append(w.Stored, image)
+	return fmt.Sprintf("image:%d", len(w.Stored)), nil
+}
+
+func (w *World) OwnerImage(_ string) (
+	image []byte,
+	err error,
+) {
+	return w.Owner, w.OwnerErr
+}
+
+func (w *World) Stat(path string) (
+	found bool,
+	err error,
+) {
+	_, found = w.Files[path]
+	return found, w.StatErr
+}
+
+func (w *World) Read(path string) (
+	content []byte,
+	err error,
+) {
+	return w.Files[path], nil
+}
+
+func (w *World) SyncProtected(locked site.Folder) error {
+	w.Locks = append(w.Locks, locked)
+	return nil
+}
+
+func (w *World) ReconcileRepo(
+	spaceID string,
+	key string,
+) error {
+	w.Reconciled = append(w.Reconciled, spaceID)
+	w.ReconciledKeys = append(w.ReconciledKeys, key)
+	return nil
+}
+
+func (w *World) Warn(message string) {
+	w.Warnings = append(w.Warnings, message)
+}

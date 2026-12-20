@@ -31,7 +31,7 @@ func TestSlotOffering(t *testing.T) {
 		{name: "repo row", Key: func(r *rig.Rig) string { return r.RepoKey() }, wantItems: 1},
 		{
 			name:      "worktree row",
-			Key:       func(r *rig.Rig) string { return vcs.Keys{}.Worktree(r.Repo.Dir(), r.Repo.Dir()) },
+			Key:       func(r *rig.Rig) string { return vcs.NewKeys().Worktree(r.Repo.Dir(), r.Repo.Dir()) },
 			wantItems: 1,
 		},
 		{name: "space level offers nothing", Key: func(*rig.Rig) string { return "" }},

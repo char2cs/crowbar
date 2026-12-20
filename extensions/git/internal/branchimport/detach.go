@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
@@ -30,11 +31,11 @@ func (s *Service) Detach(
 	result answer.ActionResult,
 	err error,
 ) {
-	owner, owned := owner.ParseKey(call.FolderKey)
-	if !owned || owner.Kind == owner.KindRepo {
+	held, owned := owner.ParseKey(call.FolderKey)
+	if !owned || held.Kind == owner.KindRepo {
 		return answer.ActionResult{}, problem.Invalid(reasonNotHeld)
 	}
-	known, err := s.rosterOf(call.SpaceID, owner.Root)
+	known, err := s.rosterOf(call.SpaceID, held.Root)
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
@@ -42,11 +43,11 @@ func (s *Service) Detach(
 	if !found {
 		return answer.ActionResult{}, problem.Error{Kind: problem.KindNotFound, Message: fmt.Sprintf(reasonNoFolder, call.FolderKey)}
 	}
-	branch := plan.BranchOf(owner, stored.Spec)
-	if err = s.release(call, owner.Root, branch); err != nil {
+	branch := plan.BranchOf(held, stored.Spec)
+	if err = s.release(call, held.Root, branch); err != nil {
 		return answer.ActionResult{}, err
 	}
-	return answer.ActionResult{}, s.rehome(call, owner.Root, branch, stored)
+	return answer.ActionResult{}, s.rehome(call, held.Root, branch, stored)
 }
 
 func (s *Service) release(
@@ -177,8 +178,8 @@ func (s *Service) offer(
 	actions []string,
 ) error {
 	kept := slices.DeleteFunc(slices.Clone(s.deps.Actions.Get(folderID)), plan.IsRepair)
-	for _, action := range actions {
-		kept = append(kept, action.State{ID: action, Enabled: true})
+	for _, id := range actions {
+		kept = append(kept, action.State{ID: id, Enabled: true})
 	}
 	if err := s.deps.Actions.Set(folderID, kept); err != nil {
 		return fmt.Errorf("branchimport: offer %s: %w", folderID, err)

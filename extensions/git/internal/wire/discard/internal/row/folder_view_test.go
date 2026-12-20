@@ -31,15 +31,15 @@ func (s *folderSource) List(space string) (
 }
 
 func (s *folderSource) Upsert(
-	spec spec.Spec,
+	item spec.Spec,
 	expectedRev *uint64,
 ) (
 	folder spec.Folder,
 	err error,
 ) {
-	s.upserted = append(s.upserted, spec)
+	s.upserted = append(s.upserted, item)
 	s.revs = append(s.revs, *expectedRev)
-	return spec.Folder{Spec: spec}, s.err
+	return spec.Folder{Spec: item}, s.err
 }
 
 func (s *folderSource) Remove(

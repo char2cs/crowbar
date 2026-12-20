@@ -1,15 +1,20 @@
 package call
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
 	"time"
 
+	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
+	hostcall "github.com/char2cs/crowbar/extensions/git/internal/host/call"
+	"go.bytecodealliance.org/cm"
 )
 
 const (
@@ -107,4 +112,51 @@ func compareWaitIDs(
 		return len(left) - len(right)
 	}
 	return strings.Compare(left, right)
+}
+
+func tcallDecodeResult(value witcalls.ToolResult) (decoded turn.ToolResult) {
+	decoded = turn.ToolResult{Text: value.Text, IsError: value.IsError}
+	for _, image := range value.Images.Slice() {
+		decoded.Images = append(decoded.Images, turn.ToolImage{Name: image.F0, Data: image.F1.Slice()})
+	}
+	return decoded
+}
+
+func tcallEncodeFault(err error) types.Error {
+	var failure fault.Error
+	if !errors.As(err, &failure) {
+		return types.ErrorFailed(err.Error())
+	}
+	switch failure.Kind {
+	case fault.KindNotFound:
+		return types.ErrorNotFound(failure.Message)
+	case fault.KindUnavailable:
+		return types.ErrorUnavailable(failure.Message)
+	}
+	return types.ErrorFailed(failure.Message)
+}
+
+func Table(source *Fake) hostcall.Imports {
+	return hostcall.Imports{
+		Pending: func(
+			timeoutMs uint64,
+			onTimeout witcalls.ToolResult,
+			topic string,
+		) string {
+			return source.Pending(timeoutMs, tcallDecodeResult(onTimeout), topic)
+		},
+		Complete: func(
+			waitID string,
+			value witcalls.ToolResult,
+		) cm.Result[witcalls.Error, struct{}, witcalls.Error] {
+			err := source.Complete(waitID, tcallDecodeResult(value))
+			if err != nil {
+				return cm.Err[cm.Result[witcalls.Error, struct{}, witcalls.Error]](tcallEncodeFault(err))
+			}
+			return cm.OK[cm.Result[witcalls.Error, struct{}, witcalls.Error]](struct{}{})
+		},
+		List: func(topic string) cm.List[string] {
+			return cm.ToList(source.List(topic))
+		},
+	}
 }

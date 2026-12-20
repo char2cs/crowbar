@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
@@ -14,13 +15,13 @@ import (
 
 func TestUpsertsSendTheSpecInTheSpaceGuardedByTheRevision(t *testing.T) {
 	source := &folders{}
-	spec := record.Spec{
+	item := record.Spec{
 		Key:   "repo:/r",
 		Path:  pointerTo("/r"),
 		Style: record.Style{Font: record.FontText, Label: "r", TitleFrom: record.TitleFromThread},
 		State: record.State{Phase: record.PhaseReady},
 	}
-	stored, err := wire.NewUpserts(source).Upsert("space", spec, 7)
+	stored, err := wire.NewUpserts(source).Upsert("space", item, 7)
 	if err != nil {
 		t.Fatalf("upsert: %v", err)
 	}
@@ -34,7 +35,7 @@ func TestUpsertsSendTheSpecInTheSpaceGuardedByTheRevision(t *testing.T) {
 	if !reflect.DeepEqual(source.upserted, []spec.Spec{wantSpec}) || *source.revisions[0] != 7 {
 		t.Fatalf("sent %+v revisions %v", source.upserted, source.revisions)
 	}
-	want := store.Entry{ID: "id-1", Rev: 8, Spec: spec}
+	want := store.Entry{ID: "id-1", Rev: 8, Spec: item}
 	if !reflect.DeepEqual(stored, want) {
 		t.Fatalf("stored = %+v, want %+v", stored, want)
 	}

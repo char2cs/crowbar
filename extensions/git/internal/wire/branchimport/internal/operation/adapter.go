@@ -23,3 +23,11 @@ func (o adapter) Start(
 	}
 	return hostOperation{started: started}, nil
 }
+
+func New(
+	starter Starter,
+) work.Operations {
+	return adapter{
+		Starter: starter,
+	}
+}

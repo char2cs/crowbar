@@ -69,19 +69,19 @@ func (f *folders) List(space string) (
 }
 
 func (f *folders) Upsert(
-	spec spec.Spec,
+	item spec.Spec,
 	expectedRev *uint64,
 ) (
 	folder spec.Folder,
 	err error,
 ) {
-	f.upserted = append(f.upserted, spec)
+	f.upserted = append(f.upserted, item)
 	f.revisions = append(f.revisions, expectedRev)
 	var held uint64
 	if expectedRev != nil {
 		held = *expectedRev
 	}
-	return spec.Folder{Spec: spec, ID: "id-1", Rev: held + 1}, f.failure
+	return spec.Folder{Spec: item, ID: "id-1", Rev: held + 1}, f.failure
 }
 
 func (f *folders) Remove(

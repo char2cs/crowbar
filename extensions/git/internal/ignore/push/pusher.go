@@ -87,3 +87,7 @@ func (s *pusher) unflag(
 	delete(s.flagged, at)
 	return nil
 }
+
+func New(deps Deps) Syncer {
+	return &pusher{deps: deps, pushed: map[slot][]string{}, flagged: map[slot]struct{}{}}
+}

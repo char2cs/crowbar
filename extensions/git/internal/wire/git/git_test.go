@@ -9,6 +9,8 @@ import (
 	"slices"
 	"testing"
 
+	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/git/port"
+
 	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
@@ -203,7 +205,7 @@ func TestRunReturnsRunnerFailure(t *testing.T) {
 }
 
 func gitOver(repo *fake.Repo) (
-	git *wire.git,
+	git gitport.Shell,
 	w world,
 ) {
 	w = newWorld(repo)

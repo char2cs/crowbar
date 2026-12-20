@@ -14,3 +14,11 @@ func (p parentStart) ParentStart(
 ) string {
 	return p.Starts.ParentStart(repo, parentOf(parent))
 }
+
+func NewParentStart(
+	starts ParentStarts,
+) lineage.ParentStarts {
+	return parentStart{
+		Starts: starts,
+	}
+}

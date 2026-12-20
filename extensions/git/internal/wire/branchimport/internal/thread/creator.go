@@ -1,6 +1,7 @@
 package thread
 
 import (
+	env "github.com/char2cs/crowbar/extensions/git/internal/branchimport/env"
 	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
@@ -16,4 +17,12 @@ func (t creator) Create(
 	err error,
 ) {
 	return t.Threads.Create(state.Spec{SpaceID: space, Folder: folder})
+}
+
+func New(
+	threads Source,
+) env.Threads {
+	return creator{
+		Threads: threads,
+	}
 }

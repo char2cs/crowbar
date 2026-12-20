@@ -29,3 +29,7 @@ func (s *reader) Stored(
 	}
 	return store.Entry{}, false, nil
 }
+
+func NewLookup(listing store.Listing) Lookup {
+	return &reader{listing: listing}
+}

@@ -33,7 +33,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
-	hostdecoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
@@ -45,7 +45,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/random"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
-	hoststorage "github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
 
@@ -99,8 +99,8 @@ func constraintImports() constraint.Imports {
 	}
 }
 
-func decorationImports() hostdecoration.Imports {
-	return hostdecoration.Imports{
+func decorationImports() surface.Imports {
+	return surface.Imports{
 		Get:   witdecorations.Get,
 		Set:   witdecorations.Set,
 		Clear: witdecorations.Clear,
@@ -159,8 +159,8 @@ func spaceImports() space.Imports {
 	}
 }
 
-func storageImports() hoststorage.Imports {
-	return hoststorage.Imports{
+func storageImports() kv.Imports {
+	return kv.Imports{
 		Get:    witstorage.Get,
 		Set:    witstorage.Set,
 		Delete: witstorage.Delete,

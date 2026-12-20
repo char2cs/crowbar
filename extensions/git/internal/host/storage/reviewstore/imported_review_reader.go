@@ -27,3 +27,7 @@ func (r importedReviewReader) List(prefix string) (
 ) {
 	return r.store.List(prefix)
 }
+
+func NewReviewReader(imports kv.Imports) ReviewReader {
+	return importedReviewReader{store: kv.Client{Imports: imports}}
+}

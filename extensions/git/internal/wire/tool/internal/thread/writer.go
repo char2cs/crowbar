@@ -2,7 +2,8 @@ package thread
 
 import (
 	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
-	thread "github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+	port "github.com/char2cs/crowbar/extensions/git/internal/tool/port"
+	toolthread "github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 type writer struct {
@@ -11,9 +12,9 @@ type writer struct {
 
 func (w writer) Post(
 	owner string,
-	in thread.Posting,
+	in toolthread.Posting,
 ) (
-	thread thread.Thread,
+	item toolthread.Thread,
 	err error,
 ) {
 	posted, err := w.Comments.Post(owner, discussion.PostInput{
@@ -25,7 +26,7 @@ func (w writer) Post(
 		Side:       discussion.Side(in.Side),
 	})
 	if err != nil {
-		return thread.Thread{}, err
+		return toolthread.Thread{}, err
 	}
 	return toolThread(posted), nil
 }
@@ -33,7 +34,7 @@ func (w writer) Post(
 func (w writer) Reply(
 	owner string,
 	id string,
-	in thread.Comment,
+	in toolthread.Comment,
 ) error {
 	_, err := w.Comments.Reply(owner, id, agentComment(in))
 	return err
@@ -47,12 +48,20 @@ func (w writer) Resolve(
 	return err
 }
 
-func agentComment(comment thread.Comment) discussion.Comment {
+func agentComment(comment toolthread.Comment) discussion.Comment {
 	return discussion.Comment{
 		Author:     comment.Author,
 		IsAgent:    true,
 		ProviderID: comment.ProviderID,
 		ChatID:     comment.ChatID,
 		Body:       comment.Body,
+	}
+}
+
+func NewWriter(
+	comments Comments,
+) port.ThreadWriter {
+	return writer{
+		Comments: comments,
 	}
 }

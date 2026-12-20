@@ -55,23 +55,27 @@ func TestDiscardPlanSplitsDoomedFromSurvivorsChildrenFirst(t *testing.T) {
 	}
 }
 
+type discardPlanRefusalsCase struct {
+	name    string
+	key     string
+	wantErr any
+}
+
+func (tc discardPlanRefusalsCase) run(t *testing.T) {
+	_, err := plan.DiscardPlan(rows(), tc.key)
+	if err == nil || !errors.As(err, tc.wantErr) {
+		t.Fatalf("DiscardPlan error = %v", err)
+	}
+}
+
 func TestDiscardPlanRefusals(t *testing.T) {
-	tests := []struct {
-		name    string
-		key     string
-		wantErr any
-	}{
+	tests := []discardPlanRefusalsCase{
 		{name: "a repo", key: "repo", wantErr: new(fault.RefusedError)},
 		{name: "a locked worktree", key: "b", wantErr: new(fault.RefusedError)},
 		{name: "an unknown row", key: "nope", wantErr: new(fault.NotFoundError)},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			_, err := plan.DiscardPlan(rows(), tc.key)
-			if err == nil || !errors.As(err, tc.wantErr) {
-				t.Fatalf("DiscardPlan error = %v", err)
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 }
 

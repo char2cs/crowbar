@@ -36,3 +36,7 @@ func refusalFor(operation scope.Operation) string {
 	}
 	return changeRefusal
 }
+
+func New(records Loader) Gate {
+	return checker{records: records}
+}

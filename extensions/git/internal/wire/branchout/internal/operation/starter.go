@@ -23,3 +23,11 @@ func (s starter) Start(
 	}
 	return finisher{host: host}, nil
 }
+
+func New(
+	operations Source,
+) work.Operations {
+	return starter{
+		Operations: operations,
+	}
+}

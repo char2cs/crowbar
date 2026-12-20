@@ -16,3 +16,7 @@ func (n importedMigrateNotices) Set(
 	params := paramPairs(value.Params, func(param report.Param) [2]string { return [2]string{param.Key, param.Value} })
 	return notice{text: value.Text, tone: string(value.Tone), turnID: value.TurnID, params: params}.Set(n.store, thread)
 }
+
+func NewMigrateNotices(imports surface.Imports) MigrateNotices {
+	return importedMigrateNotices{store: surface.Client{Imports: imports}}
+}

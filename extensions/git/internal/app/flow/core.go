@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	wireforge "github.com/char2cs/crowbar/extensions/git/internal/wire/forge"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/git/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	worktreeport "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
@@ -20,7 +21,7 @@ type Core struct {
 	runner    *cli.Runner
 	removable worktreeport.Roots
 	removals  *worktree.Service
-	Git       *wiregit.git
+	Git       gitport.Shell
 	Worktrees *worktree.Service
 	merge     merge.Service
 	forge     *wireforge.Instance

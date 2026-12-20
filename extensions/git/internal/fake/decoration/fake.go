@@ -49,8 +49,8 @@ func (d *Fake) Clear(
 }
 
 func tdecorationEncodeFault(err error) types.Error {
-	var fault fault.Error
-	if errors.As(err, &fault) && fault.Kind == fault.KindFull {
+	var failure fault.Error
+	if errors.As(err, &failure) && failure.Kind == fault.KindFull {
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(err.Error())

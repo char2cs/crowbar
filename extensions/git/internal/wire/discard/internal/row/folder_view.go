@@ -73,25 +73,25 @@ func (f folderView) Remove(
 }
 
 func (f folderView) viewOf(
-	spec spec.Spec,
+	item spec.Spec,
 	branches map[string][]checkout.Entry,
 ) (
 	view tree.Folder,
 	err error,
 ) {
 	view = tree.Folder{
-		Key:   spec.Key,
-		Label: spec.Style.Label,
+		Key:   item.Key,
+		Label: item.Style.Label,
 		Kind:  tree.KindUser,
-		Busy:  spec.State.Phase == spec.PhaseBusy,
+		Busy:  item.State.Phase == spec.PhaseBusy,
 	}
-	if spec.Parent != nil {
-		view.Parent = *spec.Parent
+	if item.Parent != nil {
+		view.Parent = *item.Parent
 	}
-	if spec.Path != nil {
-		view.Path = *spec.Path
+	if item.Path != nil {
+		view.Path = *item.Path
 	}
-	owner, found := domainowner.ParseKey(spec.Key)
+	owner, found := domainowner.ParseKey(item.Key)
 	if !found {
 		return view, nil
 	}
@@ -103,7 +103,7 @@ func (f folderView) viewOf(
 	if owner.Kind == domainowner.KindWorktree {
 		view.Branch = f.branchAt(owner, branches)
 	}
-	view.Locked, err = f.Locks.Locked(spec.Key)
+	view.Locked, err = f.Locks.Locked(item.Key)
 	return view, err
 }
 
@@ -126,4 +126,18 @@ func (f folderView) branchAt(
 		}
 	}
 	return ""
+}
+
+func New(
+	index Folders,
+	locks wirefolder.Locks,
+	lister Lister,
+	logger port.Logger,
+) tree.Folders {
+	return folderView{
+		Index:  index,
+		Locks:  locks,
+		Lister: lister,
+		Logger: logger,
+	}
 }

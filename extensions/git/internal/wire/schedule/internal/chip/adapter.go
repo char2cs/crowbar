@@ -3,6 +3,8 @@ package chip
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
+
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
@@ -14,7 +16,7 @@ import (
 
 type Adapter struct {
 	Folders    row.Folders
-	Threads    thread.threadView
+	Threads    chat.Threads
 	Branches   row.Lookup
 	Statuses   Statuses
 	Forge      pr.Forge

@@ -7,15 +7,14 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
-	fakeoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
 )
 
 func startOperation(
 	t *testing.T,
 	faults *fault.Fake,
-) *fakeoperation.Operation {
+) *operation.Operation {
 	t.Helper()
-	operation, err := fakeoperation.NewOperations(faults).Start("git.merge", "Merging", nil, nil)
+	operation, err := operation.NewOperations(faults).Start("git.merge", "Merging", nil, nil)
 	expect.NoError(t, err)
 	return operation
 }

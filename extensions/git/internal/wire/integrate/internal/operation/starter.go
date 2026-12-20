@@ -22,3 +22,11 @@ func (s starter) Start(
 	}
 	return started, nil
 }
+
+func New(
+	operations Source,
+) port.Operations {
+	return starter{
+		Operations: operations,
+	}
+}

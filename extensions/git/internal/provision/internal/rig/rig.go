@@ -61,8 +61,8 @@ func NewRig(
 	r.Service = provision.New(setup.Deps{
 		Git:          git,
 		Worktrees:    r.Worktrees,
-		ParentStarts: vcs.HeadStarts{},
-		Keys:         vcs.Keys{},
+		ParentStarts: vcs.NewHeadStarts(),
+		Keys:         vcs.NewKeys(),
 		Listing:      r.Folders,
 		Upserts:      r.Folders,
 		Allocator:    r.Folders,

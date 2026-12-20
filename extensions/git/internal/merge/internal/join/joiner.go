@@ -141,3 +141,11 @@ func (m joiner) refuseUnbornOrFail(
 	}
 	return cli.RequireSuccess("diff-index --cached", staged)
 }
+
+func New(
+	session Session,
+	leaver settle.Leaver,
+	logger dep.Logger,
+) Merger {
+	return joiner{session: session, leaver: leaver, logger: logger}
+}

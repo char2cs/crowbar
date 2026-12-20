@@ -3,7 +3,7 @@ package thread
 import (
 	"fmt"
 
-	chat "github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"
@@ -65,4 +65,14 @@ func nearestOwned(
 		current, found = listed.ByKey(*current.Spec.Parent)
 	}
 	return ""
+}
+
+func New(
+	threads Source,
+	folders row.Folders,
+) chat.Threads {
+	return threadView{
+		Threads: threads,
+		Folders: folders,
+	}
 }

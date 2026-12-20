@@ -30,3 +30,7 @@ func (m saver) Commit(req CommitRequest) error {
 	}
 	return fault.Classify("commit", result)
 }
+
+func New(session Session) Committer {
+	return saver{session: session}
+}

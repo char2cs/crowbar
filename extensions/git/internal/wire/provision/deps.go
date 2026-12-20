@@ -2,6 +2,8 @@ package provision
 
 import (
 	setup "github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/provision/internal/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/provision/internal/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/provision/internal/row"
 )
 
@@ -14,9 +16,9 @@ func NewDeps(ports Ports) setup.Deps {
 		Listing:      row.Listing{Listing: ports.Listing},
 		Logger:       ports.Logger,
 		Names:        ports.Names,
-		Operations:   operation.adapter{Starter: ports.Operations},
-		ParentStarts: checkout.parentStart{Starts: ports.ParentStarts},
+		Operations:   operation.New(ports.Operations),
+		ParentStarts: checkout.NewParentStart(ports.ParentStarts),
 		Upserts:      row.Upserts{Listing: ports.Listing, Upserts: ports.Upserts},
-		Worktrees:    checkout.worktrees{Checkouts: ports.Checkouts},
+		Worktrees:    checkout.NewWorktrees(ports.Checkouts),
 	}
 }

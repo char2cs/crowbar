@@ -36,3 +36,7 @@ func (c *memo[V]) store(
 		c.order = c.order[1:]
 	}
 }
+
+func New[V any]() Cache[V] {
+	return &memo[V]{entries: make(map[Key]V, cacheEntries)}
+}

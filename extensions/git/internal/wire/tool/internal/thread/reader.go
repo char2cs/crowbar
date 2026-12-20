@@ -2,7 +2,8 @@ package thread
 
 import (
 	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
-	thread "github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+	port "github.com/char2cs/crowbar/extensions/git/internal/tool/port"
+	toolthread "github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 type reader struct {
@@ -10,36 +11,44 @@ type reader struct {
 }
 
 func (r reader) List(owner string) (
-	threads []thread.Thread,
+	threads []toolthread.Thread,
 	err error,
 ) {
 	listed, err := r.Reviews.List(owner)
 	if err != nil {
 		return nil, err
 	}
-	threads = make([]thread.Thread, 0, len(listed))
-	for _, thread := range listed {
-		threads = append(threads, toolThread(thread))
+	threads = make([]toolthread.Thread, 0, len(listed))
+	for _, item := range listed {
+		threads = append(threads, toolThread(item))
 	}
 	return threads, nil
 }
 
-func toolThread(thread discussion.Thread) thread.Thread {
-	messages := make([]thread.Message, 0, len(thread.Messages))
-	for _, message := range thread.Messages {
-		messages = append(messages, thread.Message{
+func toolThread(item discussion.Thread) toolthread.Thread {
+	messages := make([]toolthread.Message, 0, len(item.Messages))
+	for _, message := range item.Messages {
+		messages = append(messages, toolthread.Message{
 			Author:  message.Author,
 			IsAgent: message.IsAgent,
 			Body:    message.Body,
 		})
 	}
-	return thread.Thread{
-		ID:         thread.ID,
-		FilePath:   thread.FilePath,
-		StartLine:  thread.StartLine,
-		EndLine:    thread.EndLine,
-		Side:       thread.Side(thread.Side),
-		IsResolved: thread.IsResolved(),
+	return toolthread.Thread{
+		ID:         item.ID,
+		FilePath:   item.FilePath,
+		StartLine:  item.StartLine,
+		EndLine:    item.EndLine,
+		Side:       toolthread.Side(item.Side),
+		IsResolved: item.IsResolved(),
 		Messages:   messages,
+	}
+}
+
+func NewReader(
+	reviews Reviews,
+) port.ThreadReader {
+	return reader{
+		Reviews: reviews,
 	}
 }

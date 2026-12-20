@@ -55,15 +55,15 @@ func (v folderView) viewOf(
 	view row.Folder,
 	err error,
 ) {
-	spec := entry.Spec
-	view = row.Folder{ID: entry.ID, Key: spec.Key, Busy: spec.State.Phase == spec.PhaseBusy}
-	if spec.Parent != nil {
-		view.Parent = *spec.Parent
+	item := entry.Spec
+	view = row.Folder{ID: entry.ID, Key: item.Key, Busy: item.State.Phase == spec.PhaseBusy}
+	if item.Parent != nil {
+		view.Parent = *item.Parent
 	}
-	if spec.Path != nil {
-		view.Path = *spec.Path
+	if item.Path != nil {
+		view.Path = *item.Path
 	}
-	owner, owned := folderowner.ParseKey(spec.Key)
+	owner, owned := folderowner.ParseKey(item.Key)
 	if !owned {
 		return view, nil
 	}
@@ -75,7 +75,7 @@ func (v folderView) viewOf(
 	if owner.Kind == folderowner.KindRepo || owner.Kind == folderowner.KindWorktree {
 		view.Kind = row.Kind(owner.Kind)
 	}
-	view.Locked, err = v.locked(spec.Key)
+	view.Locked, err = v.locked(item.Key)
 	return view, err
 }
 
@@ -92,4 +92,16 @@ func (v folderView) locked(key string) (
 		return false, fmt.Errorf("schedule: check lock of %s: %w", key, err)
 	}
 	return false, nil
+}
+
+func New(
+	folders Folders,
+	branches Lookup,
+	checker remote.Checker,
+) row.Folders {
+	return folderView{
+		Folders:  folders,
+		Branches: branches,
+		Checker:  checker,
+	}
 }

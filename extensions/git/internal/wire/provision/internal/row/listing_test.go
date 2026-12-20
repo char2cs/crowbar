@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/provision/style"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
@@ -18,7 +19,7 @@ func TestListingReturnsTheSpecsOfTheSpace(t *testing.T) {
 	host := fake.NewHost(t.TempDir())
 	label := "feat"
 	path := "/work/wt"
-	spec := domainfolder.Spec{
+	item := domainfolder.Spec{
 		SpaceID:   spaceID,
 		Key:       "repo:/work/app/wt:/work/wt",
 		Path:      &path,
@@ -26,7 +27,7 @@ func TestListingReturnsTheSpecsOfTheSpace(t *testing.T) {
 		State:     domainfolder.State{Phase: "busy", Detail: "Creating"},
 		ForThread: &label,
 	}
-	if _, err := host.Folders.Upsert(spec, nil); err != nil {
+	if _, err := host.Folders.Upsert(item, nil); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	deps := wire.NewDeps(wire.Ports{Listing: hostFolders{host: host}})
@@ -35,14 +36,14 @@ func TestListingReturnsTheSpecsOfTheSpace(t *testing.T) {
 		t.Fatalf("specs = %+v err %v", specs, err)
 	}
 	want := spec.Spec{
-		Key:       spec.Key,
+		Key:       item.Key,
 		Path:      &path,
 		Style:     style.Style{Font: "text", Label: label, TitleFrom: "thread"},
 		State:     spec.State{Phase: spec.PhaseBusy, Detail: "Creating"},
 		ForThread: &label,
 	}
 	if !reflect.DeepEqual(specs[0], want) {
-		t.Fatalf("spec = %+v, want %+v", specs[0], want)
+		t.Fatalf("item = %+v, want %+v", specs[0], want)
 	}
 }
 
@@ -74,17 +75,17 @@ func (f hostFolders) List(space string) (
 
 func (f hostFolders) Upsert(
 	space string,
-	spec record.Spec,
+	item record.Spec,
 	rev uint64,
 ) (
 	stored store.Entry,
 	err error,
 ) {
-	upserted, err := f.host.Folders.Upsert(fakeSpec(space, spec), &rev)
+	upserted, err := f.host.Folders.Upsert(fakeSpec(space, item), &rev)
 	if err != nil {
 		return store.Entry{}, err
 	}
-	return store.Entry{ID: upserted.ID, Rev: upserted.Rev, Spec: spec}, nil
+	return store.Entry{ID: upserted.ID, Rev: upserted.Rev, Spec: item}, nil
 }
 
 func (f hostFolders) AllocatePath(
@@ -97,42 +98,42 @@ func (f hostFolders) AllocatePath(
 	return f.host.Folders.AllocatePath(space, hint)
 }
 
-func folderSpec(spec domainfolder.Spec) record.Spec {
+func folderSpec(item domainfolder.Spec) record.Spec {
 	return record.Spec{
-		Key:    spec.Key,
-		Parent: spec.Parent,
-		Path:   spec.Path,
+		Key:    item.Key,
+		Parent: item.Parent,
+		Path:   item.Path,
 		Style: record.Style{
-			Icon:      spec.Style.Icon,
-			Font:      record.Font(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: record.TitleFrom(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+			Icon:      item.Style.Icon,
+			Font:      record.Font(item.Style.Font),
+			Label:     item.Style.Label,
+			Subtext:   item.Style.Subtext,
+			TitleFrom: record.TitleFrom(item.Style.TitleFrom),
+			View:      item.Style.View,
 		},
-		State:     record.State{Phase: record.Phase(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     record.State{Phase: record.Phase(item.State.Phase), Detail: item.State.Detail},
+		ForThread: item.ForThread,
 	}
 }
 
 func fakeSpec(
 	space string,
-	spec record.Spec,
+	item record.Spec,
 ) domainfolder.Spec {
 	return domainfolder.Spec{
 		SpaceID: space,
-		Key:     spec.Key,
-		Parent:  spec.Parent,
-		Path:    spec.Path,
+		Key:     item.Key,
+		Parent:  item.Parent,
+		Path:    item.Path,
 		Style: domainfolder.Style{
-			Icon:      spec.Style.Icon,
-			Font:      string(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: string(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+			Icon:      item.Style.Icon,
+			Font:      string(item.Style.Font),
+			Label:     item.Style.Label,
+			Subtext:   item.Style.Subtext,
+			TitleFrom: string(item.Style.TitleFrom),
+			View:      item.Style.View,
 		},
-		State:     domainfolder.State{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     domainfolder.State{Phase: string(item.State.Phase), Detail: item.State.Detail},
+		ForThread: item.ForThread,
 	}
 }

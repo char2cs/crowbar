@@ -14,7 +14,3 @@ type Lookup interface {
 		err error,
 	)
 }
-
-func NewLookup(listing store.Listing) Lookup {
-	return &reader{listing: listing}
-}

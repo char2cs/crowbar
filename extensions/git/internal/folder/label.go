@@ -26,7 +26,7 @@ func (s *Service) restyle(
 	if locked {
 		next.Style = lockedStyle(next.Style)
 	}
-	return s.apply(space, m.Stored, next)
+	return s.apply(space, m.Entry, next)
 }
 
 func labelled(

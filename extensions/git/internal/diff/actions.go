@@ -5,6 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
@@ -67,12 +69,11 @@ func (a *actions) diff(
 	if err != nil {
 		return answer.ActionResult{}, arg.GuestError(err)
 	}
-	view := scoped{reader: a.reader, Dir: call.CWD, Ref: ref, ranged: req.Commit != ""}
 	switch req.View {
 	case arg.ViewFiles:
-		return reply(view.files())
+		return reply(a.files(call.CWD, ref, req.Commit))
 	case arg.ViewOutline:
-		return reply(view.outline())
+		return reply(a.outline(call.CWD, ref, req.Commit))
 	case arg.ViewPatch:
 		return reply(a.reader.Patch(call.CWD, ref, req.Path, req.MaxLines))
 	case arg.ViewSides:
@@ -93,4 +94,32 @@ func (a *actions) log(
 		return answer.ActionResult{}, err
 	}
 	return reply(a.reader.Log(call.CWD, req.Limit, req.Skip))
+}
+
+func (a *actions) files(
+	dir string,
+	ref string,
+	commit string,
+) (
+	files []summary.Summary,
+	err error,
+) {
+	if commit != "" {
+		return a.reader.RangeFiles(dir, ref)
+	}
+	return a.reader.Files(dir, ref)
+}
+
+func (a *actions) outline(
+	dir string,
+	ref string,
+	commit string,
+) (
+	files []scan.FileOutline,
+	err error,
+) {
+	if commit != "" {
+		return a.reader.RangeOutline(dir, ref)
+	}
+	return a.reader.Outline(dir, ref)
 }

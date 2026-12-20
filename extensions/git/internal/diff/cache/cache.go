@@ -11,7 +11,3 @@ type Cache[V any] interface {
 		err error,
 	)
 }
-
-func New[V any]() Cache[V] {
-	return &memo[V]{entries: make(map[Key]V, cacheEntries)}
-}

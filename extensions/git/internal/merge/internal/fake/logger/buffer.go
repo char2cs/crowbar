@@ -11,3 +11,7 @@ func (l *buffer) Warn(message string) {
 func (l *buffer) Messages() []string {
 	return l.messages
 }
+
+func New() Recorder {
+	return &buffer{}
+}

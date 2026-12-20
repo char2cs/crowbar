@@ -10,14 +10,24 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
+type actionErrorMapsEachFailureToItsGuestKindCase struct {
+	name     string
+	in       error
+	wantKind problem.ErrorKind
+	wantMsg  string
+}
+
+func (tc actionErrorMapsEachFailureToItsGuestKindCase) run(t *testing.T) {
+	var got problem.Error
+	failed := !errors.As(fault.ActionError(tc.in), &got) || got.Kind != tc.wantKind || got.Message != tc.wantMsg
+	if failed {
+		t.Fatalf("ActionError = %+v", got)
+	}
+}
+
 func TestActionErrorMapsEachFailureToItsGuestKind(t *testing.T) {
 	other := errors.New("other")
-	tests := []struct {
-		name     string
-		in       error
-		wantKind problem.ErrorKind
-		wantMsg  string
-	}{
+	tests := []actionErrorMapsEachFailureToItsGuestKindCase{
 		{name: "work at risk", in: fault.WorkAtRiskError{Risks: []risk.BranchRisk{{Risk: risk.Risk{UncommittedFiles: 2}}}}, wantKind: problem.KindRefused, wantMsg: problem.WorkAtRiskReason + " 2 uncommitted files"},
 		{name: "refused", in: fmt.Errorf("wrapped: %w", fault.RefusedError{Key: "k", Reason: "no"}), wantKind: problem.KindRefused, wantMsg: "no"},
 		{name: "busy", in: fault.BusyError{Key: "k"}, wantKind: problem.KindRefused, wantMsg: fault.BusyError{Key: "k"}.Error()},
@@ -25,12 +35,7 @@ func TestActionErrorMapsEachFailureToItsGuestKind(t *testing.T) {
 		{name: "working", in: fault.ErrWorking, wantKind: problem.KindRefused, wantMsg: fault.ErrWorking.Error()},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			var got problem.Error
-			if !errors.As(fault.ActionError(tc.in), &got) || got.Kind != tc.wantKind || got.Message != tc.wantMsg {
-				t.Fatalf("ActionError = %+v", got)
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 	if got := fault.ActionError(other); got != other {
 		t.Fatalf("unknown error = %v", got)

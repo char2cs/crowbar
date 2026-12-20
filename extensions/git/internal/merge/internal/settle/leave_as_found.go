@@ -60,3 +60,7 @@ func (m settler) leaveAsFound(
 	}
 	return failed
 }
+
+func New(session Session) Leaver {
+	return settler{session: session}
+}

@@ -38,17 +38,17 @@ func (h Folders) Move(
 }
 
 func hostFolderOf(entry folder.Folder) spec.Folder {
-	spec := entry.Spec
+	item := entry.Spec
 	return spec.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
 		Spec: spec.Spec{
-			SpaceID: spec.SpaceID,
-			Key:     spec.Key,
-			Parent:  spec.Parent,
-			Path:    spec.Path,
-			Style:   style.Style{Label: spec.Style.Label, Icon: spec.Style.Icon},
-			State:   spec.State{Phase: spec.Phase(spec.State.Phase), Detail: spec.State.Detail},
+			SpaceID: item.SpaceID,
+			Key:     item.Key,
+			Parent:  item.Parent,
+			Path:    item.Path,
+			Style:   style.Style{Label: item.Style.Label, Icon: item.Style.Icon},
+			State:   spec.State{Phase: spec.Phase(item.State.Phase), Detail: item.State.Detail},
 		},
 	}
 }

@@ -6,9 +6,19 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 )
 
-type diskFiles struct{}
+type diskFiles func(path string) (
+	entry file.Entry,
+	err error,
+)
 
-func (diskFiles) Stat(path string) (
+func (f diskFiles) Stat(path string) (
+	entry file.Entry,
+	err error,
+) {
+	return f(path)
+}
+
+func osStat(path string) (
 	entry file.Entry,
 	err error,
 ) {

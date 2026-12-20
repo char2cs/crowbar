@@ -6,13 +6,19 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 )
 
-type Keys struct{}
+type Keys struct {
+	Prefix string
+}
 
-func (Keys) Parse(key string) (
+func NewKeys() Keys {
+	return Keys{Prefix: RepoPrefix}
+}
+
+func (k Keys) Parse(key string) (
 	owner lineage.Owner,
 	found bool,
 ) {
-	rest, found := strings.CutPrefix(key, RepoPrefix)
+	rest, found := strings.CutPrefix(key, k.Prefix)
 	if !found {
 		return lineage.Owner{}, false
 	}
@@ -25,9 +31,9 @@ func (Keys) Parse(key string) (
 	return lineage.Owner{Kind: lineage.KindRepo, Root: rest}, true
 }
 
-func (Keys) Worktree(
+func (k Keys) Worktree(
 	root string,
 	path string,
 ) string {
-	return RepoPrefix + root + WorktreeMark + path
+	return k.Prefix + root + WorktreeMark + path
 }

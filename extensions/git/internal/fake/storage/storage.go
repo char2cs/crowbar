@@ -1,11 +1,16 @@
 package storage
 
 import (
+	"errors"
 	"maps"
 	"slices"
 	"strings"
 
+	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"go.bytecodealliance.org/cm"
 )
 
 type Storage struct {
@@ -207,4 +212,78 @@ func keysWithPrefix[V any](
 	})
 	slices.Sort(matching)
 	return matching
+}
+
+func tstorageEncodeFault(err error) types.Error {
+	var failure fault.Error
+	if !errors.As(err, &failure) {
+		return types.ErrorFailed(err.Error())
+	}
+	switch failure.Kind {
+	case fault.KindDeniedRefused:
+		return types.ErrorDenied(types.DenialRefused(failure.Message))
+	case fault.KindDeniedNeedsApproval:
+		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
+	case fault.KindUnavailable:
+		return types.ErrorUnavailable(failure.Message)
+	case fault.KindInvalid:
+		return types.ErrorInvalid(failure.Message)
+	case fault.KindNotFound:
+		return types.ErrorNotFound(failure.Message)
+	case fault.KindConflict:
+		return types.ErrorConflict(failure.Revision)
+	case fault.KindTimeout:
+		return types.ErrorTimeout()
+	case fault.KindCancelled:
+		return types.ErrorCancelled()
+	case fault.KindFull:
+		return types.ErrorFull()
+	case fault.KindFailed:
+		return types.ErrorFailed(failure.Message)
+	}
+	return types.ErrorFailed(failure.Message)
+}
+
+func Table(store *Storage) kv.Imports {
+	return kv.Imports{
+		Get: func(key string) cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error] {
+			entry, found, err := store.Get(key)
+			if err != nil {
+				return cm.Err[cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]](tstorageEncodeFault(err))
+			}
+			if !found {
+				return cm.OK[cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]](cm.None[witstorage.Entry]())
+			}
+			return cm.OK[cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]](
+				cm.Some(witstorage.Entry{Value: cm.ToList(entry.Value), Revision: entry.Revision}),
+			)
+		},
+		Set: func(
+			key string,
+			value cm.List[uint8],
+			ifRevision cm.Option[uint64],
+		) cm.Result[witstorage.ErrorShape, uint64, witstorage.Error] {
+			revision, err := store.Set(key, value.Slice(), ifRevision.Some())
+			if err != nil {
+				return cm.Err[cm.Result[witstorage.ErrorShape, uint64, witstorage.Error]](tstorageEncodeFault(err))
+			}
+			return cm.OK[cm.Result[witstorage.ErrorShape, uint64, witstorage.Error]](revision)
+		},
+		Delete: func(
+			key string,
+			ifRevision cm.Option[uint64],
+		) cm.Result[witstorage.Error, struct{}, witstorage.Error] {
+			if err := store.Delete(key, ifRevision.Some()); err != nil {
+				return cm.Err[cm.Result[witstorage.Error, struct{}, witstorage.Error]](tstorageEncodeFault(err))
+			}
+			return cm.OK[cm.Result[witstorage.Error, struct{}, witstorage.Error]](struct{}{})
+		},
+		List: func(prefix string) cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error] {
+			keys, err := store.List(prefix)
+			if err != nil {
+				return cm.Err[cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error]](tstorageEncodeFault(err))
+			}
+			return cm.OK[cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error]](cm.ToList(keys))
+		},
+	}
 }

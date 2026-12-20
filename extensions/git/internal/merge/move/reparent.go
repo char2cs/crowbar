@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/settle"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
@@ -23,4 +24,11 @@ func (m mover) Reparent(req ReparentRequest) (
 		return plan.Outcome{}, fmt.Errorf("reparent: abort after conflict: %w", abortErr)
 	}
 	return plan.Outcome{ConflictsPending: true}, nil
+}
+
+func New(
+	leaver settle.Leaver,
+	aborter Aborter,
+) Reparenter {
+	return mover{leaver: leaver, aborter: aborter}
 }

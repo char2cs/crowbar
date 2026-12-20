@@ -45,7 +45,7 @@ func TestNewThreadNewBranch(t *testing.T) {
 	rig.RequireEqual(t, len(allocations), 1)
 	rig.RequireEqual(t, allocations[0].Hint, "feat-x")
 	path := allocations[0].Path
-	key := vcs.Keys{}.Worktree(r.Repo.Dir(), path)
+	key := vcs.NewKeys().Worktree(r.Repo.Dir(), path)
 	rig.RequireEqual(t, rig.FolderOf(t, result), key)
 
 	folder := r.Folder(key)
@@ -76,7 +76,7 @@ func TestNewThreadOnAWorktreeRowForksItsBranch(t *testing.T) {
 	baseWorktree := r.Path("base-wt")
 	r.Repo.Git("worktree", "add", "--quiet", baseWorktree, "base")
 	call := r.Call()
-	call.FolderKey = vcs.Keys{}.Worktree(r.Repo.Dir(), baseWorktree)
+	call.FolderKey = vcs.NewKeys().Worktree(r.Repo.Dir(), baseWorktree)
 
 	result, err := r.NewThread(call, rig.NewBranchValues)
 	if err != nil {

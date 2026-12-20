@@ -26,3 +26,11 @@ func (t threadView) List(folder string) (
 func (t threadView) Delete(id string) error {
 	return t.Source.Delete(id)
 }
+
+func New(
+	source Source,
+) tree.Threads {
+	return threadView{
+		Source: source,
+	}
+}

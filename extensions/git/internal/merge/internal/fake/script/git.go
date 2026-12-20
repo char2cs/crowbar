@@ -26,10 +26,19 @@ type Git interface {
 	Calls() []string
 }
 
-func New(sc Script) Git {
-	git := &scriptedGit{script: sc, present: map[string]bool{}, unmerged: sc.UnmergedBefore}
+func New(sc Script) (git Git) {
+	scripted := &scriptedGit{script: sc, present: map[string]bool{}, unmerged: sc.UnmergedBefore}
 	for _, name := range sc.Existing {
-		git.present[scriptGit+name] = true
+		scripted.present[scriptGit+name] = true
 	}
+	git = scripted
 	return git
+}
+
+func Boom() cli.Result {
+	return cli.Result{ExitCode: 1, Stderr: "fatal: boom"}
+}
+
+func CannotAbort() cli.Result {
+	return cli.Result{ExitCode: 128, Stderr: "cannot abort"}
 }

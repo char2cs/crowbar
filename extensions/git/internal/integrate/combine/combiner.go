@@ -183,3 +183,7 @@ func (s *combiner) MergeAction(
 	}
 	return answer.ActionResult{Value: encoded}, nil
 }
+
+func New(session *lifecycle.Session) Merger {
+	return &combiner{session: session}
+}

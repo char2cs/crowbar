@@ -9,10 +9,10 @@ import (
 )
 
 type gitlab struct {
-	cli *run.cliRunner
+	cli run.Caller
 }
 
-func NewGitLab(cli *run.cliRunner) *gitlab {
+func NewGitLab(cli run.Caller) *gitlab {
 	return &gitlab{cli: cli}
 }
 

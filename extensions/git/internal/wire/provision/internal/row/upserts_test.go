@@ -15,14 +15,14 @@ func TestUpsertsCreateThenReviseWithTheStoredRevision(t *testing.T) {
 	host := fake.NewHost(t.TempDir())
 	folders := hostFolders{host: host}
 	deps := wire.NewDeps(wire.Ports{Listing: folders, Upserts: folders})
-	spec := spec.Spec{Key: "repo:/work/app/wt:/work/wt", State: spec.State{Phase: spec.PhaseBusy}}
+	item := spec.Spec{Key: "repo:/work/app/wt:/work/wt", State: spec.State{Phase: spec.PhaseBusy}}
 	for _, phase := range []spec.Phase{spec.PhaseBusy, spec.PhaseReady, spec.PhaseFailed} {
-		spec.State.Phase = phase
-		if err := deps.Upserts.Upsert(spaceID, spec); err != nil {
+		item.State.Phase = phase
+		if err := deps.Upserts.Upsert(spaceID, item); err != nil {
 			t.Fatalf("upsert %s: %v", phase, err)
 		}
 	}
-	stored, found := host.Folders.Find(spaceID, spec.Key)
+	stored, found := host.Folders.Find(spaceID, item.Key)
 	if !found {
 		t.Fatal("folder not stored")
 	}

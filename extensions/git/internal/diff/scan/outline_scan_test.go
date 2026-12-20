@@ -7,12 +7,26 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 )
 
+type outlineCase struct {
+	name string
+	text string
+	want []scan.FileOutline
+}
+
+func (tc outlineCase) run(t *testing.T) {
+	got := scan.Outline(tc.text)
+	if len(got) != len(tc.want) {
+		t.Fatalf("Outline = %+v, want %+v", got, tc.want)
+	}
+	for i := range got {
+		if !sameOutline(got[i], tc.want[i]) {
+			t.Fatalf("file %d = %+v, want %+v", i, got[i], tc.want[i])
+		}
+	}
+}
+
 func TestOutline(t *testing.T) {
-	tests := []struct {
-		name string
-		text string
-		want []scan.FileOutline
-	}{
+	tests := []outlineCase{
 		{name: "empty", text: "", want: []scan.FileOutline{}},
 		{
 			name: "hunks and a body that looks like a header",
@@ -41,22 +55,16 @@ func TestOutline(t *testing.T) {
 		},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got := scan.Outline(tc.text)
-			if len(got) != len(tc.want) {
-				t.Fatalf("Outline = %+v, want %+v", got, tc.want)
-			}
-			for i := range got {
-				if !sameOutline(got[i], tc.want[i]) {
-					t.Fatalf("file %d = %+v, want %+v", i, got[i], tc.want[i])
-				}
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 }
 
-func sameOutline(a, b scan.FileOutline) bool {
-	if a.Path != b.Path || a.OldPath != b.OldPath || a.IsBinary != b.IsBinary || a.IsPartial != b.IsPartial || len(a.Hunks) != len(b.Hunks) {
+func sameOutline(
+	a scan.FileOutline,
+	b scan.FileOutline,
+) bool {
+	failed := a.Path != b.Path || a.OldPath != b.OldPath || a.IsBinary != b.IsBinary || a.IsPartial != b.IsPartial || len(a.Hunks) != len(b.Hunks)
+	if failed {
 		return false
 	}
 	for i := range a.Hunks {
@@ -75,7 +83,8 @@ func TestOutlineCapsRecordedHunks(t *testing.T) {
 		text.WriteString("@@ -1 +1 @@\n-a\n+b\n")
 	}
 	got := scan.Outline(text.String())
-	if len(got) != 1 || !got[0].IsPartial || len(got[0].Hunks) != 1000 {
+	failed := len(got) != 1 || !got[0].IsPartial || len(got[0].Hunks) != 1000
+	if failed {
 		t.Fatalf("hunks = %d partial = %v", len(got[0].Hunks), got[0].IsPartial)
 	}
 }

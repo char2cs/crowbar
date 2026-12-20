@@ -9,7 +9,7 @@ import (
 )
 
 type Identities struct {
-	cli     *run.cliRunner
+	cli     run.Caller
 	avatars *avatar.Source
 }
 

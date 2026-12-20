@@ -23,13 +23,13 @@ func (h Folders) List(space string) (
 }
 
 func (h Folders) Upsert(
-	spec spec.Spec,
+	item spec.Spec,
 	expectedRev *uint64,
 ) (
 	stored spec.Folder,
 	err error,
 ) {
-	upserted, err := h.Host.Folders.Upsert(fakeSpecOf(spec), expectedRev)
+	upserted, err := h.Host.Folders.Upsert(fakeSpecOf(item), expectedRev)
 	return hostFolderOf(upserted), err
 }
 
@@ -51,44 +51,44 @@ func (h Folders) AllocatePath(
 }
 
 func hostFolderOf(entry folder.Folder) spec.Folder {
-	spec := entry.Spec
+	item := entry.Spec
 	return spec.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
 		Spec: spec.Spec{
-			SpaceID: spec.SpaceID,
-			Key:     spec.Key,
-			Parent:  spec.Parent,
-			Path:    spec.Path,
+			SpaceID: item.SpaceID,
+			Key:     item.Key,
+			Parent:  item.Parent,
+			Path:    item.Path,
 			Style: style.Style{
-				Icon:      spec.Style.Icon,
-				Font:      style.Font(spec.Style.Font),
-				Label:     spec.Style.Label,
-				Subtext:   spec.Style.Subtext,
-				TitleFrom: style.TitleFrom(spec.Style.TitleFrom),
-				View:      spec.Style.View,
+				Icon:      item.Style.Icon,
+				Font:      style.Font(item.Style.Font),
+				Label:     item.Style.Label,
+				Subtext:   item.Style.Subtext,
+				TitleFrom: style.TitleFrom(item.Style.TitleFrom),
+				View:      item.Style.View,
 			},
-			State:     spec.State{Phase: spec.Phase(spec.State.Phase), Detail: spec.State.Detail},
-			ForThread: spec.ForThread,
+			State:     spec.State{Phase: spec.Phase(item.State.Phase), Detail: item.State.Detail},
+			ForThread: item.ForThread,
 		},
 	}
 }
 
-func fakeSpecOf(spec spec.Spec) folder.Spec {
+func fakeSpecOf(item spec.Spec) folder.Spec {
 	return folder.Spec{
-		SpaceID: spec.SpaceID,
-		Key:     spec.Key,
-		Parent:  spec.Parent,
-		Path:    spec.Path,
+		SpaceID: item.SpaceID,
+		Key:     item.Key,
+		Parent:  item.Parent,
+		Path:    item.Path,
 		Style: folder.Style{
-			Icon:      spec.Style.Icon,
-			Font:      string(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: string(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+			Icon:      item.Style.Icon,
+			Font:      string(item.Style.Font),
+			Label:     item.Style.Label,
+			Subtext:   item.Style.Subtext,
+			TitleFrom: string(item.Style.TitleFrom),
+			View:      item.Style.View,
 		},
-		State:     folder.State{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     folder.State{Phase: string(item.State.Phase), Detail: item.State.Detail},
+		ForThread: item.ForThread,
 	}
 }

@@ -14,7 +14,7 @@ import (
 )
 
 type Forge struct {
-	cli        *run.cliRunner
+	cli        run.Caller
 	debug      port.Debugger
 	detections *cache.TtlCache[forgekind.Detection]
 	protected  *cache.TtlCache[[]string]

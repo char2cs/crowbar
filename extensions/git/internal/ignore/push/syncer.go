@@ -10,7 +10,3 @@ type Syncer interface {
 		checkout listing.Checkout,
 	) error
 }
-
-func New(deps Deps) Syncer {
-	return &pusher{deps: deps, pushed: map[slot][]string{}, flagged: map[slot]struct{}{}}
-}

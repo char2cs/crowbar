@@ -11,3 +11,7 @@ func (s toggler) Actions() map[string]route.ActionFunc {
 		keeper.ActionUnlock: s.UnlockAction,
 	}
 }
+
+func New(keeper Switch) Locker {
+	return toggler{keeper: keeper}
+}

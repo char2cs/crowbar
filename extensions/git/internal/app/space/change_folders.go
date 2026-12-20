@@ -69,14 +69,14 @@ func (f ChangeFolders) viewOf(
 	if index < 0 || !owned {
 		return changefolder.Folder{}, false, nil
 	}
-	spec := listed[index].Spec
+	item := listed[index].Spec
 	view = changefolder.Folder{
 		Key:     key,
 		Kind:    changefolder.Kind(owner.Kind),
-		Merging: spec.State.Phase == spec.PhaseBusy,
+		Merging: item.State.Phase == spec.PhaseBusy,
 	}
-	if spec.Path != nil {
-		view.Path = *spec.Path
+	if item.Path != nil {
+		view.Path = *item.Path
 	}
 	if view.Branch, err = f.branchOf(owner, view.Path); err != nil {
 		return changefolder.Folder{}, false, err

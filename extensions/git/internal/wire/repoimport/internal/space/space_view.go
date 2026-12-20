@@ -30,3 +30,11 @@ func (s spaceView) List() (listed []locale.Space) {
 func spaceOf(found hostspace.Space) locale.Space {
 	return locale.Space{ID: found.ID, Name: found.Name, Root: found.Root}
 }
+
+func New(
+	source Source,
+) locale.Spaces {
+	return spaceView{
+		Source: source,
+	}
+}

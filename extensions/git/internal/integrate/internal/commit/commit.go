@@ -5,6 +5,7 @@ import (
 
 	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 )
 
@@ -36,4 +37,8 @@ func (s *committer) Commit(req Request) error {
 		return fmt.Errorf("integrate: commit %s: %w", req.Key, err)
 	}
 	return nil
+}
+
+func New(session *lifecycle.Session) Runner {
+	return &committer{session: session}
 }

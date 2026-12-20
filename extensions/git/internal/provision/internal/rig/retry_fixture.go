@@ -3,6 +3,8 @@ package rig
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig/vcs"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
@@ -24,7 +26,7 @@ func FailedFolder(
 	t.Helper()
 	r := NewRig(t, repo, root)
 	path := r.Path("feat-x.1")
-	key := TestKeys{}.Worktree(r.Repo.Dir(), path)
+	key := vcs.NewKeys().Worktree(r.Repo.Dir(), path)
 	parent := r.RepoKey()
 	thread := ThreadID
 	r.Seed(spec.Spec{

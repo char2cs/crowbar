@@ -16,7 +16,8 @@ func TestCountOpenSkipsResolvedThreads(t *testing.T) {
 		{},
 	}
 	got := blocker.CountOpen(threads)
-	if got.Total != 3 || got.ByPath["a.go"] != 2 || len(got.ByPath) != 1 {
+	failed := got.Total != 3 || got.ByPath["a.go"] != 2 || len(got.ByPath) != 1
+	if failed {
 		t.Fatalf("CountOpen = %+v", got)
 	}
 }

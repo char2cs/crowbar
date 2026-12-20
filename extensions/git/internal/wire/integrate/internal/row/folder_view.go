@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 
+	port "github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
+
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
@@ -63,15 +65,15 @@ func (v folderView) viewOf(
 	view kind.Folder,
 	err error,
 ) {
-	spec := entry.Spec
-	view = kind.Folder{Key: spec.Key, Kind: kind.User, Busy: spec.State.Phase == spec.PhaseBusy}
-	if spec.Parent != nil {
-		view.Parent = *spec.Parent
+	item := entry.Spec
+	view = kind.Folder{Key: item.Key, Kind: kind.User, Busy: item.State.Phase == spec.PhaseBusy}
+	if item.Parent != nil {
+		view.Parent = *item.Parent
 	}
-	if spec.Path != nil {
-		view.Path = *spec.Path
+	if item.Path != nil {
+		view.Path = *item.Path
 	}
-	owner, owned := domainowner.ParseKey(spec.Key)
+	owner, owned := domainowner.ParseKey(item.Key)
 	if !owned {
 		return view, nil
 	}
@@ -81,7 +83,7 @@ func (v folderView) viewOf(
 	if err != nil {
 		return view, err
 	}
-	view.Locked, err = v.locked(spec.Key)
+	view.Locked, err = v.locked(item.Key)
 	return view, err
 }
 
@@ -127,4 +129,16 @@ func (v folderView) locked(key string) (
 		return false, fmt.Errorf("integrate: check lock of %s: %w", key, err)
 	}
 	return false, nil
+}
+
+func New(
+	folders Folders,
+	lister Lister,
+	checker Checker,
+) port.Folders {
+	return folderView{
+		Folders: folders,
+		Lister:  lister,
+		Checker: checker,
+	}
 }

@@ -9,12 +9,20 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
 )
 
+type wireMapsEveryFaultKindToItsWireErrorCase struct {
+	name string
+	err  error
+	is   func(wire types.Error) bool
+}
+
+func (tc wireMapsEveryFaultKindToItsWireErrorCase) run(t *testing.T) {
+	if wire := fault.Wire(tc.err); !tc.is(wire) {
+		t.Fatalf("unexpected wire error %v", wire)
+	}
+}
+
 func TestWireMapsEveryFaultKindToItsWireError(t *testing.T) {
-	cases := []struct {
-		name string
-		err  error
-		is   func(wire types.Error) bool
-	}{
+	cases := []wireMapsEveryFaultKindToItsWireErrorCase{
 		{"unavailable", domainfault.NewError(domainfault.KindUnavailable, "x"), func(wire types.Error) bool { return wire.Unavailable() != nil }},
 		{"invalid", domainfault.NewError(domainfault.KindInvalid, "x"), func(wire types.Error) bool { return wire.Invalid() != nil }},
 		{"not found", domainfault.NewError(domainfault.KindNotFound, "x"), func(wire types.Error) bool { return wire.NotFound() != nil }},
@@ -27,10 +35,6 @@ func TestWireMapsEveryFaultKindToItsWireError(t *testing.T) {
 		{"foreign", errors.New("boom"), func(wire types.Error) bool { return *wire.Failed() == "boom" }},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if wire := fault.Wire(tc.err); !tc.is(wire) {
-				t.Fatalf("unexpected wire error %v", wire)
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 }

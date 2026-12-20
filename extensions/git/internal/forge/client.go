@@ -5,6 +5,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/provider"
 	forgepull "github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
 )
 
 type client struct {
@@ -13,7 +14,7 @@ type client struct {
 }
 
 func newClient(
-	cli *run.cliRunner,
+	cli run.Caller,
 	found kind.Detection,
 ) (
 	c client,

@@ -41,16 +41,18 @@ func newChangeStack(t *testing.T) changeStack {
 	}
 }
 
+type changeFoldersFindCase struct {
+	name   string
+	key    string
+	wantOK bool
+	want   changefolder.Folder
+}
+
 func TestChangeFoldersFind(t *testing.T) {
 	stack := newChangeStack(t)
 	stack.world.SeedRepo(t)
 	key, _ := stack.world.SeedWorktree(t, "feat")
-	tests := []struct {
-		name   string
-		key    string
-		wantOK bool
-		want   changefolder.Folder
-	}{
+	tests := []changeFoldersFindCase{
 		{
 			name:   "worktree folder carries its path and branch",
 			key:    key,
@@ -65,17 +67,30 @@ func TestChangeFoldersFind(t *testing.T) {
 		{name: "unknown key", key: "repo:/missing"},
 		{name: "key owned by nobody", key: "plain"},
 	}
+	verify := func(
+		t *testing.T,
+		tc changeFoldersFindCase,
+	) {
+		got, ok, err := stack.folders.Find(world.Space, tc.key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ok != tc.wantOK || got != tc.want {
+			t.Fatalf("Find = %+v %v, want %+v %v", got, ok, tc.want, tc.wantOK)
+		}
+	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, ok, err := stack.folders.Find(world.Space, tc.key)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if ok != tc.wantOK || got != tc.want {
-				t.Fatalf("Find = %+v %v, want %+v %v", got, ok, tc.want, tc.wantOK)
-			}
+			verify(t, tc)
 		})
 	}
+}
+
+type changeFoldersOwnedParentCase struct {
+	name    string
+	key     string
+	wantOK  bool
+	wantKey string
 }
 
 func TestChangeFoldersOwnedParent(t *testing.T) {
@@ -83,25 +98,26 @@ func TestChangeFoldersOwnedParent(t *testing.T) {
 	repoKey := stack.world.RepoKey()
 	stack.world.SeedRepo(t)
 	key, _ := stack.world.SeedWorktree(t, "feat")
-	tests := []struct {
-		name    string
-		key     string
-		wantOK  bool
-		wantKey string
-	}{
+	tests := []changeFoldersOwnedParentCase{
 		{name: "worktree resolves to its repo", key: key, wantOK: true, wantKey: repoKey},
 		{name: "root repo has no owned parent", key: repoKey},
 		{name: "unknown key has no parent", key: "repo:/missing"},
 	}
+	verify := func(
+		t *testing.T,
+		tc changeFoldersOwnedParentCase,
+	) {
+		parent, ok, err := stack.folders.OwnedParent(world.Space, tc.key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ok != tc.wantOK || parent.Key != tc.wantKey {
+			t.Fatalf("OwnedParent = %+v %v, want key %q %v", parent, ok, tc.wantKey, tc.wantOK)
+		}
+	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			parent, ok, err := stack.folders.OwnedParent(world.Space, tc.key)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if ok != tc.wantOK || parent.Key != tc.wantKey {
-				t.Fatalf("OwnedParent = %+v %v, want key %q %v", parent, ok, tc.wantKey, tc.wantOK)
-			}
+			verify(t, tc)
 		})
 	}
 }

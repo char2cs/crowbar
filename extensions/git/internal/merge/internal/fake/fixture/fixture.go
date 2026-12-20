@@ -3,7 +3,7 @@ package fixture
 import (
 	"path/filepath"
 
-	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture/seam"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
@@ -20,31 +20,10 @@ const (
 )
 
 type Fixture interface {
-	Parent() string
-	Child() string
-	TempDir() string
-	Service() merge.Service
-	Git() dep.Git
-	Files() dep.Files
-	In(
-		dir string,
-		args ...string,
-	) string
-	Write(
-		dir string,
-		name string,
-		content string,
-	)
-	Commit(
-		dir string,
-		name string,
-		content string,
-	)
-	Exists(
-		dir string,
-		name string,
-	) bool
-	RequireClean(dir string)
+	seam.Layout
+	seam.Wires
+	seam.Edit
+	seam.Look
 }
 
 func New(
@@ -59,7 +38,7 @@ func New(
 		t:       t,
 		repo:    repo,
 		git:     git,
-		service: merge.New(git, diskFiles{}, logger.New()),
+		service: merge.New(git, diskFiles(osStat), logger.New()),
 		child:   child,
 	}
 }

@@ -41,3 +41,11 @@ func (w worktrees) AddExisting(
 func parentOf(parent lineage.Parent) checkout.Parent {
 	return checkout.Parent{Branch: parent.Branch, Worktree: parent.Worktree}
 }
+
+func NewWorktrees(
+	checkouts Source,
+) lineage.Worktrees {
+	return worktrees{
+		Checkouts: checkouts,
+	}
+}

@@ -8,16 +8,18 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
+type baseRefsBaseCase struct {
+	name string
+	call invocation.Call
+	want string
+}
+
 func TestBaseRefsBase(t *testing.T) {
 	stack := newChangeStack(t)
 	stack.world.SeedRepo(t)
 	key, _ := stack.world.SeedWorktree(t, "feat")
 	head := strings.TrimSpace(stack.world.Repo.Git("rev-parse", "HEAD"))
-	tests := []struct {
-		name string
-		call invocation.Call
-		want string
-	}{
+	tests := []baseRefsBaseCase{
 		{
 			name: "worktree forks at its parent's commit",
 			call: invocation.Call{FolderKey: key, CWD: world.WorktreePath(key)},
@@ -34,15 +36,21 @@ func TestBaseRefsBase(t *testing.T) {
 			want: "HEAD",
 		},
 	}
+	verify := func(
+		t *testing.T,
+		tc baseRefsBaseCase,
+	) {
+		got, err := stack.status.Base(tc.call)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != tc.want {
+			t.Fatalf("Base = %q, want %q", got, tc.want)
+		}
+	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := stack.status.Base(tc.call)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got != tc.want {
-				t.Fatalf("Base = %q, want %q", got, tc.want)
-			}
+			verify(t, tc)
 		})
 	}
 }

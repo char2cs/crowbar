@@ -8,3 +8,7 @@ import (
 func NewBranchOutNotices(imports surface.Imports) alert.BranchOutNotices {
 	return alert.NewBranchOutNotices(imports)
 }
+
+func NewMigrateNotices(imports surface.Imports) alert.MigrateNotices {
+	return alert.NewMigrateNotices(imports)
+}

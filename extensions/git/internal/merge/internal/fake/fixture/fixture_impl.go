@@ -5,10 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/check"
 )
 
@@ -37,7 +36,7 @@ func (f *fixtureImpl) Git() dep.Git {
 }
 
 func (f *fixtureImpl) Files() dep.Files {
-	return diskFiles{}
+	return diskFiles(osStat)
 }
 
 func (f *fixtureImpl) Service() merge.Service {
@@ -95,4 +94,8 @@ func (f *fixtureImpl) RequireClean(dir string) {
 	if status := f.In(dir, "status", "--porcelain"); status != "" {
 		f.t.Fatalf("%s not clean: %q", dir, status)
 	}
+}
+
+func ChildWork(f Fixture) {
+	f.Commit(f.Child(), "b.txt", "b\n")
 }

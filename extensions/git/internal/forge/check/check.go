@@ -13,7 +13,7 @@ const (
 )
 
 type Check struct {
-	cli  *run.cliRunner
+	cli  run.Caller
 	sink StatusSink
 }
 

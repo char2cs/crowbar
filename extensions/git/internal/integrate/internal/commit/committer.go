@@ -7,7 +7,3 @@ import (
 type committer struct {
 	session *lifecycle.Session
 }
-
-func New(session *lifecycle.Session) Runner {
-	return &committer{session: session}
-}

@@ -31,7 +31,7 @@ func (s *Service) members(space string) (
 	for _, folder := range listed {
 		owner, found := folderowner.ParseKey(folder.Spec.Key)
 		if found {
-			members = append(members, folderowner.Member{Stored: folder, Owner: owner})
+			members = append(members, folderowner.Member{Entry: folder, Owner: owner})
 		}
 	}
 	return members, nil

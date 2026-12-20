@@ -187,11 +187,11 @@ func (r *rig) seed(
 	path string,
 ) {
 	r.t.Helper()
-	spec := domainfolder.Spec{SpaceID: spaceID, Key: key, Path: &path, State: domainfolder.State{Phase: domainfolder.PhaseReady}}
+	item := domainfolder.Spec{SpaceID: spaceID, Key: key, Path: &path, State: domainfolder.State{Phase: domainfolder.PhaseReady}}
 	if parent != "" {
-		spec.Parent = &parent
+		item.Parent = &parent
 	}
-	if _, err := r.host.Folders.Upsert(spec, nil); err != nil {
+	if _, err := r.host.Folders.Upsert(item, nil); err != nil {
 		r.t.Fatalf("seed %s: %v", key, err)
 	}
 }
@@ -433,16 +433,16 @@ func (fixedStrategy) SetStrategy(
 const gitTemplate = "git"
 
 func hostFolderOf(entry domainfolder.Folder) spec.Folder {
-	spec := entry.Spec
+	item := entry.Spec
 	return spec.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
 		Spec: spec.Spec{
-			SpaceID: spec.SpaceID,
-			Key:     spec.Key,
-			Parent:  spec.Parent,
-			Path:    spec.Path,
-			State:   spec.State{Phase: spec.Phase(spec.State.Phase), Detail: spec.State.Detail},
+			SpaceID: item.SpaceID,
+			Key:     item.Key,
+			Parent:  item.Parent,
+			Path:    item.Path,
+			State:   spec.State{Phase: spec.Phase(item.State.Phase), Detail: item.State.Detail},
 		},
 	}
 }

@@ -21,14 +21,39 @@ func worktreeSpec(
 	return fakefolder.Spec{SpaceID: spaceID, Key: "repo:" + root + "/wt:" + path, Path: &path}
 }
 
+type ownedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRootCase struct {
+	name    string
+	space   string
+	folders []fakefolder.Spec
+	want    []string
+	wantErr bool
+}
+
+func (tc ownedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRootCase) run(t *testing.T) {
+	known := []types.SpaceInfo{
+		{ID: "s1", Name: "One", Root: "/work/one"},
+		{ID: "s2", Name: "Two", Root: "/work/two"},
+		{ID: "s4", Name: "Four", Root: "/"},
+	}
+	folders := fakefolder.NewFolders(fakefault.NewFaults(), t.TempDir())
+	for _, spec := range tc.folders {
+		if _, err := folders.Upsert(spec, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	reader, _, _ := hostfolder.New(fakefolder.Table(folders))
+	roots := space.OwnedRoots{
+		Space:   space.Roots{Spaces: hostspace.New(world.SpaceTable(known, types.ErrorNotFound("s3")))},
+		Folders: reader,
+	}
+	got, err := roots.Roots(tc.space)
+	if (err != nil) != tc.wantErr || !slices.Equal(got, tc.want) {
+		t.Fatalf("roots = %v, err = %v", got, err)
+	}
+}
+
 func TestOwnedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRoot(t *testing.T) {
-	tests := []struct {
-		name    string
-		space   string
-		folders []fakefolder.Spec
-		want    []string
-		wantErr bool
-	}{
+	tests := []ownedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRootCase{
 		{name: "no folders", space: "s1", want: []string{"/work/one"}},
 		{name: "unknown Space", space: "s3", wantErr: true},
 		{
@@ -49,27 +74,6 @@ func TestOwnedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRoot(t *testing.T
 		},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			known := []types.SpaceInfo{
-				{ID: "s1", Name: "One", Root: "/work/one"},
-				{ID: "s2", Name: "Two", Root: "/work/two"},
-				{ID: "s4", Name: "Four", Root: "/"},
-			}
-			folders := fakefolder.NewFolders(fakefault.NewFaults(), t.TempDir())
-			for _, spec := range tc.folders {
-				if _, err := folders.Upsert(spec, nil); err != nil {
-					t.Fatal(err)
-				}
-			}
-			reader, _, _ := hostfolder.New(fakefolder.Table(folders))
-			roots := space.OwnedRoots{
-				Space:   space.Roots{Spaces: hostspace.New(world.SpaceTable(known, types.ErrorNotFound("s3")))},
-				Folders: reader,
-			}
-			got, err := roots.Roots(tc.space)
-			if (err != nil) != tc.wantErr || !slices.Equal(got, tc.want) {
-				t.Fatalf("roots = %v, err = %v", got, err)
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 }

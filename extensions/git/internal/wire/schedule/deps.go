@@ -1,17 +1,19 @@
 package schedule
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
 	port "github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/chip"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/remote"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/thread"
 )
 
 func NewDeps(ports Ports) port.Deps {
 	branches := row.Lookup{Lister: ports.Lister}
-	threads := thread.threadView{Threads: ports.Threads, Folders: ports.Folders}
+	threads := thread.New(ports.Threads, ports.Folders)
 	return port.Deps{
-		Folders:     row.folderView{Folders: ports.Folders, Branches: branches, Checker: ports.Locks},
+		Folders:     row.New(ports.Folders, branches, ports.Locks),
 		Threads:     threads,
 		Forge:       ports.Forge,
 		Git:         remote.Git{Runner: ports.Runner},
@@ -26,7 +28,7 @@ func NewDeps(ports Ports) port.Deps {
 func newChips(
 	ports Ports,
 	branches row.Lookup,
-	threads thread.threadView,
+	threads chat.Threads,
 ) chip.Adapter {
 	return chip.Adapter{
 		Folders:    ports.Folders,

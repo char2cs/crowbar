@@ -36,3 +36,11 @@ func (v threadView) Move(
 ) error {
 	return v.Threads.Move(thread, folder, &prepare, &values)
 }
+
+func New(
+	threads Source,
+) domainthread.Store {
+	return threadView{
+		Threads: threads,
+	}
+}

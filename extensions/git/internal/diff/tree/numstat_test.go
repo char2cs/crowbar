@@ -7,12 +7,26 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/tree"
 )
 
+type parseNumstatCase struct {
+	name string
+	text string
+	want map[string]summary.Count
+}
+
+func (tc parseNumstatCase) run(t *testing.T) {
+	got := tree.ParseNumstat(tc.text)
+	if len(got) != len(tc.want) {
+		t.Fatalf("ParseNumstat = %v, want %v", got, tc.want)
+	}
+	for path, count := range tc.want {
+		if got[path] != count {
+			t.Fatalf("%q = %+v, want %+v", path, got[path], count)
+		}
+	}
+}
+
 func TestParseNumstat(t *testing.T) {
-	tests := []struct {
-		name string
-		text string
-		want map[string]summary.Count
-	}{
+	tests := []parseNumstatCase{
 		{name: "empty", text: "", want: map[string]summary.Count{}},
 		{name: "plain", text: "3\t1\ta.go\x002\t0\tb.go\x00", want: map[string]summary.Count{"a.go": {Additions: 3, Deletions: 1}, "b.go": {Additions: 2}}},
 		{name: "binary", text: "-\t-\ti.png\x00", want: map[string]summary.Count{"i.png": {Additions: -1, Deletions: -1}}},
@@ -22,16 +36,6 @@ func TestParseNumstat(t *testing.T) {
 		{name: "short record", text: "oops\x00", want: map[string]summary.Count{}},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got := tree.ParseNumstat(tc.text)
-			if len(got) != len(tc.want) {
-				t.Fatalf("ParseNumstat = %v, want %v", got, tc.want)
-			}
-			for path, count := range tc.want {
-				if got[path] != count {
-					t.Fatalf("%q = %+v, want %+v", path, got[path], count)
-				}
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 }

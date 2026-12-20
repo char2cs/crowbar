@@ -14,7 +14,10 @@ type memoryFiles struct {
 	dirs  map[string][]repo.Entry
 }
 
-func (m memoryFiles) ReadFile(path string) ([]byte, error) {
+func (m memoryFiles) ReadFile(path string) (
+	[]byte,
+	error,
+) {
 	content, found := m.files[path]
 	if !found {
 		return nil, fs.ErrNotExist
@@ -22,7 +25,10 @@ func (m memoryFiles) ReadFile(path string) ([]byte, error) {
 	return []byte(content), nil
 }
 
-func (m memoryFiles) ReadDir(path string) ([]repo.Entry, error) {
+func (m memoryFiles) ReadDir(path string) (
+	[]repo.Entry,
+	error,
+) {
 	entries, found := m.dirs[path]
 	if !found {
 		return nil, fs.ErrNotExist
@@ -63,7 +69,8 @@ func TestCollectRepoReadsTheExcludeFileFirst(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) == 0 || got[0] != "secret" || !slices.Contains(got, "*.log") {
+	failed := len(got) == 0 || got[0] != "secret" || !slices.Contains(got, "*.log")
+	if failed {
 		t.Fatalf("CollectRepo = %v", got)
 	}
 }

@@ -23,7 +23,3 @@ type Locker interface {
 		err error,
 	)
 }
-
-func New(keeper Switch) Locker {
-	return toggler{keeper: keeper}
-}

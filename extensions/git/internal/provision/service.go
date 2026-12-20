@@ -4,12 +4,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/perform"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/preview"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/retry"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spawn"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
 )
 
 type Service interface {
@@ -22,23 +16,4 @@ type Service interface {
 		result answer.ActionResult,
 		err error,
 	)
-}
-
-func New(deps setup.Deps) Service {
-	builder := craft.New(deps.Git, deps.Worktrees, deps.ParentStarts)
-	executor := perform.New(deps.Operations, deps.Upserts, deps.Logger, builder)
-	retrier := retry.New(deps.Keys, deps.Allocator, deps.Listing, executor, builder)
-	brancher := spawn.NewBrancher(
-		deps.Keys,
-		setup.NewNamer(deps.Git, deps.Names),
-		deps.Allocator,
-		deps.Listing,
-		executor,
-		builder,
-	)
-	return &provisionService{
-		creator: spawn.New(deps.Keys, deps.Importer, retrier, brancher),
-		retrier: retrier,
-		slotter: preview.New(deps.Keys, deps.Logger, builder),
-	}
 }

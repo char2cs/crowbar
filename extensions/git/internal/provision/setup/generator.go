@@ -2,6 +2,7 @@ package setup
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
@@ -54,4 +55,24 @@ func (s *generator) branches(repo string) (
 		}
 	}
 	return names, nil
+}
+
+func NewNamer(
+	git port.Git,
+	names port.Names,
+) Namer {
+	return &generator{git: git, names: names}
+}
+
+func HintOf(branch string) string {
+	return strings.ReplaceAll(branch, "/", "-")
+}
+
+func collides(
+	taken []string,
+	candidate string,
+) bool {
+	return slices.ContainsFunc(taken, func(name string) bool {
+		return name == candidate || strings.HasSuffix(name, "/"+candidate)
+	})
 }

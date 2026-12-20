@@ -3,6 +3,8 @@ package branchimport
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport/internal/branch"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport/internal/operation"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport/internal/thread"
 )
 
 func NewDeps(ports Ports) branchimport.Deps {
@@ -10,8 +12,8 @@ func NewDeps(ports Ports) branchimport.Deps {
 		Listing:    ports.Listing,
 		Upserts:    ports.Upserts,
 		Allocator:  ports.Allocator,
-		Threads:    thread.creator{Threads: ports.Threads},
-		Operations: operation.adapter{Starter: ports.Operations},
+		Threads:    thread.New(ports.Threads),
+		Operations: operation.New(ports.Operations),
 		Checkouts:  ports.Checkouts,
 		Holders:    ports.Holders,
 		Tips:       branch.Tips{Git: ports.Git},

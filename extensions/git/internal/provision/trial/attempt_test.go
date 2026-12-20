@@ -15,27 +15,35 @@ func TestAttemptPath(t *testing.T) {
 	}
 }
 
+type attemptWithStateCase struct {
+	name   string
+	phase  spec.Phase
+	detail string
+}
+
 func TestAttemptWithState(t *testing.T) {
 	path := "/wt/feat-x"
-	cases := []struct {
-		name   string
-		phase  spec.Phase
-		detail string
-	}{
+	cases := []attemptWithStateCase{
 		{name: "busy", phase: spec.PhaseBusy, detail: "Creating worktree"},
 		{name: "ready", phase: spec.PhaseReady, detail: ""},
 		{name: "failed", phase: spec.PhaseFailed, detail: "boom"},
 	}
+	verify := func(
+		t *testing.T,
+		tc attemptWithStateCase,
+	) {
+		attempt := trial.Attempt{Spec: spec.Spec{Key: "k", Path: &path}}
+		next := attempt.WithState(tc.phase, tc.detail)
+		if next.State != (spec.State{Phase: tc.phase, Detail: tc.detail}) {
+			t.Fatalf("state = %+v", next.State)
+		}
+		if next.Key != "k" || attempt.Spec.State != (spec.State{}) {
+			t.Fatalf("attempt spec changed: next=%+v original=%+v", next, attempt.Spec)
+		}
+	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			attempt := trial.Attempt{Spec: spec.Spec{Key: "k", Path: &path}}
-			next := attempt.WithState(tc.phase, tc.detail)
-			if next.State != (spec.State{Phase: tc.phase, Detail: tc.detail}) {
-				t.Fatalf("state = %+v", next.State)
-			}
-			if next.Key != "k" || attempt.Spec.State != (spec.State{}) {
-				t.Fatalf("attempt spec changed: next=%+v original=%+v", next, attempt.Spec)
-			}
+			verify(t, tc)
 		})
 	}
 }

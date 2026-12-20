@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/retrystate"
 )
 
@@ -53,4 +54,8 @@ func (s *repeater) refresh(
 	if err := s.session.Deps().Refresher.Refresh(space, key); err != nil {
 		s.session.Deps().Logger.Warn("integrate: refresh " + key + " (continuing): " + err.Error())
 	}
+}
+
+func New(session *lifecycle.Session) Retrier {
+	return &repeater{session: session}
 }

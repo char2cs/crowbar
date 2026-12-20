@@ -13,7 +13,7 @@ type cliRunner struct {
 	exec Exec
 }
 
-func NewCLIRunner(exec Exec) *cliRunner {
+func NewCLIRunner(exec Exec) Caller {
 	return &cliRunner{exec: exec}
 }
 

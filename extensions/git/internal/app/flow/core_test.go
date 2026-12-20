@@ -26,12 +26,20 @@ func newStack(t *testing.T) stack {
 	return stack{world: w, ports: p, calls: calls, core: flow.NewCore(p, calls)}
 }
 
+type newCoreServesTheRepositoryCase struct {
+	name  string
+	bound bool
+}
+
+func (tc newCoreServesTheRepositoryCase) run(t *testing.T) {
+	if !tc.bound {
+		t.Fatalf("%s is not built", tc.name)
+	}
+}
+
 func TestNewCoreServesTheRepository(t *testing.T) {
 	s := newStack(t)
-	tests := []struct {
-		name  string
-		bound bool
-	}{
+	tests := []newCoreServesTheRepositoryCase{
 		{name: "git", bound: s.core.Git != nil},
 		{name: "worktrees", bound: s.core.Worktrees != nil},
 		{name: "status", bound: s.core.Status != nil},
@@ -40,11 +48,7 @@ func TestNewCoreServesTheRepository(t *testing.T) {
 		{name: "sides", bound: s.core.Sides != nil},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			if !tc.bound {
-				t.Fatalf("%s is not built", tc.name)
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 	entries, err := s.core.Worktrees.List(s.world.Repo.Dir())
 	if err != nil || len(entries) != 1 {

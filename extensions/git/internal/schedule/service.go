@@ -18,7 +18,7 @@ type Service struct {
 func New(deps port.Deps) *Service {
 	pulls := pull.New(deps)
 	return &Service{
-		Placer:  place.New(deps, pulls),
+		Place:   place.New(deps, pulls),
 		Cleaner: cleanup.New(deps),
 		Syncer:  origin.New(deps),
 		pulls:   pulls,
