@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
 )
 
-func (s *merger) MergeAction(
+func (s *combiner) MergeAction(
 	call invocation.Call,
 	raw string,
 ) (

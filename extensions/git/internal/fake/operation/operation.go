@@ -9,7 +9,7 @@ import (
 const finishedOperation = "operation already finished"
 
 type Operation struct {
-	faults    *fault.Faults
+	faults    *fault.Fake
 	id        string
 	kind      string
 	label     string

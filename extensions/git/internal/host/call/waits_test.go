@@ -44,7 +44,7 @@ func encodeFault(err error) types.Error {
 	return types.ErrorFailed(fault.Message)
 }
 
-func tableOf(source *domaincall.Calls) call.Imports {
+func tableOf(source *domaincall.Fake) call.Imports {
 	return call.Imports{
 		Pending: func(
 			timeoutMs uint64,
@@ -81,7 +81,7 @@ func requireEqual[T any](
 }
 
 func newWaits() (
-	source *domaincall.Calls,
+	source *domaincall.Fake,
 	clock *domainclock.Clock,
 	waits call.Waits,
 ) {

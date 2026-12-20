@@ -244,8 +244,8 @@ func (f hostFolders) List(space string) (
 func toFake(
 	space string,
 	spec record.Spec,
-) fakefolder.FolderSpec {
-	return fakefolder.FolderSpec{
+) fakefolder.Spec {
+	return fakefolder.Spec{
 		SpaceID: space,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
@@ -258,12 +258,12 @@ func toFake(
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     fakefolder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     fakefolder.State{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }
 
-func fromFake(spec fakefolder.FolderSpec) record.Spec {
+func fromFake(spec fakefolder.Spec) record.Spec {
 	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,

@@ -33,7 +33,7 @@ func TestUpsertsSendTheSpecInTheSpaceGuardedByTheRevision(t *testing.T) {
 	if !reflect.DeepEqual(source.upserted, []folder.Spec{wantSpec}) || *source.revisions[0] != 7 {
 		t.Fatalf("sent %+v revisions %v", source.upserted, source.revisions)
 	}
-	want := store.Stored{ID: "id-1", Rev: 8, Spec: spec}
+	want := store.Entry{ID: "id-1", Rev: 8, Spec: spec}
 	if !reflect.DeepEqual(stored, want) {
 		t.Fatalf("stored = %+v, want %+v", stored, want)
 	}

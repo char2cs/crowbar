@@ -7,7 +7,7 @@ import (
 
 type Target struct {
 	Space  string
-	Stored store.Stored
+	Stored store.Entry
 	Owner  owner.Owner
 	Path   string
 }

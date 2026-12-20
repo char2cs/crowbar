@@ -5,11 +5,11 @@ import (
 	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
 
-type ThreadView struct {
-	Source Threads
+type threadView struct {
+	Source Source
 }
 
-func (t ThreadView) List(folder string) (
+func (t threadView) List(folder string) (
 	listed []tree.Thread,
 	err error,
 ) {
@@ -23,6 +23,6 @@ func (t ThreadView) List(folder string) (
 	return listed, nil
 }
 
-func (t ThreadView) Delete(id string) error {
+func (t threadView) Delete(id string) error {
 	return t.Source.Delete(id)
 }

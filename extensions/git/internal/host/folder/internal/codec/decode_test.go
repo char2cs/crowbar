@@ -13,14 +13,14 @@ import (
 
 func TestListDecodesEverySpecField(t *testing.T) {
 	reader, _, _, host := folderfake.NewPort(t.TempDir())
-	seeded := domainfolder.FolderSpec{
+	seeded := domainfolder.Spec{
 		SpaceID: "s1", Key: "wt:/b", Parent: text("repo:/a"), Path: text("/work/b"), ForThread: text("thread-1"),
 		Style: domainfolder.Style{Icon: "git", Font: "heading", Label: "b", Subtext: text("main"), TitleFrom: "thread", View: text("tree")},
-		State: domainfolder.FolderState{Phase: domainfolder.PhaseFailed, Detail: "boom"},
+		State: domainfolder.State{Phase: domainfolder.PhaseFailed, Detail: "boom"},
 	}
 	_, err := host.Folders.Upsert(seeded, nil)
 	requireNoError(t, err)
-	_, err = host.Folders.Upsert(domainfolder.FolderSpec{SpaceID: "s1", Key: "wt:/c", Style: domainfolder.Style{Font: "mono", TitleFrom: "label"}, State: domainfolder.FolderState{Phase: domainfolder.PhaseBusy, Detail: "Creating"}}, nil)
+	_, err = host.Folders.Upsert(domainfolder.Spec{SpaceID: "s1", Key: "wt:/c", Style: domainfolder.Style{Font: "mono", TitleFrom: "label"}, State: domainfolder.State{Phase: domainfolder.PhaseBusy, Detail: "Creating"}}, nil)
 	requireNoError(t, err)
 
 	listed, err := reader.List("s1")

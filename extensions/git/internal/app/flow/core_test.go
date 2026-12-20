@@ -12,7 +12,7 @@ import (
 
 type stack struct {
 	world *world.World
-	ports port.Ports
+	ports port.Set
 	calls *appsession.Session
 	core  flow.Core
 }

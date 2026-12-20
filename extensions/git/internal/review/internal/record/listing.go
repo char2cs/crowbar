@@ -10,7 +10,7 @@ import (
 )
 
 func ListThreads(
-	rec Records,
+	rec Store,
 	owner string,
 ) (
 	threads []discussion.Thread,
@@ -32,7 +32,7 @@ func ListThreads(
 }
 
 func appendThread(
-	rec Records,
+	rec Store,
 	owner string,
 	key string,
 	threads []discussion.Thread,

@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/plan"
 )
 
-func (m merger) Merge(req plan.Request) (
+func (m joiner) Merge(req plan.Request) (
 	outcome plan.Outcome,
 	err error,
 ) {
@@ -28,7 +28,7 @@ func (m merger) Merge(req plan.Request) (
 	return plan.Outcome{ParentTip: strings.TrimSpace(result.Stdout)}, nil
 }
 
-func (m merger) apply(req plan.Request) error {
+func (m joiner) apply(req plan.Request) error {
 	switch req.Strategy {
 	case plan.StrategySquash:
 		return m.mergeSquash(req.ParentPath, req.ChildBranch, req.Subject)
@@ -38,7 +38,7 @@ func (m merger) apply(req plan.Request) error {
 	return m.mergeCommit(req.ParentPath, req.ChildBranch)
 }
 
-func (m merger) abortConflict(req plan.Request) {
+func (m joiner) abortConflict(req plan.Request) {
 	dir := req.ParentPath
 	if req.Strategy == plan.StrategyRebase {
 		dir = req.ChildPath

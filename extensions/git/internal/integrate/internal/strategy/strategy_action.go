@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
 )
 
-func (s *strategist) StrategyAction(
+func (s *planner) StrategyAction(
 	call invocation.Call,
 	raw string,
 ) (

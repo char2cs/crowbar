@@ -99,7 +99,7 @@ func (r *recorder) refresher(
 	source *folders,
 	entries []worktree.Entry,
 ) wire.Refresher {
-	return wire.NewRefresher(refresh.Refreshing{
+	return wire.NewRefresher(refresh.Refresh{
 		Index:       source,
 		Lister:      lister{entries: entries},
 		Statuses:    r,
@@ -124,8 +124,8 @@ func hostFolder(
 	return domainfolder.Folder{ID: id, Spec: spec}
 }
 
-func storedTree() store.Stored {
-	return store.Stored{ID: "f2", Spec: record.Spec{Key: treeKey, Parent: pointerTo(repoKey), Path: pointerTo(treePath)}}
+func storedTree() store.Entry {
+	return store.Entry{ID: "f2", Spec: record.Spec{Key: treeKey, Parent: pointerTo(repoKey), Path: pointerTo(treePath)}}
 }
 
 func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
@@ -173,7 +173,7 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 
 type parentCase struct {
 	name     string
-	stored   store.Stored
+	stored   store.Entry
 	listed   []domainfolder.Folder
 	wantBase string
 	wantKind domainignore.Kind
@@ -198,14 +198,14 @@ func TestRefresherTreatsRepoAndPlaceholderParents(t *testing.T) {
 	cases := []parentCase{
 		{
 			name:     "repo without parent",
-			stored:   store.Stored{ID: "f1", Spec: record.Spec{Key: repoKey, Path: pointerTo(repoRoot)}},
+			stored:   store.Entry{ID: "f1", Spec: record.Spec{Key: repoKey, Path: pointerTo(repoRoot)}},
 			listed:   []domainfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")},
 			wantKind: domainignore.KindRepo,
 			ignores:  true,
 		},
 		{
 			name:     "placeholder parent",
-			stored:   store.Stored{ID: "f2", Spec: record.Spec{Key: treeKey, Parent: &placeholderKey, Path: pointerTo(treePath)}},
+			stored:   store.Entry{ID: "f2", Spec: record.Spec{Key: treeKey, Parent: &placeholderKey, Path: pointerTo(treePath)}},
 			listed:   []domainfolder.Folder{hostFolder("f3", placeholderKey, "", "dev")},
 			wantBase: "dev",
 			wantKind: domainignore.KindWorktree,
@@ -213,7 +213,7 @@ func TestRefresherTreatsRepoAndPlaceholderParents(t *testing.T) {
 		},
 		{
 			name:   "placeholder is not synced for ignores",
-			stored: store.Stored{ID: "f3", Spec: record.Spec{Key: placeholderKey, Path: pointerTo(repoRoot)}},
+			stored: store.Entry{ID: "f3", Spec: record.Spec{Key: placeholderKey, Path: pointerTo(repoRoot)}},
 			listed: []domainfolder.Folder{hostFolder("f3", placeholderKey, repoRoot, "dev")},
 		},
 	}
@@ -224,7 +224,7 @@ func TestRefresherTreatsRepoAndPlaceholderParents(t *testing.T) {
 
 type skipCase struct {
 	name   string
-	stored store.Stored
+	stored store.Entry
 }
 
 func (tc skipCase) run(t *testing.T) {
@@ -236,9 +236,9 @@ func (tc skipCase) run(t *testing.T) {
 
 func TestRefresherSkipsFoldersItDoesNotOwnOrWithoutPath(t *testing.T) {
 	cases := []skipCase{
-		{"user folder", store.Stored{Spec: record.Spec{Key: "notes", Path: pointerTo("/n")}}},
-		{"no path", store.Stored{Spec: record.Spec{Key: treeKey}}},
-		{"empty path", store.Stored{Spec: record.Spec{Key: treeKey, Path: pointerTo("")}}},
+		{"user folder", store.Entry{Spec: record.Spec{Key: "notes", Path: pointerTo("/n")}}},
+		{"no path", store.Entry{Spec: record.Spec{Key: treeKey}}},
+		{"empty path", store.Entry{Spec: record.Spec{Key: treeKey, Path: pointerTo("")}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

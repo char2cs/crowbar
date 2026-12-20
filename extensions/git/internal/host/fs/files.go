@@ -1,0 +1,7 @@
+package fs
+
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/entry"
+)
+
+type Files = entry.Files

@@ -30,7 +30,7 @@ const (
 		"call list_review_threads with threadId=%s for every message\n"
 )
 
-func RenderThreads(threads []thread.Thread) string {
+func Threads(threads []thread.Thread) string {
 	if len(threads) == 0 {
 		return noThreads
 	}
@@ -42,14 +42,14 @@ func RenderThreads(threads []thread.Thread) string {
 	return out.String()
 }
 
-func RenderThread(thread thread.Thread) string {
+func Thread(thread thread.Thread) string {
 	var out strings.Builder
 	out.WriteString(threadHeader)
 	writeThread(&out, thread, allMessages)
 	return out.String()
 }
 
-func RenderPending(threads []thread.Thread) string {
+func Pending(threads []thread.Thread) string {
 	noun := pluralNoun
 	if len(threads) == 1 {
 		noun = singularNoun
@@ -57,7 +57,7 @@ func RenderPending(threads []thread.Thread) string {
 	var out strings.Builder
 	fmt.Fprintf(&out, pendingHead, len(threads), noun)
 	for _, thread := range threads {
-		out.WriteString(RenderThread(thread))
+		out.WriteString(Thread(thread))
 	}
 	return out.String()
 }

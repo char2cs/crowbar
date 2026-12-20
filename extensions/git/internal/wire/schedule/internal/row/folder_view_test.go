@@ -17,7 +17,7 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 	key, path := r.Branch(rig.FeatBranch, r.RepoKey())
 	r.Seed("user:1", key, "/somewhere", "")
 	stored, _ := r.Host.Folders.Find(rig.SpaceID, key)
-	stored.Spec.State = domainfolder.FolderState{Phase: domainfolder.PhaseBusy}
+	stored.Spec.State = domainfolder.State{Phase: domainfolder.PhaseBusy}
 	if _, err := r.Host.Folders.Upsert(stored.Spec, nil); err != nil {
 		t.Fatalf("busy: %v", err)
 	}

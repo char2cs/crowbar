@@ -125,7 +125,7 @@ func (r *rig) seed(
 	path string,
 ) {
 	r.t.Helper()
-	spec := domainfolder.FolderSpec{SpaceID: spaceID, Key: key, Path: &path, State: domainfolder.FolderState{Phase: domainfolder.PhaseReady}}
+	spec := domainfolder.Spec{SpaceID: spaceID, Key: key, Path: &path, State: domainfolder.State{Phase: domainfolder.PhaseReady}}
 	if parent != "" {
 		spec.Parent = &parent
 	}
@@ -219,7 +219,7 @@ type refreshedFolders struct {
 
 func (r *refreshedFolders) Refresh(
 	_ string,
-	stored store.Stored,
+	stored store.Entry,
 ) error {
 	r.keys = append(r.keys, stored.Spec.Key)
 	return r.failure
@@ -249,7 +249,7 @@ func (h hostFolders) SetState(
 	if !ok {
 		return fault.NewError(fault.KindNotFound, key)
 	}
-	found.Spec.State = domainfolder.FolderState{Phase: string(state.Phase), Detail: state.Detail}
+	found.Spec.State = domainfolder.State{Phase: string(state.Phase), Detail: state.Detail}
 	_, err := h.host.Folders.Upsert(found.Spec, &found.Rev)
 	return err
 }
@@ -367,12 +367,12 @@ func (fixedStrategy) SetStrategy(
 }
 
 type storedFolders struct {
-	stored  []store.Stored
+	stored  []store.Entry
 	failure error
 }
 
 func (s storedFolders) List(string) (
-	folders []store.Stored,
+	folders []store.Entry,
 	err error,
 ) {
 	return s.stored, s.failure

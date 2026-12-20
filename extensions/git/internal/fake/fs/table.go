@@ -10,13 +10,6 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-type (
-	tfsReadResult   = cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error]
-	tfsListResult   = cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error]
-	tfsStatResult   = cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error]
-	tfsRemoveResult = cm.Result[witfs.Error, struct{}, witfs.Error]
-)
-
 func Table(source *Fs) hostfs.Imports {
 	return hostfs.Imports{
 		Read:   tfsReadOver(source),
@@ -26,57 +19,57 @@ func Table(source *Fs) hostfs.Imports {
 	}
 }
 
-func tfsReadOver(source *Fs) func(string, uint64, uint32) tfsReadResult {
+func tfsReadOver(source *Fs) func(string, uint64, uint32) cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error] {
 	return func(
 		path string,
 		offset uint64,
 		length uint32,
-	) tfsReadResult {
+	) cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error] {
 		data, err := source.Read(path, offset, length)
 		if err != nil {
-			return cm.Err[tfsReadResult](tfsWitError(err))
+			return cm.Err[cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error]](tfsWitError(err))
 		}
-		return cm.OK[tfsReadResult](cm.ToList(data))
+		return cm.OK[cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error]](cm.ToList(data))
 	}
 }
 
-func tfsListOver(source *Fs) func(string) tfsListResult {
-	return func(path string) tfsListResult {
+func tfsListOver(source *Fs) func(string) cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error] {
+	return func(path string) cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error] {
 		entries, err := source.List(path)
 		if err != nil {
-			return cm.Err[tfsListResult](tfsWitError(err))
+			return cm.Err[cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error]](tfsWitError(err))
 		}
 		listed := make([]witfs.Entry, 0, len(entries))
 		for _, entry := range entries {
 			listed = append(listed, tfsWitEntry(entry))
 		}
-		return cm.OK[tfsListResult](cm.ToList(listed))
+		return cm.OK[cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error]](cm.ToList(listed))
 	}
 }
 
-func tfsStatOver(source *Fs) func(string) tfsStatResult {
-	return func(path string) tfsStatResult {
+func tfsStatOver(source *Fs) func(string) cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error] {
+	return func(path string) cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error] {
 		entry, err := source.Stat(path)
 		if err != nil {
-			return cm.Err[tfsStatResult](tfsWitError(err))
+			return cm.Err[cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error]](tfsWitError(err))
 		}
-		return cm.OK[tfsStatResult](tfsWitEntry(entry))
+		return cm.OK[cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error]](tfsWitEntry(entry))
 	}
 }
 
-func tfsRemoveOver(source *Fs) func(string, witfs.Depth) tfsRemoveResult {
+func tfsRemoveOver(source *Fs) func(string, witfs.Depth) cm.Result[witfs.Error, struct{}, witfs.Error] {
 	return func(
 		path string,
 		depth witfs.Depth,
-	) tfsRemoveResult {
+	) cm.Result[witfs.Error, struct{}, witfs.Error] {
 		if err := source.Remove(path, Depth(depth)); err != nil {
-			return cm.Err[tfsRemoveResult](tfsWitError(err))
+			return cm.Err[cm.Result[witfs.Error, struct{}, witfs.Error]](tfsWitError(err))
 		}
-		return cm.OK[tfsRemoveResult](struct{}{})
+		return cm.OK[cm.Result[witfs.Error, struct{}, witfs.Error]](struct{}{})
 	}
 }
 
-func tfsWitEntry(entry FsEntry) witfs.Entry {
+func tfsWitEntry(entry Entry) witfs.Entry {
 	return witfs.Entry{Name: entry.Name, Dir: entry.Dir, Size: entry.Size, ModifiedMs: entry.ModifiedMs}
 }
 

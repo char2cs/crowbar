@@ -20,7 +20,7 @@ func (c Chips) Refresh(
 	if err != nil {
 		return fmt.Errorf("branchout: list %s: %w", space, err)
 	}
-	at := slices.IndexFunc(listed, func(stored store.Stored) bool { return stored.Spec.Key == key })
+	at := slices.IndexFunc(listed, func(stored store.Entry) bool { return stored.Spec.Key == key })
 	if at < 0 {
 		return nil
 	}

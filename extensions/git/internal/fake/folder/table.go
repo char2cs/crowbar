@@ -10,76 +10,69 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-type (
-	tfolderFolderResult = cm.Result[witfolders.FolderShape, types.Folder, types.Error]
-	tfolderListResult   = cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error]
-	tfolderTextResult   = cm.Result[witfolders.ErrorShape, string, types.Error]
-	tfolderUnitResult   = cm.Result[types.Error, struct{}, types.Error]
-)
-
-func Table(store *Folders) hostfolder.Imports {
+func Table(store *Fake) hostfolder.Imports {
 	return hostfolder.Imports{
 		Upsert: func(
 			spec types.FolderSpec,
 			expectedRev cm.Option[uint64],
-		) tfolderFolderResult {
+		) cm.Result[witfolders.FolderShape, types.Folder, types.Error] {
 			stored, err := store.Upsert(tfolderToFakeSpec(spec), expectedRev.Some())
 			if err != nil {
-				return cm.Err[tfolderFolderResult](tfolderToBindingError(err))
+				return cm.Err[cm.Result[witfolders.FolderShape, types.Folder, types.Error]](tfolderToBindingError(err))
 			}
-			return cm.OK[tfolderFolderResult](tfolderToBindingFolder(stored))
+			return cm.OK[cm.Result[witfolders.FolderShape, types.Folder, types.Error]](tfolderToBindingFolder(stored))
 		},
 		Remove: func(
 			spaceID string,
 			key types.FolderKey,
-		) tfolderUnitResult {
+		) cm.Result[types.Error, struct{}, types.Error] {
 			return tfolderToUnit(store.Remove(spaceID, string(key)))
 		},
-		List: func(spaceID string) tfolderListResult {
+		List: func(spaceID string) cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error] {
 			listed, err := store.List(spaceID)
 			if err != nil {
-				return cm.Err[tfolderListResult](tfolderToBindingError(err))
+				return cm.Err[cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error]](tfolderToBindingError(err))
 			}
 			bound := make([]types.Folder, 0, len(listed))
 			for _, folder := range listed {
 				bound = append(bound, tfolderToBindingFolder(folder))
 			}
-			return cm.OK[tfolderListResult](cm.ToList(bound))
+			return cm.OK[cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error]](cm.ToList(bound))
 		},
 		AllocatePath: func(
 			spaceID string,
 			hint string,
-		) tfolderTextResult {
+		) cm.Result[witfolders.ErrorShape, string, types.Error] {
 			return tfolderToText(store.AllocatePath(spaceID, hint))
 		},
-		PutIcon: func(image cm.List[uint8]) tfolderTextResult {
+		PutIcon: func(image cm.List[uint8]) cm.Result[witfolders.ErrorShape, string, types.Error] {
 			return tfolderToText(store.PutIcon(image.Slice()))
 		},
 		SetIgnorePatterns: func(
 			spaceID string,
 			key types.FolderKey,
 			patterns cm.List[string],
-		) tfolderUnitResult {
+		) cm.Result[types.Error, struct{}, types.Error] {
 			return tfolderToUnit(store.SetIgnorePatterns(spaceID, string(key), patterns.Slice()))
 		},
 	}
 }
 
-func tfolderToUnit(err error) tfolderUnitResult {
+func tfolderToUnit(err error) cm.Result[types.Error, struct{}, types.Error] {
 	if err != nil {
-		return cm.Err[tfolderUnitResult](tfolderToBindingError(err))
+		return cm.Err[cm.Result[types.Error, struct{}, types.Error]](tfolderToBindingError(err))
 	}
-	return cm.OK[tfolderUnitResult](struct{}{})
+	return cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})
 }
 
 func tfolderToText(
 	text string,
 	err error,
-) tfolderTextResult {
+) cm.Result[witfolders.ErrorShape, string, types.Error] {
 	if err != nil {
-		return cm.Err[tfolderTextResult](tfolderToBindingError(err))
+		return cm.Err[cm.Result[witfolders.ErrorShape, string, types.Error]](tfolderToBindingError(err))
 	}
-	return cm.OK[tfolderTextResult](text)
+	return cm.OK[cm.Result[witfolders.ErrorShape, string, types.Error]](text)
 }
 
 func tfolderToBindingError(err error) types.Error {
@@ -110,8 +103,8 @@ func tfolderToBindingError(err error) types.Error {
 	return types.ErrorFailed(failure.Message)
 }
 
-func tfolderToFakeSpec(spec types.FolderSpec) FolderSpec {
-	return FolderSpec{
+func tfolderToFakeSpec(spec types.FolderSpec) Spec {
+	return Spec{
 		SpaceID:   spec.SpaceID,
 		Key:       string(spec.Key),
 		Parent:    tfolderToFakeKey(spec.Parent),
@@ -142,14 +135,14 @@ func tfolderToFakeStyle(style types.Style) Style {
 	}
 }
 
-func tfolderToFakeState(state types.FolderState) FolderState {
+func tfolderToFakeState(state types.FolderState) State {
 	if detail := state.Busy(); detail != nil {
-		return FolderState{Phase: PhaseBusy, Detail: *detail}
+		return State{Phase: PhaseBusy, Detail: *detail}
 	}
 	if detail := state.Failed(); detail != nil {
-		return FolderState{Phase: PhaseFailed, Detail: *detail}
+		return State{Phase: PhaseFailed, Detail: *detail}
 	}
-	return FolderState{Phase: PhaseReady}
+	return State{Phase: PhaseReady}
 }
 
 func tfolderToBindingFolder(folder Folder) types.Folder {
@@ -161,7 +154,7 @@ func tfolderToBindingFolder(folder Folder) types.Folder {
 	}
 }
 
-func tfolderToBindingSpec(spec FolderSpec) types.FolderSpec {
+func tfolderToBindingSpec(spec Spec) types.FolderSpec {
 	return types.FolderSpec{
 		SpaceID:   spec.SpaceID,
 		Key:       types.FolderKey(spec.Key),
@@ -215,7 +208,7 @@ func tfolderToBindingTitleFrom(source string) types.TitleFrom {
 	return types.TitleFromLabel
 }
 
-func tfolderToBindingState(state FolderState) types.FolderState {
+func tfolderToBindingState(state State) types.FolderState {
 	switch state.Phase {
 	case PhaseBusy:
 		return types.FolderStateBusy(state.Detail)

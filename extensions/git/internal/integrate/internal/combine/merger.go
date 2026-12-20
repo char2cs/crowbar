@@ -20,10 +20,6 @@ type Merger interface {
 	)
 }
 
-type merger struct {
-	session *lifecycle.Session
-}
-
 func New(session *lifecycle.Session) Merger {
-	return &merger{session: session}
+	return &combiner{session: session}
 }

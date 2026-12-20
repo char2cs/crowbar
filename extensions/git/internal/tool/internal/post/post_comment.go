@@ -16,7 +16,7 @@ const (
 	postedText    = "Posted review comment %s on %s:%d-%d (%s side)."
 )
 
-func (s *Poster) Handle(
+func (s *Post) Handle(
 	call invocation.Call,
 	raw string,
 ) (

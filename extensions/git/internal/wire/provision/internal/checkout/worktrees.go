@@ -5,11 +5,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
-type Worktrees struct {
-	Checkouts Checkouts
+type worktrees struct {
+	Checkouts Source
 }
 
-func (w Worktrees) Create(
+func (w worktrees) Create(
 	repo string,
 	path string,
 	branch string,
@@ -19,7 +19,7 @@ func (w Worktrees) Create(
 	return err
 }
 
-func (w Worktrees) AddBranch(
+func (w worktrees) AddBranch(
 	repo string,
 	path string,
 	branch string,
@@ -29,7 +29,7 @@ func (w Worktrees) AddBranch(
 	return err
 }
 
-func (w Worktrees) AddExisting(
+func (w worktrees) AddExisting(
 	repo string,
 	path string,
 	branch string,

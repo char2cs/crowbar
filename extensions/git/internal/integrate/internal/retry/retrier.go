@@ -17,10 +17,6 @@ type Retrier interface {
 	)
 }
 
-type retrier struct {
-	session *lifecycle.Session
-}
-
 func New(session *lifecycle.Session) Retrier {
-	return &retrier{session: session}
+	return &repeater{session: session}
 }

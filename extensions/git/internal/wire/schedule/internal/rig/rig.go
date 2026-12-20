@@ -99,12 +99,12 @@ func (r *Rig) Seed(
 	label string,
 ) {
 	r.T.Helper()
-	spec := domainfolder.FolderSpec{
+	spec := domainfolder.Spec{
 		SpaceID: SpaceID,
 		Key:     key,
 		Path:    &path,
 		Style:   domainfolder.Style{Label: label},
-		State:   domainfolder.FolderState{Phase: domainfolder.PhaseReady},
+		State:   domainfolder.State{Phase: domainfolder.PhaseReady},
 	}
 	if parent != "" {
 		spec.Parent = &parent
@@ -133,7 +133,7 @@ func (r *Rig) Branch(
 
 func (r *Rig) Thread(folderKey string) {
 	r.T.Helper()
-	r.Host.Threads.Seed(domainthread.ThreadInfo{ID: ThreadID, SpaceID: SpaceID, State: "idle"}, folderKey)
+	r.Host.Threads.Seed(domainthread.Info{ID: ThreadID, SpaceID: SpaceID, State: "idle"}, folderKey)
 }
 
 func (r *Rig) Chips() (shown []decoration.Chip) {

@@ -2,8 +2,9 @@ package branchimport
 
 import (
 	"fmt"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
@@ -86,7 +87,7 @@ func (s *Service) targetOf(
 }
 
 func (s *Service) settle(t plan.Target) (
-	stored store.Stored,
+	stored store.Entry,
 	err error,
 ) {
 	prior := t.Roster.ByKey[t.Key]
@@ -100,7 +101,7 @@ func (s *Service) settle(t plan.Target) (
 
 func (s *Service) lockRequested(
 	request provision.ImportRequest,
-	stored store.Stored,
+	stored store.Entry,
 ) error {
 	if !request.Lock || stored.ID == "" {
 		return nil
@@ -148,7 +149,7 @@ func (s *Service) rosterOf(
 	if err != nil {
 		return plan.Roster{}, fmt.Errorf("branchimport: list %s: %w", space, err)
 	}
-	found = plan.Roster{ByBranch: map[string]string{}, ByKey: map[string]store.Stored{}}
+	found = plan.Roster{ByBranch: map[string]string{}, ByKey: map[string]store.Entry{}}
 	for _, stored := range listed {
 		owner, owned := folderowner.ParseKey(stored.Spec.Key)
 		if owned && owner.Root == repo {

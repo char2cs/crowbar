@@ -7,11 +7,11 @@ import (
 )
 
 type Migration struct {
-	faults  *fault.Faults
+	faults  *fault.Fake
 	entries []HandoffEntry
 }
 
-func NewMigration(faults *fault.Faults) *Migration {
+func NewMigration(faults *fault.Fake) *Migration {
 	return &Migration{faults: faults}
 }
 

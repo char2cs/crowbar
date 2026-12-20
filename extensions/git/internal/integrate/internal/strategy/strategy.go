@@ -2,12 +2,13 @@ package strategy
 
 import (
 	"fmt"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 const Kind = "git.set-merge-strategy"
 
-func (s *strategist) SetMergeStrategy(
+func (s *planner) SetMergeStrategy(
 	key string,
 	strategy lock.Strategy,
 ) error {

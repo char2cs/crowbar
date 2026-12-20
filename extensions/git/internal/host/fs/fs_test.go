@@ -28,7 +28,7 @@ func TestNewServesTheCliFiles(t *testing.T) {
 	if err := source.Write("/repo/.git/index.lock", nil); err != nil {
 		t.Fatal(err)
 	}
-	var port file.Files = files
+	var port file.Disk = files
 	entry, err := port.Stat("/repo/.git/index.lock")
 	if err != nil || entry.ModifiedMs != fsfake.ModifiedMs {
 		t.Fatalf("got %+v, %v", entry, err)

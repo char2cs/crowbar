@@ -11,7 +11,7 @@ import (
 
 func TestAttemptSpecLabelsTheBranchAndNestsUnderTheParent(t *testing.T) {
 	key := owner.WorktreeKey("/r", "/r/wt")
-	target := plan.Target{Repo: "/r", Roster: plan.Roster{ByKey: map[string]store.Stored{}}}
+	target := plan.Target{Repo: "/r", Roster: plan.Roster{ByKey: map[string]store.Entry{}}}
 	thread := "t1"
 	spec := target.Attempt("feat", "/r/wt", "parent-key", &thread).Spec(record.State{})
 	if spec.Key != key || *spec.Parent != "parent-key" || *spec.Path != "/r/wt" || spec.Style.Label != "feat" || spec.ForThread != &thread {

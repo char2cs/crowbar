@@ -11,7 +11,7 @@ type Refresh struct {
 
 func (r *Refresh) Refresh(
 	_ string,
-	stored store.Stored,
+	stored store.Entry,
 ) error {
 	r.Keys = append(r.Keys, stored.Spec.Key)
 	return r.Failure

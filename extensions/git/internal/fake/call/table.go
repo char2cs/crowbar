@@ -11,8 +11,6 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-type tcallCompleteResult = cm.Result[witcalls.Error, struct{}, witcalls.Error]
-
 func tcallDecodeResult(value witcalls.ToolResult) (decoded turn.ToolResult) {
 	decoded = turn.ToolResult{Text: value.Text, IsError: value.IsError}
 	for _, image := range value.Images.Slice() {
@@ -35,7 +33,7 @@ func tcallEncodeFault(err error) types.Error {
 	return types.ErrorFailed(fault.Message)
 }
 
-func Table(source *Calls) hostcall.Imports {
+func Table(source *Fake) hostcall.Imports {
 	return hostcall.Imports{
 		Pending: func(
 			timeoutMs uint64,
@@ -47,12 +45,12 @@ func Table(source *Calls) hostcall.Imports {
 		Complete: func(
 			waitID string,
 			value witcalls.ToolResult,
-		) tcallCompleteResult {
+		) cm.Result[witcalls.Error, struct{}, witcalls.Error] {
 			err := source.Complete(waitID, tcallDecodeResult(value))
 			if err != nil {
-				return cm.Err[tcallCompleteResult](tcallEncodeFault(err))
+				return cm.Err[cm.Result[witcalls.Error, struct{}, witcalls.Error]](tcallEncodeFault(err))
 			}
-			return cm.OK[tcallCompleteResult](struct{}{})
+			return cm.OK[cm.Result[witcalls.Error, struct{}, witcalls.Error]](struct{}{})
 		},
 		List: func(topic string) cm.List[string] {
 			return cm.ToList(source.List(topic))

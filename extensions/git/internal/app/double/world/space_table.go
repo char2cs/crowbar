@@ -9,21 +9,19 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-type tspaceSpaceResult = cm.Result[witspaces.SpaceInfoShape, types.SpaceInfo, types.Error]
-
 func SpaceTable(
 	known []types.SpaceInfo,
 	failure types.Error,
 ) space.Imports {
 	return space.Imports{
-		Get: func(id string) tspaceSpaceResult {
+		Get: func(id string) cm.Result[witspaces.SpaceInfoShape, types.SpaceInfo, types.Error] {
 			index := slices.IndexFunc(known, func(info types.SpaceInfo) bool {
 				return info.ID == id
 			})
 			if index < 0 {
-				return cm.Err[tspaceSpaceResult](failure)
+				return cm.Err[cm.Result[witspaces.SpaceInfoShape, types.SpaceInfo, types.Error]](failure)
 			}
-			return cm.OK[tspaceSpaceResult](known[index])
+			return cm.OK[cm.Result[witspaces.SpaceInfoShape, types.SpaceInfo, types.Error]](known[index])
 		},
 		List: func() cm.List[types.SpaceInfo] {
 			return cm.ToList(known)

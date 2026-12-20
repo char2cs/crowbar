@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
 )
 
-func (s *adder) AddAction(
+func (s *adopter) AddAction(
 	call invocation.Call,
 	raw string,
 ) (

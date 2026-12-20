@@ -11,7 +11,7 @@ import (
 
 const scopeFailed = "agenttools: get_review_scope: %w"
 
-func (s *Scoper) Tool(
+func (s *Scope) Tool(
 	call invocation.Call,
 	raw string,
 ) (
@@ -29,7 +29,7 @@ func (s *Scoper) Tool(
 	page := invoke.ForwardWindow(len(scope.Files), in.Offset, in.Limit, invoke.DefaultScopeFiles, invoke.MaxScopeFiles)
 	note := invoke.ForwardNote("changed files", invoke.NameScope, page)
 	if page.Empty() {
-		return invoke.Done(render.RenderScope(scope.Base, nil, nil, page.Start, note)), nil
+		return invoke.Done(render.Scope(scope.Base, nil, nil, page.Start, note)), nil
 	}
-	return invoke.Done(render.RenderScope(scope.Base, scope.Files[page.Start:page.End], scope.Outline, page.Start, note)), nil
+	return invoke.Done(render.Scope(scope.Base, scope.Files[page.Start:page.End], scope.Outline, page.Start, note)), nil
 }

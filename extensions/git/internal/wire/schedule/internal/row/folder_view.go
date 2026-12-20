@@ -12,13 +12,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
-type FolderView struct {
+type folderView struct {
 	Folders  Folders
 	Branches Lookup
 	Checker  remote.Checker
 }
 
-func (v FolderView) List(space string) (
+func (v folderView) List(space string) (
 	folders []schedule.Folder,
 	err error,
 ) {
@@ -38,7 +38,7 @@ func (v FolderView) List(space string) (
 	return folders, nil
 }
 
-func (v FolderView) Reparent(
+func (v folderView) Reparent(
 	space string,
 	key string,
 	parent string,
@@ -46,7 +46,7 @@ func (v FolderView) Reparent(
 	return v.Folders.Move(space, key, parent)
 }
 
-func (v FolderView) viewOf(
+func (v folderView) viewOf(
 	entry folder.Folder,
 	known map[string][]worktree.Entry,
 ) (
@@ -77,7 +77,7 @@ func (v FolderView) viewOf(
 	return view, err
 }
 
-func (v FolderView) locked(key string) (
+func (v folderView) locked(key string) (
 	locked bool,
 	err error,
 ) {

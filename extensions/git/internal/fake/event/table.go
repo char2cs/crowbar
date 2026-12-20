@@ -10,8 +10,6 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-type teventEmitResult = cm.Result[witevents.Error, struct{}, witevents.Error]
-
 func teventEncodeFault(err error) types.Error {
 	var fault fakefault.Error
 	if errors.As(err, &fault) && fault.Kind == fakefault.KindFull {
@@ -20,17 +18,17 @@ func teventEncodeFault(err error) types.Error {
 	return types.ErrorFailed(err.Error())
 }
 
-func Table(source *Events) hostevent.Imports {
+func Table(source *Fake) hostevent.Imports {
 	return hostevent.Imports{
 		Emit: func(
 			name string,
 			payload witevents.JSON,
-		) teventEmitResult {
+		) cm.Result[witevents.Error, struct{}, witevents.Error] {
 			err := source.Emit(name, string(payload))
 			if err == nil {
-				return cm.OK[teventEmitResult](struct{}{})
+				return cm.OK[cm.Result[witevents.Error, struct{}, witevents.Error]](struct{}{})
 			}
-			return cm.Err[teventEmitResult](teventEncodeFault(err))
+			return cm.Err[cm.Result[witevents.Error, struct{}, witevents.Error]](teventEncodeFault(err))
 		},
 	}
 }

@@ -19,7 +19,7 @@ func TestBranchPullPrefersOpenThenNewest(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			info, err := (&run.CliRunner{}).BranchPull("/r", "feat", tc.pulls)
+			info, err := (&run.cliRunner{}).BranchPull("/r", "feat", tc.pulls)
 			if err != nil || (tc.want == 0) != (info == nil) || (info != nil && info.Number != tc.want) {
 				t.Fatalf("BranchPull = %+v, %v", info, err)
 			}

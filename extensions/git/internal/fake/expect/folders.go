@@ -8,11 +8,11 @@ import (
 func RepoSpec(
 	space string,
 	key string,
-) folder.FolderSpec {
-	return folder.FolderSpec{SpaceID: space, Key: key, Style: folder.Style{Label: key}, State: folder.FolderState{Phase: folder.PhaseReady}}
+) folder.Spec {
+	return folder.Spec{SpaceID: space, Key: key, Style: folder.Style{Label: key}, State: folder.State{Phase: folder.PhaseReady}}
 }
 
-func Folders(t Reporter) *folder.Folders {
+func Folders(t Reporter) *folder.Fake {
 	t.Helper()
 	return folder.NewFolders(fault.NewFaults(), t.TempDir())
 }

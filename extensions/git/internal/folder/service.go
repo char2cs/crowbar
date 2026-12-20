@@ -39,7 +39,7 @@ func (s *Service) members(space string) (
 
 func (s *Service) apply(
 	space string,
-	current store.Stored,
+	current store.Entry,
 	next record.Spec,
 ) error {
 	if reflect.DeepEqual(current.Spec, next) {

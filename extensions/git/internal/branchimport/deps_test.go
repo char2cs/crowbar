@@ -28,7 +28,7 @@ type created struct {
 }
 
 type world struct {
-	folders         map[string]store.Stored
+	folders         map[string]store.Entry
 	issued          int
 	order           []string
 	threads         []string
@@ -65,7 +65,7 @@ type world struct {
 
 func newWorld() *world {
 	return &world{
-		folders:     map[string]store.Stored{repoKey: {ID: "id-repo", Rev: 1, Spec: record.Spec{Key: repoKey}}},
+		folders:     map[string]store.Entry{repoKey: {ID: "id-repo", Rev: 1, Spec: record.Spec{Key: repoKey}}},
 		createErr:   map[string]error{},
 		holders:     map[string]worktree.Holder{},
 		tips:        map[string]string{},
@@ -95,7 +95,7 @@ func (w *world) service() *branchimport.Service {
 }
 
 func (w *world) List(_ string) (
-	listed []store.Stored,
+	listed []store.Entry,
 	err error,
 ) {
 	if w.listErr != nil {
@@ -112,15 +112,15 @@ func (w *world) Upsert(
 	spec record.Spec,
 	rev uint64,
 ) (
-	stored store.Stored,
+	stored store.Entry,
 	err error,
 ) {
 	current, found := w.folders[spec.Key]
 	if rev != 0 && rev != current.Rev {
-		return store.Stored{}, fmt.Errorf("stale revision %d for %s", rev, spec.Key)
+		return store.Entry{}, fmt.Errorf("stale revision %d for %s", rev, spec.Key)
 	}
 	if w.upsertFailAt[string(spec.State.Phase)] {
-		return store.Stored{}, errBoom
+		return store.Entry{}, errBoom
 	}
 	if !found {
 		w.issued++
@@ -328,13 +328,13 @@ func (w *world) place(
 	key string,
 ) {
 	w.issued++
-	w.folders[key] = store.Stored{
+	w.folders[key] = store.Entry{
 		ID:   fmt.Sprintf("id-seed-%d", w.issued),
 		Rev:  1,
 		Spec: record.Spec{Key: key, Style: record.Style{Label: branch}},
 	}
 }
 
-func (w *world) get(key string) store.Stored {
+func (w *world) get(key string) store.Entry {
 	return w.folders[key]
 }

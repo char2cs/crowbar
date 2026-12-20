@@ -77,7 +77,7 @@ func (s *Service) rehome(
 	call invocation.Call,
 	repo string,
 	branch string,
-	stored store.Stored,
+	stored store.Entry,
 ) error {
 	operation, err := s.deps.Operations.Start(operationKind, busyLabel, &call.FolderKey, nil)
 	if err != nil {
@@ -95,7 +95,7 @@ func (s *Service) readd(
 	call invocation.Call,
 	repo string,
 	branch string,
-	stored store.Stored,
+	stored store.Entry,
 ) error {
 	path, err := s.allocate(call.SpaceID, branch)
 	if err != nil {
@@ -118,10 +118,10 @@ func (s *Service) readd(
 func (s *Service) abandon(
 	operation work.Operation,
 	a plan.Attempt,
-	stored store.Stored,
+	stored store.Entry,
 	cause error,
 ) (
-	failed store.Stored,
+	failed store.Entry,
 	err error,
 ) {
 	found := s.failureOf(a, cause)

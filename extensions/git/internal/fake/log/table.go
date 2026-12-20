@@ -7,7 +7,7 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-func tlogLevelOf(level witlog.Level) LogLevel {
+func tlogLevelOf(level witlog.Level) Level {
 	switch level {
 	case witlog.LevelDebug:
 		return LevelDebug

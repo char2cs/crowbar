@@ -24,12 +24,6 @@ type Service interface {
 	)
 }
 
-type service struct {
-	creator spawn.Creator
-	retrier retry.Retrier
-	slotter preview.Slotter
-}
-
 func New(deps setup.Deps) Service {
 	builder := craft.New(deps.Git, deps.Worktrees, deps.ParentStarts)
 	executor := perform.New(deps.Operations, deps.Upserts, deps.Logger, builder)
@@ -42,19 +36,9 @@ func New(deps setup.Deps) Service {
 		executor,
 		builder,
 	)
-	return &service{
+	return &provisionService{
 		creator: spawn.New(deps.Keys, deps.Importer, retrier, brancher),
 		retrier: retrier,
 		slotter: preview.New(deps.Keys, deps.Logger, builder),
 	}
-}
-
-func (s *service) Retry(
-	call invocation.Call,
-	raw string,
-) (
-	result answer.ActionResult,
-	err error,
-) {
-	return s.retrier.Retry(call, raw)
 }

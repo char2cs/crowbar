@@ -11,7 +11,7 @@ type Deps struct {
 	Threads    tree.Threads
 	Worktrees  tree.Worktrees
 	Ownership  port.Ownership
-	Risks      risk.Risks
+	Risks      risk.Assessor
 	Repos      port.Repos
 	Operations port.Operations
 	Git        port.Git

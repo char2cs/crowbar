@@ -1,10 +1,10 @@
 package risk
 
-type Repos struct {
+type repos struct {
 	Defaults Defaults
 }
 
-func (r Repos) DefaultBranch(root string) (
+func (r repos) DefaultBranch(root string) (
 	branch string,
 	err error,
 ) {

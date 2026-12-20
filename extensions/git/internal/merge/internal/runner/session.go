@@ -9,24 +9,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/dep"
 )
 
-type Runner interface {
-	Run(
-		dir string,
-		args ...string,
-	) (
-		result cli.Result,
-		err error,
-	)
-	Require(
-		op string,
-		dir string,
-		args ...string,
-	) error
-	Exists(path string) bool
-	GitDir(dir string) string
-	Abort(dir string) error
-}
-
 type session struct {
 	git   dep.Git
 	files dep.Files

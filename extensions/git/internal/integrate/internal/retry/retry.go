@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
 )
 
-func (s *retrier) Retry(req Request) error {
+func (s *repeater) Retry(req Request) error {
 	keys, err := retrystate.Decode(req.RetryState)
 	if err != nil {
 		return err
@@ -29,7 +29,7 @@ func (s *retrier) Retry(req Request) error {
 	return s.session.Ready(req.Space, keys)
 }
 
-func (s *retrier) restore(
+func (s *repeater) restore(
 	all tree.Tree,
 	keys []string,
 ) error {
@@ -46,7 +46,7 @@ func (s *retrier) restore(
 	return errors.Join(failures...)
 }
 
-func (s *retrier) refresh(
+func (s *repeater) refresh(
 	space string,
 	key string,
 ) {

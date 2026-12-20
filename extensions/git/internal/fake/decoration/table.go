@@ -12,8 +12,6 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-type tdecorationOutcome = cm.Result[witdecorations.Error, struct{}, witdecorations.Error]
-
 func tdecorationEncodeFault(err error) types.Error {
 	var fault fakefault.Error
 	if errors.As(err, &fault) && fault.Kind == fakefault.KindFull {
@@ -22,11 +20,11 @@ func tdecorationEncodeFault(err error) types.Error {
 	return types.ErrorFailed(err.Error())
 }
 
-func tdecorationSettled(err error) tdecorationOutcome {
+func tdecorationSettled(err error) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
 	if err == nil {
-		return cm.OK[tdecorationOutcome](struct{}{})
+		return cm.OK[cm.Result[witdecorations.Error, struct{}, witdecorations.Error]](struct{}{})
 	}
-	return cm.Err[tdecorationOutcome](tdecorationEncodeFault(err))
+	return cm.Err[cm.Result[witdecorations.Error, struct{}, witdecorations.Error]](tdecorationEncodeFault(err))
 }
 
 func tdecorationTargetOf(target witdecorations.Target) view.Target {
@@ -128,7 +126,7 @@ func tdecorationWireOf(item Decoration) types.Decoration {
 	return types.DecorationActions(cm.ToList(states))
 }
 
-func Table(source *Decorations) domaindecoration.Imports {
+func Table(source *Fake) domaindecoration.Imports {
 	return domaindecoration.Imports{
 		Get: func(
 			target witdecorations.Target,
@@ -144,7 +142,7 @@ func Table(source *Decorations) domaindecoration.Imports {
 			target witdecorations.Target,
 			surface string,
 			items cm.List[witdecorations.Decoration],
-		) tdecorationOutcome {
+		) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
 			var mapped []Decoration
 			for _, item := range items.Slice() {
 				mapped = append(mapped, tdecorationFakeOf(item))
@@ -154,7 +152,7 @@ func Table(source *Decorations) domaindecoration.Imports {
 		Clear: func(
 			target witdecorations.Target,
 			surface string,
-		) tdecorationOutcome {
+		) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
 			return tdecorationSettled(source.Clear(tdecorationTargetOf(target), surface))
 		},
 	}

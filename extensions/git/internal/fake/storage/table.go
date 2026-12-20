@@ -10,13 +10,6 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-type (
-	tstorageGetResult    = cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]
-	tstorageSetResult    = cm.Result[witstorage.ErrorShape, uint64, witstorage.Error]
-	tstorageDeleteResult = cm.Result[witstorage.Error, struct{}, witstorage.Error]
-	tstorageListResult   = cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error]
-)
-
 func tstorageEncodeFault(err error) types.Error {
 	var fault fakefault.Error
 	if !errors.As(err, &fault) {
@@ -49,15 +42,15 @@ func tstorageEncodeFault(err error) types.Error {
 
 func Table(store *Storage) domainstorage.Imports {
 	return domainstorage.Imports{
-		Get: func(key string) tstorageGetResult {
+		Get: func(key string) cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error] {
 			entry, found, err := store.Get(key)
 			if err != nil {
-				return cm.Err[tstorageGetResult](tstorageEncodeFault(err))
+				return cm.Err[cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]](tstorageEncodeFault(err))
 			}
 			if !found {
-				return cm.OK[tstorageGetResult](cm.None[witstorage.Entry]())
+				return cm.OK[cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]](cm.None[witstorage.Entry]())
 			}
-			return cm.OK[tstorageGetResult](
+			return cm.OK[cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]](
 				cm.Some(witstorage.Entry{Value: cm.ToList(entry.Value), Revision: entry.Revision}),
 			)
 		},
@@ -65,28 +58,28 @@ func Table(store *Storage) domainstorage.Imports {
 			key string,
 			value cm.List[uint8],
 			ifRevision cm.Option[uint64],
-		) tstorageSetResult {
+		) cm.Result[witstorage.ErrorShape, uint64, witstorage.Error] {
 			revision, err := store.Set(key, value.Slice(), ifRevision.Some())
 			if err != nil {
-				return cm.Err[tstorageSetResult](tstorageEncodeFault(err))
+				return cm.Err[cm.Result[witstorage.ErrorShape, uint64, witstorage.Error]](tstorageEncodeFault(err))
 			}
-			return cm.OK[tstorageSetResult](revision)
+			return cm.OK[cm.Result[witstorage.ErrorShape, uint64, witstorage.Error]](revision)
 		},
 		Delete: func(
 			key string,
 			ifRevision cm.Option[uint64],
-		) tstorageDeleteResult {
+		) cm.Result[witstorage.Error, struct{}, witstorage.Error] {
 			if err := store.Delete(key, ifRevision.Some()); err != nil {
-				return cm.Err[tstorageDeleteResult](tstorageEncodeFault(err))
+				return cm.Err[cm.Result[witstorage.Error, struct{}, witstorage.Error]](tstorageEncodeFault(err))
 			}
-			return cm.OK[tstorageDeleteResult](struct{}{})
+			return cm.OK[cm.Result[witstorage.Error, struct{}, witstorage.Error]](struct{}{})
 		},
-		List: func(prefix string) tstorageListResult {
+		List: func(prefix string) cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error] {
 			keys, err := store.List(prefix)
 			if err != nil {
-				return cm.Err[tstorageListResult](tstorageEncodeFault(err))
+				return cm.Err[cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error]](tstorageEncodeFault(err))
 			}
-			return cm.OK[tstorageListResult](cm.ToList(keys))
+			return cm.OK[cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error]](cm.ToList(keys))
 		},
 	}
 }

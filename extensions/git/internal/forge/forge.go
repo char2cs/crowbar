@@ -13,7 +13,7 @@ import (
 )
 
 type Forge struct {
-	cli        *run.CliRunner
+	cli        *run.cliRunner
 	debug      port.Debugger
 	detections *cache.TtlCache[forgekind.Detection]
 	protected  *cache.TtlCache[[]string]
@@ -23,8 +23,8 @@ func New(deps Deps) *Forge {
 	return &Forge{
 		cli:        run.NewCLIRunner(deps.Exec),
 		debug:      deps.Debug,
-		detections: cache.NewTTLCache[forgekind.Detection](deps.Clock, cache.CacheCapacity),
-		protected:  cache.NewTTLCache[[]string](deps.Clock, cache.CacheCapacity),
+		detections: cache.NewTTLCache[forgekind.Detection](deps.Clock, cache.Capacity),
+		protected:  cache.NewTTLCache[[]string](deps.Clock, cache.Capacity),
 	}
 }
 
@@ -120,12 +120,12 @@ func (f *Forge) detect(cwd string) forgekind.Detection {
 func (f *Forge) probe(cwd string) forgekind.Detection {
 	out, err := f.cli.Run(run.NewCall(run.ToolGit, cwd, "remote", "get-url", "origin"))
 	if err != nil {
-		return forgekind.Detection{Kind: forgekind.KindNone}
+		return forgekind.Detection{Kind: forgekind.None}
 	}
 	remote := strings.TrimSpace(out)
-	kind := forgekind.KindOf(remote)
-	if kind == forgekind.KindNone {
-		return forgekind.Detection{Kind: forgekind.KindNone}
+	kind := forgekind.Of(remote)
+	if kind == forgekind.None {
+		return forgekind.Detection{Kind: forgekind.None}
 	}
 	_, authErr := f.cli.Run(run.NewCall(kind.Tool(), cwd, "auth", "status"))
 	return forgekind.Detection{Kind: kind, Enabled: authErr == nil, Remote: remote}

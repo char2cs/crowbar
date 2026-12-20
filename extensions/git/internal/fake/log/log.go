@@ -3,7 +3,7 @@ package log
 import "slices"
 
 type Log struct {
-	entries []LogEntry
+	entries []Entry
 	status  []StatusLine
 }
 
@@ -12,17 +12,17 @@ func NewLog() *Log {
 }
 
 func (l *Log) Write(
-	level LogLevel,
+	level Level,
 	message string,
 ) {
-	l.entries = append(l.entries, LogEntry{Level: level, Message: message})
+	l.entries = append(l.entries, Entry{Level: level, Message: message})
 }
 
 func (l *Log) Status(lines []StatusLine) {
 	l.status = slices.Clone(lines)
 }
 
-func (l *Log) Entries() []LogEntry {
+func (l *Log) Entries() []Entry {
 	return slices.Clone(l.entries)
 }
 

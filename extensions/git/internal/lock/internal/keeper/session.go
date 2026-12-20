@@ -17,25 +17,10 @@ const (
 	placeholderRefusal = "This branch has no worktree of its own, so it can't be locked or unlocked."
 )
 
-type Keeper interface {
-	SyncProtected(folder site.Folder) error
-	SyncUnprotected(folder site.Folder) error
-	Lock(folder site.Folder) error
-	Unlock(folder site.Folder) error
-	Strategy(owner string) (
-		strategy scope.Strategy,
-		err error,
-	)
-	SetStrategy(
-		owner string,
-		strategy scope.Strategy,
-	) error
-}
-
 type session struct {
-	records     record.Records
-	badges      badge.Badges
-	actions     action.Actions
+	records     record.Ledger
+	badges      badge.Store
+	actions     action.Store
 	constraints rule.Constraints
 }
 

@@ -13,7 +13,7 @@ type Ports struct {
 	Importer     domainprovision.Importer
 	Listing      store.Listing
 	Upserts      store.Upserts
-	Checkouts    checkout.Checkouts
+	Checkouts    checkout.Source
 	ParentStarts checkout.ParentStarts
 	Operations   operation.Starter
 	Names        domainprovision.Names

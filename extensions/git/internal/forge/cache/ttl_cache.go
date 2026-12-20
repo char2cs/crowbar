@@ -10,7 +10,7 @@ const (
 	DetectTTL     = 5 * time.Minute
 	DetectMissTTL = time.Minute
 	ProtectedTTL  = 5 * time.Minute
-	CacheCapacity = 256
+	Capacity      = 256
 )
 
 type TtlCache[V any] struct {

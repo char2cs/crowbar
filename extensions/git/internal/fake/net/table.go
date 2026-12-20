@@ -19,15 +19,15 @@ func tnetEncodeFault(err error) types.Error {
 	return types.ErrorFailed(err.Error())
 }
 
-func tnetFakeRequestOf(req witnet.Request) (mapped NetRequest) {
-	mapped = NetRequest{Method: req.Method, URL: req.URL, TimeoutMs: req.TimeoutMs.Some()}
+func tnetFakeRequestOf(req witnet.Request) (mapped Request) {
+	mapped = Request{Method: req.Method, URL: req.URL, TimeoutMs: req.TimeoutMs.Some()}
 	for _, header := range req.Headers.Slice() {
 		mapped.Headers = append(mapped.Headers, fakepair.Pair{Key: header[0], Value: header[1]})
 	}
 	return mapped
 }
 
-func tnetWireResponseOf(response NetResponse) witnet.Response {
+func tnetWireResponseOf(response Response) witnet.Response {
 	var headers [][2]string
 	for _, header := range response.Headers {
 		headers = append(headers, [2]string{header.Key, header.Value})

@@ -11,12 +11,12 @@ import (
 const githubOpenLimit = "500"
 
 type github struct {
-	cli    *run.CliRunner
+	cli    *run.cliRunner
 	remote string
 }
 
 func NewGitHub(
-	cli *run.CliRunner,
+	cli *run.cliRunner,
 	remote string,
 ) *github {
 	return &github{cli: cli, remote: remote}

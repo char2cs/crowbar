@@ -24,11 +24,6 @@ type Rig interface {
 	Stored() string
 }
 
-type rig struct {
-	host    *fake.Host
-	service lock.Service
-}
-
 func New(t Reporter) Rig {
 	t.Helper()
 	host := fake.NewHost(t.TempDir())
@@ -38,37 +33,7 @@ func New(t Reporter) Rig {
 		Actions:     adapter.NewActions(host.Decorations),
 		Constraints: adapter.NewConstraints(host.Constraints),
 	})
-	return &rig{host: host, service: service}
-}
-
-func (r *rig) Host() *fake.Host {
-	return r.host
-}
-
-func (r *rig) Service() lock.Service {
-	return r.service
-}
-
-func (r *rig) Badges() []decoration.Decoration {
-	return r.host.Decorations.Get(adapter.FolderTarget(FolderID), adapter.BadgesSurface)
-}
-
-func (r *rig) ActionIDs() (ids []string) {
-	for _, shown := range r.host.Decorations.Get(adapter.FolderTarget(FolderID), adapter.ActionsSurface) {
-		for _, action := range shown.Actions {
-			ids = append(ids, action.ID)
-		}
-	}
-	return ids
-}
-
-func (r *rig) Rules() []constraint.Constraint {
-	return r.host.Constraints.Rules(adapter.FolderTarget(FolderID))
-}
-
-func (r *rig) Stored() string {
-	entry, _, _ := r.host.Storage.Get("locks/" + OwnerKey)
-	return string(entry.Value)
+	return &fakeRig{host: host, service: service}
 }
 
 func Worktree() site.Folder {

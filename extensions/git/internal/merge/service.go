@@ -25,13 +25,6 @@ type Service interface {
 	)
 }
 
-type service struct {
-	save.Committer
-	join.Merger
-	move.Reparenter
-	audit.Auditor
-}
-
 func New(
 	git Git,
 	files Files,
@@ -39,7 +32,7 @@ func New(
 ) Service {
 	session := runner.New(git, files)
 	leaver := settle.New(session)
-	return service{
+	return mergeService{
 		Committer:  save.New(session),
 		Merger:     join.New(session, leaver, logger),
 		Reparenter: move.New(leaver, session),

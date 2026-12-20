@@ -25,7 +25,7 @@ const (
 		"ranges past the last one are unknown)"
 )
 
-func RenderScope(
+func Scope(
 	base string,
 	files []filescope.ScopeFile,
 	outline []filescope.FileOutline,

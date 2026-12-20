@@ -25,7 +25,7 @@ func encodeFault(err error) types.Error {
 	return types.ErrorFailed(err.Error())
 }
 
-func tableOf(source *domainevent.Events) event.Imports {
+func tableOf(source *domainevent.Fake) event.Imports {
 	return event.Imports{
 		Emit: func(
 			name string,

@@ -5,7 +5,5 @@ import (
 )
 
 type (
-	Entry  = entry.Entry
-	Files  = entry.Files
-	Reader = entry.Reader
+	Entry = entry.Entry
 )

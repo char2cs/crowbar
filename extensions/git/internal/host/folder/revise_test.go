@@ -19,7 +19,7 @@ func TestSetStateRewritesOnlyTheState(t *testing.T) {
 	requireNoError(t, err)
 	requireNoError(t, reviser.SetState("s1", "wt:/b", spec.State{Phase: spec.PhaseBusy, Detail: "Merging"}))
 	stored, _ := host.Folders.Find("s1", "wt:/b")
-	want := domainfolder.FolderState{Phase: domainfolder.PhaseBusy, Detail: "Merging"}
+	want := domainfolder.State{Phase: domainfolder.PhaseBusy, Detail: "Merging"}
 	if stored.Spec.State != want || stored.Rev != 2 {
 		t.Fatalf("stored = %+v", stored)
 	}
@@ -50,12 +50,12 @@ func (c reviseCase) runConflict(t *testing.T) {
 	list := imports.List
 	imports.List = func(spaceID string) folderfake.ListResult {
 		listed := list(spaceID)
-		other := domainfolder.FolderSpec{SpaceID: spaceID, Key: "wt:/b", Style: domainfolder.Style{Label: "other"}}
+		other := domainfolder.Spec{SpaceID: spaceID, Key: "wt:/b", Style: domainfolder.Style{Label: "other"}}
 		_, err := host.Folders.Upsert(other, nil)
 		requireNoError(t, err)
 		return listed
 	}
-	_, err := host.Folders.Upsert(domainfolder.FolderSpec{SpaceID: "s1", Key: "wt:/b"}, nil)
+	_, err := host.Folders.Upsert(domainfolder.Spec{SpaceID: "s1", Key: "wt:/b"}, nil)
 	requireNoError(t, err)
 	_, _, reviser := folder.New(imports)
 	requireRevision(t, c.revise(reviser), 2)

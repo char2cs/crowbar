@@ -233,7 +233,7 @@ func (a storageAdapter) Delete(
 }
 
 type callsAdapter struct {
-	calls *call.Calls
+	calls *call.Fake
 }
 
 func (a callsAdapter) List(topic string) []string {

@@ -14,12 +14,12 @@ import (
 
 type Service struct {
 	deps     port.Deps
-	poster   *post.Poster
+	poster   *post.Post
 	replier  *reply.Replier
-	resolver *resolve.Resolver
-	lister   *list.Lister
-	waiter   *wait.Waiter
-	scoper   *scope.Scoper
+	resolver *resolve.Resolve
+	lister   *list.List
+	waiter   *wait.Wait
+	scoper   *scope.Scope
 }
 
 func New(deps port.Deps) *Service {

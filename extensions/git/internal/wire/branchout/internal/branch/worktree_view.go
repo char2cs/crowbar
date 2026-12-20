@@ -1,10 +1,10 @@
 package branch
 
-type WorktreeView struct {
+type worktreeView struct {
 	Worktrees Worktrees
 }
 
-func (v WorktreeView) AddBranch(
+func (v worktreeView) AddBranch(
 	repo string,
 	path string,
 	branch string,
@@ -20,7 +20,7 @@ func (v WorktreeView) AddBranch(
 	return added.StartSha, nil
 }
 
-func (v WorktreeView) Remove(
+func (v worktreeView) Remove(
 	repo string,
 	path string,
 ) {

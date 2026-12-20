@@ -14,7 +14,7 @@ const (
 )
 
 type Service struct {
-	records record.Records
+	records record.Store
 	events  port.Events
 	calls   port.Calls
 	avatars port.Avatars
@@ -24,7 +24,7 @@ type Service struct {
 
 func New(deps port.Deps) *Service {
 	return &Service{
-		records: record.Records{Reader: deps.Reader, Writer: deps.Writer},
+		records: record.Store{Reader: deps.Reader, Writer: deps.Writer},
 		events:  deps.Events,
 		calls:   deps.Calls,
 		avatars: deps.Avatars,

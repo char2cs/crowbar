@@ -9,10 +9,10 @@ import (
 const BadgesSurface = "row.badges"
 
 type badges struct {
-	decorations *decoration.Decorations
+	decorations *decoration.Fake
 }
 
-func NewBadges(host *decoration.Decorations) badge.Badges {
+func NewBadges(host *decoration.Fake) badge.Store {
 	return badges{decorations: host}
 }
 

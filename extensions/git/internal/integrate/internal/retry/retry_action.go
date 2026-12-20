@@ -9,7 +9,7 @@ import (
 
 const retryNeedsFolder = "retry needs the folder to repair"
 
-func (s *retrier) RetryAction(
+func (s *repeater) RetryAction(
 	call invocation.Call,
 	_ string,
 ) (

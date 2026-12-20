@@ -5,14 +5,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/chip"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/remote"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/thread"
 )
 
 func NewDeps(ports Ports) schedule.Deps {
 	branches := row.Lookup{Lister: ports.Lister}
-	threads := thread.ThreadView{Threads: ports.Threads, Folders: ports.Folders}
+	threads := thread.threadView{Threads: ports.Threads, Folders: ports.Folders}
 	return schedule.Deps{
-		Folders:     row.FolderView{Folders: ports.Folders, Branches: branches, Checker: ports.Locks},
+		Folders:     row.folderView{Folders: ports.Folders, Branches: branches, Checker: ports.Locks},
 		Threads:     threads,
 		Forge:       ports.Forge,
 		Git:         remote.Git{Runner: ports.Runner},
@@ -27,9 +26,9 @@ func NewDeps(ports Ports) schedule.Deps {
 func newChips(
 	ports Ports,
 	branches row.Lookup,
-	threads thread.ThreadView,
-) chip.Chips {
-	return chip.Chips{
+	threads thread.threadView,
+) chip.Adapter {
+	return chip.Adapter{
 		Folders:    ports.Folders,
 		Threads:    threads,
 		Branches:   branches,

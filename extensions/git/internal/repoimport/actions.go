@@ -10,7 +10,7 @@ const (
 	ActionChangeIcon = "git.change-icon"
 )
 
-func (s *service) Actions() map[string]route.ActionFunc {
+func (s *importService) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
 		ActionAddRepo:    s.adder.AddAction,
 		ActionRename:     s.renamer.RenameAction,

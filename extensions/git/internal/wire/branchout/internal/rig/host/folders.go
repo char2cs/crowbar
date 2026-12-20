@@ -73,8 +73,8 @@ func hostFolderOf(entry folder.Folder) domainfolder.Folder {
 	}
 }
 
-func fakeSpecOf(spec domainfolder.Spec) folder.FolderSpec {
-	return folder.FolderSpec{
+func fakeSpecOf(spec domainfolder.Spec) folder.Spec {
+	return folder.Spec{
 		SpaceID: spec.SpaceID,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
@@ -87,7 +87,7 @@ func fakeSpecOf(spec domainfolder.Spec) folder.FolderSpec {
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     folder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     folder.State{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }

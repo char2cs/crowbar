@@ -8,10 +8,10 @@ import (
 const ActionsSurface = "row.actions"
 
 type actions struct {
-	decorations *decoration.Decorations
+	decorations *decoration.Fake
 }
 
-func NewActions(host *decoration.Decorations) action.Actions {
+func NewActions(host *decoration.Fake) action.Store {
 	return actions{decorations: host}
 }
 

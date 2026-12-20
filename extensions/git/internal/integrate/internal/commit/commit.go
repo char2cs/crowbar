@@ -19,7 +19,7 @@ func (s *committer) Commit(req Request) error {
 	}
 	folder, found := all.Find(req.Key)
 	if !found || folder.Path == "" {
-		return refuse.RefusedError{Reason: refuse.NoBranchRefusal}
+		return refuse.Error{Reason: refuse.NoBranchRefusal}
 	}
 	if folder.Locked {
 		return refuse.LockedError{Reason: commitLockedRefusal}

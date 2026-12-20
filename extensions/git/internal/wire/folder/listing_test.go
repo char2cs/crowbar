@@ -26,7 +26,7 @@ func TestListingDecodesEveryFolderOfTheSpace(t *testing.T) {
 			ForThread: pointerTo("t1"),
 		},
 	}}}
-	want := []store.Stored{{
+	want := []store.Entry{{
 		ID:       "f1",
 		Rev:      4,
 		Detached: true,

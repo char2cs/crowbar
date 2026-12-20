@@ -4,15 +4,15 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 )
 
-type Git struct {
+type git struct {
 	runner Runner
 }
 
-func NewGit(runner Runner) *Git {
-	return &Git{runner: runner}
+func NewGit(runner Runner) *git {
+	return &git{runner: runner}
 }
 
-func (g *Git) Run(
+func (g *git) Run(
 	dir string,
 	args ...string,
 ) (

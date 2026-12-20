@@ -9,23 +9,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
-type Reader interface {
-	List(space string) (folders []spec.Folder, err error)
-	AllocatePath(space string, hint string) (path string, err error)
-}
-
-type Writer interface {
-	Upsert(specValue spec.Spec, expectedRev *uint64) (folder spec.Folder, err error)
-	Remove(space string, key string) error
-	PutIcon(image []byte) (reference string, err error)
-}
-
-type Reviser interface {
-	SetIgnorePatterns(space string, key string, patterns []string) error
-	SetState(space string, key string, state spec.State) error
-	Move(space string, key string, parent string) error
-}
-
 type port struct {
 	imports Imports
 }

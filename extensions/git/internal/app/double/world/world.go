@@ -101,13 +101,13 @@ func (w *World) SeedFolder(
 	parent *string,
 ) (id string) {
 	t.Helper()
-	spec := fakefolder.FolderSpec{
+	spec := fakefolder.Spec{
 		SpaceID: Space,
 		Key:     key,
 		Parent:  parent,
 		Path:    &path,
 		Style:   fakefolder.Style{Font: "text", Label: key, TitleFrom: "thread"},
-		State:   fakefolder.FolderState{Phase: fakefolder.PhaseReady},
+		State:   fakefolder.State{Phase: fakefolder.PhaseReady},
 	}
 	stored, err := w.Host.Folders.Upsert(spec, nil)
 	if err != nil {

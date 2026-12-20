@@ -65,7 +65,7 @@ func (s storeView) Delete(
 }
 
 type waitView struct {
-	calls *call.Calls
+	calls *call.Fake
 }
 
 func (w waitView) List(topic string) []string {

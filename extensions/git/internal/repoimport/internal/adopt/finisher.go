@@ -8,7 +8,7 @@ import (
 type Finisher interface {
 	Finish(
 		space locale.Space,
-		stored store.Stored,
+		stored store.Entry,
 		top string,
 	) error
 }

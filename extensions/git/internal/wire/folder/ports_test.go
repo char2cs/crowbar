@@ -117,12 +117,12 @@ func pointerTo[T any](value T) *T {
 }
 
 type refreshed struct {
-	stored []folderstore.Stored
+	stored []folderstore.Entry
 }
 
 func (r *refreshed) Refresh(
 	space string,
-	stored folderstore.Stored,
+	stored folderstore.Entry,
 ) error {
 	r.stored = append(r.stored, stored)
 	return nil
@@ -299,7 +299,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 		threads:  map[string][]domainthread.Thread{treeKey: {{ID: "t1"}}},
 		pull:     &pull.PRInfo{Status: "open"},
 	}
-	refresher := wire.NewRefresher(refresh.Refreshing{
+	refresher := wire.NewRefresher(refresh.Refresh{
 		Index:    source,
 		Lister:   lister{entries: []worktree.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
 		Statuses: run,

@@ -10,7 +10,7 @@ import (
 
 const surfaceChips = "thread-header.chips"
 
-func (s *Puller) SweepPulls(space string) error {
+func (s *Pull) SweepPulls(space string) error {
 	folders, err := s.deps.Folders.List(space)
 	if err != nil {
 		return fmt.Errorf("schedule: list folders: %w", err)
@@ -22,7 +22,7 @@ func (s *Puller) SweepPulls(space string) error {
 	return errors.Join(failures...)
 }
 
-func (s *Puller) sweepOne(
+func (s *Pull) sweepOne(
 	space string,
 	all []row.Folder,
 	folder row.Folder,
@@ -37,7 +37,7 @@ func (s *Puller) sweepOne(
 	return s.Poll(space, all, folder)
 }
 
-func (s *Puller) ShowsOpenPull(folder string) (
+func (s *Pull) ShowsOpenPull(folder string) (
 	shown bool,
 	err error,
 ) {

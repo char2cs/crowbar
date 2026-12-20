@@ -36,11 +36,11 @@ func (s *reparenter) Reparent(req Request) (
 	}
 	child, found := all.Find(req.Key)
 	if !found || child.Kind != kind.Worktree {
-		return Result{}, refuse.RefusedError{Reason: notMovableRefusal}
+		return Result{}, refuse.Error{Reason: notMovableRefusal}
 	}
 	target, found := all.Find(req.ToOwnedKey)
 	if !found {
-		return Result{}, refuse.RefusedError{Reason: crossContextRefusal}
+		return Result{}, refuse.Error{Reason: crossContextRefusal}
 	}
 	current, hasCurrent := all.OwnedParent(child)
 	if hasCurrent && current.Key == target.Key {
@@ -80,22 +80,22 @@ func (s *reparenter) refuseMove(
 	target kind.Folder,
 ) error {
 	if child.Key == target.Key {
-		return refuse.RefusedError{Reason: selfParentRefusal}
+		return refuse.Error{Reason: selfParentRefusal}
 	}
 	if target.Kind == kind.Placeholder {
-		return refuse.RefusedError{Reason: notCheckedOutRefusal}
+		return refuse.Error{Reason: notCheckedOutRefusal}
 	}
 	if all.HasOwnedChild(child.Key) {
-		return refuse.RefusedError{Reason: childrenRefusal}
+		return refuse.Error{Reason: childrenRefusal}
 	}
 	if child.Locked {
-		return refuse.RefusedError{Reason: lockedRefusal}
+		return refuse.Error{Reason: lockedRefusal}
 	}
 	if child.Busy {
 		return refuse.BusyError{Key: child.Key}
 	}
 	if target.Root != child.Root {
-		return refuse.RefusedError{Reason: crossContextRefusal}
+		return refuse.Error{Reason: crossContextRefusal}
 	}
 	return s.refuseWorking(child)
 }
@@ -106,7 +106,7 @@ func (s *reparenter) refuseWorking(child kind.Folder) error {
 		return fmt.Errorf("integrate: threads of %s: %w", child.Key, err)
 	}
 	if running {
-		return refuse.RefusedError{Reason: workingRefusal}
+		return refuse.Error{Reason: workingRefusal}
 	}
 	return nil
 }

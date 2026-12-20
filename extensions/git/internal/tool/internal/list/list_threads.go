@@ -18,7 +18,7 @@ const (
 	noThread   = "no review thread "
 )
 
-func (s *Lister) Handle(
+func (s *List) Handle(
 	call invocation.Call,
 	raw string,
 ) (
@@ -51,12 +51,12 @@ func pageOfThreads(
 	page := invoke.ForwardWindow(len(threads), in.Offset, in.Limit, invoke.DefaultThreadPage, invoke.MaxThreadPage)
 	note := invoke.ForwardNote("threads", invoke.NameList, page)
 	if page.Total == 0 {
-		return render.RenderThreads(nil)
+		return render.Threads(nil)
 	}
 	if page.Empty() {
 		return note
 	}
-	return note + render.RenderThreads(threads[page.Start:page.End])
+	return note + render.Threads(threads[page.Start:page.End])
 }
 
 func singleThread(
@@ -73,5 +73,5 @@ func singleThread(
 		return answer.ToolOutcome{}, problem.Error{Kind: problem.KindNotFound, Message: noThread + id}
 	}
 	thread := threads[index]
-	return invoke.Done(fmt.Sprintf(oneThread, thread.ID, len(thread.Messages)) + render.RenderThread(thread)), nil
+	return invoke.Done(fmt.Sprintf(oneThread, thread.ID, len(thread.Messages)) + render.Thread(thread)), nil
 }

@@ -19,16 +19,16 @@ const (
 )
 
 func (s *Service) provisionBranch(a plan.Attempt) (
-	stored store.Stored,
+	stored store.Entry,
 	err error,
 ) {
 	operation, err := s.deps.Operations.Start(operationKind, busyLabel, &a.Key, a.Thread)
 	if err != nil {
-		return store.Stored{}, fmt.Errorf("branchimport: start operation: %w", err)
+		return store.Entry{}, fmt.Errorf("branchimport: start operation: %w", err)
 	}
 	busy, err := s.upsert(a.Space, a.Spec(record.State{Phase: record.PhaseBusy, Detail: busyLabel}), a.Rev)
 	if err != nil {
-		return s.abandon(operation, a, store.Stored{Rev: a.Rev}, err)
+		return s.abandon(operation, a, store.Entry{Rev: a.Rev}, err)
 	}
 	if err = s.save(operation, a); err != nil {
 		return s.abandon(operation, a, busy, err)
@@ -42,9 +42,9 @@ func (s *Service) provisionBranch(a plan.Attempt) (
 func (s *Service) settled(
 	operation work.Operation,
 	a plan.Attempt,
-	busy store.Stored,
+	busy store.Entry,
 ) (
-	stored store.Stored,
+	stored store.Entry,
 	err error,
 ) {
 	stored, err = s.upsert(a.Space, a.Spec(record.State{Phase: record.PhaseReady}), busy.Rev)
@@ -77,7 +77,7 @@ func (s *Service) save(
 
 func (s *Service) mint(
 	space string,
-	stored store.Stored,
+	stored store.Entry,
 ) error {
 	id, err := s.deps.Threads.Create(space, stored.Spec.Key)
 	if err != nil {
@@ -94,12 +94,12 @@ func (s *Service) upsert(
 	spec record.Spec,
 	rev uint64,
 ) (
-	stored store.Stored,
+	stored store.Entry,
 	err error,
 ) {
 	stored, err = s.deps.Upserts.Upsert(space, spec, rev)
 	if err != nil {
-		return store.Stored{}, fmt.Errorf("branchimport: upsert %s: %w", spec.Key, err)
+		return store.Entry{}, fmt.Errorf("branchimport: upsert %s: %w", spec.Key, err)
 	}
 	return stored, nil
 }

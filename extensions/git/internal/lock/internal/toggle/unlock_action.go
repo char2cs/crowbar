@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/veto"
 )
 
-func (s locker) UnlockAction(
+func (s toggler) UnlockAction(
 	call invocation.Call,
 	_ string,
 ) (

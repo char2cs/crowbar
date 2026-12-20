@@ -132,7 +132,7 @@ func (s *Service) assessOne(td discardplan.Teardown) (
 	if !td.Checks() {
 		return discardrisk.Risk{}, nil
 	}
-	risk, err = s.deps.Risks.Assess(discardrisk.RiskQuery{
+	risk, err = s.deps.Risks.Assess(discardrisk.Query{
 		Repo:       td.Folder.Root,
 		Worktree:   td.Owned,
 		Forced:     td.Forced,

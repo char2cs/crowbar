@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
 )
 
-func (m committer) Commit(req CommitRequest) error {
+func (m saver) Commit(req CommitRequest) error {
 	for _, path := range req.Chosen {
 		if err := m.session.Require("stage file", req.Dir, "add", "--", path); err != nil {
 			return err

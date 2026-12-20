@@ -14,7 +14,7 @@ import (
 
 type Instance struct {
 	forge      *forge.Forge
-	avatars    *avatar.Avatars
+	avatars    *avatar.Source
 	identities *identity.Identities
 }
 
@@ -31,7 +31,7 @@ func New(deps Deps) *Instance {
 func NewChecker(
 	exec wiregit.Runner,
 	sink check.StatusSink,
-) *check.Checker {
+) *check.Check {
 	return check.NewChecker(runnerExec{runner: exec}, sink)
 }
 

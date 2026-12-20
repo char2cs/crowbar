@@ -21,7 +21,7 @@ type State struct {
 }
 
 func NewState(
-	p port.Ports,
+	p port.Set,
 	c Core,
 ) State {
 	locks := lock.New(wirelock.NewDeps(wirelock.Ports{

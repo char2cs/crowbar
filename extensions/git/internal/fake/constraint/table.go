@@ -11,8 +11,6 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-type tconstraintOutcome = cm.Result[witconstraints.Error, struct{}, witconstraints.Error]
-
 func tconstraintEncodeFault(err error) types.Error {
 	var fault fakefault.Error
 	if !errors.As(err, &fault) {
@@ -27,11 +25,11 @@ func tconstraintEncodeFault(err error) types.Error {
 	return types.ErrorFailed(fault.Message)
 }
 
-func tconstraintSettled(err error) tconstraintOutcome {
+func tconstraintSettled(err error) cm.Result[witconstraints.Error, struct{}, witconstraints.Error] {
 	if err == nil {
-		return cm.OK[tconstraintOutcome](struct{}{})
+		return cm.OK[cm.Result[witconstraints.Error, struct{}, witconstraints.Error]](struct{}{})
 	}
-	return cm.Err[tconstraintOutcome](tconstraintEncodeFault(err))
+	return cm.Err[cm.Result[witconstraints.Error, struct{}, witconstraints.Error]](tconstraintEncodeFault(err))
 }
 
 func tconstraintTargetOf(target witconstraints.Target) view.Target {
@@ -48,15 +46,15 @@ func tconstraintFakeRulesOf(rules []witconstraints.Constraint) (mapped []Constra
 	return mapped
 }
 
-func Table(source *Constraints) hostconstraint.Imports {
+func Table(source *Fake) hostconstraint.Imports {
 	return hostconstraint.Imports{
 		Set: func(
 			target witconstraints.Target,
 			rules cm.List[witconstraints.Constraint],
-		) tconstraintOutcome {
+		) cm.Result[witconstraints.Error, struct{}, witconstraints.Error] {
 			return tconstraintSettled(source.Set(tconstraintTargetOf(target), tconstraintFakeRulesOf(rules.Slice())))
 		},
-		Clear: func(target witconstraints.Target) tconstraintOutcome {
+		Clear: func(target witconstraints.Target) cm.Result[witconstraints.Error, struct{}, witconstraints.Error] {
 			return tconstraintSettled(source.Clear(tconstraintTargetOf(target)))
 		},
 	}

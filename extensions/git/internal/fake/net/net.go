@@ -9,39 +9,39 @@ import (
 const unroutedRequest = "no response for "
 
 type Net struct {
-	faults    *fault.Faults
-	responses map[string]NetResponse
-	requests  []NetRequest
+	faults    *fault.Fake
+	responses map[string]Response
+	requests  []Request
 }
 
-func NewNet(faults *fault.Faults) *Net {
-	return &Net{faults: faults, responses: map[string]NetResponse{}}
+func NewNet(faults *fault.Fake) *Net {
+	return &Net{faults: faults, responses: map[string]Response{}}
 }
 
 func (n *Net) Respond(
 	method string,
 	url string,
-	response NetResponse,
+	response Response,
 ) {
 	n.responses[routeOf(method, url)] = response
 }
 
-func (n *Net) Fetch(req NetRequest) (
-	response NetResponse,
+func (n *Net) Fetch(req Request) (
+	response Response,
 	err error,
 ) {
 	if err = n.faults.Trip(fault.CallNetFetch); err != nil {
-		return NetResponse{}, err
+		return Response{}, err
 	}
 	n.requests = append(n.requests, req)
 	response, routed := n.responses[routeOf(req.Method, req.URL)]
 	if !routed {
-		return NetResponse{}, fault.NewError(fault.KindUnavailable, unroutedRequest+req.Method+" "+req.URL)
+		return Response{}, fault.NewError(fault.KindUnavailable, unroutedRequest+req.Method+" "+req.URL)
 	}
 	return response, nil
 }
 
-func (n *Net) Requests() []NetRequest {
+func (n *Net) Requests() []Request {
 	return slices.Clone(n.requests)
 }
 

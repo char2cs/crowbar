@@ -2,8 +2,6 @@ package provision
 
 import (
 	domainprovision "github.com/char2cs/crowbar/extensions/git/internal/provision"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/provision/internal/checkout"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/provision/internal/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/provision/internal/row"
 )
 
@@ -16,9 +14,9 @@ func NewDeps(ports Ports) domainprovision.Deps {
 		Listing:      row.Listing{Listing: ports.Listing},
 		Logger:       ports.Logger,
 		Names:        ports.Names,
-		Operations:   operation.Operations{Starter: ports.Operations},
-		ParentStarts: checkout.ParentStart{Starts: ports.ParentStarts},
+		Operations:   operation.adapter{Starter: ports.Operations},
+		ParentStarts: checkout.parentStart{Starts: ports.ParentStarts},
 		Upserts:      row.Upserts{Listing: ports.Listing, Upserts: ports.Upserts},
-		Worktrees:    checkout.Worktrees{Checkouts: ports.Checkouts},
+		Worktrees:    checkout.worktrees{Checkouts: ports.Checkouts},
 	}
 }

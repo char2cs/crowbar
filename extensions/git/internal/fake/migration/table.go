@@ -10,8 +10,6 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-type tmigrationResult = cm.Result[binding.ErrorShape, cm.List[cm.Tuple[string, cm.List[uint8]]], binding.Error]
-
 func tmigrationEncodeError(failure fakefault.Error) types.Error {
 	switch failure.Kind {
 	case fakefault.KindDeniedRefused:
@@ -37,17 +35,17 @@ func tmigrationEncodeError(failure fakefault.Error) types.Error {
 }
 
 func Table(source *Migration) hostmigration.Imports {
-	return hostmigration.Imports{Handoff: func() tmigrationResult {
+	return hostmigration.Imports{Handoff: func() cm.Result[binding.ErrorShape, cm.List[cm.Tuple[string, cm.List[uint8]]], binding.Error] {
 		entries, err := source.Handoff()
 		if err != nil {
 			var failure fakefault.Error
 			errors.As(err, &failure)
-			return cm.Err[tmigrationResult](tmigrationEncodeError(failure))
+			return cm.Err[cm.Result[binding.ErrorShape, cm.List[cm.Tuple[string, cm.List[uint8]]], binding.Error]](tmigrationEncodeError(failure))
 		}
 		records := make([]cm.Tuple[string, cm.List[uint8]], 0, len(entries))
 		for _, entry := range entries {
 			records = append(records, cm.Tuple[string, cm.List[uint8]]{F0: entry.Name, F1: cm.ToList(entry.Data)})
 		}
-		return cm.OK[tmigrationResult](cm.ToList(records))
+		return cm.OK[cm.Result[binding.ErrorShape, cm.List[cm.Tuple[string, cm.List[uint8]]], binding.Error]](cm.ToList(records))
 	}}
 }

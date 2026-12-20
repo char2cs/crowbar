@@ -9,7 +9,7 @@ import (
 
 func TestListingReturnsTheStoredListAndFailure(t *testing.T) {
 	failure := errors.New("boom")
-	listing := Listing{Stored: []store.Stored{{}}, Failure: failure}
+	listing := Listing{Stored: []store.Entry{{}}, Failure: failure}
 	got, err := listing.List("space")
 	if len(got) != 1 || !errors.Is(err, failure) {
 		t.Fatalf("List = %v, %v", got, err)

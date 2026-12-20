@@ -8,12 +8,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"
 )
 
-type ThreadView struct {
-	Threads Threads
+type threadView struct {
+	Threads Source
 	Folders row.Folders
 }
 
-func (v ThreadView) List(key string) (
+func (v threadView) List(key string) (
 	ids []string,
 	err error,
 ) {
@@ -28,7 +28,7 @@ func (v ThreadView) List(key string) (
 	return ids, nil
 }
 
-func (v ThreadView) Get(id string) (
+func (v threadView) Get(id string) (
 	thread schedule.Thread,
 	err error,
 ) {

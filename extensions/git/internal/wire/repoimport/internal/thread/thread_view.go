@@ -4,11 +4,11 @@ import (
 	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
 
-type ThreadView struct {
-	Source Threads
+type threadView struct {
+	Source Source
 }
 
-func (t ThreadView) Create(
+func (t threadView) Create(
 	space string,
 	folder string,
 ) (
@@ -18,7 +18,7 @@ func (t ThreadView) Create(
 	return t.Source.Create(domainthread.Spec{SpaceID: space, Folder: folder})
 }
 
-func (t ThreadView) List(folder string) (
+func (t threadView) List(folder string) (
 	ids []string,
 	err error,
 ) {

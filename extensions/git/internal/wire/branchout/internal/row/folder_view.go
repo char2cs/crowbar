@@ -5,11 +5,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
-type FolderView struct {
+type folderView struct {
 	Folders Folders
 }
 
-func (v FolderView) List(space string) (
+func (v folderView) List(space string) (
 	specs []record.Spec,
 	err error,
 ) {
@@ -24,7 +24,7 @@ func (v FolderView) List(space string) (
 	return specs, nil
 }
 
-func (v FolderView) Upsert(
+func (v folderView) Upsert(
 	space string,
 	spec record.Spec,
 ) error {
@@ -32,7 +32,7 @@ func (v FolderView) Upsert(
 	return err
 }
 
-func (v FolderView) Remove(
+func (v folderView) Remove(
 	space string,
 	key string,
 ) error {

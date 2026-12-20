@@ -11,7 +11,7 @@ import (
 
 const reviewScopeFailed = "review scope: %w"
 
-func (s *Scoper) Action(
+func (s *Scope) Action(
 	call invocation.Call,
 	_ string,
 ) (

@@ -15,7 +15,7 @@ func TestTargetAttemptCarriesTheCallAndRosterRevision(t *testing.T) {
 	target := plan.Target{
 		Call:   invocation.Call{SpaceID: "s", SpaceRoot: "/r"},
 		Repo:   "/r",
-		Roster: plan.Roster{ByKey: map[string]store.Stored{key: {Rev: 7, Spec: record.Spec{Key: key}}}},
+		Roster: plan.Roster{ByKey: map[string]store.Entry{key: {Rev: 7, Spec: record.Spec{Key: key}}}},
 	}
 	got := target.Attempt("feat", "/r/wt", "parent", nil)
 	if got.Space != "s" || got.SpaceRoot != "/r" || got.Key != key || got.Rev != 7 || got.Branch != "feat" {

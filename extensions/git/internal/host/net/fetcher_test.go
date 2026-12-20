@@ -37,15 +37,15 @@ func encodeFault(err error) types.Error {
 	return types.ErrorFailed(err.Error())
 }
 
-func fakeRequestOf(req witnet.Request) (mapped net.NetRequest) {
-	mapped = net.NetRequest{Method: req.Method, URL: req.URL, TimeoutMs: req.TimeoutMs.Some()}
+func fakeRequestOf(req witnet.Request) (mapped net.Request) {
+	mapped = net.Request{Method: req.Method, URL: req.URL, TimeoutMs: req.TimeoutMs.Some()}
 	for _, header := range req.Headers.Slice() {
 		mapped.Headers = append(mapped.Headers, pair.Pair{Key: header[0], Value: header[1]})
 	}
 	return mapped
 }
 
-func wireResponseOf(response net.NetResponse) witnet.Response {
+func wireResponseOf(response net.Response) witnet.Response {
 	var headers [][2]string
 	for _, header := range response.Headers {
 		headers = append(headers, [2]string{header.Key, header.Value})
@@ -82,7 +82,7 @@ func TestFetchReturnsStatusContentTypeAndBody(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			source := net.NewNet(domainfault.NewFaults())
-			source.Respond("GET", "https://avatars.githubusercontent.com/u/1", net.NetResponse{Status: 200, Headers: tc.headers, Body: []byte("png")})
+			source.Respond("GET", "https://avatars.githubusercontent.com/u/1", net.Response{Status: 200, Headers: tc.headers, Body: []byte("png")})
 			got, err := hostnet.New(tableOf(source)).Fetch(avatar.FetchRequest{URL: "https://avatars.githubusercontent.com/u/1"})
 			requireEqual(t, err, nil)
 			requireEqual(t, got, tc.want)
@@ -103,10 +103,10 @@ func TestFetchSendsAGetWithTheTimeoutInMilliseconds(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			source := net.NewNet(domainfault.NewFaults())
-			source.Respond("GET", "https://x.test/a", net.NetResponse{Status: 204})
+			source.Respond("GET", "https://x.test/a", net.Response{Status: 204})
 			_, err := hostnet.New(tableOf(source)).Fetch(avatar.FetchRequest{URL: "https://x.test/a", Timeout: tc.timeout})
 			requireEqual(t, err, nil)
-			requireEqual(t, source.Requests(), []net.NetRequest{{Method: "GET", URL: "https://x.test/a", TimeoutMs: tc.want}})
+			requireEqual(t, source.Requests(), []net.Request{{Method: "GET", URL: "https://x.test/a", TimeoutMs: tc.want}})
 		})
 	}
 }

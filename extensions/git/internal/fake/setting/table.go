@@ -6,7 +6,7 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-func Table(source *Settings) hostsetting.Imports {
+func Table(source *Fake) hostsetting.Imports {
 	return hostsetting.Imports{
 		Get: func(key string) cm.Option[witsettings.JSON] {
 			value, found := source.Get(key)

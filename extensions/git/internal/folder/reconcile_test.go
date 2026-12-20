@@ -224,7 +224,7 @@ func TestReconcileRepoTouchesOnlyThatRepository(t *testing.T) {
 	})
 	w.folders[other.Spec.Key] = other
 	path := otherWorktree
-	w.folders[owner.WorktreeKey(otherRoot, otherWorktree)] = store.Stored{
+	w.folders[owner.WorktreeKey(otherRoot, otherWorktree)] = store.Entry{
 		ID:  "other-wt#id",
 		Rev: 1,
 		Spec: record.Spec{

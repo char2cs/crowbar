@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/row"
 )
 
-func (s *Puller) Poll(
+func (s *Pull) Poll(
 	space string,
 	all []row.Folder,
 	target row.Folder,
@@ -23,7 +23,7 @@ func (s *Puller) Poll(
 	)
 }
 
-func (s *Puller) pushPull(
+func (s *Pull) pushPull(
 	space string,
 	key string,
 	pull pr.Pull,

@@ -2,13 +2,14 @@ package refuse
 
 import (
 	"errors"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func ActionError(err error) error {
-	var refused RefusedError
+	var refused Error
 	if errors.As(err, &refused) {
 		return problem.Refused(refused.Reason)
 	}

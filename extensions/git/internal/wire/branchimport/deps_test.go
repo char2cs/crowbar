@@ -60,12 +60,12 @@ type hostFolders struct {
 }
 
 func (f hostFolders) List(space string) (
-	stored []store.Stored,
+	stored []store.Entry,
 	err error,
 ) {
 	listed, err := f.host.Folders.List(space)
 	for _, entry := range listed {
-		stored = append(stored, store.Stored{ID: entry.ID, Rev: entry.Rev, Spec: folderSpec(entry.Spec)})
+		stored = append(stored, store.Entry{ID: entry.ID, Rev: entry.Rev, Spec: folderSpec(entry.Spec)})
 	}
 	return stored, err
 }
@@ -75,14 +75,14 @@ func (f hostFolders) Upsert(
 	spec record.Spec,
 	rev uint64,
 ) (
-	stored store.Stored,
+	stored store.Entry,
 	err error,
 ) {
 	upserted, err := f.host.Folders.Upsert(fakeSpec(space, spec), &rev)
 	if err != nil {
-		return store.Stored{}, err
+		return store.Entry{}, err
 	}
-	return store.Stored{ID: upserted.ID, Rev: upserted.Rev, Spec: spec}, nil
+	return store.Entry{ID: upserted.ID, Rev: upserted.Rev, Spec: spec}, nil
 }
 
 func (f hostFolders) AllocatePath(
@@ -95,7 +95,7 @@ func (f hostFolders) AllocatePath(
 	return f.host.Folders.AllocatePath(space, hint)
 }
 
-func folderSpec(spec folder.FolderSpec) record.Spec {
+func folderSpec(spec folder.Spec) record.Spec {
 	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
@@ -116,8 +116,8 @@ func folderSpec(spec folder.FolderSpec) record.Spec {
 func fakeSpec(
 	space string,
 	spec record.Spec,
-) folder.FolderSpec {
-	return folder.FolderSpec{
+) folder.Spec {
+	return folder.Spec{
 		SpaceID: space,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
@@ -130,7 +130,7 @@ func fakeSpec(
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     folder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     folder.State{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }
@@ -192,7 +192,7 @@ func (h hostThreads) Create(spec domainthread.Spec) (
 	id string,
 	err error,
 ) {
-	return h.host.Threads.Create(thread.ThreadSpec{SpaceID: spec.SpaceID, Folder: spec.Folder})
+	return h.host.Threads.Create(thread.Spec{SpaceID: spec.SpaceID, Folder: spec.Folder})
 }
 
 type stubForge struct {

@@ -9,7 +9,7 @@ type Locator interface {
 		space string,
 		key string,
 	) (
-		stored store.Stored,
+		stored store.Entry,
 		err error,
 	)
 }

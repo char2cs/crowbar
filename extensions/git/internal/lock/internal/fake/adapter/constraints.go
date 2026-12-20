@@ -10,10 +10,10 @@ import (
 )
 
 type constraints struct {
-	constraints *constraint.Constraints
+	constraints *constraint.Fake
 }
 
-func NewConstraints(host *constraint.Constraints) rule.Constraints {
+func NewConstraints(host *constraint.Fake) rule.Constraints {
 	return constraints{constraints: host}
 }
 

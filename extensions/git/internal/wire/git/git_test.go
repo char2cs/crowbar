@@ -95,7 +95,7 @@ func processOver(exec *fakeprocess.Exec) process.Imports {
 	}
 }
 
-func witEntry(entry fakefs.FsEntry) witfs.Entry {
+func witEntry(entry fakefs.Entry) witfs.Entry {
 	return witfs.Entry{Name: entry.Name, Dir: entry.Dir, Size: entry.Size, ModifiedMs: entry.ModifiedMs}
 }
 
@@ -196,7 +196,7 @@ func TestRunReturnsRunnerFailure(t *testing.T) {
 }
 
 func gitOver(repo *fake.Repo) (
-	git *wire.Git,
+	git *wire.git,
 	w world,
 ) {
 	w = newWorld(repo)

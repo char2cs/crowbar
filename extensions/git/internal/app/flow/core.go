@@ -19,7 +19,7 @@ type Core struct {
 	runner    *cli.Runner
 	removable worktree.Roots
 	removals  *worktree.Service
-	Git       *wiregit.Git
+	Git       *wiregit.git
 	Worktrees *worktree.Service
 	merge     merge.Service
 	forge     *wireforge.Instance
@@ -30,7 +30,7 @@ type Core struct {
 }
 
 func NewCore(
-	p port.Ports,
+	p port.Set,
 	calls *appsession.Session,
 ) Core {
 	runner := cli.New(p.Process, p.Clock, p.Files)

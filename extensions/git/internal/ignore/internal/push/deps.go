@@ -10,5 +10,5 @@ type Deps struct {
 	Files    listing.Files
 	Runner   collect.Runner
 	Patterns collect.Patterns
-	Badges   badge.Badges
+	Badges   badge.Store
 }

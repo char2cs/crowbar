@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/row"
 )
 
-func (s *Puller) adopt(
+func (s *Pull) adopt(
 	space string,
 	all []row.Folder,
 	target row.Folder,

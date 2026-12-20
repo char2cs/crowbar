@@ -5,11 +5,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 )
 
-type SpaceView struct {
-	Source Spaces
+type spaceView struct {
+	Source Source
 }
 
-func (s SpaceView) Get(id string) (
+func (s spaceView) Get(id string) (
 	space repoimport.Space,
 	err error,
 ) {
@@ -20,7 +20,7 @@ func (s SpaceView) Get(id string) (
 	return spaceOf(found), nil
 }
 
-func (s SpaceView) List() (listed []repoimport.Space) {
+func (s spaceView) List() (listed []repoimport.Space) {
 	for _, found := range s.Source.List() {
 		listed = append(listed, spaceOf(found))
 	}

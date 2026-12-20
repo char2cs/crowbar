@@ -12,18 +12,9 @@ type Reparenter interface {
 	)
 }
 
-type Aborter interface {
-	Abort(dir string) error
-}
-
-type reparenter struct {
-	leaver  settle.Leaver
-	aborter Aborter
-}
-
 func New(
 	leaver settle.Leaver,
 	aborter Aborter,
 ) Reparenter {
-	return reparenter{leaver: leaver, aborter: aborter}
+	return mover{leaver: leaver, aborter: aborter}
 }

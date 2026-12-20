@@ -10,44 +10,37 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-type (
-	tthreadIdResult     = cm.Result[witthreads.ErrorShape, string, types.Error]
-	tthreadListResult   = cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error]
-	tthreadThreadResult = cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error]
-	tthreadUnitResult   = cm.Result[types.Error, struct{}, types.Error]
-)
-
-func Table(store *Threads) hostthread.Imports {
+func Table(store *Fake) hostthread.Imports {
 	return hostthread.Imports{
-		Create: func(spec types.ThreadSpec) tthreadIdResult {
-			id, err := store.Create(ThreadSpec{
+		Create: func(spec types.ThreadSpec) cm.Result[witthreads.ErrorShape, string, types.Error] {
+			id, err := store.Create(Spec{
 				SpaceID:  spec.SpaceID,
 				Folder:   string(spec.Folder),
 				Prompt:   spec.Prompt.Some(),
 				Provider: spec.Provider.Some(),
 			})
 			if err != nil {
-				return cm.Err[tthreadIdResult](tthreadToBindingError(err))
+				return cm.Err[cm.Result[witthreads.ErrorShape, string, types.Error]](tthreadToBindingError(err))
 			}
-			return cm.OK[tthreadIdResult](id)
+			return cm.OK[cm.Result[witthreads.ErrorShape, string, types.Error]](id)
 		},
-		List: func(folder types.FolderKey) tthreadListResult {
+		List: func(folder types.FolderKey) cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error] {
 			listed, err := store.List(string(folder))
 			if err != nil {
-				return cm.Err[tthreadListResult](tthreadToBindingError(err))
+				return cm.Err[cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error]](tthreadToBindingError(err))
 			}
 			infos := make([]types.ThreadInfo, 0, len(listed))
 			for _, info := range listed {
 				infos = append(infos, tthreadToBindingInfo(info))
 			}
-			return cm.OK[tthreadListResult](cm.ToList(infos))
+			return cm.OK[cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error]](cm.ToList(infos))
 		},
 		Move: func(
 			id string,
 			folder types.FolderKey,
 			prepare cm.Option[string],
 			prepareValues cm.Option[types.JSON],
-		) tthreadUnitResult {
+		) cm.Result[types.Error, struct{}, types.Error] {
 			var values *string
 			if held := prepareValues.Some(); held != nil {
 				tthreadText := string(*held)
@@ -55,30 +48,30 @@ func Table(store *Threads) hostthread.Imports {
 			}
 			return tthreadToUnit(store.Move(id, string(folder), prepare.Some(), values))
 		},
-		Get: func(id string) tthreadThreadResult {
+		Get: func(id string) cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error] {
 			info, err := store.Get(id)
 			if err != nil {
-				return cm.Err[tthreadThreadResult](tthreadToBindingError(err))
+				return cm.Err[cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error]](tthreadToBindingError(err))
 			}
-			return cm.OK[tthreadThreadResult](tthreadToBindingInfo(info))
+			return cm.OK[cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error]](tthreadToBindingInfo(info))
 		},
 		Post: func(
 			id string,
 			text string,
-		) tthreadUnitResult {
+		) cm.Result[types.Error, struct{}, types.Error] {
 			return tthreadToUnit(store.Post(id, text))
 		},
-		Delete: func(id string) tthreadUnitResult {
+		Delete: func(id string) cm.Result[types.Error, struct{}, types.Error] {
 			return tthreadToUnit(store.Delete(id))
 		},
 	}
 }
 
-func tthreadToUnit(err error) tthreadUnitResult {
+func tthreadToUnit(err error) cm.Result[types.Error, struct{}, types.Error] {
 	if err != nil {
-		return cm.Err[tthreadUnitResult](tthreadToBindingError(err))
+		return cm.Err[cm.Result[types.Error, struct{}, types.Error]](tthreadToBindingError(err))
 	}
-	return cm.OK[tthreadUnitResult](struct{}{})
+	return cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})
 }
 
 func tthreadToBindingError(err error) types.Error {
@@ -109,7 +102,7 @@ func tthreadToBindingError(err error) types.Error {
 	return types.ErrorFailed(failure.Message)
 }
 
-func tthreadToBindingInfo(info ThreadInfo) (bound types.ThreadInfo) {
+func tthreadToBindingInfo(info Info) (bound types.ThreadInfo) {
 	bound = types.ThreadInfo{
 		ID:         info.ID,
 		SpaceID:    info.SpaceID,

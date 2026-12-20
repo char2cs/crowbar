@@ -28,15 +28,9 @@ type Service interface {
 	Actions() map[string]route.ActionFunc
 }
 
-type service struct {
-	keeper.Keeper
-	check.Checker
-	toggle.Locker
-}
-
 func New(deps Deps) Service {
 	keep := keeper.New(deps)
-	return service{
+	return lockService{
 		Keeper:  keep,
 		Checker: check.New(record.New(deps.Store)),
 		Locker:  toggle.New(keep),

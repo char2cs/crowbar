@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
 )
 
-func (s *iconChanger) ChangeIconAction(
+func (s *swapper) ChangeIconAction(
 	call invocation.Call,
 	raw string,
 ) (

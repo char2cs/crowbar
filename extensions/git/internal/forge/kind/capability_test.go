@@ -1,8 +1,9 @@
 package kind_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
 
@@ -15,18 +16,18 @@ func TestCapability(t *testing.T) {
 		setup func(r *double.Rig)
 		want  kind.Capability
 	}{
-		{"github signed in", func(r *double.Rig) { r.GithubSignedIn() }, kind.Capability{Kind: kind.KindGitHub, Enabled: true}},
-		{"gitlab signed in", func(r *double.Rig) { r.GitlabSignedIn() }, kind.Capability{Kind: kind.KindGitLab, Enabled: true}},
+		{"github signed in", func(r *double.Rig) { r.GithubSignedIn() }, kind.Capability{Kind: kind.GitHub, Enabled: true}},
+		{"gitlab signed in", func(r *double.Rig) { r.GitlabSignedIn() }, kind.Capability{Kind: kind.GitLab, Enabled: true}},
 		{"github signed out", func(r *double.Rig) {
 			r.Exec.Ok(double.RemoteCall, double.GithubURL)
 			r.Exec.Exit(double.GhAuthCall, "not logged in")
-		}, kind.Capability{Kind: kind.KindGitHub}},
+		}, kind.Capability{Kind: kind.GitHub}},
 		{"gh missing", func(r *double.Rig) {
 			r.Exec.Ok(double.RemoteCall, double.GithubURL)
 			r.Exec.Missing(double.GhAuthCall)
-		}, kind.Capability{Kind: kind.KindGitHub}},
-		{"unknown host", func(r *double.Rig) { r.Exec.Ok(double.RemoteCall, "https://bitbucket.org/a/b") }, kind.Capability{Kind: kind.KindNone}},
-		{"no origin", func(r *double.Rig) { r.Exec.Exit(double.RemoteCall, "no such remote") }, kind.Capability{Kind: kind.KindNone}},
+		}, kind.Capability{Kind: kind.GitHub}},
+		{"unknown host", func(r *double.Rig) { r.Exec.Ok(double.RemoteCall, "https://bitbucket.org/a/b") }, kind.Capability{Kind: kind.None}},
+		{"no origin", func(r *double.Rig) { r.Exec.Exit(double.RemoteCall, "no such remote") }, kind.Capability{Kind: kind.None}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -10,12 +10,12 @@ import (
 )
 
 type Ports struct {
-	Spaces     space.Spaces
+	Spaces     space.Source
 	Listing    store.Listing
 	Upserts    store.Upserts
 	Allocator  domainrepoimport.Allocator
 	Icons      domainrepoimport.Icons
-	Threads    thread.Threads
+	Threads    thread.Source
 	Git        repo.Runner
 	Worktrees  repo.Lister
 	Branches   domainrepoimport.Branches

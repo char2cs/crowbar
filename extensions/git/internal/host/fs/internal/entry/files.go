@@ -5,6 +5,6 @@ import (
 )
 
 type Files interface {
-	file.Files
+	file.Disk
 	Reader
 }

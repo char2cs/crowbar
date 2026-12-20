@@ -12,14 +12,14 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
-type FolderView struct {
+type folderView struct {
 	Index  Folders
 	Locks  wirefolder.Locks
 	Lister Lister
 	Logger port.Logger
 }
 
-func (f FolderView) List(space string) (
+func (f folderView) List(space string) (
 	listed []tree.Folder,
 	err error,
 ) {
@@ -38,7 +38,7 @@ func (f FolderView) List(space string) (
 	return listed, nil
 }
 
-func (f FolderView) Reparent(
+func (f folderView) Reparent(
 	space string,
 	key string,
 	parent string,
@@ -64,14 +64,14 @@ func parentOf(parent string) *string {
 	return &parent
 }
 
-func (f FolderView) Remove(
+func (f folderView) Remove(
 	space string,
 	key string,
 ) error {
 	return f.Index.Remove(space, key)
 }
 
-func (f FolderView) viewOf(
+func (f folderView) viewOf(
 	spec domainfolder.Spec,
 	branches map[string][]worktree.Entry,
 ) (
@@ -106,7 +106,7 @@ func (f FolderView) viewOf(
 	return view, err
 }
 
-func (f FolderView) branchAt(
+func (f folderView) branchAt(
 	owner domainowner.Owner,
 	cache map[string][]worktree.Entry,
 ) string {

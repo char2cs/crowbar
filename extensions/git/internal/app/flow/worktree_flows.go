@@ -21,7 +21,7 @@ type WorktreeFlows struct {
 }
 
 func NewWorktreeFlows(
-	p port.Ports,
+	p port.Set,
 	c Core,
 	s State,
 ) WorktreeFlows {

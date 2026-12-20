@@ -20,12 +20,12 @@ func (u Upserts) Upsert(
 	spec record.Spec,
 	rev uint64,
 ) (
-	stored folderstore.Stored,
+	stored folderstore.Entry,
 	err error,
 ) {
 	upserted, err := u.upserter.Upsert(hostSpecOf(space, spec), expectedRev(rev))
 	if err != nil {
-		return folderstore.Stored{}, err
+		return folderstore.Entry{}, err
 	}
 	return storedOf(upserted), nil
 }

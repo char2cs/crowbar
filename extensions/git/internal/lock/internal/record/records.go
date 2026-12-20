@@ -10,25 +10,11 @@ import (
 
 const maxAttempts = 8
 
-type Records interface {
-	Load(owner string) (
-		current Record,
-		err error,
-	)
-	Update(
-		owner string,
-		change func(Record) Record,
-	) (
-		next Record,
-		err error,
-	)
-}
-
 type records struct {
 	store Store
 }
 
-func New(store Store) Records {
+func New(store Store) Ledger {
 	return records{store: store}
 }
 

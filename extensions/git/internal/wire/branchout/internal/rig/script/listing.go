@@ -5,12 +5,12 @@ import (
 )
 
 type Listing struct {
-	Stored  []store.Stored
+	Stored  []store.Entry
 	Failure error
 }
 
 func (s Listing) List(string) (
-	folders []store.Stored,
+	folders []store.Entry,
 	err error,
 ) {
 	return s.Stored, s.Failure

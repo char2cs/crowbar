@@ -16,7 +16,7 @@ const (
 	squashMessageFile = "SQUASH_MSG"
 )
 
-func (m merger) mergeSquash(
+func (m joiner) mergeSquash(
 	dir string,
 	branch string,
 	subject string,
@@ -44,7 +44,7 @@ func (m merger) mergeSquash(
 	return err
 }
 
-func (m merger) refuseUnsettledParent(dir string) error {
+func (m joiner) refuseUnsettledParent(dir string) error {
 	staged, err := m.session.Run(dir, "diff-index", "--cached", "--quiet", "HEAD")
 	if err != nil {
 		return err
@@ -61,7 +61,7 @@ func (m merger) refuseUnsettledParent(dir string) error {
 	return nil
 }
 
-func (m merger) refuseUnbornOrFail(
+func (m joiner) refuseUnbornOrFail(
 	dir string,
 	staged cli.Result,
 ) error {

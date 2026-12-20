@@ -1,0 +1,30 @@
+package risk
+
+import (
+	domainrisk "github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+)
+
+type Adapter struct {
+	Merge Merge
+}
+
+func (r Adapter) Assess(query domainrisk.Query) (
+	risk domainrisk.Risk,
+	err error,
+) {
+	removal := merge.RemovalPlain
+	if query.Forced {
+		removal = merge.RemovalForced
+	}
+	found, err := r.Merge.WorkAtRisk(merge.RiskRequest{
+		Repo:       query.Repo,
+		Worktree:   query.Worktree,
+		Removal:    removal,
+		DropBranch: query.DropBranch,
+	})
+	if err != nil {
+		return domainrisk.Risk{}, err
+	}
+	return domainrisk.Risk{UncommittedFiles: found.UncommittedFiles, UnmergedCommits: found.UnmergedCommits}, nil
+}

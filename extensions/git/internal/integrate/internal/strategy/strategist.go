@@ -21,10 +21,6 @@ type Strategist interface {
 	)
 }
 
-type strategist struct {
-	session *lifecycle.Session
-}
-
 func New(session *lifecycle.Session) Strategist {
-	return &strategist{session: session}
+	return &planner{session: session}
 }

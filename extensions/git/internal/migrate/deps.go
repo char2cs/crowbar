@@ -9,7 +9,7 @@ import (
 type Deps struct {
 	Handoff   record.Handoff
 	Store     record.Store
-	Threads   thread.Threads
+	Threads   thread.Store
 	Allocator thread.Allocator
 	Keys      record.Keys
 	Notices   report.Notices

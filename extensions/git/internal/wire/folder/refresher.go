@@ -17,16 +17,16 @@ import (
 )
 
 type Refresher struct {
-	refreshing refresh.Refreshing
+	refreshing refresh.Refresh
 }
 
-func NewRefresher(refreshing refresh.Refreshing) Refresher {
+func NewRefresher(refreshing refresh.Refresh) Refresher {
 	return Refresher{refreshing: refreshing}
 }
 
 func (r Refresher) Refresh(
 	space string,
-	stored store.Stored,
+	stored store.Entry,
 ) error {
 	owner, owned := domainowner.ParseKey(stored.Spec.Key)
 	placed := stored.Spec.Path != nil && *stored.Spec.Path != ""

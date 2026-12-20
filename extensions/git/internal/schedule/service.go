@@ -9,10 +9,10 @@ import (
 )
 
 type Service struct {
-	*place.Placer
+	*place.Place
 	*cleanup.Cleaner
 	*origin.Syncer
-	pulls *pull.Puller
+	pulls *pull.Pull
 }
 
 func New(deps port.Deps) *Service {

@@ -25,7 +25,7 @@ const (
 	truncatedFormat   = "%s… [shortened; %d characters not shown]"
 )
 
-func RenderPending(threads []discussion.Thread) string {
+func Pending(threads []discussion.Thread) string {
 	noun := pluralNoun
 	if len(threads) == 1 {
 		noun = singularNoun

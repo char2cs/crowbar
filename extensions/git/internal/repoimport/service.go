@@ -17,12 +17,6 @@ type Service interface {
 	Actions() map[string]route.ActionFunc
 }
 
-type service struct {
-	adder   adopt.Adder
-	renamer rename.Renamer
-	changer swap.IconChanger
-}
-
 func New(deps setup.Deps) Service {
 	lookup := setup.NewLookup(deps.Listing)
 	creator := mint.New(deps.Spaces, lookup, deps.Threads, deps.Upserts)
@@ -38,7 +32,7 @@ func New(deps setup.Deps) Service {
 		creator,
 	)
 	finisher := adopt.NewFinisher(creator, marker, protector, deps.Reconciler)
-	return &service{
+	return &importService{
 		adder:   adopt.New(deps.Spaces, deps.Repos, lookup, creator, finisher),
 		renamer: rename.New(locator, creator),
 		changer: swap.New(deps.Avatars, deps.Icons, locator, creator),

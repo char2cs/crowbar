@@ -13,7 +13,7 @@ const (
 	resolvedText  = "Resolved review thread %s."
 )
 
-func (s *Resolver) Handle(
+func (s *Resolve) Handle(
 	call invocation.Call,
 	raw string,
 ) (

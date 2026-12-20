@@ -32,7 +32,7 @@ const (
 type World struct {
 	Boom           error
 	Spaces         []locale.Space
-	folders        map[string]map[string]store.Stored
+	folders        map[string]map[string]store.Entry
 	issued         int
 	Threads        []string
 	Tops           map[string]string
@@ -65,7 +65,7 @@ func NewWorld() *World {
 	return &World{
 		Boom:     errors.New("boom"),
 		Spaces:   []locale.Space{{ID: Space, Name: "Main", Root: spaceRoot}},
-		folders:  map[string]map[string]store.Stored{},
+		folders:  map[string]map[string]store.Entry{},
 		Tops:     map[string]string{RepoPath: RepoPath},
 		Verified: map[string]bool{},
 		Local:    map[string]bool{},
@@ -83,7 +83,7 @@ func (w *World) Adder() adopt.Adder {
 	return adopt.New(w.spaceSource(), w, w.lookup(), w.creator(), w.finisher())
 }
 
-func (w *World) Renamer() rename.Renamer {
+func (w *World) Renamer() rename.Runner {
 	return rename.New(locate.New(w.lookup()), w.creator())
 }
 
@@ -142,7 +142,7 @@ func (v spaceView) Get(id string) (
 	return locale.Space{}, fmt.Errorf("no space %s", id)
 }
 
-func (w *World) Get(key string) (stored store.Stored) {
+func (w *World) Get(key string) (stored store.Entry) {
 	return w.folders[Space][key]
 }
 

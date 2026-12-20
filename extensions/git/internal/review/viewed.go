@@ -12,7 +12,7 @@ import (
 )
 
 func readViewed(
-	rec record.Records,
+	rec record.Store,
 	owner string,
 ) (
 	marks map[string]string,

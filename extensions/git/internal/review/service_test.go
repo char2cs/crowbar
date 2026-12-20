@@ -73,7 +73,7 @@ func asConflict(err error) error {
 }
 
 type callsAdapter struct {
-	calls *call.Calls
+	calls *call.Fake
 }
 
 func (a callsAdapter) List(topic string) []string {

@@ -13,7 +13,7 @@ type Ports struct {
 	Folders     row.Folders
 	Lister      row.Lister
 	Locks       remote.Checker
-	Threads     thread.Threads
+	Threads     thread.Source
 	Forge       schedule.Forge
 	Runner      wiregit.Runner
 	Statuses    chip.Statuses

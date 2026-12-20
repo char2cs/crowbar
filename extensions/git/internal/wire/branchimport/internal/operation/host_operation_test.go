@@ -149,12 +149,12 @@ type hostFolders struct {
 }
 
 func (f hostFolders) List(space string) (
-	stored []store.Stored,
+	stored []store.Entry,
 	err error,
 ) {
 	listed, err := f.host.Folders.List(space)
 	for _, entry := range listed {
-		stored = append(stored, store.Stored{ID: entry.ID, Rev: entry.Rev, Spec: folderSpec(entry.Spec)})
+		stored = append(stored, store.Entry{ID: entry.ID, Rev: entry.Rev, Spec: folderSpec(entry.Spec)})
 	}
 	return stored, err
 }
@@ -164,14 +164,14 @@ func (f hostFolders) Upsert(
 	spec record.Spec,
 	rev uint64,
 ) (
-	stored store.Stored,
+	stored store.Entry,
 	err error,
 ) {
 	upserted, err := f.host.Folders.Upsert(fakeSpec(space, spec), &rev)
 	if err != nil {
-		return store.Stored{}, err
+		return store.Entry{}, err
 	}
-	return store.Stored{ID: upserted.ID, Rev: upserted.Rev, Spec: spec}, nil
+	return store.Entry{ID: upserted.ID, Rev: upserted.Rev, Spec: spec}, nil
 }
 
 func (f hostFolders) AllocatePath(
@@ -201,7 +201,7 @@ func (h hostThreads) Create(spec domainthreadx.Spec) (
 	id string,
 	err error,
 ) {
-	return h.host.Threads.Create(domainthread.ThreadSpec{SpaceID: spec.SpaceID, Folder: spec.Folder})
+	return h.host.Threads.Create(domainthread.Spec{SpaceID: spec.SpaceID, Folder: spec.Folder})
 }
 
 func operationPort(host *fake.Host) *hostoperation.Port {
@@ -281,7 +281,7 @@ const spaceID = "space-1"
 
 const pendingID = "thread-pending"
 
-func folderSpec(spec domainfolder.FolderSpec) record.Spec {
+func folderSpec(spec domainfolder.Spec) record.Spec {
 	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
@@ -302,8 +302,8 @@ func folderSpec(spec domainfolder.FolderSpec) record.Spec {
 func fakeSpec(
 	space string,
 	spec record.Spec,
-) domainfolder.FolderSpec {
-	return domainfolder.FolderSpec{
+) domainfolder.Spec {
+	return domainfolder.Spec{
 		SpaceID: space,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
@@ -316,7 +316,7 @@ func fakeSpec(
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     domainfolder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     domainfolder.State{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }

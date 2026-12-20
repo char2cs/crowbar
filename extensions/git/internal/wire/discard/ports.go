@@ -15,12 +15,12 @@ type Ports struct {
 	Folders    row.Folders
 	Locks      wirefolder.Checker
 	Worktrees  row.Lister
-	Threads    thread.Threads
+	Threads    thread.Source
 	Checkouts  tree.Worktrees
 	Roots      worktree.Roots
 	Merge      risk.Merge
 	Defaults   risk.Defaults
-	Operations operation.Operations
+	Operations operation.Source
 	Git        port.Git
 	Logger     port.Logger
 }

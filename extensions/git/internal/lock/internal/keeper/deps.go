@@ -9,7 +9,7 @@ import (
 
 type Deps struct {
 	Store       record.Store
-	Badges      badge.Badges
-	Actions     action.Actions
+	Badges      badge.Store
+	Actions     action.Store
 	Constraints rule.Constraints
 }

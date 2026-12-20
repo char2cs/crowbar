@@ -17,13 +17,13 @@ const (
 )
 
 type Fs struct {
-	faults *fault.Faults
+	faults *fault.Fake
 	clock  *clock.Clock
 	nodes  map[string]fsNode
 }
 
 func NewFs(
-	faults *fault.Faults,
+	faults *fault.Fake,
 	clock *clock.Clock,
 ) *Fs {
 	return &Fs{faults: faults, clock: clock, nodes: map[string]fsNode{rootPath: {dir: true}}}
@@ -63,7 +63,7 @@ func (f *Fs) Write(
 }
 
 func (f *Fs) List(name string) (
-	entries []FsEntry,
+	entries []Entry,
 	err error,
 ) {
 	if err = f.faults.Trip(fault.CallFsList); err != nil {
@@ -82,16 +82,16 @@ func (f *Fs) List(name string) (
 }
 
 func (f *Fs) Stat(name string) (
-	entry FsEntry,
+	entry Entry,
 	err error,
 ) {
 	if err = f.faults.Trip(fault.CallFsStat); err != nil {
-		return FsEntry{}, err
+		return Entry{}, err
 	}
 	clean := path.Clean(name)
 	node, found := f.nodes[clean]
 	if !found {
-		return FsEntry{}, fault.NewError(fault.KindNotFound, missingPath+name)
+		return Entry{}, fault.NewError(fault.KindNotFound, missingPath+name)
 	}
 	return entryOf(clean, node), nil
 }
@@ -167,8 +167,8 @@ func (f *Fs) below(dir string) []string {
 func entryOf(
 	name string,
 	node fsNode,
-) FsEntry {
-	return FsEntry{
+) Entry {
+	return Entry{
 		Name:       path.Base(name),
 		Dir:        node.dir,
 		Size:       uint64(len(node.data)),

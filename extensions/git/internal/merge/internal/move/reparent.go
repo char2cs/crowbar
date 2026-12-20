@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/plan"
 )
 
-func (m reparenter) Reparent(req ReparentRequest) (
+func (m mover) Reparent(req ReparentRequest) (
 	outcome plan.Outcome,
 	err error,
 ) {

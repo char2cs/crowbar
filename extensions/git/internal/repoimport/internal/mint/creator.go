@@ -11,14 +11,14 @@ type Creator interface {
 		req locale.Request,
 		top string,
 	) (
-		stored store.Stored,
+		stored store.Entry,
 		err error,
 	)
 	Mint(
 		space string,
-		stored store.Stored,
+		stored store.Entry,
 	) (
-		minted store.Stored,
+		minted store.Entry,
 		err error,
 	)
 	Upsert(
@@ -26,7 +26,7 @@ type Creator interface {
 		spec record.Spec,
 		rev uint64,
 	) (
-		stored store.Stored,
+		stored store.Entry,
 		err error,
 	)
 }

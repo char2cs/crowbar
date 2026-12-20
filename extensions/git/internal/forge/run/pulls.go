@@ -16,7 +16,7 @@ func bestPull(pulls []forgepull.Pull) (
 	return best, found
 }
 
-func (c *CliRunner) BranchPull(
+func (c *cliRunner) BranchPull(
 	cwd string,
 	branch string,
 	pulls []forgepull.Pull,
@@ -32,7 +32,7 @@ func (c *CliRunner) BranchPull(
 	return &chosen, nil
 }
 
-func (c *CliRunner) owns(
+func (c *cliRunner) owns(
 	cwd string,
 	branch string,
 	p forgepull.Pull,

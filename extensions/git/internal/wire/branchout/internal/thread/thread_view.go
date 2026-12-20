@@ -4,11 +4,11 @@ import (
 	domainthread "github.com/char2cs/crowbar/extensions/git/internal/branchout/thread"
 )
 
-type ThreadView struct {
-	Threads Threads
+type threadView struct {
+	Threads Source
 }
 
-func (v ThreadView) Get(id string) (
+func (v threadView) Get(id string) (
 	thread domainthread.Thread,
 	err error,
 ) {
@@ -28,7 +28,7 @@ func (v ThreadView) Get(id string) (
 	return thread, nil
 }
 
-func (v ThreadView) Move(
+func (v threadView) Move(
 	thread string,
 	folder string,
 	prepare string,

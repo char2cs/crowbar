@@ -4,11 +4,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
-type ParentStart struct {
+type parentStart struct {
 	Starts ParentStarts
 }
 
-func (p ParentStart) ParentStart(
+func (p parentStart) ParentStart(
 	repo string,
 	parent provision.Parent,
 ) string {

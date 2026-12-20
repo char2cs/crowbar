@@ -4,11 +4,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
 )
 
-type Starter struct {
-	Operations Operations
+type starter struct {
+	Operations Source
 }
 
-func (s Starter) Start(
+func (s starter) Start(
 	kind string,
 	label string,
 	folder string,

@@ -2,9 +2,10 @@ package constraint_test
 
 import (
 	"errors"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"reflect"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 
 	"go.bytecodealliance.org/cm"
 
@@ -65,7 +66,7 @@ func fakeRulesOf(rules []witconstraints.Constraint) (mapped []domainconstraint.C
 	return mapped
 }
 
-func tableOf(source *domainconstraint.Constraints) constraint.Imports {
+func tableOf(source *domainconstraint.Fake) constraint.Imports {
 	return constraint.Imports{
 		Set: func(
 			target witconstraints.Target,

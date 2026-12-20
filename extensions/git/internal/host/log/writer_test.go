@@ -11,7 +11,7 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-func levelOf(level witlog.Level) fakelog.LogLevel {
+func levelOf(level witlog.Level) fakelog.Level {
 	switch level {
 	case witlog.LevelDebug:
 		return fakelog.LevelDebug
@@ -71,7 +71,7 @@ func TestWriterWritesAtTheMatchingLevel(t *testing.T) {
 	writer := log.NewWriter(tableOf(sink))
 	writer.Debug("fetched")
 	writer.Warn("slow")
-	requireEqual(t, sink.Entries(), []fakelog.LogEntry{
+	requireEqual(t, sink.Entries(), []fakelog.Entry{
 		{Level: fakelog.LevelDebug, Message: "fetched"},
 		{Level: fakelog.LevelWarn, Message: "slow"},
 	})

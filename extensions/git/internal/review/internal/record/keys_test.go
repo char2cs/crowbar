@@ -266,7 +266,7 @@ func (a storageAdapter) Delete(
 }
 
 type callsAdapter struct {
-	calls *domaincall.Calls
+	calls *domaincall.Fake
 }
 
 func (a callsAdapter) List(topic string) []string {

@@ -9,12 +9,12 @@ import (
 
 const callTimeout = 30 * time.Second
 
-type CliRunner struct {
+type cliRunner struct {
 	exec Exec
 }
 
-func NewCLIRunner(exec Exec) *CliRunner {
-	return &CliRunner{exec: exec}
+func NewCLIRunner(exec Exec) *cliRunner {
+	return &cliRunner{exec: exec}
 }
 
 func NewCall(
@@ -25,7 +25,7 @@ func NewCall(
 	return Call{Tool: tool, Cwd: cwd, Args: args, Timeout: callTimeout}
 }
 
-func (c *CliRunner) Run(call Call) (
+func (c *cliRunner) Run(call Call) (
 	stdout string,
 	err error,
 ) {

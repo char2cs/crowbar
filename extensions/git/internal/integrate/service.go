@@ -1,7 +1,6 @@
 package integrate
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/combine"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/commit"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/lifecycle"
@@ -10,25 +9,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/strategy"
 )
 
-type Integrator interface {
-	Merge(req MergeRequest) (
-		result MergeResult,
-		err error,
-	)
-	Reparent(req ReparentRequest) (
-		result ReparentResult,
-		err error,
-	)
-	Actions() (
-		routes map[string]route.ActionFunc,
-		retryFunc route.ActionFunc,
-	)
-}
-
 type service struct {
-	committer  commit.Committer
+	committer  commit.Runner
 	merger     combine.Merger
-	reparenter reparent.Reparenter
+	reparenter reparent.Runner
 	retrier    retry.Retrier
 	strategist strategy.Strategist
 }

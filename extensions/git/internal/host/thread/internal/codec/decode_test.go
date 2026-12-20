@@ -21,9 +21,9 @@ type decodeCase struct {
 
 func (c decodeCase) run(t *testing.T) {
 	_, reader, _, host := threadfake.NewPort(t.TempDir())
-	host.Threads.Seed(domainthread.ThreadInfo{
+	host.Threads.Seed(domainthread.Info{
 		ID: "t1", SpaceID: "s1", Title: "title", Provider: "claude", State: c.fakeState,
-		LastTurn:    &domainturn.TurnInfo{ID: "turn-1", Status: c.status, Text: text("reply")},
+		LastTurn:    &domainturn.Info{ID: "turn-1", Status: c.status, Text: text("reply")},
 		PendingMove: text("wt:/b"), MoveFailed: text("nope"),
 	}, "wt:/a")
 	found, err := reader.Get("t1")
@@ -52,7 +52,7 @@ func TestGetDecodesEveryField(t *testing.T) {
 
 func TestGetDecodesAbsentOptionals(t *testing.T) {
 	_, reader, _, host := threadfake.NewPort(t.TempDir())
-	host.Threads.Seed(domainthread.ThreadInfo{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
+	host.Threads.Seed(domainthread.Info{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
 	found, err := reader.Get("t1")
 	requireNoError(t, err)
 	want := state.Thread{ID: "t1", SpaceID: "s1", State: state.Ready}

@@ -20,7 +20,7 @@ const (
 	waitTimedOut       = "No new review comments arrived. Call wait_for_review_comments again to keep watching."
 )
 
-func (s *Waiter) Handle(
+func (s *Wait) Handle(
 	call invocation.Call,
 	raw string,
 ) (
@@ -37,7 +37,7 @@ func (s *Waiter) Handle(
 		return answer.ToolOutcome{}, fmt.Errorf(waitFailed, err)
 	}
 	if waiting := needingAttention(threads); len(waiting) > 0 {
-		return invoke.Done(render.RenderPending(waiting)), nil
+		return invoke.Done(render.Pending(waiting)), nil
 	}
 	waitID, err := s.deps.Pending.Pending(
 		waitMillis(in.TimeoutSeconds),

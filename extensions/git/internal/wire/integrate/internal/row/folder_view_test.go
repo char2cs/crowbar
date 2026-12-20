@@ -36,7 +36,7 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 	r.seed(placeholder, r.repoKey(), "")
 	r.seed("user:1", key, "/somewhere")
 	busy, _ := r.host.Folders.Find(spaceID, key)
-	busy.Spec.State = domainfolder.FolderState{Phase: domainfolder.PhaseBusy}
+	busy.Spec.State = domainfolder.State{Phase: domainfolder.PhaseBusy}
 	if _, err := r.host.Folders.Upsert(busy.Spec, nil); err != nil {
 		t.Fatalf("busy: %v", err)
 	}
@@ -184,7 +184,7 @@ func (r *rig) seed(
 	path string,
 ) {
 	r.t.Helper()
-	spec := domainfolder.FolderSpec{SpaceID: spaceID, Key: key, Path: &path, State: domainfolder.FolderState{Phase: domainfolder.PhaseReady}}
+	spec := domainfolder.Spec{SpaceID: spaceID, Key: key, Path: &path, State: domainfolder.State{Phase: domainfolder.PhaseReady}}
 	if parent != "" {
 		spec.Parent = &parent
 	}
@@ -280,7 +280,7 @@ type refreshedFolders struct {
 
 func (r *refreshedFolders) Refresh(
 	_ string,
-	stored store.Stored,
+	stored store.Entry,
 ) error {
 	r.keys = append(r.keys, stored.Spec.Key)
 	return r.failure
@@ -310,7 +310,7 @@ func (h hostFolders) SetState(
 	if !ok {
 		return fault.NewError(fault.KindNotFound, key)
 	}
-	found.Spec.State = domainfolder.FolderState{Phase: string(state.Phase), Detail: state.Detail}
+	found.Spec.State = domainfolder.State{Phase: string(state.Phase), Detail: state.Detail}
 	_, err := h.host.Folders.Upsert(found.Spec, &found.Rev)
 	return err
 }

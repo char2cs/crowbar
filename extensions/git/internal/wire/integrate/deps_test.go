@@ -2,11 +2,12 @@ package integrate_test
 
 import (
 	"errors"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 
 	"go.bytecodealliance.org/cm"
 
@@ -64,7 +65,7 @@ func (h hostFolders) SetState(
 	if !ok {
 		return fault.NewError(fault.KindNotFound, key)
 	}
-	found.Spec.State = folder.FolderState{Phase: string(state.Phase), Detail: state.Detail}
+	found.Spec.State = folder.State{Phase: string(state.Phase), Detail: state.Detail}
 	_, err := h.host.Folders.Upsert(found.Spec, &found.Rev)
 	return err
 }
@@ -264,12 +265,12 @@ func (fixedStrategy) SetStrategy(
 }
 
 type storedFolders struct {
-	stored  []store.Stored
+	stored  []store.Entry
 	failure error
 }
 
 func (s storedFolders) List(string) (
-	folders []store.Stored,
+	folders []store.Entry,
 	err error,
 ) {
 	return s.stored, s.failure
@@ -282,7 +283,7 @@ type refreshedFolders struct {
 
 func (r *refreshedFolders) Refresh(
 	_ string,
-	stored store.Stored,
+	stored store.Entry,
 ) error {
 	r.keys = append(r.keys, stored.Spec.Key)
 	return r.failure
@@ -348,7 +349,7 @@ func (r *rig) seed(
 	path string,
 ) {
 	r.t.Helper()
-	spec := folder.FolderSpec{SpaceID: spaceID, Key: key, Path: &path, State: folder.FolderState{Phase: folder.PhaseReady}}
+	spec := folder.Spec{SpaceID: spaceID, Key: key, Path: &path, State: folder.State{Phase: folder.PhaseReady}}
 	if parent != "" {
 		spec.Parent = &parent
 	}

@@ -122,8 +122,8 @@ func runMigration(
 ) {
 	t.Helper()
 	host = fake.NewHost(t.TempDir())
-	turn := turn.TurnInfo{ID: turnID}
-	host.Threads.Seed(fakethread.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
+	turn := turn.Info{ID: turnID}
+	host.Threads.Seed(fakethread.Info{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
 	host.Migration.Provide(entries...)
 	notices = map[string]report.Notice{}
 	deps := wire.NewDeps(wire.Ports{

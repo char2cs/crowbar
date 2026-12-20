@@ -1,6 +1,6 @@
 package join
 
-func (m merger) mergeCommit(
+func (m joiner) mergeCommit(
 	dir string,
 	branch string,
 ) error {

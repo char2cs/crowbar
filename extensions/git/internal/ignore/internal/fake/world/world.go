@@ -134,14 +134,6 @@ func Tree() listing.Checkout {
 	return listing.Checkout{Key: TreeKey, Root: TreeRoot, Kind: listing.KindWorktree, BadgeKey: RepoKey}
 }
 
-type Reporter interface {
-	Helper()
-	Fatalf(
-		format string,
-		args ...any,
-	)
-}
-
 func RequireNoError(
 	t Reporter,
 	err error,

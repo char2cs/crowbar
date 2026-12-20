@@ -9,16 +9,16 @@ import (
 )
 
 type Storage struct {
-	faults  *fault.Faults
-	entries map[string]StorageEntry
+	faults  *fault.Fake
+	entries map[string]Entry
 	blobs   map[string][]byte
 	racing  map[string][]byte
 }
 
-func NewStorage(faults *fault.Faults) *Storage {
+func NewStorage(faults *fault.Fake) *Storage {
 	return &Storage{
 		faults:  faults,
-		entries: map[string]StorageEntry{},
+		entries: map[string]Entry{},
 		blobs:   map[string][]byte{},
 		racing:  map[string][]byte{},
 	}
@@ -28,15 +28,15 @@ func SetOp(
 	key string,
 	value []byte,
 	ifRevision *uint64,
-) StorageOp {
-	return StorageOp{Key: key, Value: value, IfRevision: ifRevision}
+) Op {
+	return Op{Key: key, Value: value, IfRevision: ifRevision}
 }
 
 func DeleteOp(
 	key string,
 	ifRevision *uint64,
-) StorageOp {
-	return StorageOp{Key: key, IfRevision: ifRevision, Removes: true}
+) Op {
+	return Op{Key: key, IfRevision: ifRevision, Removes: true}
 }
 
 func (s *Storage) RaceWrite(
@@ -47,12 +47,12 @@ func (s *Storage) RaceWrite(
 }
 
 func (s *Storage) Get(key string) (
-	entry StorageEntry,
+	entry Entry,
 	found bool,
 	err error,
 ) {
 	if err = s.faults.Trip(fault.CallStorageGet); err != nil {
-		return StorageEntry{}, false, err
+		return Entry{}, false, err
 	}
 	entry, found = s.entries[key]
 	entry.Value = slices.Clone(entry.Value)
@@ -92,7 +92,7 @@ func (s *Storage) Delete(
 	return nil
 }
 
-func (s *Storage) Batch(ops []StorageOp) error {
+func (s *Storage) Batch(ops []Op) error {
 	if err := s.faults.Trip(fault.CallStorageBatch); err != nil {
 		return err
 	}
@@ -181,7 +181,7 @@ func (s *Storage) guard(
 	return nil
 }
 
-func (s *Storage) apply(op StorageOp) {
+func (s *Storage) apply(op Op) {
 	if op.Removes {
 		delete(s.entries, op.Key)
 		return
@@ -194,7 +194,7 @@ func (s *Storage) put(
 	value []byte,
 ) (revision uint64) {
 	revision = s.entries[key].Revision + 1
-	s.entries[key] = StorageEntry{Value: slices.Clone(value), Revision: revision}
+	s.entries[key] = Entry{Value: slices.Clone(value), Revision: revision}
 	return revision
 }
 

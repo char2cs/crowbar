@@ -7,15 +7,15 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 )
 
-type Patterns struct {
+type patterns struct {
 	pusher Pusher
 }
 
-func NewPatterns(pusher Pusher) Patterns {
-	return Patterns{pusher: pusher}
+func NewPatterns(pusher Pusher) patterns {
+	return patterns{pusher: pusher}
 }
 
-func (p Patterns) SetIgnorePatterns(
+func (p patterns) SetIgnorePatterns(
 	space string,
 	key string,
 	patterns []string,

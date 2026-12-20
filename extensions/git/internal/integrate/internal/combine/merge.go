@@ -23,7 +23,7 @@ const (
 	nonLeafRefusal       = "rebase forbidden for non-leaf child"
 )
 
-func (s *merger) Merge(req MergeRequest) (
+func (s *combiner) Merge(req MergeRequest) (
 	result MergeResult,
 	err error,
 ) {
@@ -40,12 +40,12 @@ func (s *merger) Merge(req MergeRequest) (
 		return MergeResult{}, err
 	}
 	if strategy == lock.StrategyRebase && all.HasOwnedChild(child.Key) {
-		return MergeResult{}, refuse.RefusedError{Reason: nonLeafRefusal}
+		return MergeResult{}, refuse.Error{Reason: nonLeafRefusal}
 	}
 	return s.runMerge(req.Space, strategy, child, parent)
 }
 
-func (s *merger) runMerge(
+func (s *combiner) runMerge(
 	space string,
 	strategy lock.Strategy,
 	child kind.Folder,
@@ -77,11 +77,11 @@ func mergePair(
 ) {
 	child, found := all.Find(key)
 	if !found || child.Kind != kind.Worktree {
-		return kind.Folder{}, kind.Folder{}, refuse.RefusedError{Reason: refuse.NoBranchRefusal}
+		return kind.Folder{}, kind.Folder{}, refuse.Error{Reason: refuse.NoBranchRefusal}
 	}
 	parent, found = all.OwnedParent(child)
 	if !found {
-		return kind.Folder{}, kind.Folder{}, refuse.RefusedError{Reason: noParentRefusal}
+		return kind.Folder{}, kind.Folder{}, refuse.Error{Reason: noParentRefusal}
 	}
 	if err = refuseParent(parent); err != nil {
 		return kind.Folder{}, kind.Folder{}, err
@@ -94,10 +94,10 @@ func mergePair(
 
 func refuseParent(parent kind.Folder) error {
 	if parent.Kind == kind.Placeholder {
-		return refuse.RefusedError{Reason: unprovisionedRefusal}
+		return refuse.Error{Reason: unprovisionedRefusal}
 	}
 	if parent.Locked {
-		return refuse.RefusedError{Reason: parentLockedRefusal}
+		return refuse.Error{Reason: parentLockedRefusal}
 	}
 	return nil
 }
@@ -112,7 +112,7 @@ func busyKey(
 	return parent.Key
 }
 
-func (s *merger) strategyOf(
+func (s *combiner) strategyOf(
 	req MergeRequest,
 	child kind.Folder,
 ) (

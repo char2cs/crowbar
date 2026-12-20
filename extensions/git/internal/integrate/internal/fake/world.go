@@ -93,7 +93,7 @@ func (w *World) Service() integrate.Integrator {
 	return integrate.New(w.Deps())
 }
 
-func (w *World) Committer() commit.Committer {
+func (w *World) Committer() commit.Runner {
 	return commit.New(lifecycle.NewSession(w.Deps()))
 }
 
