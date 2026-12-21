@@ -3,8 +3,9 @@ package app
 import (
 	"sync"
 
+	extsubmit "github.com/char2cs/crowbar/api/internal/engine/extension/submit"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
 type newthreadFlows struct {
@@ -17,7 +18,6 @@ type newthreadFlows struct {
 
 func newNewthread(
 	in Inputs,
-	slots *extension.SlotCaller,
 	running *sync.WaitGroup,
 ) newthreadFlows {
 	repos := in.Repositories
@@ -26,11 +26,11 @@ func newNewthread(
 	host := in.Engines.Extensions
 	fail := newthread.NewFail(threads, repos.Operation.Settler)
 	start := newthread.NewStart(repos.Folder, repos.Operation.Reader, repos.Operation.Progressor, repos.Operation.Settler, threads, fail)
-	pull := newthread.NewPull(extension.NewFooters(slots))
+	pull := newthread.NewPull(extsubmit.NewFooters(host))
 	place := newthread.NewPlace(repos.Folder, threads)
 	roster := newthread.NewRoster(repos.Folder, registry)
-	submit := newthread.NewSubmit(extension.NewSubmits(host), pull, place, repos.Operation.Intents, repos.Operation.Progressor, threads)
-	driver := newthread.NewRetryDriver(repos.Operation.Intents, repos.Operation.Progressor, repos.Folder, extension.NewRetries(host), pull, place)
+	submit := newthread.NewSubmit(extsubmit.NewSubmits(host), pull, place, repos.Operation.Intents, repos.Operation.Progressor, threads)
+	driver := newthread.NewRetryDriver(repos.Operation.Intents, repos.Operation.Progressor, repos.Folder, extsubmit.NewRetries(host), pull, place)
 	retry := newthread.NewRetry(repos.Operation.Reader, repos.Operation.Intents, threads, driver, start, fail)
 	return newthreadFlows{
 		create:      newthread.New(threads, repos.Operation.Starter, repos.Operation.Settler, repos.Folder, registry),

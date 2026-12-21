@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type brokenPaths struct{ world *world }
@@ -55,5 +55,5 @@ func TestFoldersResolveSurfacesAFilesystemFailure(t *testing.T) {
 	result, err := w.apiWithPaths(brokenPaths{world: w}).Upsert(w.userCtx(t), readySpec(repoKey, "/work/a"), nil)
 
 	require.NoError(t, err)
-	require.IsType(t, runtime.ErrorInvalid{}, wiredError(t, result.Err))
+	require.IsType(t, wittypes.ErrorInvalid{}, wiredError(t, result.Err))
 }

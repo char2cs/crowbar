@@ -9,10 +9,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	extensionengine "github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
-var _ = extensionengine.FolderPorts{Allocated: (*extension.Allocations)(nil)}
+var _ = wire.FolderPorts{Allocated: (*extension.Allocations)(nil)}
 
 func TestAllocationLister_ListsOnlyThePairsOwnPaths(t *testing.T) {
 	ctx := context.Background()

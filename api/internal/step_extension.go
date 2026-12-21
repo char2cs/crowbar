@@ -8,6 +8,8 @@ import (
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
 func openExtension(
@@ -33,7 +35,7 @@ func openExtension(
 
 func bindExtensionCrash(
 	bind func(run func(ctx context.Context, id string) error),
-	running *extension.Extension,
+	running extension.Extension,
 ) {
 	if bind == nil {
 		return
@@ -54,11 +56,11 @@ func extensionPorts(
 	e env,
 	in layers,
 ) (
-	ports extension.Ports,
+	ports wire.Ports,
 	storage *adapterextension.Storage,
 	err error,
 ) {
-	ports = extension.Ports{
+	ports = wire.Ports{
 		State:      in.state,
 		Broker:     in.broker,
 		Wasm:       in.wasm,
@@ -85,9 +87,9 @@ func extensionPorts(
 
 func extensionFolders(
 	in layers,
-) extension.FolderPorts {
+) wire.FolderPorts {
 	roles := in.repos.Folder.Extension
-	return extension.FolderPorts{
+	return wire.FolderPorts{
 		Lister:      roles.Folders,
 		Writer:      roles.Folders,
 		Ignore:      roles.Ignore,
@@ -100,22 +102,22 @@ func extensionFolders(
 
 func extensionThreads(
 	in layers,
-) extension.ThreadPorts {
+) wire.ThreadPorts {
 	threads := in.agent.ExtensionThreads()
-	return extension.ThreadPorts{Reader: threads, Creator: threads, Poster: threads, Mover: threads, Deleter: threads}
+	return wire.ThreadPorts{Reader: threads, Creator: threads, Poster: threads, Mover: threads, Deleter: threads}
 }
 
 func extensionOperations(
 	in layers,
-) extension.OperationPorts {
+) wire.OperationPorts {
 	ops := in.repos.Operation.Extension
-	return extension.OperationPorts{Starter: ops, Lease: ops, Cancel: ops, Finisher: ops}
+	return wire.OperationPorts{Starter: ops, Lease: ops, Cancel: ops, Finisher: ops}
 }
 
 func extensionStorage(
 	in layers,
 ) (
-	ports extension.StoragePorts,
+	ports wire.StoragePorts,
 	storage *adapterextension.Storage,
 	err error,
 ) {
@@ -128,7 +130,7 @@ func extensionStorage(
 	if err != nil {
 		return ports, nil, fmt.Errorf("storage blobs: %w", err)
 	}
-	return extension.StoragePorts{
+	return wire.StoragePorts{
 		Entries: entries, Writes: entries, Batches: entries,
 		Blobs: blobs, Puts: blobs, Usage: adapterextension.NewUsage(db),
 	}, adapterextension.NewStorage(entries, blobs), nil
@@ -137,21 +139,21 @@ func extensionStorage(
 func extensionStores(
 	in layers,
 ) (
-	stores extension.Stores,
+	stores wire.Stores,
 	err error,
 ) {
 	db := in.adapters.Store(adapter.Extension)
-	if stores.Idempotency, err = openRows[extension.IdempotencyRecord](db); err != nil {
+	if stores.Idempotency, err = openRows[record.Idempotency](db); err != nil {
 		return stores, err
 	}
-	if stores.Migration, err = openRows[extension.MigrationRecord](db); err != nil {
+	if stores.Migration, err = openRows[record.Migration](db); err != nil {
 		return stores, err
 	}
-	if stores.Constraints, err = openRows[extension.ConstraintRecord](db); err != nil {
+	if stores.Constraints, err = openRows[record.Constraint](db); err != nil {
 		return stores, err
 	}
-	if stores.Revisions, err = openRows[extension.RevisionRecord](db); err != nil {
+	if stores.Revisions, err = openRows[record.Revision](db); err != nil {
 		return stores, err
 	}
-	return stores, extension.MigrateDecorations(db)
+	return stores, wire.Migrate(db)
 }

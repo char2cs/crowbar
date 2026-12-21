@@ -6,16 +6,17 @@ import (
 	"strings"
 	"testing"
 
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	extshape "github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func TestRunner_ToolsCallOnExtension(t *testing.T) {
@@ -23,7 +24,7 @@ func TestRunner_ToolsCallOnExtension(t *testing.T) {
 	tests := []struct {
 		name     string
 		standing mcp.ExtcallStanding
-		result   runtime.ToolResult
+		result   wittypes.ToolResult
 		err      error
 		text     string
 		isError  bool
@@ -33,30 +34,30 @@ func TestRunner_ToolsCallOnExtension(t *testing.T) {
 		{
 			name:     "result is prefixed",
 			standing: mcp.ExtcallStanding{Name: "Git", Enabled: true, Granted: true},
-			result:   runtime.ToolResult{Text: "hello"},
+			result:   wittypes.ToolResult{Text: "hello"},
 			text:     "[from extension git]\nhello",
 			ran:      true,
 		},
 		{
 			name:     "control and tag characters are stripped",
 			standing: mcp.ExtcallStanding{Name: "Git", Enabled: true, Granted: true},
-			result:   runtime.ToolResult{Text: "a\x00b\u001b[0m\U000E0041c\nd\xff"},
+			result:   wittypes.ToolResult{Text: "a\x00b\u001b[0m\U000E0041c\nd\xff"},
 			text:     "[from extension git]\nab[0mc\nd",
 			ran:      true,
 		},
 		{
 			name:     "result over 1 MiB is cut and says so",
 			standing: mcp.ExtcallStanding{Name: "Git", Enabled: true, Granted: true},
-			result:   runtime.ToolResult{Text: long},
+			result:   wittypes.ToolResult{Text: long},
 			text:     "[from extension git]\n" + strings.Repeat("a", 1<<20) + "\n[result truncated: it exceeded 1 MiB]",
 			ran:      true,
 		},
 		{
 			name:     "images count toward the cap",
 			standing: mcp.ExtcallStanding{Name: "Git", Enabled: true, Granted: true},
-			result: runtime.ToolResult{
+			result: wittypes.ToolResult{
 				Text: "shot",
-				Images: []runtime.Tuple2[string, []uint8]{
+				Images: []witabi.Tuple2[string, []uint8]{
 					{F0: "image/png", F1: []byte("png")},
 					{F0: "image/png", F1: make([]byte, 1<<20)},
 				},
@@ -68,7 +69,7 @@ func TestRunner_ToolsCallOnExtension(t *testing.T) {
 		{
 			name:     "guest error result is an isError result",
 			standing: mcp.ExtcallStanding{Name: "Git", Enabled: true, Granted: true},
-			result:   runtime.ToolResult{Text: "no such branch", IsError: true},
+			result:   wittypes.ToolResult{Text: "no such branch", IsError: true},
 			text:     "[from extension git]\nno such branch",
 			isError:  true,
 			ran:      true,
@@ -122,7 +123,7 @@ func TestRunner_ToolsCallContext(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, r.extensions.calls, 1)
 	got := r.extensions.calls[0]
-	require.Equal(t, domainextension.ID("git"), got.id)
+	require.Equal(t, extension.ID("git"), got.id)
 	require.Equal(t, "branch_out", got.name)
 	require.JSONEq(t, `{"a":1}`, got.args)
 	require.Equal(t, "claude", got.provider)
@@ -130,8 +131,8 @@ func TestRunner_ToolsCallContext(t *testing.T) {
 	require.Equal(t, spaceID, got.call.SpaceID)
 	require.Equal(t, "/spaces/one", got.call.SpaceRoot)
 	require.Equal(t, "wt", got.call.FolderID)
-	require.Equal(t, extension.FolderKey("wt-key"), got.call.FolderKey)
-	require.Equal(t, extension.FolderKey("wt-key"), got.call.OwnedFolder)
+	require.Equal(t, extshape.FolderKey("wt-key"), got.call.FolderKey)
+	require.Equal(t, extshape.FolderKey("wt-key"), got.call.OwnedFolder)
 	require.Equal(t, thread.ID(threadID), got.call.ThreadID)
 	require.Equal(t, "/spaces/one/wt", got.call.Cwd)
 	require.Equal(t, trace.ID("id-1"), got.call.TraceID)

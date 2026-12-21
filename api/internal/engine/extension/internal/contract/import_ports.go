@@ -16,7 +16,7 @@ type ImportPorts struct {
 	Storage     StoragePorts
 	Constraints ConstraintsPorts
 	Decorations DecorationsPorts
-	Broker      *broker.Broker
+	Broker      broker.Broker
 	Random      io.Reader
 	Logger      *slog.Logger
 	Status      LogStatus

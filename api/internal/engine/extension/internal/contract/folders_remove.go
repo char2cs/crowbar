@@ -6,7 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -21,10 +22,10 @@ func (f *Folders) Remove(
 	space string,
 	key string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return folderResult(runtime.Unit{}, f.remove(ctx, space, model.FolderKey(key))), nil
+	return folderResult(witabi.Unit{}, f.remove(ctx, space, model.FolderKey(key))), nil
 }
 
 func (f *Folders) remove(

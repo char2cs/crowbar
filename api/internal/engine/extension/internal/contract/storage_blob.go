@@ -3,7 +3,8 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func (s *Storage) BlobPut(
@@ -11,7 +12,7 @@ func (s *Storage) BlobPut(
 	key string,
 	data []uint8,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return settledUnit(s.putBlob(ctx, key, data)), nil
@@ -41,7 +42,7 @@ func (s *Storage) BlobGet(
 	ctx context.Context,
 	key string,
 ) (
-	result runtime.Result[*[]uint8, runtime.Error],
+	result witabi.Result[*[]uint8, wittypes.Error],
 	err error,
 ) {
 	if err = checkStorageKey(key); err != nil {
@@ -61,7 +62,7 @@ func (s *Storage) BlobDelete(
 	ctx context.Context,
 	key string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return settledUnit(s.dropBlob(ctx, key)), nil
@@ -86,7 +87,7 @@ func (s *Storage) BlobList(
 	ctx context.Context,
 	prefix string,
 ) (
-	result runtime.Result[[]string, runtime.Error],
+	result witabi.Result[[]string, wittypes.Error],
 	err error,
 ) {
 	keys, listErr := s.ports.Blobs.ListBlobs(ctx, s.owner, prefix)

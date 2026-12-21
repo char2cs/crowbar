@@ -9,8 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type fakeLife struct {
@@ -81,8 +81,8 @@ func (f *fakeLife) Catalogue() registry.Catalogue {
 	return registry.Catalogue{Revision: 9}
 }
 
-func (f *fakeLife) SafeMode() engine.SafeMode {
-	return engine.SafeMode{}
+func (f *fakeLife) SafeMode() shape.SafeMode {
+	return shape.SafeMode{}
 }
 
 func TestNewWiresEveryRole(t *testing.T) {

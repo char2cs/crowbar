@@ -1,69 +1,11 @@
 package continuation
 
 import (
-	"sync"
-	"time"
-
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation/internal/role"
 )
 
 type Table struct {
-	clock    Clock
-	mu       sync.Mutex
-	waits    map[string]*wait
-	sequence uint64
-}
-
-func New(
-	clock Clock,
-) *Table {
-	return &Table{clock: clock, waits: map[string]*wait{}}
-}
-
-func (t *Table) settle(
-	w *wait,
-	result outcome,
-) outcome {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.settleLocked(w, result)
-}
-
-func (t *Table) settleLocked(
-	w *wait,
-	result outcome,
-) outcome {
-	if w.settled {
-		return w.result
-	}
-	w.settled = true
-	w.result = result
-	close(w.done)
-	return result
-}
-
-func (t *Table) owned(
-	owner extension.ID,
-	id string,
-) (
-	*wait,
-	error,
-) {
-	w, found := t.waits[id]
-	usable := found && w.owner == owner && !w.settled
-	if !usable {
-		return nil, model.Invalid{Reason: "unknown wait " + id}
-	}
-	return w, nil
-}
-
-func (w *wait) openOn(
-	owner extension.ID,
-	topic string,
-	now time.Time,
-) bool {
-	open := !w.settled && !now.After(w.deadline)
-	mine := w.owner == owner && w.topic == topic
-	return open && mine
+	Waiter  role.Waiter
+	Settler role.Settler
+	Closer  role.Closer
 }

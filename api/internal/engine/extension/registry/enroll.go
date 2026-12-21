@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
@@ -28,7 +29,7 @@ func NewEnroll(
 
 func (e *Enroll) Enroll(
 	ctx context.Context,
-	unpacked bundle.Unpacked,
+	unpacked unpack.Result,
 ) error {
 	offer, ask, storage, err := e.reader.Read(unpacked)
 	if err != nil {

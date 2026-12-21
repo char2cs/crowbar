@@ -8,16 +8,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func TestMoveFolder_NoMoveRuleMovesInCore(t *testing.T) {
 	tests := []struct {
 		name  string
-		rules []extension.ConstraintRule
+		rules []shape.ConstraintRule
 	}{
 		{"no rules", nil},
-		{"only a file-write deny", []extension.ConstraintRule{{On: "file-write", Effect: "deny", Reason: lockReason}}},
+		{"only a file-write deny", []shape.ConstraintRule{{On: "file-write", Effect: "deny", Reason: lockReason}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -34,9 +34,9 @@ func TestMoveFolder_NoMoveRuleMovesInCore(t *testing.T) {
 }
 
 func TestMoveFolder_DenyWinsOverRunWhateverTheOrder(t *testing.T) {
-	deny := extension.ConstraintRule{On: "move", Effect: "deny", Reason: lockReason}
-	run := extension.ConstraintRule{On: "move", Effect: "run", Then: reparentRule}
-	for _, rules := range [][]extension.ConstraintRule{{run, deny}, {deny, run}} {
+	deny := shape.ConstraintRule{On: "move", Effect: "deny", Reason: lockReason}
+	run := shape.ConstraintRule{On: "move", Effect: "run", Then: reparentRule}
+	for _, rules := range [][]shape.ConstraintRule{{run, deny}, {deny, run}} {
 		w := dragWorld()
 		w.extensions.rules["wt"] = rules
 

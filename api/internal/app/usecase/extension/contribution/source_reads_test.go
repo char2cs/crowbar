@@ -10,12 +10,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type fakeSource struct {
-	safe engine.SafeMode
+	safe shape.SafeMode
 }
 
 func (fakeSource) Contributions() registry.Snapshot {
@@ -26,7 +26,7 @@ func (fakeSource) Catalogue() registry.Catalogue {
 	return registry.Catalogue{Revision: 9}
 }
 
-func (f fakeSource) SafeMode() engine.SafeMode {
+func (f fakeSource) SafeMode() shape.SafeMode {
 	return f.safe
 }
 
@@ -114,11 +114,11 @@ func TestSafeModeView(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name string
-		safe engine.SafeMode
+		safe shape.SafeMode
 		want model.SafeModeView
 	}{
 		{name: "normal boot", want: model.SafeModeView{Blamed: []string{}}},
-		{name: "blamed ids", safe: engine.SafeMode{Active: true, Blamed: []domainextension.ID{"git", "demo"}}, want: model.SafeModeView{Active: true, Blamed: []string{"git", "demo"}}},
+		{name: "blamed ids", safe: shape.SafeMode{Active: true, Blamed: []domainextension.ID{"git", "demo"}}, want: model.SafeModeView{Active: true, Blamed: []string{"git", "demo"}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

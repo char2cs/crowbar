@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type testThreadsGetScopeCase struct {
@@ -17,11 +17,11 @@ type testThreadsGetScopeCase struct {
 	origin  func(*testing.T) origin.Origin
 	thread  thread.ID
 	arrange func(*threadsRig)
-	want    runtime.Error
+	want    wittypes.Error
 }
 
 func TestThreadsGetScope(t *testing.T) {
-	missing := runtime.ErrorNotFound{Value: "thread " + string(rigThread)}
+	missing := wittypes.ErrorNotFound{Value: "thread " + string(rigThread)}
 	tests := []testThreadsGetScopeCase{
 		{
 			name:    "a thread it created",
@@ -52,7 +52,7 @@ func TestThreadsGetScope(t *testing.T) {
 			arrange: func(r *threadsRig) { r.know(rigThread) },
 			want:    missing,
 		},
-		{name: "a thread that does not exist", origin: userOrigin, arrange: func(*threadsRig) {}, want: runtime.ErrorNotFound{Value: "thread " + string(rigThread)}},
+		{name: "a thread that does not exist", origin: userOrigin, arrange: func(*threadsRig) {}, want: wittypes.ErrorNotFound{Value: "thread " + string(rigThread)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)

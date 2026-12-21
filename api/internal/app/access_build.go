@@ -11,8 +11,8 @@ import (
 	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
 
@@ -34,7 +34,7 @@ func (a *Access) addFiles(
 ) {
 	repos := in.Repositories
 	bench := in.Engines.Workbench
-	constraints := extension.NewFolderConstraints(in.Engines.Extensions)
+	constraints := view.NewFolderConstraints(in.Engines.Extensions.Constraints)
 	folders := repos.Folder.Access.Folders
 	threads := fileaccess.New(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	spaces := fileaccess.NewSpace(folders, constraints, bench.File, bench.File, bench.File, bench.File)
@@ -92,6 +92,6 @@ func (a *Access) addExtensions(
 	host := in.Engines.Extensions
 	ui := extuiaccess.New(host, host, host, in.Repositories.Space.Reader, in.Repositories.Folder, holds)
 	a.ExtensionFiles, a.ExtensionActions = ui, ui
-	a.ExtensionStatuses = extension.NewStatuses(host)
+	a.ExtensionStatuses = view.NewStatuses(host.Status)
 	a.Decorations = decorationaccess.New(host)
 }

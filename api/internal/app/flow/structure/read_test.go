@@ -11,7 +11,7 @@ import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func TestTree_OneOffsetPerSourceDatabase(t *testing.T) {
@@ -81,16 +81,16 @@ func TestTree_DetachedFoldersAreFlaggedNotDropped(t *testing.T) {
 func TestTree_FileWriteDenyWithReason(t *testing.T) {
 	tests := []struct {
 		name   string
-		rules  []extension.ConstraintRule
+		rules  []shape.ConstraintRule
 		denied bool
 		reason string
 	}{
 		{"no rules", nil, false, ""},
-		{"move rule is not a write deny", []extension.ConstraintRule{{On: "move", Effect: "run"}}, false, ""},
-		{"file-write deny", []extension.ConstraintRule{{On: "file-write", Effect: "deny", Reason: lockReason}}, true, lockReason},
+		{"move rule is not a write deny", []shape.ConstraintRule{{On: "move", Effect: "run"}}, false, ""},
+		{"file-write deny", []shape.ConstraintRule{{On: "file-write", Effect: "deny", Reason: lockReason}}, true, lockReason},
 		{
 			"deny found beside other rules",
-			[]extension.ConstraintRule{{On: "move", Effect: "run"}, {On: "file-write", Effect: "deny", Reason: lockReason}},
+			[]shape.ConstraintRule{{On: "move", Effect: "run"}, {On: "file-write", Effect: "deny", Reason: lockReason}},
 			true,
 			lockReason,
 		},
@@ -114,7 +114,7 @@ func TestTree_UserFolderInsideLockedFolderInheritsTheDeny(t *testing.T) {
 		user("inside", "wt"),
 		user("outside", ""),
 	}, nil)
-	w.extensions.rules["wt"] = []extension.ConstraintRule{{On: "file-write", Effect: "deny", Reason: lockReason}}
+	w.extensions.rules["wt"] = []shape.ConstraintRule{{On: "file-write", Effect: "deny", Reason: lockReason}}
 
 	got, err := w.tree(t)
 

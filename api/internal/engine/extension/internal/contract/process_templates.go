@@ -2,7 +2,7 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 )
 
 type ProcessTemplates interface {
@@ -10,7 +10,7 @@ type ProcessTemplates interface {
 		extension extension.ID,
 		name string,
 	) (
-		command broker.Command,
+		command launch.Command,
 		declared bool,
 	)
 }

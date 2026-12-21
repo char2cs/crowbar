@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -11,8 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -53,7 +54,7 @@ func TestReaderReadsTheOfferTheAskAndTheStorageVersion(t *testing.T) {
 	e := newEnrolment(t)
 	e.pack.version = "1.1.0"
 
-	offer, ask, storage, err := registry.NewReader(e.pack).Read(bundle.Unpacked{ID: gitID, Version: "1.1.0"})
+	offer, ask, storage, err := registry.NewReader(e.pack).Read(unpack.Result{ID: gitID, Version: "1.1.0"})
 
 	require.NoError(t, err)
 	assert.Equal(t, gitID, offer.ID)
@@ -69,7 +70,7 @@ func TestReaderRefusesAnUnreadablePackage(t *testing.T) {
 	e := newEnrolment(t)
 	e.pack.err = errRead
 
-	_, _, _, err := registry.NewReader(e.pack).Read(bundle.Unpacked{ID: gitID, Version: "1.0.0"})
+	_, _, _, err := registry.NewReader(e.pack).Read(unpack.Result{ID: gitID, Version: "1.0.0"})
 
 	require.ErrorIs(t, err, errRead)
 }
@@ -98,16 +99,16 @@ func (c changed) apply(
 type bootOwnersCase struct {
 	name string
 	changed
-	id   domainextension.ID
-	want domainextension.BootOpStanding
+	id   extension.ID
+	want extension.BootOpStanding
 }
 
 func TestBootOwnersStanding(t *testing.T) {
 	tests := []bootOwnersCase{
-		{name: "an enabled extension with every grant approved", id: gitID, want: domainextension.BootOpStanding{Name: "Git", On: true, Approved: true}},
-		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: domainextension.BootOpStanding{Name: "Git", On: true}},
-		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: domainextension.BootOpStanding{Name: "Git", Approved: true}},
-		{name: "an extension that is not installed", id: "other", want: domainextension.BootOpStanding{Name: "other"}},
+		{name: "an enabled extension with every grant approved", id: gitID, want: extension.BootOpStanding{Name: "Git", On: true, Approved: true}},
+		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: extension.BootOpStanding{Name: "Git", On: true}},
+		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: extension.BootOpStanding{Name: "Git", Approved: true}},
+		{name: "an extension that is not installed", id: "other", want: extension.BootOpStanding{Name: "other"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -133,16 +134,16 @@ const gitDescription = "Branches, worktrees and branch review for your threads."
 type callDirectoryCase struct {
 	name string
 	changed
-	id   domainextension.ID
-	want domainextension.ExtcallStanding
+	id   extension.ID
+	want extension.ExtcallStanding
 }
 
 func TestCallDirectoryStanding(t *testing.T) {
 	tests := []callDirectoryCase{
-		{name: "an enabled extension with every grant approved", id: gitID, want: domainextension.ExtcallStanding{Name: "Git", Description: gitDescription, Enabled: true, Granted: true}},
-		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: domainextension.ExtcallStanding{Name: "Git", Description: gitDescription, Enabled: true}},
-		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: domainextension.ExtcallStanding{Name: "Git", Description: gitDescription, Granted: true}},
-		{name: "an extension that is not installed", id: "other", want: domainextension.ExtcallStanding{Name: "other"}},
+		{name: "an enabled extension with every grant approved", id: gitID, want: extension.ExtcallStanding{Name: "Git", Description: gitDescription, Enabled: true, Granted: true}},
+		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: extension.ExtcallStanding{Name: "Git", Description: gitDescription, Enabled: true}},
+		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: extension.ExtcallStanding{Name: "Git", Description: gitDescription, Granted: true}},
+		{name: "an extension that is not installed", id: "other", want: extension.ExtcallStanding{Name: "other"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -214,13 +215,13 @@ var _ extensionlife.ReconcileRecords = (*registry.RecordList)(nil)
 
 type recordListCase struct {
 	name      string
-	installed []domainextension.ID
+	installed []extension.ID
 }
 
 func TestRecordListList(t *testing.T) {
 	tests := []recordListCase{
 		{name: "no extension"},
-		{name: "every installed extension", installed: []domainextension.ID{"alpha", "beta"}},
+		{name: "every installed extension", installed: []extension.ID{"alpha", "beta"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
@@ -237,7 +238,7 @@ func (c recordListCase) check(t *testing.T) {
 	listed, err := registry.NewRecordList(reg).List(ctx)
 
 	require.NoError(t, err)
-	var ids []domainextension.ID
+	var ids []extension.ID
 	for _, held := range listed {
 		ids = append(ids, held.ID)
 	}
@@ -250,7 +251,7 @@ type unreadableRecords struct {
 
 func (unreadableRecords) FindByKey(
 	context.Context,
-	domainextension.ID,
+	extension.ID,
 ) (
 	*registry.Record,
 	error,

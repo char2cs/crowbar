@@ -10,14 +10,15 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
+	extshape "github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
@@ -95,11 +96,11 @@ func (d *Dispatch) instructions(
 }
 
 func (d *Dispatch) callContext(
-	id domainextension.ID,
+	id extension.ID,
 	call dispatchCall,
 	found dispatchLocation,
 ) (
-	built extension.CallContext,
+	built extshape.CallContext,
 	err error,
 ) {
 	key, err := idempotency.NewKey(fmt.Sprintf("%s/%s/%s", call.owner, call.session, call.rpcID))
@@ -118,7 +119,7 @@ func (d *Dispatch) callContext(
 	built.TraceID = trace
 	built.IdempotencyKey = key
 	if found.caller.Folder.Owner().String() == id.String() {
-		built.FolderKey = extension.FolderKey(found.caller.Folder.OwnerKey)
+		built.FolderKey = extshape.FolderKey(found.caller.Folder.OwnerKey)
 	}
 	built.OwnedFolder = nearestOwned(found, id)
 	return built, nil
@@ -126,12 +127,12 @@ func (d *Dispatch) callContext(
 
 func nearestOwned(
 	found dispatchLocation,
-	id domainextension.ID,
-) extension.FolderKey {
+	id extension.ID,
+) extshape.FolderKey {
 	current := found.caller.Folder
 	for range len(found.tree.Folders()) {
 		if current.Owner().String() == id.String() {
-			return extension.FolderKey(current.OwnerKey)
+			return extshape.FolderKey(current.OwnerKey)
 		}
 		parent, exists := found.tree.Folder(current.Parent)
 		if !exists {
@@ -157,14 +158,14 @@ func refusalOf(
 func extensionID(
 	server string,
 ) (
-	id domainextension.ID,
+	id extension.ID,
 	err error,
 ) {
 	raw, ok := strings.CutPrefix(server, toolset.CoreServer+"_")
 	if !ok {
 		return "", fmt.Errorf("mcp: server %q: %w", server, toolset.ErrUnknownServer)
 	}
-	return domainextension.NewID(raw)
+	return extension.NewID(raw)
 }
 
 func argumentsOf(
@@ -178,7 +179,7 @@ func argumentsOf(
 
 func shape(
 	extensionID string,
-	result runtime.ToolResult,
+	result wittypes.ToolResult,
 ) extcallShaped {
 	text, images, truncated := capped(stripped(result.Text), result)
 	if truncated {
@@ -189,7 +190,7 @@ func shape(
 
 func capped(
 	text string,
-	result runtime.ToolResult,
+	result wittypes.ToolResult,
 ) (
 	kept string,
 	images []mcp.Image,

@@ -10,21 +10,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func TestFoldersWireCarriesEveryOptionalField(t *testing.T) {
 	tests := []struct {
 		name string
-		spec runtime.FolderSpec
+		spec wittypes.FolderSpec
 		want model.FolderSpec
 	}{
 		{
 			name: "all set",
-			spec: runtime.FolderSpec{
+			spec: wittypes.FolderSpec{
 				SpaceId: spaceID, Key: worktreeKey, Parent: ptr(repoKey), Path: ptr("/work/a/wt"),
-				Style: runtime.Style{Icon: "star", Font: runtime.FontMono, Label: "wt", Subtext: ptr("sub"), TitleFrom: runtime.TitleFromThread, View: ptr("v")},
-				State: runtime.FolderStateFailed{Value: "boom"}, ForThread: ptr(string(threadOne)),
+				Style: wittypes.Style{Icon: "star", Font: wittypes.FontMono, Label: "wt", Subtext: ptr("sub"), TitleFrom: wittypes.TitleFromThread, View: ptr("v")},
+				State: wittypes.FolderStateFailed{Value: "boom"}, ForThread: ptr(string(threadOne)),
 			},
 			want: model.FolderSpec{
 				SpaceID: spaceID, Key: worktreeKey, Parent: repoKey, Path: "/work/a/wt",
@@ -35,7 +35,7 @@ func TestFoldersWireCarriesEveryOptionalField(t *testing.T) {
 		},
 		{
 			name: "none set",
-			spec: runtime.FolderSpec{SpaceId: spaceID, Key: repoKey, State: runtime.FolderStateReady{}},
+			spec: wittypes.FolderSpec{SpaceId: spaceID, Key: repoKey, State: wittypes.FolderStateReady{}},
 			want: model.FolderSpec{
 				SpaceID: spaceID, Key: repoKey,
 				Style: style.Style{Font: style.FontHeading, TitleFrom: style.TitleFromThread},

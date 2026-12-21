@@ -8,7 +8,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
 const handoffOwner = domainextension.ID("git")
@@ -64,7 +63,7 @@ func importArgs(
 		Threads:   migrateThreads{threads: in.agent.Importer()},
 		Pending:   migratePending{migrateFolders: folders, importOperation: importOperation},
 		Drop:      migrateDrop{importOperation: importOperation},
-		Handoff:   extension.NewHandoff(in.stores, handoffOwner),
+		Handoff:   in.stores.Handoff(handoffOwner),
 		Terminals: migrateTerminals{sessions: in.sessions},
 		Moves:     migrateMoves{threads: in.agent.Threads()},
 		Clock:     e.clock,

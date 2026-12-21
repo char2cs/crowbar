@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const exportAction = "action"
@@ -15,7 +15,7 @@ func (e *Exports) Action(
 	built model.Context,
 	values string,
 ) (
-	result runtime.ActionResult,
+	result wittypes.ActionResult,
 	err error,
 ) {
 	return e.act(ctx, id, built, values, e.contract.callState(built))
@@ -27,7 +27,7 @@ func (e *Exports) Prepare(
 	built model.Context,
 	values string,
 ) (
-	result runtime.ActionResult,
+	result wittypes.ActionResult,
 	err error,
 ) {
 	return e.act(ctx, id, built, values, e.contract.prepareState(built))
@@ -40,7 +40,7 @@ func (e *Exports) act(
 	values string,
 	state *CallState,
 ) (
-	result runtime.ActionResult,
+	result wittypes.ActionResult,
 	err error,
 ) {
 	entered, cancel, wired, err := e.enterWith(ctx, built, state)
@@ -48,5 +48,5 @@ func (e *Exports) act(
 		return result, err
 	}
 	defer cancel()
-	return settled[runtime.ActionResult](e.instance.Call(entered, exportAction, id, wired, values))
+	return settled[wittypes.ActionResult](e.instance.Call(entered, exportAction, id, wired, values))
 }
