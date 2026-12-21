@@ -5,7 +5,7 @@ import (
 )
 
 func engineDirs() []string {
-	return slices.Concat(engineAgentDirs(), engineAgentStoreDirs(), engineExtensionDirs(), engineWorkbenchDirs())
+	return slices.Concat(engineAgentDirs(), engineAgentDescriptorDirs(), engineAgentModelDirs(), engineAgentSnapshotDirs(), engineAgentTranscriptDirs(), engineExtensionDirs(), engineWorkbenchDirs())
 }
 
 func engineAgentDirs() []string {
@@ -102,17 +102,27 @@ func engineAgentDirs() []string {
 	}
 }
 
-func engineAgentStoreDirs() []string {
+func engineAgentDescriptorDirs() []string {
 	return []string{
 		"internal/engine/agent/descriptor",
 		"internal/engine/agent/descriptor/internal/spec",
 		"internal/engine/agent/descriptor/internal/parse",
 		"internal/engine/agent/descriptor/internal/rule",
 		"internal/engine/agent/descriptor/internal/conform",
+	}
+}
+
+func engineAgentModelDirs() []string {
+	return []string{
 		"internal/engine/agent/internal/model/frame",
 		"internal/engine/agent/internal/model/ingest",
 		"internal/engine/agent/internal/model/ingest/delta",
 		"internal/engine/agent/internal/model/snapshot",
+	}
+}
+
+func engineAgentSnapshotDirs() []string {
+	return []string{
 		"internal/engine/agent/internal/snapshot/conversation",
 		"internal/engine/agent/internal/snapshot/feed",
 		"internal/engine/agent/internal/snapshot/feed/access",
@@ -121,6 +131,11 @@ func engineAgentStoreDirs() []string {
 		"internal/engine/agent/internal/snapshot/store",
 		"internal/engine/agent/internal/snapshot/store/runstate",
 		"internal/engine/agent/internal/snapshot/telemetry",
+	}
+}
+
+func engineAgentTranscriptDirs() []string {
+	return []string{
 		"internal/engine/agent/internal/transcript/admission",
 		"internal/engine/agent/internal/transcript/chatlog",
 		"internal/engine/agent/internal/transcript/chatlog/fold",

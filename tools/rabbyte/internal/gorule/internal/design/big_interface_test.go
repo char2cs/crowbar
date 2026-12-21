@@ -41,7 +41,7 @@ func TestBigInterface(t *testing.T) {
 			"example.com/m/deep":  {"c.go": "package deep\n\ntype C interface {\n\tC0()\n\tC1()\n\tC2()\n\tC3()\n\tC4()\n}\n"},
 		}, Want: []string{"a.go:5"}},
 		{Name: "package outside the module is not counted", Files: map[string]string{
-			"a.go": "package p\n\nimport \"example.com/elsewhere\"\n\ntype A interface {\n\telsewhere.B\n\tN0()\n\tN1()\n\tN2()\n\tN3()\n\tN4()\n\tN5()\n\tN6()\n\tN7()\n\tN8()\n\tN9()\n\tN10()\n\tN11()\n\t}\n",
+			"a.go": "package p\n\nimport \"example.com/elsewhere\"\n\ntype A interface {\n\telsewhere.B\n\tN0()\n\tN1()\n\tN2()\n\tN3()\n\tN4()\n\tN5()\n\tN6()\n\tN7()\n\tN8()\n\tN9()\n\tN10()\n\tN11()\n}\n",
 		}},
 		ruletest.Body("struct", "type A struct{}\n"),
 	})
