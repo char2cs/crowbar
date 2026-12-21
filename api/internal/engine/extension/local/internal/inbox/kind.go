@@ -1,4 +1,4 @@
-package role
+package inbox
 
 type Kind int
 

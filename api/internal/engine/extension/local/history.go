@@ -1,4 +1,4 @@
-package role
+package local
 
 import (
 	"context"

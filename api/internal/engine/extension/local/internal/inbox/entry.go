@@ -1,4 +1,4 @@
-package role
+package inbox
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"

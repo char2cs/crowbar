@@ -65,7 +65,7 @@ func authorOf(
 ) (
 	author string,
 ) {
-	author, err := installed.Author(id)
+	author, err := installed.Queueing.Author(id)
 	if err != nil {
 		return ""
 	}
