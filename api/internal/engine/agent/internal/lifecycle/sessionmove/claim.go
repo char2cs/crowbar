@@ -1,4 +1,4 @@
-package session
+package sessionmove
 
 import (
 	"context"
@@ -6,10 +6,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 )
 
-type ResumePromptSettler interface {
-	Settle(
+type Claim interface {
+	Claim(
 		ctx context.Context,
 		threadID string,
-		decide func(ledger.State) ([]ledger.Row, error),
+		providerID string,
+		sessionID string,
+		relayID string,
+	) (
+		[]ledger.Row,
+		error,
 	)
 }

@@ -13,37 +13,26 @@ import (
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type GiveUp interface {
-	GiveUp(
-		ctx context.Context,
-		owner string,
-		toThread string,
-		providerID string,
-		sessionID string,
-	) error
-}
-
-type giveUp struct {
-	store port.Ledger
-	live  table.Table[runlive.RunnerExit]
-	ender runner.Ender
-	touch progress.Snapshots
+type givingUp struct {
+	store      port.Ledger
+	live       table.Table[runlive.RunnerExit]
+	endOffLock func(ctx context.Context, runner model.Runner, cause string)
+	touch      progress.Snapshots
 }
 
 func NewGiveUp(
 	store port.Ledger,
 	live table.Table[runlive.RunnerExit],
-	ender runner.Ender,
+	endOffLock func(ctx context.Context, runner model.Runner, cause string),
 	touch progress.Snapshots,
 ) GiveUp {
-	return &giveUp{store: store, live: live, ender: ender, touch: touch}
+	return &givingUp{store: store, live: live, endOffLock: endOffLock, touch: touch}
 }
 
-func (g *giveUp) GiveUp(
+func (g *givingUp) GiveUp(
 	ctx context.Context,
 	owner string,
 	toThread string,
@@ -70,7 +59,7 @@ func (g *giveUp) GiveUp(
 		return nil
 	}
 	if carrier != "" {
-		g.ender.EndOffLock(ctx, runner, model.AgentExitMoved)
+		g.endOffLock(ctx, runner, model.AgentExitMoved)
 	}
 	g.touch.Touch(ctx, owner)
 	return nil

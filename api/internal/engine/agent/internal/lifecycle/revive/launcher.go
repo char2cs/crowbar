@@ -12,24 +12,22 @@ import (
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 )
 
 type Launcher[D any] struct {
-	Live     table.Table[runlive.RunnerExit]
-	phases   progress.Phases
-	provider resume.Provider
-	carrier  Carrier[D]
+	Live       table.Table[runlive.RunnerExit]
+	phases     progress.Phases
+	lastActive func(ctx context.Context, threadID string) (string, error)
+	carrier    Carrier[D]
 }
 
 func NewLauncher[D any](
 	live table.Table[runlive.RunnerExit],
 	phases progress.Phases,
-	provider resume.Provider,
+	lastActive func(ctx context.Context, threadID string) (string, error),
 	carrier Carrier[D],
 ) *Launcher[D] {
-	return &Launcher[D]{Live: live, phases: phases, provider: provider, carrier: carrier}
+	return &Launcher[D]{Live: live, phases: phases, lastActive: lastActive, carrier: carrier}
 }
 
 func (r *Launcher[D]) Target(
@@ -52,7 +50,7 @@ func (r *Launcher[D]) Target(
 	if isLive {
 		return "", false, nil
 	}
-	providerID, err = r.provider.LastActive(ctx, record.ID)
+	providerID, err = r.lastActive(ctx, record.ID)
 	if err != nil {
 		return "", false, fmt.Errorf("lifecycle: submit prompt: revive: %w", err)
 	}

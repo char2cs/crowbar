@@ -19,14 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Reconcile interface {
-	Reconcile(
-		ctx context.Context,
-		runnerID string,
-	) string
-}
-
-type reconcile struct {
+type reconciling struct {
 	forget  Forget
 	live    table.Table[runlive.RunnerExit]
 	store   port.Ledger
@@ -43,10 +36,10 @@ func NewReconcile(
 	retirer runnerdep.TurnRetirer,
 	touch progress.Snapshots,
 ) Reconcile {
-	return &reconcile{forget: forget, live: live, store: store, losses: losses, retirer: retirer, touch: touch}
+	return &reconciling{forget: forget, live: live, store: store, losses: losses, retirer: retirer, touch: touch}
 }
 
-func (r *reconcile) Reconcile(
+func (r *reconciling) Reconcile(
 	ctx context.Context,
 	runnerID string,
 ) string {
@@ -72,7 +65,7 @@ func (r *reconcile) Reconcile(
 	return reason
 }
 
-func (r *reconcile) claim(
+func (r *reconciling) claim(
 	runnerID string,
 ) (
 	claim table.Claim[runlive.RunnerExit],
@@ -88,7 +81,7 @@ func (r *reconcile) claim(
 	return claim, ok
 }
 
-func (r *reconcile) record(
+func (r *reconciling) record(
 	ctx context.Context,
 	threadID string,
 	exited modelrunner.Exited,

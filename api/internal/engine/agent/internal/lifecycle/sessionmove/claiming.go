@@ -10,20 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Claim interface {
-	Claim(
-		ctx context.Context,
-		threadID string,
-		providerID string,
-		sessionID string,
-		relayID string,
-	) (
-		[]ledger.Row,
-		error,
-	)
-}
-
-type claim struct {
+type claiming struct {
 	store  port.Ledger
 	owners port.LedgerOwners
 	giveUp GiveUp
@@ -34,10 +21,10 @@ func NewClaim(
 	owners port.LedgerOwners,
 	giveUp GiveUp,
 ) Claim {
-	return &claim{store: store, owners: owners, giveUp: giveUp}
+	return &claiming{store: store, owners: owners, giveUp: giveUp}
 }
 
-func (m *claim) Claim(
+func (m *claiming) Claim(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -56,7 +43,7 @@ func (m *claim) Claim(
 	}
 	st, err := m.store.State(ctx, threadID)
 	if err != nil {
-		return nil, fmt.Errorf("lifecycle: claim session: %w", err)
+		return nil, fmt.Errorf("lifecycle: claiming session: %w", err)
 	}
 	held, err := m.heldRelayID(ctx, owner, providerID, sessionID)
 	if err != nil {
@@ -70,7 +57,7 @@ func (m *claim) Claim(
 	return m.announce(ctx, threadID, providerID, sessionID, owner, held)
 }
 
-func (m *claim) announce(
+func (m *claiming) announce(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -95,7 +82,7 @@ func (m *claim) announce(
 	return rows, nil
 }
 
-func (m *claim) heldRelayID(
+func (m *claiming) heldRelayID(
 	ctx context.Context,
 	owner string,
 	providerID string,

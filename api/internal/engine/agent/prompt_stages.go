@@ -37,7 +37,7 @@ func newPromptStages(
 		termwaitAnswer:   termanswer.NewAnswerer(root.termwait, live.table.ByThread, ports.Terminal),
 		termwaitCommands: termcommand.NewCommands(live.table.ByThread, root.agents, ports.Ledger),
 		revive: revive.NewLauncher(
-			live.table, live.phases, root.capabilities.provider, reviveCarrier{prompt: sending},
+			live.table, live.phases, root.capabilities.provider.LastActive, reviveCarrier{prompt: sending},
 		),
 	}
 }

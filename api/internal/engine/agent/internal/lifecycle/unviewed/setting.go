@@ -4,28 +4,16 @@ import (
 	"sync"
 )
 
-type Set interface {
-	Add(
-		threadID string,
-	)
-	Remove(
-		threadID string,
-	)
-	Has(
-		threadID string,
-	) bool
-}
-
-type set struct {
+type setting struct {
 	mu      sync.Mutex
 	threads map[string]struct{}
 }
 
 func NewSet() Set {
-	return &set{threads: map[string]struct{}{}}
+	return &setting{threads: map[string]struct{}{}}
 }
 
-func (s *set) Add(
+func (s *setting) Add(
 	threadID string,
 ) {
 	s.mu.Lock()
@@ -33,7 +21,7 @@ func (s *set) Add(
 	s.threads[threadID] = struct{}{}
 }
 
-func (s *set) Remove(
+func (s *setting) Remove(
 	threadID string,
 ) {
 	s.mu.Lock()
@@ -41,7 +29,7 @@ func (s *set) Remove(
 	delete(s.threads, threadID)
 }
 
-func (s *set) Has(
+func (s *setting) Has(
 	threadID string,
 ) bool {
 	s.mu.Lock()

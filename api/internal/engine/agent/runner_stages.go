@@ -28,7 +28,7 @@ func newRunnerStages(
 	dirs := workdir.NewRunnerTmpDirs()
 	retirer := turnRetirer{ingest: root.ingest.exiting}
 	losses := resume.NewLosses(ports.Ledger, live.table, live.conns)
-	forget := exit.NewForget(injectionRecords{injections: root.promptBasics.injections}, live.surfaces, root.promptBasics.desk)
+	forget := exit.NewForget(injectionRecords{injections: root.promptBasics.injections}, live.surfaces, root.promptBasics.desk.ReleaseRunner)
 	reconcile := exit.NewReconcile(forget, live.table, ports.Ledger, losses, retirer, touch)
 	exits := exit.NewRunnerExitHandler(reconcile, live.table, live.locks, dirs, live.conns)
 	ending, displacing, closing := process.NewEnder(ports.Terminal, live.attached, live.conns, live.table, exits)

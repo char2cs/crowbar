@@ -18,21 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type End interface {
-	Viewed(
-		threadID string,
-	)
-	Unviewed(
-		ctx context.Context,
-		threadID string,
-	)
-	Changed(
-		threadID string,
-		st ledger.State,
-	)
-}
-
-type end struct {
+type ending struct {
 	store      port.Ledger
 	locks      exclusion.Locks
 	live       table.Table[runlive.RunnerExit]
@@ -49,28 +35,28 @@ func NewEnd(
 	background presence.Background,
 	unviewed Set,
 ) End {
-	return &end{
+	return &ending{
 		store: store, locks: locks, live: live, ender: ender, background: background, unviewed: unviewed,
 	}
 }
 
-func (e *end) Viewed(
+func (e *ending) Viewed(
 	threadID string,
 ) {
 	e.unviewed.Remove(threadID)
 }
 
-func (e *end) Unviewed(
+func (e *ending) Unviewed(
 	ctx context.Context,
 	threadID string,
 ) {
 	e.unviewed.Add(threadID)
 	e.background.Run(ctx, func(ctx context.Context) {
-		e.end(ctx, threadID)
+		e.ending(ctx, threadID)
 	})
 }
 
-func (e *end) Changed(
+func (e *ending) Changed(
 	threadID string,
 	st ledger.State,
 ) {
@@ -78,11 +64,11 @@ func (e *end) Changed(
 		return
 	}
 	e.background.Run(context.Background(), func(ctx context.Context) {
-		e.end(ctx, threadID)
+		e.ending(ctx, threadID)
 	})
 }
 
-func (e *end) end(
+func (e *ending) ending(
 	ctx context.Context,
 	threadID string,
 ) {
@@ -91,12 +77,12 @@ func (e *end) end(
 		return
 	}
 	if err := e.ender.EndMarked(ctx, runner); err != nil {
-		slog.WarnContext(ctx, "lifecycle: end an unviewed agent",
+		slog.WarnContext(ctx, "lifecycle: ending an unviewed agent",
 			"thread_id", threadID, "runner_id", runner.ID, "err", err)
 	}
 }
 
-func (e *end) decide(
+func (e *ending) decide(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -105,7 +91,7 @@ func (e *end) decide(
 ) {
 	unlock, err := e.locks.Lock(ctx, threadID)
 	if err != nil {
-		slog.WarnContext(ctx, "lifecycle: end an unviewed agent: hold the thread", "thread_id", threadID, "err", err)
+		slog.WarnContext(ctx, "lifecycle: ending an unviewed agent: hold the thread", "thread_id", threadID, "err", err)
 		return model.Runner{}, false
 	}
 	defer unlock()
@@ -119,7 +105,7 @@ func (e *end) decide(
 	}
 	rest, err := e.atRest(ctx, threadID)
 	if err != nil {
-		slog.WarnContext(ctx, "lifecycle: end an unviewed agent", "thread_id", threadID, "err", err)
+		slog.WarnContext(ctx, "lifecycle: ending an unviewed agent", "thread_id", threadID, "err", err)
 		return model.Runner{}, false
 	}
 	if !rest {
@@ -132,7 +118,7 @@ func (e *end) decide(
 	return view.Runner, true
 }
 
-func (e *end) atRest(
+func (e *ending) atRest(
 	ctx context.Context,
 	threadID string,
 ) (
