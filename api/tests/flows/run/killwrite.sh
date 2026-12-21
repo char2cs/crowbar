@@ -5,7 +5,6 @@ source_dir="$api_root/tests/extkit/testdata/workflow"
 pack_script="$api_root/../extensions/git/scripts/pack.sh"
 target=wasm32-wasip2
 
-
 pack_workflow() {
 	local manifest=$1 work=$2 out=$3
 	local stage="$work/stage"
