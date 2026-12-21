@@ -32,8 +32,8 @@ type discovering struct {
 	entries     map[string]entry
 	slots       chan struct{}
 	prober      Prober
-	mapManifest func(doc manifest.Doc, d *descriptor.Descriptor) []modelshape.Shape
-	policy      func(ctx context.Context) manifest.Policy
+	mapManifest ManifestMapper
+	policy      PolicySource
 	quit        chan struct{}
 	inflight    sync.WaitGroup
 	closed      bool
@@ -41,8 +41,8 @@ type discovering struct {
 
 func New(
 	prober Prober,
-	mapManifest func(doc manifest.Doc, d *descriptor.Descriptor) []modelshape.Shape,
-	policy func(ctx context.Context) manifest.Policy,
+	mapManifest ManifestMapper,
+	policy PolicySource,
 ) lookup.Discovery {
 	c := &discovering{
 		entries:     map[string]entry{},

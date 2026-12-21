@@ -30,3 +30,7 @@ type Prober interface {
 	)
 	Fingerprint(cmd string) string
 }
+
+type ManifestMapper func(manifest.Doc, *descriptor.Descriptor) []modelshape.Shape
+
+type PolicySource func(context.Context) manifest.Policy
