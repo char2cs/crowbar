@@ -29,6 +29,7 @@ type pairedLink struct {
 	cli      domaincli.CLI
 	version  daemon.APIVersion
 	locate   func() (string, error)
+	certFile string
 	captures string
 	guard    sync.RWMutex
 	paired   *client.Paired
@@ -42,6 +43,7 @@ func DialLink(
 	cli domaincli.CLI,
 	version daemon.APIVersion,
 	locate func() (string, error),
+	certFile string,
 	captures string,
 ) (
 	link *pairedLink,
@@ -52,6 +54,7 @@ func DialLink(
 		cli:      cli,
 		version:  version,
 		locate:   locate,
+		certFile: certFile,
 		captures: captures,
 	}
 	if link.paired, link.stream, err = link.connect(ctx); err != nil {
@@ -201,11 +204,12 @@ func (l *pairedLink) connect(
 	if err != nil {
 		return nil, nil, err
 	}
-	endpoint, err := client.NewEndpoint(address)
+	target, err := client.NewEndpoint(address)
 	if err != nil {
 		return nil, nil, fmt.Errorf("connect: %w", err)
 	}
-	if paired, err = l.open(ctx, endpoint); err != nil {
+	target = target.Pinned(l.certFile)
+	if paired, err = l.open(ctx, target); err != nil {
 		return nil, nil, err
 	}
 	opened, err := l.resolver.Resolve(l.version, refuse.ActionStreamOpen, nil)
@@ -223,13 +227,13 @@ func (l *pairedLink) connect(
 
 func (l *pairedLink) open(
 	ctx context.Context,
-	endpoint client.Endpoint,
+	target client.Endpoint,
 ) (
 	paired *client.Paired,
 	err error,
 ) {
-	if l.version == daemon.V0 || endpoint.IsUnix() {
-		return client.Local(endpoint), nil
+	if l.version == daemon.V0 || target.IsUnix() {
+		return client.Local(target), nil
 	}
 	code, err := domaincli.MintCode(ctx, l.cli)
 	if err != nil {
@@ -239,7 +243,7 @@ func (l *pairedLink) open(
 	if err != nil {
 		return nil, fmt.Errorf("connect: %w", err)
 	}
-	if paired, err = client.Pair(ctx, endpoint, redeem); err != nil {
+	if paired, err = client.Pair(ctx, target, redeem); err != nil {
 		return nil, fmt.Errorf("connect: %w", err)
 	}
 	return paired, nil

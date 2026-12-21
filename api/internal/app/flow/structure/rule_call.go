@@ -2,6 +2,7 @@ package structure
 
 import (
 	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"

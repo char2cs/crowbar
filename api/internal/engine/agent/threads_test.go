@@ -4,6 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
+
 	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
 
 	"github.com/google/uuid"
@@ -18,9 +26,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 var (
@@ -39,8 +45,8 @@ func (w world) requestMove(
 ) {
 	t.Helper()
 	order := 3
-	row, err := ledger.NewRow(ledger.KindMove, "", "", ledger.Move{
-		Phase: ledger.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: targetDir,
+	row, err := modelledger.NewRow(modelledger.KindMove, "", "", runner.Move{
+		Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: targetDir,
 	})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), id, row)
@@ -75,9 +81,9 @@ func (w world) afterATurn(
 	id string,
 ) {
 	t.Helper()
-	started, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{RequestID: requestID})
+	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
 	require.NoError(t, err)
-	ended, err := ledger.NewRow(ledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(ledger.TurnStatusDone)})
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(prompt.TurnStatusDone)})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), id, started, ended)
 	require.NoError(t, err)
@@ -87,16 +93,16 @@ func (w world) markers(
 	t *testing.T,
 	id string,
 ) (
-	got []ledger.Marker,
+	got []session.Marker,
 ) {
 	t.Helper()
 	rows, err := w.ledger.Read(t.Context(), id, 0, 100)
 	require.NoError(t, err)
 	for _, row := range rows {
-		if row.Kind != ledger.KindMarker {
+		if row.Kind != modelledger.KindMarker {
 			continue
 		}
-		body, err := ledger.DecodeBody[ledger.Marker](row)
+		body, err := modelledger.DecodeBody[session.Marker](row)
 		require.NoError(t, err)
 		got = append(got, body)
 	}
@@ -112,10 +118,10 @@ func TestThreadsSetSelection_RecordsAMarkerForEachHalfThatChangedAfterATurn(t *t
 	require.NoError(t, w.agent.Threads().SetSelection(t.Context(), "t1", "opus", "low"))
 	require.NoError(t, w.agent.Threads().SetSelection(t.Context(), "t1", "opus", "low"))
 
-	assert.Equal(t, []ledger.Marker{
-		{Kind: ledger.MarkerModelChanged, Detail: "opus"},
-		{Kind: ledger.MarkerEffortChanged, Detail: "high"},
-		{Kind: ledger.MarkerEffortChanged, Detail: "low"},
+	assert.Equal(t, []session.Marker{
+		{Kind: session.MarkerModelChanged, Detail: "opus"},
+		{Kind: session.MarkerEffortChanged, Detail: "high"},
+		{Kind: session.MarkerEffortChanged, Detail: "low"},
 	}, w.markers(t, "t1"))
 }
 
@@ -201,7 +207,7 @@ func TestThreadsApplyMove_AParentThatIsTheFolderPlacesItInThatFolder(t *testing.
 	w := newWorld(t)
 	w.create(t, "t1")
 	order := 0
-	move := ledger.Move{Phase: ledger.MoveRequested, RequestID: requestID, To: targetKey, ParentID: targetKey, Order: &order, ToDir: targetDir}
+	move := runner.Move{Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: targetKey, Order: &order, ToDir: targetDir}
 	_, err := w.agent.Threads().Move(t.Context(), "t1", move)
 	require.NoError(t, err)
 
@@ -322,7 +328,7 @@ func TestThreadsMove_RequestsAMoveThatCancelMoveWithdraws(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	order := 3
-	move := ledger.Move{Phase: ledger.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: targetDir}
+	move := runner.Move{Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: targetDir}
 
 	quiet, err := w.agent.Threads().Move(t.Context(), "t1", move)
 	require.NoError(t, err)
@@ -351,7 +357,7 @@ type retrier interface {
 
 type deleterMover interface {
 	Delete(ctx context.Context, id string) ([]string, error)
-	Move(ctx context.Context, id string, move ledger.Move) (bool, error)
+	Move(ctx context.Context, id string, move runner.Move) (bool, error)
 }
 
 type moveEnder interface {
@@ -444,7 +450,7 @@ func (w world) liveTerminalRunner(
 	if attached == "" {
 		return
 	}
-	live.Attached.Set("r1", thread.LiveAttachedView[*spawn.AliasDescriptor]{TerminalSessionID: attached})
+	live.Attached.Set("r1", binding.AttachedView[*spawn.AliasDescriptor]{TerminalSessionID: attached})
 }
 
 func TestThreadsSetSurface_WithoutALiveRunnerAnswersNoSession(t *testing.T) {

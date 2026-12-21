@@ -6,19 +6,22 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/turn"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/conversationfix"
 )
 
 func TestHandoffWindowOfALongConversation(t *testing.T) {
 	const total = 27
-	ask := conversationfix.TurnAt(0, model.TurnRoleUser, "the ask")
+	ask := conversationfix.TurnAt(0, turn.RoleUser, "the ask")
 	cases := []struct {
 		name       string
-		TurnSource []model.LedgerTurn
+		TurnSource []ledger.Turn
 		via        conversationfix.AssembleFunc
 		pinned     bool
 		oldest     int
@@ -27,11 +30,11 @@ func TestHandoffWindowOfALongConversation(t *testing.T) {
 	}{
 		{name: "fresh keeps only the most recent turns", TurnSource: conversationfix.Numbered(total), via: conversationfix.Fresh, oldest: 8, omitted: 7},
 		{
-			name: "fresh keeps the first user ask pinned", TurnSource: append([]model.LedgerTurn{ask}, conversationfix.Numbered(total-1)...), via: conversationfix.Fresh,
+			name: "fresh keeps the first user ask pinned", TurnSource: append([]ledger.Turn{ask}, conversationfix.Numbered(total-1)...), via: conversationfix.Fresh,
 			pinned: true, oldest: 8, omitted: 7,
 		},
 		{
-			name: "resumed does not pin", TurnSource: append([]model.LedgerTurn{ask}, conversationfix.Numbered(total-1)...),
+			name: "resumed does not pin", TurnSource: append([]ledger.Turn{ask}, conversationfix.Numbered(total-1)...),
 			via: conversationfix.Resumed, oldest: 7, omitted: 7,
 		},
 		{name: "a conversation at the cap is unchanged", TurnSource: conversationfix.Numbered(20), via: conversationfix.Fresh, oldest: 1, unchanged: true},

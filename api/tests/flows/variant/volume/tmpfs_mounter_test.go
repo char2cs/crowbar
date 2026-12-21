@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainmount "github.com/char2cs/crowbar/api/tests/flows/fault/mount"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/volume"
 )
@@ -41,6 +41,7 @@ func TestTmpfsMounterMountsASizedVolumeAndReleasesIt(t *testing.T) {
 }
 
 func TestTmpfsMounterFailures(t *testing.T) {
+	errBoom := errors.New("boom")
 	tests := []struct {
 		name     string
 		output   string
@@ -48,13 +49,13 @@ func TestTmpfsMounterFailures(t *testing.T) {
 		wantSent error
 	}{
 		{name: "not permitted skips", output: "mount: permission denied", skipped: true, wantSent: domainmount.ErrMountDenied},
-		{name: "other failure fails", output: "no such device", wantSent: boom.Err},
+		{name: "other failure fails", output: "no such device", wantSent: errBoom},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			mount := &commandLog{output: tc.output, err: boom.Err}
+			mount := &commandLog{output: tc.output, err: errBoom}
 			_, err := volume.NewTmpfsMounter(1, mount.run, (&commandLog{}).run).Mount(context.Background(), "/d")
-			require.ErrorIs(t, err, boom.Err)
+			require.ErrorIs(t, err, errBoom)
 			require.Equal(t, tc.skipped, errors.Is(err, verdict.ErrSkipped))
 			require.ErrorIs(t, err, tc.wantSent)
 		})

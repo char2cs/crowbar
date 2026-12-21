@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -13,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/movefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 

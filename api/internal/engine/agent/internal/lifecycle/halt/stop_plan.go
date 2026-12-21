@@ -1,8 +1,10 @@
 package halt
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/haltdep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 )
 
 const stoppedMoveReason = "stopped"
@@ -49,7 +51,7 @@ func (p *stopPlan) Decide(
 ) {
 	turn, running := st.RunningTurn()
 	p.running = running
-	rows, err := ledger.Stop(st, p.turns.LiveDiff(p.threadID, p.runnerID), p.kept)
+	rows, err := runner.Stop(st, p.turns.LiveDiff(p.threadID, p.runnerID), p.kept)
 	if err != nil {
 		return nil, err
 	}
@@ -59,6 +61,6 @@ func (p *stopPlan) Decide(
 		return rows, err
 	}
 	divider, err := ledger.NewRow(ledger.KindMarker, turn.ID, "",
-		ledger.Marker{Kind: ledger.MarkerStopped})
+		session.Marker{Kind: session.MarkerStopped})
 	return append(rows, divider), err
 }

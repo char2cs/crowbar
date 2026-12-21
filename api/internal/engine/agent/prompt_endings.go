@@ -3,8 +3,9 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 )
 
 type promptEndings struct {

@@ -12,12 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainprovider "github.com/char2cs/crowbar/api/tests/flows/engine/provider"
+	"github.com/char2cs/crowbar/api/tests/flows/storm"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/mcp"
-	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/runner"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
-	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
 )
 
 func TestTools(t *testing.T) {
@@ -69,7 +68,7 @@ func TestEveryToolTheRunningEngineListsIsCalledTwiceWithOneRequestID(t *testing.
 	}
 	script, err := filepath.Abs(filepath.Join(double.ProviderScripts(), "hang.yaml"))
 	require.NoError(t, err)
-	rig := double.StartRig(t, rig.Config{Provider: script})
+	rig := double.StartRig(t, storm.Config{Provider: script})
 	ctx, cancel := context.WithTimeout(context.Background(), double.FaultDeadline)
 	defer cancel()
 	env := double.EnvOver(t, rig)
@@ -80,7 +79,7 @@ func TestEveryToolTheRunningEngineListsIsCalledTwiceWithOneRequestID(t *testing.
 	var live scene.Runner
 	require.Eventually(t, func() bool {
 		var findErr error
-		live, findErr = runner.Find(ctx, env, world)
+		live, findErr = mcp.Find(ctx, env, world)
 		return findErr == nil
 	}, time.Minute, 100*time.Millisecond, "the thread never got a live runner")
 

@@ -10,18 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type mapEnv map[string]string
-
-func (e mapEnv) Lookup(
-	name string,
-) (
-	value string,
-	set bool,
-) {
-	value, set = e[name]
-	return value, set
-}
-
 func TestOpenHome(t *testing.T) {
 	root := t.TempDir()
 	inside := filepath.Join(root, "claude")

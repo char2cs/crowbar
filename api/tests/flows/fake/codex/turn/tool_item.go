@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/toolcall"
 )
 
 func ToolItem(

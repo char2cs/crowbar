@@ -24,9 +24,9 @@ import (
 
 	fixture "github.com/char2cs/crowbar/api/tests/flows/fixture"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
@@ -97,7 +97,7 @@ func TestEveryProviderFixtureLoads(t *testing.T) {
 	require.NotEmpty(t, names)
 	for _, name := range names {
 		t.Run(path.Base(name), func(t *testing.T) {
-			_, loadErr := script.Load(os.DirFS("."), name)
+			_, loadErr := fake.Load(os.DirFS("."), name)
 			require.NoError(t, loadErr)
 		})
 	}
@@ -408,7 +408,7 @@ func serveCodex(
 	name string,
 ) io.Reader {
 	t.Helper()
-	plan, err := script.Load(os.DirFS("."), fixture.ProviderScript(name))
+	plan, err := fake.Load(os.DirFS("."), fixture.ProviderScript(name))
 	require.NoError(t, err)
 	server, err := codex.New(plan, instant, port.Sequence("id"), port.NewFileSessions(t.TempDir()))
 	require.NoError(t, err)

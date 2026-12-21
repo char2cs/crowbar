@@ -4,10 +4,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func runRedactionCase(
@@ -56,6 +56,6 @@ func TestSlashText_Probe_ReportsItemsAsSkillsWithTheSourceOfTheCatalogue(t *test
 
 	require.NoError(t, err)
 	require.Len(t, got.Items, 1)
-	assert.Equal(t, model.CatalogItemKindSkill, got.Items[0].Kind)
+	assert.Equal(t, slash.CatalogItemKindSkill, got.Items[0].Kind)
 	assert.Equal(t, "model-visible", got.Items[0].Source)
 }

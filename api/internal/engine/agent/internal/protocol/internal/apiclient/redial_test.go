@@ -16,9 +16,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/jsonrpcconn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/jsonrpcwire"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/testutil"
-	"github.com/stretchr/testify/require"
 )
 
 type apidriverLink struct {

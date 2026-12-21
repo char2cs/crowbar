@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
@@ -13,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	domainslash "github.com/char2cs/crowbar/api/internal/app/usecase/provider/slash"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 const (

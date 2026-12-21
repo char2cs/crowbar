@@ -12,11 +12,11 @@ func TestScanRejections(t *testing.T) {
 		source  string
 		wantErr error
 	}{
-		{name: "sleep step does not exist", source: replaceIn("  - key: mod+n\n", "  - sleep: 1s\n"), wantErr: anyFailure{}},
-		{name: "step in given", source: replaceIn("  - space: main\n", "  - post: {action: thread.send}\n"), wantErr: scenario.ErrStepInGiven},
-		{name: "store in then", source: replaceIn("  - stream: turn.finished\n", "  - store: {table: threads}\n"), wantErr: scenario.ErrStoreInThen},
-		{name: "database file in then", source: replaceIn("path: README.md", "path: agents.db"), wantErr: scenario.ErrStoreInThen},
-		{name: "internal path in then", source: replaceIn("contains: hello", "contains: api/internal/engine"), wantErr: scenario.ErrInternalInThen},
+		{name: "sleep step does not exist", source: replaceIn(t, "  - key: mod+n\n", "  - sleep: 1s\n"), wantErr: anyFailure{}},
+		{name: "step in given", source: replaceIn(t, "  - space: main\n", "  - post: {action: thread.send}\n"), wantErr: scenario.ErrStepInGiven},
+		{name: "store in then", source: replaceIn(t, "  - stream: turn.finished\n", "  - store: {table: threads}\n"), wantErr: scenario.ErrStoreInThen},
+		{name: "database file in then", source: replaceIn(t, "path: README.md", "path: agents.db"), wantErr: scenario.ErrStoreInThen},
+		{name: "internal path in then", source: replaceIn(t, "contains: hello", "contains: api/internal/engine"), wantErr: scenario.ErrInternalInThen},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

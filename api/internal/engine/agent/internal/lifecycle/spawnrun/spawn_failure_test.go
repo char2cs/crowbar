@@ -5,11 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestSpawnFailureRecord(t *testing.T) {

@@ -3,7 +3,7 @@ package native
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
 
 type ViewRecords interface {
@@ -11,7 +11,7 @@ type ViewRecords interface {
 		ctx context.Context,
 		id string,
 	) (
-		thread.Record,
+		record.Record,
 		error,
 	)
 }

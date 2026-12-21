@@ -186,12 +186,12 @@ func startShell(
 	config Config,
 	home sandbox.Home,
 	env []string,
-) func(ctx context.Context) (*proc.Child, *wire.Conn, error) {
+) func(ctx context.Context) (*proc.Child, wire.Connection, error) {
 	return func(
 		ctx context.Context,
 	) (
 		process *proc.Child,
-		conn *wire.Conn,
+		conn wire.Connection,
 		err error,
 	) {
 		process, err = proc.Start(proc.Spec{
@@ -216,7 +216,7 @@ func dialShell(
 	socket string,
 	timeouts engine.Timeouts,
 ) (
-	conn *wire.Conn,
+	conn wire.Connection,
 	err error,
 ) {
 	ctx, cancel := context.WithTimeout(ctx, timeouts.Ready)

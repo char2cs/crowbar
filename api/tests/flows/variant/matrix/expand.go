@@ -15,14 +15,14 @@ import (
 var ErrNotApplicable = errors.New("variant: declared variant does not apply to the flow")
 
 func Expand(
-	entry entry.Entry,
+	item entry.Entry,
 	declared scenario.Scenario,
 ) (
 	cases []verdict.Case,
 	err error,
 ) {
 	for _, variant := range declared.Variants {
-		if !applies(variant, entry, declared) {
+		if !applies(variant, item, declared) {
 			return nil, fmt.Errorf("expand %s: %q: %w", declared.ID, string(variant), ErrNotApplicable)
 		}
 	}

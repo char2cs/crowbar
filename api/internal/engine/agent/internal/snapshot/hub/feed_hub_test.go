@@ -3,10 +3,11 @@ package hub_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/feedfix"
 )
@@ -17,8 +18,8 @@ func TestFeedLiveDeltasReachOnlyTheirThread(t *testing.T) {
 	require.NoError(t, err)
 	feedfix.Take(t, out, 1)
 
-	feed.Delta("t2", ledger.FeedDelta{ID: "elsewhere"})
-	live := ledger.FeedDelta{ID: "m1", Stream: "answer", N: 3, Text: "c"}
+	feed.Delta("t2", session.FeedDelta{ID: "elsewhere"})
+	live := session.FeedDelta{ID: "m1", Stream: "answer", N: 3, Text: "c"}
 	feed.Delta("t1", live)
 
 	assert.Equal(t, frame.Frame{Type: frame.Delta, Delta: &live}, feedfix.Take(t, out, 1)[0])

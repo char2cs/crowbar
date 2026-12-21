@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placements"
@@ -15,7 +17,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/source"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func Read(

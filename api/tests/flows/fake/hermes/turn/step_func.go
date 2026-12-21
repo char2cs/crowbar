@@ -5,9 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/sequence"
 )
 
 var ErrActionType = errors.New("hermes: step carries an unexpected action")
@@ -58,32 +57,32 @@ func (t *Turn) execute(
 	return nil
 }
 
-func stepHandlers() map[stepkind.Kind]stepFunc {
-	return map[stepkind.Kind]stepFunc{
-		stepkind.KindText:        typed((*Turn).text),
-		stepkind.KindEcho:        typed((*Turn).echo),
-		stepkind.KindReason:      typed((*Turn).reason),
-		stepkind.KindSleep:       typed((*Turn).sleep),
-		stepkind.KindHang:        bare((*Turn).hang),
-		stepkind.KindGarbage:     typed((*Turn).garbage),
-		stepkind.KindPost:        typed((*Turn).post),
-		stepkind.KindTool:        typed((*Turn).tool),
-		stepkind.KindAsk:         typed((*Turn).askStep),
-		stepkind.KindElicit:      typed((*Turn).elicit),
-		stepkind.KindSubagent:    typed((*Turn).subagent),
-		stepkind.KindTelemetry:   typed((*Turn).telemetry),
-		stepkind.KindRepeat:      typed((*Turn).repeat),
-		stepkind.KindSlowExit:    typed((*Turn).slowExit),
-		stepkind.KindLoseSession: bare((*Turn).loseSession),
-		stepkind.KindStop:        typed((*Turn).stop),
-		stepkind.KindFail:        typed((*Turn).fail),
-		stepkind.KindExit:        typed((*Turn).exit),
-		stepkind.KindMCP:         typed((*Turn).mcp),
-		stepkind.KindPlan:        bare((*Turn).unemitted),
-		stepkind.KindPlanStep:    bare((*Turn).unemitted),
-		stepkind.KindDiff:        bare((*Turn).unemitted),
-		stepkind.KindCompact:     bare((*Turn).unemitted),
-		stepkind.KindScreen:      bare((*Turn).unemitted),
+func stepHandlers() map[contract.Kind]stepFunc {
+	return map[contract.Kind]stepFunc{
+		contract.KindText:        typed((*Turn).text),
+		contract.KindEcho:        typed((*Turn).echo),
+		contract.KindReason:      typed((*Turn).reason),
+		contract.KindSleep:       typed((*Turn).sleep),
+		contract.KindHang:        bare((*Turn).hang),
+		contract.KindGarbage:     typed((*Turn).garbage),
+		contract.KindPost:        typed((*Turn).post),
+		contract.KindTool:        typed((*Turn).tool),
+		contract.KindAsk:         typed((*Turn).askStep),
+		contract.KindElicit:      typed((*Turn).elicit),
+		contract.KindSubagent:    typed((*Turn).subagent),
+		contract.KindTelemetry:   typed((*Turn).telemetry),
+		contract.KindRepeat:      typed((*Turn).repeat),
+		contract.KindSlowExit:    typed((*Turn).slowExit),
+		contract.KindLoseSession: bare((*Turn).loseSession),
+		contract.KindStop:        typed((*Turn).stop),
+		contract.KindFail:        typed((*Turn).fail),
+		contract.KindExit:        typed((*Turn).exit),
+		contract.KindMCP:         typed((*Turn).mcp),
+		contract.KindPlan:        bare((*Turn).unemitted),
+		contract.KindPlanStep:    bare((*Turn).unemitted),
+		contract.KindDiff:        bare((*Turn).unemitted),
+		contract.KindCompact:     bare((*Turn).unemitted),
+		contract.KindScreen:      bare((*Turn).unemitted),
 	}
 }
 

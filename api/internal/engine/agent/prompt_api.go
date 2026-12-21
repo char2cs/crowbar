@@ -13,7 +13,7 @@ const promptEvent = "prompt"
 var errNoAPIConnection = errors.New("agent: runner has no api connection")
 
 type promptAPI struct {
-	conns *live.RunnerConns
+	conns live.RunnerConns
 }
 
 func (p promptAPI) Push(

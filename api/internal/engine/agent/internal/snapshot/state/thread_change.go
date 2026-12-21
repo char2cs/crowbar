@@ -1,7 +1,7 @@
 package state
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
 
-type ThreadChange = thread.Change
+type ThreadChange = record.Change

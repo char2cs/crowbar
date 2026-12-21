@@ -2,10 +2,11 @@ package deadletterfix
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
 
 type ScriptedParser struct {
-	Parsed model.CanonicalEvent
+	Parsed canonical.Event
 	Err    error
 }
 
@@ -14,7 +15,7 @@ func (p ScriptedParser) ParseHook(
 	[]byte,
 	model.Channel,
 ) (
-	model.CanonicalEvent,
+	canonical.Event,
 	error,
 ) {
 	return p.Parsed, p.Err

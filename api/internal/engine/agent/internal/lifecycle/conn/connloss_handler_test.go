@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestConnlossHandlerLost(t *testing.T) {

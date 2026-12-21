@@ -61,9 +61,9 @@ func TestReconnector(t *testing.T) {
 			t.Cleanup(server.Close)
 			endpoint, err := client.NewEndpoint(server.URL)
 			require.NoError(t, err)
-			reconnect := reconnect.New(tt.transport, endpoint, filepath.Join(t.TempDir(), "capture.jsonl"))
+			dialer := reconnect.New(tt.transport, endpoint, filepath.Join(t.TempDir(), "capture.jsonl"))
 
-			err = reconnect(t.Context())
+			err = dialer(t.Context())
 
 			assert.Equal(t, tt.wantErr, err != nil)
 			assert.Equal(t, []string{"stream.open"}, tt.transport.resolved)

@@ -2,7 +2,8 @@ package stop
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
@@ -12,18 +13,18 @@ func EndsText(
 	kind string,
 ) bool {
 	switch kind {
-	case model.HookToolPre, model.HookSubagentPre, model.HookPermission, model.HookElicitation:
+	case canonical.HookToolPre, canonical.HookSubagentPre, canonical.HookPermission, canonical.HookElicitation:
 		return true
 	}
 	return false
 }
 
 func TextBefore(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	turnID, ok := turn.For(st, src, "", ev.TurnID)
@@ -37,12 +38,12 @@ func answerRows(
 	turnID string,
 	said []delta.RowDraftText,
 ) (
-	rows []ledger.Row,
+	rows []modelledger.Row,
 	err error,
 ) {
-	rows = make([]ledger.Row, 0, len(said))
+	rows = make([]modelledger.Row, 0, len(said))
 	for _, answer := range said {
-		row, err := ledger.NewRow(ledger.KindAssistantText, turnID, "",
+		row, err := modelledger.NewRow(ledger.KindAssistantText, turnID, "",
 			ledger.AssistantText{MessageID: answer.ID, Index: ledger.IndexComplete, Text: answer.Text})
 		if err != nil {
 			return nil, err
@@ -53,37 +54,37 @@ func answerRows(
 }
 
 func closingRows(
-	st ledger.State,
+	st modelledger.State,
 	turnID string,
 	reply string,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	return closeTurn(st, turnID, reply, src, nothingOutlives)
 }
 
 func closingRowsKeepingAnswerable(
-	st ledger.State,
+	st modelledger.State,
 	turnID string,
 	reply string,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	return closeTurn(st, turnID, reply, src, answerableOutlives)
 }
 
 func closeTurn(
-	st ledger.State,
+	st modelledger.State,
 	turnID string,
 	reply string,
 	src row.Source,
 	outlives func(ledger.PendingAsk) bool,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	said, last := withReply(st, turnID, reply, unsaid(st, turnID, src))
@@ -101,7 +102,7 @@ func closeTurn(
 }
 
 func unsaid(
-	st ledger.State,
+	st modelledger.State,
 	turnID string,
 	src row.Source,
 ) (
@@ -124,13 +125,13 @@ func unsaid(
 }
 
 func thoughtRows(
-	st ledger.State,
+	st modelledger.State,
 	turnID string,
 	last string,
 	said []delta.RowDraftText,
 	thoughts []delta.RowDraftText,
 ) (
-	rows []ledger.Row,
+	rows []modelledger.Row,
 	err error,
 ) {
 	named := map[string]struct{}{}
@@ -149,9 +150,9 @@ func thoughtRows(
 		}
 		text[id] = thought.Text
 	}
-	rows = make([]ledger.Row, 0, len(order))
+	rows = make([]modelledger.Row, 0, len(order))
 	for _, id := range order {
-		row, err := ledger.NewRow(ledger.KindReasoning, turnID, "", ledger.Reasoning{MessageID: id, Text: text[id]})
+		row, err := modelledger.NewRow(ledger.KindReasoning, turnID, "", ledger.Reasoning{MessageID: id, Text: text[id]})
 		if err != nil {
 			return nil, err
 		}
@@ -161,7 +162,7 @@ func thoughtRows(
 }
 
 func thoughtTarget(
-	st ledger.State,
+	st modelledger.State,
 	turnID string,
 	last string,
 	named map[string]struct{},

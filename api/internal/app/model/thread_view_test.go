@@ -4,13 +4,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func TestThreadViewOf(t *testing.T) {

@@ -8,12 +8,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/storm"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
-	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
 )
 
 type skipRecorder struct {
-	double.Reporter
+	testing.TB
 	skipped bool
 }
 
@@ -70,7 +70,7 @@ func TestStartRigSkipsWhenNoBinaryIsConfigured(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		double.StartRig(recorder, rig.Config{})
+		double.StartRig(recorder, storm.Config{})
 	}()
 	<-done
 	require.True(t, recorder.skipped)

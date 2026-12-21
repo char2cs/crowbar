@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/stop"
@@ -38,7 +40,7 @@ func (r *ingest) publishLive(
 func (r *ingest) Snapshot(
 	chatID string,
 	st ledger.State,
-) []ledger.FeedDelta {
+) []session.FeedDelta {
 	return r.observing.Snapshot(chatID, st)
 }
 

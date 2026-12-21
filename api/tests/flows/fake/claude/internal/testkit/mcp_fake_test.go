@@ -1,9 +1,7 @@
 package testkit_test
 
 import (
-	"io"
 	"net/http"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -28,13 +26,9 @@ func TestMCPFakeServe(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			fake, server := testkit.NewMCPFake(t, tc.style, "branch_out")
-			response, err := http.Post(server.URL, "application/json", strings.NewReader(tc.request))
-			require.NoError(t, err)
-			defer response.Body.Close()
-			body, err := io.ReadAll(response.Body)
-			require.NoError(t, err)
-			require.Equal(t, tc.wantStatus, response.StatusCode)
-			require.Contains(t, string(body), tc.wantContains)
+			status, text := post(t, server.URL, tc.request)
+			require.Equal(t, tc.wantStatus, status)
+			require.Contains(t, text, tc.wantContains)
 			require.Len(t, fake.Methods, 1)
 		})
 	}

@@ -4,12 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type FakeCapabilityProvider struct {
@@ -45,7 +46,7 @@ func (d FakeCapabilityDescriptors) Get(
 func CapabilityRecords(
 	surface string,
 ) *preparefix.FakeRecords {
-	return &preparefix.FakeRecords{Records: map[string]thread.Record{
+	return &preparefix.FakeRecords{Records: map[string]record.Record{
 		"t1": {ID: "t1", ProviderID: "codex", Surface: surface},
 	}}
 }

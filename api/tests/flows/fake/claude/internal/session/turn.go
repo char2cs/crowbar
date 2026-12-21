@@ -9,15 +9,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/sequence"
 )
-
-type stepHandler func(
-	ctx context.Context,
-	step sequence.Step,
-	scope payload.Scope,
-) error
 
 type turn struct {
 	session  *Session
@@ -63,48 +57,56 @@ func (t *turn) run(
 	step sequence.Step,
 	scope payload.Scope,
 ) error {
-	if step.Kind == stepkind.KindReceipt || step.Kind == stepkind.KindRefuse {
+	if step.Kind == contract.KindReceipt || step.Kind == contract.KindRefuse {
 		return nil
 	}
 	handler, known := t.handlers()[step.Kind]
 	if !known {
-		return fmt.Errorf("run step %q: %w", string(step.Kind), stepkind.ErrUnknownKind)
+		return fmt.Errorf("run step %q: %w", string(step.Kind), contract.ErrUnknownKind)
 	}
 	return handler(ctx, step, scope)
 }
 
-func (t *turn) handlers() map[stepkind.Kind]stepHandler {
-	return map[stepkind.Kind]stepHandler{
-		stepkind.KindText:        t.text,
-		stepkind.KindEcho:        t.echo,
-		stepkind.KindReason:      t.reason,
-		stepkind.KindSleep:       t.sleep,
-		stepkind.KindHang:        t.hang,
-		stepkind.KindGarbage:     t.garbage,
-		stepkind.KindPost:        t.Post,
-		stepkind.KindTool:        t.tool,
-		stepkind.KindAsk:         t.ask,
-		stepkind.KindElicit:      t.elicit,
-		stepkind.KindSubagent:    t.subagent,
-		stepkind.KindPlan:        t.plan,
-		stepkind.KindPlanStep:    t.planStep,
-		stepkind.KindTelemetry:   t.telemetry,
-		stepkind.KindDiff:        t.diff,
-		stepkind.KindCompact:     t.compact,
-		stepkind.KindRepeat:      t.repeat,
-		stepkind.KindSlowExit:    t.slowExit,
-		stepkind.KindLoseSession: t.loseSession,
-		stepkind.KindStop:        t.stopStep,
-		stepkind.KindFail:        t.fail,
-		stepkind.KindScreen:      t.paint,
-		stepkind.KindExit:        t.exit,
-		stepkind.KindMCP:         t.mcp,
-		stepkind.KindDraft:       t.draft,
-		stepkind.KindJoin:        t.join,
-		stepkind.KindIgnore:      t.ignore,
-		stepkind.KindQuitStop:    t.quitStop,
-		stepkind.KindRetry:       t.retry,
-		stepkind.KindRelease:     t.release,
+func (t *turn) handlers() map[contract.Kind]func(
+	ctx context.Context,
+	step sequence.Step,
+	scope payload.Scope,
+) error {
+	return map[contract.Kind]func(
+		ctx context.Context,
+		step sequence.Step,
+		scope payload.Scope,
+	) error{
+		contract.KindText:        t.text,
+		contract.KindEcho:        t.echo,
+		contract.KindReason:      t.reason,
+		contract.KindSleep:       t.sleep,
+		contract.KindHang:        t.hang,
+		contract.KindGarbage:     t.garbage,
+		contract.KindPost:        t.Post,
+		contract.KindTool:        t.tool,
+		contract.KindAsk:         t.ask,
+		contract.KindElicit:      t.elicit,
+		contract.KindSubagent:    t.subagent,
+		contract.KindPlan:        t.plan,
+		contract.KindPlanStep:    t.planStep,
+		contract.KindTelemetry:   t.telemetry,
+		contract.KindDiff:        t.diff,
+		contract.KindCompact:     t.compact,
+		contract.KindRepeat:      t.repeat,
+		contract.KindSlowExit:    t.slowExit,
+		contract.KindLoseSession: t.loseSession,
+		contract.KindStop:        t.stopStep,
+		contract.KindFail:        t.fail,
+		contract.KindScreen:      t.paint,
+		contract.KindExit:        t.exit,
+		contract.KindMCP:         t.mcp,
+		contract.KindDraft:       t.draft,
+		contract.KindJoin:        t.join,
+		contract.KindIgnore:      t.ignore,
+		contract.KindQuitStop:    t.quitStop,
+		contract.KindRetry:       t.retry,
+		contract.KindRelease:     t.release,
 	}
 }
 
@@ -112,9 +114,9 @@ func (t *turn) emit(
 	ctx context.Context,
 	event string,
 	target string,
-	payload payload.Payload,
+	body payload.Payload,
 ) hook.Answer {
-	return t.session.config.Emitter.Emit(ctx, event, target, payload)
+	return t.session.config.Emitter.Emit(ctx, event, target, body)
 }
 
 func (t *turn) screen() *terminal.Screen {

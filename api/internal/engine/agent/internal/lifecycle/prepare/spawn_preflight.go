@@ -1,15 +1,15 @@
 package prepare
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 )
 
 type SpawnPreflight struct {
-	Record    thread.Record
+	Record    record.Record
 	MCPOn     bool
 	Threads   string
-	Selection model.Selection
-	Staged    *model.Selection
+	Selection selection.Selection
+	Staged    *selection.Selection
 	Left      bool
 }

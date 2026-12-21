@@ -1,39 +1,39 @@
 package spec
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
 
 const (
-	HookSessionStart    = model.HookSessionStart
-	HookUserPrompt      = model.HookUserPrompt
-	HookTurnStop        = model.HookTurnStop
-	HookToolPre         = model.HookToolPre
-	HookToolPost        = model.HookToolPost
-	HookSubagentPre     = model.HookSubagentPre
-	HookSubagentPost    = model.HookSubagentPost
-	HookNotification    = model.HookNotification
-	HookWarning         = model.HookWarning
-	HookPermission      = model.HookPermission
-	HookCompactPre      = model.HookCompactPre
-	HookCompactPost     = model.HookCompactPost
-	HookSessionEnd      = model.HookSessionEnd
-	HookTelemetry       = model.HookTelemetry
-	HookToolFail        = model.HookToolFail
-	HookElicitation     = model.HookElicitation
-	HookMessageDelta    = model.HookMessageDelta
-	HookReasoningDelta  = model.HookReasoningDelta
-	HookToolOutputDelta = model.HookToolOutputDelta
-	HookTurnFailed      = model.HookTurnFailed
-	HookTerminalInput   = model.HookTerminalInput
-	HookIdle            = model.HookIdle
-	HookPlanUpdate      = model.HookPlanUpdate
-	HookPlanStep        = model.HookPlanStep
-	HookSubagentResult  = model.HookSubagentResult
-	HookDiffUpdate      = model.HookDiffUpdate
-	HookMessageComplete = model.HookMessageComplete
+	HookSessionStart    = canonical.HookSessionStart
+	HookUserPrompt      = canonical.HookUserPrompt
+	HookTurnStop        = canonical.HookTurnStop
+	HookToolPre         = canonical.HookToolPre
+	HookToolPost        = canonical.HookToolPost
+	HookSubagentPre     = canonical.HookSubagentPre
+	HookSubagentPost    = canonical.HookSubagentPost
+	HookNotification    = canonical.HookNotification
+	HookWarning         = canonical.HookWarning
+	HookPermission      = canonical.HookPermission
+	HookCompactPre      = canonical.HookCompactPre
+	HookCompactPost     = canonical.HookCompactPost
+	HookSessionEnd      = canonical.HookSessionEnd
+	HookTelemetry       = canonical.HookTelemetry
+	HookToolFail        = canonical.HookToolFail
+	HookElicitation     = canonical.HookElicitation
+	HookMessageDelta    = canonical.HookMessageDelta
+	HookReasoningDelta  = canonical.HookReasoningDelta
+	HookToolOutputDelta = canonical.HookToolOutputDelta
+	HookTurnFailed      = canonical.HookTurnFailed
+	HookTerminalInput   = canonical.HookTerminalInput
+	HookIdle            = canonical.HookIdle
+	HookPlanUpdate      = canonical.HookPlanUpdate
+	HookPlanStep        = canonical.HookPlanStep
+	HookSubagentResult  = canonical.HookSubagentResult
+	HookDiffUpdate      = canonical.HookDiffUpdate
+	HookMessageComplete = canonical.HookMessageComplete
 	FailureAuth         = "auth"
-	FailureLimit        = model.FailureLimit
+	FailureLimit        = canonical.FailureLimit
 	FailureOverloaded   = "overloaded"
 	ShellKindShell      = "shell"
 	ShellKindMonitor    = "monitor"

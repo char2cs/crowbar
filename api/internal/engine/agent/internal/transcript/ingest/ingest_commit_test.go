@@ -5,11 +5,19 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/ingestfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
@@ -21,7 +29,7 @@ func TestIngestCommit_APromptOpensATurnAndTitlesTheChat(
 ) {
 	f := ingestfix.NewIngestFixture(t)
 
-	_, _, err := f.Dispatch(t, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "\n  fix the build\nplease"})
+	_, _, err := f.Dispatch(t, canonical.Event{Kind: canonical.HookUserPrompt, Message: "\n  fix the build\nplease"})
 
 	require.NoError(t, err)
 	turn, running := f.State(t).RunningTurn()
@@ -36,7 +44,7 @@ func TestIngestCommit_ATitleThatCannotBeSetDoesNotFailTheHook(
 	f := ingestfix.NewIngestFixture(t)
 	f.Titles.Err = errors.New("titles are not kept here")
 
-	_, _, err := f.Dispatch(t, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	_, _, err := f.Dispatch(t, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"go"}, f.Titles.Titles)
@@ -46,10 +54,10 @@ func TestIngestCommit_AnEndOnAnEndingRunnerIsRecordedUnheld(
 	t *testing.T,
 ) {
 	f := ingestfix.NewIngestFixture(t)
-	f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 	f.Turns.Ending = true
 
-	_, _, err := f.Dispatch(t, model.CanonicalEvent{Kind: model.HookTurnStop, Message: "done"})
+	_, _, err := f.Dispatch(t, canonical.Event{Kind: canonical.HookTurnStop, Message: "done"})
 
 	require.NoError(t, err)
 	_, running := f.State(t).RunningTurn()
@@ -62,7 +70,7 @@ func TestIngestCommit_APromptOfAnEndingRunnerOpensNoTurn(
 	f := ingestfix.NewIngestFixture(t)
 	f.Turns.Ending = true
 
-	f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 
 	_, running := f.State(t).RunningTurn()
 	assert.False(t, running)
@@ -78,7 +86,7 @@ func TestIngestCommit_AnEventUnderATurnTheChatNeverHadOpensItOnlyWhereTheDescrip
 			f := ingestfix.NewIngestFixture(t)
 			f.Agent.Opens["tool_pre"] = opens
 
-			f.DispatchOn(t, model.ChannelHooks, withTurn(mapfix.ToolEvent(model.HookToolPre, "t1", "Bash"), "pt-9"))
+			f.DispatchOn(t, model.ChannelHooks, withTurn(mapfix.ToolEvent(canonical.HookToolPre, "t1", "Bash"), "pt-9"))
 
 			_, running := f.State(t).RunningTurn()
 			assert.Equal(t, opens, running)
@@ -87,9 +95,9 @@ func TestIngestCommit_AnEventUnderATurnTheChatNeverHadOpensItOnlyWhereTheDescrip
 }
 
 func withTurn(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	turnID string,
-) model.CanonicalEvent {
+) canonical.Event {
 	ev.TurnID = turnID
 	return ev
 }
@@ -99,14 +107,14 @@ func TestIngestCommit_AStreamedDeltaIsPublishedAndForgottenWhenTheTurnEnds(
 ) {
 	f := ingestfix.NewIngestFixture(t)
 	f.DispatchOn(t, model.ChannelHooks,
-		model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"},
-		mapfix.Delta(model.HookMessageDelta, "m1", "hel"),
+		canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1", Message: "go"},
+		mapfix.Delta(canonical.HookMessageDelta, "m1", "hel"),
 	)
 	require.Len(t, f.Frames.Deltas, 1)
 	assert.Equal(t, "hel", f.Frames.Deltas[0].Text)
 	assert.Len(t, f.Ingest.Snapshot(draftfix.TestChat, f.State(t)), 1)
 
-	f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: "pt-1"})
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1"})
 
 	assert.Empty(t, f.Ingest.Snapshot(draftfix.TestChat, f.State(t)))
 	assert.Equal(t, []string{"hel"}, said(f.Rows()), "what streamed and was never completed is kept at the end")
@@ -119,9 +127,9 @@ func TestIngestPrepare_AnInjectedEchoSaysNothing(
 	f.Prefixes = ingestfix.InjectedPrefixes{Prefix: "handoff blob"}
 	f.Build()
 
-	f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "handoff blob"})
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "handoff blob"})
 
-	assert.Equal(t, []ledger.Kind{ledger.KindRunnerStarted, ledger.KindTurnStarted}, mapfix.Kinds(f.Rows()))
+	assert.Equal(t, []modelledger.Kind{modelledger.KindRunnerStarted, modelledger.KindTurnStarted}, mapfix.Kinds(f.Rows()))
 	assert.Empty(t, f.Titles.Titles)
 }
 
@@ -132,9 +140,9 @@ func TestIngestPrepare_AnInjectedPrefixIsStrippedFromWhatIsLeft(
 	f.Prefixes = ingestfix.InjectedPrefixes{Prefix: "context: "}
 	f.Build()
 
-	f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "context: fix it"})
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "context: fix it"})
 
-	message := mapfix.BodyOf[ledger.UserMessage](t, f.Rows()[1])
+	message := mapfix.BodyOf[prompt.UserMessage](t, f.Rows()[1])
 	assert.Equal(t, "fix it", message.Text)
 	assert.Equal(t, ledger.OriginProvider, message.Origin)
 }
@@ -149,9 +157,9 @@ func TestIngestPrepare_APromptTheHarnessInjectedIsHarnessNotUser(
 		return strings.HasPrefix(text, "<harness>")
 	}
 
-	f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "<harness> note"})
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "<harness> note"})
 
-	assert.Equal(t, ledger.OriginHarness, mapfix.BodyOf[ledger.UserMessage](t, f.Rows()[1]).Origin)
+	assert.Equal(t, ledger.OriginHarness, mapfix.BodyOf[prompt.UserMessage](t, f.Rows()[1]).Origin)
 	assert.Empty(t, f.Titles.Titles, "only the user's words title a chat")
 }
 
@@ -172,9 +180,9 @@ func TestIngestPrepare_APromptsAttachmentRefsAreRestoredWhenTheyCanBe(
 			f.Refs = tc.Refs
 			f.Build()
 
-			f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+			f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 
-			assert.Equal(t, tc.want, mapfix.BodyOf[ledger.UserMessage](t, f.Rows()[1]).Text)
+			assert.Equal(t, tc.want, mapfix.BodyOf[prompt.UserMessage](t, f.Rows()[1]).Text)
 		})
 	}
 }
@@ -188,10 +196,10 @@ func raiseAsk(
 	ask string,
 ) {
 	t.Helper()
-	f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
-	_, ask, err := f.DispatchRaw(t, model.CanonicalEvent{
-		Kind:   model.HookPermission,
-		Choice: &model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash", ToolInput: raw},
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
+	_, ask, err := f.DispatchRaw(t, canonical.Event{
+		Kind:   canonical.HookPermission,
+		Choice: &choice.Prompt{Kind: "tool_permission", ToolName: "Bash", ToolInput: raw},
 	}, raw, channel)
 	require.NoError(t, err)
 	return ask
@@ -202,7 +210,7 @@ func TestIngestPrepare_AHeldAskIsParkedOnTheDesk(
 ) {
 	f := ingestfix.NewIngestFixture(t)
 	f.Agent.Capable = true
-	f.Agent.Capability = model.AnswerCapability{Keys: []string{"allow", "deny"}}
+	f.Agent.Capability = answer.Capability{Keys: []string{"allow", "deny"}}
 
 	ask := raiseAsk(t, f, []byte(`{}`), model.ChannelHooks)
 
@@ -211,7 +219,7 @@ func TestIngestPrepare_AHeldAskIsParkedOnTheDesk(
 	held := f.Answers.Prompts[0]
 	assert.Equal(t, ask, held.ChoiceID)
 	assert.Equal(t, draftfix.TestRunner, held.RunnerID)
-	assert.Equal(t, model.HookPermission, held.Event)
+	assert.Equal(t, canonical.HookPermission, held.Event)
 	assert.Equal(t, f.Agent.Capability, held.Keys)
 }
 
@@ -254,9 +262,9 @@ func TestIngestPrepare_AnOversizeAPIAskIsRecordedRefusedNotLeftPending(
 	assert.Empty(t, ask, "nothing holds it")
 	assert.Empty(t, f.State(t).PendingAsks(), "no card waits on an answer its CLI was refused")
 	rows := f.Rows()
-	require.Equal(t, []ledger.Kind{ledger.KindAsk, ledger.KindAskResolved}, mapfix.Kinds(rows[len(rows)-2:]))
-	assert.Equal(t, ledger.ResolutionRefused, mapfix.BodyOf[ledger.AskResolved](t, rows[len(rows)-1]).Resolution)
-	assert.True(t, mapfix.BodyOf[ledger.Ask](t, rows[len(rows)-2]).ToolInputTruncated, "its input is cut, not dropped")
+	require.Equal(t, []modelledger.Kind{modelledger.KindAsk, modelledger.KindAskResolved}, mapfix.Kinds(rows[len(rows)-2:]))
+	assert.Equal(t, ledger.ResolutionRefused, mapfix.BodyOf[session.AskResolved](t, rows[len(rows)-1]).Resolution)
+	assert.True(t, mapfix.BodyOf[session.Ask](t, rows[len(rows)-2]).ToolInputTruncated, "its input is cut, not dropped")
 }
 
 func TestIngestPrepare_ATurnStopRecordsWhatWasStreamedOnlyWhenTheProviderEndsAtAnAction(
@@ -269,9 +277,9 @@ func TestIngestPrepare_ATurnStopRecordsWhatWasStreamedOnlyWhenTheProviderEndsAtA
 			f := ingestfix.NewIngestFixture(t)
 			f.Agent.EndsAtAction = endsAtAction
 			f.DispatchOn(t, model.ChannelHooks,
-				model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"},
+				canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1", Message: "go"},
 				mapfix.Answer("a1", "before the call"),
-				mapfix.ToolEvent(model.HookToolPre, "t1", "Bash"),
+				mapfix.ToolEvent(canonical.HookToolPre, "t1", "Bash"),
 			)
 
 			assert.Equal(t, endsAtAction, len(said(f.Rows())) == 1)
@@ -284,10 +292,10 @@ func TestIngestPrepare_ACompactionIsMarkedWithItsCommandOnTheTurnStop(
 ) {
 	f := ingestfix.NewIngestFixture(t)
 	f.Agent.CompactText = " /compact "
-	f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"})
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1", Message: "go"})
 
-	f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookCompactPre, TurnID: "pt-1"})
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookCompactPre, TurnID: "pt-1"})
 
 	rows := f.Rows()
-	assert.Equal(t, ledger.MarkerCompactionStarted, mapfix.BodyOf[ledger.Marker](t, rows[len(rows)-1]).Kind)
+	assert.Equal(t, session.MarkerCompactionStarted, mapfix.BodyOf[session.Marker](t, rows[len(rows)-1]).Kind)
 }

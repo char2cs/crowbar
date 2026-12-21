@@ -4,8 +4,11 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type Chat interface {
@@ -19,17 +22,17 @@ type Chat interface {
 }
 
 type chat struct {
-	holds    *thread.LiveHolds
-	phases   *thread.LivePhases
-	live     *live.RunnerLive
+	holds    lease.Holds
+	phases   progress.Phases
+	live     live.RunnerLive
 	provider Provider
 	switcher ProviderSwitcher
 }
 
 func NewChat(
-	holds *thread.LiveHolds,
-	phases *thread.LivePhases,
-	live *live.RunnerLive,
+	holds lease.Holds,
+	phases progress.Phases,
+	live live.RunnerLive,
 	provider Provider,
 	switcher ProviderSwitcher,
 ) Chat {
@@ -59,13 +62,13 @@ func (r *chat) Resume(
 	if err != nil {
 		return "", fmt.Errorf("lifecycle: resume thread: %w", err)
 	}
-	defer r.phases.Enter(ctx, threadID, thread.PhaseStarting)()
+	defer r.phases.Enter(ctx, threadID, model.PhaseStarting)()
 	return r.switcher.SwitchLocked(ctx, hold, threadID, providerID)
 }
 
 func (r *chat) settledRunner(
 	park context.Context,
-	hold *thread.LiveHold,
+	hold lease.Hold,
 	threadID string,
 ) (
 	runnerID string,

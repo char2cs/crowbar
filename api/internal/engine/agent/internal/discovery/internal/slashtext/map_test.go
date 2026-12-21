@@ -8,6 +8,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelshape"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/probecmd"
@@ -16,8 +18,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 type mapCase struct {
@@ -41,7 +41,7 @@ func runMapCase(
 	got, err := slashProbe(t, descriptorWith(spec), textSectionReply(t, tc.body))
 
 	require.NoError(t, err)
-	assert.Equal(t, tc.wantLabel, labelsOfKind(got, model.CatalogItemKindSkill))
+	assert.Equal(t, tc.wantLabel, labelsOfKind(got, slash.CatalogItemKindSkill))
 	assert.Contains(t, strings.Join(got.Warnings, "|"), tc.wantWarn)
 }
 
@@ -118,7 +118,7 @@ func slashProbe(
 	d *descriptor.Descriptor,
 	exec slashprobe.Executor,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	t.Helper()
@@ -142,7 +142,7 @@ func textSectionReply(
 }
 
 func labelsOfKind(
-	cat model.SlashCatalog,
+	cat slash.Catalog,
 	kind string,
 ) (
 	labels []string,
@@ -161,7 +161,7 @@ func slashProbeIn(
 	d *descriptor.Descriptor,
 	exec slashprobe.Executor,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	t.Helper()

@@ -7,7 +7,7 @@ import (
 )
 
 type Attachments struct {
-	service *attachment.Service
+	service attachment.Service
 }
 
 func newAttachments(

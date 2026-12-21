@@ -1,6 +1,7 @@
 package request_test
 
 import (
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -9,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 )
@@ -64,13 +65,14 @@ func TestGetUntilCapturesTheResponseThatHeld(t *testing.T) {
 }
 
 func TestGetUntilStopsOnATransportFailure(t *testing.T) {
+	errBoom := errors.New("boom")
 	r := fakerig.New()
-	r.FailOn["do:/thread.get"] = boom.Err
+	r.FailOn["do:/thread.get"] = errBoom
 	until := &invoke.GetUntil{
 		Call:     invoke.Call{Action: "thread.get", Expect: map[string]any{"state": "ready"}},
 		Deadline: time.Minute,
 	}
-	require.ErrorIs(t, fakerig.PlaySteps(r, []script.Step{{GetUntil: until}}), boom.Err)
+	require.ErrorIs(t, fakerig.PlaySteps(r, []script.Step{{GetUntil: until}}), errBoom)
 	require.Equal(t, 1, requestsOf(r, "thread.get"))
 }
 

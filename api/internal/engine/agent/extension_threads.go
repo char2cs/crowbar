@@ -5,6 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 
@@ -13,7 +19,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/notfound"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -147,7 +152,7 @@ func (e *ExtensionThreads) Move(
 	if err != nil {
 		return fmt.Errorf("agent: extension threads: move %s: %w", id, err)
 	}
-	move := ledger.Move{
+	move := runner.Move{
 		RequestID:     uuid.NewString(),
 		To:            target,
 		ToKey:         toKey(key, prepare),
@@ -180,7 +185,7 @@ func (e *ExtensionThreads) Delete(
 
 func (e *ExtensionThreads) info(
 	ctx context.Context,
-	record thread.Record,
+	record modelrecord.Record,
 ) (
 	threadview.Info,
 	error,
@@ -217,7 +222,7 @@ func (e *ExtensionThreads) info(
 
 func (e *ExtensionThreads) pendingKey(
 	ctx context.Context,
-	held ledger.State,
+	held modelledger.State,
 ) (
 	folder.Key,
 	error,
@@ -243,7 +248,7 @@ func toKey(
 }
 
 func lastTurn(
-	held ledger.State,
+	held modelledger.State,
 ) *threadview.Turn {
 	turn, found := held.LastTurn()
 	if !found {
@@ -257,11 +262,11 @@ func turnStatus(
 	status ledger.TurnStatus,
 ) threadview.TurnStatus {
 	switch status {
-	case ledger.TurnStatusDone:
+	case prompt.TurnStatusDone:
 		return threadview.TurnDone
 	case ledger.TurnStatusFailed:
 		return threadview.TurnFailed
-	case ledger.TurnStatusInterrupted:
+	case prompt.TurnStatusInterrupted:
 		return threadview.TurnCancelled
 	case ledger.TurnStatusPending, ledger.TurnStatusRunning:
 		return threadview.TurnRunning

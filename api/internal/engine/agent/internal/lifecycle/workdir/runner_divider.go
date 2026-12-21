@@ -4,7 +4,9 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -33,7 +35,7 @@ func (d *runnerDivider) Divide(
 	kind string,
 	detail string,
 ) {
-	row, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: kind, Detail: detail})
+	row, err := ledger.NewRow(ledger.KindMarker, "", "", session.Marker{Kind: kind, Detail: detail})
 	if err == nil {
 		_, _, err = d.store.Append(context.WithoutCancel(ctx), threadID, row)
 	}

@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 func TestNewRefusesStepsWithoutAppServerWire(t *testing.T) {
@@ -30,7 +30,7 @@ func TestNewRefusesStepsWithoutAppServerWire(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			plan, err := script.Parse([]byte(tc.source))
+			plan, err := fake.Parse([]byte(tc.source))
 			require.NoError(t, err)
 			_, err = codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()))
 			require.ErrorIs(t, err, tc.wantErr)

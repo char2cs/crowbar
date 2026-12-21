@@ -3,11 +3,12 @@ package render_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/renderfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func TestSpawnRenderRender(t *testing.T) {
@@ -33,7 +34,7 @@ func TestSpawnRenderRender(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			tc.in.Record = thread.Record{ID: "t1", SpaceID: "sp"}
+			tc.in.Record = record.Record{ID: "t1", SpaceID: "sp"}
 			tc.in.WorkDir = t.TempDir()
 			tctx, inject := render.NewSpawnRender(cfg, renderfix.FakeTokens{}, renderfix.FakePaths{}, renderfix.FakeHookURL{}, renderfix.FakePromptTexts{}).Render(tc.in)
 			require.Equal(t, tc.wantInject, inject)

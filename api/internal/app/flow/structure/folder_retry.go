@@ -3,6 +3,7 @@ package structure
 import (
 	"context"
 	"fmt"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"

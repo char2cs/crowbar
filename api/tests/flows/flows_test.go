@@ -26,7 +26,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/slow"
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
-	"github.com/char2cs/crowbar/api/tests/flows/registry/hold"
+	"github.com/char2cs/crowbar/api/tests/flows/registry/entry"
 	"github.com/char2cs/crowbar/api/tests/flows/registry/junit"
 	"github.com/char2cs/crowbar/api/tests/flows/registry/result"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
@@ -179,7 +179,8 @@ func TestPlanRepeatRunsTheWholeSelectionEachRound(t *testing.T) {
 func TestPlanSelection(t *testing.T) {
 	files := suite("holds: []\n", twoFlowFiles())
 	files["scenarios/THR/UF-THR-03.yaml"] = &fstest.MapFile{Data: []byte(strings.Replace(
-		scenarioFile("UF-THR-03", "[api]", "[]"), "surfaces:", "tags: [\"@real\"]\nsurfaces:", 1))}
+		scenarioFile("UF-THR-03", "[api]", "[]"), "surfaces:", "tags: [\"@real\"]\nsurfaces:", 1,
+	))}
 	tests := []struct {
 		name string
 		env  map[string]string
@@ -251,7 +252,7 @@ func TestPlanGate(t *testing.T) {
 			"THR/UF-THR-03.yaml": twoFlowFiles()["THR/UF-THR-03.yaml"],
 			"THR/UF-THR-99.yaml": scenarioFile("UF-THR-99", "[api]", "[]"),
 		}), wantErr: registry.ErrRetiredScenario},
-		{name: "an expired quarantine", files: suite(expired, twoFlowFiles()), wantErr: hold.ErrQuarantineExpired},
+		{name: "an expired quarantine", files: suite(expired, twoFlowFiles()), wantErr: entry.ErrQuarantineExpired},
 		{name: "a variant that does not apply", files: suite("holds: []\n", map[string]string{
 			"SPC/UF-SPC-01.yaml": reader,
 			"THR/UF-THR-03.yaml": twoFlowFiles()["THR/UF-THR-03.yaml"],
@@ -352,7 +353,7 @@ func runLive(
 	if artifacts == "" {
 		artifacts = t.TempDir()
 	}
-	live := live.NewLive(live.Config{
+	runner := live.NewLive(live.Config{
 		Binary:    binary,
 		Builds:    developBuilds(t),
 		Version:   config.Version,
@@ -369,7 +370,7 @@ func runLive(
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), config.Deadline)
 	defer cancel()
-	outcomes := variant.NewRunner(config.Workers, play.NewActor(config.Version, live)).Run(ctx, jobs)
+	outcomes := variant.NewRunner(config.Workers, play.NewActor(config.Version, runner)).Run(ctx, jobs)
 	platform, err := matrix.PlatformOf(runtime.GOOS)
 	require.NoError(t, err)
 	failed, err := conclude(t, config.JUnit, platform, append(outcomes, extra...))

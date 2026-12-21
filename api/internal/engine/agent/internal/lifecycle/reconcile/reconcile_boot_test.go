@@ -5,9 +5,11 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
@@ -21,7 +23,7 @@ import (
 )
 
 func TestReconcileBootRun(t *testing.T) {
-	applying := unviewedfix.MoveRow(t, ledger.Move{Phase: ledger.MoveApplying, RequestID: "m1", To: "f1"})
+	applying := unviewedfix.MoveRow(t, runner.Move{Phase: runner.MoveApplying, RequestID: "m1", To: "f1"})
 	tests := []struct {
 		name         string
 		sweep        waitfix.FakeSweep

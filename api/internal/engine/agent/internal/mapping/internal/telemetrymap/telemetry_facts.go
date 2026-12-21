@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapfield"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapvalue"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 )
 
 const fullPercent = 100
@@ -12,7 +12,7 @@ const fullPercent = 100
 func telemetryFacts(
 	fields descriptor.FieldMap,
 	decoded map[string]any,
-) (out model.Telemetry) {
+) (out telemetry.Telemetry) {
 	out.Context = contextFacts(fields, decoded)
 	out.Cost = costFacts(fields, decoded)
 	out.Model = modelFacts(fields, decoded)
@@ -23,7 +23,7 @@ func contextFacts(
 	fields descriptor.FieldMap,
 	decoded map[string]any,
 ) (
-	usage *model.ContextUsage,
+	usage *telemetry.ContextUsage,
 ) {
 	capacity := factInt(fields, decoded, descriptor.FactContextCapacityTokens)
 	used := factInt(fields, decoded, descriptor.FactContextUsedTokens)
@@ -33,7 +33,7 @@ func contextFacts(
 	if reportsNothing {
 		return nil
 	}
-	usage = &model.ContextUsage{
+	usage = &telemetry.ContextUsage{
 		CapacityTokens:   capacity,
 		UsedTokens:       used,
 		UsedPercent:      usedPercent,
@@ -46,28 +46,28 @@ func contextFacts(
 func costFacts(
 	fields descriptor.FieldMap,
 	decoded map[string]any,
-) *model.SessionCost {
+) *telemetry.SessionCost {
 	totalUSD := factFloat(fields, decoded, descriptor.FactCostTotalUSD)
 	apiDuration := factInt(fields, decoded, descriptor.FactCostAPIDurationMS)
 	if totalUSD == nil && apiDuration == nil {
 		return nil
 	}
-	return &model.SessionCost{TotalUSD: totalUSD, APIDurationMS: apiDuration}
+	return &telemetry.SessionCost{TotalUSD: totalUSD, APIDurationMS: apiDuration}
 }
 
 func modelFacts(
 	fields descriptor.FieldMap,
 	decoded map[string]any,
-) *model.Identity {
+) *telemetry.Identity {
 	id := factString(fields, decoded, descriptor.FactModelID)
 	name := factString(fields, decoded, descriptor.FactModelDisplayName)
 	if id == "" && name == "" {
 		return nil
 	}
-	return &model.Identity{ID: id, DisplayName: name}
+	return &telemetry.Identity{ID: id, DisplayName: name}
 }
 
-func deriveContextPercents(usage *model.ContextUsage) {
+func deriveContextPercents(usage *telemetry.ContextUsage) {
 	canDeriveUsed := usage.UsedPercent == nil &&
 		usage.CapacityTokens != nil &&
 		usage.UsedTokens != nil &&

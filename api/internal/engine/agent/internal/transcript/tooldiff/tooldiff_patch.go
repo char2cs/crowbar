@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
 )
 
 func patchDiff(
 	path string,
 	cwd string,
-	hunks []model.PatchHunk,
+	hunks []tool.PatchHunk,
 ) string {
 	path = diffName(path, cwd)
 	if path == "" || len(hunks) == 0 {
@@ -29,7 +29,7 @@ func patchDiff(
 }
 
 func hunkCounts(
-	hunk model.PatchHunk,
+	hunk tool.PatchHunk,
 ) (
 	oldCount int,
 	newCount int,

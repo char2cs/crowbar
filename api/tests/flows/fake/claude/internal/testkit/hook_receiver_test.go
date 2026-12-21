@@ -27,15 +27,31 @@ func TestHookReceiverServe(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			server := httptest.NewServer(tc.receiver)
 			defer server.Close()
-			response, err := http.Post(server.URL+"/hooks/stop", "application/json", strings.NewReader(`{"a":1}`))
-			require.NoError(t, err)
-			defer response.Body.Close()
-			body, err := io.ReadAll(response.Body)
-			require.NoError(t, err)
-			require.Equal(t, tc.wantStatus, response.StatusCode)
-			require.Equal(t, tc.wantBody, string(body))
+			status, text := post(t, server.URL+"/hooks/stop", `{"a":1}`)
+			require.Equal(t, tc.wantStatus, status)
+			require.Equal(t, tc.wantBody, text)
 			require.Equal(t, []string{"/hooks/stop"}, tc.receiver.Routes)
 			require.Equal(t, []string{`{"a":1}`}, tc.receiver.Bodies)
 		})
 	}
+}
+
+func post(
+	t *testing.T,
+	url string,
+	body string,
+) (
+	status int,
+	text string,
+) {
+	t.Helper()
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url, strings.NewReader(body))
+	require.NoError(t, err)
+	request.Header.Set("Content-Type", "application/json")
+	response, err := http.DefaultClient.Do(request)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, response.Body.Close()) })
+	raw, err := io.ReadAll(response.Body)
+	require.NoError(t, err)
+	return response.StatusCode, string(raw)
 }

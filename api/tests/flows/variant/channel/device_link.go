@@ -19,6 +19,7 @@ type deviceLink struct {
 
 func DeviceLinkTo(
 	url string,
+	certFile string,
 ) (
 	link endpoint.Link,
 	err error,
@@ -26,11 +27,11 @@ func DeviceLinkTo(
 	if url == "" {
 		return nil, nil
 	}
-	endpoint, err := client.NewEndpoint(url)
+	target, err := client.NewEndpoint(url)
 	if err != nil {
 		return nil, fmt.Errorf("device link: %w", err)
 	}
-	return deviceLink{paired: client.Local(endpoint)}, nil
+	return deviceLink{paired: client.Local(target.Pinned(certFile))}, nil
 }
 
 func (d deviceLink) Do(

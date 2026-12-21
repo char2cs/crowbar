@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 )
 
 type SwitchConversations interface {
@@ -27,7 +27,7 @@ type SwitchConversations interface {
 		ctx context.Context,
 		threadID string,
 	) (
-		[]model.LedgerTurn,
+		[]ledger.Turn,
 		error,
 	)
 }

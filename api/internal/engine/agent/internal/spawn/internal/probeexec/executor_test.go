@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/probeexec"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runproc"
 
@@ -15,7 +17,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -77,7 +78,7 @@ func TestProbeExecutor_Command(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			opts := model.ProbeOptions{Env: append(testutil.HelperEnv(tc.mode, "kept"), "PWD=/stale")}
+			opts := spawn.ProbeOptions{Env: append(testutil.HelperEnv(tc.mode, "kept"), "PWD=/stale")}
 
 			out, err := probeexec.NewExecutor(nil, nil, nil).Command(tc.d, dir, opts, budgetLimit).Run(context.Background(), nil)
 
@@ -88,7 +89,7 @@ func TestProbeExecutor_Command(t *testing.T) {
 }
 
 func TestProbeExecutor_Command_LimitsStdout(t *testing.T) {
-	opts := model.ProbeOptions{Env: testutil.HelperEnv("stdout", "0123456789")}
+	opts := spawn.ProbeOptions{Env: testutil.HelperEnv("stdout", "0123456789")}
 
 	_, err := probeexec.NewExecutor(nil, nil, nil).Command(helperDescriptor(), t.TempDir(), opts, 4).Run(context.Background(), nil)
 
@@ -103,7 +104,7 @@ func TestProbeExecutor_Call(t *testing.T) {
 	d.Runtime.API.Handshake.Call = "hello"
 	go answerCalls(ws)
 
-	raw, err := probeexec.NewExecutor(nil, nil, protocolCall).Call(t.Context(), d, t.TempDir(), model.ProbeOptions{}, "list", map[string]any{})
+	raw, err := probeexec.NewExecutor(nil, nil, protocolCall).Call(t.Context(), d, t.TempDir(), spawn.ProbeOptions{}, "list", map[string]any{})
 
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"n":2}`, string(raw))
@@ -112,7 +113,7 @@ func TestProbeExecutor_Call(t *testing.T) {
 func TestProbeExecutor_Call_RefusesANonWebsocketDelivery(t *testing.T) {
 	d := &descriptor.Descriptor{ID: "p"}
 
-	_, err := probeexec.NewExecutor(nil, nil, protocolCall).Call(t.Context(), d, t.TempDir(), model.ProbeOptions{}, "list", nil)
+	_, err := probeexec.NewExecutor(nil, nil, protocolCall).Call(t.Context(), d, t.TempDir(), spawn.ProbeOptions{}, "list", nil)
 
 	require.ErrorContains(t, err, "cannot make a one-off call")
 }
@@ -134,7 +135,7 @@ func TestProbeExecutor_Call_HandsTheConnectCommandAProbeEnvironment(t *testing.T
 		got = endpoint
 		return endpoint.Run(ctx, endpoint.Argv, testutil.HelperEnv("stdout", "connected"))
 	}
-	opts := model.ProbeOptions{Env: []string{"KEPT=1", testutil.HelperPayload + "=x"}}
+	opts := spawn.ProbeOptions{Env: []string{"KEPT=1", testutil.HelperPayload + "=x"}}
 
 	raw, err := probeexec.NewExecutor(nil, nil, call).Call(t.Context(), d, t.TempDir(), opts, "list", nil)
 

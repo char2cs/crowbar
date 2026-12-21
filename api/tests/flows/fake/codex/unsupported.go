@@ -2,16 +2,16 @@ package codex
 
 import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/dispatch"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/inquiry"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/toolcall"
 )
 
 func unsupportedKind(
 	steps []sequence.Step,
 ) (
-	kind stepkind.Kind,
+	kind contract.Kind,
 	found bool,
 ) {
 	for _, step := range steps {

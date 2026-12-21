@@ -22,13 +22,7 @@ func TestPutEngineCountsProbesAndReportsTheValue(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			stub := &double.PutEngine{Growing: tc.growing}
-			for _, action := range []string{"probe", "probe"} {
-				request, err := stub.Resolve(daemon.V1, action, nil)
-				require.NoError(t, err)
-				require.Equal(t, "PUT", request.Method)
-				_, err = stub.Do(context.Background(), request)
-				require.NoError(t, err)
-			}
+			probeTwice(t, stub)
 			request, err := stub.Resolve(daemon.V1, "probe.get", nil)
 			require.NoError(t, err)
 			response, err := stub.Do(context.Background(), request)
@@ -45,4 +39,18 @@ func TestPutEngineCreatesSeedSpaces(t *testing.T) {
 	response, err := stub.Do(context.Background(), request)
 	require.NoError(t, err)
 	require.Equal(t, 201, response.Status)
+}
+
+func probeTwice(
+	t *testing.T,
+	stub *double.PutEngine,
+) {
+	t.Helper()
+	for _, action := range []string{"probe", "probe"} {
+		request, err := stub.Resolve(daemon.V1, action, nil)
+		require.NoError(t, err)
+		require.Equal(t, "PUT", request.Method)
+		_, err = stub.Do(context.Background(), request)
+		require.NoError(t, err)
+	}
 }

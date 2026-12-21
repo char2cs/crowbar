@@ -3,6 +3,7 @@ package double
 import (
 	"context"
 	"errors"
+	"net/http"
 	"sync"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
@@ -35,7 +36,7 @@ func (c *ScriptedCaller) Call(
 	if !known {
 		body = `{}`
 	}
-	return client.Response{Status: 200, Body: []byte(`{"data":` + body + `}`)}, nil
+	return client.Response{Status: http.StatusOK, Body: []byte(`{"data":` + body + `}`)}, nil
 }
 
 func (c *ScriptedCaller) Seen() []string {

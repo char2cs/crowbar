@@ -87,7 +87,7 @@ func closeRoot(
 	*err = errors.Join(*err, root.Close())
 }
 
-func (s *Service) Begin(
+func (s *storage) Begin(
 	threadID string,
 	uploadID string,
 	originalName string,
@@ -151,7 +151,7 @@ func sweepStaging(
 	}
 }
 
-func (s *Service) Append(
+func (s *storage) Append(
 	threadID string,
 	uploadID string,
 	offset int64,
@@ -211,7 +211,7 @@ func writeChunk(
 	return end, f.Close()
 }
 
-func (s *Service) Complete(
+func (s *storage) Complete(
 	threadID string,
 	uploadID string,
 	originalName string,
@@ -329,7 +329,7 @@ func readHead(
 	return buf[:n], info.Size(), nil
 }
 
-func (s *Service) Abort(
+func (s *storage) Abort(
 	threadID string,
 	uploadID string,
 ) (

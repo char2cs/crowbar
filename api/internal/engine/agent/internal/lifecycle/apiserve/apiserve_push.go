@@ -27,11 +27,11 @@ type Push interface {
 }
 
 type push struct {
-	conns *live.RunnerConns
+	conns live.RunnerConns
 }
 
 func NewPush(
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 ) Push {
 	return &push{conns: conns}
 }

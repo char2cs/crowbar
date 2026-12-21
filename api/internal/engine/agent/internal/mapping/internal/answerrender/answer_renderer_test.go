@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/answerrender"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/telemetrymap"
@@ -14,7 +16,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func answering() (d *descriptor.Descriptor) {
@@ -109,7 +110,7 @@ func TestAnswerRenderer_AnswerCapabilityReportsSortedKeysAndTheDeclaredBudget(t 
 
 func TestAnswerRenderer_RenderAnswerAllowIsTheProvidersWrappedShape(t *testing.T) {
 	out, err := answerrender.NewRenderer(answering()).RenderAnswer(
-		"permission", nil, model.AnswerDecision{Key: "allow"},
+		"permission", nil, answer.Decision{Key: "allow"},
 	)
 
 	require.NoError(t, err)
@@ -120,7 +121,7 @@ func TestAnswerRenderer_RenderAnswerAllowIsTheProvidersWrappedShape(t *testing.T
 
 func TestAnswerRenderer_RenderAnswerDenyCarriesTheReasonAsAJSONString(t *testing.T) {
 	out, err := answerrender.NewRenderer(answering()).RenderAnswer(
-		"permission", nil, model.AnswerDecision{Key: "deny", Reason: `no "rm -rf" here` + "\n"},
+		"permission", nil, answer.Decision{Key: "deny", Reason: `no "rm -rf" here` + "\n"},
 	)
 
 	require.NoError(t, err)
@@ -140,26 +141,26 @@ func TestAnswerRenderer_RenderAnswerRefusals(t *testing.T) {
 		name     string
 		d        *descriptor.Descriptor
 		event    string
-		decision model.AnswerDecision
+		decision answer.Decision
 		want     error
 	}{
 		{
 			name: "decision with no template", d: answering(), event: "permission",
-			decision: model.AnswerDecision{Key: "suggestion"}, want: answerrender.ErrUnsupportedDecision,
+			decision: answer.Decision{Key: "suggestion"}, want: answerrender.ErrUnsupportedDecision,
 		},
 		{
 			name: "event with no answer channel", d: answering(), event: "tool_pre",
-			decision: model.AnswerDecision{Key: "allow"}, want: answerrender.ErrNotAnswerable,
+			decision: answer.Decision{Key: "allow"}, want: answerrender.ErrNotAnswerable,
 		},
 		{
 			name: "nil descriptor", d: nil, event: "permission",
-			decision: model.AnswerDecision{Key: "allow"}, want: answerrender.ErrNotAnswerable,
+			decision: answer.Decision{Key: "allow"}, want: answerrender.ErrNotAnswerable,
 		},
 		{
 			name:     "template rendering invalid JSON",
 			d:        withReply(answering(), map[string]string{"allow": `{"decision":`}),
 			event:    "permission",
-			decision: model.AnswerDecision{Key: "allow"},
+			decision: answer.Decision{Key: "allow"},
 			want:     answerrender.ErrMalformedAnswer,
 		},
 	}
@@ -178,7 +179,7 @@ func TestAnswerRenderer_RenderAnswerRefusesAnOversizedAnswer(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = answerrender.NewRenderer(answering()).RenderAnswer(
-		"permission", payload, model.AnswerDecision{Key: "answer", Answers: map[string]any{"q": "a"}},
+		"permission", payload, answer.Decision{Key: "answer", Answers: map[string]any{"q": "a"}},
 	)
 
 	require.ErrorIs(t, err, answerrender.ErrMalformedAnswer)

@@ -5,6 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	modelcanonical "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcheck"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcore"
@@ -14,7 +18,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func mergeMap(
@@ -63,18 +66,18 @@ func TestParse_PermissionCarriesTheWholePrompt(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, ev.Interrupt, "a permission is still an interruption")
-	assert.Equal(t, model.InterruptPermission, ev.Interrupt.Kind)
+	assert.Equal(t, modelcanonical.InterruptPermission, ev.Interrupt.Kind)
 
 	require.NotNil(t, ev.Choice)
-	assert.Equal(t, model.ChoiceToolPermission, ev.Choice.Kind)
+	assert.Equal(t, choice.KindToolPermission, ev.Choice.Kind)
 	assert.Equal(t, "81899da5", ev.Choice.PromptID)
 	assert.Equal(t, "Bash", ev.Choice.ToolName)
 	assert.Equal(t, "Bash", ev.Choice.Title)
 
 	require.Len(t, ev.Choice.Options, 4, "allow, deny, and both suggestions")
-	assert.Equal(t, model.ChoiceOptionAllow, ev.Choice.Options[0].Kind)
-	assert.Equal(t, model.ChoiceOptionDeny, ev.Choice.Options[1].Kind)
-	assert.Equal(t, model.ChoiceOptionSuggestion, ev.Choice.Options[2].Kind)
+	assert.Equal(t, choice.OptionAllow, ev.Choice.Options[0].Kind)
+	assert.Equal(t, choice.OptionDeny, ev.Choice.Options[1].Kind)
+	assert.Equal(t, choice.OptionSuggestion, ev.Choice.Options[2].Kind)
 	assert.Equal(t, "Allow this directory from now on", ev.Choice.Options[2].Label)
 	assert.Equal(t, "session", ev.Choice.Options[2].Description,
 		"the alternation falls through to destination when the suggestion has no mode")
@@ -96,7 +99,8 @@ func TestParse_PermissionNamesTheCallItIsAskedAbout(t *testing.T) {
 	assert.Empty(t, bash.Choice.MCPServer)
 
 	mcp, err := parse(d, descriptor.HookPermission, []byte(
-		`{"tool_name":"mcp__echo__shout","tool_input":{"text":"hi"},"mcp_server":{"name":"echo","source":"dynamic"}}`))
+		`{"tool_name":"mcp__echo__shout","tool_input":{"text":"hi"},"mcp_server":{"name":"echo","source":"dynamic"}}`,
+	))
 	require.NoError(t, err)
 	assert.Equal(t, "echo", mcp.Choice.MCPServer)
 	assert.JSONEq(t, `{"text":"hi"}`, string(mcp.Choice.ToolInput))
@@ -130,10 +134,10 @@ func TestParse_ElicitationCarriesTheServerModeAndSchema(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, ev.Interrupt)
-	assert.Equal(t, model.InterruptElicitation, ev.Interrupt.Kind,
+	assert.Equal(t, modelcanonical.InterruptElicitation, ev.Interrupt.Kind,
 		"the elicitation interruption kind must actually be produced")
 	require.NotNil(t, ev.Choice)
-	assert.Equal(t, model.ChoiceElicitation, ev.Choice.Kind)
+	assert.Equal(t, choice.KindElicitation, ev.Choice.Kind)
 	assert.Equal(t, "spike", ev.Choice.Title)
 	assert.Equal(t, "do you prefer A or B?", ev.Choice.Question)
 	assert.Equal(t, "form", ev.Choice.Mode)
@@ -152,7 +156,7 @@ func TestParse_ADescriptorMappingNoChoiceVocabularyReportsNoPrompt(t *testing.T)
 	require.NoError(t, err)
 	assert.Nil(t, ev.Choice, "no choice vocabulary declared, so no prompt is reported")
 	require.NotNil(t, ev.Interrupt)
-	assert.Equal(t, model.InterruptPermission, ev.Interrupt.Kind)
+	assert.Equal(t, modelcanonical.InterruptPermission, ev.Interrupt.Kind)
 	assert.Equal(t, "Bash", ev.Interrupt.Detail, "and the previous behaviour is untouched")
 }
 
@@ -216,7 +220,8 @@ func TestRegression_AskChannelSelectionDoesNotReadTheOtherShapesFields(t *testin
 	assert.Equal(t, "session_id", missing.Field)
 
 	hooksPayload := []byte(
-		`{"session_id":"hooks-session","message":"hooks message","tool_name":"hooks-tool"}`)
+		`{"session_id":"hooks-session","message":"hooks message","tool_name":"hooks-tool"}`,
+	)
 	_, err = parseOn(d, descriptor.HookPermission, hooksPayload, descriptor.ChannelAPI)
 	require.ErrorAs(t, err, &missing,
 		"the api block's threadId: path does not exist in a hooks-shaped payload")
@@ -235,7 +240,8 @@ func TestParse_AskChannelSelectsItsOwnBlock(t *testing.T) {
 	assert.Equal(t, "api-tool", ev.Choice.ToolName)
 
 	hooksPayload := []byte(
-		`{"session_id":"hooks-session","message":"hooks message","tool_name":"hooks-tool"}`)
+		`{"session_id":"hooks-session","message":"hooks message","tool_name":"hooks-tool"}`,
+	)
 	ev, err = parseOn(d, descriptor.HookPermission, hooksPayload, descriptor.ChannelHooks)
 	require.NoError(t, err)
 	assert.Equal(t, "hooks-session", ev.SessionID)

@@ -5,9 +5,12 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/feedfix"
 )
@@ -19,7 +22,7 @@ const (
 )
 
 type FakeTurns struct {
-	TurnSource []model.LedgerTurn
+	TurnSource []modelledger.Turn
 	Err        error
 }
 
@@ -27,7 +30,7 @@ func (f FakeTurns) Turns(
 	context.Context,
 	string,
 ) (
-	[]model.LedgerTurn,
+	[]modelledger.Turn,
 	error,
 ) {
 	return f.TurnSource, f.Err
@@ -42,18 +45,18 @@ func (f FakeStates) State(
 	_ context.Context,
 	threadID string,
 ) (
-	st ledger.State,
+	st modelledger.State,
 	err error,
 ) {
 	if f.Err != nil {
 		return st, f.Err
 	}
-	st = ledger.State{ChatID: threadID}
+	st = modelledger.State{ChatID: threadID}
 	if f.ClearedAt.IsZero() {
 		return st, nil
 	}
-	row, err := ledger.NewRow(ledger.KindSessionBound, "", "", ledger.SessionBound{
-		Provider: "p1", SessionID: "s1", Cause: ledger.CauseCleared,
+	row, err := modelledger.NewRow(modelledger.KindSessionBound, "", "", session.Bound{
+		Provider: "p1", SessionID: "s1", Cause: runner.CauseCleared,
 	})
 	if err != nil {
 		return st, err
@@ -67,14 +70,14 @@ func TurnAt(
 	second int,
 	role string,
 	text string,
-) model.LedgerTurn {
-	return model.LedgerTurn{Role: role, Text: text, At: time.Unix(int64(second), 0).UTC()}
+) modelledger.Turn {
+	return modelledger.Turn{Role: role, Text: text, At: time.Unix(int64(second), 0).UTC()}
 }
 
 func Numbered(
 	n int,
 ) (
-	turns []model.LedgerTurn,
+	turns []modelledger.Turn,
 ) {
 	for i := 1; i <= n; i++ {
 		turns = append(turns, TurnAt(i, chat.TurnRoleAssistant, "turn-"+strconv.Itoa(i)))

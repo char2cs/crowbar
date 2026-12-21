@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -33,7 +35,7 @@ func (tc chatLogCase) read(
 	b := &foldfix.RowBook{T: t, Err: tc.Ledger}
 	b.Open("T1", "hi")
 	b.Say("", "m1", "hello")
-	b.Add(ledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1"})
+	b.Add(modelledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1"})
 	return chatlog.NewRead(tc.Threads, fold.NewReadTurns(b)).ReadChatLog(t.Context(), foldfix.ReadChat)
 }
 

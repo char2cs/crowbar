@@ -7,16 +7,22 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/command"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	asynxModels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -25,32 +31,32 @@ type SpawnRecorder interface {
 		ctx context.Context,
 		runner model.Runner,
 		resumeID string,
-		staged *model.Selection,
+		staged *modelselection.Selection,
 	) error
 }
 
 type spawnRecorder struct {
 	store     port.Ledger
-	live      *live.RunnerLive
+	live      live.RunnerLive
 	records   spawnport.SpawnRecords
 	retirer   runner.TurnRetirer
 	divider   workdir.RunnerDivider
 	wake      SpawnTerminalWake
 	selection SpawnCarriedSelection
-	touch     thread.LiveSnapshots
+	touch     progress.Snapshots
 	teardown  abandon.SpawnTeardown
 	exits     live.RunnerExits
 }
 
 func NewSpawnRecorder(
 	store port.Ledger,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	records spawnport.SpawnRecords,
 	retirer runner.TurnRetirer,
 	divider workdir.RunnerDivider,
 	wake SpawnTerminalWake,
 	selection SpawnCarriedSelection,
-	touch thread.LiveSnapshots,
+	touch progress.Snapshots,
 	teardown abandon.SpawnTeardown,
 	exits live.RunnerExits,
 ) SpawnRecorder {
@@ -64,7 +70,7 @@ func (r *spawnRecorder) Record(
 	ctx context.Context,
 	runner model.Runner,
 	resumeID string,
-	staged *model.Selection,
+	staged *modelselection.Selection,
 ) error {
 	threadID := runner.CurrentChatID
 	r.live.Update(runner.ID, func(live *model.Runner) {
@@ -94,7 +100,7 @@ func (r *spawnRecorder) appendStarted(
 	runner model.Runner,
 	resumeID string,
 ) error {
-	row, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", ledger.RunnerStarted{
+	row, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", modelrunner.Started{
 		RunnerID: runner.ID, Provider: runner.ProviderID, TerminalSession: runner.TerminalSession,
 		LaunchModel: runner.LaunchModel, LaunchEffort: runner.LaunchEffort,
 		LaunchPermissionLevel: runner.LaunchPermissionLevel, ResumeSessionID: resumeID,
@@ -123,7 +129,7 @@ func (r *spawnRecorder) recordProvider(
 	if providerID == "" {
 		return
 	}
-	_, err := r.records.Apply(ctx, thread.RecordSetProvider{ThreadID: threadID, ProviderID: providerID})
+	_, err := r.records.Apply(ctx, command.SetProvider{ThreadID: threadID, ProviderID: providerID})
 	if errors.Is(err, asynxModels.ErrValidation) {
 		return
 	}
@@ -133,13 +139,13 @@ func (r *spawnRecorder) recordProvider(
 		return
 	}
 	r.retirer.ForgetTelemetry(ctx, threadID)
-	r.divider.Divide(ctx, threadID, ledger.MarkerProviderSwitched, providerID)
+	r.divider.Divide(ctx, threadID, session.MarkerProviderSwitched, providerID)
 }
 
 func (r *spawnRecorder) commitSelection(
 	ctx context.Context,
 	threadID string,
-	staged *model.Selection,
+	staged *modelselection.Selection,
 ) {
 	if staged == nil || r.holds(ctx, threadID, *staged) {
 		return
@@ -153,7 +159,7 @@ func (r *spawnRecorder) commitSelection(
 func (r *spawnRecorder) holds(
 	ctx context.Context,
 	threadID string,
-	staged model.Selection,
+	staged modelselection.Selection,
 ) bool {
 	record, err := r.records.Get(ctx, threadID)
 	return err == nil && record.Model == staged.Model && record.Effort == staged.Effort

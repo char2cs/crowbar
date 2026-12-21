@@ -3,8 +3,9 @@ package testkit_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/internal/testkit"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/internal/testkit"
 )
 
 func TestReadingHelpers(t *testing.T) {
@@ -31,7 +32,8 @@ func TestReadingHelpers(t *testing.T) {
 }
 
 func TestEditorListsEveryServer(t *testing.T) {
-	servers := testkit.Editor("crw", "crw_git")["mcp_servers"].([]map[string]any)
+	servers, ok := testkit.Editor("crw", "crw_git")["mcp_servers"].([]map[string]any)
+	require.True(t, ok)
 	require.Len(t, servers, 2)
 	require.Equal(t, "crw_git", servers[1]["name"])
 }

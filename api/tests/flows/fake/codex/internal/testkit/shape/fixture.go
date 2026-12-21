@@ -2,6 +2,7 @@ package shape
 
 import (
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -44,7 +45,10 @@ func FixtureParams(
 	file string,
 ) map[string]any {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(fixtureDir(), file))
+	handle, err := os.OpenInRoot(fixtureDir(), file)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, handle.Close()) })
+	raw, err := io.ReadAll(handle)
 	require.NoError(t, err)
 	var recorded struct {
 		Params map[string]any `json:"params"`

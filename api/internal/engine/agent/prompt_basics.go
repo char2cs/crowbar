@@ -1,21 +1,23 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/injection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed"
 )
 
 type promptBasics struct {
-	desk       *prompt.AnswerDesk
-	sigils     *prompt.SigilMarks
-	injections *prompt.Injections
+	desk       answer.Desk
+	sigils     typed.Marks
+	injections injection.Registry
 }
 
 func newPromptBasics(
 	ports Ports,
 ) promptBasics {
 	return promptBasics{
-		desk:       prompt.NewAnswerDesk(ports.Ledger, prompt.AnswerClock{Now: ports.Now, After: ports.AnswerAfter}),
-		sigils:     prompt.NewSigilMarks(),
-		injections: prompt.NewInjections(),
+		desk:       answer.NewDesk(ports.Ledger, ports.Now, ports.AnswerAfter),
+		sigils:     typed.NewMarks(),
+		injections: injection.NewRegistry(),
 	}
 }

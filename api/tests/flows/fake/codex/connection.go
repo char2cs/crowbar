@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/turn"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/sequence"
 )
 
 type connection struct {

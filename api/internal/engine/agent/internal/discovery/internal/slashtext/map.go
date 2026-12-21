@@ -5,10 +5,11 @@ import (
 	"encoding/hex"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/slashrow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const (
@@ -22,10 +23,10 @@ func MapItems(
 	mapping descriptor.CatalogItemMapping,
 	maxItems int,
 ) (
-	items []model.SlashCatalogItem,
+	items []slash.CatalogItem,
 	warnings []string,
 ) {
-	items = make([]model.SlashCatalogItem, 0, min(len(candidates), maxItems))
+	items = make([]slash.CatalogItem, 0, min(len(candidates), maxItems))
 	seen := make(map[string]struct{}, len(candidates))
 	truncated := false
 	for _, c := range candidates {
@@ -53,14 +54,14 @@ func MapItems(
 
 func itemID(key string) string {
 	hash := sha256.Sum256([]byte(key))
-	return model.CatalogItemKindSkill + "-" + hex.EncodeToString(hash[:itemIDHashBytes])
+	return slash.CatalogItemKindSkill + "-" + hex.EncodeToString(hash[:itemIDHashBytes])
 }
 
 func renderItem(
 	c slashrow.Candidate,
 	mapping descriptor.CatalogItemMapping,
 ) (
-	item model.SlashCatalogItem,
+	item slash.CatalogItem,
 	ok bool,
 ) {
 	vars := map[string]string{
@@ -74,10 +75,10 @@ func renderItem(
 	insertText := TruncateBytes(StripComposerControls(expand(mapping.InsertText, vars)), maxInsertTextByte)
 	source := truncateRunes(NormalizeSource(expand(mapping.Source, vars)), maxSourceRunes)
 	if label == "" || insertText == "" {
-		return model.SlashCatalogItem{}, false
+		return slash.CatalogItem{}, false
 	}
-	return model.SlashCatalogItem{
-		Kind:        model.CatalogItemKindSkill,
+	return slash.CatalogItem{
+		Kind:        slash.CatalogItemKindSkill,
 		Label:       label,
 		Description: description,
 		InsertText:  insertText,

@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/retractor"
 )
 
-type RetractResult = prompt.RetractResult
+type RetractResult = retractor.Result

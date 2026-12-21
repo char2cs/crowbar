@@ -1,13 +1,13 @@
 package kind_test
 
 import (
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
-	"github.com/char2cs/crowbar/api/tests/flows/scenario/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
 
@@ -30,12 +30,12 @@ func TestTagValidate(t *testing.T) {
 }
 
 func TestParseTags(t *testing.T) {
-	tagged := strings.Replace(double.ValidScenario, "variants:", "tags: [\"@real\"]\nvariants:", 1)
+	tagged := strings.Replace(validScenario(t), "variants:", "tags: [\"@real\"]\nvariants:", 1)
 	parsed, err := scenario.Parse([]byte(tagged))
 	require.NoError(t, err)
 	require.Equal(t, []kind.Tag{kind.TagReal}, parsed.Tags)
 
-	unknown := strings.Replace(double.ValidScenario, "variants:", "tags: [\"@slow\"]\nvariants:", 1)
+	unknown := strings.Replace(validScenario(t), "variants:", "tags: [\"@slow\"]\nvariants:", 1)
 	_, err = scenario.Parse([]byte(unknown))
 	require.ErrorIs(t, err, kind.ErrUnknownTag)
 }
@@ -54,4 +54,11 @@ func TestScenarioReal(t *testing.T) {
 			require.Equal(t, tc.want, tc.scenario.Real())
 		})
 	}
+}
+
+func validScenario(t *testing.T) string {
+	t.Helper()
+	data, err := os.ReadFile("../testdata/valid.yaml")
+	require.NoError(t, err)
+	return string(data)
 }

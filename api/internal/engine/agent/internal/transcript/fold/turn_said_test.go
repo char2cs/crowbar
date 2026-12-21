@@ -3,6 +3,8 @@ package fold_test
 import (
 	"testing"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 
 	"github.com/stretchr/testify/assert"
@@ -19,7 +21,7 @@ func TestReadsTurnsAReplyIsSaidWhereItBeganWithItsTurnsEffort(t *testing.T) {
 	b.Open("T2", "and then")
 	b.Add(ledger.KindAssistantText, "T1", "", ledger.AssistantText{MessageID: "m1", Index: 1, Final: true, Text: "tial"})
 	b.Say("A", "sub", "nested")
-	b.Add(ledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1", Effort: "high"})
+	b.Add(modelledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1", Effort: "high"})
 
 	got := b.Turns()
 

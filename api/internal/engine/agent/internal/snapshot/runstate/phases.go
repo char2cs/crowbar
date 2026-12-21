@@ -1,11 +1,11 @@
 package runstate
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 type Phases interface {
 	Of(
 		threadID string,
-	) thread.LivePhase
+	) model.Phase
 }

@@ -4,8 +4,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
 var (
@@ -29,24 +31,24 @@ func (p Parser) ParseTelemetry(
 	now time.Time,
 	channel model.Channel,
 ) (
-	model.Telemetry,
+	telemetry.Telemetry,
 	error,
 ) {
 	if p.descriptor == nil {
-		return model.Telemetry{}, ErrUnsupported
+		return telemetry.Telemetry{}, ErrUnsupported
 	}
 	format, fields, windows, ok := p.callbackMapping(channel)
 	if !ok {
-		return model.Telemetry{}, ErrUnsupported
+		return telemetry.Telemetry{}, ErrUnsupported
 	}
 	decoded, err := decodeTelemetry(format, raw)
 	if err != nil {
-		return model.Telemetry{}, err
+		return telemetry.Telemetry{}, err
 	}
 	out := telemetryFacts(fields, decoded)
 	out.RateLimits = telemetryRateLimits(windows, decoded)
 	out.ObservedAt = now
-	out.Source = model.TelemetrySourceCallback
+	out.Source = telemetry.SourceCallback
 	return out, nil
 }
 
@@ -54,20 +56,20 @@ func (p Parser) ParseProbe(
 	raw []byte,
 	now time.Time,
 ) (
-	model.Telemetry,
+	telemetry.Telemetry,
 	error,
 ) {
 	probe := p.probeSpec()
 	if probe == nil {
-		return model.Telemetry{}, ErrUnsupported
+		return telemetry.Telemetry{}, ErrUnsupported
 	}
 	decoded, err := decodeTelemetry(probe.Format, raw)
 	if err != nil {
-		return model.Telemetry{}, err
+		return telemetry.Telemetry{}, err
 	}
 	out := telemetryFacts(telemetryFieldMap(probe.Fields), decoded)
 	out.ObservedAt = now
-	out.Source = model.TelemetrySourceProbe
+	out.Source = telemetry.SourceProbe
 	return out, nil
 }
 

@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/flags"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit/judging"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/point"
@@ -52,9 +52,9 @@ func TestThreadChange_RunsAgainstADaemon(t *testing.T) {
 		flag  string
 		want  error
 	}{
-		{name: "a torn move", point: point.ThreadMove, flag: flags.Torn, want: world.ErrNoThread},
-		{name: "a torn delete", point: point.DeletePending, flag: flags.Torn, want: point.ErrHalfDeleted},
-		{name: "a thread already running", point: point.DeletePending, flag: flags.Live, want: world.ErrNotPending},
+		{name: "a torn move", point: point.ThreadMove, flag: serving.Torn, want: world.ErrNoThread},
+		{name: "a torn delete", point: point.DeletePending, flag: serving.Torn, want: point.ErrHalfDeleted},
+		{name: "a thread already running", point: point.DeletePending, flag: serving.Live, want: world.ErrNotPending},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -53,14 +53,14 @@ func decodeStrict(
 
 func (r Registry) Validate() error {
 	seen := make(map[kind.ID]bool, len(r.Flows))
-	for _, entry := range r.Flows {
-		if err := entry.Validate(); err != nil {
+	for _, item := range r.Flows {
+		if err := item.Validate(); err != nil {
 			return err
 		}
-		if seen[entry.ID] {
-			return fmt.Errorf("validate registry: %s: %w", entry.ID, ErrDuplicateID)
+		if seen[item.ID] {
+			return fmt.Errorf("validate registry: %s: %w", item.ID, ErrDuplicateID)
 		}
-		seen[entry.ID] = true
+		seen[item.ID] = true
 	}
 	return nil
 }
@@ -81,9 +81,9 @@ func (r Registry) Find(
 }
 
 func (r Registry) Live() (live []entry.Entry) {
-	for _, entry := range r.Flows {
-		if !entry.Destination.IsRetired() {
-			live = append(live, entry)
+	for _, item := range r.Flows {
+		if !item.Destination.IsRetired() {
+			live = append(live, item)
 		}
 	}
 	return live

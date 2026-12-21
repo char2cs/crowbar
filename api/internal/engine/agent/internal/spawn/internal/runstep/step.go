@@ -1,7 +1,7 @@
 package runstep
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 )
 
-type Step = model.SpawnStep
+type Step = spawn.Step

@@ -3,9 +3,10 @@ package extension_test
 import (
 	"context"
 	"errors"
+	"testing"
+
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/storage"
-	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

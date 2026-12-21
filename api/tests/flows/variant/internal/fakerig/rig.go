@@ -2,16 +2,14 @@ package fakerig
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/extension"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/journal"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/panel"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/traffic"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/driver"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/observe"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/operator"
@@ -20,10 +18,10 @@ import (
 )
 
 type Rig struct {
-	journal.Log
-	traffic.Endpoint
-	panel.Controls
-	extension.Admin
+	driver.Log
+	driver.Endpoint
+	driver.Controls
+	driver.Admin
 	Shellless  bool
 	Engineless bool
 	Root       string
@@ -32,18 +30,20 @@ type Rig struct {
 	Device     endpoint.Link
 }
 
-func New() *Rig {
-	r := &Rig{}
-	r.Log = journal.Log{FailOn: map[string]error{}}
-	r.Endpoint = traffic.Endpoint{
+func New() (
+	r *Rig,
+) {
+	r = &Rig{}
+	r.Log = driver.Log{FailOn: map[string]error{}}
+	r.Endpoint = driver.Endpoint{
 		Log:     &r.Log,
-		Status:  200,
+		Status:  http.StatusOK,
 		Body:    `{"data":{}}`,
 		Args:    map[string]map[string]any{},
-		Replies: map[string]client.Response{"/space.list": {Status: 200, Body: []byte(`{"data":[{"id":"s1"}]}`)}},
+		Replies: map[string]client.Response{"/space.list": {Status: http.StatusOK, Body: []byte(`{"data":[{"id":"s1"}]}`)}},
 	}
-	r.Controls = panel.Controls{Log: &r.Log}
-	r.Admin = extension.Admin{Log: &r.Log}
+	r.Controls = driver.Controls{Log: &r.Log}
+	r.Admin = driver.Admin{Log: &r.Log}
 	return r
 }
 

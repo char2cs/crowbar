@@ -7,12 +7,15 @@ import (
 	"os"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/procenv"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const optionsEnd = "--"
@@ -21,15 +24,15 @@ var ErrForbiddenFlag = errors.New("agents: forbidden flag")
 
 func Plan(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
+	ctx template.Values,
 	baseEnv []string,
 	injected []string,
 	extra []runstep.Step,
 ) (
-	plan *model.SpawnPlan,
+	plan *spawn.Plan,
 	err error,
 ) {
-	plan = &model.SpawnPlan{
+	plan = &spawn.Plan{
 		Executable: binpath.Resolve(d.Spawn.Cmd),
 		Cwd:        ctx.Cwd,
 		TmpDir:     ctx.Tmp,

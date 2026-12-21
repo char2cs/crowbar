@@ -1,14 +1,14 @@
 package runstep
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
 const ServersPlaceholder = "{mcp_servers}"
 
 func Expand(
 	text string,
-	ctx model.TemplateCtx,
+	ctx template.Values,
 ) string {
 	return ctx.Replacer().Replace(text)
 }

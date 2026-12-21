@@ -4,14 +4,15 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 )
 
 type ChatReader struct {
-	records *thread.RecordStore
+	records store.Store
 	log     chatlog.Read
 }
 

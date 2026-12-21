@@ -2,7 +2,7 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -15,7 +15,7 @@ func (a conformArgv) APIDialed() bool {
 	return delivery == descriptor.APIDeliveryWebsocket || delivery == descriptor.APIDeliveryHTTP
 }
 
-func (a conformArgv) APIServeArgv(templates model.TemplateCtx) (
+func (a conformArgv) APIServeArgv(templates template.Values) (
 	[]string,
 	bool,
 ) {

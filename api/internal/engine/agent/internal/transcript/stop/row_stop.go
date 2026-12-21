@@ -3,17 +3,20 @@ package stop
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
 )
 
 func MapStop(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	row.Effects,
 	error,
 ) {
@@ -45,15 +48,15 @@ func MapStop(
 }
 
 func MapIdle(
-	st ledger.State,
+	st modelledger.State,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	row.Effects,
 	error,
 ) {
 	turnID, rows, closes, err := ledger.EndTurnOf(st, src.RunnerID, "", ledger.TurnEnded{
-		Status: string(ledger.TurnStatusDone), Reason: ledger.ReasonProviderIdle,
+		Status: string(prompt.TurnStatusDone), Reason: ledger.ReasonProviderIdle,
 	})
 	if err != nil {
 		return nil, row.Effects{}, err
@@ -64,19 +67,19 @@ func MapIdle(
 	if _, running := st.RunningTurn(); running || src.Channel == model.ChannelAPI {
 		return nil, row.Effects{}, nil
 	}
-	settled, err := ledger.SettleUntaken(st, func(p ledger.Prompt) bool {
+	settled, err := ledger.SettleUntaken(st, func(p prompt.Prompt) bool {
 		return p.RunnerID == src.RunnerID
 	}, src.Command)
 	return settled, row.Effects{}, err
 }
 
 func idleClosing(
-	st ledger.State,
+	st modelledger.State,
 	turnID string,
-	ended []ledger.Row,
+	ended []modelledger.Row,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	row.Effects,
 	error,
 ) {
@@ -114,18 +117,18 @@ func answerableOutlives(
 }
 
 func abandonAsks(
-	st ledger.State,
+	st modelledger.State,
 	turnID string,
 	outlives func(ledger.PendingAsk) bool,
 ) (
-	rows []ledger.Row,
+	rows []modelledger.Row,
 	err error,
 ) {
 	for _, ask := range st.PendingAsks() {
 		if ask.TurnID != turnID || outlives(ask) {
 			continue
 		}
-		resolved, err := ledger.ResolveAsk(st, ask.AskID, ledger.ResolutionAbandoned, nil)
+		resolved, err := prompt.ResolveAsk(st, ask.AskID, ledger.ResolutionAbandoned, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -135,17 +138,17 @@ func abandonAsks(
 }
 
 func Salvage(
-	st ledger.State,
+	st modelledger.State,
 	answers []delta.RowDraftText,
 ) (
-	rows []ledger.Row,
+	rows []modelledger.Row,
 	err error,
 ) {
 	for _, answer := range answers {
 		if answer.TurnID == "" || st.HasChunk(answer.Scope, answer.ID, ledger.IndexComplete) {
 			continue
 		}
-		row, err := ledger.NewRow(ledger.KindAssistantText, answer.TurnID, answer.Scope,
+		row, err := modelledger.NewRow(ledger.KindAssistantText, answer.TurnID, answer.Scope,
 			ledger.AssistantText{MessageID: answer.ID, Index: ledger.IndexComplete, Text: answer.Text})
 		if err != nil {
 			return nil, err

@@ -4,10 +4,14 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -134,7 +138,7 @@ func (p *pump) refuse(
 		slog.WarnContext(ctx, "lifecycle: api transport: refusal agent", "err", err, "runner_id", runnerID)
 		return
 	}
-	reply, err := agent.Answers.RenderAnswer(event.Canonical, event.Raw, model.AnswerDecision{
+	reply, err := agent.Answers.RenderAnswer(event.Canonical, event.Raw, answer.Decision{
 		Key: refusalKey(event.Canonical), Reason: reason,
 	})
 	if err != nil {
@@ -159,7 +163,7 @@ func (p *pump) write(
 func refusalKey(
 	event string,
 ) string {
-	if event == model.HookElicitation {
+	if event == canonical.HookElicitation {
 		return refusalKeyDecline
 	}
 	return refusalKeyDeny

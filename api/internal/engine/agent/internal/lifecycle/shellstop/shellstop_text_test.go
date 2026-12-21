@@ -4,6 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
@@ -11,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shellstop"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -44,10 +46,10 @@ func TestShellstopTextOf(t *testing.T) {
 	killText := map[string]string{"text": "kill sh-1"}
 	tests := []shellstopTextCase{
 		{name: "terminal surface refused", surface: model.SurfaceTerminal, runners: live, Calls: &compactfix.FakeCalls{}, wantErr: invoke.ErrShellStopOffSurface},
-		{name: "no live agent", surface: model.SurfaceChat, Calls: &compactfix.FakeCalls{}, wantErr: model.ErrProblemConflict},
-		{name: "no way to end a shell", surface: model.SurfaceChat, runners: live, Calls: &compactfix.FakeCalls{}, wantErr: model.ErrProblemNotFound},
-		{name: "not a prompt", surface: model.SurfaceChat, runners: live, Calls: &compactfix.FakeCalls{Ok: true, Wire: "api"}, wantErr: model.ErrProblemInvalidArgument},
-		{name: "prompt without text", surface: model.SurfaceChat, runners: live, Calls: &compactfix.FakeCalls{Ok: true, Wire: "prompt"}, wantErr: model.ErrProblemInvalidArgument},
+		{name: "no live agent", surface: model.SurfaceChat, Calls: &compactfix.FakeCalls{}, wantErr: problem.ErrConflict},
+		{name: "no way to end a shell", surface: model.SurfaceChat, runners: live, Calls: &compactfix.FakeCalls{}, wantErr: problem.ErrNotFound},
+		{name: "not a prompt", surface: model.SurfaceChat, runners: live, Calls: &compactfix.FakeCalls{Ok: true, Wire: "api"}, wantErr: problem.ErrInvalidArgument},
+		{name: "prompt without text", surface: model.SurfaceChat, runners: live, Calls: &compactfix.FakeCalls{Ok: true, Wire: "prompt"}, wantErr: problem.ErrInvalidArgument},
 		{name: "prompt text", surface: model.SurfaceChat, runners: live, Calls: &compactfix.FakeCalls{Ok: true, Wire: "prompt", Payload: killText}, want: "kill sh-1"},
 	}
 	for _, tc := range tests {

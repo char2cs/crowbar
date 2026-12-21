@@ -60,18 +60,14 @@ func TestServerRoutes(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var failures []error
-			s := &stubserver.Server{Refuse: tc.refuse, Envelope: tc.envelope, Report: func(format string, args ...any) {
-				failures = append(failures, fmt.Errorf(format, args...))
-			}}
+			s := &stubserver.Server{Refuse: tc.refuse, Envelope: tc.envelope, Report: collectFailures(&failures)}
 			server := httptest.NewServer(s.Serve())
 			t.Cleanup(server.Close)
 			status, body := send(t, server, tc.method, tc.path, tc.body)
 			require.Equal(t, tc.wantStatus, status)
 			require.Contains(t, body, tc.wantBody)
 			require.Empty(t, failures)
-			if tc.wantRoute != "" {
-				require.Equal(t, []string{tc.wantRoute}, s.Seen())
-			}
+			requireRoute(t, s, tc.wantRoute)
 		})
 	}
 }
@@ -87,10 +83,49 @@ func TestServerFiltersSeenRoutes(t *testing.T) {
 
 func TestServerCheckReportsOnlyUnexpectedErrors(t *testing.T) {
 	var reported []string
-	s := &stubserver.Server{Report: func(format string, args ...any) { reported = append(reported, fmt.Sprintf(format, args...)) }}
+	s := &stubserver.Server{Report: collectReports(&reported)}
 	s.Check(nil)
 	s.Check(net.ErrClosed)
 	require.Empty(t, reported)
 	s.Check(errors.New("unexpected"))
 	require.Equal(t, []string{"stub server: unexpected"}, reported)
+}
+
+func collectFailures(
+	failures *[]error,
+) func(
+	format string,
+	args ...any,
+) {
+	return func(
+		format string,
+		args ...any,
+	) {
+		*failures = append(*failures, fmt.Errorf(format, args...))
+	}
+}
+
+func collectReports(
+	reported *[]string,
+) func(
+	format string,
+	args ...any,
+) {
+	return func(
+		format string,
+		args ...any,
+	) {
+		*reported = append(*reported, fmt.Sprintf(format, args...))
+	}
+}
+
+func requireRoute(
+	t *testing.T,
+	s *stubserver.Server,
+	route string,
+) {
+	t.Helper()
+	if route != "" {
+		require.Equal(t, []string{route}, s.Seen())
+	}
 }

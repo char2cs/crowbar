@@ -9,8 +9,6 @@ import (
 
 	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/cmd/internal/environment"
-
 	"github.com/stretchr/testify/require"
 )
 
@@ -22,7 +20,7 @@ func TestRunServeStopsWhenItsOwnerExits(t *testing.T) {
 	out := &lineSink{seen: make(chan struct{})}
 	done := make(chan int, 1)
 	go func() {
-		done <- Run(context.Background(), environment.Environment{
+		done <- Run(context.Background(), Environment{
 			Args:   []string{"gateway", "run"},
 			Lookup: flowskit.Environ{"CROWBAR_FAKE_SCRIPT": script, "HERMES_FAKE_GATEWAY_OWNER": strconv.Itoa(owner.Process.Pid)}.Lookup,
 			Stdout: out,
@@ -38,7 +36,7 @@ func TestRunServeStopsWhenItsOwnerExits(t *testing.T) {
 func TestRunServeStopsAtOnceWhenItsOwnerIsGone(t *testing.T) {
 	owner := exec.CommandContext(context.Background(), "true")
 	require.NoError(t, owner.Run())
-	got := Run(context.Background(), environment.Environment{
+	got := Run(context.Background(), Environment{
 		Args:   []string{"gateway", "run"},
 		Lookup: flowskit.Environ{"CROWBAR_FAKE_SCRIPT": flowskit.ScriptFile(t, textScript), "HERMES_FAKE_GATEWAY_OWNER": strconv.Itoa(owner.Process.Pid)}.Lookup,
 		Stdout: &bytes.Buffer{},

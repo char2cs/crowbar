@@ -2,13 +2,14 @@ package spawnplan
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
 )
 
 func APIServeArgv(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
+	ctx template.Values,
 	extra []runstep.Step,
 ) (
 	argv []string,
@@ -26,7 +27,7 @@ func APIServeArgv(
 
 func APIAttachArgv(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
+	ctx template.Values,
 	extra []runstep.Step,
 ) (
 	argv []string,
@@ -45,17 +46,17 @@ func APIAttachArgv(
 
 func expandedPlan(
 	command []string,
-	ctx model.TemplateCtx,
-) *model.SpawnPlan {
+	ctx template.Values,
+) *spawn.Plan {
 	expanded := make([]string, len(command))
 	for index, part := range command {
 		expanded[index] = runstep.Expand(part, ctx)
 	}
-	return &model.SpawnPlan{Executable: expanded[0], Argv: append([]string{}, expanded[1:]...)}
+	return &spawn.Plan{Executable: expanded[0], Argv: append([]string{}, expanded[1:]...)}
 }
 
 func planArgv(
-	plan *model.SpawnPlan,
+	plan *spawn.Plan,
 ) []string {
 	return append([]string{plan.Executable}, plan.Argv...)
 }

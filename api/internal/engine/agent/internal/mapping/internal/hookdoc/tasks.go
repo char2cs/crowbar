@@ -4,13 +4,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapfield"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapvalue"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
 )
 
 func BuildTaskReport(
 	tasks *descriptor.RunningTasksSpec,
 	decoded map[string]any,
-) *model.TaskReport {
+) *subagent.TaskReport {
 	if tasks == nil {
 		return nil
 	}
@@ -24,5 +24,5 @@ func BuildTaskReport(
 			running = append(running, id)
 		}
 	}
-	return &model.TaskReport{Running: running}
+	return &subagent.TaskReport{Running: running}
 }

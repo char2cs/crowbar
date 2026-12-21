@@ -21,12 +21,12 @@ type SpawnTeardown interface {
 
 type spawnTeardown struct {
 	terminal port.Terminal
-	conns    *live.RunnerConns
+	conns    live.RunnerConns
 }
 
 func NewSpawnTeardown(
 	terminal port.Terminal,
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 ) SpawnTeardown {
 	return &spawnTeardown{terminal: terminal, conns: conns}
 }

@@ -5,12 +5,10 @@ import (
 	"errors"
 	"strconv"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/cmd/internal/environment"
-
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	hermesfake "github.com/char2cs/crowbar/api/tests/flows/fake/hermes"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/ambient"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/peer"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
@@ -23,7 +21,7 @@ const (
 
 func Run(
 	ctx context.Context,
-	env environment.Environment,
+	env Environment,
 ) int {
 	switch {
 	case isCommand(env.Args, verbAttach):
@@ -36,9 +34,9 @@ func Run(
 
 func serve(
 	ctx context.Context,
-	env environment.Environment,
+	env Environment,
 ) int {
-	selected, err := script.FromEnv(env.Lookup)
+	selected, err := fake.FromEnv(env.Lookup)
 	if err != nil {
 		return exitFailure
 	}
@@ -67,7 +65,7 @@ func isCommand(
 
 func withOwner(
 	ctx context.Context,
-	env environment.Environment,
+	env Environment,
 ) (
 	context.Context,
 	context.CancelFunc,

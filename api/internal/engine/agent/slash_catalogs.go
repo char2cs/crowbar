@@ -6,14 +6,16 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type slashCatalogs struct {
-	records *thread.RecordStore
+	records store.Store
 	lookup  descriptorLookup
 	prober  *discovery.SlashProber
 }
@@ -22,23 +24,23 @@ func (s slashCatalogs) Of(
 	ctx context.Context,
 	threadID string,
 ) (
-	catalog model.SlashCatalog,
+	catalog slash.Catalog,
 	err error,
 ) {
 	record, err := s.records.Get(ctx, threadID)
 	if err != nil {
-		return model.SlashCatalog{}, fmt.Errorf("agent: slash catalog: thread: %w", err)
+		return slash.Catalog{}, fmt.Errorf("agent: slash catalog: thread: %w", err)
 	}
 	descriptor, err := s.lookup.Get(ctx, record.ProviderID)
 	if err != nil {
-		return model.SlashCatalog{}, fmt.Errorf("agent: slash catalog: resolve descriptor: %w", err)
+		return slash.Catalog{}, fmt.Errorf("agent: slash catalog: resolve descriptor: %w", err)
 	}
-	catalog, err = s.prober.Probe(ctx, descriptor, model.ProbeOptions{Cwd: record.Cwd, Env: os.Environ()})
+	catalog, err = s.prober.Probe(ctx, descriptor, modelspawn.ProbeOptions{Cwd: record.Cwd, Env: os.Environ()})
 	if s.superseded(ctx, threadID, record.ProviderID) {
-		return model.SlashCatalog{}, ErrSlashSuperseded
+		return slash.Catalog{}, ErrSlashSuperseded
 	}
 	if err != nil {
-		return model.SlashCatalog{}, slashError(ctx, err)
+		return slash.Catalog{}, slashError(ctx, err)
 	}
 	return catalog, nil
 }

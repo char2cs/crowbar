@@ -4,6 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
@@ -11,8 +19,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type fakeCarrier struct {
@@ -22,7 +28,7 @@ type fakeCarrier struct {
 
 func (c *fakeCarrier) Plan(
 	_ context.Context,
-	_ thread.Record,
+	_ modelrecord.Record,
 	providerID string,
 ) (
 	string,
@@ -34,20 +40,20 @@ func (c *fakeCarrier) Plan(
 
 func (c *fakeCarrier) Launch(
 	_ context.Context,
-	_ *thread.LiveHold,
-	_ thread.Record,
+	_ lease.Hold,
+	_ modelrecord.Record,
 	_ string,
 	request revive.Request,
 ) (
-	model.AgentPromptSubmission,
+	submission.Submission,
 	error,
 ) {
 	c.launched = append(c.launched, request)
-	return model.AgentPromptSubmission{}, nil
+	return submission.Submission{}, nil
 }
 
 func TestReviveLauncherTarget(t *testing.T) {
-	record := thread.Record{ID: "t1", ProviderID: "claude"}
+	record := modelrecord.Record{ID: "t1", ProviderID: "claude"}
 	liveClaude := []model.Runner{{ID: "r1", ProviderID: "claude", CurrentChatID: "t1"}}
 	tests := []struct {
 		name       string
@@ -65,9 +71,9 @@ func TestReviveLauncherTarget(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			records := &preparefix.FakeRecords{Records: map[string]thread.Record{"t1": {ID: "t1", ProviderID: tc.stored}}}
+			records := &preparefix.FakeRecords{Records: map[string]modelrecord.Record{"t1": {ID: "t1", ProviderID: tc.stored}}}
 			launcher := revive.NewLauncher[string](
-				resumefix.LiveWith(t, tc.Live), thread.NewLivePhases(resumefix.FakeSnapshots{}),
+				resumefix.LiveWith(t, tc.Live), progress.NewPhases(resumefix.FakeSnapshots{}),
 				resume.NewProvider(records), &fakeCarrier{},
 			)
 			target, launch, err := launcher.Target(context.Background(), record, tc.staged)
@@ -81,11 +87,11 @@ func TestReviveLauncherTarget(t *testing.T) {
 func TestReviveLauncherLaunch(t *testing.T) {
 	carrier := &fakeCarrier{}
 	launcher := revive.NewLauncher[string](
-		thread.NewLiveTable[live.RunnerExit](), thread.NewLivePhases(resumefix.FakeSnapshots{}),
+		table.NewTable[live.RunnerExit](), progress.NewPhases(resumefix.FakeSnapshots{}),
 		resume.NewProvider(&preparefix.FakeRecords{}), carrier,
 	)
 	_, err := launcher.Launch(
-		context.Background(), nil, thread.Record{ID: "t1"}, "codex", revive.Request{RequestID: "q", Text: "hi"},
+		context.Background(), nil, modelrecord.Record{ID: "t1"}, "codex", revive.Request{RequestID: "q", Text: "hi"},
 	)
 	require.NoError(t, err)
 	require.Equal(t, []string{"codex"}, carrier.planned)

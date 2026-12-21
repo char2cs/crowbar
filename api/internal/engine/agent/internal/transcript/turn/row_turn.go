@@ -2,14 +2,16 @@ package turn
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/shell"
 )
 
 func SubagentScope(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) string {
 	if ev.Subagent == nil {
 		return ""
@@ -18,7 +20,7 @@ func SubagentScope(
 }
 
 func For(
-	st ledger.State,
+	st modelledger.State,
 	src row.Source,
 	scope string,
 	providerTurnID string,
@@ -40,14 +42,14 @@ func For(
 }
 
 func RunningTurn(
-	st ledger.State,
+	st modelledger.State,
 ) string {
 	turn, _ := st.RunningTurn()
 	return turn.ID
 }
 
 func StartsOn(
-	st ledger.State,
+	st modelledger.State,
 	runnerID string,
 ) bool {
 	live, ok := st.LiveRunner()
@@ -58,17 +60,17 @@ func StopStatus(
 	providerStatus string,
 ) ledger.TurnStatus {
 	if providerStatus == "" || providerStatus == "completed" {
-		return ledger.TurnStatusDone
+		return prompt.TurnStatusDone
 	}
-	return ledger.TurnStatusInterrupted
+	return prompt.TurnStatusInterrupted
 }
 
 func mapPrompt(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	if ev.Subagent != nil {
@@ -78,18 +80,18 @@ func mapPrompt(
 }
 
 func MapPromptEvent(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 	src row.Source,
 	_ payload.Refs,
 ) (
-	rows []ledger.Row,
+	rows []modelledger.Row,
 	fx row.Effects,
 	err error,
 ) {
 	rows, err = mapPrompt(st, ev, src)
 	if err == nil && ev.Subagent == nil {
-		var ended []ledger.Row
+		var ended []modelledger.Row
 		ended, err = shell.PromptShellRows(st, ev.Shells)
 		rows = append(rows, ended...)
 	}

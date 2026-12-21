@@ -5,10 +5,18 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+
 	asynxmodels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/duefix"
@@ -19,8 +27,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/unviewedfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type fakeMovePrepares struct {
@@ -28,13 +34,13 @@ type fakeMovePrepares struct {
 }
 
 func (p fakeMovePrepares) PrepareOf(
-	_ ledger.Move,
+	_ modelrunner.Move,
 ) string {
 	return p.Prepare
 }
 
 type fakeMoveEnder struct {
-	Live  *live.RunnerLive
+	Live  live.RunnerLive
 	Err   error
 	quits []string
 }
@@ -79,7 +85,7 @@ func (c moveExecuteCase) run(
 		rows = haltfix.RunningTurnRows(t, "r1")
 	}
 	if c.phase != "" {
-		rows = append(rows, unviewedfix.MoveRow(t, ledger.Move{Phase: c.phase, RequestID: "m1", To: "f1", Note: c.note}))
+		rows = append(rows, unviewedfix.MoveRow(t, modelrunner.Move{Phase: c.phase, RequestID: "m1", To: "f1", Note: c.note}))
 	}
 	store := haltfix.StoreWith(t, rows)
 	var runners []model.Runner
@@ -90,8 +96,8 @@ func (c moveExecuteCase) run(
 	ender := &fakeMoveEnder{Live: live, Err: c.QuitErr}
 	applier := &movefix.FakeMoveApplier{ApplyErr: c.ApplyErr}
 	emitter := &duefix.DueRecorder{}
-	records := &preparefix.FakeRecords{Records: map[string]thread.Record{"t1": {ID: "t1", SpaceID: "s1"}}}
-	holds := thread.NewLiveHolds(thread.NewLiveLocks(), thread.NewLiveParks())
+	records := &preparefix.FakeRecords{Records: map[string]record.Record{"t1": {ID: "t1", SpaceID: "s1"}}}
+	holds := lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks())
 	execute := move.NewExecute(
 		holds, store, live, ender, fakeMovePrepares{Prepare: c.Prepare},
 		due.NewEmit(records, emitter), applier, resumefix.FakeSnapshots{},
@@ -109,45 +115,45 @@ func (c moveExecuteCase) run(
 func TestMoveExecuteExecute(t *testing.T) {
 	tests := []moveExecuteCase{
 		{name: "a thread without a move does nothing"},
-		{name: "a move waits for the running turn", phase: ledger.MoveRequested, busy: true},
+		{name: "a move waits for the running turn", phase: modelrunner.MoveRequested, busy: true},
 		{
-			name: "a quiet move applies directly", phase: ledger.MoveRequested,
+			name: "a quiet move applies directly", phase: modelrunner.MoveRequested,
 			wantRan: true, wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
 		},
 		{
-			name: "a prepared move applies with the note its prepare returned", phase: ledger.MoveRequested, note: "carried",
+			name: "a prepared move applies with the note its prepare returned", phase: modelrunner.MoveRequested, note: "carried",
 			wantRan: true, wantApplied: []string{"t1/m1"}, wantNotes: []string{"carried"},
 		},
 		{
-			name: "a live agent is ended before the move applies", phase: ledger.MoveRequested, Runner: true,
+			name: "a live agent is ended before the move applies", phase: modelrunner.MoveRequested, Runner: true,
 			wantRan: true, wantApplied: []string{"t1/m1"}, wantNotes: []string{""}, wantQuits: []string{"r1/rebound"},
 		},
 		{
-			name: "a prepare action makes the move due and applies nothing", phase: ledger.MoveRequested,
+			name: "a prepare action makes the move due and applies nothing", phase: modelrunner.MoveRequested,
 			Prepare: "git.branch-out-cut", wantRan: true, wantFacts: 1,
 		},
 		{
-			name: "a prepared move already applying is repaired directly", phase: ledger.MoveApplying,
+			name: "a prepared move already applying is repaired directly", phase: modelrunner.MoveApplying,
 			Prepare: "git.branch-out-cut", wantRan: true, wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
 		},
 		{
-			name: "a move whose parent waits is left queued", phase: ledger.MoveRequested,
+			name: "a move whose parent waits is left queued", phase: modelrunner.MoveRequested,
 			ApplyErr: ledger.ErrMoveWaits, wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
 		},
 		{
-			name: "a busy target is left queued", phase: ledger.MoveRequested,
-			ApplyErr: thread.ErrMoveTargetBusy, wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
+			name: "a busy target is left queued", phase: modelrunner.MoveRequested,
+			ApplyErr: record.ErrMoveTargetBusy, wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
 		},
 		{
-			name: "a refused move ends failed", phase: ledger.MoveRequested, ApplyErr: errors.New("target gone"),
+			name: "a refused move ends failed", phase: modelrunner.MoveRequested, ApplyErr: errors.New("target gone"),
 			wantRan: true, wantErr: "target gone", wantApplied: []string{"t1/m1"}, wantNotes: []string{""}, wantFailed: []string{"t1/m1/target gone"},
 		},
 		{
-			name: "a move cut short by the engine shutting down stays pending", phase: ledger.MoveRequested,
+			name: "a move cut short by the engine shutting down stays pending", phase: modelrunner.MoveRequested,
 			ApplyErr: asynxmodels.ErrShuttingDown, wantErr: "shutting down", wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
 		},
 		{
-			name: "an agent that will not end blocks the move", phase: ledger.MoveRequested, Runner: true,
+			name: "an agent that will not end blocks the move", phase: modelrunner.MoveRequested, Runner: true,
 			QuitErr: errors.New("stuck"), wantErr: "stuck", wantQuits: []string{"r1/rebound"},
 		},
 	}

@@ -5,12 +5,14 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	domainstage "github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/starter"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/stubserver"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
@@ -24,8 +26,7 @@ const (
 	execPerm = 0o700
 )
 
-const CliScript = `#!/bin/sh
-case "$1" in
+const CliScript = "#!/bin/sh\n" + testkit.PathsBranch + `case "$1" in
   pair) echo "Pairing code 424242" ;;
   ext)
     echo "$@" >> "$HOME/ext.log"
@@ -36,7 +37,7 @@ esac
 type LiveRig struct {
 	stubserver.Server
 	starter.Starter
-	T         Workspace
+	T         testing.TB
 	Scratch   string
 	Fixtures  string
 	Testdata  string
@@ -45,26 +46,26 @@ type LiveRig struct {
 }
 
 func NewLiveRig(
-	t Workspace,
+	tb testing.TB,
 ) (
 	rig *LiveRig,
 ) {
-	t.Helper()
-	root := t.TempDir()
+	tb.Helper()
+	root := tb.TempDir()
 	rig = &LiveRig{
-		T:        t,
+		T:        tb,
 		Scratch:  filepath.Join(root, "scratch"),
 		Fixtures: filepath.Join(root, "fixtures"),
 		Testdata: filepath.Join(root, "testdata"),
 		Artifact: filepath.Join(root, "artifacts"),
 	}
-	rig.Report = t.Errorf
+	rig.Report = tb.Errorf
 	rig.mkdirs(filepath.Join(rig.Scratch), filepath.Join(rig.Fixtures, "spaces", "main"), filepath.Join(rig.Fixtures, "providers"))
 	for _, name := range []string{"scripted", "hang"} {
 		rig.write(filepath.Join(rig.Fixtures, "providers", name+".yaml"), []byte("steps: []\n"), filePerm)
 	}
 	server := httptest.NewServer(rig.Serve())
-	t.Cleanup(server.Close)
+	tb.Cleanup(server.Close)
 	rig.Address = server.URL
 	return rig
 }
@@ -134,13 +135,13 @@ func (r *LiveRig) Leftovers() (
 }
 
 func (r *LiveRig) Open(
-	t Workspace,
+	tb testing.TB,
 	job verdict.Job,
 ) stage.Session {
-	t.Helper()
+	tb.Helper()
 	session, err := live.NewLive(r.Config()).Open(context.Background(), job)
 	if err != nil {
-		t.Fatalf("live rig: open: %v", err)
+		tb.Fatalf("live rig: open: %v", err)
 	}
 	return session
 }

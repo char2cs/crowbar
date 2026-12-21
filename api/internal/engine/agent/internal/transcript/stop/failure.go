@@ -3,19 +3,24 @@ package stop
 import (
 	"cmp"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
+
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func MapFailure(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	row.Effects,
 	error,
 ) {
@@ -29,7 +34,7 @@ func MapFailure(
 	}
 	if fresh {
 		settled, err := ledger.SettleCarried(st, src.RunnerID, ledger.ReasonTurnFailed)
-		return append([]ledger.Row{failed}, settled...), row.Effects{}, err
+		return append([]modelledger.Row{failed}, settled...), row.Effects{}, err
 	}
 	rows, err := closingRows(st, failed.TurnID, reply, src)
 	if err != nil {
@@ -44,12 +49,12 @@ func MapFailure(
 }
 
 func turnFailure(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) (
-	fail ledger.TurnFailed,
+	fail session.TurnFailed,
 	reply string,
 ) {
-	fail = ledger.TurnFailed{Reason: ledger.ReasonTurnFailed, Detail: ev.Message}
+	fail = session.TurnFailed{Reason: ledger.ReasonTurnFailed, Detail: ev.Message}
 	if ev.Failure == nil {
 		return fail, ""
 	}
@@ -63,17 +68,17 @@ func turnFailure(
 }
 
 func NoticeRows(
-	st ledger.State,
+	st modelledger.State,
 	runnerID string,
-	notice model.TerminalNotice,
+	notice provider.TerminalNotice,
 	live row.Unrecorded,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
-	fail := ledger.TurnFailed{Reason: notice.Kind, Detail: notice.Text}
-	if notice.Kind == model.TerminalNoticeUsageLimit {
-		fail.Kind = model.FailureLimit
+	fail := session.TurnFailed{Reason: notice.Kind, Detail: notice.Text}
+	if notice.Kind == provider.TerminalNoticeUsageLimit {
+		fail.Kind = canonical.FailureLimit
 	}
 	if _, running := st.RunningTurn(); !running {
 		return idleNoticeRows(st, runnerID, notice, fail)
@@ -90,12 +95,12 @@ func NoticeRows(
 }
 
 func idleNoticeRows(
-	st ledger.State,
+	st modelledger.State,
 	runnerID string,
-	notice model.TerminalNotice,
-	fail ledger.TurnFailed,
+	notice provider.TerminalNotice,
+	fail session.TurnFailed,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	failed, _, _, err := ledger.FailTurnOf(st, runnerID, uuid.NewString(), fail)
@@ -103,5 +108,5 @@ func idleNoticeRows(
 		return nil, err
 	}
 	settled, err := ledger.SettleCarried(st, runnerID, notice.Kind)
-	return append([]ledger.Row{failed}, settled...), err
+	return append([]modelledger.Row{failed}, settled...), err
 }

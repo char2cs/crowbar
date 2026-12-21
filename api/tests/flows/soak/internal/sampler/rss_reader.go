@@ -2,11 +2,16 @@ package sampler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"strconv"
 	"strings"
 )
+
+const psColumns = 2
+
+var ErrNoProcess = errors.New("sampler: no such process")
 
 type RSSReader func(
 	ctx context.Context,
@@ -23,11 +28,17 @@ func PS(
 	kib int64,
 	err error,
 ) {
-	out, err := exec.CommandContext(ctx, "ps", "-o", "rss=", "-p", strconv.Itoa(pid)).Output()
+	out, err := exec.CommandContext(ctx, "ps", "-A", "-o", "pid=,rss=").Output()
 	if err != nil {
 		return 0, fmt.Errorf("read rss of %d: %w", pid, err)
 	}
-	return parseRSS(string(out))
+	for _, line := range strings.Split(string(out), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == psColumns && fields[0] == strconv.Itoa(pid) {
+			return parseRSS(fields[1])
+		}
+	}
+	return 0, fmt.Errorf("read rss of %d: %w", pid, ErrNoProcess)
 }
 
 func parseRSS(

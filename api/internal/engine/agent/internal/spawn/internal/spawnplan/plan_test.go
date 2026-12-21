@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnplan"
 
@@ -13,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const probeHeader = "id: probe\nspawn:\n  cmd: probe-cli\n"
@@ -40,9 +41,9 @@ func shipped(
 
 func scratch(
 	t *testing.T,
-) model.TemplateCtx {
+) template.Values {
 	t.Helper()
-	return model.TemplateCtx{Tmp: t.TempDir(), Cwd: t.TempDir()}
+	return template.Values{Tmp: t.TempDir(), Cwd: t.TempDir()}
 }
 
 func TestPlan_Argv(t *testing.T) {

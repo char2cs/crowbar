@@ -3,8 +3,11 @@ package agent
 import (
 	"fmt"
 
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -13,11 +16,11 @@ type conformSpawner struct {
 }
 
 func (s conformSpawner) SpawnPlan(
-	templates model.TemplateCtx,
+	templates template.Values,
 	baseEnv []string,
 	extra []descriptor.InjectStep,
 ) (
-	plan *model.SpawnPlan,
+	plan *modelspawn.Plan,
 	err error,
 ) {
 	steps := make([]spawn.Step, len(extra))

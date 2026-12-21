@@ -15,13 +15,13 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	domainprovider "github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
@@ -91,7 +91,7 @@ func TestLiveProviderScriptReachesTheEngineEnvironment(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rig := liverig.NewLiveRig(t)
 			session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, tc.variant, arrange.Fixture{Provider: "scripted"}))
-			scriptPath := rig.Specs[0].Env[script.EnvScript]
+			scriptPath := rig.Specs[0].Env[fake.EnvScript]
 			require.Equal(t, tc.want, filepath.Base(scriptPath))
 			require.Equal(t, filepath.Join(filepath.Dir(scriptPath), "claude-home"), rig.Specs[0].Env[sandbox.EnvClaudeConfig])
 			require.NoError(t, session.Close(context.Background()))
@@ -232,8 +232,9 @@ func checkOpenFailure(
 }
 
 func TestLiveOpenFailuresCleanUpTheWorkdir(t *testing.T) {
+	errBoom := errors.New("boom")
 	tests := []openFailure{
-		{name: "engine fails to start", startErr: boom.Err, job: liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady), wantErr: boom.Err},
+		{name: "engine fails to start", startErr: errBoom, job: liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady), wantErr: errBoom},
 		{name: "unknown space fixture", job: liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Space: "absent"}), wantErr: os.ErrNotExist},
 		{name: "no shell to drive", job: liverig.LiveJob(kind.SurfaceShell, condition.VariantSteady), wantErr: verdict.ErrSkipped},
 		{name: "pairing has no route", noBindings: true, job: liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady), wantErr: binding.ErrUnknownAction},

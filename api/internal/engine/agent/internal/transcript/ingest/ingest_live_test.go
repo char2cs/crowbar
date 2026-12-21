@@ -4,12 +4,16 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/ingestfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
@@ -20,8 +24,8 @@ func TestRowLive_AnUnrecordedDraftIsSnapshotAndSalvagedOnExit(
 ) {
 	f := ingestfix.NewIngestFixture(t)
 	f.DispatchOn(t, model.ChannelHooks,
-		model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"},
-		withTurn(mapfix.Delta(model.HookMessageDelta, "m1", "partial words"), "pt-1"),
+		canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1", Message: "go"},
+		withTurn(mapfix.Delta(canonical.HookMessageDelta, "m1", "partial words"), "pt-1"),
 	)
 
 	frames := f.Ingest.Snapshot(draftfix.TestChat, f.State(t))
@@ -39,8 +43,8 @@ func TestRowLive_ADraftOfAnotherRunnerIsNotSalvaged(
 ) {
 	f := ingestfix.NewIngestFixture(t)
 	f.DispatchOn(t, model.ChannelHooks,
-		model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"},
-		mapfix.Delta(model.HookMessageDelta, "m1", "partial"),
+		canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1", Message: "go"},
+		mapfix.Delta(canonical.HookMessageDelta, "m1", "partial"),
 	)
 
 	exit, err := f.Ingest.ExitRows(f.State(t), draftfix.TestChat, "run-2")
@@ -54,9 +58,9 @@ func TestRowLive_TheLiveDiffIsTheLastOneTheRunnerReported(
 ) {
 	f := ingestfix.NewIngestFixture(t)
 	f.DispatchOn(t, model.ChannelHooks,
-		model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"},
-		model.CanonicalEvent{Kind: model.HookDiffUpdate, Delta: &model.MessageDelta{TurnID: "pt-1", Text: "+one"}},
-		model.CanonicalEvent{Kind: model.HookDiffUpdate, Delta: &model.MessageDelta{TurnID: "pt-1", Text: "+two"}},
+		canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1", Message: "go"},
+		canonical.Event{Kind: canonical.HookDiffUpdate, Delta: &canonical.MessageDelta{TurnID: "pt-1", Text: "+one"}},
+		canonical.Event{Kind: canonical.HookDiffUpdate, Delta: &canonical.MessageDelta{TurnID: "pt-1", Text: "+two"}},
 	)
 
 	assert.Equal(t, "+two", f.Ingest.LiveDiff(draftfix.TestChat, draftfix.TestRunner))
@@ -68,8 +72,8 @@ func TestRowLive_ARetiredRunnerLeavesNoDraftBehind(
 ) {
 	f := ingestfix.NewIngestFixture(t)
 	f.DispatchOn(t, model.ChannelHooks,
-		model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"},
-		mapfix.Delta(model.HookMessageDelta, "m1", "partial"),
+		canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1", Message: "go"},
+		mapfix.Delta(canonical.HookMessageDelta, "m1", "partial"),
 	)
 
 	f.Ingest.Retire(t.Context(), draftfix.TestChat, draftfix.TestRunner)
@@ -77,8 +81,8 @@ func TestRowLive_ARetiredRunnerLeavesNoDraftBehind(
 	assert.Empty(t, f.Ingest.Snapshot(draftfix.TestChat, f.State(t)))
 }
 
-func usageReport() model.Telemetry {
-	return model.Telemetry{Source: model.TelemetrySourceCallback, Cost: &model.SessionCost{}}
+func usageReport() telemetry.Telemetry {
+	return telemetry.Telemetry{Source: telemetry.SourceCallback, Cost: &telemetry.SessionCost{}}
 }
 
 func TestTelemetryRecord_AnEmptyReportIsNoReport(

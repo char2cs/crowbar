@@ -22,16 +22,16 @@ func (w Wire) SubagentStop(
 	reply string,
 	tasks []payload.Payload,
 ) payload.Payload {
-	payload := scope.Stamp(w.TurnFrame(EventSubagentStop)).With(payload.Payload{
+	body := scope.Stamp(w.TurnFrame(EventSubagentStop)).With(payload.Payload{
 		"stop_hook_active":      false,
 		"agent_transcript_path": w.TranscriptPath,
 		"background_tasks":      taskList(tasks),
 		"session_crons":         []any{},
 	})
 	if reply != "" {
-		payload["last_assistant_message"] = reply
+		body["last_assistant_message"] = reply
 	}
-	return payload
+	return body
 }
 
 func (w Wire) Task(
@@ -41,12 +41,12 @@ func (w Wire) Task(
 	subject string,
 	description string,
 ) payload.Payload {
-	payload := scope.Stamp(w.Frame(event)).With(payload.Payload{"task_id": id})
+	body := scope.Stamp(w.Frame(event)).With(payload.Payload{"task_id": id})
 	if subject != "" {
-		payload["task_subject"] = subject
+		body["task_subject"] = subject
 	}
 	if description != "" {
-		payload["task_description"] = description
+		body["task_description"] = description
 	}
-	return payload
+	return body
 }

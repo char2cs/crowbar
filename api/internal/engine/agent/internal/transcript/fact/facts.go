@@ -4,8 +4,11 @@ import (
 	"cmp"
 	"fmt"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
@@ -15,16 +18,16 @@ import (
 var errNoTurn = fmt.Errorf("transcript: a message of no turn: %w", port.ErrHookNotRecorded)
 
 func MapText(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	row.Effects,
 	error,
 ) {
 	scope := turn.SubagentScope(ev)
-	if ev.Kind == model.HookMessageComplete {
+	if ev.Kind == canonical.HookMessageComplete {
 		rows, err := mapComplete(st, ev, src, scope)
 		return rows, row.Effects{}, err
 	}
@@ -32,19 +35,19 @@ func MapText(
 	if delta == nil {
 		return nil, row.Effects{}, nil
 	}
-	if ev.Kind == model.HookMessageDelta && delta.Sequenced {
+	if ev.Kind == canonical.HookMessageDelta && delta.Sequenced {
 		return mapChunk(st, ev, src, scope)
 	}
 	return mapDraft(st, ev, src, scope)
 }
 
 func mapDraft(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 	src row.Source,
 	scope string,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	row.Effects,
 	error,
 ) {
@@ -52,11 +55,11 @@ func mapDraft(
 	turnID, _ := turn.For(st, src, scope, d.TurnID)
 	draft := delta.RowDraftDelta{TurnID: turnID, Scope: scope, ID: d.MessageID, Index: d.Index, Text: d.Text}
 	switch ev.Kind {
-	case model.HookReasoningDelta:
+	case canonical.HookReasoningDelta:
 		draft.Kind = delta.KindReasoning
-	case model.HookToolOutputDelta:
+	case canonical.HookToolOutputDelta:
 		draft.Kind = delta.KindToolOutput
-	case model.HookDiffUpdate:
+	case canonical.HookDiffUpdate:
 		draft.Kind, draft.Replace = delta.KindDiff, true
 	}
 	if draft.Kind != delta.KindAnswer {
@@ -71,12 +74,12 @@ func mapDraft(
 }
 
 func mapChunk(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 	src row.Source,
 	scope string,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	row.Effects,
 	error,
 ) {
@@ -88,7 +91,7 @@ func mapChunk(
 	if err != nil {
 		return nil, row.Effects{}, err
 	}
-	rowValue, err := ledger.NewRow(ledger.KindAssistantText, turnID, scope, ledger.AssistantText{
+	rowValue, err := modelledger.NewRow(ledger.KindAssistantText, turnID, scope, ledger.AssistantText{
 		MessageID: d.MessageID, Index: d.Index, Final: d.Final, Text: d.Text, Reply: reply,
 	})
 	if err != nil {
@@ -98,14 +101,14 @@ func mapChunk(
 		TurnID: turnID, Scope: scope, ID: d.MessageID, Kind: delta.KindAnswer,
 		Index: d.Index, Numbered: true, Text: d.Text,
 	}
-	return []ledger.Row{rowValue}, row.Effects{Live: live}, nil
+	return []modelledger.Row{rowValue}, row.Effects{Live: live}, nil
 }
 
 func chunkTurn(
-	st ledger.State,
+	st modelledger.State,
 	src row.Source,
 	scope string,
-	d *model.MessageDelta,
+	d *canonical.MessageDelta,
 ) (
 	turnID string,
 	reply string,
@@ -124,10 +127,10 @@ func chunkTurn(
 }
 
 func endedReplyOf(
-	st ledger.State,
+	st modelledger.State,
 	scope string,
 	turnID string,
-	d *model.MessageDelta,
+	d *canonical.MessageDelta,
 ) string {
 	if scope != "" || d.Index != 0 {
 		return turnID
@@ -139,10 +142,10 @@ func endedReplyOf(
 }
 
 func joinedReply(
-	st ledger.State,
+	st modelledger.State,
 	scope string,
 	turnID string,
-	d *model.MessageDelta,
+	d *canonical.MessageDelta,
 ) string {
 	id, text, has := st.Reply(turnID)
 	continues := d.Index != 0 || ledger.Related(d.Text, text)
@@ -154,12 +157,12 @@ func joinedReply(
 }
 
 func mapComplete(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 	src row.Source,
 	scope string,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	c := ev.Complete
@@ -179,8 +182,8 @@ func mapComplete(
 	if !ok {
 		return nil, errNoTurn
 	}
-	row, err := ledger.NewRow(ledger.KindAssistantText, turnID, scope, ledger.AssistantText{
+	row, err := modelledger.NewRow(ledger.KindAssistantText, turnID, scope, ledger.AssistantText{
 		MessageID: c.MessageID, Index: ledger.IndexComplete, Text: c.Text, Phase: c.Phase,
 	})
-	return []ledger.Row{row}, err
+	return []modelledger.Row{row}, err
 }

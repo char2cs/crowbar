@@ -6,9 +6,9 @@ import (
 	"math/rand/v2"
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
+	"github.com/google/uuid"
 )
 
 const (
