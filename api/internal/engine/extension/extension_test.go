@@ -734,10 +734,6 @@ func (c *fakeClock) nextArmed(
 	}
 }
 
-func demoFiles() map[string][]byte {
-	return releaseFiles(demoVersion, identity)
-}
-
 func identity(
 	manifest string,
 ) string {
@@ -823,7 +819,7 @@ func (r *rig) install(
 	t *testing.T,
 ) {
 	t.Helper()
-	_, err := r.ext.Install(context.Background(), packageOf(t))
+	_, err := r.ext.Install(t.Context(), packageOf(t))
 	require.NoError(t, err)
 }
 
@@ -832,7 +828,7 @@ func (r *rig) turnOn(
 ) {
 	t.Helper()
 	r.install(t)
-	require.NoError(t, r.ext.Enable(context.Background(), demoID))
+	require.NoError(t, r.ext.Enable(t.Context(), demoID))
 }
 
 const (
@@ -1198,7 +1194,7 @@ func TestProviderRouter(t *testing.T) {
 			r := newRig(t)
 			tt.prepare(t, r)
 
-			result, err := extension.NewProviders(r.ext).Serve(
+			result, err := extension.NewProviders(t, r.ext).Serve(
 				context.Background(), demoID, tt.lane, "demo.iface", "fn", "{}", model.Context{Origin: origin.User()}, contract.ContextChain{},
 			)
 
@@ -1263,7 +1259,7 @@ func TestScheduleDispatcher(t *testing.T) {
 			r := newRig(t)
 			tt.prepare(t, r)
 
-			extension.NewDispatcher(r.ext).Dispatch(context.Background(), tt.tick)
+			extension.NewDispatcher(t, r.ext).Dispatch(context.Background(), tt.tick)
 
 			require.Equal(t, tt.want, eventNames(r.guest.called("on-event")))
 		})
@@ -1428,7 +1424,7 @@ func TestOn(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			extension.UseContainmentClock(r.ext, r.clock.Now)
+			extension.UseContainmentClock(t, r.ext, r.clock.Now)
 			tt.run(t, r)
 
 			require.Equal(t, tt.want, r.ext.On(demoID))
@@ -1481,7 +1477,7 @@ func TestOperationLedger(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			id, err := extension.StartOperation(t.Context(), r.ext, demoID)
+			id, err := extension.StartOperation(t.Context(), t, r.ext, demoID)
 			require.NoError(t, err)
 
 			require.NoError(t, r.ext.Disable(t.Context(), demoID))
@@ -1494,7 +1490,7 @@ func TestOperationLedger(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			id, err := extension.StartOperation(t.Context(), r.ext, "other")
+			id, err := extension.StartOperation(t.Context(), t, r.ext, "other")
 			require.NoError(t, err)
 
 			require.NoError(t, r.ext.Disable(t.Context(), demoID))

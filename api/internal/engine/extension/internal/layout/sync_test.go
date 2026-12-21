@@ -29,8 +29,14 @@ func TestSyncDir(t *testing.T) {
 		dir     func(t *testing.T) string
 		wantErr bool
 	}{
-		{name: "existing directory", dir: func(t *testing.T) string { return t.TempDir() }},
-		{name: "missing directory", dir: func(t *testing.T) string { return filepath.Join(t.TempDir(), "gone") }, wantErr: true},
+		{name: "existing directory", dir: func(t *testing.T) string {
+			t.Helper()
+			return t.TempDir()
+		}},
+		{name: "missing directory", dir: func(t *testing.T) string {
+			t.Helper()
+			return filepath.Join(t.TempDir(), "gone")
+		}, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

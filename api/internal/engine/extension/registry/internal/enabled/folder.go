@@ -18,17 +18,6 @@ func (e *Contributions) RenameAction(
 	return action, found && action != ""
 }
 
-func (e *Contributions) IconAction(
-	owner extension.ID,
-) (
-	action string,
-	declared bool,
-) {
-	entry, found := e.find(owner.String())
-	action = entry.Contributions.Folders.Icon
-	return action, found && action != ""
-}
-
 func (e *Contributions) RetryAction(
 	owner extension.ID,
 ) (

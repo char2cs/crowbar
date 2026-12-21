@@ -28,13 +28,21 @@ func TestFrom(t *testing.T) {
 		declared manifest.Action
 		want     action.Declaration
 	}{
-		{"plain fields", manifest.Action{ID: "a.x", Surface: "row", Placement: "menu", Label: "X", Icon: "i", Tooltip: "t", Order: "1", Parent: "p", On: "always", Hold: true, Retry: true},
-			action.Declaration{ID: "a.x", Surface: "row", Placement: "menu", Label: "X", Icon: "i", Tooltip: "t", Order: "1", Parent: "p", On: "always", Hold: true, Retry: true}},
-		{"directory input", decoded(t, "{id: a.x, input: {directory: {title: Pick, submit: a.go}}}"),
-			action.Declaration{ID: "a.x", Input: &action.DirectoryInput{Title: "Pick", Submit: "a.go"}}},
+		{
+			"plain fields",
+			manifest.Action{ID: "a.x", Surface: "row", Placement: "menu", Label: "X", Icon: "i", Tooltip: "t", Order: "1", Parent: "p", On: "always", Hold: true, Retry: true},
+			action.Declaration{ID: "a.x", Surface: "row", Placement: "menu", Label: "X", Icon: "i", Tooltip: "t", Order: "1", Parent: "p", On: "always", Hold: true, Retry: true},
+		},
+		{
+			"directory input", decoded(t, "{id: a.x, input: {directory: {title: Pick, submit: a.go}}}"),
+			action.Declaration{ID: "a.x", Input: &action.DirectoryInput{Title: "Pick", Submit: "a.go"}},
+		},
 		{"input without directory", manifest.Action{ID: "a.x", Input: &manifest.Input{}}, action.Declaration{ID: "a.x"}},
-		{"confirm", manifest.Action{ID: "a.x", Confirm: &manifest.Confirm{Title: "T", Body: "B", ConfirmLabel: "Go", Destructive: true}},
-			action.Declaration{ID: "a.x", Confirm: &action.Confirm{Title: "T", Body: "B", ConfirmLabel: "Go", Destructive: true}}},
+		{
+			"confirm",
+			manifest.Action{ID: "a.x", Confirm: &manifest.Confirm{Title: "T", Body: "B", ConfirmLabel: "Go", Destructive: true}},
+			action.Declaration{ID: "a.x", Confirm: &action.Confirm{Title: "T", Body: "B", ConfirmLabel: "Go", Destructive: true}},
+		},
 		{"opens", manifest.Action{ID: "a.x", Opens: &manifest.Opens{Modal: "m"}}, action.Declaration{ID: "a.x", Opens: &open.Opens{Modal: "m"}}},
 	}
 	for _, tt := range tests {

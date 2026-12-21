@@ -16,8 +16,11 @@ func TestFrom(t *testing.T) {
 		want     folder.Folders
 	}{
 		{"empty", manifest.FolderContribution{}, folder.Folders{}},
-		{"owner with sources", manifest.FolderContribution{Owner: true, Rename: "r", Icon: "i", Remove: "x", IconSources: []manifest.IconSource{{ID: "s", Label: "S", Icon: "si"}}},
-			folder.Folders{Owner: true, Rename: "r", Icon: "i", Remove: "x", IconSources: []folder.IconSource{{ID: "s", Label: "S", Icon: "si"}}}},
+		{
+			"owner with sources",
+			manifest.FolderContribution{Owner: true, Rename: "r", Icon: "i", Remove: "x", IconSources: []manifest.IconSource{{ID: "s", Label: "S", Icon: "si"}}},
+			folder.Folders{Owner: true, Rename: "r", Icon: "i", Remove: "x", IconSources: []folder.IconSource{{ID: "s", Label: "S", Icon: "si"}}},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

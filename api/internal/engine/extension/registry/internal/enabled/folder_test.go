@@ -28,13 +28,12 @@ func TestFolderActions(t *testing.T) {
 		disabled bool
 		id       domainextension.ID
 		rename   string
-		icon     string
 		retry    string
 		declared bool
 	}{
-		{"the actions an enabled owner declares", false, "alpha", "alpha.rename", "alpha.change-icon", "alpha.retry", true},
-		{"a disabled owner", true, "alpha", "", "", "", false},
-		{"an unknown owner", false, "other", "", "", "", false},
+		{"the actions an enabled owner declares", false, "alpha", "alpha.rename", "alpha.retry", true},
+		{"a disabled owner", true, "alpha", "", "", false},
+		{"an unknown owner", false, "other", "", "", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -45,11 +44,10 @@ func TestFolderActions(t *testing.T) {
 			held := enabling(t, entries...)
 
 			rename, renames := held.RenameAction(tt.id)
-			icon, icons := held.IconAction(tt.id)
 			retry, retries := held.RetryAction(tt.id)
 
-			assert.Equal(t, []string{tt.rename, tt.icon, tt.retry}, []string{rename, icon, retry})
-			assert.Equal(t, []bool{tt.declared, tt.declared, tt.declared}, []bool{renames, icons, retries})
+			assert.Equal(t, []string{tt.rename, tt.retry}, []string{rename, retry})
+			assert.Equal(t, []bool{tt.declared, tt.declared}, []bool{renames, retries})
 		})
 	}
 }

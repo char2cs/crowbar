@@ -285,15 +285,6 @@ func (r *Registry) RenameAction(
 	return r.contributions.RenameAction(owner)
 }
 
-func (r *Registry) IconAction(
-	owner extension.ID,
-) (
-	action string,
-	declared bool,
-) {
-	return r.contributions.IconAction(owner)
-}
-
 func (r *Registry) RetryAction(
 	owner extension.ID,
 ) (

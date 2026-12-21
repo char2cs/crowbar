@@ -79,6 +79,8 @@ func slogLevel(
 	switch level {
 	case witlog.LevelDebug:
 		return slog.LevelDebug
+	case witlog.LevelInfo:
+		return slog.LevelInfo
 	case witlog.LevelWarn:
 		return slog.LevelWarn
 	case witlog.LevelError:

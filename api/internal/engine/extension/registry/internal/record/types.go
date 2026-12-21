@@ -6,8 +6,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record/internal/release"
 )
 
-type Desired = lifecycle.Desired
-type State = lifecycle.State
+type (
+	Desired = lifecycle.Desired
+	State   = lifecycle.State
+)
 
 const (
 	DesiredEnabled         = lifecycle.DesiredEnabled
@@ -22,12 +24,14 @@ const (
 	StateQueueFailed       = lifecycle.StateQueueFailed
 )
 
-type Bundled = refusal.Bundled
-type DigestMismatch = refusal.DigestMismatch
-type Downgrade = refusal.Downgrade
-type NeedsNewer = refusal.NeedsNewer
-type Reserved = refusal.Reserved
-type StillOn = refusal.StillOn
+type (
+	Bundled        = refusal.Bundled
+	DigestMismatch = refusal.DigestMismatch
+	Downgrade      = refusal.Downgrade
+	NeedsNewer     = refusal.NeedsNewer
+	Reserved       = refusal.Reserved
+	StillOn        = refusal.StillOn
+)
 
 const (
 	ExitBundled        = refusal.ExitBundled
@@ -49,11 +53,13 @@ var (
 	ErrStillOn        = refusal.ErrStillOn
 )
 
-type Version = release.Version
-type Release = release.Artifact
-type Candidate = release.Candidate
-type Compat = release.Compat
-type Outcome = release.Outcome
+type (
+	Version   = release.Version
+	Release   = release.Artifact
+	Candidate = release.Candidate
+	Compat    = release.Compat
+	Outcome   = release.Outcome
+)
 
 const (
 	CompatSupported         = release.CompatSupported

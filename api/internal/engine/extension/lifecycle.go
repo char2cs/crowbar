@@ -47,6 +47,7 @@ func (e *extension) Install(
 		err = e.first(ctx, unpacked)
 	case registry.OutcomeUpdate:
 		err = e.update(ctx, unpacked)
+	case registry.OutcomeAlreadyInstalled:
 	}
 	if err != nil {
 		return nil, fmt.Errorf(installFailure, err)

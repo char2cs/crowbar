@@ -33,6 +33,7 @@ func TestContributionsSubscribing(t *testing.T) {
 	}{
 		{"empty catalog", func(*testing.T) {}, nil},
 		{"two enabled", func(t *testing.T) {
+			t.Helper()
 			require.NoError(t, catalog.Enable(contribution.Entry{ID: "alpha"}))
 			require.NoError(t, catalog.Enable(contribution.Entry{ID: "beta"}))
 		}, []extension.ID{"alpha", "beta"}},

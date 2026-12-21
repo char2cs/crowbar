@@ -1,6 +1,6 @@
 package convert
 
-func Each[T any, U any](
+func Each[T, U any](
 	items []T,
 	convert func(T) U,
 ) (

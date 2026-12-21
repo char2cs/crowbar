@@ -1,7 +1,6 @@
 package world_test
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -40,7 +39,7 @@ func TestGate(t *testing.T) {
 				return
 			}
 			var bad refuse.BadPackage
-			require.True(t, errors.As(err, &bad))
+			require.ErrorAs(t, err, &bad)
 			assert.Contains(t, bad.Key, tt.key)
 		})
 	}
