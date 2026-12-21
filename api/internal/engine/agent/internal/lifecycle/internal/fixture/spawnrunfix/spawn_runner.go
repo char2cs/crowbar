@@ -160,7 +160,7 @@ func (h *spawnHarness) Wire(
 	divider := workdir.NewRunnerDivider(h.Store)
 	abandonValue := abandon.NewSpawnAbandon(h.Conns, h.Injection, surfaces, h.Dirs)
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
-	pump := apiserve.NewPump(FakeHooks{}, FakeAnswers{}, sessionfix.FailingAgents{}, conn.NewConnlossHandler(h.Conns))
+	pump := apiserve.NewPump(FakeHooks{}, FakeAnswers{}, sessionfix.FailingAgents{}, conn.NewLossHandler(h.Conns))
 	transport := apiserve.NewTransport(
 		apiserve.NewStart(cfg, apiservefix.FakePlan{}, h.Conns, apiservefix.FakeOrigins{}, h.serveBin()),
 		apiserve.NewSession(h.Conns, losses), pump, apiservefix.FakePlan{}, divider,

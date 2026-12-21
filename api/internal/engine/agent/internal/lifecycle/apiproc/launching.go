@@ -1,0 +1,34 @@
+package apiproc
+
+import (
+	"errors"
+	"fmt"
+	"os/exec"
+	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+)
+
+const serveExitBound = 5 * time.Second
+
+func ForkApiserve(
+	bin port.BinPath,
+	argv []string,
+) (
+	kill func(),
+	stdio protocol.JSONRPCStdio,
+	err error,
+) {
+	if len(argv) == 0 {
+		return nil, protocol.JSONRPCStdio{}, errors.New("lifecycle: api transport: empty serve argv")
+	}
+	executable := bin.Resolve(argv[0])
+	cmd := &exec.Cmd{Path: executable, Args: append([]string{executable}, argv[1:]...)}
+	ownProcessGroup(cmd)
+	stdio, err = protocol.StartServe(cmd)
+	if err != nil {
+		return nil, protocol.JSONRPCStdio{}, fmt.Errorf("lifecycle: api transport: start %s: %w", argv[0], err)
+	}
+	return reapApiserve(cmd).Kill, stdio, nil
+}
