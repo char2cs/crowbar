@@ -101,3 +101,38 @@ func TestRunReportsSingleFileFolders(t *testing.T) {
 		})
 	}
 }
+
+func TestRunReportsBucketFolders(t *testing.T) {
+	tests := []struct {
+		name string
+		dir  string
+		want int
+	}{
+		{name: "role folder", dir: "pkg/role", want: 1},
+		{name: "util folder", dir: "pkg/util", want: 1},
+		{name: "transcript rows", dir: "pkg/transcript/rows"},
+		{name: "testkit", dir: "pkg/testkit"},
+		{name: "testdata other is skipped", dir: "pkg/testdata/other"},
+		{name: "three internal levels", dir: "internal/a/internal/b/internal/c"},
+		{name: "four internal levels", dir: "internal/a/internal/b/internal/c/internal/d", want: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			crowd(t, root, tt.dir, numbered(2, ".go"))
+			findings, err := folderrule.Run([]string{root})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var structural int
+			for _, found := range findings {
+				if strings.Contains(found.Message, "bucket") || strings.Contains(found.Message, "internal levels") {
+					structural++
+				}
+			}
+			if structural != tt.want {
+				t.Errorf("got %d structure findings %v want %d", structural, findings, tt.want)
+			}
+		})
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/structurerule"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/walk"
 )
 
@@ -26,14 +27,28 @@ func scanRoot(root string) (
 	findings []finding.Finding,
 	err error,
 ) {
-	paths, err := walk.Files([]string{root}, sourceIn(root))
+	paths, err := walk.Files([]string{root}, acceptAll)
 	if err != nil {
 		return nil, fmt.Errorf("folders: %w", err)
 	}
 	sources := map[string][]string{}
+	tests := map[string][]string{}
+	var dirs []string
 	for _, path := range paths {
 		dir := filepath.Dir(path)
-		sources[dir] = append(sources[dir], filepath.Base(path))
+		dirs = append(dirs, dir)
+		switch kindIn(root, path) {
+		case sourceFile:
+			sources[dir] = append(sources[dir], filepath.Base(path))
+		case testFile:
+			tests[dir] = append(tests[dir], filepath.Base(path))
+		}
 	}
-	return Judge(root, sources, isModuleRoot), nil
+	findings = append(findings, Judge(root, sources, isModuleRoot)...)
+	findings = append(findings, crowdedTests(sources, tests)...)
+	return append(findings, structurerule.Judge(root, dirs)...), nil
+}
+
+func acceptAll(string) bool {
+	return true
 }
