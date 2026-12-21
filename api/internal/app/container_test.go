@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"context"
 	"io/fs"
 	"os"
 	"reflect"
@@ -88,6 +89,30 @@ func (localDisplay) Display(
 
 func (localDisplay) Local() local.Local { return local.Local{} }
 
+type idleProcess struct{}
+
+func (idleProcess) Boot(
+	context.Context,
+) (
+	blamed []domainextension.ID,
+	err error,
+) {
+	return nil, nil
+}
+
+func (idleProcess) Drain(
+	context.Context,
+	domainextension.ID,
+) error {
+	return nil
+}
+
+func (idleProcess) Shutdown(
+	context.Context,
+) error {
+	return nil
+}
+
 func newContainer(
 	t *testing.T,
 ) *app.Container {
@@ -95,7 +120,7 @@ func newContainer(
 	reg := registry.New(nil, nil, nil)
 	container, err := app.New(app.Inputs{
 		Repositories: newRepositories(t),
-		Engines:      &engine.Container{Agents: &agent.Agent{}, Extensions: extension.Extension{Display: localDisplay{}}, MCP: mcp.New("test")},
+		Engines:      &engine.Container{Agents: &agent.Agent{}, Extensions: extension.Extension{Display: localDisplay{}, Process: idleProcess{}}, MCP: mcp.New("test")},
 		Registry:     reg,
 		Toolset:      toolset.New(registry.NewToolServers(reg)),
 		Clock:        wallClock{},

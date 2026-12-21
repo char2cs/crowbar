@@ -34,7 +34,7 @@ func (a *Access) addFiles(
 ) {
 	repos := in.Repositories
 	bench := in.Engines.Workbench
-	constraints := view.NewFolderConstraints(in.Engines.Extensions.View.Constraints)
+	constraints := view.NewFolderConstraints(in.Engines.Extensions.View)
 	folders := repos.Folder.Access.Folders
 	threads := fileaccess.New(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	spaces := fileaccess.NewSpace(folders, constraints, bench.File, bench.File, bench.File, bench.File)
@@ -92,6 +92,6 @@ func (a *Access) addExtensions(
 	host := in.Engines.Extensions
 	ui := extuiaccess.New(host.Decision, host.Action, host.Display, in.Repositories.Space.Reader, in.Repositories.Folder, holds)
 	a.ExtensionFiles, a.ExtensionActions = ui, ui
-	a.ExtensionStatuses = view.NewStatuses(host.Registry.Status)
+	a.ExtensionStatuses = view.NewStatuses(host.Registry)
 	a.Decorations = decorationaccess.New(host.View)
 }

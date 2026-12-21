@@ -2314,7 +2314,7 @@ func TestFolderConstraintsConstraints(t *testing.T) {
 			r := newRig(t)
 			require.NoError(t, r.rules.Save(t.Context(), stored))
 
-			got, err := view.NewFolderConstraints(r.ext.View.Constraints).Constraints(t.Context(), demoID.String(), tt.folder)
+			got, err := view.NewFolderConstraints(r.ext.View).Constraints(t.Context(), demoID.String(), tt.folder)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -2381,7 +2381,7 @@ func TestStatusesMapTheEngineStatus(t *testing.T) {
 			r.turnOn(t)
 			require.NoError(t, r.callTimes(t, tt.calls))
 
-			status, err := view.NewStatuses(r.ext.Registry.Status).Status(demoID)
+			status, err := view.NewStatuses(r.ext.Registry).Status(demoID)
 
 			require.NoError(t, err)
 			status.P50Millis, status.P95Millis = 0, 0
@@ -2394,5 +2394,5 @@ func TestBootPassRun(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 
-	require.NoError(t, view.Boot(r.ext.Process.Boot)(t.Context()))
+	require.NoError(t, view.Boot(r.ext.Process)(t.Context()))
 }

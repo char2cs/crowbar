@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/ext"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/read"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
 )
 
@@ -40,17 +41,25 @@ func TestStatusesStatus(t *testing.T) {
 }
 
 func (c statusCase) check(t *testing.T) {
-	statuses := view.NewStatuses(func(
-		extension.ID,
-	) (
-		health.Status,
-		error,
-	) {
-		return c.held, c.failure
-	})
+	statuses := view.NewStatuses(heldStatus{held: c.held, failure: c.failure})
 
 	got, err := statuses.Status("demo")
 
 	require.ErrorIs(t, err, c.failure)
 	require.Equal(t, c.want, got)
+}
+
+type heldStatus struct {
+	read.Registry
+	held    health.Status
+	failure error
+}
+
+func (h heldStatus) Status(
+	extension.ID,
+) (
+	status health.Status,
+	err error,
+) {
+	return h.held, h.failure
 }

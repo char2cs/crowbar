@@ -2,25 +2,15 @@ package view
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/read"
 )
 
 type statuses struct {
-	status func(
-		id extension.ID,
-	) (
-		health.Status,
-		error,
-	)
+	registry read.Registry
 }
 
 func NewStatuses(
-	status func(
-		id extension.ID,
-	) (
-		health.Status,
-		error,
-	),
+	registry read.Registry,
 ) interface {
 	Status(
 		id extension.ID,
@@ -29,7 +19,7 @@ func NewStatuses(
 		error,
 	)
 } {
-	return &statuses{status: status}
+	return &statuses{registry: registry}
 }
 
 func (s *statuses) Status(
@@ -38,7 +28,7 @@ func (s *statuses) Status(
 	view extension.Status,
 	err error,
 ) {
-	held, err := s.status(id)
+	held, err := s.registry.Status(id)
 	if err != nil {
 		return view, err
 	}

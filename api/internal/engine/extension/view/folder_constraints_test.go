@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/access/document"
 	"github.com/char2cs/crowbar/api/internal/app/access/file"
 	"github.com/char2cs/crowbar/api/internal/app/access/search"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/read"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
 )
@@ -49,22 +50,31 @@ func TestFolderConstraintsConstraints(t *testing.T) {
 }
 
 func (c constraintsCase) check(t *testing.T) {
-	var asked []string
-	constraints := view.NewFolderConstraints(func(
-		_ context.Context,
-		owner extension.ID,
-		folder string,
-	) (
-		[]shape.ConstraintRule,
-		error,
-	) {
-		asked = []string{owner.String(), folder}
-		return c.held, c.failure
-	})
+	rules := &askedRules{held: c.held, failure: c.failure}
+	constraints := view.NewFolderConstraints(rules)
 
 	got, err := constraints.Constraints(t.Context(), "demo", "folder-1")
 
 	require.ErrorIs(t, err, c.failure)
 	assert.Equal(t, c.want, got)
-	assert.Equal(t, []string{"demo", "folder-1"}, asked)
+	assert.Equal(t, []string{"demo", "folder-1"}, rules.asked)
+}
+
+type askedRules struct {
+	read.View
+	held    []shape.ConstraintRule
+	failure error
+	asked   []string
+}
+
+func (r *askedRules) Constraints(
+	_ context.Context,
+	owner extension.ID,
+	folder string,
+) (
+	rules []shape.ConstraintRule,
+	err error,
+) {
+	r.asked = []string{owner.String(), folder}
+	return r.held, r.failure
 }
