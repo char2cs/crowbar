@@ -24,7 +24,7 @@ import (
 
 const startCleared = "cleared"
 
-type sessioning struct {
+type resumeSessioning struct {
 	announcer  ResumeSessionAnnouncer
 	settle     func(ctx context.Context, threadID string, decide func(ledger.State) ([]ledger.Row, error))
 	retirer    runnerdep.TurnRetirer
@@ -43,12 +43,12 @@ func NewResumeSessions(
 	live table.Table[runnerexit.Exit],
 	touch progress.Snapshots,
 ) ResumeSessions {
-	return &sessioning{
+	return &resumeSessioning{
 		announcer: announcer, settle: settle, retirer: retirer, endOffLock: endOffLock, agents: agents, live: live, touch: touch,
 	}
 }
 
-func (s *sessioning) HandleSessionStart(
+func (s *resumeSessioning) HandleSessionStart(
 	ctx context.Context,
 	runner model.Runner,
 	event canonical.Event,
@@ -72,7 +72,7 @@ func (s *sessioning) HandleSessionStart(
 	return nil
 }
 
-func (s *sessioning) announce(
+func (s *resumeSessioning) announce(
 	ctx context.Context,
 	runner model.Runner,
 	event canonical.Event,
@@ -86,7 +86,7 @@ func (s *sessioning) announce(
 	return s.announcer.Announce(ctx, runner.CurrentChatID, runner.ProviderID, event.SessionID, "")
 }
 
-func (s *sessioning) Origin(
+func (s *resumeSessioning) Origin(
 	threadID string,
 	providerID string,
 	relayID string,
@@ -96,7 +96,7 @@ func (s *sessioning) Origin(
 	}
 }
 
-func (s *sessioning) opened(
+func (s *resumeSessioning) opened(
 	threadID string,
 	providerID string,
 	relayID string,
@@ -106,7 +106,7 @@ func (s *sessioning) opened(
 	}
 }
 
-func (s *sessioning) bindOpened(
+func (s *resumeSessioning) bindOpened(
 	threadID string,
 	providerID string,
 	relayID string,
@@ -121,7 +121,7 @@ func (s *sessioning) bindOpened(
 	}
 }
 
-func (s *sessioning) reportLaunch(
+func (s *resumeSessioning) reportLaunch(
 	ctx context.Context,
 	runnerID string,
 	reportedModel string,
@@ -139,7 +139,7 @@ func (s *sessioning) reportLaunch(
 	}
 }
 
-func (s *sessioning) leave(
+func (s *resumeSessioning) leave(
 	ctx context.Context,
 	runner model.Runner,
 ) {
@@ -161,7 +161,7 @@ func (s *sessioning) leave(
 	s.retirer.Retire(threadID, runner.ID)
 }
 
-func (s *sessioning) commandOf(
+func (s *resumeSessioning) commandOf(
 	ctx context.Context,
 	runner model.Runner,
 ) func(string) bool {

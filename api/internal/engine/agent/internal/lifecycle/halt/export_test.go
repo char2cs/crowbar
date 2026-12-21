@@ -173,7 +173,7 @@ func StoreWith(
 	return store
 }
 
-func NewEnd(
+func EndWith(
 	store *FakeLedger,
 	live table.Table[runnerexit.Exit],
 	ender *FakeStopEnder,
@@ -187,7 +187,7 @@ func NewEnd(
 		return plan.NewPlan(FakeStopTurns{}.LiveDiff, moves.CancelPending, threadID, runnerID, kept)
 	}
 	runner := shutdown.NewRunner(store, plans, ender.MarkEnding, presence.NewBackground())
-	return NewStopEnd(
+	return NewEnd(
 		exclusion.NewParks(), exclusion.NewLocks(), progress.NewPhases(FakeSnapshots{}), live,
 		settle.NewStale(store, live).Settle, runner.Stop, ender.Retire,
 	)

@@ -30,7 +30,7 @@ func (c stopEndCase) run(
 	t.Helper()
 	store := halt.StoreWith(t, c.Rows)
 	ender := &halt.FakeStopEnder{MarkOK: c.MarkOK, RetireErr: c.RetireErr}
-	err := halt.NewEnd(store, halt.LiveWith(t, c.runners), ender).End(context.Background(), "t1", halt.NoInterrupts)
+	err := halt.EndWith(store, halt.LiveWith(t, c.runners), ender).End(context.Background(), "t1", halt.NoInterrupts)
 	halt.RequireFailure(t, err, c.wantErr)
 	require.Equal(t, c.wantRetired, ender.Retired)
 	st, err := store.State(context.Background(), "t1")
@@ -59,7 +59,7 @@ func TestStopEndEndWaitsOutARunnerThatIsAlreadyExiting(t *testing.T) {
 	require.True(t, ok)
 	ender := &halt.FakeStopEnder{MarkOK: true}
 	go live.Remove("r1")
-	err := halt.NewEnd(halt.NewFakeLedger(), live, ender).End(context.Background(), "t1", halt.NoInterrupts)
+	err := halt.EndWith(halt.NewFakeLedger(), live, ender).End(context.Background(), "t1", halt.NoInterrupts)
 	require.NoError(t, err)
 	require.Empty(t, ender.Retired)
 }
@@ -70,6 +70,6 @@ func TestStopEndEndGivesUpWhenTheCallerLeavesWhileWaiting(t *testing.T) {
 	require.True(t, ok)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	err := halt.NewEnd(halt.NewFakeLedger(), live, &halt.FakeStopEnder{}).End(ctx, "t1", halt.NoInterrupts)
+	err := halt.EndWith(halt.NewFakeLedger(), live, &halt.FakeStopEnder{}).End(ctx, "t1", halt.NoInterrupts)
 	require.ErrorIs(t, err, context.Canceled)
 }

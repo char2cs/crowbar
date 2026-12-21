@@ -26,7 +26,7 @@ type ending struct {
 	retire func(ctx context.Context, runner model.Runner, cause string) (exited <-chan struct{}, err error)
 }
 
-func NewStopEnd(
+func NewEnd(
 	parks exclusion.Parks,
 	locks exclusion.Locks,
 	phases progress.Phases,

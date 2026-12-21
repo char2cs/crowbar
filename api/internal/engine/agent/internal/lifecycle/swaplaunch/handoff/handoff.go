@@ -11,7 +11,7 @@ type Handoff interface {
 		providerID string,
 		sessionID string,
 	) (
-		handover Handover,
+		handover Conversation,
 		err error,
 	)
 }

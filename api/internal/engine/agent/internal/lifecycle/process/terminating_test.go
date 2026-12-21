@@ -24,7 +24,7 @@ func newEnder(
 	live table.Table[runnerexit.Exit],
 	exits *process.FakeExits,
 ) enderRoles {
-	ending, displacing, closing := process.NewEnder(term, binding.NewAttached[*spawn.AliasDescriptor](), process.NewConns(), live, exits)
+	ending, displacing, closing := process.NewEnding(term, binding.NewAttached[*spawn.AliasDescriptor](), process.NewConns(), live, exits)
 	return enderRoles{Ending: ending, Displacing: displacing, Closing: closing}
 }
 

@@ -127,7 +127,7 @@ func (h *spawnHarness) Wire(
 	abandonValue := abandon.NewAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
 	teardown := abandon.NewTeardown(h.Terminal, h.Conns).Teardown
-	_, _, closing := process.NewEnder(h.Terminal, binding.NewAttached[*spawn.AliasDescriptor](), h.Conns, h.Live, h.Exits)
+	_, _, closing := process.NewEnding(h.Terminal, binding.NewAttached[*spawn.AliasDescriptor](), h.Conns, h.Live, h.Exits)
 	pump := relay.NewPump(FakeHooks{}.Hook, FakeAnswers{}.Await, FailingAgents{}, conn.NewLossHandler(h.Conns).Lost)
 	transport := apiserve.NewTransport(
 		startup.NewStart(cfg, FakePlan{}, h.Conns, FakeOrigins{}.Origin, h.serveFork()),

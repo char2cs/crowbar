@@ -1,6 +1,6 @@
 package handoff
 
-type Handover struct {
+type Conversation struct {
 	Conversation string
 	GapTurns     int
 	Resuming     bool

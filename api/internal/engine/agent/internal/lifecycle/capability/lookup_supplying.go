@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 )
 
-type contextSupplying struct {
+type lookupSupplying struct {
 	records     supplier.Records
 	lastActive  func(ctx context.Context, threadID string) (providerID string, err error)
 	descriptors supplier.Descriptors
@@ -20,10 +20,10 @@ func NewLookup(
 	lastActive func(ctx context.Context, threadID string) (providerID string, err error),
 	descriptors supplier.Descriptors,
 ) Lookup {
-	return &contextSupplying{records: records, lastActive: lastActive, descriptors: descriptors}
+	return &lookupSupplying{records: records, lastActive: lastActive, descriptors: descriptors}
 }
 
-func (c *contextSupplying) Of(
+func (c *lookupSupplying) Of(
 	ctx context.Context,
 	threadID string,
 ) (

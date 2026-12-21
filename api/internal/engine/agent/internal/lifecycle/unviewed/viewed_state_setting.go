@@ -4,16 +4,16 @@ import (
 	"sync"
 )
 
-type setting struct {
+type viewedState struct {
 	mu      sync.Mutex
 	threads map[string]struct{}
 }
 
 func NewViewedState() ViewedState {
-	return &setting{threads: map[string]struct{}{}}
+	return &viewedState{threads: map[string]struct{}{}}
 }
 
-func (s *setting) Add(
+func (s *viewedState) Add(
 	threadID string,
 ) {
 	s.mu.Lock()
@@ -21,7 +21,7 @@ func (s *setting) Add(
 	s.threads[threadID] = struct{}{}
 }
 
-func (s *setting) Remove(
+func (s *viewedState) Remove(
 	threadID string,
 ) {
 	s.mu.Lock()
@@ -29,7 +29,7 @@ func (s *setting) Remove(
 	delete(s.threads, threadID)
 }
 
-func (s *setting) Has(
+func (s *viewedState) Has(
 	threadID string,
 ) bool {
 	s.mu.Lock()

@@ -41,7 +41,7 @@ func newStopStages(
 		return plan.NewPlan(root.ingest.watching.LiveDiff, moves.CancelPending, threadID, runnerID, kept)
 	}
 	runner := shutdown.NewRunner(ports.Ledger, plans, root.runner.ending.MarkEnding, live.background)
-	end := halt.NewStopEnd(live.parks, live.locks, live.phases, live.table, stale.Settle, runner.Stop, root.runner.ending.Retire)
+	end := halt.NewEnd(live.parks, live.locks, live.phases, live.table, stale.Settle, runner.Stop, root.runner.ending.Retire)
 	return stopStages{
 		interrupter: interrupter,
 		moves:       moves,

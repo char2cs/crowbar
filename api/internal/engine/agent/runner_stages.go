@@ -32,7 +32,7 @@ func newRunnerStages(
 	forget := exit.NewForget(injectionRecords{injections: root.promptBasics.injections}, live.surfaces, root.promptBasics.desk.ReleaseRunner)
 	finalization := exit.NewFinalization(forget, live.table, ports.Ledger, losses, retirer, touch)
 	exits := exit.NewRunnerExitHandler(finalization, live.table, live.locks, dirs, live.conns)
-	ending, displacing, closing := process.NewEnder(ports.Terminal, live.attached, live.conns, live.table, exits)
+	ending, displacing, closing := process.NewEnding(ports.Terminal, live.attached, live.conns, live.table, exits)
 	return runnerStages{
 		losses:     losses,
 		exits:      exits,

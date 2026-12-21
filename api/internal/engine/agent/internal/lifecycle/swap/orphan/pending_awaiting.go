@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type awaiting struct {
+type pendingAwaiting struct {
 	orphans Orphan
 	reader  port.LedgerReader
 }
@@ -19,10 +19,10 @@ func NewPending(
 	orphans Orphan,
 	reader port.LedgerReader,
 ) Pending {
-	return &awaiting{orphans: orphans, reader: reader}
+	return &pendingAwaiting{orphans: orphans, reader: reader}
 }
 
-func (p *awaiting) WaitOut(
+func (p *pendingAwaiting) WaitOut(
 	ctx context.Context,
 	hold lease.Hold,
 	threadID string,
@@ -40,7 +40,7 @@ func (p *awaiting) WaitOut(
 	return true, hold.Outside(ctx, func() error { return p.awaitNone(ctx, threadID) })
 }
 
-func (p *awaiting) awaitNone(
+func (p *pendingAwaiting) awaitNone(
 	park context.Context,
 	threadID string,
 ) error {

@@ -30,7 +30,7 @@ type terminating struct {
 	exits    runnerdep.Exits
 }
 
-func NewEnder(
+func NewEnding(
 	terminal port.Terminal,
 	attached binding.Attached[*spawn.AliasDescriptor],
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],

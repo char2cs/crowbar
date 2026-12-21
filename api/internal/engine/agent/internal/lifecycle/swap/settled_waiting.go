@@ -10,17 +10,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 )
 
-type settling struct {
+type settledWaiting struct {
 	live table.Table[runnerexit.Exit]
 }
 
 func NewSettled(
 	live table.Table[runnerexit.Exit],
 ) Settled {
-	return &settling{live: live}
+	return &settledWaiting{live: live}
 }
 
-func (s *settling) Wait(
+func (s *settledWaiting) Wait(
 	ctx context.Context,
 	hold lease.Hold,
 	threadID string,

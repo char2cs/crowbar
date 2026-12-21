@@ -58,7 +58,7 @@ func (h *spawnHarness) Wire(
 ) {
 	t.Helper()
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
-	_, _, closing := process.NewEnder(h.Terminal, binding.NewAttached[*spawn.AliasDescriptor](), h.Conns, h.Live, h.Exits)
+	_, _, closing := process.NewEnding(h.Terminal, binding.NewAttached[*spawn.AliasDescriptor](), h.Conns, h.Live, h.Exits)
 	h.Failure = NewFailure(h.Store, h.Live, closing.ClaimEnd, losses, FakeSnapshots{})
 }
 
