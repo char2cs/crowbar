@@ -11,6 +11,8 @@ const MIN_ZOOM = 0.25
 
 const MAX_ZOOM = 4
 
+const PERCENT = 100
+
 const ADDED = 'added'
 
 const REMOVED = 'removed'
@@ -85,7 +87,7 @@ export function ImageDiffViewer({ diff, fileName }: ImageDiffViewerProps) {
         >
           <MagnifyingGlassMinus />
         </Button>
-        <span className="rv-zoom-level">{Math.round(zoom * 100)}%</span>
+        <span className="rv-zoom-level">{Math.round(zoom * PERCENT)}%</span>
         <Button
           variant="ghost"
           size="icon-sm"

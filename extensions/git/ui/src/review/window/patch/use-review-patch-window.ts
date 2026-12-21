@@ -1,7 +1,7 @@
 import { events } from '@crowbar/pane-sdk'
 import type { CodeViewHandle } from '@pierre/diffs/react'
 import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from 'react'
-import { REVIEW_CHANGED_EVENT } from '@/review/read/review-changed-event'
+import { REVIEW_CHANGED_EVENT } from '@/frame/review-changed-event'
 import type { ReviewThread } from '@/review/thread/model/review-thread'
 import type { PatchState } from '@/review/window/plan/patch-state'
 import type { PatchWindowInputs } from '@/review/window/plan/patch-window-inputs'

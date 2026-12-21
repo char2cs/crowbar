@@ -2,7 +2,7 @@ import { events } from '@crowbar/pane-sdk'
 import { useEffect, useState } from 'react'
 import { deliverRead } from './deliver-read'
 import { loadedSink } from './loaded-sink'
-import { REVIEW_CHANGED_EVENT } from './review-changed-event'
+import { REVIEW_CHANGED_EVENT } from '@/frame/review-changed-event'
 import type { DiffScope } from '@/review/file/diff-scope'
 import type { ReadSink } from './read-sink'
 
