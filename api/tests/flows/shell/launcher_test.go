@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
@@ -22,7 +24,7 @@ func TestMain(m *testing.M) {
 }
 
 func TestLauncherSkipsWhenNoShellBinaryIsConfigured(t *testing.T) {
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	_, stop, err := shell.NewLauncher(shell.Config{})(context.Background(), "unix:///x", home)
 	require.ErrorIs(t, err, verdict.ErrSkipped)
@@ -77,7 +79,7 @@ func TestLauncherReadsPanes(t *testing.T) {
 }
 
 func TestLauncherReportsAShellThatExitsBeforeItIsReady(t *testing.T) {
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	config := double.StubConfig()
 	config.Binary = "/bin/true"
@@ -98,7 +100,7 @@ func TestLauncherStartsTheVirtualDisplayForTheShell(t *testing.T) {
 }
 
 func TestLauncherReportsAVirtualDisplayThatCannotStart(t *testing.T) {
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	config := double.StubConfig()
 	config.Xvfb = filepath.Join(t.TempDir(), "missing")
@@ -139,7 +141,7 @@ func TestLauncherDefaultsTheWindowManagerToTheOneOnThePath(t *testing.T) {
 
 func TestLauncherReportsAWindowManagerThatCannotStart(t *testing.T) {
 	t.Setenv(double.StubEnv, double.StubXvfb)
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	config := double.StubConfig()
 	config.Xvfb = os.Args[0]
@@ -180,7 +182,7 @@ func TestLauncherGivesTheShellItsOwnSessionBus(t *testing.T) {
 }
 
 func TestLauncherReportsASessionBusThatCannotStart(t *testing.T) {
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	config := double.StubConfig()
 	config.DBus = filepath.Join(t.TempDir(), "missing")
@@ -190,7 +192,7 @@ func TestLauncherReportsASessionBusThatCannotStart(t *testing.T) {
 
 func TestLauncherRefusesToStartTheShellWithoutASessionBus(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	config := double.StubConfig()
 	config.DBus = ""

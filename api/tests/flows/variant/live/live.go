@@ -80,7 +80,7 @@ func (l Live) assemble(
 	if err != nil {
 		return stage.Session{}, err
 	}
-	home, err := sandbox.NewHome(workdir)
+	home, err := sandbox.NewHome(ctx, workdir, l.config.Binary.Path)
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -172,7 +172,7 @@ func (l Live) connect(
 		drop.streams = link
 	}
 	restart := &channel.ReopenAfter{Fault: crash.NewRestart(host), Streams: link}
-	corrupt := &channel.ReopenAfter{Fault: crash.NewCorruptLedger(host, home.Root), Streams: link}
+	corrupt := &channel.ReopenAfter{Fault: crash.NewCorruptLedger(host, home.Crowbar), Streams: link}
 	control := refuse.ExtensionControl{
 		Resolver: l.config.Resolver,
 		Link:     link,

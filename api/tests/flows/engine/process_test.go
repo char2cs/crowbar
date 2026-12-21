@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
@@ -30,6 +32,7 @@ import (
 const (
 	fakeModeEnv      = "FLOWS_FAKE_MODE"
 	ownerHelperEnv   = "FLOWS_OWNER_HELPER"
+	ownerBinaryEnv   = "FLOWS_OWNER_BINARY"
 	fakeSocketEnv    = "FLOWS_FAKE_SOCKET"
 	developMode      = "develop"
 	developCrashMode = "develop-crash"
@@ -158,7 +161,7 @@ func startFake(
 	error,
 ) {
 	t.Helper()
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	exe, err := os.Executable()
 	require.NoError(t, err)
@@ -234,7 +237,7 @@ func TestProcessStartFailures(t *testing.T) {
 }
 
 func TestProcessStartMissingBinary(t *testing.T) {
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	_, err = engine.Start(context.Background(), engine.Spec{
 		Binary:   daemon.Binary{Path: filepath.Join(t.TempDir(), "none")},
@@ -367,7 +370,7 @@ func startDaemonFake(
 }
 
 func runOwnerHelper() {
-	home, err := sandbox.NewHome(os.Getenv(ownerHelperEnv))
+	home, err := sandbox.NewHome(context.Background(), os.Getenv(ownerHelperEnv), os.Getenv(ownerBinaryEnv))
 	if err != nil {
 		syscall.Exit(2)
 	}
@@ -390,7 +393,7 @@ func runOwnerHelper() {
 }
 
 func TestProcessStopFailsWhenAProviderIsNotAFake(t *testing.T) {
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	exe, err := os.Executable()
 	require.NoError(t, err)
@@ -420,7 +423,7 @@ func startDevelopFake(
 	error,
 ) {
 	t.Helper()
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	exe, err := os.Executable()
 	require.NoError(t, err)
@@ -487,7 +490,7 @@ func TestEngineExitsWhenTheTestProcessDies(t *testing.T) {
 	exe, err := os.Executable()
 	require.NoError(t, err)
 	owner := exec.CommandContext(t.Context(), exe)
-	owner.Env = append(os.Environ(), ownerHelperEnv+"="+t.TempDir())
+	owner.Env = append(os.Environ(), ownerHelperEnv+"="+t.TempDir(), ownerBinaryEnv+"="+testkit.PathsBinary(t))
 	stdout, err := owner.StdoutPipe()
 	require.NoError(t, err)
 	require.NoError(t, owner.Start())

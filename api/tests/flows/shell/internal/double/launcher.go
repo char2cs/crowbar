@@ -4,10 +4,12 @@ import (
 	"context"
 	"os"
 	"strings"
+	"testing"
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/shell"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
 )
@@ -32,7 +34,7 @@ const (
 )
 
 func LinesOf(
-	t Reporter,
+	t testing.TB,
 	home sandbox.Home,
 	name string,
 ) []string {
@@ -62,7 +64,7 @@ func StubConfig() shell.Config {
 
 func LaunchStub(
 	ctx context.Context,
-	t Reporter,
+	t testing.TB,
 	config shell.Config,
 ) (
 	desk.Shell,
@@ -70,7 +72,7 @@ func LaunchStub(
 	func(context.Context) error,
 ) {
 	t.Helper()
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(ctx, t.TempDir(), testkit.PathsBinary(t))
 	if err != nil {
 		t.Fatalf("new home: %v", err)
 	}

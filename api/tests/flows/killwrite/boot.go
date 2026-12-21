@@ -103,11 +103,11 @@ func bootRun(
 	end bootEnd,
 	err error,
 ) {
-	home, err := sandbox.NewHome(dir)
+	home, err := sandbox.NewHome(ctx, dir, config.Binary.Path)
 	if err != nil {
 		return world.Totals{}, bootCompleted, err
 	}
-	legacy := sandbox.CrowbarDirIn(home.Root)
+	legacy := home.Crowbar
 	if _, err = migration.GenerateCorpus(ctx, legacy, migration.CorpusSpec{Seed: bootCorpusSeed, Threads: bootCorpusThreads}); err != nil {
 		return world.Totals{}, bootCompleted, fmt.Errorf("legacy home: %w", err)
 	}

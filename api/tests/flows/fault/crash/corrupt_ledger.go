@@ -10,8 +10,6 @@ import (
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
-
-	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 )
 
 const (
@@ -25,23 +23,23 @@ const (
 var ErrNoLedgerRow = errors.New("fault: the chat has no first ledger row to corrupt")
 
 func LedgerPath(
-	root string,
+	dir string,
 ) (
 	path string,
 ) {
-	return filepath.Join(sandbox.CrowbarDirIn(root), stateDirName, storeDirName, ledgerFile)
+	return filepath.Join(dir, stateDirName, storeDirName, ledgerFile)
 }
 
 type CorruptLedger struct {
 	host *boot.Host
-	root string
+	dir  string
 }
 
 func NewCorruptLedger(
 	host *boot.Host,
-	root string,
+	dir string,
 ) CorruptLedger {
-	return CorruptLedger{host: host, root: root}
+	return CorruptLedger{host: host, dir: dir}
 }
 
 func (c CorruptLedger) Inject(
@@ -66,7 +64,7 @@ func (c CorruptLedger) corrupt(
 ) (
 	err error,
 ) {
-	db, err := gorm.Open(sqlite.Open(LedgerPath(c.root)), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open(LedgerPath(c.dir)), &gorm.Config{})
 	if err != nil {
 		return fmt.Errorf("open ledger: %w", err)
 	}

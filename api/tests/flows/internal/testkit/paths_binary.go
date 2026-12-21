@@ -1,0 +1,23 @@
+package testkit
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	pathsBinaryMode = 0o700
+	pathsBinaryBody = "#!/bin/sh\nprintf '{\"home\":\"%s/.crowbar\"}' \"$HOME\"\n"
+)
+
+func PathsBinary(
+	t testing.TB,
+) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "crowbar")
+	require.NoError(t, os.WriteFile(path, []byte(pathsBinaryBody), pathsBinaryMode))
+	return path
+}

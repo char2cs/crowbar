@@ -87,7 +87,7 @@ func attempt(
 	killed bool,
 	err error,
 ) {
-	home, err := sandbox.NewHome(dir)
+	home, err := sandbox.NewHome(ctx, dir, config.Binary.Path)
 	if err != nil {
 		return false, err
 	}

@@ -70,11 +70,11 @@ func (l Live) startHost(
 	started endpoint.Host,
 	err error,
 ) {
-	home, err := sandbox.NewHome(filepath.Join(workdir, hostsDirName, remote.Name))
+	binary, version, err := l.hostRuntime(remote)
 	if err != nil {
 		return endpoint.Host{}, err
 	}
-	binary, version, err := l.hostRuntime(remote)
+	home, err := sandbox.NewHome(ctx, filepath.Join(workdir, hostsDirName, remote.Name), binary.Path)
 	if err != nil {
 		return endpoint.Host{}, err
 	}

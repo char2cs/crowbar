@@ -51,7 +51,7 @@ func Start(
 	if err != nil {
 		return nil, fmt.Errorf("start rig: %w", err)
 	}
-	home, err := sandbox.NewHome(config.Workdir)
+	home, err := sandbox.NewHome(ctx, config.Workdir, config.Binary.Path)
 	if err != nil {
 		return nil, fmt.Errorf("start rig: %w", err)
 	}

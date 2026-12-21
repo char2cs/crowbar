@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
@@ -37,7 +39,7 @@ func TestDevelop(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			home, err := sandbox.NewHome(t.TempDir())
+			home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 			require.NoError(t, err)
 
 			got, err := engine.Develop(t.Context(), pathsBinary(t, tc.body), home, nil)
