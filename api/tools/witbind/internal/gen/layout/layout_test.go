@@ -1,11 +1,13 @@
 package layout
 
 import (
+	"slices"
 	"testing"
 	"testing/fstest"
 
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/contract"
+
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/model"
 )
 
@@ -24,17 +26,17 @@ type genLayoutCase struct {
 }
 
 func (tc genLayoutCase) check(t *testing.T) {
-	geometry := New()
-	typ := fixtureType(t, genLayoutDefs, tc.expr)
-	if got := geometry.Shape(typ); got != tc.shape {
+	layout := New()
+	typ := typeOf(t, genLayoutDefs, tc.expr)
+	if got := layout.Shape(typ); got != tc.shape {
 		t.Fatalf("shape = %+v, want %+v", got, tc.shape)
 	}
-	if got := geometry.Shape(typ); got != tc.shape {
+	if got := layout.Shape(typ); got != tc.shape {
 		t.Fatalf("cached shape = %+v, want %+v", got, tc.shape)
 	}
 }
 
-func TestGenLayoutShapes(t *testing.T) {
+func TestLayoutShapes(t *testing.T) {
 	cases := []genLayoutCase{
 		{name: "bool", expr: "bool", shape: Shape{Size: 1, Align: 1, Flat: 1}},
 		{name: "u16", expr: "u16", shape: Shape{Size: 2, Align: 2, Flat: 1}},
@@ -57,20 +59,20 @@ func TestGenLayoutShapes(t *testing.T) {
 	}
 }
 
-func TestGenLayoutVariant(t *testing.T) {
-	geometry := New()
-	variant := geometry.Variant(fixtureType(t, genLayoutDefs, "wide"))
+func TestLayoutVariant(t *testing.T) {
+	layout := New()
+	variant := layout.Variant(typeOf(t, genLayoutDefs, "wide"))
 	have := [3]int{variant.Disc, variant.PayloadOffset, variant.Joined}
 	if have != [3]int{1, 8, 2} {
 		t.Fatalf("variant = %+v", variant)
 	}
 }
 
-func TestGenLayoutOffsets(t *testing.T) {
-	geometry := New()
-	types := []*model.Type{fixtureType(t, "", "u8"), fixtureType(t, "", "u32"), fixtureType(t, "", "u16")}
-	offsets, shape := geometry.Offsets(types)
-	if !equalInts(offsets, []int{0, 4, 8}) {
+func TestLayoutOffsets(t *testing.T) {
+	layout := New()
+	types := []*model.Type{typeOf(t, "", "u8"), typeOf(t, "", "u32"), typeOf(t, "", "u16")}
+	offsets, shape := layout.Offsets(types)
+	if !slices.Equal(offsets, []int{0, 4, 8}) {
 		t.Fatalf("offsets = %v", offsets)
 	}
 	if shape != (Shape{Size: 12, Align: 4, Flat: 3}) {
@@ -78,7 +80,7 @@ func TestGenLayoutOffsets(t *testing.T) {
 	}
 }
 
-func TestGenDiscAndFlagsWidth(t *testing.T) {
+func TestDiscAndFlagsWidth(t *testing.T) {
 	cases := []struct {
 		count int
 		disc  int
@@ -100,23 +102,8 @@ func TestGenDiscAndFlagsWidth(t *testing.T) {
 	}
 }
 
-func equalInts(
-	left []int,
-	right []int,
-) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for index := range left {
-		if left[index] != right[index] {
-			return false
-		}
-	}
-	return true
-}
-
 const (
-	genFixtureHead = "package a:b@1.0.0;\n"
+	fixtureHead = "package a:b@1.0.0;\n"
 )
 
 func fixtureFS(files map[string]string) (fsys fstest.MapFS) {
@@ -134,22 +121,31 @@ func loadFixture(
 	t.Helper()
 	loaded, err := wit.Load(fixtureFS(files), "pkg")
 	if err != nil {
-		t.Fatalf("LoadWit: %v", err)
+		t.Fatalf("load: %v", err)
 	}
 	return loaded
 }
 
-func fixtureType(
+func interfaceOf(
+	t *testing.T,
+	defs string,
+	expr string,
+) *model.Interface {
+	t.Helper()
+	source := fixtureHead + "interface i {\n" + defs + "\nf: func(x: " + expr + ");\n}"
+	loaded := loadFixture(t, map[string]string{"pkg/a.wit": source})
+	iface, found := loaded.Interface("a:b/i@1.0.0")
+	if !found {
+		t.Fatal("interface i not found")
+	}
+	return iface
+}
+
+func typeOf(
 	t *testing.T,
 	defs string,
 	expr string,
 ) *model.Type {
 	t.Helper()
-	witDir := genFixtureHead + "interface i {\n" + defs + "\nf: func(x: " + expr + ");\n}"
-	loaded := loadFixture(t, map[string]string{"pkg/a.wit": witDir})
-	iface, found := loaded.Interface("a:b/i@1.0.0")
-	if !found {
-		t.Fatal("interface i not found")
-	}
-	return iface.Funcs[0].Params[0].Type
+	return interfaceOf(t, defs, expr).Funcs[0].Params[0].Type
 }

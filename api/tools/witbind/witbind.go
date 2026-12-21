@@ -17,11 +17,13 @@ const (
 	flagWit          = "wit"
 	flagOut          = "out"
 	flagPackage      = "pkg"
+	flagImport       = "import"
 	flagWorld        = "world"
 	defaultWorld     = "crowbar:extension/extension"
 	usageWit         = "directory of the WIT package to bind"
 	usageOut         = "directory the generated Go files are written to"
 	usagePackage     = "Go package name of the generated files"
+	usageImport      = "Go import path of the output directory"
 	usageWorld       = "world to generate bindings for"
 	missingFlag      = "-%s is required"
 	unexpectedArgs   = "unexpected arguments: %v"
@@ -64,6 +66,7 @@ func parseArgs(
 	set.StringVar(&witDir, flagWit, "", usageWit)
 	set.StringVar(&out, flagOut, "", usageOut)
 	set.StringVar(&options.Package, flagPackage, "", usagePackage)
+	set.StringVar(&options.Import, flagImport, "", usageImport)
 	set.StringVar(&options.World, flagWorld, defaultWorld, usageWorld)
 	if err = set.Parse(args); err != nil {
 		return "", "", spec.Options{}, fmt.Errorf(parseFailure, err)
@@ -71,7 +74,7 @@ func parseArgs(
 	if set.NArg() > 0 {
 		return "", "", spec.Options{}, fmt.Errorf(unexpectedArgs, set.Args())
 	}
-	if missing := missingFlagName(witDir, out, options.Package); missing != "" {
+	if missing := missingFlagName(witDir, out, options); missing != "" {
 		return "", "", spec.Options{}, fmt.Errorf(missingFlag, missing)
 	}
 	return witDir, out, options, nil
@@ -80,15 +83,17 @@ func parseArgs(
 func missingFlagName(
 	witDir string,
 	out string,
-	pkg string,
+	options spec.Options,
 ) string {
 	switch {
 	case witDir == "":
 		return flagWit
 	case out == "":
 		return flagOut
-	case pkg == "":
+	case options.Package == "":
 		return flagPackage
+	case options.Import == "":
+		return flagImport
 	}
 	return ""
 }
@@ -108,7 +113,7 @@ func bind(
 	if err != nil {
 		return nil, fmt.Errorf(loadFailure, witDir, err)
 	}
-	files, err = gen.Build(loaded, options)
+	files, err = gen.Generate(loaded, options)
 	if err != nil {
 		return nil, fmt.Errorf(generateFailure, options.World, err)
 	}
@@ -119,11 +124,11 @@ func writeOutput(
 	dir string,
 	files []spec.File,
 ) error {
-	if err := os.MkdirAll(dir, outputDirMode); err != nil {
-		return fmt.Errorf(createDirFailure, dir, err)
-	}
 	for _, file := range files {
 		target := filepath.Join(dir, file.Name)
+		if err := os.MkdirAll(filepath.Dir(target), outputDirMode); err != nil {
+			return fmt.Errorf(createDirFailure, filepath.Dir(target), err)
+		}
 		if err := os.WriteFile(target, file.Content, outputFileMode); err != nil {
 			return fmt.Errorf(writeFailure, target, err)
 		}

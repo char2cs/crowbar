@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-var ErrGen = errors.New("wit generate error")
+var Err = errors.New("wit generate error")
 
 type Error struct {
 	Subject string
@@ -17,5 +17,5 @@ func (e *Error) Error() string {
 }
 
 func (e *Error) Is(target error) bool {
-	return target == ErrGen
+	return target == Err
 }

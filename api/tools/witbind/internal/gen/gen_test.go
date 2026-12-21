@@ -1,4 +1,4 @@
-package gen
+package gen_test
 
 import (
 	"errors"
@@ -9,22 +9,28 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/contract"
+
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/spec"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/contract"
 )
 
 const (
 	genRealWorldID = "crowbar:extension/extension"
+	genModulePath  = "github.com/char2cs/crowbar/api/tools/witbind/internal/gen"
 )
 
-func generateReal(t *testing.T) []spec.File {
+func generateReal(
+	t *testing.T,
+	importPath string,
+) []spec.File {
 	t.Helper()
-	loaded, err := wit.Load(os.DirFS(filepath.Join("..", "..", "..", "..")), "wit/crowbar-extension@1")
+	contract, err := wit.Load(os.DirFS(filepath.Join("..", "..", "..", "..")), "wit/crowbar-extension@1")
 	if err != nil {
 		t.Fatalf("LoadWit: %v", err)
 	}
-	files, err := Build(loaded, spec.Options{Package: genPackageName, World: genRealWorldID})
+	files, err := gen.Generate(contract, spec.Options{Package: genPackageName, Import: importPath, World: genRealWorldID})
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
 	}
@@ -38,7 +44,11 @@ func writeFiles(
 ) {
 	t.Helper()
 	for _, file := range files {
-		if err := os.WriteFile(filepath.Join(dir, file.Name), file.Content, 0o600); err != nil {
+		target := filepath.Join(dir, file.Name)
+		if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+			t.Fatalf("mkdir %s: %v", file.Name, err)
+		}
+		if err := os.WriteFile(target, file.Content, 0o600); err != nil {
 			t.Fatalf("write %s: %v", file.Name, err)
 		}
 	}
@@ -50,8 +60,8 @@ func TestGenerateBuildsRealWorld(t *testing.T) {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	writeFiles(t, dir, generateReal(t))
-	command := exec.CommandContext(t.Context(), "go", "build", "./"+dir)
+	writeFiles(t, dir, generateReal(t, genModulePath+"/"+filepath.Base(dir)))
+	command := exec.CommandContext(t.Context(), "go", "build", "./"+dir+"/...")
 	output, err := command.CombinedOutput()
 	if err != nil {
 		t.Fatalf("go build: %v\n%s", err, output)
@@ -59,7 +69,7 @@ func TestGenerateBuildsRealWorld(t *testing.T) {
 }
 
 func TestGenerateIsDeterministic(t *testing.T) {
-	first, second := generateReal(t), generateReal(t)
+	first, second := generateReal(t, genImportPath), generateReal(t, genImportPath)
 	for index := range first {
 		if first[index].Name != second[index].Name || string(first[index].Content) != string(second[index].Content) {
 			t.Fatalf("file %s differs between runs", first[index].Name)
@@ -74,8 +84,8 @@ type generateRejectsCase struct {
 }
 
 func (tc generateRejectsCase) check(t *testing.T) {
-	loaded := loadFixture(t, map[string]string{"pkg/a.wit": genFixtureHead + tc.wit})
-	if _, err := Build(loaded, tc.options); !errors.Is(err, spec.ErrGen) {
+	contract := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + tc.wit})
+	if _, err := gen.Generate(contract, tc.options); !errors.Is(err, spec.Err) {
 		t.Fatalf("error = %v, want a generate error", err)
 	}
 }
@@ -83,21 +93,35 @@ func (tc generateRejectsCase) check(t *testing.T) {
 func TestGenerateRejects(t *testing.T) {
 	plain := "interface i { f: func(); }\nworld w { import i; }"
 	cases := []generateRejectsCase{
-		{name: "missing package", wit: plain, options: spec.Options{World: genTestWorld}},
-		{name: "unknown world", wit: plain, options: spec.Options{Package: "p", World: "a:b/nope"}},
-		{name: "exported resource", wit: "interface i { resource r { m: func(); } }\nworld w { export i; }", options: spec.Options{Package: "p", World: genTestWorld}},
-		{name: "own handle lifted", wit: "interface i { resource r {} f: func(x: own<r>); }\nworld w { import i; }", options: spec.Options{Package: "p", World: genTestWorld}},
-		{name: "borrow handle lowered", wit: "interface i { resource r {} f: func() -> borrow<r>; }\nworld w { import i; }", options: spec.Options{Package: "p", World: genTestWorld}},
+		{name: "missing package", wit: plain, options: spec.Options{World: fixtureWorld}},
+		{name: "unknown world", wit: plain, options: spec.Options{Package: "p", Import: genImportPath, World: "a:b/nope"}},
+		{name: "exported resource", wit: "interface i { resource r { m: func(); } }\nworld w { export i; }", options: spec.Options{Package: "p", Import: genImportPath, World: fixtureWorld}},
+		{name: "own handle lifted", wit: "interface i { resource r {} f: func(x: own<r>); }\nworld w { import i; }", options: spec.Options{Package: "p", Import: genImportPath, World: fixtureWorld}},
+		{name: "borrow handle lowered", wit: "interface i { resource r {} f: func() -> borrow<r>; }\nworld w { import i; }", options: spec.Options{Package: "p", Import: genImportPath, World: fixtureWorld}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.check)
 	}
 }
 
+func TestGenerateFileNames(t *testing.T) {
+	var names []string
+	for _, file := range generateReal(t, genImportPath) {
+		names = append(names, file.Name)
+	}
+	joined := strings.Join(names, " ")
+	for _, want := range []string{"abi/abi_witbind.go", "abi/tuple_witbind.go", "world_witbind.go", "folders/iface_witbind.go", "folders/codec_witbind.go", "types/iface2_witbind.go", "types/lift/alias_witbind.go", "types/lift/codec_witbind.go", "types/lower/codec_witbind.go", "abi/primitive_witbind.go", "guest/iface_witbind.go", "types/iface_witbind.go"} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("files = %s, missing %s", joined, want)
+		}
+	}
+}
+
 const (
-	genTestWorld   = "a:b/w"
-	genFixtureHead = "package a:b@1.0.0;\n"
+	fixtureHead    = "package a:b@1.0.0;\n"
+	fixtureWorld   = "a:b/w"
 	genPackageName = "bindings"
+	genImportPath  = "example.com/bindings"
 )
 
 func fixtureFS(files map[string]string) (fsys fstest.MapFS) {
@@ -115,65 +139,7 @@ func loadFixture(
 	t.Helper()
 	loaded, err := wit.Load(fixtureFS(files), "pkg")
 	if err != nil {
-		t.Fatalf("LoadWit: %v", err)
+		t.Fatalf("load: %v", err)
 	}
 	return loaded
-}
-
-func generateWit(
-	t *testing.T,
-	witDir string,
-) (output map[string]string) {
-	t.Helper()
-	loaded := loadFixture(t, map[string]string{"pkg/a.wit": genFixtureHead + witDir})
-	files, err := Build(loaded, spec.Options{Package: genPackageName, World: genTestWorld})
-	if err != nil {
-		t.Fatalf("Generate: %v", err)
-	}
-	output = make(map[string]string, len(files))
-	for _, file := range files {
-		output[file.Name] = string(file.Content)
-	}
-	return output
-}
-
-func requireFragments(
-	t *testing.T,
-	output map[string]string,
-	name string,
-	wants []string,
-) {
-	t.Helper()
-	source, found := output[name]
-	if !found {
-		t.Fatalf("file %s was not generated", name)
-	}
-	for _, want := range wants {
-		if !strings.Contains(source, want) {
-			t.Fatalf("%s lacks %q", name, want)
-		}
-	}
-}
-
-const genKitchenWit = `
-interface i {
-  record rec { a: u8, b: string }
-  variant shape { dot, circle(u32), named(rec) }
-  enum color { red, green }
-  flags perm { read, write }
-  resource conn { send: func(data: list<u8>) -> u32; }
-  open: func(name: string) -> result<conn, string>;
-  paint: func(c: color, p: perm, s: shape, o: option<rec>, t: tuple<u8, string>, l: list<rec>) -> result<_, string>;
-}
-world w { import i; }
-`
-
-type genFragmentCase struct {
-	name  string
-	file  string
-	wants []string
-}
-
-func (tc genFragmentCase) check(t *testing.T) {
-	requireFragments(t, generateWit(t, genKitchenWit), tc.file, tc.wants)
 }

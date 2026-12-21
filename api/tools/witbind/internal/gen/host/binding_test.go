@@ -11,24 +11,38 @@ import (
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/contract"
 )
 
-func TestGenEmitImported(t *testing.T) {
-	cases := []genFragmentCase{
-		{name: "implementation interface", file: "i_witbind.go", wants: []string{"type I interface {", "Open(ctx context.Context, name string)"}},
-		{name: "binding constructor", file: "i_witbind.go", wants: []string{"func NewIBinding(", "builder.Build(ctx)"}},
-		{name: "instantiate with state", file: "i_witbind.go", wants: []string{"host.WithUserState(state)", "missing implementation"}},
-		{name: "resource type lookup", file: "i_witbind.go", wants: []string{"ExportedType(\"conn\").(*wacogo.TypeResource)"}},
-		{name: "method registration", file: "i_witbind.go", wants: []string{"\"[method]conn.send\"", "rtIConn.Borrow()"}},
+func TestEmitImported(t *testing.T) {
+	cases := []fragmentCase{
+		{Name: "implementation interface", File: "i/iface_witbind.go", Wants: []string{"type Host interface {", "Open(ctx context.Context, name string)"}},
+		{Name: "binding constructor", File: "i/iface_witbind.go", Wants: []string{"func NewBinding(", "builder.Build(ctx)"}},
+		{Name: "instantiate with state", File: "i/iface_witbind.go", Wants: []string{"host.WithUserState(state)", "missing implementation"}},
+		{Name: "resource type lookup", File: "i/iface_witbind.go", Wants: []string{"ExportedType(\"conn\").(*wacogo.TypeResource)"}},
+		{Name: "method registration", File: "i/iface_witbind.go", Wants: []string{"\"[method]conn.send\"", "rtIConn.Borrow()"}},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, tc.check)
+		t.Run(tc.Name, tc.Check)
 	}
 }
 
 const (
-	genTestWorld   = "a:b/w"
-	genFixtureHead = "package a:b@1.0.0;\n"
+	fixtureHead    = "package a:b@1.0.0;\n"
+	fixtureWorld   = "a:b/w"
 	genPackageName = "bindings"
+	genImportPath  = "example.com/bindings"
 )
+
+const genKitchenWit = `
+interface i {
+  record rec { a: u8, b: string }
+  variant shape { dot, circle(u32), named(rec) }
+  enum color { red, green }
+  flags perm { read, write }
+  resource conn { send: func(data: list<u8>) -> u32; }
+  open: func(name: string) -> result<conn, string>;
+  paint: func(c: color, p: perm, s: shape, o: option<rec>, t: tuple<u8, string>, l: list<rec>) -> result<_, string>;
+}
+world w { import i; }
+`
 
 func fixtureFS(files map[string]string) (fsys fstest.MapFS) {
 	fsys = fstest.MapFS{}
@@ -45,18 +59,18 @@ func loadFixture(
 	t.Helper()
 	loaded, err := wit.Load(fixtureFS(files), "pkg")
 	if err != nil {
-		t.Fatalf("LoadWit: %v", err)
+		t.Fatalf("load: %v", err)
 	}
 	return loaded
 }
 
 func generateWit(
 	t *testing.T,
-	witDir string,
+	source string,
 ) (output map[string]string) {
 	t.Helper()
-	loaded := loadFixture(t, map[string]string{"pkg/a.wit": genFixtureHead + witDir})
-	files, err := gen.Build(loaded, spec.Options{Package: genPackageName, World: genTestWorld})
+	loaded := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + source})
+	files, err := gen.Generate(loaded, spec.Options{Package: genPackageName, Import: genImportPath, World: fixtureWorld})
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
 	}
@@ -74,36 +88,40 @@ func requireFragments(
 	wants []string,
 ) {
 	t.Helper()
-	source, found := output[name]
-	if !found {
+	text := joinGenerated(output, name)
+	if text == "" {
 		t.Fatalf("file %s was not generated", name)
 	}
 	for _, want := range wants {
-		if !strings.Contains(source, want) {
+		if !strings.Contains(text, want) {
 			t.Fatalf("%s lacks %q", name, want)
 		}
 	}
 }
 
-const genKitchenWit = `
-interface i {
-  record rec { a: u8, b: string }
-  variant shape { dot, circle(u32), named(rec) }
-  enum color { red, green }
-  flags perm { read, write }
-  resource conn { send: func(data: list<u8>) -> u32; }
-  open: func(name: string) -> result<conn, string>;
-  paint: func(c: color, p: perm, s: shape, o: option<rec>, t: tuple<u8, string>, l: list<rec>) -> result<_, string>;
-}
-world w { import i; }
-`
-
-type genFragmentCase struct {
-	name  string
-	file  string
-	wants []string
+func joinGenerated(
+	output map[string]string,
+	name string,
+) string {
+	if text, found := output[name]; found {
+		return text
+	}
+	prefix := strings.TrimSuffix(name, "_witbind.go") + "_"
+	var joined strings.Builder
+	for file, text := range output {
+		if strings.HasPrefix(file, prefix) {
+			joined.WriteString(text)
+		}
+	}
+	return joined.String()
 }
 
-func (tc genFragmentCase) check(t *testing.T) {
-	requireFragments(t, generateWit(t, genKitchenWit), tc.file, tc.wants)
+type fragmentCase struct {
+	Name  string
+	File  string
+	Wants []string
+}
+
+func (tc fragmentCase) Check(t *testing.T) {
+	requireFragments(t, generateWit(t, genKitchenWit), tc.File, tc.Wants)
 }

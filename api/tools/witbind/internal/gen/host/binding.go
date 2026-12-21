@@ -4,18 +4,16 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/callable"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/codec"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/declare"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/gotype"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/layout"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/text"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/write"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/function"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/handle"
+	layoutpkg "github.com/char2cs/crowbar/api/tools/witbind/internal/gen/layout"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/typing"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/writer"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/model"
 )
 
-func genImplFuncs(iface *model.Interface) (funcs []callable.Func) {
-	for _, member := range callable.FuncsOf(iface) {
+func genImplFuncs(iface *model.Interface) (funcs []function.Func) {
+	for _, member := range function.FuncsOf(iface) {
 		if !member.HasSelf() {
 			funcs = append(funcs, member)
 		}
@@ -28,24 +26,25 @@ func HasImpl(iface *model.Interface) bool {
 }
 
 func EmitImported(
-	w *write.Emitter,
-	geometry *layout.Layout,
+	w *writer.Writer,
+	q typing.Qual,
+	layout *layoutpkg.Layout,
 	iface *model.Interface,
 ) {
-	name := gotype.Exported(iface.Name)
-	w.Emitf(text.IDConst, name, iface.ID)
-	declare.EmitTypes(w, iface)
-	genEmitImplDecl(w, iface)
-	w.Emitf(text.StateDecl, codec.StateType(iface), genStateFields(iface))
-	w.Emitf(text.BindingNew, name, genBuilderBody(iface))
-	w.Emitf(text.Instantiate, name, genImplParamOf(iface), genImplCheckOf(iface), codec.StateType(iface), genImplInitOf(iface), genResourceAssigns(iface))
-	for _, member := range callable.FuncsOf(iface) {
-		genEmitWrapper(w, geometry, iface, member)
+	w.Emitf(IDConst, iface.ID)
+	EmitTypes(w, q, iface)
+	genEmitImplDecl(w, q, iface)
+	w.Emitf(genStateDecl, handle.StateType(iface), genStateFields(iface))
+	w.Emitf(genBindingNew, genBuilderBody(iface))
+	w.Emitf(genInstantiate, genImplParamOf(iface), genImplCheckOf(iface), handle.StateType(iface), genImplInitOf(iface), genResourceAssigns(iface))
+	for _, member := range function.FuncsOf(iface) {
+		EmitWrapper(w, layout, iface, member)
 	}
 }
 
 func genEmitImplDecl(
-	w *write.Emitter,
+	w *writer.Writer,
+	q typing.Qual,
 	iface *model.Interface,
 ) {
 	if !HasImpl(iface) {
@@ -53,18 +52,18 @@ func genEmitImplDecl(
 	}
 	var methods strings.Builder
 	for _, member := range genImplFuncs(iface) {
-		fmt.Fprintf(&methods, declare.DeclMethod, declare.SignatureOf(member))
+		fmt.Fprintf(&methods, Method, SignatureOf(q, member))
 	}
-	w.Emitf(text.ImplDecl, gotype.Exported(iface.Name), methods.String())
+	w.Emitf(genImplDecl, methods.String())
 }
 
 func genStateFields(iface *model.Interface) string {
 	var fields strings.Builder
 	if HasImpl(iface) {
-		fmt.Fprintf(&fields, text.StateImpl, gotype.Exported(iface.Name))
+		fields.WriteString(genStateImpl)
 	}
-	for _, resource := range callable.ResourcesOf(iface) {
-		fmt.Fprintf(&fields, text.StateRes, codec.ResourceField(resource))
+	for _, resource := range function.ResourcesOf(iface) {
+		fmt.Fprintf(&fields, genStateRes, handle.ResourceField(resource))
 	}
 	return fields.String()
 }
@@ -73,57 +72,57 @@ func genImplParamOf(iface *model.Interface) string {
 	if !HasImpl(iface) {
 		return ""
 	}
-	return fmt.Sprintf(text.ImplParam, gotype.Exported(iface.Name))
+	return genImplParam
 }
 
 func genImplCheckOf(iface *model.Interface) string {
 	if !HasImpl(iface) {
 		return ""
 	}
-	return fmt.Sprintf(text.ImplCheck, gotype.Exported(iface.Name))
+	return genImplCheck
 }
 
 func genImplInitOf(iface *model.Interface) string {
 	if !HasImpl(iface) {
 		return ""
 	}
-	return text.ImplInit
+	return genImplInit
 }
 
 func genResourceAssigns(iface *model.Interface) string {
 	var assigns strings.Builder
-	for _, resource := range callable.ResourcesOf(iface) {
-		field := codec.ResourceField(resource)
-		fmt.Fprintf(&assigns, text.ResourceTR, field, resource.Name, gotype.Exported(iface.Name), field)
+	for _, resource := range function.ResourcesOf(iface) {
+		field := handle.ResourceField(resource)
+		fmt.Fprintf(&assigns, genResourceTR, field, resource.Name)
 	}
 	return assigns.String()
 }
 
 func genBuilderBody(iface *model.Interface) string {
-	var w write.Emitter
-	decl := declare.NewHostDecl(&w)
+	var w writer.Writer
+	decl := NewDecl(&w)
 	decl.DeclareInterface(iface)
-	for _, member := range callable.FuncsOf(iface) {
+	for _, member := range function.FuncsOf(iface) {
 		w.Raw(genAddFunctionLine(decl, iface, member))
 	}
 	return w.String()
 }
 
 func genAddFunctionLine(
-	d *declare.HostDecl,
+	d *Decl,
 	iface *model.Interface,
-	member callable.Func,
+	member function.Func,
 ) string {
 	var params []string
 	if member.HasSelf() {
-		params = append(params, fmt.Sprintf(text.HostSelf, fmt.Sprintf(declare.HostBorrow, fmt.Sprintf(declare.HostResVar, gotype.Key(member.Resource)))))
+		params = append(params, fmt.Sprintf(genHostSelf, fmt.Sprintf(Borrow, fmt.Sprintf(ResVar, typing.Key(member.Resource)))))
 	}
 	for _, param := range member.Func.Params {
-		params = append(params, fmt.Sprintf(text.HostParam, param.Name, d.Expr(param.Type)))
+		params = append(params, fmt.Sprintf(genHostParam, param.Name, d.Expr(param.Type)))
 	}
 	var results []string
 	if member.Func.Result != nil {
-		results = append(results, fmt.Sprintf(text.HostResultD, d.Expr(member.Func.Result)))
+		results = append(results, fmt.Sprintf(genHostResultD, d.Expr(member.Func.Result)))
 	}
-	return fmt.Sprintf(text.AddFunction, member.Wire, strings.Join(params, declare.HostListJoiner), strings.Join(results, declare.HostListJoiner), genWrapperName(iface, member))
+	return fmt.Sprintf(genAddFunction, member.Wire, strings.Join(params, ListJoiner), strings.Join(results, ListJoiner), WrapperName(iface, member))
 }

@@ -4,30 +4,30 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/callable"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/codec"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/gotype"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/layout"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/write"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/function"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/handle"
+	layoutpkg "github.com/char2cs/crowbar/api/tools/witbind/internal/gen/layout"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/typing"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/writer"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/model"
 )
 
 const (
-	genMaxFlatParams  = 16
-	genMaxFlatResults = 1
+	MaxFlatParams  = 16
+	MaxFlatResults = 1
 )
 
 const (
-	genWrapHead     = "func %s(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {\n\ta := &abiCtx{ctx: ctx, cc: cc, owner: h}\n\t_ = a\n\tvar err error\n"
+	genWrapHead     = "func %s(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {\n\ta := abi.NewCtx(ctx, cc, h)\n\t_ = a\n\tvar err error\n"
 	genWrapState    = "\tstate := h.UserState().(*%s)\n"
-	genWrapFlatIn   = "\tin := &flatIn{stack: stack}\n"
+	genWrapFlatIn   = "\tin := abi.NewIn(stack)\n"
 	genWrapMemIn    = "\tbase := uint32(stack[0])\n"
-	genWrapLiftFlat = "\tp%[1]d, err := liftFlat%[2]s(a, in)\n\tif err != nil {\n\t\treturn err\n\t}\n"
-	genWrapLiftMem  = "\tp%[1]d, err := loadMem%[2]s(a, base+%[3]d)\n\tif err != nil {\n\t\treturn err\n\t}\n"
+	genWrapLiftFlat = "\tp%[1]d, err := %[2]s(a, in)\n\tif err != nil {\n\t\treturn err\n\t}\n"
+	genWrapLiftMem  = "\tp%[1]d, err := %[2]s(a, base+%[3]d)\n\tif err != nil {\n\t\treturn err\n\t}\n"
 	genWrapCallBare = "\terr = %s\n\tif err != nil {\n\t\treturn fmt.Errorf(\"%s: %%w\", err)\n\t}\n\treturn nil\n}\n\n"
 	genWrapCallRes  = "\tresult, err := %s\n\tif err != nil {\n\t\treturn fmt.Errorf(\"%s: %%w\", err)\n\t}\n"
-	genWrapOutFlat  = "\tout := &flatOut{stack: stack}\n\treturn lowerFlat%s(a, out, result)\n}\n\n"
-	genWrapOutMem   = "\toutPtr, err := a.alloc(%d, %d)\n\tif err != nil {\n\t\treturn err\n\t}\n\tif err = storeMem%s(a, outPtr, result); err != nil {\n\t\treturn err\n\t}\n\tstack[0] = uint64(outPtr)\n\treturn nil\n}\n\n"
+	genWrapOutFlat  = "\tout := abi.NewOut(stack)\n\treturn %s(a, out, result)\n}\n\n"
+	genWrapOutMem   = "\toutPtr, err := a.Alloc(%d, %d)\n\tif err != nil {\n\t\treturn err\n\t}\n\tif err = %s(a, outPtr, result); err != nil {\n\t\treturn err\n\t}\n\tstack[0] = uint64(outPtr)\n\treturn nil\n}\n\n"
 	genWrapMethod   = "p0.%s(%s)"
 	genWrapImpl     = "state.impl.%s(%s)"
 	genWrapArgCtx   = "ctx"
@@ -35,40 +35,40 @@ const (
 	genWrapSeparate = ", "
 )
 
-func genWrapperName(
+func WrapperName(
 	iface *model.Interface,
-	member callable.Func,
+	member function.Func,
 ) string {
 	owner := ""
 	if member.Resource != nil {
-		owner = gotype.TypeName(member.Resource)
+		owner = typing.KeyName(member.Resource)
 	}
-	return fmt.Sprintf(genWrapName, gotype.Exported(iface.Name)+owner, member.Go)
+	return fmt.Sprintf(genWrapName, typing.Exported(iface.Name)+owner, member.Go)
 }
 
-func genEmitWrapper(
-	w *write.Emitter,
-	geometry *layout.Layout,
+func EmitWrapper(
+	w *writer.Writer,
+	layout *layoutpkg.Layout,
 	iface *model.Interface,
-	member callable.Func,
+	member function.Func,
 ) {
-	types := callable.ParamTypes(member)
-	w.Emitf(genWrapHead, genWrapperName(iface, member))
+	types := function.ParamTypes(member)
+	w.Emitf(genWrapHead, WrapperName(iface, member))
 	if !member.HasSelf() {
-		w.Emitf(genWrapState, codec.StateType(iface))
+		w.Emitf(genWrapState, handle.StateType(iface))
 	}
-	w.Raw(genLiftParams(geometry, types))
+	w.Raw(genLiftParams(layout, types))
 	call := genWrapCall(member, len(types))
 	if member.Func.Result == nil {
 		w.Emitf(genWrapCallBare, call, member.Wire)
 		return
 	}
 	w.Emitf(genWrapCallRes, call, member.Wire)
-	w.Raw(genLowerResult(geometry, member.Func.Result))
+	w.Raw(genLowerResult(layout, member.Func.Result))
 }
 
 func genWrapCall(
-	member callable.Func,
+	member function.Func,
 	count int,
 ) string {
 	args := []string{genWrapArgCtx}
@@ -87,35 +87,35 @@ func genWrapCall(
 }
 
 func genLiftParams(
-	geometry *layout.Layout,
+	layout *layoutpkg.Layout,
 	types []*model.Type,
 ) string {
 	if len(types) == 0 {
 		return ""
 	}
 	var builder strings.Builder
-	if callable.FlatTotal(geometry, types) <= genMaxFlatParams {
+	if function.FlatTotal(layout, types) <= MaxFlatParams {
 		builder.WriteString(genWrapFlatIn)
 		for index, current := range types {
-			fmt.Fprintf(&builder, genWrapLiftFlat, index, gotype.Key(current))
+			fmt.Fprintf(&builder, genWrapLiftFlat, index, typing.Call(typing.OpLiftFlat, typing.Key(current)))
 		}
 		return builder.String()
 	}
-	offsets, _ := geometry.Offsets(types)
+	offsets, _ := layout.Offsets(types)
 	builder.WriteString(genWrapMemIn)
 	for index, current := range types {
-		fmt.Fprintf(&builder, genWrapLiftMem, index, gotype.Key(current), offsets[index])
+		fmt.Fprintf(&builder, genWrapLiftMem, index, typing.Call(typing.OpLoadMem, typing.Key(current)), offsets[index])
 	}
 	return builder.String()
 }
 
 func genLowerResult(
-	geometry *layout.Layout,
+	layout *layoutpkg.Layout,
 	result *model.Type,
 ) string {
-	shape := geometry.Shape(result)
-	if shape.Flat <= genMaxFlatResults {
-		return fmt.Sprintf(genWrapOutFlat, gotype.Key(result))
+	shape := layout.Shape(result)
+	if shape.Flat <= MaxFlatResults {
+		return fmt.Sprintf(genWrapOutFlat, typing.Call(typing.OpLowerFlat, typing.Key(result)))
 	}
-	return fmt.Sprintf(genWrapOutMem, shape.Align, shape.Size, gotype.Key(result))
+	return fmt.Sprintf(genWrapOutMem, shape.Align, shape.Size, typing.Call(typing.OpStoreMem, typing.Key(result)))
 }

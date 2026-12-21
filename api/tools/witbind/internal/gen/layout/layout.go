@@ -1,7 +1,7 @@
 package layout
 
 import (
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/gotype"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/typing"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/kind"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/model"
 )
@@ -34,26 +34,26 @@ func genAlignUp(
 
 func DiscWidth(cases int) int {
 	if cases <= genSmallDiscLimit {
-		return gotype.Width8
+		return typing.Width8
 	}
 	if cases <= genMediumDiscLimit {
-		return gotype.Width16
+		return typing.Width16
 	}
-	return gotype.Width32
+	return typing.Width32
 }
 
 func FlagsWidth(labels int) int {
 	if labels <= genByteFlagLimit {
-		return gotype.Width8
+		return typing.Width8
 	}
 	if labels <= genShortFlagLimit {
-		return gotype.Width16
+		return typing.Width16
 	}
-	return gotype.Width32
+	return typing.Width32
 }
 
 func (l *Layout) Shape(t *model.Type) (shape Shape) {
-	t = gotype.Resolve(t)
+	t = typing.Resolve(t)
 	if cached, found := l.memo[t]; found {
 		return cached
 	}
@@ -90,7 +90,7 @@ func genScalarShape(width int) Shape {
 }
 
 func genPrimitiveShape(name string) Shape {
-	if prim, found := gotype.PrimOf(name); found {
+	if prim, found := typing.PrimOf(name); found {
 		return genScalarShape(prim.Width)
 	}
 	return Shape{Size: genSeqSize, Align: genSeqAlign, Flat: genSeqFlat}
@@ -122,10 +122,10 @@ func (l *Layout) Offsets(types []*model.Type) (
 	return offsets, shape
 }
 
-func (l *Layout) Variant(t *model.Type) (geometry VariantLayout) {
-	t = gotype.Resolve(t)
-	cases := gotype.CasesOf(t)
-	geometry.Disc = DiscWidth(len(cases))
+func (l *Layout) Variant(t *model.Type) (layout Variant) {
+	t = typing.Resolve(t)
+	cases := typing.CasesOf(t)
+	layout.Disc = DiscWidth(len(cases))
 	maxAlign := 1
 	maxSize := 0
 	for _, current := range cases {
@@ -135,14 +135,14 @@ func (l *Layout) Variant(t *model.Type) (geometry VariantLayout) {
 		payload := l.Shape(current.Payload)
 		maxAlign = max(maxAlign, payload.Align)
 		maxSize = max(maxSize, payload.Size)
-		geometry.Joined = max(geometry.Joined, payload.Flat)
+		layout.Joined = max(layout.Joined, payload.Flat)
 	}
-	geometry.PayloadOffset = genAlignUp(geometry.Disc, maxAlign)
-	align := max(geometry.Disc, maxAlign)
-	geometry.Shape = Shape{
-		Size:  genAlignUp(geometry.PayloadOffset+maxSize, align),
+	layout.PayloadOffset = genAlignUp(layout.Disc, maxAlign)
+	align := max(layout.Disc, maxAlign)
+	layout.Shape = Shape{
+		Size:  genAlignUp(layout.PayloadOffset+maxSize, align),
 		Align: align,
-		Flat:  1 + geometry.Joined,
+		Flat:  1 + layout.Joined,
 	}
-	return geometry
+	return layout
 }

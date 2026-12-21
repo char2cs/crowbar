@@ -13,9 +13,9 @@ interface guest { use types.{item}; run: func(x: item); }
 world w { import other; import plain; export guest; }
 `
 
-func TestNewGenScope(t *testing.T) {
-	loaded := loadFixture(t, map[string]string{"pkg/a.wit": genFixtureHead + genScopeWit})
-	scope, err := NewScope(loaded, genTestWorld)
+func TestNewScope(t *testing.T) {
+	contract := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + genScopeWit})
+	scope, err := NewScope(contract, fixtureWorld)
 	if err != nil {
 		t.Fatalf("newGenScope: %v", err)
 	}
@@ -37,9 +37,9 @@ func TestNewGenScope(t *testing.T) {
 	}
 }
 
-func TestNewGenScopeRejectsUnknownWorld(t *testing.T) {
-	loaded := loadFixture(t, map[string]string{"pkg/a.wit": genFixtureHead + genScopeWit})
-	if _, err := NewScope(loaded, "a:b/missing"); err == nil {
+func TestNewScopeRejectsUnknownWorld(t *testing.T) {
+	contract := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + genScopeWit})
+	if _, err := NewScope(contract, "a:b/missing"); err == nil {
 		t.Fatal("unknown world must fail")
 	}
 }

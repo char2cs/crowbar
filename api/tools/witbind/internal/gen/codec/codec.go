@@ -1,58 +1,127 @@
 package codec
 
 import (
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/entry"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/gotype"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/layout"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/write"
+	"fmt"
+	"strings"
+
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/kind"
+
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/collect"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/handle"
+	layoutpkg "github.com/char2cs/crowbar/api/tools/witbind/internal/gen/layout"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/record"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/scalar"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/sequence"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/typing"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/variant"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/writer"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/model"
 )
 
-func EmitCodecs(
-	geometry *layout.Layout,
-	entries []*entry.Entry,
-) string {
-	var w write.Emitter
-	for _, e := range entries {
-		genEmitCodec(&w, geometry, e)
+const (
+	genGroupRecords  = "records"
+	genGroupVariants = "variants"
+	genGroupScalars  = "scalars"
+	genGroupLists    = "lists"
+	genGroupForward  = "forward"
+	genChunkLines    = 480
+	genChunkBase     = "codec"
+)
+
+type Part struct {
+	Name   string
+	Source string
+}
+
+type Router interface {
+	Lift(owner *model.Interface) string
+	Lower(owner *model.Interface) string
+}
+
+func Emit(
+	q typing.Qual,
+	layout *layoutpkg.Layout,
+	entries []*collect.Entry,
+	router Router,
+) (parts []Part) {
+	var chunks []*writer.Writer
+	for _, group := range genGroups() {
+		for _, e := range entries {
+			if genGroupOf(e) != group {
+				continue
+			}
+			var rendered writer.Writer
+			genEmitCodec(&rendered, q, layout, e, router)
+			if len(chunks) == 0 || genLines(chunks[len(chunks)-1])+genLines(&rendered) > genChunkLines {
+				chunks = append(chunks, &writer.Writer{})
+			}
+			chunks[len(chunks)-1].Raw(rendered.String())
+		}
 	}
-	return w.String()
+	for index, w := range chunks {
+		parts = append(parts, Part{Name: genChunkName(index), Source: w.String()})
+	}
+	return parts
+}
+
+func genLines(w *writer.Writer) int {
+	return strings.Count(w.String(), "\n")
+}
+
+func genChunkName(index int) string {
+	if index == 0 {
+		return genChunkBase
+	}
+	return fmt.Sprintf("%s%d", genChunkBase, index+1)
+}
+
+func genGroups() []string {
+	return []string{genGroupRecords, genGroupVariants, genGroupScalars, genGroupLists, genGroupForward}
+}
+
+func genGroupOf(e *collect.Entry) string {
+	if e.Foreign {
+		return genGroupForward
+	}
+	if typing.Shared(e.Key) {
+		return ""
+	}
+	switch e.Type.Kind {
+	case kind.List:
+		return genGroupLists
+	case kind.Record, kind.Tuple:
+		return genGroupRecords
+	case kind.Variant, kind.Option, kind.Result:
+		return genGroupVariants
+	case kind.Enum, kind.Flags, kind.Own, kind.Borrow:
+		return genGroupScalars
+	}
+	return ""
 }
 
 func genEmitCodec(
-	w *write.Emitter,
-	geometry *layout.Layout,
-	e *entry.Entry,
+	w *writer.Writer,
+	q typing.Qual,
+	layout *layoutpkg.Layout,
+	e *collect.Entry,
+	router Router,
 ) {
+	if e.Foreign {
+		genEmitForward(w, e, router)
+		return
+	}
 	switch e.Type.Kind {
-	case kind.Primitive:
-		genEmitPrimitiveKind(w, geometry, e)
 	case kind.List:
-		genEmitSequence(w, geometry, e)
+		sequence.Emit(w, q, layout, e)
 	case kind.Record, kind.Tuple:
-		genEmitRecord(w, geometry, e)
+		record.Emit(w, layout, e)
 	case kind.Variant, kind.Option, kind.Result:
-		genEmitVariant(w, geometry, e)
+		variant.Emit(w, layout, e)
 	case kind.Enum:
-		genEmitEnum(w, e)
+		scalar.EmitEnum(w, e)
 	case kind.Flags:
-		genEmitFlags(w, e)
+		scalar.EmitFlags(w, e)
 	case kind.Own, kind.Borrow:
-		genEmitHandle(w, e)
-	case kind.Named, kind.Alias, kind.Resource:
-		return
+		handle.Emit(w, e)
 	}
-}
-
-func genEmitPrimitiveKind(
-	w *write.Emitter,
-	geometry *layout.Layout,
-	e *entry.Entry,
-) {
-	prim, found := gotype.PrimOf(e.Type.Name)
-	if !found {
-		genEmitSequence(w, geometry, e)
-		return
-	}
-	genEmitPrimitive(w, e, prim)
 }
