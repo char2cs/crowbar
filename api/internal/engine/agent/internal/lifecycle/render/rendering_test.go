@@ -8,7 +8,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/renderfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 )
 
@@ -37,7 +36,7 @@ func TestSpawnRenderRender(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.in.Record = record.Record{ID: "t1", SpaceID: "sp"}
 			tc.in.WorkDir = t.TempDir()
-			tctx, inject := render.NewSpawnRender(cfg, renderfix.FakeTokens{}, renderfix.FakePaths{}, renderfix.FakeHookURL{}, renderfix.FakePromptTexts{}).Render(tc.in)
+			tctx, inject := render.NewSpawnRender(cfg, render.FakeTokens{}, render.FakePaths{}, render.FakeHookURL{}, render.FakePromptTexts{}).Render(tc.in)
 			require.Equal(t, tc.wantInject, inject)
 			require.Equal(t, "run-r1", tctx.RunnerToken)
 			require.Equal(t, tc.wantRelay, tctx.RelayToken)

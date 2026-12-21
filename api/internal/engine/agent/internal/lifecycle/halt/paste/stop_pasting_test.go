@@ -8,11 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/haltdep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt/paste"
 )
-
-var _ haltdep.StopScreens = halt.StopBracketedPaste(nil)
 
 type screenSource struct {
 	state terminal.ScreenState
@@ -53,7 +50,7 @@ func TestStopBracketedPasteBracketedPaste(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := halt.NewStopBracketedPaste(tc.source).BracketedPaste("term-1")
+			got, err := paste.NewStopBracketedPaste(tc.source).BracketedPaste("term-1")
 
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.want, got)

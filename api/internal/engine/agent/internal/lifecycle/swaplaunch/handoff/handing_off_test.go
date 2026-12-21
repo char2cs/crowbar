@@ -6,12 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch/handoff"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
 )
 
 type fakeConversations struct {
@@ -59,7 +58,7 @@ type switchHandoffCase struct {
 	name      string
 	sessionID string
 	conv      *fakeConversations
-	want      SwitchHandover
+	want      handoff.SwitchHandover
 	wantWhole int
 	wantSince []time.Time
 	wantErr   string
@@ -69,8 +68,8 @@ func (c switchHandoffCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	got, err := swaplaunch.NewSwitchHandoff(c.conv).Of(context.Background(), "t1", "codex", c.sessionID)
-	capabilityfix.RequireFailure(t, err, c.wantErr)
+	got, err := handoff.NewSwitchHandoff(c.conv).Of(context.Background(), "t1", "codex", c.sessionID)
+	handoff.RequireFailure(t, err, c.wantErr)
 	if c.wantErr != "" {
 		return
 	}
@@ -90,11 +89,11 @@ func TestSwitchHandoffOf(t *testing.T) {
 	tests := []switchHandoffCase{
 		{
 			name: "fresh session carries the whole conversation", conv: &fakeConversations{turns: turns},
-			want: SwitchHandover{Conversation: "handoff"}, wantWhole: 1,
+			want: handoff.SwitchHandover{Conversation: "handoff"}, wantWhole: 1,
 		},
 		{
 			name: "resumed session carries only what it missed", sessionID: "s1", conv: &fakeConversations{turns: turns},
-			want:      SwitchHandover{Conversation: "handoff", GapTurns: 2, Resuming: true},
+			want:      handoff.SwitchHandover{Conversation: "handoff", GapTurns: 2, Resuming: true},
 			wantSince: []time.Time{left},
 		},
 		{name: "turns unreadable", sessionID: "s1", conv: &fakeConversations{turnsErr: errors.New("db")}, wantErr: "last turn on the session"},

@@ -6,15 +6,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/surfacefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 )
 
 func TestPlanLaunchFreshThread(t *testing.T) {
-	d := surfacefix.ShippedDescriptor(t, "claude")
+	d := prepare.ShippedDescriptor(t, "claude")
 	launch, err := prepare.PlanLaunch(ledger.State{}, d)
 	require.NoError(t, err)
 	require.Empty(t, launch.ResumeID)
@@ -24,10 +22,10 @@ func TestPlanLaunchFreshThread(t *testing.T) {
 }
 
 func TestPlanLaunchResumesABoundSession(t *testing.T) {
-	d := surfacefix.ShippedDescriptor(t, "claude")
+	d := prepare.ShippedDescriptor(t, "claude")
 	row, err := session.Assign(ledger.State{}, d.ID, "sess-1")
 	require.NoError(t, err)
-	store := preparefix.NewFakeLedger()
+	store := prepare.NewFakeLedger()
 	_, state, err := store.Append(context.Background(), "t1", row)
 	require.NoError(t, err)
 	conversation, _ := state.Conversation(d.ID)

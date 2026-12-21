@@ -12,9 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/reconcilefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/renderfix"
 )
 
 type fakeLocker struct {
@@ -53,12 +50,12 @@ func (c exitHandlerCase) run(
 	require.NoError(t, rig.Live.Add(model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude"}))
 	if c.started {
 		rig.Live.MarkStarted("r1")
-		_, _, err := rig.Store.Append(ctx, "t1", reconcilefix.StartedRow(t, "r1"))
+		_, _, err := rig.Store.Append(ctx, "t1", exit.StartedRow(t, "r1"))
 		require.NoError(t, err)
 	}
-	dirs := &renderfix.FakeDirs{}
+	dirs := &exit.FakeDirs{}
 	locks := &fakeLocker{Err: c.lockErr}
-	handler := exit.NewRunnerExitHandler(rig.reconcile, rig.Live, locks, dirs, connfix.NewConns())
+	handler := exit.NewRunnerExitHandler(rig.reconcile, rig.Live, locks, dirs, exit.NewConns())
 	handler.OnExit("home", "r1", "tmp", runlive.ResumeWatch{})(7, "screen")
 	require.Equal(t, c.wantReaped, dirs.Reaped)
 	require.Equal(t, c.wantLocked, locks.locked)
@@ -93,7 +90,7 @@ func TestRunnerExitHandlerOnExit(t *testing.T) {
 func TestRunnerExitHandlerEndUnheld(t *testing.T) {
 	rig := newExitRig(t)
 	locks := &fakeLocker{}
-	handler := exit.NewRunnerExitHandler(rig.reconcile, rig.Live, locks, &renderfix.FakeDirs{}, connfix.NewConns())
+	handler := exit.NewRunnerExitHandler(rig.reconcile, rig.Live, locks, &exit.FakeDirs{}, exit.NewConns())
 	handler.EndUnheld(context.Background(), "gone")
 	require.Empty(t, locks.locked)
 	require.Equal(t, []string{"gone"}, rig.answers.released)

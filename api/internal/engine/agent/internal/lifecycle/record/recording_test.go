@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/record"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
@@ -15,12 +17,11 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 )
 
 func TestSpawnRecorderRecord(t *testing.T) {
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := record.NewSpawnHarness(t)
 	runner := model.Runner{
 		ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1", LaunchModel: "gpt",
 	}
@@ -36,7 +37,7 @@ func TestSpawnRecorderRecord(t *testing.T) {
 }
 
 func TestSpawnRecorderRecordSkipsACommitTheRecordAlreadyHolds(t *testing.T) {
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := record.NewSpawnHarness(t)
 	require.NoError(t, h.Live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
 	runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}
 	require.NoError(t, h.Recorder.Record(context.Background(), runner, "", &selection.Selection{Model: "gpt"}))
@@ -44,7 +45,7 @@ func TestSpawnRecorderRecordSkipsACommitTheRecordAlreadyHolds(t *testing.T) {
 }
 
 func TestSpawnRecorderRecordSurfacesAnEarlyExit(t *testing.T) {
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := record.NewSpawnHarness(t)
 	h.Exits.Reason = model.AgentExitConnectionLost
 	require.NoError(t, h.Live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
 	require.True(t, h.Live.ExitBeforeStart("r1"))
@@ -65,7 +66,7 @@ func TestSpawnRecorderRecordMarksOnlyARealProviderSwitch(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			h := spawnrunfix.NewSpawnHarness(t)
+			h := record.NewSpawnHarness(t)
 			h.Records.Err = tc.ApplyErr
 			require.NoError(t, h.Live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
 			runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
@@ -76,7 +77,7 @@ func TestSpawnRecorderRecordMarksOnlyARealProviderSwitch(t *testing.T) {
 }
 
 func TestSpawnRecorderRecordSortsAFailureFromBeforeTheSwitchBeforeItsMarker(t *testing.T) {
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := record.NewSpawnHarness(t)
 	failed, err := ledger.NewRow(ledger.KindTurnFailed, "", "",
 		session.TurnFailed{Reason: "model_not_found"})
 	require.NoError(t, err)

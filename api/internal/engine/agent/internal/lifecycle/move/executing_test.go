@@ -20,14 +20,7 @@ import (
 	asynxmodels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/duefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/movefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/unviewedfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due/notice"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
 )
 
@@ -84,28 +77,28 @@ func (c moveExecuteCase) run(
 	t.Helper()
 	var rows []ledger.Row
 	if c.busy {
-		rows = haltfix.RunningTurnRows(t, "r1")
+		rows = move.RunningTurnRows(t, "r1")
 	}
 	if c.phase != "" {
-		rows = append(rows, unviewedfix.MoveRow(t, modelrunner.Move{Phase: c.phase, RequestID: "m1", To: "f1", Note: c.note}))
+		rows = append(rows, move.MoveRow(t, modelrunner.Move{Phase: c.phase, RequestID: "m1", To: "f1", Note: c.note}))
 	}
-	store := haltfix.StoreWith(t, rows)
+	store := move.StoreWith(t, rows)
 	var runners []model.Runner
 	if c.Runner {
 		runners = []model.Runner{{ID: "r1", CurrentChatID: "t1"}}
 	}
-	live := resumefix.LiveWith(t, runners)
+	live := move.LiveWith(t, runners)
 	ender := &fakeMoveEnder{Live: live, Err: c.QuitErr}
-	applier := &movefix.FakeMoveApplier{ApplyErr: c.ApplyErr}
-	emitter := &duefix.DueRecorder{}
-	records := &preparefix.FakeRecords{Records: map[string]record.Record{"t1": {ID: "t1", SpaceID: "s1"}}}
+	applier := &move.FakeMoveApplier{ApplyErr: c.ApplyErr}
+	emitter := &move.DueRecorder{}
+	records := &move.FakeRecords{Records: map[string]record.Record{"t1": {ID: "t1", SpaceID: "s1"}}}
 	holds := lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks())
 	execute := move.NewExecute(
-		holds, store, live, ender, fakeMovePrepares{Prepare: c.Prepare},
-		due.NewEmit(records, emitter), applier, resumefix.FakeSnapshots{},
+		holds, store, live, ender.Quit, fakeMovePrepares{Prepare: c.Prepare}.PrepareOf,
+		notice.NewEmit(records, emitter.MoveDue).Emit, applier, move.FakeSnapshots{},
 	)
 	ran, err := execute.Execute(context.Background(), "t1")
-	capabilityfix.RequireFailure(t, err, c.wantErr)
+	move.RequireFailure(t, err, c.wantErr)
 	require.Equal(t, c.wantRan, ran)
 	require.Equal(t, c.wantApplied, applier.Applied)
 	require.Equal(t, c.wantNotes, applier.Notes)

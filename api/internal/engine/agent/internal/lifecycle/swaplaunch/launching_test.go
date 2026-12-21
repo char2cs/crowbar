@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
 
@@ -14,15 +15,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/surfacefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/swapfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt/settle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap/displace"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap/orphan"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch/handoff"
 )
 
 type fakeSwitchSpawner struct {
@@ -46,12 +45,45 @@ func (s *fakeSwitchSpawner) Spawn(
 	return "runner-for-" + providerID, nil
 }
 
+type fakeConversations struct{}
+
+func (fakeConversations) Whole(
+	_ context.Context,
+	_ string,
+) (
+	string,
+	error,
+) {
+	return "handoff", nil
+}
+
+func (fakeConversations) Since(
+	_ context.Context,
+	_ string,
+	_ time.Time,
+) (
+	string,
+	error,
+) {
+	return "handoff", nil
+}
+
+func (fakeConversations) Turns(
+	_ context.Context,
+	_ string,
+) (
+	[]ledger.Turn,
+	error,
+) {
+	return nil, nil
+}
+
 type switchLaunchCase struct {
 	name       string
 	runners    []model.Runner
 	Rows       []ledger.Row
-	Providers  preparefix.FakeProviders
-	resolver   capabilityfix.FakeCapabilityDescriptors
+	Providers  swaplaunch.FakeProviders
+	resolver   swaplaunch.FakeCapabilityDescriptors
 	spawnErr   error
 	want       string
 	wantErr    string
@@ -63,22 +95,22 @@ func (c switchLaunchCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	live := resumefix.LiveWith(t, c.runners)
-	store := haltfix.StoreWith(t, c.Rows)
-	ender := &swapfix.FakeSwitchEnder{Live: live}
+	live := swaplaunch.LiveWith(t, c.runners)
+	store := swaplaunch.StoreWith(t, c.Rows)
+	ender := &swaplaunch.FakeSwitchEnder{Live: live}
 	spawner := &fakeSwitchSpawner{Err: c.spawnErr}
-	orphans := swap.NewSwitchOrphans(store, live)
+	orphans := orphan.NewSwitchOrphans(store, live)
 	gate := swap.NewSwitchGate(
-		swap.NewSwitchSettled(live), halt.NewStopStale(store, live), store,
-		swap.NewSwitchPending(orphans, &swapfix.FakeLedgerWatcher{Store: store}),
+		swap.NewSwitchSettled(live), settle.NewStopStale(store, live).Settle, store,
+		orphan.NewSwitchPending(orphans, &swaplaunch.FakeLedgerWatcher{Store: store}).WaitOut,
 	)
 	launch := swaplaunch.NewSwitchLaunch(
-		c.Providers, c.resolver, store, gate, swaplaunch.NewSwitchHandoff(&fakeConversations{}),
-		swap.NewSwitchDisplace(live, orphans, ender), spawner,
+		c.Providers, c.resolver, store, gate.Clear, handoff.NewSwitchHandoff(&fakeConversations{}).Of,
+		displace.NewSwitchDisplace(live, orphans.Settle, ender).Displace, spawner.Spawn, prepare.PlanLaunch,
 	)
-	hold, park := swapfix.NewHold(t)
+	hold, park := swaplaunch.NewHold(t)
 	got, err := launch.SwitchLocked(park, hold, "t1", "codex")
-	capabilityfix.RequireFailure(t, err, c.wantErr)
+	swaplaunch.RequireFailure(t, err, c.wantErr)
 	require.Equal(t, c.want, got)
 	require.Len(t, spawner.inputs, c.wantSpawns)
 	require.Equal(t, c.wantQuit, ender.Quit)
@@ -97,13 +129,13 @@ func requireFreshLaunch(
 }
 
 func TestSwitchLaunchSwitchLocked(t *testing.T) {
-	d := capabilityfix.FakeCapabilityDescriptors{D: surfacefix.ShippedDescriptor(t, "codex")}
+	d := swaplaunch.FakeCapabilityDescriptors{D: swaplaunch.ShippedDescriptor(t, "codex")}
 	runner := []model.Runner{{ID: "r1", CurrentChatID: "t1"}}
 	tests := []switchLaunchCase{
 		{name: "fresh switch spawns the target", resolver: d, want: "runner-for-codex", wantSpawns: 1},
-		{name: "provider disabled", Providers: preparefix.FakeProviders{RequireErr: errors.New("disabled")}, resolver: d, wantErr: "disabled"},
-		{name: "descriptor unresolvable", resolver: capabilityfix.FakeCapabilityDescriptors{Err: errors.New("gone")}, wantErr: "resolve descriptor"},
-		{name: "work in progress refuses", runners: runner, Rows: haltfix.RunningTurnRows(t, "r1"), resolver: d, wantErr: record.ErrBusy.Error()},
+		{name: "provider disabled", Providers: swaplaunch.FakeProviders{RequireErr: errors.New("disabled")}, resolver: d, wantErr: "disabled"},
+		{name: "descriptor unresolvable", resolver: swaplaunch.FakeCapabilityDescriptors{Err: errors.New("gone")}, wantErr: "resolve descriptor"},
+		{name: "work in progress refuses", runners: runner, Rows: swaplaunch.RunningTurnRows(t, "r1"), resolver: d, wantErr: record.ErrBusy.Error()},
 		{name: "spawn fails", resolver: d, spawnErr: errors.New("exec"), wantErr: "exec", wantSpawns: 1},
 		{
 			name: "outgoing CLI is quit then the switch goes around again", runners: runner, resolver: d,

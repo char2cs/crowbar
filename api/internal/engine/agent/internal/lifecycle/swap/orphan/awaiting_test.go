@@ -5,16 +5,11 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap/orphan"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/swapfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap"
 )
 
 type switchPendingCase struct {
@@ -29,13 +24,13 @@ func (c switchPendingCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	live := resumefix.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
-	store := haltfix.StoreWith(t, pendingPromptRows(t, c.owner))
-	watcher := &swapfix.FakeLedgerWatcher{Store: store, Err: c.watchErr, OnWatch: func() { live.Remove("r1") }}
-	pending := swap.NewSwitchPending(swap.NewSwitchOrphans(store, live), watcher)
-	hold, park := swapfix.NewHold(t)
+	live := orphan.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
+	store := orphan.StoreWith(t, orphan.PendingPromptRows(t, c.owner))
+	watcher := &orphan.FakeLedgerWatcher{Store: store, Err: c.watchErr, OnWatch: func() { live.Remove("r1") }}
+	pending := orphan.NewSwitchPending(orphan.NewSwitchOrphans(store, live), watcher)
+	hold, park := orphan.NewHold(t)
 	waited, err := pending.WaitOut(park, hold, "t1")
-	capabilityfix.RequireFailure(t, err, c.wantErr)
+	orphan.RequireFailure(t, err, c.wantErr)
 	require.Equal(t, c.wantWaits, waited)
 }
 
@@ -53,20 +48,20 @@ func TestSwitchPendingWaitOut(t *testing.T) {
 }
 
 func TestSwitchPendingWaitOutWithNothingPending(t *testing.T) {
-	live := resumefix.LiveWith(t, nil)
-	store := preparefix.NewFakeLedger()
-	pending := swap.NewSwitchPending(swap.NewSwitchOrphans(store, live), &swapfix.FakeLedgerWatcher{Store: store})
-	hold, park := swapfix.NewHold(t)
+	live := orphan.LiveWith(t, nil)
+	store := orphan.NewFakeLedger()
+	pending := orphan.NewSwitchPending(orphan.NewSwitchOrphans(store, live), &orphan.FakeLedgerWatcher{Store: store})
+	hold, park := orphan.NewHold(t)
 	waited, err := pending.WaitOut(park, hold, "t1")
 	require.NoError(t, err)
 	require.False(t, waited)
 }
 
 func TestSwitchPendingWaitOutStopsWhenPreempted(t *testing.T) {
-	live := resumefix.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
-	store := haltfix.StoreWith(t, pendingPromptRows(t, "r1"))
-	pending := swap.NewSwitchPending(swap.NewSwitchOrphans(store, live), &swapfix.FakeLedgerWatcher{Store: store})
-	hold, _ := swapfix.NewHold(t)
+	live := orphan.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
+	store := orphan.StoreWith(t, orphan.PendingPromptRows(t, "r1"))
+	pending := orphan.NewSwitchPending(orphan.NewSwitchOrphans(store, live), &orphan.FakeLedgerWatcher{Store: store})
+	hold, _ := orphan.NewHold(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, err := pending.WaitOut(ctx, hold, "t1")

@@ -8,8 +8,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/swapfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap"
 )
 
@@ -23,13 +21,13 @@ func (c switchSettledCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	live := resumefix.LiveWith(t, c.runners)
+	live := swap.LiveWith(t, c.runners)
 	if c.exiting {
 		_, ok := live.MarkExiting("r1", model.AgentExitExited)
 		require.True(t, ok)
 		go live.Remove("r1")
 	}
-	hold, park := swapfix.NewHold(t)
+	hold, park := swap.NewHold(t)
 	require.NoError(t, swap.NewSwitchSettled(live).Wait(park, hold, "t1"))
 	_, still := live.ByThread("t1")
 	require.Equal(t, len(c.runners) > 0 && !c.exiting, still)
@@ -50,10 +48,10 @@ func TestSwitchSettledWait(t *testing.T) {
 }
 
 func TestSwitchSettledWaitStopsWhenPreempted(t *testing.T) {
-	live := resumefix.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
+	live := swap.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
 	_, ok := live.MarkExiting("r1", model.AgentExitExited)
 	require.True(t, ok)
-	hold, _ := swapfix.NewHold(t)
+	hold, _ := swap.NewHold(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	require.ErrorIs(t, swap.NewSwitchSettled(live).Wait(ctx, hold, "t1"), context.Canceled)

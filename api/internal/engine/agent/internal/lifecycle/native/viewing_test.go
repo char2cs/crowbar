@@ -30,12 +30,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/processfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/surfacefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
@@ -110,7 +106,7 @@ func (identityBin) Resolve(
 }
 
 type nativeExits struct {
-	*processfix.FakeExits
+	*native.FakeExits
 	done chan struct{}
 }
 
@@ -169,9 +165,9 @@ type nativeWorld struct {
 	transport  *nativeTransport
 	Exits      *nativeExits
 	done       chan struct{}
-	ledger     *preparefix.FakeLedger
-	attach     native.Attach
-	detach     native.Detach
+	ledger     *native.FakeLedger
+	attach     attachment.Attach
+	detach     attachment.Detach
 	view       native.View
 	conn       *link.Conn[protocol.Conn, *spawn.AliasDescriptor]
 }
@@ -199,20 +195,20 @@ func newUnturnedNativeWorld(
 	w = &nativeWorld{
 		done:       done,
 		Live:       table.NewTable[runlive.RunnerExit](),
-		Conns:      connfix.NewConns(),
+		Conns:      native.NewConns(),
 		attached:   binding.NewAttached[*spawn.AliasDescriptor](),
 		surfaces:   presence.NewSurfaces(),
 		running:    presence.NewRunning(),
 		background: presence.NewBackground(),
 		Terminal:   &nativeTerminal{},
 		transport:  &nativeTransport{argv: attachArgv, done: done},
-		Exits:      &nativeExits{FakeExits: &processfix.FakeExits{}, done: done},
-		ledger:     preparefix.NewFakeLedger(),
+		Exits:      &nativeExits{FakeExits: &native.FakeExits{}, done: done},
+		ledger:     native.NewFakeLedger(),
 	}
 	t.Cleanup(w.background.Stop)
 	w.seedSession(t)
-	w.conn = connfix.NewConn(t)
-	w.conn.Agent, w.conn.Template = surfacefix.ShippedDescriptor(t, "codex"), template.Values{Cwd: "/w"}
+	w.conn = native.NewConn(t)
+	w.conn.Agent, w.conn.Template = native.ShippedDescriptor(t, "codex"), template.Values{Cwd: "/w"}
 	require.NoError(t, w.Live.Add(model.Runner{ID: nativeRunner, ProviderID: "codex", CurrentChatID: nativeThread}))
 	w.Live.MarkStarted(nativeRunner)
 	w.Conns.Set(nativeRunner, w.conn)
@@ -245,16 +241,16 @@ func (w *nativeWorld) seedTurn(
 func (w *nativeWorld) compose() {
 	holds := lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks())
 	handover := process.NewHandover(w.Conns, w.attached, w.Live, w.Exits)
-	records := &preparefix.FakeRecords{Records: map[string]record.Record{nativeThread: {ID: nativeThread, SpaceID: "s1"}}}
-	w.attach = native.NewAttach(
-		w.Conns, w.attached, w.surfaces, w.running, w.Terminal, identityBin{}, w.ledger, records, w.transport, handover,
-		resumefix.FakeSnapshots{},
+	records := &native.FakeRecords{Records: map[string]record.Record{nativeThread: {ID: nativeThread, SpaceID: "s1"}}}
+	w.attach = attachment.NewAttach(
+		w.Conns, w.attached, w.surfaces, w.running, w.Terminal, identityBin{}, w.ledger, records.Get,
+		w.transport.AttachArgv, handover.HandOver, handover.ExitUnlessAnother, native.FakeSnapshots{},
 	)
-	w.detach = native.NewDetach(
-		w.Live, w.attached, w.surfaces, w.running, progress.NewPhases(resumefix.FakeSnapshots{}), w.Terminal, w.transport,
-		conn.NewApiserveWatch(w.Conns), handover, w.Exits,
+	w.detach = attachment.NewDetach(
+		w.Live, w.attached, w.surfaces, w.running, progress.NewPhases(native.FakeSnapshots{}), w.Terminal,
+		w.transport.ForSurface, conn.NewApiserveWatch(w.Conns).Exit, handover.ExitUnlessAnother, w.Exits,
 	)
-	w.view = native.NewView(holds, w.Live, w.attached, w.background, handover, w.attach, w.detach)
+	w.view = native.NewView(holds, w.Live, w.attached, w.background, handover.ExitUnlessAnother, w.attach.Attach, w.detach.Detach)
 }
 
 func TestNativeViewShowHandsTheAPIProcessOver(t *testing.T) {

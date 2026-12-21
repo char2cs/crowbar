@@ -8,12 +8,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 )
 
 func TestResumeProviderLastActive(t *testing.T) {
-	records := &preparefix.FakeRecords{Records: map[string]record.Record{
+	records := &resume.FakeRecords{Records: map[string]record.Record{
 		"has":   {ID: "has", ProviderID: "codex"},
 		"empty": {ID: "empty"},
 	}}
@@ -37,7 +36,7 @@ func TestResumeProviderLastActive(t *testing.T) {
 }
 
 func TestResumeProviderLastActiveUnknownIsTyped(t *testing.T) {
-	records := &preparefix.FakeRecords{Records: map[string]record.Record{"empty": {ID: "empty"}}}
+	records := &resume.FakeRecords{Records: map[string]record.Record{"empty": {ID: "empty"}}}
 	_, err := resume.NewProvider(records).LastActive(context.Background(), "empty")
 	require.ErrorIs(t, err, resume.ErrChatProviderUnknown)
 }

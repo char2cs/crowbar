@@ -18,8 +18,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
 )
 
@@ -78,8 +76,8 @@ func (s *fakeSettler) Settle(
 type sessionHarness struct {
 	announcer *fakeAnnouncer
 	settler   *fakeSettler
-	retirer   *sessionfix.FakeRetirer
-	ender     *sessionfix.FakeEnder
+	retirer   *session.FakeRetirer
+	ender     *session.FakeEnder
 	Live      table.Table[runlive.RunnerExit]
 	sessions  session.ResumeSessions
 }
@@ -92,12 +90,12 @@ func newSessionHarness(
 ) {
 	t.Helper()
 	h = sessionHarness{
-		announcer: &fakeAnnouncer{}, settler: &fakeSettler{}, retirer: &sessionfix.FakeRetirer{}, ender: &sessionfix.FakeEnder{},
-		Live: resumefix.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}}),
+		announcer: &fakeAnnouncer{}, settler: &fakeSettler{}, retirer: &session.FakeRetirer{}, ender: &session.FakeEnder{},
+		Live: session.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}}),
 	}
 	h.announcer.Rows = markerRows(t, kind)
 	h.sessions = session.NewResumeSessions(
-		h.announcer, h.settler, h.retirer, h.ender, sessionfix.FailingAgents{}, h.Live, progress.Snapshots(resumefix.FakeSnapshots{}),
+		h.announcer, h.settler.Settle, h.retirer, h.ender.EndOffLock, session.FailingAgents{}, h.Live, progress.Snapshots(session.FakeSnapshots{}),
 	)
 	return h
 }

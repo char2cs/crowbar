@@ -19,12 +19,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/abandonfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/reconcilefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 )
 
@@ -42,24 +36,24 @@ type exitReconcileCase struct {
 type exitRig struct {
 	reconcile exit.Reconcile
 	Live      table.Table[runlive.RunnerExit]
-	Store     *preparefix.FakeLedger
-	retirer   *sessionfix.FakeRetirer
+	Store     *exit.FakeLedger
+	retirer   *exit.FakeRetirer
 	answers   *fakeReleases
-	Injection *abandonfix.FakeInjections
+	Injection *exit.FakeInjections
 }
 
 func newExitRig(
 	t *testing.T,
 ) exitRig {
 	t.Helper()
-	store := preparefix.NewFakeLedger()
-	live := resumefix.LiveWith(t, nil)
-	retirer := &sessionfix.FakeRetirer{}
+	store := exit.NewFakeLedger()
+	live := exit.LiveWith(t, nil)
+	retirer := &exit.FakeRetirer{}
 	answers := &fakeReleases{}
-	injections := &abandonfix.FakeInjections{}
-	forget := exit.NewForget(injections, presence.NewSurfaces(), answers)
-	losses := resume.NewLosses(store, live, connfix.NewConns())
-	reconcile := exit.NewReconcile(forget, live, store, losses, retirer, resumefix.FakeSnapshots{})
+	injections := &exit.FakeInjections{}
+	forget := exit.NewForget(injections, presence.NewSurfaces(), answers.ReleaseRunner)
+	losses := resume.NewLosses(store, live, exit.NewConns())
+	reconcile := exit.NewReconcile(forget, live, store, losses, retirer, exit.FakeSnapshots{})
 	return exitRig{
 		reconcile: reconcile, Live: live, Store: store, retirer: retirer, answers: answers, Injection: injections,
 	}
@@ -78,7 +72,7 @@ func (c exitReconcileCase) run(
 	}
 	if c.started {
 		rig.Live.MarkStarted("r1")
-		_, _, err := rig.Store.Append(ctx, "t1", reconcilefix.StartedRow(t, "r1"))
+		_, _, err := rig.Store.Append(ctx, "t1", exit.StartedRow(t, "r1"))
 		require.NoError(t, err)
 	}
 	require.Equal(t, c.wantReason, rig.reconcile.Reconcile(ctx, "r1"))
@@ -126,7 +120,7 @@ func TestExitReconcileReconcileClosesTheHeldAskOfTheKilledRunner(t *testing.T) {
 	require.NoError(t, err)
 	held, err := ledger.NewRow(ledger.KindAsk, "T1", "", session.Ask{AskID: "a1", Event: "permission", Answerable: true})
 	require.NoError(t, err)
-	_, _, err = rig.Store.Append(ctx, "t1", reconcilefix.StartedRow(t, "r1"), turn, held)
+	_, _, err = rig.Store.Append(ctx, "t1", exit.StartedRow(t, "r1"), turn, held)
 	require.NoError(t, err)
 
 	rig.reconcile.Reconcile(ctx, "r1")

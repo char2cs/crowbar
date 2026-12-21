@@ -9,12 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
 )
 
 func TestLossHandlerLost(t *testing.T) {
-	conns := connfix.NewConns()
-	connValue := connfix.NewConn(t)
+	conns := conn.NewConns()
+	connValue := conn.NewConn(t)
 	conns.Set("r1", connValue)
 	conn.NewLossHandler(conns).Lost(context.Background(), connValue, "r1")
 	require.Equal(t, model.AgentExitConnectionLost, connValue.LostReason())
@@ -23,8 +22,8 @@ func TestLossHandlerLost(t *testing.T) {
 }
 
 func TestLossHandlerLostIgnoresCanceled(t *testing.T) {
-	conns := connfix.NewConns()
-	connValue := connfix.NewConn(t)
+	conns := conn.NewConns()
+	connValue := conn.NewConn(t)
 	conns.Set("r1", connValue)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

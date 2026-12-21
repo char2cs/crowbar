@@ -11,9 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/compactfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
@@ -70,16 +67,16 @@ func (f *fakeTypingTerminal) Write(
 }
 
 func typingDescriptor(
-	interrupt string,
+	ctrlKey string,
 ) *spawn.AliasDescriptor {
 	return &spawn.AliasDescriptor{Presentation: descriptor.PresentationSpec{
-		PromptSubmit: &descriptor.PromptSubmitSpec{Type: &descriptor.PromptTypeSpec{Interrupt: interrupt}},
+		PromptSubmit: &descriptor.PromptSubmitSpec{Type: &descriptor.PromptTypeSpec{Interrupt: ctrlKey}},
 	}}
 }
 
 type typedInterruptCase struct {
 	name     string
-	resolver capabilityfix.FakeCapabilityDescriptors
+	resolver interrupt.FakeCapabilityDescriptors
 	screens  fakeScreens
 	wantFunc bool
 }
@@ -89,35 +86,35 @@ func (c typedInterruptCase) run(
 ) {
 	t.Helper()
 	terminal := &fakeTypingTerminal{}
-	interrupter := interrupt.NewStopInterrupter(connfix.NewConns(), c.resolver, &compactfix.FakeCalls{}, terminal, c.screens)
-	interrupt := interrupter.For(context.Background(), model.Runner{ID: "r1", ProviderID: "codex", TerminalSession: "term-1"})
-	require.Equal(t, c.wantFunc, interrupt != nil)
-	requireTyped(t, interrupt, terminal)
+	interrupter := interrupt.NewStopInterrupter(interrupt.NewConns(), c.resolver, (&interrupt.FakeCalls{}).OutboundCall, terminal, c.screens.BracketedPaste)
+	stop := interrupter.For(context.Background(), model.Runner{ID: "r1", ProviderID: "codex", TerminalSession: "term-1"})
+	require.Equal(t, c.wantFunc, stop != nil)
+	requireTyped(t, stop, terminal)
 }
 
 func requireTyped(
 	t *testing.T,
-	interrupt func(context.Context),
+	stop func(context.Context),
 	terminal *fakeTypingTerminal,
 ) {
 	t.Helper()
-	if interrupt == nil {
+	if stop == nil {
 		return
 	}
-	interrupt(context.Background())
+	stop(context.Background())
 	require.Equal(t, []string{"term-1:\x03"}, terminal.written)
 }
 
 func TestStopInterrupterForTyped(t *testing.T) {
 	bracketed := fakeScreens{bracketed: true}
-	withKeys := capabilityfix.FakeCapabilityDescriptors{D: typingDescriptor("\x03")}
+	withKeys := interrupt.FakeCapabilityDescriptors{D: typingDescriptor("\x03")}
 	tests := []typedInterruptCase{
 		{name: "types the interrupt into a bracketed-paste screen", resolver: withKeys, screens: bracketed, wantFunc: true},
 		{name: "screen without bracketed paste", resolver: withKeys},
 		{name: "screen unreadable", resolver: withKeys, screens: fakeScreens{Err: errors.New("gone")}},
-		{name: "descriptor declares no interrupt keys", resolver: capabilityfix.FakeCapabilityDescriptors{D: typingDescriptor("")}, screens: bracketed},
-		{name: "descriptor declares no typing", resolver: capabilityfix.FakeCapabilityDescriptors{D: &spawn.AliasDescriptor{}}, screens: bracketed},
-		{name: "descriptor unresolvable", resolver: capabilityfix.FakeCapabilityDescriptors{Err: errors.New("gone")}, screens: bracketed},
+		{name: "descriptor declares no interrupt keys", resolver: interrupt.FakeCapabilityDescriptors{D: typingDescriptor("")}, screens: bracketed},
+		{name: "descriptor declares no typing", resolver: interrupt.FakeCapabilityDescriptors{D: &spawn.AliasDescriptor{}}, screens: bracketed},
+		{name: "descriptor unresolvable", resolver: interrupt.FakeCapabilityDescriptors{Err: errors.New("gone")}, screens: bracketed},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -128,7 +125,7 @@ func TestStopInterrupterForTyped(t *testing.T) {
 
 func TestStopInterrupterForNoCarrier(t *testing.T) {
 	interrupter := interrupt.NewStopInterrupter(
-		connfix.NewConns(), capabilityfix.FakeCapabilityDescriptors{D: typingDescriptor("\x03")}, &compactfix.FakeCalls{}, &fakeTypingTerminal{}, fakeScreens{bracketed: true},
+		interrupt.NewConns(), interrupt.FakeCapabilityDescriptors{D: typingDescriptor("\x03")}, (&interrupt.FakeCalls{}).OutboundCall, &fakeTypingTerminal{}, fakeScreens{bracketed: true}.BracketedPaste,
 	)
 	require.Nil(t, interrupter.For(context.Background(), model.Runner{ID: "r1"}))
 }
@@ -136,22 +133,22 @@ func TestStopInterrupterForNoCarrier(t *testing.T) {
 func TestStopInterrupterForAPI(t *testing.T) {
 	tests := []struct {
 		name     string
-		Calls    *compactfix.FakeCalls
+		Calls    *interrupt.FakeCalls
 		wantFunc bool
 	}{
-		{name: "declared interrupt event", Calls: &compactfix.FakeCalls{Ok: true, Wire: "api"}, wantFunc: true},
-		{name: "interrupt is a prompt", Calls: &compactfix.FakeCalls{Ok: true, Wire: "prompt"}},
-		{name: "no interrupt declared", Calls: &compactfix.FakeCalls{}},
+		{name: "declared interrupt event", Calls: &interrupt.FakeCalls{Ok: true, Wire: "api"}, wantFunc: true},
+		{name: "interrupt is a prompt", Calls: &interrupt.FakeCalls{Ok: true, Wire: "prompt"}},
+		{name: "no interrupt declared", Calls: &interrupt.FakeCalls{}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			conns := connfix.NewConns()
-			conns.Set("r1", connfix.NewConn(t))
+			conns := interrupt.NewConns()
+			conns.Set("r1", interrupt.NewConn(t))
 			interrupter := interrupt.NewStopInterrupter(
-				conns, capabilityfix.FakeCapabilityDescriptors{D: &spawn.AliasDescriptor{}}, tc.Calls, &fakeTypingTerminal{}, fakeScreens{},
+				conns, interrupt.FakeCapabilityDescriptors{D: &spawn.AliasDescriptor{}}, tc.Calls.OutboundCall, &fakeTypingTerminal{}, fakeScreens{}.BracketedPaste,
 			)
-			interrupt := interrupter.For(context.Background(), model.Runner{ID: "r1", ProviderID: "codex"})
-			require.Equal(t, tc.wantFunc, interrupt != nil)
+			stop := interrupter.For(context.Background(), model.Runner{ID: "r1", ProviderID: "codex"})
+			require.Equal(t, tc.wantFunc, stop != nil)
 			require.Equal(t, []string{"interrupt"}, tc.Calls.Kinds)
 		})
 	}

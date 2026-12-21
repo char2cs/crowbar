@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -36,7 +35,7 @@ func TestCapabilitiesTelemetryTelemetryOnChatSurface(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			telemetry := capability.NewCapabilitiesTelemetry(capabilityfix.NewCapabilities(tc.surface, &spawn.AliasDescriptor{}), channels)
+			telemetry := capability.NewCapabilitiesTelemetry(capability.NewCapabilities(tc.surface, &spawn.AliasDescriptor{}), channels)
 			require.Equal(t, tc.want, telemetry.TelemetryOnChatSurface(context.Background(), tc.threadID))
 		})
 	}

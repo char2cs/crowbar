@@ -12,10 +12,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/sessionmove"
 )
 
@@ -61,7 +57,7 @@ func (o fakeOwners) RunnerStart(
 
 func announceOn(
 	t *testing.T,
-	store *preparefix.FakeLedger,
+	store *sessionmove.FakeLedger,
 	threadID string,
 	relayID string,
 ) {
@@ -92,7 +88,7 @@ func (c sessionMoveCase) run(
 ) {
 	t.Helper()
 	ctx := context.Background()
-	store := preparefix.NewFakeLedger()
+	store := sessionmove.NewFakeLedger()
 	if c.owner != "" {
 		announceOn(t, store, c.owner, "relay-owner")
 	}
@@ -100,11 +96,11 @@ func (c sessionMoveCase) run(
 	if c.ownerLive {
 		runners = []model.Runner{{ID: "r2", CurrentChatID: "t2", ProviderID: "claude"}}
 	}
-	ender := &sessionfix.FakeEnder{}
-	giveUp := sessionmove.NewGiveUp(store, resumefix.LiveWith(t, runners), ender, resumefix.FakeSnapshots{})
+	ender := &sessionmove.FakeEnder{}
+	giveUp := sessionmove.NewGiveUp(store, sessionmove.LiveWith(t, runners), ender.EndOffLock, sessionmove.FakeSnapshots{})
 	move := sessionmove.NewClaim(store, fakeOwners{owner: c.owner, Err: c.ownerErr}, giveUp)
 	rows, err := move.Claim(ctx, "t1", "claude", "s1", "relay-new")
-	capabilityfix.RequireFailure(t, err, c.wantErr)
+	sessionmove.RequireFailure(t, err, c.wantErr)
 	require.Equal(t, c.wantEnded, ender.Ended)
 	if c.wantErr != "" {
 		return

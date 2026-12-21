@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/abandonfix"
 )
 
 type fakeReleases struct {
@@ -24,11 +23,11 @@ func (a *fakeReleases) ReleaseRunner(
 }
 
 func TestExitForgetForget(t *testing.T) {
-	injections := &abandonfix.FakeInjections{}
+	injections := &exit.FakeInjections{}
 	surfaces := presence.NewSurfaces()
 	surfaces.Set("r1", "terminal")
 	answers := &fakeReleases{}
-	exit.NewForget(injections, surfaces, answers).Forget("r1")
+	exit.NewForget(injections, surfaces, answers.ReleaseRunner).Forget("r1")
 	require.Equal(t, []string{"r1"}, injections.Forgot)
 	require.Equal(t, []string{"r1"}, answers.released)
 	require.Equal(t, model.SurfaceChat, surfaces.Get("r1"))

@@ -8,15 +8,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 type capabilitiesCase struct {
 	name     string
 	threadID string
-	provider capabilityfix.FakeCapabilityProvider
-	resolver capabilityfix.FakeCapabilityDescriptors
+	provider capability.FakeCapabilityProvider
+	resolver capability.FakeCapabilityDescriptors
 	wantErr  string
 }
 
@@ -25,9 +24,9 @@ func (c capabilitiesCase) run(
 	d *spawn.AliasDescriptor,
 ) {
 	t.Helper()
-	view, err := capability.NewCapabilitiesContext(capabilityfix.CapabilityRecords("chat"), c.provider, c.resolver).
+	view, err := capability.NewCapabilitiesContext(capability.CapabilityRecords("chat"), c.provider.LastActive, c.resolver).
 		Of(context.Background(), c.threadID)
-	capabilityfix.RequireFailure(t, err, c.wantErr)
+	capability.RequireFailure(t, err, c.wantErr)
 	if c.wantErr != "" {
 		return
 	}
@@ -38,12 +37,12 @@ func (c capabilitiesCase) run(
 func TestCapabilitiesContextOf(t *testing.T) {
 	d := &spawn.AliasDescriptor{ID: "codex"}
 	failure := errors.New("boom")
-	good := capabilityfix.FakeCapabilityProvider{Id: "codex"}
+	good := capability.FakeCapabilityProvider{Id: "codex"}
 	tests := []capabilitiesCase{
-		{name: "resolved", threadID: "t1", provider: good, resolver: capabilityfix.FakeCapabilityDescriptors{D: d}},
-		{name: "unknown thread", threadID: "nope", provider: good, resolver: capabilityfix.FakeCapabilityDescriptors{D: d}, wantErr: "thread: "},
-		{name: "provider unknown", threadID: "t1", provider: capabilityfix.FakeCapabilityProvider{Err: failure}, resolver: capabilityfix.FakeCapabilityDescriptors{D: d}, wantErr: "provider: boom"},
-		{name: "descriptor missing", threadID: "t1", provider: good, resolver: capabilityfix.FakeCapabilityDescriptors{Err: failure}, wantErr: "resolve descriptor: boom"},
+		{name: "resolved", threadID: "t1", provider: good, resolver: capability.FakeCapabilityDescriptors{D: d}},
+		{name: "unknown thread", threadID: "nope", provider: good, resolver: capability.FakeCapabilityDescriptors{D: d}, wantErr: "thread: "},
+		{name: "provider unknown", threadID: "t1", provider: capability.FakeCapabilityProvider{Err: failure}, resolver: capability.FakeCapabilityDescriptors{D: d}, wantErr: "provider: boom"},
+		{name: "descriptor missing", threadID: "t1", provider: good, resolver: capability.FakeCapabilityDescriptors{Err: failure}, wantErr: "resolve descriptor: boom"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

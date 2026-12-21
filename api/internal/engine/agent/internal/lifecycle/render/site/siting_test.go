@@ -5,12 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render/site"
+
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/renderfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 )
 
 func TestSpawnSiteResolve(t *testing.T) {
@@ -31,8 +30,8 @@ func TestSpawnSiteResolve(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			dirs := &renderfix.FakeDirs{Err: tc.dirsErr}
-			site, err := render.NewSpawnSite(home, dirs, renderfix.FakePaths{}).Resolve(tc.record, "r1", "claude")
+			dirs := &site.FakeDirs{Err: tc.dirsErr}
+			site, err := site.NewSpawnSite(home, dirs, site.FakePaths{}).Resolve(tc.record, "r1", "claude")
 			require.Equal(t, tc.wantErr, err != nil)
 			require.Equal(t, tc.want, site.WorkDir)
 		})

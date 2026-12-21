@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -12,12 +14,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/compactfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shellstop"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -33,16 +29,16 @@ func shellRow(
 
 func newShellstopStopper(
 	t *testing.T,
-	store *preparefix.FakeLedger,
-	prompts *compactfix.FakePrompts,
-) shellstop.Stopper {
+	store *invoke.FakeLedger,
+	prompts *invoke.FakePrompts,
+) invoke.ShellStopper {
 	t.Helper()
-	text := shellstop.NewText(
-		capabilityfix.NewCapabilities(model.SurfaceChat, &spawn.AliasDescriptor{}),
-		&compactfix.FakeCalls{Ok: true, Wire: "prompt", Payload: map[string]string{"text": "kill sh-1"}},
-		resumefix.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}}),
+	text := invoke.NewShellText(
+		invoke.NewCapabilities(model.SurfaceChat, &spawn.AliasDescriptor{}).Of,
+		(&invoke.FakeCalls{Ok: true, Wire: "prompt", Payload: map[string]string{"text": "kill sh-1"}}).OutboundCall,
+		invoke.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}}),
 	)
-	return shellstop.NewStopper(store, text, prompts)
+	return invoke.NewShellStopper(store, text, prompts.Submit)
 }
 
 type shellstopStopperCase struct {
@@ -58,10 +54,10 @@ func (c shellstopStopperCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	store := haltfix.StoreWith(t, c.Rows)
-	prompts := &compactfix.FakePrompts{Err: c.submitErr}
+	store := invoke.StoreWith(t, c.Rows)
+	prompts := &invoke.FakePrompts{Err: c.submitErr}
 	err := newShellstopStopper(t, store, prompts).Stop(context.Background(), "t1", "sh-1")
-	capabilityfix.RequireFailure(t, err, c.wantErr)
+	invoke.RequireFailure(t, err, c.wantErr)
 	require.Len(t, prompts.Texts, c.wantSubmit)
 	st, err := store.State(context.Background(), "t1")
 	require.NoError(t, err)
@@ -90,8 +86,8 @@ func TestShellstopStopperStop(t *testing.T) {
 func TestShellstopStopperStopRequestIDIsStablePerShell(t *testing.T) {
 	ids := map[string]struct{}{}
 	for range 2 {
-		store := haltfix.StoreWith(t, []ledger.Row{shellRow(t, session.ShellBody{Phase: "start", ShellID: "sh-1"})})
-		prompts := &compactfix.FakePrompts{}
+		store := invoke.StoreWith(t, []ledger.Row{shellRow(t, session.ShellBody{Phase: "start", ShellID: "sh-1"})})
+		prompts := &invoke.FakePrompts{}
 		require.NoError(t, newShellstopStopper(t, store, prompts).Stop(context.Background(), "t1", "sh-1"))
 		ids[prompts.RequestID[0]] = struct{}{}
 	}

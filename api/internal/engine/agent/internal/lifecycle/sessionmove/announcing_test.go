@@ -11,10 +11,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/sessionmove"
 )
 
@@ -45,15 +41,15 @@ func (c sessionAnnounceCase) run(
 ) {
 	t.Helper()
 	ctx := context.Background()
-	store := preparefix.NewFakeLedger()
+	store := sessionmove.NewFakeLedger()
 	if c.owner != "" && c.owner != "t1" {
 		announceOn(t, store, c.owner, "relay-owner")
 	}
 	owners := fakeOwners{owner: c.owner, Err: c.ownerErr}
-	giveUp := sessionmove.NewGiveUp(store, resumefix.LiveWith(t, []model.Runner(nil)), &sessionfix.FakeEnder{}, resumefix.FakeSnapshots{})
+	giveUp := sessionmove.NewGiveUp(store, sessionmove.LiveWith(t, []model.Runner(nil)), (&sessionmove.FakeEnder{}).EndOffLock, sessionmove.FakeSnapshots{})
 	announce := sessionmove.NewSessionAnnounce(store, owners, sessionmove.NewClaim(store, owners, giveUp))
 	rows, err := c.announce(ctx, announce)
-	capabilityfix.RequireFailure(t, err, c.wantErr)
+	sessionmove.RequireFailure(t, err, c.wantErr)
 	if c.wantErr != "" {
 		return
 	}

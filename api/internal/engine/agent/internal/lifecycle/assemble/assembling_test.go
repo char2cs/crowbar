@@ -8,6 +8,8 @@ import (
 	"os"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/assemble"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
 
@@ -16,7 +18,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
@@ -55,7 +56,7 @@ func serveRefusingProvider() {
 
 func TestSpawnAssembleRunRefusesAResumeTheProviderLost(t *testing.T) {
 	t.Setenv(refusingProviderEnv, "1")
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := assemble.NewSpawnHarness(t)
 	h.ApiTransport = true
 	h.Wire(t)
 	input := spawnstep.SpawnInput{Launch: &delivery.SessionLaunch{ResumeID: "t-dead"}}
@@ -68,7 +69,7 @@ func TestSpawnAssembleRunRefusesAResumeTheProviderLost(t *testing.T) {
 }
 
 func TestSpawnAssembleRun(t *testing.T) {
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := assemble.NewSpawnHarness(t)
 	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", spawnstep.SpawnInput{PromptMessage: "hi"})
 	require.NoError(t, err)
 	assembled, err := h.Assemble.Run(context.Background(), prepared)
@@ -83,7 +84,7 @@ func TestSpawnAssembleRun(t *testing.T) {
 }
 
 func TestSpawnAssembleRunRefusesASecondLiveRunner(t *testing.T) {
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := assemble.NewSpawnHarness(t)
 	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", spawnstep.SpawnInput{})
 	require.NoError(t, err)
 	_, err = h.Assemble.Run(context.Background(), prepared)
@@ -94,7 +95,7 @@ func TestSpawnAssembleRunRefusesASecondLiveRunner(t *testing.T) {
 }
 
 func TestSpawnAssembleRunWarnsWhenAMovedChatNarrowsItsLevel(t *testing.T) {
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := assemble.NewSpawnHarness(t)
 	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", spawnstep.SpawnInput{MoveNote: "moved"})
 	require.NoError(t, err)
 	_, err = h.Assemble.Run(context.Background(), prepared)

@@ -14,10 +14,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/surfacefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
@@ -26,9 +22,9 @@ func ledgerWithSession(
 	t *testing.T,
 	provider string,
 	sessionID string,
-) *preparefix.FakeLedger {
+) *resume.FakeLedger {
 	t.Helper()
-	store := preparefix.NewFakeLedger()
+	store := resume.NewFakeLedger()
 	row, err := session.Assign(ledger.State{}, provider, sessionID)
 	require.NoError(t, err)
 	_, _, err = store.Append(context.Background(), "t1", row)
@@ -38,9 +34,9 @@ func ledgerWithSession(
 
 func TestResumeLossesLoseRefused(t *testing.T) {
 	store := ledgerWithSession(t, "codex", "s1")
-	live := resumefix.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
+	live := resume.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
 	live.MarkStarted("r1")
-	losses := resume.NewLosses(store, live, connfix.NewConns())
+	losses := resume.NewLosses(store, live, resume.NewConns())
 	losses.LoseRefused(context.Background(), "t1", "codex", "s1", "gone", "r1")
 	st, err := store.State(context.Background(), "t1")
 	require.NoError(t, err)
@@ -68,8 +64,8 @@ func TestResumeLossesLoseRefusedExit(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			store := ledgerWithSession(t, "codex", "s1")
-			tc.watch.Descriptor = surfacefix.ShippedDescriptor(t, "codex")
-			losses := resume.NewLosses(store, resumefix.LiveWith(t, nil), connfix.NewConns())
+			tc.watch.Descriptor = resume.ShippedDescriptor(t, "codex")
+			losses := resume.NewLosses(store, resume.LiveWith(t, nil), resume.NewConns())
 			got := losses.LoseRefusedExit(context.Background(), "r1", runlive.RunnerExit{Code: tc.code, Resume: tc.watch})
 			require.Equal(t, tc.want, got)
 		})
@@ -88,8 +84,8 @@ func TestResumeLossesLoseAPI(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			store := ledgerWithSession(t, "codex", "s1")
-			conns := connfix.NewConns()
-			losses := resume.NewLosses(store, resumefix.LiveWith(t, nil), conns)
+			conns := resume.NewConns()
+			losses := resume.NewLosses(store, resume.LiveWith(t, nil), conns)
 			losses.LoseAPI(context.Background(), "t1", model.Runner{ID: "r1", ProviderID: "codex"}, "s1", tc.Cause)
 			st, err := store.State(context.Background(), "t1")
 			require.NoError(t, err)

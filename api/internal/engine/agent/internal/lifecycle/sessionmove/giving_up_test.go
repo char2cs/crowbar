@@ -8,9 +8,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/sessionmove"
 )
 
@@ -26,12 +23,12 @@ func (c giveUpCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	store := preparefix.NewFakeLedger()
+	store := sessionmove.NewFakeLedger()
 	if c.announced {
 		announceOn(t, store, "t2", "relay-owner")
 	}
-	ender := &sessionfix.FakeEnder{}
-	giveUp := sessionmove.NewGiveUp(store, resumefix.LiveWith(t, c.runners), ender, resumefix.FakeSnapshots{})
+	ender := &sessionmove.FakeEnder{}
+	giveUp := sessionmove.NewGiveUp(store, sessionmove.LiveWith(t, c.runners), ender.EndOffLock, sessionmove.FakeSnapshots{})
 	err := giveUp.GiveUp(context.Background(), "t2", "t1", "claude", "s1")
 	require.NoError(t, err)
 	require.Len(t, store.Kinds(), c.wantKinds)

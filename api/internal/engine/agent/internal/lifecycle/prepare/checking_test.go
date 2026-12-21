@@ -11,7 +11,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
 )
 
@@ -21,23 +20,23 @@ func TestSpawnChecksRun(t *testing.T) {
 	}
 	tests := []struct {
 		name      string
-		Providers preparefix.FakeProviders
-		contexts  preparefix.FakeThreadContexts
+		Providers prepare.FakeProviders
+		contexts  prepare.FakeThreadContexts
 		staged    *selection.Selection
 		wantErr   bool
 		wantModel string
 		wantMCP   bool
 	}{
-		{name: "records selection", Providers: preparefix.FakeProviders{Mcp: true}, wantModel: "m", wantMCP: true},
+		{name: "records selection", Providers: prepare.FakeProviders{Mcp: true}, wantModel: "m", wantMCP: true},
 		{name: "staged pick wins", staged: &selection.Selection{Model: "x", Effort: "y"}, wantModel: "x"},
-		{name: "disabled provider", Providers: preparefix.FakeProviders{RequireErr: errors.New("off")}, wantErr: true},
-		{name: "mcp lookup fails", Providers: preparefix.FakeProviders{McpErr: errors.New("x")}, wantErr: true},
-		{name: "context fails", contexts: preparefix.FakeThreadContexts{Err: errors.New("x")}, wantErr: true},
+		{name: "disabled provider", Providers: prepare.FakeProviders{RequireErr: errors.New("off")}, wantErr: true},
+		{name: "mcp lookup fails", Providers: prepare.FakeProviders{McpErr: errors.New("x")}, wantErr: true},
+		{name: "context fails", contexts: prepare.FakeThreadContexts{Err: errors.New("x")}, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			records := &preparefix.FakeRecords{Records: map[string]modelrecord.Record{"t1": record}}
-			checks := prepare.NewSpawnChecks(tc.Providers, tc.contexts, records, preparefix.NewFakeLedger())
+			records := &prepare.FakeRecords{Records: map[string]modelrecord.Record{"t1": record}}
+			checks := prepare.NewSpawnChecks(tc.Providers, tc.contexts, records, prepare.NewFakeLedger())
 			pre, err := checks.Run(context.Background(), "t1", "claude", tc.staged)
 			require.Equal(t, tc.wantErr, err != nil)
 			require.Equal(t, tc.wantModel, pre.Selection.Model)
@@ -47,8 +46,8 @@ func TestSpawnChecksRun(t *testing.T) {
 }
 
 func TestSpawnChecksRunUnknownThread(t *testing.T) {
-	records := &preparefix.FakeRecords{Records: map[string]modelrecord.Record{}}
-	checks := prepare.NewSpawnChecks(preparefix.FakeProviders{}, preparefix.FakeThreadContexts{}, records, preparefix.NewFakeLedger())
+	records := &prepare.FakeRecords{Records: map[string]modelrecord.Record{}}
+	checks := prepare.NewSpawnChecks(prepare.FakeProviders{}, prepare.FakeThreadContexts{}, records, prepare.NewFakeLedger())
 	_, err := checks.Run(context.Background(), "gone", "claude", nil)
 	require.Error(t, err)
 }

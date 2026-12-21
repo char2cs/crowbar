@@ -10,23 +10,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/movefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/reconcilefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/renderfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/unviewedfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/waitfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt/settle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile/repair"
 )
 
 func TestReconcileBootRun(t *testing.T) {
-	applying := unviewedfix.MoveRow(t, runner.Move{Phase: runner.MoveApplying, RequestID: "m1", To: "f1"})
+	applying := reconcile.MoveRow(t, runner.Move{Phase: runner.MoveApplying, RequestID: "m1", To: "f1"})
 	tests := []struct {
 		name         string
-		sweep        waitfix.FakeSweep
+		sweep        reconcile.FakeSweep
 		Rows         []ledger.Row
 		ApplyErr     error
 		leftoversErr error
@@ -35,32 +28,32 @@ func TestReconcileBootRun(t *testing.T) {
 		wantErr      string
 	}{
 		{
-			name: "a crashed run is settled and its move repaired", sweep: waitfix.FakeSweep{Open: []string{"t1"}},
-			Rows: []ledger.Row{reconcilefix.StartedRow(t, "r1"), applying}, wantApplied: []string{"t1/m1"}, wantReaped: 1,
+			name: "a crashed run is settled and its move repaired", sweep: reconcile.FakeSweep{Open: []string{"t1"}},
+			Rows: []ledger.Row{reconcile.StartedRow(t, "r1"), applying}, wantApplied: []string{"t1/m1"}, wantReaped: 1,
 		},
-		{name: "nothing open settles nothing", sweep: waitfix.FakeSweep{}},
+		{name: "nothing open settles nothing", sweep: reconcile.FakeSweep{}},
 		{
-			name: "every failure is reported", sweep: waitfix.FakeSweep{Open: []string{"t1"}}, Rows: []ledger.Row{applying},
+			name: "every failure is reported", sweep: reconcile.FakeSweep{Open: []string{"t1"}}, Rows: []ledger.Row{applying},
 			ApplyErr: errors.New("path gone"), wantApplied: []string{"t1/m1"}, wantErr: "path gone",
 		},
 		{name: "a failed leftover sweep is reported", leftoversErr: errors.New("mcp gone"), wantErr: "mcp gone"},
-		{name: "a failed sweep is reported", sweep: waitfix.FakeSweep{Err: errors.New("down")}, wantErr: "down"},
+		{name: "a failed sweep is reported", sweep: reconcile.FakeSweep{Err: errors.New("down")}, wantErr: "down"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			store := haltfix.StoreWith(t, tc.Rows)
-			dirs := &renderfix.FakeDirs{}
-			applier := &movefix.FakeMoveApplier{ApplyErr: tc.ApplyErr}
-			stale := halt.NewStopStale(store, resumefix.LiveWith(t, nil))
+			store := reconcile.StoreWith(t, tc.Rows)
+			dirs := &reconcile.FakeDirs{}
+			applier := &reconcile.FakeMoveApplier{ApplyErr: tc.ApplyErr}
+			stale := settle.NewStopStale(store, reconcile.LiveWith(t, nil))
 			boot := reconcile.NewBoot(
-				fakeLeftovers{Err: tc.leftoversErr},
+				fakeLeftovers{Err: tc.leftoversErr}.Sweep,
 				tc.sweep,
-				reconcile.NewRunner(store, stale, dirs, renderfix.FakePaths{}, "home"),
-				reconcile.NewMoves(store, applier),
-				reconcile.NewCompactions(tc.sweep, store),
+				reconcile.NewRunner(store, stale.Settle, dirs, reconcile.FakePaths{}, "home"),
+				repair.NewMoves(store, applier).Repair,
+				repair.NewCompactions(tc.sweep, store).End,
 			)
 			err := boot.Run(context.Background())
-			capabilityfix.RequireFailure(t, err, tc.wantErr)
+			reconcile.RequireFailure(t, err, tc.wantErr)
 			require.Equal(t, tc.wantApplied, applier.Applied)
 			require.Len(t, dirs.Reaped, tc.wantReaped)
 		})

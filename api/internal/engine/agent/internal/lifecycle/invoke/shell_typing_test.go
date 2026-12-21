@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/capcall"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -11,10 +13,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/compactfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shellstop"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -22,7 +20,7 @@ type shellstopTextCase struct {
 	name    string
 	surface string
 	runners []model.Runner
-	Calls   *compactfix.FakeCalls
+	Calls   *invoke.FakeCalls
 	wantErr error
 	want    string
 }
@@ -31,7 +29,7 @@ func (c shellstopTextCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	text := shellstop.NewText(capabilityfix.NewCapabilities(c.surface, &spawn.AliasDescriptor{}), c.Calls, resumefix.LiveWith(t, c.runners))
+	text := invoke.NewShellText(invoke.NewCapabilities(c.surface, &spawn.AliasDescriptor{}).Of, c.Calls.OutboundCall, invoke.LiveWith(t, c.runners))
 	got, err := text.Of(context.Background(), "t1", "sh-1")
 	if c.wantErr != nil {
 		require.ErrorIs(t, err, c.wantErr)
@@ -46,12 +44,12 @@ func TestShellstopTextOf(t *testing.T) {
 	live := []model.Runner{{ID: "r1", CurrentChatID: "t1"}}
 	killText := map[string]string{"text": "kill sh-1"}
 	tests := []shellstopTextCase{
-		{name: "terminal surface refused", surface: model.SurfaceTerminal, runners: live, Calls: &compactfix.FakeCalls{}, wantErr: capcall.ErrShellStopOffSurface},
-		{name: "no live agent", surface: model.SurfaceChat, Calls: &compactfix.FakeCalls{}, wantErr: problem.ErrConflict},
-		{name: "no way to end a shell", surface: model.SurfaceChat, runners: live, Calls: &compactfix.FakeCalls{}, wantErr: problem.ErrNotFound},
-		{name: "not a prompt", surface: model.SurfaceChat, runners: live, Calls: &compactfix.FakeCalls{Ok: true, Wire: "api"}, wantErr: problem.ErrInvalidArgument},
-		{name: "prompt without text", surface: model.SurfaceChat, runners: live, Calls: &compactfix.FakeCalls{Ok: true, Wire: "prompt"}, wantErr: problem.ErrInvalidArgument},
-		{name: "prompt text", surface: model.SurfaceChat, runners: live, Calls: &compactfix.FakeCalls{Ok: true, Wire: "prompt", Payload: killText}, want: "kill sh-1"},
+		{name: "terminal surface refused", surface: model.SurfaceTerminal, runners: live, Calls: &invoke.FakeCalls{}, wantErr: capcall.ErrShellStopOffSurface},
+		{name: "no live agent", surface: model.SurfaceChat, Calls: &invoke.FakeCalls{}, wantErr: problem.ErrConflict},
+		{name: "no way to end a shell", surface: model.SurfaceChat, runners: live, Calls: &invoke.FakeCalls{}, wantErr: problem.ErrNotFound},
+		{name: "not a prompt", surface: model.SurfaceChat, runners: live, Calls: &invoke.FakeCalls{Ok: true, Wire: "api"}, wantErr: problem.ErrInvalidArgument},
+		{name: "prompt without text", surface: model.SurfaceChat, runners: live, Calls: &invoke.FakeCalls{Ok: true, Wire: "prompt"}, wantErr: problem.ErrInvalidArgument},
+		{name: "prompt text", surface: model.SurfaceChat, runners: live, Calls: &invoke.FakeCalls{Ok: true, Wire: "prompt", Payload: killText}, want: "kill sh-1"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -61,7 +59,7 @@ func TestShellstopTextOf(t *testing.T) {
 }
 
 func TestShellstopTextOfUnknownThread(t *testing.T) {
-	text := shellstop.NewText(capabilityfix.NewCapabilities(model.SurfaceChat, &spawn.AliasDescriptor{}), &compactfix.FakeCalls{}, resumefix.LiveWith(t, nil))
+	text := invoke.NewShellText(invoke.NewCapabilities(model.SurfaceChat, &spawn.AliasDescriptor{}).Of, (&invoke.FakeCalls{}).OutboundCall, invoke.LiveWith(t, nil))
 	_, err := text.Of(context.Background(), "nope", "sh-1")
 	require.Error(t, err)
 }

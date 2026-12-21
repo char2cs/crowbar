@@ -7,16 +7,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve/relay"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
@@ -27,10 +25,10 @@ const (
 )
 
 func TestApiservePumpRunReportsALostConnection(t *testing.T) {
-	conns := connfix.NewConns()
-	connValue := connfix.NewConn(t)
+	conns := relay.NewConns()
+	connValue := relay.NewConn(t)
 	conns.Set("r1", connValue)
-	pump := apiserve.NewPump(spawnrunfix.FakeHooks{}, spawnrunfix.FakeAnswers{}, sessionfix.FailingAgents{}, conn.NewLossHandler(conns))
+	pump := relay.NewPump(relay.FakeHooks{}.Hook, relay.FakeAnswers{}.Await, relay.FailingAgents{}, conn.NewLossHandler(conns).Lost)
 	pump.Run(context.Background(), "r1", "codex", connValue)
 	conns.Drop("r1")
 	require.Eventually(t, func() bool {
@@ -125,7 +123,7 @@ func assertRefusalReply(
 ) {
 	t.Helper()
 	replies := make(chan []byte, 1)
-	connValue := connfix.NewConnServing(t, func(linePeer *peer.LinePeer) {
+	connValue := relay.NewConnServing(t, func(linePeer *peer.LinePeer) {
 		if linePeer.WriteJSON(map[string]any{"id": 7, "method": wire, "params": map[string]string{"reason": "why"}}) != nil {
 			return
 		}
@@ -133,8 +131,8 @@ func assertRefusalReply(
 		replies <- msg
 	})
 	answers := keyRecorder{keys: make(chan string, 1)}
-	pump := apiserve.NewPump(
-		refusingHooks{}, spawnrunfix.FakeAnswers{}, recordingAgents{answers: answers}, conn.NewLossHandler(connfix.NewConns()),
+	pump := relay.NewPump(
+		refusingHooks{}.Hook, relay.FakeAnswers{}.Await, recordingAgents{answers: answers}, conn.NewLossHandler(relay.NewConns()).Lost,
 	)
 
 	pump.Run(context.Background(), "r1", "codex", connValue)

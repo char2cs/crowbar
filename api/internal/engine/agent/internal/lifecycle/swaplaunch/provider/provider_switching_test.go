@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch/provider"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -13,10 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
 )
 
 type fakeSwitchSurface struct {
@@ -48,13 +46,13 @@ func (c switchProviderCase) run(
 ) {
 	t.Helper()
 	surfaces := &fakeSwitchSurface{Err: c.moveErr}
-	locked := &resumefix.FakeSwitcher{RunnerID: "r9"}
-	switcher := swaplaunch.NewSwitchProvider(
+	locked := &provider.FakeSwitcher{RunnerID: "r9"}
+	switcher := provider.NewSwitchProvider(
 		lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),
-		progress.NewPhases(resumefix.FakeSnapshots{}), resumefix.LiveWith(t, []model.Runner{}), surfaces, locked,
+		progress.NewPhases(provider.FakeSnapshots{}), provider.LiveWith(t, []model.Runner{}), surfaces.Move, locked.SwitchLocked,
 	)
 	got, err := switcher.Switch(context.Background(), "t1", "codex", c.surface)
-	capabilityfix.RequireFailure(t, err, c.wantErr)
+	provider.RequireFailure(t, err, c.wantErr)
 	require.Equal(t, c.wantRunner, got)
 	require.Equal(t, c.wantMoved, surfaces.moved)
 	require.Equal(t, c.wantCalls, locked.Calls)

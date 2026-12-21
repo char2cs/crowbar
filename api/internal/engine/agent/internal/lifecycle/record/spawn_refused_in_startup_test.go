@@ -4,18 +4,19 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/record"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelproblem "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 )
 
 func TestRefusedInStartup(t *testing.T) {
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := record.NewSpawnHarness(t)
 	h.Exits.Reason = model.AgentExitResumeFailed
 	require.NoError(t, h.Live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
 	require.True(t, h.Live.ExitBeforeStart("r1"))

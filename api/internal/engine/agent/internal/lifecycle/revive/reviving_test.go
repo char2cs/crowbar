@@ -16,8 +16,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
 )
@@ -72,10 +70,10 @@ func TestReviveLauncherTarget(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			records := &preparefix.FakeRecords{Records: map[string]modelrecord.Record{"t1": {ID: "t1", ProviderID: tc.stored}}}
+			records := &revive.FakeRecords{Records: map[string]modelrecord.Record{"t1": {ID: "t1", ProviderID: tc.stored}}}
 			launcher := revive.NewLauncher[string](
-				resumefix.LiveWith(t, tc.Live), progress.NewPhases(resumefix.FakeSnapshots{}),
-				resume.NewProvider(records), &fakeCarrier{},
+				revive.LiveWith(t, tc.Live), progress.NewPhases(revive.FakeSnapshots{}),
+				resume.NewProvider(records).LastActive, &fakeCarrier{},
 			)
 			target, launch, err := launcher.Target(context.Background(), record, tc.staged)
 			require.Equal(t, tc.wantErr, err != nil)
@@ -88,8 +86,8 @@ func TestReviveLauncherTarget(t *testing.T) {
 func TestReviveLauncherLaunch(t *testing.T) {
 	carrier := &fakeCarrier{}
 	launcher := revive.NewLauncher[string](
-		table.NewTable[runlive.RunnerExit](), progress.NewPhases(resumefix.FakeSnapshots{}),
-		resume.NewProvider(&preparefix.FakeRecords{}), carrier,
+		table.NewTable[runlive.RunnerExit](), progress.NewPhases(revive.FakeSnapshots{}),
+		resume.NewProvider(&revive.FakeRecords{}).LastActive, carrier,
 	)
 	_, err := launcher.Launch(
 		context.Background(), nil, modelrecord.Record{ID: "t1"}, "codex", revive.Request{RequestID: "q", Text: "hi"},

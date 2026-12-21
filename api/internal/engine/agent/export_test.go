@@ -41,14 +41,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt/paste"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move/command"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
+	swapprovider "github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
@@ -105,12 +105,12 @@ type Stages struct {
 	Kill           interrupt.KillThread
 	Sessions       session.ResumeSessions
 	Spawner        spawnrun.SpawnRunner
-	Switching      swaplaunch.SwitchProvider
+	Switching      swapprovider.SwitchProvider
 	Resume         resume.Chat
 	Compact        invoke.Compaction
 	Shellstop      invoke.ShellStopper
-	MoveRequest    move.Request
-	MoveCancel     move.Cancel
+	MoveRequest    command.Request
+	MoveCancel     command.Cancel
 	DueWatch       due.Watch
 	Reconcile      reconcile.Boot
 	Unviewed       unviewed.End

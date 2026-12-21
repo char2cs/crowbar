@@ -17,8 +17,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 )
 
@@ -78,14 +76,14 @@ func (c unviewedCase) run(
 	ctx := context.Background()
 	rows := []ledger.Row(nil)
 	if c.busy {
-		rows = haltfix.RunningTurnRows(t, "r1")
+		rows = unviewed.RunningTurnRows(t, "r1")
 	}
-	store := haltfix.StoreWith(t, rows)
+	store := unviewed.StoreWith(t, rows)
 	runners := []model.Runner{{ID: "r1", CurrentChatID: "t1"}}
 	if c.noRunner {
 		runners = nil
 	}
-	live := resumefix.LiveWith(t, runners)
+	live := unviewed.LiveWith(t, runners)
 	if c.exiting {
 		live.MarkExiting("r1", "other")
 	}

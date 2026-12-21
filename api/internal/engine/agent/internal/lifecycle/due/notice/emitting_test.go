@@ -5,15 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due/notice"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/duefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
 )
 
 type dueEmitCase struct {
@@ -28,14 +25,14 @@ func (c dueEmitCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	announcer := &duefix.DueRecorder{Err: c.announceOn}
-	dueValue := due.NewEmit(&preparefix.FakeRecords{Records: c.Records}, announcer)
+	announcer := &notice.DueRecorder{Err: c.announceOn}
+	dueValue := notice.NewEmit(&notice.FakeRecords{Records: c.Records}, announcer.MoveDue)
 	err := dueValue.Emit(context.Background(), "t1", runner.Move{RequestID: "m1"}, "git.branch-out-cut")
-	capabilityfix.RequireFailure(t, err, c.wantErr)
-	want := due.Payload{Thread: "t1", Move: "m1", Prepare: "git.branch-out-cut"}
+	notice.RequireFailure(t, err, c.wantErr)
+	want := notice.Payload{Thread: "t1", Move: "m1", Prepare: "git.branch-out-cut"}
 	if c.wantSent {
 		require.Equal(t, []string{"s1"}, announcer.Spaces)
-		require.Equal(t, []due.Payload{want}, announcer.Payloads)
+		require.Equal(t, []notice.Payload{want}, announcer.Payloads)
 		return
 	}
 	require.Empty(t, announcer.Payloads)

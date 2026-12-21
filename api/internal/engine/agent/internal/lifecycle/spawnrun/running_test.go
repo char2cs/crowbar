@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
@@ -12,14 +14,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/processfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
 )
 
 func TestSpawnRunnerStartLaunchesATerminalRunner(t *testing.T) {
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := spawnrun.NewSpawnHarness(t)
 	runnerID, err := h.Runner.Start(context.Background(), "t1", "codex")
 	require.NoError(t, err)
 	require.NotEmpty(t, runnerID)
@@ -36,15 +34,15 @@ func TestSpawnRunnerStartLaunchesATerminalRunner(t *testing.T) {
 func TestSpawnRunnerStartFailures(t *testing.T) {
 	tests := []struct {
 		name      string
-		Providers *preparefix.FakeProviders
-		Terminal  *processfix.FakeTerminal
+		Providers *spawnrun.FakeProviders
+		Terminal  *spawnrun.FakeTerminal
 	}{
-		{name: "provider disabled", Providers: &preparefix.FakeProviders{RequireErr: errors.New("off")}, Terminal: &processfix.FakeTerminal{}},
-		{name: "terminal cannot create the command", Providers: &preparefix.FakeProviders{}, Terminal: &processfix.FakeTerminal{CreateErr: errors.New("x")}},
+		{name: "provider disabled", Providers: &spawnrun.FakeProviders{RequireErr: errors.New("off")}, Terminal: &spawnrun.FakeTerminal{}},
+		{name: "terminal cannot create the command", Providers: &spawnrun.FakeProviders{}, Terminal: &spawnrun.FakeTerminal{CreateErr: errors.New("x")}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			h := spawnrunfix.NewSpawnHarness(t)
+			h := spawnrun.NewSpawnHarness(t)
 			h.Providers, h.Terminal = tc.Providers, tc.Terminal
 			h.Wire(t)
 			_, err := h.Runner.Start(context.Background(), "t1", "codex")
@@ -56,13 +54,13 @@ func TestSpawnRunnerStartFailures(t *testing.T) {
 }
 
 func TestSpawnRunnerStartUnknownThread(t *testing.T) {
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := spawnrun.NewSpawnHarness(t)
 	_, err := h.Runner.Start(context.Background(), "nope", "codex")
 	require.Error(t, err)
 }
 
 func TestSpawnRunnerOpenSkipsThreadsWithoutATerminalSurface(t *testing.T) {
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := spawnrun.NewSpawnHarness(t)
 	runnerID, err := h.Runner.Open(context.Background(), "t1", "codex")
 	require.NoError(t, err)
 	require.Empty(t, runnerID)
@@ -70,7 +68,7 @@ func TestSpawnRunnerOpenSkipsThreadsWithoutATerminalSurface(t *testing.T) {
 }
 
 func TestSpawnRunnerSpawnUsesThePreallocatedRunnerID(t *testing.T) {
-	h := spawnrunfix.NewSpawnHarness(t)
+	h := spawnrun.NewSpawnHarness(t)
 	got, err := h.Runner.Spawn(context.Background(), "t1", "codex", spawnstep.SpawnInput{
 		RunnerID: "r-fixed", Selection: &selection.Selection{Model: "gpt", Effort: "high"},
 	})
