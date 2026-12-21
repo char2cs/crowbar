@@ -31,7 +31,7 @@ func newSwitchStages(
 		gate.Clear,
 		handoff.NewSwitchHandoff(root.feeds.windowing).Of,
 		displace.NewSwitchDisplace(live.table, orphans.Settle, root.runner.displacing).Displace,
-		root.spawnRunner.runner.Spawn,
+		root.spawnRunner.Runner.Spawn,
 		prepare.PlanLaunch,
 	)
 	return switchStages{

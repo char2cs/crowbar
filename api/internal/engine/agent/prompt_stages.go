@@ -65,7 +65,7 @@ func newPromptDeps(
 		SessionArgs:  plans,
 		RestartPlans: plans,
 		Paths:        ports.Paths,
-		Spawner:      promptSpawner{runner: root.spawnRunner.runner},
+		Spawner:      promptSpawner{runner: root.spawnRunner.Runner},
 		Displacer:    promptDisplacer{ender: root.runner.displacing},
 		API:          promptAPI{conns: live.conns},
 		Losses:       promptLosses{losses: root.runner.losses},

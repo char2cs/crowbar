@@ -155,7 +155,7 @@ func StagesOf(
 		Feed: s.feeds.streaming, Frames: s.feeds.frames, Briefing: s.feeds.briefing, Windowing: s.feeds.windowing,
 		Handoff: s.feeds.handoff, Hook: s.ingest.hook, Termwait: s.termwait,
 		Exits: s.runner.exits, Stop: s.stop.thread, Kill: s.stop.kill,
-		Sessions: s.sessions.sessions, Spawner: s.spawnRunner.runner, Switching: s.switching.provider,
+		Sessions: s.sessions.sessions, Spawner: s.spawnRunner.Runner, Switching: s.switching.provider,
 		Resume: s.switching.resume, Compact: s.compact.compact, Shellstop: s.compact.shellstop,
 		MoveRequest: s.moves.request, MoveCancel: s.moves.cancel, DueWatch: s.moves.watch,
 		Reconcile: s.moves.reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Revive: s.prompt.revive, Answer: s.prompt.answer,
@@ -285,7 +285,7 @@ func NewPromptLosses(a *Agent) promptLosses {
 }
 
 func NewPromptSpawner(a *Agent) promptSpawner {
-	return promptSpawner{runner: a.stages.spawnRunner.runner}
+	return promptSpawner{runner: a.stages.spawnRunner.Runner}
 }
 
 func NewPromptSubmitter(a *Agent) promptSubmitter {
