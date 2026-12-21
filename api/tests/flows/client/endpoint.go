@@ -97,7 +97,8 @@ func (e Endpoint) HTTPClient() *http.Client {
 	if e.secure {
 		roots, err := e.trustedRoots()
 		if err != nil {
-			return &http.Client{Transport: failedTransport{err: err}}
+			transport.DialTLSContext = func(context.Context, string, string) (net.Conn, error) { return nil, err }
+			return &http.Client{Transport: transport}
 		}
 		transport.TLSClientConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS13}
 	}
