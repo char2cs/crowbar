@@ -442,7 +442,7 @@ type checker struct {
 }
 
 func (c checker) Check(
-	owner string,
+	key string,
 	operation scope.Operation,
 ) error {
 	return c.failure
