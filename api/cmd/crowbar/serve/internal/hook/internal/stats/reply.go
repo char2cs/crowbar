@@ -1,6 +1,6 @@
 //go:build testhooks
 
-package probe
+package stats
 
 type statsReply struct {
 	Goroutines    int `json:"goroutines"`
