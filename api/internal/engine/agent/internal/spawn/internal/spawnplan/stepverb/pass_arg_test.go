@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnplan"
 
 	"github.com/stretchr/testify/assert"
@@ -30,7 +29,7 @@ func TestPassArg(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			plan := &spawn.Plan{}
 
-			err := spawnplan.Inject(probe(t, ""), template.Values{}, plan, []runstep.Step{{Verb: "pass_arg", Args: tc.args}})
+			err := spawnplan.Inject(probe(t, ""), template.Values{}, plan, []spawn.Step{{Verb: "pass_arg", Args: tc.args}})
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, plan.Argv)

@@ -3,7 +3,7 @@ package procenv_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/procenv"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/procenv"
 
 	"github.com/stretchr/testify/assert"
 )

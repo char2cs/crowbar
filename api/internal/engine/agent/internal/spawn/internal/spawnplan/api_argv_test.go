@@ -3,9 +3,9 @@ package spawnplan_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnplan"
 
 	"github.com/stretchr/testify/assert"
@@ -16,8 +16,8 @@ const apiProbe = "  args: ['--base']\n" +
 	"config_injection:\n  - pass_arg: { arg: -c, value: cfg }\n" +
 	"hooks_injection:\n  - pass_arg: { arg: -c, value: hooks }\n"
 
-func modelStep() []runstep.Step {
-	return []runstep.Step{{Verb: "pass_arg", Args: map[string]any{"arg": "--model", "value": "m"}}}
+func modelStep() []spawn.Step {
+	return []spawn.Step{{Verb: "pass_arg", Args: map[string]any{"arg": "--model", "value": "m"}}}
 }
 
 func TestAPIServeArgv(t *testing.T) {
@@ -46,7 +46,7 @@ func TestAPIArgv_AbsentForAHooksOnlyDescriptor(t *testing.T) {
 
 func TestAPIArgv_AnUnknownVerbIsAbsent(t *testing.T) {
 	d := probe(t, apiProbe)
-	bad := []runstep.Step{{Verb: "telepathy"}}
+	bad := []spawn.Step{{Verb: "telepathy"}}
 
 	_, serve := spawnplan.APIServeArgv(d, template.Values{}, bad)
 	_, attach := spawnplan.APIAttachArgv(d, template.Values{}, bad)

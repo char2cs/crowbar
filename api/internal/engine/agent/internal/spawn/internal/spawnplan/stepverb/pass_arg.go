@@ -2,7 +2,7 @@ package stepverb
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnarg"
 )
 
 const (
@@ -12,7 +12,7 @@ const (
 )
 
 func passArg(
-	args runstep.StepArgs,
+	args spawnarg.StepArgs,
 	plan *spawn.Plan,
 ) error {
 	if args.Present(argKeyPositional) {

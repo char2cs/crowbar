@@ -9,8 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/probeexec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnarg"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runproc"
 	"github.com/char2cs/crowbar/api/internal/testutil/process"
 
@@ -28,8 +27,8 @@ func helperRunner(
 	t *testing.T,
 	mode string,
 	payload string,
-	options runproc.RunnerOptions,
-) *runproc.Runner {
+	options spawnarg.RunnerOptions,
+) runproc.Runner {
 	t.Helper()
 	options.Executable = os.Args[0]
 	if options.Cwd == "" {
@@ -53,11 +52,11 @@ func TestRunner_Run_Output(t *testing.T) {
 		name    string
 		mode    string
 		payload string
-		options runproc.RunnerOptions
+		options spawnarg.RunnerOptions
 		want    string
 	}{
 		{name: "stdout", mode: "stdout", payload: "hello world", want: "hello world"},
-		{name: "requested directory", mode: "pwd", options: runproc.RunnerOptions{Cwd: dir}, want: resolved},
+		{name: "requested directory", mode: "pwd", options: spawnarg.RunnerOptions{Cwd: dir}, want: resolved},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -74,11 +73,11 @@ func TestRunner_Run_Failures(t *testing.T) {
 		name    string
 		mode    string
 		payload string
-		options runproc.RunnerOptions
+		options spawnarg.RunnerOptions
 		is      error
 	}{
-		{name: "stdout beyond the ceiling", mode: "flood", payload: "64", options: runproc.RunnerOptions{MaxStdout: 4096}, is: runproc.ErrOutputLimit},
-		{name: "stderr beyond the ceiling", mode: "stderr", payload: strings.Repeat("e", 4096), options: runproc.RunnerOptions{MaxStderr: 16}, is: runproc.ErrOutputLimit},
+		{name: "stdout beyond the ceiling", mode: "flood", payload: "64", options: spawnarg.RunnerOptions{MaxStdout: 4096}, is: runproc.ErrOutputLimit},
+		{name: "stderr beyond the ceiling", mode: "stderr", payload: strings.Repeat("e", 4096), options: spawnarg.RunnerOptions{MaxStderr: 16}, is: runproc.ErrOutputLimit},
 		{name: "non-zero exit", mode: "exit", payload: "3", is: runproc.ErrCommandFailed},
 	}
 	for _, tc := range tests {
@@ -91,7 +90,7 @@ func TestRunner_Run_Failures(t *testing.T) {
 }
 
 func TestRunner_Run_MissingExecutableIsUnavailable(t *testing.T) {
-	runner := runproc.NewRunner(runproc.RunnerOptions{
+	runner := runproc.NewRunner(spawnarg.RunnerOptions{
 		Executable: filepath.Join(t.TempDir(), "definitely-not-here"),
 		MaxStdout:  budgetLimit,
 		MaxStderr:  budgetLimit,
@@ -103,7 +102,7 @@ func TestRunner_Run_MissingExecutableIsUnavailable(t *testing.T) {
 }
 
 func TestRunner_Run_NonZeroExitCarriesTheCodeAndNeverLeaksThePath(t *testing.T) {
-	_, err := helperRunner(t, "exit", "3", runproc.RunnerOptions{}).Run(context.Background(), nil)
+	_, err := helperRunner(t, "exit", "3", spawnarg.RunnerOptions{}).Run(context.Background(), nil)
 
 	var exitErr *runproc.ExitError
 	require.ErrorAs(t, err, &exitErr)
@@ -115,7 +114,7 @@ func TestRunner_Run_ACancelledContextIsReportedAsCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, err := helperRunner(t, "block", "", runproc.RunnerOptions{}).Run(ctx, nil)
+	_, err := helperRunner(t, "block", "", spawnarg.RunnerOptions{}).Run(ctx, nil)
 
 	assert.ErrorIs(t, err, context.Canceled)
 }
@@ -124,7 +123,7 @@ func TestRunner_Run_APassedDeadlineIsReportedAsExceeded(t *testing.T) {
 	ctx, cancel := context.WithDeadline(context.Background(), time.Unix(0, 0))
 	defer cancel()
 
-	_, err := helperRunner(t, "block", "", runproc.RunnerOptions{}).Run(ctx, nil)
+	_, err := helperRunner(t, "block", "", spawnarg.RunnerOptions{}).Run(ctx, nil)
 
 	assert.ErrorIs(t, err, context.DeadlineExceeded)
 }
@@ -160,7 +159,7 @@ func TestRunner_Run_AcquireIsHeldForTheCommandAndAlwaysReleased(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			held := &permits{}
-			runner := helperRunner(t, tc.mode, tc.payload, runproc.RunnerOptions{Acquire: held.acquire})
+			runner := helperRunner(t, tc.mode, tc.payload, spawnarg.RunnerOptions{Acquire: held.acquire})
 
 			_, err := runner.Run(context.Background(), nil)
 
@@ -174,13 +173,8 @@ func TestRunner_Run_AcquireRefusalRunsNoCommand(t *testing.T) {
 	sentinel := errors.New("budget exhausted")
 	held := &permits{refuse: sentinel}
 
-	_, err := helperRunner(t, "exit", "9", runproc.RunnerOptions{Acquire: held.acquire}).Run(context.Background(), nil)
+	_, err := helperRunner(t, "exit", "9", spawnarg.RunnerOptions{Acquire: held.acquire}).Run(context.Background(), nil)
 
 	require.ErrorIs(t, err, sentinel)
 	assert.Zero(t, held.released)
 }
-
-var (
-	_ discovery.ModelExecutor = (*probeexec.Executor)(nil)
-	_ discovery.SlashExecutor = (*probeexec.Executor)(nil)
-)

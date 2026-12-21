@@ -15,7 +15,7 @@ type discoveryStages struct {
 
 func newDiscoveryStages(
 	ports Ports,
-	probes *spawn.ProbeExecutor,
+	probes spawn.ProbeExecutor,
 	manifestDoc []byte,
 ) discoveryStages {
 	paths := discovery.ModelPaths{Select: mapping.Select, Field: mapping.Field}

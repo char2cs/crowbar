@@ -1,24 +1,26 @@
 package spawn
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnarg"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/probeexec"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runproc"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
 )
 
-type Acquire = runproc.Acquire
+type Acquire = spawnarg.Acquire
 
-type AliasDescriptor = runstep.AliasDescriptor
+type AliasDescriptor = descriptor.Descriptor
 
-type AliasDescriptorInjectStep = runstep.AliasDescriptorInjectStep
+type AliasDescriptorInjectStep = descriptor.InjectStep
 
-const DescriptorAPIDeliveryHTTP = runstep.DescriptorAPIDeliveryHTTP
+const DescriptorAPIDeliveryHTTP = descriptor.APIDeliveryHTTP
 
-const DescriptorAPIDeliveryWebsocket = runstep.DescriptorAPIDeliveryWebsocket
+const DescriptorAPIDeliveryWebsocket = descriptor.APIDeliveryWebsocket
 
-const DescriptorChannelAPI = runstep.DescriptorChannelAPI
+const DescriptorChannelAPI = descriptor.ChannelAPI
 
-const DescriptorChannelHooks = runstep.DescriptorChannelHooks
+const DescriptorChannelHooks = descriptor.ChannelHooks
 
 type ProbeCall = probeexec.Call
 
@@ -28,6 +30,6 @@ type ProbeExecutor = probeexec.Executor
 
 type Runner = runproc.Runner
 
-type RunnerOptions = runproc.RunnerOptions
+type RunnerOptions = spawnarg.RunnerOptions
 
-type Step = runstep.Step
+type Step = modelspawn.Step

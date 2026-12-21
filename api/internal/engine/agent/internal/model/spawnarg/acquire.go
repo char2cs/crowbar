@@ -1,4 +1,4 @@
-package runproc
+package spawnarg
 
 import "context"
 

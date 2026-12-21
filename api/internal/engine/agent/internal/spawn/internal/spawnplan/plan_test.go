@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnplan"
 
 	"github.com/stretchr/testify/assert"
@@ -50,7 +50,7 @@ func TestPlan_Argv(t *testing.T) {
 	tests := []struct {
 		name  string
 		extra string
-		steps []runstep.Step
+		steps []spawn.Step
 		want  []string
 	}{
 		{
@@ -62,7 +62,7 @@ func TestPlan_Argv(t *testing.T) {
 			name: "mcp steps precede config steps precede extras",
 			extra: "mcp_injection:\n  - pass_arg: { arg: --mcp-config, value: '{}' }\n" +
 				"config_injection:\n  - pass_arg: { arg: --settings, value: s.json }\n",
-			steps: []runstep.Step{{Verb: "pass_arg", Args: map[string]any{"positional": "--"}}},
+			steps: []spawn.Step{{Verb: "pass_arg", Args: map[string]any{"positional": "--"}}},
 			want:  []string{"--mcp-config", "{}", "--settings", "s.json", "--"},
 		},
 		{
@@ -185,7 +185,7 @@ func TestPlan_WriteFileFailureCleansUpAndReports(t *testing.T) {
 func TestPlan_ShippedProviders(t *testing.T) {
 	tests := []struct {
 		id    string
-		steps []runstep.Step
+		steps []spawn.Step
 	}{
 		{id: "claude"},
 		{id: "codex"},

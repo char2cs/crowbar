@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/procenv"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/procenv"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,7 +15,7 @@ import (
 func TestResolveExecutable_AbsolutePathIsUsedVerbatim(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "claude")
 
-	assert.Equal(t, path, procenv.ResolveExecutable(path, nil))
+	assert.Equal(t, path, procenv.ResolveExecutable(path, nil, fallbackToMarker))
 }
 
 func TestResolveExecutable_SearchesTheChildPathSkippingDirectoriesAndNonExecutables(t *testing.T) {
@@ -35,7 +35,7 @@ func TestResolveExecutable_SearchesTheChildPathSkippingDirectoriesAndNonExecutab
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, target, procenv.ResolveExecutable("fakecli", []string{"PATH=" + tc.path}))
+			assert.Equal(t, target, procenv.ResolveExecutable("fakecli", []string{"PATH=" + tc.path}, fallbackToMarker))
 		})
 	}
 }
@@ -50,7 +50,9 @@ func TestResolveExecutable_FallsBackToTheWellKnownDirectories(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.NotEmpty(t, procenv.ResolveExecutable("definitely-not-installed-cli", tc.environ))
+			assert.Equal(t, "fallback/definitely-not-installed-cli", procenv.ResolveExecutable("definitely-not-installed-cli", tc.environ, fallbackToMarker))
 		})
 	}
 }
+
+func fallbackToMarker(name string) string { return "fallback/" + name }

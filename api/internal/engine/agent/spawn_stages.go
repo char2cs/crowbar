@@ -9,7 +9,7 @@ import (
 )
 
 type spawnStages struct {
-	probes      *spawn.ProbeExecutor
+	probes      spawn.ProbeExecutor
 	launcher    port.Launcher
 	injector    mcpinject.Injector
 	attachments attachment.Service

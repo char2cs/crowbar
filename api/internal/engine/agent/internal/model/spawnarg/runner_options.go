@@ -1,4 +1,4 @@
-package runproc
+package spawnarg
 
 type RunnerOptions struct {
 	Executable string

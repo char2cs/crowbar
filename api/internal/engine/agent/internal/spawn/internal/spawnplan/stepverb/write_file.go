@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnarg"
 )
 
 const (
@@ -22,7 +22,7 @@ const (
 )
 
 func writeFile(
-	args runstep.StepArgs,
+	args spawnarg.StepArgs,
 	_ *spawn.Plan,
 ) error {
 	path := args.String(fileKeyPath)

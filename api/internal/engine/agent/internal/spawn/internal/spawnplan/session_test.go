@@ -13,36 +13,38 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
-func TestRefusedResume(t *testing.T) {
-	const want = "No conversation found with session ID: abc"
-	tests := []struct {
-		name     string
-		id       string
-		exit     int
-		screen   string
-		wantLine string
-		refused  bool
-	}{
-		{name: "line under the declared exit code", id: "claude", exit: 1, screen: "loading\n  " + want + "  \nbye\n", wantLine: want, refused: true},
-		{name: "exit without the line", id: "claude", exit: 1, screen: "Killed"},
-		{name: "line under another exit code", id: "claude", exit: 143, screen: want},
-		{name: "wrapped across rows at 80 columns", id: "claude", exit: 1, screen: strings.Repeat("0", 60) + "No conversation foun\nd with session ID: abc\n\n\n", wantLine: strings.Repeat("0", 60) + want, refused: true},
-		{name: "wrapped at 20 columns", id: "claude", exit: 1, screen: "Fatal error: No conv\nersation found with\nsession ID: abc\n", wantLine: "Fatal error: " + want, refused: true},
-		{name: "wrapped needle under another exit code", id: "claude", exit: 143, screen: "No conversation found\nwith session ID: abc\n"},
-		{name: "codex", id: "codex", exit: 1, screen: "Error: no rollout found for thread id 019a", wantLine: "Error: no rollout found for thread id 019a", refused: true},
+func rowContaining(
+	output string,
+	needle string,
+) (
+	string,
+	bool,
+) {
+	for _, row := range strings.Split(output, "\n") {
+		if strings.Contains(row, needle) {
+			return row, true
+		}
 	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			line, refused := spawnplan.RefusedResume(shipped(t, tc.id), tc.exit, tc.screen)
+	return "", false
+}
 
-			assert.Equal(t, tc.refused, refused)
-			assert.Equal(t, tc.wantLine, line)
-		})
-	}
+func TestRefusedResume_AnExitCodeAndANeedleRefuseTheResume(t *testing.T) {
+	const want = "No conversation found with session ID: abc"
+
+	line, refused := spawnplan.RefusedResume(shipped(t, "claude"), 1, "loading\n"+want+"\nbye\n", rowContaining)
+
+	assert.True(t, refused)
+	assert.Equal(t, want, line)
+}
+
+func TestRefusedResume_AnotherExitCodeNeverRefuses(t *testing.T) {
+	_, refused := spawnplan.RefusedResume(shipped(t, "claude"), 143, "No conversation found with session ID: abc", rowContaining)
+
+	assert.False(t, refused)
 }
 
 func TestRefusedResume_ADescriptorDeclaringNoRefusalNeverRefuses(t *testing.T) {
-	_, refused := spawnplan.RefusedResume(probe(t, ""), 1, "No conversation found with session ID: abc")
+	_, refused := spawnplan.RefusedResume(probe(t, ""), 1, "No conversation found with session ID: abc", rowContaining)
 
 	assert.False(t, refused)
 }

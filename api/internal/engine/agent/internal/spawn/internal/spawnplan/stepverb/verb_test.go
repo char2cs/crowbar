@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnplan"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/stepverb"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnplan/stepverb"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

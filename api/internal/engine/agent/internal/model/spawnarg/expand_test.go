@@ -1,11 +1,11 @@
-package runstep_test
+package spawnarg_test
 
 import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnarg"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -46,7 +46,7 @@ func TestExpand(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, runstep.Expand(tc.text, tc.ctx))
+			assert.Equal(t, tc.want, spawnarg.Expand(tc.text, tc.ctx))
 		})
 	}
 }
