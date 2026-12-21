@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -58,7 +59,7 @@ func newImportsRig(
 		Folders: folderport.FoldersPorts{
 			Lister: rig.world, Threads: threadReader{world: rig.world}, Spaces: spaceReader{world: rig.world},
 		},
-		Operations: contract.OperationsPorts{Starter: rig.starter},
+		Operations: operationhost.OperationsPorts{Starter: rig.starter},
 		Random:     bytes.NewReader([]byte{1, 0, 0, 0, 0, 0, 0, 0}),
 		Status:     rig.statuses,
 		Directory:  forgeDirectory(),

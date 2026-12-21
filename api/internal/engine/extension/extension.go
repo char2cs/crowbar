@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
@@ -63,8 +64,8 @@ type extension struct {
 	decorations   *decoration.Store
 	constraints   *constraint.Store
 	hosts         *host.Table
-	handoff       *contract.MigrationStore
-	migrations    *contract.MigrationTransaction
+	handoff       *migrationhost.MigrationStore
+	migrations    *migrationhost.MigrationTransaction
 	operations    *supplier.Ledger
 	opened        *space.Set
 	imports       contract.ImportPorts
@@ -89,7 +90,7 @@ func New(
 	engine Extension,
 ) {
 	clock := clock.NewWall()
-	handoff := contract.NewMigrationStore(ports.Stores.Migration)
+	handoff := migrationhost.NewMigrationStore(ports.Stores.Migration)
 	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	impl := &extension{
@@ -111,7 +112,7 @@ func New(
 		constraints:   constraint.New(ports.Stores.Constraints),
 		hosts:         host.NewTable(),
 		handoff:       handoff,
-		migrations:    contract.NewMigrationTransaction(handoff),
+		migrations:    migrationhost.NewMigrationTransaction(handoff),
 		operations:    supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher),
 		opened:        space.NewSet(),
 		clock:         clock,

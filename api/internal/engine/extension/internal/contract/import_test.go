@@ -24,7 +24,7 @@ func newInteropImport(
 	return contract.NewInteropImport("deploy", interop, callstate.NewCallStates())
 }
 
-func boundCall(
+func BoundCall(
 	t *testing.T,
 ) context.Context {
 	t.Helper()
@@ -40,8 +40,8 @@ func TestInteropImportCall(t *testing.T) {
 		wantOk     string
 		wantServed int
 	}{
-		{name: "a bound call is served", ctx: boundCall, function: "pull-request-for", wantServed: 1, wantOk: `{"ok":1}`},
-		{name: "an unlisted function fails the call", ctx: boundCall, function: "nope", wantFailed: true},
+		{name: "a bound call is served", ctx: BoundCall, function: "pull-request-for", wantServed: 1, wantOk: `{"ok":1}`},
+		{name: "an unlisted function fails the call", ctx: BoundCall, function: "nope", wantFailed: true},
 		{name: "an unbound call fails", ctx: func(*testing.T) context.Context { return context.Background() }, function: "pull-request-for", wantFailed: true},
 	}
 	for _, tt := range tests {
@@ -86,7 +86,7 @@ func TestInteropImportCarriesTheBoundChain(t *testing.T) {
 	chain, err := descend([]extension.ID{"outer"})
 	require.NoError(t, err)
 
-	_, err = imported.Call(bound.BindChain(boundCall(t), chain), forge, "pull-request-for", `{}`)
+	_, err = imported.Call(bound.BindChain(BoundCall(t), chain), forge, "pull-request-for", `{}`)
 
 	require.NoError(t, err)
 	require.Equal(t, 3, providers.served[0].chain.Depth())

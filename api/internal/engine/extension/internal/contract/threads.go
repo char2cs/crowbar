@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
@@ -50,7 +51,7 @@ func (t *Threads) authorize(
 	call model.Context,
 	err error,
 ) {
-	call, err = boundCall(ctx)
+	call, err = operationhost.BoundCall(ctx)
 	if err != nil {
 		return model.Context{}, err
 	}

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persisted"
 	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
@@ -15,7 +15,7 @@ type atomic struct {
 
 func NewAtomic(
 	base portstore.Atomic[persisted.RevisionRecord, string],
-) contract.EmitAtomic {
+) eventhost.EmitAtomic {
 	return atomic{base: base}
 }
 

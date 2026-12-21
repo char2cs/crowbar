@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -31,7 +32,7 @@ func (t *Threads) get(
 	wired wittypes.ThreadInfo,
 	err error,
 ) {
-	call, err := boundCall(ctx)
+	call, err := operationhost.BoundCall(ctx)
 	if err != nil {
 		return wittypes.ThreadInfo{}, err
 	}
@@ -81,7 +82,7 @@ func (t *Threads) list(
 	listed []wittypes.ThreadInfo,
 	err error,
 ) {
-	call, err := boundCall(ctx)
+	call, err := operationhost.BoundCall(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -6,24 +6,23 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
 )
 
 type records struct {
 	mu    sync.Mutex
-	items map[string]contract.MigrationRecord
+	items map[string]migrationhost.MigrationRecord
 }
 
 func (r *records) FindByKey(
 	_ context.Context,
 	id string,
 ) (
-	*contract.MigrationRecord,
+	*migrationhost.MigrationRecord,
 	error,
 ) {
 	r.mu.Lock()
@@ -37,7 +36,7 @@ func (r *records) FindByKey(
 
 func (r *records) Save(
 	_ context.Context,
-	item contract.MigrationRecord,
+	item migrationhost.MigrationRecord,
 ) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -77,7 +76,7 @@ func TestHandoff_PutKeepsEntriesPerOwner(t *testing.T) {
 }
 
 func (c handoffCase) check(t *testing.T) {
-	held := &records{items: map[string]contract.MigrationRecord{}}
+	held := &records{items: map[string]migrationhost.MigrationRecord{}}
 	handoff := migration.NewHandoff(held, extension.ID("git"))
 	for _, put := range c.puts {
 		require.NoError(t, handoff.Put(context.Background(), put[0], []byte(put[1])))
