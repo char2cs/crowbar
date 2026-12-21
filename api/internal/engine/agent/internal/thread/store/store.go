@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/projection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/table"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/recordtable"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
@@ -23,7 +23,7 @@ const (
 
 type Store struct {
 	ax      asynx.Asynx[modelrecord.Record]
-	rows    table.Records
+	records recordtable.Records
 	changes changes
 }
 
@@ -38,7 +38,7 @@ func New(
 	records *Store,
 	err error,
 ) {
-	held, err := table.Open(ctx, db)
+	held, err := recordtable.Open(ctx, db)
 	if err != nil {
 		return nil, err
 	}
@@ -53,7 +53,7 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("thread: records: build: %w", err)
 	}
-	stored := &Store{ax: ax, rows: held}
+	stored := &Store{ax: ax, records: held}
 	if err := stored.heal(ctx, events); err != nil {
 		return nil, err
 	}

@@ -1,10 +1,10 @@
-package table_test
+package recordtable_test
 
 import (
 	"database/sql"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/table"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/recordtable"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -27,12 +27,12 @@ func openDB(
 func openRows(
 	t *testing.T,
 ) (
-	table.Records,
+	recordtable.Records,
 	*sql.DB,
 ) {
 	t.Helper()
 	db := openDB(t)
-	rows, err := table.Open(t.Context(), db)
+	rows, err := recordtable.Open(t.Context(), db)
 	require.NoError(t, err)
 	return rows, db
 }
@@ -40,8 +40,8 @@ func openRows(
 func TestOpen_CreatesTheTablesOnceAndTwice(t *testing.T) {
 	db := openDB(t)
 
-	_, firstErr := table.Open(t.Context(), db)
-	rows, secondErr := table.Open(t.Context(), db)
+	_, firstErr := recordtable.Open(t.Context(), db)
+	rows, secondErr := recordtable.Open(t.Context(), db)
 	empty, emptyErr := rows.Empty(t.Context())
 
 	require.NoError(t, firstErr)

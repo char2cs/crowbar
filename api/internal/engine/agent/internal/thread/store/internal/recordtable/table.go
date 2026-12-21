@@ -1,4 +1,4 @@
-package table
+package recordtable
 
 import (
 	"context"

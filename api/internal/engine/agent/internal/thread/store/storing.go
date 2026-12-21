@@ -35,7 +35,7 @@ func (r *Store) Forget(
 	ctx context.Context,
 	id string,
 ) error {
-	gone, err := r.rows.Find(ctx, id)
+	gone, err := r.records.Find(ctx, id)
 	if err != nil {
 		return fmt.Errorf("thread: records: forget %s: %w", id, err)
 	}
@@ -67,7 +67,7 @@ func (r *Store) Get(
 	modelrecord.Record,
 	error,
 ) {
-	return r.rows.Find(ctx, id)
+	return r.records.Find(ctx, id)
 }
 
 func (r *Store) Deleted(
@@ -77,7 +77,7 @@ func (r *Store) Deleted(
 	bool,
 	error,
 ) {
-	return r.rows.Deleted(ctx, id)
+	return r.records.Deleted(ctx, id)
 }
 
 func (r *Store) List(
@@ -86,7 +86,7 @@ func (r *Store) List(
 	[]modelrecord.Record,
 	error,
 ) {
-	return r.rows.List(ctx)
+	return r.records.List(ctx)
 }
 
 func (r *Store) ListBySpace(
@@ -96,7 +96,7 @@ func (r *Store) ListBySpace(
 	[]modelrecord.Record,
 	error,
 ) {
-	return r.rows.ListBySpace(ctx, spaceID)
+	return r.records.ListBySpace(ctx, spaceID)
 }
 
 func (r *Store) Shutdown(
@@ -119,7 +119,7 @@ func (r *Store) heal(
 	events asynxModels.Store,
 ) error {
 	aggregates, listable := events.(lister)
-	empty, err := r.rows.Empty(ctx)
+	empty, err := r.records.Empty(ctx)
 	if err != nil {
 		return err
 	}
@@ -155,5 +155,5 @@ func (r *Store) healOne(
 		slog.ErrorContext(ctx, "thread: records: heal skipped an unreplayable thread", "id", id, "err", err)
 		return nil
 	}
-	return r.rows.Put(ctx, record)
+	return r.records.Put(ctx, record)
 }
