@@ -8,12 +8,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/emit"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persisted"
 	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 type transaction struct {
-	portstore.Tx[decoration.RevisionRecord, string]
+	portstore.Tx[persisted.RevisionRecord, string]
 	native any
 }
 
@@ -28,7 +28,7 @@ type base struct {
 
 func (b base) Atomically(
 	_ context.Context,
-	fn func(tx portstore.Tx[decoration.RevisionRecord, string]) error,
+	fn func(tx portstore.Tx[persisted.RevisionRecord, string]) error,
 ) error {
 	if b.failure != nil {
 		return b.failure

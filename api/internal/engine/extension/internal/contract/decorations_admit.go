@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -21,12 +21,12 @@ const (
 
 func (d *Decorations) admit(
 	ctx context.Context,
-	key decoration.Key,
+	key subject.Key,
 	items []wittypes.Decoration,
 ) (
 	err error,
 ) {
-	if key.Target.Kind == decoration.TargetPanel && !d.ports.Panels.Owns(d.owner, key.Target.ID) {
+	if key.Target.Kind == subject.TargetPanel && !d.ports.Panels.Owns(d.owner, key.Target.ID) {
 		return fault.Invalid{Reason: fmt.Sprintf(foreignPanel, key.Target.ID)}
 	}
 	for _, item := range items {
@@ -43,7 +43,7 @@ func (d *Decorations) admit(
 
 func (d *Decorations) admitBadge(
 	ctx context.Context,
-	key decoration.Key,
+	key subject.Key,
 	badge wittypes.Badge,
 ) (
 	err error,
@@ -52,7 +52,7 @@ func (d *Decorations) admitBadge(
 		return d.admitLead(ctx, key)
 	}
 	dimming := badge.Tone == wittypes.ToneMuted && badge.Text == nil && badge.Icon == nil
-	if dimming && key.Target.Kind == decoration.TargetFile {
+	if dimming && key.Target.Kind == subject.TargetFile {
 		return d.admitDim(ctx, key)
 	}
 	return nil
@@ -60,11 +60,11 @@ func (d *Decorations) admitBadge(
 
 func (d *Decorations) admitLead(
 	ctx context.Context,
-	key decoration.Key,
+	key subject.Key,
 ) (
 	err error,
 ) {
-	if key.Target.Kind != decoration.TargetFolder {
+	if key.Target.Kind != subject.TargetFolder {
 		return fault.Invalid{Reason: leadNeedsOwn}
 	}
 	_, err = ownedFolder(ctx, d.ports.Folders, d.owner, key.Space, key.Target.ID)
@@ -76,7 +76,7 @@ func (d *Decorations) admitLead(
 
 func (d *Decorations) admitDim(
 	ctx context.Context,
-	key decoration.Key,
+	key subject.Key,
 ) (
 	err error,
 ) {

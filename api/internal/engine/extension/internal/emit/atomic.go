@@ -5,16 +5,16 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persisted"
 	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 type atomic struct {
-	base portstore.Atomic[decoration.RevisionRecord, string]
+	base portstore.Atomic[persisted.RevisionRecord, string]
 }
 
 func NewAtomic(
-	base portstore.Atomic[decoration.RevisionRecord, string],
+	base portstore.Atomic[persisted.RevisionRecord, string],
 ) contract.EmitAtomic {
 	return atomic{base: base}
 }
@@ -23,7 +23,7 @@ func (a atomic) Atomically(
 	ctx context.Context,
 	fn func(native any) error,
 ) error {
-	err := a.base.Atomically(ctx, func(tx portstore.Tx[decoration.RevisionRecord, string]) error {
+	err := a.base.Atomically(ctx, func(tx portstore.Tx[persisted.RevisionRecord, string]) error {
 		return fn(tx.Native())
 	})
 	if err != nil {

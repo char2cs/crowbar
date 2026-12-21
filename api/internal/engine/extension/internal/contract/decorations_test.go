@@ -5,28 +5,28 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type memoryDecorations struct {
-	items   map[decoration.Key][]decoration.Item
+	items   map[subject.Key][]stored.Item
 	failure error
 }
 
 func (m *memoryDecorations) Get(
 	_ context.Context,
-	key decoration.Key,
+	key subject.Key,
 ) (
-	[]decoration.Item,
+	[]stored.Item,
 	error,
 ) {
 	return m.items[key], m.failure
@@ -34,8 +34,8 @@ func (m *memoryDecorations) Get(
 
 func (m *memoryDecorations) Set(
 	_ context.Context,
-	key decoration.Key,
-	items []decoration.Item,
+	key subject.Key,
+	items []stored.Item,
 ) error {
 	m.items[key] = items
 	return m.failure
@@ -43,7 +43,7 @@ func (m *memoryDecorations) Set(
 
 func (m *memoryDecorations) Clear(
 	_ context.Context,
-	key decoration.Key,
+	key subject.Key,
 ) error {
 	delete(m.items, key)
 	return m.failure
@@ -69,7 +69,7 @@ func newDecorationRig() (
 	rig *decorationRig,
 ) {
 	rig = &decorationRig{
-		store: &memoryDecorations{items: map[decoration.Key][]decoration.Item{}},
+		store: &memoryDecorations{items: map[subject.Key][]stored.Item{}},
 		folders: &memoryFolders{owned: []folder.Folder{
 			{ID: "repo-1", Path: "/src/crowbar"},
 			{ID: "no-path"},
@@ -86,11 +86,11 @@ func newDecorationRig() (
 }
 
 func rowKey(
-	kind decoration.TargetKind,
+	kind subject.TargetKind,
 	id string,
 	surface string,
-) decoration.Key {
-	return decoration.Key{Owner: owner, Space: "space-1", Target: decoration.Target{Kind: kind, ID: id}, Surface: surface}
+) subject.Key {
+	return subject.Key{Owner: owner, Space: "space-1", Target: subject.Target{Kind: kind, ID: id}, Surface: surface}
 }
 
 func subtitle(
@@ -134,7 +134,7 @@ func TestDecorationsSetKeysByOwnerSpaceTargetAndSurface(t *testing.T) {
 	_, err := rig.imports.Set(callContext(), wittypes.TargetFile{Value: witabi.Tuple2[string, string]{F0: "space-1", F1: "/src/a.go"}}, "row.badges", []wittypes.Decoration{wittypes.DecorationBadge{Value: wittypes.Badge{Text: ptr("A")}}})
 
 	require.NoError(t, err)
-	require.Contains(t, rig.store.items, rowKey(decoration.TargetFile, "/src/a.go", "row.badges"))
+	require.Contains(t, rig.store.items, rowKey(subject.TargetFile, "/src/a.go", "row.badges"))
 }
 
 func TestDecorationsClear(t *testing.T) {
@@ -150,7 +150,7 @@ func TestDecorationsClear(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rig := newDecorationRig()
-			rig.store.items[rowKey(decoration.TargetFolder, "repo-1", "row.subtitle")] = []decoration.Item{{Kind: decoration.KindSubtitle, Data: []byte(`{}`)}}
+			rig.store.items[rowKey(subject.TargetFolder, "repo-1", "row.subtitle")] = []stored.Item{{Kind: subject.KindSubtitle, Data: []byte(`{}`)}}
 
 			result, err := rig.imports.Clear(tt.open(), wittypes.TargetFolder{Value: "repo-1"}, "row.subtitle")
 

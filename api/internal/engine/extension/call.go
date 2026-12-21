@@ -9,20 +9,19 @@ import (
 	"math"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
-
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -338,7 +337,7 @@ func (e *extension) DeleteTarget(
 	kind string,
 	id string,
 ) error {
-	return e.decorations.DeleteTarget(ctx, space, decoration.Target{Kind: decoration.TargetKind(kind), ID: id})
+	return e.decorations.DeleteTarget(ctx, space, subject.Target{Kind: subject.TargetKind(kind), ID: id})
 }
 
 func (e *extension) Tools(
@@ -355,7 +354,7 @@ func (e *extension) Decorations(
 	ctx context.Context,
 	spaceID string,
 ) (
-	snapshot decoration.Snapshot,
+	snapshot stored.Snapshot,
 	err error,
 ) {
 	return e.decorations.Snapshot(ctx, spaceID)

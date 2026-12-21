@@ -6,7 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -28,7 +29,7 @@ func (d *Decorations) key(
 	target wittypes.Target,
 	surface string,
 ) (
-	key decoration.Key,
+	key subject.Key,
 	err error,
 ) {
 	built, bound := Bound(ctx)
@@ -39,7 +40,7 @@ func (d *Decorations) key(
 	if err != nil {
 		return key, err
 	}
-	return decoration.Key{Owner: d.owner, Space: built.SpaceID, Target: converted, Surface: surface}, nil
+	return subject.Key{Owner: d.owner, Space: built.SpaceID, Target: converted, Surface: surface}, nil
 }
 
 func (d *Decorations) Get(
@@ -99,7 +100,7 @@ func (d *Decorations) set(
 	if err = d.admit(ctx, key, items); err != nil {
 		return err
 	}
-	converted := make([]decoration.Item, 0, len(items))
+	converted := make([]stored.Item, 0, len(items))
 	for _, item := range items {
 		next, convertErr := decorationItem(item)
 		if convertErr != nil {

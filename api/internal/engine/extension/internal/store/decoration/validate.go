@@ -6,11 +6,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
 func validate(
-	key Key,
-	items []Item,
+	key subject.Key,
+	items []stored.Item,
 ) (
 	payload json.RawMessage,
 	err error,
@@ -32,9 +34,9 @@ func validate(
 }
 
 func validateKey(
-	key Key,
+	key subject.Key,
 ) error {
-	targetComplete := key.Space != "" && key.Target.ID != "" && key.Target.Kind.known()
+	targetComplete := key.Space != "" && key.Target.ID != "" && key.Target.Kind.Known()
 	if !targetComplete {
 		return fault.Invalid{Reason: "target is incomplete"}
 	}
@@ -46,7 +48,7 @@ func validateKey(
 
 func validateKinds(
 	surface string,
-	items []Item,
+	items []stored.Item,
 ) error {
 	want, _ := surfaceKind(surface)
 	for _, item := range items {
@@ -55,4 +57,35 @@ func validateKinds(
 		}
 	}
 	return nil
+}
+
+const (
+	surfaceRowSubtitle    = "row.subtitle"
+	surfaceRowBadges      = "row.badges"
+	surfaceThreadChips    = "thread-header.chips"
+	surfaceThreadNotices  = "thread.notices"
+	surfaceRowActions     = "row.actions"
+	surfaceSpaceActions   = "space.actions"
+	surfaceComposerAction = "composer.actions"
+)
+
+func surfaceKind(
+	surface string,
+) (
+	subject.Kind,
+	bool,
+) {
+	switch surface {
+	case surfaceRowSubtitle:
+		return subject.KindSubtitle, true
+	case surfaceRowBadges:
+		return subject.KindBadge, true
+	case surfaceThreadChips:
+		return subject.KindChip, true
+	case surfaceThreadNotices:
+		return subject.KindNotice, true
+	case surfaceRowActions, surfaceSpaceActions, surfaceComposerAction:
+		return subject.KindActions, true
+	}
+	return "", false
 }
