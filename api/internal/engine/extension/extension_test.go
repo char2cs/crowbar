@@ -24,39 +24,29 @@ import (
 	"testing"
 	"time"
 
-	runguest "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
-
-	"github.com/char2cs/crowbar/api/internal/domain/catalogue"
-	"github.com/char2cs/crowbar/api/internal/domain/constraint"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
-	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
-	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/domain/pull"
-	"github.com/char2cs/crowbar/api/internal/domain/slot"
-	"github.com/char2cs/crowbar/api/internal/domain/storage"
-	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/submit"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
-	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/domain/catalogue"
+	"github.com/char2cs/crowbar/api/internal/domain/constraint"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/pull"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
+	"github.com/char2cs/crowbar/api/internal/domain/slot"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/domain/storage"
+	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/submit"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
@@ -70,6 +60,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	portfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 	portoperation "github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
 	portsignal "github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
@@ -79,6 +70,13 @@ import (
 	portthread "github.com/char2cs/crowbar/api/internal/engine/extension/port/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
+	runguest "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
@@ -595,14 +593,14 @@ func newRig(
 			Allocations: unusedAllocations{},
 			Allocated:   unusedPaths{},
 		},
-		Threads: wire.ThreadPorts{
+		Threads: port.ThreadPorts{
 			Reader:  threadReader{},
 			Creator: threadCreator{},
 			Poster:  threadPoster{},
 			Mover:   threadMover{},
 			Deleter: threadDeleter{},
 		},
-		Operations: wire.OperationPorts{
+		Operations: port.OperationPorts{
 			Starter:  operationStarter{},
 			Lease:    operationLease{},
 			Cancel:   operationCancel{},

@@ -1,4 +1,4 @@
-package wire
+package port
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/thread"

@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -26,8 +27,8 @@ type Ports struct {
 	Bundled    []byte
 	State      *os.Root
 	Folders    FolderPorts
-	Threads    ThreadPorts
-	Operations OperationPorts
+	Threads    port.ThreadPorts
+	Operations port.OperationPorts
 	Storage    StoragePorts
 	Stores     Stores
 	Spaces     space.Reader
