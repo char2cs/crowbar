@@ -19,24 +19,21 @@ func TestDeclaresSubmit(t *testing.T) {
 	}}
 	tests := []struct {
 		name      string
-		disabled  bool
+		listed    int
 		extension domainextension.ID
 		submit    string
 		want      bool
 	}{
-		{"an action id", false, "alpha", "alpha.submit", true},
-		{"a handler id", false, "alpha", "alpha.handler", true},
-		{"a command id", false, "alpha", "alpha.command", true},
-		{"an undeclared id", false, "alpha", "alpha.other", false},
-		{"a disabled extension", true, "alpha", "alpha.submit", false},
-		{"an unknown extension", false, "ghost", "alpha.submit", false},
+		{"an action id", 1, "alpha", "alpha.submit", true},
+		{"a handler id", 1, "alpha", "alpha.handler", true},
+		{"a command id", 1, "alpha", "alpha.command", true},
+		{"an undeclared id", 1, "alpha", "alpha.other", false},
+		{"a disabled extension", 0, "alpha", "alpha.submit", false},
+		{"an unknown extension", 1, "ghost", "alpha.submit", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var entries []contribution.Entry
-			if !tt.disabled {
-				entries = append(entries, entry)
-			}
+			entries := []contribution.Entry{entry}[:tt.listed]
 
 			got, err := enabling(t, entries...).DeclaresSubmit(context.Background(), tt.extension, tt.submit)
 

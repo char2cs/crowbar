@@ -74,13 +74,22 @@ func TestVerify(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			err := archive.Verify(tt.spec(spec), tt.members)
 
-			if tt.wantKey == "" {
-				require.NoError(t, err)
-				return
-			}
-			var rejected archive.Rejected
-			require.ErrorAs(t, err, &rejected)
-			assert.Equal(t, tt.wantKey, rejected.Key)
+			requireRejectedKey(t, err, tt.wantKey)
 		})
 	}
+}
+
+func requireRejectedKey(
+	t *testing.T,
+	err error,
+	wantKey string,
+) {
+	t.Helper()
+	if wantKey == "" {
+		require.NoError(t, err)
+		return
+	}
+	var rejected archive.Rejected
+	require.ErrorAs(t, err, &rejected)
+	assert.Equal(t, wantKey, rejected.Key)
 }

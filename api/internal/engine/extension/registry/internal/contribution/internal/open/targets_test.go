@@ -34,11 +34,20 @@ func TestCheck(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			err := open.Check(targets, "k", &tt.opens)
 
-			if tt.bad {
-				require.ErrorIs(t, err, check.ErrRejected)
-				return
-			}
-			require.NoError(t, err)
+			requireRejection(t, err, tt.bad)
 		})
 	}
+}
+
+func requireRejection(
+	t *testing.T,
+	err error,
+	rejected bool,
+) {
+	t.Helper()
+	if rejected {
+		require.ErrorIs(t, err, check.ErrRejected)
+		return
+	}
+	require.NoError(t, err)
 }

@@ -59,16 +59,7 @@ func TestFilesOpen(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			file, err := files.Open("demo", tt.rel)
-
-			require.ErrorIs(t, err, tt.wantErr)
-			if tt.wantErr != nil {
-				return
-			}
-			defer func() { require.NoError(t, file.Close()) }()
-			got, err := io.ReadAll(file)
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, string(got))
+			requireOpened(t, files, tt.rel, tt.want, tt.wantErr)
 		})
 	}
 	_, err := files.Open("other", "index.html")
@@ -108,4 +99,23 @@ func TestFilesAuthor(t *testing.T) {
 	author, err := installed(t, "author: Ada\n").Author("other")
 	require.NoError(t, err)
 	assert.Empty(t, author)
+}
+
+func requireOpened(
+	t *testing.T,
+	files serve.Files,
+	rel string,
+	want string,
+	wantErr error,
+) {
+	t.Helper()
+	file, err := files.Open("demo", rel)
+	require.ErrorIs(t, err, wantErr)
+	if wantErr != nil {
+		return
+	}
+	defer func() { require.NoError(t, file.Close()) }()
+	got, err := io.ReadAll(file)
+	require.NoError(t, err)
+	assert.Equal(t, want, string(got))
 }

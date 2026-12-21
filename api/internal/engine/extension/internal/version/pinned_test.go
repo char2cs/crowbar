@@ -33,15 +33,26 @@ func TestPinnedReadsItsOwnRelease(t *testing.T) {
 
 			got, err := pinned.File("demo", tt.file)
 
-			if tt.wantErr {
-				require.ErrorIs(t, err, fault.ErrNotFound)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, string(got))
+			requireFile(t, got, err, tt.want, tt.wantErr)
 		})
 	}
 	manifest, err := versions.Catalog.Pinned("1.0.0").Manifest("demo")
 	require.NoError(t, err)
 	assert.Equal(t, "one", string(manifest))
+}
+
+func requireFile(
+	t *testing.T,
+	got []byte,
+	err error,
+	want string,
+	wantErr bool,
+) {
+	t.Helper()
+	if wantErr {
+		require.ErrorIs(t, err, fault.ErrNotFound)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, want, string(got))
 }

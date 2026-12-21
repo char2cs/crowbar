@@ -54,11 +54,7 @@ func (tt testCheckCase) run(
 
 	err := action.Check([]action.Declaration{declared}, []string{declared.ID}, open.Targets{Modals: []string{"m"}})
 
-	if tt.bad {
-		require.ErrorIs(t, err, check.ErrRejected)
-		return
-	}
-	require.NoError(t, err)
+	requireRejection(t, err, tt.bad)
 }
 
 func TestCheckAcceptsADeclaredParentMenu(t *testing.T) {
@@ -93,11 +89,20 @@ func TestCheckClose(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			err := action.CheckClose([]action.Declaration{valid(), opening}, tt.declared)
 
-			if tt.bad {
-				require.ErrorIs(t, err, check.ErrRejected)
-				return
-			}
-			require.NoError(t, err)
+			requireRejection(t, err, tt.bad)
 		})
 	}
+}
+
+func requireRejection(
+	t *testing.T,
+	err error,
+	rejected bool,
+) {
+	t.Helper()
+	if rejected {
+		require.ErrorIs(t, err, check.ErrRejected)
+		return
+	}
+	require.NoError(t, err)
 }

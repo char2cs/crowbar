@@ -43,11 +43,20 @@ func TestContributionsSubscribing(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.step(t)
 
-			if tt.want == nil {
-				assert.Empty(t, held.Subscribing())
-				return
-			}
-			assert.Equal(t, tt.want, held.Subscribing())
+			requireSubscribing(t, held.Subscribing(), tt.want)
 		})
 	}
+}
+
+func requireSubscribing(
+	t *testing.T,
+	got []extension.ID,
+	want []extension.ID,
+) {
+	t.Helper()
+	if want == nil {
+		assert.Empty(t, got)
+		return
+	}
+	assert.Equal(t, want, got)
 }
