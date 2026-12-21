@@ -167,11 +167,11 @@ func BodyOf[B any](
 
 func StartedTool(
 	t *testing.T,
-	tool *tool.Event,
+	toolEvent *tool.Event,
 ) session.ToolCall {
 	t.Helper()
 	c := LiveChatRows(t)
 	c.Typed("go")
-	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookToolPre, Tool: tool}, HooksSource())
+	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookToolPre, Tool: toolEvent}, HooksSource())
 	return BodyOf[session.ToolCall](t, rows[0])
 }

@@ -31,8 +31,8 @@ func NewAssembler(
 	freshWrapper string,
 	resumeWrapper string,
 ) (
-	Briefing,
-	Windowing,
+	briefing Briefing,
+	windowing Windowing,
 ) {
 	impl := &assembler{
 		threads:       threads,

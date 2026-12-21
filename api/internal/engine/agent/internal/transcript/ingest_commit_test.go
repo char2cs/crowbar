@@ -753,9 +753,9 @@ type heldAnswers struct {
 }
 
 func (h *heldAnswers) Hold(
-	prompt port.AnswerPrompt,
+	sentPrompt port.AnswerPrompt,
 ) {
-	h.Prompts = append(h.Prompts, prompt)
+	h.Prompts = append(h.Prompts, sentPrompt)
 }
 
 type memoryTelemetry struct {

@@ -21,8 +21,8 @@ type feedHub struct {
 func NewFeedHub(
 	capacity int,
 ) (
-	Opening,
-	Pushing,
+	opening Opening,
+	pushing Pushing,
 ) {
 	impl := &feedHub{capacity: capacity, byThread: map[string]map[*feedSub]struct{}{}}
 	return impl, impl

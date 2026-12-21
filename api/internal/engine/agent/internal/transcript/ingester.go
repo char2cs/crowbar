@@ -20,10 +20,10 @@ type ingester struct {
 func NewIngest(
 	deps Deps,
 ) (
-	ledgerlock.IngestTurns,
-	intake.Exiting,
-	intake.Watching,
-	intake.Committing,
+	turns ledgerlock.IngestTurns,
+	exiting intake.Exiting,
+	watching intake.Watching,
+	committing intake.Committing,
 ) {
 	observing, retiring := draft.NewRowDrafts()
 	holding, releasing := holdback.NewHeld()

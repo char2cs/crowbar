@@ -18,8 +18,8 @@ type rowDrafts struct {
 }
 
 func NewRowDrafts() (
-	Observing,
-	Retiring,
+	observing Observing,
+	retiring Retiring,
 ) {
 	impl := &rowDrafts{byChat: map[string]map[rowDraftKey]*rowDraft{}}
 	return impl, impl

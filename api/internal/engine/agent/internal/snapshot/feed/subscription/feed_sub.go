@@ -80,7 +80,7 @@ func (s *feedSub) pump(
 	attach func(emit func(frame.Frame) bool) error,
 ) {
 	w := &feedWriter{out: out, last: since}
-	emit := func(frame frame.Frame) bool { return w.emit(ctx, frame) }
+	emit := func(out frame.Frame) bool { return w.emit(ctx, out) }
 	if err := attach(emit); err != nil {
 		attachFailed := !errors.Is(err, ErrEnded) && ctx.Err() == nil
 		if attachFailed {

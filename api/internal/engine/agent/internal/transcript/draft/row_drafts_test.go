@@ -13,10 +13,10 @@ import (
 
 func wholeOf(
 	drafts Drafts,
-	delta delta.RowDraftDelta,
+	rowDelta delta.RowDraftDelta,
 ) string {
-	for _, text := range drafts.Unrecorded(TestChat, TestRunner, delta.TurnID, delta.Kind) {
-		if text.ID == delta.ID && text.Scope == delta.Scope {
+	for _, text := range drafts.Unrecorded(TestChat, TestRunner, rowDelta.TurnID, rowDelta.Kind) {
+		if text.ID == rowDelta.ID && text.Scope == rowDelta.Scope {
 			return text.Text
 		}
 	}
@@ -25,18 +25,18 @@ func wholeOf(
 
 func observed(
 	drafts Drafts,
-	delta delta.RowDraftDelta,
+	rowDelta delta.RowDraftDelta,
 ) string {
-	drafts.Observe(TestChat, TestRunner, delta)
-	return wholeOf(drafts, delta)
+	drafts.Observe(TestChat, TestRunner, rowDelta)
+	return wholeOf(drafts, rowDelta)
 }
 
 func framed(
 	drafts Drafts,
 	runnerID string,
-	delta delta.RowDraftDelta,
+	rowDelta delta.RowDraftDelta,
 ) *session.FeedDelta {
-	return drafts.Observe(TestChat, runnerID, delta)
+	return drafts.Observe(TestChat, runnerID, rowDelta)
 }
 
 func mustRow(

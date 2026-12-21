@@ -14,8 +14,8 @@ type held struct {
 }
 
 func NewHeld() (
-	Holding,
-	Releasing,
+	holding Holding,
+	releasing Releasing,
 ) {
 	impl := &held{byChat: map[string][]Frame{}}
 	return impl, impl

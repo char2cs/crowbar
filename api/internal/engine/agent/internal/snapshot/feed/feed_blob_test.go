@@ -64,14 +64,14 @@ func TestFeedBlobReadsARefOfAKnownThread(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, feed, _ := feed.NewFeed(
+			_, subject, _ := feed.NewFeed(
 				&FakeThreads{StubbedPresent: map[string]bool{"t1": true}},
 				&FakeLedger{},
 				FakeBlobs{Data: map[string][]byte{ref: []byte(`{"command":"ls"}`)}},
 				FakeDrafts{},
 			)
 
-			got, err := feed.Blob(t.Context(), tc.threadID, tc.ref)
+			got, err := subject.Blob(t.Context(), tc.threadID, tc.ref)
 
 			requireOutcome(t, err, tc.wantErr)
 			assert.Equal(t, tc.wantErr == nil, len(got) > 0)
@@ -81,14 +81,14 @@ func TestFeedBlobReadsARefOfAKnownThread(t *testing.T) {
 
 func TestFeedBlobStoreFailureIsWrapped(t *testing.T) {
 	boom := errors.New("disk gone")
-	_, feed, _ := feed.NewFeed(
+	_, subject, _ := feed.NewFeed(
 		&FakeThreads{StubbedPresent: map[string]bool{"t1": true}},
 		&FakeLedger{},
 		failingBlobs{Err: boom},
 		FakeDrafts{},
 	)
 
-	_, err := feed.Blob(t.Context(), "t1", "sha256:"+strings.Repeat("a", 64))
+	_, err := subject.Blob(t.Context(), "t1", "sha256:"+strings.Repeat("a", 64))
 
 	require.ErrorIs(t, err, boom)
 }
@@ -225,9 +225,9 @@ func SeqsOf(
 ) (
 	seqs []int64,
 ) {
-	for _, frame := range frames {
-		if frame.Row != nil {
-			seqs = append(seqs, frame.Row.Seq)
+	for _, rowFrame := range frames {
+		if rowFrame.Row != nil {
+			seqs = append(seqs, rowFrame.Row.Seq)
 		}
 	}
 	return seqs
@@ -238,8 +238,8 @@ func Drain(
 ) (
 	frames []frame.Frame,
 ) {
-	for frame := range out {
-		frames = append(frames, frame)
+	for rowFrame := range out {
+		frames = append(frames, rowFrame)
 	}
 	return frames
 }
@@ -254,9 +254,9 @@ func Take(
 	t.Helper()
 	frames = make([]frame.Frame, 0, n)
 	for range n {
-		frame, ok := <-out
+		rowFrame, ok := <-out
 		require.True(t, ok, "the feed closed after %d frames: %+v", len(frames), frames)
-		frames = append(frames, frame)
+		frames = append(frames, rowFrame)
 	}
 	return frames
 }

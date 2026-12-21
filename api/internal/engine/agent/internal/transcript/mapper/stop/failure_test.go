@@ -127,9 +127,9 @@ func (c *ChatRows) Typed(
 	s := HooksSource()
 	s.Prompt = ingest.Prompt{Text: text, Origin: ledger.OriginProvider}
 	c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
-	turn, ok := c.St.RunningTurn()
+	endedTurn, ok := c.St.RunningTurn()
 	require.True(c.T, ok)
-	return turn.ID
+	return endedTurn.ID
 }
 
 func HooksSource() ingest.Source {

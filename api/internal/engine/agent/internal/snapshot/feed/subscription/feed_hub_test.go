@@ -16,40 +16,40 @@ import (
 )
 
 func TestFeedLiveDeltasReachOnlyTheirThread(t *testing.T) {
-	feed, _, _ := NewFeed(nil)
-	out, err := feed.Subscribe(t.Context(), "t1", 0, 0)
+	subject, _, _ := NewFeed(nil)
+	out, err := subject.Subscribe(t.Context(), "t1", 0, 0)
 	require.NoError(t, err)
 	Take(t, out, 1)
 
-	feed.Delta("t2", session.FeedDelta{ID: "elsewhere"})
+	subject.Delta("t2", session.FeedDelta{ID: "elsewhere"})
 	live := session.FeedDelta{ID: "m1", Stream: "answer", N: 3, Text: "c"}
-	feed.Delta("t1", live)
+	subject.Delta("t1", live)
 
 	assert.Equal(t, frame.Frame{Type: frame.Delta, Delta: &live}, Take(t, out, 1)[0])
 }
 
 func TestFeedEveryFeedOfAThreadReceivesTheRows(t *testing.T) {
-	feed, _, _ := NewFeed(nil)
-	first, err := feed.Subscribe(t.Context(), "t1", 0, 0)
+	subject, _, _ := NewFeed(nil)
+	first, err := subject.Subscribe(t.Context(), "t1", 0, 0)
 	require.NoError(t, err)
-	second, err := feed.Subscribe(t.Context(), "t1", 0, 0)
+	second, err := subject.Subscribe(t.Context(), "t1", 0, 0)
 	require.NoError(t, err)
 	Take(t, first, 1)
 	Take(t, second, 1)
 
-	feed.Appended("t1", SeqRows(1, 2))
+	subject.Appended("t1", SeqRows(1, 2))
 
 	assert.Equal(t, []int64{1, 2}, SeqsOf(Take(t, first, 2)))
 	assert.Equal(t, []int64{1, 2}, SeqsOf(Take(t, second, 2)))
 }
 
 func TestFeedSubscriberOverflowResyncsFromTheLastRowSent(t *testing.T) {
-	feed, _, _ := NewFeed(nil)
-	out, err := feed.Subscribe(t.Context(), "t1", 0, 0)
+	subject, _, _ := NewFeed(nil)
+	out, err := subject.Subscribe(t.Context(), "t1", 0, 0)
 	require.NoError(t, err)
 	Take(t, out, 1)
 
-	feed.Appended("t1", SeqRows(1, 1030))
+	subject.Appended("t1", SeqRows(1, 1030))
 
 	frames := Drain(out)
 	last := frames[len(frames)-1]
@@ -75,9 +75,9 @@ func SeqsOf(
 ) (
 	seqs []int64,
 ) {
-	for _, frame := range frames {
-		if frame.Row != nil {
-			seqs = append(seqs, frame.Row.Seq)
+	for _, rowFrame := range frames {
+		if rowFrame.Row != nil {
+			seqs = append(seqs, rowFrame.Row.Seq)
 		}
 	}
 	return seqs
@@ -88,8 +88,8 @@ func Drain(
 ) (
 	frames []frame.Frame,
 ) {
-	for frame := range out {
-		frames = append(frames, frame)
+	for rowFrame := range out {
+		frames = append(frames, rowFrame)
 	}
 	return frames
 }
@@ -104,9 +104,9 @@ func Take(
 	t.Helper()
 	frames = make([]frame.Frame, 0, n)
 	for range n {
-		frame, ok := <-out
+		rowFrame, ok := <-out
 		require.True(t, ok, "the feed closed after %d frames: %+v", len(frames), frames)
-		frames = append(frames, frame)
+		frames = append(frames, rowFrame)
 	}
 	return frames
 }

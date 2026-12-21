@@ -50,9 +50,9 @@ func (f fakeLineage) Ancestors(
 
 func TestHandoffAssembleHandoffIsAFreshConversation(t *testing.T) {
 	conversations := &fakeConversations{text: "user: hi\n\n"}
-	handoff := handoff.NewHandoff(conversations, fakeLineage{}, lineageTemplate)
+	subject := handoff.NewHandoff(conversations, fakeLineage{}, lineageTemplate)
 
-	got, err := handoff.AssembleHandoff(t.Context(), "t1")
+	got, err := subject.AssembleHandoff(t.Context(), "t1")
 
 	require.NoError(t, err)
 	assert.Equal(t, "user: hi\n\n", got)
@@ -61,17 +61,17 @@ func TestHandoffAssembleHandoffIsAFreshConversation(t *testing.T) {
 
 func TestHandoffAssembleHandoffPassesTheFailureOn(t *testing.T) {
 	boom := errors.New("ledger gone")
-	handoff := handoff.NewHandoff(&fakeConversations{Err: boom}, fakeLineage{}, lineageTemplate)
+	subject := handoff.NewHandoff(&fakeConversations{Err: boom}, fakeLineage{}, lineageTemplate)
 
-	_, err := handoff.AssembleHandoff(t.Context(), "t1")
+	_, err := subject.AssembleHandoff(t.Context(), "t1")
 
 	require.ErrorIs(t, err, boom)
 }
 
 func TestHandoffThreadContextListsAncestorsNearestFirst(t *testing.T) {
-	handoff := handoff.NewHandoff(&fakeConversations{}, fakeLineage{ancestors: []string{"p1", "p2"}}, lineageTemplate)
+	subject := handoff.NewHandoff(&fakeConversations{}, fakeLineage{ancestors: []string{"p1", "p2"}}, lineageTemplate)
 
-	got, err := handoff.ThreadContext(t.Context(), "t1")
+	got, err := subject.ThreadContext(t.Context(), "t1")
 
 	require.NoError(t, err)
 	assert.Contains(t, got, "- p1\n- p2")
@@ -80,9 +80,9 @@ func TestHandoffThreadContextListsAncestorsNearestFirst(t *testing.T) {
 }
 
 func TestHandoffThreadContextIsEmptyWithoutAncestors(t *testing.T) {
-	handoff := handoff.NewHandoff(&fakeConversations{}, fakeLineage{}, lineageTemplate)
+	subject := handoff.NewHandoff(&fakeConversations{}, fakeLineage{}, lineageTemplate)
 
-	got, err := handoff.ThreadContext(t.Context(), "t1")
+	got, err := subject.ThreadContext(t.Context(), "t1")
 
 	require.NoError(t, err)
 	assert.Empty(t, got)
@@ -90,9 +90,9 @@ func TestHandoffThreadContextIsEmptyWithoutAncestors(t *testing.T) {
 
 func TestHandoffThreadContextLineageFailureIsWrapped(t *testing.T) {
 	boom := errors.New("tree gone")
-	handoff := handoff.NewHandoff(&fakeConversations{}, fakeLineage{Err: boom}, lineageTemplate)
+	subject := handoff.NewHandoff(&fakeConversations{}, fakeLineage{Err: boom}, lineageTemplate)
 
-	_, err := handoff.ThreadContext(t.Context(), "t1")
+	_, err := subject.ThreadContext(t.Context(), "t1")
 
 	require.ErrorIs(t, err, boom)
 }

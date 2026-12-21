@@ -50,10 +50,10 @@ func TestFeedRowsPagesBackFromBefore(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			feed, led, _ := NewFeed(SeqRows(1, 9))
+			subject, led, _ := NewFeed(SeqRows(1, 9))
 			led.StubbedWindow = 2
 
-			page, err := feed.Rows(t.Context(), "t1", 5, tc.bytes)
+			page, err := subject.Rows(t.Context(), "t1", 5, tc.bytes)
 
 			require.NoError(t, err)
 			assert.Equal(t, int64(2), page.From)
@@ -64,10 +64,10 @@ func TestFeedRowsPagesBackFromBefore(t *testing.T) {
 }
 
 func TestFeedRowsEmptyPageIsAnEmptyList(t *testing.T) {
-	feed, led, _ := NewFeed(SeqRows(1, 3))
+	subject, led, _ := NewFeed(SeqRows(1, 3))
 	led.StubbedWindow = 3
 
-	page, err := feed.Rows(t.Context(), "t1", 3, 100)
+	page, err := subject.Rows(t.Context(), "t1", 3, 100)
 
 	require.NoError(t, err)
 	assert.NotNil(t, page.Rows)
@@ -76,12 +76,12 @@ func TestFeedRowsEmptyPageIsAnEmptyList(t *testing.T) {
 
 func TestFeedRowsPreviewsBulkyBodiesAndRowReturnsThemWhole(t *testing.T) {
 	call := bulkyCall(t, 1)
-	feed, _, _ := NewFeed([]ledger.Row{call})
+	subject, _, _ := NewFeed([]ledger.Row{call})
 
-	page, err := feed.Rows(t.Context(), "t1", 1, 1<<20)
+	page, err := subject.Rows(t.Context(), "t1", 1, 1<<20)
 	require.NoError(t, err)
 	require.Len(t, page.Rows, 1)
-	whole, err := feed.Row(t.Context(), "t1", 1)
+	whole, err := subject.Row(t.Context(), "t1", 1)
 	require.NoError(t, err)
 
 	assert.Equal(t, []string{"diff"}, page.Rows[0].Trimmed)
@@ -102,9 +102,9 @@ func TestFeedRowsRejectsBadInput(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			feed, _, _ := NewFeed(SeqRows(1, 3))
+			subject, _, _ := NewFeed(SeqRows(1, 3))
 
-			_, err := feed.Rows(t.Context(), tc.threadID, tc.before, 100)
+			_, err := subject.Rows(t.Context(), tc.threadID, tc.before, 100)
 
 			require.ErrorIs(t, err, tc.wantErr)
 		})
@@ -126,9 +126,9 @@ func TestFeedRowReadsOneRow(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			feed, _, _ := NewFeed(SeqRows(1, 3))
+			subject, _, _ := NewFeed(SeqRows(1, 3))
 
-			row, err := feed.Row(t.Context(), tc.threadID, tc.seq)
+			row, err := subject.Row(t.Context(), tc.threadID, tc.seq)
 
 			requireOutcome(t, err, tc.wantErr)
 			assert.Equal(t, tc.wantSeq, row.Seq)

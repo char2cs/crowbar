@@ -37,9 +37,9 @@ func NewFeed(
 	blobs Blobs,
 	drafts Drafts,
 ) (
-	access.Streaming,
-	access.Reading,
-	access.Publishing,
+	streaming access.Streaming,
+	reading access.Reading,
+	publishing access.Publishing,
 ) {
 	opening, pushing := subscription.NewFeedHub(feedCapacity)
 	impl := &feed{
@@ -137,9 +137,9 @@ func (f *feed) attach(
 		return err
 	}
 	err = f.replay(ctx, threadID, after, head, previewLimitOf(windowBytes), func(row modelledger.Row) bool {
-		frame := subscription.RowFrame(row)
-		frame.From, from = from, 0
-		return emit(frame)
+		rowFrame := subscription.RowFrame(row)
+		rowFrame.From, from = from, 0
+		return emit(rowFrame)
 	})
 	if err != nil {
 		return err

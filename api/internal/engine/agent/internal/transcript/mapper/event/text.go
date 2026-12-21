@@ -32,11 +32,11 @@ func MapText(
 		rows, err := mapComplete(st, ev, src, scope)
 		return rows, ingest.Effects{}, err
 	}
-	delta := ev.Delta
-	if delta == nil {
+	eventDelta := ev.Delta
+	if eventDelta == nil {
 		return nil, ingest.Effects{}, nil
 	}
-	if ev.Kind == canonical.HookMessageDelta && delta.Sequenced {
+	if ev.Kind == canonical.HookMessageDelta && eventDelta.Sequenced {
 		return mapChunk(st, ev, src, scope)
 	}
 	return mapDraft(st, ev, src, scope)

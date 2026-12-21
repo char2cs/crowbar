@@ -30,9 +30,9 @@ func (r *ingester) unrecorded(
 func (r *ingester) publishLive(
 	chatID string,
 	runnerID string,
-	delta delta.RowDraftDelta,
+	rowDelta delta.RowDraftDelta,
 ) {
-	if frame := r.observing.Observe(chatID, runnerID, delta); frame != nil {
+	if frame := r.observing.Observe(chatID, runnerID, rowDelta); frame != nil {
 		r.deps.Frames.FeedDelta(chatID, *frame)
 	}
 }

@@ -200,7 +200,7 @@ func ToolEvent(
 }
 
 func Permission(
-	choice choice.Prompt,
+	picked choice.Prompt,
 ) canonical.Event {
-	return canonical.Event{Kind: canonical.HookPermission, Choice: &choice}
+	return canonical.Event{Kind: canonical.HookPermission, Choice: &picked}
 }

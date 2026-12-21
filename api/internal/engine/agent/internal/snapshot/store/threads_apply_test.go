@@ -99,9 +99,9 @@ func TestThreadsApplyLedgerBumpsTheVersionOnlyWhenFactsChange(t *testing.T) {
 	o.changes.ApplyLedger(t.Context(), "t1", snapshot.LedgerChange{Facts: snapshot.FactsOf(BoundTo(t, [2]string{"p1", "S1"}))})
 
 	assert.Greater(t, announced.Thread.Version, before.Version)
-	session, ok := announced.Thread.Conversation()
+	bound, ok := announced.Thread.Conversation()
 	require.True(t, ok)
-	assert.Equal(t, "S1", session.SessionID)
+	assert.Equal(t, "S1", bound.SessionID)
 	assert.Equal(t, 1, o.rec.count(), "the same facts announce nothing")
 }
 
@@ -164,8 +164,8 @@ func TestThreadsGetNeverReplacesPublishedFactsWithAnOlderRead(t *testing.T) {
 	got, err := o.threads.Get(t.Context(), "t1")
 
 	require.NoError(t, err)
-	session, _ := got.Conversation()
-	assert.Equal(t, "S2", session.SessionID)
+	bound, _ := got.Conversation()
+	assert.Equal(t, "S2", bound.SessionID)
 }
 
 func Appended(

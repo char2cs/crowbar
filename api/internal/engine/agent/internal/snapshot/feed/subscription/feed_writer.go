@@ -13,12 +13,12 @@ type feedWriter struct {
 
 func (w *feedWriter) emit(
 	ctx context.Context,
-	frame frame.Frame,
+	out frame.Frame,
 ) bool {
 	select {
-	case w.out <- frame:
-		if frame.Row != nil {
-			w.last = frame.Row.Seq
+	case w.out <- out:
+		if out.Row != nil {
+			w.last = out.Row.Seq
 		}
 		return true
 	case <-ctx.Done():

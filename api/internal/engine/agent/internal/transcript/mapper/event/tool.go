@@ -61,12 +61,12 @@ func MapTool(
 	[]modelledger.Row,
 	error,
 ) {
-	tool := ev.Tool
-	if tool == nil {
+	toolEvent := ev.Tool
+	if toolEvent == nil {
 		return nil, nil
 	}
 	phase := toolPhase(ev.Kind)
-	id := toolID(st, tool, scope, phase)
+	id := toolID(st, toolEvent, scope, phase)
 	if st.HasToolPhase(scope, id, phase) {
 		return nil, nil
 	}
@@ -86,13 +86,13 @@ func MapTool(
 
 func toolID(
 	st modelledger.State,
-	tool *modeltool.Event,
+	toolEvent *modeltool.Event,
 	scope string,
 	phase string,
 ) string {
-	id := tool.ID
+	id := toolEvent.ID
 	if id == "" && phase != ledger.ToolPre {
-		id, _, _ = st.OpenTool(scope, tool.Name, "")
+		id, _, _ = st.OpenTool(scope, toolEvent.Name, "")
 	}
 	if id == "" {
 		return "tool-" + uuid.NewString()
@@ -110,25 +110,25 @@ func toolBody(
 ) (
 	body session.ToolCall,
 ) {
-	tool := ev.Tool
+	toolEvent := ev.Tool
 	body = session.ToolCall{
-		ToolID: id, Phase: phase, Name: tool.Name, Kind: tool.Kind, Title: tool.Title, Target: tooldiff.ToolTarget(tool),
-		Locations: toolLocations(tool), InputRef: refs.Input, ResultRef: refs.Result,
-		Error: payload.Caption(tool.Error), DurationMS: tool.DurationMS, ExitCode: tool.ExitCode, Interrupted: tool.Interrupted,
+		ToolID: id, Phase: phase, Name: toolEvent.Name, Kind: toolEvent.Kind, Title: toolEvent.Title, Target: tooldiff.ToolTarget(toolEvent),
+		Locations: toolLocations(toolEvent), InputRef: refs.Input, ResultRef: refs.Result,
+		Error: payload.Caption(toolEvent.Error), DurationMS: toolEvent.DurationMS, ExitCode: toolEvent.ExitCode, Interrupted: toolEvent.Interrupted,
 	}
-	turn.RunOf(&body, tool)
-	turn.ScopeOf(&body, tool)
+	turn.RunOf(&body, toolEvent)
+	turn.ScopeOf(&body, toolEvent)
 	if !st.HasToolInput(scope, id) {
-		body.InputKey = ledger.InputKey(tool.Input)
+		body.InputKey = ledger.InputKey(toolEvent.Input)
 	}
-	if tool.Kind == ledger.ToolKindMCP {
-		body.MCPServer, body.MCPTool = tool.MCPServer, tool.MCPTool
+	if toolEvent.Kind == ledger.ToolKindMCP {
+		body.MCPServer, body.MCPTool = toolEvent.MCPServer, toolEvent.MCPTool
 	}
 	if phase == ledger.ToolPre {
-		body.Diff = tooldiff.ToolStartDiff(tool)
+		body.Diff = tooldiff.ToolStartDiff(toolEvent)
 		return body
 	}
-	body.Diff, body.Status, body.Output = tooldiff.ToolResultDiff(tool), toolStatus(ev), shortOutput(tool.Output)
+	body.Diff, body.Status, body.Output = tooldiff.ToolResultDiff(toolEvent), toolStatus(ev), shortOutput(toolEvent.Output)
 	return body
 }
 
@@ -159,16 +159,16 @@ func toolEnded(
 }
 
 func toolLocations(
-	tool *modeltool.Event,
+	toolEvent *modeltool.Event,
 ) (
 	out []ledger.ToolLocation,
 ) {
-	if len(tool.Locations) == 0 {
+	if len(toolEvent.Locations) == 0 {
 		return nil
 	}
-	out = make([]ledger.ToolLocation, 0, len(tool.Locations))
-	for _, location := range tool.Locations {
-		out = append(out, ledger.ToolLocation{Path: tooldiff.SessionPath(location.Path, tool.Cwd), Line: location.Line})
+	out = make([]ledger.ToolLocation, 0, len(toolEvent.Locations))
+	for _, location := range toolEvent.Locations {
+		out = append(out, ledger.ToolLocation{Path: tooldiff.SessionPath(location.Path, toolEvent.Cwd), Line: location.Line})
 	}
 	return out
 }
