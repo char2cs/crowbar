@@ -14,8 +14,8 @@ type Providers struct {
 	choices  provider.Choices
 	defaults provider.Level
 	gate     provider.Descriptors
-	live     *discovery.Discovery
-	manifest *discovery.ManifestFetch
+	live     discovery.Discovery
+	manifest discovery.ManifestFetch
 	slash    slashCatalogs
 }
 

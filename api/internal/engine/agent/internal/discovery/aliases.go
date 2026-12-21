@@ -4,9 +4,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/manifestfetch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelcatalog"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelprobe"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelshape"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/probecmd"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/slashprobe"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/modelshape"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 )
 
 type Discovery = modelcatalog.Discovery
@@ -19,11 +19,11 @@ type ManifestFetcher = modelprobe.ManifestFetcher
 
 type ManifestHTTPFetcher = manifestfetch.HTTPFetcher
 
-type ModelExecutor = probecmd.ModelExecutor
+type ModelExecutor = modelprobe.ModelExecutor
 
 type ModelPaths = modelshape.Paths
 
-type ModelProbeOptions = probecmd.ModelProbeOptions
+type ModelProbeOptions = spawn.ProbeOptions
 
 type ModelProber = modelprobe.Prober
 

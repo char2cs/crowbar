@@ -68,9 +68,9 @@ type Stages struct {
 	Gate           provider.Descriptors
 	Offers         provider.Offers
 	Choices        provider.Choices
-	Inventory      *discovery.Inventory
-	Discovery      *discovery.Discovery
-	Slash          *discovery.SlashProber
+	Inventory      discovery.Inventory
+	Discovery      discovery.Discovery
+	Slash          discovery.SlashProber
 	Attachments    attachment.Service
 	Injector       mcpinject.Injector
 	Probes         spawn.ProbeExecutor
