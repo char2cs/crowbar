@@ -143,7 +143,7 @@ type world struct {
 	records   *memory
 	placement *placement
 	footer    bool
-	creating  *creator.Creator
+	creating  creator.Creator
 }
 
 func newWorld() (

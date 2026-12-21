@@ -1,11 +1,20 @@
 package mover
 
-type Mover struct {
-	deps Deps
-}
+import (
+	"context"
+)
 
-func New(
-	deps Deps,
-) *Mover {
-	return &Mover{deps: deps}
+type Mover interface {
+	ApplyMove(
+		ctx context.Context,
+		id string,
+		requestID string,
+		note string,
+	) error
+	FailMove(
+		ctx context.Context,
+		id string,
+		requestID string,
+		reason string,
+	) error
 }

@@ -16,7 +16,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type footers bool
@@ -114,6 +116,41 @@ func (placement) Owner(
 	return "git", nil
 }
 
+type subtree struct{}
+
+func (subtree) Subtree(
+	_ context.Context,
+	threadID string,
+) (
+	[]string,
+	error,
+) {
+	return []string{threadID}, nil
+}
+
+type operations struct{}
+
+func (operations) OpenCreates(
+	context.Context,
+) (
+	[]string,
+	error,
+) {
+	return []string{threadID}, nil
+}
+
+type emptyLedger struct{ port.Ledger }
+
+func (emptyLedger) State(
+	context.Context,
+	string,
+) (
+	ledger.State,
+	error,
+) {
+	return ledger.State{}, nil
+}
+
 func newThreads(
 	t *testing.T,
 	declared footers,
@@ -129,6 +166,9 @@ func newThreads(
 		Roots:       roots("/space"),
 		Permissions: permissions{},
 		Providers:   providers{err: enabled},
+		Subtree:     subtree{},
+		Operations:  operations{},
+		Ledger:      emptyLedger{},
 		Now:         func() time.Time { return time.Unix(100, 0).UTC() },
 	})
 }

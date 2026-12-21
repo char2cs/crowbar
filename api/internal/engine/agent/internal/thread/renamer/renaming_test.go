@@ -110,7 +110,7 @@ func TestRenamerRename(t *testing.T) {
 
 func apply(
 	t *testing.T,
-	renaming *renamer.Renamer,
+	renaming renamer.Renamer,
 	steps []renameStep,
 ) {
 	t.Helper()

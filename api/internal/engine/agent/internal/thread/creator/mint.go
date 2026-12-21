@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
 
-func (o *Creator) Mint(
+func (o *creating) Mint(
 	ctx context.Context,
 	spec Spec,
 ) (

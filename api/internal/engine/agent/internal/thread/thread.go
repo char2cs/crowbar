@@ -15,20 +15,22 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/retrier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/setter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/starter"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 )
 
 type Thread struct {
-	*creator.Creator
-	*remover.Remover
-	*failer.Failer
-	*importer.Importer
-	*mover.Mover
-	*recoverer.Recoverer
-	*renamer.Renamer
-	*retrier.Retrier
-	*setter.Setter
-	*starter.Starter
-	deps Deps
+	creating   creator.Creator
+	removing   remover.Remover
+	failing    failer.Failer
+	importing  importer.Importer
+	moving     mover.Mover
+	recovering recoverer.Recoverer
+	renaming   renamer.Renamer
+	retrying   retrier.Retrier
+	setting    setter.Setter
+	starting   starter.Starter
+	running    Running
+	records    *store.Store
 }
 
 func New(
@@ -46,45 +48,46 @@ func New(
 	})
 	failing := failer.New(failer.Deps{Records: deps.Records})
 	return &Thread{
-		Creator: creating,
-		Remover: remover.New(remover.Deps{
-			Records: deps.Records,
-			Running: deps.Running,
-			Stopper: deps.Stopper,
-			Subtree: deps.Subtree,
-		}),
-		Failer: failing,
-		Importer: importer.New(importer.Deps{
+		creating: creating,
+		removing: remover.New(
+			deps.Records,
+			deps.Running,
+			deps.Stopper,
+			deps.Subtree,
+		),
+		failing: failing,
+		importing: importer.New(importer.Deps{
 			Records:   deps.Records,
 			Placement: deps.Placement,
 			Existing:  creating,
 		}),
-		Mover: mover.New(mover.Deps{
-			Ledger:    deps.Ledger,
-			Placement: deps.Placement,
-			Records:   deps.Records,
-			SpaceRoot: deps.spaceRoot,
-		}),
-		Recoverer: recoverer.New(recoverer.Deps{
+		moving: mover.New(
+			deps.Ledger,
+			deps.Placement,
+			deps.Records,
+			deps.spaceRoot,
+		),
+		recovering: recoverer.New(recoverer.Deps{
 			Operations: deps.Operations,
 			Records:    deps.Records,
 			Failer:     failing,
 		}),
-		Renamer: renamer.New(renamer.Deps{
+		renaming: renamer.New(renamer.Deps{
 			Records: deps.Records,
 			Runners: deps.Runners,
 		}),
-		Retrier: retrier.New(retrier.Deps{Records: deps.Records}),
-		Setter: setter.New(setter.Deps{
+		retrying: retrier.New(retrier.Deps{Records: deps.Records}),
+		setting: setter.New(setter.Deps{
 			Permissions: deps.Permissions,
 			Records:     deps.Records,
 		}),
-		Starter: starter.New(starter.Deps{
-			Prompts: deps.Prompts,
-			Records: deps.Records,
-			Failer:  failing,
-		}),
-		deps: deps,
+		starting: starter.New(
+			deps.Prompts,
+			deps.Records,
+			failing,
+		),
+		running: deps.Running,
+		records: deps.Records,
 	}
 }
 
@@ -95,7 +98,7 @@ func (t *Thread) Get(
 	record.Record,
 	error,
 ) {
-	return t.deps.Records.Get(ctx, id)
+	return t.records.Get(ctx, id)
 }
 
 func (t *Thread) State(
@@ -105,12 +108,12 @@ func (t *Thread) State(
 	string,
 	error,
 ) {
-	current, err := t.deps.Records.Get(ctx, id)
+	current, err := t.records.Get(ctx, id)
 	if err != nil {
 		return "", err
 	}
 	state := record.StateOf(current)
-	if state == record.StateReady && t.deps.Running.Is(id) {
+	if state == record.StateReady && t.running.Is(id) {
 		return record.StateRunning, nil
 	}
 	return state, nil

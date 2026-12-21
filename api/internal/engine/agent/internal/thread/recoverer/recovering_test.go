@@ -79,7 +79,7 @@ func (o operations) OpenCreates(
 func newRecoverer(
 	records *memory,
 	open operations,
-) *recoverer.Recoverer {
+) recoverer.Recoverer {
 	return recoverer.New(recoverer.Deps{
 		Operations: open,
 		Records:    records,

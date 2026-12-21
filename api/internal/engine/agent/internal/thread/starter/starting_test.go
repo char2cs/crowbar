@@ -84,12 +84,12 @@ func (p *prompts) Deliver(
 func newStarter(
 	records *memory,
 	sending *prompts,
-) *starter.Starter {
-	return starter.New(starter.Deps{
-		Prompts: sending,
-		Records: records,
-		Failer:  failer.New(failer.Deps{Records: records}),
-	})
+) starter.Starter {
+	return starter.New(
+		sending,
+		records,
+		failer.New(failer.Deps{Records: records}),
+	)
 }
 
 func pendingThread() record.Record {

@@ -177,7 +177,7 @@ type world struct {
 	records   *memory
 	ledger    *fakeLedger
 	placement *placement
-	moving    *mover.Mover
+	moving    mover.Mover
 }
 
 func newWorld(
@@ -190,11 +190,11 @@ func newWorld(
 		ledger:    &fakeLedger{states: map[string]ledger.State{}},
 		placement: &placement{paths: map[string]string{targetKey: targetDir}, states: map[string]folder.State{}},
 	}
-	w.moving = mover.New(mover.Deps{
-		Ledger:    w.ledger,
-		Placement: w.placement,
-		Records:   w.records,
-		SpaceRoot: func(
+	w.moving = mover.New(
+		w.ledger,
+		w.placement,
+		w.records,
+		func(
 			context.Context,
 			string,
 		) (
@@ -203,7 +203,7 @@ func newWorld(
 		) {
 			return rootDir, nil
 		},
-	})
+	)
 	return w
 }
 

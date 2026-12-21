@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-func (o *Mover) FailMove(
+func (o *moving) FailMove(
 	ctx context.Context,
 	id string,
 	requestID string,
@@ -26,13 +26,13 @@ func (o *Mover) FailMove(
 	if err != nil {
 		return fmt.Errorf("thread: fail move %s: %w", id, err)
 	}
-	if _, _, err := o.deps.Ledger.Append(ctx, id, row); err != nil {
+	if _, _, err := o.ledger.Append(ctx, id, row); err != nil {
 		return fmt.Errorf("thread: fail move %s: %w", id, err)
 	}
 	return nil
 }
 
-func (o *Mover) pendingMove(
+func (o *moving) pendingMove(
 	ctx context.Context,
 	id string,
 	requestID string,
@@ -40,7 +40,7 @@ func (o *Mover) pendingMove(
 	runner.Move,
 	error,
 ) {
-	state, err := o.deps.Ledger.State(ctx, id)
+	state, err := o.ledger.State(ctx, id)
 	if err != nil {
 		return runner.Move{}, fmt.Errorf("thread: move %s: %w", id, err)
 	}

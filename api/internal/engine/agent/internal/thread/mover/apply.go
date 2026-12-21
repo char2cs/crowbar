@@ -15,13 +15,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-func (o *Mover) ApplyMove(
+func (o *moving) ApplyMove(
 	ctx context.Context,
 	id string,
 	requestID string,
 	note string,
 ) error {
-	record, err := o.deps.Records.Get(ctx, id)
+	record, err := o.records.Get(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -39,7 +39,7 @@ func (o *Mover) ApplyMove(
 	return o.finish(ctx, id, applying)
 }
 
-func (o *Mover) place(
+func (o *moving) place(
 	ctx context.Context,
 	record modelrecord.Record,
 	applying runner.Move,
@@ -51,19 +51,19 @@ func (o *Mover) place(
 	if applying.Order != nil {
 		placement.Order = *applying.Order
 	}
-	if err := o.deps.Placement.Place(ctx, record.SpaceID, domainthread.ID(record.ID), placement); err != nil {
+	if err := o.placement.Place(ctx, record.SpaceID, domainthread.ID(record.ID), placement); err != nil {
 		return fmt.Errorf("thread: apply move %s: place: %w", record.ID, err)
 	}
 	if record.Cwd == applying.ToDir {
 		return nil
 	}
-	if _, err := o.deps.Records.Apply(ctx, Relocate{ThreadID: record.ID, Cwd: applying.ToDir}); err != nil {
+	if _, err := o.records.Apply(ctx, Relocate{ThreadID: record.ID, Cwd: applying.ToDir}); err != nil {
 		return fmt.Errorf("thread: apply move %s: cwd: %w", record.ID, err)
 	}
 	return nil
 }
 
-func (o *Mover) begin(
+func (o *moving) begin(
 	ctx context.Context,
 	record modelrecord.Record,
 	move runner.Move,
@@ -96,13 +96,13 @@ func (o *Mover) begin(
 		}
 		return []modelledger.Row{row}, nil
 	}
-	if _, _, err = o.deps.Ledger.Do(ctx, record.ID, decide); err != nil {
+	if _, _, err = o.ledger.Do(ctx, record.ID, decide); err != nil {
 		return runner.Move{}, err
 	}
 	return applying, nil
 }
 
-func (o *Mover) targetDir(
+func (o *moving) targetDir(
 	ctx context.Context,
 	record modelrecord.Record,
 	move runner.Move,
@@ -110,7 +110,7 @@ func (o *Mover) targetDir(
 	string,
 	error,
 ) {
-	target, err := o.deps.Placement.State(ctx, move.To)
+	target, err := o.placement.State(ctx, move.To)
 	if err != nil {
 		return "", fmt.Errorf("thread: apply move %s: target state: %w", record.ID, err)
 	}
@@ -120,21 +120,21 @@ func (o *Mover) targetDir(
 	if target.Kind == folder.StateBusy && modelrecord.StateOf(record) != modelrecord.StatePending {
 		return "", fmt.Errorf("thread: apply move %s: %w", record.ID, modelrecord.ErrMoveTargetBusy)
 	}
-	dir, err := o.deps.Placement.Path(ctx, move.To)
+	dir, err := o.placement.Path(ctx, move.To)
 	if err != nil {
 		return "", fmt.Errorf("thread: apply move %s: target path: %w", record.ID, err)
 	}
 	if dir != "" {
 		return dir, nil
 	}
-	root, err := o.deps.SpaceRoot(ctx, record.SpaceID)
+	root, err := o.spaceRoot(ctx, record.SpaceID)
 	if err != nil {
 		return "", fmt.Errorf("thread: apply move %s: space root: %w", record.ID, err)
 	}
 	return root, nil
 }
 
-func (o *Mover) finish(
+func (o *moving) finish(
 	ctx context.Context,
 	id string,
 	applying runner.Move,
@@ -145,7 +145,7 @@ func (o *Mover) finish(
 	if err != nil {
 		return fmt.Errorf("thread: apply move %s: %w", id, err)
 	}
-	if _, _, err := o.deps.Ledger.Append(ctx, id, row); err != nil {
+	if _, _, err := o.ledger.Append(ctx, id, row); err != nil {
 		return fmt.Errorf("thread: apply move %s: done: %w", id, err)
 	}
 	return nil

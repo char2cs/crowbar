@@ -77,7 +77,7 @@ func (l levels) Levels(
 }
 
 func newSetter() (
-	*setter.Setter,
+	setter.Setter,
 	*memory,
 ) {
 	records := newMemory(record.Record{ID: threadID, ProviderID: "claude", State: record.StatePending})

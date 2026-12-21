@@ -125,7 +125,7 @@ func (p *placement) State(
 }
 
 func newImporter() (
-	importing *importer.Importer,
+	importing importer.Importer,
 	records *memory,
 	at *placement,
 ) {

@@ -80,7 +80,7 @@ type world struct {
 	records  *memory
 	running  running
 	stopper  *stopper
-	removing *remover.Remover
+	removing remover.Remover
 }
 
 func newWorld(
@@ -93,12 +93,12 @@ func newWorld(
 		w.records.rows[id] = true
 	}
 	w.stopper = &stopper{running: w.running}
-	w.removing = remover.New(remover.Deps{
-		Records: w.records,
-		Running: w.running,
-		Stopper: w.stopper,
-		Subtree: subtree{"root": {"root", "child"}},
-	})
+	w.removing = remover.New(
+		w.records,
+		w.running,
+		w.stopper,
+		subtree{"root": {"root", "child"}},
+	)
 	return w
 }
 
