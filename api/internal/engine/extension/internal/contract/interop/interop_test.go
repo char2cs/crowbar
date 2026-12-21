@@ -423,7 +423,7 @@ func TestInteropCallServesWithTheCallersScope(t *testing.T) {
 
 			require.NoError(t, err)
 			served := providers.served[0]
-			require.Equal(t, 1, served.chain.Depth())
+			require.Equal(t, 2, served.chain.Depth())
 			require.Equal(t, root, served.built.Origin)
 			require.Equal(t, extension.ID("deploy"), served.built.Caller)
 			require.Equal(t, caller.Deadline, served.built.Deadline)

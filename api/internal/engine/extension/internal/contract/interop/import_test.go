@@ -62,7 +62,7 @@ func TestInteropImportNumbersItsCallsWithinOneCall(t *testing.T) {
 	providers := &fakeProviders{result: `{}`}
 	imported := newInteropImport(providers, forgeDirectory())
 	var keys []idempotency.Key
-	ctx := BoundCall(t)
+	ctx := callstate.WithState(BoundCall(t), callstate.New(nil, ""))
 	for range 2 {
 		_, err := imported.Call(ctx, forge, "pull-request-for", `{}`)
 		require.NoError(t, err)
