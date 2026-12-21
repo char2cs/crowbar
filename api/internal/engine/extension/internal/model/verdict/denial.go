@@ -2,5 +2,5 @@ package verdict
 
 type Denial interface {
 	error
-	denial()
+	Detail() string
 }

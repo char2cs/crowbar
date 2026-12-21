@@ -162,7 +162,7 @@ func (a allocatedDirs) Allocated(
 func needsApproval(
 	capability string,
 ) error {
-	return verdict.Denied{Denial: verdict.NeedsApproval{Grant: capability}}
+	return verdict.Denied{Denial: verdict.RequireApproval(capability)}
 }
 
 func refused(

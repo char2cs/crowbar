@@ -20,14 +20,15 @@ func TestRefused(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			reason := tt.reason
-			var err error = verdict.Refused{Reason: reason}
+			var err error = verdict.Refuse(reason)
 
 			require.EqualError(t, err, tt.message)
 			require.ErrorIs(t, err, verdict.ErrRefused)
 			require.Equal(t, problem.Forbidden, problem.CodeOf(err))
 
-			var target verdict.Refused
+			var target verdict.Denial
 			require.ErrorAs(t, err, &target)
+			require.Equal(t, reason, target.Detail())
 		})
 	}
 }

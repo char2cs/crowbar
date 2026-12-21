@@ -191,9 +191,9 @@ func wireDenied(
 ) {
 	switch value := denial.(type) {
 	case wittypes.DenialRefused:
-		return verdict.Denied{Denial: verdict.Refused{Reason: value.Value}}
+		return verdict.Denied{Denial: verdict.Refuse(value.Value)}
 	case wittypes.DenialNeedsApproval:
-		return verdict.Denied{Denial: verdict.NeedsApproval{Grant: value.Value}}
+		return verdict.Denied{Denial: verdict.RequireApproval(value.Value)}
 	}
 	return fault.Failed{Reason: unknownFailure}
 }

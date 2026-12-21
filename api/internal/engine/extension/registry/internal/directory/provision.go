@@ -87,7 +87,7 @@ func (d *Declarations) RequireFree(
 			return held.Available && held.Provider != offer.ID && sameMajor(held, name, version)
 		})
 		if index >= 0 {
-			return verdict.Refused{Reason: fmt.Sprintf(reasonTaken, name, versionSeparator, major(version), taken[index].Provider)}
+			return verdict.Refuse(fmt.Sprintf(reasonTaken, name, versionSeparator, major(version), taken[index].Provider))
 		}
 	}
 	return nil

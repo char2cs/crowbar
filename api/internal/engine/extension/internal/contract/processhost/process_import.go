@@ -78,7 +78,7 @@ func (p *ProcessImport) start(
 ) {
 	command, declared := p.templates.Template(p.owner, cmd.Template)
 	if !declared {
-		return nil, verdict.Denied{Denial: verdict.Refused{Reason: fmt.Sprintf(undeclaredReason, cmd.Template)}}
+		return nil, verdict.Denied{Denial: verdict.Refuse(fmt.Sprintf(undeclaredReason, cmd.Template))}
 	}
 	call, err := p.gate.Require(ctx, registry.ProcessCapability(cmd.Template))
 	if err != nil {

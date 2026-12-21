@@ -33,7 +33,7 @@ func (t *Threads) post(
 		return err
 	}
 	if !t.ports.Creations.CreatedThread(ctx, id) {
-		return verdict.Denied{Denial: verdict.Refused{Reason: notCreated}}
+		return verdict.Denied{Denial: verdict.Refuse(notCreated)}
 	}
 	if err := t.ports.Poster.Post(ctx, id, body); err != nil {
 		return fmt.Errorf(threadsFailure, "post", err)

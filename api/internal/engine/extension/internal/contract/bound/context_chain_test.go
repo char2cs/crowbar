@@ -60,7 +60,7 @@ func TestChainDescendRefusesLoops(t *testing.T) {
 			var denied verdict.Denied
 			require.ErrorAs(t, err, &denied)
 			require.ErrorIs(t, err, verdict.ErrDenied)
-			require.Equal(t, verdict.Refused{Reason: "loop"}, denied.Denial)
+			require.Equal(t, verdict.Refuse("loop"), denied.Denial)
 			require.Equal(t, tt.depth, chain.Depth())
 		})
 	}

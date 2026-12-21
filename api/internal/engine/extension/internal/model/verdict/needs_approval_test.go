@@ -20,14 +20,15 @@ func TestNeedsApproval(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			reason := tt.reason
-			var err error = verdict.NeedsApproval{Grant: reason}
+			var err error = verdict.RequireApproval(reason)
 
 			require.EqualError(t, err, tt.message)
 			require.ErrorIs(t, err, verdict.ErrNeedsApproval)
 			require.Equal(t, problem.Forbidden, problem.CodeOf(err))
 
-			var target verdict.NeedsApproval
+			var target verdict.Denial
 			require.ErrorAs(t, err, &target)
+			require.Equal(t, reason, target.Detail())
 		})
 	}
 }

@@ -33,15 +33,11 @@ func denialFailure(
 	wired wittypes.Error,
 	matched bool,
 ) {
-	var refused verdict.Refused
-	if errors.As(err, &refused) {
-		return wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: refused.Reason}}, true
+	var denial verdict.Denial
+	if !errors.As(err, &denial) {
+		return nil, false
 	}
-	var needs verdict.NeedsApproval
-	if errors.As(err, &needs) {
-		return wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: needs.Grant}}, true
-	}
-	return nil, false
+	return wittypes.ErrorDenied{Value: wireDenial(denial)}, true
 }
 
 func reasonFailure(

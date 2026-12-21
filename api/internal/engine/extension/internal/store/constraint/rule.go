@@ -14,5 +14,5 @@ type Rule struct {
 func (r Rule) Refusal(
 	extension string,
 ) error {
-	return verdict.Refused{Reason: extension + ": " + r.Reason}
+	return verdict.Refuse(extension + ": " + r.Reason)
 }

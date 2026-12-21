@@ -38,15 +38,7 @@ func deniedFailure(
 ) (
 	wired wittypes.Error,
 ) {
-	var needsApproval verdict.NeedsApproval
-	var refused verdict.Refused
-	switch {
-	case errors.As(denied, &needsApproval):
-		return wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: needsApproval.Grant}}
-	case errors.As(denied, &refused):
-		return wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: refused.Reason}}
-	}
-	return wittypes.ErrorFailed{Value: denied.Error()}
+	return wittypes.ErrorDenied{Value: wireDenial(denied.Denial)}
 }
 
 func codedFailure(

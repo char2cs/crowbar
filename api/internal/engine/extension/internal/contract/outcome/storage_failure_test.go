@@ -20,8 +20,8 @@ func TestStorageFailureMapsEveryKindOfError(t *testing.T) {
 		err  error
 		want wittypes.Error
 	}{
-		{name: "refused", err: verdict.Denied{Denial: verdict.Refused{Reason: "no"}}, want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "no"}}},
-		{name: "needs approval", err: verdict.Denied{Denial: verdict.NeedsApproval{Grant: "fs"}}, want: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "fs"}}},
+		{name: "refused", err: verdict.Denied{Denial: verdict.Refuse("no")}, want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "no"}}},
+		{name: "needs approval", err: verdict.Denied{Denial: verdict.RequireApproval("fs")}, want: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "fs"}}},
 		{name: "unavailable", err: fault.Unavailable{Reason: "rate"}, want: wittypes.ErrorUnavailable{Value: "rate"}},
 		{name: "invalid", err: fault.Invalid{Reason: "bad"}, want: wittypes.ErrorInvalid{Value: "bad"}},
 		{name: "not found", err: fault.NotFound{What: "x"}, want: wittypes.ErrorNotFound{Value: "x"}},

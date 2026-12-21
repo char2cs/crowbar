@@ -98,7 +98,7 @@ func (t *Threads) hops(
 	}
 	depth = t.ports.Chain.Depth(ctx, call.ThreadID) + 1
 	if depth > ceiling.InteropChainDepth {
-		return 0, verdict.Denied{Denial: verdict.Refused{Reason: bound.LoopReason}}
+		return 0, verdict.Denied{Denial: verdict.Refuse(bound.LoopReason)}
 	}
 	return depth, nil
 }

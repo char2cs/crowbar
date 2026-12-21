@@ -46,7 +46,7 @@ func (t *Threads) move(
 		return fmt.Errorf(threadsFailure, "get", err)
 	}
 	if !t.movable(ctx, call, id) {
-		return verdict.Denied{Denial: verdict.Refused{Reason: notMovable}}
+		return verdict.Denied{Denial: verdict.Refuse(notMovable)}
 	}
 	if err = t.requireTarget(ctx, info.SpaceID, key, prepare); err != nil {
 		return err

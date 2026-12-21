@@ -77,7 +77,7 @@ func (i *Interop) Admit(
 ) {
 	ref, listed := i.usedRef(request.Consumer, request.Iface)
 	if !listed {
-		return provision, verdict.Denied{Denial: verdict.Refused{Reason: reasonNotListed}}
+		return provision, verdict.Denied{Denial: verdict.Refuse(reasonNotListed)}
 	}
 	if err := i.grants.Check(ctx, request.Consumer, registry.UseCapability(request.Iface)); err != nil {
 		return provision, wrapGrant(request.Iface, err)

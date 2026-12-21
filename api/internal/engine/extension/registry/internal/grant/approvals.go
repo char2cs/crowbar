@@ -168,14 +168,14 @@ func (a *Approvals) Check(
 		return fmt.Errorf("grant: check %s %s: %w", owner, capability, err)
 	}
 	if book == nil {
-		return verdict.Denied{Denial: verdict.Refused{Reason: reasonNotListed}}
+		return verdict.Denied{Denial: verdict.Refuse(reasonNotListed)}
 	}
 	index := book.index(capability)
 	if index < 0 {
-		return verdict.Denied{Denial: verdict.Refused{Reason: reasonNotListed}}
+		return verdict.Denied{Denial: verdict.Refuse(reasonNotListed)}
 	}
 	if book.Grants[index].State != Approved {
-		return verdict.Denied{Denial: verdict.NeedsApproval{Grant: string(capability)}}
+		return verdict.Denied{Denial: verdict.RequireApproval(string(capability))}
 	}
 	return nil
 }

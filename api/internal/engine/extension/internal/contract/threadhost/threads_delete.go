@@ -38,7 +38,7 @@ func (t *Threads) delete(
 		return err
 	}
 	if !listed {
-		return verdict.Denied{Denial: verdict.Refused{Reason: outOfScope}}
+		return verdict.Denied{Denial: verdict.Refuse(outOfScope)}
 	}
 	if err = t.ports.Deleter.Delete(ctx, id); err != nil {
 		return deleteFailure(err)
@@ -50,7 +50,7 @@ func deleteFailure(
 	err error,
 ) error {
 	if problem.CodeOf(err) == problem.OperationRunning {
-		return verdict.Denied{Denial: verdict.Refused{Reason: err.Error()}}
+		return verdict.Denied{Denial: verdict.Refuse(err.Error())}
 	}
 	return fmt.Errorf(threadsFailure, "delete", err)
 }

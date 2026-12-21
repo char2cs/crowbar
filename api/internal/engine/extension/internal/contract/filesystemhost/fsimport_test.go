@@ -221,7 +221,7 @@ func (b grantBook) Check(
 ) error {
 	result, listed := b[string(capability)]
 	if !listed {
-		return verdict.Denied{Denial: verdict.Refused{Reason: notListed}}
+		return verdict.Denied{Denial: verdict.Refuse(notListed)}
 	}
 	return result
 }
@@ -305,7 +305,7 @@ func (m memoryVault) Delete(
 func needsApproval(
 	capability string,
 ) error {
-	return verdict.Denied{Denial: verdict.NeedsApproval{Grant: capability}}
+	return verdict.Denied{Denial: verdict.RequireApproval(capability)}
 }
 
 func needsApprovalWire(

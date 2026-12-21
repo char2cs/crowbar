@@ -331,25 +331,25 @@ func TestCheckDenied(t *testing.T) {
 			prepare: func(grants *grant.Approvals) error {
 				return grants.Register(context.Background(), gitID, gitAsk())
 			},
-			denial: verdict.NeedsApproval{Grant: "process:git"},
+			denial: verdict.RequireApproval("process:git"),
 		},
 		{
 			name:       "revoked reads as needing approval",
 			capability: grant.FSReadWrite,
 			prepare:    registerThenRevoke,
-			denial:     verdict.NeedsApproval{Grant: "fs:read-write"},
+			denial:     verdict.RequireApproval("fs:read-write"),
 		},
 		{
 			name:       "not in the manifest",
 			capability: grant.Net("example.com"),
 			prepare:    registerBundled,
-			denial:     verdict.Refused{Reason: "not in manifest"},
+			denial:     verdict.Refuse("not in manifest"),
 		},
 		{
 			name:       "extension not registered",
 			capability: grant.MCP,
 			prepare:    func(*grant.Approvals) error { return nil },
-			denial:     verdict.Refused{Reason: "not in manifest"},
+			denial:     verdict.Refuse("not in manifest"),
 		},
 	}
 	for _, tt := range tests {

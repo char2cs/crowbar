@@ -64,12 +64,12 @@ func (f *Folders) permitRemoval(
 ) error {
 	key := model.FolderKey(stored.OwnerKey)
 	if f.leasedByOther(ctx, stored) {
-		return verdict.Denied{Denial: verdict.Refused{Reason: removeLeased}}
+		return verdict.Denied{Denial: verdict.Refuse(removeLeased)}
 	}
 	pathExists := stored.Path != "" && f.ports.Paths.Exists(stored.Path)
 	guarded := pathExists || stored.State.Kind != folder.StateReady
 	if guarded && !f.mayRemove(ctx, call, key) {
-		return verdict.Denied{Denial: verdict.Refused{Reason: removeGuarded}}
+		return verdict.Denied{Denial: verdict.Refuse(removeGuarded)}
 	}
 	if !pathExists {
 		return nil

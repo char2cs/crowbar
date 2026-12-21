@@ -27,8 +27,8 @@ func TestImportsWireEveryFailureKind(t *testing.T) {
 		err  error
 		want wittypes.Error
 	}{
-		{name: "refused", err: verdict.Denied{Denial: verdict.Refused{Reason: "nope"}}, want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "nope"}}},
-		{name: "needs approval", err: verdict.Denied{Denial: verdict.NeedsApproval{Grant: "fs:read"}}, want: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "fs:read"}}},
+		{name: "refused", err: verdict.Denied{Denial: verdict.Refuse("nope")}, want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "nope"}}},
+		{name: "needs approval", err: verdict.Denied{Denial: verdict.RequireApproval("fs:read")}, want: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "fs:read"}}},
 		{name: "invalid", err: fault.Invalid{Reason: "bad"}, want: wittypes.ErrorInvalid{Value: "bad"}},
 		{name: "unavailable", err: fault.Unavailable{Reason: "no keychain"}, want: wittypes.ErrorUnavailable{Value: "no keychain"}},
 		{name: "not found", err: fault.NotFound{What: "thing"}, want: wittypes.ErrorNotFound{Value: "thing"}},

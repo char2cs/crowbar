@@ -128,7 +128,7 @@ func (c *Constraints) admitWrite(
 		return err
 	}
 	if !covered {
-		return verdict.Denied{Denial: verdict.Refused{Reason: writeNotCovered}}
+		return verdict.Denied{Denial: verdict.Refuse(writeNotCovered)}
 	}
 	return nil
 }

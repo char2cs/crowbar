@@ -178,7 +178,7 @@ func (d *Decorations) admitDim(
 			return nil
 		}
 	}
-	return verdict.Denied{Denial: verdict.Refused{Reason: dimNotCovered}}
+	return verdict.Denied{Denial: verdict.Refuse(dimNotCovered)}
 }
 
 func Under(

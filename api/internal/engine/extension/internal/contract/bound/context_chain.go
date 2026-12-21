@@ -27,7 +27,7 @@ func (c ContextChain) Descend(
 	capped := len(c.members) >= ceiling.InteropChainDepth
 	repeated := slices.Contains(c.members, owner)
 	if capped || repeated {
-		return c, verdict.Denied{Denial: verdict.Refused{Reason: LoopReason}}
+		return c, verdict.Denied{Denial: verdict.Refuse(LoopReason)}
 	}
 	return ContextChain{members: append(slices.Clone(c.members), owner)}, nil
 }

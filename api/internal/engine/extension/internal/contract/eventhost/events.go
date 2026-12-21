@@ -65,7 +65,7 @@ func (e *Events) emit(
 	}
 	schema, declared := e.schemas.Schema(e.owner, name)
 	if !declared {
-		return verdict.Denied{Denial: verdict.Refused{Reason: fmt.Sprintf(undeclared, name)}}
+		return verdict.Denied{Denial: verdict.Refuse(fmt.Sprintf(undeclared, name))}
 	}
 	if err = checkPayload(schema, []byte(payload)); err != nil {
 		return err

@@ -235,12 +235,12 @@ func TestExportsKeepTheDenialDetail(t *testing.T) {
 		{
 			name:   "refused reason",
 			wired:  wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "loop"}},
-			denial: verdict.Refused{Reason: "loop"},
+			denial: verdict.Refuse("loop"),
 		},
 		{
 			name:   "needed grant",
 			wired:  wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "process:git"}},
-			denial: verdict.NeedsApproval{Grant: "process:git"},
+			denial: verdict.RequireApproval("process:git"),
 		},
 	}
 	for _, tt := range tests {

@@ -25,12 +25,12 @@ func TestFoldersFailureMapping(t *testing.T) {
 		{name: "conflict keeps the revision", err: storageop.Conflict{Revision: 7}, want: wittypes.ErrorConflict{Value: 7}},
 		{
 			name: "needs approval keeps the grant",
-			err:  verdict.Denied{Denial: verdict.NeedsApproval{Grant: "fs:read-write"}},
+			err:  verdict.Denied{Denial: verdict.RequireApproval("fs:read-write")},
 			want: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "fs:read-write"}},
 		},
 		{
 			name: "refused keeps the reason",
-			err:  verdict.Denied{Denial: verdict.Refused{Reason: "loop"}},
+			err:  verdict.Denied{Denial: verdict.Refuse("loop")},
 			want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "loop"}},
 		},
 		{name: "full", err: ceiling.ErrFull, want: wittypes.ErrorFull{}},

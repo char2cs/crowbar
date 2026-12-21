@@ -92,11 +92,8 @@ func wireDenial(
 ) (
 	wired wittypes.Denial,
 ) {
-	switch value := denial.(type) {
-	case verdict.NeedsApproval:
-		return wittypes.DenialNeedsApproval{Value: value.Grant}
-	case verdict.Refused:
-		return wittypes.DenialRefused{Value: value.Reason}
+	if errors.Is(denial, verdict.ErrNeedsApproval) {
+		return wittypes.DenialNeedsApproval{Value: denial.Detail()}
 	}
-	return wittypes.DenialRefused{Value: denial.Error()}
+	return wittypes.DenialRefused{Value: denial.Detail()}
 }

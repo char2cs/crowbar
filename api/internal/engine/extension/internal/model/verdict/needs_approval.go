@@ -6,12 +6,18 @@ import (
 
 var ErrNeedsApproval = problem.New(problem.Forbidden, "needs approval")
 
-type NeedsApproval struct {
-	Grant string
+type needsApproval struct {
+	grant string
 }
 
-func (e NeedsApproval) Error() string { return ErrNeedsApproval.Error() + ": " + e.Grant }
+func RequireApproval(
+	grant string,
+) Denial {
+	return needsApproval{grant: grant}
+}
 
-func (e NeedsApproval) Unwrap() error { return ErrNeedsApproval }
+func (e needsApproval) Error() string { return ErrNeedsApproval.Error() + ": " + e.grant }
 
-func (e NeedsApproval) denial() {}
+func (e needsApproval) Unwrap() error { return ErrNeedsApproval }
+
+func (e needsApproval) Detail() string { return e.grant }

@@ -6,12 +6,18 @@ import (
 
 var ErrRefused = problem.New(problem.Forbidden, "refused")
 
-type Refused struct {
-	Reason string
+type refused struct {
+	reason string
 }
 
-func (e Refused) Error() string { return ErrRefused.Error() + ": " + e.Reason }
+func Refuse(
+	reason string,
+) Denial {
+	return refused{reason: reason}
+}
 
-func (e Refused) Unwrap() error { return ErrRefused }
+func (e refused) Error() string { return ErrRefused.Error() + ": " + e.reason }
 
-func (e Refused) denial() {}
+func (e refused) Unwrap() error { return ErrRefused }
+
+func (e refused) Detail() string { return e.reason }

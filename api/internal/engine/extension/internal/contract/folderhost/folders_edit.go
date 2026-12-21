@@ -216,7 +216,7 @@ func (f *Folders) checkIgnoreAccess(
 	path string,
 ) error {
 	if path == "" {
-		return verdict.Denied{Denial: verdict.Refused{Reason: ignoreNoPathYet}}
+		return verdict.Denied{Denial: verdict.Refuse(ignoreNoPathYet)}
 	}
 	resolved, err := ownership.ResolveExisting(f.ports.Paths, filepath.Clean(path))
 	if err != nil {
@@ -227,7 +227,7 @@ func (f *Folders) checkIgnoreAccess(
 		return err
 	}
 	if !allocated && !f.ports.Grants.CoversPath(ctx, f.owner, resolved) {
-		return verdict.Denied{Denial: verdict.Refused{Reason: ignoreNoAccess}}
+		return verdict.Denied{Denial: verdict.Refuse(ignoreNoAccess)}
 	}
 	return nil
 }

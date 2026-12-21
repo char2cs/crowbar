@@ -56,7 +56,7 @@ func (t *Threads) authorize(
 		return model.Context{}, err
 	}
 	if !admits(call) {
-		return call, verdict.Denied{Denial: verdict.Refused{Reason: refusal}}
+		return call, verdict.Denied{Denial: verdict.Refuse(refusal)}
 	}
 	_, err = t.gate.Require(ctx, registry.AgentsStartCapability)
 	return call, err

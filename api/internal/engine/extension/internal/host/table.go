@@ -39,7 +39,7 @@ func (h *Table) Suspend(
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if _, busy := h.suspended[id]; busy {
-		return nil, verdict.Refused{Reason: fmt.Sprintf(updateBusy, id)}
+		return nil, verdict.Refuse(fmt.Sprintf(updateBusy, id))
 	}
 	h.suspended[id] = struct{}{}
 	return func() {
