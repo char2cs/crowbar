@@ -18,7 +18,7 @@ type riskMerge struct {
 }
 
 func (m *riskMerge) WorkAtRisk(req audit.RiskRequest) (
-	risk audit.Risk,
+	atRisk audit.Risk,
 	err error,
 ) {
 	m.requests = append(m.requests, req)
@@ -38,6 +38,7 @@ func checkRisk(
 	t *testing.T,
 	tc riskCase,
 ) {
+	t.Helper()
 	source := tc.source
 	deps := wire.NewDeps(wire.Ports{Merge: &source})
 	got, err := deps.Risks.Assess(tc.query)

@@ -41,6 +41,7 @@ func checkCreate(
 	t *testing.T,
 	tc createCase,
 ) {
+	t.Helper()
 	source := &threadSource{err: tc.err}
 	deps := wire.NewDeps(wire.Ports{Threads: source})
 	id, err := deps.Threads.Create("space-1", "repo:/work/app")
@@ -74,6 +75,7 @@ func checkList(
 	t *testing.T,
 	tc listCase,
 ) {
+	t.Helper()
 	source := &threadSource{
 		err:    tc.err,
 		listed: []state.Thread{{ID: "a"}, {ID: "b"}},

@@ -31,6 +31,6 @@ func rootOf(key string) (
 	root string,
 	found bool,
 ) {
-	owner, found := owner.ParseKey(key)
-	return owner.Root, found
+	ownerKey, found := owner.ParseKey(key)
+	return ownerKey.Root, found
 }

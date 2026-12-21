@@ -14,9 +14,10 @@ import (
 )
 
 const (
-	gitTemplate = "git"
-	mainBranch  = "main"
-	featBranch  = "feat"
+	gitTemplate    = "git"
+	mainBranch     = "main"
+	featBranch     = "feat"
+	gitFailureExit = 128
 )
 
 type processRunner struct {
@@ -120,16 +121,11 @@ func (r *rig) commit(message string) {
 	r.git("commit", "--quiet", "--allow-empty", "-m", message)
 }
 
-func (r *rig) pushBranch(
-	name string,
-	commits ...string,
-) {
+func (r *rig) pushFeature() {
 	r.t.Helper()
-	r.git("checkout", "--quiet", "-b", name)
-	for _, message := range commits {
-		r.commit(message)
-	}
-	r.git("push", "--quiet", "origin", name)
+	r.git("checkout", "--quiet", "-b", featBranch)
+	r.commit("remote work")
+	r.git("push", "--quiet", "origin", featBranch)
 	r.git("checkout", "--quiet", mainBranch)
 }
 
@@ -205,11 +201,8 @@ func okReply(stdout string) port.Result {
 	return port.Result{Stdout: stdout}
 }
 
-func failReply(
-	exit int,
-	stderr string,
-) port.Result {
-	return port.Result{Stderr: stderr, ExitCode: exit}
+func failReply(stderr string) port.Result {
+	return port.Result{Stderr: stderr, ExitCode: gitFailureExit}
 }
 
 func TestRunnerFailureIsWrappedWithTheOperation(t *testing.T) {

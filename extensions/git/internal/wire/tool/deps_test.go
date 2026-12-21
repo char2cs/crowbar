@@ -148,11 +148,11 @@ type fixedRefs struct {
 	calls []invocation.Call
 }
 
-func (f *fixedRefs) Base(call invocation.Call) (
+func (f *fixedRefs) Base(invoked invocation.Call) (
 	ref string,
 	err error,
 ) {
-	f.calls = append(f.calls, call)
+	f.calls = append(f.calls, invoked)
 	return baseCommit, f.err
 }
 

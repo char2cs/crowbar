@@ -35,7 +35,7 @@ import (
 
 func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 	r := newRig(t)
-	key, path := r.addBranch(featBranch, r.repoKey())
+	key, path := r.addBranch(r.repoKey())
 	r.seed("user:1", key, "/somewhere", "")
 	stored, _ := r.host.Folders.Find(spaceID, key)
 	stored.Spec.State = domainfolder.State{Phase: domainfolder.PhaseBusy}
@@ -102,7 +102,7 @@ func TestFolderViewListReportsFailures(t *testing.T) {
 
 func TestFolderViewReparentMovesTheHostFolder(t *testing.T) {
 	r := newRig(t)
-	key, _ := r.addBranch(featBranch, "")
+	key, _ := r.addBranch("")
 	if err := r.deps().Folders.Reparent(spaceID, key, r.repoKey()); err != nil {
 		t.Fatalf("Reparent: %v", err)
 	}
@@ -202,20 +202,17 @@ func (r *rig) seed(
 	}
 }
 
-func (r *rig) addBranch(
-	name string,
-	parent string,
-) (
+func (r *rig) addBranch(parent string) (
 	key string,
 	path string,
 ) {
 	r.t.Helper()
-	path = filepath.Join(r.t.TempDir(), name)
-	r.repo.Git("worktree", "add", "--quiet", path, "-b", name)
-	r.repo.Git("-C", path, "commit", "--quiet", "--allow-empty", "-m", name)
-	r.repo.Git("-C", path, "push", "--quiet", "-u", "origin", name)
+	path = filepath.Join(r.t.TempDir(), featBranch)
+	r.repo.Git("worktree", "add", "--quiet", path, "-b", featBranch)
+	r.repo.Git("-C", path, "commit", "--quiet", "--allow-empty", "-m", featBranch)
+	r.repo.Git("-C", path, "push", "--quiet", "-u", "origin", featBranch)
 	key = owner.WorktreeKey(r.repo.Dir(), path)
-	r.seed(key, parent, path, name)
+	r.seed(key, parent, path, featBranch)
 	return key, path
 }
 
@@ -395,13 +392,13 @@ type scriptedLock struct {
 }
 
 func (c scriptedLock) Check(
-	owner string,
+	ownerKey string,
 	operation scope.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
-	if c.refused[owner] {
+	if c.refused[ownerKey] {
 		return veto.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil

@@ -11,6 +11,7 @@ import (
 const (
 	maxScopeRangesPerFile = 6
 	maxScopeRanges        = 300
+	sidesPerFile          = 2
 	scopeRangesLegend     = "Changed line ranges follow each file, indented: right is this branch, " +
 		"left the base revision, both ends inclusive. post_review_comment needs its whole anchor " +
 		"inside ONE range, on the side it names.\n"
@@ -65,7 +66,7 @@ func rangeLine(
 ) {
 	right, rightHidden := cappedRanges(file, thread.SideRight, allowance)
 	left, leftHidden := cappedRanges(file, thread.SideLeft, allowance-len(right))
-	groups := make([]string, 0, 2)
+	groups := make([]string, 0, sidesPerFile)
 	for _, group := range []string{
 		sideGroup(thread.SideRight, right, rightHidden),
 		sideGroup(thread.SideLeft, left, leftHidden),

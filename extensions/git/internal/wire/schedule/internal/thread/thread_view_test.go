@@ -35,7 +35,7 @@ import (
 
 func TestThreadViewListReturnsTheIDsInAFolder(t *testing.T) {
 	r := newRig(t)
-	key, _ := r.addBranch(featBranch, r.repoKey())
+	key := r.addBranch(r.repoKey())
 	r.seedThread(key)
 	ids, err := r.deps().Threads.List(key)
 	if err != nil || !slices.Equal(ids, []string{threadID}) {
@@ -70,7 +70,7 @@ func (tc ownedCase) run(r *rig) func(t *testing.T) {
 
 func TestThreadViewGetNamesTheNearestOwnedFolder(t *testing.T) {
 	r := newRig(t)
-	key, _ := r.addBranch(featBranch, r.repoKey())
+	key := r.addBranch(r.repoKey())
 	r.seed("user:1", key, "/u1", "")
 	r.seed("user:2", "user:1", "/u2", "")
 	r.seed("user:loop", "user:loop", "/loop", "")
@@ -189,21 +189,15 @@ func (r *rig) seed(
 	}
 }
 
-func (r *rig) addBranch(
-	name string,
-	parent string,
-) (
-	key string,
-	path string,
-) {
+func (r *rig) addBranch(parent string) (key string) {
 	r.t.Helper()
-	path = filepath.Join(r.t.TempDir(), name)
-	r.repo.Git("worktree", "add", "--quiet", path, "-b", name)
-	r.repo.Git("-C", path, "commit", "--quiet", "--allow-empty", "-m", name)
-	r.repo.Git("-C", path, "push", "--quiet", "-u", "origin", name)
+	path := filepath.Join(r.t.TempDir(), featBranch)
+	r.repo.Git("worktree", "add", "--quiet", path, "-b", featBranch)
+	r.repo.Git("-C", path, "commit", "--quiet", "--allow-empty", "-m", featBranch)
+	r.repo.Git("-C", path, "push", "--quiet", "-u", "origin", featBranch)
 	key = owner.WorktreeKey(r.repo.Dir(), path)
-	r.seed(key, parent, path, name)
-	return key, path
+	r.seed(key, parent, path, featBranch)
+	return key
 }
 
 func (r *rig) seedThread(folderKey string) {
@@ -364,13 +358,13 @@ type scriptedLock struct {
 }
 
 func (c scriptedLock) Check(
-	owner string,
+	ownerKey string,
 	operation scope.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
-	if c.refused[owner] {
+	if c.refused[ownerKey] {
 		return veto.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil

@@ -35,17 +35,17 @@ func (s *screen) imports() surface.Imports {
 	return surface.Imports{
 		Set: func(
 			target witdecorations.Target,
-			surface string,
+			surfaceName string,
 			items cm.List[witdecorations.Decoration],
 		) outcome {
-			s.sets = append(s.sets, shown{target: target, surface: surface, items: items.Slice()})
+			s.sets = append(s.sets, shown{target: target, surface: surfaceName, items: items.Slice()})
 			return s.settle()
 		},
 		Clear: func(
 			target witdecorations.Target,
-			surface string,
+			surfaceName string,
 		) outcome {
-			s.clears = append(s.clears, shown{target: target, surface: surface})
+			s.clears = append(s.clears, shown{target: target, surface: surfaceName})
 			return s.settle()
 		},
 	}
@@ -65,8 +65,8 @@ func repoFolders() *folders {
 func TestBadgesSetShowsTheWarningOnTheRepoRow(t *testing.T) {
 	display := &screen{}
 	badges := badge.NewBadges(repoFolders(), display.imports())
-	badge := ignorebadge.Badge{Icon: ignorebadge.IconWarning, Tone: ignorebadge.ToneNegative, Tooltip: "too many patterns"}
-	if err := badges.Set("space", "repo:/r", badge); err != nil {
+	mark := ignorebadge.Badge{Icon: ignorebadge.IconWarning, Tone: ignorebadge.ToneNegative, Tooltip: "too many patterns"}
+	if err := badges.Set("space", "repo:/r", mark); err != nil {
 		t.Fatalf("set: %v", err)
 	}
 	wantItem := types.DecorationBadge(types.Badge{

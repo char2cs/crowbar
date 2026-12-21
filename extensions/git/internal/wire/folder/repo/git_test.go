@@ -38,7 +38,7 @@ type lister struct {
 	failure error
 }
 
-func (l lister) List(repo string) (
+func (l lister) List(dir string) (
 	entries []checkout.Entry,
 	err error,
 ) {

@@ -77,22 +77,6 @@ func (r *rig) call(
 	return r.router.Tool(name, worktreeCall(), args)
 }
 
-func (r *rig) text(
-	t *testing.T,
-	name string,
-	args string,
-) string {
-	t.Helper()
-	outcome, err := r.call(name, args)
-	if err != nil {
-		t.Fatalf("%s: unexpected error: %v", name, err)
-	}
-	if outcome.WaitID != "" {
-		t.Fatalf("%s: unexpected wait id %q", name, outcome.WaitID)
-	}
-	return outcome.Result.Text
-}
-
 func (r *rig) failure(
 	t *testing.T,
 	name string,

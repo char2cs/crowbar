@@ -109,7 +109,7 @@ func (r Refresher) pullOf(
 		return domaincheckout.PullNone
 	}
 	switch pull := domaincheckout.Pull(state.PR.Status); pull {
-	case domaincheckout.PullOpen, domaincheckout.PullMerged, domaincheckout.PullClosed:
+	case domaincheckout.PullNone, domaincheckout.PullOpen, domaincheckout.PullMerged, domaincheckout.PullClosed:
 		return pull
 	default:
 		return domaincheckout.PullNone

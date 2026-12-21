@@ -31,10 +31,10 @@ func refusal(err error) (
 	reason string,
 	denied bool,
 ) {
-	var failure problem.Error
-	if !errors.As(err, &failure) {
+	var cause problem.Error
+	if !errors.As(err, &cause) {
 		return "", false
 	}
-	denied = failure.Kind == problem.KindRefused || failure.Kind == problem.KindNeedsApproval
-	return failure.Message, denied
+	denied = cause.Kind == problem.KindRefused || cause.Kind == problem.KindNeedsApproval
+	return cause.Message, denied
 }

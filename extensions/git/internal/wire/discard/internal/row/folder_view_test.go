@@ -192,6 +192,7 @@ func checkReparent(
 	t *testing.T,
 	tc reparentCase,
 ) {
+	t.Helper()
 	source := &folderSource{folders: []spec.Folder{
 		folderSpec(reparentChild, pointerTo("repo:/old"), nil, "feat", spec.PhaseReady),
 	}}

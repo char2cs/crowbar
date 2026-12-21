@@ -15,7 +15,7 @@ type treeCase struct {
 
 func (tc treeCase) run(t *testing.T) {
 	r := newRig(t)
-	key, _ := r.addBranch(featBranch, r.repoKey())
+	key, _ := r.addBranch(r.repoKey())
 	parent := key
 	for _, nested := range tc.nested {
 		r.seed(nested, parent, "/"+nested, "")

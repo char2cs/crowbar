@@ -396,13 +396,13 @@ type scriptedLock struct {
 }
 
 func (c scriptedLock) Check(
-	owner string,
+	ownerKey string,
 	operation scope.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
-	if c.refused[owner] {
+	if c.refused[ownerKey] {
 		return veto.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil

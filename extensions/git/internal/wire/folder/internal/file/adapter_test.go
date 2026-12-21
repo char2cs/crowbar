@@ -46,7 +46,7 @@ func (d disk) ReadDir(path string) (
 }
 
 func (d disk) Stat(path string) (
-	entry clifile.Entry,
+	item clifile.Entry,
 	err error,
 ) {
 	return clifile.Entry{}, d.failure

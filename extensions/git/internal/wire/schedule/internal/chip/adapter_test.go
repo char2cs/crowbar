@@ -36,7 +36,7 @@ import (
 
 func TestChipsSetPlacesTheRouteChipOnTheGivenThreads(t *testing.T) {
 	r := newRig(t)
-	key, _ := r.addBranch(featBranch, r.repoKey())
+	key, _ := r.addBranch(r.repoKey())
 	r.seedThread(key)
 	if err := r.deps().Chips.Set(spaceID, key, []string{threadID}); err != nil {
 		t.Fatalf("Set: %v", err)
@@ -48,7 +48,7 @@ func TestChipsSetPlacesTheRouteChipOnTheGivenThreads(t *testing.T) {
 
 func TestChipsSetShowsTheForgePullAndTheDiffCounts(t *testing.T) {
 	r := newRig(t)
-	key, path := r.addBranch(featBranch, r.repoKey())
+	key, path := r.addBranch(r.repoKey())
 	r.seedThread(key)
 	if err := os.WriteFile(filepath.Join(path, "a.txt"), []byte("changed\nmore\n"), 0o600); err != nil {
 		t.Fatalf("write: %v", err)
@@ -63,7 +63,7 @@ func TestChipsSetShowsTheForgePullAndTheDiffCounts(t *testing.T) {
 
 func TestChipsSetIgnoresAForgeFailureAndAnUnplacedFolder(t *testing.T) {
 	r := newRig(t)
-	key, _ := r.addBranch(featBranch, r.repoKey())
+	key, _ := r.addBranch(r.repoKey())
 	r.seedThread(key)
 	r.forge.err = errors.New("offline")
 	if err := r.deps().Chips.Set(spaceID, key, []string{threadID}); err != nil {
@@ -94,7 +94,7 @@ func (tc pullCase) run(
 
 func TestChipsPullPushesTheStateToEveryThreadUnderTheFolder(t *testing.T) {
 	r := newRig(t)
-	key, _ := r.addBranch(featBranch, r.repoKey())
+	key, _ := r.addBranch(r.repoKey())
 	r.seed("user:1", key, "/u1", "")
 	r.host.Threads.Seed(domainthread.Info{ID: threadID, SpaceID: spaceID}, "user:1")
 	cases := []pullCase{
@@ -109,7 +109,7 @@ func TestChipsPullPushesTheStateToEveryThreadUnderTheFolder(t *testing.T) {
 
 func TestChipsPullReportsHostFailures(t *testing.T) {
 	r := newRig(t)
-	key, _ := r.addBranch(featBranch, r.repoKey())
+	key, _ := r.addBranch(r.repoKey())
 	r.seedThread(key)
 	for _, call := range []fault.CallName{fault.CallFoldersList, fault.CallThreadsList, fault.CallDecorationsSet} {
 		r.host.Faults.Inject(call, fault.NewError(fault.KindFailed, "boom"), 1)
@@ -125,7 +125,7 @@ func TestChipsPullReportsHostFailures(t *testing.T) {
 
 func TestChipsPullReportsAStatusFailure(t *testing.T) {
 	r := newRig(t)
-	key, path := r.addBranch(featBranch, r.repoKey())
+	key, path := r.addBranch(r.repoKey())
 	r.repo.Git("worktree", "remove", "--force", path)
 	if err := r.deps().Chips.Pull(spaceID, key, pr.PullOpen); err == nil {
 		t.Fatal("Pull ignored a status failure")
@@ -134,7 +134,7 @@ func TestChipsPullReportsAStatusFailure(t *testing.T) {
 
 func TestChipsReleaseClearsTheThreadsChips(t *testing.T) {
 	r := newRig(t)
-	key, _ := r.addBranch(featBranch, r.repoKey())
+	key, _ := r.addBranch(r.repoKey())
 	r.seedThread(key)
 	if err := r.deps().Chips.Set(spaceID, key, []string{threadID}); err != nil {
 		t.Fatalf("Set: %v", err)
@@ -234,20 +234,17 @@ func (r *rig) seed(
 	}
 }
 
-func (r *rig) addBranch(
-	name string,
-	parent string,
-) (
+func (r *rig) addBranch(parent string) (
 	key string,
 	path string,
 ) {
 	r.t.Helper()
-	path = filepath.Join(r.t.TempDir(), name)
-	r.repo.Git("worktree", "add", "--quiet", path, "-b", name)
-	r.repo.Git("-C", path, "commit", "--quiet", "--allow-empty", "-m", name)
-	r.repo.Git("-C", path, "push", "--quiet", "-u", "origin", name)
+	path = filepath.Join(r.t.TempDir(), featBranch)
+	r.repo.Git("worktree", "add", "--quiet", path, "-b", featBranch)
+	r.repo.Git("-C", path, "commit", "--quiet", "--allow-empty", "-m", featBranch)
+	r.repo.Git("-C", path, "push", "--quiet", "-u", "origin", featBranch)
 	key = owner.WorktreeKey(r.repo.Dir(), path)
-	r.seed(key, parent, path, name)
+	r.seed(key, parent, path, featBranch)
 	return key, path
 }
 
@@ -427,13 +424,13 @@ type scriptedLock struct {
 }
 
 func (c scriptedLock) Check(
-	owner string,
+	ownerKey string,
 	operation scope.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
-	if c.refused[owner] {
+	if c.refused[ownerKey] {
 		return veto.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil

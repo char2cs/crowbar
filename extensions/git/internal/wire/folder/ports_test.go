@@ -31,7 +31,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
@@ -86,7 +85,7 @@ func (f *folders) Upsert(
 	item spec.Spec,
 	expectedRev *uint64,
 ) (
-	folder spec.Folder,
+	stored spec.Folder,
 	err error,
 ) {
 	f.upserted = append(f.upserted, item)
@@ -113,10 +112,6 @@ func (f *folders) SetIgnorePatterns(
 ) error {
 	f.pushed = append(f.pushed, patternPush{space: space, key: key, patterns: patterns})
 	return f.failure
-}
-
-func denied(kind problem.ErrorKind) error {
-	return problem.Error{Kind: kind, Message: "no"}
 }
 
 func pointerTo[T any](value T) *T {
@@ -201,23 +196,23 @@ func (h *hostSurface) decorationImports() surface.Imports {
 	return surface.Imports{
 		Get: func(
 			target witdecorations.Target,
-			surface string,
+			surfaceName string,
 		) cm.List[witdecorations.Decoration] {
-			return h.shown[targetName(target)+" "+surface]
+			return h.shown[targetName(target)+" "+surfaceName]
 		},
 		Set: func(
 			target witdecorations.Target,
-			surface string,
+			surfaceName string,
 			items cm.List[witdecorations.Decoration],
 		) decorated {
-			h.shown[targetName(target)+" "+surface] = items
+			h.shown[targetName(target)+" "+surfaceName] = items
 			return cm.OK[decorated](struct{}{})
 		},
 		Clear: func(
 			target witdecorations.Target,
-			surface string,
+			surfaceName string,
 		) decorated {
-			delete(h.shown, targetName(target)+" "+surface)
+			delete(h.shown, targetName(target)+" "+surfaceName)
 			return cm.OK[decorated](struct{}{})
 		},
 	}
@@ -243,21 +238,21 @@ func (h *hostSurface) constraintImports() constraint.Imports {
 	}
 }
 
-func storeOver(store *fakestorage.Storage) kv.Imports {
+func storeOver(backing *fakestorage.Storage) kv.Imports {
 	return kv.Imports{
 		Get: func(key string) getResult {
-			entry, found, _ := store.Get(key)
+			item, found, _ := backing.Get(key)
 			if !found {
 				return cm.OK[getResult](cm.None[witstorage.Entry]())
 			}
-			return cm.OK[getResult](cm.Some(witstorage.Entry{Value: cm.ToList(entry.Value), Revision: entry.Revision}))
+			return cm.OK[getResult](cm.Some(witstorage.Entry{Value: cm.ToList(item.Value), Revision: item.Revision}))
 		},
 		Set: func(
 			key string,
 			value cm.List[uint8],
 			ifRevision cm.Option[uint64],
 		) setResult {
-			revision, err := store.Set(key, value.Slice(), ifRevision.Some())
+			revision, err := backing.Set(key, value.Slice(), ifRevision.Some())
 			if err != nil {
 				return cm.Err[setResult](types.ErrorConflict(revision))
 			}
@@ -270,7 +265,7 @@ func storeOver(store *fakestorage.Storage) kv.Imports {
 			return cm.OK[deleteResult](struct{}{})
 		},
 		List: func(prefix string) listResult {
-			keys, _ := store.List(prefix)
+			keys, _ := backing.List(prefix)
 			return cm.OK[listResult](cm.ToList(keys))
 		},
 	}
@@ -291,14 +286,14 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	tree := hostFolder("f2", treeKey, treePath, "feat")
 	tree.Spec.Parent = pointerTo(repoKey)
 	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
-	surface := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
-	store := fakestorage.NewStorage(fault.NewFaults())
+	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
+	backing := fakestorage.NewStorage(fault.NewFaults())
 	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}}
 	locks := lockwire.NewDeps(lockwire.Ports{
-		Store:       storage.NewLockStore(storeOver(store)),
-		Badges:      decoration.NewBadges(surface.decorationImports()),
-		Actions:     decoration.NewActions(surface.decorationImports()),
-		Constraints: constraint.New(surface.constraintImports()),
+		Store:       storage.NewLockStore(storeOver(backing)),
+		Badges:      decoration.NewBadges(screen.decorationImports()),
+		Actions:     decoration.NewActions(screen.decorationImports()),
+		Constraints: constraint.New(screen.constraintImports()),
 	})
 	service := lock.New(locks)
 	run := &recorder{
@@ -311,16 +306,16 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 		Lister:   lister{entries: []checkout.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
 		Statuses: run,
 		Decorations: decorate.New(decorewire.NewDeps(decorewire.Ports{
-			Decorations: decoration.NewDecorate(surface.decorationImports()),
+			Decorations: decoration.NewDecorate(screen.decorationImports()),
 			Settings:    setting.New(noSettings()),
-			Marked:      storage.NewMarked(storeOver(store)),
+			Marked:      storage.NewMarked(storeOver(backing)),
 		})),
 		Ignores: ignore.New(ignorewire.NewDeps(ignorewire.Ports{
 			Index:       source,
 			Pusher:      source,
 			Files:       files,
 			Git:         &runner{},
-			Decorations: surface.decorationImports(),
+			Decorations: screen.decorationImports(),
 		})),
 		Locks:   service,
 		Threads: run,
@@ -341,15 +336,15 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 		t.Fatalf("refresh: %v", err)
 	}
 	for _, name := range []string{"folder:f2 row.subtitle", "file:space/w/a.go row.badges", "thread:t1 thread-header.chips", "folder:f2 row.actions"} {
-		if _, found := surface.shown[name]; !found {
-			t.Errorf("%s not decorated; shown = %v", name, surface.shown)
+		if _, found := screen.shown[name]; !found {
+			t.Errorf("%s not decorated; shown = %v", name, screen.shown)
 		}
 	}
-	if _, found := surface.shown["folder:f3 row.subtitle"]; found {
+	if _, found := screen.shown["folder:f3 row.subtitle"]; found {
 		t.Errorf("placeholder decorated")
 	}
-	if want := []string{"move run"}; !reflect.DeepEqual(surface.rules["f2"], want) || surface.rules["f1"] != nil {
-		t.Errorf("rules = %v, want f2 %v and none for the repo", surface.rules, want)
+	if want := []string{"move run"}; !reflect.DeepEqual(screen.rules["f2"], want) || screen.rules["f1"] != nil {
+		t.Errorf("rules = %v, want f2 %v and none for the repo", screen.rules, want)
 	}
 	pushed := map[string][]string{}
 	for _, push := range source.pushed {
@@ -363,8 +358,8 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 		t.Errorf("pushed = %v", pushed)
 	}
 	for _, key := range []string{"badged/f2"} {
-		if entry, found, _ := store.Get(key); !found || string(entry.Value) != `["/w/a.go"]` {
-			t.Errorf("%s = %q found = %v", key, entry.Value, found)
+		if item, found, _ := backing.Get(key); !found || string(item.Value) != `["/w/a.go"]` {
+			t.Errorf("%s = %q found = %v", key, item.Value, found)
 		}
 	}
 }
@@ -401,7 +396,7 @@ func (d disk) ReadDir(path string) (
 }
 
 func (d disk) Stat(path string) (
-	entry domainfile.Entry,
+	item domainfile.Entry,
 	err error,
 ) {
 	return domainfile.Entry{}, d.failure

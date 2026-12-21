@@ -28,7 +28,7 @@ func (tc lookupCase) run(r *rig) func(t *testing.T) {
 
 func TestLookupFindsTheBranchOfACheckoutByPath(t *testing.T) {
 	r := newRig(t)
-	_, path := r.addBranch(featBranch, r.repoKey())
+	_, path := r.addBranch(r.repoKey())
 	cases := []lookupCase{
 		{"repo root", r.repoKey(), r.repo.Dir(), mainBranch},
 		{"worktree", owner.WorktreeKey(r.repo.Dir(), path), path, featBranch},

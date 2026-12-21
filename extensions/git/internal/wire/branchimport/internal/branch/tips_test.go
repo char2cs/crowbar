@@ -22,7 +22,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
@@ -70,10 +69,6 @@ type rig struct {
 	log     *recorder
 	service *branchimport.Service
 	deps    branchimport.Deps
-}
-
-func (r *rig) call() invocation.Call {
-	return invocation.Call{SpaceID: spaceID, FolderKey: owner.RepoKey(r.repo.Dir()), PendingThreadID: pendingID}
 }
 
 func newRig(t *testing.T) (r *rig) {
@@ -133,8 +128,6 @@ func (r *recorder) Warn(message string) {
 }
 
 const spaceID = "space-1"
-
-const pendingID = "thread-pending"
 
 const remoteTip = "feat"
 
@@ -229,9 +222,9 @@ func operationPort(host *fake.Host) *hostoperation.Port {
 		},
 		SaveState: func(
 			handle witoperations.Operation,
-			state types.JSON,
+			payload types.JSON,
 		) {
-			host.Operations.Started()[int(handle)-1].SaveState(string(state))
+			host.Operations.Started()[int(handle)-1].SaveState(string(payload))
 		},
 		Finish: func(
 			handle witoperations.Operation,

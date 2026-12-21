@@ -29,12 +29,12 @@ func (v threadView) Get(id string) (
 }
 
 func (v threadView) Move(
-	thread string,
+	item string,
 	folder string,
 	prepare string,
 	values string,
 ) error {
-	return v.threads.Move(thread, folder, &prepare, &values)
+	return v.threads.Move(item, folder, &prepare, &values)
 }
 
 func missing(err error) error {

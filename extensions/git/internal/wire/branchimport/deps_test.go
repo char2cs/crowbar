@@ -148,14 +148,14 @@ func operationPort(host *fake.Host) *hostoperation.Port {
 			kind string,
 			label string,
 			scope cm.Option[types.FolderKey],
-			thread cm.Option[string],
+			item cm.Option[string],
 		) startResult {
 			var key *string
 			if held := scope.Some(); held != nil {
 				text := string(*held)
 				key = &text
 			}
-			if _, err := host.Operations.Start(kind, label, key, thread.Some()); err != nil {
+			if _, err := host.Operations.Start(kind, label, key, item.Some()); err != nil {
 				return cm.Err[startResult](types.ErrorFailed(err.Error()))
 			}
 			return cm.OK[startResult](witoperations.Operation(len(host.Operations.Started())))
@@ -165,9 +165,9 @@ func operationPort(host *fake.Host) *hostoperation.Port {
 		},
 		SaveState: func(
 			handle witoperations.Operation,
-			state types.JSON,
+			payload types.JSON,
 		) {
-			host.Operations.Started()[int(handle)-1].SaveState(string(state))
+			host.Operations.Started()[int(handle)-1].SaveState(string(payload))
 		},
 		Finish: func(
 			handle witoperations.Operation,
@@ -214,8 +214,8 @@ type recordingLocks struct {
 	locked []site.Folder
 }
 
-func (l *recordingLocks) Lock(folder site.Folder) error {
-	l.locked = append(l.locked, folder)
+func (l *recordingLocks) Lock(locked site.Folder) error {
+	l.locked = append(l.locked, locked)
 	return nil
 }
 
@@ -223,15 +223,15 @@ type memoryActions struct {
 	states map[string][]action.State
 }
 
-func (a memoryActions) Get(folder string) []action.State {
-	return a.states[folder]
+func (a memoryActions) Get(folderKey string) []action.State {
+	return a.states[folderKey]
 }
 
 func (a memoryActions) Set(
-	folder string,
+	folderKey string,
 	items []action.State,
 ) error {
-	a.states[folder] = items
+	a.states[folderKey] = items
 	return nil
 }
 
@@ -306,7 +306,7 @@ func TestImportCreatesAReadyWorktreeForARemoteBranch(t *testing.T) {
 	if !found {
 		t.Fatalf("no folder %s", key)
 	}
-	if got, want := []string{string(created.Spec.State.Phase), created.Spec.Style.Label}, []string{"ready", remoteTip}; !slices.Equal(got, want) {
+	if got, want := []string{created.Spec.State.Phase, created.Spec.Style.Label}, []string{"ready", remoteTip}; !slices.Equal(got, want) {
 		t.Fatalf("folder = %v, want %v", got, want)
 	}
 	if head := r.repo.Git("-C", *created.Spec.Path, "symbolic-ref", "--short", "HEAD"); head != remoteTip {

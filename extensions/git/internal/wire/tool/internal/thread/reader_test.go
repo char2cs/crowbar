@@ -30,7 +30,7 @@ func (r *recordedReview) Post(
 	_ string,
 	in discussion.PostInput,
 ) (
-	thread discussion.Thread,
+	item discussion.Thread,
 	err error,
 ) {
 	r.posted = append(r.posted, in)
@@ -42,7 +42,7 @@ func (r *recordedReview) Reply(
 	_ string,
 	in discussion.Comment,
 ) (
-	thread discussion.Thread,
+	item discussion.Thread,
 	err error,
 ) {
 	r.replied = append(r.replied, in)
@@ -53,7 +53,7 @@ func (r *recordedReview) Resolve(
 	_ string,
 	id string,
 ) (
-	thread discussion.Thread,
+	item discussion.Thread,
 	err error,
 ) {
 	r.resolved = append(r.resolved, id)

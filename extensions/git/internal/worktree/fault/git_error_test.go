@@ -2,7 +2,6 @@ package fault_test
 
 import (
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -84,28 +83,12 @@ func (r *scriptedRunner) Run(req port.Request) (
 	return r.reply(req), nil
 }
 
-func (r *scriptedRunner) subcommands() (commands []string) {
-	for _, req := range r.requests {
-		commands = append(commands, strings.Join(req.Args, " "))
-	}
-	return commands
-}
-
 type recorder struct {
 	messages []string
 }
 
 func (r *recorder) Warn(message string) {
 	r.messages = append(r.messages, message)
-}
-
-func (r *recorder) mentions(fragment string) bool {
-	for _, message := range r.messages {
-		if strings.Contains(message, fragment) {
-			return true
-		}
-	}
-	return false
 }
 
 func noRoots() []string {

@@ -39,33 +39,33 @@ type screen struct {
 
 func (s *screen) key(
 	target witdecorations.Target,
-	surface string,
+	surfaceName string,
 ) string {
 	switch {
 	case target.Folder() != nil:
-		return "folder:" + *target.Folder() + " " + surface
+		return "folder:" + *target.Folder() + " " + surfaceName
 	case target.Thread() != nil:
-		return "thread:" + *target.Thread() + " " + surface
+		return "thread:" + *target.Thread() + " " + surfaceName
 	}
 	file := target.File()
-	return "file:" + file[0] + file[1] + " " + surface
+	return "file:" + file[0] + file[1] + " " + surfaceName
 }
 
 func (s *screen) imports() surface.Imports {
 	return surface.Imports{
 		Set: func(
 			target witdecorations.Target,
-			surface string,
+			surfaceName string,
 			_ cm.List[witdecorations.Decoration],
 		) outcome {
-			s.shown[s.key(target, surface)] = struct{}{}
+			s.shown[s.key(target, surfaceName)] = struct{}{}
 			return cm.OK[outcome](struct{}{})
 		},
 		Clear: func(
 			target witdecorations.Target,
-			surface string,
+			surfaceName string,
 		) outcome {
-			delete(s.shown, s.key(target, surface))
+			delete(s.shown, s.key(target, surfaceName))
 			return cm.OK[outcome](struct{}{})
 		},
 	}

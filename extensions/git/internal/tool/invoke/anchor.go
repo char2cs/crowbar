@@ -14,6 +14,7 @@ import (
 const (
 	maxBodyChars         = 4000
 	maxAnchorRangesShown = 8
+	rangesBeforeClosest  = maxAnchorRangesShown / 2
 	emptyBody            = "agenttools: %s: body must not be empty"
 	longBody             = "agenttools: %s: body is %d characters, over the %d-character limit; " +
 		"shorten it and call again"
@@ -139,7 +140,7 @@ func nearestRanges(
 	if len(ranges) <= maxAnchorRangesShown {
 		return ranges, 0
 	}
-	first := closestRange(ranges, start, end) - maxAnchorRangesShown/2
+	first := closestRange(ranges, start, end) - rangesBeforeClosest
 	first = min(max(first, 0), len(ranges)-maxAnchorRangesShown)
 	return ranges[first : first+maxAnchorRangesShown], len(ranges) - maxAnchorRangesShown
 }

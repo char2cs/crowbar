@@ -13,13 +13,13 @@ type Upserts struct {
 
 func (u Upserts) Upsert(
 	space string,
-	spec spec.Spec,
+	folderSpec spec.Spec,
 ) error {
-	rev, err := u.revisionOf(space, spec.Key)
+	rev, err := u.revisionOf(space, folderSpec.Key)
 	if err != nil {
 		return err
 	}
-	_, err = u.Upserts.Upsert(space, folderSpecOf(spec), rev)
+	_, err = u.Upserts.Upsert(space, folderSpecOf(folderSpec), rev)
 	return err
 }
 
@@ -42,20 +42,20 @@ func (u Upserts) revisionOf(
 	return 0, nil
 }
 
-func folderSpecOf(spec spec.Spec) record.Spec {
+func folderSpecOf(folderSpec spec.Spec) record.Spec {
 	return record.Spec{
-		Key:    spec.Key,
-		Parent: spec.Parent,
-		Path:   spec.Path,
+		Key:    folderSpec.Key,
+		Parent: folderSpec.Parent,
+		Path:   folderSpec.Path,
 		Style: record.Style{
-			Icon:      spec.Style.Icon,
-			Font:      record.Font(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: record.TitleFrom(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+			Icon:      folderSpec.Style.Icon,
+			Font:      record.Font(folderSpec.Style.Font),
+			Label:     folderSpec.Style.Label,
+			Subtext:   folderSpec.Style.Subtext,
+			TitleFrom: record.TitleFrom(folderSpec.Style.TitleFrom),
+			View:      folderSpec.Style.View,
 		},
-		State:     record.State{Phase: record.Phase(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     record.State{Phase: record.Phase(folderSpec.State.Phase), Detail: folderSpec.State.Detail},
+		ForThread: folderSpec.ForThread,
 	}
 }

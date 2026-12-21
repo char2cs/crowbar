@@ -53,23 +53,23 @@ func (h *host) decorationImports() surface.Imports {
 	return surface.Imports{
 		Get: func(
 			target witdecorations.Target,
-			surface string,
+			surfaceName string,
 		) cm.List[witdecorations.Decoration] {
-			return cm.ToList(h.decorations[*target.Folder()+" "+surface])
+			return cm.ToList(h.decorations[*target.Folder()+" "+surfaceName])
 		},
 		Set: func(
 			target witdecorations.Target,
-			surface string,
+			surfaceName string,
 			items cm.List[witdecorations.Decoration],
 		) decorated {
-			h.decorations[*target.Folder()+" "+surface] = items.Slice()
+			h.decorations[*target.Folder()+" "+surfaceName] = items.Slice()
 			return cm.OK[decorated](struct{}{})
 		},
 		Clear: func(
 			target witdecorations.Target,
-			surface string,
+			surfaceName string,
 		) decorated {
-			delete(h.decorations, *target.Folder()+" "+surface)
+			delete(h.decorations, *target.Folder()+" "+surfaceName)
 			return cm.OK[decorated](struct{}{})
 		},
 	}

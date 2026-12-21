@@ -23,7 +23,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
@@ -47,10 +46,10 @@ func (c finishCase) check(t *testing.T) {
 		t.Fatalf("finish: %v", err)
 	}
 	started := r.host.Operations.Started()[0]
-	state, saved := started.SavedState()
+	current, saved := started.SavedState()
 	outcome, finished := started.Result()
-	if !saved || state != "{}" {
-		t.Fatalf("state = %q saved %v", state, saved)
+	if !saved || current != "{}" {
+		t.Fatalf("state = %q saved %v", current, saved)
 	}
 	if !finished || outcome != c.want {
 		t.Fatalf("outcome = %+v finished %v, want %+v", outcome, finished, c.want)
@@ -114,10 +113,6 @@ type rig struct {
 	log     *recorder
 	service *branchimport.Service
 	deps    branchimport.Deps
-}
-
-func (r *rig) call() invocation.Call {
-	return invocation.Call{SpaceID: spaceID, FolderKey: owner.RepoKey(r.repo.Dir()), PendingThreadID: pendingID}
 }
 
 const remoteTip = "feat"
@@ -230,9 +225,9 @@ func operationPort(host *fake.Host) *hostoperation.Port {
 		},
 		SaveState: func(
 			handle witoperations.Operation,
-			state types.JSON,
+			payload types.JSON,
 		) {
-			host.Operations.Started()[int(handle)-1].SaveState(string(state))
+			host.Operations.Started()[int(handle)-1].SaveState(string(payload))
 		},
 		Finish: func(
 			handle witoperations.Operation,
@@ -281,8 +276,6 @@ func (a memoryActions) Set(
 }
 
 const spaceID = "space-1"
-
-const pendingID = "thread-pending"
 
 func folderSpec(spec domainfolder.Spec) record.Spec {
 	return record.Spec{

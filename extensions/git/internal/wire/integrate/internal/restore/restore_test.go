@@ -25,7 +25,6 @@ import (
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	domainoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
@@ -190,46 +189,6 @@ func (r *rig) deps() lifecycle.Deps {
 	r.ports.Threads = r.threads
 	r.ports.Listing = r.listing
 	return wire.NewDeps(r.ports)
-}
-
-func (r *rig) repoKey() string {
-	return domainowner.RepoKey(r.repo.Dir())
-}
-
-func (r *rig) seed(
-	key string,
-	parent string,
-	path string,
-) {
-	r.t.Helper()
-	item := domainfolder.Spec{SpaceID: spaceID, Key: key, Path: &path, State: domainfolder.State{Phase: domainfolder.PhaseReady}}
-	if parent != "" {
-		item.Parent = &parent
-	}
-	if _, err := r.host.Folders.Upsert(item, nil); err != nil {
-		r.t.Fatalf("seed %s: %v", key, err)
-	}
-}
-
-func (r *rig) branch(
-	name string,
-	parent string,
-) (
-	key string,
-	path string,
-) {
-	r.t.Helper()
-	path = filepath.Join(r.t.TempDir(), name)
-	r.repo.Git("worktree", "add", path, "-b", name)
-	r.repo.Git("-C", path, "commit", "--allow-empty", "-m", name)
-	key = domainowner.WorktreeKey(r.repo.Dir(), path)
-	r.seed(key, parent, path)
-	return key, path
-}
-
-func (r *rig) setup() {
-	r.t.Helper()
-	r.seed(r.repoKey(), "", r.repo.Dir())
 }
 
 type execGit struct {
@@ -454,8 +413,6 @@ func (s storedFolders) List(string) (
 ) {
 	return s.stored, s.failure
 }
-
-const spaceID = "space-1"
 
 const gitTemplate = "git"
 

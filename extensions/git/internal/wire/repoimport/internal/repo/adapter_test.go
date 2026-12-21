@@ -62,6 +62,7 @@ func checkTopLevel(
 	t *testing.T,
 	tc topLevelCase,
 ) {
+	t.Helper()
 	git := &runner{result: tc.result, err: tc.err}
 	deps := wire.NewDeps(depsOf(git, lister{}))
 	top, found, err := deps.Repos.TopLevel("/work/app/sub")
@@ -99,6 +100,7 @@ func checkVerify(
 	t *testing.T,
 	tc verifyCase,
 ) {
+	t.Helper()
 	git := &runner{result: tc.result, err: tc.err}
 	deps := wire.NewDeps(depsOf(git, lister{}))
 	if got := deps.Repos.Verify("/work/app", "main"); got != tc.want {
@@ -132,6 +134,7 @@ func checkHeadRef(
 	t *testing.T,
 	tc headRefCase,
 ) {
+	t.Helper()
 	deps := wire.NewDeps(depsOf(&runner{}, tc.worktrees))
 	ref, found := deps.Repos.HeadRef("/work/app")
 	if ref != tc.wantRef || found != tc.wantFound {

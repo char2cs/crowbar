@@ -21,7 +21,7 @@ func TestThreadPostAnchorsAnAgentComment(t *testing.T) {
 		EndLine:   3,
 		Side:      thread.SideRight,
 	}
-	thread, err := wire.NewDeps(wire.Ports{Reviews: source, Comments: source}).Writer.Post("o", posting)
+	item, err := wire.NewDeps(wire.Ports{Reviews: source, Comments: source}).Writer.Post("o", posting)
 	want := []discussion.PostInput{{
 		Comment:    discussion.Comment{Author: "claude", IsAgent: true, ProviderID: "claude", ChatID: "chat-1", Body: "nit"},
 		FilePath:   "a.go",
@@ -33,8 +33,8 @@ func TestThreadPostAnchorsAnAgentComment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
-	if thread.ID != "t1" {
-		t.Fatalf("thread = %+v", thread)
+	if item.ID != "t1" {
+		t.Fatalf("thread = %+v", item)
 	}
 	if !reflect.DeepEqual(source.posted, want) {
 		t.Fatalf("posted %+v, want %+v", source.posted, want)

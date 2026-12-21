@@ -25,7 +25,7 @@ func (f *Files) Read(
 }
 
 func (f *Files) Stat(path string) (
-	entry file.Entry,
+	item file.Entry,
 	err error,
 ) {
 	return f.files.Stat(path)

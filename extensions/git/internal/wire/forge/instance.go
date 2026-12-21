@@ -4,12 +4,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge/check"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/identity"
 	port "github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
 	reviewport "github.com/char2cs/crowbar/extensions/git/internal/review/port"
 	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
-	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 )
 
 type Instance struct {
@@ -26,13 +24,6 @@ func New(deps Deps) *Instance {
 		avatars:    avatars,
 		identities: identity.NewIdentities(exec, avatars),
 	}
-}
-
-func NewChecker(
-	exec wiregit.Runner,
-	sink check.StatusSink,
-) *check.Check {
-	return check.NewChecker(runnerExec{runner: exec}, sink)
 }
 
 func (i *Instance) BranchImport() repo.Forge {

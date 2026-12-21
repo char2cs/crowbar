@@ -38,7 +38,7 @@ type existsCase struct {
 
 func (c existsCase) run(t *testing.T) {
 	r := newRigWithOrigin(t)
-	r.pushBranch(featBranch, "remote work")
+	r.pushFeature()
 	r.git("branch", "--quiet", "local-only")
 	requireEqual(t, c.check(r), c.want)
 }
@@ -86,7 +86,7 @@ func TestRemoteBranchCheckWithoutAnOriginIsFalse(t *testing.T) {
 
 func TestBranchExistsPropagatesGitFailures(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
-		return failReply(128, "fatal: broken")
+		return failReply("fatal: broken")
 	}}
 	service := worktree.New(runner, &recorder{}, noRoots)
 	_, localErr := service.HasLocalBranch("/repo", "x")
@@ -148,7 +148,7 @@ func TestList(t *testing.T) {
 			},
 		},
 		{name: "empty output has no entries", reply: okReply("\n")},
-		{name: "a failing listing is an error", reply: failReply(128, "fatal: not a repo"), wantIs: "worktree list: exit 128: fatal: not a repo"},
+		{name: "a failing listing is an error", reply: failReply("fatal: not a repo"), wantIs: "worktree list: exit 128: fatal: not a repo"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -189,7 +189,7 @@ type remoteBranchesCase struct {
 func (c remoteBranchesCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
 		if req.Args[0] == "fetch" && c.fetchFail {
-			return failReply(128, "fatal: unreachable")
+			return failReply("fatal: unreachable")
 		}
 		if req.Args[0] == "branch" {
 			return c.listing
@@ -246,7 +246,7 @@ func TestRemoteBranches(t *testing.T) {
 		},
 		{
 			name:      "a failing listing is an error",
-			listing:   failReply(128, "fatal: no repo"),
+			listing:   failReply("fatal: no repo"),
 			wantError: "list remote branches: exit 128",
 		},
 	}
@@ -257,7 +257,7 @@ func TestRemoteBranches(t *testing.T) {
 
 func TestRemoteBranchesOfARealOrigin(t *testing.T) {
 	r := newRigWithOrigin(t)
-	r.pushBranch(featBranch, "remote work")
+	r.pushFeature()
 	got, err := r.service.RemoteBranches(r.repo.Dir(), []string{featBranch}, nil)
 	requireNoError(t, err)
 	requireEqual(t, got, []checkout.RemoteBranch{

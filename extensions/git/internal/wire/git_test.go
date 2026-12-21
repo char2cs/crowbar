@@ -104,46 +104,46 @@ func processOver(exec *fakeprocess.Exec) process.Imports {
 	}
 }
 
-func witEntry(entry fakefs.Entry) witfs.Entry {
-	return witfs.Entry{Name: entry.Name, Dir: entry.Dir, Size: entry.Size, ModifiedMs: entry.ModifiedMs}
+func witEntry(item fakefs.Entry) witfs.Entry {
+	return witfs.Entry{Name: item.Name, Dir: item.Dir, Size: item.Size, ModifiedMs: item.ModifiedMs}
 }
 
-func filesOver(source *fakefs.Fs) fs.Imports {
+func filesOver(origin *fakefs.Fs) fs.Imports {
 	return fs.Imports{
 		Read: func(
 			path string,
 			offset uint64,
 			length uint32,
 		) fsRead {
-			data, err := source.Read(path, offset, length)
+			data, err := origin.Read(path, offset, length)
 			if err != nil {
 				return cm.Err[fsRead](types.ErrorNotFound(err.Error()))
 			}
 			return cm.OK[fsRead](cm.ToList(data))
 		},
 		List: func(path string) fsList {
-			entries, err := source.List(path)
+			entries, err := origin.List(path)
 			if err != nil {
 				return cm.Err[fsList](types.ErrorNotFound(err.Error()))
 			}
 			listed := make([]witfs.Entry, 0, len(entries))
-			for _, entry := range entries {
-				listed = append(listed, witEntry(entry))
+			for _, item := range entries {
+				listed = append(listed, witEntry(item))
 			}
 			return cm.OK[fsList](cm.ToList(listed))
 		},
 		Stat: func(path string) fsStat {
-			entry, err := source.Stat(path)
+			item, err := origin.Stat(path)
 			if err != nil {
 				return cm.Err[fsStat](types.ErrorNotFound(err.Error()))
 			}
-			return cm.OK[fsStat](witEntry(entry))
+			return cm.OK[fsStat](witEntry(item))
 		},
 		Remove: func(
 			path string,
 			depth witfs.Depth,
 		) fsRemove {
-			if err := source.Remove(path, fakefs.Depth(depth)); err != nil {
+			if err := origin.Remove(path, fakefs.Depth(depth)); err != nil {
 				return cm.Err[fsRemove](types.ErrorNotFound(err.Error()))
 			}
 			return cm.OK[fsRemove](struct{}{})
@@ -226,8 +226,8 @@ func TestStatusAndSideRunOverRealRepository(t *testing.T) {
 		t.Fatalf("status: %v", err)
 	}
 	kinds := map[string]porcelain.Kind{}
-	for _, entry := range snap.Entries {
-		kinds[entry.Path] = entry.Kind
+	for _, item := range snap.Entries {
+		kinds[item.Path] = item.Kind
 	}
 	want := map[string]porcelain.Kind{"a.txt": porcelain.KindModified, "b.txt": porcelain.KindUntracked}
 	if !maps.Equal(kinds, want) || snap.Branch != "main" {

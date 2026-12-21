@@ -40,6 +40,7 @@ func checkList(
 	t *testing.T,
 	tc listCase,
 ) {
+	t.Helper()
 	deps := wire.NewDeps(wire.Ports{Threads: tc.source})
 	got, err := deps.Threads.List("f")
 	if (err != nil) != tc.failed || !reflect.DeepEqual(got, tc.want) {
@@ -71,6 +72,7 @@ func checkDelete(
 	t *testing.T,
 	tc deleteCase,
 ) {
+	t.Helper()
 	source := &threadSource{err: tc.err}
 	deps := wire.NewDeps(wire.Ports{Threads: source})
 	if err := deps.Threads.Delete("t-1"); !errors.Is(err, tc.err) {

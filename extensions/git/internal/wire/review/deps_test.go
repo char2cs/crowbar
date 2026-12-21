@@ -95,6 +95,8 @@ func (n *sequenceNames) Short() string {
 	return "a" + strconv.Itoa(n.drawn) + "a" + "a"
 }
 
+const reviewOwner = "o1"
+
 type rig struct {
 	host    *fake.Host
 	service *review.Service
@@ -117,11 +119,10 @@ func newRig(t *testing.T) *rig {
 
 func (r *rig) post(
 	t *testing.T,
-	owner string,
 	body string,
 ) discussion.Thread {
 	t.Helper()
-	thread, err := r.service.Post(owner, discussion.PostInput{
+	thread, err := r.service.Post(reviewOwner, discussion.PostInput{
 		Comment:    discussion.Comment{Author: "ada", Body: body},
 		FilePath:   "a.go",
 		LineNumber: 3,
@@ -147,8 +148,8 @@ func (tc postCase) run(t *testing.T) {
 
 func TestPostMintsIDsAndStampsTimeFromThePorts(t *testing.T) {
 	r := newRig(t)
-	first := r.post(t, "o1", "one")
-	second := r.post(t, "o1", "two")
+	first := r.post(t, "one")
+	second := r.post(t, "two")
 	cases := []postCase{
 		{"first id", first.ID, "a1aaa2aaa3aaa4aa"},
 		{"second id", second.ID, "a9aaa10aaa11aaa12aa"},
@@ -162,7 +163,7 @@ func TestPostMintsIDsAndStampsTimeFromThePorts(t *testing.T) {
 
 func TestPostPersistsThroughTheStoreAndAnnouncesThroughEvents(t *testing.T) {
 	r := newRig(t)
-	thread := r.post(t, "o1", "one")
+	thread := r.post(t, "one")
 	if _, found, err := r.host.Storage.Get("review/o1/" + thread.ID); err != nil || !found {
 		t.Fatalf("stored thread: found=%v err=%v", found, err)
 	}
@@ -175,7 +176,7 @@ func TestPostPersistsThroughTheStoreAndAnnouncesThroughEvents(t *testing.T) {
 func TestPostWakesWaitsThroughCalls(t *testing.T) {
 	r := newRig(t)
 	wait := r.host.Calls.Pending(50000, turn.ToolResult{Text: "timeout"}, "o1")
-	r.post(t, "o1", "needs an answer")
+	r.post(t, "needs an answer")
 	completions := r.host.Calls.Completions()
 	if len(completions) != 1 || completions[0].WaitID != wait {
 		t.Fatalf("completions = %+v, want one for %s", completions, wait)

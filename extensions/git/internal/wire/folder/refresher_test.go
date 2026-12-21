@@ -58,20 +58,20 @@ func (r *recorder) Read(
 }
 
 func (r *recorder) Refresh(
-	checkout checkout.Checkout,
+	entry checkout.Checkout,
 	threads []string,
 ) error {
 	r.calls = append(r.calls, "decorate")
-	r.checkout, r.listed = checkout, threads
+	r.checkout, r.listed = entry, threads
 	return r.failures["decorate"]
 }
 
 func (r *recorder) Sync(
 	space string,
-	checkout listing.Checkout,
+	entry listing.Checkout,
 ) error {
 	r.calls = append(r.calls, "ignore")
-	r.ignored = checkout
+	r.ignored = entry
 	return r.failures["ignore"]
 }
 
@@ -92,7 +92,7 @@ func (r *recorder) PollOnView(
 	cwd string,
 	branch string,
 ) (
-	state pull.State,
+	current pull.State,
 	err error,
 ) {
 	return pull.State{PR: r.pull}, r.failures["pull"]

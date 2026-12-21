@@ -157,8 +157,8 @@ func TestDiscardThroughTheServiceSavesTheCheckAndFinishesTheOperation(t *testing
 
 func TestRemoveRepoThroughTheServiceRemovesEveryFolder(t *testing.T) {
 	s := newScenario()
-	request := request.RepoRequest{Space: "space", Key: scenarioRepoKey, Consent: request.ConsentKeep}
-	if err := s.service.Remove(request); err != nil {
+	repoRequest := request.RepoRequest{Space: "space", Key: scenarioRepoKey, Consent: request.ConsentKeep}
+	if err := s.service.Remove(repoRequest); err != nil {
 		t.Fatalf("remove repo: %v", err)
 	}
 	for _, key := range []string{scenarioRepoKey, scenarioWtKey} {
@@ -251,9 +251,9 @@ func (r *recorder) imports() hostoperation.Imports {
 		ID: func(handle witoperations.Operation) string { return "op-1" },
 		SaveState: func(
 			handle witoperations.Operation,
-			state types.JSON,
+			payload types.JSON,
 		) {
-			r.saved = append(r.saved, string(state))
+			r.saved = append(r.saved, string(payload))
 		},
 		Finish: func(
 			handle witoperations.Operation,

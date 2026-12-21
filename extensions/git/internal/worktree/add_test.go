@@ -50,7 +50,7 @@ func TestAddExistingChecksOutALocalBranch(t *testing.T) {
 
 func TestAddExistingTracksOriginWhenTheBranchIsThere(t *testing.T) {
 	r := newRigWithOrigin(t)
-	r.pushBranch(featBranch, "remote work")
+	r.pushFeature()
 	r.git("branch", "--quiet", "-D", featBranch)
 	originTip := r.git("rev-parse", "origin/"+featBranch)
 	added, err := r.service.AddExisting(r.repo.Dir(), r.path("wt"), featBranch)
@@ -104,7 +104,7 @@ type trackingCase struct {
 
 func (c trackingCase) run(t *testing.T) {
 	r := newRigWithOrigin(t)
-	r.pushBranch(featBranch, "remote work")
+	r.pushFeature()
 	r.git("branch", "--quiet", "-D", featBranch)
 	c.prepare(r)
 	originTip := r.git("rev-parse", "origin/"+featBranch)
@@ -140,7 +140,7 @@ func TestAddTrackingChecksTheBranchOutAtOriginsTip(t *testing.T) {
 
 func TestAddTrackingGivesTheBranchDevelopsUpstreamConfig(t *testing.T) {
 	r := newRigWithOrigin(t)
-	r.pushBranch(featBranch, "remote work")
+	r.pushFeature()
 	r.git("branch", "--quiet", "-D", featBranch)
 	_, err := r.service.AddTracking(r.repo.Dir(), r.path("wt"), featBranch)
 	requireNoError(t, err)
@@ -159,7 +159,7 @@ func (c fetchFailureCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
 		switch req.Args[0] {
 		case "fetch":
-			return failReply(128, "fatal: unable to access")
+			return failReply("fatal: unable to access")
 		case "show-ref":
 			return port.Result{ExitCode: c.tracking}
 		case "rev-parse":
@@ -188,7 +188,7 @@ func TestAddTrackingWhenTheFetchFails(t *testing.T) {
 
 func TestAddTrackingPrunesStaleRegistrationsAndRetries(t *testing.T) {
 	r := newRigWithOrigin(t)
-	r.pushBranch(featBranch, "remote work")
+	r.pushFeature()
 	r.git("branch", "--quiet", "-D", featBranch)
 	r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("old"), "origin/"+featBranch)
 	requireNoError(t, os.RemoveAll(r.path("old")))
@@ -199,7 +199,7 @@ func TestAddTrackingPrunesStaleRegistrationsAndRetries(t *testing.T) {
 
 func TestAddTrackingOnABranchHeldByAnotherCheckoutIsBranchExists(t *testing.T) {
 	r := newRigWithOrigin(t)
-	r.pushBranch(featBranch, "remote work")
+	r.pushFeature()
 	r.git("branch", "--quiet", "-D", featBranch)
 	r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("held"), "origin/"+featBranch)
 	_, err := r.service.AddTracking(r.repo.Dir(), r.path("wt"), featBranch)
@@ -231,7 +231,7 @@ func TestCreateCutsFromTheOriginTipWhenTheParentIsOnOrigin(t *testing.T) {
 
 func TestCreateOnAnExistingOriginBranchChecksItOutTracking(t *testing.T) {
 	r := newRigWithOrigin(t)
-	r.pushBranch(featBranch, "remote work")
+	r.pushFeature()
 	r.git("branch", "--quiet", "-D", featBranch)
 	added, err := r.service.Create(r.repo.Dir(), r.path("wt"), featBranch, checkout.Parent{Branch: mainBranch})
 	requireNoError(t, err)
@@ -250,7 +250,7 @@ func TestCreateOnATakenNameIsBranchExists(t *testing.T) {
 
 func TestCreateFreesABranchTheMainCheckoutHolds(t *testing.T) {
 	r := newRigWithOrigin(t)
-	r.pushBranch(featBranch, "remote work")
+	r.pushFeature()
 	r.git("checkout", "--quiet", featBranch)
 	added, err := r.service.Create(r.repo.Dir(), r.path("wt"), featBranch, checkout.Parent{Branch: mainBranch})
 	requireNoError(t, err)
@@ -261,7 +261,7 @@ func TestCreateFreesABranchTheMainCheckoutHolds(t *testing.T) {
 
 func TestCreateSwitchesTheMainCheckoutBackWhenTheSecondAddFails(t *testing.T) {
 	r := newRigWithOrigin(t)
-	r.pushBranch(featBranch, "remote work")
+	r.pushFeature()
 	r.git("checkout", "--quiet", featBranch)
 	blocked := r.path("blocked")
 	requireNoError(t, os.MkdirAll(blocked, 0o750))
@@ -273,7 +273,7 @@ func TestCreateSwitchesTheMainCheckoutBackWhenTheSecondAddFails(t *testing.T) {
 
 func TestCreateLeavesABranchAnotherWorktreeHoldsAlone(t *testing.T) {
 	r := newRigWithOrigin(t)
-	r.pushBranch(featBranch, "remote work")
+	r.pushFeature()
 	r.git("worktree", "add", "--quiet", r.path("held"), featBranch)
 	_, err := r.service.Create(r.repo.Dir(), r.path("wt"), featBranch, checkout.Parent{Branch: mainBranch})
 	requireKind[*fault.BranchExistsError](t, err)
@@ -282,7 +282,7 @@ func TestCreateLeavesABranchAnotherWorktreeHoldsAlone(t *testing.T) {
 
 func TestCreateReportsAFailingRemoteLookup(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
-		return failReply(128, "fatal: broken")
+		return failReply("fatal: broken")
 	}}
 	_, err := worktree.New(runner, &recorder{}, noRoots).Create("/repo", "/wt", "x", checkout.Parent{Branch: "main"})
 	requireErrorContains(t, err, "worktree: create:")

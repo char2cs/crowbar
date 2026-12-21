@@ -29,13 +29,13 @@ func NewBadges(
 func (b Adapter) Set(
 	space string,
 	key string,
-	badge badge.Badge,
+	mark badge.Badge,
 ) error {
 	id, err := b.idOf(space, key)
 	if err != nil {
 		return err
 	}
-	items := cm.ToList([]types.Decoration{types.DecorationBadge(encode(badge))})
+	items := cm.ToList([]types.Decoration{types.DecorationBadge(encode(mark))})
 	result := b.imports.Set(types.TargetFolder(id), surfaceBadges, items)
 	if failure := result.Err(); failure != nil {
 		return wit.Error(*failure)
@@ -77,12 +77,12 @@ func (b Adapter) idOf(
 	return "", fmt.Errorf("ignore: no folder %s in space %s", key, space)
 }
 
-func encode(badge badge.Badge) types.Badge {
+func encode(mark badge.Badge) types.Badge {
 	return types.Badge{
-		Icon:    cm.Some(badge.Icon),
+		Icon:    cm.Some(mark.Icon),
 		Text:    cm.None[string](),
-		Tone:    toneOf(badge.Tone),
-		Tooltip: cm.Some(badge.Tooltip),
+		Tone:    toneOf(mark.Tone),
+		Tooltip: cm.Some(mark.Tooltip),
 	}
 }
 

@@ -115,7 +115,7 @@ func (h hostOperations) Start(
 	key *string,
 	thread *string,
 ) (
-	operation *hostoperation.Operation,
+	started *hostoperation.Operation,
 	err error,
 ) {
 	return hostoperation.New(h.imports()).Start(kind, label, key, thread)
@@ -231,14 +231,14 @@ type lockChecker struct {
 }
 
 func (c lockChecker) Check(
-	owner string,
-	operation scope.Operation,
+	ownerKey string,
+	action scope.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
-	if c.refused[owner] {
-		return veto.RefusedError{Operation: operation, Reason: "locked"}
+	if c.refused[ownerKey] {
+		return veto.RefusedError{Operation: action, Reason: "locked"}
 	}
 	return nil
 }

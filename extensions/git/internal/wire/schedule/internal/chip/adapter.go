@@ -33,12 +33,12 @@ func (c Adapter) Set(
 		return fmt.Errorf("schedule: list folders of %s: %w", space, err)
 	}
 	listed := row.Tree(found)
-	checkout, placed, err := c.checkoutOf(space, key, listed)
+	entry, placed, err := c.checkoutOf(space, key, listed)
 	if err != nil || !placed {
 		return err
 	}
-	checkout.Pull = c.pullOf(checkout)
-	return c.Decorating.Chips(checkout, threads)
+	entry.Pull = c.pullOf(entry)
+	return c.Decorating.Chips(entry, threads)
 }
 
 func (c Adapter) Pull(
@@ -51,16 +51,16 @@ func (c Adapter) Pull(
 		return fmt.Errorf("schedule: list folders of %s: %w", space, err)
 	}
 	listed := row.Tree(found)
-	checkout, placed, err := c.checkoutOf(space, key, listed)
+	entry, placed, err := c.checkoutOf(space, key, listed)
 	if err != nil || !placed {
 		return err
 	}
-	checkout.Pull = domaincheckout.Pull(pull)
+	entry.Pull = domaincheckout.Pull(pull)
 	threads, err := c.threadsUnder(listed, key)
 	if err != nil {
 		return err
 	}
-	return c.Decorating.Chips(checkout, threads)
+	return c.Decorating.Chips(entry, threads)
 }
 
 func (c Adapter) Release(thread string) error {
@@ -72,7 +72,7 @@ func (c Adapter) checkoutOf(
 	key string,
 	listed row.Tree,
 ) (
-	checkout domaincheckout.Checkout,
+	entry domaincheckout.Checkout,
 	placed bool,
 	err error,
 ) {
@@ -89,7 +89,7 @@ func (c Adapter) checkoutOf(
 		return domaincheckout.Checkout{}, false, fmt.Errorf("schedule: status %s: %w", *target.Spec.Path, err)
 	}
 	place.Branch = snap.Branch
-	checkout = domaincheckout.Checkout{
+	entry = domaincheckout.Checkout{
 		Space:   space,
 		Folder:  target.ID,
 		Path:    *target.Spec.Path,
@@ -97,7 +97,7 @@ func (c Adapter) checkoutOf(
 		Added:   snap.Added,
 		Deleted: snap.Deleted,
 	}
-	return checkout, true, nil
+	return entry, true, nil
 }
 
 func (c Adapter) placeOf(
@@ -137,16 +137,16 @@ func (c Adapter) parentBranch(
 	return c.Branches.BranchOf(owner, path, map[string][]checkout.Entry{})
 }
 
-func (c Adapter) pullOf(checkout domaincheckout.Checkout) domaincheckout.Pull {
-	if checkout.Place.Branch == "" {
+func (c Adapter) pullOf(entry domaincheckout.Checkout) domaincheckout.Pull {
+	if entry.Place.Branch == "" {
 		return domaincheckout.PullNone
 	}
-	request, err := c.Forge.PollOnView(checkout.Path, checkout.Place.Branch)
+	request, err := c.Forge.PollOnView(entry.Path, entry.Place.Branch)
 	if err != nil || request == nil {
 		return domaincheckout.PullNone
 	}
 	switch pull := domaincheckout.Pull(request.Status); pull {
-	case domaincheckout.PullOpen, domaincheckout.PullMerged, domaincheckout.PullClosed:
+	case domaincheckout.PullNone, domaincheckout.PullOpen, domaincheckout.PullMerged, domaincheckout.PullClosed:
 		return pull
 	default:
 		return domaincheckout.PullNone

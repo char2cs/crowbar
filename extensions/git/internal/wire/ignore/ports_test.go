@@ -113,7 +113,7 @@ func (d disk) ReadDir(path string) (
 }
 
 func (d disk) Stat(path string) (
-	entry domainfile.Entry,
+	item domainfile.Entry,
 	err error,
 ) {
 	return domainfile.Entry{}, d.failure
@@ -133,17 +133,17 @@ func (s *screen) imports() surface.Imports {
 	return surface.Imports{
 		Set: func(
 			target witdecorations.Target,
-			surface string,
+			surfaceName string,
 			items cm.List[witdecorations.Decoration],
 		) outcome {
-			s.sets = append(s.sets, shown{target: target, surface: surface, items: items.Slice()})
+			s.sets = append(s.sets, shown{target: target, surface: surfaceName, items: items.Slice()})
 			return s.settle()
 		},
 		Clear: func(
 			target witdecorations.Target,
-			surface string,
+			surfaceName string,
 		) outcome {
-			s.clears = append(s.clears, shown{target: target, surface: surface})
+			s.clears = append(s.clears, shown{target: target, surface: surfaceName})
 			return s.settle()
 		},
 	}

@@ -39,20 +39,20 @@ func storedOf(listed spec.Folder) folderstore.Entry {
 	}
 }
 
-func specOf(spec spec.Spec) record.Spec {
+func specOf(folderSpec spec.Spec) record.Spec {
 	return record.Spec{
-		Key:    spec.Key,
-		Parent: spec.Parent,
-		Path:   spec.Path,
+		Key:    folderSpec.Key,
+		Parent: folderSpec.Parent,
+		Path:   folderSpec.Path,
 		Style: record.Style{
-			Icon:      spec.Style.Icon,
-			Font:      record.Font(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: record.TitleFrom(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+			Icon:      folderSpec.Style.Icon,
+			Font:      record.Font(folderSpec.Style.Font),
+			Label:     folderSpec.Style.Label,
+			Subtext:   folderSpec.Style.Subtext,
+			TitleFrom: record.TitleFrom(folderSpec.Style.TitleFrom),
+			View:      folderSpec.Style.View,
 		},
-		State:     record.State{Phase: record.Phase(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     record.State{Phase: record.Phase(folderSpec.State.Phase), Detail: folderSpec.State.Detail},
+		ForThread: folderSpec.ForThread,
 	}
 }

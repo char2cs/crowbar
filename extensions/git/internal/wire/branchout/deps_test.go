@@ -176,11 +176,11 @@ func (h hostThreads) Get(id string) (
 
 func (h hostThreads) Move(
 	id string,
-	folder string,
+	folderKey string,
 	prepare *string,
 	prepareValues *string,
 ) error {
-	return h.host.Threads.Move(id, folder, prepare, prepareValues)
+	return h.host.Threads.Move(id, folderKey, prepare, prepareValues)
 }
 
 type hostFolders struct {
@@ -380,13 +380,13 @@ type lock struct {
 }
 
 func (c lock) Check(
-	owner string,
+	ownerKey string,
 	operation scope.Operation,
 ) error {
 	if c.Failure != nil {
 		return c.Failure
 	}
-	if c.Refused[owner] {
+	if c.Refused[ownerKey] {
 		return veto.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil

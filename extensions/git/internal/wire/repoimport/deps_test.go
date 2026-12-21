@@ -37,17 +37,17 @@ func (s *store) List(space string) (
 }
 
 func (s *store) Upsert(
-	spec spec.Spec,
+	folderSpec spec.Spec,
 	expectedRev *uint64,
 ) (
 	folder spec.Folder,
 	err error,
 ) {
-	stored := s.folders[spec.Key]
-	stored.Spec = spec
-	stored.ID = "id-" + spec.Key
+	stored := s.folders[folderSpec.Key]
+	stored.Spec = folderSpec
+	stored.ID = "id-" + folderSpec.Key
 	stored.Rev++
-	s.folders[spec.Key] = stored
+	s.folders[folderSpec.Key] = stored
 	return stored, nil
 }
 
@@ -62,7 +62,7 @@ type world struct {
 type noFiles struct{}
 
 func (noFiles) Stat(path string) (
-	entry file.Entry,
+	item file.Entry,
 	err error,
 ) {
 	return file.Entry{}, problem.Error{Kind: problem.KindNotFound, Message: path}
@@ -223,6 +223,7 @@ func checkImport(
 	t *testing.T,
 	tc importCase,
 ) {
+	t.Helper()
 	w := newWorld()
 	values := fmt.Sprintf(`{"path":%q,"name":%q}`, tc.path, tc.label)
 	_, err := w.service().Actions()[repoimport.ActionAddRepo](invocation.Call{SpaceID: "space-1"}, values)
@@ -286,11 +287,11 @@ type threadSource struct {
 	listed []state.Thread
 }
 
-func (s *threadSource) Create(spec state.Spec) (
+func (s *threadSource) Create(folderSpec state.Spec) (
 	id string,
 	err error,
 ) {
-	s.specs = append(s.specs, spec)
+	s.specs = append(s.specs, folderSpec)
 	return "thread-1", s.err
 }
 

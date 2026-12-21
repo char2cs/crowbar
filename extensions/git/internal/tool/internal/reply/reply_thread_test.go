@@ -161,7 +161,7 @@ func (f *fakeThreads) Post(
 	owner string,
 	in thread.Posting,
 ) (
-	thread thread.Thread,
+	item thread.Thread,
 	err error,
 ) {
 	f.owner = owner

@@ -51,8 +51,8 @@ func (s *Wait) Handle(
 }
 
 func needingAttention(threads []thread.Thread) []thread.Thread {
-	return slices.DeleteFunc(slices.Clone(threads), func(thread thread.Thread) bool {
-		return !thread.NeedsAttention()
+	return slices.DeleteFunc(slices.Clone(threads), func(item thread.Thread) bool {
+		return !item.NeedsAttention()
 	})
 }
 

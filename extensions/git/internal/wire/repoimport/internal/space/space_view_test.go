@@ -42,6 +42,7 @@ func checkGet(
 	t *testing.T,
 	tc getCase,
 ) {
+	t.Helper()
 	deps := wire.NewDeps(wire.Ports{Spaces: knownSpaces()})
 	got, err := deps.Spaces.Get(tc.id)
 	if got != tc.want || !errors.Is(err, tc.wantErr) {

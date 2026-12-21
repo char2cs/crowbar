@@ -37,8 +37,8 @@ func (s *List) Handle(
 		return singleThread(threads, in.ThreadID)
 	}
 	if !in.IncludeResolved {
-		threads = slices.DeleteFunc(slices.Clone(threads), func(thread thread.Thread) bool {
-			return thread.IsResolved
+		threads = slices.DeleteFunc(slices.Clone(threads), func(item thread.Thread) bool {
+			return item.IsResolved
 		})
 	}
 	return invoke.Done(pageOfThreads(threads, in)), nil
@@ -66,12 +66,12 @@ func singleThread(
 	outcome answer.ToolOutcome,
 	err error,
 ) {
-	index := slices.IndexFunc(threads, func(thread thread.Thread) bool {
-		return thread.ID == id
+	index := slices.IndexFunc(threads, func(item thread.Thread) bool {
+		return item.ID == id
 	})
 	if index < 0 {
 		return answer.ToolOutcome{}, problem.Error{Kind: problem.KindNotFound, Message: noThread + id}
 	}
-	thread := threads[index]
-	return invoke.Done(fmt.Sprintf(oneThread, thread.ID, len(thread.Messages)) + render.Thread(thread)), nil
+	item := threads[index]
+	return invoke.Done(fmt.Sprintf(oneThread, item.ID, len(item.Messages)) + render.Thread(item)), nil
 }
