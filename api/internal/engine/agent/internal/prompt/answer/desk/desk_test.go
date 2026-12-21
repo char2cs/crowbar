@@ -14,11 +14,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/internal/desk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/desk"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-var _ port.AnswerDesk = desk.Desk{}
+var _ port.AnswerDesk = (*desk.Desk)(nil)
 
 const (
 	threadID    = "t1"
@@ -141,7 +141,7 @@ func (c *fakeClock) expire() {
 
 type deskWorld struct {
 	t      *testing.T
-	desk   desk.Desk
+	desk   *desk.Desk
 	ledger *memoryLedger
 	clock  *fakeClock
 }

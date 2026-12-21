@@ -15,7 +15,7 @@ import (
 )
 
 type Deps struct {
-	Records   store.Store
+	Records   *store.Store
 	Running   remover.Running
 	Placement port.Placement
 	Owners    port.PlacementOwner

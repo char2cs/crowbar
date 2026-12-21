@@ -48,7 +48,7 @@ func ignoreParked(
 
 func openStore(
 	t *testing.T,
-) store.Store {
+) *store.Store {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "agent.db")
 	gormDB, err := sqlite.OpenDB(path)

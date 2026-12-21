@@ -35,12 +35,14 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
     ),
     (
         "crates/editorview/src/view/editor_view/widget/view_buttons.rs",
-        include_str!("../../../../../../../../crates/editorview/src/view/editor_view/widget/view_buttons.rs"),
+        include_str!(
+            "../../../../../../../../crates/editorview/src/view/editor_view/widget/view_buttons.rs"
+        ),
     ),
     (
-        "crates/editorview/src/view/editor_view/widget/view_buttons/view_button.rs",
+        "crates/editorview/src/view/editor_view/widget/view_button.rs",
         include_str!(
-            "../../../../../../../../crates/editorview/src/view/editor_view/widget/view_buttons/view_button.rs"
+            "../../../../../../../../crates/editorview/src/view/editor_view/widget/view_button.rs"
         ),
     ),
     (
@@ -138,9 +140,9 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
         ),
     ),
     (
-        "crates/settingsview/src/screen/pages/rows/controls/segmented/segment.rs",
+        "crates/settingsview/src/screen/pages/rows/controls/choice/segment.rs",
         include_str!(
-            "../../../../../../../../crates/settingsview/src/screen/pages/rows/controls/segmented/segment.rs"
+            "../../../../../../../../crates/settingsview/src/screen/pages/rows/controls/choice/segment.rs"
         ),
     ),
     (
@@ -179,7 +181,9 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
     ),
     (
         "crates/sidebarview/src/column/bar/header/space_marks.rs",
-        include_str!("../../../../../../../../crates/sidebarview/src/column/bar/header/space_marks.rs"),
+        include_str!(
+            "../../../../../../../../crates/sidebarview/src/column/bar/header/space_marks.rs"
+        ),
     ),
     (
         "crates/sidebarview/src/column/overview/host/rail.rs",
@@ -335,7 +339,9 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
     ),
     (
         "crates/sidebarview/src/sidebar/geometry/layout/floating.rs",
-        include_str!("../../../../../../../../crates/sidebarview/src/sidebar/geometry/layout/floating.rs"),
+        include_str!(
+            "../../../../../../../../crates/sidebarview/src/sidebar/geometry/layout/floating.rs"
+        ),
     ),
     (
         "crates/terminalview/src/search_bar/card.rs",
@@ -347,27 +353,39 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
     ),
     (
         "crates/themepicker/src/knob/knob_button/picker_button.rs",
-        include_str!("../../../../../../../../crates/themepicker/src/knob/knob_button/picker_button.rs"),
+        include_str!(
+            "../../../../../../../../crates/themepicker/src/knob/knob_button/picker_button.rs"
+        ),
     ),
     (
         "crates/themepicker/src/palette/dot_field/field/field_view.rs",
-        include_str!("../../../../../../../../crates/themepicker/src/palette/dot_field/field/field_view.rs"),
+        include_str!(
+            "../../../../../../../../crates/themepicker/src/palette/dot_field/field/field_view.rs"
+        ),
     ),
     (
         "crates/themepicker/src/knob/opacity_wave/wave_view.rs",
-        include_str!("../../../../../../../../crates/themepicker/src/knob/opacity_wave/wave_view.rs"),
+        include_str!(
+            "../../../../../../../../crates/themepicker/src/knob/opacity_wave/wave_view.rs"
+        ),
     ),
     (
         "crates/themepicker/src/palette/swatches/swatch_row.rs",
-        include_str!("../../../../../../../../crates/themepicker/src/palette/swatches/swatch_row.rs"),
+        include_str!(
+            "../../../../../../../../crates/themepicker/src/palette/swatches/swatch_row.rs"
+        ),
     ),
     (
         "crates/themepicker/src/knob/texture_knob/knob_handle.rs",
-        include_str!("../../../../../../../../crates/themepicker/src/knob/texture_knob/knob_handle.rs"),
+        include_str!(
+            "../../../../../../../../crates/themepicker/src/knob/texture_knob/knob_handle.rs"
+        ),
     ),
     (
         "crates/themepicker/src/knob/texture_knob/knob_view.rs",
-        include_str!("../../../../../../../../crates/themepicker/src/knob/texture_knob/knob_view.rs"),
+        include_str!(
+            "../../../../../../../../crates/themepicker/src/knob/texture_knob/knob_view.rs"
+        ),
     ),
     (
         "crates/ui/src/control/button.rs",

@@ -10,7 +10,7 @@ import (
 )
 
 type threadLookup struct {
-	records store.Store
+	records *store.Store
 }
 
 func (t threadLookup) Present(
