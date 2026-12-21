@@ -112,8 +112,8 @@ func newGrants() (
 	*grant.Approvals,
 	*memory,
 ) {
-	store := newMemory()
-	return grant.New(store, store), store
+	stored := newMemory()
+	return grant.New(stored, stored), stored
 }
 
 func gitAsk() grant.Ask {
@@ -195,14 +195,14 @@ func TestRegisterBundled(t *testing.T) {
 }
 
 func TestRemove(t *testing.T) {
-	grants, store := newGrants()
+	grants, stored := newGrants()
 	require.NoError(t, grants.Register(context.Background(), gitID, gitAsk()))
 	require.NoError(t, grants.Register(context.Background(), workflowsID, gitAsk()))
 
 	require.NoError(t, grants.Remove(context.Background(), gitID))
 
-	require.NotContains(t, store.items, gitID)
-	require.Contains(t, store.items, workflowsID)
+	require.NotContains(t, stored.items, gitID)
+	require.Contains(t, stored.items, workflowsID)
 }
 
 func TestOwner(t *testing.T) {
@@ -277,13 +277,13 @@ func TestDecideRefusals(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
-			grants, store := newGrants()
+			grants, stored := newGrants()
 			require.NoError(t, grants.Register(ctx, gitID, gitAsk()))
-			before := len(store.items[gitID].Grants)
+			before := len(stored.items[gitID].Grants)
 
 			require.ErrorIs(t, grants.Approve(ctx, tt.id, grant.Decision{}), grant.ErrUnknown)
 			require.ErrorIs(t, grants.Revoke(ctx, tt.id, grant.Decision{}), grant.ErrUnknown)
-			require.Len(t, store.items[gitID].Grants, before)
+			require.Len(t, stored.items[gitID].Grants, before)
 		})
 	}
 }
@@ -363,13 +363,13 @@ func TestCheckDenied(t *testing.T) {
 }
 
 func TestCheckLeavesStateUntouched(t *testing.T) {
-	grants, store := newGrants()
+	grants, stored := newGrants()
 	require.NoError(t, grants.Register(context.Background(), gitID, gitAsk()))
-	before := maps.Clone(store.items)
+	before := maps.Clone(stored.items)
 
 	require.Error(t, grants.Check(context.Background(), gitID, grant.MCP))
 
-	require.Equal(t, before, store.items)
+	require.Equal(t, before, stored.items)
 }
 
 func TestHosts(t *testing.T) {
@@ -616,25 +616,25 @@ func TestUpdate(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
-			grants, store := newGrants()
+			grants, stored := newGrants()
 			require.NoError(t, grants.RegisterBundled(ctx, gitID, gitAsk(), grant.Decision{At: moment()}))
 			require.NoError(t, grants.Revoke(ctx, "git:mcp", grant.Decision{Client: clientA, At: later()}))
 			next := tt.next(gitAsk())
 
-			verdict, err := grants.Update(ctx, gitID, next)
+			outcome, err := grants.Update(ctx, gitID, next)
 
 			require.NoError(t, err)
-			require.Equal(t, tt.verdict, verdict)
-			require.Equal(t, storedAsk(verdict, next), store.items[gitID].Ask)
+			require.Equal(t, tt.verdict, outcome)
+			require.Equal(t, storedAsk(outcome, next), stored.items[gitID].Ask)
 		})
 	}
 }
 
 func storedAsk(
-	verdict grant.Verdict,
+	outcome grant.Verdict,
 	next grant.Ask,
 ) grant.Ask {
-	if verdict == grant.ReviewRequired {
+	if outcome == grant.ReviewRequired {
 		return gitAsk()
 	}
 	return next
@@ -699,7 +699,7 @@ func TestAccept(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
-			grants, store := newGrants()
+			grants, stored := newGrants()
 			require.NoError(t, tt.register(grants))
 			require.NoError(t, grants.Revoke(ctx, "git:mcp", grant.Decision{Client: clientA, At: later()}))
 			next := gitAsk()
@@ -709,7 +709,7 @@ func TestAccept(t *testing.T) {
 			require.NoError(t, grants.Accept(ctx, gitID, next, decision))
 
 			require.Equal(t, tt.wantState, states(t, grants))
-			require.Equal(t, next, store.items[gitID].Ask)
+			require.Equal(t, next, stored.items[gitID].Ask)
 			added := grantOf(t, grants, grant.Net("github.com"))
 			require.Equal(t, grant.BasisReview, added.Basis)
 			require.Equal(t, decision, added.Decision)

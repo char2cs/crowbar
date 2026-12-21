@@ -114,16 +114,16 @@ func (h *Table) Usage(
 
 func (h *Table) FailCall(
 	ctx context.Context,
-	trace trace.ID,
+	traceID trace.ID,
 	reason string,
 ) error {
 	h.mu.Lock()
 	running := slices.Collect(maps.Values(h.held))
 	h.mu.Unlock()
 	for _, candidate := range running {
-		if err := candidate.Pool.Excluder.FailCall(ctx, trace, reason); err == nil {
+		if err := candidate.Pool.Excluder.FailCall(ctx, traceID, reason); err == nil {
 			return nil
 		}
 	}
-	return fault.NotFound{What: callSubject + trace.String()}
+	return fault.NotFound{What: callSubject + traceID.String()}
 }

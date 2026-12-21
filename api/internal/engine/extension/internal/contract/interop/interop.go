@@ -110,8 +110,8 @@ func providerFailure(
 ) (
 	failure error,
 ) {
-	var crash *crash.Error
-	if errors.As(err, &crash) || errors.Is(err, budget.ErrCPUBudget) {
+	var crashed *crash.Error
+	if errors.As(err, &crashed) || errors.Is(err, budget.ErrCPUBudget) {
 		return fault.Failed{Reason: fmt.Sprintf(reasonProviderDown, provider)}
 	}
 	return err

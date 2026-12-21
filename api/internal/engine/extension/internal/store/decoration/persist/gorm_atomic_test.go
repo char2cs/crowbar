@@ -120,8 +120,8 @@ func newGormRig(
 	require.NoError(t, err)
 	require.NoError(t, decoration.Migrate(db))
 	log := &signalLog{}
-	store := decoration.New(persist.NewGormAtomic(gormTransactions{db: db}), log)
-	return gormRig{store: store, log: log, db: db}
+	stored := decoration.New(persist.NewGormAtomic(gormTransactions{db: db}), log)
+	return gormRig{store: stored, log: log, db: db}
 }
 
 func badge(

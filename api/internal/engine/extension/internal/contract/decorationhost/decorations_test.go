@@ -228,13 +228,13 @@ type memoryFolders struct {
 
 func (m *memoryFolders) List(
 	_ context.Context,
-	extension extension.ID,
+	owner extension.ID,
 	spaceID string,
 ) (
 	[]folder.Folder,
 	error,
 ) {
-	m.asked = append(m.asked, extension.String()+"@"+spaceID)
+	m.asked = append(m.asked, owner.String()+"@"+spaceID)
 	return m.owned, m.failure
 }
 
@@ -544,11 +544,11 @@ func (w *world) apiWithPaths(
 
 func (w *world) ctx(
 	t *testing.T,
-	origin origin.Origin,
+	source origin.Origin,
 	edit func(*model.Context),
 ) context.Context {
 	t.Helper()
-	built := model.Context{SpaceID: spaceID, SpaceRoot: spaceRoot, Origin: origin, IdempotencyKey: callKey}
+	built := model.Context{SpaceID: spaceID, SpaceRoot: spaceRoot, Origin: source, IdempotencyKey: callKey}
 	if edit != nil {
 		edit(&built)
 	}
@@ -658,13 +658,13 @@ func (r threadReader) Get(
 func (r threadReader) List(
 	ctx context.Context,
 	owner extension.ID,
-	space string,
+	workspace string,
 	key model.FolderKey,
 ) (
 	[]threadview.ThreadInfo,
 	error,
 ) {
-	return r.world.ListThreads(ctx, owner, space, key)
+	return r.world.ListThreads(ctx, owner, workspace, key)
 }
 
 type spaceReader struct{ world *world }

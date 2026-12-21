@@ -218,9 +218,9 @@ func (t revisionTx) FindAll(
 
 func (t revisionTx) Save(
 	ctx context.Context,
-	record record.Revision,
+	entry record.Revision,
 ) error {
-	return t.db.WithContext(ctx).Save(&record).Error
+	return t.db.WithContext(ctx).Save(&entry).Error
 }
 
 func (t revisionTx) Delete(
@@ -1274,8 +1274,8 @@ func eventNames(
 ) (
 	names []any,
 ) {
-	for _, call := range calls {
-		names = append(names, call.args[1])
+	for _, invocation := range calls {
+		names = append(names, invocation.args[1])
 	}
 	return names
 }
@@ -1357,7 +1357,7 @@ func markerSeenDuringCalls(
 }
 
 func TestOn(t *testing.T) {
-	crash := func(
+	failure := func(
 		t *testing.T,
 		r *rig,
 	) {
@@ -1399,7 +1399,7 @@ func TestOn(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			crash(t, r)
+			failure(t, r)
 		}, true},
 		{"crashes past the limit turn it off", func(
 			t *testing.T,
@@ -1408,7 +1408,7 @@ func TestOn(t *testing.T) {
 			t.Helper()
 			r.turnOn(t)
 			for range ceiling.CrashLimit {
-				crash(t, r)
+				failure(t, r)
 			}
 		}, false},
 		{"a restart after the crashed state turns it on", func(
@@ -1418,7 +1418,7 @@ func TestOn(t *testing.T) {
 			t.Helper()
 			r.turnOn(t)
 			for range ceiling.CrashLimit {
-				crash(t, r)
+				failure(t, r)
 			}
 			r.ext.Restart(demoID)
 		}, true},

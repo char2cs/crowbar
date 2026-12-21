@@ -32,9 +32,9 @@ func TestDecorationsItemKindFollowsTheVariant(t *testing.T) {
 
 			require.NoError(t, err)
 			require.False(t, result.Failed, "%v", result.Err)
-			stored := rig.store.items[rowKey(subject.TargetThread, "t1", tt.surf)]
-			require.Len(t, stored, 1)
-			require.Equal(t, tt.kind, stored[0].Kind)
+			kept := rig.store.items[rowKey(subject.TargetThread, "t1", tt.surf)]
+			require.Len(t, kept, 1)
+			require.Equal(t, tt.kind, kept[0].Kind)
 		})
 	}
 }
@@ -150,8 +150,8 @@ func firstKey(
 ) (
 	key subject.Key,
 ) {
-	for stored := range store.items {
-		return stored
+	for kept := range store.items {
+		return kept
 	}
 	return key
 }

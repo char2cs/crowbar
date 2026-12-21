@@ -90,7 +90,7 @@ func New(
 ) (
 	engine Extension,
 ) {
-	clock := clock.NewWall()
+	timer := clock.NewWall()
 	handoff := migrationhost.NewMigrationStore(ports.Stores.Migration)
 	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
@@ -105,10 +105,10 @@ func New(
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
-		contract:      contract.New(clock, idempotency.New(ports.Stores.Idempotency, clock)),
-		containment:   containment.New(clock.Now),
+		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer)),
+		containment:   containment.New(timer.Now),
 		inflight:      inflight.New(ports.State),
-		continuations: continuation.New(clock),
+		continuations: continuation.New(timer),
 		decorations:   decoration.New(persist.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
 		constraints:   constraint.New(ports.Stores.Constraints),
 		hosts:         host.NewTable(),
@@ -116,7 +116,7 @@ func New(
 		migrations:    migrationhost.NewMigrationTransaction(handoff),
 		operations:    supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher),
 		opened:        space.NewSet(),
-		clock:         clock,
+		clock:         timer,
 		reporter:      report.NewSlog(ports.Logger),
 		logger:        ports.Logger,
 		spaces:        ports.Spaces,
@@ -125,8 +125,8 @@ func New(
 		stopped:       make(chan struct{}),
 	}
 	impl.imports = impl.importPorts(ports)
-	impl.timers = schedule.New(clock, schedule.DispatchFunc(impl.dispatch))
-	impl.safemode = safemode.NewBoot(ports.State, clock.Now, impl.disableAll)
+	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
+	impl.safemode = safemode.NewBoot(ports.State, timer.Now, impl.disableAll)
 	go impl.runTimers(background)
 	return impl
 }

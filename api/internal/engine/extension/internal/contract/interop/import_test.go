@@ -129,8 +129,8 @@ func descend(
 	chain bound.ContextChain,
 	err error,
 ) {
-	for _, extension := range path {
-		chain, err = chain.Descend(extension)
+	for _, owner := range path {
+		chain, err = chain.Descend(owner)
 		if err != nil {
 			return chain, err
 		}

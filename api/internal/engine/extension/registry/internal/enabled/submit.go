@@ -10,13 +10,13 @@ import (
 
 func (e *Contributions) DeclaresSubmit(
 	_ context.Context,
-	extension extension.ID,
+	owner extension.ID,
 	submit string,
 ) (
 	declared bool,
 	err error,
 ) {
-	entry, found := e.find(extension.String())
+	entry, found := e.find(owner.String())
 	return found && declaresHandler(entry, submit), nil
 }
 

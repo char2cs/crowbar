@@ -36,7 +36,7 @@ func (e *extension) Action(
 	ctx context.Context,
 	id domainextension.ID,
 	action string,
-	origin origin.Origin,
+	source origin.Origin,
 	call scope.ContextCall,
 	values string,
 ) (
@@ -47,14 +47,14 @@ func (e *extension) Action(
 	if err != nil {
 		return result, err
 	}
-	return exports.Actions.Action(ctx, action, e.contract.Scoping.Action(call, origin), values)
+	return exports.Actions.Action(ctx, action, e.contract.Scoping.Action(call, source), values)
 }
 
 func (e *extension) Prepare(
 	ctx context.Context,
 	id domainextension.ID,
 	action string,
-	origin origin.Origin,
+	source origin.Origin,
 	call scope.ContextCall,
 	values string,
 ) (
@@ -65,7 +65,7 @@ func (e *extension) Prepare(
 	if err != nil {
 		return result, err
 	}
-	return exports.Actions.Prepare(ctx, action, e.contract.Scoping.Action(call, origin), values)
+	return exports.Actions.Prepare(ctx, action, e.contract.Scoping.Action(call, source), values)
 }
 
 func (e *extension) Slot(

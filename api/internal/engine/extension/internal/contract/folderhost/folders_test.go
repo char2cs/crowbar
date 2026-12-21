@@ -320,13 +320,13 @@ func (r threadReader) Get(
 func (r threadReader) List(
 	ctx context.Context,
 	owner extension.ID,
-	space string,
+	workspace string,
 	key model.FolderKey,
 ) (
 	[]threadview.ThreadInfo,
 	error,
 ) {
-	return r.world.ListThreads(ctx, owner, space, key)
+	return r.world.ListThreads(ctx, owner, workspace, key)
 }
 
 type spaceReader struct{ world *world }
@@ -366,11 +366,11 @@ func (w *world) apiWithPaths(
 
 func (w *world) ctx(
 	t *testing.T,
-	origin origin.Origin,
+	source origin.Origin,
 	edit func(*model.Context),
 ) context.Context {
 	t.Helper()
-	built := model.Context{SpaceID: spaceID, SpaceRoot: spaceRoot, Origin: origin, IdempotencyKey: callKey}
+	built := model.Context{SpaceID: spaceID, SpaceRoot: spaceRoot, Origin: source, IdempotencyKey: callKey}
 	if edit != nil {
 		edit(&built)
 	}
@@ -564,7 +564,7 @@ func mustOrigin(
 	name string,
 ) origin.Origin {
 	t.Helper()
-	origin, err := origin.New(kind, name)
+	source, err := origin.New(kind, name)
 	require.NoError(t, err)
-	return origin
+	return source
 }

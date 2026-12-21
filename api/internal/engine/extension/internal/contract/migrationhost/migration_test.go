@@ -66,12 +66,12 @@ func handoffInside(
 	t *testing.T,
 	handoff *migrationhost.Migration,
 	store *migrationhost.MigrationStore,
-	extension extension.ID,
+	owner extension.ID,
 ) (
 	result handoffResult,
 ) {
 	t.Helper()
-	err := migrationhost.NewMigrationTransaction(store).Transact(context.Background(), extension, captureHandoff(handoff, &result))
+	err := migrationhost.NewMigrationTransaction(store).Transact(context.Background(), owner, captureHandoff(handoff, &result))
 	require.NoError(t, err)
 	return result
 }

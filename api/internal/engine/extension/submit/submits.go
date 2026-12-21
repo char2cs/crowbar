@@ -56,14 +56,14 @@ func submitted(
 	host Host,
 	id extension.ID,
 	action string,
-	origin origin.Origin,
+	source origin.Origin,
 	call scope.ContextCall,
 	values json.RawMessage,
 ) (
 	result submit.Result,
 	err error,
 ) {
-	done, err := host.Action(ctx, id, action, origin, call, string(values))
+	done, err := host.Action(ctx, id, action, source, call, string(values))
 	if err != nil {
 		return result, err
 	}

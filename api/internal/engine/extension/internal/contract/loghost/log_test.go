@@ -25,10 +25,10 @@ type recordedStatus struct {
 
 func (r *recordedStatus) Replace(
 	_ context.Context,
-	extension extension.ID,
+	owner extension.ID,
 	lines []loghost.LogStatusLine,
 ) error {
-	r.lines[extension] = lines
+	r.lines[owner] = lines
 	return r.failure
 }
 

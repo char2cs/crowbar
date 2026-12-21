@@ -19,15 +19,15 @@ func (c ContextChain) Depth() (depth int) {
 }
 
 func (c ContextChain) Descend(
-	extension extension.ID,
+	owner extension.ID,
 ) (
 	next ContextChain,
 	err error,
 ) {
 	capped := len(c.members) >= ceiling.InteropChainDepth
-	repeated := slices.Contains(c.members, extension)
+	repeated := slices.Contains(c.members, owner)
 	if capped || repeated {
 		return c, verdict.Denied{Denial: verdict.Refused{Reason: LoopReason}}
 	}
-	return ContextChain{members: append(slices.Clone(c.members), extension)}, nil
+	return ContextChain{members: append(slices.Clone(c.members), owner)}, nil
 }

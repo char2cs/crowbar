@@ -16,9 +16,9 @@ type storageJournal struct {
 }
 
 func NewStorageJournal(
-	extension extension.ID,
+	owner extension.ID,
 ) *storageJournal {
-	return &storageJournal{extension: extension, seen: map[string]struct{}{}}
+	return &storageJournal{extension: owner, seen: map[string]struct{}{}}
 }
 
 func (j *storageJournal) Has(

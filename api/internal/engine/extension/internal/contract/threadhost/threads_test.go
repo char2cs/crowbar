@@ -185,25 +185,25 @@ func (r *threadsRig) RecordThread(
 
 func (r *threadsRig) Depth(
 	_ context.Context,
-	thread thread.ID,
+	threadID thread.ID,
 ) int {
-	return r.depths[thread]
+	return r.depths[threadID]
 }
 
 func (r *threadsRig) Carry(
 	_ context.Context,
-	thread thread.ID,
+	threadID thread.ID,
 	depth int,
 ) {
-	r.carried[thread] = depth
+	r.carried[threadID] = depth
 }
 
 func (r *threadsRig) Names(
 	_ context.Context,
 	_ extension.ID,
-	thread thread.ID,
+	threadID thread.ID,
 ) bool {
-	return r.handoffs[thread]
+	return r.handoffs[threadID]
 }
 
 func (r *threadsRig) api() *threadhost.Threads {
@@ -216,10 +216,10 @@ func (r *threadsRig) api() *threadhost.Threads {
 }
 
 func (r *threadsRig) ctx(
-	origin origin.Origin,
-	thread thread.ID,
+	source origin.Origin,
+	threadID thread.ID,
 ) context.Context {
-	built := model.Context{SpaceID: spaceID, Origin: origin, ThreadID: thread, IdempotencyKey: callKey}
+	built := model.Context{SpaceID: spaceID, Origin: source, ThreadID: threadID, IdempotencyKey: callKey}
 	return bound.Bind(context.Background(), built)
 }
 
@@ -453,10 +453,10 @@ type failedCalls struct {
 
 func (f *failedCalls) FailCall(
 	_ context.Context,
-	trace trace.ID,
+	traceID trace.ID,
 	reason string,
 ) error {
-	f.traces = append(f.traces, trace)
+	f.traces = append(f.traces, traceID)
 	f.reasons = append(f.reasons, reason)
 	return f.err
 }
@@ -467,9 +467,9 @@ func mustOrigin(
 	name string,
 ) origin.Origin {
 	t.Helper()
-	origin, err := origin.New(kind, name)
+	source, err := origin.New(kind, name)
 	require.NoError(t, err)
-	return origin
+	return source
 }
 
 func needsApproval(
@@ -747,11 +747,11 @@ func (w *world) apiWithPaths(
 
 func (w *world) ctx(
 	t *testing.T,
-	origin origin.Origin,
+	source origin.Origin,
 	edit func(*model.Context),
 ) context.Context {
 	t.Helper()
-	built := model.Context{SpaceID: spaceID, SpaceRoot: spaceRoot, Origin: origin, IdempotencyKey: callKey}
+	built := model.Context{SpaceID: spaceID, SpaceRoot: spaceRoot, Origin: source, IdempotencyKey: callKey}
 	if edit != nil {
 		edit(&built)
 	}
@@ -814,13 +814,13 @@ func (r threadReader) Get(
 func (r threadReader) List(
 	ctx context.Context,
 	owner extension.ID,
-	space string,
+	workspace string,
 	key model.FolderKey,
 ) (
 	[]threadview.ThreadInfo,
 	error,
 ) {
-	return r.world.ListThreads(ctx, owner, space, key)
+	return r.world.ListThreads(ctx, owner, workspace, key)
 }
 
 type spaceReader struct{ world *world }

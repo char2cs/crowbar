@@ -72,18 +72,18 @@ func (f *Folders) checkForThread(
 func (f *Folders) mayDraw(
 	ctx context.Context,
 	call model.Context,
-	thread thread.ID,
+	threadID thread.ID,
 ) bool {
-	pending := call.PendingThreadID != "" && thread == call.PendingThreadID
-	return pending || f.ports.Creations.CreatedThread(ctx, thread) || f.preparing(ctx, call, thread)
+	pending := call.PendingThreadID != "" && threadID == call.PendingThreadID
+	return pending || f.ports.Creations.CreatedThread(ctx, threadID) || f.preparing(ctx, call, threadID)
 }
 
 func (f *Folders) preparing(
 	ctx context.Context,
 	call model.Context,
-	thread thread.ID,
+	threadID thread.ID,
 ) bool {
-	forCallThread := call.ThreadID != "" && thread == call.ThreadID
+	forCallThread := call.ThreadID != "" && threadID == call.ThreadID
 	return forCallThread && f.ports.Call.InPrepare(ctx)
 }
 
@@ -128,11 +128,11 @@ func (f *Folders) moveHeld(
 	if err != nil {
 		return fmt.Errorf(placeFailure, "held", spec.Key, err)
 	}
-	for _, thread := range held {
-		if thread.ID == spec.ForThread {
+	for _, threadID := range held {
+		if threadID.ID == spec.ForThread {
 			continue
 		}
-		if err = f.move(ctx, thread.ID, spec.Key); err != nil {
+		if err = f.move(ctx, threadID.ID, spec.Key); err != nil {
 			return err
 		}
 	}
@@ -141,11 +141,11 @@ func (f *Folders) moveHeld(
 
 func (f *Folders) move(
 	ctx context.Context,
-	thread thread.ID,
+	threadID thread.ID,
 	key model.FolderKey,
 ) error {
-	if err := f.ports.Mover.Move(ctx, f.owner, thread, key, "", nil); err != nil {
-		return fmt.Errorf(placeFailure, thread, key, err)
+	if err := f.ports.Mover.Move(ctx, f.owner, threadID, key, "", nil); err != nil {
+		return fmt.Errorf(placeFailure, threadID, key, err)
 	}
 	return nil
 }

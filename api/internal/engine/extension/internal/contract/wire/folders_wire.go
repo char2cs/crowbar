@@ -98,7 +98,7 @@ func HeldPath(
 func HeldThread(
 	current *folder.Folder,
 ) (
-	thread thread.ID,
+	threadID thread.ID,
 ) {
 	if current == nil {
 		return ""

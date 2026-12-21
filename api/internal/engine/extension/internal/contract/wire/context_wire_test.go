@@ -81,9 +81,9 @@ func TestWireContextFields(t *testing.T) {
 }
 
 func consentOf(
-	consent wittypes.DeleteConsent,
+	approval wittypes.DeleteConsent,
 ) *wittypes.DeleteConsent {
-	return &consent
+	return &approval
 }
 
 func contextFor(
@@ -111,7 +111,7 @@ func mustOrigin(
 	name string,
 ) origin.Origin {
 	t.Helper()
-	origin, err := origin.New(kind, name)
+	source, err := origin.New(kind, name)
 	require.NoError(t, err)
-	return origin
+	return source
 }

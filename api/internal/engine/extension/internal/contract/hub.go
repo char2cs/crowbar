@@ -25,7 +25,7 @@ type hub struct {
 
 func (h *hub) build(
 	call scope.ContextCall,
-	origin origin.Origin,
+	source origin.Origin,
 	budget time.Duration,
 ) model.Context {
 	return model.Context{
@@ -35,7 +35,7 @@ func (h *hub) build(
 		FolderID:        call.FolderID,
 		FolderKey:       call.FolderKey,
 		ThreadID:        call.ThreadID,
-		Origin:          origin,
+		Origin:          source,
 		Deadline:        h.clock.Now().Add(budget),
 		TraceID:         call.TraceID,
 		IdempotencyKey:  call.IdempotencyKey,
@@ -59,11 +59,11 @@ func (h *hub) Named(
 	built model.Context,
 	err error,
 ) {
-	origin, err := origin.New(kind, name)
+	source, err := origin.New(kind, name)
 	if err != nil {
 		return model.Context{}, fmt.Errorf(originFailure, kind, err)
 	}
-	return h.build(call, origin, budget), nil
+	return h.build(call, source, budget), nil
 }
 
 func (h *hub) KeyedWrites(

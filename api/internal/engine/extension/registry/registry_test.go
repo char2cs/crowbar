@@ -187,15 +187,15 @@ func TestEnableAfterProviderDisabled(t *testing.T) {
 
 func TestStateChangesEmitExtensionChanged(t *testing.T) {
 	ctx := context.Background()
-	store := newBackend()
-	reg := registry.New(store, newShelf(), store)
+	stored := newBackend()
+	reg := registry.New(stored, newShelf(), stored)
 	installed(ctx, t, reg, offer("alpha"))
 
 	require.NoError(t, reg.Enable(ctx, "alpha"))
 	require.NoError(t, reg.Disable(ctx, "alpha"))
 	require.NoError(t, reg.Remove(ctx, "alpha"))
 
-	assert.Equal(t, []string{"off", "idle", "off", "off"}, factStates(t, store.facts))
+	assert.Equal(t, []string{"off", "idle", "off", "off"}, factStates(t, stored.facts))
 }
 
 func factStates(

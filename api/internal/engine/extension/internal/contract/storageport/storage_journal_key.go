@@ -19,13 +19,13 @@ func WithJournal(
 
 func JournalFor(
 	ctx context.Context,
-	extension extension.ID,
+	owner extension.ID,
 ) (
 	journal *storageJournal,
 	inside bool,
 ) {
 	journal, inside = ctx.Value(storageJournalKey{}).(*storageJournal)
-	if !inside || journal.extension != extension {
+	if !inside || journal.extension != owner {
 		return nil, false
 	}
 	return journal, true

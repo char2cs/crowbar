@@ -150,10 +150,10 @@ func UsableSegment(
 }
 
 func writeAtomic(
-	path string,
+	location string,
 	data []byte,
 ) error {
-	dir := filepath.Dir(path)
+	dir := filepath.Dir(location)
 	tmp, err := os.CreateTemp(dir, layout.TempPattern)
 	if err != nil {
 		return err
@@ -161,7 +161,7 @@ func writeAtomic(
 	if err := layout.FillAndSync(tmp, data); err != nil {
 		return errors.Join(err, os.Remove(tmp.Name()))
 	}
-	if err := os.Rename(tmp.Name(), path); err != nil {
+	if err := os.Rename(tmp.Name(), location); err != nil {
 		return errors.Join(err, os.Remove(tmp.Name()))
 	}
 	return layout.SyncDir(dir)

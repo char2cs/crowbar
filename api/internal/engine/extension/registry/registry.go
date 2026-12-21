@@ -231,7 +231,7 @@ func (r *Registry) Display(
 	id extension.ID,
 ) (
 	name string,
-	enabled bool,
+	active bool,
 ) {
 	return r.declarations.Display(id)
 }
@@ -304,12 +304,12 @@ func (r *Registry) HeldAction(
 
 func (r *Registry) DeclaresFooter(
 	ctx context.Context,
-	extension extension.ID,
+	owner extension.ID,
 ) (
 	declared bool,
 	err error,
 ) {
-	return r.contributions.DeclaresFooter(ctx, extension)
+	return r.contributions.DeclaresFooter(ctx, owner)
 }
 
 func (r *Registry) Footers(
@@ -323,13 +323,13 @@ func (r *Registry) Footers(
 
 func (r *Registry) DeclaresSubmit(
 	ctx context.Context,
-	extension extension.ID,
+	owner extension.ID,
 	submit string,
 ) (
 	declared bool,
 	err error,
 ) {
-	return r.contributions.DeclaresSubmit(ctx, extension, submit)
+	return r.contributions.DeclaresSubmit(ctx, owner, submit)
 }
 
 func (r *Registry) Subscribing() (

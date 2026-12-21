@@ -184,17 +184,17 @@ func (m *memoryStorage) Used(
 	_ context.Context,
 	_ extension.ID,
 ) (
-	bytes uint64,
+	buffer uint64,
 	err error,
 ) {
-	bytes = m.baseline
+	buffer = m.baseline
 	for _, entry := range m.entries {
-		bytes += uint64(len(entry.Value))
+		buffer += uint64(len(entry.Value))
 	}
 	for _, data := range m.blobs {
-		bytes += uint64(len(data))
+		buffer += uint64(len(data))
 	}
-	return bytes, nil
+	return buffer, nil
 }
 
 func (m *memoryStorage) ports() storageport.StoragePorts {
@@ -301,10 +301,10 @@ func newEvents(
 }
 
 func newCalls(
-	extension extension.ID,
+	owner extension.ID,
 	table continuation.Table,
 ) *callhost.Calls {
-	return callhost.NewCalls(extension, table.Waiter, table.Settler)
+	return callhost.NewCalls(owner, table.Waiter, table.Settler)
 }
 
 func newLog(
@@ -323,10 +323,10 @@ type recordedStatus struct {
 
 func (r *recordedStatus) Replace(
 	_ context.Context,
-	extension extension.ID,
+	owner extension.ID,
 	lines []loghost.LogStatusLine,
 ) error {
-	r.lines[extension] = lines
+	r.lines[owner] = lines
 	return r.failure
 }
 

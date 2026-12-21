@@ -31,8 +31,8 @@ func validate(parsed document.Manifest) error {
 		event.CheckSchedule,
 		event.CheckInterop,
 	}
-	for _, check := range checks {
-		if err := check(parsed); err != nil {
+	for _, checking := range checks {
+		if err := checking(parsed); err != nil {
 			return err
 		}
 	}

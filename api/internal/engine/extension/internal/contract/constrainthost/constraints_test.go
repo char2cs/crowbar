@@ -22,13 +22,13 @@ type memoryFolders struct {
 
 func (m *memoryFolders) List(
 	_ context.Context,
-	extension extension.ID,
+	owner extension.ID,
 	spaceID string,
 ) (
 	[]folder.Folder,
 	error,
 ) {
-	m.asked = append(m.asked, extension.String()+"@"+spaceID)
+	m.asked = append(m.asked, owner.String()+"@"+spaceID)
 	return m.owned, m.failure
 }
 
@@ -57,20 +57,20 @@ type memoryConstraints struct {
 
 func (m *memoryConstraints) Set(
 	_ context.Context,
-	extension string,
-	folder string,
+	owner string,
+	held string,
 	rules []constraint.Rule,
 ) error {
-	m.rules[extension+"/"+folder] = rules
+	m.rules[owner+"/"+held] = rules
 	return nil
 }
 
 func (m *memoryConstraints) Clear(
 	_ context.Context,
-	extension string,
-	folder string,
+	owner string,
+	held string,
 ) error {
-	delete(m.rules, extension+"/"+folder)
+	delete(m.rules, owner+"/"+held)
 	return nil
 }
 

@@ -66,10 +66,10 @@ func TestFoldersListFailure(t *testing.T) {
 }
 
 func drawing(
-	thread thread.ID,
+	threadID thread.ID,
 ) wittypes.FolderSpec {
 	spec := readySpec(repoKey, "/work/a")
-	spec.ForThread = ptr(string(thread))
+	spec.ForThread = ptr(string(threadID))
 	return spec
 }
 
@@ -135,9 +135,9 @@ func TestFoldersUpsertWithoutForThreadKeepsTheDrawnThread(t *testing.T) {
 }
 
 func pendingThread(
-	thread thread.ID,
+	threadID thread.ID,
 ) func(*model.Context) {
-	return func(built *model.Context) { built.PendingThreadID = thread }
+	return func(built *model.Context) { built.PendingThreadID = threadID }
 }
 
 func TestFoldersUpsertPlacesThreads(t *testing.T) {

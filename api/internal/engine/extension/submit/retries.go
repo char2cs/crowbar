@@ -28,24 +28,24 @@ func NewRetries(
 
 func (r *retries) Submit(
 	ctx context.Context,
-	call call.RetryCall,
+	invocation call.RetryCall,
 ) (
 	result submit.Result,
 	err error,
 ) {
-	built, err := r.host.CallIn(ctx, call.Space)
+	built, err := r.host.CallIn(ctx, invocation.Space)
 	if err != nil {
 		return result, err
 	}
-	consent := call.Consent
-	built.FolderID = call.Folder
-	built.FolderKey = model.FolderKey(call.OwnerKey)
-	built.ThreadID = call.Thread
-	built.PendingThreadID = call.Pending
-	built.RetryOf = model.FolderKey(call.RetryOf)
-	built.RetryState = call.RetryState
-	built.IdempotencyKey = call.Key
-	built.Operation = call.Operation
+	consent := invocation.Consent
+	built.FolderID = invocation.Folder
+	built.FolderKey = model.FolderKey(invocation.OwnerKey)
+	built.ThreadID = invocation.Thread
+	built.PendingThreadID = invocation.Pending
+	built.RetryOf = model.FolderKey(invocation.RetryOf)
+	built.RetryState = invocation.RetryState
+	built.IdempotencyKey = invocation.Key
+	built.Operation = invocation.Operation
 	built.Consent = &consent
-	return submitted(ctx, r.host, call.Ext, call.Submit, call.Origin, built, call.Values)
+	return submitted(ctx, r.host, invocation.Ext, invocation.Submit, invocation.Origin, built, invocation.Values)
 }

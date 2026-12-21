@@ -57,14 +57,14 @@ func (h *fakeHost) Action(
 	_ context.Context,
 	id extension.ID,
 	action string,
-	origin origin.Origin,
+	source origin.Origin,
 	call scope.ContextCall,
 	values string,
 ) (
 	result wittypes.ActionResult,
 	err error,
 ) {
-	h.actions = append(h.actions, actionCall{id: id, action: action, origin: origin, call: call, values: values})
+	h.actions = append(h.actions, actionCall{id: id, action: action, origin: source, call: call, values: values})
 	return wittypes.ActionResult{Value: h.value}, h.actionFail
 }
 

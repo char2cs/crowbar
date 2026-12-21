@@ -17,10 +17,10 @@ import (
 )
 
 func newCalls(
-	extension extension.ID,
+	owner extension.ID,
 	table continuation.Table,
 ) *callhost.Calls {
-	return callhost.NewCalls(extension, table.Waiter, table.Settler)
+	return callhost.NewCalls(owner, table.Waiter, table.Settler)
 }
 
 func newTable() continuation.Table {

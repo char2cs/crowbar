@@ -9,11 +9,11 @@ import (
 
 func (h *hub) Action(
 	call scope.ContextCall,
-	origin origin.Origin,
+	source origin.Origin,
 ) (
 	built model.Context,
 ) {
-	return h.build(call, origin, ceiling.CallWallClock)
+	return h.build(call, source, ceiling.CallWallClock)
 }
 
 func (h *hub) Event(

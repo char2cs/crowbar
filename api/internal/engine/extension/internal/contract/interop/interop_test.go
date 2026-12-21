@@ -364,7 +364,7 @@ func requireServed(
 	served int,
 	lane interopport.InteropLane,
 	request interopport.InteropRequest,
-	origin origin.Origin,
+	source origin.Origin,
 	caller model.Context,
 ) {
 	t.Helper()
@@ -378,7 +378,7 @@ func requireServed(
 	require.Equal(t, request.Function, call.function)
 	require.Equal(t, request.Iface, call.iface)
 	require.Equal(t, request.Consumer, call.built.Caller)
-	require.Equal(t, origin, call.built.Origin)
+	require.Equal(t, source, call.built.Origin)
 	require.Equal(t, caller.Deadline, call.built.Deadline)
 	require.Empty(t, call.built.Params)
 }
@@ -466,7 +466,7 @@ func mustOrigin(
 	name string,
 ) origin.Origin {
 	t.Helper()
-	origin, err := origin.New(kind, name)
+	source, err := origin.New(kind, name)
 	require.NoError(t, err)
-	return origin
+	return source
 }

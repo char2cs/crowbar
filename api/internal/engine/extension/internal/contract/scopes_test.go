@@ -12,7 +12,7 @@ import (
 )
 
 func TestActionContext(t *testing.T) {
-	consent := consent.DiscardWorkAtRisk
+	approval := consent.DiscardWorkAtRisk
 	tests := []struct {
 		name   string
 		origin origin.Origin
@@ -27,7 +27,7 @@ func TestActionContext(t *testing.T) {
 			call.Params = []model.Param{{Name: "mode", Value: "import"}}
 			call.PendingThreadID = "pending-1"
 			call.RetryState = []byte(`{"a":1}`)
-			call.Consent = &consent
+			call.Consent = &approval
 			call.RetryOf = "repo:/old"
 
 			built := newContract().Scoping.Action(call, tt.origin)
@@ -38,7 +38,7 @@ func TestActionContext(t *testing.T) {
 			require.Equal(t, call.Params, built.Params)
 			require.Equal(t, call.PendingThreadID, built.PendingThreadID)
 			require.JSONEq(t, `{"a":1}`, string(built.RetryState))
-			require.Equal(t, &consent, built.Consent)
+			require.Equal(t, &approval, built.Consent)
 			require.Equal(t, call.RetryOf, built.RetryOf)
 			require.Equal(t, call.FolderKey, built.FolderKey)
 			require.Equal(t, call.OwnedFolder, built.OwnedFolder)

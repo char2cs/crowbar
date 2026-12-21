@@ -20,13 +20,13 @@ func NewMigrationTransaction(
 
 func (t *MigrationTransaction) Transact(
 	ctx context.Context,
-	extension extension.ID,
+	owner extension.ID,
 	run func(ctx context.Context) error,
 ) error {
-	journal := storageport.NewStorageJournal(extension)
+	journal := storageport.NewStorageJournal(owner)
 	err := run(storageport.WithJournal(ctx, journal))
 	if err == nil {
-		err = t.handoff.Discard(ctx, extension)
+		err = t.handoff.Discard(ctx, owner)
 	}
 	if err == nil {
 		return nil

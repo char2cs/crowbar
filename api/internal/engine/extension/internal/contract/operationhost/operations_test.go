@@ -62,13 +62,13 @@ func (r *opsRig) Start(
 	kind operation.Kind,
 	label string,
 	folder model.FolderKey,
-	thread thread.ID,
-	origin origin.Origin,
+	threadID thread.ID,
+	source origin.Origin,
 ) (
 	string,
 	error,
 ) {
-	r.started = append(r.started, startedOp{space: space, kind: kind, label: label, folder: folder, thread: thread, origin: origin})
+	r.started = append(r.started, startedOp{space: space, kind: kind, label: label, folder: folder, thread: threadID, origin: source})
 	return opID, r.startErr
 }
 
@@ -164,11 +164,11 @@ type testOperationsStartCase struct {
 
 func TestOperationsStart(t *testing.T) {
 	folder := rigFolderKey
-	thread := string(rigThread)
+	threadID := string(rigThread)
 	tests := []testOperationsStartCase{
 		{
 			name: "an own kind with a folder and a thread",
-			kind: "git.worktree-add", folder: &folder, thread: &thread,
+			kind: "git.worktree-add", folder: &folder, thread: &threadID,
 			opened: []startedOp{{space: spaceID, kind: "git.worktree-add", label: "Adding", folder: rigFolderKey, thread: rigThread, origin: origin.User()}},
 		},
 		{name: "an own kind alone", kind: "git.fetch", opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: origin.User()}}},

@@ -21,34 +21,34 @@ func NewThreadDepths() *ThreadDepths {
 
 func (d *ThreadDepths) Depth(
 	_ context.Context,
-	thread thread.ID,
+	threadID thread.ID,
 ) (
 	depth int,
 ) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return d.depths[thread]
+	return d.depths[threadID]
 }
 
 func (d *ThreadDepths) Carry(
 	_ context.Context,
-	thread thread.ID,
+	threadID thread.ID,
 	depth int,
 ) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if _, known := d.depths[thread]; !known {
-		d.Admit(thread)
+	if _, known := d.depths[threadID]; !known {
+		d.Admit(threadID)
 	}
-	d.depths[thread] = depth
+	d.depths[threadID] = depth
 }
 
 func (d *ThreadDepths) Admit(
-	thread thread.ID,
+	threadID thread.ID,
 ) {
 	if len(d.order) >= threadDepthCapacity {
 		delete(d.depths, d.order[0])
 		d.order = d.order[1:]
 	}
-	d.order = append(d.order, thread)
+	d.order = append(d.order, threadID)
 }

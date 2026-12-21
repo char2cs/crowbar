@@ -20,12 +20,12 @@ func NewHandoffNames(
 func (h *HandoffNames) Names(
 	ctx context.Context,
 	owner extension.ID,
-	thread thread.ID,
+	threadID thread.ID,
 ) bool {
 	kept, err := h.store.Read(ctx, owner)
 	if err != nil {
 		return false
 	}
-	_, named := kept[thread.String()]
+	_, named := kept[threadID.String()]
 	return named
 }

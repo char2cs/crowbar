@@ -48,9 +48,9 @@ func mustOrigin(
 	name string,
 ) origin.Origin {
 	t.Helper()
-	origin, err := origin.New(kind, name)
+	source, err := origin.New(kind, name)
 	require.NoError(t, err)
-	return origin
+	return source
 }
 
 func TestNewBuildsEveryRole(t *testing.T) {
