@@ -28,31 +28,32 @@ const (
 )
 
 type discovering struct {
-	mu            sync.Mutex
-	entries       map[string]entry
-	slots         chan struct{}
-	probeModels   func(ctx context.Context, d *descriptor.Descriptor, opts spawn.ProbeOptions) ([]modelshape.Shape, error)
-	probeManifest func(ctx context.Context, d *descriptor.Descriptor, embedded []byte, home string, policy manifest.Policy) ([]modelshape.Shape, error)
-	mapManifest   func(doc manifest.Doc, d *descriptor.Descriptor) []modelshape.Shape
-	fingerprint   func(cmd string) string
-	policy        func(ctx context.Context) manifest.Policy
-	quit          chan struct{}
-	inflight      sync.WaitGroup
-	closed        bool
+	mu          sync.Mutex
+	entries     map[string]entry
+	slots       chan struct{}
+	prober      Prober
+	mapManifest ManifestMapper
+	fingerprint Fingerprint
+	policy      Policy
+	quit        chan struct{}
+	inflight    sync.WaitGroup
+	closed      bool
 }
 
 func New(
-	probeModels func(ctx context.Context, d *descriptor.Descriptor, opts spawn.ProbeOptions) ([]modelshape.Shape, error),
-	probeManifest func(ctx context.Context, d *descriptor.Descriptor, embedded []byte, home string, policy manifest.Policy) ([]modelshape.Shape, error),
-	mapManifest func(doc manifest.Doc, d *descriptor.Descriptor) []modelshape.Shape,
-	fingerprint func(cmd string) string,
-	policy func(ctx context.Context) manifest.Policy,
+	prober Prober,
+	mapManifest ManifestMapper,
+	fingerprint Fingerprint,
+	policy Policy,
 ) lookup.Discovery {
 	c := &discovering{
 		entries:     map[string]entry{},
 		slots:       make(chan struct{}, maxConcurrentProbes),
-		probeModels: probeModels, probeManifest: probeManifest, mapManifest: mapManifest, fingerprint: fingerprint, policy: policy,
-		quit: make(chan struct{}),
+		prober:      prober,
+		mapManifest: mapManifest,
+		fingerprint: fingerprint,
+		policy:      policy,
+		quit:        make(chan struct{}),
 	}
 	return lookup.Discovery{ModelLookup: c, EffortLookup: c, Lifecycle: c}
 }
@@ -205,7 +206,7 @@ func (c *discovering) attemptRefresh(
 		[]modelshape.Shape,
 		error,
 	) {
-		return c.probeModels(probeCtx, d, spawn.ProbeOptions{Cwd: home, Env: os.Environ()})
+		return c.prober.Probe(probeCtx, d, spawn.ProbeOptions{Cwd: home, Env: os.Environ()})
 	}
 	found, ok := c.run(ctx, d.ID, fp, discoverTTL, timeout, probe)
 	if !ok {
@@ -233,7 +234,7 @@ func (c *discovering) attemptManifestRefresh(
 		[]modelshape.Shape,
 		error,
 	) {
-		return c.probeManifest(probeCtx, d, embedded, home, policy)
+		return c.prober.ProbeManifest(probeCtx, d, embedded, home, policy)
 	}
 	c.run(ctx, d.ID, fp, freshFor, timeout, probe)
 }

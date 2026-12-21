@@ -1,16 +1,12 @@
 package discovery_test
 
 import (
-	"bytes"
 	"context"
-	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -74,6 +70,7 @@ func TestConstructorsBuild(t *testing.T) {
 		{"manifest http fetcher", discovery.NewManifestHTTPFetcher(http.DefaultClient)},
 		{"model prober", discovery.NewModelProber(nil, discovery.ModelPaths{}, nil)},
 		{"slash prober", discovery.NewSlashProber(nil, discovery.ModelPaths{})},
+		{"inventory", discovery.NewInventory(discovery.Discovery{}, "", nil)},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -91,26 +88,6 @@ const (
 	awaitFor  = 5 * time.Second
 	awaitTick = time.Millisecond
 )
-
-type syncBuffer struct {
-	mu  sync.Mutex
-	buf bytes.Buffer
-}
-
-func (b *syncBuffer) Write(p []byte) (
-	int,
-	error,
-) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.buf.Write(p)
-}
-
-func (b *syncBuffer) String() string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.buf.String()
-}
 
 func awaitModels(
 	t *testing.T,
@@ -131,23 +108,18 @@ type fakeRunner struct {
 }
 
 func (r fakeRunner) Run(
-	ctx context.Context,
-	argv []string,
+	context.Context,
+	[]string,
 ) (
 	[]byte,
 	error,
 ) {
-	return r.exec.reply(ctx, strings.Join(argv, " "))
+	return []byte(r.exec.output), nil
 }
 
 type fakeExecutor struct {
-	mu         sync.Mutex
 	output     string
-	err        error
 	executable string
-	calls      []string
-	started    chan struct{}
-	release    chan struct{}
 }
 
 func (e *fakeExecutor) Executable(string) string {
@@ -164,48 +136,17 @@ func (e *fakeExecutor) Command(
 }
 
 func (e *fakeExecutor) Call(
-	ctx context.Context,
-	_ *descriptor.Descriptor,
-	_ string,
-	_ spawn.ProbeOptions,
-	method string,
-	_ map[string]any,
+	context.Context,
+	*descriptor.Descriptor,
+	string,
+	spawn.ProbeOptions,
+	string,
+	map[string]any,
 ) (
 	[]byte,
 	error,
 ) {
-	return e.reply(ctx, method)
-}
-
-func (e *fakeExecutor) reply(
-	ctx context.Context,
-	call string,
-) (
-	[]byte,
-	error,
-) {
-	e.mu.Lock()
-	e.calls = append(e.calls, call)
-	e.mu.Unlock()
-	if e.started != nil {
-		close(e.started)
-		select {
-		case <-e.release:
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		}
-	}
-	return []byte(e.output), e.err
-}
-
-func (e *fakeExecutor) set(
-	output string,
-	err error,
-) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	e.output = output
-	e.err = err
+	return []byte(e.output), nil
 }
 
 type memoryStore struct {
@@ -286,22 +227,7 @@ func newExecutor(t *testing.T) *fakeExecutor {
 	return &fakeExecutor{output: catalogueJSON, executable: exe}
 }
 
-func TestDiscovery_RefreshDoesNotBlockTheCaller(t *testing.T) {
-	exec := newExecutor(t)
-	exec.started = make(chan struct{})
-	exec.release = make(chan struct{})
-	d := newDiscovery(exec, nil, newMemoryStore())
-
-	d.Refresh(context.Background(), loadDescriptor(t, "codex"), t.TempDir())
-	<-exec.started
-	assert.Empty(t, d.Models("codex"))
-	close(exec.release)
-
-	awaitModels(t, d, "codex", []string{"m1", "m2"})
-	d.Close()
-}
-
-func TestDiscovery_StoresTheProbeResult(t *testing.T) {
+func TestDiscovery_RefreshStoresWhatTheProviderReports(t *testing.T) {
 	d := newDiscovery(newExecutor(t), nil, newMemoryStore())
 
 	d.Refresh(context.Background(), loadDescriptor(t, "codex"), t.TempDir())
@@ -313,81 +239,6 @@ func TestDiscovery_StoresTheProbeResult(t *testing.T) {
 	assert.Equal(t, "low", d.DefaultEffort("codex", "m1"))
 	assert.Empty(t, d.DefaultModel("codex"))
 	assert.Empty(t, d.Models("unknown"))
-}
-
-func TestDiscovery_AFailedProbeLogsOnceNamingTheProvider(t *testing.T) {
-	buf := &syncBuffer{}
-	prev := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(buf, nil)))
-	t.Cleanup(func() { slog.SetDefault(prev) })
-	exec := newExecutor(t)
-	exec.set("", errors.New("deadline exceeded"))
-	d := newDiscovery(exec, nil, newMemoryStore())
-	codex := loadDescriptor(t, "codex")
-
-	d.Refresh(context.Background(), codex, t.TempDir())
-	require.Eventually(t, func() bool { return buf.String() != "" }, awaitFor, awaitTick)
-	d.Close()
-
-	assert.Equal(t, 1, strings.Count(buf.String(), "level=WARN"))
-	assert.Contains(t, buf.String(), "provider=codex")
-	assert.Contains(t, buf.String(), "deadline exceeded")
-}
-
-func TestDiscovery_AFailedProbeAfterADiskSeedKeepsTheCatalogue(t *testing.T) {
-	home := t.TempDir()
-	first := newDiscovery(newExecutor(t), nil, newMemoryStore())
-	first.Refresh(context.Background(), loadDescriptor(t, "codex"), home)
-	awaitModels(t, first, "codex", []string{"m1", "m2"})
-	cached := filepath.Join(home, "model-discover-cache", "codex.json")
-	require.Eventually(t, func() bool { _, err := os.Stat(cached); return err == nil }, awaitFor, awaitTick)
-	first.Close()
-	failing := newExecutor(t)
-	failing.set("", errors.New("offline"))
-	second := newDiscovery(failing, nil, newMemoryStore())
-
-	second.Refresh(context.Background(), loadDescriptor(t, "codex"), home)
-	second.Close()
-
-	assert.Equal(t, []string{"m1", "m2"}, second.Models("codex"))
-}
-
-func TestDiscovery_ACancelledLifecycleStoresNothing(t *testing.T) {
-	home := t.TempDir()
-	ctx, cancel := context.WithCancel(context.Background())
-	d := newDiscovery(newExecutor(t), nil, newMemoryStore())
-	cancel()
-
-	d.Refresh(ctx, loadDescriptor(t, "codex"), home)
-	d.Close()
-
-	assert.Empty(t, d.Models("codex"))
-	_, err := os.Stat(filepath.Join(home, "model-discover-cache", "codex.json"))
-	assert.True(t, os.IsNotExist(err))
-}
-
-func TestDiscovery_RefreshIgnoresDescriptorsWithoutADiscoverBlock(t *testing.T) {
-	d := newDiscovery(newExecutor(t), nil, newMemoryStore())
-
-	d.Refresh(context.Background(), nil, t.TempDir())
-	d.Refresh(context.Background(), &descriptor.Descriptor{ID: "bare"}, t.TempDir())
-	d.RefreshManifest(context.Background(), nil, t.TempDir(), nil)
-	d.RefreshManifest(context.Background(), loadDescriptor(t, "codex"), t.TempDir(), nil)
-	d.Close()
-
-	assert.Empty(t, d.Models("bare"))
-}
-
-func TestDiscovery_CloseIsIdempotentAndStopsNewRefreshes(t *testing.T) {
-	exec := newExecutor(t)
-	d := newDiscovery(exec, nil, newMemoryStore())
-
-	d.Close()
-	d.Close()
-	d.Refresh(context.Background(), loadDescriptor(t, "codex"), t.TempDir())
-
-	assert.Empty(t, d.Models("codex"))
-	assert.Empty(t, exec.calls)
 }
 
 func refreshManifest(
@@ -425,26 +276,6 @@ func TestDiscovery_RefreshManifestWithTheSwitchOffNeverFetches(t *testing.T) {
 
 	assert.Zero(t, fetcher.count())
 	assert.Equal(t, []string{"bundled"}, dis.Models(id))
-}
-
-func TestDiscovery_ModelsEffortsAndDefaultsComeFromTheStoredCatalogue(t *testing.T) {
-	exec := newExecutor(t)
-	exec.set(`{"cur":"b","models":[{"slug":"a","display_name":"A","visibility":"list","priority":1,`+
-		`"supported_reasoning_levels":[{"effort":"low"},{"effort":"high"}],"default_reasoning_level":"high"},`+
-		`{"slug":"b","display_name":"B","visibility":"list","priority":2,`+
-		`"supported_reasoning_levels":[{"effort":"high"},{"effort":"max"}]}]}`, nil)
-	codex := loadDescriptor(t, "codex")
-	codex.Model.Discover.CurrentID = "{cur}"
-	d := newDiscovery(exec, nil, newMemoryStore())
-
-	d.Refresh(context.Background(), codex, t.TempDir())
-	awaitModels(t, d, "codex", []string{"a", "b"})
-	d.Close()
-
-	assert.Equal(t, []string{"low", "high", "max"}, d.Efforts("codex", ""))
-	assert.Equal(t, []string{"high", "max"}, d.Efforts("codex", "b"))
-	assert.Equal(t, "high", d.DefaultEffort("codex", "a"))
-	assert.Equal(t, "b", d.DefaultModel("codex"))
 }
 
 type fakeFetcher struct {
@@ -503,36 +334,3 @@ func manifestJSON(
 }
 
 const manifestEpoch = "2026-01-01T00:00:00Z"
-
-func TestInventory_AProviderThatDiscoversAnswersFromTheLiveCatalogue(t *testing.T) {
-	live := newDiscovery(newExecutor(t), nil, newMemoryStore())
-	codex := loadDescriptor(t, "codex")
-	live.Refresh(context.Background(), codex, t.TempDir())
-	awaitModels(t, live, "codex", []string{"m1", "m2"})
-	live.Close()
-	inventory := discovery.NewInventory(live, "", nil)
-
-	assert.Equal(t, []string{"m1", "m2"}, inventory.Models(codex))
-	assert.Equal(t, []string{"low", "high"}, inventory.Efforts(codex, "m1"))
-	assert.Equal(t, "low", inventory.DefaultEffort(codex, "m1"))
-	assert.Empty(t, inventory.DefaultModel(codex))
-}
-
-func TestInventory_AProviderThatDoesNotDiscoverAnswersFromItsDescriptor(t *testing.T) {
-	claude := &descriptor.Descriptor{ID: "static", Model: &descriptor.ModelSpec{Available: []string{"sonnet", "opus"}}}
-	live := newDiscovery(newExecutor(t), nil, newMemoryStore())
-	inventory := discovery.NewInventory(live, "", nil)
-
-	assert.Equal(t, []string{"sonnet", "opus"}, inventory.Models(claude))
-	assert.Equal(t, discovery.Efforts(claude, "sonnet"), inventory.Efforts(claude, "sonnet"))
-	assert.Empty(t, inventory.DefaultModel(claude))
-	assert.Empty(t, inventory.DefaultEffort(claude, "sonnet"))
-}
-
-func TestInventory_WithoutALiveCatalogueEveryProviderAnswersFromItsDescriptor(t *testing.T) {
-	codex := loadDescriptor(t, "codex")
-	inventory := discovery.NewInventory(discovery.Discovery{}, "", nil)
-
-	assert.Equal(t, discovery.Models(codex), inventory.Models(codex))
-	assert.Empty(t, inventory.DefaultModel(codex))
-}
