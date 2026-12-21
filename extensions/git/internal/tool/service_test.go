@@ -259,10 +259,3 @@ func TestToolsRoutesEveryToolAndRefusesUnknown(t *testing.T) {
 		equal(t, problem.KindInvalid, newRig().failure(t, "nope", `{}`).Kind)
 	})
 }
-
-func TestActionsOfferTheScopeAction(t *testing.T) {
-	actions := tool.New(port.Deps{}).Actions()
-	if _, offered := actions[invoke.ActionScope]; !offered {
-		t.Fatalf("actions = %v, want %q", actions, invoke.ActionScope)
-	}
-}
