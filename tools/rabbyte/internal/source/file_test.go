@@ -94,23 +94,20 @@ func TestIsTestTree(t *testing.T) {
 		{path: "api/internal/core/thing_test.go", want: true},
 	}
 	for _, test := range tests {
-		t.Run(test.path, func(t *testing.T) {
-			assertIsTest(t, test.path, test.want)
-		})
+		if got := parsedIsTest(t, test.path); got != test.want {
+			t.Errorf("IsTest(%s) = %v want %v", test.path, got, test.want)
+		}
 	}
 }
 
-func assertIsTest(
+func parsedIsTest(
 	t *testing.T,
 	path string,
-	want bool,
-) {
+) bool {
 	t.Helper()
 	file, err := source.Parse(path, []byte("package p\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if file.IsTest() != want {
-		t.Errorf("IsTest = %v want %v", file.IsTest(), want)
-	}
+	return file.IsTest()
 }
