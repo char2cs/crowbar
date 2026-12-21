@@ -1,5 +1,5 @@
 package descriptor
 
-type okReporter interface {
+type reporter interface {
 	OK() bool
 }

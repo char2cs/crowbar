@@ -45,7 +45,7 @@ func runInstall(
 	if err != nil {
 		return err
 	}
-	installed, err := transport.Call[extList](ctx, deps.transport, http.MethodPost, extensionsPath, map[string]string{keyPath: absolute})
+	installed, err := transport.Call[list](ctx, deps.transport, http.MethodPost, extensionsPath, map[string]string{keyPath: absolute})
 	if err == nil {
 		return deps.report(installed.ID, installed.Version, installed.State)
 	}

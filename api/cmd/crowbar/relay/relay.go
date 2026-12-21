@@ -18,7 +18,7 @@ import (
 const mcpRelayTimeout = 120 * time.Second
 
 func Command() (cmd *cobra.Command) {
-	flags := &relayFlags{}
+	flags := &flags{}
 	cmd = &cobra.Command{
 		Use:    "mcp",
 		Short:  "Relay MCP stdio traffic to the Crowbar daemon",
@@ -40,7 +40,7 @@ func Command() (cmd *cobra.Command) {
 
 func runMCPCmd(
 	cmd *cobra.Command,
-	flags *relayFlags,
+	flags *flags,
 ) error {
 	if flags.relay == "" || flags.server == "" {
 		return errors.New("mcp: --relay and --server are required")

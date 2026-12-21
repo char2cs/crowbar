@@ -25,7 +25,7 @@ func recorder(
 	responses ...string,
 ) (
 	calls *[]postCall,
-	post relayPost,
+	post post,
 ) {
 	calls = &[]postCall{}
 	i := 0
@@ -61,7 +61,7 @@ func failing(
 	status int,
 	raw string,
 	err error,
-) relayPost {
+) post {
 	return func(
 		string,
 		any,
@@ -76,7 +76,7 @@ func failing(
 
 func relayOnce(
 	t *testing.T,
-	post relayPost,
+	post post,
 	line string,
 ) (
 	out string,
@@ -124,7 +124,7 @@ func TestRelay_WritesNothingForANotification(
 	notification := `{"jsonrpc":"2.0","method":"notifications/initialized"}`
 	tests := []struct {
 		name string
-		post relayPost
+		post post
 	}{
 		{name: "accepted", post: failing(200, ``, nil)},
 		{name: "the post fails", post: failing(0, "", errBoom)},
@@ -142,7 +142,7 @@ func TestRelay_ARequestThatCannotBeServedBecomesAnRPCError(
 ) {
 	tests := []struct {
 		name    string
-		post    relayPost
+		post    post
 		id      int
 		message string
 	}{

@@ -15,10 +15,10 @@ const (
 	maxRelayLine       = 8 * 1024 * 1024
 )
 
-type relayPipe struct {
+type pipe struct {
 	path   string
 	token  func() (string, error)
-	post   relayPost
+	post   post
 	writer *bufio.Writer
 	broken sync.Once
 }
@@ -26,13 +26,13 @@ type relayPipe struct {
 func runMCPRelay(
 	in io.Reader,
 	out io.Writer,
-	post relayPost,
+	post post,
 	path string,
 	token func() (string, error),
 ) error {
 	scanner := bufio.NewScanner(in)
 	scanner.Buffer(make([]byte, 0, initialRelayBuffer), maxRelayLine)
-	pipe := &relayPipe{path: path, token: token, post: post, writer: bufio.NewWriter(out)}
+	pipe := &pipe{path: path, token: token, post: post, writer: bufio.NewWriter(out)}
 	defer pipe.flush()
 	for scanner.Scan() {
 		pipe.relayLine(scanner.Text())
@@ -43,13 +43,13 @@ func runMCPRelay(
 	return nil
 }
 
-func (p *relayPipe) flush() {
+func (p *pipe) flush() {
 	if err := p.writer.Flush(); err != nil {
 		p.reportBroken(err)
 	}
 }
 
-func (p *relayPipe) relayLine(
+func (p *pipe) relayLine(
 	line string,
 ) {
 	line = strings.TrimSpace(line)
@@ -81,7 +81,7 @@ func (p *relayPipe) relayLine(
 	p.writeLine(envelope.Data.RPC)
 }
 
-func (p *relayPipe) writeLine(
+func (p *pipe) writeLine(
 	payload []byte,
 ) {
 	if _, err := p.writer.Write(payload); err != nil {
@@ -97,7 +97,7 @@ func (p *relayPipe) writeLine(
 	}
 }
 
-func (p *relayPipe) reportBroken(
+func (p *pipe) reportBroken(
 	err error,
 ) {
 	p.broken.Do(func() {
@@ -105,7 +105,7 @@ func (p *relayPipe) reportBroken(
 	})
 }
 
-func (p *relayPipe) writeTransportError(
+func (p *pipe) writeTransportError(
 	line string,
 	cause error,
 ) {

@@ -1,6 +1,6 @@
 package relay
 
-type relayFlags struct {
+type flags struct {
 	relay     string
 	server    string
 	tokenFile string

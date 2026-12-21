@@ -35,7 +35,7 @@ func Command() (
 func newDescriptorValidateCmd() (
 	cmd *cobra.Command,
 ) {
-	var f descriptorFlags
+	var f flags
 	cmd = &cobra.Command{
 		Use:   "validate [file.yaml ...]",
 		Short: "Check descriptors against every static rule (all installed ones when no file is given)",
@@ -53,7 +53,7 @@ func newDescriptorValidateCmd() (
 func newDescriptorTestCmd() (
 	cmd *cobra.Command,
 ) {
-	var f descriptorFlags
+	var f flags
 	cmd = &cobra.Command{
 		Use:   "test <provider-id|file.yaml>",
 		Short: "Run a descriptor against its real CLI (--live); without --live, validate only",
@@ -72,7 +72,7 @@ func newDescriptorTestCmd() (
 	return cmd
 }
 
-func (f *descriptorFlags) validate(
+func (f *flags) validate(
 	c *cobra.Command,
 	files []string,
 ) error {
@@ -83,7 +83,7 @@ func (f *descriptorFlags) validate(
 	return f.printReports(c, reports)
 }
 
-func (f *descriptorFlags) test(
+func (f *flags) test(
 	c *cobra.Command,
 	target string,
 ) error {
@@ -107,7 +107,7 @@ func (f *descriptorFlags) test(
 	return printLiveText(c.OutOrStdout(), rep)
 }
 
-func (f *descriptorFlags) printReports(
+func (f *flags) printReports(
 	c *cobra.Command,
 	reports []descriptor.Report,
 ) error {
@@ -231,7 +231,7 @@ func printLiveText(
 }
 
 func blockedUnless(
-	r okReporter,
+	r reporter,
 ) error {
 	if r.OK() {
 		return nil

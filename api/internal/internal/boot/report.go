@@ -35,6 +35,6 @@ func (b *Report) Current() bootgate.Report {
 	return bootgate.Report{
 		State:   bootgate.StateMigrating,
 		Message: fmt.Sprintf("Crowbar is upgrading its data (step %d of %d: %s)", p.Index, p.Total, p.Step.Name),
-		Detail:  progressDetail{Phase: p.Phase.String(), Step: p.Step, Index: p.Index, Total: p.Total},
+		Detail:  progress{Phase: p.Phase.String(), Step: p.Step, Index: p.Index, Total: p.Total},
 	}
 }

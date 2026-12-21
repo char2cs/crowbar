@@ -92,10 +92,10 @@ func queueUninstall(
 }
 
 func removable(
-	held []extList,
+	held []list,
 	id string,
 ) (
-	found extList,
+	found list,
 	err error,
 ) {
 	for _, view := range held {
@@ -103,11 +103,11 @@ func removable(
 			return view, requireRemovable(view)
 		}
 	}
-	return extList{}, errAbsent
+	return list{}, errAbsent
 }
 
 func requireRemovable(
-	view extList,
+	view list,
 ) error {
 	if view.ID == registry.ReservedID.String() {
 		return fmt.Errorf("%w: %s", registry.ErrBundled, view.ID)

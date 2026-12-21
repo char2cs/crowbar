@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-type extList struct {
+type list struct {
 	ID      string `json:"id"`
 	Desired string `json:"desired"`
 	State   string `json:"state"`
@@ -65,11 +65,11 @@ func engineExtensions(
 	ctx context.Context,
 	deps session,
 ) (
-	held []extList,
+	held []list,
 	err error,
 ) {
 	listed, err := transport.Call[struct {
-		Extensions []extList `json:"extensions"`
+		Extensions []list `json:"extensions"`
 	}](ctx, deps.transport, http.MethodGet, extensionsPath, nil)
 	return listed.Extensions, err
 }
@@ -78,7 +78,7 @@ func localExtensions(
 	ctx context.Context,
 	deps session,
 ) (
-	held []extList,
+	held []list,
 	err error,
 ) {
 	records, err := deps.local.Records(ctx)
@@ -86,7 +86,7 @@ func localExtensions(
 		return nil, err
 	}
 	for _, record := range records {
-		held = append(held, extList{
+		held = append(held, list{
 			ID:      record.ID.String(),
 			Desired: string(record.Desired),
 			State:   string(record.State),
@@ -99,7 +99,7 @@ func localExtensions(
 }
 
 func stateText(
-	view extList,
+	view list,
 ) string {
 	if view.State == stateQueueFailed {
 		return fmt.Sprintf("%s: %s", stateQueueFailed, view.Reason)

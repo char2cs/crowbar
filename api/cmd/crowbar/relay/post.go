@@ -1,6 +1,6 @@
 package relay
 
-type relayPost func(
+type post func(
 	path string,
 	body any,
 ) (

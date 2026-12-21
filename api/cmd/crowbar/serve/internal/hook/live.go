@@ -11,8 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/cmd/crowbar/serve/internal/hook/internal/clock"
 	"github.com/char2cs/crowbar/api/cmd/crowbar/serve/internal/hook/internal/crash"
 	"github.com/char2cs/crowbar/api/cmd/crowbar/serve/internal/hook/internal/exit"
+	"github.com/char2cs/crowbar/api/cmd/crowbar/serve/internal/hook/internal/probe"
 	"github.com/char2cs/crowbar/api/cmd/crowbar/serve/internal/hook/internal/proxy"
-	"github.com/char2cs/crowbar/api/cmd/crowbar/serve/internal/hook/internal/stats"
 	"github.com/char2cs/crowbar/api/internal/option"
 )
 
@@ -22,9 +22,9 @@ func New() Hook {
 	advancer, wall, budget := clock.New()
 	killer := exit.New()
 	runner := crash.New()
-	reader := stats.New()
+	reader := probe.New()
 	routes := func(next http.Handler) http.Handler {
-		return clock.Route(exit.Route(crash.Route(stats.Route(next, reader), runner), killer), advancer)
+		return clock.Route(exit.Route(crash.Route(probe.Route(next, reader), runner), killer), advancer)
 	}
 	return Hook{
 		options: []option.Option{
