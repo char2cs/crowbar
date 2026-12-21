@@ -14,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -320,7 +319,7 @@ func (e *extension) migrate(
 		e.migrations,
 		migration.Swap{Unpacker: e.unpacker, Registry: e.registry},
 	)
-	_, err = migrator.Migrate(ctx, contract.ExportMigrateRequest{
+	_, err = migrator.Migrate(ctx, migrator.ExportMigrateRequest{
 		Extension: id,
 		From:      storageFrom(from),
 		Instance:  instance,

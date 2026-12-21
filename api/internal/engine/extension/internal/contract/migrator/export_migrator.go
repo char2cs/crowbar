@@ -1,4 +1,4 @@
-package contract
+package migrator
 
 import (
 	"context"
@@ -21,22 +21,23 @@ const (
 	swapFailure   = "contract: migrate: restore previous version: %w"
 )
 
-type ExportMigrator struct {
-	contract *Contract
-	pool     migratorport.ExportMigratePool
-	storage  migratorport.ExportMigrateStorage
-	swap     migratorport.ExportMigrateSwap
+type exportMigrator struct {
+	naming  naming
+	pool    migratorport.ExportMigratePool
+	storage migratorport.ExportMigrateStorage
+	swap    migratorport.ExportMigrateSwap
 }
 
-func (c *Contract) Migrator(
+func New(
+	naming naming,
 	pool migratorport.ExportMigratePool,
 	storage migratorport.ExportMigrateStorage,
 	swap migratorport.ExportMigrateSwap,
-) *ExportMigrator {
-	return &ExportMigrator{contract: c, pool: pool, storage: storage, swap: swap}
+) Run {
+	return &exportMigrator{naming: naming, pool: pool, storage: storage, swap: swap}
 }
 
-func (m *ExportMigrator) Migrate(
+func (m *exportMigrator) Migrate(
 	ctx context.Context,
 	request ExportMigrateRequest,
 ) (
@@ -58,7 +59,7 @@ func (m *ExportMigrator) Migrate(
 	return restored, err
 }
 
-func (m *ExportMigrator) run(
+func (m *exportMigrator) run(
 	ctx context.Context,
 	request ExportMigrateRequest,
 ) (
@@ -73,12 +74,12 @@ func (m *ExportMigrator) run(
 	return exporter.SettledText(request.Instance.Call(bound.Bind(bounded, built), exportMigrate, request.From))
 }
 
-func (m *ExportMigrator) context(
+func (m *exportMigrator) context(
 	from uint32,
 ) (
 	built model.Context,
 	err error,
 ) {
 	key := idempotency.Key(fmt.Sprintf(migrateKey, from))
-	return m.contract.named(scope.ContextCall{IdempotencyKey: key}, origin.KindEvent, scope.MigrateOrigin, ceiling.MigrateWallClock)
+	return m.naming.Named(scope.ContextCall{IdempotencyKey: key}, origin.KindEvent, scope.MigrateOrigin, ceiling.MigrateWallClock)
 }

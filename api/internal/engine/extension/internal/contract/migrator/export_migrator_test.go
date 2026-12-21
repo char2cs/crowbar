@@ -1,4 +1,4 @@
-package contract_test
+package migrator_test
 
 import (
 	"context"
@@ -11,7 +11,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
@@ -111,7 +110,7 @@ func TestMigrate(t *testing.T) {
 			instance := &fakeInstance{results: []any{tt.result}, err: tt.callErr}
 			migrator := newContract().Migrator(tracePool{trace}, traceStorage{trace}, tt.swap)
 
-			restored, err := migrator.Migrate(context.Background(), contract.ExportMigrateRequest{
+			restored, err := migrator.Migrate(context.Background(), migrator.ExportMigrateRequest{
 				Extension: "git",
 				From:      3,
 				Instance:  instance,
@@ -129,7 +128,7 @@ func TestMigrateRunsUnderTheEngineContext(t *testing.T) {
 	instance := &fakeInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
 	migrator := newContract().Migrator(tracePool{trace}, traceStorage{trace}, traceSwap{trace: trace})
 
-	_, err := migrator.Migrate(context.Background(), contract.ExportMigrateRequest{Extension: "git", From: 3, Instance: instance})
+	_, err := migrator.Migrate(context.Background(), migrator.ExportMigrateRequest{Extension: "git", From: 3, Instance: instance})
 
 	require.NoError(t, err)
 	call := instance.calls[0]
