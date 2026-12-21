@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
@@ -46,7 +48,7 @@ func LiveWith(
 	runners []model.Runner,
 ) live.RunnerLive {
 	t.Helper()
-	live := table.NewTable[live.RunnerExit]()
+	live := table.NewTable[runlive.RunnerExit]()
 	for _, runner := range runners {
 		require.NoError(t, live.Add(runner))
 	}

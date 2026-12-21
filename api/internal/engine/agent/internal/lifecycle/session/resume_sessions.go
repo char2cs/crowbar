@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 
@@ -38,7 +40,7 @@ type ResumeSessions interface {
 type resumeSessions struct {
 	announcer ResumeSessionAnnouncer
 	settler   ResumePromptSettler
-	retirer   runner.TurnRetirer
+	retirer   runnerdep.TurnRetirer
 	ender     runner.Ender
 	agents    port.HookAgents
 	live      live.RunnerLive
@@ -48,7 +50,7 @@ type resumeSessions struct {
 func NewResumeSessions(
 	announcer ResumeSessionAnnouncer,
 	settler ResumePromptSettler,
-	retirer runner.TurnRetirer,
+	retirer runnerdep.TurnRetirer,
 	ender runner.Ender,
 	agents port.HookAgents,
 	live live.RunnerLive,

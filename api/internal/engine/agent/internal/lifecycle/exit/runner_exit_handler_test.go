@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/stretchr/testify/require"
@@ -13,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/reconcilefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/renderfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 )
 
 type fakeLocker struct {
@@ -58,7 +59,7 @@ func (c exitHandlerCase) run(
 	dirs := &renderfix.FakeDirs{}
 	locks := &fakeLocker{Err: c.lockErr}
 	handler := exit.NewRunnerExitHandler(rig.reconcile, rig.Live, locks, dirs, connfix.NewConns())
-	handler.OnExit("home", "r1", "tmp", live.ResumeWatch{})(7, "screen")
+	handler.OnExit("home", "r1", "tmp", runlive.ResumeWatch{})(7, "screen")
 	require.Equal(t, c.wantReaped, dirs.Reaped)
 	require.Equal(t, c.wantLocked, locks.locked)
 	_, live := rig.Live.ByRunner("r1")

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
@@ -14,8 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/sessionmove"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
@@ -40,10 +40,10 @@ func (e *fakeEmitter) Emit(
 
 var (
 	_ port.Emitter                   = (*fakeEmitter)(nil)
-	_ due.Announcer                  = (due.Facts)(nil)
-	_ runner.Dirs                    = (workdir.RunnerTmpDirs)(nil)
-	_ live.RunnerExits               = (exit.RunnerExitHandler)(nil)
-	_ session.ResumeSessionAnnouncer = (sessionmove.SessionAnnounce)(nil)
+	_ due.Announcer                  = due.Facts(nil)
+	_ runnerdep.Dirs                 = workdir.RunnerTmpDirs(nil)
+	_ runnerdep.RunnerExits          = exit.RunnerExitHandler(nil)
+	_ session.ResumeSessionAnnouncer = sessionmove.SessionAnnounce(nil)
 )
 
 func TestDueFactsMoveDue(t *testing.T) {

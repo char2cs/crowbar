@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -30,7 +32,7 @@ type exitReconcileCase struct {
 	registered bool
 	started    bool
 	Cause      string
-	exit       live.RunnerExit
+	exit       runlive.RunnerExit
 	wantReason string
 	wantRows   bool
 	wantRetire []string
@@ -101,7 +103,7 @@ func TestExitReconcileReconcile(t *testing.T) {
 		{name: "a runner that never started leaves no row", registered: true},
 		{
 			name: "a started runner is recorded as exited", registered: true, started: true,
-			exit: live.RunnerExit{Code: 3}, wantReason: model.AgentExitExited, wantRows: true, wantRetire: []string{"t1/r1"},
+			exit: runlive.RunnerExit{Code: 3}, wantReason: model.AgentExitExited, wantRows: true, wantRetire: []string{"t1/r1"},
 		},
 		{
 			name: "a noted cause names the exit", registered: true, started: true, Cause: model.AgentExitStopped,
@@ -117,7 +119,7 @@ func TestExitReconcileReconcileClosesTheHeldAskOfTheKilledRunner(t *testing.T) {
 	rig := newExitRig(t)
 	ctx := context.Background()
 	require.NoError(t, rig.Live.Add(model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude"}))
-	rig.Live.NoteExit("r1", live.RunnerExit{Code: 137})
+	rig.Live.NoteExit("r1", runlive.RunnerExit{Code: 137})
 	rig.Live.MarkStarted("r1")
 	turn, err := ledger.NewRow(ledger.KindTurnStarted, "T1", "", session.TurnStarted{RunnerID: "r1"})
 	require.NoError(t, err)

@@ -4,8 +4,10 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
 )
 
@@ -23,7 +25,7 @@ type RunnerExitHandler interface {
 		home string,
 		runnerID string,
 		tmpDir string,
-		watch live.ResumeWatch,
+		watch runlive.ResumeWatch,
 	) func(code int, screen string)
 }
 
@@ -31,7 +33,7 @@ type runnerExitHandler struct {
 	reconcile Reconcile
 	live      live.RunnerLive
 	locks     ledgerlock.Locker
-	dirs      runner.Dirs
+	dirs      runnerdep.Dirs
 	conns     live.RunnerConns
 }
 
@@ -39,7 +41,7 @@ func NewRunnerExitHandler(
 	reconcile Reconcile,
 	live live.RunnerLive,
 	locks ledgerlock.Locker,
-	dirs runner.Dirs,
+	dirs runnerdep.Dirs,
 	conns live.RunnerConns,
 ) RunnerExitHandler {
 	return &runnerExitHandler{reconcile: reconcile, live: live, locks: locks, dirs: dirs, conns: conns}
@@ -75,7 +77,7 @@ func (h *runnerExitHandler) OnExit(
 	home string,
 	runnerID string,
 	tmpDir string,
-	watch live.ResumeWatch,
+	watch runlive.ResumeWatch,
 ) func(code int, screen string) {
 	return func(
 		code int,
@@ -84,7 +86,7 @@ func (h *runnerExitHandler) OnExit(
 		ctx := context.Background()
 		h.dirs.Reap(ctx, home, tmpDir)
 		h.conns.Drop(runnerID)
-		h.live.NoteExit(runnerID, live.RunnerExit{Code: code, Screen: screen, Resume: watch})
+		h.live.NoteExit(runnerID, runlive.RunnerExit{Code: code, Screen: screen, Resume: watch})
 		if h.live.ExitBeforeStart(runnerID) {
 			return
 		}

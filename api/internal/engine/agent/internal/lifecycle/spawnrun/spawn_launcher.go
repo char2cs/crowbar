@@ -4,12 +4,13 @@ import (
 	"context"
 	"errors"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/fork"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
@@ -105,7 +106,7 @@ func (l *spawnLauncher) request(
 		PromptMessage: prepared.PromptMessage,
 		ArgvSelection: l.Carried(assembled.Selection, d, l.plan.Steps),
 		APISelection:  l.Carried(assembled.Selection, d, l.plan.APISteps),
-		Resume: live.ResumeWatch{
+		Resume: runlive.ResumeWatch{
 			ThreadID: prepared.ThreadID, ProviderID: prepared.ProviderID,
 			SessionID: prepared.Launch.ResumeID, Descriptor: d,
 		},

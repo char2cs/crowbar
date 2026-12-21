@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
@@ -21,7 +24,7 @@ type ender struct {
 	attached binding.Attached[*spawn.AliasDescriptor]
 	conns    live.RunnerConns
 	live     live.RunnerLive
-	exits    live.RunnerExits
+	exits    runnerdep.RunnerExits
 }
 
 func NewEnder(
@@ -29,7 +32,7 @@ func NewEnder(
 	attached binding.Attached[*spawn.AliasDescriptor],
 	conns live.RunnerConns,
 	live live.RunnerLive,
-	exits live.RunnerExits,
+	exits runnerdep.RunnerExits,
 ) (
 	Ending,
 	Displacing,
@@ -162,12 +165,12 @@ func (e *ender) MarkEnding(
 func (e *ender) ClaimEnd(
 	runnerID string,
 ) (
-	claim table.Claim[live.RunnerExit],
+	claim table.Claim[runlive.RunnerExit],
 	ok bool,
 ) {
 	runner, ok := e.live.ByRunner(runnerID)
 	if !ok {
-		return table.Claim[live.RunnerExit]{}, false
+		return table.Claim[runlive.RunnerExit]{}, false
 	}
 	e.live.InTurnOrder(runner.CurrentChatID, func() {
 		claim, ok = e.live.ClaimExit(runnerID)

@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
@@ -39,7 +42,7 @@ type detach struct {
 	transport ViewTransport
 	watch     conn.ApiserveWatch
 	handover  process.Handover
-	exits     live.RunnerExits
+	exits     runnerdep.RunnerExits
 }
 
 func NewDetach(
@@ -52,7 +55,7 @@ func NewDetach(
 	transport ViewTransport,
 	watch conn.ApiserveWatch,
 	handover process.Handover,
-	exits live.RunnerExits,
+	exits runnerdep.RunnerExits,
 ) Detach {
 	return &detach{
 		live: live, attached: attached, surfaces: surfaces, running: running, phases: phases, terminal: terminal,
@@ -121,7 +124,7 @@ func (d *detach) watchOrExit(
 	if runner.TerminalSession != "" {
 		return
 	}
-	onExit := d.exits.OnExit(view.Template.CrowbarHome, runner.ID, view.Template.Tmp, live.ResumeWatch{})
+	onExit := d.exits.OnExit(view.Template.CrowbarHome, runner.ID, view.Template.Tmp, runlive.ResumeWatch{})
 	watched := d.watch.Exit(runner.ID, func(lost string) {
 		if lost != "" {
 			d.live.NoteCause(runner.ID, lost)

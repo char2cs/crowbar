@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
@@ -13,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 )
 
@@ -21,7 +22,7 @@ func TestApiserveSessionEstablishFailureDropsConnection(t *testing.T) {
 	conns := connfix.NewConns()
 	conn := connfix.NewFailingConn(t)
 	conns.Set("r1", conn)
-	live := table.NewTable[live.RunnerExit]()
+	live := table.NewTable[runlive.RunnerExit]()
 	losses := resume.NewLosses(preparefix.NewFakeLedger(), live, conns)
 	_, err := apiserve.NewSession(conns, losses).Establish(
 		context.Background(), conn, "r1", "codex", template.Values{ChatID: "t1", Session: "s1"},

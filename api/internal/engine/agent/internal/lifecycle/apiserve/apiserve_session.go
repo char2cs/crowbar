@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"log/slog"
 
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
@@ -30,12 +31,12 @@ type Session interface {
 
 type session struct {
 	conns  live.RunnerConns
-	losses resume.Losses
+	losses runnerdep.Losses
 }
 
 func NewSession(
 	conns live.RunnerConns,
-	losses resume.Losses,
+	losses runnerdep.Losses,
 ) Session {
 	return &session{conns: conns, losses: losses}
 }

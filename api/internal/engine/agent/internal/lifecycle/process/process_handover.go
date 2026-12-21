@@ -3,6 +3,8 @@ package process
 import (
 	"context"
 
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
@@ -27,14 +29,14 @@ type handover struct {
 	conns    live.RunnerConns
 	attached binding.Attached[*spawn.AliasDescriptor]
 	live     live.RunnerLive
-	exits    live.RunnerExits
+	exits    runnerdep.RunnerExits
 }
 
 func NewHandover(
 	conns live.RunnerConns,
 	attached binding.Attached[*spawn.AliasDescriptor],
 	live live.RunnerLive,
-	exits live.RunnerExits,
+	exits runnerdep.RunnerExits,
 ) Handover {
 	return &handover{conns: conns, attached: attached, live: live, exits: exits}
 }

@@ -1,7 +1,7 @@
 package fork
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
 )
@@ -17,5 +17,5 @@ type SpawnForkRequest struct {
 	PromptMessage string
 	ArgvSelection selection.Selection
 	APISelection  selection.Selection
-	Resume        live.ResumeWatch
+	Resume        runlive.ResumeWatch
 }

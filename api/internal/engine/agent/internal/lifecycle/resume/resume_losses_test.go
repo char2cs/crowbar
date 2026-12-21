@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -16,7 +18,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/surfacefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
@@ -54,14 +55,14 @@ func TestResumeLossesLoseRefused(t *testing.T) {
 func TestResumeLossesLoseRefusedExit(t *testing.T) {
 	tests := []struct {
 		name  string
-		watch live.ResumeWatch
+		watch runlive.ResumeWatch
 		code  int
 		want  string
 	}{
-		{name: "no session to lose", watch: live.ResumeWatch{ThreadID: "t1", ProviderID: "codex"}},
+		{name: "no session to lose", watch: runlive.ResumeWatch{ThreadID: "t1", ProviderID: "codex"}},
 		{
 			name:  "exit that is not a refusal",
-			watch: live.ResumeWatch{ThreadID: "t1", ProviderID: "codex", SessionID: "s1"},
+			watch: runlive.ResumeWatch{ThreadID: "t1", ProviderID: "codex", SessionID: "s1"},
 		},
 	}
 	for _, tc := range tests {
@@ -69,7 +70,7 @@ func TestResumeLossesLoseRefusedExit(t *testing.T) {
 			store := ledgerWithSession(t, "codex", "s1")
 			tc.watch.Descriptor = surfacefix.ShippedDescriptor(t, "codex")
 			losses := resume.NewLosses(store, resumefix.LiveWith(t, nil), connfix.NewConns())
-			got := losses.LoseRefusedExit(context.Background(), "r1", live.RunnerExit{Code: tc.code, Resume: tc.watch})
+			got := losses.LoseRefusedExit(context.Background(), "r1", runlive.RunnerExit{Code: tc.code, Resume: tc.watch})
 			require.Equal(t, tc.want, got)
 		})
 	}

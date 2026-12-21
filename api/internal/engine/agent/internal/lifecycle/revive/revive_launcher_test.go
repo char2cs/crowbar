@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
@@ -16,7 +18,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
 )
@@ -87,7 +88,7 @@ func TestReviveLauncherTarget(t *testing.T) {
 func TestReviveLauncherLaunch(t *testing.T) {
 	carrier := &fakeCarrier{}
 	launcher := revive.NewLauncher[string](
-		table.NewTable[live.RunnerExit](), progress.NewPhases(resumefix.FakeSnapshots{}),
+		table.NewTable[runlive.RunnerExit](), progress.NewPhases(resumefix.FakeSnapshots{}),
 		resume.NewProvider(&preparefix.FakeRecords{}), carrier,
 	)
 	_, err := launcher.Launch(

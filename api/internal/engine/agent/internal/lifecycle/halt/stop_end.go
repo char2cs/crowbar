@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
@@ -88,23 +90,23 @@ func (e *stopEnd) decide(
 	threadID string,
 	interrupts haltdep.StopInterrupts,
 ) (
-	outcome haltdep.StopOutcome,
+	outcome runnerdep.StopOutcome,
 	err error,
 ) {
 	unlock, err := e.locks.Lock(ctx, threadID)
 	if err != nil {
-		return haltdep.StopOutcome{}, fmt.Errorf("lifecycle: stop thread: %w", err)
+		return runnerdep.StopOutcome{}, fmt.Errorf("lifecycle: stop thread: %w", err)
 	}
 	defer unlock()
 	view, ok := e.live.View(threadID)
 	if !ok {
-		return haltdep.StopOutcome{}, e.stale.Settle(ctx, threadID)
+		return runnerdep.StopOutcome{}, e.stale.Settle(ctx, threadID)
 	}
 	if view.Exiting {
-		return haltdep.StopOutcome{WaitFor: view.Exited}, nil
+		return runnerdep.StopOutcome{WaitFor: view.Exited}, nil
 	}
 	retire, err := e.runner.Stop(ctx, threadID, view.Runner, interrupts)
-	return haltdep.StopOutcome{Runner: view.Runner, Retire: retire}, err
+	return runnerdep.StopOutcome{Runner: view.Runner, Retire: retire}, err
 }
 
 func waitExited(

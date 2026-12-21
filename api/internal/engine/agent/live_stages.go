@@ -2,6 +2,7 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
@@ -31,7 +32,7 @@ func newLiveStages(
 	locks := exclusion.NewLocks()
 	parks := exclusion.NewParks()
 	return liveStages{
-		table:      modeltable.NewTable[live.RunnerExit](),
+		table:      modeltable.NewTable[runlive.RunnerExit](),
 		conns:      registry.NewConns[*live.RunnerConn](),
 		attached:   binding.NewAttached[*spawn.AliasDescriptor](),
 		surfaces:   presence.NewSurfaces(),

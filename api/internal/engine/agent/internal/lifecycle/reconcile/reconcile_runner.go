@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -11,7 +13,6 @@ import (
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -25,7 +26,7 @@ type Runner interface {
 type bootRunner struct {
 	store port.Ledger
 	stale halt.StopStale
-	dirs  runner.Dirs
+	dirs  runnerdep.Dirs
 	paths port.Paths
 	home  string
 }
@@ -33,7 +34,7 @@ type bootRunner struct {
 func NewRunner(
 	store port.Ledger,
 	stale halt.StopStale,
-	dirs runner.Dirs,
+	dirs runnerdep.Dirs,
 	paths port.Paths,
 	home string,
 ) Runner {

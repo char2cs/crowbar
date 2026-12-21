@@ -5,6 +5,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -193,7 +195,7 @@ func newUnturnedNativeWorld(
 	done := make(chan struct{}, 4)
 	w = &nativeWorld{
 		done:       done,
-		Live:       table.NewTable[live.RunnerExit](),
+		Live:       table.NewTable[runlive.RunnerExit](),
 		Conns:      connfix.NewConns(),
 		attached:   binding.NewAttached[*spawn.AliasDescriptor](),
 		surfaces:   presence.NewSurfaces(),

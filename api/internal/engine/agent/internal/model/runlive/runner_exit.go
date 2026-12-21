@@ -1,4 +1,4 @@
-package live
+package runlive
 
 type RunnerExit struct {
 	Code   int

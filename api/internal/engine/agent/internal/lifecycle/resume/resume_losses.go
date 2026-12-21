@@ -5,6 +5,10 @@ import (
 	"errors"
 	"log/slog"
 
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -16,30 +20,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Losses interface {
-	LoseRefusedExit(
-		ctx context.Context,
-		runnerID string,
-		exit live.RunnerExit,
-	) string
-
-	LoseRefused(
-		ctx context.Context,
-		threadID string,
-		providerID string,
-		sessionID string,
-		reason string,
-		runnerID string,
-	)
-	LoseAPI(
-		ctx context.Context,
-		threadID string,
-		runner model.Runner,
-		sessionID string,
-		cause error,
-	)
-}
-
 type losses struct {
 	store port.Ledger
 	live  live.RunnerLive
@@ -50,14 +30,14 @@ func NewLosses(
 	store port.Ledger,
 	live live.RunnerLive,
 	conns live.RunnerConns,
-) Losses {
+) runnerdep.Losses {
 	return &losses{store: store, live: live, conns: conns}
 }
 
 func (l *losses) LoseRefusedExit(
 	ctx context.Context,
 	runnerID string,
-	exit live.RunnerExit,
+	exit runlive.RunnerExit,
 ) string {
 	watch := exit.Resume
 	if watch.SessionID == "" {

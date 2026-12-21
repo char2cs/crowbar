@@ -5,10 +5,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 )
 
 type runnerStages struct {
-	losses     resume.Losses
+	losses     runnerdep.Losses
 	exits      exit.RunnerExitHandler
 	ending     process.Ending
 	displacing process.Displacing

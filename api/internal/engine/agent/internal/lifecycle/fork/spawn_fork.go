@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
@@ -12,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -33,24 +35,24 @@ type spawnFork struct {
 	terminal port.Terminal
 	conns    live.RunnerConns
 	live     live.RunnerLive
-	exits    live.RunnerExits
+	exits    runnerdep.RunnerExits
 	abandon  abandon.SpawnAbandon
 	teardown abandon.SpawnTeardown
 	push     apiserve.Push
 	watch    conn.ApiserveWatch
-	losses   resume.Losses
+	losses   runnerdep.Losses
 }
 
 func NewSpawnFork(
 	terminal port.Terminal,
 	conns live.RunnerConns,
 	live live.RunnerLive,
-	exits live.RunnerExits,
+	exits runnerdep.RunnerExits,
 	abandon abandon.SpawnAbandon,
 	teardown abandon.SpawnTeardown,
 	push apiserve.Push,
 	watch conn.ApiserveWatch,
-	losses resume.Losses,
+	losses runnerdep.Losses,
 ) SpawnFork {
 	return &spawnFork{
 		terminal: terminal, conns: conns, live: live, exits: exits, abandon: abandon, teardown: teardown,
@@ -117,7 +119,7 @@ func (f *spawnFork) adopt(
 func (f *spawnFork) watchExit(
 	req SpawnForkRequest,
 ) bool {
-	onExit := f.exits.OnExit(req.Site.Home, req.RunnerID, req.Site.TmpDir, live.ResumeWatch{})
+	onExit := f.exits.OnExit(req.Site.Home, req.RunnerID, req.Site.TmpDir, runlive.ResumeWatch{})
 	return f.watch.Exit(req.RunnerID, func(lost string) {
 		if lost != "" {
 			f.live.NoteCause(req.RunnerID, lost)

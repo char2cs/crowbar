@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"time"
 
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
@@ -20,7 +22,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -39,26 +40,26 @@ type spawnRecorder struct {
 	store     port.Ledger
 	live      live.RunnerLive
 	records   spawnport.SpawnRecords
-	retirer   runner.TurnRetirer
+	retirer   runnerdep.TurnRetirer
 	divider   workdir.RunnerDivider
 	wake      SpawnTerminalWake
 	selection SpawnCarriedSelection
 	touch     progress.Snapshots
 	teardown  abandon.SpawnTeardown
-	exits     live.RunnerExits
+	exits     runnerdep.RunnerExits
 }
 
 func NewSpawnRecorder(
 	store port.Ledger,
 	live live.RunnerLive,
 	records spawnport.SpawnRecords,
-	retirer runner.TurnRetirer,
+	retirer runnerdep.TurnRetirer,
 	divider workdir.RunnerDivider,
 	wake SpawnTerminalWake,
 	selection SpawnCarriedSelection,
 	touch progress.Snapshots,
 	teardown abandon.SpawnTeardown,
-	exits live.RunnerExits,
+	exits runnerdep.RunnerExits,
 ) SpawnRecorder {
 	return &spawnRecorder{
 		store: store, live: live, records: records, retirer: retirer, divider: divider, wake: wake,

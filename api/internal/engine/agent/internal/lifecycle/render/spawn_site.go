@@ -4,12 +4,13 @@ import (
 	"fmt"
 	"path/filepath"
 
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -26,13 +27,13 @@ type SpawnSite interface {
 
 type spawnSite struct {
 	home  string
-	dirs  runner.Dirs
+	dirs  runnerdep.Dirs
 	paths port.Paths
 }
 
 func NewSpawnSite(
 	home string,
-	dirs runner.Dirs,
+	dirs runnerdep.Dirs,
 	paths port.Paths,
 ) SpawnSite {
 	return &spawnSite{home: home, dirs: dirs, paths: paths}

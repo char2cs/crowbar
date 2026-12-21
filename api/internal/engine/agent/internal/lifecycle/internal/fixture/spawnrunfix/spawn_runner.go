@@ -5,6 +5,8 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
@@ -135,7 +137,7 @@ func NewSpawnHarness(
 	t.Helper()
 	h = &spawnHarness{
 		home: t.TempDir(), cwd: t.TempDir(), Store: preparefix.NewFakeLedger(), Providers: &preparefix.FakeProviders{}, Terminal: &processfix.FakeTerminal{},
-		Dirs: &renderfix.FakeDirs{}, Exits: &processfix.FakeExits{}, Conns: connfix.NewConns(), Live: table.NewTable[live.RunnerExit](),
+		Dirs: &renderfix.FakeDirs{}, Exits: &processfix.FakeExits{}, Conns: connfix.NewConns(), Live: table.NewTable[runlive.RunnerExit](),
 		Wake: &fakeWake{}, Carried: &fakeCarried{}, Injection: &abandonfix.FakeInjections{},
 	}
 	h.Records = &preparefix.FakeRecords{Records: map[string]modelrecord.Record{

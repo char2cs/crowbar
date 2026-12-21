@@ -3,7 +3,7 @@ package processfix
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 )
 
 type FakeExits struct {
@@ -35,7 +35,7 @@ func (e *FakeExits) OnExit(
 	_ string,
 	_ string,
 	_ string,
-	_ live.ResumeWatch,
+	_ runlive.ResumeWatch,
 ) (
 	onExit func(int, string),
 ) {

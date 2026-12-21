@@ -5,6 +5,9 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
@@ -14,8 +17,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -30,8 +31,8 @@ type reconcile struct {
 	forget  Forget
 	live    live.RunnerLive
 	store   port.Ledger
-	losses  resume.Losses
-	retirer runner.TurnRetirer
+	losses  runnerdep.Losses
+	retirer runnerdep.TurnRetirer
 	touch   progress.Snapshots
 }
 
@@ -39,8 +40,8 @@ func NewReconcile(
 	forget Forget,
 	live live.RunnerLive,
 	store port.Ledger,
-	losses resume.Losses,
-	retirer runner.TurnRetirer,
+	losses runnerdep.Losses,
+	retirer runnerdep.TurnRetirer,
 	touch progress.Snapshots,
 ) Reconcile {
 	return &reconcile{forget: forget, live: live, store: store, losses: losses, retirer: retirer, touch: touch}
@@ -75,12 +76,12 @@ func (r *reconcile) Reconcile(
 func (r *reconcile) claim(
 	runnerID string,
 ) (
-	claim table.Claim[live.RunnerExit],
+	claim table.Claim[runlive.RunnerExit],
 	ok bool,
 ) {
 	runner, ok := r.live.ByRunner(runnerID)
 	if !ok {
-		return table.Claim[live.RunnerExit]{}, false
+		return table.Claim[runlive.RunnerExit]{}, false
 	}
 	r.live.InTurnOrder(runner.CurrentChatID, func() {
 		claim, ok = r.live.ClaimExit(runnerID)
