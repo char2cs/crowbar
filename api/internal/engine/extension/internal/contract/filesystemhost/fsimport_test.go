@@ -1,4 +1,4 @@
-package contract_test
+package filesystemhost_test
 
 import (
 	"math"
@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/filesystemhost"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -19,9 +19,9 @@ func (h *harness) files(
 	grants grantBook,
 	allocated ...string,
 ) (
-	files *contract.Fsimport,
+	files *filesystemhost.Fsimport,
 ) {
-	return contract.NewFsimport(h.gate(grants), h.roots(allocated...), h.broker)
+	return filesystemhost.NewFsimport(h.gate(grants), h.roots(allocated...), h.broker)
 }
 
 func TestFsImportReadsAndWritesInsideTheSpace(t *testing.T) {
@@ -60,7 +60,7 @@ func TestFsImportRequiresTheRightGrantPerOperation(t *testing.T) {
 	tests := []struct {
 		name       string
 		grants     grantBook
-		call       func(h *harness, files *contract.Fsimport) wittypes.Error
+		call       func(h *harness, files *filesystemhost.Fsimport) wittypes.Error
 		want       wittypes.Error
 		wantLeases int
 	}{
@@ -135,7 +135,7 @@ const (
 
 func statSpace(
 	h *harness,
-	files *contract.Fsimport,
+	files *filesystemhost.Fsimport,
 ) (
 	failure wittypes.Error,
 ) {
@@ -145,7 +145,7 @@ func statSpace(
 
 func mkdirInSpace(
 	h *harness,
-	files *contract.Fsimport,
+	files *filesystemhost.Fsimport,
 ) (
 	failure wittypes.Error,
 ) {

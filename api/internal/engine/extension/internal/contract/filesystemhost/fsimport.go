@@ -1,4 +1,4 @@
-package contract
+package filesystemhost
 
 import (
 	"context"

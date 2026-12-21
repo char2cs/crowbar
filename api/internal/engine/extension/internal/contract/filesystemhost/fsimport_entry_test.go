@@ -1,4 +1,4 @@
-package contract_test
+package filesystemhost_test
 
 import (
 	"net/http"
