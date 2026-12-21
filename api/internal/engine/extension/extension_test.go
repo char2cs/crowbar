@@ -49,8 +49,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -1164,27 +1164,27 @@ func TestEventAtomic_EmitReachesTheEmitterInsideAHostTransaction(t *testing.T) {
 func TestProviderRouter(t *testing.T) {
 	tests := []struct {
 		name       string
-		lane       contract.InteropLane
+		lane       interopport.InteropLane
 		prepare    func(t *testing.T, r *rig)
 		wantErr    error
 		wantResult string
 		wantServed int
 	}{
-		{"serves on the user lane", contract.InteropUserLane, func(
+		{"serves on the user lane", interopport.InteropUserLane, func(
 			t *testing.T,
 			r *rig,
 		) {
 			t.Helper()
 			r.turnOn(t)
 		}, nil, "{}", 1},
-		{"serves on the background lane", contract.InteropBackgroundLane, func(
+		{"serves on the background lane", interopport.InteropBackgroundLane, func(
 			t *testing.T,
 			r *rig,
 		) {
 			t.Helper()
 			r.turnOn(t)
 		}, nil, "{}", 1},
-		{"refuses a provider that is off", contract.InteropUserLane, func(
+		{"refuses a provider that is off", interopport.InteropUserLane, func(
 			t *testing.T,
 			r *rig,
 		) {

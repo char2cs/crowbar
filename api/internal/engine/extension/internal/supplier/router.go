@@ -4,15 +4,15 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type Router func(
 	ctx context.Context,
 	provider extension.ID,
-	lane contract.InteropLane,
+	lane interopport.InteropLane,
 	iface string,
 	function string,
 	args string,
@@ -26,7 +26,7 @@ type Router func(
 func (r Router) Serve(
 	ctx context.Context,
 	provider extension.ID,
-	lane contract.InteropLane,
+	lane interopport.InteropLane,
 	iface string,
 	function string,
 	args string,

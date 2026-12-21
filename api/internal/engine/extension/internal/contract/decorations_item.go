@@ -100,7 +100,7 @@ const (
 	dimNotCovered = "a dimming badge needs a file under an owned folder with an allocated or granted path"
 )
 
-func (d *Decorations) admit(
+func (d *Decorations) Admit(
 	ctx context.Context,
 	key subject.Key,
 	items []wittypes.Decoration,

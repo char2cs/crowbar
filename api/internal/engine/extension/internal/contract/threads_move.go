@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 
-	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const notMovable = "only the call's own thread or one this extension created"
@@ -26,8 +26,8 @@ func (t *Threads) Move(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	moved := t.move(ctx, thread.ID(id), model.FolderKey(folder), text(prepare), text(prepareValues))
-	return importResult(witabi.Unit{}, moved), nil
+	moved := t.move(ctx, thread.ID(id), model.FolderKey(folder), wire.Text(prepare), wire.Text(prepareValues))
+	return wire.ImportResult(witabi.Unit{}, moved), nil
 }
 
 func (t *Threads) move(

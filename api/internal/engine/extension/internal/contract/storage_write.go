@@ -37,7 +37,7 @@ func (s *Storage) set(
 	if err != nil {
 		return 0, err
 	}
-	if err = s.admit(ctx, len(value)-len(prior)); err != nil {
+	if err = s.Admit(ctx, len(value)-len(prior)); err != nil {
 		return 0, err
 	}
 	return s.ports.Writes.Set(ctx, s.owner, key, value, ifRevision)

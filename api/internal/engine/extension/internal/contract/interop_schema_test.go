@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -48,7 +49,7 @@ func TestInteropCallValidatesPayload(t *testing.T) {
 			c := newContract()
 			interop := contract.NewInterop(c, schemaDirectory(tt.input), approved(), providers)
 			caller := c.Action(sampleCall(), origin.User())
-			request := contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: tt.args}
+			request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: tt.args}
 
 			_, err := interop.Call(context.Background(), caller, bound.ContextChain{}, request)
 

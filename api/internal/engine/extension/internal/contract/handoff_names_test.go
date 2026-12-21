@@ -5,15 +5,15 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 )
 
-var _ contract.ThreadsHandoffs = (*contract.HandoffNames)(nil)
+var _ threadport.ThreadsHandoffs = (*contract.HandoffNames)(nil)
 
 func TestHandoffNames(t *testing.T) {
 	tests := []struct {

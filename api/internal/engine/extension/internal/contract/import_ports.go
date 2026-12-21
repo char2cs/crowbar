@@ -5,15 +5,19 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 )
 
 type ImportPorts struct {
-	Folders     FoldersPorts
-	Threads     ThreadsPorts
+	Folders     folderport.FoldersPorts
+	Threads     threadport.ThreadsPorts
 	Operations  OperationsPorts
-	Storage     StoragePorts
+	Storage     storageport.StoragePorts
 	Constraints ConstraintsPorts
 	Decorations DecorationsPorts
 	Broker      broker.Broker
@@ -32,6 +36,6 @@ type ImportPorts struct {
 	Leases      ProcessLeases
 	Allocations ProcessAllocations
 	Templates   ProcessTemplates
-	Directory   InteropDirectory
-	Providers   InteropProviders
+	Directory   interopport.InteropDirectory
+	Providers   interopport.InteropProviders
 }

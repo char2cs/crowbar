@@ -3,6 +3,8 @@ package contract
 import (
 	"context"
 	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 )
 
 const (
@@ -21,11 +23,11 @@ func (s *Storage) remember(
 	if err != nil {
 		return nil, fmt.Errorf("storage: read %s: %w", key, err)
 	}
-	journal, inside := journalFor(ctx, s.owner)
-	if !inside || journal.has(entrySlot+key) {
+	journal, inside := storageport.JournalFor(ctx, s.owner)
+	if !inside || journal.Has(entrySlot+key) {
 		return entry.Value, nil
 	}
-	journal.note(entrySlot+key, func(undo context.Context) error {
+	journal.Note(entrySlot+key, func(undo context.Context) error {
 		if !found {
 			return s.ports.Writes.Delete(undo, s.owner, key, nil)
 		}
@@ -46,11 +48,11 @@ func (s *Storage) rememberBlob(
 	if err != nil {
 		return nil, fmt.Errorf("storage: read blob %s: %w", key, err)
 	}
-	journal, inside := journalFor(ctx, s.owner)
-	if !inside || journal.has(blobSlot+key) {
+	journal, inside := storageport.JournalFor(ctx, s.owner)
+	if !inside || journal.Has(blobSlot+key) {
 		return data, nil
 	}
-	journal.note(blobSlot+key, func(undo context.Context) error {
+	journal.Note(blobSlot+key, func(undo context.Context) error {
 		if !found {
 			return s.ports.Puts.DeleteBlob(undo, s.owner, key)
 		}

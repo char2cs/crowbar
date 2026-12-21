@@ -8,6 +8,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
@@ -28,13 +30,13 @@ const (
 type Threads struct {
 	owner extension.ID
 	gate  *ProcessGate
-	ports ThreadsPorts
+	ports threadport.ThreadsPorts
 }
 
 func NewThreads(
 	owner extension.ID,
 	gate *ProcessGate,
-	ports ThreadsPorts,
+	ports threadport.ThreadsPorts,
 ) *Threads {
 	return &Threads{owner: owner, gate: gate, ports: ports}
 }
@@ -70,7 +72,7 @@ func (t *Threads) requireOwned(
 	if err != nil {
 		return fmt.Errorf(threadsFailure, "list folders", err)
 	}
-	if findFolder(listed, key) == nil {
+	if wire.FindFolder(listed, key) == nil {
 		return fault.Invalid{Reason: notOwnedFolder}
 	}
 	return nil

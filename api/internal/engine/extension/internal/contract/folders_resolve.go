@@ -5,12 +5,14 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 )
 
 const parentDir = ".."
 
 func resolveExisting(
-	paths FoldersPaths,
+	paths folderport.FoldersPaths,
 	path string,
 ) (
 	resolved string,

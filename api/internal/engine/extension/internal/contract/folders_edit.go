@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -48,12 +49,12 @@ func (f *Folders) upsert(
 	if err != nil {
 		return wittypes.Folder{}, fmt.Errorf(upsertFailure, wired.Key, err)
 	}
-	spec, err := modelSpec(wired, f.ports.Call.OpenOperation(ctx))
+	spec, err := wire.ModelSpec(wired, f.ports.Call.OpenOperation(ctx))
 	if err != nil {
 		return wittypes.Folder{}, err
 	}
-	current := findFolder(listed, spec.Key)
-	revision, err := f.admit(ctx, call, spec, listed, expectedRev)
+	current := wire.FindFolder(listed, spec.Key)
+	revision, err := f.Admit(ctx, call, spec, listed, expectedRev)
 	if err != nil {
 		return wittypes.Folder{}, err
 	}
@@ -65,10 +66,10 @@ func (f *Folders) upsert(
 	if err = f.placeThreads(ctx, call, spec, current); err != nil {
 		return wittypes.Folder{}, err
 	}
-	return wireFolder(stored, folderKeys(listed)), nil
+	return wire.WireFolder(stored, wire.FolderKeys(listed)), nil
 }
 
-func (f *Folders) admit(
+func (f *Folders) Admit(
 	ctx context.Context,
 	call model.Context,
 	spec model.FolderSpec,
@@ -78,7 +79,7 @@ func (f *Folders) admit(
 	revision uint64,
 	err error,
 ) {
-	current := findFolder(listed, spec.Key)
+	current := wire.FindFolder(listed, spec.Key)
 	if current == nil && len(listed) >= quota.MaxOwnedFolders {
 		return 0, ceiling.ErrFull
 	}
@@ -97,7 +98,7 @@ func (f *Folders) checkChangedPath(
 	spec model.FolderSpec,
 	current *folder.Folder,
 ) error {
-	unchanged := spec.Path == "" || spec.Path == heldPath(current)
+	unchanged := spec.Path == "" || spec.Path == wire.HeldPath(current)
 	if unchanged {
 		return nil
 	}
@@ -195,7 +196,7 @@ func (f *Folders) setIgnore(
 	if err != nil {
 		return fmt.Errorf(ignoreFailure, key, err)
 	}
-	stored := findFolder(listed, key)
+	stored := wire.FindFolder(listed, key)
 	if stored == nil {
 		return fault.NotFound{What: fmt.Sprintf(ignoreNoFolder, key)}
 	}

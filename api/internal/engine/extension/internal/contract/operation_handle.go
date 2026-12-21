@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
@@ -75,9 +76,9 @@ func (h *operationHandle) Finish(
 	err error,
 ) {
 	if err = h.live(ctx); err != nil {
-		return importResult(witabi.Unit{}, err), nil
+		return wire.ImportResult(witabi.Unit{}, err), nil
 	}
-	return importResult(witabi.Unit{}, h.finish(ctx, outcome)), nil
+	return wire.ImportResult(witabi.Unit{}, h.finish(ctx, outcome)), nil
 }
 
 func (h *operationHandle) live(
@@ -101,7 +102,7 @@ func (h *operationHandle) finish(
 		return h.ports.Finisher.Fail(ctx, h.id, failure.Value)
 	}
 	succeeded, _ := outcome.(witoperations.OutcomeSucceeded)
-	return h.ports.Finisher.Succeed(ctx, h.id, text(succeeded.Value))
+	return h.ports.Finisher.Succeed(ctx, h.id, wire.Text(succeeded.Value))
 }
 
 func (h *operationHandle) Drop(

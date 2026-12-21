@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -32,7 +33,7 @@ func (m *Migration) Handoff(
 	result witabi.Result[[]witabi.Tuple2[string, []uint8], wittypes.Error],
 	err error,
 ) {
-	if _, inside := journalFor(ctx, m.owner); !inside {
+	if _, inside := storageport.JournalFor(ctx, m.owner); !inside {
 		return outcome.Failed[[]witabi.Tuple2[string, []uint8]](fault.Invalid{Reason: outsideMigrate}), nil
 	}
 	kept, readErr := m.handoff.Read(ctx, m.owner)

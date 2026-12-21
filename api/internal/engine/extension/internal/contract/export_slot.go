@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -27,7 +28,7 @@ func (e *Exports) Slot(
 	}
 	wired := make([]wittypes.Context, 0, len(builts))
 	for _, built := range builts {
-		one, wireErr := wireContext(built)
+		one, wireErr := wire.WireContext(built)
 		if wireErr != nil {
 			return nil, wireErr
 		}

@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
@@ -189,8 +190,8 @@ func (m *memoryStorage) Used(
 	return bytes, nil
 }
 
-func (m *memoryStorage) ports() contract.StoragePorts {
-	return contract.StoragePorts{Entries: m, Writes: m, Batches: m, Blobs: m, Puts: m, Usage: m}
+func (m *memoryStorage) ports() storageport.StoragePorts {
+	return storageport.StoragePorts{Entries: m, Writes: m, Batches: m, Blobs: m, Puts: m, Usage: m}
 }
 
 func newStorage(

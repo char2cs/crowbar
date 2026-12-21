@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -44,7 +45,7 @@ func (f *Folders) remove(
 	if err != nil {
 		return fmt.Errorf(removeFailure, key, err)
 	}
-	if stored := findFolder(listed, key); stored != nil {
+	if stored := wire.FindFolder(listed, key); stored != nil {
 		if err = f.permitRemoval(ctx, call, space, *stored); err != nil {
 			return err
 		}

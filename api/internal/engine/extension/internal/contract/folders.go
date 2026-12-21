@@ -5,18 +5,19 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type Folders struct {
 	owner extension.ID
-	ports FoldersPorts
+	ports folderport.FoldersPorts
 }
 
 func NewFolders(
 	owner extension.ID,
-	ports FoldersPorts,
+	ports folderport.FoldersPorts,
 ) *Folders {
 	return &Folders{owner: owner, ports: ports}
 }

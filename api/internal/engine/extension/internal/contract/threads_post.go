@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 const notCreated = "only threads this extension created"
@@ -21,7 +21,7 @@ func (t *Threads) Post(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return importResult(witabi.Unit{}, t.post(ctx, thread.ID(id), body)), nil
+	return wire.ImportResult(witabi.Unit{}, t.post(ctx, thread.ID(id), body)), nil
 }
 
 func (t *Threads) post(

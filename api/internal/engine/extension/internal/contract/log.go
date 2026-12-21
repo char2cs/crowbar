@@ -46,7 +46,7 @@ func (l *Log) Write(
 ) (
 	err error,
 ) {
-	if !l.quota.admit(l.clock.Now(), len(msg)) {
+	if !l.quota.Admit(l.clock.Now(), len(msg)) {
 		return nil
 	}
 	trace := ""

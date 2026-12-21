@@ -6,14 +6,14 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -55,7 +55,7 @@ func newImportsRig(
 	t.Helper()
 	rig = &importsRig{world: newWorld(), starter: &countingStarter{}, statuses: contract.NewLogStatuses(), contract: newContract()}
 	rig.host = rig.contract.Imports(gitOwner, contract.ImportPorts{
-		Folders: contract.FoldersPorts{
+		Folders: folderport.FoldersPorts{
 			Lister: rig.world, Threads: threadReader{world: rig.world}, Spaces: spaceReader{world: rig.world},
 		},
 		Operations: contract.OperationsPorts{Starter: rig.starter},

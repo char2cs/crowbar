@@ -33,7 +33,7 @@ func (s *Storage) putBlob(
 	if err != nil {
 		return err
 	}
-	if err = s.admit(ctx, len(data)-len(prior)); err != nil {
+	if err = s.Admit(ctx, len(data)-len(prior)); err != nil {
 		return err
 	}
 	return s.ports.Puts.PutBlob(ctx, s.owner, key, data)

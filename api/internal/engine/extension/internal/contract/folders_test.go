@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
@@ -351,9 +352,9 @@ func (w *world) api() *contract.Folders {
 }
 
 func (w *world) apiWithPaths(
-	paths contract.FoldersPaths,
+	paths folderport.FoldersPaths,
 ) *contract.Folders {
-	return contract.NewFolders(gitOwner, contract.FoldersPorts{
+	return contract.NewFolders(gitOwner, folderport.FoldersPorts{
 		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
 		Threads: threadReader{world: w}, Mover: w, Spaces: spaceReader{world: w},
 		Paths: paths, Allocations: w, Grants: w, Call: w, Creations: w,

@@ -3,6 +3,8 @@ package contract
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
@@ -63,7 +65,7 @@ func folderPorts(
 	ports ImportPorts,
 	states *callstate.CallStates,
 ) (
-	wired FoldersPorts,
+	wired folderport.FoldersPorts,
 ) {
 	wired = ports.Folders
 	wired.Call = states
@@ -86,7 +88,7 @@ func threadPorts(
 	ports ImportPorts,
 	states *callstate.CallStates,
 ) (
-	wired ThreadsPorts,
+	wired threadport.ThreadsPorts,
 ) {
 	wired = ports.Threads
 	wired.Lister = ports.Folders.Lister

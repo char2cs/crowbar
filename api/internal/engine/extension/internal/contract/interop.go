@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -28,16 +29,16 @@ const (
 
 type Interop struct {
 	contract  *Contract
-	directory InteropDirectory
-	grants    InteropGrants
-	providers InteropProviders
+	directory interopport.InteropDirectory
+	grants    interopport.InteropGrants
+	providers interopport.InteropProviders
 }
 
 func NewInterop(
 	contract *Contract,
-	directory InteropDirectory,
-	grants InteropGrants,
-	providers InteropProviders,
+	directory interopport.InteropDirectory,
+	grants interopport.InteropGrants,
+	providers interopport.InteropProviders,
 ) *Interop {
 	return &Interop{contract: contract, directory: directory, grants: grants, providers: providers}
 }
@@ -46,12 +47,12 @@ func (i *Interop) Call(
 	ctx context.Context,
 	caller model.Context,
 	chain bound.ContextChain,
-	request InteropRequest,
+	request interopport.InteropRequest,
 ) (
 	result string,
 	err error,
 ) {
-	provision, err := i.admit(ctx, request)
+	provision, err := i.Admit(ctx, request)
 	if err != nil {
 		return "", err
 	}
@@ -63,13 +64,13 @@ func (i *Interop) Call(
 	if err != nil {
 		return "", err
 	}
-	result, err = i.providers.Serve(ctx, provision.Provider, LaneOf(caller.Origin), request.Iface, request.Function, request.Args, built, next)
+	result, err = i.providers.Serve(ctx, provision.Provider, interopport.LaneOf(caller.Origin), request.Iface, request.Function, request.Args, built, next)
 	return result, providerFailure(provision.Provider, err)
 }
 
-func (i *Interop) admit(
+func (i *Interop) Admit(
 	ctx context.Context,
-	request InteropRequest,
+	request interopport.InteropRequest,
 ) (
 	provision registry.Provision,
 	err error,

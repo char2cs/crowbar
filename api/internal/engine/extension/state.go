@@ -11,7 +11,9 @@ import (
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
@@ -314,8 +316,8 @@ func (e *extension) importPorts(
 
 func folderImports(
 	ports wire.Ports,
-) contract.FoldersPorts {
-	return contract.FoldersPorts{
+) folderport.FoldersPorts {
+	return folderport.FoldersPorts{
 		Lister:      ports.Folders.Lister,
 		Writer:      ports.Folders.Writer,
 		Ignore:      ports.Folders.Ignore,
@@ -332,12 +334,12 @@ func folderImports(
 
 func threadImports(
 	ports wire.Ports,
-) contract.ThreadsPorts {
-	return contract.ThreadsPorts{
+) threadport.ThreadsPorts {
+	return threadport.ThreadsPorts{
 		Creator: ports.Threads.Creator,
 		Poster:  ports.Threads.Poster,
 		Deleter: ports.Threads.Deleter,
-		Chain:   contract.NewThreadDepths(),
+		Chain:   threadport.NewThreadDepths(),
 	}
 }
 

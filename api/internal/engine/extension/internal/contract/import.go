@@ -6,7 +6,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witinterop "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/interop"
@@ -40,7 +42,7 @@ func (i *InteropImport) Call(
 	if !found {
 		return outcome.Failed[string](fault.Failed{Reason: bound.NoCallContext}), nil
 	}
-	request := InteropRequest{
+	request := interopport.InteropRequest{
 		Consumer: i.owner,
 		Iface:    iface,
 		Function: function,
@@ -48,7 +50,7 @@ func (i *InteropImport) Call(
 		Ordinal:  i.states.NextOrdinal(ctx),
 	}
 	answered, callErr := i.interop.Call(ctx, caller, bound.BoundChain(ctx), request)
-	return importResult(answered, callErr), nil
+	return wire.ImportResult(answered, callErr), nil
 }
 
 func (i *InteropImport) Available(

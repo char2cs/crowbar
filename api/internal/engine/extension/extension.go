@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
@@ -136,11 +137,11 @@ func (e *extension) runTimers(
 }
 
 func poolLane(
-	lane contract.InteropLane,
+	lane interopport.InteropLane,
 ) (
 	mapped pool.Lane,
 ) {
-	if lane == contract.InteropBackgroundLane {
+	if lane == interopport.InteropBackgroundLane {
 		return pool.Background
 	}
 	return pool.User
@@ -155,7 +156,7 @@ const (
 func (e *extension) serve(
 	ctx context.Context,
 	provider domainextension.ID,
-	lane contract.InteropLane,
+	lane interopport.InteropLane,
 	iface string,
 	function string,
 	args string,

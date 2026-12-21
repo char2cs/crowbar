@@ -37,7 +37,7 @@ func (s *Storage) batch(
 	if err != nil {
 		return err
 	}
-	if err = s.admit(ctx, growth); err != nil {
+	if err = s.Admit(ctx, growth); err != nil {
 		return err
 	}
 	return s.ports.Batches.Batch(ctx, s.owner, converted)

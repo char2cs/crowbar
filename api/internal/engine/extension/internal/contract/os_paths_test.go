@@ -8,9 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 )
 
-var _ contract.FoldersPaths = (*contract.OSPaths)(nil)
+var _ folderport.FoldersPaths = (*contract.OSPaths)(nil)
 
 func TestOSPathsExists(t *testing.T) {
 	dir := t.TempDir()

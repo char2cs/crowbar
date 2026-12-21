@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -24,7 +25,7 @@ func (i *Interop) Available(
 }
 
 func (i *Interop) Catalogue() (
-	entries []InteropEntry,
+	entries []interopport.InteropEntry,
 ) {
 	for _, provision := range i.directory.Catalogue().Interfaces {
 		entries = append(entries, entryOf(provision))
@@ -35,7 +36,7 @@ func (i *Interop) Catalogue() (
 func entryOf(
 	provision registry.Provision,
 ) (
-	entry InteropEntry,
+	entry interopport.InteropEntry,
 ) {
 	functions := make([]string, 0, len(provision.Functions))
 	for _, function := range provision.Functions {
@@ -45,7 +46,7 @@ func entryOf(
 	for _, event := range provision.Events {
 		events = append(events, event.Name)
 	}
-	return InteropEntry{
+	return interopport.InteropEntry{
 		Iface:     provision.Interface,
 		Functions: functions,
 		Events:    events,

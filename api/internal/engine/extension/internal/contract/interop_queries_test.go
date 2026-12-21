@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
@@ -49,7 +50,7 @@ func TestInteropCatalogue(t *testing.T) {
 
 			got := interop.Catalogue()
 
-			require.Equal(t, []contract.InteropEntry{{
+			require.Equal(t, []interopport.InteropEntry{{
 				Iface:     forge,
 				Functions: []string{"pull-request-for"},
 				Events:    []string{"forge.pr-changed"},

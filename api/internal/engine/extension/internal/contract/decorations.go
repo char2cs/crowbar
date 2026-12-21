@@ -99,7 +99,7 @@ func (d *Decorations) set(
 	if err != nil {
 		return err
 	}
-	if err = d.admit(ctx, key, items); err != nil {
+	if err = d.Admit(ctx, key, items); err != nil {
 		return err
 	}
 	converted := make([]stored.Item, 0, len(items))

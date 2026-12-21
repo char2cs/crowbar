@@ -18,7 +18,7 @@ type logQuota struct {
 	dropped atomic.Uint64
 }
 
-func (q *logQuota) admit(
+func (q *logQuota) Admit(
 	now time.Time,
 	size int,
 ) bool {

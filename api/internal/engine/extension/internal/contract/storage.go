@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
@@ -21,12 +22,12 @@ const (
 
 type Storage struct {
 	owner extension.ID
-	ports StoragePorts
+	ports storageport.StoragePorts
 }
 
 func NewStorage(
 	owner extension.ID,
-	ports StoragePorts,
+	ports storageport.StoragePorts,
 ) *Storage {
 	return &Storage{owner: owner, ports: ports}
 }
@@ -40,7 +41,7 @@ func checkStorageKey(
 	return nil
 }
 
-func (s *Storage) admit(
+func (s *Storage) Admit(
 	ctx context.Context,
 	growth int,
 ) error {
