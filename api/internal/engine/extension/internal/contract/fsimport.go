@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -20,14 +21,14 @@ const (
 )
 
 type Fsimport struct {
-	gate   *ProcessGate
-	roots  *ProcessRoots
+	gate   *processgate.ProcessGate
+	roots  *processgate.ProcessRoots
 	broker broker.Broker
 }
 
 func NewFsimport(
-	gate *ProcessGate,
-	roots *ProcessRoots,
+	gate *processgate.ProcessGate,
+	roots *processgate.ProcessRoots,
 	host broker.Broker,
 ) *Fsimport {
 	return &Fsimport{gate: gate, roots: roots, broker: host}

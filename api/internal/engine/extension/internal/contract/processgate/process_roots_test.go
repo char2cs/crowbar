@@ -1,4 +1,4 @@
-package contract_test
+package processgate_test
 
 import (
 	"errors"
@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 )
 
@@ -40,7 +40,7 @@ func TestRootsScopeWrapsAnAllocationFailure(t *testing.T) {
 	require.True(t, ok)
 	cause := errors.New("allocation store down")
 
-	_, err := contract.NewProcessRoots(importOwner, allocatedDirs{err: cause}).Scope(h.ctx(), call)
+	_, err := processgate.NewProcessRoots(importOwner, allocatedDirs{err: cause}).Scope(h.ctx(), call)
 
 	require.ErrorIs(t, err, cause)
 }

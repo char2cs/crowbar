@@ -1,4 +1,4 @@
-package contract
+package ownership
 
 import (
 	"context"
@@ -34,6 +34,6 @@ func (c *FolderCover) Covers(
 		return false, fmt.Errorf("contract: cover: list folders: %w", err)
 	}
 	return slices.ContainsFunc(owned, func(held folder.Folder) bool {
-		return held.Path != "" && within(held.Path, path)
+		return held.Path != "" && Within(held.Path, path)
 	}), nil
 }

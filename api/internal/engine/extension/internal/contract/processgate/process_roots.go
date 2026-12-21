@@ -1,14 +1,12 @@
-package contract
+package processgate
 
 import (
 	"context"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 )
 
 type ProcessRoots struct {

@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -27,14 +28,14 @@ const (
 
 type Netimport struct {
 	owner  extension.ID
-	gate   *ProcessGate
+	gate   *processgate.ProcessGate
 	hosts  NetimportHosts
 	broker broker.Broker
 }
 
 func NewNetimport(
 	owner extension.ID,
-	gate *ProcessGate,
+	gate *processgate.ProcessGate,
 	hosts NetimportHosts,
 	host broker.Broker,
 ) *Netimport {

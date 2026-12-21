@@ -1,4 +1,4 @@
-package contract_test
+package ownership_test
 
 import (
 	"os"
@@ -7,11 +7,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 )
 
-var _ folderport.FoldersPaths = (*contract.OSPaths)(nil)
+var _ folderport.FoldersPaths = (*ownership.OSPaths)(nil)
 
 func TestOSPathsExists(t *testing.T) {
 	dir := t.TempDir()
@@ -28,7 +28,7 @@ func TestOSPathsExists(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.want, contract.NewOSPaths().Exists(tt.path))
+			require.Equal(t, tt.want, ownership.NewOSPaths().Exists(tt.path))
 		})
 	}
 }
@@ -52,7 +52,7 @@ func TestOSPathsEvalSymlinks(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := contract.NewOSPaths().EvalSymlinks(tt.path)
+			got, err := ownership.NewOSPaths().EvalSymlinks(tt.path)
 
 			require.Equal(t, tt.wantErr, err != nil)
 			require.Equal(t, tt.want, got)

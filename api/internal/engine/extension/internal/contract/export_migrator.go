@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
@@ -21,15 +22,15 @@ const (
 
 type ExportMigrator struct {
 	contract *Contract
-	pool     ExportMigratePool
-	storage  ExportMigrateStorage
-	swap     ExportMigrateSwap
+	pool     migratorport.ExportMigratePool
+	storage  migratorport.ExportMigrateStorage
+	swap     migratorport.ExportMigrateSwap
 }
 
 func (c *Contract) Migrator(
-	pool ExportMigratePool,
-	storage ExportMigrateStorage,
-	swap ExportMigrateSwap,
+	pool migratorport.ExportMigratePool,
+	storage migratorport.ExportMigrateStorage,
+	swap migratorport.ExportMigrateSwap,
 ) *ExportMigrator {
 	return &ExportMigrator{contract: c, pool: pool, storage: storage, swap: swap}
 }

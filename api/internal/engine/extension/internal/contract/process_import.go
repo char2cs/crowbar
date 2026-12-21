@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -27,17 +28,17 @@ const (
 
 type ProcessImport struct {
 	owner     extension.ID
-	gate      *ProcessGate
-	roots     *ProcessRoots
-	templates ProcessTemplates
+	gate      *processgate.ProcessGate
+	roots     *processgate.ProcessRoots
+	templates processgate.ProcessTemplates
 	broker    broker.Broker
 }
 
 func NewProcessImport(
 	owner extension.ID,
-	gate *ProcessGate,
-	roots *ProcessRoots,
-	templates ProcessTemplates,
+	gate *processgate.ProcessGate,
+	roots *processgate.ProcessRoots,
+	templates processgate.ProcessTemplates,
 	host broker.Broker,
 ) *ProcessImport {
 	return &ProcessImport{owner: owner, gate: gate, roots: roots, templates: templates, broker: host}

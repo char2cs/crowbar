@@ -1,4 +1,4 @@
-package contract
+package ownership
 
 import (
 	"errors"
@@ -11,7 +11,7 @@ import (
 
 const parentDir = ".."
 
-func resolveExisting(
+func ResolveExisting(
 	paths folderport.FoldersPaths,
 	path string,
 ) (
@@ -26,14 +26,14 @@ func resolveExisting(
 	if !errors.Is(err, fs.ErrNotExist) || parent == path {
 		return "", err
 	}
-	base, err := resolveExisting(paths, parent)
+	base, err := ResolveExisting(paths, parent)
 	if err != nil {
 		return "", err
 	}
 	return filepath.Join(base, filepath.Base(path)), nil
 }
 
-func within(
+func Within(
 	root string,
 	path string,
 ) bool {

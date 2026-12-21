@@ -1,19 +1,19 @@
-package contract_test
+package ownership_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 )
 
-var _ contract.ConstraintsCover = (*contract.FolderCover)(nil)
+var _ contract.ConstraintsCover = (*ownership.FolderCover)(nil)
 
 type listedFolders struct {
 	folders []folder.Folder
@@ -48,7 +48,7 @@ func TestFolderCover(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cover := contract.NewFolderCover(listedFolders{folders: tt.folders})
+			cover := ownership.NewFolderCover(listedFolders{folders: tt.folders})
 
 			got, err := cover.Covers(context.Background(), "git", "space-1", tt.path)
 
@@ -60,7 +60,7 @@ func TestFolderCover(t *testing.T) {
 
 func TestFolderCoverSurfacesAListFailure(t *testing.T) {
 	boom := errors.New("store down")
-	cover := contract.NewFolderCover(listedFolders{err: boom})
+	cover := ownership.NewFolderCover(listedFolders{err: boom})
 
 	covered, err := cover.Covers(context.Background(), "git", "space-1", "/a")
 

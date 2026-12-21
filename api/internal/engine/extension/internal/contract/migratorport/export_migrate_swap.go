@@ -1,4 +1,4 @@
-package contract
+package migratorport
 
 import (
 	"context"
@@ -6,13 +6,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type ProcessAllocations interface {
-	Allocated(
+type ExportMigrateSwap interface {
+	Restore(
 		ctx context.Context,
 		extension extension.ID,
-		spaceID string,
 	) (
-		[]string,
-		error,
+		restored bool,
+		err error,
 	)
 }

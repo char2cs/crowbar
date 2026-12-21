@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -13,13 +14,13 @@ import (
 
 type Secretimport struct {
 	owner  extension.ID
-	gate   *ProcessGate
+	gate   *processgate.ProcessGate
 	broker broker.Broker
 }
 
 func NewSecretimport(
 	owner extension.ID,
-	gate *ProcessGate,
+	gate *processgate.ProcessGate,
 	host broker.Broker,
 ) *Secretimport {
 	return &Secretimport{owner: owner, gate: gate, broker: host}

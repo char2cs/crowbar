@@ -12,6 +12,7 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
@@ -285,7 +286,7 @@ func (e *extension) importPorts(
 	wired contract.ImportPorts,
 ) {
 	declared := declaration.Declared{Registry: ports.Registry}
-	cover := contract.NewFolderCover(ports.Folders.Lister)
+	cover := ownership.NewFolderCover(ports.Folders.Lister)
 	return contract.ImportPorts{
 		Folders:     folderImports(ports),
 		Threads:     threadImports(ports),
@@ -326,7 +327,7 @@ func folderImports(
 		Threads:     ports.Threads.Reader,
 		Mover:       ports.Threads.Mover,
 		Spaces:      ports.Spaces,
-		Paths:       contract.NewOSPaths(),
+		Paths:       ownership.NewOSPaths(),
 		Allocations: ports.Folders.Allocations,
 		Grants:      supplier.Cover{Grants: ports.Registry.Grants(), Spaces: ports.Spaces},
 	}

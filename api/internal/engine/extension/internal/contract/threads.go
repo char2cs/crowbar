@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
@@ -29,13 +30,13 @@ const (
 
 type Threads struct {
 	owner extension.ID
-	gate  *ProcessGate
+	gate  *processgate.ProcessGate
 	ports threadport.ThreadsPorts
 }
 
 func NewThreads(
 	owner extension.ID,
-	gate *ProcessGate,
+	gate *processgate.ProcessGate,
 	ports threadport.ThreadsPorts,
 ) *Threads {
 	return &Threads{owner: owner, gate: gate, ports: ports}

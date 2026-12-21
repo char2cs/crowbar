@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
@@ -217,7 +218,7 @@ func (f *Folders) checkIgnoreAccess(
 	if path == "" {
 		return verdict.Denied{Denial: verdict.Refused{Reason: ignoreNoPathYet}}
 	}
-	resolved, err := resolveExisting(f.ports.Paths, filepath.Clean(path))
+	resolved, err := ownership.ResolveExisting(f.ports.Paths, filepath.Clean(path))
 	if err != nil {
 		return fault.Failed{Reason: err.Error()}
 	}

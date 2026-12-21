@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -72,7 +73,7 @@ func (f *Folders) checkPath(
 	if !filepath.IsAbs(path) {
 		return fault.Invalid{Reason: pathNotAbsolute}
 	}
-	resolved, err := resolveExisting(f.ports.Paths, filepath.Clean(path))
+	resolved, err := ownership.ResolveExisting(f.ports.Paths, filepath.Clean(path))
 	if err != nil {
 		return fault.Invalid{Reason: err.Error()}
 	}
@@ -102,11 +103,11 @@ func (f *Folders) insideSpace(
 	if err != nil {
 		return false, err
 	}
-	root, err := resolveExisting(f.ports.Paths, filepath.Clean(stored.Root))
+	root, err := ownership.ResolveExisting(f.ports.Paths, filepath.Clean(stored.Root))
 	if err != nil {
 		return false, fault.Failed{Reason: err.Error()}
 	}
-	return within(root, resolved), nil
+	return ownership.Within(root, resolved), nil
 }
 
 func (f *Folders) insideAllocation(

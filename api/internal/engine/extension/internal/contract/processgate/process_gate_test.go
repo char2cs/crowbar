@@ -1,4 +1,4 @@
-package contract_test
+package processgate_test
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -214,19 +214,19 @@ func (h *harness) ctx() (bound context.Context) {
 }
 
 func (h *harness) gate(
-	grants contract.ProcessGrants,
+	grants processgate.ProcessGrants,
 ) (
-	gate *contract.ProcessGate,
+	gate *processgate.ProcessGate,
 ) {
-	return contract.NewProcessGate(importOwner, grants, h.leases)
+	return processgate.NewProcessGate(importOwner, grants, h.leases)
 }
 
 func (h *harness) roots(
 	allocated ...string,
 ) (
-	roots *contract.ProcessRoots,
+	roots *processgate.ProcessRoots,
 ) {
-	return contract.NewProcessRoots(importOwner, allocatedDirs{dirs: allocated})
+	return processgate.NewProcessRoots(importOwner, allocatedDirs{dirs: allocated})
 }
 
 func TestGateRequire(t *testing.T) {

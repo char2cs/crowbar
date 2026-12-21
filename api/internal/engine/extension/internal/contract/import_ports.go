@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
@@ -32,10 +33,10 @@ type ImportPorts struct {
 	Schemas     EventsSchemas
 	Opener      CallsOpener
 	Settler     CallsSettler
-	Grants      ProcessGrants
-	Leases      ProcessLeases
-	Allocations ProcessAllocations
-	Templates   ProcessTemplates
+	Grants      processgate.ProcessGrants
+	Leases      processgate.ProcessLeases
+	Allocations processgate.ProcessAllocations
+	Templates   processgate.ProcessTemplates
 	Directory   interopport.InteropDirectory
 	Providers   interopport.InteropProviders
 }

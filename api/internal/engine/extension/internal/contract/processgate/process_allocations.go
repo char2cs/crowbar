@@ -1,4 +1,4 @@
-package contract
+package processgate
 
 import (
 	"context"
@@ -6,10 +6,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type ExportMigrateStorage interface {
-	Transact(
+type ProcessAllocations interface {
+	Allocated(
 		ctx context.Context,
 		extension extension.ID,
-		run func(ctx context.Context) error,
-	) error
+		spaceID string,
+	) (
+		[]string,
+		error,
+	)
 }

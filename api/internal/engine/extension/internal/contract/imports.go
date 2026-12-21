@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
@@ -14,8 +15,8 @@ func (c *Contract) Imports(
 ) (
 	host wit.Imports,
 ) {
-	gate := NewProcessGate(owner, ports.Grants, ports.Leases)
-	roots := NewProcessRoots(owner, ports.Allocations)
+	gate := processgate.NewProcessGate(owner, ports.Grants, ports.Leases)
+	roots := processgate.NewProcessRoots(owner, ports.Allocations)
 	states := callstate.NewCallStates()
 	interop := NewInterop(c, ports.Directory, ports.Grants, ports.Providers)
 	return wit.Imports{

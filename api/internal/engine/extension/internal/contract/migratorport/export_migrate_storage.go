@@ -1,4 +1,4 @@
-package contract
+package migratorport
 
 import (
 	"context"
@@ -6,12 +6,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type ExportMigrateSwap interface {
-	Restore(
+type ExportMigrateStorage interface {
+	Transact(
 		ctx context.Context,
 		extension extension.ID,
-	) (
-		restored bool,
-		err error,
-	)
+		run func(ctx context.Context) error,
+	) error
 }

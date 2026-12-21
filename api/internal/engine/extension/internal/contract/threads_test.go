@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -195,7 +196,7 @@ func (r *threadsRig) Names(
 
 func (r *threadsRig) api() *contract.Threads {
 	r.writes = r.contract.KeyedWrites(callKey)
-	gate := contract.NewProcessGate(gitOwner, grantBook(r.grants), &failedCalls{})
+	gate := processgate.NewProcessGate(gitOwner, grantBook(r.grants), &failedCalls{})
 	return contract.NewThreads(gitOwner, gate, threadport.ThreadsPorts{
 		Lister: rigFolders{rig: r}, Reader: r, Creator: r, Poster: r, Mover: r, Deleter: r,
 		Call: r, Creations: r, Chain: r, Handoffs: r,
