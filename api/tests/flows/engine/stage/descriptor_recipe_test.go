@@ -78,7 +78,7 @@ func requireInstalled(
 	want map[string]any,
 ) {
 	t.Helper()
-	installed, readErr := os.ReadFile(filepath.Join(home.Root, ".crowbar", "descriptors", "derived.yaml"))
+	installed, readErr := os.ReadFile(filepath.Join(home.Crowbar, "descriptors", "derived.yaml"))
 	if wantErr != nil {
 		require.ErrorIs(t, readErr, os.ErrNotExist)
 		return
@@ -94,6 +94,6 @@ func TestInstallDescriptorsWithNoSources(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, stage.InstallDescriptors(home, nil))
-	_, statErr := os.Stat(filepath.Join(home.Root, ".crowbar", "descriptors"))
+	_, statErr := os.Stat(filepath.Join(home.Crowbar, "descriptors"))
 	require.ErrorIs(t, statErr, os.ErrNotExist)
 }

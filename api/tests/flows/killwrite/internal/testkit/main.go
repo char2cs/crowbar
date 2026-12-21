@@ -3,6 +3,7 @@ package testkit
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake"
@@ -11,6 +12,9 @@ import (
 
 const (
 	serveCommand    = "serve"
+	pathsCommand    = "paths"
+	pathsHomeDir    = "fake-crowbar"
+	pathsReportFmt  = "{\"home\":%q}\n"
 	fakeServeFailed = 6
 )
 
@@ -20,7 +24,15 @@ func Main(
 	if len(os.Args) > 1 && os.Args[1] == serveCommand {
 		return serve()
 	}
+	if len(os.Args) > 1 && os.Args[1] == pathsCommand {
+		return paths()
+	}
 	return m.Run()
+}
+
+func paths() int {
+	fmt.Printf(pathsReportFmt, filepath.Join(os.Getenv("HOME"), pathsHomeDir))
+	return 0
 }
 
 func serve() int {
