@@ -1,4 +1,4 @@
-package contract_test
+package valuehost_test
 
 import (
 	"net/http"
@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/valuehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -17,9 +17,9 @@ const secretName = "token"
 func (h *harness) secrets(
 	grants grantBook,
 ) (
-	secrets *contract.Secretimport,
+	secrets *valuehost.Secretimport,
 ) {
-	return contract.NewSecretimport(importOwner, h.gate(grants), h.broker)
+	return valuehost.NewSecretimport(importOwner, h.gate(grants), h.broker)
 }
 
 func TestSecretImportStoresOnlyItsOwnNames(t *testing.T) {

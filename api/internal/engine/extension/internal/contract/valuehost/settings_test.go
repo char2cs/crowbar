@@ -1,4 +1,4 @@
-package contract_test
+package valuehost_test
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/valuehost"
 )
 
 type fakeSettings struct {
@@ -50,7 +50,7 @@ func TestSettingsGet(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			reader := &fakeSettings{values: map[setting.Key]string{"git.mode": "squash", "other.mode": "x", "terminal.shell": "zsh"}}
 
-			got, err := contract.NewSettings(owner, reader).Get(tt.open(), tt.key)
+			got, err := valuehost.NewSettings(owner, reader).Get(tt.open(), tt.key)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, got)
@@ -62,7 +62,7 @@ func TestSettingsGet(t *testing.T) {
 func TestSettingsGetSurfacesReadFailures(t *testing.T) {
 	reader := &fakeSettings{failure: errors.New("disk")}
 
-	_, err := contract.NewSettings(owner, reader).Get(callContext(), "git.mode")
+	_, err := valuehost.NewSettings(owner, reader).Get(callContext(), "git.mode")
 
 	require.ErrorIs(t, err, reader.failure)
 }
