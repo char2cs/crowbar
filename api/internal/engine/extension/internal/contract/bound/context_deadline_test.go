@@ -1,14 +1,13 @@
-package contract_test
+package bound_test
 
 import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 )
 
 func TestWithinCarriesTheDeadlineToTheCall(t *testing.T) {
@@ -22,7 +21,7 @@ func TestWithinCarriesTheDeadlineToTheCall(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			built := newContract().Action(sampleCall(), tt.origin)
 
-			bounded, cancel := contract.Within(context.Background(), built)
+			bounded, cancel := bound.Within(context.Background(), built)
 			defer cancel()
 
 			deadline, ok := bounded.Deadline()

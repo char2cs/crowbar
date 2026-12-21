@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -34,7 +35,7 @@ func (g *ProcessGate) Require(
 	call model.Context,
 	err error,
 ) {
-	call, found := Bound(ctx)
+	call, found := bound.Bound(ctx)
 	if !found {
 		return call, fault.Failed{Reason: unboundReason}
 	}

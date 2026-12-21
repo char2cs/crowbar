@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -44,7 +45,7 @@ func NewInterop(
 func (i *Interop) Call(
 	ctx context.Context,
 	caller model.Context,
-	chain ContextChain,
+	chain bound.ContextChain,
 	request InteropRequest,
 ) (
 	result string,

@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
@@ -220,7 +220,7 @@ func TestImportsFillTheRuntimeHost(t *testing.T) {
 }
 
 func callContext() context.Context {
-	return contract.Bind(context.Background(), model.Context{SpaceID: "space-1", SpaceRoot: "/work", TraceID: "trace-1"})
+	return bound.Bind(context.Background(), model.Context{SpaceID: "space-1", SpaceRoot: "/work", TraceID: "trace-1"})
 }
 
 func TestStorageGet(t *testing.T) {

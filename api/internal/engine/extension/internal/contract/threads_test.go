@@ -5,14 +5,14 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
@@ -206,7 +206,7 @@ func (r *threadsRig) ctx(
 	thread thread.ID,
 ) context.Context {
 	built := model.Context{SpaceID: spaceID, Origin: origin, ThreadID: thread, IdempotencyKey: callKey}
-	return contract.Bind(context.Background(), built)
+	return bound.Bind(context.Background(), built)
 }
 
 func (r *threadsRig) hold(

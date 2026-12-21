@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 )
@@ -41,7 +42,7 @@ func (c routerCase) check(t *testing.T) {
 		function string,
 		args string,
 		built model.Context,
-		_ contract.ContextChain,
+		_ bound.ContextChain,
 	) (
 		string,
 		error,
@@ -51,7 +52,7 @@ func (c routerCase) check(t *testing.T) {
 	})
 
 	result, err := router.Serve(
-		t.Context(), "git", contract.InteropBackgroundLane, "demo.iface", "fn", "[1]", model.Context{SpaceID: "space-1"}, contract.ContextChain{},
+		t.Context(), "git", contract.InteropBackgroundLane, "demo.iface", "fn", "[1]", model.Context{SpaceID: "space-1"}, bound.ContextChain{},
 	)
 
 	require.Equal(t, c.result, result)

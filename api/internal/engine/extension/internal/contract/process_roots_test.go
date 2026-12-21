@@ -5,11 +5,11 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
-
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 )
 
 func TestRootsScopeIsTheSpaceRootAndAllocatedPaths(t *testing.T) {
@@ -23,7 +23,7 @@ func TestRootsScopeIsTheSpaceRootAndAllocatedPaths(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := newHarness(t, http.DefaultClient, memoryVault{})
-			call, ok := contract.Bound(h.ctx())
+			call, ok := bound.Bound(h.ctx())
 			require.True(t, ok)
 
 			scope, err := h.roots(tt.allocated...).Scope(h.ctx(), call)
@@ -36,7 +36,7 @@ func TestRootsScopeIsTheSpaceRootAndAllocatedPaths(t *testing.T) {
 
 func TestRootsScopeWrapsAnAllocationFailure(t *testing.T) {
 	h := newHarness(t, http.DefaultClient, memoryVault{})
-	call, ok := contract.Bound(h.ctx())
+	call, ok := bound.Bound(h.ctx())
 	require.True(t, ok)
 	cause := errors.New("allocation store down")
 

@@ -11,16 +11,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
-
-	"github.com/stretchr/testify/require"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
@@ -212,7 +210,7 @@ func newHarness(
 }
 
 func (h *harness) ctx() (bound context.Context) {
-	return contract.Bind(context.Background(), h.built)
+	return bound.Bind(context.Background(), h.built)
 }
 
 func (h *harness) gate(

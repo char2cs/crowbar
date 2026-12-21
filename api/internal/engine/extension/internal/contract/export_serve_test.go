@@ -4,11 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -26,7 +25,7 @@ func TestServeCarriesTheCallerAndItsKey(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			c := newContract()
 			caller := c.Action(sampleCall(), origin.User())
-			served, _, err := c.Serve(caller, "other", tt.ordinal, contract.ContextChain{})
+			served, _, err := c.Serve(caller, "other", tt.ordinal, bound.ContextChain{})
 			require.NoError(t, err)
 			instance := &fakeInstance{results: []any{witabi.Result[string, wittypes.Error]{Ok: `{"ok":true}`}}}
 

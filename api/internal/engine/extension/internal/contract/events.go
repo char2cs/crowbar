@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -57,9 +58,9 @@ func (e *Events) emit(
 ) (
 	err error,
 ) {
-	built, bound := Bound(ctx)
-	if !bound {
-		return fault.Failed{Reason: NoCallContext}
+	built, inCall := bound.Bound(ctx)
+	if !inCall {
+		return fault.Failed{Reason: bound.NoCallContext}
 	}
 	schema, declared := e.schemas.Schema(e.owner, name)
 	if !declared {

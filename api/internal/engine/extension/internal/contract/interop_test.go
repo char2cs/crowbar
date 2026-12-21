@@ -5,13 +5,13 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-
-	"github.com/stretchr/testify/require"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -73,7 +73,7 @@ type servedCall struct {
 	function string
 	args     string
 	built    model.Context
-	chain    contract.ContextChain
+	chain    bound.ContextChain
 }
 
 type fakeProviders struct {
@@ -90,7 +90,7 @@ func (p *fakeProviders) Serve(
 	function string,
 	args string,
 	built model.Context,
-	chain contract.ContextChain,
+	chain bound.ContextChain,
 ) (
 	result string,
 	err error,
@@ -299,7 +299,7 @@ func TestInteropCallCarriesTheDerivedKey(t *testing.T) {
 	caller := c.Action(sampleCall(), origin.User())
 	request := contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`, Ordinal: 2}
 
-	_, err := interop.Call(context.Background(), caller, contract.ContextChain{}, request)
+	_, err := interop.Call(context.Background(), caller, bound.ContextChain{}, request)
 
 	require.NoError(t, err)
 	require.Equal(t, idempotency.Key("key-1/interop-2"), providers.served[0].built.IdempotencyKey)
@@ -326,7 +326,7 @@ func TestInteropCallWrapsGrantStoreFailures(t *testing.T) {
 	caller := c.Action(sampleCall(), origin.User())
 	request := contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
-	_, err := interop.Call(context.Background(), caller, contract.ContextChain{}, request)
+	_, err := interop.Call(context.Background(), caller, bound.ContextChain{}, request)
 
 	require.ErrorIs(t, err, broken)
 }
@@ -335,7 +335,7 @@ func chainOf(
 	t *testing.T,
 	members []extension.ID,
 ) (
-	chain contract.ContextChain,
+	chain bound.ContextChain,
 ) {
 	t.Helper()
 	for _, member := range members {

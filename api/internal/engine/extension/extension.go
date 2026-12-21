@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
@@ -159,7 +160,7 @@ func (e *extension) serve(
 	function string,
 	args string,
 	built model.Context,
-	chain contract.ContextChain,
+	chain bound.ContextChain,
 ) (
 	result string,
 	err error,
@@ -168,7 +169,7 @@ func (e *extension) serve(
 	if err != nil {
 		return "", err
 	}
-	return exports.Serve(contract.BindChain(ctx, chain), iface, function, args, built)
+	return exports.Serve(bound.BindChain(ctx, chain), iface, function, args, built)
 }
 
 func (e *extension) disableAll(

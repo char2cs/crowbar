@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
@@ -64,9 +65,9 @@ func (m *ExportMigrator) run(
 	if err != nil {
 		return err
 	}
-	bounded, cancel := Within(ctx, built)
+	bounded, cancel := bound.Within(ctx, built)
 	defer cancel()
-	return settledText(request.Instance.Call(Bind(bounded, built), exportMigrate, request.From))
+	return settledText(request.Instance.Call(bound.Bind(bounded, built), exportMigrate, request.From))
 }
 
 func (m *ExportMigrator) context(

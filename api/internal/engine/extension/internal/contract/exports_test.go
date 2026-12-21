@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
@@ -42,7 +42,7 @@ func (f *fakeInstance) Call(
 	err error,
 ) {
 	call := recordedCall{export: export, args: args}
-	call.bound, call.wasBound = contract.Bound(ctx)
+	call.bound, call.wasBound = bound.Bound(ctx)
 	call.deadline, call.hasLimit = ctx.Deadline()
 	f.calls = append(f.calls, call)
 	if f.inspect != nil {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -16,7 +17,7 @@ type Router func(
 	function string,
 	args string,
 	built model.Context,
-	chain contract.ContextChain,
+	chain bound.ContextChain,
 ) (
 	result string,
 	err error,
@@ -30,7 +31,7 @@ func (r Router) Serve(
 	function string,
 	args string,
 	built model.Context,
-	chain contract.ContextChain,
+	chain bound.ContextChain,
 ) (
 	result string,
 	err error,

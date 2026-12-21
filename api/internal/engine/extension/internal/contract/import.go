@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -34,9 +35,9 @@ func (i *InteropImport) Call(
 	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
-	caller, found := Bound(ctx)
+	caller, found := bound.Bound(ctx)
 	if !found {
-		return outcome.Failed[string](fault.Failed{Reason: NoCallContext}), nil
+		return outcome.Failed[string](fault.Failed{Reason: bound.NoCallContext}), nil
 	}
 	request := InteropRequest{
 		Consumer: i.owner,
@@ -45,7 +46,7 @@ func (i *InteropImport) Call(
 		Args:     args,
 		Ordinal:  i.states.NextOrdinal(ctx),
 	}
-	answered, callErr := i.interop.Call(ctx, caller, BoundChain(ctx), request)
+	answered, callErr := i.interop.Call(ctx, caller, bound.BoundChain(ctx), request)
 	return importResult(answered, callErr), nil
 }
 

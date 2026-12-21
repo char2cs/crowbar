@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -103,7 +103,7 @@ func TestServeContext(t *testing.T) {
 			c := newContract()
 			caller := c.Action(sampleCall(), root)
 
-			built, next, err := c.Serve(caller, tt.consumer, tt.ordinal, contract.ContextChain{})
+			built, next, err := c.Serve(caller, tt.consumer, tt.ordinal, bound.ContextChain{})
 
 			require.NoError(t, err)
 			require.Equal(t, 1, next.Depth())

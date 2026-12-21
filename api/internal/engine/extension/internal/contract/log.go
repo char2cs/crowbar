@@ -5,12 +5,11 @@ import (
 	"fmt"
 	"log/slog"
 
-	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
-
-	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -50,7 +49,7 @@ func (l *Log) Write(
 		return nil
 	}
 	trace := ""
-	if built, bound := Bound(ctx); bound {
+	if built, inCall := bound.Bound(ctx); inCall {
 		trace = built.TraceID.String()
 	}
 	l.logger.Log(ctx, slogLevel(level), msg, extensionAttribute, l.owner.String(), traceAttribute, trace)

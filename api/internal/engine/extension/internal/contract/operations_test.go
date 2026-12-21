@@ -5,18 +5,17 @@ import (
 	"encoding/json"
 	"testing"
 
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const opID = "op-7"
@@ -135,7 +134,7 @@ func (r *opsRig) api() *contract.Operations {
 
 func (r *opsRig) ctx() context.Context {
 	built := model.Context{SpaceID: spaceID, Origin: origin.User(), IdempotencyKey: callKey}
-	return contract.Bind(context.Background(), built)
+	return bound.Bind(context.Background(), built)
 }
 
 func (r *opsRig) open(

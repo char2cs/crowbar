@@ -46,7 +46,7 @@ func (t *Threads) authorize(
 	call model.Context,
 	err error,
 ) {
-	call, err = bound(ctx)
+	call, err = boundCall(ctx)
 	if err != nil {
 		return model.Context{}, err
 	}

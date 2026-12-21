@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -32,9 +33,9 @@ func (e *Exports) Slot(
 		}
 		wired = append(wired, one)
 	}
-	bounded, cancel := Within(ctx, builts[0])
+	bounded, cancel := bound.Within(ctx, builts[0])
 	defer cancel()
-	results, err := e.instance.Call(Bind(bounded, builts[0]), exportSlot, surface, wired)
+	results, err := e.instance.Call(bound.Bind(bounded, builts[0]), exportSlot, surface, wired)
 	if err != nil {
 		return nil, err
 	}

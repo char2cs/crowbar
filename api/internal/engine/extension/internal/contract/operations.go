@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -60,7 +61,7 @@ func (o *Operations) start(
 	started witoperations.Operation,
 	err error,
 ) {
-	call, err := bound(ctx)
+	call, err := boundCall(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -87,15 +88,15 @@ func (o *Operations) start(
 	return &operationHandle{id: string(id), ports: o.ports}, nil
 }
 
-func bound(
+func boundCall(
 	ctx context.Context,
 ) (
 	call model.Context,
 	err error,
 ) {
-	call, found := Bound(ctx)
+	call, found := bound.Bound(ctx)
 	if !found {
-		return model.Context{}, fault.Failed{Reason: NoCallContext}
+		return model.Context{}, fault.Failed{Reason: bound.NoCallContext}
 	}
 	return call, nil
 }

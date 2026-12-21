@@ -4,16 +4,15 @@ import (
 	"context"
 	"testing"
 
-	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-
-	"github.com/stretchr/testify/require"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witinterop "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/interop"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func newInteropImport(
@@ -28,7 +27,7 @@ func boundCall(
 	t *testing.T,
 ) context.Context {
 	t.Helper()
-	return contract.Bind(context.Background(), userContext(t))
+	return bound.Bind(context.Background(), userContext(t))
 }
 
 func TestInteropImportCall(t *testing.T) {
@@ -86,7 +85,7 @@ func TestInteropImportCarriesTheBoundChain(t *testing.T) {
 	chain, err := descend([]extension.ID{"outer"})
 	require.NoError(t, err)
 
-	_, err = imported.Call(contract.BindChain(boundCall(t), chain), forge, "pull-request-for", `{}`)
+	_, err = imported.Call(bound.BindChain(boundCall(t), chain), forge, "pull-request-for", `{}`)
 
 	require.NoError(t, err)
 	require.Equal(t, 3, providers.served[0].chain.Depth())

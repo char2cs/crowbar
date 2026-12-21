@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 )
 
@@ -33,7 +34,7 @@ func (s *Settings) Get(
 		return nil, nil
 	}
 	spaceID := ""
-	if built, bound := Bound(ctx); bound {
+	if built, inCall := bound.Bound(ctx); inCall {
 		spaceID = built.SpaceID
 	}
 	value, found, err := s.reader.Get(ctx, parsed, spaceID)

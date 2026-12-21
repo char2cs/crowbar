@@ -30,7 +30,7 @@ func (t *Threads) get(
 	wired wittypes.ThreadInfo,
 	err error,
 ) {
-	call, err := bound(ctx)
+	call, err := boundCall(ctx)
 	if err != nil {
 		return wittypes.ThreadInfo{}, err
 	}
@@ -80,7 +80,7 @@ func (t *Threads) list(
 	listed []wittypes.ThreadInfo,
 	err error,
 ) {
-	call, err := bound(ctx)
+	call, err := boundCall(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -146,7 +146,7 @@ func (tt testThreadsListCase) run(t *testing.T) {
 
 func TestThreadsListInsideMigrateHasNoSpace(t *testing.T) {
 	rig := newThreadsRig()
-	ctx := contract.Bind(context.Background(), model.Context{Origin: migrateOriginOf(t), IdempotencyKey: callKey})
+	ctx := bound.Bind(context.Background(), model.Context{Origin: migrateOriginOf(t), IdempotencyKey: callKey})
 
 	result, err := rig.api().List(ctx, rigFolderKey)
 

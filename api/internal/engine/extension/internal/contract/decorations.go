@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
@@ -33,9 +34,9 @@ func (d *Decorations) key(
 	key subject.Key,
 	err error,
 ) {
-	built, bound := Bound(ctx)
-	if !bound {
-		return key, fault.Failed{Reason: NoCallContext}
+	built, inCall := bound.Bound(ctx)
+	if !inCall {
+		return key, fault.Failed{Reason: bound.NoCallContext}
 	}
 	converted, err := decorationTarget(target, built.SpaceID)
 	if err != nil {

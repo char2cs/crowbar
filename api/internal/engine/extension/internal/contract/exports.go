@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
@@ -50,8 +51,8 @@ func (e *Exports) enterWith(
 	if err != nil {
 		return ctx, func() {}, wired, err
 	}
-	bounded, cancel := Within(ctx, built)
-	return withState(Bind(bounded, built), state), cancel, wired, nil
+	bounded, cancel := bound.Within(ctx, built)
+	return withState(bound.Bind(bounded, built), state), cancel, wired, nil
 }
 
 func first[T any](

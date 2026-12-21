@@ -1,20 +1,19 @@
-package contract_test
+package bound_test
 
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 func descend(
 	path []extension.ID,
 ) (
-	chain contract.ContextChain,
+	chain bound.ContextChain,
 	err error,
 ) {
 	for _, extension := range path {

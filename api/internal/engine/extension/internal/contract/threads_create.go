@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -96,7 +97,7 @@ func (t *Threads) hops(
 	}
 	depth = t.ports.Chain.Depth(ctx, call.ThreadID) + 1
 	if depth > ceiling.InteropChainDepth {
-		return 0, verdict.Denied{Denial: verdict.Refused{Reason: loopReason}}
+		return 0, verdict.Denied{Denial: verdict.Refused{Reason: bound.LoopReason}}
 	}
 	return depth, nil
 }

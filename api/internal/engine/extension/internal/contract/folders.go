@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
@@ -26,9 +27,9 @@ func (f *Folders) call(
 	built model.Context,
 	err error,
 ) {
-	built, found := Bound(ctx)
+	built, found := bound.Bound(ctx)
 	if !found {
-		return model.Context{}, fault.Failed{Reason: NoCallContext}
+		return model.Context{}, fault.Failed{Reason: bound.NoCallContext}
 	}
 	return built, nil
 }

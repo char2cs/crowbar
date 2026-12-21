@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -99,9 +100,9 @@ func (c *Constraints) owned(
 	if !isFolder {
 		return folder.Folder{}, built, fault.Invalid{Reason: folderTargetOnly}
 	}
-	built, bound := Bound(ctx)
-	if !bound {
-		return folder.Folder{}, built, fault.Failed{Reason: NoCallContext}
+	built, inCall := bound.Bound(ctx)
+	if !inCall {
+		return folder.Folder{}, built, fault.Failed{Reason: bound.NoCallContext}
 	}
 	owned, err = ownedFolder(ctx, c.ports.Folders, c.owner, built.SpaceID, named.Value)
 	return owned, built, err

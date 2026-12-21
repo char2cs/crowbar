@@ -1,3 +1,3 @@
-package contract
+package bound
 
 type contextBoundKey struct{}

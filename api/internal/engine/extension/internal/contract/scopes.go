@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
@@ -35,10 +36,10 @@ func (c *Contract) Serve(
 	caller model.Context,
 	consumer extension.ID,
 	ordinal int,
-	chain ContextChain,
+	chain bound.ContextChain,
 ) (
 	built model.Context,
-	next ContextChain,
+	next bound.ContextChain,
 	err error,
 ) {
 	next, err = chain.Descend(consumer)

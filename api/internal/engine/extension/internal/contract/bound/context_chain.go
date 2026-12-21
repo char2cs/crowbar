@@ -1,4 +1,4 @@
-package contract
+package bound
 
 import (
 	"slices"
@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
-const loopReason = "loop"
+const LoopReason = "loop"
 
 type ContextChain struct {
 	members []extension.ID
@@ -27,7 +27,7 @@ func (c ContextChain) Descend(
 	capped := len(c.members) >= ceiling.InteropChainDepth
 	repeated := slices.Contains(c.members, extension)
 	if capped || repeated {
-		return c, verdict.Denied{Denial: verdict.Refused{Reason: loopReason}}
+		return c, verdict.Denied{Denial: verdict.Refused{Reason: LoopReason}}
 	}
 	return ContextChain{members: append(slices.Clone(c.members), extension)}, nil
 }

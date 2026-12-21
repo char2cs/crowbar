@@ -50,6 +50,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -1197,7 +1198,7 @@ func TestProviderRouter(t *testing.T) {
 			tt.prepare(t, r)
 
 			result, err := extension.NewProviders(t, r.ext).Serve(
-				context.Background(), demoID, tt.lane, "demo.iface", "fn", "{}", model.Context{Origin: origin.User()}, contract.ContextChain{},
+				context.Background(), demoID, tt.lane, "demo.iface", "fn", "{}", model.Context{Origin: origin.User()}, bound.ContextChain{},
 			)
 
 			require.ErrorIs(t, err, tt.wantErr)
