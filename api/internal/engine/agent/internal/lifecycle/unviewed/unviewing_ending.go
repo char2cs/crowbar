@@ -18,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type unviewing struct {
+type unviewingEnding struct {
 	store      port.Ledger
 	locks      exclusion.Locks
 	live       table.Table[runnerexit.Exit]
@@ -35,18 +35,18 @@ func NewUnviewing(
 	background presence.Background,
 	unviewed ViewedState,
 ) Unviewing {
-	return &unviewing{
+	return &unviewingEnding{
 		store: store, locks: locks, live: live, ender: ender, background: background, unviewed: unviewed,
 	}
 }
 
-func (e *unviewing) Viewed(
+func (e *unviewingEnding) Viewed(
 	threadID string,
 ) {
 	e.unviewed.Remove(threadID)
 }
 
-func (e *unviewing) Unviewed(
+func (e *unviewingEnding) Unviewed(
 	ctx context.Context,
 	threadID string,
 ) {
@@ -56,7 +56,7 @@ func (e *unviewing) Unviewed(
 	})
 }
 
-func (e *unviewing) Changed(
+func (e *unviewingEnding) Changed(
 	threadID string,
 	st ledger.State,
 ) {
@@ -68,7 +68,7 @@ func (e *unviewing) Changed(
 	})
 }
 
-func (e *unviewing) ending(
+func (e *unviewingEnding) ending(
 	ctx context.Context,
 	threadID string,
 ) {
@@ -82,7 +82,7 @@ func (e *unviewing) ending(
 	}
 }
 
-func (e *unviewing) decide(
+func (e *unviewingEnding) decide(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -118,7 +118,7 @@ func (e *unviewing) decide(
 	return view.Runner, true
 }
 
-func (e *unviewing) atRest(
+func (e *unviewingEnding) atRest(
 	ctx context.Context,
 	threadID string,
 ) (
