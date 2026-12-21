@@ -73,7 +73,12 @@ func (tt testCallStateReplaysKeyedWritesOnARepeatedCallCase) run(
 	ledger := &memoryLedger{entries: map[keyed.Key]rememberedWrite{}}
 	states := callstate.NewCallStates()
 	ran := 0
-	run := func(context.Context) ([]byte, error) {
+	run := func(
+		context.Context,
+	) (
+		[]byte,
+		error,
+	) {
 		ran++
 		return []byte("made"), nil
 	}

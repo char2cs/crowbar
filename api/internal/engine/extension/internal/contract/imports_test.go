@@ -92,25 +92,6 @@ func TestImportsAnswerThroughTheHost(t *testing.T) {
 	require.Equal(t, []loghost.LogStatusLine{{Text: "Ready"}}, rig.statuses.Lines(gitOwner))
 }
 
-func TestImportsKeepPerCallStateAcrossRepeatedCalls(t *testing.T) {
-	rig := newImportsRig(t)
-	instance := &inspectingInstance{results: []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{}}}
-	instance.inspect = func(ctx context.Context) {
-		got, err := rig.host.Operations.Start(ctx, "git.merge", "Merge", nil, nil)
-		require.NoError(t, err)
-		require.False(t, got.Failed)
-	}
-	exports := rig.contract.Calling.Exports(instance)
-	built := rig.contract.Scoping.Action(sampleCall(), origin.User())
-
-	for range 2 {
-		_, err := exports.Actions.Action(context.Background(), "a", built, "{}")
-		require.NoError(t, err)
-	}
-
-	require.Equal(t, 1, rig.starter.started)
-}
-
 type inspectingInstance struct {
 	results []any
 	inspect func(ctx context.Context)

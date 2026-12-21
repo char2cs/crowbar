@@ -66,11 +66,26 @@ func (f *fakeInstance) Close(context.Context) error { return nil }
 
 type discardLedger struct{}
 
-func (discardLedger) Replay(context.Context, keyed.Key, []byte) ([]byte, bool, error) {
+func (discardLedger) Replay(
+	context.Context,
+	keyed.Key,
+	[]byte,
+) (
+	[]byte,
+	bool,
+	error,
+) {
 	return nil, false, nil
 }
 
-func (discardLedger) Remember(context.Context, keyed.Key, []byte, []byte) error { return nil }
+func (discardLedger) Remember(
+	context.Context,
+	keyed.Key,
+	[]byte,
+	[]byte,
+) error {
+	return nil
+}
 
 func newContract() contract.Contract {
 	return contract.New(fixedClock{now: epoch()}, discardLedger{})
