@@ -4,6 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -16,12 +19,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 )
 
 type retireRecorder struct {
-	Live    live.RunnerLive
+	Live    table.Table[runlive.RunnerExit]
 	Retired chan string
 	Marked  chan string
 	exiting chan bool

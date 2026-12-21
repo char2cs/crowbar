@@ -6,11 +6,14 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
@@ -19,7 +22,7 @@ const promptEvent = "prompt"
 type Session interface {
 	Establish(
 		ctx context.Context,
-		conn *live.RunnerConn,
+		conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 		runnerID string,
 		providerID string,
 		tctx template.Values,
@@ -30,12 +33,12 @@ type Session interface {
 }
 
 type session struct {
-	conns  live.RunnerConns
+	conns  registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	losses runnerdep.Losses
 }
 
 func NewSession(
-	conns live.RunnerConns,
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	losses runnerdep.Losses,
 ) Session {
 	return &session{conns: conns, losses: losses}
@@ -43,7 +46,7 @@ func NewSession(
 
 func (s *session) Establish(
 	ctx context.Context,
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	runnerID string,
 	providerID string,
 	tctx template.Values,

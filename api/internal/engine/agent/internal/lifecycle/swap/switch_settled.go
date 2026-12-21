@@ -4,9 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 )
 
 type SwitchSettled interface {
@@ -18,11 +19,11 @@ type SwitchSettled interface {
 }
 
 type switchSettled struct {
-	live live.RunnerLive
+	live table.Table[runlive.RunnerExit]
 }
 
 func NewSwitchSettled(
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 ) SwitchSettled {
 	return &switchSettled{live: live}
 }

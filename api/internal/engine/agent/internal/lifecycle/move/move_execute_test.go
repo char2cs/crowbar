@@ -5,6 +5,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -25,7 +28,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/unviewedfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
 )
 
@@ -40,7 +42,7 @@ func (p fakeMovePrepares) PrepareOf(
 }
 
 type fakeMoveEnder struct {
-	Live  live.RunnerLive
+	Live  table.Table[runlive.RunnerExit]
 	Err   error
 	quits []string
 }

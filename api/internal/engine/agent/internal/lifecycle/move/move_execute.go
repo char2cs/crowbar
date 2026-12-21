@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -16,7 +19,6 @@ import (
 	asynxmodels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -33,7 +35,7 @@ type Execute interface {
 type execute struct {
 	holds    lease.Holds
 	store    port.Ledger
-	live     live.RunnerLive
+	live     table.Table[runlive.RunnerExit]
 	ender    Ender
 	prepares Prepares
 	due      due.Emit
@@ -44,7 +46,7 @@ type execute struct {
 func NewExecute(
 	holds lease.Holds,
 	store port.Ledger,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	ender Ender,
 	prepares Prepares,
 	due due.Emit,

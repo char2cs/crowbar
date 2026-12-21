@@ -5,6 +5,9 @@ import (
 	"errors"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -14,7 +17,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
@@ -32,7 +34,7 @@ type SpawnFailure interface {
 
 type spawnFailure struct {
 	store  port.Ledger
-	live   live.RunnerLive
+	live   table.Table[runlive.RunnerExit]
 	ender  process.Closing
 	losses runnerdep.Losses
 	touch  progress.Snapshots
@@ -40,7 +42,7 @@ type spawnFailure struct {
 
 func NewSpawnFailure(
 	store port.Ledger,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	ender process.Closing,
 	losses runnerdep.Losses,
 	touch progress.Snapshots,

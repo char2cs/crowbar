@@ -12,8 +12,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 )
 
 type FakeSwitcher struct {
@@ -46,7 +44,7 @@ func (FakeSnapshots) Touch(
 func LiveWith(
 	t *testing.T,
 	runners []model.Runner,
-) live.RunnerLive {
+) table.Table[runlive.RunnerExit] {
 	t.Helper()
 	live := table.NewTable[runlive.RunnerExit]()
 	for _, runner := range runners {

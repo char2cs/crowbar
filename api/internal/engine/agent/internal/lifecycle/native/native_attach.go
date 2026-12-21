@@ -5,6 +5,10 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
@@ -13,7 +17,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -29,7 +32,7 @@ type Attach interface {
 	Fork(
 		ctx context.Context,
 		runner model.Runner,
-		conn *live.RunnerConn,
+		conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 		tctx template.Values,
 		argv []string,
 		onExit func(int, string),
@@ -37,7 +40,7 @@ type Attach interface {
 }
 
 type attach struct {
-	conns     live.RunnerConns
+	conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	attached  binding.Attached[*spawn.AliasDescriptor]
 	surfaces  presence.Surfaces
 	running   presence.Running
@@ -51,7 +54,7 @@ type attach struct {
 }
 
 func NewAttach(
-	conns live.RunnerConns,
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	attached binding.Attached[*spawn.AliasDescriptor],
 	surfaces presence.Surfaces,
 	running presence.Running,
@@ -91,7 +94,7 @@ func (a *attach) Attach(
 func (a *attach) plan(
 	ctx context.Context,
 	runner model.Runner,
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 ) (
 	argv []string,
 	tctx template.Values,
@@ -115,7 +118,7 @@ func (a *attach) plan(
 func (a *attach) Fork(
 	ctx context.Context,
 	runner model.Runner,
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	tctx template.Values,
 	argv []string,
 	onExit func(int, string),

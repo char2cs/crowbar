@@ -3,11 +3,16 @@ package process
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -26,16 +31,16 @@ type Handover interface {
 }
 
 type handover struct {
-	conns    live.RunnerConns
+	conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	attached binding.Attached[*spawn.AliasDescriptor]
-	live     live.RunnerLive
+	live     table.Table[runlive.RunnerExit]
 	exits    runnerdep.RunnerExits
 }
 
 func NewHandover(
-	conns live.RunnerConns,
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	attached binding.Attached[*spawn.AliasDescriptor],
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	exits runnerdep.RunnerExits,
 ) Handover {
 	return &handover{conns: conns, attached: attached, live: live, exits: exits}

@@ -6,6 +6,10 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
@@ -14,7 +18,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -22,16 +25,16 @@ import (
 type ender struct {
 	terminal port.Terminal
 	attached binding.Attached[*spawn.AliasDescriptor]
-	conns    live.RunnerConns
-	live     live.RunnerLive
+	conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
+	live     table.Table[runlive.RunnerExit]
 	exits    runnerdep.RunnerExits
 }
 
 func NewEnder(
 	terminal port.Terminal,
 	attached binding.Attached[*spawn.AliasDescriptor],
-	conns live.RunnerConns,
-	live live.RunnerLive,
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
+	live table.Table[runlive.RunnerExit],
 	exits runnerdep.RunnerExits,
 ) (
 	Ending,

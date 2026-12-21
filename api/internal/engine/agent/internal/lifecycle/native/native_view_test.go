@@ -5,6 +5,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
@@ -31,7 +35,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/processfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/surfacefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
@@ -156,8 +159,8 @@ func (n *nativeTransport) ForSurface(
 }
 
 type nativeWorld struct {
-	Live       live.RunnerLive
-	Conns      live.RunnerConns
+	Live       table.Table[runlive.RunnerExit]
+	Conns      registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	attached   binding.Attached[*spawn.AliasDescriptor]
 	surfaces   presence.Surfaces
 	running    presence.Running
@@ -170,7 +173,7 @@ type nativeWorld struct {
 	attach     native.Attach
 	detach     native.Detach
 	view       native.View
-	conn       *live.RunnerConn
+	conn       *link.Conn[protocol.Conn, *spawn.AliasDescriptor]
 }
 
 func newNativeWorld(

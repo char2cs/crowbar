@@ -16,7 +16,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/processfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -24,7 +23,7 @@ import (
 
 func newEnder(
 	term *processfix.FakeTerminal,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	exits *processfix.FakeExits,
 ) enderRoles {
 	ending, displacing, closing := process.NewEnder(term, binding.NewAttached[*spawn.AliasDescriptor](), connfix.NewConns(), live, exits)

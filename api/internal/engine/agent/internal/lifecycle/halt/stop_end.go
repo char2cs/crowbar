@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
@@ -13,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/haltdep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 )
 
 type StopEnd interface {
@@ -28,7 +30,7 @@ type stopEnd struct {
 	parks  exclusion.Parks
 	locks  exclusion.Locks
 	phases progress.Phases
-	live   live.RunnerLive
+	live   table.Table[runlive.RunnerExit]
 	stale  StopStale
 	runner StopRunner
 	ender  haltdep.StopEnder
@@ -38,7 +40,7 @@ func NewStopEnd(
 	parks exclusion.Parks,
 	locks exclusion.Locks,
 	phases progress.Phases,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	stale StopStale,
 	runner StopRunner,
 	ender haltdep.StopEnder,

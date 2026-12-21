@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
@@ -17,7 +19,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -33,7 +34,7 @@ type Detach interface {
 }
 
 type detach struct {
-	live      live.RunnerLive
+	live      table.Table[runlive.RunnerExit]
 	attached  binding.Attached[*spawn.AliasDescriptor]
 	surfaces  presence.Surfaces
 	running   presence.Running
@@ -46,7 +47,7 @@ type detach struct {
 }
 
 func NewDetach(
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	attached binding.Attached[*spawn.AliasDescriptor],
 	surfaces presence.Surfaces,
 	running presence.Running,

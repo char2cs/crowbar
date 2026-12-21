@@ -4,11 +4,12 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 )
 
 type Chat interface {
@@ -24,7 +25,7 @@ type Chat interface {
 type chat struct {
 	holds    lease.Holds
 	phases   progress.Phases
-	live     live.RunnerLive
+	live     table.Table[runlive.RunnerExit]
 	provider Provider
 	switcher ProviderSwitcher
 }
@@ -32,7 +33,7 @@ type chat struct {
 func NewChat(
 	holds lease.Holds,
 	phases progress.Phases,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	provider Provider,
 	switcher ProviderSwitcher,
 ) Chat {

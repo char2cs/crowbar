@@ -3,6 +3,12 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
@@ -34,7 +40,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile"
@@ -119,8 +124,8 @@ type Stages struct {
 }
 
 type Live struct {
-	Table      live.RunnerLive
-	Conns      live.RunnerConns
+	Table      table.Table[runlive.RunnerExit]
+	Conns      registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	Surfaces   presence.Surfaces
 	Attached   binding.Attached[*spawn.AliasDescriptor]
 	Locks      exclusion.Locks

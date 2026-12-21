@@ -6,6 +6,9 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 
@@ -17,7 +20,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
 )
 
@@ -78,7 +80,7 @@ type sessionHarness struct {
 	settler   *fakeSettler
 	retirer   *sessionfix.FakeRetirer
 	ender     *sessionfix.FakeEnder
-	Live      live.RunnerLive
+	Live      table.Table[runlive.RunnerExit]
 	sessions  session.ResumeSessions
 }
 

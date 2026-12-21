@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
@@ -35,7 +37,7 @@ type View interface {
 
 type view struct {
 	holds      lease.Holds
-	live       live.RunnerLive
+	live       table.Table[runlive.RunnerExit]
 	attached   binding.Attached[*spawn.AliasDescriptor]
 	background presence.Background
 	handover   process.Handover
@@ -45,7 +47,7 @@ type view struct {
 
 func NewView(
 	holds lease.Holds,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	attached binding.Attached[*spawn.AliasDescriptor],
 	background presence.Background,
 	handover process.Handover,

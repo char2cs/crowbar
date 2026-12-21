@@ -4,13 +4,15 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -29,7 +31,7 @@ type Pump interface {
 		ctx context.Context,
 		runnerID string,
 		providerID string,
-		conn *live.RunnerConn,
+		conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	)
 }
 
@@ -53,7 +55,7 @@ func (p *pump) Run(
 	ctx context.Context,
 	runnerID string,
 	providerID string,
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 ) {
 	go p.consume(ctx, runnerID, providerID, conn)
 }
@@ -62,7 +64,7 @@ func (p *pump) consume(
 	ctx context.Context,
 	runnerID string,
 	providerID string,
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 ) {
 	defer p.loss.Lost(ctx, conn, runnerID)
 	for event := range conn.Driver.Events() {
@@ -74,7 +76,7 @@ func (p *pump) handle(
 	ctx context.Context,
 	runnerID string,
 	providerID string,
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	event protocol.ApidriverEvent,
 ) {
 	reply, ask, err := p.hooks.Hook(ctx, runnerID, providerID, event.Canonical, event.Raw)
@@ -98,7 +100,7 @@ func (p *pump) refuseUnrecorded(
 	ctx context.Context,
 	runnerID string,
 	providerID string,
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	event protocol.ApidriverEvent,
 ) {
 	if event.AskID != nil {
@@ -110,7 +112,7 @@ func (p *pump) awaitAndReply(
 	ctx context.Context,
 	runnerID string,
 	providerID string,
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	event protocol.ApidriverEvent,
 	ask string,
 ) {
@@ -129,7 +131,7 @@ func (p *pump) refuse(
 	ctx context.Context,
 	runnerID string,
 	providerID string,
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	event protocol.ApidriverEvent,
 	reason string,
 ) {
@@ -151,7 +153,7 @@ func (p *pump) refuse(
 func (p *pump) write(
 	ctx context.Context,
 	runnerID string,
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	event protocol.ApidriverEvent,
 	reply []byte,
 ) {

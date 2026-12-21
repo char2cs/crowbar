@@ -10,19 +10,18 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/surfacefix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
-func NewConns() live.RunnerConns {
-	return registry.NewConns[*live.RunnerConn]()
+func NewConns() registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]] {
+	return registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]()
 }
 
 func NewConn(
 	t *testing.T,
-) *live.RunnerConn {
+) *link.Conn[protocol.Conn, *spawn.AliasDescriptor] {
 	t.Helper()
 	return NewConnServing(t, func(*peer.LinePeer) {})
 }
@@ -30,7 +29,7 @@ func NewConn(
 func NewConnServing(
 	t *testing.T,
 	serve func(linePeer *peer.LinePeer),
-) *live.RunnerConn {
+) *link.Conn[protocol.Conn, *spawn.AliasDescriptor] {
 	t.Helper()
 	d := surfacefix.ShippedDescriptor(t, "codex")
 	in, out, linePeer := peer.StdioPipe(t)
@@ -60,7 +59,7 @@ func serveHandshake(
 
 func NewFailingConn(
 	t *testing.T,
-) *live.RunnerConn {
+) *link.Conn[protocol.Conn, *spawn.AliasDescriptor] {
 	t.Helper()
 	d := surfacefix.ShippedDescriptor(t, "codex")
 	in, out, linePeer := peer.StdioPipe(t)

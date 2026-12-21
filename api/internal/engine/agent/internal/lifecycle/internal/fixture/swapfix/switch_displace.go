@@ -3,11 +3,12 @@ package swapfix
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 )
 
 type FakeSwitchEnder struct {
-	Live    live.RunnerLive
+	Live    table.Table[runlive.RunnerExit]
 	Marked  []string
 	Quit    []string
 	QuitErr error

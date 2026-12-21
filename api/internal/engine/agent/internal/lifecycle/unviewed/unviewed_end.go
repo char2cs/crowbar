@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -12,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -33,7 +35,7 @@ type End interface {
 type end struct {
 	store      port.Ledger
 	locks      exclusion.Locks
-	live       live.RunnerLive
+	live       table.Table[runlive.RunnerExit]
 	ender      Ender
 	background presence.Background
 	unviewed   Set
@@ -42,7 +44,7 @@ type end struct {
 func NewEnd(
 	store port.Ledger,
 	locks exclusion.Locks,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	ender Ender,
 	background presence.Background,
 	unviewed Set,

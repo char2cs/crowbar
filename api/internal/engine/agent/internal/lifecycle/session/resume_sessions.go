@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -15,7 +18,6 @@ import (
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -43,7 +45,7 @@ type resumeSessions struct {
 	retirer   runnerdep.TurnRetirer
 	ender     runner.Ender
 	agents    port.HookAgents
-	live      live.RunnerLive
+	live      table.Table[runlive.RunnerExit]
 	touch     progress.Snapshots
 }
 
@@ -53,7 +55,7 @@ func NewResumeSessions(
 	retirer runnerdep.TurnRetirer,
 	ender runner.Ender,
 	agents port.HookAgents,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	touch progress.Snapshots,
 ) ResumeSessions {
 	return &resumeSessions{

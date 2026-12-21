@@ -7,6 +7,9 @@ import (
 	"maps"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
@@ -23,7 +26,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
@@ -50,7 +52,7 @@ type spawnAssemble struct {
 	planner    launch.SpawnPlanner
 	transport  apiserve.Transport
 	injections spawnport.SpawnInjections
-	live       live.RunnerLive
+	live       table.Table[runlive.RunnerExit]
 	surfaces   presence.Surfaces
 	divider    workdir.RunnerDivider
 	abandon    abandon.SpawnAbandon
@@ -62,7 +64,7 @@ func NewSpawnAssemble(
 	planner launch.SpawnPlanner,
 	transport apiserve.Transport,
 	injections spawnport.SpawnInjections,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	surfaces presence.Surfaces,
 	divider workdir.RunnerDivider,
 	abandon abandon.SpawnAbandon,

@@ -5,6 +5,12 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
@@ -15,7 +21,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -34,8 +39,8 @@ type SpawnFork interface {
 
 type spawnFork struct {
 	terminal port.Terminal
-	conns    live.RunnerConns
-	live     live.RunnerLive
+	conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
+	live     table.Table[runlive.RunnerExit]
 	exits    runnerdep.RunnerExits
 	abandon  abandon.SpawnAbandon
 	teardown abandon.SpawnTeardown
@@ -46,8 +51,8 @@ type spawnFork struct {
 
 func NewSpawnFork(
 	terminal port.Terminal,
-	conns live.RunnerConns,
-	live live.RunnerLive,
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
+	live table.Table[runlive.RunnerExit],
 	exits runnerdep.RunnerExits,
 	abandon abandon.SpawnAbandon,
 	teardown abandon.SpawnTeardown,

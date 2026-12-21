@@ -16,7 +16,6 @@ import (
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -29,7 +28,7 @@ type Reconcile interface {
 
 type reconcile struct {
 	forget  Forget
-	live    live.RunnerLive
+	live    table.Table[runlive.RunnerExit]
 	store   port.Ledger
 	losses  runnerdep.Losses
 	retirer runnerdep.TurnRetirer
@@ -38,7 +37,7 @@ type reconcile struct {
 
 func NewReconcile(
 	forget Forget,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	store port.Ledger,
 	losses runnerdep.Losses,
 	retirer runnerdep.TurnRetirer,

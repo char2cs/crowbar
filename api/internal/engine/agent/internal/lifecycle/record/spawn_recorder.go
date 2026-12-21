@@ -7,6 +7,9 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -21,7 +24,6 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -38,7 +40,7 @@ type SpawnRecorder interface {
 
 type spawnRecorder struct {
 	store     port.Ledger
-	live      live.RunnerLive
+	live      table.Table[runlive.RunnerExit]
 	records   spawnport.SpawnRecords
 	retirer   runnerdep.TurnRetirer
 	divider   workdir.RunnerDivider
@@ -51,7 +53,7 @@ type spawnRecorder struct {
 
 func NewSpawnRecorder(
 	store port.Ledger,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	records spawnport.SpawnRecords,
 	retirer runnerdep.TurnRetirer,
 	divider workdir.RunnerDivider,

@@ -5,6 +5,10 @@ import (
 	"errors"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
@@ -14,7 +18,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -22,14 +25,14 @@ import (
 
 type losses struct {
 	store port.Ledger
-	live  live.RunnerLive
-	conns live.RunnerConns
+	live  table.Table[runlive.RunnerExit]
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 }
 
 func NewLosses(
 	store port.Ledger,
-	live live.RunnerLive,
-	conns live.RunnerConns,
+	live table.Table[runlive.RunnerExit],
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 ) runnerdep.Losses {
 	return &losses{store: store, live: live, conns: conns}
 }

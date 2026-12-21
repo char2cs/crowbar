@@ -4,10 +4,15 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
 )
 
@@ -31,18 +36,18 @@ type RunnerExitHandler interface {
 
 type runnerExitHandler struct {
 	reconcile Reconcile
-	live      live.RunnerLive
+	live      table.Table[runlive.RunnerExit]
 	locks     ledgerlock.Locker
 	dirs      runnerdep.Dirs
-	conns     live.RunnerConns
+	conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 }
 
 func NewRunnerExitHandler(
 	reconcile Reconcile,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	locks ledgerlock.Locker,
 	dirs runnerdep.Dirs,
-	conns live.RunnerConns,
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 ) RunnerExitHandler {
 	return &runnerExitHandler{reconcile: reconcile, live: live, locks: locks, dirs: dirs, conns: conns}
 }

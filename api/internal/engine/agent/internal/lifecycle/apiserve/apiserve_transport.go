@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
@@ -16,7 +18,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
@@ -113,7 +114,7 @@ func (t *transport) apply(
 
 func (t *transport) injectResumeContext(
 	ctx context.Context,
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	runnerID string,
 	tctx template.Values,
 	resumeContext string,

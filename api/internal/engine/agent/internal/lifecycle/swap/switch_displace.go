@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swapdep"
 )
 
@@ -23,13 +25,13 @@ type SwitchDisplace interface {
 }
 
 type switchDisplace struct {
-	live    live.RunnerLive
+	live    table.Table[runlive.RunnerExit]
 	orphans SwitchOrphans
 	ender   swapdep.SwitchEnder
 }
 
 func NewSwitchDisplace(
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	orphans SwitchOrphans,
 	ender swapdep.SwitchEnder,
 ) SwitchDisplace {

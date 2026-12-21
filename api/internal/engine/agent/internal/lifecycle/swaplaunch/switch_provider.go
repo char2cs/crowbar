@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swapdep"
 )
@@ -27,7 +29,7 @@ type SwitchProvider interface {
 type switchProvider struct {
 	holds    lease.Holds
 	phases   progress.Phases
-	live     live.RunnerLive
+	live     table.Table[runlive.RunnerExit]
 	surfaces swapdep.SwitchSurface
 	locked   resume.ProviderSwitcher
 }
@@ -35,7 +37,7 @@ type switchProvider struct {
 func NewSwitchProvider(
 	holds lease.Holds,
 	phases progress.Phases,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	surfaces swapdep.SwitchSurface,
 	locked resume.ProviderSwitcher,
 ) SwitchProvider {

@@ -4,25 +4,27 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 )
 
 type Launcher[D any] struct {
-	Live     live.RunnerLive
+	Live     table.Table[runlive.RunnerExit]
 	phases   progress.Phases
 	provider resume.Provider
 	carrier  Carrier[D]
 }
 
 func NewLauncher[D any](
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 	phases progress.Phases,
 	provider resume.Provider,
 	carrier Carrier[D],

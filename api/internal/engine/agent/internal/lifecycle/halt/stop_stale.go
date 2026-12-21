@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -20,12 +22,12 @@ type StopStale interface {
 
 type stopStale struct {
 	store port.Ledger
-	live  live.RunnerLive
+	live  table.Table[runlive.RunnerExit]
 }
 
 func NewStopStale(
 	store port.Ledger,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 ) StopStale {
 	return &stopStale{store: store, live: live}
 }

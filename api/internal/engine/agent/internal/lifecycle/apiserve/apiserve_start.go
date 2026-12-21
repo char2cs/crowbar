@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
@@ -17,7 +19,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiproc"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -37,7 +38,7 @@ type Start interface {
 		d *spawn.AliasDescriptor,
 		tctx template.Values,
 	) (
-		conn *live.RunnerConn,
+		conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 		connCtx context.Context,
 		err error,
 	)
@@ -46,7 +47,7 @@ type Start interface {
 type start struct {
 	cfg     spawnsite.SpawnConfig
 	plan    spawnstep.SpawnSelectionPlan
-	conns   live.RunnerConns
+	conns   registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	origins apiproc.ApiserveOrigins
 	bin     port.BinPath
 }
@@ -54,7 +55,7 @@ type start struct {
 func NewStart(
 	cfg spawnsite.SpawnConfig,
 	plan spawnstep.SpawnSelectionPlan,
-	conns live.RunnerConns,
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	origins apiproc.ApiserveOrigins,
 	bin port.BinPath,
 ) Start {
@@ -67,7 +68,7 @@ func (s *start) Start(
 	d *spawn.AliasDescriptor,
 	tctx template.Values,
 ) (
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	connCtx context.Context,
 	err error,
 ) {
@@ -93,7 +94,7 @@ func (s *start) serve(
 	argv []string,
 	origin protocol.ApidriverOrigin,
 ) (
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	connCtx context.Context,
 	err error,
 ) {
@@ -119,7 +120,7 @@ func (s *start) dial(
 	tctx template.Values,
 	origin protocol.ApidriverOrigin,
 ) (
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	connCtx context.Context,
 	err error,
 ) {
@@ -145,7 +146,7 @@ func (s *start) register(
 	kill func(),
 	driver protocol.Conn,
 ) (
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	connCtx context.Context,
 ) {
 	connCtx, cancel := context.WithCancel(context.Background())

@@ -4,7 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 
@@ -22,7 +25,7 @@ func TestSpawnAbandonAbandon(t *testing.T) {
 	injections := &abandonfix.FakeInjections{}
 	surfaces := presence.NewSurfaces()
 	surfaces.Set("r1", "chat")
-	abandon := abandon.NewSpawnAbandon(registry.NewConns[*live.RunnerConn](), injections, surfaces, dirs)
+	abandon := abandon.NewSpawnAbandon(registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]](), injections, surfaces, dirs)
 	abandon.Abandon(context.Background(), "r1", spawnsite.SpawnPaths{Home: "h", TmpDir: "tmp"})
 	require.Equal(t, []string{"r1"}, injections.Forgot)
 	require.Equal(t, []string{"tmp"}, dirs.Reaped)

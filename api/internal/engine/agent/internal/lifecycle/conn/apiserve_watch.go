@@ -1,7 +1,10 @@
 package conn
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 )
 
 type ApiserveWatch interface {
@@ -12,11 +15,11 @@ type ApiserveWatch interface {
 }
 
 type apiserveWatch struct {
-	conns live.RunnerConns
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 }
 
 func NewApiserveWatch(
-	conns live.RunnerConns,
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 ) ApiserveWatch {
 	return &apiserveWatch{conns: conns}
 }

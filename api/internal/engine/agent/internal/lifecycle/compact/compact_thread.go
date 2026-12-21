@@ -4,6 +4,13 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 
@@ -11,7 +18,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 )
 
 const compactStartEvent = "compact_start"
@@ -27,16 +33,16 @@ type thread struct {
 	capabilities capability.CapabilitiesContext
 	calls        invoke.CapabilitiesCalls
 	prompts      invoke.CapabilitiesPrompts
-	live         live.RunnerLive
-	conns        live.RunnerConns
+	live         table.Table[runlive.RunnerExit]
+	conns        registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 }
 
 func NewThread(
 	capabilities capability.CapabilitiesContext,
 	calls invoke.CapabilitiesCalls,
 	prompts invoke.CapabilitiesPrompts,
-	live live.RunnerLive,
-	conns live.RunnerConns,
+	live table.Table[runlive.RunnerExit],
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 ) Thread {
 	return &thread{capabilities: capabilities, calls: calls, prompts: prompts, live: live, conns: conns}
 }

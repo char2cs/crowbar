@@ -4,11 +4,14 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/haltdep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -24,7 +27,7 @@ type StopInterrupter interface {
 }
 
 type stopInterrupter struct {
-	conns       live.RunnerConns
+	conns       registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	descriptors spawnport.SpawnDescriptors
 	calls       invoke.CapabilitiesCalls
 	terminal    port.Terminal
@@ -32,7 +35,7 @@ type stopInterrupter struct {
 }
 
 func NewStopInterrupter(
-	conns live.RunnerConns,
+	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	descriptors spawnport.SpawnDescriptors,
 	calls invoke.CapabilitiesCalls,
 	terminal port.Terminal,
@@ -62,7 +65,7 @@ func (i *stopInterrupter) For(
 }
 
 func (i *stopInterrupter) api(
-	conn *live.RunnerConn,
+	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	runner model.Runner,
 	d *spawn.AliasDescriptor,
 ) func(context.Context) {

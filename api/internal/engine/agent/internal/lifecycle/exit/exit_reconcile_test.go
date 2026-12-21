@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -23,7 +25,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/reconcilefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 )
 
@@ -40,7 +41,7 @@ type exitReconcileCase struct {
 
 type exitRig struct {
 	reconcile exit.Reconcile
-	Live      live.RunnerLive
+	Live      table.Table[runlive.RunnerExit]
 	Store     *preparefix.FakeLedger
 	retirer   *sessionfix.FakeRetirer
 	answers   *fakeReleases

@@ -4,12 +4,14 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 )
 
 const shellStopEvent = "shell_stop"
@@ -28,13 +30,13 @@ type Text interface {
 type text struct {
 	capabilities capability.CapabilitiesContext
 	calls        invoke.CapabilitiesCalls
-	live         live.RunnerLive
+	live         table.Table[runlive.RunnerExit]
 }
 
 func NewText(
 	capabilities capability.CapabilitiesContext,
 	calls invoke.CapabilitiesCalls,
-	live live.RunnerLive,
+	live table.Table[runlive.RunnerExit],
 ) Text {
 	return &text{capabilities: capabilities, calls: calls, live: live}
 }

@@ -5,6 +5,10 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
@@ -35,7 +39,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/record"
@@ -113,8 +116,8 @@ type spawnHarness struct {
 	Terminal  *processfix.FakeTerminal
 	Dirs      *renderfix.FakeDirs
 	Exits     *processfix.FakeExits
-	Conns     live.RunnerConns
-	Live      live.RunnerLive
+	Conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
+	Live      table.Table[runlive.RunnerExit]
 	Wake      *fakeWake
 	Carried   *fakeCarried
 	Injection *abandonfix.FakeInjections
