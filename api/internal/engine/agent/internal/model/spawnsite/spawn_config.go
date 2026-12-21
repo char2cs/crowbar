@@ -1,4 +1,4 @@
-package render
+package spawnsite
 
 type SpawnConfig struct {
 	Home           string

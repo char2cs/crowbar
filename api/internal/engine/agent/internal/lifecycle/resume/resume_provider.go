@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 )
 
 var ErrChatProviderUnknown = fmt.Errorf("%w", problem.New(

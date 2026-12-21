@@ -6,16 +6,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
 )
 
 type SpawnAbandon interface {
 	Abandon(
 		ctx context.Context,
 		runnerID string,
-		site render.SpawnPaths,
+		site spawnsite.SpawnPaths,
 	)
 }
 
@@ -38,7 +38,7 @@ func NewSpawnAbandon(
 func (a *spawnAbandon) Abandon(
 	ctx context.Context,
 	runnerID string,
-	site render.SpawnPaths,
+	site spawnsite.SpawnPaths,
 ) {
 	a.conns.Drop(runnerID)
 	a.injections.Forget(runnerID)

@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 )
 
 type Emit interface {

@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )

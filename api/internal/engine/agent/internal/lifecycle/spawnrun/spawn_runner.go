@@ -15,8 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/assemble"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 )
 
 type SpawnRunner interface {

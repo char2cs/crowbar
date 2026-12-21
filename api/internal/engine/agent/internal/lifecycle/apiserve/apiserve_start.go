@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 
@@ -15,7 +16,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiproc"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
@@ -43,7 +43,7 @@ type Start interface {
 }
 
 type start struct {
-	cfg     render.SpawnConfig
+	cfg     spawnsite.SpawnConfig
 	plan    surface.SpawnSelectionPlan
 	conns   live.RunnerConns
 	origins apiproc.ApiserveOrigins
@@ -51,7 +51,7 @@ type start struct {
 }
 
 func NewStart(
-	cfg render.SpawnConfig,
+	cfg spawnsite.SpawnConfig,
 	plan surface.SpawnSelectionPlan,
 	conns live.RunnerConns,
 	origins apiproc.ApiserveOrigins,

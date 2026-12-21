@@ -7,9 +7,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swapdep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 

@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 

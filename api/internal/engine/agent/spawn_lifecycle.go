@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
 )
 
 type spawnLifecycle struct {
@@ -28,7 +29,7 @@ func newSpawnLifecycle(
 	live := root.live
 	touch := snapshotTouch{root: root}
 	lookup := root.lookup
-	cfg := render.SpawnConfig{
+	cfg := spawnsite.SpawnConfig{
 		Home:           ports.Home,
 		DaemonHost:     ports.DaemonHost,
 		CrowbarBin:     ports.CrowbarBin,

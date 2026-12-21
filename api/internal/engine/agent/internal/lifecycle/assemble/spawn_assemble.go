@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
@@ -21,9 +22,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
@@ -118,9 +119,9 @@ func (a *spawnAssemble) Run(
 func (a *spawnAssemble) contextOf(
 	prepared prepare.SpawnPrepared,
 	selection modelselection.Selection,
-) render.SpawnContext {
+) spawnsite.SpawnContext {
 	d := prepared.Descriptor
-	return render.SpawnContext{
+	return spawnsite.SpawnContext{
 		Record:          prepared.Pre.Record,
 		ProviderID:      prepared.ProviderID,
 		RunnerID:        prepared.RunnerID,

@@ -3,7 +3,7 @@ package record
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 )
 
 type spawnRefusedInStartup struct {

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
 
 	"github.com/stretchr/testify/require"
 
@@ -12,23 +13,23 @@ import (
 )
 
 func TestSpawnRenderRender(t *testing.T) {
-	cfg := render.SpawnConfig{Home: t.TempDir(), DaemonHost: "127.0.0.1:1", CrowbarBin: "crowbar"}
+	cfg := spawnsite.SpawnConfig{Home: t.TempDir(), DaemonHost: "127.0.0.1:1", CrowbarBin: "crowbar"}
 	tests := []struct {
 		name       string
-		in         render.SpawnContext
+		in         spawnsite.SpawnContext
 		wantInject bool
 		wantRelay  string
 	}{
 		{
 			name:       "fresh spawn injects context",
-			in:         render.SpawnContext{RunnerID: "r1", RelayID: "rl", Threads: "threads"},
+			in:         spawnsite.SpawnContext{RunnerID: "r1", RelayID: "rl", Threads: "threads"},
 			wantInject: true,
 			wantRelay:  "relay-rl",
 		},
-		{name: "plain resume injects nothing", in: render.SpawnContext{RunnerID: "r1", Resuming: true}},
+		{name: "plain resume injects nothing", in: spawnsite.SpawnContext{RunnerID: "r1", Resuming: true}},
 		{
 			name:       "resume with a carried conversation injects",
-			in:         render.SpawnContext{RunnerID: "r1", Resuming: true, Conversation: "history"},
+			in:         spawnsite.SpawnContext{RunnerID: "r1", Resuming: true, Conversation: "history"},
 			wantInject: true,
 		},
 	}

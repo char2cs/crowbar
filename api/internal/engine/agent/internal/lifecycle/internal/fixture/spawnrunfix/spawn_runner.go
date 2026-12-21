@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
@@ -148,7 +149,7 @@ func (h *spawnHarness) Wire(
 	t *testing.T,
 ) {
 	t.Helper()
-	cfg := render.SpawnConfig{Home: h.home, DaemonHost: "127.0.0.1:1", CrowbarBin: "crowbar", NoAPITransport: !h.ApiTransport}
+	cfg := spawnsite.SpawnConfig{Home: h.home, DaemonHost: "127.0.0.1:1", CrowbarBin: "crowbar", NoAPITransport: !h.ApiTransport}
 	descriptors := shippedDescriptors{source: descriptor.New(t.TempDir())}
 	surfaces := presence.NewSurfaces()
 	divider := workdir.NewRunnerDivider(h.Store)

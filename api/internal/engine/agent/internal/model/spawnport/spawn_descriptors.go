@@ -3,7 +3,7 @@ package spawnport
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
 type SpawnDescriptors interface {
@@ -11,7 +11,7 @@ type SpawnDescriptors interface {
 		ctx context.Context,
 		providerID string,
 	) (
-		*spawn.AliasDescriptor,
+		*descriptor.Descriptor,
 		error,
 	)
 }
