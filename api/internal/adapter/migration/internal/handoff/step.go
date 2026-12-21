@@ -7,20 +7,23 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffrecord"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffscan"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func Impl(
 	src Sources,
 ) (
-	impl migrate.Impl,
+	impl apply.Impl,
 ) {
-	return migrate.Impl{Apply: func(
+	return apply.Impl{Apply: func(
 		ctx context.Context,
-		env migrate.Env,
-		_ *migrate.Checkpoints,
+		env step.Env,
+		_ *savepoint.Checkpoints,
 	) (
-		migrate.Counts,
+		tally.Counts,
 		error,
 	) {
 		return handoff(ctx, src, env)
@@ -30,16 +33,16 @@ func Impl(
 func handoff(
 	ctx context.Context,
 	src Sources,
-	env migrate.Env,
+	env step.Env,
 ) (
-	total migrate.Counts,
+	total tally.Counts,
 	err error,
 ) {
 	records, err := handoffRecords(ctx, src, env)
 	if err != nil {
 		return nil, err
 	}
-	total = migrate.Counts{}
+	total = tally.Counts{}
 	for _, record := range records {
 		value, err := json.Marshal(record.Value)
 		if err != nil {
@@ -56,7 +59,7 @@ func handoff(
 func handoffRecords(
 	ctx context.Context,
 	src Sources,
-	env migrate.Env,
+	env step.Env,
 ) (
 	records []handoffrecord.Record,
 	err error,

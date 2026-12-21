@@ -9,15 +9,18 @@ import (
 	"github.com/stretchr/testify/require"
 
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
 func ended(
 	t *testing.T,
 	requestID string,
-) ledger.Row {
+) ledgerrow.Row {
 	t.Helper()
-	return mustRow(t, ledger.KindTurnEnded, "T-"+requestID, ledger.TurnEnded{Status: "done"})
+	return mustRow(t, ledgerrow.KindTurnEnded, "T-"+requestID, ledgerturn.Ended{Status: "done"})
 }
 
 func turns(
@@ -54,7 +57,7 @@ func TestWindow_PullsInATurnStillOpenOrNamedInsideIt(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(3), kept, "an open turn's rows come whole, and every row after them")
 
-	late := mustRow(t, ledger.KindAssistantText, "T-r2", ledger.AssistantText{MessageID: "m", Index: -1, Text: "late"})
+	late := mustRow(t, ledgerrow.KindAssistantText, "T-r2", message.AssistantText{MessageID: "m", Index: -1, Text: "late"})
 	late.Scope = "sub-1"
 	_, _, err = s.Append(t.Context(), "c1", prompt(t, "r5", "r5"), started(t, "r5"), late)
 	require.NoError(t, err)
@@ -123,7 +126,7 @@ func TestWindow_APreviewCapCountsABulkyRowAtItsPreviewSize(t *testing.T) {
 	for i := 1; i <= 4; i++ {
 		id := "r" + string(rune('0'+i))
 		_, _, err := s.Append(t.Context(), "c1", prompt(t, id, id), started(t, id),
-			mustRow(t, ledger.KindReasoning, "T-"+id, ledger.Reasoning{Text: text}), ended(t, id))
+			mustRow(t, ledgerrow.KindReasoning, "T-"+id, message.Reasoning{Text: text}), ended(t, id))
 		require.NoError(t, err)
 	}
 
@@ -142,7 +145,7 @@ func TestRegression_WindowCountsABulkyToolOutputAtItsPreviewSize(t *testing.T) {
 	for i := 1; i <= 4; i++ {
 		id := "r" + string(rune('0'+i))
 		_, _, err := s.Append(t.Context(), "c1", prompt(t, id, id), started(t, id),
-			mustRow(t, ledger.KindToolCall, "T-"+id, ledger.ToolCall{ToolID: id, Phase: ledger.ToolPost, Output: out}), ended(t, id))
+			mustRow(t, ledgerrow.KindToolCall, "T-"+id, ledgertool.Call{ToolID: id, Phase: ledgertool.Post, Output: out}), ended(t, id))
 		require.NoError(t, err)
 	}
 

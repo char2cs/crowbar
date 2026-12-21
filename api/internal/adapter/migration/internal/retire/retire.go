@@ -15,6 +15,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 const (
@@ -38,41 +44,41 @@ func retiredLogs() (
 }
 
 func Impl() (
-	impl migrate.Impl,
+	impl apply.Impl,
 ) {
-	return migrate.Impl{Apply: applyRetire}
+	return apply.Impl{Apply: applyRetire}
 }
 
 func Plan(
 	_ context.Context,
-	env migrate.Env,
+	env migratestep.Env,
 ) (
-	plan migrate.Plan,
+	plan change.Plan,
 	err error,
 ) {
 	files, err := retirable(env, func(
 		key string,
 	) (
-		migrate.Note,
+		tally.Note,
 		bool,
 	) {
 		note, ok := env.Notes[key]
 		return note, ok
 	})
 	if err != nil || len(files) == 0 {
-		return migrate.Plan{}, err
+		return change.Plan{}, err
 	}
-	return migrate.Plan{Actions: []migrate.Action{{
-		Kind: migrate.Delete, Subject: retireSubject, Count: int64(len(files)),
+	return change.Plan{Actions: []change.Action{{
+		Kind: change.Delete, Subject: retireSubject, Count: int64(len(files)),
 	}}}, nil
 }
 
 func applyRetire(
 	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
+	env migratestep.Env,
+	cp *savepoint.Checkpoints,
 ) (
-	counts migrate.Counts,
+	counts tally.Counts,
 	err error,
 ) {
 	files, err := retirable(env, cp.Noted)
@@ -90,7 +96,7 @@ func applyRetire(
 	) {
 		return same[rel]
 	}
-	counts = migrate.Counts{}
+	counts = tally.Counts{}
 	for _, file := range files {
 		if err := retireOne(ctx, env, cp, file, held, counts); err != nil {
 			return counts, err
@@ -102,17 +108,17 @@ func applyRetire(
 
 func retireOne(
 	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
+	env migratestep.Env,
+	cp *savepoint.Checkpoints,
 	file retireFile,
 	held func(rel string) bool,
-	counts migrate.Counts,
+	counts tally.Counts,
 ) (
 	err error,
 ) {
 	if file.verify && !held(file.rel) {
 		env.Log.WarnContext(ctx, retireScope+": kept a legacy file the backup does not hold as it is", "file", file.rel)
-		if err := cp.Note(file.rel, migrate.Note{Detail: file.stamp}); err != nil {
+		if err := cp.Note(file.rel, tally.Note{Detail: file.stamp}); err != nil {
 			return err
 		}
 		counts["kept_files"]++
@@ -128,13 +134,13 @@ func retireOne(
 }
 
 func retirable(
-	env migrate.Env,
-	noted func(key string) (migrate.Note, bool),
+	env migratestep.Env,
+	noted func(key string) (tally.Note, bool),
 ) (
 	files []retireFile,
 	err error,
 ) {
-	ledgerStep := migrate.ID{Number: step.ChatLedger, Name: step.ChatLedgerName}
+	ledgerStep := ident.ID{Number: step.ChatLedger, Name: step.ChatLedgerName}
 	settled := chatledger.Settled(env.History.Marks(ledgerStep), env.History.Notes(ledgerStep))
 	if !env.History.CompletedAt(step.LegacyLayout) || !settled {
 		return nil, nil
@@ -275,7 +281,7 @@ func retireFileOf(
 }
 
 func backedUp(
-	env migrate.Env,
+	env migratestep.Env,
 	files []retireFile,
 ) (
 	same map[string]bool,

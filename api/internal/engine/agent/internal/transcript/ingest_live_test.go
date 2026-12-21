@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
@@ -30,7 +30,7 @@ func TestRowLive_AnUnrecordedDraftIsSnapshotAndSalvagedOnExit(
 	assert.Equal(t, "partial words", frames[0].Text)
 	require.NoError(t, err)
 	require.Len(t, exit, 1)
-	assert.Equal(t, "partial words", BodyOf[ledger.AssistantText](t, exit[0]).Text)
+	assert.Equal(t, "partial words", BodyOf[ledgermessage.AssistantText](t, exit[0]).Text)
 }
 
 func TestRowLive_ADraftOfAnotherRunnerIsNotSalvaged(

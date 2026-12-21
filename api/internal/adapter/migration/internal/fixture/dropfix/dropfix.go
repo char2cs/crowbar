@@ -16,7 +16,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyoperation"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -66,12 +68,12 @@ func RunDrop(
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = migrate.Impl{Apply: spacefix.SkipStep}
+		impls[number] = apply.Impl{Apply: spacefix.SkipStep}
 	}
 	impls[step.SplitViewDB] = movefix.SplitAway(t, h)
 	impls[step.Drop] = drop.Impl(source, destination)

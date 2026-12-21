@@ -1,7 +1,7 @@
 package handoffrecord
 
 import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 const (
@@ -20,5 +20,5 @@ const (
 type Record struct {
 	Key    string
 	Value  any
-	Counts migrate.Counts
+	Counts migratetally.Counts
 }

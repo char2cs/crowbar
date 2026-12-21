@@ -12,7 +12,9 @@ import (
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/legacyworld"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
 
@@ -48,7 +50,7 @@ func (u Migration) Run(
 	t *testing.T,
 ) error {
 	t.Helper()
-	sess, err := legacy.Begin(ctx, u.Home, migrate.Options{Version: "v-test"})
+	sess, err := legacy.Begin(ctx, u.Home, migratesetting.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := u.world.Impls(sessionsOf(u.Recorder))
@@ -64,7 +66,7 @@ func (u Migration) Reported(
 	counts legacyworld.ReportCounts,
 ) {
 	t.Helper()
-	total := migrate.Counts{}
+	total := tally.Counts{}
 	for _, runs := range migratetest.Applied(t, u.Home) {
 		for _, step := range runs {
 			total.Add(step)

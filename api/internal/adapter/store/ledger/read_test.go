@@ -5,12 +5,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerrunner "github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -46,8 +47,8 @@ func TestRead_ABlobRefIsInUseWhileAToolCallCarriesIt(t *testing.T) {
 		input,
 		result string,
 	) {
-		r, err := ledger.NewRow(ledger.KindToolCall, "T1", "", ledger.ToolCall{
-			ToolID: "tool-1", Phase: ledger.ToolPost, InputRef: input, ResultRef: result,
+		r, err := ledgerrow.NewRow(ledgerrow.KindToolCall, "T1", "", ledgertool.Call{
+			ToolID: "tool-1", Phase: ledgertool.Post, InputRef: input, ResultRef: result,
 		})
 		require.NoError(t, err)
 		_, _, err = s.Append(ctx, chatID, r)
@@ -77,8 +78,8 @@ func TestRead_RefsInUseChecksABatchInOnePass(t *testing.T) {
 		input,
 		result string,
 	) {
-		r, err := ledger.NewRow(ledger.KindToolCall, "T1", "", ledger.ToolCall{
-			ToolID: "tool-1", Phase: ledger.ToolPost, InputRef: input, ResultRef: result,
+		r, err := ledgerrow.NewRow(ledgerrow.KindToolCall, "T1", "", ledgertool.Call{
+			ToolID: "tool-1", Phase: ledgertool.Post, InputRef: input, ResultRef: result,
 		})
 		require.NoError(t, err)
 		_, _, err = s.Append(ctx, chatID, r)
@@ -120,7 +121,7 @@ func TestRead_ARunnersStartNamesItsChatUntilTheChatIsForgotten(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
 	for chatID, runnerID := range map[string]string{"c1": "r1", "c2": "r12"} {
-		r, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", ledger.RunnerStarted{RunnerID: runnerID, Provider: "p1"})
+		r, err := ledgerrow.NewRow(ledgerrow.KindRunnerStarted, "", "", ledgerrunner.Started{RunnerID: runnerID, Provider: "p1"})
 		require.NoError(t, err)
 		_, _, err = s.Append(ctx, chatID, r)
 		require.NoError(t, err)
@@ -143,15 +144,15 @@ func TestRead_BlobRefsSkipsRowsThatAreNotToolCallsAndToolCallsItCannotDecode(t *
 	s, err := ledgerstore.Open(t.Context(), db, clock)
 	require.NoError(t, err)
 	ctx := context.Background()
-	call, err := ledger.NewRow(ledger.KindToolCall, "T1", "", ledger.ToolCall{
-		ToolID: "tool-1", Phase: ledger.ToolPost, InputRef: "sha256:in",
+	call, err := ledgerrow.NewRow(ledgerrow.KindToolCall, "T1", "", ledgertool.Call{
+		ToolID: "tool-1", Phase: ledgertool.Post, InputRef: "sha256:in",
 	})
 	require.NoError(t, err)
 	_, _, err = s.Append(ctx, "c1", prompt(t, "r1", "a"), call)
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(
 		`INSERT INTO chat_ledger (chat_id, seq, kind, turn_id, scope, at, body) VALUES (?, 3, ?, '', '', 0, ?)`,
-		"c1", string(ledger.KindToolCall), []byte("not json"),
+		"c1", string(ledgerrow.KindToolCall), []byte("not json"),
 	).Error)
 
 	refs, err := s.BlobRefs(ctx, "c1")
@@ -171,7 +172,7 @@ func TestRead_AStoredRowItCannotScanIsUnreadableForItsChatOnly(t *testing.T) {
 	require.NoError(t, db.Exec(`UPDATE chat_ledger SET at = 'not-a-time' WHERE chat_id = 'c1'`).Error)
 
 	_, err = s.Read(ctx, "c1", 0, 0)
-	require.ErrorIs(t, err, ledger.ErrUnreadableRow)
+	require.ErrorIs(t, err, ledgerrow.ErrUnreadable)
 	assert.Equal(t, problem.Unavailable, problem.CodeOf(err))
 	rows, err := s.Read(ctx, "c2", 0, 0)
 	require.NoError(t, err)

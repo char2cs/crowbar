@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 const FileName = "chat_ledger.db"
@@ -53,9 +54,9 @@ func (s *Store) Subscribe(fn Subscriber) {
 func (s *Store) Do(
 	ctx context.Context,
 	chatID string,
-	decide func(ledger.State) ([]ledger.Row, error),
+	decide func(ledger.State) ([]ledgerrow.Row, error),
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	ledger.State,
 	error,
 ) {
@@ -88,14 +89,14 @@ func (s *Store) Do(
 func (s *Store) Append(
 	ctx context.Context,
 	chatID string,
-	rows ...ledger.Row,
+	rows ...ledgerrow.Row,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	ledger.State,
 	error,
 ) {
 	return s.Do(ctx, chatID, func(ledger.State) (
-		[]ledger.Row,
+		[]ledgerrow.Row,
 		error,
 	) {
 		return rows, nil
@@ -225,14 +226,14 @@ func (s *Store) load(
 func (s *Store) stamp(
 	chatID string,
 	cur ledger.State,
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 ) (
-	stamped []ledger.Row,
+	stamped []ledgerrow.Row,
 	next ledger.State,
 	err error,
 ) {
 	next = cur.Clone()
-	stamped = make([]ledger.Row, 0, len(rows))
+	stamped = make([]ledgerrow.Row, 0, len(rows))
 	for _, r := range rows {
 		ended, err := next.CompactionEndedBefore(r)
 		if err != nil {
@@ -250,14 +251,14 @@ func (s *Store) stamp(
 func (s *Store) place(
 	chatID string,
 	next *ledger.State,
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	for i := range rows {
 		rows[i].ChatID, rows[i].Seq, rows[i].At = chatID, next.Head()+1, fromMicros(s.clock().UnixMicro())
-		if err := ledger.Check(*next, rows[i]); err != nil {
+		if err := ledger.Check(rows[i]); err != nil {
 			return nil, fmt.Errorf("ledger: append to %s: %w", chatID, err)
 		}
 		next.Apply(rows[i])
@@ -268,7 +269,7 @@ func (s *Store) place(
 func (s *Store) commit(
 	ctx context.Context,
 	chatID string,
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 	next ledger.State,
 ) error {
 	moved := movedAway(rows)
@@ -287,7 +288,7 @@ func (s *Store) commit(
 func insertRows(
 	tx *gorm.DB,
 	chatID string,
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 	moved map[sessionKey]struct{},
 ) error {
 	for _, r := range rows {

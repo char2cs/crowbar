@@ -1,7 +1,7 @@
 package port
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
-type DeadLetter = ledger.DeadLetter
+type DeadLetter = row.DeadLetter

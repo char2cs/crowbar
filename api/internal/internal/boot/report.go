@@ -5,17 +5,17 @@ import (
 	"sync/atomic"
 
 	"github.com/char2cs/crowbar/api/internal/core/bootgate"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratesession "github.com/char2cs/crowbar/api/internal/core/migrate/session"
 )
 
 const StartingMessage = "Crowbar is starting"
 
 type Report struct {
-	session atomic.Pointer[migrate.Session]
+	session atomic.Pointer[migratesession.Session]
 }
 
 func (b *Report) Publish(
-	session *migrate.Session,
+	session *migratesession.Session,
 ) {
 	b.session.Store(session)
 }

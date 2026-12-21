@@ -14,6 +14,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -24,10 +28,10 @@ func TestThreadsImpl_CountsWhatItWroteAndWhatItSkipped(t *testing.T) {
 
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, setting.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
-	assert.Equal(t, migrate.Counts{
+	assert.Equal(t, migratetally.Counts{
 		"threads":          11,
 		"placements":       11,
 		"rehung":           1,
@@ -43,7 +47,7 @@ func TestThreadsImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 	written.FailAt, written.FailOnce = "c3", true
 
 	err := threadfix.RunThreads(t, h, corpus.Home, corpus.Chats, written)
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	require.ErrorAs(t, err, &halt)
 	require.ErrorContains(t, err, threadfix.ErrThreadRefused.Error())
 	first := len(written.Puts)
@@ -70,7 +74,7 @@ func TestThreadsImpl_ReportsWhatCannotBeRead(t *testing.T) {
 
 	err := threadfix.RunThreads(t, h, corpus.Home, folderfix.RecordedChats{Err: errChats}, written)
 
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	require.ErrorAs(t, err, &halt)
 	require.ErrorContains(t, err, errChats.Error())
 	assert.Empty(t, written.Puts)
@@ -80,12 +84,12 @@ func TestThreadsImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	corpus := threadfix.NewThreadsCorpus(t, h)
 	written := threadfix.NewRecordedThreads()
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
 	impl := thread.Impl(spacefix.SnapshotSource{Home: corpus.Home}, corpus.Chats, written)
-	counts, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
+	counts, err := impl.Apply(context.Background(), migratestep.Env{Home: h}, nil)
 
 	require.NoError(t, err)
 	assert.Empty(t, counts)

@@ -15,6 +15,10 @@ import (
 	folderpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folder"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/node"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -39,10 +43,10 @@ func TestFoldersImpl_CountsWhatItWrote(t *testing.T) {
 
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, setting.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
-	assert.Equal(t, migrate.Counts{
+	assert.Equal(t, migratetally.Counts{
 		"repo_folders":        3,
 		"worktree_folders":    5,
 		"placeholder_folders": 5,
@@ -61,7 +65,7 @@ func TestFoldersImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 	written.FailAt, written.FailOnce = "w3", true
 
 	err := folderfix.RunFolders(t, h, corpus.Home, corpus.Chats, written)
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	require.ErrorAs(t, err, &halt)
 	first := len(written.Puts)
 
@@ -94,7 +98,7 @@ func TestFoldersImpl_ReportsWhatCannotBeRead(t *testing.T) {
 
 			err := folderfix.RunFolders(t, h, corpus.Home, tt.chats(corpus), written)
 
-			var halt *migrate.Halt
+			var halt *migratehalt.Halt
 			require.ErrorAs(t, err, &halt)
 			require.ErrorContains(t, err, errChats.Error())
 			assert.Empty(t, written.Puts)
@@ -106,12 +110,12 @@ func TestFoldersImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	corpus := folderfix.NewFoldersCorpus(t, h)
 	written := folderfix.NewRecordedFolders()
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
 	impl := folderpkg.Impl(spacefix.SnapshotSource{Home: corpus.Home}, corpus.Chats, written)
-	counts, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
+	counts, err := impl.Apply(context.Background(), migratestep.Env{Home: h}, nil)
 
 	require.NoError(t, err)
 	assert.Empty(t, counts)
@@ -124,7 +128,7 @@ func TestFoldersImpl_ARerunAfterAFailureBetweenAFolderAndItsThreadWritesNothingT
 	written := folderfix.NewRecordedFolders()
 	written.FailMint = true
 
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	require.ErrorAs(t, folderfix.RunFolders(t, h, corpus.Home, corpus.Chats, written), &halt)
 
 	require.NoError(t, folderfix.RunFolders(t, h, corpus.Home, corpus.Chats, written))
@@ -154,7 +158,7 @@ func TestFoldersImpl_WritesUserFoldersBeneathOwnedFoldersAfterTheirParents(t *te
 	written := folderfix.NewRecordedFolders()
 	written.FailAt, written.FailOnce = "u3", true
 
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	require.ErrorAs(t, folderfix.RunFolders(t, h, corpus.Home, corpus.Chats, written), &halt)
 	require.NoError(t, folderfix.RunFolders(t, h, corpus.Home, corpus.Chats, written))
 

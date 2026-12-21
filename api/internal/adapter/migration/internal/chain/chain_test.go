@@ -5,23 +5,26 @@ import (
 	"errors"
 	"testing"
 
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	migratesavepoint "github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
 func countingImpl(
-	counts migrate.Counts,
+	counts migratetally.Counts,
 	err error,
 	ran *int,
-) migrate.Impl {
-	return migrate.Impl{Apply: func(
+) migrateapply.Impl {
+	return migrateapply.Impl{Apply: func(
 		context.Context,
-		migrate.Env,
-		*migrate.Checkpoints,
+		migratestep.Env,
+		*migratesavepoint.Checkpoints,
 	) (
-		migrate.Counts,
+		migratetally.Counts,
 		error,
 	) {
 		*ran++
@@ -32,14 +35,14 @@ func countingImpl(
 func TestChainImpls_SumsTheCountsOfEveryImpl(t *testing.T) {
 	var ran int
 	chained := Of(
-		countingImpl(migrate.Counts{"a": 1, "b": 2}, nil, &ran),
-		countingImpl(migrate.Counts{"a": 3}, nil, &ran),
+		countingImpl(migratetally.Counts{"a": 1, "b": 2}, nil, &ran),
+		countingImpl(migratetally.Counts{"a": 3}, nil, &ran),
 	)
 
-	total, err := chained.Apply(t.Context(), migrate.Env{}, nil)
+	total, err := chained.Apply(t.Context(), migratestep.Env{}, nil)
 
 	require.NoError(t, err)
-	assert.Equal(t, migrate.Counts{"a": 4, "b": 2}, total)
+	assert.Equal(t, migratetally.Counts{"a": 4, "b": 2}, total)
 	assert.Equal(t, 2, ran)
 }
 
@@ -48,10 +51,10 @@ func TestChainImpls_StopsAtTheFirstFailure(t *testing.T) {
 	failure := errors.New("boom")
 	chained := Of(
 		countingImpl(nil, failure, &ran),
-		countingImpl(migrate.Counts{"a": 1}, nil, &ran),
+		countingImpl(migratetally.Counts{"a": 1}, nil, &ran),
 	)
 
-	total, err := chained.Apply(t.Context(), migrate.Env{}, nil)
+	total, err := chained.Apply(t.Context(), migratestep.Env{}, nil)
 
 	require.ErrorIs(t, err, failure)
 	assert.Nil(t, total)

@@ -23,12 +23,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/plan"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/read"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/session"
+
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func kindsOf(rows []ledger.Row) (
-	kinds []ledger.Kind,
+func kindsOf(rows []row.Row) (
+	kinds []row.Kind,
 ) {
 	for _, r := range rows {
 		kinds = append(kinds, r.Kind)
@@ -38,10 +41,10 @@ func kindsOf(rows []ledger.Row) (
 
 func isUnreadableMarker(
 	t *testing.T,
-	r ledger.Row,
+	r row.Row,
 ) bool {
 	t.Helper()
-	return r.Kind == ledger.KindMarker && fixture.Body[ledger.Marker](t, r).Kind == ledger.MarkerUnreadable
+	return r.Kind == row.KindMarker && fixture.Body[ledgermarker.Marker](t, r).Kind == ledgermarker.Unreadable
 }
 
 func TestReadLegacy_ReadsWithoutWriting(t *testing.T) {
@@ -130,11 +133,11 @@ func checkLostBinding(
 	require.NoError(t, err)
 	assert.Equal(t, 1, res.LeftOut)
 	kinds := kindsOf(res.Rows)
-	assert.NotContains(t, kinds, ledger.KindSessionBound)
-	assert.Contains(t, kinds, ledger.KindTurnStarted, "the history is kept")
-	last := slices.IndexFunc(res.Rows, func(r ledger.Row) bool { return isUnreadableMarker(t, r) })
+	assert.NotContains(t, kinds, row.KindSessionBound)
+	assert.Contains(t, kinds, row.KindTurnStarted, "the history is kept")
+	last := slices.IndexFunc(res.Rows, func(r row.Row) bool { return isUnreadableMarker(t, r) })
 	require.GreaterOrEqual(t, last, 0, "the lost binding is shown")
-	assert.Equal(t, "1 legacy record could not be converted", fixture.Body[ledger.Marker](t, res.Rows[last]).Detail)
+	assert.Equal(t, "1 legacy record could not be converted", fixture.Body[ledgermarker.Marker](t, res.Rows[last]).Detail)
 }
 
 func TestReadLegacy_AConversationWithAnUnreadableTimeKeepsItsBinding(t *testing.T) {
@@ -148,11 +151,11 @@ func TestReadLegacy_AConversationWithAnUnreadableTimeKeepsItsBinding(t *testing.
 	res, err := convert.Chat(got[1], fixture.Nobody)
 	require.NoError(t, err)
 	assert.Equal(t, 1, res.LeftOut)
-	marker := fixture.RowsOf(res, ledger.KindMarker)
-	assert.Equal(t, "1 legacy record was converted only in part", fixture.Body[ledger.Marker](t, marker[len(marker)-1]).Detail)
-	bound := fixture.RowsOf(res, ledger.KindSessionBound)
+	marker := fixture.RowsOf(res, row.KindMarker)
+	assert.Equal(t, "1 legacy record was converted only in part", fixture.Body[ledgermarker.Marker](t, marker[len(marker)-1]).Detail)
+	bound := fixture.RowsOf(res, row.KindSessionBound)
 	require.Len(t, bound, 1)
-	assert.Equal(t, "S-b", fixture.Body[ledger.SessionBound](t, bound[0]).SessionID)
+	assert.Equal(t, "S-b", fixture.Body[session.Bound](t, bound[0]).SessionID)
 	assert.Len(t, res.Rows, len(fixture.Convert(t, fixture.ChatB(), fixture.Nobody).Rows)+1, "the history and a marker")
 }
 
@@ -230,7 +233,7 @@ func damageColumn(
 	t *testing.T,
 	h home.Home,
 	pristine map[string][]byte,
-	cleanB []ledger.Row,
+	cleanB []row.Row,
 	table string,
 	db string,
 	column string,
@@ -256,14 +259,14 @@ func damageColumn(
 func checkDamagedChat(
 	t *testing.T,
 	chat legacychat.Chat,
-	cleanB []ledger.Row,
+	cleanB []row.Row,
 	damaged string,
 ) {
 	t.Helper()
 	res, err := convertNoPanic(t, chat, damaged)
 	if chat.ChatID == "chat-a" {
 		require.NoError(t, err, "%s: no single cell skips the chat", damaged)
-		shown := slices.ContainsFunc(res.Rows, func(r ledger.Row) bool { return isUnreadableMarker(t, r) })
+		shown := slices.ContainsFunc(res.Rows, func(r row.Row) bool { return isUnreadableMarker(t, r) })
 		require.True(t, shown || len(chat.Unreadable) == 0, "%s: what was left out is shown", damaged)
 		require.GreaterOrEqual(t, res.LeftOut, len(chat.Unreadable), damaged)
 		require.Equal(t, res.LeftOut > 0, shown, "%s: the marker counts every record left out", damaged)

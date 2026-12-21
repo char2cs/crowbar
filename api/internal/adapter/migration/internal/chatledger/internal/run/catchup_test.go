@@ -8,8 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -21,6 +19,8 @@ import (
 	turnpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/turn"
 	fixturepkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -85,7 +85,7 @@ func TestBoot_AChatBothBuildsAddedToKeepsItsLedgerAndIsRecordedOnce(t *testing.T
 	h := testutil.FixtureHome(t)
 	fixture.WriteLegacy(t, h, fixture.ChatA())
 	fixture.Boot(t, h)
-	marker, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerStopped})
+	marker, err := ledgerrow.NewRow(ledgerrow.KindMarker, "", "", ledgermarker.Marker{Kind: ledgermarker.Stopped})
 	require.NoError(t, err)
 	fixture.AppendTo(t, h, "chat-a", marker)
 	rows := fixture.Held(t, h, "chat-a")

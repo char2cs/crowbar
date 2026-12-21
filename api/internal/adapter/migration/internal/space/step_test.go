@@ -13,6 +13,10 @@ import (
 	spacepkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -23,10 +27,10 @@ func TestSpacesImpl_CountsWhatItWrote(t *testing.T) {
 
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, setting.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
-	assert.Equal(t, migrate.Counts{
+	assert.Equal(t, migratetally.Counts{
 		"spaces":         3,
 		"rehung":         1,
 		"repo_spaces":    1,
@@ -41,7 +45,7 @@ func TestSpacesImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 	written.FailAt, written.FailOnce = "f2", true
 
 	err := spacefix.RunSpaces(t, h, spacefix.SnapshotSource{Home: spacefix.SpacesHome()}, written)
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	require.ErrorAs(t, err, &halt)
 	first := len(written.Puts)
 
@@ -62,12 +66,12 @@ func TestSpacesImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 func TestSpacesImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	written := spacefix.NewRecordedSpaces()
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
 	impl := spacepkg.Impl(spacefix.SnapshotSource{Home: spacefix.SpacesHome()}, written)
-	counts, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
+	counts, err := impl.Apply(context.Background(), migratestep.Env{Home: h}, nil)
 
 	require.NoError(t, err)
 	assert.Empty(t, counts)

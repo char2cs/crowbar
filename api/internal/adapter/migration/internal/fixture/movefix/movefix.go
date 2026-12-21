@@ -7,8 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
@@ -19,7 +17,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/move"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -42,12 +47,12 @@ func RunMoves(
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = migrate.Impl{Apply: spacefix.SkipStep}
+		impls[number] = apply.Impl{Apply: spacefix.SkipStep}
 	}
 	impls[step.SplitViewDB] = SplitAway(t, h)
 	impls[step.HandOff] = move.Impl(spacefix.SnapshotSource{Home: corpus.Home}, corpus.Chats, ledgers, threads)
@@ -57,14 +62,14 @@ func RunMoves(
 func SplitAway(
 	t *testing.T,
 	h home.Home,
-) migrate.Impl {
+) apply.Impl {
 	t.Helper()
-	return migrate.Impl{Apply: func(
+	return apply.Impl{Apply: func(
 		context.Context,
-		migrate.Env,
-		*migrate.Checkpoints,
+		migratestep.Env,
+		*savepoint.Checkpoints,
 	) (
-		migrate.Counts,
+		tally.Counts,
 		error,
 	) {
 		testutil.WriteFile(t, h, "state/store/space.db", "rows")
@@ -75,7 +80,7 @@ func SplitAway(
 func PlainMove(
 	t *testing.T,
 	to string,
-) []ledger.Row {
+) []row.Row {
 	t.Helper()
-	return []ledger.Row{handoffscanfix.LegacyMoveRow(t, 1, "req", ledger.MoveRequested, "", "", to)}
+	return []row.Row{handoffscanfix.LegacyMoveRow(t, 1, "req", ledgermove.Requested, "", "", to)}
 }

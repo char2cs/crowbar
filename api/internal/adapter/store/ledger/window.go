@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 const rowOverhead = 200
@@ -117,7 +117,7 @@ func previewBudget(spec WindowSpec) (
 		return math.MaxInt64, []string{""}
 	}
 	kinds = []string{}
-	for _, k := range ledger.PreviewKinds() {
+	for _, k := range ledgerrow.PreviewKinds() {
 		kinds = append(kinds, string(k))
 	}
 	return spec.PreviewCap, kinds

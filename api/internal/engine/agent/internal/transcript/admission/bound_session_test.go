@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
@@ -43,7 +44,7 @@ func TestConversation_AnotherSessionsEventIsForeignUnlessNested(
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, SessionID: "main", Message: "go"})
 	spawn := canonical.Event{
 		Kind: canonical.HookToolPost, SessionID: "main",
-		Tool: &tool.Event{ID: "spawn", Name: "Agent", Kind: ledger.ToolKindSubagent, SpawnsScope: "child"},
+		Tool: &tool.Event{ID: "spawn", Name: "Agent", Kind: ledgertool.KindSubagent, SpawnsScope: "child"},
 	}
 	f.DispatchOn(t, model.ChannelHooks, spawn)
 	nested := stranger

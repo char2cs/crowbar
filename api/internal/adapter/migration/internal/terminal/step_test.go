@@ -19,7 +19,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -74,12 +77,12 @@ func runTerminals(
 	destination terminal.Destination,
 ) error {
 	t.Helper()
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = migrate.Impl{Apply: spacefix.SkipStep}
+		impls[number] = migrateapply.Impl{Apply: spacefix.SkipStep}
 	}
 	impls[step.SplitViewDB] = terminal.Impl(destination)
 	return fixture.RunAll(context.Background(), sess, impls)
@@ -122,7 +125,7 @@ func TestTerminalImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 	written := newRecordedTerminals()
 	written.failPut = true
 
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	err := runTerminals(t, h, written)
 	require.ErrorAs(t, err, &halt)
 	require.ErrorContains(t, err, errTerminalRefused.Error())
@@ -139,7 +142,7 @@ func TestTerminalImpl_HaltsWhenTheDestinationIsUnavailable(t *testing.T) {
 	seedTerminalSessions(t, h)
 	written := &recordedTerminals{openErr: errTerminalOpen}
 
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	err := runTerminals(t, h, written)
 
 	require.ErrorAs(t, err, &halt)

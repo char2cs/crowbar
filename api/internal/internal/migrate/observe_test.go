@@ -5,10 +5,13 @@ import (
 	"errors"
 	"testing"
 
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	migratesavepoint "github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
 func TestObserve(t *testing.T) {
@@ -26,7 +29,7 @@ func TestObserve(t *testing.T) {
 			var facts []string
 
 			observed := Observe(recorder(&facts), stepImpls(tc.apply))
-			_, err := observed[7].Apply(t.Context(), migrate.Env{}, nil)
+			_, err := observed[7].Apply(t.Context(), migratestep.Env{}, nil)
 
 			require.ErrorIs(t, err, tc.apply)
 			assert.Equal(t, tc.facts, facts)
@@ -39,19 +42,19 @@ func TestObserveWithoutAHookLeavesTheStepAlone(t *testing.T) {
 
 	observed := Observe(nil, impls)
 
-	_, err := observed[7].Apply(t.Context(), migrate.Env{}, nil)
+	_, err := observed[7].Apply(t.Context(), migratestep.Env{}, nil)
 	require.NoError(t, err)
 }
 
 func stepImpls(
 	apply error,
-) migrate.Impls {
-	return migrate.Impls{7: {Apply: func(
+) migrateapply.Impls {
+	return migrateapply.Impls{7: {Apply: func(
 		context.Context,
-		migrate.Env,
-		*migrate.Checkpoints,
+		migratestep.Env,
+		*migratesavepoint.Checkpoints,
 	) (
-		migrate.Counts,
+		migratetally.Counts,
 		error,
 	) {
 		return nil, apply

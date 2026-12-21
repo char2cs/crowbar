@@ -3,16 +3,16 @@ package fold
 import (
 	"cmp"
 
+	messagefold "github.com/char2cs/crowbar/api/internal/domain/ledger/message/fold"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 type turnFold struct {
-	text    ledger.MessageFold
+	text    messagefold.Fold
 	Turns   map[string]*turnFact
 	runners map[string]string
 	users   []turnRowFact[prompt.UserMessage]
@@ -90,7 +90,7 @@ func (f *turnFold) applyStarted(
 func (f *turnFold) applyEnded(
 	r modelledger.Row,
 ) {
-	body, err := modelledger.DecodeBody[ledger.TurnEnded](r)
+	body, err := modelledger.DecodeBody[ledgerturn.Ended](r)
 	if err != nil {
 		return
 	}
@@ -121,12 +121,12 @@ func (f *turnFold) applyFailed(
 		})
 	}
 	t.failed = true
-	f.end(t, ledger.TurnEnded{})
+	f.end(t, ledgerturn.Ended{})
 }
 
 func (f *turnFold) end(
 	t *turnFact,
-	body ledger.TurnEnded,
+	body ledgerturn.Ended,
 ) {
 	t.effort = cmp.Or(body.Effort, t.effort)
 	if lacksRunner(t) && body.RunnerID != "" {

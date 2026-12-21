@@ -4,11 +4,12 @@ import (
 	"context"
 	"fmt"
 
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+
 	"github.com/char2cs/crowbar/api/internal/internal/migrate/internal/legacy"
 	"github.com/char2cs/crowbar/api/internal/internal/migrate/internal/writer"
 )
@@ -34,7 +35,7 @@ func Open(
 func importImpls(
 	e stack.Env,
 	in stack.Layers,
-) migrate.Impls {
+) migrateapply.Impls {
 	return Observe(e.Config.CommitHook, migration.Impls(importArgs(e, in)))
 }
 

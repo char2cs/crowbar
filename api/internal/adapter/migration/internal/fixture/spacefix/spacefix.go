@@ -15,7 +15,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -35,12 +40,12 @@ func RunSpaces(
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = migrate.Impl{Apply: SkipStep}
+		impls[number] = apply.Impl{Apply: SkipStep}
 	}
 	impls[step.Spaces] = spacepkg.Impl(source, destination)
 	return fixture.RunAll(context.Background(), sess, impls)
@@ -80,10 +85,10 @@ func SpacesHome() snapshot.Home {
 
 func SkipStep(
 	context.Context,
-	migrate.Env,
-	*migrate.Checkpoints,
+	migratestep.Env,
+	*savepoint.Checkpoints,
 ) (
-	migrate.Counts,
+	tally.Counts,
 	error,
 ) {
 	return nil, nil

@@ -8,12 +8,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/bootgate"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratesession "github.com/char2cs/crowbar/api/internal/core/migrate/session"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func current(
-	session *migrate.Session,
+	session *migratesession.Session,
 ) bootgate.Report {
 	report := &Report{}
 	report.Publish(session)
@@ -21,7 +23,7 @@ func current(
 }
 
 func TestReport_IsStartingUntilAStepStarts(t *testing.T) {
-	sess, err := migration.Begin(t.Context(), testutil.FixtureHome(t), migrate.Options{})
+	sess, err := migration.Begin(t.Context(), testutil.FixtureHome(t), setting.Options{})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 

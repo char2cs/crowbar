@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -19,7 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -257,7 +258,7 @@ func newExtensions() *extensionsFake {
 type threadsFake struct {
 	records map[string]agent.Thread
 	ready   bool
-	moves   []ledger.Move
+	moves   []ledgermove.Move
 	applied []string
 	err     error
 }
@@ -275,7 +276,7 @@ func (f *threadsFake) Get(
 func (f *threadsFake) Move(
 	_ context.Context,
 	_ string,
-	move ledger.Move,
+	move ledgermove.Move,
 ) (
 	bool,
 	error,

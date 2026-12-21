@@ -12,6 +12,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/dropfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -21,7 +24,7 @@ func TestDropImpl_CountsWhatItCarriedAndDropped(t *testing.T) {
 
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, setting.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.Equal(t, int64(2), report.Last.Counts["carried_operations"])
@@ -45,7 +48,7 @@ func TestDropImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 			tt.arm(written)
 
 			err := dropfix.RunDrop(t, h, source, written)
-			var halt *migrate.Halt
+			var halt *migratehalt.Halt
 			require.ErrorAs(t, err, &halt)
 			require.ErrorContains(t, err, tt.cause.Error())
 
@@ -74,7 +77,7 @@ func TestDropImpl_HaltsWhenTheLegacyStateCannotBeRead(t *testing.T) {
 
 			err := dropfix.RunDrop(t, h, tt.source, tt.destination)
 
-			var halt *migrate.Halt
+			var halt *migratehalt.Halt
 			require.ErrorAs(t, err, &halt)
 			require.ErrorContains(t, err, tt.cause.Error())
 			assert.Zero(t, tt.destination.Legacy)
@@ -87,7 +90,7 @@ func TestDropImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	written := dropfix.NewRecordedDrop()
 	impl := drop.Impl(dropfix.DroppedOperations{Rows: dropfix.LegacyOperations()}, written)
 
-	counts, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
+	counts, err := impl.Apply(context.Background(), migratestep.Env{Home: h}, nil)
 
 	require.NoError(t, err)
 	assert.Empty(t, counts)

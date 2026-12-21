@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 )
 
 func newMigrateCmd() (
@@ -48,7 +49,7 @@ func runMigratePlan(
 	if err != nil {
 		return fmt.Errorf("migrate: %w", err)
 	}
-	report, err := migrate.Inspect(cmd.Context(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(cmd.Context(), h, cat, migration.Implemented, setting.Options{})
 	if err != nil {
 		return fmt.Errorf("migrate: %w", err)
 	}

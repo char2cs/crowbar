@@ -7,7 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
+
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
@@ -20,7 +22,7 @@ func TestReadsTurnsACrowbarPromptIsSaidOnceItsTurnStarts(t *testing.T) {
 		RequestID: "req-1", Text: "do it", Origin: prompt.OriginCrowbar, Delivery: prompt.DeliveryRestart,
 	})
 	assert.Empty(t, b.Turns())
-	b.Add(modelledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1"})
+	b.Add(modelledger.KindTurnEnded, "T1", "", ledgerturn.Ended{Status: "done", RunnerID: "run-1"})
 	assert.Empty(t, b.Turns())
 
 	b.Add(modelledger.KindTurnStarted, "T1", "", session.TurnStarted{Provider: "p1", RunnerID: "run-1", SessionID: "s-1"})
@@ -35,9 +37,9 @@ func TestReadsTurnsACrowbarPromptIsSaidOnceItsTurnStarts(t *testing.T) {
 
 func TestReadsTurnsAHarnessPromptKeepsItsRoleAndANoteIsCrowbars(t *testing.T) {
 	b := &RowBook{T: t}
-	b.Add(modelledger.KindUserMessage, "T1", "", prompt.UserMessage{Text: "a subagent handed back", Origin: ledger.OriginHarness})
+	b.Add(modelledger.KindUserMessage, "T1", "", prompt.UserMessage{Text: "a subagent handed back", Origin: ledgerprompt.OriginHarness})
 	b.Add(modelledger.KindTurnStarted, "T1", "", session.TurnStarted{Provider: "p1"})
-	b.Add(modelledger.KindUserMessage, "N1", "", prompt.UserMessage{Text: "switched", Origin: ledger.OriginNote})
+	b.Add(modelledger.KindUserMessage, "N1", "", prompt.UserMessage{Text: "switched", Origin: ledgerprompt.OriginNote})
 
 	got := b.Turns()
 
@@ -52,7 +54,7 @@ func TestReadsTurnsAReplyWithNoStartIsItsRunnersProvider(t *testing.T) {
 	b := &RowBook{T: t}
 	b.Add(modelledger.KindRunnerStarted, "", "", runner.Started{RunnerID: "run-1", Provider: "p1"})
 	b.Say("", "m1", "done thing")
-	b.Add(modelledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1"})
+	b.Add(modelledger.KindTurnEnded, "T1", "", ledgerturn.Ended{Status: "done", RunnerID: "run-1"})
 
 	got := b.Turns()
 

@@ -10,13 +10,15 @@ import (
 
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
 func numbered(
 	chatID string,
 	start time.Time,
-	rows ...ledger.Row,
-) []ledger.Row {
+	rows ...ledgerrow.Row,
+) []ledgerrow.Row {
 	for i := range rows {
 		rows[i].ChatID, rows[i].Seq, rows[i].At = chatID, int64(i+1), start.Add(time.Duration(i)*time.Second)
 	}
@@ -29,7 +31,7 @@ func TestStore_ImportKeepsSeqAndAtAndRefusesANonEmptyChat(t *testing.T) {
 	var published int
 	s.Subscribe(func(
 		string,
-		[]ledger.Row,
+		[]ledgerrow.Row,
 		ledger.State,
 	) {
 		published++
@@ -68,11 +70,11 @@ func TestStore_ImportRefusesRowsItCannotKeepAsGiven(t *testing.T) {
 	then := time.Date(2025, 3, 4, 5, 6, 7, 0, time.UTC)
 	gap := numbered("c1", then, prompt(t, "r1", "a"), prompt(t, "r2", "b"))
 	gap[1].Seq = 3
-	malformed := numbered("c1", then, mustRow(t, ledger.KindTurnStarted, "", ledger.TurnStarted{}))
+	malformed := numbered("c1", then, mustRow(t, ledgerrow.KindTurnStarted, "", turn.Started{}))
 	foreign := numbered("c2", then, prompt(t, "r1", "a"))
 
-	for name, rows := range map[string][]ledger.Row{"gap": gap, "malformed": malformed, "another chat's": foreign} {
-		require.ErrorIs(t, s.Import(ctx, "c1", rows), ledger.ErrMalformedRow, name)
+	for name, rows := range map[string][]ledgerrow.Row{"gap": gap, "malformed": malformed, "another chat's": foreign} {
+		require.ErrorIs(t, s.Import(ctx, "c1", rows), ledgerrow.ErrMalformed, name)
 	}
 	_, _, err := s.Append(ctx, "c3", boundS(t, "p"))
 	require.NoError(t, err)
@@ -87,7 +89,7 @@ func TestStore_ImportRefusesRowsItCannotKeepAsGiven(t *testing.T) {
 func importedStore(
 	t *testing.T,
 	order []string,
-	chats map[string][]ledger.Row,
+	chats map[string][]ledgerrow.Row,
 ) *ledgerstore.Store {
 	t.Helper()
 	s := newStore(t)
@@ -99,7 +101,7 @@ func importedStore(
 
 func TestStore_ImportOfAMovedSessionReplaysInAnyChatOrder(t *testing.T) {
 	then := time.Date(2025, 3, 4, 5, 6, 7, 0, time.UTC)
-	chats := map[string][]ledger.Row{
+	chats := map[string][]ledgerrow.Row{
 		"c1": numbered("c1", then, boundS(t, "p"), gaveUpS(t, "p", "c2"), movedS(t, "p", "c2")),
 		"c2": numbered("c2", then, movedS(t, "p", "c1"), gaveUpS(t, "p", "c1")),
 		"c3": numbered("c3", then, boundS(t, "q"), gaveUpS(t, "q", "c4")),

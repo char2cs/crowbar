@@ -19,6 +19,11 @@ import (
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	migratesavepoint "github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -29,30 +34,30 @@ const createLedger = "CREATE TABLE chat_ledger (chat_id TEXT NOT NULL, seq INTEG
 func runThreadData(
 	t *testing.T,
 	h home.Home,
-	impl migrate.Impl,
+	impl migrateapply.Impl,
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = migrate.Impl{Apply: spacefix.SkipStep}
+		impls[number] = migrateapply.Impl{Apply: spacefix.SkipStep}
 	}
 	impls[step.ThreadData] = impl
 	return fixture.RunAll(context.Background(), sess, impls)
 }
 
 func crashingAfter(
-	impl migrate.Impl,
-) migrate.Impl {
-	return migrate.Impl{Apply: func(
+	impl migrateapply.Impl,
+) migrateapply.Impl {
+	return migrateapply.Impl{Apply: func(
 		ctx context.Context,
-		env migrate.Env,
-		cp *migrate.Checkpoints,
+		env migratestep.Env,
+		cp *migratesavepoint.Checkpoints,
 	) (
-		migrate.Counts,
+		migratetally.Counts,
 		error,
 	) {
 		if _, err := impl.Apply(ctx, env, cp); err != nil {
@@ -94,11 +99,11 @@ func ledgerBody(
 func lastCounts(
 	t *testing.T,
 	h home.Home,
-) migrate.Counts {
+) migratetally.Counts {
 	t.Helper()
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, setting.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	return report.Last.Counts
@@ -143,7 +148,7 @@ func TestThreadDataImpl_MovesEachThreadsDataIntoItsThreadDirectory(t *testing.T)
 	} {
 		assert.NoDirExists(t, filepath.Join(h.Root(), gone), gone)
 	}
-	assert.Equal(t, migrate.Counts{"moved_files": 5, "rewritten_refs": 0}, lastCounts(t, h))
+	assert.Equal(t, migratetally.Counts{"moved_files": 5, "rewritten_refs": 0}, lastCounts(t, h))
 }
 
 func TestThreadDataImpl_RewritesStoredAttachmentRefsInTheTranscripts(t *testing.T) {

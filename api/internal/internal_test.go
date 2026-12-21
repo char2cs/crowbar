@@ -34,6 +34,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
+	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	busport "github.com/char2cs/crowbar/api/internal/engine/bus/port"
@@ -187,8 +190,8 @@ func TestNew_HaltsOnANewerLayout(t *testing.T) {
 	health := d.get(t, "/v1/health")
 	require.Equal(t, http.StatusOK, health.status)
 	assert.Equal(t, "halted", health.Data.Status)
-	halt := detail[migrate.Halt](t, health)
-	assert.Equal(t, migrate.HaltLayoutNewer, halt.Reason)
+	halt := detail[migratehalt.Halt](t, health)
+	assert.Equal(t, migratehalt.LayoutNewer, halt.Reason)
 	assert.Equal(t, *d.Halt(), halt)
 	projects := d.get(t, "/v1/spaces")
 	assert.Equal(t, http.StatusServiceUnavailable, projects.status)
@@ -280,11 +283,11 @@ func TestNew_HaltsWhenAPlanFails(t *testing.T) {
 
 	health := d.get(t, "/v1/health")
 	assert.Equal(t, "halted", health.Data.Status)
-	halt := detail[migrate.Halt](t, health)
-	assert.Equal(t, migrate.HaltPlanFailed, halt.Reason)
+	halt := detail[migratehalt.Halt](t, health)
+	assert.Equal(t, migratehalt.PlanFailed, halt.Reason)
 	require.NotNil(t, halt.Step)
 	assert.Equal(t, "chat-ledger", halt.Step.Name)
-	sess, err := migration.Begin(t.Context(), h, migrate.Options{})
+	sess, err := migration.Begin(t.Context(), h, migratesetting.Options{})
 	if sess != nil {
 		require.NoError(t, sess.Close())
 	}
@@ -329,7 +332,7 @@ func assertHaltsHoldingHome(
 	require.NoError(t, err)
 	health := d.get(t, "/v1/health")
 	assert.Equal(t, "halted", health.Data.Status, health.raw)
-	assert.Equal(t, migrate.HaltIOFailed, detail[migrate.Halt](t, health).Reason)
+	assert.Equal(t, migratehalt.IOFailed, detail[migratehalt.Halt](t, health).Reason)
 	assertHomeStillLocked(t, h)
 }
 
@@ -348,7 +351,7 @@ func assertHomeStillLocked(
 	h home.Home,
 ) {
 	t.Helper()
-	sess, err := migration.Begin(t.Context(), h, migrate.Options{})
+	sess, err := migration.Begin(t.Context(), h, migratesetting.Options{})
 	if sess != nil {
 		require.NoError(t, sess.Close())
 	}
@@ -364,15 +367,15 @@ func TestNew_HaltsOnAHomeItCannotLock(t *testing.T) {
 	require.NoError(t, err)
 	health := d.get(t, "/v1/health")
 	assert.Equal(t, "halted", health.Data.Status, health.raw)
-	halt := detail[migrate.Halt](t, health)
-	assert.Equal(t, migrate.HaltIOFailed, halt.Reason)
+	halt := detail[migratehalt.Halt](t, health)
+	assert.Equal(t, migratehalt.IOFailed, halt.Reason)
 	assert.Contains(t, halt.Message, "create state directory")
 	assert.Equal(t, http.StatusServiceUnavailable, d.get(t, "/v1/spaces").status)
 	cancelled, cancel := context.WithCancel(t.Context())
 	cancel()
 	assert.NoError(t, d.Run(cancelled))
 	require.NoError(t, os.Remove(filepath.Join(h.Root(), "state")))
-	sess, err := migration.Begin(t.Context(), h, migrate.Options{})
+	sess, err := migration.Begin(t.Context(), h, migratesetting.Options{})
 	require.NoError(t, err, "the halted daemon holds no lock")
 	require.NoError(t, sess.Close())
 }
@@ -636,7 +639,7 @@ func requireHomeFree(
 	h home.Home,
 ) {
 	t.Helper()
-	sess, err := migration.Begin(t.Context(), h, migrate.Options{})
+	sess, err := migration.Begin(t.Context(), h, migratesetting.Options{})
 	require.NoError(t, err, "the home is free")
 	require.NoError(t, sess.Close())
 }
@@ -789,10 +792,10 @@ func TestReport_IsStartingUntilTheSessionIsPublished(t *testing.T) {
 }
 
 type progress struct {
-	Phase string     `json:"phase"`
-	Step  migrate.ID `json:"step"`
-	Index int        `json:"index"`
-	Total int        `json:"total"`
+	Phase string   `json:"phase"`
+	Step  ident.ID `json:"step"`
+	Index int      `json:"index"`
+	Total int      `json:"total"`
 }
 
 func TestReport_NamesTheStepThatIsRunning(t *testing.T) {
@@ -815,9 +818,9 @@ func TestReport_NamesTheStepThatIsRunning(t *testing.T) {
 		assert.Equal(t, http.StatusOK, health.status)
 		assert.Equal(t, "migrating", health.Data.Status, health.raw)
 	}
-	assert.Equal(t, progress{Phase: "pre-open", Step: migrate.ID{Number: 9, Name: "ledger-layout"}, Index: 1, Total: 12},
+	assert.Equal(t, progress{Phase: "pre-open", Step: ident.ID{Number: 9, Name: "ledger-layout"}, Index: 1, Total: 12},
 		detail[progress](t, healths[0]))
-	assert.Equal(t, progress{Phase: "pre-open", Step: migrate.ID{Number: 6, Name: "chat-ledger"}, Index: 2, Total: 12},
+	assert.Equal(t, progress{Phase: "pre-open", Step: ident.ID{Number: 6, Name: "chat-ledger"}, Index: 2, Total: 12},
 		detail[progress](t, healths[1]))
 	assert.Equal(t, http.StatusServiceUnavailable, refusals[0].status)
 	assert.Equal(t, "daemon_migrating", refusals[0].Code)

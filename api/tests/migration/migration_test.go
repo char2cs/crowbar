@@ -25,6 +25,8 @@ import (
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 	"github.com/char2cs/crowbar/api/tests/migration"
@@ -185,7 +187,7 @@ func TestMigration_ResumesAfterAKillAtEachWrite(t *testing.T) {
 			u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
 			u.Recorder.KillAt = tt.at(clean.Recorder.Seen)
 
-			var halt *migrate.Halt
+			var halt *migratehalt.Halt
 			require.ErrorAs(t, u.Run(t.Context(), t), &halt)
 			require.ErrorContains(t, halt, migration.ErrKilled.Error())
 			require.NoError(t, u.Run(t.Context(), t))
@@ -223,7 +225,7 @@ func TestMigration_AFailingStepHaltsAndLeavesTheBackupUntouched(t *testing.T) {
 	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
 	u.Recorder.KillAt = 10
 
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	require.ErrorAs(t, u.Run(t.Context(), t), &halt)
 
 	require.NotNil(t, halt.Step)
@@ -314,7 +316,7 @@ func TestMigration_BootRunsTheCorpusThroughTheRealStores(t *testing.T) {
 	assert.Equal(t, expected(u), talliesOf(u.Reported(t)))
 	cat, err := legacy.Catalog()
 	require.NoError(t, err)
-	plan, err := migrate.Inspect(t.Context(), u.Home, cat, legacy.Implemented, migrate.Options{})
+	plan, err := migrate.Inspect(t.Context(), u.Home, cat, legacy.Implemented, migratesetting.Options{})
 	require.NoError(t, err)
 	assert.Empty(t, plan.Steps)
 	reported := talliesOf(u.Reported(t))

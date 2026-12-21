@@ -1,11 +1,11 @@
 package port
 
 import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type Marks interface {
 	Settled(key string) bool
-	Marked(key string) (migrate.Counts, bool)
-	Mark(key string, n migrate.Counts) error
+	Marked(key string) (tally.Counts, bool)
+	Mark(key string, n tally.Counts) error
 }

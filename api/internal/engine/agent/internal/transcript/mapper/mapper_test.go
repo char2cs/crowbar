@@ -10,7 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
@@ -70,17 +72,17 @@ func replayRow(
 ) {
 	t.Helper()
 	turn, _ := c.St.LastTurn()
-	text, _ := modelledger.DecodeBody[ledger.AssistantText](r)
-	end, _ := modelledger.DecodeBody[ledger.TurnEnded](r)
-	whole := r.Kind == ledger.KindAssistantText && text.Index == ledger.IndexComplete
+	text, _ := modelledger.DecodeBody[message.AssistantText](r)
+	end, _ := modelledger.DecodeBody[ledgerturn.Ended](r)
+	whole := r.Kind == ledgerrow.KindAssistantText && text.Index == message.IndexComplete
 	switch {
 	case whole && text.Phase != "":
 		return replayEvent(t, c, canonical.Event{Kind: canonical.HookMessageComplete, Complete: &canonical.MessageComplete{
 			TurnID: turn.ProviderTurnID, MessageID: text.MessageID, Text: text.Text, Phase: text.Phase,
 		}}, ingest.Source{RunnerID: turn.RunnerID}), nil
-	case r.Kind == ledger.KindReasoning || whole:
+	case r.Kind == ledgerrow.KindReasoning || whole:
 		return nil, append(spoken, r)
-	case r.Kind == modelledger.KindTurnEnded && (end.Reason == "" || end.Reason == ledger.ReasonProviderIdle):
+	case r.Kind == modelledger.KindTurnEnded && (end.Reason == "" || end.Reason == ledgerturn.ReasonProviderIdle):
 		ev, src := recordedEnd(t, c.St, r.TurnID, end, spoken)
 		return replayEvent(t, c, ev, src), nil
 	}
@@ -107,7 +109,7 @@ func recordedEnd(
 	t *testing.T,
 	st modelledger.State,
 	turnID string,
-	end ledger.TurnEnded,
+	end ledgerturn.Ended,
 	spoken []modelledger.Row,
 ) (
 	ev canonical.Event,
@@ -118,16 +120,16 @@ func recordedEnd(
 	last, _ := st.LastMessage(turnID)
 	status := map[string]string{"done": "completed", "interrupted": "interrupted"}[end.Status]
 	ev = canonical.Event{Kind: canonical.HookTurnStop, TurnID: turn.ProviderTurnID, Effort: end.Effort, TurnStatus: status}
-	if end.Reason == ledger.ReasonProviderIdle {
+	if end.Reason == ledgerturn.ReasonProviderIdle {
 		ev = canonical.Event{Kind: canonical.HookIdle}
 	}
 	src = ingest.Source{RunnerID: end.RunnerID}
 	for _, r := range spoken {
-		text := BodyOf[ledger.AssistantText](t, r)
+		text := BodyOf[message.AssistantText](t, r)
 		switch {
-		case r.Kind == ledger.KindReasoning:
+		case r.Kind == ledgerrow.KindReasoning:
 			src.Live.Reasoning = append(src.Live.Reasoning, delta.RowDraftText{TurnID: turnID, Text: text.Text})
-		case text.MessageID == last || text.MessageID == ledger.ReplyID(turnID):
+		case text.MessageID == last || text.MessageID == message.ReplyID(turnID):
 			ev.Message = text.Text
 		default:
 			src.Live.Answers = append(src.Live.Answers, delta.RowDraftText{TurnID: turnID, ID: text.MessageID, Text: text.Text})
@@ -161,11 +163,11 @@ func countRun(
 ) {
 	counts = runCounts{ends: map[string]int{}, wholes: map[string]int{}, said: map[string]struct{}{}}
 	for _, r := range rows {
-		text, _ := modelledger.DecodeBody[ledger.AssistantText](r)
+		text, _ := modelledger.DecodeBody[message.AssistantText](r)
 		if r.Kind == modelledger.KindTurnEnded || r.Kind == modelledger.KindTurnFailed {
 			counts.ends[r.TurnID]++
 		}
-		if r.Kind == ledger.KindAssistantText && text.Index == ledger.IndexComplete {
+		if r.Kind == ledgerrow.KindAssistantText && text.Index == message.IndexComplete {
 			counts.wholes[text.MessageID]++
 			counts.said[text.Text] = struct{}{}
 		}

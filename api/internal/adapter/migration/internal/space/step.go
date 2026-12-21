@@ -9,7 +9,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/spaceplan"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type spaceStep struct {
@@ -21,17 +24,17 @@ func Impl(
 	source Source,
 	destination Destination,
 ) (
-	impl migrate.Impl,
+	impl migrateapply.Impl,
 ) {
-	return migrate.Impl{Apply: spaceStep{source: source, destination: destination}.apply}
+	return migrateapply.Impl{Apply: spaceStep{source: source, destination: destination}.apply}
 }
 
 func (s spaceStep) apply(
 	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
+	env step.Env,
+	cp *savepoint.Checkpoints,
 ) (
-	total migrate.Counts,
+	total tally.Counts,
 	err error,
 ) {
 	present, err := viewdb.Present(env.Home)
@@ -57,7 +60,7 @@ func (s spaceStep) apply(
 func writeSpaceItems(
 	ctx context.Context,
 	session spaceplan.Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	items []spaceplan.Item,
 ) error {
 	for _, item := range items {
@@ -71,7 +74,7 @@ func writeSpaceItems(
 func writeSpaceItem(
 	ctx context.Context,
 	session spaceplan.Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	item spaceplan.Item,
 ) error {
 	if cp.Done(item.Key) {

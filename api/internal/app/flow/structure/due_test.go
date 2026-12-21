@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -19,7 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
@@ -307,7 +308,7 @@ func TestDueMoveDue(t *testing.T) {
 		{
 			name:        "a thread that is no longer quiet keeps its move",
 			state:       domainfolder.Ready(),
-			arrange:     func(r *dueRig) { r.threads.applyErr = ledger.ErrMoveWaits },
+			arrange:     func(r *dueRig) { r.threads.applyErr = ledgermove.ErrWaits },
 			wantApplied: []string{"t1@m1:" + dueNote},
 			wantPrepare: 1,
 		},

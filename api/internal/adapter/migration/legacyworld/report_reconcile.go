@@ -5,11 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func reconcile(
-	counts migrate.Counts,
+	counts migratetally.Counts,
 	before snapshot.Snapshot,
 ) error {
 	accounted := sumOf(counts, labelThreads, labelTombstonedChats, labelUnplacedChats, labelDroppedChats)

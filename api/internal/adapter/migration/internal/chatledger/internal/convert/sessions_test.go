@@ -8,17 +8,21 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/dialogue"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
 func TestConvertChat_BindsTheNewestSessionThatHasTurns(t *testing.T) {
 	res := fixture.Convert(t, fixture.ChatA(), fixture.Nobody)
 
-	assert.Equal(t, []ledger.SessionBound{
-		{Provider: "claude", SessionID: "S-old", Cause: ledger.CauseAnnounced},
-		{Provider: "claude", SessionID: "S-new", Cause: ledger.CauseAnnounced},
-		{Provider: "claude", SessionID: "S-old", Cause: ledger.CauseAnnounced},
-	}, bodies[ledger.SessionBound](t, res, ledger.KindSessionBound), "each when it began, the current one again last")
+	assert.Equal(t, []ledgersession.Bound{
+		{Provider: "claude", SessionID: "S-old", Cause: ledgersession.CauseAnnounced},
+		{Provider: "claude", SessionID: "S-new", Cause: ledgersession.CauseAnnounced},
+		{Provider: "claude", SessionID: "S-old", Cause: ledgersession.CauseAnnounced},
+	}, bodies[ledgersession.Bound](t, res, ledgerrow.KindSessionBound), "each when it began, the current one again last")
 	st := fold(res)
 	current, ok := st.Conversation("claude")
 	require.True(t, ok)
@@ -54,12 +58,12 @@ func TestConvertChat_ASessionAnotherChatOwnsIsAConflictMarker(t *testing.T) {
 
 	res := fixture.Convert(t, fixture.ChatB(), owner)
 
-	assert.Empty(t, fixture.RowsOf(res, ledger.KindSessionBound), "a conflict never reaches the session index")
-	assert.Contains(t, bodies[ledger.Marker](t, res, ledger.KindMarker),
-		ledger.Marker{Kind: ledger.MarkerSessionConflict, Detail: "S-b"})
+	assert.Empty(t, fixture.RowsOf(res, ledgerrow.KindSessionBound), "a conflict never reaches the session index")
+	assert.Contains(t, bodies[ledgermarker.Marker](t, res, ledgerrow.KindMarker),
+		ledgermarker.Marker{Kind: ledgermarker.SessionConflict, Detail: "S-b"})
 	_, bound := fold(res).Conversation("codex")
 	assert.False(t, bound)
-	for _, started := range bodies[ledger.TurnStarted](t, res, ledger.KindTurnStarted) {
+	for _, started := range bodies[ledgerturn.Started](t, res, ledgerrow.KindTurnStarted) {
 		assert.Empty(t, started.SessionID, "no turn claims the other chat's session")
 	}
 }
@@ -77,10 +81,10 @@ func TestConvertChat_ASessionThisChatOwnsStaysBound(t *testing.T) {
 
 	res := fixture.Convert(t, fixture.ChatB(), owner)
 
-	assert.Len(t, fixture.RowsOf(res, ledger.KindSessionBound), 1)
+	assert.Len(t, fixture.RowsOf(res, ledgerrow.KindSessionBound), 1)
 }
 
-func sessionsOf(convs []ledger.Conversation) (
+func sessionsOf(convs []conversation.Conversation) (
 	out []string,
 ) {
 	for _, c := range convs {

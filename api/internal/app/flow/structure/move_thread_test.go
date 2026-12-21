@@ -4,8 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
@@ -45,28 +44,28 @@ func TestMoveThread_RequestedMoveCarriesTheDrop(t *testing.T) {
 		name        string
 		parent      string
 		ready       bool
-		wantMove    ledger.Move
+		wantMove    ledgermove.Move
 		wantApplied []string
 	}{
 		{
 			"waits for the running turn",
 			"elsewhere",
 			false,
-			ledger.Move{RequestID: "r1", To: "elsewhere", By: origin.KindUser},
+			ledgermove.Move{RequestID: "r1", To: "elsewhere", By: origin.KindUser},
 			nil,
 		},
 		{
 			"applies at once when the thread is quiet",
 			"elsewhere",
 			true,
-			ledger.Move{RequestID: "r1", To: "elsewhere", By: origin.KindUser},
+			ledgermove.Move{RequestID: "r1", To: "elsewhere", By: origin.KindUser},
 			[]string{"r1"},
 		},
 		{
 			"drop on a thread row hangs the thread under it",
 			"other",
 			false,
-			ledger.Move{RequestID: "r1", To: "u", ParentID: "other", By: origin.KindUser},
+			ledgermove.Move{RequestID: "r1", To: "u", ParentID: "other", By: origin.KindUser},
 			nil,
 		},
 	}

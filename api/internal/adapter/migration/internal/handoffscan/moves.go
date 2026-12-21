@@ -5,12 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	chatpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffrecord"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacymove"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 func MoveRecords(
@@ -38,14 +37,14 @@ func MoveRecords(
 		records = append(records, handoffrecord.Record{
 			Key:    handoffrecord.MovePrefix + key + "/" + chat.ID,
 			Value:  handoffrecord.Move{ThreadID: chat.ID, Target: move.Branch, Base: move.Base},
-			Counts: migrate.Counts{handoffrecord.Moves: 1},
+			Counts: migratetally.Counts{handoffrecord.Moves: 1},
 		})
 	}
 	return records, nil
 }
 
 func handoffPendingMove(
-	rows []ledger.Row,
+	rows []row.Row,
 ) (
 	pending legacymove.Move,
 	found bool,

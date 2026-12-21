@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"strings"
 
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -12,8 +13,6 @@ import (
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/admission"
@@ -201,11 +200,11 @@ func (r *ingester) promptOf(
 	case injected:
 		text = remainder
 	case agent.Prompts.MatchInjectedPrompt(text):
-		return ingest.Prompt{Text: text, Origin: ledger.OriginHarness}
+		return ingest.Prompt{Text: text, Origin: ledgerprompt.OriginHarness}
 	}
 	text = r.restoredRefs(ctx, chatID, runner.ID, text)
 	chars, escape := agent.Prompts.PromptLeadingSigils()
-	return ingest.Prompt{Text: r.deps.Sigils.Strip(chars, escape, chatID, text), Origin: ledger.OriginProvider}
+	return ingest.Prompt{Text: r.deps.Sigils.Strip(chars, escape, chatID, text), Origin: ledgerprompt.OriginProvider}
 }
 
 func (r *ingester) restoredRefs(
