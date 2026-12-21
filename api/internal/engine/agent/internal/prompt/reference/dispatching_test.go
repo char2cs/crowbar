@@ -15,7 +15,7 @@ import (
 func newDispatcher(
 	home string,
 	homeErr error,
-) *reference.Dispatcher {
+) reference.Dispatcher {
 	return reference.NewDispatcher(
 		func() (
 			string,

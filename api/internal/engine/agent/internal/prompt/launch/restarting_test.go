@@ -61,7 +61,7 @@ func (r records) Get(
 
 func newRestarter(
 	plans *restartPlans,
-) *launch.Restarter {
+) launch.Restarter {
 	return launch.New(records{
 		threadID: {ID: threadID, Model: "opus", Effort: "high", PermissionLevel: "ask"},
 	}, plans.RestartRequired)

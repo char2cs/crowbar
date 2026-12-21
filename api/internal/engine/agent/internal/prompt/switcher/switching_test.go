@@ -52,7 +52,7 @@ func newLiveSwitching(
 	return s
 }
 
-func (s *switching) switcher() *switcher.Switcher {
+func (s *switching) switcher() switcher.Switcher {
 	return switcher.New(switcher.Deps{
 		Holds: lease.NewHolds(lease.NewLocks(), lease.NewParks()),
 		ByThread: func(string) (

@@ -26,7 +26,7 @@ type revival struct {
 	chosen   *selection.Chat
 }
 
-func (r *revival) reviver() *reviver.Reviver {
+func (r *revival) reviver() reviver.Reviver {
 	return reviver.New(reviver.Deps{
 		RequireEnabled: func(
 			context.Context,

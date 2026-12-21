@@ -79,7 +79,7 @@ type Stages struct {
 	Live           Live
 	Desk           *answer.Desk
 	Sigils         *typed.Marks
-	Injections     *injection.Registry
+	Injections     injection.Registry
 	Thread         *thread.Thread
 	Capabilities   capability.CapabilitiesContext
 	Telemetry      telemetry.Telemetry

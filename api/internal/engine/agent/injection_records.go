@@ -5,7 +5,7 @@ import (
 )
 
 type injectionRecords struct {
-	injections *injection.Registry
+	injections injection.Registry
 }
 
 func (i injectionRecords) Record(

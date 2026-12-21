@@ -98,7 +98,7 @@ type world struct {
 	interrupted bool
 	marked      []string
 	ended       []string
-	retractor   *retractor.Retractor
+	retractor   retractor.Retractor
 }
 
 func newWorld() (

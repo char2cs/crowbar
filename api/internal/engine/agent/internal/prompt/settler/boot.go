@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 )
 
-func (s *Settler) OnBoot(
+func (s *settling) OnBoot(
 	ctx context.Context,
 ) error {
 	threads, err := s.deps.Sweep.OpenChats(ctx)

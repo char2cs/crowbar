@@ -107,7 +107,7 @@ func newPlanner(
 	l *memoryLedger,
 	assign func(*mapping.AliasDescriptor) (string, bool),
 	pins func(*mapping.AliasDescriptor) bool,
-) *launch.Planner {
+) launch.Planner {
 	return launch.NewPlanner(l, assign, pins)
 }
 

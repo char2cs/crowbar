@@ -97,7 +97,7 @@ type selections struct {
 func (s *selections) selector(
 	provider *mapping.AliasDescriptor,
 	l *memoryLedger,
-) *staged.Selector {
+) staged.Selector {
 	return staged.New(staged.Deps{
 		Holds:  lease.NewHolds(lease.NewLocks(), lease.NewParks()),
 		Ledger: l,

@@ -19,11 +19,11 @@ import (
 
 type Prompt struct {
 	sender    *sender.Sender
-	switcher  *switcher.Switcher
-	selector  *staged.Selector
-	retractor *retractor.Retractor
-	settler   *settler.Settler
-	reviver   *reviver.Reviver
+	switcher  switcher.Switcher
+	selector  staged.Selector
+	retractor retractor.Retractor
+	settler   settler.Settler
+	reviver   reviver.Reviver
 }
 
 func New(
@@ -129,7 +129,7 @@ func New(
 func newSelector(
 	deps Deps,
 	pending *guard.Guard,
-) *staged.Selector {
+) staged.Selector {
 	return staged.New(staged.Deps{
 		Holds:            deps.Holds,
 		Ledger:           deps.Ledger,
@@ -147,7 +147,7 @@ func newReviver(
 	pending *guard.Guard,
 	resolver *delivery.Resolver,
 	carrying *carrier.Carrier,
-) *reviver.Reviver {
+) reviver.Reviver {
 	return reviver.New(reviver.Deps{
 		RequireEnabled: deps.Providers.RequireEnabled,
 		RequireNotBusy: pending.RequireNotBusy,
@@ -160,7 +160,7 @@ func newReviver(
 
 func newRetractor(
 	deps Deps,
-) *retractor.Retractor {
+) retractor.Retractor {
 	return retractor.New(retractor.Deps{
 		Holds:      deps.Holds,
 		Ledger:     deps.Ledger,
@@ -174,10 +174,10 @@ func newRetractor(
 
 func newSwitcher(
 	deps Deps,
-	selector *staged.Selector,
+	selector staged.Selector,
 	sending *sender.Sender,
-	reviving *reviver.Reviver,
-) *switcher.Switcher {
+	reviving reviver.Reviver,
+) switcher.Switcher {
 	return switcher.New(switcher.Deps{
 		Holds:            deps.Holds,
 		ByThread:         deps.Runners.ByThread,

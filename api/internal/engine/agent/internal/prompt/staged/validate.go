@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
-func (s *Selector) Validate(
+func (s *selecting) Validate(
 	ctx context.Context,
 	threadID string,
 	provider string,
@@ -30,7 +30,7 @@ func (s *Selector) Validate(
 	return s.validateForProvider(ctx, threadID, provider, *selection)
 }
 
-func (s *Selector) validateForProvider(
+func (s *selecting) validateForProvider(
 	ctx context.Context,
 	threadID string,
 	providerID string,

@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 )
 
-func (s *Switcher) deliveryLaunch(
+func (s *switching) deliveryLaunch(
 	record modelrecord.Record,
 	staged string,
 ) (
@@ -36,7 +36,7 @@ func (s *Switcher) deliveryLaunch(
 	return record.ProviderID, true, nil
 }
 
-func (s *Switcher) launchForDelivery(
+func (s *switching) launchForDelivery(
 	ctx context.Context,
 	held *lease.Hold,
 	record modelrecord.Record,

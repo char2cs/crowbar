@@ -11,7 +11,7 @@ import (
 
 type promptTraits struct {
 	descriptor *descriptor.Descriptor
-	origin     *injection.Origin
+	origin     injection.Origin
 }
 
 func (p promptTraits) PromptIsCommand(

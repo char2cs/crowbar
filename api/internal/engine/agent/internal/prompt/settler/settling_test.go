@@ -133,7 +133,7 @@ func pendingOn(
 func newSettler(
 	l *memoryLedger,
 	launching string,
-) *settler.Settler {
+) settler.Settler {
 	return settler.New(settler.Deps{
 		Ledger: l,
 		Sweep:  sweep{threadID},

@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 )
 
-func (s *Selector) divide(
+func (s *selecting) divide(
 	ctx context.Context,
 	threadID string,
 	kind string,

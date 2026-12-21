@@ -107,7 +107,7 @@ type pushes struct {
 	note      string
 }
 
-func (p *pushes) sender() *relay.Sender {
+func (p *pushes) sender() relay.Sender {
 	return relay.NewSender(relay.Deps{
 		Ledger:    p.ledger,
 		Connected: func(string) bool { return p.connected },

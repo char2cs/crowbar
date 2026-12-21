@@ -9,7 +9,7 @@ import (
 type promptBasics struct {
 	desk       *answer.Desk
 	sigils     *typed.Marks
-	injections *injection.Registry
+	injections injection.Registry
 }
 
 func newPromptBasics(
