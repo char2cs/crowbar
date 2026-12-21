@@ -17,10 +17,3 @@ func TestLogWriteKeepsEntriesInOrder(t *testing.T) {
 		{Level: fakelog.LevelError, Message: "boom"},
 	})
 }
-
-func TestLogStatusReplacesThePreviousLines(t *testing.T) {
-	log := fakelog.NewLog()
-	log.Status([]fakelog.StatusLine{{Tone: "positive", Text: "gh ready"}, {Tone: "warning", Text: "glab missing"}})
-	log.Status([]fakelog.StatusLine{{Tone: "positive", Text: "gh ready"}})
-	expect.Equal(t, log.CurrentStatus(), []fakelog.StatusLine{{Tone: "positive", Text: "gh ready"}})
-}

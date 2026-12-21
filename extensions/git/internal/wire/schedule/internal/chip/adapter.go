@@ -146,7 +146,7 @@ func (c Adapter) pullOf(entry domaincheckout.Checkout) domaincheckout.Pull {
 		return domaincheckout.PullNone
 	}
 	switch pull := domaincheckout.Pull(request.Status); pull {
-	case domaincheckout.PullNone, domaincheckout.PullOpen, domaincheckout.PullMerged, domaincheckout.PullClosed:
+	case domaincheckout.PullOpen, domaincheckout.PullMerged, domaincheckout.PullClosed:
 		return pull
 	default:
 		return domaincheckout.PullNone

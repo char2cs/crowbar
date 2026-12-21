@@ -13,18 +13,18 @@ import (
 )
 
 type files struct {
-	files listing.Files
+	source listing.Files
 }
 
 func NewFiles(source entry.Files) listing.Files {
-	return files{files: hostfs.IgnoreView(source)}
+	return files{source: hostfs.IgnoreView(source)}
 }
 
 func (f files) ReadFile(path string) (
 	content []byte,
 	err error,
 ) {
-	content, err = f.files.ReadFile(path)
+	content, err = f.source.ReadFile(path)
 	return content, missing(err)
 }
 
@@ -32,7 +32,7 @@ func (f files) ReadDir(path string) (
 	entries []listing.Entry,
 	err error,
 ) {
-	entries, err = f.files.ReadDir(path)
+	entries, err = f.source.ReadDir(path)
 	return entries, missing(err)
 }
 

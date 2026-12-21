@@ -9,14 +9,14 @@ import (
 
 	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type ChangeFolders struct {
 	Folders   FolderLister
 	Worktrees *worktree.Service
-	Locks     wirefolder.Locks
+	Locks     wire.Locks
 }
 
 func (f ChangeFolders) Find(

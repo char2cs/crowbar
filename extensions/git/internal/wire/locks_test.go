@@ -1,4 +1,4 @@
-package folder_test
+package wire_test
 
 import (
 	"errors"
@@ -7,7 +7,7 @@ import (
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 
-	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire"
 )
 
 type checker struct {

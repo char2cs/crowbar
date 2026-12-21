@@ -36,7 +36,7 @@ ENGINE_TAGS := testhooks,noEmbed,gitBundle
 STAGE := $(WORK)/stage
 WASM_TARGET := $(WORK)/wasip1-node.json
 WASM_RUNNER := $(CURDIR)/report/wasm-runner.mjs
-WASM_PACKAGES := branchimport branchimport/plan branchout/cutting branchout/notice branchout/rename change change/blocker change/folder change/payload cli decorate decorate/mark diff/arg diff/cache diff/commit diff/hunk diff/scan diff/tree discard discard/fault discard/plan discard/request discard/risk discard/value folder folder/failure folder/owner folder/repo forge forge/avatar forge/cache forge/check forge/double forge/fault forge/identity forge/kind forge/provider forge/pull forge/run forge/tile guest/... ignore/... integrate/... lock/... merge merge/internal/fake/check merge/internal/fake/logger merge/internal/fake/script merge/internal/settle migrate/... repoimport/... review/... schedule/... side/fault side/source status/porcelain tool/... worktree/fault
+WASM_PACKAGES := branchimport branchimport/plan branchout/cutting branchout/notice branchout/rename change change/blocker change/folder change/payload cli decorate decorate/mark diff/arg diff/cache diff/commit diff/hunk diff/scan diff/tree discard discard/fault discard/plan discard/request discard/risk discard/value folder folder/failure folder/owner folder/repo forge forge/avatar forge/cache forge/double forge/fault forge/identity forge/kind forge/provider forge/pull forge/run forge/tile guest/... ignore/... integrate/... lock/... merge merge/internal/fake/check merge/internal/fake/logger merge/internal/fake/script merge/internal/settle migrate/... repoimport/... review/... schedule/... side/fault side/source status/porcelain tool/... worktree/fault
 WASM_GITLESS_PACKAGES := branchout diff provision/... search/...
 NATIVE_PACKAGES := app/... merge/audit merge/move merge/save merge/internal/fault merge/internal/join merge/internal/runner merge/internal/fake/fixture side status worktree
 WASM_GITLESS_TESTS := Codec
@@ -89,6 +89,9 @@ test-lists:
 			esac; \
 		done; \
 		[ "$$hits" -eq 1 ] || { echo "test-lists: internal/$$dir is in $$hits test lists, want 1"; exit 1; }; \
+	done
+	@for entry in $(WASM_PACKAGES) $(WASM_GITLESS_PACKAGES) $(NATIVE_PACKAGES); do \
+		[ -d "internal/$${entry%/...}" ] || { echo "test-lists: internal/$$entry is listed but does not exist"; exit 1; }; \
 	done
 
 wasm-test: bindings

@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/identity"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
-	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wiretool "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
 )
 
@@ -26,7 +26,7 @@ func NewQueryFlows(
 	w WorktreeFlows,
 	r RecordFlows,
 ) QueryFlows {
-	folders := space.ChangeFolders{Folders: p.FolderReader, Worktrees: c.Worktrees, Locks: wirefolder.NewLocks(s.Lock)}
+	folders := space.ChangeFolders{Folders: p.FolderReader, Worktrees: c.Worktrees, Locks: wire.NewLocks(s.Lock)}
 	refs := space.BaseRefs{Calls: calls, Folders: folders, Status: c.Status}
 	return QueryFlows{
 		Refs: refs,

@@ -1,23 +1,35 @@
-package folder
+package wire
 
 import (
 	"errors"
 
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/repo"
 )
 
-type Locks struct {
-	checker repo.Checker
+type Checker interface {
+	Check(
+		owner string,
+		operation scope.Operation,
+	) error
 }
 
-func NewLocks(checker repo.Checker) Locks {
-	return Locks{checker: checker}
+type Locks interface {
+	Locked(owner string) (
+		locked bool,
+		err error,
+	)
 }
 
-func (l Locks) Locked(owner string) (
+type locks struct {
+	checker Checker
+}
+
+func NewLocks(checker Checker) Locks {
+	return locks{checker: checker}
+}
+
+func (l locks) Locked(owner string) (
 	locked bool,
 	err error,
 ) {

@@ -436,3 +436,14 @@ func (l lister) List(repo string) (
 ) {
 	return l.entries, l.failure
 }
+
+type checker struct {
+	failure error
+}
+
+func (c checker) Check(
+	owner string,
+	operation scope.Operation,
+) error {
+	return c.failure
+}
