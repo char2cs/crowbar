@@ -56,6 +56,10 @@ func foundationDirs() []string {
 }
 
 func engineDirs() []string {
+	return slices.Concat(engineAgentDirs(), engineExtensionDirs(), engineWorkbenchDirs())
+}
+
+func engineAgentDirs() []string {
 	return []string{
 		"internal/engine",
 		"internal/engine/agent",
@@ -77,6 +81,11 @@ func engineDirs() []string {
 		"internal/engine/agent/descriptor/internal/parse",
 		"internal/engine/agent/descriptor/internal/rule",
 		"internal/engine/agent/descriptor/internal/conform",
+	}
+}
+
+func engineExtensionDirs() []string {
+	return []string{
 		"internal/engine/extension",
 		"internal/engine/extension/internal/bundle",
 		"internal/engine/extension/internal/pool",
@@ -138,6 +147,11 @@ func engineDirs() []string {
 		"internal/engine/extension/broker/internal/redact",
 		"internal/engine/extension/broker/internal/slot",
 		"internal/engine/extension/broker/internal/secret",
+	}
+}
+
+func engineWorkbenchDirs() []string {
+	return []string{
 		"internal/engine/workbench/file",
 		"internal/engine/workbench/file/internal/content",
 		"internal/engine/workbench/file/internal/mutate",
