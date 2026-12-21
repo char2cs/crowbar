@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/folderrule"
 )
 
@@ -124,15 +125,19 @@ func TestRunReportsBucketFolders(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var structural int
-			for _, found := range findings {
-				if strings.Contains(found.Message, "bucket") || strings.Contains(found.Message, "internal levels") {
-					structural++
-				}
-			}
+			structural := structural(findings)
 			if structural != tt.want {
 				t.Errorf("got %d structure findings %v want %d", structural, findings, tt.want)
 			}
 		})
 	}
+}
+
+func structural(findings []finding.Finding) (count int) {
+	for _, found := range findings {
+		if strings.Contains(found.Message, "bucket") || strings.Contains(found.Message, "internal levels") {
+			count++
+		}
+	}
+	return count
 }

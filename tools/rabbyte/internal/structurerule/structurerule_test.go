@@ -35,9 +35,7 @@ func TestJudgeTable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			found := structurerule.Judge(tt.root, tt.dirs)
 			assertMessages(t, found, tt.want)
-			if tt.want != "" && len(found) != tt.each {
-				t.Errorf("got %d findings %v want %d", len(found), found, tt.each)
-			}
+			assertCount(t, found, tt.each)
 		})
 	}
 }
@@ -58,5 +56,16 @@ func assertMessages(
 	}
 	if !strings.Contains(joined, want) {
 		t.Errorf("got %v want %q", findings, want)
+	}
+}
+
+func assertCount(
+	t *testing.T,
+	findings []finding.Finding,
+	want int,
+) {
+	t.Helper()
+	if len(findings) != want {
+		t.Errorf("got %d findings %v want %d", len(findings), findings, want)
 	}
 }

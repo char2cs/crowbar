@@ -18,12 +18,11 @@ func Judge(
 	root string,
 	dirs []string,
 ) (findings []finding.Finding) {
-	seen := map[string]bool{}
 	for _, dir := range dirs {
 		if skipped(dir) {
 			continue
 		}
-		findings = append(findings, judgePath(root, dir, seen)...)
+		findings = append(findings, judgePath(root, dir)...)
 	}
 	return finding.Unique(findings)
 }
@@ -31,17 +30,12 @@ func Judge(
 func judgePath(
 	root string,
 	dir string,
-	seen map[string]bool,
 ) (findings []finding.Finding) {
 	internals := internalSegments(root)
 	for _, prefix := range prefixes(root, dir) {
 		if filepath.Clean(prefix) != filepath.Clean(root) && filepath.Base(prefix) == internalName {
 			internals++
 		}
-		if seen[prefix] {
-			continue
-		}
-		seen[prefix] = true
 		findings = append(findings, bucketFinding(prefix)...)
 		findings = append(findings, depthFinding(prefix, internals)...)
 	}
@@ -71,8 +65,7 @@ func within(
 	return err == nil && relative != "." && !strings.HasPrefix(relative, "..")
 }
 
-func internalSegments(path string) int {
-	count := 0
+func internalSegments(path string) (count int) {
 	for _, segment := range strings.Split(filepath.ToSlash(filepath.Clean(path)), "/") {
 		if segment == internalName {
 			count++
