@@ -13,7 +13,7 @@ import (
 )
 
 type Ports struct {
-	Registry *registry.Registry
+	Registry registry.Registry
 	Wasm     interface {
 		instance.Runtime
 		CacheEntries() (

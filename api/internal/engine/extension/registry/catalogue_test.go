@@ -8,17 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/permission"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-)
-
-var (
-	_ installation.Records = (*registry.Registry)(nil)
-	_ permission.Records   = (*registry.Registry)(nil)
 )
 
 type listCase struct {
@@ -43,7 +35,7 @@ func (c listCase) check(t *testing.T) {
 		installed(ctx, t, reg, offer(id))
 	}
 
-	listed, err := reg.List(ctx)
+	listed, err := reg.Records.List(ctx)
 
 	require.NoError(t, err)
 	var ids []domainextension.ID
@@ -53,14 +45,12 @@ func (c listCase) check(t *testing.T) {
 	assert.ElementsMatch(t, c.installed, ids)
 }
 
-var _ extensionlife.QueueFailures = (*registry.Registry)(nil)
-
 func TestFailListsAQueueFailureForAnUnknownExtension(t *testing.T) {
 	reg := registry.New(newBackend(), newShelf(), newBackend())
 
-	require.NoError(t, reg.Fail(t.Context(), "quill", "bad digest"))
+	require.NoError(t, reg.Accepting.Fail(t.Context(), "quill", "bad digest"))
 
-	held, err := reg.Find(t.Context(), "quill")
+	held, err := reg.Records.Find(t.Context(), "quill")
 	require.NoError(t, err)
 	require.NotNil(t, held)
 	assert.Equal(t, "queue-failed", string(held.State))
@@ -71,9 +61,9 @@ func TestFailLeavesAnInstalledExtensionAlone(t *testing.T) {
 	reg := registry.New(newBackend(), newShelf(), newBackend())
 	installed(t.Context(), t, reg, offer("quill"))
 
-	require.NoError(t, reg.Fail(t.Context(), "quill", "bad digest"))
+	require.NoError(t, reg.Accepting.Fail(t.Context(), "quill", "bad digest"))
 
-	held, err := reg.Find(t.Context(), "quill")
+	held, err := reg.Records.Find(t.Context(), "quill")
 	require.NoError(t, err)
 	assert.Equal(t, "off", string(held.State))
 	assert.Empty(t, held.Reason)
@@ -84,10 +74,10 @@ func TestGrantsAreTheRegistrys(t *testing.T) {
 	e := newEnrolment(t)
 	require.NoError(t, e.enroll("1.0.0"))
 
-	require.NoError(t, e.registry.Grants().Check(ctx, gitID, capWrite))
-	require.ErrorIs(t, e.registry.Grants().Check(ctx, gitID, capMCP), verdict.ErrDenied)
-	require.NoError(t, e.registry.Grants().Revoke(ctx, "git:"+string(capWrite), registryDecision()))
-	require.ErrorIs(t, e.registry.Grants().Check(ctx, gitID, capWrite), verdict.ErrDenied)
+	require.NoError(t, e.registry.Approvals.Grants().Check(ctx, gitID, capWrite))
+	require.ErrorIs(t, e.registry.Approvals.Grants().Check(ctx, gitID, capMCP), verdict.ErrDenied)
+	require.NoError(t, e.registry.Approvals.Grants().Revoke(ctx, "git:"+string(capWrite), registryDecision()))
+	require.ErrorIs(t, e.registry.Approvals.Grants().Check(ctx, gitID, capWrite), verdict.ErrDenied)
 }
 
 func TestHostsAreTheApprovedNetGrants(t *testing.T) {
@@ -95,16 +85,16 @@ func TestHostsAreTheApprovedNetGrants(t *testing.T) {
 	e := newEnrolment(t)
 	require.NoError(t, e.enroll("1.0.0"))
 
-	hosts, err := e.registry.Hosts(ctx, gitID)
+	hosts, err := e.registry.Contributing.Hosts(ctx, gitID)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"avatars.githubusercontent.com"}, hosts)
 
-	require.NoError(t, e.registry.Grants().Revoke(ctx, "git:net:avatars.githubusercontent.com", registryDecision()))
-	hosts, err = e.registry.Hosts(ctx, gitID)
+	require.NoError(t, e.registry.Approvals.Grants().Revoke(ctx, "git:net:avatars.githubusercontent.com", registryDecision()))
+	hosts, err = e.registry.Contributing.Hosts(ctx, gitID)
 	require.NoError(t, err)
 	assert.Empty(t, hosts)
 
-	none, err := e.registry.Hosts(ctx, "other")
+	none, err := e.registry.Contributing.Hosts(ctx, "other")
 	require.NoError(t, err)
 	assert.Empty(t, none)
 }
@@ -114,29 +104,29 @@ func TestToolsFollowEnablement(t *testing.T) {
 	e := newEnrolment(t)
 
 	require.NoError(t, e.enroll("1.0.0"))
-	tools := e.registry.Tools(gitID)
+	tools := e.registry.Cataloguing.Tools(gitID)
 	require.Len(t, tools, 8)
 	assert.Equal(t, "branch_out", tools[0].Name)
 	assert.JSONEq(t, baseSchema, string(tools[0].Schema))
 	assert.True(t, tools[5].ReadOnly)
-	assert.Equal(t, registry.ToolSelection{Included: []string{"git"}}, e.registry.Hermes([]string{"git"}))
+	assert.Equal(t, registry.ToolSelection{Included: []string{"git"}}, e.registry.Cataloguing.Hermes([]string{"git"}))
 
-	require.NoError(t, e.registry.Disable(ctx, gitID))
-	assert.Empty(t, e.registry.Tools(gitID))
-	assert.Empty(t, e.registry.Hermes([]string{"git"}).Included)
+	require.NoError(t, e.registry.Powering.Disable(ctx, gitID))
+	assert.Empty(t, e.registry.Cataloguing.Tools(gitID))
+	assert.Empty(t, e.registry.Cataloguing.Hermes([]string{"git"}).Included)
 
-	require.NoError(t, e.registry.Enable(ctx, gitID))
-	assert.Len(t, e.registry.Tools(gitID), 8)
+	require.NoError(t, e.registry.Powering.Enable(ctx, gitID))
+	assert.Len(t, e.registry.Cataloguing.Tools(gitID), 8)
 
-	require.NoError(t, e.registry.Disable(ctx, gitID))
-	assert.Empty(t, e.registry.Tools(gitID))
+	require.NoError(t, e.registry.Powering.Disable(ctx, gitID))
+	assert.Empty(t, e.registry.Cataloguing.Tools(gitID))
 }
 
 func TestHermesLeavesWhatDoesNotFit(t *testing.T) {
 	e := newEnrolment(t)
 	require.NoError(t, e.enroll("1.0.0"))
 
-	selection := e.registry.Hermes([]string{"other", "git"})
+	selection := e.registry.Cataloguing.Hermes([]string{"other", "git"})
 
 	assert.Equal(t, []string{"git"}, selection.Included)
 	assert.Empty(t, selection.Left)
@@ -150,14 +140,14 @@ func TestCatalogueMarksUnavailable(t *testing.T) {
 	ctx := context.Background()
 	reg := registry.New(newBackend(), newShelf(), newBackend())
 	installed(ctx, t, reg, offer("alpha", forge10))
-	before := reg.Catalogue()
+	before := reg.Routing.Catalogue()
 
-	require.NoError(t, reg.Enable(ctx, "alpha"))
-	on := reg.Catalogue()
-	require.NoError(t, reg.Disable(ctx, "alpha"))
-	off := reg.Catalogue()
-	require.NoError(t, reg.Remove(ctx, "alpha"))
-	gone := reg.Catalogue()
+	require.NoError(t, reg.Powering.Enable(ctx, "alpha"))
+	on := reg.Routing.Catalogue()
+	require.NoError(t, reg.Powering.Disable(ctx, "alpha"))
+	off := reg.Routing.Catalogue()
+	require.NoError(t, reg.Removing.Remove(ctx, "alpha"))
+	gone := reg.Routing.Catalogue()
 
 	require.Len(t, before.Interfaces, 1)
 	assert.False(t, before.Interfaces[0].Available)
@@ -180,7 +170,7 @@ func TestCatalogueCarriesEventSchemas(t *testing.T) {
 	}}
 	installed(ctx, t, reg, given)
 
-	got := reg.Catalogue().Interfaces
+	got := reg.Routing.Catalogue().Interfaces
 
 	require.Len(t, got, 1)
 	assert.Equal(t, forge, got[0].Interface)
@@ -225,9 +215,9 @@ func TestDecide(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
 			reg := registry.New(newBackend(), newShelf(), newBackend())
-			require.NoError(t, reg.Install(ctx, release("1.0.0")))
+			require.NoError(t, reg.Installing.Install(ctx, release("1.0.0")))
 
-			got, err := reg.Decide(ctx, tt.offered)
+			got, err := reg.Staging.Decide(ctx, tt.offered)
 
 			assert.Equal(t, tt.wantErr, err != nil)
 			assert.Equal(t, tt.want, got)
@@ -238,16 +228,16 @@ func TestDecide(t *testing.T) {
 func TestStageThenAccept(t *testing.T) {
 	ctx := context.Background()
 	reg := registry.New(newBackend(), newShelf(), newBackend())
-	require.NoError(t, reg.Install(ctx, release("1.0.0")))
+	require.NoError(t, reg.Installing.Install(ctx, release("1.0.0")))
 
-	require.NoError(t, reg.Stage(ctx, release("2.0.0")))
-	staged, err := reg.Find(ctx, "hub")
+	require.NoError(t, reg.Staging.Stage(ctx, release("2.0.0")))
+	staged, err := reg.Records.Find(ctx, "hub")
 	require.NoError(t, err)
 	require.NotNil(t, staged.Staged)
 	assert.Equal(t, "1.0.0", staged.Current.Version.String())
 
-	require.NoError(t, reg.Accept(ctx, "hub", 3))
-	accepted, err := reg.Find(ctx, "hub")
+	require.NoError(t, reg.Accepting.Accept(ctx, "hub", 3))
+	accepted, err := reg.Records.Find(ctx, "hub")
 	require.NoError(t, err)
 	assert.Nil(t, accepted.Staged)
 	assert.Nil(t, accepted.Previous)
@@ -258,39 +248,39 @@ func TestStageThenAccept(t *testing.T) {
 func TestStageRefusesWhatIsNotAnUpdate(t *testing.T) {
 	ctx := context.Background()
 	reg := registry.New(newBackend(), newShelf(), newBackend())
-	require.NoError(t, reg.Install(ctx, release("1.0.0")))
+	require.NoError(t, reg.Installing.Install(ctx, release("1.0.0")))
 
-	require.Error(t, reg.Stage(ctx, release("0.9.0")))
-	require.ErrorContains(t, reg.Stage(ctx, registry.Candidate{ID: "ghost", Release: release("2.0.0").Release}), "ghost")
+	require.Error(t, reg.Staging.Stage(ctx, release("0.9.0")))
+	require.ErrorContains(t, reg.Staging.Stage(ctx, registry.Candidate{ID: "ghost", Release: release("2.0.0").Release}), "ghost")
 }
 
 func TestAcceptWithoutStageIsRefused(t *testing.T) {
 	ctx := context.Background()
 	reg := registry.New(newBackend(), newShelf(), newBackend())
-	require.NoError(t, reg.Install(ctx, release("1.0.0")))
+	require.NoError(t, reg.Installing.Install(ctx, release("1.0.0")))
 
-	require.Error(t, reg.Accept(ctx, "hub", 1))
+	require.Error(t, reg.Accepting.Accept(ctx, "hub", 1))
 }
 
 func TestUnstageKeepsTheCurrentRelease(t *testing.T) {
 	ctx := context.Background()
 	reg := registry.New(newBackend(), newShelf(), newBackend())
-	require.NoError(t, reg.Install(ctx, release("1.0.0")))
-	require.NoError(t, reg.Stage(ctx, release("2.0.0")))
+	require.NoError(t, reg.Installing.Install(ctx, release("1.0.0")))
+	require.NoError(t, reg.Staging.Stage(ctx, release("2.0.0")))
 
-	require.NoError(t, reg.Unstage(ctx, "hub"))
+	require.NoError(t, reg.Staging.Unstage(ctx, "hub"))
 
-	back, err := reg.Find(ctx, "hub")
+	back, err := reg.Records.Find(ctx, "hub")
 	require.NoError(t, err)
 	assert.Nil(t, back.Staged)
 	assert.Equal(t, "1.0.0", back.Current.Version.String())
-	require.Error(t, reg.Unstage(ctx, "ghost"))
+	require.Error(t, reg.Staging.Unstage(ctx, "ghost"))
 }
 
 func TestRedeclare(t *testing.T) {
 	tests := []struct {
 		name  string
-		setup func(ctx context.Context, t *testing.T, reg *registry.Registry, given registry.Offer)
+		setup func(ctx context.Context, t *testing.T, reg registry.Registry, given registry.Offer)
 		want  string
 	}{
 		{"swaps the live contributions of an enabled extension", installedEnabled, "second"},
@@ -302,11 +292,11 @@ func TestRedeclare(t *testing.T) {
 			reg := registry.New(newBackend(), newShelf(), newBackend())
 			tt.setup(ctx, t, reg, named(offer("alpha", forge10), "first"))
 
-			require.NoError(t, reg.Redeclare(named(offer("alpha", forge12), "second")))
+			require.NoError(t, reg.Installing.Redeclare(named(offer("alpha", forge12), "second")))
 
 			assert.Equal(t, tt.want, liveName(reg))
-			assert.Equal(t, "1.2.0", reg.Catalogue().Interfaces[0].Version)
-			assert.Equal(t, tt.want != "", reg.Catalogue().Interfaces[0].Available)
+			assert.Equal(t, "1.2.0", reg.Routing.Catalogue().Interfaces[0].Version)
+			assert.Equal(t, tt.want != "", reg.Routing.Catalogue().Interfaces[0].Available)
 		})
 	}
 }
@@ -316,23 +306,23 @@ func TestRedeclareRefusals(t *testing.T) {
 	reg := registry.New(newBackend(), newShelf(), newBackend())
 	installed(ctx, t, reg, offer("alpha", forge10))
 	installed(ctx, t, reg, offer("hub", forge20))
-	require.NoError(t, reg.Enable(ctx, "alpha"))
-	require.NoError(t, reg.Enable(ctx, "hub"))
+	require.NoError(t, reg.Powering.Enable(ctx, "alpha"))
+	require.NoError(t, reg.Powering.Enable(ctx, "hub"))
 
-	require.Error(t, reg.Redeclare(offer("alpha", "forge")))
-	require.Error(t, reg.Redeclare(offer("alpha", forge20)))
+	require.Error(t, reg.Installing.Redeclare(offer("alpha", "forge")))
+	require.Error(t, reg.Installing.Redeclare(offer("alpha", forge20)))
 	assert.Equal(t, "1.0.0", providedBy(reg, "alpha"))
 }
 
 func installedEnabled(
 	ctx context.Context,
 	t *testing.T,
-	reg *registry.Registry,
+	reg registry.Registry,
 	given registry.Offer,
 ) {
 	t.Helper()
 	installed(ctx, t, reg, given)
-	require.NoError(t, reg.Enable(ctx, given.ID))
+	require.NoError(t, reg.Powering.Enable(ctx, given.ID))
 }
 
 func named(
@@ -344,9 +334,9 @@ func named(
 }
 
 func liveName(
-	reg *registry.Registry,
+	reg registry.Registry,
 ) string {
-	entries := reg.Contributions().Entries
+	entries := reg.Cataloguing.Contributions().Entries
 	if len(entries) == 0 {
 		return ""
 	}
@@ -354,10 +344,10 @@ func liveName(
 }
 
 func providedBy(
-	reg *registry.Registry,
+	reg registry.Registry,
 	id domainextension.ID,
 ) string {
-	for _, held := range reg.Catalogue().Interfaces {
+	for _, held := range reg.Routing.Catalogue().Interfaces {
 		if held.Provider == id {
 			return held.Version
 		}

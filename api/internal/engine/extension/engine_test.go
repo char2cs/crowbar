@@ -541,7 +541,7 @@ type rig struct {
 	clock   *fakeClock
 	ext     extension.Extension
 	broker  broker.Broker
-	reg     *registry.Registry
+	reg     registry.Registry
 	guest   *guest
 	ignore  *recordingIgnore
 	finish  *operationFinisher
@@ -2211,7 +2211,7 @@ func (c spaceOwnersCase) check(t *testing.T) {
 	r := newRig(t)
 	r.turnOnEdited(t, c.edit)
 
-	assert.Equal(t, c.want, submit.NewSpaceOwners(r.ext.Space, r.ext.Action, r.reg).Owners())
+	assert.Equal(t, c.want, submit.NewSpaceOwners(r.ext.Space, r.ext.Action, r.reg.Declared).Owners())
 }
 
 type removeCase struct {
@@ -2241,7 +2241,7 @@ func (c removeCase) check(t *testing.T) {
 		Consent: consent.DiscardWorkAtRisk,
 	}
 
-	err := submit.NewSpaceOwners(r.ext.Space, r.ext.Action, r.reg).Remove(t.Context(), removal)
+	err := submit.NewSpaceOwners(r.ext.Space, r.ext.Action, r.reg.Declared).Remove(t.Context(), removal)
 
 	calls := r.guest.called("action")
 	if c.missing {
@@ -2262,7 +2262,7 @@ func TestSpaceOwnersActRunsTheDeclaredActionWithTheStoredCall(t *testing.T) {
 	r := newRig(t)
 	r.turnOnEdited(t, owning)
 
-	err := submit.NewSpaceOwners(r.ext.Space, r.ext.Action, r.reg).Act(t.Context(), owned.Action{
+	err := submit.NewSpaceOwners(r.ext.Space, r.ext.Action, r.reg.Declared).Act(t.Context(), owned.Action{
 		Owner:     demoID,
 		Folder:    folder.Folder{ID: "folder-1", Space: spaceOne, OwnerKey: "repo"},
 		Action:    "demo.discard",
@@ -2357,11 +2357,11 @@ type catalogueCase struct {
 func (c catalogueCase) check(t *testing.T) {
 	r := newRig(t)
 	if c.offer != nil {
-		require.NoError(t, r.reg.Install(t.Context(), registry.Candidate{ID: c.offer.ID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
-		require.NoError(t, r.reg.Declare(*c.offer))
+		require.NoError(t, r.reg.Installing.Install(t.Context(), registry.Candidate{ID: c.offer.ID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
+		require.NoError(t, r.reg.Installing.Declare(*c.offer))
 	}
 
-	got := view.NewCatalogueSource(r.reg).Catalogue()
+	got := view.NewCatalogueSource(r.reg.Routing).Catalogue()
 
 	assert.Equal(t, c.want, got.Interfaces)
 	assert.Equal(t, r.ext.View.Catalogue().Revision, got.Revision)

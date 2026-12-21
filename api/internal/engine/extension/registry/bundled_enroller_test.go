@@ -131,7 +131,7 @@ type enrolment struct {
 	records  *backend
 	books    *shelf
 	pack     *pack
-	registry *registry.Registry
+	registry registry.Registry
 }
 
 func gitManifest(
@@ -176,7 +176,7 @@ func (e *enrolment) state(
 	capability registry.Capability,
 ) string {
 	t.Helper()
-	listed, err := e.registry.Grants().List(context.Background(), gitID)
+	listed, err := e.registry.Approvals.Grants().List(context.Background(), gitID)
 	require.NoError(t, err)
 	index := slices.IndexFunc(listed, func(item registry.Grant) bool { return item.Capability == capability })
 	if index < 0 {
@@ -191,31 +191,31 @@ func TestEnroll_FirstRun(t *testing.T) {
 
 	require.NoError(t, e.enroll("1.0.0"))
 
-	got, err := e.registry.Find(ctx, gitID)
+	got, err := e.registry.Records.Find(ctx, gitID)
 	require.NoError(t, err)
 	require.Equal(t, registry.Release{Version: "1.0.0", Digest: "d-1.0.0"}, got.Current)
 	assert.Equal(t, approved, e.state(t, capWrite))
 	assert.Empty(t, e.state(t, capMCP))
-	listed, err := e.registry.Grants().List(ctx, gitID)
+	listed, err := e.registry.Approvals.Grants().List(ctx, gitID)
 	require.NoError(t, err)
 	for _, item := range listed {
 		assert.Equal(t, registry.Decision{Client: "engine", At: stamp()}, item.Decision)
 	}
-	require.NoError(t, e.registry.Grants().Check(ctx, gitID, registry.ProcessCapability("gh")))
+	require.NoError(t, e.registry.Approvals.Grants().Check(ctx, gitID, registry.ProcessCapability("gh")))
 }
 
 func TestEnroll_InstallIDSurvivesAnUpdate(t *testing.T) {
 	ctx := context.Background()
 	e := newEnrolment(t)
 	require.NoError(t, e.enroll("1.0.0"))
-	first, err := e.registry.Find(ctx, gitID)
+	first, err := e.registry.Records.Find(ctx, gitID)
 	require.NoError(t, err)
 	require.NotEmpty(t, first.InstallID)
 	e.boot()
 
 	require.NoError(t, e.enroll("1.1.0"))
 
-	second, err := e.registry.Find(ctx, gitID)
+	second, err := e.registry.Records.Find(ctx, gitID)
 	require.NoError(t, err)
 	assert.Equal(t, first.InstallID, second.InstallID)
 }
@@ -226,7 +226,7 @@ func TestEnroll_PackageUnreadable(t *testing.T) {
 
 	require.ErrorIs(t, e.enroll("1.0.0"), errRead)
 
-	got, err := e.registry.Find(context.Background(), gitID)
+	got, err := e.registry.Records.Find(context.Background(), gitID)
 	require.NoError(t, err)
 	require.Nil(t, got)
 }
@@ -237,7 +237,7 @@ func TestEnroll_ManifestRejected(t *testing.T) {
 
 	require.Error(t, e.enroll("1.0.0"))
 
-	got, err := e.registry.Find(context.Background(), gitID)
+	got, err := e.registry.Records.Find(context.Background(), gitID)
 	require.NoError(t, err)
 	require.Nil(t, got)
 }
@@ -262,11 +262,11 @@ func TestEnroll_LaterRun(t *testing.T) {
 
 			require.NoError(t, e.enroll("1.1.0"))
 
-			got, err := e.registry.Find(context.Background(), gitID)
+			got, err := e.registry.Records.Find(context.Background(), gitID)
 			require.NoError(t, err)
 			require.Equal(t, registry.Release{Version: "1.1.0", Digest: "d-1.1.0"}, got.Current)
 			require.Equal(t, &registry.Release{Version: "1.0.0", Digest: "d-1.0.0"}, got.Previous)
-			assert.Equal(t, tt.wantEnabled, len(e.registry.Tools(gitID)) > 0)
+			assert.Equal(t, tt.wantEnabled, len(e.registry.Cataloguing.Tools(gitID)) > 0)
 			assert.Equal(t, tt.wantWrite, e.state(t, capWrite))
 			assert.Equal(t, approved, e.state(t, capMCP))
 		})
@@ -284,7 +284,7 @@ func turnOff(
 	e *enrolment,
 ) {
 	t.Helper()
-	require.NoError(t, e.registry.Disable(context.Background(), gitID))
+	require.NoError(t, e.registry.Powering.Disable(context.Background(), gitID))
 }
 
 func revokeWrite(
@@ -292,7 +292,7 @@ func revokeWrite(
 	e *enrolment,
 ) {
 	t.Helper()
-	require.NoError(t, e.registry.Grants().Revoke(context.Background(), "git:"+string(capWrite), registry.Decision{}))
+	require.NoError(t, e.registry.Approvals.Grants().Revoke(context.Background(), "git:"+string(capWrite), registry.Decision{}))
 }
 
 func TestEnroll_SameVersionChangesNothing(t *testing.T) {
@@ -302,7 +302,7 @@ func TestEnroll_SameVersionChangesNothing(t *testing.T) {
 
 	require.NoError(t, e.enroll("1.0.0"))
 
-	got, err := e.registry.Find(context.Background(), gitID)
+	got, err := e.registry.Records.Find(context.Background(), gitID)
 	require.NoError(t, err)
 	require.Nil(t, got.Previous)
 	require.Empty(t, e.state(t, capMCP))
@@ -315,7 +315,7 @@ func TestEnroll_OlderEngineRunsItsOwnGit(t *testing.T) {
 
 	require.NoError(t, e.enroll("1.0.0"))
 
-	got, err := e.registry.Find(context.Background(), gitID)
+	got, err := e.registry.Records.Find(context.Background(), gitID)
 	require.NoError(t, err)
 	require.Equal(t, registry.Release{Version: "1.0.0", Digest: "d-1.0.0"}, got.Current)
 }
@@ -341,10 +341,10 @@ func TestEnroll_StorageVersion(t *testing.T) {
 
 			require.NoError(t, e.enroll("1.1.0"))
 
-			got, err := e.registry.Find(context.Background(), gitID)
+			got, err := e.registry.Records.Find(context.Background(), gitID)
 			require.NoError(t, err)
 			require.Equal(t, tt.wantReason, got.Reason)
-			require.Equal(t, tt.wantEnable, len(e.registry.Tools(gitID)) > 0)
+			require.Equal(t, tt.wantEnable, len(e.registry.Cataloguing.Tools(gitID)) > 0)
 		})
 	}
 }
@@ -354,7 +354,7 @@ func TestEnroll_FirstRunRecordsTheStorageVersion(t *testing.T) {
 
 	require.NoError(t, e.enroll("1.0.0"))
 
-	got, err := e.registry.Find(context.Background(), gitID)
+	got, err := e.registry.Records.Find(context.Background(), gitID)
 	require.NoError(t, err)
 	require.Equal(t, 1, got.StorageVersion)
 }

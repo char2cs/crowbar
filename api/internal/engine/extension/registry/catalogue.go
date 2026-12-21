@@ -11,15 +11,15 @@ type Catalogue struct {
 	Interfaces []Provision
 }
 
-func (r *Registry) Catalogue() Catalogue {
+func (r *holdings) Catalogue() Catalogue {
 	return Catalogue{Revision: r.catalog.Snapshot().Revision, Interfaces: r.declarations.Provisions()}
 }
 
-func (r *Registry) Contributions() Snapshot {
+func (r *holdings) Contributions() Snapshot {
 	return r.catalog.Snapshot()
 }
 
-func (r *Registry) Find(
+func (r *holdings) Find(
 	ctx context.Context,
 	id extension.ID,
 ) (
@@ -29,7 +29,7 @@ func (r *Registry) Find(
 	return r.records.Find(ctx, id)
 }
 
-func (r *Registry) List(
+func (r *holdings) List(
 	ctx context.Context,
 ) (
 	[]*Record,
@@ -38,13 +38,13 @@ func (r *Registry) List(
 	return r.records.List(ctx)
 }
 
-func (r *Registry) IdentifyAll(
+func (r *holdings) IdentifyAll(
 	ctx context.Context,
 ) error {
 	return r.records.IdentifyAll(ctx)
 }
 
-func (r *Registry) Fail(
+func (r *holdings) Fail(
 	ctx context.Context,
 	id extension.ID,
 	reason string,
@@ -54,11 +54,11 @@ func (r *Registry) Fail(
 	return r.records.Fail(ctx, id, reason)
 }
 
-func (r *Registry) Grants() *Grants {
+func (r *holdings) Grants() *Grants {
 	return r.grants
 }
 
-func (r *Registry) Hosts(
+func (r *holdings) Hosts(
 	ctx context.Context,
 	id extension.ID,
 ) (
@@ -68,19 +68,19 @@ func (r *Registry) Hosts(
 	return r.grants.Hosts(ctx, id)
 }
 
-func (r *Registry) Tools(
+func (r *holdings) Tools(
 	id extension.ID,
 ) []ToolDefinition {
 	return r.tools.Tools(id.String())
 }
 
-func (r *Registry) Hermes(
+func (r *holdings) Hermes(
 	order []string,
 ) ToolSelection {
 	return r.tools.Hermes(order)
 }
 
-func (r *Registry) Decide(
+func (r *holdings) Decide(
 	ctx context.Context,
 	offered Candidate,
 ) (
@@ -90,7 +90,7 @@ func (r *Registry) Decide(
 	return r.records.Decide(ctx, offered)
 }
 
-func (r *Registry) Stage(
+func (r *holdings) Stage(
 	ctx context.Context,
 	offered Candidate,
 ) error {
@@ -99,7 +99,7 @@ func (r *Registry) Stage(
 	})
 }
 
-func (r *Registry) Accept(
+func (r *holdings) Accept(
 	ctx context.Context,
 	id extension.ID,
 	storageVersion int,
@@ -113,7 +113,7 @@ func (r *Registry) Accept(
 	})
 }
 
-func (r *Registry) Unstage(
+func (r *holdings) Unstage(
 	ctx context.Context,
 	id extension.ID,
 ) error {

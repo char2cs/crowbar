@@ -105,7 +105,7 @@ func (emitter) Emit(
 func declaredRegistry(
 	t *testing.T,
 ) (
-	reg *registry.Registry,
+	reg registry.Registry,
 ) {
 	t.Helper()
 	reg = registry.New(
@@ -115,8 +115,8 @@ func declaredRegistry(
 	)
 	var entry registry.Entry
 	require.NoError(t, json.Unmarshal([]byte(`{"Contributions":{"Views":[{"ID":"side","Entry":"ui/index.html","For":"folder"}]}}`), &entry))
-	require.NoError(t, reg.Install(t.Context(), registry.Candidate{ID: demoID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
-	require.NoError(t, reg.Declare(registry.Offer{
+	require.NoError(t, reg.Installing.Install(t.Context(), registry.Candidate{ID: demoID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
+	require.NoError(t, reg.Installing.Declare(registry.Offer{
 		ID:    demoID,
 		Entry: entry,
 		Emits: []registry.Event{{Name: "demo.changed", Schema: []byte(`{"type":"object"}`)}},
@@ -139,11 +139,11 @@ func TestDeclared(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			declared := declaration.Declared{Registry: declaredRegistry(t)}
+			declared := declaration.New(declaredRegistry(t).Declared)
 
-			schema, hasSchema := declared.Schema(tt.owner, tt.event)
+			schema, hasSchema := declared.Schemas.Schema(tt.owner, tt.event)
 
-			require.Equal(t, tt.wantPanel, declared.Owns(tt.owner, tt.panel))
+			require.Equal(t, tt.wantPanel, declared.Panels.Owns(tt.owner, tt.panel))
 			require.Equal(t, tt.wantSchema, hasSchema)
 			require.Equal(t, tt.wantSchema, len(schema) > 0)
 		})

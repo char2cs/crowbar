@@ -263,7 +263,7 @@ func (e *engine) RenameAction(
 	action string,
 	declared bool,
 ) {
-	return e.registry.RenameAction(owner)
+	return e.registry.Actions.RenameAction(owner)
 }
 
 func (e *engine) RetryAction(
@@ -272,14 +272,14 @@ func (e *engine) RetryAction(
 	action string,
 	declared bool,
 ) {
-	return e.registry.RetryAction(owner)
+	return e.registry.Actions.RetryAction(owner)
 }
 
 func (e *engine) HeldAction(
 	owner domainextension.ID,
 	action string,
 ) bool {
-	return e.registry.HeldAction(owner, action)
+	return e.registry.Actions.HeldAction(owner, action)
 }
 
 func (e *engine) SpaceOpened(
@@ -344,11 +344,11 @@ func (e *engine) DeleteTarget(
 func (e *engine) Tools(
 	id domainextension.ID,
 ) []registry.ToolDefinition {
-	return e.registry.Tools(id)
+	return e.registry.Cataloguing.Tools(id)
 }
 
 func (e *engine) Catalogue() registry.Catalogue {
-	return e.registry.Catalogue()
+	return e.registry.Routing.Catalogue()
 }
 
 func (e *engine) Decorations(
@@ -373,5 +373,5 @@ func (e *engine) Constraints(
 }
 
 func (e *engine) Contributions() registry.Snapshot {
-	return e.registry.Contributions()
+	return e.registry.Cataloguing.Contributions()
 }

@@ -20,13 +20,13 @@ const (
 type spaceOwners struct {
 	calls    Calls
 	actions  Actions
-	registry *registry.Registry
+	registry FolderOwners
 }
 
 func NewSpaceOwners(
 	calls Calls,
 	actions Actions,
-	owners *registry.Registry,
+	owners FolderOwners,
 ) interface {
 	Owners() []owned.Owner
 	Remove(

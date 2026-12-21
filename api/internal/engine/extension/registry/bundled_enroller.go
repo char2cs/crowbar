@@ -13,21 +13,21 @@ import (
 
 const bundledClient = "engine"
 
-type Enroll struct {
-	registry *Registry
+type bundledEnroller struct {
+	registry *holdings
 	reader   *Reader
 	now      func() time.Time
 }
 
 func NewEnroll(
-	registry *Registry,
+	registry Registry,
 	reader *Reader,
 	now func() time.Time,
-) *Enroll {
-	return &Enroll{registry: registry, reader: reader, now: now}
+) Enroller {
+	return &bundledEnroller{registry: registry.held, reader: reader, now: now}
 }
 
-func (e *Enroll) Enroll(
+func (e *bundledEnroller) Enroll(
 	ctx context.Context,
 	unpacked unpack.Result,
 ) error {
@@ -50,7 +50,7 @@ func (e *Enroll) Enroll(
 	return e.later(ctx, offer, ask, release, storage, decision)
 }
 
-func (e *Enroll) first(
+func (e *bundledEnroller) first(
 	ctx context.Context,
 	offer Offer,
 	ask grant.Ask,
@@ -71,7 +71,7 @@ func (e *Enroll) first(
 	return e.registry.Enable(ctx, offer.ID)
 }
 
-func (e *Enroll) later(
+func (e *bundledEnroller) later(
 	ctx context.Context,
 	offer Offer,
 	ask grant.Ask,

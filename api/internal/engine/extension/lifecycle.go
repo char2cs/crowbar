@@ -35,7 +35,7 @@ func (e *engine) Install(
 	if err != nil {
 		return nil, fmt.Errorf(installFailure, err)
 	}
-	outcome, err := e.registry.Decide(ctx, candidateOf(unpacked, 0))
+	outcome, err := e.registry.Staging.Decide(ctx, candidateOf(unpacked, 0))
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf(installFailure, err), e.unpacker.Removal.Discard(unpacked.ID, unpacked.Version))
 	}
@@ -49,7 +49,7 @@ func (e *engine) Install(
 	if err != nil {
 		return nil, fmt.Errorf(installFailure, err)
 	}
-	return e.registry.Find(ctx, unpacked.ID)
+	return e.registry.Records.Find(ctx, unpacked.ID)
 }
 
 func (e *engine) first(
@@ -63,20 +63,20 @@ func (e *engine) first(
 	if err = e.unpacker.Rotation.Activate(unpacked.ID, unpacked.Version); err != nil {
 		return err
 	}
-	if err = e.registry.Install(ctx, candidateOf(unpacked, storage)); err != nil {
+	if err = e.registry.Installing.Install(ctx, candidateOf(unpacked, storage)); err != nil {
 		return err
 	}
-	if err = e.registry.Grants().Register(ctx, unpacked.ID, ask); err != nil {
+	if err = e.registry.Approvals.Grants().Register(ctx, unpacked.ID, ask); err != nil {
 		return err
 	}
-	return e.registry.Declare(offer)
+	return e.registry.Installing.Declare(offer)
 }
 
 func (e *engine) BeginRemoval(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	if err := e.registry.BeginRemoval(ctx, id); err != nil {
+	if err := e.registry.Removing.BeginRemoval(ctx, id); err != nil {
 		return fmt.Errorf(removeFailure, id, err)
 	}
 	return nil
@@ -86,13 +86,13 @@ func (e *engine) Remove(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	if err := e.registry.Remove(ctx, id); err != nil {
+	if err := e.registry.Removing.Remove(ctx, id); err != nil {
 		return fmt.Errorf(removeFailure, id, err)
 	}
 	return errors.Join(
 		wrapRemoval(id, e.Drain(ctx, id)),
 		wrapRemoval(id, e.unpacker.Removal.Remove(id)),
-		wrapRemoval(id, e.registry.Grants().Remove(ctx, id)),
+		wrapRemoval(id, e.registry.Approvals.Grants().Remove(ctx, id)),
 	)
 }
 
@@ -144,7 +144,7 @@ func (e *engine) Accept(
 	if err != nil {
 		return fmt.Errorf(acceptFailure, id, err)
 	}
-	if err = e.registry.Grants().Accept(ctx, id, ask, decision); err != nil {
+	if err = e.registry.Approvals.Grants().Accept(ctx, id, ask, decision); err != nil {
 		return fmt.Errorf(acceptFailure, id, err)
 	}
 	if err = e.apply(ctx, staged); err != nil {
@@ -160,7 +160,7 @@ func (e *engine) staged(
 	unpacked unpack.Result,
 	err error,
 ) {
-	held, err := e.registry.Find(ctx, id)
+	held, err := e.registry.Records.Find(ctx, id)
 	if err != nil {
 		return unpacked, err
 	}
@@ -196,7 +196,7 @@ func (e *engine) finish(
 	if err != nil {
 		return err
 	}
-	held, err := e.registry.Find(ctx, staged.ID)
+	held, err := e.registry.Records.Find(ctx, staged.ID)
 	if err != nil {
 		return err
 	}
@@ -205,7 +205,7 @@ func (e *engine) finish(
 			return err
 		}
 	}
-	if err = e.registry.Accept(ctx, staged.ID, storage); err != nil {
+	if err = e.registry.Accepting.Accept(ctx, staged.ID, storage); err != nil {
 		return err
 	}
 	return errors.Join(e.unpacker.Rotation.Settle(staged.ID), e.redeclare(staged.ID, offer))
@@ -215,7 +215,7 @@ func (e *engine) redeclare(
 	id domainextension.ID,
 	offer registry.Offer,
 ) error {
-	if err := e.registry.Redeclare(offer); err != nil {
+	if err := e.registry.Installing.Redeclare(offer); err != nil {
 		return err
 	}
 	if !e.enabled(id) {
@@ -232,10 +232,10 @@ func (e *engine) update(
 	if err != nil {
 		return err
 	}
-	if err = e.registry.Stage(ctx, candidateOf(unpacked, storage)); err != nil {
+	if err = e.registry.Staging.Stage(ctx, candidateOf(unpacked, storage)); err != nil {
 		return err
 	}
-	verdict, err := e.registry.Grants().Update(ctx, unpacked.ID, ask)
+	verdict, err := e.registry.Approvals.Grants().Update(ctx, unpacked.ID, ask)
 	if err != nil || verdict == registry.VerdictReviewRequired {
 		return err
 	}
@@ -271,7 +271,7 @@ func (e *engine) recoverUpdate(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	held, err := e.registry.Find(ctx, id)
+	held, err := e.registry.Records.Find(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -315,7 +315,7 @@ func (e *engine) migrate(
 	migrating := e.contract.Calling.Migrator(
 		migration.NewPool(instances),
 		e.migrations,
-		migration.NewSwap(e.unpacker, e.registry),
+		migration.NewSwap(e.unpacker, e.registry.Staging),
 	)
 	_, err = migrating.Migrate(ctx, migrator.ExportMigrateRequest{
 		Extension: id,
@@ -344,7 +344,7 @@ func (e *engine) Boot(
 	err error,
 ) {
 	seeded := e.seedBundled(ctx)
-	identified := e.registry.IdentifyAll(ctx)
+	identified := e.registry.Accepting.IdentifyAll(ctx)
 	recovered := e.recoverUpdates(ctx)
 	blamed, err = e.safemode.Boot(ctx)
 	if err == nil {
@@ -363,7 +363,7 @@ func (e *engine) seedBundled(
 		return nil
 	}
 	e.logger.ErrorContext(ctx, "bundled git not installed", "error", err)
-	marked := e.registry.Fail(ctx, bundle.GitID, err.Error())
+	marked := e.registry.Accepting.Fail(ctx, bundle.GitID, err.Error())
 	return errors.Join(fmt.Errorf("boot: %w", err), marked)
 }
 

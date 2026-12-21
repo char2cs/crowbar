@@ -11,18 +11,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
-	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
-	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
-	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -135,12 +130,12 @@ func requireCode(
 func installed(
 	ctx context.Context,
 	t *testing.T,
-	reg *registry.Registry,
+	reg registry.Registry,
 	given registry.Offer,
 ) {
 	t.Helper()
-	require.NoError(t, reg.Install(ctx, candidate(given.ID)))
-	require.NoError(t, reg.Declare(given))
+	require.NoError(t, reg.Installing.Install(ctx, candidate(given.ID)))
+	require.NoError(t, reg.Installing.Declare(given))
 }
 
 func TestEnableRefusesSecondProviderOfSameMajor(t *testing.T) {
@@ -160,12 +155,12 @@ func TestEnableRefusesSecondProviderOfSameMajor(t *testing.T) {
 			reg := registry.New(newBackend(), newShelf(), newBackend())
 			installed(ctx, t, reg, offer("alpha", forge10))
 			installed(ctx, t, reg, offer("hub", tt.second))
-			require.NoError(t, reg.Enable(ctx, "alpha"))
+			require.NoError(t, reg.Powering.Enable(ctx, "alpha"))
 
-			err := reg.Enable(ctx, "hub")
+			err := reg.Powering.Enable(ctx, "hub")
 
 			requireCode(t, tt.code, err)
-			hub, findErr := reg.Find(ctx, "hub")
+			hub, findErr := reg.Records.Find(ctx, "hub")
 			require.NoError(t, findErr)
 			assert.Equal(t, tt.desire, string(hub.Desired))
 			assert.Contains(t, fmt.Sprint(err), tt.mention)
@@ -178,11 +173,11 @@ func TestEnableAfterProviderDisabled(t *testing.T) {
 	reg := registry.New(newBackend(), newShelf(), newBackend())
 	installed(ctx, t, reg, offer("alpha", forge10))
 	installed(ctx, t, reg, offer("hub", forge10))
-	require.NoError(t, reg.Enable(ctx, "alpha"))
-	require.NoError(t, reg.Disable(ctx, "alpha"))
+	require.NoError(t, reg.Powering.Enable(ctx, "alpha"))
+	require.NoError(t, reg.Powering.Disable(ctx, "alpha"))
 
-	require.NoError(t, reg.Enable(ctx, "hub"))
-	require.NoError(t, reg.Enable(ctx, "hub"))
+	require.NoError(t, reg.Powering.Enable(ctx, "hub"))
+	require.NoError(t, reg.Powering.Enable(ctx, "hub"))
 }
 
 func TestStateChangesEmitExtensionChanged(t *testing.T) {
@@ -191,9 +186,9 @@ func TestStateChangesEmitExtensionChanged(t *testing.T) {
 	reg := registry.New(stored, newShelf(), stored)
 	installed(ctx, t, reg, offer("alpha"))
 
-	require.NoError(t, reg.Enable(ctx, "alpha"))
-	require.NoError(t, reg.Disable(ctx, "alpha"))
-	require.NoError(t, reg.Remove(ctx, "alpha"))
+	require.NoError(t, reg.Powering.Enable(ctx, "alpha"))
+	require.NoError(t, reg.Powering.Disable(ctx, "alpha"))
+	require.NoError(t, reg.Removing.Remove(ctx, "alpha"))
 
 	assert.Equal(t, []string{"off", "idle", "off", "off"}, factStates(t, stored.facts))
 }
@@ -219,11 +214,11 @@ func TestContributionsFollowEnablement(t *testing.T) {
 	reg := registry.New(newBackend(), newShelf(), newBackend())
 	installed(ctx, t, reg, offer("alpha"))
 
-	assert.Empty(t, reg.Contributions().Entries)
-	require.NoError(t, reg.Enable(ctx, "alpha"))
-	on := reg.Contributions()
-	require.NoError(t, reg.Disable(ctx, "alpha"))
-	off := reg.Contributions()
+	assert.Empty(t, reg.Cataloguing.Contributions().Entries)
+	require.NoError(t, reg.Powering.Enable(ctx, "alpha"))
+	on := reg.Cataloguing.Contributions()
+	require.NoError(t, reg.Powering.Disable(ctx, "alpha"))
+	off := reg.Cataloguing.Contributions()
 
 	require.Len(t, on.Entries, 1)
 	assert.Equal(t, "alpha", on.Entries[0].ID)
@@ -238,13 +233,13 @@ func TestSettingsAndUsesSurviveDisable(t *testing.T) {
 	given.Entry.Contributions.Settings = []registry.Setting{{Key: "git.compact", Type: "boolean", Scope: "global"}}
 	given.Uses = []string{forge10}
 	installed(ctx, t, reg, given)
-	require.NoError(t, reg.Enable(ctx, "alpha"))
-	require.NoError(t, reg.Disable(ctx, "alpha"))
+	require.NoError(t, reg.Powering.Enable(ctx, "alpha"))
+	require.NoError(t, reg.Powering.Disable(ctx, "alpha"))
 
-	assert.Equal(t, given.Entry.Contributions.Settings, reg.Settings("alpha"))
-	assert.Equal(t, []string{forge10}, reg.Uses("alpha"))
-	require.NoError(t, reg.Remove(ctx, "alpha"))
-	assert.Empty(t, reg.Settings("alpha"))
+	assert.Equal(t, given.Entry.Contributions.Settings, reg.Contributing.Settings("alpha"))
+	assert.Equal(t, []string{forge10}, reg.Routing.Uses("alpha"))
+	require.NoError(t, reg.Removing.Remove(ctx, "alpha"))
+	assert.Empty(t, reg.Contributing.Settings("alpha"))
 }
 
 func TestDeclareRejects(t *testing.T) {
@@ -261,9 +256,9 @@ func TestDeclareRejects(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			reg := registry.New(newBackend(), newShelf(), newBackend())
 			installed(ctx, t, reg, offer("alpha", forge10))
-			require.NoError(t, reg.Enable(ctx, "alpha"))
+			require.NoError(t, reg.Powering.Enable(ctx, "alpha"))
 
-			assert.Equal(t, tt.code, problem.CodeOf(reg.Declare(tt.given)))
+			assert.Equal(t, tt.code, problem.CodeOf(reg.Installing.Declare(tt.given)))
 		})
 	}
 }
@@ -271,7 +266,7 @@ func TestDeclareRejects(t *testing.T) {
 func TestEnableUnknown(t *testing.T) {
 	reg := registry.New(newBackend(), newShelf(), newBackend())
 
-	err := reg.Enable(context.Background(), "alpha")
+	err := reg.Powering.Enable(context.Background(), "alpha")
 
 	assert.Equal(t, problem.NotFound, problem.CodeOf(err))
 }
@@ -290,12 +285,12 @@ func TestInstall(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
 			reg := registry.New(newBackend(), newShelf(), newBackend())
-			require.NoError(t, reg.Install(ctx, candidate("hub")))
+			require.NoError(t, reg.Installing.Install(ctx, candidate("hub")))
 
-			err := reg.Install(ctx, tt.offered)
+			err := reg.Installing.Install(ctx, tt.offered)
 
 			assert.Equal(t, tt.wantErr, err != nil)
-			found, findErr := reg.Find(ctx, "hub")
+			found, findErr := reg.Records.Find(ctx, "hub")
 			require.NoError(t, findErr)
 			assert.Equal(t, "1.0.0", string(found.Current.Version))
 		})
@@ -306,22 +301,10 @@ func TestRemoveRefusesWhatIsOn(t *testing.T) {
 	ctx := context.Background()
 	reg := registry.New(newBackend(), newShelf(), newBackend())
 	installed(ctx, t, reg, offer("alpha"))
-	require.NoError(t, reg.Enable(ctx, "alpha"))
+	require.NoError(t, reg.Powering.Enable(ctx, "alpha"))
 
-	require.ErrorIs(t, reg.Remove(ctx, "alpha"), registry.ErrStillOn)
+	require.ErrorIs(t, reg.Removing.Remove(ctx, "alpha"), registry.ErrStillOn)
 }
-
-var _ extui.Presence = (*registry.Registry)(nil)
-
-var _ slot.Extensions = (*registry.Registry)(nil)
-
-var _ agentport.FooterDeclarer = (*registry.Registry)(nil)
-
-var _ newthread.CreateExtensions = (*registry.Registry)(nil)
-
-var _ delivery.DeliverRoster = (*registry.Registry)(nil)
-
-var _ delivery.WatchOwners = (*registry.Registry)(nil)
 
 func TestCapabilityNames(t *testing.T) {
 	tests := []struct {
@@ -395,10 +378,10 @@ func (c changed) apply(
 ) {
 	t.Helper()
 	if c.revoked {
-		require.NoError(t, e.registry.Grants().Revoke(ctx, "git:"+string(capWrite), registryDecision()))
+		require.NoError(t, e.registry.Approvals.Grants().Revoke(ctx, "git:"+string(capWrite), registryDecision()))
 	}
 	if c.disabled {
-		require.NoError(t, e.registry.Disable(ctx, gitID))
+		require.NoError(t, e.registry.Powering.Disable(ctx, gitID))
 	}
 }
 

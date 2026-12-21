@@ -130,7 +130,7 @@ func registryAsking(
 	t *testing.T,
 	capability registry.Capability,
 ) (
-	reg *registry.Registry,
+	reg registry.Registry,
 ) {
 	t.Helper()
 	reg = registry.New(
@@ -138,7 +138,7 @@ func registryAsking(
 		newMemory(func(item registry.Book) extension.ID { return item.Extension }),
 		emitter{},
 	)
-	require.NoError(t, reg.Grants().Register(t.Context(), demoID, registry.Ask{Capabilities: []registry.Capability{capability}}))
+	require.NoError(t, reg.Approvals.Grants().Register(t.Context(), demoID, registry.Ask{Capabilities: []registry.Capability{capability}}))
 	return reg
 }
 
@@ -146,12 +146,12 @@ func registryApproved(
 	t *testing.T,
 	capability registry.Capability,
 ) (
-	reg *registry.Registry,
+	reg registry.Registry,
 ) {
 	t.Helper()
 	reg = registryAsking(t, capability)
 	decision := registry.Decision{Client: "settings", At: time.Unix(1700000000, 0)}
-	require.NoError(t, reg.Grants().Approve(t.Context(), string(demoID)+":"+string(capability), decision))
+	require.NoError(t, reg.Approvals.Grants().Approve(t.Context(), string(demoID)+":"+string(capability), decision))
 	return reg
 }
 
@@ -160,7 +160,7 @@ func TestCover_CoversPath(t *testing.T) {
 	tests := []struct {
 		name       string
 		capability registry.Capability
-		build      func(*testing.T, registry.Capability) *registry.Registry
+		build      func(*testing.T, registry.Capability) registry.Registry
 		spaces     spaces
 		path       string
 		want       bool
@@ -177,7 +177,7 @@ func TestCover_CoversPath(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			reg := tt.build(t, tt.capability)
 
-			got := supplier.NewCover(reg.Grants(), tt.spaces).CoversPath(t.Context(), demoID, tt.path)
+			got := supplier.NewCover(reg.Approvals.Grants(), tt.spaces).CoversPath(t.Context(), demoID, tt.path)
 
 			require.Equal(t, tt.want, got)
 		})

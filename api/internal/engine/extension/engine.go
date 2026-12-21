@@ -46,7 +46,7 @@ import (
 )
 
 type engine struct {
-	registry      *registry.Registry
+	registry      registry.Registry
 	reader        *registry.Reader
 	unpacker      bundle.Unpacker
 	home          string
@@ -331,7 +331,7 @@ func (e *engine) Local() local.Local {
 func (e *engine) On(
 	id domainextension.ID,
 ) bool {
-	return e.registry.On(id) && e.containment.Status.Status(id).State != crash.StateCrashed
+	return e.registry.Reading.On(id) && e.containment.Status.Status(id).State != crash.StateCrashed
 }
 
 func (e *engine) Display(
@@ -340,5 +340,5 @@ func (e *engine) Display(
 	name string,
 	enabled bool,
 ) {
-	return e.registry.Display(id)
+	return e.registry.Reading.Display(id)
 }

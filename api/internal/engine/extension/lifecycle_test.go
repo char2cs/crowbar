@@ -229,7 +229,7 @@ func TestAccept_SwapsTheLiveContributionsOfAnEnabledExtension(t *testing.T) {
 
 	require.NoError(t, r.ext.Decision.Accept(context.Background(), demoID, decision()))
 
-	entries := r.reg.Contributions().Entries
+	entries := r.reg.Cataloguing.Contributions().Entries
 	require.Len(t, entries, 1)
 	require.Equal(t, "Demo Two", entries[0].Name)
 	require.NoError(t, r.callTimes(t, 1))
@@ -295,7 +295,7 @@ func (r *rig) held(
 	t *testing.T,
 ) *registry.Record {
 	t.Helper()
-	held, err := r.reg.Find(context.Background(), demoID)
+	held, err := r.reg.Records.Find(context.Background(), demoID)
 	require.NoError(t, err)
 	return held
 }
@@ -549,7 +549,7 @@ func TestBoot_InstallsTheBundledGitOnAFreshHome(t *testing.T) {
 
 	r.bootGit(t, "1.0.0", identity)
 
-	held, err := r.reg.Find(context.Background(), gitID)
+	held, err := r.reg.Records.Find(context.Background(), gitID)
 	require.NoError(t, err)
 	require.Equal(t, "1.0.0", held.Current.Version.String())
 	require.Equal(t, "enabled", string(held.Desired))
@@ -568,7 +568,7 @@ func TestBoot_WithoutABundledPackageInstallsNothing(t *testing.T) {
 	_, err := r.ext.Process.Boot(context.Background())
 
 	require.NoError(t, err)
-	held, err := r.reg.Find(context.Background(), gitID)
+	held, err := r.reg.Records.Find(context.Background(), gitID)
 	require.NoError(t, err)
 	require.Nil(t, held)
 }
@@ -603,7 +603,7 @@ func turnGitOff(
 	r *rig,
 ) {
 	t.Helper()
-	require.NoError(t, r.reg.Disable(context.Background(), gitID))
+	require.NoError(t, r.reg.Powering.Disable(context.Background(), gitID))
 }
 
 func requireGrantState(
@@ -626,7 +626,7 @@ func requireRecordState(
 		r *rig,
 	) {
 		t.Helper()
-		held, err := r.reg.Find(context.Background(), gitID)
+		held, err := r.reg.Records.Find(context.Background(), gitID)
 		require.NoError(t, err)
 		require.Equal(t, want, string(held.State))
 	}
@@ -647,7 +647,7 @@ func TestBoot_BundledGitAcrossRestarts(t *testing.T) {
 
 			r.bootGit(t, tt.second, identity)
 
-			held, err := r.reg.Find(context.Background(), gitID)
+			held, err := r.reg.Records.Find(context.Background(), gitID)
 			require.NoError(t, err)
 			require.Equal(t, tt.wantVersion, held.Current.Version.String())
 			tt.check(t, r)
@@ -662,7 +662,7 @@ func TestBoot_ABundledPackageThatFailsDoesNotStopTheEngine(t *testing.T) {
 	_, err := r.ext.Process.Boot(context.Background())
 
 	require.Error(t, err)
-	held, findErr := r.reg.Find(context.Background(), gitID)
+	held, findErr := r.reg.Records.Find(context.Background(), gitID)
 	require.NoError(t, findErr)
 	require.NotNil(t, held)
 	require.Equal(t, "queue-failed", string(held.State))
@@ -678,7 +678,7 @@ func TestBoot_AFailingSeedLeavesAnInstalledGitAlone(t *testing.T) {
 	_, err := r.ext.Process.Boot(context.Background())
 
 	require.Error(t, err)
-	held, findErr := r.reg.Find(context.Background(), gitID)
+	held, findErr := r.reg.Records.Find(context.Background(), gitID)
 	require.NoError(t, findErr)
 	require.Equal(t, "1.0.0", held.Current.Version.String())
 	require.Equal(t, "enabled", string(held.Desired))

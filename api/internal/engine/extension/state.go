@@ -48,11 +48,11 @@ func (e *engine) Enable(
 	if err := e.declare(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
-	if err := e.registry.Enable(ctx, id); err != nil {
+	if err := e.registry.Powering.Enable(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
 	if err := e.register(id); err != nil {
-		return errors.Join(fmt.Errorf(enableFailure, id, err), e.registry.Disable(ctx, id))
+		return errors.Join(fmt.Errorf(enableFailure, id, err), e.registry.Powering.Disable(ctx, id))
 	}
 	e.activate(ctx, id)
 	return nil
@@ -63,7 +63,7 @@ func (e *engine) Disable(
 	id domainextension.ID,
 ) error {
 	name := e.displayName(id)
-	if err := e.registry.Disable(ctx, id); err != nil {
+	if err := e.registry.Powering.Disable(ctx, id); err != nil {
 		return fmt.Errorf(disableFailure, id, err)
 	}
 	e.timers.Registrar.Unregister(id)
@@ -88,7 +88,7 @@ func (e *engine) declare(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	held, err := e.registry.Find(ctx, id)
+	held, err := e.registry.Records.Find(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -100,7 +100,7 @@ func (e *engine) declare(
 	if err != nil {
 		return err
 	}
-	return e.registry.Declare(offer)
+	return e.registry.Installing.Declare(offer)
 }
 
 func (e *engine) register(
@@ -156,7 +156,7 @@ func (e *engine) entry(
 	found registry.Entry,
 	enabled bool,
 ) {
-	entries := e.registry.Contributions().Entries
+	entries := e.registry.Cataloguing.Contributions().Entries
 	index := slices.IndexFunc(entries, func(held registry.Entry) bool {
 		return held.ID == id.String()
 	})
@@ -190,7 +190,7 @@ func (e *engine) Grants(
 	grants []registry.Grant,
 	err error,
 ) {
-	return e.registry.Grants().List(ctx, id)
+	return e.registry.Approvals.Grants().List(ctx, id)
 }
 
 func (e *engine) Approve(
@@ -198,7 +198,7 @@ func (e *engine) Approve(
 	grantID string,
 	decision registry.Decision,
 ) error {
-	return e.registry.Grants().Approve(ctx, grantID, decision)
+	return e.registry.Approvals.Grants().Approve(ctx, grantID, decision)
 }
 
 func (e *engine) Revoke(
@@ -206,11 +206,11 @@ func (e *engine) Revoke(
 	grantID string,
 	decision registry.Decision,
 ) error {
-	id, err := e.registry.Grants().Owner(grantID)
+	id, err := e.registry.Approvals.Grants().Owner(grantID)
 	if err != nil {
 		return err
 	}
-	if err = e.registry.Grants().Revoke(ctx, grantID, decision); err != nil {
+	if err = e.registry.Approvals.Grants().Revoke(ctx, grantID, decision); err != nil {
 		return err
 	}
 	return e.Drain(ctx, id)
@@ -236,13 +236,13 @@ func (e *engine) UIDigest(
 }
 
 func (e *engine) Installed() []domainextension.ID {
-	return e.registry.Installed()
+	return e.registry.Reading.Installed()
 }
 
 func (e *engine) Settings(
 	id domainextension.ID,
 ) []registry.Setting {
-	return e.registry.Settings(id)
+	return e.registry.Contributing.Settings(id)
 }
 
 func (e *engine) SafeMode() health.SafeMode {
@@ -289,7 +289,7 @@ func (e *engine) importPorts(
 ) (
 	wired surface.ImportPorts,
 ) {
-	declared := declaration.Declared{Registry: ports.Registry}
+	declared := declaration.New(ports.Registry.Declared)
 	cover := ownership.NewCover(ports.Folders.Lister)
 	return surface.ImportPorts{
 		Folders:     folderImports(ports),
@@ -297,24 +297,24 @@ func (e *engine) importPorts(
 		Operations:  operationImports(ports, e.operations),
 		Storage:     ports.Storage,
 		Constraints: constrainthost.ConstraintsPorts{Store: e.constraints.Editing, Cover: cover},
-		Decorations: decorationhost.DecorationsPorts{Store: e.decorations.Items, Cover: cover, Panels: declared},
+		Decorations: decorationhost.DecorationsPorts{Store: e.decorations.Items, Cover: cover, Panels: declared.Panels},
 		Broker:      ports.Broker,
 		Random:      rand.Reader,
 		Logger:      ports.Logger,
 		Status:      loghost.NewLogStatuses(),
 		Handoff:     e.handoff,
-		Hosts:       ports.Registry,
+		Hosts:       ports.Registry.Contributing,
 		Settings:    ports.Settings,
 		Emitter:     ports.Emitter,
 		EmitAtomic:  supplier.NewAtomic(ports.Stores.Revisions),
-		Schemas:     declared,
+		Schemas:     declared.Schemas,
 		Opener:      e.continuations.Waiter,
 		Settler:     e.continuations.Settler,
-		Grants:      ports.Registry.Grants(),
+		Grants:      ports.Registry.Approvals.Grants(),
 		Leases:      e.hosts.Leases,
 		Allocations: ports.Folders.Allocated,
-		Templates:   ports.Registry,
-		Directory:   ports.Registry,
+		Templates:   ports.Registry.Contributing,
+		Directory:   ports.Registry.Routing,
 		Providers:   supplier.Router(e.serve),
 	}
 }
@@ -333,7 +333,7 @@ func folderImports(
 		Spaces:      ports.Spaces,
 		Paths:       ownership.NewPaths(),
 		Allocations: ports.Folders.Allocations,
-		Grants:      supplier.NewCover(ports.Registry.Grants(), ports.Spaces),
+		Grants:      supplier.NewCover(ports.Registry.Approvals.Grants(), ports.Spaces),
 	}
 }
 

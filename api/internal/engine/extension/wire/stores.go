@@ -1,13 +1,9 @@
 package wire
 
 import (
-	"context"
-
 	"gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persisted"
@@ -20,18 +16,6 @@ type Stores struct {
 	Migration   portstore.Keyed[migrationhost.MigrationRecord, string]
 	Constraints portstore.Keyed[constraint.Record, string]
 	Revisions   portstore.Atomic[persisted.RevisionRecord, string]
-}
-
-func (s Stores) Handoff(
-	owner extension.ID,
-) interface {
-	Put(
-		ctx context.Context,
-		key string,
-		value []byte,
-	) error
-} {
-	return migration.NewHandoff(s.Migration, owner)
 }
 
 func Migrate(

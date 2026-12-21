@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+
 	"github.com/char2cs/crowbar/api/internal/domain/constraint"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
@@ -24,7 +26,7 @@ var (
 	_ file.Constraints     = view.NewFolderConstraints(nil)
 	_ search.Constraints   = view.NewFolderConstraints(nil)
 	_ document.Constraints = view.NewFolderConstraints(nil)
-	_ catalogue.Source     = view.NewCatalogueSource(nil)
+	_ catalogue.Source     = view.NewCatalogueSource(nilCatalogued{})
 )
 
 type constraintsCase struct {
@@ -77,4 +79,10 @@ func (r *askedRules) Constraints(
 ) {
 	r.asked = []string{owner.String(), folder}
 	return r.held, r.failure
+}
+
+type nilCatalogued struct{}
+
+func (nilCatalogued) Catalogue() registry.Catalogue {
+	return registry.Catalogue{}
 }

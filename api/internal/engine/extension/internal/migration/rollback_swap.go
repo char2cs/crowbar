@@ -7,17 +7,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type rollbackSwap struct {
 	unpacker bundle.Unpacker
-	registry *registry.Registry
+	registry Unstager
 }
 
 func NewSwap(
 	unpacker bundle.Unpacker,
-	registry *registry.Registry,
+	registry Unstager,
 ) migratorport.ExportMigrateSwap {
 	return rollbackSwap{unpacker: unpacker, registry: registry}
 }
