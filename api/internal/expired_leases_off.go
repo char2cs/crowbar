@@ -8,7 +8,7 @@ import (
 
 func bindExpiredLeases(
 	_ func(count ExpiredLeases),
-	_ operation.Reader,
+	_ operation.ExpiredCounter,
 	_ Clock,
 ) {
 }

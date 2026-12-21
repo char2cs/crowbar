@@ -18,7 +18,7 @@ func WithExpiredLeases(
 
 func bindExpiredLeases(
 	bind func(count ExpiredLeases),
-	reader operation.Reader,
+	counter operation.ExpiredCounter,
 	clock Clock,
 ) {
 	if bind == nil {
@@ -30,6 +30,6 @@ func bindExpiredLeases(
 		int,
 		error,
 	) {
-		return reader.CountExpired(ctx, clock.Now())
+		return counter.CountExpired(ctx, clock.Now())
 	})
 }
