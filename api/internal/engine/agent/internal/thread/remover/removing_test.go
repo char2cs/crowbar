@@ -36,17 +36,6 @@ func (r running) Is(
 	return r[threadID]
 }
 
-func (r running) RequireIdle(
-	threadIDs ...string,
-) error {
-	for _, id := range threadIDs {
-		if r[id] {
-			return record.ErrSubtreeWorking
-		}
-	}
-	return nil
-}
-
 type stopper struct {
 	running running
 	stopped []string

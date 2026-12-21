@@ -48,7 +48,7 @@ type spawnAssemble struct {
 	transport  apiserve.Transport
 	injections spawnport.SpawnInjections
 	live       *live.RunnerLive
-	surfaces   *presence.Surfaces
+	surfaces   presence.Surfaces
 	divider    workdir.RunnerDivider
 	abandon    abandon.SpawnAbandon
 }
@@ -60,7 +60,7 @@ func NewSpawnAssemble(
 	transport apiserve.Transport,
 	injections spawnport.SpawnInjections,
 	live *live.RunnerLive,
-	surfaces *presence.Surfaces,
+	surfaces presence.Surfaces,
 	divider workdir.RunnerDivider,
 	abandon abandon.SpawnAbandon,
 ) SpawnAssemble {

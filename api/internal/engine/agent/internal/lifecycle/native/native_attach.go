@@ -38,9 +38,9 @@ type Attach interface {
 
 type attach struct {
 	conns     live.RunnerConns
-	attached  *binding.Attached[*spawn.AliasDescriptor]
-	surfaces  *presence.Surfaces
-	running   *presence.Running
+	attached  binding.Attached[*spawn.AliasDescriptor]
+	surfaces  presence.Surfaces
+	running   presence.Running
 	terminal  port.Terminal
 	bin       port.BinPath
 	ledger    port.Ledger
@@ -52,9 +52,9 @@ type attach struct {
 
 func NewAttach(
 	conns live.RunnerConns,
-	attached *binding.Attached[*spawn.AliasDescriptor],
-	surfaces *presence.Surfaces,
-	running *presence.Running,
+	attached binding.Attached[*spawn.AliasDescriptor],
+	surfaces presence.Surfaces,
+	running presence.Running,
 	terminal port.Terminal,
 	bin port.BinPath,
 	ledger port.Ledger,
@@ -78,7 +78,7 @@ func (a *attach) Attach(
 	if !connected {
 		return nil
 	}
-	if err := a.running.RequireIdle(runner.CurrentChatID); err != nil {
+	if err := presence.RequireIdle(a.running, runner.CurrentChatID); err != nil {
 		return fmt.Errorf("lifecycle: show native view: %w", err)
 	}
 	argv, tctx, attachable, err := a.plan(ctx, runner, conn)

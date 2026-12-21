@@ -2,44 +2,19 @@ package progress
 
 import (
 	"context"
-	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-type Phases struct {
-	byThread  sync.Map
-	snapshots Snapshots
-}
-
-func NewPhases(
-	snapshots Snapshots,
-) *Phases {
-	return &Phases{snapshots: snapshots}
-}
-
-func (p *Phases) Of(
-	threadID string,
-) model.Phase {
-	stored, ok := p.byThread.Load(threadID)
-	if !ok {
-		return ""
-	}
-	phase, _ := stored.(model.Phase)
-	return phase
-}
-
-func (p *Phases) Enter(
-	ctx context.Context,
-	threadID string,
-	phase model.Phase,
-) (
-	leave func(),
-) {
-	p.byThread.Store(threadID, phase)
-	p.snapshots.Touch(ctx, threadID)
-	return func() {
-		p.byThread.Delete(threadID)
-		p.snapshots.Touch(context.WithoutCancel(ctx), threadID)
-	}
+type Phases interface {
+	Of(
+		threadID string,
+	) model.Phase
+	Enter(
+		ctx context.Context,
+		threadID string,
+		phase model.Phase,
+	) (
+		leave func(),
+	)
 }

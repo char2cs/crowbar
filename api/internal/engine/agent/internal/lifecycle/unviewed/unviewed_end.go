@@ -35,7 +35,7 @@ type end struct {
 	locks      exclusion.Locks
 	live       *live.RunnerLive
 	ender      Ender
-	background *presence.Background
+	background presence.Background
 	unviewed   Set
 }
 
@@ -44,7 +44,7 @@ func NewEnd(
 	locks exclusion.Locks,
 	live *live.RunnerLive,
 	ender Ender,
-	background *presence.Background,
+	background presence.Background,
 	unviewed Set,
 ) End {
 	return &end{

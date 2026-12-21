@@ -13,7 +13,7 @@ import (
 
 type offLockEnder struct {
 	ender      process.Ending
-	background *presence.Background
+	background presence.Background
 }
 
 func (o offLockEnder) EndOffLock(

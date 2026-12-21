@@ -156,10 +156,10 @@ func (n *nativeTransport) ForSurface(
 type nativeWorld struct {
 	Live       *live.RunnerLive
 	Conns      live.RunnerConns
-	attached   *binding.Attached[*spawn.AliasDescriptor]
-	surfaces   *presence.Surfaces
-	running    *presence.Running
-	background *presence.Background
+	attached   binding.Attached[*spawn.AliasDescriptor]
+	surfaces   presence.Surfaces
+	running    presence.Running
+	background presence.Background
 	Terminal   *nativeTerminal
 	transport  *nativeTransport
 	Exits      *nativeExits

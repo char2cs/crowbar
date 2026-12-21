@@ -29,7 +29,7 @@ type stopRunner struct {
 	turns      haltdep.StopTurns
 	moves      haltdep.StopMoves
 	ender      haltdep.StopEnder
-	background *presence.Background
+	background presence.Background
 }
 
 func NewStopRunner(
@@ -37,7 +37,7 @@ func NewStopRunner(
 	turns haltdep.StopTurns,
 	moves haltdep.StopMoves,
 	ender haltdep.StopEnder,
-	background *presence.Background,
+	background presence.Background,
 ) StopRunner {
 	return &stopRunner{store: store, turns: turns, moves: moves, ender: ender, background: background}
 }

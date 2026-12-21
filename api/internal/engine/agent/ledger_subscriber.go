@@ -27,7 +27,7 @@ type ledgerSubscriber struct {
 	feed     feedrole.Publishing
 	unviewed unviewed.End
 	moves    due.Watch
-	running  *presence.Running
+	running  presence.Running
 	emitter  port.Emitter
 	db       *sql.DB
 }

@@ -31,10 +31,10 @@ type Detach interface {
 
 type detach struct {
 	live      *live.RunnerLive
-	attached  *binding.Attached[*spawn.AliasDescriptor]
-	surfaces  *presence.Surfaces
-	running   *presence.Running
-	phases    *progress.Phases
+	attached  binding.Attached[*spawn.AliasDescriptor]
+	surfaces  presence.Surfaces
+	running   presence.Running
+	phases    progress.Phases
 	terminal  port.Terminal
 	transport ViewTransport
 	watch     conn.ApiserveWatch
@@ -44,10 +44,10 @@ type detach struct {
 
 func NewDetach(
 	live *live.RunnerLive,
-	attached *binding.Attached[*spawn.AliasDescriptor],
-	surfaces *presence.Surfaces,
-	running *presence.Running,
-	phases *progress.Phases,
+	attached binding.Attached[*spawn.AliasDescriptor],
+	surfaces presence.Surfaces,
+	running presence.Running,
+	phases progress.Phases,
 	terminal port.Terminal,
 	transport ViewTransport,
 	watch conn.ApiserveWatch,
@@ -67,7 +67,7 @@ func (d *detach) Detach(
 	view binding.AttachedView[*spawn.AliasDescriptor],
 ) error {
 	threadID := runner.CurrentChatID
-	if err := d.running.RequireIdle(threadID); err != nil {
+	if err := presence.RequireIdle(d.running, threadID); err != nil {
 		return fmt.Errorf("lifecycle: hide native view: %w", err)
 	}
 	ctx = context.WithoutCancel(ctx)

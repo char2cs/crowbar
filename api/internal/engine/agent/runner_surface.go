@@ -6,7 +6,7 @@ import (
 )
 
 type runnerSurface struct {
-	surfaces *presence.Surfaces
+	surfaces presence.Surfaces
 }
 
 func (r runnerSurface) ShowingNativeView(

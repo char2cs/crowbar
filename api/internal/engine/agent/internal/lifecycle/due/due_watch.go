@@ -25,13 +25,13 @@ type Watch interface {
 type watch struct {
 	executor   Executor
 	waiting    wait.DueWaiting
-	background *presence.Background
+	background presence.Background
 }
 
 func NewWatch(
 	executor Executor,
 	waiting wait.DueWaiting,
-	background *presence.Background,
+	background presence.Background,
 ) Watch {
 	return &watch{executor: executor, waiting: waiting, background: background}
 }

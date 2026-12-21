@@ -16,14 +16,14 @@ import (
 
 type Launcher[D any] struct {
 	Live     *live.RunnerLive
-	phases   *progress.Phases
+	phases   progress.Phases
 	provider resume.Provider
 	carrier  Carrier[D]
 }
 
 func NewLauncher[D any](
 	live *live.RunnerLive,
-	phases *progress.Phases,
+	phases progress.Phases,
 	provider resume.Provider,
 	carrier Carrier[D],
 ) *Launcher[D] {

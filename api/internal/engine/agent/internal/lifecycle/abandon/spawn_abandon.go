@@ -22,14 +22,14 @@ type SpawnAbandon interface {
 type spawnAbandon struct {
 	conns      live.RunnerConns
 	injections spawnport.SpawnInjections
-	surfaces   *presence.Surfaces
+	surfaces   presence.Surfaces
 	dirs       runner.Dirs
 }
 
 func NewSpawnAbandon(
 	conns live.RunnerConns,
 	injections spawnport.SpawnInjections,
-	surfaces *presence.Surfaces,
+	surfaces presence.Surfaces,
 	dirs runner.Dirs,
 ) SpawnAbandon {
 	return &spawnAbandon{conns: conns, injections: injections, surfaces: surfaces, dirs: dirs}

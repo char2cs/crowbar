@@ -39,12 +39,6 @@ func (r running) Is(
 	return r[id]
 }
 
-func (r running) RequireIdle(
-	...string,
-) error {
-	return nil
-}
-
 func ignoreParked(
 	context.Context,
 	string,

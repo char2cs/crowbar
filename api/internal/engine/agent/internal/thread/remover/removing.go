@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
@@ -35,7 +36,7 @@ func (o *removing) Delete(
 	if err != nil {
 		return nil, fmt.Errorf("thread: delete %s: subtree: %w", id, err)
 	}
-	if o.running.RequireIdle(ids...) != nil {
+	if slices.ContainsFunc(ids, o.running.Is) {
 		return nil, fmt.Errorf("thread: delete %s: %w", id, record.ErrSubtreeWorking)
 	}
 	return o.forgetAll(ctx, ids)

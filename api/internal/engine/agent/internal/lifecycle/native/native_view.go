@@ -36,8 +36,8 @@ type View interface {
 type view struct {
 	holds      lease.Holds
 	live       *live.RunnerLive
-	attached   *binding.Attached[*spawn.AliasDescriptor]
-	background *presence.Background
+	attached   binding.Attached[*spawn.AliasDescriptor]
+	background presence.Background
 	handover   process.Handover
 	attach     Attach
 	detach     Detach
@@ -46,8 +46,8 @@ type view struct {
 func NewView(
 	holds lease.Holds,
 	live *live.RunnerLive,
-	attached *binding.Attached[*spawn.AliasDescriptor],
-	background *presence.Background,
+	attached binding.Attached[*spawn.AliasDescriptor],
+	background presence.Background,
 	handover process.Handover,
 	attach Attach,
 	detach Detach,

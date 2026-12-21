@@ -14,13 +14,13 @@ type Forget interface {
 
 type forget struct {
 	injections spawnport.SpawnInjections
-	surfaces   *presence.Surfaces
+	surfaces   presence.Surfaces
 	answers    runner.AnswerReleaser
 }
 
 func NewForget(
 	injections spawnport.SpawnInjections,
-	surfaces *presence.Surfaces,
+	surfaces presence.Surfaces,
 	answers runner.AnswerReleaser,
 ) Forget {
 	return &forget{injections: injections, surfaces: surfaces, answers: answers}

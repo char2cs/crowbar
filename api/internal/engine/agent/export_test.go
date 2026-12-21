@@ -118,13 +118,13 @@ type Stages struct {
 type Live struct {
 	Table      *live.RunnerLive
 	Conns      live.RunnerConns
-	Surfaces   *presence.Surfaces
-	Attached   *binding.Attached[*spawn.AliasDescriptor]
+	Surfaces   presence.Surfaces
+	Attached   binding.Attached[*spawn.AliasDescriptor]
 	Locks      exclusion.Locks
 	Holds      lease.Holds
-	Phases     *progress.Phases
-	Background *presence.Background
-	Running    *presence.Running
+	Phases     progress.Phases
+	Background presence.Background
+	Running    presence.Running
 }
 
 func StagesOf(
@@ -250,6 +250,10 @@ func NewPromptAPI(a *Agent) promptAPI {
 
 func NewPromptAttached(a *Agent) promptAttached {
 	return promptAttached{attached: a.stages.live.attached}
+}
+
+func NewTerminalAttached(a *Agent) terminalAttached {
+	return terminalAttached{attached: a.stages.live.attached}
 }
 
 func NewPromptDisplacer(a *Agent) promptDisplacer {

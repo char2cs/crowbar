@@ -49,7 +49,7 @@ type SpawnRunner interface {
 
 type spawnRunner struct {
 	holds       lease.Holds
-	phases      *progress.Phases
+	phases      progress.Phases
 	records     spawnport.SpawnRecords
 	providers   spawnport.SpawnProviders
 	descriptors spawnport.SpawnDescriptors
@@ -61,7 +61,7 @@ type spawnRunner struct {
 
 func NewSpawnRunner(
 	holds lease.Holds,
-	phases *progress.Phases,
+	phases progress.Phases,
 	records spawnport.SpawnRecords,
 	providers spawnport.SpawnProviders,
 	descriptors spawnport.SpawnDescriptors,

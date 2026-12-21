@@ -25,7 +25,7 @@ type StopEnd interface {
 type stopEnd struct {
 	parks  exclusion.Parks
 	locks  exclusion.Locks
-	phases *progress.Phases
+	phases progress.Phases
 	live   *live.RunnerLive
 	stale  StopStale
 	runner StopRunner
@@ -35,7 +35,7 @@ type stopEnd struct {
 func NewStopEnd(
 	parks exclusion.Parks,
 	locks exclusion.Locks,
-	phases *progress.Phases,
+	phases progress.Phases,
 	live *live.RunnerLive,
 	stale StopStale,
 	runner StopRunner,

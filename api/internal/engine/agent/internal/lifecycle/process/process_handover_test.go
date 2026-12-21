@@ -21,7 +21,7 @@ import (
 func attachedViews(
 	ids []string,
 ) (
-	attached *binding.Attached[*spawn.AliasDescriptor],
+	attached binding.Attached[*spawn.AliasDescriptor],
 ) {
 	attached = binding.NewAttached[*spawn.AliasDescriptor]()
 	for _, id := range ids {

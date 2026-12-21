@@ -15,14 +15,14 @@ import (
 type liveStages struct {
 	table      *live.RunnerLive
 	conns      live.RunnerConns
-	attached   *binding.Attached[*spawn.AliasDescriptor]
-	surfaces   *presence.Surfaces
+	attached   binding.Attached[*spawn.AliasDescriptor]
+	surfaces   presence.Surfaces
 	locks      exclusion.Locks
 	parks      exclusion.Parks
 	holds      lease.Holds
-	phases     *progress.Phases
-	background *presence.Background
-	running    *presence.Running
+	phases     progress.Phases
+	background presence.Background
+	running    presence.Running
 }
 
 func newLiveStages(

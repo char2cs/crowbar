@@ -6,7 +6,7 @@ import (
 )
 
 type promptAttached struct {
-	attached *binding.Attached[*spawn.AliasDescriptor]
+	attached binding.Attached[*spawn.AliasDescriptor]
 }
 
 func (p promptAttached) Attached(

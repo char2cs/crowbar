@@ -225,7 +225,7 @@ func (t *Threads) terminalSession(
 	if !ok {
 		return ""
 	}
-	attached, _ := t.live.attached.TerminalSession(runner.ID)
+	attached, _ := terminalAttached{attached: t.live.attached}.TerminalSession(runner.ID)
 	return cmp.Or(attached, runner.TerminalSession)
 }
 
