@@ -9,12 +9,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
 )
 
 func (t *threads) Changed(
 	ctx context.Context,
-	change state.ThreadChange,
+	change snapshot.ThreadChange,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -47,15 +47,15 @@ func (t *threads) Touch(
 }
 
 func (t *threads) forgetLocked(
-	change state.ThreadChange,
+	change snapshot.ThreadChange,
 ) {
 	st := t.stateLocked(change.ThreadID)
 	st.Version++
 	delete(t.states, change.ThreadID)
 	t.rememberDeletedLocked(change.ThreadID)
-	t.announcer.Announce(state.Announcement{
+	t.announcer.Announce(snapshot.Announcement{
 		Deleted: true,
-		Thread: state.Thread{
+		Thread: snapshot.Thread{
 			Record:  modelrecord.Record{ID: change.ThreadID, SpaceID: change.Record.SpaceID},
 			Version: st.Version,
 		},
@@ -75,13 +75,13 @@ func (t *threads) emitLocked(
 		return
 	}
 	st.Version++
-	t.announcer.Announce(state.Announcement{Thread: t.buildLocked(threadID, st)})
+	t.announcer.Announce(snapshot.Announcement{Thread: t.buildLocked(threadID, st)})
 }
 
 func (t *threads) ApplyLedger(
 	ctx context.Context,
 	threadID string,
-	change state.LedgerChange,
+	change snapshot.LedgerChange,
 ) (
 	flipped BusyFlip,
 ) {
@@ -108,12 +108,12 @@ func (t *threads) preloadLedger(
 		return nil
 	}
 	err := t.views.View(ctx, threadID, func(st ledger.State) error {
-		t.installFacts(threadID, state.FactsOf(st))
+		t.installFacts(threadID, snapshot.FactsOf(st))
 		return nil
 	})
 	if errors.Is(err, ledger.ErrUnreadableRow) {
 		slog.ErrorContext(ctx, "snapshot: ledger unreadable", "thread_id", threadID, "err", err)
-		t.installFacts(threadID, state.LedgerFacts{})
+		t.installFacts(threadID, snapshot.LedgerFacts{})
 		return nil
 	}
 	if err != nil {
@@ -134,7 +134,7 @@ func (t *threads) needsFacts(
 
 func (t *threads) installFacts(
 	threadID string,
-	facts state.LedgerFacts,
+	facts snapshot.LedgerFacts,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()

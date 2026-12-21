@@ -2,7 +2,7 @@ package feed
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
 )
 
 type Frames interface {
@@ -13,11 +13,11 @@ type Frames interface {
 }
 
 type frames struct {
-	feed feedrole.Publishing
+	feed access.Publishing
 }
 
 func NewFrames(
-	feed feedrole.Publishing,
+	feed access.Publishing,
 ) Frames {
 	return &frames{feed: feed}
 }

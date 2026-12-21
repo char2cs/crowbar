@@ -5,13 +5,10 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
-
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 )
 
 func TestPayloadCaption_AnErrorLongerThanTheBoundIsCutOnACharacterBoundary(
@@ -26,14 +23,14 @@ func TestPayloadCaption_AnErrorLongerThanTheBoundIsCutOnACharacterBoundary(
 		t.Run(name, func(
 			t *testing.T,
 		) {
-			c := mapfix.LiveChatRows(t)
+			c := LiveChatRows(t)
 			c.Typed("go")
-			failed := mapfix.ToolEvent(canonical.HookToolFail, "t1", "Bash")
+			failed := ToolEvent(canonical.HookToolFail, "t1", "Bash")
 			failed.Tool.Error = text
 
-			rows, _ := c.Mapped(failed, mapfix.HooksSource())
+			rows, _ := c.Mapped(failed, HooksSource())
 
-			caption := mapfix.BodyOf[session.ToolCall](t, rows[0]).Error
+			caption := BodyOf[session.ToolCall](t, rows[0]).Error
 			assert.LessOrEqual(t, len(caption), 2<<10)
 			assert.True(t, utf8.ValidString(caption))
 			assert.True(t, strings.HasPrefix(text, caption))

@@ -3,22 +3,19 @@ package fold_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
-	"github.com/char2cs/crowbar/api/internal/domain/chat"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/foldfix"
 )
 
 func TestReadsTurnsACrowbarPromptIsSaidOnceItsTurnStarts(t *testing.T) {
-	b := &foldfix.RowBook{T: t}
+	b := &RowBook{T: t}
 	b.Add(modelledger.KindUserMessage, "T1", "", prompt.UserMessage{
 		RequestID: "req-1", Text: "do it", Origin: prompt.OriginCrowbar, Delivery: prompt.DeliveryRestart,
 	})
@@ -37,7 +34,7 @@ func TestReadsTurnsACrowbarPromptIsSaidOnceItsTurnStarts(t *testing.T) {
 }
 
 func TestReadsTurnsAHarnessPromptKeepsItsRoleAndANoteIsCrowbars(t *testing.T) {
-	b := &foldfix.RowBook{T: t}
+	b := &RowBook{T: t}
 	b.Add(modelledger.KindUserMessage, "T1", "", prompt.UserMessage{Text: "a subagent handed back", Origin: ledger.OriginHarness})
 	b.Add(modelledger.KindTurnStarted, "T1", "", session.TurnStarted{Provider: "p1"})
 	b.Add(modelledger.KindUserMessage, "N1", "", prompt.UserMessage{Text: "switched", Origin: ledger.OriginNote})
@@ -52,7 +49,7 @@ func TestReadsTurnsAHarnessPromptKeepsItsRoleAndANoteIsCrowbars(t *testing.T) {
 }
 
 func TestReadsTurnsAReplyWithNoStartIsItsRunnersProvider(t *testing.T) {
-	b := &foldfix.RowBook{T: t}
+	b := &RowBook{T: t}
 	b.Add(modelledger.KindRunnerStarted, "", "", runner.Started{RunnerID: "run-1", Provider: "p1"})
 	b.Say("", "m1", "done thing")
 	b.Add(modelledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1"})
@@ -65,7 +62,7 @@ func TestReadsTurnsAReplyWithNoStartIsItsRunnersProvider(t *testing.T) {
 }
 
 func TestReadsTurnsAFailedTurnIsOneNotice(t *testing.T) {
-	b := &foldfix.RowBook{T: t}
+	b := &RowBook{T: t}
 	b.Open("T1", "go")
 	b.Add(modelledger.KindTurnFailed, "T1", "", session.TurnFailed{Reason: "rate_limited", Detail: "slow down"})
 	b.Add(modelledger.KindTurnFailed, "T1", "", session.TurnFailed{Reason: "again"})

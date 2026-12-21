@@ -1,11 +1,11 @@
 package store
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
 )
 
 type Announcer interface {
 	Announce(
-		announcement state.Announcement,
+		announcement snapshot.Announcement,
 	)
 }

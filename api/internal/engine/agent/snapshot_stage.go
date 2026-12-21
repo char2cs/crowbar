@@ -1,8 +1,8 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/runstate"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store/runstate"
 )
 
 func newSnapshot(

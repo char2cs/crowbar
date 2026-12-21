@@ -7,21 +7,18 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/threadfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/runstate"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store/runstate"
 )
 
 type fakeRecords struct {
@@ -147,11 +144,11 @@ func (r *fakeRuntime) TerminalSession(
 
 type recordingAnnouncer struct {
 	mu            sync.Mutex
-	announcements []state.Announcement
+	announcements []snapshot.Announcement
 }
 
 func (r *recordingAnnouncer) Announce(
-	announcement state.Announcement,
+	announcement snapshot.Announcement,
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -160,7 +157,7 @@ func (r *recordingAnnouncer) Announce(
 
 func (r *recordingAnnouncer) last(
 	t *testing.T,
-) state.Announcement {
+) snapshot.Announcement {
 	t.Helper()
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -204,12 +201,12 @@ func newOwner(
 }
 
 func liveRunnerOf() model.Runner {
-	return model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude", StartedAt: threadfix.TestTime()}
+	return model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude", StartedAt: epochTime()}
 }
 
 func TestThreadsGetBuildsTheViewFromRecordLedgerAndRuntime(t *testing.T) {
 	o := newOwner(modelrecord.Record{ID: "t1", SpaceID: "s1", ProviderID: "claude"})
-	o.views.states["t1"] = threadfix.BoundTo(t, [2]string{"claude", "S1"})
+	o.views.states["t1"] = BoundTo(t, [2]string{"claude", "S1"})
 	o.runtime.place(liveRunnerOf())
 	o.runtime.sessions["r1"] = "term-1"
 	o.runtime.phases["t1"] = model.PhaseSwitching
@@ -284,7 +281,7 @@ func TestThreadsGetReadsEachSourceOnce(t *testing.T) {
 
 func TestThreadsGetDeletedThreadIsNotFound(t *testing.T) {
 	o := newOwner(modelrecord.Record{ID: "t1"})
-	o.changes.Changed(t.Context(), state.ThreadChange{ThreadID: "t1", Forgotten: true})
+	o.changes.Changed(t.Context(), snapshot.ThreadChange{ThreadID: "t1", Forgotten: true})
 
 	_, err := o.threads.Get(t.Context(), "t1")
 
@@ -296,7 +293,7 @@ func TestThreadsGetUnreadableLedgerLeavesOnlyItsThreadWithoutFacts(t *testing.T)
 	o := newOwner(modelrecord.Record{ID: "t1", ProviderID: "p1"}, modelrecord.Record{ID: "t2"}, modelrecord.Record{ID: "t3"})
 	o.views.errs["t2"] = fmt.Errorf("scan: %w", ledger.ErrUnreadableRow)
 	o.views.errs["t3"] = errors.New("disk gone")
-	o.views.states["t1"] = threadfix.BoundTo(t, [2]string{"p1", "S1"})
+	o.views.states["t1"] = BoundTo(t, [2]string{"p1", "S1"})
 
 	for range 2 {
 		first, err := o.threads.Get(t.Context(), "t1")
@@ -306,7 +303,7 @@ func TestThreadsGetUnreadableLedgerLeavesOnlyItsThreadWithoutFacts(t *testing.T)
 		assert.Equal(t, "S1", session.SessionID)
 		second, err := o.threads.Get(t.Context(), "t2")
 		require.NoError(t, err)
-		assert.Equal(t, state.LedgerFacts{}, second.Ledger)
+		assert.Equal(t, snapshot.LedgerFacts{}, second.Ledger)
 	}
 	assert.Equal(t, 1, o.views.reads["t2"])
 

@@ -3,13 +3,13 @@ package store
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
 )
 
 type Changes interface {
 	Changed(
 		ctx context.Context,
-		change state.ThreadChange,
+		change snapshot.ThreadChange,
 	)
 	Touch(
 		ctx context.Context,
@@ -18,7 +18,7 @@ type Changes interface {
 	ApplyLedger(
 		ctx context.Context,
 		threadID string,
-		change state.LedgerChange,
+		change snapshot.LedgerChange,
 	) (
 		flipped BusyFlip,
 	)

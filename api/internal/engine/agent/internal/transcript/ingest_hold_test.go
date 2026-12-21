@@ -4,36 +4,32 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/ingestfix"
 )
 
 func TestHeldScope_ChildFramesBeforeTheBindAreHeldThenDrained(
 	t *testing.T,
 ) {
-	f := ingestfix.ApiChild(t)
+	f := ApiChild(t)
 
 	f.Api(t, canonical.Event{Kind: canonical.HookSessionStart, SessionID: "child"})
-	f.Api(t, ingestfix.ChildTool("c1"))
+	f.Api(t, ChildTool("c1"))
 	assert.Empty(t, f.Turns.Started, "a child's thread start never rebinds the chat")
-	conv, ok := f.State(t).Conversation(ingestfix.TestProvider)
+	conv, ok := f.State(t).Conversation(TestProvider)
 	require.True(t, ok)
 	assert.Equal(t, "main", conv.SessionID)
 
-	f.Api(t, ingestfix.SpawnOn(canonical.HookToolPost, "child"))
+	f.Api(t, SpawnOn(canonical.HookToolPost, "child"))
 
 	rows := f.Rows()
 	last := rows[len(rows)-1]
@@ -54,21 +50,21 @@ func TestHeldScope_ChildFramesBeforeTheBindAreHeldThenDrained(
 func TestHeldScope_HeldFramesTheParentTurnsEndLeavesAreDeadLettered(
 	t *testing.T,
 ) {
-	f := ingestfix.ApiChild(t)
-	f.Api(t, ingestfix.ChildTool("c1"))
+	f := ApiChild(t)
+	f.Api(t, ChildTool("c1"))
 
 	f.Api(t, canonical.Event{Kind: canonical.HookTurnStop, SessionID: "main", TurnID: "pt-1"})
 
 	assert.Equal(t, 1, f.UnclaimedCount(t))
 	assert.False(t, f.State(t).Busy(), "the spawn nothing bound is abandoned with its turn")
-	_, _, err := f.DispatchRaw(t, ingestfix.ChildTool("c2"), []byte(`{}`), model.ChannelAPI)
+	_, _, err := f.DispatchRaw(t, ChildTool("c2"), []byte(`{}`), model.ChannelAPI)
 	require.ErrorIs(t, err, deadletter.ErrForeignConversation, "with nothing starting, another session is foreign")
 }
 
 func TestHeldScope_AnAskOfAnUnboundConversationIsNeverHeld(
 	t *testing.T,
 ) {
-	f := ingestfix.ApiChild(t)
+	f := ApiChild(t)
 
 	_, _, err := f.DispatchRaw(t, canonical.Event{
 		Kind: canonical.HookPermission, SessionID: "child",
@@ -81,17 +77,17 @@ func TestHeldScope_AnAskOfAnUnboundConversationIsNeverHeld(
 func TestHeldScope_ALateTurnEndLeavesTheRunningTurnsHeldFrames(
 	t *testing.T,
 ) {
-	f := ingestfix.ApiChild(t)
-	f.Api(t, ingestfix.ChildTool("c1"))
+	f := ApiChild(t)
+	f.Api(t, ChildTool("c1"))
 
 	f.Api(t, canonical.Event{Kind: canonical.HookTurnStop, SessionID: "main", TurnID: "pt-0"})
 	_, running := f.State(t).RunningTurn()
 	require.True(t, running, "precondition: the late end closed nothing")
 	assert.Zero(t, f.UnclaimedCount(t))
 
-	f.Api(t, ingestfix.SpawnOn(canonical.HookToolPost, "child"))
+	f.Api(t, SpawnOn(canonical.HookToolPost, "child"))
 
-	assert.Len(t, ingestfix.ChildToolIDs(t, f), 1)
+	assert.Len(t, ChildToolIDs(t, f), 1)
 }
 
 func handBack(
@@ -107,8 +103,8 @@ func handBack(
 func TestHeldScope_AHandBackBeforeItsBindLandsInTheBoundSubagent(
 	t *testing.T,
 ) {
-	f := ingestfix.ApiChild(t)
-	other := ingestfix.SpawnOn(canonical.HookToolPre, "")
+	f := ApiChild(t)
+	other := SpawnOn(canonical.HookToolPre, "")
 	other.Tool.ID = "call-2"
 	f.Api(t, other)
 
@@ -116,7 +112,7 @@ func TestHeldScope_AHandBackBeforeItsBindLandsInTheBoundSubagent(
 
 	_, recorded := f.State(t).SubagentOf("child")
 	assert.False(t, recorded, "held until the call that spawned it binds")
-	f.Api(t, ingestfix.SpawnOn(canonical.HookToolPost, "child"))
+	f.Api(t, SpawnOn(canonical.HookToolPost, "child"))
 	child, ok := f.State(t).SubagentOf("child")
 	require.True(t, ok)
 	assert.Equal(t, "call-1", child.SpawnToolID, "the spawn and the hand-back are one subagent")
@@ -127,7 +123,7 @@ func TestHeldScope_AHandBackBeforeItsBindLandsInTheBoundSubagent(
 func TestHeldScope_AHeldHandBackNothingBindsIsRecorded(
 	t *testing.T,
 ) {
-	f := ingestfix.ApiChild(t)
+	f := ApiChild(t)
 	f.Api(t, handBack("child", "found it"))
 
 	f.Api(t, canonical.Event{Kind: canonical.HookTurnStop, SessionID: "main", TurnID: "pt-1"})
@@ -140,16 +136,16 @@ func TestHeldScope_AHeldHandBackNothingBindsIsRecorded(
 
 func exitRunner(
 	t *testing.T,
-	f *ingestfix.IngestFixture,
+	f *IngestFixture,
 ) {
 	t.Helper()
-	_, _, err := f.Ledger.Do(t.Context(), draftfix.TestChat, func(
+	_, _, err := f.Ledger.Do(t.Context(), TestChat, func(
 		st ledger.State,
 	) (
 		[]ledger.Row,
 		error,
 	) {
-		return runner.Exit(st, runner.Exited{RunnerID: draftfix.TestRunner, Reason: "exited"}, prompt.ReasonRunnerExited)
+		return runner.Exit(st, runner.Exited{RunnerID: TestRunner, Reason: "exited"}, prompt.ReasonRunnerExited)
 	})
 	require.NoError(t, err)
 }
@@ -157,11 +153,11 @@ func exitRunner(
 func TestHeldScope_AHeldHandBackIsRecordedWhenItsRunnerExits(
 	t *testing.T,
 ) {
-	f := ingestfix.ApiChild(t)
+	f := ApiChild(t)
 	f.Api(t, handBack("child", "found it"))
 	exitRunner(t, f)
 
-	f.Ingest.Retire(t.Context(), draftfix.TestChat, draftfix.TestRunner)
+	f.Ingest.Retire(t.Context(), TestChat, TestRunner)
 
 	child, ok := f.State(t).SubagentOf("child")
 	require.True(t, ok)
@@ -172,10 +168,10 @@ func TestHeldScope_AHeldHandBackIsRecordedWhenItsRunnerExits(
 func TestHeldScope_ARunnersExitDeadLettersItsHeldFrames(
 	t *testing.T,
 ) {
-	f := ingestfix.ApiChild(t)
-	f.Api(t, ingestfix.ChildTool("c1"))
+	f := ApiChild(t)
+	f.Api(t, ChildTool("c1"))
 
-	f.Ingest.Retire(t.Context(), draftfix.TestChat, draftfix.TestRunner)
+	f.Ingest.Retire(t.Context(), TestChat, TestRunner)
 
 	assert.Equal(t, 1, f.UnclaimedCount(t))
 }
@@ -183,10 +179,10 @@ func TestHeldScope_ARunnersExitDeadLettersItsHeldFrames(
 func TestHeldScope_ADrainedFrameThatCannotBeRecordedIsDeadLetteredWithItsReason(
 	t *testing.T,
 ) {
-	f := ingestfix.ApiChild(t)
+	f := ApiChild(t)
 	f.Api(t, canonical.Event{Kind: canonical.HookTelemetry, SessionID: "child"})
 
-	f.Api(t, ingestfix.SpawnOn(canonical.HookToolPost, "child"))
+	f.Api(t, SpawnOn(canonical.HookToolPost, "child"))
 
 	assert.Equal(t, 0, f.UnclaimedCount(t))
 }
@@ -194,14 +190,14 @@ func TestHeldScope_ADrainedFrameThatCannotBeRecordedIsDeadLetteredWithItsReason(
 func TestHeldScope_AFullChatDeadLettersItsOldestHeldFrame(
 	t *testing.T,
 ) {
-	f := ingestfix.ApiChild(t)
+	f := ApiChild(t)
 	for i := range 257 {
-		f.Api(t, ingestfix.ChildTool(fmt.Sprintf("c%d", i)))
+		f.Api(t, ChildTool(fmt.Sprintf("c%d", i)))
 	}
 
 	assert.Equal(t, 1, f.UnclaimedCount(t))
-	f.Api(t, ingestfix.SpawnOn(canonical.HookToolPost, "child"))
-	drained := ingestfix.ChildToolIDs(t, f)
+	f.Api(t, SpawnOn(canonical.HookToolPost, "child"))
+	drained := ChildToolIDs(t, f)
 	require.Len(t, drained, 256)
 	assert.Equal(t, "c1", drained[0], "the oldest went first, the rest in arrival order")
 }

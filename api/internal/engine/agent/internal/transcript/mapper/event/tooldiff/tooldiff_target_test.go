@@ -3,15 +3,11 @@ package tooldiff_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
-
-	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/tooldifffix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 )
 
 func TestTooldiffTarget_AReadOrEditedFileIsNamedFromTheSessionAndOtherTargetsAreLeft(
@@ -30,7 +26,7 @@ func TestTooldiffTarget_AReadOrEditedFileIsNamedFromTheSessionAndOtherTargetsAre
 		t.Run(name, func(
 			t *testing.T,
 		) {
-			call := tooldifffix.StartedTool(t, &modeltool.Event{ID: "t1", Kind: tc.kind, Target: tc.target, Cwd: "/ws/repo"})
+			call := StartedTool(t, &modeltool.Event{ID: "t1", Kind: tc.kind, Target: tc.target, Cwd: "/ws/repo"})
 
 			assert.Equal(t, tc.want, call.Target)
 		})
@@ -40,7 +36,7 @@ func TestTooldiffTarget_AReadOrEditedFileIsNamedFromTheSessionAndOtherTargetsAre
 func TestTooldiffTarget_ATargetWithNoSessionDirectoryIsLeftAsGiven(
 	t *testing.T,
 ) {
-	call := tooldifffix.StartedTool(t, &modeltool.Event{ID: "t1", Kind: "read", Target: "/ws/repo/a.go"})
+	call := StartedTool(t, &modeltool.Event{ID: "t1", Kind: "read", Target: "/ws/repo/a.go"})
 
 	assert.Equal(t, "/ws/repo/a.go", call.Target)
 }
@@ -49,13 +45,13 @@ func TestTooldiffTarget_ACallsOwnProviderDiffIsUsedWhole(
 	t *testing.T,
 ) {
 	own := "--- a/a.go\n+++ b/a.go\n@@ -1 +1 @@\n-a\n+b\n"
-	c := mapfix.LiveChatRows(t)
+	c := LiveChatRows(t)
 	c.Typed("go")
 	tool := &modeltool.Event{ID: "t1", Kind: "edit", Target: "a.go", Diff: own, EditBefore: "x", EditAfter: "y"}
 
-	started, _ := c.Mapped(canonical.Event{Kind: canonical.HookToolPre, Tool: tool}, mapfix.HooksSource())
-	finished, _ := c.Mapped(canonical.Event{Kind: canonical.HookToolPost, Tool: tool}, mapfix.HooksSource())
+	started, _ := c.Mapped(canonical.Event{Kind: canonical.HookToolPre, Tool: tool}, HooksSource())
+	finished, _ := c.Mapped(canonical.Event{Kind: canonical.HookToolPost, Tool: tool}, HooksSource())
 
-	assert.Equal(t, own, mapfix.BodyOf[session.ToolCall](t, started[0]).Diff)
-	assert.Equal(t, own, mapfix.BodyOf[session.ToolCall](t, finished[0]).Diff)
+	assert.Equal(t, own, BodyOf[session.ToolCall](t, started[0]).Diff)
+	assert.Equal(t, own, BodyOf[session.ToolCall](t, finished[0]).Diff)
 }

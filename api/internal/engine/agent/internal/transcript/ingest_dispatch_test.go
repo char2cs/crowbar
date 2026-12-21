@@ -5,23 +5,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/ingestfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -53,12 +48,12 @@ func TestIngestDispatch_ASurfaceGatedEventFlowsOnlyOnItsSurface(
 		t.Run(name, func(
 			t *testing.T,
 		) {
-			f := ingestfix.NewIngestFixture(t)
+			f := NewIngestFixture(t)
 			f.Agent.Surfaces["message_delta"] = []string{model.SurfaceChat}
 			f.Surface.Showing = tc.Showing
 			f.DispatchOn(t, model.ChannelHooks,
 				canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1", Message: "go"},
-				mapfix.Delta(canonical.HookMessageDelta, "m1", "hel"),
+				Delta(canonical.HookMessageDelta, "m1", "hel"),
 			)
 
 			assert.Len(t, f.Frames.Deltas, tc.Frames)
@@ -69,7 +64,7 @@ func TestIngestDispatch_ASurfaceGatedEventFlowsOnlyOnItsSurface(
 func TestIngestDispatch_AnEventWithNoDeclaredSurfacesIsNeverGated(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 	f.Surface.Showing = true
 
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1", Message: "go"})
@@ -90,14 +85,14 @@ func TestIngestDispatch_AHookOfAChatGoneIsRefused(
 	}{
 		"a runner of no chat":      {"", true, nil, "gone"},
 		"a chat deleted":           {"chat-deleted", false, nil, "gone"},
-		"a thread store that fail": {draftfix.TestChat, true, errors.New("disk"), "disk"},
+		"a thread store that fail": {TestChat, true, errors.New("disk"), "disk"},
 	} {
 		t.Run(name, func(
 			t *testing.T,
 		) {
-			f := ingestfix.NewIngestFixture(t)
+			f := NewIngestFixture(t)
 			f.Runner.CurrentChatID = tc.chat
-			f.Threads = ingestfix.FakeThreads{StubbedPresent: map[string]bool{tc.chat: tc.StubbedPresent}, Err: tc.Err}
+			f.Threads = FakeThreads{StubbedPresent: map[string]bool{tc.chat: tc.StubbedPresent}, Err: tc.Err}
 			f.Build()
 
 			_, _, err := f.Dispatch(t, ev)
@@ -111,7 +106,7 @@ func TestIngestDispatch_AHookOfAChatGoneIsRefused(
 func TestIngestDispatch_AChatGoneIsNotFound(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 	f.Runner.CurrentChatID = ""
 
 	_, _, err := f.Dispatch(t, canonical.Event{Kind: canonical.HookUserPrompt, Message: "x"})
@@ -122,7 +117,7 @@ func TestIngestDispatch_AChatGoneIsNotFound(
 func TestIngestDispatch_SessionEventsAreTheRunnersNotTheLedgers(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 
 	_, _, err := f.Dispatch(t, canonical.Event{Kind: canonical.HookSessionStart, SessionID: "s-1"})
 	require.NoError(t, err)
@@ -139,11 +134,11 @@ func TestIngestDispatch_SessionEventsAreTheRunnersNotTheLedgers(
 func TestIngestDispatch_AnExitedRunnersLastWordsAreItsTurns(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
-	exit, err := runner.Exit(f.State(t), runner.Exited{RunnerID: draftfix.TestRunner, Reason: "exited"}, "exited")
+	exit, err := runner.Exit(f.State(t), runner.Exited{RunnerID: TestRunner, Reason: "exited"}, "exited")
 	require.NoError(t, err)
-	_, _, err = f.Ledger.Append(t.Context(), draftfix.TestChat, exit...)
+	_, _, err = f.Ledger.Append(t.Context(), TestChat, exit...)
 	require.NoError(t, err)
 
 	_, _, err = f.Dispatch(t, canonical.Event{Kind: canonical.HookTurnStop, Message: "the last word"})
@@ -158,7 +153,7 @@ func TestIngestDispatch_AnExitedRunnersLastWordsAreItsTurns(
 func TestIngestDispatch_AnEventTheLedgerNeverRecordsIsAcknowledgedAsNotRecorded(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 
 	_, _, err := f.Dispatch(t, canonical.Event{Kind: "no_such_event"})
 
@@ -169,15 +164,15 @@ func TestIngestDispatch_AnEventTheLedgerNeverRecordsIsAcknowledgedAsNotRecorded(
 func TestIngestDispatch_ACallWhosePayloadNamesNoDirectoryIsNamedFromTheThreadsCwd(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 
-	f.DispatchOn(t, model.ChannelHooks, ingestfix.ToolPre("edit", ingestfix.TestWorktree+"/src/a.go", ""))
+	f.DispatchOn(t, model.ChannelHooks, ToolPre("edit", TestWorktree+"/src/a.go", ""))
 
 	var targets []string
 	for _, r := range f.Rows() {
 		if r.Kind == modelledger.KindToolCall {
-			targets = append(targets, mapfix.BodyOf[session.ToolCall](t, r).Target)
+			targets = append(targets, BodyOf[session.ToolCall](t, r).Target)
 		}
 	}
 	assert.Equal(t, []string{"src/a.go"}, targets)
@@ -186,28 +181,28 @@ func TestIngestDispatch_ACallWhosePayloadNamesNoDirectoryIsNamedFromTheThreadsCw
 func TestIngestDispatch_ACallIsLeftUnnamedWhenTheThreadHasNoCwd(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
-	f.Dirs = ingestfix.FakeDirs{Err: errors.New("no cwd")}
+	f := NewIngestFixture(t)
+	f.Dirs = FakeDirs{Err: errors.New("no cwd")}
 	f.Build()
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 
-	f.DispatchOn(t, model.ChannelHooks, ingestfix.ToolPre("edit", ingestfix.TestWorktree+"/src/a.go", ""))
+	f.DispatchOn(t, model.ChannelHooks, ToolPre("edit", TestWorktree+"/src/a.go", ""))
 
 	last := f.Rows()[len(f.Rows())-1]
-	assert.Equal(t, ingestfix.TestWorktree+"/src/a.go", mapfix.BodyOf[session.ToolCall](t, last).Target)
+	assert.Equal(t, TestWorktree+"/src/a.go", BodyOf[session.ToolCall](t, last).Target)
 }
 
 func TestIngestDispatch_ATooLargeToolPayloadKeepsAShortCaptionAndAWholeBlob(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
-	failed := mapfix.ToolEvent(canonical.HookToolFail, "t1", "Bash")
+	failed := ToolEvent(canonical.HookToolFail, "t1", "Bash")
 	failed.Tool.Error = strings.Repeat("é", 3000)
 
 	f.DispatchOn(t, model.ChannelHooks, failed)
 
-	call := mapfix.BodyOf[session.ToolCall](t, f.Rows()[len(f.Rows())-1])
+	call := BodyOf[session.ToolCall](t, f.Rows()[len(f.Rows())-1])
 	assert.LessOrEqual(t, len(call.Error), 2<<10)
 	assert.NotEmpty(t, call.ResultRef)
 	whole, err := f.Blobs.Get(call.ResultRef)
@@ -223,21 +218,21 @@ func usageLimitNotice() provider.TerminalNotice {
 func TestTerminalNotice_ANoticeFailsTheTurnItsRunnerRuns(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 	f.DispatchOn(t, model.ChannelHooks,
 		canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1", Message: "go"},
-		withTurn(mapfix.Delta(canonical.HookMessageDelta, "m1", "partly"), "pt-1"),
+		withTurn(Delta(canonical.HookMessageDelta, "m1", "partly"), "pt-1"),
 	)
 
 	f.Ingest.FailTurnOnNotice(t.Context(), f.Runner, usageLimitNotice())
 
 	rows := f.Rows()
-	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText, modelledger.KindTurnFailed}, mapfix.Kinds(rows[len(rows)-2:]))
-	assert.Equal(t, "partly", mapfix.BodyOf[ledger.AssistantText](t, rows[len(rows)-2]).Text, "what it streamed is kept")
-	failed := mapfix.BodyOf[session.TurnFailed](t, rows[len(rows)-1])
+	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText, modelledger.KindTurnFailed}, Kinds(rows[len(rows)-2:]))
+	assert.Equal(t, "partly", BodyOf[ledger.AssistantText](t, rows[len(rows)-2]).Text, "what it streamed is kept")
+	failed := BodyOf[session.TurnFailed](t, rows[len(rows)-1])
 	assert.Equal(t, provider.TerminalNoticeUsageLimit, failed.Reason)
 	assert.Equal(t, canonical.FailureLimit, failed.Kind)
-	exit, err := f.Ingest.ExitRows(f.State(t), draftfix.TestChat, draftfix.TestRunner)
+	exit, err := f.Ingest.ExitRows(f.State(t), TestChat, TestRunner)
 	require.NoError(t, err)
 	assert.Empty(t, exit)
 }
@@ -245,7 +240,7 @@ func TestTerminalNotice_ANoticeFailsTheTurnItsRunnerRuns(
 func TestTerminalNotice_ANoticeEndsNothingNotItsRunners(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 	before := len(f.Rows())
 
@@ -264,25 +259,25 @@ func TestTerminalNotice_ANoticeEndsNothingNotItsRunners(
 func TestTerminalNotice_ANoticeWithNothingRunningSettlesTheCarriedPrompts(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
-	_, _, err := f.Ledger.Append(t.Context(), draftfix.TestChat, mapfix.CrowbarPrompt(t, "req-1", "hello", prompt.DeliveryRestart))
+	f := NewIngestFixture(t)
+	_, _, err := f.Ledger.Append(t.Context(), TestChat, CrowbarPrompt(t, "req-1", "hello", prompt.DeliveryRestart))
 	require.NoError(t, err)
 
 	f.Ingest.FailTurnOnNotice(t.Context(), f.Runner, usageLimitNotice())
 
 	assert.Empty(t, f.State(t).PendingPrompts())
-	assert.Contains(t, mapfix.Kinds(f.Rows()), modelledger.KindTurnFailed)
+	assert.Contains(t, Kinds(f.Rows()), modelledger.KindTurnFailed)
 }
 
 func TestTerminalNotice_ANoticeThatIsNoUsageLimitCarriesNoFailureKind(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 
 	f.Ingest.FailTurnOnNotice(t.Context(), f.Runner, provider.TerminalNotice{Kind: "quota", Text: "out of room"})
 
-	failed := mapfix.BodyOf[session.TurnFailed](t, f.Rows()[len(f.Rows())-1])
+	failed := BodyOf[session.TurnFailed](t, f.Rows()[len(f.Rows())-1])
 	assert.Equal(t, "quota", failed.Reason)
 	assert.Empty(t, failed.Kind)
 }

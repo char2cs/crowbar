@@ -8,9 +8,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/runstate"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store/runstate"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/admission"
 )
 
@@ -21,7 +21,7 @@ type Threads interface {
 		ctx context.Context,
 		threadID string,
 	) (
-		state.Thread,
+		snapshot.Thread,
 		error,
 	)
 }
@@ -29,7 +29,7 @@ type Threads interface {
 type threads struct {
 	mu           sync.Mutex
 	base         int64
-	states       map[string]*state.ThreadState
+	states       map[string]*snapshot.ThreadState
 	deleted      map[string]struct{}
 	deletedOrder []string
 	records      Records
@@ -50,7 +50,7 @@ func NewThreads(
 ) {
 	impl := &threads{
 		base:      base,
-		states:    map[string]*state.ThreadState{},
+		states:    map[string]*snapshot.ThreadState{},
 		deleted:   map[string]struct{}{},
 		records:   records,
 		views:     views,
@@ -64,14 +64,14 @@ func (t *threads) Get(
 	ctx context.Context,
 	threadID string,
 ) (
-	state.Thread,
+	snapshot.Thread,
 	error,
 ) {
 	if err := t.preloadLedger(ctx, threadID); err != nil {
-		return state.Thread{}, err
+		return snapshot.Thread{}, err
 	}
 	if err := t.preloadRecord(ctx, threadID); err != nil {
-		return state.Thread{}, err
+		return snapshot.Thread{}, err
 	}
 	return t.collect(ctx, threadID)
 }
@@ -80,28 +80,28 @@ func (t *threads) collect(
 	ctx context.Context,
 	threadID string,
 ) (
-	state.Thread,
+	snapshot.Thread,
 	error,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if _, gone := t.deleted[threadID]; gone {
-		return state.Thread{}, frame.ErrThreadDeleted
+		return snapshot.Thread{}, frame.ErrThreadDeleted
 	}
 	st := t.stateLocked(threadID)
 	if err := t.loadLocked(ctx, threadID, st); err != nil {
 		t.dropUnloadedLocked(threadID, st)
-		return state.Thread{}, err
+		return snapshot.Thread{}, err
 	}
 	return t.buildLocked(threadID, st), nil
 }
 
 func (t *threads) stateLocked(
 	threadID string,
-) *state.ThreadState {
+) *snapshot.ThreadState {
 	st := t.states[threadID]
 	if st == nil {
-		st = &state.ThreadState{Version: t.base}
+		st = &snapshot.ThreadState{Version: t.base}
 		t.states[threadID] = st
 	}
 	return st
@@ -109,7 +109,7 @@ func (t *threads) stateLocked(
 
 func (t *threads) dropUnloadedLocked(
 	threadID string,
-	st *state.ThreadState,
+	st *snapshot.ThreadState,
 ) {
 	if !st.Loaded {
 		delete(t.states, threadID)
@@ -119,7 +119,7 @@ func (t *threads) dropUnloadedLocked(
 func (t *threads) loadLocked(
 	ctx context.Context,
 	threadID string,
-	st *state.ThreadState,
+	st *snapshot.ThreadState,
 ) error {
 	if st.Loaded {
 		return nil
@@ -187,11 +187,11 @@ func (t *threads) installRecord(
 
 func (t *threads) buildLocked(
 	threadID string,
-	st *state.ThreadState,
+	st *snapshot.ThreadState,
 ) (
-	view state.Thread,
+	view snapshot.Thread,
 ) {
-	view = state.Thread{Record: st.Record, Version: st.Version, Ledger: st.Facts}
+	view = snapshot.Thread{Record: st.Record, Version: st.Version, Ledger: st.Facts}
 	view.Phase = t.runtime.Phases.Of(threadID)
 	view.TerminalWait = t.runtime.Waits.TerminalWait(threadID)
 	if live, ok := t.runtime.Runners.ByThread(threadID); ok {

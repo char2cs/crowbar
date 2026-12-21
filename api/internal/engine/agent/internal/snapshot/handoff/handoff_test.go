@@ -96,3 +96,9 @@ func TestHandoffThreadContextLineageFailureIsWrapped(t *testing.T) {
 
 	require.ErrorIs(t, err, boom)
 }
+
+const (
+	freshWrapper  = "FRESH[{conversation}]"
+	resumeWrapper = "RESUME[{conversation}]"
+	AssembleChat  = "t1"
+)

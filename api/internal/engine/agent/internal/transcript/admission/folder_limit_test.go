@@ -3,25 +3,21 @@ package admission_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/ingestfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 )
 
 func movedOutOf(
 	t *testing.T,
-	f *ingestfix.IngestFixture,
+	f *IngestFixture,
 	from string,
 	to string,
 ) {
@@ -30,7 +26,7 @@ func movedOutOf(
 		Phase: ledger.MoveDone, RequestID: "m1", To: "ws-b", FromDir: from, ToDir: to,
 	})
 	require.NoError(t, err)
-	_, _, err = f.Ledger.Append(t.Context(), draftfix.TestChat, moved)
+	_, _, err = f.Ledger.Append(t.Context(), TestChat, moved)
 	require.NoError(t, err)
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 }
@@ -55,12 +51,12 @@ func TestGuard_ACallWritingIntoTheFolderTheChatLeftIsDeniedWithoutARecord(
 		t.Run(name, func(
 			t *testing.T,
 		) {
-			f := ingestfix.NewIngestFixture(t)
+			f := NewIngestFixture(t)
 			f.Agent.Denies, f.Agent.Denial = true, `{"denied":true}`
 			movedOutOf(t, f, "/home/p", "/wt/b2")
 			before := len(f.Rows())
 
-			reply, _, err := f.Dispatch(t, ingestfix.ToolPre(tc.kind, tc.target, tc.cwd))
+			reply, _, err := f.Dispatch(t, ToolPre(tc.kind, tc.target, tc.cwd))
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.denied, string(reply) == `{"denied":true}`)
@@ -72,11 +68,11 @@ func TestGuard_ACallWritingIntoTheFolderTheChatLeftIsDeniedWithoutARecord(
 func TestGuard_AChatThatNeverMovedIsNotGuarded(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 	f.Agent.Denies, f.Agent.Denial = true, `{"denied":true}`
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 
-	reply, _, err := f.Dispatch(t, ingestfix.ToolPre("edit", "/anywhere/x", ""))
+	reply, _, err := f.Dispatch(t, ToolPre("edit", "/anywhere/x", ""))
 
 	require.NoError(t, err)
 	assert.Empty(t, reply)
@@ -85,12 +81,12 @@ func TestGuard_AChatThatNeverMovedIsNotGuarded(
 func TestGuard_ADenialOnlyAnswersAHooksChannelCall(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 	f.Agent.Denies, f.Agent.Denial = true, `{"denied":true}`
 	movedOutOf(t, f, "/home/p", "/wt/b2")
 
 	reply, _, err := f.Ingest.Dispatch(t.Context(), f.Runner, f.Agent.Bundle(),
-		ingestfix.ToolPre("edit", "/home/p/note.txt", "/wt/b2"), []byte(`{}`), model.ChannelAPI)
+		ToolPre("edit", "/home/p/note.txt", "/wt/b2"), []byte(`{}`), model.ChannelAPI)
 
 	require.NoError(t, err)
 	assert.Empty(t, reply, "an API call has nothing to hand a denial to; it is recorded as it came")
@@ -99,9 +95,9 @@ func TestGuard_ADenialOnlyAnswersAHooksChannelCall(
 func TestGuard_AnAskToWriteIntoAFolderTheChatLeftIsRefusedUnasked(
 	t *testing.T,
 ) {
-	f := ingestfix.NewIngestFixture(t)
+	f := NewIngestFixture(t)
 	f.Agent.Rendered = []byte(`{"decision":"decline"}`)
-	movedOutOf(t, f, "/old", ingestfix.TestWorktree)
+	movedOutOf(t, f, "/old", TestWorktree)
 	f.DispatchOn(t, model.ChannelAPI, canonical.Event{
 		Kind: canonical.HookToolPre,
 		Tool: &tool.Event{ID: "c1", Name: "fileChange", Kind: "edit", Target: "/old/notes.txt"},

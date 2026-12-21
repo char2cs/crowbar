@@ -7,19 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
-
-	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper"
 )
 
@@ -54,7 +49,7 @@ func replay(
 	out []modelledger.Row,
 ) {
 	t.Helper()
-	c := mapfix.NewChatRows(t)
+	c := NewChatRows(t)
 	var spoken []modelledger.Row
 	for _, r := range recorded {
 		var decided []modelledger.Row
@@ -66,7 +61,7 @@ func replay(
 
 func replayRow(
 	t *testing.T,
-	c *mapfix.ChatRows,
+	c *ChatRows,
 	r modelledger.Row,
 	spoken []modelledger.Row,
 ) (
@@ -95,7 +90,7 @@ func replayRow(
 
 func replayEvent(
 	t *testing.T,
-	c *mapfix.ChatRows,
+	c *ChatRows,
 	ev canonical.Event,
 	src ingest.Source,
 ) (
@@ -128,7 +123,7 @@ func recordedEnd(
 	}
 	src = ingest.Source{RunnerID: end.RunnerID}
 	for _, r := range spoken {
-		text := mapfix.BodyOf[ledger.AssistantText](t, r)
+		text := BodyOf[ledger.AssistantText](t, r)
 		switch {
 		case r.Kind == ledger.KindReasoning:
 			src.Live.Reasoning = append(src.Live.Reasoning, delta.RowDraftText{TurnID: turnID, Text: text.Text})

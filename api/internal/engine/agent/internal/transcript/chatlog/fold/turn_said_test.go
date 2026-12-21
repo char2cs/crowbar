@@ -3,19 +3,16 @@ package fold_test
 import (
 	"testing"
 
-	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-
-	"github.com/char2cs/crowbar/api/internal/domain/chat"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/foldfix"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 )
 
 func TestReadsTurnsAReplyIsSaidWhereItBeganWithItsTurnsEffort(t *testing.T) {
-	b := &foldfix.RowBook{T: t}
+	b := &RowBook{T: t}
 	b.Open("T1", "go")
 	b.Add(ledger.KindAssistantText, "T1", "", ledger.AssistantText{MessageID: "m1", Index: 0, Text: "par"})
 	b.Open("T2", "and then")

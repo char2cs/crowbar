@@ -11,21 +11,17 @@ import (
 	"testing"
 	"testing/synctest"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/deadletterfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -79,7 +75,7 @@ func (r *fakeRunners) remove(
 }
 
 type fakeHookAgents struct {
-	parser   deadletterfix.ScriptedParser
+	parser   ScriptedParser
 	Err      error
 	resolved chan struct{}
 }
@@ -168,7 +164,7 @@ func (l *recordingLetters) DeadLetterCount(
 	err error,
 ) {
 	for _, letter := range l.letters {
-		if deadletterfix.ContainsReason(reasons, letter.Reason) {
+		if ContainsReason(reasons, letter.Reason) {
 			n++
 		}
 	}
@@ -611,4 +607,32 @@ func BenchmarkIngestHook_AToolLoop(
 			b.Fatal(err)
 		}
 	}
+}
+
+type ScriptedParser struct {
+	Parsed canonical.Event
+	Err    error
+}
+
+func (p ScriptedParser) ParseHook(
+	string,
+	[]byte,
+	model.Channel,
+) (
+	canonical.Event,
+	error,
+) {
+	return p.Parsed, p.Err
+}
+
+func ContainsReason(
+	reasons []string,
+	reason string,
+) bool {
+	for _, candidate := range reasons {
+		if candidate == reason {
+			return true
+		}
+	}
+	return false
 }

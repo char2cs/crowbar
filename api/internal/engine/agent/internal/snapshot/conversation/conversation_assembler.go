@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/turn"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
