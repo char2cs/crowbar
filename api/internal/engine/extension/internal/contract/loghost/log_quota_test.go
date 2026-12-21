@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
 )
 
@@ -99,3 +100,10 @@ func (f fakeSchemas) Schema(
 const reviewSchema = `{"type":"object","required":["thread"],"properties":{"thread":{"type":"string"}},"additionalProperties":false}`
 
 type hostAtomic struct{}
+
+func (hostAtomic) Atomically(
+	_ context.Context,
+	fn func(native any) error,
+) error {
+	return fn("host-tx")
+}

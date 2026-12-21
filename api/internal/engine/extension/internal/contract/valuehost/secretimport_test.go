@@ -13,12 +13,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/valuehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -105,7 +109,7 @@ type harness struct {
 	built  model.Context
 }
 
-func (h *harness) ctx() (bound context.Context) {
+func (h *harness) ctx() context.Context {
 	return bound.Bind(context.Background(), h.built)
 }
 
@@ -189,10 +193,9 @@ func newHarness(
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)
 	require.NoError(t, err)
-	call := sampleCall()
-	call.SpaceRoot = space
-	call.TraceID = importTrace
-	built := newContract().Action(call, origin.User())
+	built := contextFor(origin.User())
+	built.SpaceRoot = space
+	built.TraceID = importTrace
 	return &harness{
 		space:  space,
 		home:   home,
@@ -259,4 +262,39 @@ func needsApprovalWire(
 	wired wittypes.Error,
 ) {
 	return wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: grant}}
+}
+
+type allocatedDirs struct {
+	dirs []string
+	err  error
+}
+
+func (a allocatedDirs) Allocated(
+	_ context.Context,
+	_ extension.ID,
+	_ string,
+) (
+	[]string,
+	error,
+) {
+	return a.dirs, a.err
+}
+
+func contextFor(
+	source origin.Origin,
+) model.Context {
+	return model.Context{
+		HostID:         "host",
+		SpaceID:        "space-1",
+		SpaceRoot:      "/work",
+		FolderID:       "folder-1",
+		FolderKey:      "repo:/a",
+		ThreadID:       "thread-1",
+		OwnedFolder:    "repo:/",
+		Cwd:            "/work/a",
+		TraceID:        "trace-1",
+		IdempotencyKey: "key-1",
+		Origin:         source,
+		Deadline:       time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC).Add(ceiling.CallWallClock),
+	}
 }

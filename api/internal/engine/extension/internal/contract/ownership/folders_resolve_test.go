@@ -18,7 +18,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
@@ -467,10 +466,6 @@ func (r spaceReader) List(
 	error,
 ) {
 	return r.world.ListSpaces(ctx)
-}
-
-func newContract() *contract.Contract {
-	return contract.New(fixedClock{now: epoch()}, newMemoryLedger())
 }
 
 func newMemoryLedger() *memoryLedger {

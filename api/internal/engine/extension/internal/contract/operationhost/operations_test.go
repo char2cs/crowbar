@@ -323,9 +323,3 @@ const (
 type plainError string
 
 func (e plainError) Error() string { return string(e) }
-
-func assertErr(
-	text string,
-) error {
-	return plainError(text)
-}

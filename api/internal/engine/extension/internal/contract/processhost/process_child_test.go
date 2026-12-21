@@ -5,13 +5,18 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -95,7 +100,7 @@ type harness struct {
 	built  model.Context
 }
 
-func (h *harness) ctx() (bound context.Context) {
+func (h *harness) ctx() context.Context {
 	return bound.Bind(context.Background(), h.built)
 }
 
@@ -129,4 +134,57 @@ func (f *failedCalls) FailCall(
 	f.traces = append(f.traces, trace)
 	f.reasons = append(f.reasons, reason)
 	return f.err
+}
+
+const (
+	importOwner  extension.ID = "ext-a"
+	importTrace  trace.ID     = "trace-1"
+	shortWait                 = 50 * time.Millisecond
+	notListed                 = "not in manifest"
+	shellProgram              = "sh"
+)
+
+type allocatedDirs struct {
+	dirs []string
+	err  error
+}
+
+func (a allocatedDirs) Allocated(
+	_ context.Context,
+	_ extension.ID,
+	_ string,
+) (
+	[]string,
+	error,
+) {
+	return a.dirs, a.err
+}
+
+func needsApproval(
+	capability string,
+) error {
+	return verdict.Denied{Denial: verdict.NeedsApproval{Grant: capability}}
+}
+
+func refused(
+	reason string,
+) wittypes.Error {
+	return wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: reason}}
+}
+
+func sampleCall() scope.ContextCall {
+	return scope.ContextCall{
+		ContextScope: scope.ContextScope{
+			HostID:      "host",
+			SpaceID:     "space-1",
+			SpaceRoot:   "/work",
+			FolderID:    "folder-1",
+			FolderKey:   "repo:/a",
+			ThreadID:    "thread-1",
+			OwnedFolder: "repo:/",
+			Cwd:         "/work/a",
+			TraceID:     "trace-1",
+		},
+		IdempotencyKey: "key-1",
+	}
 }

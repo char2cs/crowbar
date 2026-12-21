@@ -17,11 +17,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -198,10 +199,9 @@ func newHarness(
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)
 	require.NoError(t, err)
-	call := sampleCall()
-	call.SpaceRoot = space
-	call.TraceID = importTrace
-	built := newContract().Action(call, origin.User())
+	built := contextFor(origin.User())
+	built.SpaceRoot = space
+	built.TraceID = importTrace
 	return &harness{
 		space:  space,
 		home:   home,
@@ -211,7 +211,7 @@ func newHarness(
 	}
 }
 
-func (h *harness) ctx() (bound context.Context) {
+func (h *harness) ctx() context.Context {
 	return bound.Bind(context.Background(), h.built)
 }
 
@@ -320,6 +320,21 @@ func sampleCall() scope.ContextCall {
 	}
 }
 
-func newContract() *contract.Contract {
-	return contract.New(fixedClock{now: epoch()}, newMemoryLedger())
+func contextFor(
+	source origin.Origin,
+) model.Context {
+	return model.Context{
+		HostID:         "host",
+		SpaceID:        "space-1",
+		SpaceRoot:      "/work",
+		FolderID:       "folder-1",
+		FolderKey:      "repo:/a",
+		ThreadID:       "thread-1",
+		OwnedFolder:    "repo:/",
+		Cwd:            "/work/a",
+		TraceID:        "trace-1",
+		IdempotencyKey: "key-1",
+		Origin:         source,
+		Deadline:       time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC).Add(ceiling.CallWallClock),
+	}
 }

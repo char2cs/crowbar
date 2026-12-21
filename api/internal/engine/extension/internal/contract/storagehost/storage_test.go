@@ -4,15 +4,22 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/valuehost"
@@ -286,4 +293,84 @@ func TestStorageList(t *testing.T) {
 			require.Equal(t, tt.want, result.Ok)
 		})
 	}
+}
+
+type steppingClock struct{ now time.Time }
+
+func (c *steppingClock) Now() time.Time { return c.now }
+
+func newEvents(
+	emitted *recordedFacts,
+	clock scope.ContextClock,
+) *eventhost.Events {
+	return eventhost.NewEvents(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, hostAtomic{}, clock)
+}
+
+func newCalls(
+	extension extension.ID,
+	table continuation.Table,
+) *callhost.Calls {
+	return callhost.NewCalls(extension, table.Waiter, table.Settler)
+}
+
+func newLog(
+	out *bytes.Buffer,
+	clock scope.ContextClock,
+	status loghost.LogStatus,
+) *loghost.Log {
+	logger := slog.New(slog.NewJSONHandler(out, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	return loghost.NewLog(owner, logger, clock, status)
+}
+
+type recordedStatus struct {
+	lines   map[extension.ID][]loghost.LogStatusLine
+	failure error
+}
+
+func (r *recordedStatus) Replace(
+	_ context.Context,
+	extension extension.ID,
+	lines []loghost.LogStatusLine,
+) error {
+	r.lines[extension] = lines
+	return r.failure
+}
+
+func newMemoryRecords() *memoryRecords {
+	return &memoryRecords{records: map[string]migrationhost.MigrationRecord{}}
+}
+
+type memoryRecords struct {
+	records map[string]migrationhost.MigrationRecord
+	failure error
+}
+
+func (m *memoryRecords) FindByKey(
+	_ context.Context,
+	id string,
+) (
+	*migrationhost.MigrationRecord,
+	error,
+) {
+	record, found := m.records[id]
+	if !found {
+		return nil, m.failure
+	}
+	return &record, m.failure
+}
+
+func (m *memoryRecords) Save(
+	_ context.Context,
+	item migrationhost.MigrationRecord,
+) error {
+	m.records[item.Extension] = item
+	return m.failure
+}
+
+func (m *memoryRecords) Delete(
+	_ context.Context,
+	id string,
+) error {
+	delete(m.records, id)
+	return m.failure
 }

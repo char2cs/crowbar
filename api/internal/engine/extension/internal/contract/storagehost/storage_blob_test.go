@@ -10,16 +10,19 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
@@ -28,6 +31,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -599,4 +604,169 @@ func (m *memoryConstraints) Clear(
 ) error {
 	delete(m.rules, extension+"/"+folder)
 	return nil
+}
+
+type memoryFolders struct {
+	owned   []folder.Folder
+	failure error
+	asked   []string
+}
+
+func (m *memoryFolders) List(
+	_ context.Context,
+	extension extension.ID,
+	spaceID string,
+) (
+	[]folder.Folder,
+	error,
+) {
+	m.asked = append(m.asked, extension.String()+"@"+spaceID)
+	return m.owned, m.failure
+}
+
+type fakeCover struct {
+	paths   map[string]bool
+	failure error
+	asked   []string
+}
+
+func (f *fakeCover) Covers(
+	_ context.Context,
+	_ extension.ID,
+	_ string,
+	path string,
+) (
+	covered bool,
+	err error,
+) {
+	f.asked = append(f.asked, path)
+	return f.paths[path], f.failure
+}
+
+func newDecorationRig() (
+	rig *decorationRig,
+) {
+	rig = &decorationRig{
+		store: &memoryDecorations{items: map[subject.Key][]stored.Item{}},
+		folders: &memoryFolders{owned: []folder.Folder{
+			{ID: "repo-1", Path: "/src/crowbar"},
+			{ID: "no-path"},
+		}},
+		cover: &fakeCover{paths: map[string]bool{"/src/crowbar": true}},
+	}
+	rig.imports = decorationhost.NewDecorations(owner, decorationhost.DecorationsPorts{
+		Store:   rig.store,
+		Folders: rig.folders,
+		Cover:   rig.cover,
+		Panels:  ownedPanels{"changes": true},
+	})
+	return rig
+}
+
+type decorationRig struct {
+	store   *memoryDecorations
+	folders *memoryFolders
+	cover   *fakeCover
+	imports *decorationhost.Decorations
+}
+
+type memoryDecorations struct {
+	items   map[subject.Key][]stored.Item
+	failure error
+}
+
+func (m *memoryDecorations) Get(
+	_ context.Context,
+	key subject.Key,
+) (
+	[]stored.Item,
+	error,
+) {
+	return m.items[key], m.failure
+}
+
+func (m *memoryDecorations) Set(
+	_ context.Context,
+	key subject.Key,
+	items []stored.Item,
+) error {
+	m.items[key] = items
+	return m.failure
+}
+
+func (m *memoryDecorations) Clear(
+	_ context.Context,
+	key subject.Key,
+) error {
+	delete(m.items, key)
+	return m.failure
+}
+
+type ownedPanels map[string]bool
+
+func (p ownedPanels) Owns(
+	_ extension.ID,
+	panel string,
+) bool {
+	return p[panel]
+}
+
+type fakeSettings struct {
+	values  map[setting.Key]string
+	asked   []string
+	failure error
+}
+
+func (f *fakeSettings) Get(
+	_ context.Context,
+	key setting.Key,
+	spaceID string,
+) (
+	value setting.Value,
+	found bool,
+	err error,
+) {
+	f.asked = append(f.asked, string(key)+"@"+spaceID)
+	raw, found := f.values[key]
+	return setting.Value{Key: key, Space: spaceID, Raw: raw}, found, f.failure
+}
+
+type recordedFacts struct {
+	facts   []event.Fact
+	txs     []any
+	failure error
+}
+
+func (r *recordedFacts) Emit(
+	_ context.Context,
+	tx any,
+	fact event.Fact,
+) error {
+	r.facts = append(r.facts, fact)
+	r.txs = append(r.txs, tx)
+	return r.failure
+}
+
+type fakeSchemas map[string]string
+
+func (f fakeSchemas) Schema(
+	_ extension.ID,
+	name string,
+) (
+	schema json.RawMessage,
+	declared bool,
+) {
+	raw, declared := f[name]
+	return json.RawMessage(raw), declared
+}
+
+const reviewSchema = `{"type":"object","required":["thread"],"properties":{"thread":{"type":"string"}},"additionalProperties":false}`
+
+type hostAtomic struct{}
+
+func (hostAtomic) Atomically(
+	_ context.Context,
+	fn func(native any) error,
+) error {
+	return fn("host-tx")
 }
