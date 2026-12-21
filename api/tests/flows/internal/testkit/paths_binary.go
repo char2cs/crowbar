@@ -14,10 +14,10 @@ const (
 )
 
 func PathsBinary(
-	t testing.TB,
+	tb testing.TB,
 ) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "crowbar")
-	require.NoError(t, os.WriteFile(path, []byte(pathsBinaryBody), pathsBinaryMode))
+	tb.Helper()
+	path := filepath.Join(tb.TempDir(), "crowbar")
+	require.NoError(tb, os.WriteFile(path, []byte(pathsBinaryBody), pathsBinaryMode))
 	return path
 }

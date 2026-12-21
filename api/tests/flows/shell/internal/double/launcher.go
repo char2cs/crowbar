@@ -34,21 +34,21 @@ const (
 )
 
 func LinesOf(
-	t testing.TB,
+	tb testing.TB,
 	home sandbox.Home,
 	name string,
 ) []string {
-	t.Helper()
+	tb.Helper()
 	root, err := os.OpenRoot(home.Root)
 	if err != nil {
-		t.Fatalf("open %s: %v", home.Root, err)
+		tb.Fatalf("open %s: %v", home.Root, err)
 	}
 	content, err := root.ReadFile(name)
 	if closeErr := root.Close(); closeErr != nil {
-		t.Fatalf("close %s: %v", home.Root, closeErr)
+		tb.Fatalf("close %s: %v", home.Root, closeErr)
 	}
 	if err != nil {
-		t.Fatalf("read %s: %v", name, err)
+		tb.Fatalf("read %s: %v", name, err)
 	}
 	return strings.Split(strings.TrimSpace(string(content)), "\n")
 }
@@ -64,23 +64,23 @@ func StubConfig() shell.Config {
 
 func LaunchStub(
 	ctx context.Context,
-	t testing.TB,
+	tb testing.TB,
 	config shell.Config,
 ) (
 	desk.Shell,
 	sandbox.Home,
 	func(context.Context) error,
 ) {
-	t.Helper()
-	home, err := sandbox.NewHome(ctx, t.TempDir(), testkit.PathsBinary(t))
+	tb.Helper()
+	home, err := sandbox.NewHome(ctx, tb.TempDir(), testkit.PathsBinary(tb))
 	if err != nil {
-		t.Fatalf("new home: %v", err)
+		tb.Fatalf("new home: %v", err)
 	}
 	launchCtx, cancel := context.WithTimeout(ctx, TestTimeout)
 	defer cancel()
 	driven, stop, err := shell.NewLauncher(config)(launchCtx, "unix:///engine", home)
 	if err != nil {
-		t.Fatalf("launch stub shell: %v", err)
+		tb.Fatalf("launch stub shell: %v", err)
 	}
 	return driven, home, stop
 }
