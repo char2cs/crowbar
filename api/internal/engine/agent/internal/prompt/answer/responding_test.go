@@ -143,9 +143,9 @@ func (l *memoryLedger) appendLocked(
 
 type choiceWorld struct {
 	t        *testing.T
-	desk     *answer.Desk
+	desk     answer.Desk
 	ledger   *memoryLedger
-	answers  *answer.Responder
+	answers  answer.Responder
 	renderer *renderer
 	live     map[string]model.Runner
 	agents   *hookAgents
@@ -160,7 +160,7 @@ func newChoiceWorld(
 	store := newLedger()
 	w = &choiceWorld{
 		t:        t,
-		desk:     answer.NewDesk(store, answer.Clock{Now: time.Now, After: time.After}),
+		desk:     answer.NewDesk(store, time.Now, time.After),
 		ledger:   store,
 		renderer: &renderer{},
 		live:     map[string]model.Runner{threadID: {ID: runnerOne, ProviderID: "claude", CurrentChatID: threadID}},

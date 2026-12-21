@@ -20,7 +20,7 @@ import (
 
 type Runs struct {
 	prompt     *prompt.Prompt
-	answer     *promptanswer.Responder
+	answer     promptanswer.Responder
 	waitAnswer termanswer.Answerer
 	stop       halt.StopThread
 	kill       interrupt.KillThread

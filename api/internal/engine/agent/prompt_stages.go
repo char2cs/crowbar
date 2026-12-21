@@ -13,7 +13,7 @@ import (
 
 type promptStages struct {
 	prompt           *prompt.Prompt
-	answer           *promptanswer.Responder
+	answer           promptanswer.Responder
 	termwaitAnswer   termanswer.Answerer
 	termwaitCommands termcommand.Commands
 	revive           *revive.Launcher[modeldelivery.Plan[*mapping.AliasDescriptor]]

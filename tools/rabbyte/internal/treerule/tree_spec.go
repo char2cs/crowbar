@@ -100,6 +100,7 @@ func engineDirs() []string {
 		"internal/engine/agent/internal/model/terminal",
 		"internal/engine/agent/internal/prompt/answer",
 		"internal/engine/agent/internal/prompt/answer/internal/desk",
+		"internal/engine/agent/internal/prompt/answer/internal/desk/internal/role",
 		"internal/engine/agent/internal/prompt/carrier",
 		"internal/engine/agent/internal/prompt/delivery",
 		"internal/engine/agent/internal/prompt/entry",

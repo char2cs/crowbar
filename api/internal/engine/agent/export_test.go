@@ -81,7 +81,7 @@ type Stages struct {
 	BracketedPaste halt.StopBracketedPaste
 	Screens        typed.Screens
 	Live           Live
-	Desk           *answer.Desk
+	Desk           answer.Desk
 	Sigils         typed.Marks
 	Injections     injection.Registry
 	Thread         *thread.Thread
@@ -110,7 +110,7 @@ type Stages struct {
 	Unviewed       unviewed.End
 	Prompt         *prompt.Prompt
 	Revive         *revive.Launcher[modeldelivery.Plan[*mapping.AliasDescriptor]]
-	Answer         *answer.Responder
+	Answer         answer.Responder
 	WaitAnswer     termanswer.Answerer
 	WaitCommands   termcommand.Commands
 	Snapshot       store.Threads
