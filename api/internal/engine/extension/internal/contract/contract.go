@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -76,4 +77,16 @@ func (c *Contract) KeyedWrites(
 	call idempotency.Key,
 ) *keyed.Writes {
 	return keyed.New(c.ledger, call)
+}
+
+func (c *Contract) callState(
+	built model.Context,
+) *callstate.CallState {
+	return callstate.New(c.KeyedWrites(built.IdempotencyKey), built.Operation)
+}
+
+func (c *Contract) prepareState(
+	built model.Context,
+) *callstate.CallState {
+	return callstate.NewPrepare(c.KeyedWrites(built.IdempotencyKey), built.Operation)
 }

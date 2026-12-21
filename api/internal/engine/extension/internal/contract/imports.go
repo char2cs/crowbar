@@ -2,6 +2,7 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
@@ -13,7 +14,7 @@ func (c *Contract) Imports(
 ) {
 	gate := NewProcessGate(owner, ports.Grants, ports.Leases)
 	roots := NewProcessRoots(owner, ports.Allocations)
-	states := NewCallStates()
+	states := callstate.NewCallStates()
 	interop := NewInterop(c, ports.Directory, ports.Grants, ports.Providers)
 	return wit.Imports{
 		WallClock:   NewWallClockImport(c.clock),
@@ -60,7 +61,7 @@ func decorationPorts(
 
 func folderPorts(
 	ports ImportPorts,
-	states *CallStates,
+	states *callstate.CallStates,
 ) (
 	wired FoldersPorts,
 ) {
@@ -72,7 +73,7 @@ func folderPorts(
 
 func operationPorts(
 	ports ImportPorts,
-	states *CallStates,
+	states *callstate.CallStates,
 ) (
 	wired OperationsPorts,
 ) {
@@ -83,7 +84,7 @@ func operationPorts(
 
 func threadPorts(
 	ports ImportPorts,
-	states *CallStates,
+	states *callstate.CallStates,
 ) (
 	wired ThreadsPorts,
 ) {

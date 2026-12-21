@@ -1,4 +1,4 @@
-package contract
+package callstate
 
 import (
 	"sync"
@@ -19,21 +19,23 @@ type CallState struct {
 	ordinal int
 }
 
-func (c *Contract) callState(
-	built model.Context,
+func New(
+	writes *keyed.Writes,
+	operation string,
 ) *CallState {
 	return &CallState{
-		writes:  c.KeyedWrites(built.IdempotencyKey),
-		opened:  built.Operation,
+		writes:  writes,
+		opened:  operation,
 		threads: map[thread.ID]struct{}{},
 		folders: map[model.FolderKey]struct{}{},
 	}
 }
 
-func (c *Contract) prepareState(
-	built model.Context,
+func NewPrepare(
+	writes *keyed.Writes,
+	operation string,
 ) *CallState {
-	state := c.callState(built)
+	state := New(writes, operation)
 	state.prepare = true
 	return state
 }

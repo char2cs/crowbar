@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -15,13 +16,13 @@ import (
 type InteropImport struct {
 	owner   extension.ID
 	interop *Interop
-	states  *CallStates
+	states  *callstate.CallStates
 }
 
 func NewInteropImport(
 	owner extension.ID,
 	interop *Interop,
-	states *CallStates,
+	states *callstate.CallStates,
 ) *InteropImport {
 	return &InteropImport{owner: owner, interop: interop, states: states}
 }

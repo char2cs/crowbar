@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -41,7 +42,7 @@ func (e *Exports) enter(
 func (e *Exports) enterWith(
 	ctx context.Context,
 	built model.Context,
-	state *CallState,
+	state *callstate.CallState,
 ) (
 	entered context.Context,
 	cancel context.CancelFunc,
@@ -53,7 +54,7 @@ func (e *Exports) enterWith(
 		return ctx, func() {}, wired, err
 	}
 	bounded, cancel := bound.Within(ctx, built)
-	return withState(bound.Bind(bounded, built), state), cancel, wired, nil
+	return callstate.WithState(bound.Bind(bounded, built), state), cancel, wired, nil
 }
 
 func first[T any](

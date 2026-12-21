@@ -1,3 +1,3 @@
-package contract
+package callstate
 
 type callStateKey struct{}

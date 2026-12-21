@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -38,7 +39,7 @@ func (e *Exports) act(
 	id string,
 	built model.Context,
 	values string,
-	state *CallState,
+	state *callstate.CallState,
 ) (
 	result wittypes.ActionResult,
 	err error,

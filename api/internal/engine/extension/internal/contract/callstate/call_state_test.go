@@ -1,15 +1,15 @@
-package contract_test
+package callstate_test
 
 import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -21,7 +21,7 @@ type keyedProbe struct {
 
 func (p *keyedProbe) create(
 	t *testing.T,
-	states *contract.CallStates,
+	states *callstate.CallStates,
 ) func(ctx context.Context) {
 	t.Helper()
 	return func(ctx context.Context) {
@@ -46,7 +46,7 @@ type callMarks struct {
 }
 
 func (m *callMarks) read(
-	states *contract.CallStates,
+	states *callstate.CallStates,
 ) func(ctx context.Context) {
 	return func(ctx context.Context) {
 		m.operation = states.OpenOperation(ctx)
@@ -59,7 +59,7 @@ type creations struct {
 }
 
 func (c *creations) record(
-	states *contract.CallStates,
+	states *callstate.CallStates,
 ) func(ctx context.Context) {
 	return func(ctx context.Context) {
 		c.seen = append(c.seen, states.CreatedThread(ctx, "t-1"), states.CreatedFolder(ctx, "wt:/a"))
@@ -74,7 +74,7 @@ type ordinals struct {
 }
 
 func (o *ordinals) take(
-	states *contract.CallStates,
+	states *callstate.CallStates,
 ) func(ctx context.Context) {
 	return func(ctx context.Context) {
 		o.taken = append(o.taken, []int{states.NextOrdinal(ctx), states.NextOrdinal(ctx)})
@@ -114,7 +114,7 @@ func TestCallStateReplaysKeyedWritesOnARepeatedCall(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			probe := &keyedProbe{}
 			instance := actionInstance()
-			instance.inspect = probe.create(t, contract.NewCallStates())
+			instance.inspect = probe.create(t, callstate.NewCallStates())
 			call := sampleCall()
 			call.IdempotencyKey = tt.key
 			built := newContract().Action(call, origin.User())
@@ -141,7 +141,7 @@ func TestCallStateKeepsTheOpenOperationAndPrepareMark(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			marks := &callMarks{}
 			instance := actionInstance()
-			instance.inspect = marks.read(contract.NewCallStates())
+			instance.inspect = marks.read(callstate.NewCallStates())
 			call := sampleCall()
 			call.Operation = "op-9"
 			built := newContract().Action(call, origin.User())
@@ -155,7 +155,7 @@ func TestCallStateKeepsTheOpenOperationAndPrepareMark(t *testing.T) {
 }
 
 func TestCallStateOpenOperationFollowsTheOperationTheCallStarts(t *testing.T) {
-	states := contract.NewCallStates()
+	states := callstate.NewCallStates()
 	marks := &callMarks{}
 	instance := actionInstance()
 	instance.inspect = func(ctx context.Context) {
@@ -171,7 +171,7 @@ func TestCallStateOpenOperationFollowsTheOperationTheCallStarts(t *testing.T) {
 func TestCallStateRemembersWhatTheCallCreated(t *testing.T) {
 	made := &creations{}
 	instance := actionInstance()
-	instance.inspect = made.record(contract.NewCallStates())
+	instance.inspect = made.record(callstate.NewCallStates())
 	exports := newExports(instance)
 
 	require.NoError(t, runAction(exports, userContext(t)))
@@ -183,7 +183,7 @@ func TestCallStateRemembersWhatTheCallCreated(t *testing.T) {
 func TestCallStateCountsInteropCallsPerCall(t *testing.T) {
 	taken := &ordinals{}
 	instance := actionInstance()
-	instance.inspect = taken.take(contract.NewCallStates())
+	instance.inspect = taken.take(callstate.NewCallStates())
 	exports := newExports(instance)
 
 	require.NoError(t, runAction(exports, userContext(t)))

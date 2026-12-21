@@ -1,4 +1,4 @@
-package contract_test
+package callstate_test
 
 import (
 	"context"
@@ -7,20 +7,21 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 )
 
 var (
-	_ keyed.WritesSource        = (*contract.CallStates)(nil)
-	_ contract.OperationsCall   = (*contract.CallStates)(nil)
-	_ contract.FoldersCall      = (*contract.CallStates)(nil)
-	_ contract.FoldersCreations = (*contract.CallStates)(nil)
-	_ contract.ThreadsCreations = (*contract.CallStates)(nil)
+	_ keyed.WritesSource        = (*callstate.CallStates)(nil)
+	_ contract.OperationsCall   = (*callstate.CallStates)(nil)
+	_ contract.FoldersCall      = (*callstate.CallStates)(nil)
+	_ contract.FoldersCreations = (*callstate.CallStates)(nil)
+	_ contract.ThreadsCreations = (*callstate.CallStates)(nil)
 )
 
 func TestCallStatesWithoutACallAreInert(t *testing.T) {
 	ctx := context.Background()
-	states := contract.NewCallStates()
+	states := callstate.NewCallStates()
 
 	states.RecordThread(ctx, "t-1")
 	states.RecordFolder(ctx, "wt:/a")
@@ -35,7 +36,7 @@ func TestCallStatesWithoutACallAreInert(t *testing.T) {
 
 func TestCallStatesWithoutACallRunUnkeyedWrites(t *testing.T) {
 	ctx := context.Background()
-	states := contract.NewCallStates()
+	states := callstate.NewCallStates()
 	ran := 0
 
 	for range 2 {

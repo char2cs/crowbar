@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witinterop "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/interop"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -20,7 +21,7 @@ func newInteropImport(
 	directory fakeDirectory,
 ) *contract.InteropImport {
 	interop := contract.NewInterop(newContract(), directory, approved(), providers)
-	return contract.NewInteropImport("deploy", interop, contract.NewCallStates())
+	return contract.NewInteropImport("deploy", interop, callstate.NewCallStates())
 }
 
 func boundCall(

@@ -1,4 +1,4 @@
-package contract
+package callstate
 
 import (
 	"context"
@@ -102,7 +102,7 @@ func (c *CallStates) NextOrdinal(
 	return state.nextOrdinal()
 }
 
-func withState(
+func WithState(
 	ctx context.Context,
 	state *CallState,
 ) (
