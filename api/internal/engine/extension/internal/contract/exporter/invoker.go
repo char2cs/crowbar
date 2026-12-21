@@ -47,7 +47,7 @@ func (e *invoker) enterWith(
 	wired wittypes.Context,
 	err error,
 ) {
-	wired, err = wire.WireContext(built)
+	wired, err = wire.Context(built)
 	if err != nil {
 		return ctx, func() {}, wired, err
 	}
@@ -286,7 +286,7 @@ func (e *invoker) Slot(
 	}
 	wired := make([]wittypes.Context, 0, len(builts))
 	for _, built := range builts {
-		one, wireErr := wire.WireContext(built)
+		one, wireErr := wire.Context(built)
 		if wireErr != nil {
 			return nil, wireErr
 		}

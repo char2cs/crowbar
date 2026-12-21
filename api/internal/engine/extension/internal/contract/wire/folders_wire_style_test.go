@@ -31,7 +31,7 @@ func TestFoldersWireStyleEnums(t *testing.T) {
 
 			require.NoError(t, err)
 			require.Equal(t, tt.stored, modeled.Style)
-			back := wire.WireFolder(folder.Folder{Style: modeled.Style}, nil).Spec.Style
+			back := wire.Folder(folder.Folder{Style: modeled.Style}, nil).Spec.Style
 			require.Equal(t, tt.font, back.Font)
 			require.Equal(t, tt.titleFrom, back.TitleFrom)
 		})

@@ -32,7 +32,7 @@ func TestFoldersWireState(t *testing.T) {
 
 			require.NoError(t, err)
 			require.Equal(t, tt.stored, modeled.State)
-			require.Equal(t, tt.back, wire.WireFolder(folder.Folder{State: modeled.State}, nil).Spec.State)
+			require.Equal(t, tt.back, wire.Folder(folder.Folder{State: modeled.State}, nil).Spec.State)
 		})
 	}
 }

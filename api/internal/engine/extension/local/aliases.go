@@ -9,7 +9,7 @@ type Entry = inbox.Entry
 
 type Kind = inbox.Kind
 
-type Queued = queue.Queued
+type Queued = queue.Package
 
 const (
 	QueuedPackage   = inbox.QueuedPackage

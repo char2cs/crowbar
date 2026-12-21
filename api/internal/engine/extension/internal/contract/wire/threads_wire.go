@@ -33,7 +33,7 @@ func ModelThreadSpec(
 	}
 }
 
-func WireThread(
+func Thread(
 	info threadview.ThreadInfo,
 ) (
 	wired wittypes.ThreadInfo,
@@ -51,14 +51,14 @@ func WireThread(
 	}
 }
 
-func WireThreads(
+func Threads(
 	infos []threadview.ThreadInfo,
 ) (
 	wired []wittypes.ThreadInfo,
 ) {
 	wired = make([]wittypes.ThreadInfo, 0, len(infos))
 	for _, info := range infos {
-		wired = append(wired, WireThread(info))
+		wired = append(wired, Thread(info))
 	}
 	return wired
 }

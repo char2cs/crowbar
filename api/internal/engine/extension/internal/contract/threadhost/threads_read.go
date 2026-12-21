@@ -47,7 +47,7 @@ func (t *Threads) get(
 	if !readable {
 		return wittypes.ThreadInfo{}, fault.NotFound{What: "thread " + id.String()}
 	}
-	return wire.WireThread(info), nil
+	return wire.Thread(info), nil
 }
 
 func (t *Threads) readable(
@@ -93,5 +93,5 @@ func (t *Threads) list(
 	if err != nil {
 		return nil, fmt.Errorf(threadsFailure, "list", err)
 	}
-	return wire.WireThreads(held), nil
+	return wire.Threads(held), nil
 }

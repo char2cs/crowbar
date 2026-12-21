@@ -40,7 +40,7 @@ func (f *Folders) list(
 	keys := wire.FolderKeys(listed)
 	wired = make([]wittypes.Folder, 0, len(listed))
 	for _, one := range listed {
-		wired = append(wired, wire.WireFolder(one, keys))
+		wired = append(wired, wire.Folder(one, keys))
 	}
 	return wired, nil
 }

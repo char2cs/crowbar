@@ -49,7 +49,7 @@ func (i *Import) Call(
 		Args:     args,
 		Ordinal:  i.states.NextOrdinal(ctx),
 	}
-	answered, callErr := i.interop.Call(ctx, caller, bound.BoundChain(ctx), request)
+	answered, callErr := i.interop.Call(ctx, caller, bound.Chain(ctx), request)
 	return wire.ImportResult(answered, callErr), nil
 }
 

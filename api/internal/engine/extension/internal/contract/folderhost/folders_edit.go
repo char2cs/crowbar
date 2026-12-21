@@ -67,7 +67,7 @@ func (f *Folders) upsert(
 	if err = f.placeThreads(ctx, call, spec, current); err != nil {
 		return wittypes.Folder{}, err
 	}
-	return wire.WireFolder(stored, wire.FolderKeys(listed)), nil
+	return wire.Folder(stored, wire.FolderKeys(listed)), nil
 }
 
 func (f *Folders) Admit(

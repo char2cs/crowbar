@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type Queued struct {
+type Package struct {
 	ID      extension.ID
 	Version string
 }

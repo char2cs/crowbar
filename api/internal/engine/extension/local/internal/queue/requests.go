@@ -6,12 +6,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type Queueing interface {
+type Requests interface {
 	Queue(
 		ctx context.Context,
 		path string,
 	) (
-		queued Queued,
+		queued Package,
 		err error,
 	)
 	RequestUninstall(

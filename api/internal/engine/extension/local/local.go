@@ -13,7 +13,7 @@ import (
 )
 
 type Local struct {
-	Queueing queue.Queueing
+	Queueing queue.Requests
 	Inbox    inbox.Inbox
 	History  History
 }

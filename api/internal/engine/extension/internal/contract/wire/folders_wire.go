@@ -35,7 +35,7 @@ func ModelSpec(
 	}, nil
 }
 
-func WireFolder(
+func Folder(
 	stored folder.Folder,
 	keys map[string]model.FolderKey,
 ) (

@@ -11,7 +11,7 @@ func BindChain(
 	return context.WithValue(ctx, contextChainKey{}, chain)
 }
 
-func BoundChain(
+func Chain(
 	ctx context.Context,
 ) (
 	chain ContextChain,

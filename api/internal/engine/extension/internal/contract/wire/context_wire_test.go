@@ -20,7 +20,7 @@ func wireOf(
 	built model.Context,
 ) wittypes.Context {
 	t.Helper()
-	wired, err := wire.WireContext(built)
+	wired, err := wire.Context(built)
 	require.NoError(t, err)
 	return wired
 }

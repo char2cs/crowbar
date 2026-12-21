@@ -31,7 +31,7 @@ func TestThreadsWireStates(t *testing.T) {
 }
 
 func (tt testThreadsWireStateCase) run(t *testing.T) {
-	wired := wire.WireThread(threadview.ThreadInfo{ID: "thread-1", State: tt.state, LastTurn: &threadview.TurnInfo{ID: "t", Status: tt.status}})
+	wired := wire.Thread(threadview.ThreadInfo{ID: "thread-1", State: tt.state, LastTurn: &threadview.TurnInfo{ID: "t", Status: tt.status}})
 
 	require.Equal(t, tt.want, wired.State)
 	require.Equal(t, tt.turn, wired.LastTurn.Status)

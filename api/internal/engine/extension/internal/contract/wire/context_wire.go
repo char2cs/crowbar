@@ -13,7 +13,7 @@ import (
 
 const originWireFailure = "origin kind %q has no wire form"
 
-func WireContext(
+func Context(
 	built model.Context,
 ) (
 	wired wittypes.Context,

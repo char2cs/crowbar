@@ -25,7 +25,7 @@ func TestBoundChain(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := tt.bind(context.Background())
 
-			require.Equal(t, tt.depth, bound.BoundChain(ctx).Depth())
+			require.Equal(t, tt.depth, bound.Chain(ctx).Depth())
 		})
 	}
 }
