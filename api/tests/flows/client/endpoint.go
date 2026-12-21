@@ -95,14 +95,35 @@ func (e Endpoint) IsUnix() bool {
 func (e Endpoint) HTTPClient() *http.Client {
 	transport := &http.Transport{DialContext: e.dial}
 	if e.secure {
-		roots, err := e.trustedRoots()
-		if err != nil {
-			transport.DialTLSContext = func(context.Context, string, string) (net.Conn, error) { return nil, err }
-			return &http.Client{Transport: transport}
-		}
-		transport.TLSClientConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS13}
+		e.pinTLS(transport)
 	}
 	return &http.Client{Transport: transport}
+}
+
+func (e Endpoint) pinTLS(
+	transport *http.Transport,
+) {
+	roots, err := e.trustedRoots()
+	if err != nil {
+		transport.DialTLSContext = refuseDial(err)
+		return
+	}
+	transport.TLSClientConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS13}
+}
+
+func refuseDial(
+	err error,
+) func(context.Context, string, string) (net.Conn, error) {
+	return func(
+		context.Context,
+		string,
+		string,
+	) (
+		net.Conn,
+		error,
+	) {
+		return nil, err
+	}
 }
 
 func (e Endpoint) Dialer() *websocket.Dialer {

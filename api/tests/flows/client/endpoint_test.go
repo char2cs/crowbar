@@ -117,17 +117,28 @@ func TestEndpointPinnedTrustsOnlyTheGivenCertificate(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			endpoint, err := client.NewEndpoint(server.URL)
-			require.NoError(t, err)
-			status, err := statusOf(t, endpoint.Pinned(tc.file))
-			require.Equal(t, tc.wantStatus, status)
-			if tc.wantErr == "" {
-				require.NoError(t, err)
-				return
-			}
-			require.ErrorContains(t, err, tc.wantErr)
+			requirePinned(t, server.URL, tc.file, tc.wantErr, tc.wantStatus)
 		})
 	}
+}
+
+func requirePinned(
+	t *testing.T,
+	url string,
+	file string,
+	wantErr string,
+	wantStatus int,
+) {
+	t.Helper()
+	endpoint, err := client.NewEndpoint(url)
+	require.NoError(t, err)
+	status, err := statusOf(t, endpoint.Pinned(file))
+	require.Equal(t, wantStatus, status)
+	if wantErr == "" {
+		require.NoError(t, err)
+		return
+	}
+	require.ErrorContains(t, err, wantErr)
 }
 
 func certFile(
