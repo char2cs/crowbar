@@ -160,3 +160,8 @@ func TestRunNewChecks(t *testing.T) {
 		})
 	}
 }
+
+func TestRunPlanWithBucketFolder(t *testing.T) {
+	dir := writeFixture(t, "plan.json", `{"folders":{"api/internal/role":["a.go","b.go"]}}`)
+	assertRun(t, []string{"plan", filepath.Join(dir, "plan.json")}, 1, "folder name is a bucket")
+}

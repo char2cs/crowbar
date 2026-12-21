@@ -16,6 +16,7 @@ const (
 	firstLine      = 1
 	crowdedMessage = "folder holds %d source files; at most %d, split by concept into sub-packages"
 	lonelyMessage  = "folder holds a single source file; merge it into the concept that owns it"
+	testsMessage   = "test-only folder holds %d test files; at most %d, split by concept into sub-packages"
 	emptyMessage   = "folder holds no source file and only groups sub-folders; merge or remove the grouping folder"
 )
 
@@ -33,6 +34,19 @@ func crowded(sources map[string][]string) (findings []finding.Finding) {
 	for _, dir := range slices.Sorted(maps.Keys(sources)) {
 		if len(sources[dir]) > maxSources {
 			message := fmt.Sprintf(crowdedMessage, len(sources[dir]), maxSources)
+			findings = append(findings, folderFinding(dir, message))
+		}
+	}
+	return findings
+}
+
+func crowdedTests(
+	sources map[string][]string,
+	tests map[string][]string,
+) (findings []finding.Finding) {
+	for _, dir := range slices.Sorted(maps.Keys(tests)) {
+		if len(sources[dir]) == 0 && len(tests[dir]) > maxSources {
+			message := fmt.Sprintf(testsMessage, len(tests[dir]), maxSources)
 			findings = append(findings, folderFinding(dir, message))
 		}
 	}

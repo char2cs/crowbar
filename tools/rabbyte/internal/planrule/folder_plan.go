@@ -1,12 +1,14 @@
 package planrule
 
 import (
+	"maps"
 	"path"
 	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/folderrule"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/structurerule"
 )
 
 const (
@@ -21,7 +23,7 @@ func folderFindings(loaded plan) (findings []finding.Finding) {
 			findings = append(findings, found)
 		}
 	}
-	return findings
+	return append(findings, structurerule.Judge(planRoot, slices.Collect(maps.Keys(loaded.Folders)))...)
 }
 
 func sourceFiles(folders map[string][]string) (sources map[string][]string) {
