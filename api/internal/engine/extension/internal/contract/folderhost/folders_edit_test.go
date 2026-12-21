@@ -1,4 +1,4 @@
-package contract_test
+package folderhost_test
 
 import (
 	"bytes"

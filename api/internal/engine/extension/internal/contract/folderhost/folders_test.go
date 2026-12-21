@@ -1,4 +1,4 @@
-package contract_test
+package folderhost_test
 
 import (
 	"context"
@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/spacehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -348,14 +349,14 @@ func (r spaceReader) List(
 	return r.world.ListSpaces(ctx)
 }
 
-func (w *world) api() *contract.Folders {
+func (w *world) api() *folderhost.Folders {
 	return w.apiWithPaths(w)
 }
 
 func (w *world) apiWithPaths(
 	paths folderport.FoldersPaths,
-) *contract.Folders {
-	return contract.NewFolders(gitOwner, folderport.FoldersPorts{
+) *folderhost.Folders {
+	return folderhost.NewFolders(gitOwner, folderport.FoldersPorts{
 		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
 		Threads: threadReader{world: w}, Mover: w, Spaces: spaceReader{world: w},
 		Paths: paths, Allocations: w, Grants: w, Call: w, Creations: w,

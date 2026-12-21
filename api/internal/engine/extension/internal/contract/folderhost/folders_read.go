@@ -1,4 +1,4 @@
-package contract
+package folderhost
 
 import (
 	"context"
@@ -14,7 +14,7 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-const listFailure = "contract: folders list %s: %w"
+const ListFailure = "contract: folders list %s: %w"
 
 func (f *Folders) List(
 	ctx context.Context,
@@ -35,7 +35,7 @@ func (f *Folders) list(
 ) {
 	listed, err := f.ports.Lister.List(ctx, f.owner, space)
 	if err != nil {
-		return nil, fmt.Errorf(listFailure, space, err)
+		return nil, fmt.Errorf(ListFailure, space, err)
 	}
 	keys := wire.FolderKeys(listed)
 	wired = make([]wittypes.Folder, 0, len(listed))

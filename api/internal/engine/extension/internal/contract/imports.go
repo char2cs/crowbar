@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/filesystemhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
@@ -40,7 +41,7 @@ func (c *Contract) Imports(
 		Constraints: constrainthost.NewConstraints(owner, constraintPorts(ports)),
 		Decorations: decorationhost.NewDecorations(owner, decorationPorts(ports)),
 		Events:      eventhost.NewEvents(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, c.clock),
-		Folders:     NewFolders(owner, folderPorts(ports, states)),
+		Folders:     folderhost.NewFolders(owner, folderPorts(ports, states)),
 		Fs:          filesystemhost.NewFsimport(gate, roots, ports.Broker),
 		Interop:     NewInteropImport(owner, interop, states),
 		Log:         loghost.NewLog(owner, ports.Logger, c.clock, ports.Status),

@@ -1,4 +1,4 @@
-package contract
+package folderhost
 
 type foldersAllocateArgs struct {
 	Space string `json:"space"`
