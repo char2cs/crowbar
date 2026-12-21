@@ -139,6 +139,10 @@ func engineDirs() []string {
 }
 
 func storageDirs() []string {
+	return slices.Concat(adapterDirs(), repositoryDirs(), usecaseDirs(), accessDirs())
+}
+
+func adapterDirs() []string {
 	return []string{
 		"internal/adapter",
 		"internal/adapter/store",
@@ -152,6 +156,11 @@ func storageDirs() []string {
 		"internal/adapter/migration",
 		"internal/app",
 		"internal/app/model",
+	}
+}
+
+func repositoryDirs() []string {
+	return []string{
 		"internal/app/repository/space",
 		"internal/app/repository/folder",
 		"internal/app/repository/client",
@@ -194,6 +203,11 @@ func storageDirs() []string {
 		"internal/app/repository/operation/internal/command/start",
 		"internal/app/repository/operation/internal/command/timer",
 		"internal/app/repository/operation/internal/command/tx",
+	}
+}
+
+func usecaseDirs() []string {
+	return []string{
 		"internal/app/flow/newthread",
 		"internal/app/flow/structure",
 		"internal/app/flow/extensionlife",
@@ -252,6 +266,11 @@ func storageDirs() []string {
 		"internal/app/model/spaceargument",
 		"internal/app/model/threadargument",
 		"internal/app/model/threadmapper",
+	}
+}
+
+func accessDirs() []string {
+	return []string{
 		"internal/app/access/file",
 		"internal/app/access/search",
 		"internal/app/access/terminal",
