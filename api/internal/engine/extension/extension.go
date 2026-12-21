@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
@@ -54,7 +55,7 @@ type extension struct {
 	wasm          instance.Runtime
 	cache         interface{ CacheEntries() (count int, err error) }
 	broker        broker.Broker
-	contract      *contract.Contract
+	contract      contract.Contract
 	containment   containment.Containment
 	inflight      *inflight.Inflight
 	safemode      *safemode.Boot
@@ -68,7 +69,7 @@ type extension struct {
 	migrations    *migrationhost.MigrationTransaction
 	operations    *supplier.Ledger
 	opened        *space.Set
-	imports       contract.ImportPorts
+	imports       binding.ImportPorts
 	clock         clock.Clock
 	reporter      report.Sink
 	logger        *slog.Logger
@@ -171,7 +172,7 @@ func (e *extension) serve(
 	if err != nil {
 		return "", err
 	}
-	return exports.Serve(bound.BindChain(ctx, chain), iface, function, args, built)
+	return exports.Calls.Serve(bound.BindChain(ctx, chain), iface, function, args, built)
 }
 
 func (e *extension) disableAll(
@@ -257,7 +258,7 @@ func (e *extension) opener(
 	if err != nil {
 		return nil, fmt.Errorf(startFailure, id, err)
 	}
-	return instance.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports)), nil
+	return instance.NewRuntimeOpener(e.wasm, module, e.contract.Importing.Imports(id, e.imports)), nil
 }
 
 func (e *extension) start(

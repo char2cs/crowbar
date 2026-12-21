@@ -47,7 +47,7 @@ func (e *extension) Action(
 	if err != nil {
 		return result, err
 	}
-	return exports.Action(ctx, action, e.contract.Action(call, origin), values)
+	return exports.Actions.Action(ctx, action, e.contract.Scoping.Action(call, origin), values)
 }
 
 func (e *extension) Prepare(
@@ -65,7 +65,7 @@ func (e *extension) Prepare(
 	if err != nil {
 		return result, err
 	}
-	return exports.Prepare(ctx, action, e.contract.Action(call, origin), values)
+	return exports.Actions.Prepare(ctx, action, e.contract.Scoping.Action(call, origin), values)
 }
 
 func (e *extension) Slot(
@@ -83,13 +83,13 @@ func (e *extension) Slot(
 	}
 	builts := make([]model.Context, 0, len(calls))
 	for _, call := range calls {
-		built, slotErr := e.contract.Slot(call)
+		built, slotErr := e.contract.Scoping.Slot(call)
 		if slotErr != nil {
 			return nil, slotErr
 		}
 		builts = append(builts, built)
 	}
-	return exports.Slot(ctx, surface, builts)
+	return exports.Calls.Slot(ctx, surface, builts)
 }
 
 func (e *extension) Tool(
@@ -107,11 +107,11 @@ func (e *extension) Tool(
 	if err != nil {
 		return result, err
 	}
-	built, err := e.contract.Tool(call, provider)
+	built, err := e.contract.Calling.Tool(call, provider)
 	if err != nil {
 		return result, err
 	}
-	outcome, err := exports.McpCall(ctx, name, args, built)
+	outcome, err := exports.Calls.McpCall(ctx, name, args, built)
 	if err != nil {
 		return result, err
 	}
@@ -153,11 +153,11 @@ func (e *extension) deliver(
 	if err != nil {
 		return err
 	}
-	built, err := e.contract.Event(call, name)
+	built, err := e.contract.Scoping.Event(call, name)
 	if err != nil {
 		return err
 	}
-	return exports.OnEvent(ctx, eventID, name, payload, built)
+	return exports.Actions.OnEvent(ctx, eventID, name, payload, built)
 }
 
 func (e *extension) settleTool(
@@ -199,14 +199,14 @@ func (e *extension) exports(
 	delivery host.Route,
 	run host.Runner,
 ) (
-	exports *exporter.Exports,
+	exports exporter.Exports,
 	err error,
 ) {
 	started, err := e.host(ctx, id)
 	if err != nil {
-		return nil, err
+		return exporter.Exports{}, err
 	}
-	return e.exporter.Exports(host.Instance{Id: id, Instances: started.Pool, Route: delivery, Run: run}), nil
+	return e.contract.Calling.Exports(host.Instance{Id: id, Instances: started.Pool, Route: delivery, Run: run}), nil
 }
 
 func (e *extension) Pending(

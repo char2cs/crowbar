@@ -2,6 +2,7 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
@@ -26,27 +27,27 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
-func (c *Contract) Imports(
+func (h *hub) Imports(
 	owner extension.ID,
-	ports ImportPorts,
+	ports binding.ImportPorts,
 ) (
 	host wit.Imports,
 ) {
 	gate := processgate.NewProcessGate(owner, ports.Grants, ports.Leases)
 	roots := processgate.NewProcessRoots(owner, ports.Allocations)
 	states := callstate.NewCallStates()
-	served := interop.NewInterop(c, ports.Directory, ports.Grants, ports.Providers)
+	served := interop.NewInterop(h, ports.Directory, ports.Grants, ports.Providers)
 	return wit.Imports{
-		WallClock:   systemhost.NewWallClockImport(c.clock),
+		WallClock:   systemhost.NewWallClockImport(h.clock),
 		Random:      systemhost.NewRandomImport(ports.Random),
 		Calls:       callhost.NewCalls(owner, ports.Opener, ports.Settler),
 		Constraints: constrainthost.NewConstraints(owner, constraintPorts(ports)),
 		Decorations: decorationhost.NewDecorations(owner, decorationPorts(ports)),
-		Events:      eventhost.NewEvents(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, c.clock),
+		Events:      eventhost.NewEvents(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, h.clock),
 		Folders:     folderhost.NewFolders(owner, folderPorts(ports, states)),
 		Fs:          filesystemhost.NewFsimport(gate, roots, ports.Broker),
 		Interop:     interop.NewImport(owner, served, states),
-		Log:         loghost.NewLog(owner, ports.Logger, c.clock, ports.Status),
+		Log:         loghost.NewLog(owner, ports.Logger, h.clock, ports.Status),
 		Migration:   migrationhost.NewMigration(owner, ports.Handoff),
 		Net:         networkhost.NewNetimport(owner, gate, ports.Hosts, ports.Broker),
 		Operations:  operationhost.NewOperations(owner, operationPorts(ports, states)),
@@ -60,7 +61,7 @@ func (c *Contract) Imports(
 }
 
 func constraintPorts(
-	ports ImportPorts,
+	ports binding.ImportPorts,
 ) (
 	wired constrainthost.ConstraintsPorts,
 ) {
@@ -70,7 +71,7 @@ func constraintPorts(
 }
 
 func decorationPorts(
-	ports ImportPorts,
+	ports binding.ImportPorts,
 ) (
 	wired decorationhost.DecorationsPorts,
 ) {
@@ -80,7 +81,7 @@ func decorationPorts(
 }
 
 func folderPorts(
-	ports ImportPorts,
+	ports binding.ImportPorts,
 	states *callstate.CallStates,
 ) (
 	wired folderport.FoldersPorts,
@@ -92,7 +93,7 @@ func folderPorts(
 }
 
 func operationPorts(
-	ports ImportPorts,
+	ports binding.ImportPorts,
 	states *callstate.CallStates,
 ) (
 	wired operationhost.OperationsPorts,
@@ -103,7 +104,7 @@ func operationPorts(
 }
 
 func threadPorts(
-	ports ImportPorts,
+	ports binding.ImportPorts,
 	states *callstate.CallStates,
 ) (
 	wired threadport.ThreadsPorts,

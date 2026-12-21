@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
@@ -56,7 +57,7 @@ func newImportsRig(
 ) {
 	t.Helper()
 	rig = &importsRig{world: newWorld(), starter: &countingStarter{}, statuses: loghost.NewLogStatuses(), contract: newContract()}
-	rig.host = rig.contract.Imports(gitOwner, contract.ImportPorts{
+	rig.host = rig.contract.Imports(gitOwner, binding.ImportPorts{
 		Folders: folderport.FoldersPorts{
 			Lister: rig.world, Threads: threadReader{world: rig.world}, Spaces: spaceReader{world: rig.world},
 		},

@@ -7,17 +7,15 @@ import (
 	"math"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -314,12 +312,12 @@ func (e *extension) migrate(
 	defer func() {
 		err = errors.Join(err, instance.Close(ctx), instances.Lifecycle.Close(ctx))
 	}()
-	migrator := e.contract.Migrator(
+	migrating := e.contract.Calling.Migrator(
 		migration.Pool{Instances: instances},
 		e.migrations,
 		migration.Swap{Unpacker: e.unpacker, Registry: e.registry},
 	)
-	_, err = migrator.Migrate(ctx, migrator.ExportMigrateRequest{
+	_, err = migrating.Migrate(ctx, migrator.ExportMigrateRequest{
 		Extension: id,
 		From:      storageFrom(from),
 		Instance:  instance,

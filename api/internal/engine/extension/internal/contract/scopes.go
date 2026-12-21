@@ -12,28 +12,28 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
-func (c *Contract) Action(
+func (h *hub) Action(
 	call scope.ContextCall,
 	origin origin.Origin,
 ) (
 	built model.Context,
 ) {
-	return c.build(call, origin, ceiling.CallWallClock)
+	return h.build(call, origin, ceiling.CallWallClock)
 }
 
-func (c *Contract) Event(
+func (h *hub) Event(
 	call scope.ContextCall,
 	name string,
 ) (
 	built model.Context,
 	err error,
 ) {
-	return c.named(call, origin.KindEvent, name, ceiling.CallWallClock)
+	return h.Named(call, origin.KindEvent, name, ceiling.CallWallClock)
 }
 
 const interopSegment = "/interop-"
 
-func (c *Contract) Serve(
+func (h *hub) Serve(
 	caller model.Context,
 	consumer extension.ID,
 	ordinal int,
@@ -59,43 +59,21 @@ func (c *Contract) Serve(
 	}, next, nil
 }
 
-func (c *Contract) Signal(
-	call scope.ContextCall,
-	name string,
-) (
-	built model.Context,
-	err error,
-) {
-	return c.named(call, origin.KindEvent, name, ceiling.CallWallClock)
-}
-
-func (c *Contract) Slot(
+func (h *hub) Slot(
 	call scope.ContextCall,
 ) (
 	built model.Context,
 	err error,
 ) {
-	return c.named(call, origin.KindEvent, slotOrigin, ceiling.SlotHardStop)
+	return h.Named(call, origin.KindEvent, slotOrigin, ceiling.SlotHardStop)
 }
 
-const timerPrefix = "timer:"
-
-func (c *Contract) Timer(
-	call scope.ContextCall,
-	timerID string,
-) (
-	built model.Context,
-	err error,
-) {
-	return c.named(call, origin.KindEvent, timerPrefix+timerID, ceiling.CallWallClock)
-}
-
-func (c *Contract) Tool(
+func (h *hub) Tool(
 	call scope.ContextCall,
 	provider string,
 ) (
 	built model.Context,
 	err error,
 ) {
-	return c.named(call, origin.KindAgent, provider, ceiling.CallWallClock)
+	return h.Named(call, origin.KindAgent, provider, ceiling.CallWallClock)
 }

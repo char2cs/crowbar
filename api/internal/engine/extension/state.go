@@ -10,7 +10,7 @@ import (
 	"time"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
@@ -287,11 +287,11 @@ func (e *extension) Status(
 func (e *extension) importPorts(
 	ports wire.Ports,
 ) (
-	wired contract.ImportPorts,
+	wired binding.ImportPorts,
 ) {
 	declared := declaration.Declared{Registry: ports.Registry}
 	cover := ownership.NewFolderCover(ports.Folders.Lister)
-	return contract.ImportPorts{
+	return binding.ImportPorts{
 		Folders:     folderImports(ports),
 		Threads:     threadImports(ports),
 		Operations:  operationImports(ports, e.operations),
