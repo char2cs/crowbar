@@ -149,7 +149,7 @@ func TestRunNewChecks(t *testing.T) {
 		want  string
 	}{
 		{name: "import shadowing", check: "go", file: "a.go", src: "package p\n\nimport \"strings\"\n\nvar _ = strings.ToLower\n\nfunc f(strings int) {}\n", want: "rule 29"},
-		{name: "oversized interface", check: "go", file: "a.go", src: "package p\n\ntype A interface {\n\tA()\n\tB()\n\tC()\n\tD()\n}\n", want: "rule 28"},
+		{name: "oversized interface", check: "go", file: "a.go", src: "package p\n\ntype A interface {\n\tA()\n\tB()\n\tC()\n\tD()\n\tE()\n\tF()\n\tG()\n\tH()\n\tI()\n\tJ()\n\tK()\n\tL()\n\tM()\n}\n", want: "rule 28"},
 		{name: "weak contrast", check: "contrast", file: "theme.css", src: ":root {\n  --background: #ffffff;\n  --syntax-keyword: #eeeeee;\n}\n.dark {\n  --background: #000000;\n}\n", want: "contrast 1.16"},
 		{name: "single file folder", check: "folders", file: "a.go", src: "package p\n", want: "single source file"},
 	}

@@ -12,7 +12,7 @@ func TestBigInterface(t *testing.T) {
 		ruletest.Body("thirteen methods", "type A interface {\n\tM0()\n\tM1()\n\tM2()\n\tM3()\n\tM4()\n\tM5()\n\tM6()\n\tM7()\n\tM8()\n\tM9()\n\tM10()\n\tM11()\n\tM12()\n}\n", ruletest.At(1)),
 		ruletest.Body("twelve methods", "type A interface {\n\tM0()\n\tM1()\n\tM2()\n\tM3()\n\tM4()\n\tM5()\n\tM6()\n\tM7()\n\tM8()\n\tM9()\n\tM10()\n\tM11()\n}\n"),
 		ruletest.Body("imported embedded interfaces are not counted", "type A interface {\n\tfmt.Stringer\n\tM0()\n\tM1()\n\tM2()\n\tM3()\n\tM4()\n\tM5()\n\tM6()\n\tM7()\n\tM8()\n\tM9()\n\tM10()\n\tM11()\n}\n"),
-		ruletest.Body("local embedded interface is counted", "type B interface {\n\tB0()\n\tB1()\n\tB2()\n\tB3()\n\tB4()\n\tB5()\n\tB6()\n}\n\ntype A interface {\n\tB\n\tN0()\n\tN1()\n\tN2()\n\tN3()\n\tN4()\n\tN5()\n}\n", ruletest.At(13)),
+		ruletest.Body("local embedded interface is counted", "type B interface {\n\tB0()\n\tB1()\n\tB2()\n\tB3()\n\tB4()\n\tB5()\n\tB6()\n}\n\ntype A interface {\n\tB\n\tN0()\n\tN1()\n\tN2()\n\tN3()\n\tN4()\n\tN5()\n}\n", ruletest.At(11)),
 		ruletest.Body("embedded within limit", "type B interface {\n\tB1()\n}\n\ntype A interface {\n\tB\n\tN0()\n\tN1()\n\tN2()\n\tN3()\n\tN4()\n\tN5()\n\tN6()\n\tN7()\n\tN8()\n\tN9()\n\tN10()\n}\n"),
 		ruletest.Body("embedding cycle terminates", "type A interface {\n\tB\n\tOne()\n}\n\ntype B interface {\n\tA\n\tTwo()\n}\n"),
 		{Name: "embedded interface from another file", Files: map[string]string{
