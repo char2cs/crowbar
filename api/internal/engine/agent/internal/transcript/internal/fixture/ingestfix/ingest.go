@@ -19,13 +19,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/hookdep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingest"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingestrole"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/deadletterfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/payload"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -540,7 +540,7 @@ func NewIngestFixture(
 }
 
 func (f *IngestFixture) Build() {
-	turns, exiting, watching, committing := ingest.NewIngest(ingest.Deps{
+	turns, exiting, watching, committing := transcript.NewIngest(transcript.Deps{
 		Threads: f.Threads, Dirs: f.Dirs, Ledger: f.Ledger, DeadLetters: f.Ledger,
 		Payloads: payload.NewPayloads(f.Blobs), Naming: f.Naming, Telemetry: f.RecordedTelemetry,
 		Answers: f.Answers, Titles: f.Titles, Frames: f.Frames, Sigils: plainSigils{}, Refs: f.Refs,
@@ -550,10 +550,10 @@ func (f *IngestFixture) Build() {
 }
 
 type Ingested struct {
-	hookdep.IngestTurns
-	ingestrole.Exiting
-	ingestrole.Watching
-	ingestrole.Committing
+	ledgerlock.IngestTurns
+	intake.Exiting
+	intake.Watching
+	intake.Committing
 }
 
 func (f *IngestFixture) Dispatch(

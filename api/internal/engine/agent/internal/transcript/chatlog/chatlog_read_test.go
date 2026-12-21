@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog/fold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/foldfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/ingestfix"
 )

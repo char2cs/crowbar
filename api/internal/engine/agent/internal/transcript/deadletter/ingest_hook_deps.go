@@ -1,14 +1,14 @@
 package deadletter
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/hookdep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type IngestHookDeps struct {
 	Runners     port.RunnerLookup
 	Agents      port.HookAgents
-	Turns       hookdep.IngestTurns
+	Turns       ledgerlock.IngestTurns
 	DeadLetters port.LedgerDeadLetters
-	Locks       hookdep.Locker
+	Locks       ledgerlock.Locker
 }

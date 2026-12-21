@@ -1,0 +1,109 @@
+package mapper
+
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/turn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/stop"
+)
+
+type rowMapper func(
+	modelledger.State,
+	canonical.Event,
+	ingest.Source,
+	ingest.Refs,
+) (
+	[]modelledger.Row,
+	ingest.Effects,
+	error,
+)
+
+func Records(
+	kind string,
+) bool {
+	_, ok := mapperFor(kind)
+	return ok
+}
+
+func mapperFor(
+	kind string,
+) (
+	rowMapper,
+	bool,
+) {
+	if mapper, ok := textMappers(kind); ok {
+		return mapper, true
+	}
+	if mapper, ok := turnMappers(kind); ok {
+		return mapper, true
+	}
+	return callMappers(kind)
+}
+
+func textMappers(
+	kind string,
+) (
+	rowMapper,
+	bool,
+) {
+	switch kind {
+	case canonical.HookMessageDelta, canonical.HookMessageComplete, canonical.HookReasoningDelta,
+		canonical.HookToolOutputDelta, canonical.HookDiffUpdate:
+		return withoutRefs(event.MapText), true
+	case canonical.HookNotification:
+		return mapSaid(ledger.MarkerNotification), true
+	case canonical.HookWarning:
+		return mapSaid(session.MarkerWarning), true
+	case canonical.HookCompactPre, canonical.HookCompactPost:
+		return rowsOnly(stop.MapCompaction), true
+	}
+	return nil, false
+}
+
+func turnMappers(
+	kind string,
+) (
+	rowMapper,
+	bool,
+) {
+	switch kind {
+	case canonical.HookUserPrompt:
+		return turn.MapPromptEvent, true
+	case canonical.HookTurnStop:
+		return withoutRefs(stop.MapStop), true
+	case canonical.HookTurnFailed:
+		return withoutRefs(stop.MapFailure), true
+	case canonical.HookIdle:
+		return mapIdleEvent, true
+	case canonical.HookSubagentResult:
+		return rowsOnly(turn.MapHandBack), true
+	case canonical.HookSubagentPre, canonical.HookSubagentPost:
+		return rowsOnly(turn.MapSubagent), true
+	}
+	return nil, false
+}
+
+func callMappers(
+	kind string,
+) (
+	rowMapper,
+	bool,
+) {
+	switch kind {
+	case canonical.HookToolPre, canonical.HookToolPost, canonical.HookToolFail:
+		return mapToolCall, true
+	case canonical.HookTerminalInput:
+		return turn.MapTerminalInput, true
+	case canonical.HookPermission, canonical.HookElicitation:
+		return scoped(event.MapAsk), true
+	case canonical.HookPlanUpdate:
+		return scopedRows(event.MapPlan), true
+	case canonical.HookPlanStep:
+		return scopedRows(event.MapPlanStep), true
+	}
+	return nil, false
+}

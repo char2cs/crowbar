@@ -13,7 +13,7 @@ import (
 
 	domainchat "github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog/fold"
 )
 
 const ReadChat = "chat-1"

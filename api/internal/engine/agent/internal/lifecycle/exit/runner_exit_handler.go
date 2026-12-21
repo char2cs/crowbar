@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/hookdep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
 )
 
 type RunnerExitHandler interface {
@@ -30,7 +30,7 @@ type RunnerExitHandler interface {
 type runnerExitHandler struct {
 	reconcile Reconcile
 	live      live.RunnerLive
-	locks     hookdep.Locker
+	locks     ledgerlock.Locker
 	dirs      runner.Dirs
 	conns     live.RunnerConns
 }
@@ -38,7 +38,7 @@ type runnerExitHandler struct {
 func NewRunnerExitHandler(
 	reconcile Reconcile,
 	live live.RunnerLive,
-	locks hookdep.Locker,
+	locks ledgerlock.Locker,
 	dirs runner.Dirs,
 	conns live.RunnerConns,
 ) RunnerExitHandler {

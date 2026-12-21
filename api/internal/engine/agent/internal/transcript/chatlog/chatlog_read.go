@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog/fold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 

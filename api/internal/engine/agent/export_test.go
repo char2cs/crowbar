@@ -54,10 +54,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog/fold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fold"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/hookdep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/payload"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -75,7 +75,7 @@ type Stages struct {
 	Injector       *mcpinject.Injector
 	Probes         *spawn.ProbeExecutor
 	Launcher       port.Launcher
-	Writer         hookdep.LockWriter
+	Writer         ledgerlock.LockWriter
 	Payloads       payload.Payloads
 	Turns          fold.ReadTurns
 	BracketedPaste halt.StopBracketedPaste

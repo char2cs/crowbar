@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/runstate"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/notfound"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/admission"
 )
 
 const deletedCap = 1024
@@ -151,7 +151,7 @@ func (t *threads) preloadRecord(
 		return nil
 	}
 	record, err := t.records.Get(ctx, threadID)
-	if notfound.Is(err) {
+	if admission.NotFound(err) {
 		return nil
 	}
 	if err != nil {

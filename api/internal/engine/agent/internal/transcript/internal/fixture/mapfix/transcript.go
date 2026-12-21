@@ -21,8 +21,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper"
 )
 
 func At0() time.Time {
@@ -71,7 +71,7 @@ func (c *ChatRows) Mapped(
 	ingest.Effects,
 ) {
 	c.T.Helper()
-	rows, fx, err := transcript.Map(c.St, ev, src, ingest.Refs{})
+	rows, fx, err := mapper.Map(c.St, ev, src, ingest.Refs{})
 	require.NoError(c.T, err)
 	c.Commit(rows...)
 	return rows, fx
