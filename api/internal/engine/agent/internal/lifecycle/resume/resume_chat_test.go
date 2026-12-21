@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
@@ -43,7 +45,7 @@ func TestResumeChatResume(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			records := &preparefix.FakeRecords{Records: map[string]record.Record{"t1": {ID: "t1", ProviderID: tc.providerID}}}
 			chat := resume.NewChat(
-				lease.NewHolds(lease.NewLocks(), lease.NewParks()),
+				lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),
 				progress.NewPhases(resumefix.FakeSnapshots{}),
 				resumefix.LiveWith(t, tc.Live),
 				resume.NewProvider(records),

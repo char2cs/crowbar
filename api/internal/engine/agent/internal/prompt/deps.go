@@ -3,6 +3,8 @@ package prompt
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
@@ -19,8 +21,8 @@ import (
 )
 
 type Deps struct {
-	Holds    *lease.Holds
-	Parks    *lease.Parks
+	Holds    lease.Holds
+	Parks    exclusion.Parks
 	Ledger   port.Ledger
 	Sweep    port.LedgerSweep
 	Terminal port.Terminal

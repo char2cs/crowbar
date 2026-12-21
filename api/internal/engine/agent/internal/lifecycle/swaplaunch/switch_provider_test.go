@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
@@ -48,7 +50,7 @@ func (c switchProviderCase) run(
 	surfaces := &fakeSwitchSurface{Err: c.moveErr}
 	locked := &resumefix.FakeSwitcher{RunnerID: "r9"}
 	switcher := swaplaunch.NewSwitchProvider(
-		lease.NewHolds(lease.NewLocks(), lease.NewParks()),
+		lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),
 		progress.NewPhases(resumefix.FakeSnapshots{}), resumefix.LiveWith(t, []model.Runner{}), surfaces, locked,
 	)
 	got, err := switcher.Switch(context.Background(), "t1", "codex", c.surface)

@@ -59,7 +59,7 @@ func (r *Launcher[D]) Target(
 
 func (r *Launcher[D]) Launch(
 	ctx context.Context,
-	hold *lease.Hold,
+	hold lease.Hold,
 	record modelrecord.Record,
 	providerID string,
 	request Request,

@@ -23,7 +23,7 @@ import (
 type Detach interface {
 	Detach(
 		ctx context.Context,
-		hold *lease.Hold,
+		hold lease.Hold,
 		runner model.Runner,
 		view binding.AttachedView[*spawn.AliasDescriptor],
 	) error
@@ -62,7 +62,7 @@ func NewDetach(
 
 func (d *detach) Detach(
 	ctx context.Context,
-	hold *lease.Hold,
+	hold lease.Hold,
 	runner model.Runner,
 	view binding.AttachedView[*spawn.AliasDescriptor],
 ) error {

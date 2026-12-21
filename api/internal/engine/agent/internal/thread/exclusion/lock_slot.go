@@ -1,4 +1,4 @@
-package lease
+package exclusion
 
 type lockSlot struct {
 	token chan struct{}

@@ -36,7 +36,7 @@ func TestLiveHoldOutside(t *testing.T) {
 }
 
 func probeFreed(
-	holds *lease.Holds,
+	holds lease.Holds,
 	freed chan<- error,
 	waitErr error,
 ) func() error {

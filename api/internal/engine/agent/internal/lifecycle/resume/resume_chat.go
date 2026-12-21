@@ -22,7 +22,7 @@ type Chat interface {
 }
 
 type chat struct {
-	holds    *lease.Holds
+	holds    lease.Holds
 	phases   *progress.Phases
 	live     *live.RunnerLive
 	provider Provider
@@ -30,7 +30,7 @@ type chat struct {
 }
 
 func NewChat(
-	holds *lease.Holds,
+	holds lease.Holds,
 	phases *progress.Phases,
 	live *live.RunnerLive,
 	provider Provider,
@@ -68,7 +68,7 @@ func (r *chat) Resume(
 
 func (r *chat) settledRunner(
 	park context.Context,
-	hold *lease.Hold,
+	hold lease.Hold,
 	threadID string,
 ) (
 	runnerID string,

@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
@@ -12,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func newHolds() *lease.Holds {
-	return lease.NewHolds(lease.NewLocks(), lease.NewParks())
+func newHolds() lease.Holds {
+	return lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks())
 }
 
 func TestLiveHoldsAcquireRelease(t *testing.T) {

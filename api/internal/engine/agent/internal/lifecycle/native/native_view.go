@@ -34,7 +34,7 @@ type View interface {
 }
 
 type view struct {
-	holds      *lease.Holds
+	holds      lease.Holds
 	live       *live.RunnerLive
 	attached   *binding.Attached[*spawn.AliasDescriptor]
 	background *presence.Background
@@ -44,7 +44,7 @@ type view struct {
 }
 
 func NewView(
-	holds *lease.Holds,
+	holds lease.Holds,
 	live *live.RunnerLive,
 	attached *binding.Attached[*spawn.AliasDescriptor],
 	background *presence.Background,

@@ -32,7 +32,7 @@ func (c reviveCarrier) Plan(
 
 func (c reviveCarrier) Launch(
 	ctx context.Context,
-	hold *lease.Hold,
+	hold lease.Hold,
 	record modelrecord.Record,
 	delivery modeldelivery.Plan,
 	request revive.Request,

@@ -31,7 +31,7 @@ type Execute interface {
 }
 
 type execute struct {
-	holds    *lease.Holds
+	holds    lease.Holds
 	store    port.Ledger
 	live     *live.RunnerLive
 	ender    Ender
@@ -42,7 +42,7 @@ type execute struct {
 }
 
 func NewExecute(
-	holds *lease.Holds,
+	holds lease.Holds,
 	store port.Ledger,
 	live *live.RunnerLive,
 	ender Ender,

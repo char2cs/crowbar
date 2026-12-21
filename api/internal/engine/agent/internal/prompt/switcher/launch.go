@@ -38,7 +38,7 @@ func (s *switching) deliveryLaunch(
 
 func (s *switching) launchForDelivery(
 	ctx context.Context,
-	held *lease.Hold,
+	held lease.Hold,
 	record modelrecord.Record,
 	requestID string,
 	text string,

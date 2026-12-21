@@ -5,6 +5,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
@@ -17,9 +18,9 @@ type liveStages struct {
 	conns      *live.RunnerConns
 	attached   *binding.Attached[*spawn.AliasDescriptor]
 	surfaces   *presence.Surfaces
-	locks      *lease.Locks
-	parks      *lease.Parks
-	holds      *lease.Holds
+	locks      exclusion.Locks
+	parks      exclusion.Parks
+	holds      lease.Holds
 	phases     *progress.Phases
 	background *presence.Background
 	running    *presence.Running
@@ -28,8 +29,8 @@ type liveStages struct {
 func newLiveStages(
 	touch progress.Snapshots,
 ) liveStages {
-	locks := lease.NewLocks()
-	parks := lease.NewParks()
+	locks := exclusion.NewLocks()
+	parks := exclusion.NewParks()
 	return liveStages{
 		table:      modeltable.NewTable[live.RunnerExit](),
 		conns:      link.NewConns[protocol.Conn, *spawn.AliasDescriptor](),

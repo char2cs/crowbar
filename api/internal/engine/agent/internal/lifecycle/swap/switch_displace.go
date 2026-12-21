@@ -14,7 +14,7 @@ import (
 type SwitchDisplace interface {
 	Displace(
 		ctx context.Context,
-		hold *lease.Hold,
+		hold lease.Hold,
 		threadID string,
 	) (
 		retry bool,
@@ -38,7 +38,7 @@ func NewSwitchDisplace(
 
 func (d *switchDisplace) Displace(
 	ctx context.Context,
-	hold *lease.Hold,
+	hold lease.Hold,
 	threadID string,
 ) (
 	retry bool,

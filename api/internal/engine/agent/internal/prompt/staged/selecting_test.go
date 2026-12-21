@@ -5,6 +5,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	ledgerprompt "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -99,7 +101,7 @@ func (s *selections) selector(
 	l *memoryLedger,
 ) staged.Selector {
 	return staged.New(staged.Deps{
-		Holds:  lease.NewHolds(lease.NewLocks(), lease.NewParks()),
+		Holds:  lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),
 		Ledger: l,
 		Record: func(
 			context.Context,

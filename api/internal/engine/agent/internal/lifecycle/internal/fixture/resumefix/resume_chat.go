@@ -22,7 +22,7 @@ type FakeSwitcher struct {
 
 func (s *FakeSwitcher) SwitchLocked(
 	_ context.Context,
-	_ *lease.Hold,
+	_ lease.Hold,
 	threadID string,
 	providerID string,
 ) (

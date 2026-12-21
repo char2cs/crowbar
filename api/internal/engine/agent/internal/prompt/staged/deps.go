@@ -11,7 +11,7 @@ import (
 )
 
 type Deps struct {
-	Holds            *lease.Holds
+	Holds            lease.Holds
 	Ledger           port.Ledger
 	Record           func(ctx context.Context, id string) (record.Record, error)
 	SetSelection     func(ctx context.Context, id, model, effort string) error

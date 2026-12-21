@@ -3,6 +3,8 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	modelstore "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
 	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
@@ -118,8 +120,8 @@ type Live struct {
 	Conns      *live.RunnerConns
 	Surfaces   *presence.Surfaces
 	Attached   *binding.Attached[*spawn.AliasDescriptor]
-	Locks      *lease.Locks
-	Holds      *lease.Holds
+	Locks      exclusion.Locks
+	Holds      lease.Holds
 	Phases     *progress.Phases
 	Background *presence.Background
 	Running    *presence.Running

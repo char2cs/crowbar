@@ -5,6 +5,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
@@ -236,7 +238,7 @@ func (w *nativeWorld) seedTurn(
 }
 
 func (w *nativeWorld) compose() {
-	holds := lease.NewHolds(lease.NewLocks(), lease.NewParks())
+	holds := lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks())
 	handover := process.NewHandover(w.Conns, w.attached, w.Live, w.Exits)
 	records := &preparefix.FakeRecords{Records: map[string]record.Record{nativeThread: {ID: nativeThread, SpaceID: "s1"}}}
 	w.attach = native.NewAttach(

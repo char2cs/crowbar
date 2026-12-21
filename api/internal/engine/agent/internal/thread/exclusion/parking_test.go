@@ -1,11 +1,11 @@
-package lease_test
+package exclusion_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
@@ -14,7 +14,7 @@ import (
 )
 
 func TestLiveParksPreemptCancelsOpenParks(t *testing.T) {
-	parks := lease.NewParks()
+	parks := exclusion.NewParks()
 	park, closePark := parks.Open(context.Background(), "t1")
 	other, closeOther := parks.Open(context.Background(), "t2")
 	defer closeOther()
@@ -30,7 +30,7 @@ func TestLiveParksPreemptCancelsOpenParks(t *testing.T) {
 }
 
 func TestLiveParksErrKeepsUnrelatedErrors(t *testing.T) {
-	parks := lease.NewParks()
+	parks := exclusion.NewParks()
 	park, closePark := parks.Open(context.Background(), "t1")
 	defer closePark()
 	want := errors.New("boom")
@@ -38,7 +38,7 @@ func TestLiveParksErrKeepsUnrelatedErrors(t *testing.T) {
 }
 
 func TestLiveParksOpenWaitsForPreemptRelease(t *testing.T) {
-	parks := lease.NewParks()
+	parks := exclusion.NewParks()
 	release := parks.Preempt("t1")
 
 	opened := make(chan struct{})
@@ -52,7 +52,7 @@ func TestLiveParksOpenWaitsForPreemptRelease(t *testing.T) {
 }
 
 func TestLiveParksOpenReturnsWhenCallerCancels(t *testing.T) {
-	parks := lease.NewParks()
+	parks := exclusion.NewParks()
 	release := parks.Preempt("t1")
 	defer release()
 	ctx, cancel := context.WithCancel(context.Background())

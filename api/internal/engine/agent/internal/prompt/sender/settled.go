@@ -10,7 +10,7 @@ import (
 
 func (s *Sender) settledRunner(
 	ctx context.Context,
-	held *lease.Hold,
+	held lease.Hold,
 	threadID string,
 ) (
 	runner model.Runner,

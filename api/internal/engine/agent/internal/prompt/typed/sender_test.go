@@ -9,6 +9,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -17,7 +19,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/assert"
@@ -210,7 +211,7 @@ func (f *typing) record(
 func (f *typing) sender() *typed.Sender {
 	return typed.NewSender(typed.Deps{
 		Terminal: f.term,
-		Parks:    lease.NewParks(),
+		Parks:    exclusion.NewParks(),
 		Unending: func(string) (
 			model.Runner,
 			bool,

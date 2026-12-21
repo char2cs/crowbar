@@ -13,7 +13,7 @@ import (
 type SwitchPending interface {
 	WaitOut(
 		ctx context.Context,
-		hold *lease.Hold,
+		hold lease.Hold,
 		threadID string,
 	) (
 		waited bool,
@@ -35,7 +35,7 @@ func NewSwitchPending(
 
 func (p *switchPending) WaitOut(
 	ctx context.Context,
-	hold *lease.Hold,
+	hold lease.Hold,
 	threadID string,
 ) (
 	waited bool,

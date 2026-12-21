@@ -11,7 +11,7 @@ import (
 )
 
 type Deps struct {
-	Holds      *lease.Holds
+	Holds      lease.Holds
 	Ledger     port.Ledger
 	View       func(threadID string) (view table.View, ok bool)
 	Connected  func(runnerID string) bool

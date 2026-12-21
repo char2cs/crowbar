@@ -27,7 +27,7 @@ func NewCarrier(
 
 func (c *Carrier) Launch(
 	ctx context.Context,
-	held *lease.Hold,
+	held lease.Hold,
 	sending submission.Request[*mapping.AliasDescriptor],
 	planned modeldelivery.Plan[*mapping.AliasDescriptor],
 ) (

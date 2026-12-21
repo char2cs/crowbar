@@ -21,7 +21,7 @@ type Deps struct {
 	Fail        func(ctx context.Context, threadID, requestID string, cause error) error
 	Displace    func(
 		ctx context.Context,
-		held *lease.Hold,
+		held lease.Hold,
 		sending submission.Request[*mapping.AliasDescriptor],
 		planned modeldelivery.Plan[*mapping.AliasDescriptor],
 	) (modeldelivery.Plan[*mapping.AliasDescriptor], error)

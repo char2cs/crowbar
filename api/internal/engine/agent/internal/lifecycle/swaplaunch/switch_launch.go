@@ -16,7 +16,7 @@ import (
 type SwitchLaunch interface {
 	SwitchLocked(
 		ctx context.Context,
-		hold *lease.Hold,
+		hold lease.Hold,
 		threadID string,
 		providerID string,
 	) (
@@ -52,7 +52,7 @@ func NewSwitchLaunch(
 
 func (l *switchLaunch) SwitchLocked(
 	ctx context.Context,
-	hold *lease.Hold,
+	hold lease.Hold,
 	threadID string,
 	providerID string,
 ) (
@@ -73,7 +73,7 @@ func (l *switchLaunch) SwitchLocked(
 
 func (l *switchLaunch) attempt(
 	ctx context.Context,
-	hold *lease.Hold,
+	hold lease.Hold,
 	threadID string,
 	providerID string,
 ) (

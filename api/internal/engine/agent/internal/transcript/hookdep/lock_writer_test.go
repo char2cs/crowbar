@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -92,7 +92,7 @@ func TestLockWriterDo(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			writer := hookdep.NewLockWriter(tc.store, lease.NewLocks())
+			writer := hookdep.NewLockWriter(tc.store, exclusion.NewLocks())
 
 			rows, err := writer.Do(t.Context(), "chat-1", tc.decide)
 
@@ -108,7 +108,7 @@ func TestLockWriterDoRefusesAnEndedContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	rows, err := hookdep.NewLockWriter(store, lease.NewLocks()).Do(ctx, "chat-1", noRows)
+	rows, err := hookdep.NewLockWriter(store, exclusion.NewLocks()).Do(ctx, "chat-1", noRows)
 
 	require.ErrorIs(t, err, context.Canceled)
 	assert.Empty(t, rows)

@@ -14,7 +14,7 @@ import (
 type SwitchGate interface {
 	Clear(
 		ctx context.Context,
-		hold *lease.Hold,
+		hold lease.Hold,
 		threadID string,
 	) (
 		retry bool,
@@ -40,7 +40,7 @@ func NewSwitchGate(
 
 func (g *switchGate) Clear(
 	ctx context.Context,
-	hold *lease.Hold,
+	hold lease.Hold,
 	threadID string,
 ) (
 	retry bool,

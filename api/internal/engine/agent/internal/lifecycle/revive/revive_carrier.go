@@ -20,7 +20,7 @@ type Carrier[D any] interface {
 	)
 	Launch(
 		ctx context.Context,
-		hold *lease.Hold,
+		hold lease.Hold,
 		record modelrecord.Record,
 		delivery D,
 		request Request,

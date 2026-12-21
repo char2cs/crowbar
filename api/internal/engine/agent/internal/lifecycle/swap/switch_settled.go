@@ -12,7 +12,7 @@ import (
 type SwitchSettled interface {
 	Wait(
 		ctx context.Context,
-		hold *lease.Hold,
+		hold lease.Hold,
 		threadID string,
 	) error
 }
@@ -29,7 +29,7 @@ func NewSwitchSettled(
 
 func (s *switchSettled) Wait(
 	ctx context.Context,
-	hold *lease.Hold,
+	hold lease.Hold,
 	threadID string,
 ) error {
 	for {

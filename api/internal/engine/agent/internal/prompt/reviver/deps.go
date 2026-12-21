@@ -25,7 +25,7 @@ type Deps struct {
 	) (modeldelivery.Plan[*mapping.AliasDescriptor], error)
 	Launch func(
 		ctx context.Context,
-		held *lease.Hold,
+		held lease.Hold,
 		sending Request,
 		planned modeldelivery.Plan[*mapping.AliasDescriptor],
 	) (submission.Submission, error)

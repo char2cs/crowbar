@@ -1,17 +1,17 @@
-package lease_test
+package exclusion_test
 
 import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestLiveLocksExcludePerThread(t *testing.T) {
-	locks := lease.NewLocks()
+	locks := exclusion.NewLocks()
 	unlock, err := locks.Lock(context.Background(), "t1")
 	require.NoError(t, err)
 
@@ -32,7 +32,7 @@ func TestLiveLocksExcludePerThread(t *testing.T) {
 }
 
 func TestLiveLocksHandOverToWaiter(t *testing.T) {
-	locks := lease.NewLocks()
+	locks := exclusion.NewLocks()
 	unlock, err := locks.Lock(context.Background(), "t1")
 	require.NoError(t, err)
 

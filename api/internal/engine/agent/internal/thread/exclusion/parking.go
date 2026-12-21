@@ -1,4 +1,4 @@
-package lease
+package exclusion
 
 import (
 	"context"
@@ -8,18 +8,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
 
-type Parks struct {
+type parking struct {
 	mu       sync.Mutex
 	byThread map[string]*threadParks
 }
 
 var errPreempted = errors.New("thread: preempted by a stop")
 
-func NewParks() *Parks {
-	return &Parks{byThread: map[string]*threadParks{}}
+func NewParks() Parks {
+	return &parking{byThread: map[string]*threadParks{}}
 }
 
-func (p *Parks) Open(
+func (p *parking) Open(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -47,7 +47,7 @@ func (p *Parks) Open(
 	}
 }
 
-func (p *Parks) Preempt(
+func (p *parking) Preempt(
 	threadID string,
 ) (
 	release func(),
@@ -73,7 +73,7 @@ func (p *Parks) Preempt(
 	})
 }
 
-func (p *Parks) Err(
+func (p *parking) Err(
 	park context.Context,
 	err error,
 ) error {
@@ -83,7 +83,7 @@ func (p *Parks) Err(
 	return err
 }
 
-func (p *Parks) entry(
+func (p *parking) entry(
 	threadID string,
 ) *threadParks {
 	entry, ok := p.byThread[threadID]
@@ -94,7 +94,7 @@ func (p *Parks) entry(
 	return entry
 }
 
-func (p *Parks) dropIfIdle(
+func (p *parking) dropIfIdle(
 	threadID string,
 	entry *threadParks,
 ) {

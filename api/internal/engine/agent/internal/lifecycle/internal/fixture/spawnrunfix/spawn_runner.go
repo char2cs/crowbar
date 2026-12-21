@@ -5,6 +5,8 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
@@ -177,7 +179,7 @@ func (h *spawnHarness) Wire(
 	h.Launcher = spawnrun.NewSpawnLauncher(h.Store, apiservefix.FakePlan{}, h.Fork, h.Recorder, abandonValue, h.Injection)
 	h.Failure = spawnrun.NewSpawnFailure(h.Store, h.Live, ender, losses, resumefix.FakeSnapshots{})
 	h.Runner = spawnrun.NewSpawnRunner(
-		lease.NewHolds(lease.NewLocks(), lease.NewParks()), progress.NewPhases(resumefix.FakeSnapshots{}),
+		lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()), progress.NewPhases(resumefix.FakeSnapshots{}),
 		h.Records, h.Providers, descriptors, h.Prepare, h.Assemble, h.Launcher, h.Failure,
 	)
 }

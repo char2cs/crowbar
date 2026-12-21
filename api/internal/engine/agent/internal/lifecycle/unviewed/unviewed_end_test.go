@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
 
 	"github.com/stretchr/testify/require"
@@ -90,7 +91,7 @@ func (c unviewedCase) run(
 		Live: live, Retired: make(chan string, 4), Marked: make(chan string, 4), exiting: make(chan bool, 4),
 	}
 	background := presence.NewBackground()
-	end := unviewed.NewEnd(store, lease.NewLocks(), live, recorder, background, unviewed.NewSet())
+	end := unviewed.NewEnd(store, exclusion.NewLocks(), live, recorder, background, unviewed.NewSet())
 	end.Unviewed(ctx, "t1")
 	if c.viewed {
 		end.Viewed("t1")

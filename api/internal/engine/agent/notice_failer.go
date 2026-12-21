@@ -4,9 +4,9 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
 
@@ -14,7 +14,7 @@ import (
 )
 
 type noticeFailer struct {
-	locks  *lease.Locks
+	locks  exclusion.Locks
 	ingest ingestrole.Watching
 }
 

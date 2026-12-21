@@ -24,7 +24,7 @@ func NewDisplacer(
 
 func (d *Displacer) Displace(
 	ctx context.Context,
-	held *lease.Hold,
+	held lease.Hold,
 	sending submission.Request[*mapping.AliasDescriptor],
 	planned modeldelivery.Plan[*mapping.AliasDescriptor],
 ) (
@@ -44,7 +44,7 @@ func (d *Displacer) Displace(
 
 func (d *Displacer) displaceOutgoing(
 	ctx context.Context,
-	held *lease.Hold,
+	held lease.Hold,
 	threadID string,
 	requestID string,
 	liveRunnerID string,

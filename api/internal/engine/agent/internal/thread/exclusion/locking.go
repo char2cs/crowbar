@@ -1,4 +1,4 @@
-package lease
+package exclusion
 
 import (
 	"context"
@@ -6,16 +6,16 @@ import (
 	"sync"
 )
 
-type Locks struct {
+type locking struct {
 	mu    sync.Mutex
 	slots map[string]*lockSlot
 }
 
-func NewLocks() *Locks {
-	return &Locks{slots: map[string]*lockSlot{}}
+func NewLocks() Locks {
+	return &locking{slots: map[string]*lockSlot{}}
 }
 
-func (l *Locks) Lock(
+func (l *locking) Lock(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -35,7 +35,7 @@ func (l *Locks) Lock(
 	}
 }
 
-func (l *Locks) retain(
+func (l *locking) retain(
 	threadID string,
 ) *lockSlot {
 	l.mu.Lock()
@@ -49,7 +49,7 @@ func (l *Locks) retain(
 	return slot
 }
 
-func (l *Locks) release(
+func (l *locking) release(
 	threadID string,
 	slot *lockSlot,
 ) {

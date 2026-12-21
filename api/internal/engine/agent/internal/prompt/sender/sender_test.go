@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
@@ -58,7 +60,7 @@ func (f *flow) view(
 
 func (f *flow) sender() *sender.Sender {
 	return sender.New(sender.Deps{
-		Holds: lease.NewHolds(lease.NewLocks(), lease.NewParks()),
+		Holds: lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),
 		Record: func(
 			_ context.Context,
 			id string,
@@ -166,7 +168,7 @@ func (f *flow) sender() *sender.Sender {
 		},
 		Launch: func(
 			_ context.Context,
-			_ *lease.Hold,
+			_ lease.Hold,
 			sending sender.Request,
 			_ delivery.Plan[*mapping.AliasDescriptor],
 		) (
@@ -272,7 +274,7 @@ func TestSenderHeld_LetsTheAdmitHookRefuseOrTakeOver(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFlow()
-			held, _, err := lease.NewHolds(lease.NewLocks(), lease.NewParks()).Acquire(t.Context(), threadID)
+			held, _, err := lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()).Acquire(t.Context(), threadID)
 			require.NoError(t, err)
 			defer held.Release()
 

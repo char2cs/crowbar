@@ -36,7 +36,7 @@ func (p *Prompt) PlanDelivery(
 
 func (p *Prompt) LaunchDelivery(
 	ctx context.Context,
-	held *lease.Hold,
+	held lease.Hold,
 	current record.Record,
 	requestID string,
 	text string,

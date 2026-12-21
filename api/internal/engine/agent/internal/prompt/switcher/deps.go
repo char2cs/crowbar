@@ -15,7 +15,7 @@ import (
 )
 
 type Deps struct {
-	Holds            *lease.Holds
+	Holds            lease.Holds
 	ByThread         func(threadID string) (runner model.Runner, ok bool)
 	Enter            func(ctx context.Context, threadID string, current model.Phase) (leave func())
 	ReplacementPhase func(threadID string) model.Phase
@@ -23,7 +23,7 @@ type Deps struct {
 	Commit           func(ctx context.Context, threadID string, selection *modelselection.Chat) error
 	Held             func(
 		ctx context.Context,
-		held *lease.Hold,
+		held lease.Hold,
 		threadID string,
 		text string,
 		clientRequestID string,
@@ -32,7 +32,7 @@ type Deps struct {
 	Plan   func(ctx context.Context, threadID, providerID string) (modeldelivery.Plan[*mapping.AliasDescriptor], error)
 	Launch func(
 		ctx context.Context,
-		held *lease.Hold,
+		held lease.Hold,
 		record record.Record,
 		requestID string,
 		text string,

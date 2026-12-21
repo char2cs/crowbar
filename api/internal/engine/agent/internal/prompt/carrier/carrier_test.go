@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
@@ -77,7 +79,7 @@ func (c *calls) carrier() *carrier.Carrier {
 		},
 		Displace: func(
 			_ context.Context,
-			_ *lease.Hold,
+			_ lease.Hold,
 			_ submission.Request[*mapping.AliasDescriptor],
 			planned delivery.Plan[*mapping.AliasDescriptor],
 		) (
@@ -98,7 +100,7 @@ func launch(
 	error,
 ) {
 	t.Helper()
-	held, _, err := lease.NewHolds(lease.NewLocks(), lease.NewParks()).Acquire(t.Context(), threadID)
+	held, _, err := lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()).Acquire(t.Context(), threadID)
 	require.NoError(t, err)
 	defer held.Release()
 	sending := submission.Request[*mapping.AliasDescriptor]{ID: requestID, Text: "hello", Record: record.Record{ID: threadID}}

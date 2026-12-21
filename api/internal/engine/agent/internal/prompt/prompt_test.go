@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
@@ -494,9 +496,9 @@ func newPrompt(
 	records map[string]record.Record,
 ) *prompt.Prompt {
 	s := &stub{records: records}
-	parks := lease.NewParks()
+	parks := exclusion.NewParks()
 	return prompt.New(prompt.Deps{
-		Holds:        lease.NewHolds(lease.NewLocks(), parks),
+		Holds:        lease.NewHolds(exclusion.NewLocks(), parks),
 		Ledger:       newLedger(),
 		Sweep:        emptySweep{},
 		Parks:        parks,

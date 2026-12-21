@@ -37,7 +37,7 @@ func (s *Sender) Send(
 
 func (s *Sender) Held(
 	ctx context.Context,
-	held *lease.Hold,
+	held lease.Hold,
 	threadID string,
 	text string,
 	clientRequestID string,

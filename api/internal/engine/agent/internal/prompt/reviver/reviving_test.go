@@ -58,7 +58,7 @@ func (r *revival) reviver() reviver.Reviver {
 		},
 		Launch: func(
 			_ context.Context,
-			_ *lease.Hold,
+			_ lease.Hold,
 			sending reviver.Request,
 			planned delivery.Plan[*mapping.AliasDescriptor],
 		) (

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
@@ -54,7 +56,7 @@ func newLiveSwitching(
 
 func (s *switching) switcher() switcher.Switcher {
 	return switcher.New(switcher.Deps{
-		Holds: lease.NewHolds(lease.NewLocks(), lease.NewParks()),
+		Holds: lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),
 		ByThread: func(string) (
 			model.Runner,
 			bool,
@@ -88,7 +90,7 @@ func (s *switching) switcher() switcher.Switcher {
 		},
 		Held: func(
 			ctx context.Context,
-			held *lease.Hold,
+			held lease.Hold,
 			_ string,
 			_ string,
 			_ string,
@@ -116,7 +118,7 @@ func (s *switching) switcher() switcher.Switcher {
 		},
 		Launch: func(
 			_ context.Context,
-			_ *lease.Hold,
+			_ lease.Hold,
 			_ record.Record,
 			_ string,
 			_ string,

@@ -3,19 +3,20 @@ package typed
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type Deps struct {
 	Terminal        port.Terminal
-	Parks           *lease.Parks
+	Parks           exclusion.Parks
 	Unending        func(runnerID string) (runner model.Runner, ok bool)
 	InTurnOrder     func(threadID string, run func())
 	Connected       func(runnerID string) bool

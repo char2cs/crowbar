@@ -9,7 +9,7 @@ import (
 type ProviderSwitcher interface {
 	SwitchLocked(
 		ctx context.Context,
-		hold *lease.Hold,
+		hold lease.Hold,
 		threadID string,
 		providerID string,
 	) (

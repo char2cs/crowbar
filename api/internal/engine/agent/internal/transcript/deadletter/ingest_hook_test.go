@@ -11,11 +11,11 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 
@@ -191,7 +191,7 @@ type hookFixture struct {
 	agents  *fakeHookAgents
 	Turns   *fakeTurns
 	letters *recordingLetters
-	locks   *lease.Locks
+	locks   exclusion.Locks
 	hook    deadletter.IngestHook
 }
 
@@ -205,7 +205,7 @@ func newHookFixture() (
 		agents:  &fakeHookAgents{},
 		Turns:   &fakeTurns{},
 		letters: &recordingLetters{},
-		locks:   lease.NewLocks(),
+		locks:   exclusion.NewLocks(),
 	}
 	f.hook = deadletter.NewIngestHook(deadletter.IngestHookDeps{
 		Runners: f.runners, Agents: f.agents, Turns: f.Turns, DeadLetters: f.letters, Locks: f.locks,

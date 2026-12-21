@@ -123,6 +123,7 @@ func engineDirs() []string {
 		"internal/engine/agent/internal/prompt/typed/internal/sigil",
 		"internal/engine/agent/internal/thread/binding",
 		"internal/engine/agent/internal/thread/creator",
+		"internal/engine/agent/internal/thread/exclusion",
 		"internal/engine/agent/internal/thread/failer",
 		"internal/engine/agent/internal/thread/importer",
 		"internal/engine/agent/internal/thread/lease",

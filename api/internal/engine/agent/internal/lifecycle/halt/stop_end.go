@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -22,8 +23,8 @@ type StopEnd interface {
 }
 
 type stopEnd struct {
-	parks  *lease.Parks
-	locks  *lease.Locks
+	parks  exclusion.Parks
+	locks  exclusion.Locks
 	phases *progress.Phases
 	live   *live.RunnerLive
 	stale  StopStale
@@ -32,8 +33,8 @@ type stopEnd struct {
 }
 
 func NewStopEnd(
-	parks *lease.Parks,
-	locks *lease.Locks,
+	parks exclusion.Parks,
+	locks exclusion.Locks,
 	phases *progress.Phases,
 	live *live.RunnerLive,
 	stale StopStale,

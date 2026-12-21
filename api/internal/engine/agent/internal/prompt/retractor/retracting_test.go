@@ -5,6 +5,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -106,7 +108,7 @@ func newWorld() (
 ) {
 	w = &world{ledger: newLedger()}
 	w.retractor = retractor.New(retractor.Deps{
-		Holds:  lease.NewHolds(lease.NewLocks(), lease.NewParks()),
+		Holds:  lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),
 		Ledger: w.ledger,
 		View: func(string) (
 			table.View,

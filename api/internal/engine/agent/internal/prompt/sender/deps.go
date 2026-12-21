@@ -14,7 +14,7 @@ import (
 )
 
 type Deps struct {
-	Holds            *lease.Holds
+	Holds            lease.Holds
 	Record           func(ctx context.Context, id string) (record.Record, error)
 	View             func(threadID string) (view table.View, ok bool)
 	AwaitDormant     func(ctx context.Context, threadID string) (runner model.Runner, live bool, err error)
@@ -34,7 +34,7 @@ type Deps struct {
 	) (modeldelivery.Plan[*mapping.AliasDescriptor], error)
 	Launch func(
 		ctx context.Context,
-		held *lease.Hold,
+		held lease.Hold,
 		sending Request,
 		planned modeldelivery.Plan[*mapping.AliasDescriptor],
 	) (submission.Submission, error)

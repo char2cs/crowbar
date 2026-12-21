@@ -40,7 +40,7 @@ func (c *fakeCarrier) Plan(
 
 func (c *fakeCarrier) Launch(
 	_ context.Context,
-	_ *lease.Hold,
+	_ lease.Hold,
 	_ modelrecord.Record,
 	_ string,
 	request revive.Request,

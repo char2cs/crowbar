@@ -11,7 +11,7 @@ import (
 
 func (s *Sender) deliver(
 	ctx context.Context,
-	held *lease.Hold,
+	held lease.Hold,
 	record modelrecord.Record,
 	requestID string,
 	text string,
