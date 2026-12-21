@@ -35,18 +35,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compact"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt/paste"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shellstop"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
@@ -84,7 +84,7 @@ type Stages struct {
 	Writer         ledgerlock.LockWriter
 	Payloads       payload.Store
 	Turns          chatlog.ReadTurns
-	BracketedPaste halt.StopBracketedPaste
+	BracketedPaste paste.StopBracketedPaste
 	Screens        typed.Screens
 	Live           Live
 	Desk           *answer.Desk
@@ -107,8 +107,8 @@ type Stages struct {
 	Spawner        spawnrun.SpawnRunner
 	Switching      swaplaunch.SwitchProvider
 	Resume         resume.Chat
-	Compact        compact.Thread
-	Shellstop      shellstop.Stopper
+	Compact        invoke.Compaction
+	Shellstop      invoke.ShellStopper
 	MoveRequest    move.Request
 	MoveCancel     move.Cancel
 	DueWatch       due.Watch

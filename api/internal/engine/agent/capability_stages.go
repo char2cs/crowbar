@@ -16,7 +16,7 @@ func newCapabilityStages(
 	root *stages,
 ) capabilityStages {
 	provider := resume.NewProvider(root.records)
-	context := capability.NewCapabilitiesContext(root.records, provider, root.lookup)
+	context := capability.NewCapabilitiesContext(root.records, provider.LastActive, root.lookup)
 	return capabilityStages{
 		provider:  provider,
 		context:   context,

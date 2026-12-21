@@ -7,12 +7,11 @@ import (
 
 	promptanswer "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compact"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shellstop"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
@@ -24,10 +23,10 @@ type Runs struct {
 	waitAnswer termanswer.Answerer
 	stop       halt.StopThread
 	kill       interrupt.KillThread
-	shellstop  shellstop.Stopper
+	shellstop  invoke.ShellStopper
 	resume     resume.Chat
-	switching  swaplaunch.SwitchProvider
-	compact    compact.Thread
+	switching  provider.SwitchProvider
+	compact    invoke.Compaction
 	unviewed   unviewed.End
 	ingest     intake.Committing
 }

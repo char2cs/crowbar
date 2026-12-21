@@ -10,7 +10,7 @@ import (
 
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move/command"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -21,8 +21,8 @@ type Threads struct {
 	thread  *thread.Thread
 	prompt  *prompt.Prompt
 	records *store.Store
-	request move.Request
-	cancel  move.Cancel
+	request command.Request
+	cancel  command.Cancel
 	stop    halt.StopThread
 	native  native.View
 	live    liveStages
