@@ -5,17 +5,18 @@ import (
 	"path/filepath"
 
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/refusal"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/guard"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 )
 
 type folderView struct {
 	Index  Folders
-	Locks  wire.Locks
+	Locks  guard.Locks
 	Lister Lister
 	Logger port.Logger
 }
@@ -136,7 +137,7 @@ func New(
 ) tree.Folders {
 	return folderView{
 		Index:  index,
-		Locks:  wire.NewLocks(checker),
+		Locks:  refusal.NewLocks(checker),
 		Lister: lister,
 		Logger: logger,
 	}

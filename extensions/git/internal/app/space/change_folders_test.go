@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
 	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/refusal"
 )
 
 type changeStack struct {
@@ -31,7 +31,7 @@ func newChangeStack(t *testing.T) changeStack {
 	folders := space.ChangeFolders{
 		Folders:   p.FolderReader,
 		Worktrees: core.Worktrees,
-		Locks:     wire.NewLocks(state.Lock),
+		Locks:     refusal.NewLocks(state.Lock),
 	}
 	return changeStack{
 		world:   w,

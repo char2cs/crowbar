@@ -1,31 +1,18 @@
-package wire
+package refusal
 
 import (
 	"errors"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/guard"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
-
-type Checker interface {
-	Check(
-		owner string,
-		operation scope.Operation,
-	) error
-}
-
-type Locks interface {
-	Locked(owner string) (
-		locked bool,
-		err error,
-	)
-}
 
 type locks struct {
 	checker Checker
 }
 
-func NewLocks(checker Checker) Locks {
+func NewLocks(checker Checker) guard.Locks {
 	return locks{checker: checker}
 }
 

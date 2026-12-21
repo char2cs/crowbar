@@ -1,4 +1,4 @@
-package wire_test
+package refusal_test
 
 import (
 	"errors"
@@ -7,7 +7,7 @@ import (
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/wire"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/refusal"
 )
 
 type checker struct {
@@ -29,7 +29,7 @@ type lockedCase struct {
 }
 
 func (tc lockedCase) run(t *testing.T) {
-	locked, err := wire.NewLocks(checker{failure: tc.failure}).Locked("repo:/r/wt:/w")
+	locked, err := refusal.NewLocks(checker{failure: tc.failure}).Locked("repo:/r/wt:/w")
 	if locked != tc.locked || !errors.Is(err, tc.want) {
 		t.Fatalf("locked = %v err = %v, want %v %v", locked, err, tc.locked, tc.want)
 	}

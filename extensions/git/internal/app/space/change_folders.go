@@ -8,15 +8,15 @@ import (
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/guard"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type ChangeFolders struct {
 	Folders   FolderLister
 	Worktrees *worktree.Service
-	Locks     wire.Locks
+	Locks     guard.Locks
 }
 
 func (f ChangeFolders) Find(
