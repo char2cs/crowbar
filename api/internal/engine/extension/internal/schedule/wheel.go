@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule/internal/role"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule/internal/timer"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
@@ -17,7 +17,7 @@ const eventPrefix = "timer:"
 
 type wheel struct {
 	clock      clock.Clock
-	dispatcher role.Dispatcher
+	dispatcher timer.Dispatcher
 	changed    chan struct{}
 	mu         sync.Mutex
 	entries    map[extension.ID][]Entry
@@ -193,13 +193,13 @@ func (t *wheel) every(
 }
 
 func New(
-	timer clock.Clock,
-	dispatcher role.Dispatcher,
+	source clock.Clock,
+	dispatcher timer.Dispatcher,
 ) (
 	timers Timers,
 ) {
 	opened := &wheel{
-		clock:      timer,
+		clock:      source,
 		dispatcher: dispatcher,
 		changed:    make(chan struct{}, 1),
 		entries:    map[extension.ID][]Entry{},

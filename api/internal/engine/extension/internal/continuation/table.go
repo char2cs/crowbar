@@ -1,11 +1,11 @@
 package continuation
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation/internal/role"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation/internal/port"
 )
 
 type Table struct {
-	Waiter  role.Waiter
-	Settler role.Settler
-	Closer  role.Closer
+	Waiter  port.Waiter
+	Settler port.Settler
+	Closer  port.Closer
 }
