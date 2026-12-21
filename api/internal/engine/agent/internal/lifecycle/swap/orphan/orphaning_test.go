@@ -25,7 +25,7 @@ func (c switchOrphansCase) run(
 	live := orphan.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
 	defer live.BeginLaunch(c.launching)()
 	store := orphan.StoreWith(t, orphan.PendingPromptRows(t, c.promptOwner))
-	st, err := orphan.NewOrphans(store, live).Settle(context.Background(), "t1")
+	st, err := orphan.NewOrphan(store, live).Settle(context.Background(), "t1")
 	require.NoError(t, err)
 	require.Len(t, st.PendingPrompts(), c.wantPending)
 }

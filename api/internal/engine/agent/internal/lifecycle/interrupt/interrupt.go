@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-type Interrupter interface {
+type Interrupt interface {
 	For(
 		ctx context.Context,
 		runner model.Runner,

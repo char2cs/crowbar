@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
-type Launcher interface {
+type Launch interface {
 	Run(
 		ctx context.Context,
 		prepared flow.Prepared,

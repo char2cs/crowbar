@@ -21,7 +21,7 @@ func newSwitchStages(
 	root *stages,
 ) switchStages {
 	live := root.live
-	orphans := orphan.NewOrphans(ports.Ledger, live.table)
+	orphans := orphan.NewOrphan(ports.Ledger, live.table)
 	pending := orphan.NewPending(orphans, ports.LedgerReader)
 	gate := swap.NewGate(swap.NewSettled(live.table), root.stop.stale.Settle, ports.Ledger, pending.WaitOut)
 	launch := swaplaunch.NewLaunch(swaplaunch.Deps{

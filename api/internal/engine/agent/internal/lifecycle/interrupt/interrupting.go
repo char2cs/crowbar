@@ -27,13 +27,13 @@ type interrupting struct {
 	bracketedPaste func(sessionID string) (bool, error)
 }
 
-func NewInterrupter(
+func NewInterrupt(
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	descriptors supplier.Descriptors,
 	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool),
 	terminal port.Terminal,
 	bracketedPaste func(sessionID string) (bool, error),
-) Interrupter {
+) Interrupt {
 	return &interrupting{conns: conns, descriptors: descriptors, outboundCall: outboundCall, terminal: terminal, bracketedPaste: bracketedPaste}
 }
 

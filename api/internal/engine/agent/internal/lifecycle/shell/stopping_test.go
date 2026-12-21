@@ -61,8 +61,8 @@ func (c shellstopStopperCase) run(
 	require.Len(t, prompts.Texts, c.wantSubmit)
 	st, err := store.State(context.Background(), "t1")
 	require.NoError(t, err)
-	shell, _ := st.ShellOf("sh-1")
-	require.Equal(t, c.wantMarked, shell.Stopping)
+	stopped, _ := st.ShellOf("sh-1")
+	require.Equal(t, c.wantMarked, stopped.Stopping)
 }
 
 func TestShellstopStopperStop(t *testing.T) {

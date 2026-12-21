@@ -34,7 +34,7 @@ func (c switchDisplaceCase) run(
 	live := displace.LiveWith(t, c.runners)
 	store := displace.StoreWith(t, c.Rows)
 	ender := &displace.FakeSwitchEnder{Live: live, QuitErr: c.QuitErr}
-	switcher := displace.NewDisplace(live, orphan.NewOrphans(store, live).Settle, ender)
+	switcher := displace.NewDisplace(live, orphan.NewOrphan(store, live).Settle, ender)
 	hold, park := displace.NewHold(t)
 	retry, err := switcher.Displace(park, hold, "t1")
 	displace.RequireFailure(t, err, c.wantErr)

@@ -7,7 +7,7 @@ import (
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 )
 
-type Recorder interface {
+type Record interface {
 	Record(
 		ctx context.Context,
 		runner model.Runner,

@@ -11,7 +11,7 @@ import (
 )
 
 type stopStages struct {
-	interrupter interrupt.Interrupter
+	interrupter interrupt.Interrupt
 	moves       command.Cancel
 	stale       settle.Stale
 	thread      halt.Thread
@@ -26,7 +26,7 @@ func newStopStages(
 	touch := snapshotTouch{root: root}
 	stale := settle.NewStale(ports.Ledger, live.table)
 	moves := command.NewCancel(ports.Ledger, touch)
-	interrupter := interrupt.NewInterrupter(
+	interrupter := interrupt.NewInterrupt(
 		live.conns,
 		descriptorLookup{registry: root.descriptors},
 		outboundCalls(mapping.NewOutbound).OutboundCall,

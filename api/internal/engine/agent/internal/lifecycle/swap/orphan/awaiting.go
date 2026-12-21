@@ -11,12 +11,12 @@ import (
 )
 
 type awaiting struct {
-	orphans Orphans
+	orphans Orphan
 	reader  port.LedgerReader
 }
 
 func NewPending(
-	orphans Orphans,
+	orphans Orphan,
 	reader port.LedgerReader,
 ) Pending {
 	return &awaiting{orphans: orphans, reader: reader}

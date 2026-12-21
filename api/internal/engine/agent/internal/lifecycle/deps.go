@@ -2,8 +2,6 @@ package lifecycle
 
 import (
 	"context"
-	"fmt"
-	"reflect"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
@@ -59,16 +57,4 @@ type Deps struct {
 	ClaimEnd      func(runnerID string) (claim table.Claim[runnerexit.Exit], ok bool)
 	Wake          func()
 	CommitCarried func(ctx context.Context, threadID, model, effort string) error
-}
-
-func bound(
-	deps Deps,
-) error {
-	fields := reflect.ValueOf(deps)
-	for i := range fields.NumField() {
-		if fields.Field(i).IsZero() {
-			return fmt.Errorf("lifecycle: dependency %s is not bound", fields.Type().Field(i).Name)
-		}
-	}
-	return nil
 }

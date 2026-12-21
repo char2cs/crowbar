@@ -99,7 +99,7 @@ func (c switchLaunchCase) run(
 	store := swaplaunch.StoreWith(t, c.Rows)
 	ender := &swaplaunch.FakeSwitchEnder{Live: live}
 	spawner := &fakeSwitchSpawner{Err: c.spawnErr}
-	orphans := orphan.NewOrphans(store, live)
+	orphans := orphan.NewOrphan(store, live)
 	gate := swap.NewGate(
 		swap.NewSettled(live), settle.NewStale(store, live).Settle, store,
 		orphan.NewPending(orphans, &swaplaunch.FakeLedgerWatcher{Store: store}).WaitOut,

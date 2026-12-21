@@ -22,7 +22,7 @@ func newSwitchGate(
 	live table.Table[runnerexit.Exit],
 	store *swap.FakeLedger,
 ) swap.Gate {
-	orphans := orphan.NewOrphans(store, live)
+	orphans := orphan.NewOrphan(store, live)
 	watcher := &swap.FakeLedgerWatcher{Store: store, OnWatch: func() { live.Remove("r1") }}
 	return swap.NewGate(
 		swap.NewSettled(live), settle.NewStale(store, live).Settle, store, orphan.NewPending(orphans, watcher).WaitOut,

@@ -27,7 +27,7 @@ func (c switchPendingCase) run(
 	live := orphan.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
 	store := orphan.StoreWith(t, orphan.PendingPromptRows(t, c.owner))
 	watcher := &orphan.FakeLedgerWatcher{Store: store, Err: c.watchErr, OnWatch: func() { live.Remove("r1") }}
-	pending := orphan.NewPending(orphan.NewOrphans(store, live), watcher)
+	pending := orphan.NewPending(orphan.NewOrphan(store, live), watcher)
 	hold, park := orphan.NewHold(t)
 	waited, err := pending.WaitOut(park, hold, "t1")
 	orphan.RequireFailure(t, err, c.wantErr)
@@ -50,7 +50,7 @@ func TestSwitchPendingWaitOut(t *testing.T) {
 func TestSwitchPendingWaitOutWithNothingPending(t *testing.T) {
 	live := orphan.LiveWith(t, nil)
 	store := orphan.NewFakeLedger()
-	pending := orphan.NewPending(orphan.NewOrphans(store, live), &orphan.FakeLedgerWatcher{Store: store})
+	pending := orphan.NewPending(orphan.NewOrphan(store, live), &orphan.FakeLedgerWatcher{Store: store})
 	hold, park := orphan.NewHold(t)
 	waited, err := pending.WaitOut(park, hold, "t1")
 	require.NoError(t, err)
@@ -60,7 +60,7 @@ func TestSwitchPendingWaitOutWithNothingPending(t *testing.T) {
 func TestSwitchPendingWaitOutStopsWhenPreempted(t *testing.T) {
 	live := orphan.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
 	store := orphan.StoreWith(t, orphan.PendingPromptRows(t, "r1"))
-	pending := orphan.NewPending(orphan.NewOrphans(store, live), &orphan.FakeLedgerWatcher{Store: store})
+	pending := orphan.NewPending(orphan.NewOrphan(store, live), &orphan.FakeLedgerWatcher{Store: store})
 	hold, _ := orphan.NewHold(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

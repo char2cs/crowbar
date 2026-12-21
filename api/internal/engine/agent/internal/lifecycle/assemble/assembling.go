@@ -184,8 +184,8 @@ func declaredSteps(
 	steps []spawn.Step,
 ) {
 	steps = make([]spawn.Step, len(declared))
-	for index, step := range declared {
-		steps[index] = spawn.Step{Verb: step.Verb, Args: maps.Clone(step.Args)}
+	for index, declaredStep := range declared {
+		steps[index] = spawn.Step{Verb: declaredStep.Verb, Args: maps.Clone(declaredStep.Args)}
 	}
 	return steps
 }

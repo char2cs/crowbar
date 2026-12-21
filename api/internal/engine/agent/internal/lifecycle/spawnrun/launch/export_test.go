@@ -123,9 +123,9 @@ type spawnHarness struct {
 	Injection *FakeInjections
 	Prepare   prepare.Prepare
 	Assemble  assemble.Assemble
-	Launcher  Launcher
+	Launcher  Launch
 	Fork      fork.Fork
-	Recorder  record.Recorder
+	Recorder  record.Record
 
 	ApiTransport bool
 }
@@ -173,7 +173,7 @@ func (h *spawnHarness) Wire(
 		WatchConn: conn.NewApiserveWatch(h.Conns).Exit,
 		Losses:    losses,
 	})
-	h.Recorder = record.NewRecorder(record.Deps{
+	h.Recorder = record.NewRecord(record.Deps{
 		Store:         h.Store,
 		Live:          h.Live,
 		Records:       h.Records,
@@ -185,7 +185,7 @@ func (h *spawnHarness) Wire(
 		Teardown:      teardown,
 		Exits:         h.Exits,
 	})
-	h.Launcher = NewLauncher(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection)
+	h.Launcher = NewLaunch(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection)
 }
 
 func (h *spawnHarness) serveFork() func(

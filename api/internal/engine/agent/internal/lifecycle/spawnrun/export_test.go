@@ -107,9 +107,9 @@ type spawnHarness struct {
 	Injection *FakeInjections
 	Prepare   prepare.Prepare
 	Assemble  assemble.Assemble
-	Launcher  launch.Launcher
+	Launcher  launch.Launch
 	Fork      fork.Fork
-	Recorder  record.Recorder
+	Recorder  record.Record
 	Failure   failure.Failure
 	Runner    Runner
 
@@ -160,7 +160,7 @@ func (h *spawnHarness) Wire(
 		WatchConn: conn.NewApiserveWatch(h.Conns).Exit,
 		Losses:    losses,
 	})
-	h.Recorder = record.NewRecorder(record.Deps{
+	h.Recorder = record.NewRecord(record.Deps{
 		Store:         h.Store,
 		Live:          h.Live,
 		Records:       h.Records,
@@ -172,7 +172,7 @@ func (h *spawnHarness) Wire(
 		Teardown:      teardown,
 		Exits:         h.Exits,
 	})
-	h.Launcher = launch.NewLauncher(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection)
+	h.Launcher = launch.NewLaunch(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection)
 	h.Failure = failure.NewFailure(h.Store, h.Live, closing.ClaimEnd, losses, FakeSnapshots{})
 	h.Runner = NewRunner(Deps{
 		Holds:       lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),

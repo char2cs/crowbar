@@ -86,7 +86,7 @@ func (c typedInterruptCase) run(
 ) {
 	t.Helper()
 	terminal := &fakeTypingTerminal{}
-	interrupter := interrupt.NewInterrupter(interrupt.NewConns(), c.resolver, (&interrupt.FakeCalls{}).OutboundCall, terminal, c.screens.BracketedPaste)
+	interrupter := interrupt.NewInterrupt(interrupt.NewConns(), c.resolver, (&interrupt.FakeCalls{}).OutboundCall, terminal, c.screens.BracketedPaste)
 	stop := interrupter.For(context.Background(), model.Runner{ID: "r1", ProviderID: "codex", TerminalSession: "term-1"})
 	require.Equal(t, c.wantFunc, stop != nil)
 	requireTyped(t, stop, terminal)
@@ -124,7 +124,7 @@ func TestStopInterrupterForTyped(t *testing.T) {
 }
 
 func TestStopInterrupterForNoCarrier(t *testing.T) {
-	interrupter := interrupt.NewInterrupter(
+	interrupter := interrupt.NewInterrupt(
 		interrupt.NewConns(), interrupt.FakeCapabilityDescriptors{D: typingDescriptor("\x03")}, (&interrupt.FakeCalls{}).OutboundCall, &fakeTypingTerminal{}, fakeScreens{bracketed: true}.BracketedPaste,
 	)
 	require.Nil(t, interrupter.For(context.Background(), model.Runner{ID: "r1"}))
@@ -144,7 +144,7 @@ func TestStopInterrupterForAPI(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			conns := interrupt.NewConns()
 			conns.Set("r1", interrupt.NewConn(t))
-			interrupter := interrupt.NewInterrupter(
+			interrupter := interrupt.NewInterrupt(
 				conns, interrupt.FakeCapabilityDescriptors{D: &spawn.AliasDescriptor{}}, tc.Calls.OutboundCall, &fakeTypingTerminal{}, fakeScreens{}.BracketedPaste,
 			)
 			stop := interrupter.For(context.Background(), model.Runner{ID: "r1", ProviderID: "codex"})

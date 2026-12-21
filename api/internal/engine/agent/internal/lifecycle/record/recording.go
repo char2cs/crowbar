@@ -40,9 +40,9 @@ type recording struct {
 	exits         runnerdep.Exits
 }
 
-func NewRecorder(
+func NewRecord(
 	deps Deps,
-) Recorder {
+) Record {
 	return &recording{
 		store: deps.Store, live: deps.Live, records: deps.Records, retirer: deps.Retirer, divide: deps.Divide, wake: deps.Wake,
 		commitCarried: deps.CommitCarried, touch: deps.Touch, teardown: deps.Teardown, exits: deps.Exits,
