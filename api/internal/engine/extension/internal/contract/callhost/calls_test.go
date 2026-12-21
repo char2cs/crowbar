@@ -1,4 +1,4 @@
-package contract_test
+package callhost_test
 
 import (
 	"context"
@@ -7,12 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -20,8 +19,8 @@ import (
 func newCalls(
 	extension extension.ID,
 	table continuation.Table,
-) *contract.Calls {
-	return contract.NewCalls(extension, table.Waiter, table.Settler)
+) *callhost.Calls {
+	return callhost.NewCalls(extension, table.Waiter, table.Settler)
 }
 
 func newTable() continuation.Table {

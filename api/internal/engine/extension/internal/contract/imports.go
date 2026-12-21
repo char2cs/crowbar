@@ -2,6 +2,7 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
@@ -35,7 +36,7 @@ func (c *Contract) Imports(
 	return wit.Imports{
 		WallClock:   systemhost.NewWallClockImport(c.clock),
 		Random:      systemhost.NewRandomImport(ports.Random),
-		Calls:       NewCalls(owner, ports.Opener, ports.Settler),
+		Calls:       callhost.NewCalls(owner, ports.Opener, ports.Settler),
 		Constraints: constrainthost.NewConstraints(owner, constraintPorts(ports)),
 		Decorations: decorationhost.NewDecorations(owner, decorationPorts(ports)),
 		Events:      eventhost.NewEvents(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, c.clock),
