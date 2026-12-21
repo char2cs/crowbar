@@ -17,7 +17,6 @@ import (
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
 	modelprovider "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
@@ -619,7 +618,7 @@ func TestTermwaitSweepHandsEndedTurnsToTheNoticeCallback(t *testing.T) {
 
 	w.sweep()
 
-	assert.Equal(t, []provider.TerminalNotice{{Kind: provider.TerminalNoticeUsageLimit, EndsTurn: true}}, w.endings())
+	assert.Equal(t, []modelprovider.TerminalNotice{{Kind: modelprovider.TerminalNoticeUsageLimit, EndsTurn: true}}, w.endings())
 }
 
 type endingCase struct {

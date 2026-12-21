@@ -39,6 +39,7 @@ func retireAndCheck(
 	t *testing.T,
 	closeErr error,
 ) {
+	t.Helper()
 	driver := &fakeDriver{err: closeErr}
 	canceled, killed := 0, 0
 	conn := link.NewConn[*fakeDriver, string](
