@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
@@ -11,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 const (
@@ -81,7 +82,7 @@ func unavailable(label string) plan.Choice {
 }
 
 func choiceOf(
-	branch worktree.RemoteBranch,
+	branch checkout.RemoteBranch,
 	parents int,
 ) plan.Choice {
 	switch {

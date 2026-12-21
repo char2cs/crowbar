@@ -15,7 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 )
 
 var (
@@ -28,7 +28,7 @@ type Launch struct {
 	Input   *terminal.Input
 	Resumed bool
 	Prompt  string
-	Typing  *script.Composer
+	Typing  *fake.Composer
 }
 
 func OpenLaunch(
@@ -39,14 +39,14 @@ func OpenLaunch(
 	launch Launch,
 	err error,
 ) {
-	selected, err := script.FromEnv(env.Lookup)
+	selected, err := fake.FromEnv(env.Lookup)
 	if err != nil {
 		return Launch{}, err
 	}
 	if selected.Refuses(invocation.Prompt) {
 		return Launch{}, fmt.Errorf("open launch: %q: %w", invocation.Prompt, ErrLaunchRefused)
 	}
-	scriptPath, _ := env.Lookup(script.EnvScript)
+	scriptPath, _ := env.Lookup(fake.EnvScript)
 	home, err := host.OpenHome(env.Lookup, scriptPath)
 	if err != nil {
 		return Launch{}, err
@@ -70,7 +70,7 @@ func OpenLaunch(
 	if err != nil {
 		return Launch{}, err
 	}
-	session := session.NewSession(emission.SessionConfig{
+	running := session.NewSession(emission.SessionConfig{
 		ID:      id,
 		Cwd:     env.Cwd,
 		Home:    home,
@@ -81,7 +81,7 @@ func OpenLaunch(
 		Input:   input,
 		MCP:     mcp.NewMCPClient(servers),
 	})
-	return Launch{Session: session, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer}, nil
+	return Launch{Session: running, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer}, nil
 }
 
 func sessionID(
@@ -98,7 +98,7 @@ func sessionID(
 
 func openInput(
 	env host.Environment,
-	selected script.Script,
+	selected fake.Script,
 	screen *terminal.Screen,
 ) (
 	*terminal.Input,

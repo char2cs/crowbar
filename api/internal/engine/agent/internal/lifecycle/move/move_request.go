@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -15,7 +17,7 @@ type Request interface {
 	Request(
 		ctx context.Context,
 		threadID string,
-		move ledger.Move,
+		move runner.Move,
 	) (
 		ready bool,
 		err error,
@@ -24,12 +26,12 @@ type Request interface {
 
 type request struct {
 	store port.Ledger
-	touch thread.LiveSnapshots
+	touch progress.Snapshots
 }
 
 func NewRequest(
 	store port.Ledger,
-	touch thread.LiveSnapshots,
+	touch progress.Snapshots,
 ) Request {
 	return &request{store: store, touch: touch}
 }
@@ -37,12 +39,12 @@ func NewRequest(
 func (r *request) Request(
 	ctx context.Context,
 	threadID string,
-	move ledger.Move,
+	move runner.Move,
 ) (
 	ready bool,
 	err error,
 ) {
-	move.Phase = ledger.MoveRequested
+	move.Phase = runner.MoveRequested
 	_, _, err = r.store.Do(ctx, threadID, func(
 		st ledger.State,
 	) (
@@ -61,14 +63,14 @@ func (r *request) Request(
 
 func requestRows(
 	st ledger.State,
-	move ledger.Move,
+	move runner.Move,
 ) (
 	rows []ledger.Row,
 	ready bool,
 	err error,
 ) {
 	if prior, ok := st.PendingMove(); ok && prior.RequestID != move.RequestID {
-		replaced, err := ledger.NewRow(ledger.KindMove, "", "", closedMove(prior, ledger.MoveCancelled, replacedMoveReason))
+		replaced, err := ledger.NewRow(ledger.KindMove, "", "", closedMove(prior, runner.MoveCancelled, replacedMoveReason))
 		if err != nil {
 			return nil, false, err
 		}

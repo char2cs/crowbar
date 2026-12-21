@@ -3,11 +3,11 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadthread "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type threadSettings struct {
-	thread *thread.Thread
+	thread *threadthread.Thread
 }
 
 func (t threadSettings) Commit(

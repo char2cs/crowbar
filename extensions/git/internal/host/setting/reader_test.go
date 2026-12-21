@@ -3,13 +3,14 @@ package setting_test
 import (
 	"testing"
 
+	"go.bytecodealliance.org/cm"
+
 	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
 	fakesetting "github.com/char2cs/crowbar/extensions/git/internal/fake/setting"
 	setting "github.com/char2cs/crowbar/extensions/git/internal/host/setting"
-	"go.bytecodealliance.org/cm"
 )
 
-func tableOf(source *fakesetting.Settings) setting.Imports {
+func tableOf(source *fakesetting.Fake) setting.Imports {
 	return setting.Imports{
 		Get: func(key string) cm.Option[witsettings.JSON] {
 			value, found := source.Get(key)

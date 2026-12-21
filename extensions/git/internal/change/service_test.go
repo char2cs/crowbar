@@ -4,14 +4,15 @@ import (
 	"reflect"
 	"testing"
 
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
+	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/change/payload"
 	diffsummary "github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
-	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
 const (
@@ -29,11 +30,11 @@ const (
 type world struct {
 	folders   map[string]folder.Folder
 	parents   map[string]folder.Folder
-	snap      status.Snapshot
-	point     status.ForkPoint
+	snap      porcelain.Snapshot
+	point     porcelain.ForkPoint
 	summaries []diffsummary.Summary
-	threads   []review.Thread
-	strategy  lock.Strategy
+	threads   []discussion.Thread
+	strategy  scope.Strategy
 	pull      *pull.PRInfo
 	faults    map[string]error
 	diffRefs  []string
@@ -50,9 +51,9 @@ func newWorld() *world {
 			holderKey: {Key: holderKey, Kind: folder.KindPlaceholder, Branch: "later"},
 		},
 		parents:  map[string]folder.Folder{childKey: {Key: parentKey, Kind: folder.KindWorktree, Path: "/w/parent", Branch: parentName}},
-		snap:     status.Snapshot{Branch: childName},
-		point:    status.ForkPoint{Commit: forkCommit, HasCommits: true},
-		strategy: lock.StrategyMerge,
+		snap:     porcelain.Snapshot{Branch: childName},
+		point:    porcelain.ForkPoint{Commit: forkCommit, HasCommits: true},
+		strategy: scope.StrategyMerge,
 		faults:   map[string]error{},
 	}
 }
@@ -97,7 +98,7 @@ func (w *world) Read(
 	_ string,
 	base string,
 ) (
-	snap status.Snapshot,
+	snap porcelain.Snapshot,
 	err error,
 ) {
 	w.bases = append(w.bases, base)
@@ -108,7 +109,7 @@ func (w *world) ForkPoint(
 	_ string,
 	_ string,
 ) (
-	point status.ForkPoint,
+	point porcelain.ForkPoint,
 	err error,
 ) {
 	return w.point, w.faults["fork"]
@@ -126,14 +127,14 @@ func (w *world) Files(
 }
 
 func (w *world) List(_ string) (
-	threads []review.Thread,
+	threads []discussion.Thread,
 	err error,
 ) {
 	return w.threads, w.faults["threads"]
 }
 
 func (w *world) Strategy(_ string) (
-	strategy lock.Strategy,
+	strategy scope.Strategy,
 	err error,
 ) {
 	return w.strategy, w.faults["strategy"]
@@ -243,7 +244,7 @@ func TestUncommittedListsTheUncommittedPathsInOrder(t *testing.T) {
 type blockedCase struct {
 	name      string
 	summaries []diffsummary.Summary
-	threads   []review.Thread
+	threads   []discussion.Thread
 	conflict  bool
 	locked    bool
 	orphan    bool
@@ -256,7 +257,7 @@ func TestBlockedReasonFollowsDevelopsPriority(t *testing.T) {
 		{Path: "a", Status: diffsummary.StatusModified, Uncommitted: true},
 		{Path: "b", Status: diffsummary.StatusModified, Uncommitted: true},
 	}
-	open := []review.Thread{{ID: "1", FilePath: "a", Status: review.StatusOpen}}
+	open := []discussion.Thread{{ID: "1", FilePath: "a", Status: discussion.StatusOpen}}
 	cases := []blockedCase{
 		{name: "mergeable", summaries: changed, want: "<nil>"},
 		{name: "nothing", want: "Nothing to merge yet — this branch has no changes."},
@@ -282,7 +283,7 @@ func requireBlocked(
 	w.summaries = c.summaries
 	w.threads = c.threads
 	if c.conflict {
-		w.snap = status.Snapshot{Branch: childName, Conflicts: []string{"a"}}
+		w.snap = porcelain.Snapshot{Branch: childName, Conflicts: []string{"a"}}
 	}
 	if c.locked {
 		w.parents[childKey] = lockedParent(w.parents[childKey])
@@ -302,13 +303,13 @@ func lockedParent(parent folder.Folder) folder.Folder {
 
 func TestThreadCountsAreOpenThreadsPerFile(t *testing.T) {
 	w := newWorld()
-	w.threads = []review.Thread{
-		{ID: "1", FilePath: "a.ts", Status: review.StatusOpen},
-		{ID: "2", FilePath: "a.ts", Status: review.StatusOpen},
-		{ID: "3", FilePath: "a.ts", Status: review.StatusResolved},
-		{ID: "4", FilePath: "b.ts", Status: review.StatusResolved},
-		{ID: "5", FilePath: "c.ts", Status: review.StatusOpen},
-		{ID: "6", Status: review.StatusOpen},
+	w.threads = []discussion.Thread{
+		{ID: "1", FilePath: "a.ts", Status: discussion.StatusOpen},
+		{ID: "2", FilePath: "a.ts", Status: discussion.StatusOpen},
+		{ID: "3", FilePath: "a.ts", Status: discussion.StatusResolved},
+		{ID: "4", FilePath: "b.ts", Status: discussion.StatusResolved},
+		{ID: "5", FilePath: "c.ts", Status: discussion.StatusOpen},
+		{ID: "6", Status: discussion.StatusOpen},
 	}
 	want := map[string]int{"a.ts": 2, "c.ts": 1}
 	if got := read(t, w, childKey).Threads; !reflect.DeepEqual(got, want) {

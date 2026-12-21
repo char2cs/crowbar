@@ -28,9 +28,9 @@ func (e Emitter) Emit(
 	ctx context.Context,
 	event string,
 	target string,
-	payload payload.Payload,
+	fields payload.Payload,
 ) hook.Answer {
-	body, err := json.Marshal(payload)
+	body, err := json.Marshal(fields)
 	if err != nil {
 		e.screen.Line(fmt.Sprintf("[hook %s not sent: %v]", event, err))
 		return hook.Answer{}

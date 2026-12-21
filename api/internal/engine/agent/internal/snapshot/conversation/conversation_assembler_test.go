@@ -7,13 +7,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/turn"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swapdep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
@@ -22,9 +25,9 @@ import (
 )
 
 var (
-	_ prompt.Handoffs             = (conversation.Briefing)(nil)
-	_ handoff.Conversations       = (conversation.Briefing)(nil)
-	_ swapdep.SwitchConversations = (conversation.Windowing)(nil)
+	_ delivery.Handoffs           = conversation.Briefing(nil)
+	_ handoff.Conversations       = conversation.Briefing(nil)
+	_ swapdep.SwitchConversations = conversation.Windowing(nil)
 )
 
 func whole(
@@ -50,14 +53,14 @@ func since(
 }
 
 func TestConversationAssemblerAssembles(t *testing.T) {
-	turns := []model.LedgerTurn{
-		conversationfix.TurnAt(1, model.TurnRoleUser, "hi"),
+	turns := []ledger.Turn{
+		conversationfix.TurnAt(1, turn.RoleUser, "hi"),
 		{Role: chat.TurnRoleAssistant, Provider: "claude", Text: "hello", At: time.Unix(2, 0).UTC()},
 		{Role: chat.TurnRoleHarness, Provider: "codex", Text: "tick", At: time.Unix(3, 0).UTC()},
 	}
 	everything := "user: hi\n\nassistant (claude): hello\n\ncodex harness (injected, NOT the user): tick\n\n"
 	tick := "codex harness (injected, NOT the user): tick\n\n"
-	long := append([]model.LedgerTurn{conversationfix.TurnAt(0, model.TurnRoleUser, "ask")}, conversationfix.Numbered(25)...)
+	long := append([]ledger.Turn{conversationfix.TurnAt(0, turn.RoleUser, "ask")}, conversationfix.Numbered(25)...)
 	var recent string
 	for i := 6; i <= 25; i++ {
 		recent += "assistant: turn-" + strconv.Itoa(i) + "\n\n"
@@ -66,7 +69,7 @@ func TestConversationAssemblerAssembles(t *testing.T) {
 		"Call get_chat_log with chatId=\"t1\" to read them.]\n\n"
 	cases := []struct {
 		name       string
-		TurnSource []model.LedgerTurn
+		TurnSource []ledger.Turn
 		cleared    time.Time
 		via        conversationfix.AssembleFunc
 		leftAt     time.Time

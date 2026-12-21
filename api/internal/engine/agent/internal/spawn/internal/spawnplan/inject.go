@@ -3,17 +3,20 @@ package spawnplan
 import (
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/stepverb"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func PrependArgs(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
-	plan *model.SpawnPlan,
+	ctx template.Values,
+	plan *spawn.Plan,
 ) {
 	args := make([]string, len(d.Spawn.Args))
 	for index, arg := range d.Spawn.Args {
@@ -24,8 +27,8 @@ func PrependArgs(
 
 func Inject(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
-	plan *model.SpawnPlan,
+	ctx template.Values,
+	plan *spawn.Plan,
 	extra []runstep.Step,
 ) error {
 	steps := slices.Concat(mcpSteps(d), configSteps(d), hooksSteps(d), addDirSteps(d), extra)
@@ -34,8 +37,8 @@ func Inject(
 
 func injectWith(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
-	plan *model.SpawnPlan,
+	ctx template.Values,
+	plan *spawn.Plan,
 	injected []string,
 	extra []runstep.Step,
 ) error {
@@ -48,8 +51,8 @@ func injectWith(
 
 func InjectServe(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
-	plan *model.SpawnPlan,
+	ctx template.Values,
+	plan *spawn.Plan,
 	extra []runstep.Step,
 ) error {
 	steps := slices.Concat(mcpSteps(d), configSteps(d), extra)
@@ -58,7 +61,7 @@ func InjectServe(
 
 func WriteMCPFiles(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
+	ctx template.Values,
 ) error {
 	for _, step := range mcpSteps(d) {
 		if step.Verb != stepverb.VerbWriteFile {
@@ -73,8 +76,8 @@ func WriteMCPFiles(
 
 func applySteps(
 	steps []runstep.Step,
-	ctx model.TemplateCtx,
-	plan *model.SpawnPlan,
+	ctx template.Values,
+	plan *spawn.Plan,
 ) error {
 	for _, step := range steps {
 		if err := stepverb.ApplyStep(step, ctx, plan); err != nil {

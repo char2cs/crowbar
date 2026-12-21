@@ -6,11 +6,14 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
 )
 
@@ -20,12 +23,12 @@ func TestMap_AnElicitationCarriesWhatItSaid(
 	c := mapfix.LiveChatRows(t)
 	c.Typed("go")
 
-	rows, _ := c.Mapped(model.CanonicalEvent{
-		Kind:      model.HookElicitation,
-		Interrupt: &model.InterruptEvent{Detail: "a server asks"},
+	rows, _ := c.Mapped(canonical.Event{
+		Kind:      canonical.HookElicitation,
+		Interrupt: &canonical.InterruptEvent{Detail: "a server asks"},
 	}, mapfix.HooksSource())
 
-	ask := mapfix.BodyOf[ledger.Ask](t, rows[0])
+	ask := mapfix.BodyOf[session.Ask](t, rows[0])
 	assert.Equal(t, "a server asks", ask.Detail)
 	assert.Empty(t, ask.Kind, "offering no choice, it is no card")
 }
@@ -65,11 +68,11 @@ func assertAskInput(
 	c := mapfix.LiveChatRows(t)
 	c.Typed("go")
 
-	rows, _ := c.Mapped(mapfix.Permission(model.ChoicePrompt{
+	rows, _ := c.Mapped(mapfix.Permission(choice.Prompt{
 		Kind: "tool_permission", ToolName: "Write", ToolTarget: "a.go", MCPServer: "echo", ToolInput: []byte(input),
 	}), mapfix.HooksSource())
 
-	a := mapfix.BodyOf[ledger.Ask](t, rows[0])
+	a := mapfix.BodyOf[session.Ask](t, rows[0])
 	assert.Equal(t, "a.go", a.ToolTarget)
 	assert.Equal(t, "echo", a.MCPServer)
 	assert.Equal(t, cut, a.ToolInputTruncated)

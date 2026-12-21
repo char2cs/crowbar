@@ -4,13 +4,16 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func pendingPromptRows(
@@ -18,8 +21,8 @@ func pendingPromptRows(
 	runnerID string,
 ) []ledger.Row {
 	t.Helper()
-	row, err := ledger.NewRow(ledger.KindUserMessage, "T9", "", ledger.UserMessage{
-		RequestID: "q1", Text: "hello", Origin: ledger.OriginCrowbar, Delivery: ledger.DeliveryAPI, RunnerID: runnerID,
+	row, err := ledger.NewRow(ledger.KindUserMessage, "T9", "", prompt.UserMessage{
+		RequestID: "q1", Text: "hello", Origin: prompt.OriginCrowbar, Delivery: prompt.DeliveryAPI, RunnerID: runnerID,
 	})
 	require.NoError(t, err)
 	return []ledger.Row{row}

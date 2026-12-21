@@ -7,7 +7,14 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
@@ -17,10 +24,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 const levelNarrowedNote = "This chat now writes only inside its new folder: " +
@@ -42,8 +47,8 @@ type spawnAssemble struct {
 	planner    launch.SpawnPlanner
 	transport  apiserve.Transport
 	injections spawnport.SpawnInjections
-	live       *live.RunnerLive
-	surfaces   *thread.LiveSurfaces
+	live       live.RunnerLive
+	surfaces   presence.Surfaces
 	divider    workdir.RunnerDivider
 	abandon    abandon.SpawnAbandon
 }
@@ -54,8 +59,8 @@ func NewSpawnAssemble(
 	planner launch.SpawnPlanner,
 	transport apiserve.Transport,
 	injections spawnport.SpawnInjections,
-	live *live.RunnerLive,
-	surfaces *thread.LiveSurfaces,
+	live live.RunnerLive,
+	surfaces presence.Surfaces,
 	divider workdir.RunnerDivider,
 	abandon abandon.SpawnAbandon,
 ) SpawnAssemble {
@@ -112,7 +117,7 @@ func (a *spawnAssemble) Run(
 
 func (a *spawnAssemble) contextOf(
 	prepared prepare.SpawnPrepared,
-	selection model.Selection,
+	selection modelselection.Selection,
 ) render.SpawnContext {
 	d := prepared.Descriptor
 	return render.SpawnContext{
@@ -147,7 +152,7 @@ func permissionVars(
 func (a *spawnAssemble) recordMove(
 	ctx context.Context,
 	prepared prepare.SpawnPrepared,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 ) {
 	note := prepared.Input.MoveNote
 	if note == "" {
@@ -156,13 +161,13 @@ func (a *spawnAssemble) recordMove(
 	a.injections.Record(prepared.RunnerID, strings.TrimSpace(note))
 	declared := launch.PermissionVars(prepared.Descriptor, tctx.PermissionLevel)
 	if !maps.Equal(declared, tctx.PermissionVars) {
-		a.divider.Divide(ctx, prepared.ThreadID, ledger.MarkerWarning, levelNarrowedNote)
+		a.divider.Divide(ctx, prepared.ThreadID, session.MarkerWarning, levelNarrowedNote)
 	}
 }
 
 func injectedOnResume(
 	prepared prepare.SpawnPrepared,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 ) string {
 	if !prepared.Input.Resuming {
 		return ""
@@ -171,13 +176,13 @@ func injectedOnResume(
 }
 
 func stagedSelection(
-	staged *model.Selection,
-	resolved model.Selection,
-) *model.Selection {
+	staged *modelselection.Selection,
+	resolved modelselection.Selection,
+) *modelselection.Selection {
 	if staged == nil {
 		return nil
 	}
-	return &model.Selection{Model: resolved.Model, Effort: resolved.Effort}
+	return &modelselection.Selection{Model: resolved.Model, Effort: resolved.Effort}
 }
 
 func contextSteps(

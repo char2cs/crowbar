@@ -1,7 +1,8 @@
 package session
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 )
 
 type resumeSessionChange int
@@ -26,14 +27,14 @@ func changeOf(
 func markerChange(
 	row ledger.Row,
 ) resumeSessionChange {
-	marker, err := ledger.DecodeBody[ledger.Marker](row)
+	marker, err := ledger.DecodeBody[session.Marker](row)
 	if err != nil || row.Kind != ledger.KindMarker {
 		return sessionUnchanged
 	}
 	switch marker.Kind {
-	case ledger.MarkerSessionChanged:
+	case session.MarkerSessionChanged:
 		return sessionChanged
-	case ledger.MarkerSessionConflict:
+	case session.MarkerSessionConflict:
 		return sessionConflicted
 	}
 	return sessionUnchanged

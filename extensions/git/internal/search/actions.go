@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	"github.com/char2cs/crowbar/extensions/git/internal/search/internal/hunk"
+	"github.com/char2cs/crowbar/extensions/git/internal/search/hunk"
 )
 
 const ActionSearch = "git.review-search"

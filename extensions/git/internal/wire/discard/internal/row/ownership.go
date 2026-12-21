@@ -5,11 +5,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
 type Ownership struct {
-	Roots worktree.Roots
+	Roots port.Roots
 }
 
 func (o Ownership) Owns(path string) bool {

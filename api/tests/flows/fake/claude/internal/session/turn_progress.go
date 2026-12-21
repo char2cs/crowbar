@@ -7,10 +7,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/setting"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/progress"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/sequence"
 )
 
 const (
@@ -105,7 +105,7 @@ func (t *turn) compact(
 func (t *turn) compactManually(
 	ctx context.Context,
 ) error {
-	return t.compact(ctx, sequence.Step{Kind: stepkind.KindCompact, Action: &disrupt.Compact{Trigger: triggerManual}}, payload.Scope{})
+	return t.compact(ctx, sequence.Step{Kind: contract.KindCompact, Action: &disrupt.Compact{Trigger: triggerManual}}, payload.Scope{})
 }
 
 func (t *turn) telemetry(

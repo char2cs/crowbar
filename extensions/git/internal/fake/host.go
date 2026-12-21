@@ -30,21 +30,21 @@ const (
 
 type Host struct {
 	Clock       *clock.Clock
-	Faults      *fault.Faults
+	Faults      *fault.Fake
 	Storage     *storage.Storage
-	Folders     *folder.Folders
-	Decorations *decoration.Decorations
-	Constraints *constraint.Constraints
-	Operations  *operation.Operations
-	Threads     *thread.Threads
-	Calls       *call.Calls
-	Scripted    *script.Scripted
+	Folders     *folder.Fake
+	Decorations *decoration.Fake
+	Constraints *constraint.Fake
+	Operations  *operation.Fake
+	Threads     *thread.Fake
+	Calls       *call.Fake
+	Scripted    *script.Fake
 	Exec        *process.Exec
 	Fs          *fs.Fs
 	Net         *net.Net
 	Log         *log.Log
-	Events      *event.Events
-	Settings    *setting.Settings
+	Events      *event.Fake
+	Settings    *setting.Fake
 	Migration   *migration.Migration
 }
 

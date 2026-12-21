@@ -3,6 +3,11 @@ package fold_test
 import (
 	"testing"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 
 	"github.com/stretchr/testify/assert"
@@ -14,14 +19,14 @@ import (
 
 func TestReadsTurnsACrowbarPromptIsSaidOnceItsTurnStarts(t *testing.T) {
 	b := &foldfix.RowBook{T: t}
-	b.Add(ledger.KindUserMessage, "T1", "", ledger.UserMessage{
-		RequestID: "req-1", Text: "do it", Origin: ledger.OriginCrowbar, Delivery: ledger.DeliveryRestart,
+	b.Add(modelledger.KindUserMessage, "T1", "", prompt.UserMessage{
+		RequestID: "req-1", Text: "do it", Origin: prompt.OriginCrowbar, Delivery: prompt.DeliveryRestart,
 	})
 	assert.Empty(t, b.Turns())
-	b.Add(ledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1"})
+	b.Add(modelledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1"})
 	assert.Empty(t, b.Turns())
 
-	b.Add(ledger.KindTurnStarted, "T1", "", ledger.TurnStarted{Provider: "p1", RunnerID: "run-1", SessionID: "s-1"})
+	b.Add(modelledger.KindTurnStarted, "T1", "", session.TurnStarted{Provider: "p1", RunnerID: "run-1", SessionID: "s-1"})
 
 	got := b.Turns()
 	require.Len(t, got, 1)
@@ -33,9 +38,9 @@ func TestReadsTurnsACrowbarPromptIsSaidOnceItsTurnStarts(t *testing.T) {
 
 func TestReadsTurnsAHarnessPromptKeepsItsRoleAndANoteIsCrowbars(t *testing.T) {
 	b := &foldfix.RowBook{T: t}
-	b.Add(ledger.KindUserMessage, "T1", "", ledger.UserMessage{Text: "a subagent handed back", Origin: ledger.OriginHarness})
-	b.Add(ledger.KindTurnStarted, "T1", "", ledger.TurnStarted{Provider: "p1"})
-	b.Add(ledger.KindUserMessage, "N1", "", ledger.UserMessage{Text: "switched", Origin: ledger.OriginNote})
+	b.Add(modelledger.KindUserMessage, "T1", "", prompt.UserMessage{Text: "a subagent handed back", Origin: ledger.OriginHarness})
+	b.Add(modelledger.KindTurnStarted, "T1", "", session.TurnStarted{Provider: "p1"})
+	b.Add(modelledger.KindUserMessage, "N1", "", prompt.UserMessage{Text: "switched", Origin: ledger.OriginNote})
 
 	got := b.Turns()
 
@@ -48,9 +53,9 @@ func TestReadsTurnsAHarnessPromptKeepsItsRoleAndANoteIsCrowbars(t *testing.T) {
 
 func TestReadsTurnsAReplyWithNoStartIsItsRunnersProvider(t *testing.T) {
 	b := &foldfix.RowBook{T: t}
-	b.Add(ledger.KindRunnerStarted, "", "", ledger.RunnerStarted{RunnerID: "run-1", Provider: "p1"})
+	b.Add(modelledger.KindRunnerStarted, "", "", runner.Started{RunnerID: "run-1", Provider: "p1"})
 	b.Say("", "m1", "done thing")
-	b.Add(ledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1"})
+	b.Add(modelledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1"})
 
 	got := b.Turns()
 
@@ -62,10 +67,10 @@ func TestReadsTurnsAReplyWithNoStartIsItsRunnersProvider(t *testing.T) {
 func TestReadsTurnsAFailedTurnIsOneNotice(t *testing.T) {
 	b := &foldfix.RowBook{T: t}
 	b.Open("T1", "go")
-	b.Add(ledger.KindTurnFailed, "T1", "", ledger.TurnFailed{Reason: "rate_limited", Detail: "slow down"})
-	b.Add(ledger.KindTurnFailed, "T1", "", ledger.TurnFailed{Reason: "again"})
+	b.Add(modelledger.KindTurnFailed, "T1", "", session.TurnFailed{Reason: "rate_limited", Detail: "slow down"})
+	b.Add(modelledger.KindTurnFailed, "T1", "", session.TurnFailed{Reason: "again"})
 	b.Open("T2", "go on")
-	b.Add(ledger.KindTurnFailed, "T2", "", ledger.TurnFailed{Reason: "rate_limited"})
+	b.Add(modelledger.KindTurnFailed, "T2", "", session.TurnFailed{Reason: "rate_limited"})
 
 	got := b.Turns()
 

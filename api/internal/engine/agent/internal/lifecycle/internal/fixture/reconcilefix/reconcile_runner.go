@@ -3,9 +3,10 @@ package reconcilefix
 import (
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/stretchr/testify/require"
 )
 
 func StartedRow(
@@ -13,7 +14,7 @@ func StartedRow(
 	runnerID string,
 ) ledger.Row {
 	t.Helper()
-	row, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", ledger.RunnerStarted{RunnerID: runnerID, Provider: "claude"})
+	row, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", runner.Started{RunnerID: runnerID, Provider: "claude"})
 	require.NoError(t, err)
 	return row
 }

@@ -3,10 +3,11 @@ package model_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func TestThreadPendingMoveViewOf(t *testing.T) {

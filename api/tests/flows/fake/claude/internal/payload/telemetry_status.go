@@ -1,7 +1,7 @@
 package payload
 
 import (
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/progress"
 )
 
 func contextNames() map[string]string {

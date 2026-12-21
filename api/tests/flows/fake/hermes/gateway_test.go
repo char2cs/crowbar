@@ -11,9 +11,9 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/ambient"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/internal/testkit"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 func TestGatewayAnswersCapabilitiesWithAnEmptyResult(t *testing.T) {
@@ -64,13 +64,13 @@ func TestGatewayAnnouncesItsEndpointAsOneJSONLine(t *testing.T) {
 }
 
 func TestGatewayRefusesAnEmptyScript(t *testing.T) {
-	_, err := hermesfake.NewGateway(t.Context(), script.Script{}, ambient.Deps{})
+	_, err := hermesfake.NewGateway(t.Context(), fake.Script{}, ambient.Deps{})
 
-	require.ErrorIs(t, err, script.ErrEmptyScript)
+	require.ErrorIs(t, err, fake.ErrEmptyScript)
 }
 
 func TestGatewayCloseEndsOpenConnections(t *testing.T) {
-	parsed, err := script.Parse([]byte(testkit.BasicScript))
+	parsed, err := fake.Parse([]byte(testkit.BasicScript))
 	require.NoError(t, err)
 	gateway, err := hermesfake.NewGateway(t.Context(), parsed, ambient.Deps{})
 	require.NoError(t, err)

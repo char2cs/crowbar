@@ -5,15 +5,18 @@ import (
 	"strings"
 	"unicode"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelprompt "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func pendingFor(
-	st ledger.State,
+	st modelledger.State,
 	src row.Source,
 ) (
-	ledger.Prompt,
+	modelprompt.Prompt,
 	bool,
 ) {
 	for _, pending := range st.PendingPrompts() {
@@ -24,20 +27,20 @@ func pendingFor(
 		}
 		return pending, true
 	}
-	return ledger.Prompt{}, false
+	return modelprompt.Prompt{}, false
 }
 
 func receivedFor(
-	st ledger.State,
+	st modelledger.State,
 	src row.Source,
-) []ledger.Prompt {
+) []modelprompt.Prompt {
 	if pending, ok := pendingFor(st, src); ok {
-		return []ledger.Prompt{pending}
+		return []modelprompt.Prompt{pending}
 	}
 	rest := strings.TrimSpace(src.Prompt.Text)
-	var run []ledger.Prompt
+	var run []modelprompt.Prompt
 	for _, pending := range st.PendingPrompts() {
-		if pending.RunnerID != src.RunnerID || pending.Delivery != ledger.DeliveryType {
+		if pending.RunnerID != src.RunnerID || pending.Delivery != modelprompt.DeliveryType {
 			continue
 		}
 		text := strings.TrimSpace(pending.Text)
@@ -54,27 +57,27 @@ func receivedFor(
 }
 
 func settleJoined(
-	st ledger.State,
-	taken []ledger.Prompt,
+	st modelledger.State,
+	taken []modelprompt.Prompt,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	if len(taken) == 0 {
 		return nil, nil
 	}
-	return ledger.SettleConsumed(st, func(other ledger.Prompt) bool {
-		return slices.ContainsFunc(taken, func(prompt ledger.Prompt) bool {
+	return modelprompt.SettleConsumed(st, func(other modelprompt.Prompt) bool {
+		return slices.ContainsFunc(taken, func(prompt modelprompt.Prompt) bool {
 			return prompt.RequestID == other.RequestID
 		})
 	}, ledger.ReasonJoinedTurn)
 }
 
 func handOver(
-	st ledger.State,
+	st modelledger.State,
 	src row.Source,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	if !awaitsWords(st, src) {
@@ -84,7 +87,7 @@ func handOver(
 }
 
 func awaitsWords(
-	st ledger.State,
+	st modelledger.State,
 	src row.Source,
 ) bool {
 	if src.Prompt.Origin != ledger.OriginProvider || src.Prompt.Text == "" {

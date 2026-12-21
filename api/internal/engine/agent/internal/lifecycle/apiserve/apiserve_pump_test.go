@@ -7,6 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve"
@@ -14,7 +17,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
@@ -59,10 +61,10 @@ type keyRecorder struct {
 func (keyRecorder) AnswerCapability(
 	_ string,
 ) (
-	model.AnswerCapability,
+	answer.Capability,
 	bool,
 ) {
-	return model.AnswerCapability{}, false
+	return answer.Capability{}, false
 }
 
 func (keyRecorder) ToolDenial(
@@ -77,7 +79,7 @@ func (keyRecorder) ToolDenial(
 func (r keyRecorder) RenderAnswer(
 	_ string,
 	_ []byte,
-	decision model.AnswerDecision,
+	decision answer.Decision,
 ) (
 	[]byte,
 	error,

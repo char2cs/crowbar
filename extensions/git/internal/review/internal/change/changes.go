@@ -3,8 +3,8 @@ package change
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 )
 
 const (

@@ -29,8 +29,8 @@ func (tc refreshCase) run() func(t *testing.T) {
 	}
 }
 
-func refreshable() []store.Stored {
-	return []store.Stored{{Spec: record.Spec{Key: "a"}}, {Spec: record.Spec{Key: "b"}}}
+func refreshable() []store.Entry {
+	return []store.Entry{{Spec: record.Spec{Key: "a"}}, {Spec: record.Spec{Key: "b"}}}
 }
 
 func requireKeys(
@@ -58,12 +58,12 @@ func TestRefresherRefreshesTheNamedFolder(t *testing.T) {
 }
 
 type storedFolders struct {
-	stored  []store.Stored
+	stored  []store.Entry
 	failure error
 }
 
 func (s storedFolders) List(string) (
-	folders []store.Stored,
+	folders []store.Entry,
 	err error,
 ) {
 	return s.stored, s.failure

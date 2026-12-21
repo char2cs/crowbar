@@ -4,16 +4,18 @@ import (
 	"context"
 	"fmt"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type DueMoves struct {
 	ledger  port.Ledger
-	records *thread.RecordStore
+	records store.Store
 }
 
 func newDueMoves(
@@ -54,9 +56,9 @@ func (d *DueMoves) Park(
 	note string,
 ) error {
 	decide := func(
-		state ledger.State,
+		state modelledger.State,
 	) (
-		[]ledger.Row,
+		[]modelledger.Row,
 		error,
 	) {
 		return parkRows(state, requestID, note)
@@ -116,11 +118,11 @@ func (d *DueMoves) parkedFor(
 }
 
 func parkRows(
-	state ledger.State,
+	state modelledger.State,
 	requestID string,
 	note string,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	pending, ok := state.PendingMove()
@@ -128,31 +130,31 @@ func parkRows(
 		return nil, nil
 	}
 	pending.Parked, pending.Note, pending.Prepare = true, note, ""
-	row, err := ledger.NewRow(ledger.KindMove, "", "", pending)
+	row, err := modelledger.NewRow(modelledger.KindMove, "", "", pending)
 	if err != nil {
 		return nil, err
 	}
-	return []ledger.Row{row}, nil
+	return []modelledger.Row{row}, nil
 }
 
 func parkedAt(
-	move ledger.Move,
+	move runner.Move,
 	folder string,
 ) bool {
 	return move.Parked && move.To == folder
 }
 
 func parkable(
-	move ledger.Move,
+	move runner.Move,
 	requestID string,
 ) bool {
-	asked := move.RequestID == requestID && move.Phase == ledger.MoveRequested
+	asked := move.RequestID == requestID && move.Phase == runner.MoveRequested
 	return asked && !move.Parked
 }
 
 func dueMoveOf(
 	threadID string,
-	move ledger.Move,
+	move runner.Move,
 ) (
 	due extension.DueMove,
 	err error,

@@ -17,7 +17,7 @@ func newSnapshot(
 			Phases:    root.live.phases,
 			Waits:     terminalWaits{termwait: root.termwait},
 			Runners:   root.live.table,
-			Terminals: root.live.attached,
+			Terminals: terminalAttached{attached: root.live.attached},
 		},
 		root.feeds.publishing,
 	)

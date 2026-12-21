@@ -5,8 +5,9 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
 	"github.com/google/uuid"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/toolcall"
 )
 
 const (

@@ -3,8 +3,9 @@ package testkit_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 )
 
 func TestEnvironLookup(t *testing.T) {

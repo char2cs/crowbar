@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
-	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 )
 
 type runnerExec struct {

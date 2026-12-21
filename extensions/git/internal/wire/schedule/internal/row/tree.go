@@ -3,30 +3,31 @@ package row
 import (
 	"slices"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
-type Tree []folder.Folder
+type Tree []spec.Folder
 
 func (t Tree) ByID(id string) (
-	found folder.Folder,
+	found spec.Folder,
 	ok bool,
 ) {
-	at := slices.IndexFunc(t, func(candidate folder.Folder) bool { return candidate.ID == id })
+	at := slices.IndexFunc(t, func(candidate spec.Folder) bool { return candidate.ID == id })
 	if at < 0 {
-		return folder.Folder{}, false
+		return spec.Folder{}, false
 	}
 	return t[at], true
 }
 
 func (t Tree) ByKey(key string) (
-	found folder.Folder,
+	found spec.Folder,
 	ok bool,
 ) {
-	at := slices.IndexFunc(t, func(candidate folder.Folder) bool { return candidate.Spec.Key == key })
+	at := slices.IndexFunc(t, func(candidate spec.Folder) bool { return candidate.Spec.Key == key })
 	if at < 0 {
-		return folder.Folder{}, false
+		return spec.Folder{}, false
 	}
 	return t[at], true
 }

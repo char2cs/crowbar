@@ -4,11 +4,14 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -45,7 +48,7 @@ func (s *stopper) Stop(
 	}
 	shell, known := st.ShellOf(shellID)
 	if !known || !shell.Live() {
-		return fmt.Errorf("lifecycle: stop shell: %q is not a running shell of this thread: %w", shellID, model.ErrProblemConflict)
+		return fmt.Errorf("lifecycle: stop shell: %q is not a running shell of this thread: %w", shellID, problem.ErrConflict)
 	}
 	if shell.Stopping {
 		return nil
@@ -80,7 +83,7 @@ func markStopping(
 			return nil, nil
 		}
 		row, err := ledger.NewRow(ledger.KindShell, shell.TurnID, shell.Scope,
-			ledger.ShellBody{Phase: ledger.ShellStopping, ShellID: shellID})
+			session.ShellBody{Phase: session.ShellStopping, ShellID: shellID})
 		return []ledger.Row{row}, err
 	}
 }

@@ -4,10 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestNoticeFailer_ReleasesTheThreadLockAndSkipsAHeldOne(t *testing.T) {
@@ -17,12 +20,12 @@ func TestNoticeFailer_ReleasesTheThreadLockAndSkipsAHeldOne(t *testing.T) {
 	failer := agent.NewNoticeFailer(w.agent)
 	runner := model.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}
 
-	failer.FailTurn(t.Context(), runner, model.TerminalNotice{})
+	failer.FailTurn(t.Context(), runner, provider.TerminalNotice{})
 	unlock, err := stages.Live.Locks.Lock(t.Context(), "t1")
 	require.NoError(t, err)
 	cancelled, cancel := context.WithCancel(t.Context())
 	cancel()
-	failer.FailTurn(cancelled, runner, model.TerminalNotice{})
+	failer.FailTurn(cancelled, runner, provider.TerminalNotice{})
 	unlock()
 
 	relock, err := stages.Live.Locks.Lock(t.Context(), "t1")

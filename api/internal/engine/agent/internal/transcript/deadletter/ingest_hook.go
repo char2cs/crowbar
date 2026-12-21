@@ -6,8 +6,11 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -87,7 +90,7 @@ func (i *ingestHook) Hook(
 	if err != nil {
 		return IngestReply{}, i.refuse(ctx, call, chatID, reasonNoDescriptor, fmt.Errorf("transcript: resolve descriptor: %w", err))
 	}
-	if event == model.HookTelemetry {
+	if event == canonical.HookTelemetry {
 		return IngestReply{}, i.record(ctx, call, runner, func() error {
 			return i.deps.Turns.RecordTelemetry(ctx, runner, agent, raw, channel)
 		})

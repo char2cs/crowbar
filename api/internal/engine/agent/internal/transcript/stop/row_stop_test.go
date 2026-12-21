@@ -3,11 +3,19 @@ package stop_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
@@ -30,9 +38,9 @@ func TestMap_ATurnStopRecordsItsReplyWithItsEnd(
 		Diff:      []delta.RowDraftText{{TurnID: turnID, ID: turnID, Text: "+x"}},
 	}
 
-	rows, fx := c.Mapped(model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: "pt-1", Message: "streamed, finished", Effort: "high"}, s)
+	rows, fx := c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1", Message: "streamed, finished", Effort: "high"}, s)
 
-	require.Equal(t, []ledger.Kind{ledger.KindAssistantText, ledger.KindReasoning, ledger.KindTurnEnded}, mapfix.Kinds(rows))
+	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText, ledger.KindReasoning, modelledger.KindTurnEnded}, mapfix.Kinds(rows))
 	reply := mapfix.BodyOf[ledger.AssistantText](t, rows[0])
 	assert.Equal(t, "a1", reply.MessageID, "the reply is the turn's last message, recorded once")
 	assert.Equal(t, "streamed, finished", reply.Text)
@@ -63,7 +71,7 @@ func TestMap_ATurnsEndAbandonsTheAsksNothingElseHolds(
 			tc.before(c)
 			asks := raiseTwoAsks(t, c)
 
-			rows, _ := c.Mapped(model.CanonicalEvent{Kind: model.HookTurnStop}, mapfix.HooksSource())
+			rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookTurnStop}, mapfix.HooksSource())
 
 			assert.Equal(t, askIDsAt(asks, tc.closed), abandonedAskIDs(t, rows[:len(rows)-1]))
 		})
@@ -73,8 +81,8 @@ func TestMap_ATurnsEndAbandonsTheAsksNothingElseHolds(
 func startSubagentA(
 	c *mapfix.ChatRows,
 ) {
-	c.Mapped(model.CanonicalEvent{
-		Kind: model.HookSubagentPre, Subagent: &model.SubagentEvent{ID: "A", AgentType: "x"},
+	c.Mapped(canonical.Event{
+		Kind: canonical.HookSubagentPre, Subagent: &subagent.Event{ID: "A", AgentType: "x"},
 	}, mapfix.HooksSource())
 }
 
@@ -88,9 +96,9 @@ func raiseTwoAsks(
 	unheld := mapfix.HooksSource()
 	unheld.Answerable = false
 	for i, src := range []row.Source{mapfix.HooksSource(), unheld} {
-		c.Mapped(model.CanonicalEvent{
-			Kind:   model.HookPermission,
-			Choice: &model.ChoicePrompt{Kind: "tool_permission", ToolName: []string{"Bash", "Read"}[i]},
+		c.Mapped(canonical.Event{
+			Kind:   canonical.HookPermission,
+			Choice: &choice.Prompt{Kind: "tool_permission", ToolName: []string{"Bash", "Read"}[i]},
 		}, src)
 	}
 	asks = c.St.PendingAsks()
@@ -112,15 +120,15 @@ func askIDsAt(
 
 func abandonedAskIDs(
 	t *testing.T,
-	rows []ledger.Row,
+	rows []modelledger.Row,
 ) (
 	ids []string,
 ) {
 	t.Helper()
 	for _, r := range rows {
-		require.Equal(t, ledger.KindAskResolved, r.Kind)
-		assert.Equal(t, ledger.ResolutionAbandoned, mapfix.BodyOf[ledger.AskResolved](t, r).Resolution)
-		ids = append(ids, mapfix.BodyOf[ledger.AskResolved](t, r).AskID)
+		require.Equal(t, modelledger.KindAskResolved, r.Kind)
+		assert.Equal(t, ledger.ResolutionAbandoned, mapfix.BodyOf[session.AskResolved](t, r).Resolution)
+		ids = append(ids, mapfix.BodyOf[session.AskResolved](t, r).AskID)
 	}
 	return ids
 }
@@ -131,9 +139,9 @@ func TestMap_AnIdleEndsTheRunningTurn(
 	c := mapfix.LiveChatRows(t)
 	c.Typed("go")
 
-	rows, _ := c.Mapped(model.CanonicalEvent{Kind: model.HookIdle}, mapfix.HooksSource())
+	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookIdle}, mapfix.HooksSource())
 
-	require.Equal(t, []ledger.Kind{ledger.KindTurnEnded}, mapfix.Kinds(rows))
+	require.Equal(t, []modelledger.Kind{modelledger.KindTurnEnded}, mapfix.Kinds(rows))
 	assert.Equal(t, ledger.ReasonProviderIdle, mapfix.BodyOf[ledger.TurnEnded](t, rows[0]).Reason)
 }
 
@@ -142,13 +150,13 @@ func TestMap_AnIdleThatEndsTheTurnKeepsWhatItSaid(
 ) {
 	c := mapfix.LiveChatRows(t)
 	turnID := c.Typed("go")
-	c.Mapped(mapfix.Permission(model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash"}), mapfix.HooksSource())
+	c.Mapped(mapfix.Permission(choice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), mapfix.HooksSource())
 	s := mapfix.HooksSource()
 	s.Live = row.Unrecorded{Answers: []delta.RowDraftText{{TurnID: turnID, ID: "a1", Text: "streamed"}}}
 
-	rows, fx := c.Mapped(model.CanonicalEvent{Kind: model.HookIdle}, s)
+	rows, fx := c.Mapped(canonical.Event{Kind: canonical.HookIdle}, s)
 
-	require.Equal(t, []ledger.Kind{ledger.KindAssistantText, ledger.KindAskResolved, ledger.KindTurnEnded}, mapfix.Kinds(rows))
+	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText, modelledger.KindAskResolved, modelledger.KindTurnEnded}, mapfix.Kinds(rows))
 	assert.Equal(t, "streamed", mapfix.BodyOf[ledger.AssistantText](t, rows[0]).Text)
 	assert.Equal(t, turnID, fx.Ended)
 	assert.Empty(t, c.St.PendingAsks())
@@ -158,12 +166,12 @@ func TestMap_AnIdleWithNothingRunningEndsNoTurn(
 	t *testing.T,
 ) {
 	c := mapfix.LiveChatRows(t)
-	c.Commit(mapfix.CrowbarPrompt(t, "req-1", "hello", ledger.DeliveryRestart), mapfix.CrowbarPrompt(t, "req-2", "/context", ledger.DeliveryRestart))
-	c.Mapped(model.CanonicalEvent{Kind: model.HookCompactPre, TurnID: "compact-1"}, mapfix.HooksSource())
-	c.Mapped(model.CanonicalEvent{Kind: model.HookCompactPost, TurnID: "compact-1"}, mapfix.HooksSource())
+	c.Commit(mapfix.CrowbarPrompt(t, "req-1", "hello", prompt.DeliveryRestart), mapfix.CrowbarPrompt(t, "req-2", "/context", prompt.DeliveryRestart))
+	c.Mapped(canonical.Event{Kind: canonical.HookCompactPre, TurnID: "compact-1"}, mapfix.HooksSource())
+	c.Mapped(canonical.Event{Kind: canonical.HookCompactPost, TurnID: "compact-1"}, mapfix.HooksSource())
 	src := mapfix.HooksSource()
 	src.Channel = model.ChannelAPI
-	rows, fx := c.Mapped(model.CanonicalEvent{Kind: model.HookIdle}, src)
+	rows, fx := c.Mapped(canonical.Event{Kind: canonical.HookIdle}, src)
 	assert.Empty(t, rows)
 	assert.Empty(t, fx.Ended)
 	src = mapfix.HooksSource()
@@ -172,9 +180,9 @@ func TestMap_AnIdleWithNothingRunningEndsNoTurn(
 	) bool {
 		return text == "/context"
 	}
-	rows, _ = c.Mapped(model.CanonicalEvent{Kind: model.HookIdle}, src)
-	require.Equal(t, []ledger.Kind{ledger.KindPromptSettled, ledger.KindPromptSettled}, mapfix.Kinds(rows))
-	assert.Equal(t, []string{ledger.ReasonProviderBuiltin, ledger.ReasonNotAcknowledged}, []string{mapfix.BodyOf[ledger.PromptSettled](t, rows[0]).Reason, mapfix.BodyOf[ledger.PromptSettled](t, rows[1]).Reason})
+	rows, _ = c.Mapped(canonical.Event{Kind: canonical.HookIdle}, src)
+	require.Equal(t, []modelledger.Kind{ledger.KindPromptSettled, ledger.KindPromptSettled}, mapfix.Kinds(rows))
+	assert.Equal(t, []string{prompt.ReasonProviderBuiltin, ledger.ReasonNotAcknowledged}, []string{mapfix.BodyOf[ledger.PromptSettled](t, rows[0]).Reason, mapfix.BodyOf[ledger.PromptSettled](t, rows[1]).Reason})
 }
 
 func TestMap_ALateTurnStopIsWrittenToItsTurn(
@@ -182,13 +190,13 @@ func TestMap_ALateTurnStopIsWrittenToItsTurn(
 ) {
 	c := mapfix.LiveChatRows(t)
 	turnID := c.Typed("go")
-	c.Mapped(model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: "pt-1"}, mapfix.HooksSource())
+	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1"}, mapfix.HooksSource())
 	s := mapfix.HooksSource()
 	s.Live.Answers = []delta.RowDraftText{{TurnID: turnID, ID: "a1", Text: "the whole final answer"}}
 
-	rows, fx := c.Mapped(model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: "pt-1", Message: "late"}, s)
+	rows, fx := c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1", Message: "late"}, s)
 
-	require.Equal(t, []ledger.Kind{ledger.KindAssistantText}, mapfix.Kinds(rows))
+	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText}, mapfix.Kinds(rows))
 	assert.Equal(t, turnID, rows[0].TurnID)
 	assert.Equal(t, "the whole final answer", mapfix.BodyOf[ledger.AssistantText](t, rows[0]).Text)
 	assert.Equal(t, turnID, fx.Ended)

@@ -3,16 +3,17 @@ package native_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestNativeDetachDetach(t *testing.T) {
 	tests := []detachCase{
 		{name: "returns to the api", wantReconnect: true, wantSurface: model.SurfaceChat},
-		{name: "a turn runs", busy: true, wantErr: thread.ErrBusy, wantSurface: model.SurfaceTerminal},
+		{name: "a turn runs", busy: true, wantErr: record.ErrBusy, wantSurface: model.SurfaceTerminal},
 		{name: "runner is ending", ending: true, wantSurface: model.SurfaceTerminal},
 	}
 	for _, tc := range tests {

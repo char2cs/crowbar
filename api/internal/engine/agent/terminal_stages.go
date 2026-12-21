@@ -2,12 +2,12 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed"
 )
 
 type terminalStages struct {
 	bracketedPaste halt.StopBracketedPaste
-	screens        *prompt.TerminalScreens
+	screens        typed.Screens
 }
 
 func newTerminalStages(
@@ -15,6 +15,6 @@ func newTerminalStages(
 ) terminalStages {
 	return terminalStages{
 		bracketedPaste: halt.NewStopBracketedPaste(ports.TerminalScreen),
-		screens:        prompt.NewTerminalScreens(ports.TerminalScreen),
+		screens:        typed.NewScreens(ports.TerminalScreen),
 	}
 }

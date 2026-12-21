@@ -6,6 +6,9 @@ import (
 	"slices"
 	"testing"
 
+	intake "github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
+	panel "github.com/char2cs/crowbar/extensions/git/internal/provision/panel"
+
 	"go.bytecodealliance.org/cm"
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
@@ -24,7 +27,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
-	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -58,12 +61,12 @@ type hostFolders struct {
 }
 
 func (f hostFolders) List(space string) (
-	stored []store.Stored,
+	stored []store.Entry,
 	err error,
 ) {
 	listed, err := f.host.Folders.List(space)
 	for _, entry := range listed {
-		stored = append(stored, store.Stored{ID: entry.ID, Rev: entry.Rev, Spec: folderSpec(entry.Spec)})
+		stored = append(stored, store.Entry{ID: entry.ID, Rev: entry.Rev, Spec: folderSpec(entry.Spec)})
 	}
 	return stored, err
 }
@@ -73,14 +76,14 @@ func (f hostFolders) Upsert(
 	spec record.Spec,
 	rev uint64,
 ) (
-	stored store.Stored,
+	stored store.Entry,
 	err error,
 ) {
 	upserted, err := f.host.Folders.Upsert(fakeSpec(space, spec), &rev)
 	if err != nil {
-		return store.Stored{}, err
+		return store.Entry{}, err
 	}
-	return store.Stored{ID: upserted.ID, Rev: upserted.Rev, Spec: spec}, nil
+	return store.Entry{ID: upserted.ID, Rev: upserted.Rev, Spec: spec}, nil
 }
 
 func (f hostFolders) AllocatePath(
@@ -93,7 +96,7 @@ func (f hostFolders) AllocatePath(
 	return f.host.Folders.AllocatePath(space, hint)
 }
 
-func folderSpec(spec folder.FolderSpec) record.Spec {
+func folderSpec(spec folder.Spec) record.Spec {
 	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
@@ -114,8 +117,8 @@ func folderSpec(spec folder.FolderSpec) record.Spec {
 func fakeSpec(
 	space string,
 	spec record.Spec,
-) folder.FolderSpec {
-	return folder.FolderSpec{
+) folder.Spec {
+	return folder.Spec{
 		SpaceID: space,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
@@ -128,7 +131,7 @@ func fakeSpec(
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     folder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     folder.State{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }
@@ -183,12 +186,12 @@ func operationPort(host *fake.Host) *hostoperation.Port {
 }
 
 type recordingImporter struct {
-	requests []provision.ImportRequest
+	requests []intake.ImportRequest
 }
 
 func (i *recordingImporter) Import(
 	_ invocation.Call,
-	request provision.ImportRequest,
+	request intake.ImportRequest,
 ) (
 	key string,
 	err error,
@@ -272,7 +275,7 @@ func (r *rig) createdFolder(result answer.ActionResult) folder.Folder {
 
 func TestNewThreadOnANewBranchProvisionsTheWorktree(t *testing.T) {
 	r := newRig(t)
-	result, err := r.service.Actions()[provision.ActionNewThread](r.call(), `{"where":"new-branch","name":"feat/x"}`)
+	result, err := r.service.Actions()[panel.SubmitAction](r.call(), `{"where":"new-branch","name":"feat/x"}`)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
@@ -297,7 +300,7 @@ func TestNewThreadOnANewBranchProvisionsTheWorktree(t *testing.T) {
 
 func TestNewThreadOnAnExistingBranchFailsTheOperation(t *testing.T) {
 	r := newRig(t)
-	_, err := r.service.Actions()[provision.ActionNewThread](r.call(), `{"where":"new-branch","name":"main"}`)
+	_, err := r.service.Actions()[panel.SubmitAction](r.call(), `{"where":"new-branch","name":"main"}`)
 	var failure problem.Error
 	if !errors.As(err, &failure) {
 		t.Fatalf("err = %v", err)
@@ -325,11 +328,11 @@ func TestNewThreadOnAnExistingBranchFailsTheOperation(t *testing.T) {
 
 func TestNewThreadImportGoesToTheImporter(t *testing.T) {
 	r := newRig(t)
-	result, err := r.service.Actions()[provision.ActionNewThread](r.call(), `{"where":"import","remote":"feature/tax","lock":true}`)
+	result, err := r.service.Actions()[panel.SubmitAction](r.call(), `{"where":"import","remote":"feature/tax","lock":true}`)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
-	if len(r.importer.requests) != 1 || r.importer.requests[0] != (provision.ImportRequest{Branch: "feature/tax", Lock: true}) {
+	if len(r.importer.requests) != 1 || r.importer.requests[0] != (intake.ImportRequest{Branch: "feature/tax", Lock: true}) {
 		t.Fatalf("requests = %+v", r.importer.requests)
 	}
 	if result.Value != `{"folder":"imported"}` {

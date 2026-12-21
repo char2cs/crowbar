@@ -2,6 +2,7 @@ package look_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -13,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
@@ -63,10 +64,11 @@ func TestShellChecksNeedAShellAndASnapshot(t *testing.T) {
 }
 
 func TestShellChecksReportASnapshotFailure(t *testing.T) {
+	errBoom := errors.New("boom")
 	r := fakerig.New()
-	r.FailOn["snapshot"] = boom.Err
+	r.FailOn["snapshot"] = errBoom
 	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{Shell: &gesture.ShellCheck{ID: "x"}}})
-	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), boom.Err)
+	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), errBoom)
 }
 
 func TestShellChecksWaitForTheElementUntilTheDeadline(t *testing.T) {

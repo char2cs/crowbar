@@ -29,18 +29,18 @@ type RunnerExitHandler interface {
 
 type runnerExitHandler struct {
 	reconcile Reconcile
-	live      *live.RunnerLive
+	live      live.RunnerLive
 	locks     hookdep.Locker
 	dirs      runner.Dirs
-	conns     *live.RunnerConns
+	conns     live.RunnerConns
 }
 
 func NewRunnerExitHandler(
 	reconcile Reconcile,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	locks hookdep.Locker,
 	dirs runner.Dirs,
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 ) RunnerExitHandler {
 	return &runnerExitHandler{reconcile: reconcile, live: live, locks: locks, dirs: dirs, conns: conns}
 }

@@ -1,9 +1,10 @@
 package tile_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"slices"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/tile"
 )
@@ -23,7 +24,7 @@ func TestTileLabel(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			expect.Equal(t, tile.TileOf(tc.in).Label, tc.want)
+			expect.Equal(t, tile.Of(tc.in).Label, tc.want)
 		})
 	}
 }
@@ -33,13 +34,13 @@ func TestTileColor(t *testing.T) {
 		"avatar-rose", "avatar-amber", "avatar-emerald", "avatar-cyan",
 		"avatar-indigo", "avatar-violet", "avatar-slate", "avatar-pink",
 	}
-	expect.Equal(t, tile.TileOf("").Color, "avatar-violet")
+	expect.Equal(t, tile.Of("").Color, "avatar-violet")
 	names := []string{"crowbar", "rabbyte", "app", "api", "docs", "web", "core", "tools", "x"}
 	seen := map[string]bool{}
 	for _, name := range names {
-		color := tile.TileOf(name).Color
+		color := tile.Of(name).Color
 		expect.Equal(t, slices.Contains(palette, color), true)
-		expect.Equal(t, tile.TileOf(name).Color, color)
+		expect.Equal(t, tile.Of(name).Color, color)
 		seen[color] = true
 	}
 	expect.Equal(t, len(seen) > 1, true)

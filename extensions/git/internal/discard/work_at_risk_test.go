@@ -17,7 +17,7 @@ type countCase struct {
 	request   discardrequest.CountRequest
 	want      risk.Risk
 	wantErr   func(*testing.T, error)
-	wantRisks []risk.RiskQuery
+	wantRisks []risk.Query
 }
 
 func seedCounts(w *world) {
@@ -36,7 +36,7 @@ func TestWorkAtRiskCountsEachVariant(t *testing.T) {
 			setup:   seedCounts,
 			request: discardrequest.CountRequest{Space: space, Key: aKey},
 			want:    risk.Risk{UncommittedFiles: 3, UnmergedCommits: 1},
-			wantRisks: []risk.RiskQuery{
+			wantRisks: []risk.Query{
 				{Repo: "/r", Worktree: "/crowbar/b", Forced: true},
 				{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
 				{Repo: "/r", Worktree: "/crowbar/a", Forced: true},
@@ -47,7 +47,7 @@ func TestWorkAtRiskCountsEachVariant(t *testing.T) {
 			setup:   seedCounts,
 			request: discardrequest.CountRequest{Space: space, Key: aKey, DropBranch: true},
 			want:    risk.Risk{UncommittedFiles: 3, UnmergedCommits: 4},
-			wantRisks: []risk.RiskQuery{
+			wantRisks: []risk.Query{
 				{Repo: "/r", Worktree: "/crowbar/b", Forced: true},
 				{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
 				{Repo: "/r", Worktree: "/crowbar/a", Forced: true, DropBranch: "feat/a"},
@@ -58,7 +58,7 @@ func TestWorkAtRiskCountsEachVariant(t *testing.T) {
 			setup:   seedCounts,
 			request: discardrequest.CountRequest{Space: space, Key: repoKey, DropBranch: true},
 			want:    risk.Risk{UncommittedFiles: 10, UnmergedCommits: 6},
-			wantRisks: []risk.RiskQuery{
+			wantRisks: []risk.Query{
 				{Repo: "/r", Worktree: "/crowbar/b", Forced: true},
 				{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
 				{Repo: "/r", Worktree: "/crowbar/l"},
@@ -88,7 +88,7 @@ func TestWorkAtRiskCountsEachVariant(t *testing.T) {
 			setup:     failing("risks"),
 			request:   discardrequest.CountRequest{Space: space, Key: bKey},
 			wantErr:   requireIs(errBoom),
-			wantRisks: []risk.RiskQuery{{Repo: "/r", Worktree: "/crowbar/b", Forced: true}},
+			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/b", Forced: true}},
 		},
 		{
 			name:    "a failing listing",
@@ -128,7 +128,7 @@ func TestDiscardRefusesWithTheSummedWorkAtRisk(t *testing.T) {
 			setup:     failing("risks"),
 			request:   request(aKey),
 			wantErr:   requireIs(errBoom),
-			wantRisks: []risk.RiskQuery{bQuery()},
+			wantRisks: []risk.Query{bQuery()},
 		},
 	}
 	for _, tc := range cases {

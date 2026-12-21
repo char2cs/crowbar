@@ -3,7 +3,7 @@ package folder
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
 )
 
@@ -16,22 +16,22 @@ func NewListing(index store.Index) Listing {
 }
 
 func (l Listing) List(space string) (
-	stored []folderstore.Stored,
+	stored []folderstore.Entry,
 	err error,
 ) {
 	listed, err := l.index.List(space)
 	if err != nil {
 		return nil, err
 	}
-	stored = make([]folderstore.Stored, 0, len(listed))
+	stored = make([]folderstore.Entry, 0, len(listed))
 	for _, entry := range listed {
 		stored = append(stored, storedOf(entry))
 	}
 	return stored, nil
 }
 
-func storedOf(listed domainfolder.Folder) folderstore.Stored {
-	return folderstore.Stored{
+func storedOf(listed spec.Folder) folderstore.Entry {
+	return folderstore.Entry{
 		ID:       listed.ID,
 		Rev:      listed.Rev,
 		Detached: listed.Detached,
@@ -39,20 +39,20 @@ func storedOf(listed domainfolder.Folder) folderstore.Stored {
 	}
 }
 
-func specOf(spec domainfolder.Spec) record.Spec {
+func specOf(folderSpec spec.Spec) record.Spec {
 	return record.Spec{
-		Key:    spec.Key,
-		Parent: spec.Parent,
-		Path:   spec.Path,
+		Key:    folderSpec.Key,
+		Parent: folderSpec.Parent,
+		Path:   folderSpec.Path,
 		Style: record.Style{
-			Icon:      spec.Style.Icon,
-			Font:      record.Font(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: record.TitleFrom(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+			Icon:      folderSpec.Style.Icon,
+			Font:      record.Font(folderSpec.Style.Font),
+			Label:     folderSpec.Style.Label,
+			Subtext:   folderSpec.Style.Subtext,
+			TitleFrom: record.TitleFrom(folderSpec.Style.TitleFrom),
+			View:      folderSpec.Style.View,
 		},
-		State:     record.State{Phase: record.Phase(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     record.State{Phase: record.Phase(folderSpec.State.Phase), Detail: folderSpec.State.Detail},
+		ForThread: folderSpec.ForThread,
 	}
 }

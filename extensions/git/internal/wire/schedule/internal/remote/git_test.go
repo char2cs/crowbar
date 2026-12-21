@@ -6,10 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
+	remote "github.com/char2cs/crowbar/extensions/git/internal/schedule/remote"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/schedule"
 )
 
@@ -33,8 +32,8 @@ func TestGitFetchUpdatesTheBranchWithTheFetchTimeout(t *testing.T) {
 		t.Fatalf("Fetch: %v", err)
 	}
 	got := runner.requests[0]
-	rig.RequireEqual(t, [3]string{got.Template, got.Cwd, strings.Join(got.Args, " ")}, [3]string{"git", "/wt", "fetch origin feat"})
-	rig.RequireEqual(t, got.Timeout, 3*time.Minute)
+	requireEqual(t, [3]string{got.Template, got.Cwd, strings.Join(got.Args, " ")}, [3]string{"git", "/wt", "fetch origin feat"})
+	requireEqual(t, got.Timeout, 3*time.Minute)
 }
 
 type fetchFailure struct {
@@ -65,7 +64,7 @@ func TestGitFastForwardMergesOnlyFastForwards(t *testing.T) {
 	if err := wire.NewDeps(wire.Ports{Runner: runner}).Git.FastForward("/wt", "origin/main"); err != nil {
 		t.Fatalf("FastForward: %v", err)
 	}
-	rig.RequireEqual(t, strings.Join(runner.requests[0].Args, " "), "merge --ff-only origin/main")
+	requireEqual(t, strings.Join(runner.requests[0].Args, " "), "merge --ff-only origin/main")
 }
 
 type dirtyCase struct {
@@ -77,9 +76,9 @@ type dirtyCase struct {
 func (tc dirtyCase) run() func(t *testing.T) {
 	return func(t *testing.T) {
 		err := wire.NewDeps(wire.Ports{Runner: &scriptedRunner{result: tc.result}}).Git.FastForward("/wt", "origin/main")
-		var dirty schedule.DirtyTreeError
-		rig.RequireEqual(t, errors.As(err, &dirty), tc.wantDirty)
-		rig.RequireEqual(t, err != nil, true)
+		var dirty remote.DirtyTreeError
+		requireEqual(t, errors.As(err, &dirty), tc.wantDirty)
+		requireEqual(t, err != nil, true)
 	}
 }
 
@@ -91,5 +90,16 @@ func TestGitFastForwardNamesADirtyTree(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run())
+	}
+}
+
+func requireEqual[T comparable](
+	t *testing.T,
+	got T,
+	want T,
+) {
+	t.Helper()
+	if got != want {
+		t.Fatalf("got %v, want %v", got, want)
 	}
 }

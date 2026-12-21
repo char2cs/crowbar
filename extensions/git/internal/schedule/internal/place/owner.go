@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pull"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/row"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 )
 
 type owner struct {
@@ -12,7 +12,7 @@ type owner struct {
 	all    []row.Folder
 }
 
-func (s *Placer) ownerOf(
+func (s *Place) ownerOf(
 	space string,
 	thread string,
 ) (

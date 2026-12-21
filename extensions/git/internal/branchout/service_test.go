@@ -54,8 +54,8 @@ func newRig(t *testing.T) (r *rig) {
 	repo := fake.NewRepo(t)
 	host := fake.NewHost(t.TempDir())
 	git := &execGit{exec: repo.Process()}
-	turn := turn.TurnInfo{ID: turnID}
-	host.Threads.Seed(thread.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
+	turn := turn.Info{ID: turnID}
+	host.Threads.Seed(thread.Info{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
 	r = &rig{
 		t:         t,
 		repo:      repo,
@@ -123,12 +123,12 @@ func (r *rig) worktree() (
 	path = r.path("old")
 	r.repo.Git("worktree", "add", path, "-b", oldBranch)
 	key = repoPrefix + r.repo.Dir() + worktreeMark + path
-	spec := fakefolder.FolderSpec{
+	spec := fakefolder.Spec{
 		SpaceID: spaceID,
 		Key:     key,
 		Path:    &path,
 		Style:   fakefolder.Style{Font: "text", Label: oldBranch, TitleFrom: "thread"},
-		State:   fakefolder.FolderState{Phase: fakefolder.PhaseReady},
+		State:   fakefolder.State{Phase: fakefolder.PhaseReady},
 	}
 	if _, err := r.host.Folders.Upsert(spec, nil); err != nil {
 		r.t.Fatalf("seed: %v", err)
@@ -139,7 +139,7 @@ func (r *rig) worktree() (
 func (r *rig) drawThreadAsFolder() {
 	r.t.Helper()
 	thread := threadID
-	spec := fakefolder.FolderSpec{SpaceID: spaceID, Key: r.repoKey(), ForThread: &thread}
+	spec := fakefolder.Spec{SpaceID: spaceID, Key: r.repoKey(), ForThread: &thread}
 	if _, err := r.host.Folders.Upsert(spec, nil); err != nil {
 		r.t.Fatalf("seed: %v", err)
 	}

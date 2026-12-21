@@ -15,11 +15,11 @@ const (
 )
 
 func qualified(
-	kind string,
+	class string,
 	name string,
 	field string,
 ) string {
-	return kind + NamePart + name + NamePart + field
+	return class + NamePart + name + NamePart + field
 }
 
 func SpacePath(name string) string { return qualified(spacePart, name, pathPart) }

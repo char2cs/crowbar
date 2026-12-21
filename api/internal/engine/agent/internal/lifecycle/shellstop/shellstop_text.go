@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const shellStopEvent = "shell_stop"
@@ -26,13 +28,13 @@ type Text interface {
 type text struct {
 	capabilities capability.CapabilitiesContext
 	calls        invoke.CapabilitiesCalls
-	live         *live.RunnerLive
+	live         live.RunnerLive
 }
 
 func NewText(
 	capabilities capability.CapabilitiesContext,
 	calls invoke.CapabilitiesCalls,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 ) Text {
 	return &text{capabilities: capabilities, calls: calls, live: live}
 }
@@ -53,17 +55,17 @@ func (s *text) Of(
 		return "", invoke.ErrShellStopOffSurface
 	}
 	if _, running := s.live.ByThread(threadID); !running {
-		return "", fmt.Errorf("lifecycle: stop shell: the thread has no live agent to ask: %w", model.ErrProblemConflict)
+		return "", fmt.Errorf("lifecycle: stop shell: the thread has no live agent to ask: %w", problem.ErrConflict)
 	}
 	wire, payload, ok := s.calls.OutboundCall(view.Descriptor, shellStopEvent, map[string]string{
 		invoke.SessionIDKey: threadID,
 		invoke.ShellIDKey:   shellID,
 	})
 	if !ok {
-		return "", fmt.Errorf("lifecycle: stop shell: the provider declares no way to end a shell: %w", model.ErrProblemNotFound)
+		return "", fmt.Errorf("lifecycle: stop shell: the provider declares no way to end a shell: %w", problem.ErrNotFound)
 	}
 	if wire != invoke.PromptWire || payload[invoke.TextKey] == "" {
-		return "", fmt.Errorf("lifecycle: stop shell: shell_stop must be a prompt with text: %w", model.ErrProblemInvalidArgument)
+		return "", fmt.Errorf("lifecycle: stop shell: shell_stop must be a prompt with text: %w", problem.ErrInvalidArgument)
 	}
 	return payload[invoke.TextKey], nil
 }

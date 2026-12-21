@@ -3,12 +3,13 @@ package discovery
 import (
 	"net/http"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/manifestfetch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelcatalog"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelprobe"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/slashprobe"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -48,7 +49,7 @@ func NewInventory(
 }
 
 func NewManifestFetch(
-	prefs port.Store[model.ManifestSetting, string],
+	prefs port.Store[selection.ManifestSetting, string],
 ) *ManifestFetch {
 	return manifestfetch.NewFetch(prefs)
 }

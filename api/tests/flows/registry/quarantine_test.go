@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
-	"github.com/char2cs/crowbar/api/tests/flows/registry/hold"
+	"github.com/char2cs/crowbar/api/tests/flows/registry/entry"
 )
 
 const quarantineSource = `holds:
@@ -41,8 +41,8 @@ func TestLoadQuarantine(t *testing.T) {
 	}{
 		{name: "empty", source: "holds: []\n"},
 		{name: "one hold", source: quarantineSource},
-		{name: "no issue link", source: "holds:\n  - id: UF-THR-03\n    since: 2026-12-01\n    expires: 2026-12-10\n", wantErr: hold.ErrInvalidIssue},
-		{name: "more than fourteen days", source: "holds:\n  - id: UF-THR-03\n    issue: https://example.com/issues/1\n    since: 2026-12-01\n    expires: 2027-01-30\n", wantErr: hold.ErrInvalidWindow},
+		{name: "no issue link", source: "holds:\n  - id: UF-THR-03\n    since: 2026-12-01\n    expires: 2026-12-10\n", wantErr: entry.ErrInvalidIssue},
+		{name: "more than fourteen days", source: "holds:\n  - id: UF-THR-03\n    issue: https://example.com/issues/1\n    since: 2026-12-01\n    expires: 2027-01-30\n", wantErr: entry.ErrInvalidWindow},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -67,7 +67,7 @@ func TestQuarantineCheck(t *testing.T) {
 		wantErr error
 	}{
 		{name: "active", source: quarantineSource, now: quarantineStart().AddDate(0, 0, 2)},
-		{name: "expired", source: quarantineSource, now: quarantineStart().AddDate(0, 0, 10), wantErr: hold.ErrQuarantineExpired},
+		{name: "expired", source: quarantineSource, now: quarantineStart().AddDate(0, 0, 10), wantErr: entry.ErrQuarantineExpired},
 		{
 			name:    "unknown flow",
 			source:  "holds:\n  - id: UF-THR-99\n    issue: https://example.com/issues/1\n    since: 2026-12-01\n    expires: 2026-12-10\n",

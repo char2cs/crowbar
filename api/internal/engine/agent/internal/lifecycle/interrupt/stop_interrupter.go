@@ -4,11 +4,12 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/haltdep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -23,7 +24,7 @@ type StopInterrupter interface {
 }
 
 type stopInterrupter struct {
-	conns       *live.RunnerConns
+	conns       live.RunnerConns
 	descriptors spawnport.SpawnDescriptors
 	calls       invoke.CapabilitiesCalls
 	terminal    port.Terminal
@@ -31,7 +32,7 @@ type stopInterrupter struct {
 }
 
 func NewStopInterrupter(
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 	descriptors spawnport.SpawnDescriptors,
 	calls invoke.CapabilitiesCalls,
 	terminal port.Terminal,

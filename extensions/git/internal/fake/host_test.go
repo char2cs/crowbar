@@ -50,7 +50,7 @@ func TestHostThreadsResolveFolders(t *testing.T) {
 	host := fake.NewHost(t.TempDir())
 	folder, err := host.Folders.Upsert(expect.RepoSpec("s1", "wt:/a"), nil)
 	expect.NoError(t, err)
-	id, err := host.Threads.Create(thread.ThreadSpec{SpaceID: "s1", Folder: "wt:/a"})
+	id, err := host.Threads.Create(thread.Spec{SpaceID: "s1", Folder: "wt:/a"})
 	expect.NoError(t, err)
 	info, err := host.Threads.Get(id)
 	expect.NoError(t, err)

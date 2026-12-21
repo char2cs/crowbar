@@ -1,14 +1,12 @@
 package agent
 
-import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-)
+import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
 
 func newTermwait(
 	ports Ports,
 	root *stages,
-) *prompt.Termwait {
-	return prompt.NewTermwait(prompt.TermwaitDeps{
+) termwait.Watcher {
+	return termwait.NewWatcher(termwait.Deps{
 		Runners:   root.live.table,
 		Ledger:    ports.Ledger,
 		Screens:   ports.TerminalScreen,

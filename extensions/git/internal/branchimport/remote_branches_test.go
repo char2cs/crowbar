@@ -4,11 +4,12 @@ import (
 	"slices"
 	"testing"
 
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type listed struct {
@@ -113,7 +114,7 @@ func TestActionsAreRouted(t *testing.T) {
 func TestRoutedDetachRunsTheDetach(t *testing.T) {
 	w := newWorld()
 	w.hold(heldKey, record.State{Phase: record.PhaseFailed, Detail: "held"})
-	w.holders[feature] = worktree.Holder{Kind: worktree.HeldByExternal, Path: heldInOne}
+	w.holders[feature] = checkout.Holder{Kind: checkout.HeldByExternal, Path: heldInOne}
 	if _, err := w.service().Actions()["git.detach"](call(heldKey), ""); err != nil {
 		t.Fatalf("detach: %v", err)
 	}

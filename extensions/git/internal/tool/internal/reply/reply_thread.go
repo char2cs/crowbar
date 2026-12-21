@@ -5,8 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/anchor"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 )
 
 const (
@@ -25,7 +24,7 @@ func (s *Replier) Handle(
 	if err != nil {
 		return answer.ToolOutcome{}, err
 	}
-	if err = anchor.CheckBody(invoke.NameReply, in.Body); err != nil {
+	if err = invoke.CheckBody(invoke.NameReply, in.Body); err != nil {
 		return answer.ToolOutcome{}, err
 	}
 	if err = s.deps.Writer.Reply(invoke.OwnerOf(call), in.ThreadID, invoke.CommentBy(call, in.Body)); err != nil {

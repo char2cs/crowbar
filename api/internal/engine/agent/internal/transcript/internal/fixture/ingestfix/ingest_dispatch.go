@@ -4,11 +4,14 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
 )
 
 func (f *IngestFixture) DispatchRaw(
 	t *testing.T,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	raw []byte,
 	channel model.Channel,
 ) (
@@ -24,9 +27,9 @@ func ToolPre(
 	kind string,
 	target string,
 	cwd string,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{
-		Kind: model.HookToolPre,
-		Tool: &model.ToolEvent{Kind: kind, Target: target, Cwd: cwd},
+) canonical.Event {
+	return canonical.Event{
+		Kind: canonical.HookToolPre,
+		Tool: &tool.Event{Kind: kind, Target: target, Cwd: cwd},
 	}
 }

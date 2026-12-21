@@ -3,9 +3,9 @@ package row_test
 import (
 	"testing"
 
+	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
 )
 
 type lookupCase struct {
@@ -15,26 +15,26 @@ type lookupCase struct {
 	want string
 }
 
-func (tc lookupCase) run(r *rig.Rig) func(t *testing.T) {
+func (tc lookupCase) run(r *rig) func(t *testing.T) {
 	return func(t *testing.T) {
-		r.Seed(tc.key, "", tc.path, "")
-		listed, err := r.Deps().Folders.List(rig.SpaceID)
+		r.seed(tc.key, "", tc.path, "")
+		listed, err := r.deps().Folders.List(spaceID)
 		if err != nil {
 			t.Fatalf("List: %v", err)
 		}
-		rig.RequireEqual(t, branchOf(listed, tc.key), tc.want)
+		requireEqual(t, branchOf(listed, tc.key), tc.want)
 	}
 }
 
 func TestLookupFindsTheBranchOfACheckoutByPath(t *testing.T) {
-	r := rig.New(t)
-	_, path := r.Branch(rig.FeatBranch, r.RepoKey())
+	r := newRig(t)
+	_, path := r.addBranch(r.repoKey())
 	cases := []lookupCase{
-		{"repo root", r.RepoKey(), r.Repo.Dir(), rig.MainBranch},
-		{"worktree", owner.WorktreeKey(r.Repo.Dir(), path), path, rig.FeatBranch},
-		{"placeholder", owner.BranchKey(r.Repo.Dir(), "held"), "", "held"},
-		{"no path", owner.WorktreeKey(r.Repo.Dir(), "/unplaced"), "", ""},
-		{"unknown checkout", owner.WorktreeKey(r.Repo.Dir(), "/elsewhere"), "/elsewhere", ""},
+		{"repo root", r.repoKey(), r.repo.Dir(), mainBranch},
+		{"worktree", owner.WorktreeKey(r.repo.Dir(), path), path, featBranch},
+		{"placeholder", owner.BranchKey(r.repo.Dir(), "held"), "", "held"},
+		{"no path", owner.WorktreeKey(r.repo.Dir(), "/unplaced"), "", ""},
+		{"unknown checkout", owner.WorktreeKey(r.repo.Dir(), "/elsewhere"), "/elsewhere", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run(r))
@@ -42,15 +42,15 @@ func TestLookupFindsTheBranchOfACheckoutByPath(t *testing.T) {
 }
 
 func TestLookupFailsWhenTheWorktreesCannotBeListed(t *testing.T) {
-	r := rig.New(t)
-	r.Seed(owner.WorktreeKey("/missing", "/w"), "", "/w", "")
-	if _, err := r.Deps().Folders.List(rig.SpaceID); err == nil {
+	r := newRig(t)
+	r.seed(owner.WorktreeKey("/missing", "/w"), "", "/w", "")
+	if _, err := r.deps().Folders.List(spaceID); err == nil {
 		t.Fatal("List ignored a worktree listing failure")
 	}
 }
 
 func branchOf(
-	listed []schedule.Folder,
+	listed []row.Folder,
 	key string,
 ) string {
 	for _, entry := range listed {

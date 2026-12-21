@@ -7,9 +7,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/render"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 const (
@@ -18,7 +18,7 @@ const (
 	noThread   = "no review thread "
 )
 
-func (s *Lister) Handle(
+func (s *List) Handle(
 	call invocation.Call,
 	raw string,
 ) (
@@ -37,8 +37,8 @@ func (s *Lister) Handle(
 		return singleThread(threads, in.ThreadID)
 	}
 	if !in.IncludeResolved {
-		threads = slices.DeleteFunc(slices.Clone(threads), func(thread thread.Thread) bool {
-			return thread.IsResolved
+		threads = slices.DeleteFunc(slices.Clone(threads), func(item thread.Thread) bool {
+			return item.IsResolved
 		})
 	}
 	return invoke.Done(pageOfThreads(threads, in)), nil
@@ -51,12 +51,12 @@ func pageOfThreads(
 	page := invoke.ForwardWindow(len(threads), in.Offset, in.Limit, invoke.DefaultThreadPage, invoke.MaxThreadPage)
 	note := invoke.ForwardNote("threads", invoke.NameList, page)
 	if page.Total == 0 {
-		return render.RenderThreads(nil)
+		return render.Threads(nil)
 	}
 	if page.Empty() {
 		return note
 	}
-	return note + render.RenderThreads(threads[page.Start:page.End])
+	return note + render.Threads(threads[page.Start:page.End])
 }
 
 func singleThread(
@@ -66,12 +66,12 @@ func singleThread(
 	outcome answer.ToolOutcome,
 	err error,
 ) {
-	index := slices.IndexFunc(threads, func(thread thread.Thread) bool {
-		return thread.ID == id
+	index := slices.IndexFunc(threads, func(item thread.Thread) bool {
+		return item.ID == id
 	})
 	if index < 0 {
 		return answer.ToolOutcome{}, problem.Error{Kind: problem.KindNotFound, Message: noThread + id}
 	}
-	thread := threads[index]
-	return invoke.Done(fmt.Sprintf(oneThread, thread.ID, len(thread.Messages)) + render.RenderThread(thread)), nil
+	item := threads[index]
+	return invoke.Done(fmt.Sprintf(oneThread, item.ID, len(item.Messages)) + render.Thread(item)), nil
 }

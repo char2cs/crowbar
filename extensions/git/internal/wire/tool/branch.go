@@ -1,10 +1,10 @@
 package tool
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/tool"
+	port "github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 )
 
 type Branch interface {
-	tool.BranchOuter
-	tool.BranchRenamer
+	port.BranchOuter
+	port.BranchRenamer
 }

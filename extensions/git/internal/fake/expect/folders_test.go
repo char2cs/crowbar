@@ -9,7 +9,8 @@ import (
 
 func TestRepoSpecIsAReadyFolderLabelledByItsKey(t *testing.T) {
 	spec := expect.RepoSpec("s1", "repo:/r")
-	if spec.SpaceID != "s1" || spec.Style.Label != "repo:/r" || spec.State.Phase != folder.PhaseReady {
+	failed := spec.SpaceID != "s1" || spec.Style.Label != "repo:/r" || spec.State.Phase != folder.PhaseReady
+	if failed {
 		t.Fatalf("spec = %+v", spec)
 	}
 }

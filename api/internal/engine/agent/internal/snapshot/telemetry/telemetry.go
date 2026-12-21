@@ -6,20 +6,19 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	modeltelemetry "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 )
 
 type Telemetry interface {
 	Set(
 		ctx context.Context,
 		threadID string,
-		report thread.AliasModelTelemetry,
+		report modeltelemetry.Telemetry,
 	)
 	Get(
 		threadID string,
 	) (
-		thread.AliasModelTelemetry,
+		modeltelemetry.Telemetry,
 		bool,
 	)
 	Forget(
@@ -30,7 +29,7 @@ type Telemetry interface {
 
 type telemetry struct {
 	mu      sync.RWMutex
-	reports map[string]thread.AliasModelTelemetry
+	reports map[string]modeltelemetry.Telemetry
 	persist Persistence
 }
 
@@ -40,14 +39,14 @@ func NewTelemetry(
 ) (
 	t Telemetry,
 ) {
-	impl := &telemetry{reports: map[string]thread.AliasModelTelemetry{}, persist: persist}
+	impl := &telemetry{reports: map[string]modeltelemetry.Telemetry{}, persist: persist}
 	rows, err := persist.FindAll(ctx)
 	if err != nil {
 		slog.ErrorContext(ctx, "snapshot: telemetry hydrate", "err", err)
 		return impl
 	}
 	for _, row := range rows {
-		var report thread.AliasModelTelemetry
+		var report modeltelemetry.Telemetry
 		if err := json.Unmarshal([]byte(row.ReportJSON), &report); err != nil {
 			slog.ErrorContext(ctx, "snapshot: telemetry decode", "thread_id", row.ChatID, "err", err)
 			continue
@@ -60,7 +59,7 @@ func NewTelemetry(
 func (t *telemetry) Set(
 	ctx context.Context,
 	threadID string,
-	report thread.AliasModelTelemetry,
+	report modeltelemetry.Telemetry,
 ) {
 	t.mu.Lock()
 	t.reports[threadID] = report
@@ -70,7 +69,7 @@ func (t *telemetry) Set(
 		slog.ErrorContext(ctx, "snapshot: telemetry encode", "thread_id", threadID, "err", err)
 		return
 	}
-	row := agent.ChatTelemetry{ChatID: threadID, ReportJSON: string(encoded), ObservedAt: report.ObservedAt}
+	row := modeltelemetry.ChatTelemetry{ChatID: threadID, ReportJSON: string(encoded), ObservedAt: report.ObservedAt}
 	if err := t.persist.Save(ctx, row); err != nil {
 		slog.ErrorContext(ctx, "snapshot: telemetry persist", "thread_id", threadID, "err", err)
 	}
@@ -79,7 +78,7 @@ func (t *telemetry) Set(
 func (t *telemetry) Get(
 	threadID string,
 ) (
-	thread.AliasModelTelemetry,
+	modeltelemetry.Telemetry,
 	bool,
 ) {
 	t.mu.RLock()

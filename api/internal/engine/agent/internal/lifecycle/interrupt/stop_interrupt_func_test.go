@@ -4,10 +4,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestStopInterruptFuncFor(t *testing.T) {

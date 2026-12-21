@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
-	"github.com/char2cs/crowbar/extensions/git/internal/status/internal/porcelain"
+	"github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
 )
 
 func entryKinds(snap porcelain.Snapshot) (kinds map[string]porcelain.Kind) {

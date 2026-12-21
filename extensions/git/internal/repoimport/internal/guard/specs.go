@@ -2,8 +2,8 @@ package guard
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 )
 
 type Specs interface {
@@ -13,7 +13,7 @@ type Specs interface {
 		branch string,
 	) (
 		spec record.Spec,
-		kind lock.Kind,
+		kind scope.Kind,
 		err error,
 	)
 }

@@ -39,7 +39,7 @@ func InstallDescriptors(
 	if len(sources) == 0 {
 		return nil
 	}
-	dir := filepath.Join(sandbox.CrowbarDirIn(home.Root), descriptorsDirName)
+	dir := filepath.Join(home.Crowbar, descriptorsDirName)
 	if err = os.MkdirAll(dir, sandbox.DirMode); err != nil {
 		return fmt.Errorf("install descriptors: create %s: %w", dir, err)
 	}

@@ -10,16 +10,18 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/search"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wireforge "github.com/char2cs/crowbar/extensions/git/internal/wire/forge"
-	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	worktreeport "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
 type Core struct {
 	runner    *cli.Runner
-	removable worktree.Roots
+	removable worktreeport.Roots
 	removals  *worktree.Service
-	Git       *wiregit.Git
+	Git       gitport.Shell
 	Worktrees *worktree.Service
 	merge     merge.Service
 	forge     *wireforge.Instance
@@ -30,7 +32,7 @@ type Core struct {
 }
 
 func NewCore(
-	p port.Ports,
+	p port.Set,
 	calls *appsession.Session,
 ) Core {
 	runner := cli.New(p.Process, p.Clock, p.Files)

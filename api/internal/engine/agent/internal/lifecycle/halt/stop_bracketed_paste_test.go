@@ -4,17 +4,18 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/haltdep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-var _ haltdep.StopScreens = (halt.StopBracketedPaste)(nil)
+var _ haltdep.StopScreens = halt.StopBracketedPaste(nil)
 
 type screenSource struct {
-	state model.ScreenState
+	state terminal.ScreenState
 	Err   error
 }
 
@@ -32,7 +33,7 @@ func (s screenSource) Screen(
 func (s screenSource) ScreenState(
 	string,
 ) (
-	model.ScreenState,
+	terminal.ScreenState,
 	error,
 ) {
 	return s.state, s.Err
@@ -46,7 +47,7 @@ func TestStopBracketedPasteBracketedPaste(t *testing.T) {
 		want    bool
 		wantErr error
 	}{
-		{name: "bracketed", source: screenSource{state: model.ScreenState{BracketedPaste: true}}, want: true},
+		{name: "bracketed", source: screenSource{state: terminal.ScreenState{BracketedPaste: true}}, want: true},
 		{name: "not bracketed", source: screenSource{}},
 		{name: "terminal error", source: screenSource{Err: errGone}, wantErr: errGone},
 	}

@@ -3,6 +3,7 @@ package look_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"testing"
 	"time"
@@ -13,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/inspect"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
@@ -21,6 +22,7 @@ import (
 )
 
 func TestPaneQueryExpectations(t *testing.T) {
+	errBoom := errors.New("boom")
 	tests := []struct {
 		name    string
 		text    string
@@ -29,7 +31,7 @@ func TestPaneQueryExpectations(t *testing.T) {
 	}{
 		{name: "text contains the expectation", text: "Agent: done"},
 		{name: "text lacks the expectation", text: "nothing", wantErr: ledger.ErrUnexpected},
-		{name: "query fails", failOn: map[string]error{"query:chat": boom.Err}, wantErr: boom.Err},
+		{name: "query fails", failOn: map[string]error{"query:chat": errBoom}, wantErr: errBoom},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -44,6 +46,7 @@ func TestPaneQueryExpectations(t *testing.T) {
 }
 
 func TestPaneCheckExpectations(t *testing.T) {
+	errBoom := errors.New("boom")
 	tests := []struct {
 		name    string
 		value   string
@@ -52,7 +55,7 @@ func TestPaneCheckExpectations(t *testing.T) {
 	}{
 		{name: "pointers match", value: `{"composer":{"text":"hi","chips":[1,2]}}`},
 		{name: "pointer differs", value: `{"composer":{"text":"no"}}`, wantErr: ledger.ErrUnexpected},
-		{name: "eval fails", failOn: map[string]error{"eval:chat:read()": boom.Err}, wantErr: boom.Err},
+		{name: "eval fails", failOn: map[string]error{"eval:chat:read()": errBoom}, wantErr: errBoom},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

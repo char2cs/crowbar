@@ -5,8 +5,9 @@ import (
 	"slices"
 	"testing"
 
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 type strategyCase struct {
@@ -28,7 +29,7 @@ func TestSetMergeStrategy(t *testing.T) {
 func (tc strategyCase) run(t *testing.T) {
 	w := fake.NewWorld()
 	w.Fail("set-strategy", tc.fault)
-	err := w.Strategist().SetMergeStrategy(fake.AKey, lock.StrategyRebase)
+	err := w.Strategist().SetMergeStrategy(fake.AKey, scope.StrategyRebase)
 	if !errors.Is(err, tc.fault) {
 		t.Fatalf("err = %v, want %v", err, tc.fault)
 	}

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 const header = "id  file:lines  side  state  messages\n"

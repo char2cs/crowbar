@@ -5,11 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	chatpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffrecord"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacymove"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func MoveRecords(

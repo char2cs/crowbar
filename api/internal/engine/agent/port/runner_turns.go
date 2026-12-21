@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
 
 type RunnerTurns interface {
@@ -17,6 +18,6 @@ type RunnerTurns interface {
 	HandleSessionStart(
 		ctx context.Context,
 		runner model.Runner,
-		event model.CanonicalEvent,
+		event canonical.Event,
 	) error
 }

@@ -12,13 +12,13 @@ import (
 )
 
 type Ports struct {
-	Threads    thread.Threads
-	Notices    notice.Notices
+	Threads    thread.Source
+	Notices    notice.Store
 	Folders    row.Folders
 	Allocator  port.Allocator
 	Git        port.Git
 	Worktrees  branch.Worktrees
-	Operations operation.Operations
+	Operations operation.Source
 	Names      work.Names
 	Locks      row.Checker
 	Listing    store.Listing

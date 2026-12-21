@@ -2,7 +2,10 @@ package constraint
 
 import (
 	"errors"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+
+	rule "github.com/char2cs/crowbar/extensions/git/internal/lock/rule"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 
 	"go.bytecodealliance.org/cm"
 
@@ -21,7 +24,7 @@ func New(imports Imports) Rules {
 
 func (c Rules) Set(
 	folder string,
-	rules []lock.Rule,
+	rules []rule.Rule,
 ) error {
 	encoded, err := encodeRules(rules)
 	if err != nil {
@@ -42,12 +45,12 @@ func (c Rules) settle(outcome outcome) error {
 	decoded := wit.Error(*failure)
 	var refused problem.Error
 	if errors.As(decoded, &refused) && refused.Kind == problem.KindRefused {
-		return lock.ConstraintRefusedError{Reason: refused.Message}
+		return veto.ConstraintRefusedError{Reason: refused.Message}
 	}
 	return decoded
 }
 
-func encodeRules(rules []lock.Rule) (
+func encodeRules(rules []rule.Rule) (
 	encoded []types.Constraint,
 	err error,
 ) {
@@ -62,7 +65,7 @@ func encodeRules(rules []lock.Rule) (
 	return encoded, nil
 }
 
-func encodeRule(rule lock.Rule) (
+func encodeRule(rule rule.Rule) (
 	encoded types.Constraint,
 	err error,
 ) {
@@ -81,27 +84,27 @@ func encodeRule(rule lock.Rule) (
 	return encoded, nil
 }
 
-func operationOf(on lock.RuleOn) (
+func operationOf(on scope.RuleOn) (
 	operation types.ConstrainedOp,
 	err error,
 ) {
 	switch on {
-	case lock.OnMove:
+	case scope.OnMove:
 		return types.ConstrainedOpMove, nil
-	case lock.OnFileWrite:
+	case scope.OnFileWrite:
 		return types.ConstrainedOpFileWrite, nil
 	}
 	return 0, problem.Invalid("constraint: unknown rule operation " + string(on))
 }
 
-func effectOf(effect lock.Effect) (
+func effectOf(effect scope.Effect) (
 	encoded types.Effect,
 	err error,
 ) {
 	switch effect {
-	case lock.EffectRun:
+	case scope.EffectRun:
 		return types.EffectRun, nil
-	case lock.EffectDeny:
+	case scope.EffectDeny:
 		return types.EffectDeny, nil
 	}
 	return 0, problem.Invalid("constraint: unknown rule effect " + string(effect))

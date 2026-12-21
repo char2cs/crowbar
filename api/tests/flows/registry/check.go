@@ -21,8 +21,8 @@ func (r Registry) Check(found Scenarios) error {
 
 func (r Registry) CheckPresent(found Scenarios) error {
 	var failures []error
-	for _, entry := range r.Flows {
-		failures = append(failures, checkRetired(entry, found))
+	for _, item := range r.Flows {
+		failures = append(failures, checkRetired(item, found))
 	}
 	for _, id := range slices.Sorted(maps.Keys(found)) {
 		if _, known := r.Find(id); !known {
@@ -34,21 +34,21 @@ func (r Registry) CheckPresent(found Scenarios) error {
 
 func (r Registry) checkComplete(found Scenarios) error {
 	var failures []error
-	for _, entry := range r.Flows {
-		if _, present := found[entry.ID]; !present && !entry.Destination.IsRetired() {
-			failures = append(failures, fmt.Errorf("check registry: %s: %w", entry.ID, ErrMissingScenario))
+	for _, item := range r.Flows {
+		if _, present := found[item.ID]; !present && !item.Destination.IsRetired() {
+			failures = append(failures, fmt.Errorf("check registry: %s: %w", item.ID, ErrMissingScenario))
 		}
 	}
 	return errors.Join(failures...)
 }
 
 func checkRetired(
-	entry entry.Entry,
+	item entry.Entry,
 	found Scenarios,
 ) error {
-	_, present := found[entry.ID]
-	if entry.Destination.IsRetired() && present {
-		return fmt.Errorf("check registry: %s: %w", entry.ID, ErrRetiredScenario)
+	_, present := found[item.ID]
+	if item.Destination.IsRetired() && present {
+		return fmt.Errorf("check registry: %s: %w", item.ID, ErrRetiredScenario)
 	}
 	return nil
 }

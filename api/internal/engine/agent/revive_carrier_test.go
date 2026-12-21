@@ -4,19 +4,22 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func TestReviveLauncher_ADormantThreadRevivesItsLastProvider(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
-	record := thread.Record{ID: "t1", ProviderID: claude}
+	record := modelrecord.Record{ID: "t1", ProviderID: claude}
 
 	providerID, launch, err := agent.StagesOf(w.agent).Revive.Target(t.Context(), record, "")
 
@@ -31,7 +34,7 @@ func TestReviveLauncher_ALiveThreadWithNoStagedProviderLaunchesNothing(t *testin
 	stages := agent.StagesOf(w.agent)
 	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
 
-	_, launch, err := stages.Revive.Target(t.Context(), thread.Record{ID: "t1", ProviderID: claude}, "")
+	_, launch, err := stages.Revive.Target(t.Context(), modelrecord.Record{ID: "t1", ProviderID: claude}, "")
 
 	require.NoError(t, err)
 	assert.False(t, launch)
@@ -48,7 +51,7 @@ func TestReviveLauncher_LaunchingADormantThreadSpawnsItsProviderWithTheChosenSel
 	defer hold.Release()
 
 	submission, err := stages.Revive.Launch(ctx, hold, record, claude, revive.Request{
-		RequestID: promptRequestID, Text: "carry on", Selection: &model.Selection{Model: "sonnet", Effort: "high"},
+		RequestID: promptRequestID, Text: "carry on", Selection: &selection.Selection{Model: "sonnet", Effort: "high"},
 	})
 
 	require.NoError(t, err)

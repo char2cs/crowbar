@@ -21,6 +21,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
@@ -28,7 +33,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/svgicon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
@@ -295,11 +299,11 @@ type fakeRuntime struct {
 }
 
 func (f *fakeRuntime) SpawnPlan(
-	templates model.TemplateCtx,
+	templates template.Values,
 	baseEnv []string,
 	extra []spec.InjectStep,
 ) (
-	*model.SpawnPlan,
+	*spawn.Plan,
 	error,
 ) {
 	argv := slices.Clone(f.descriptor.Spawn.Args)
@@ -314,19 +318,19 @@ func (f *fakeRuntime) SpawnPlan(
 	for _, step := range extra {
 		argv = append(argv, spec.ArgString(step.Args["positional"]))
 	}
-	return &model.SpawnPlan{Executable: f.descriptor.Spawn.Cmd, Argv: argv, Env: baseEnv, Cwd: templates.Cwd}, nil
+	return &spawn.Plan{Executable: f.descriptor.Spawn.Cmd, Argv: argv, Env: baseEnv, Cwd: templates.Cwd}, nil
 }
 
 func (f *fakeRuntime) MatchTerminalPrompt(screen string) (
-	model.TerminalPrompt,
+	provider.TerminalPrompt,
 	bool,
 ) {
 	for _, prompt := range f.descriptor.TerminalPrompts {
 		if strings.Contains(screen, prompt.Needle) {
-			return model.TerminalPrompt{Kind: prompt.Kind, Needle: prompt.Needle}, true
+			return provider.TerminalPrompt{Kind: prompt.Kind, Needle: prompt.Needle}, true
 		}
 	}
-	return model.TerminalPrompt{}, false
+	return provider.TerminalPrompt{}, false
 }
 
 func (f *fakeRuntime) ParseHook(
@@ -381,7 +385,7 @@ func (f *fakeRuntime) APIDialed() bool {
 	return len(f.descriptor.Runtime.API.Connect) > 0
 }
 
-func (f *fakeRuntime) APIServeArgv(model.TemplateCtx) (
+func (f *fakeRuntime) APIServeArgv(template.Values) (
 	[]string,
 	bool,
 ) {
@@ -427,7 +431,7 @@ func (f *fakeRuntime) OpenServe(
 
 func (f *fakeRuntime) OpenEndpoint(
 	ctx context.Context,
-	_ model.TemplateCtx,
+	_ template.Values,
 ) (
 	io.Closer,
 	error,

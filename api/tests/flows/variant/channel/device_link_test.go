@@ -2,9 +2,12 @@ package channel
 
 import (
 	"context"
+	"encoding/pem"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -14,6 +17,7 @@ import (
 )
 
 func TestDeviceLinkTo(t *testing.T) {
+	certFile := certOf(t, httptest.NewTLSServer(http.NotFoundHandler()))
 	tests := []struct {
 		name    string
 		url     string
@@ -26,7 +30,7 @@ func TestDeviceLinkTo(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			link, err := DeviceLinkTo(tc.url)
+			link, err := DeviceLinkTo(tc.url, certFile)
 			require.Equal(t, tc.wantErr, err != nil)
 			require.Equal(t, tc.wantNil, link == nil)
 		})
@@ -41,8 +45,7 @@ func TestDeviceLinkSendsOverTLSWithTheCallersCredential(t *testing.T) {
 		w.WriteHeader(http.StatusUnauthorized)
 		_, _ = io.WriteString(w, r.Header.Get("Authorization"))
 	}))
-	t.Cleanup(server.Close)
-	link, err := DeviceLinkTo(server.URL)
+	link, err := DeviceLinkTo(server.URL, certOf(t, server))
 	require.NoError(t, err)
 
 	response, err := link.Do(context.Background(), binding.Request{
@@ -58,4 +61,16 @@ func TestDeviceLinkSendsOverTLSWithTheCallersCredential(t *testing.T) {
 	require.ErrorIs(t, err, ErrDeviceNoStream)
 	_, err = link.Read(context.Background(), time.Now())
 	require.ErrorIs(t, err, ErrDeviceNoStream)
+}
+
+func certOf(
+	t *testing.T,
+	server *httptest.Server,
+) string {
+	t.Helper()
+	t.Cleanup(server.Close)
+	name := filepath.Join(t.TempDir(), "cert.pem")
+	block := &pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}
+	require.NoError(t, os.WriteFile(name, pem.EncodeToMemory(block), 0o600))
+	return name
 }

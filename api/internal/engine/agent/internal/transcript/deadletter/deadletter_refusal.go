@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -65,7 +68,7 @@ func (i *ingestHook) unmappable(
 ) error {
 	chatID := runner.CurrentChatID
 	refused := fmt.Errorf("%w: %s: %w", ErrUnmappable, call.event, cause)
-	row, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{
+	row, err := modelledger.NewRow(modelledger.KindMarker, "", "", session.Marker{
 		Kind: ledger.MarkerDeadLetter, Detail: call.event + ": " + cause.Error(),
 	})
 	if err != nil {
@@ -84,7 +87,7 @@ func (i *ingestHook) mark(
 	ctx context.Context,
 	runner model.Runner,
 	call deadletterCall,
-	row ledger.Row,
+	row modelledger.Row,
 ) error {
 	err := i.deps.Turns.Mark(context.WithoutCancel(ctx), runner, row)
 	if err != nil && !errors.Is(err, problem.ErrNotFound) {

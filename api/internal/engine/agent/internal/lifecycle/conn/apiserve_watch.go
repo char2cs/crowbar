@@ -12,11 +12,11 @@ type ApiserveWatch interface {
 }
 
 type apiserveWatch struct {
-	conns *live.RunnerConns
+	conns live.RunnerConns
 }
 
 func NewApiserveWatch(
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 ) ApiserveWatch {
 	return &apiserveWatch{conns: conns}
 }

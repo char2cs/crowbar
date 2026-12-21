@@ -4,31 +4,32 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type SwitchSettled interface {
 	Wait(
 		ctx context.Context,
-		hold *thread.LiveHold,
+		hold lease.Hold,
 		threadID string,
 	) error
 }
 
 type switchSettled struct {
-	live *live.RunnerLive
+	live live.RunnerLive
 }
 
 func NewSwitchSettled(
-	live *live.RunnerLive,
+	live live.RunnerLive,
 ) SwitchSettled {
 	return &switchSettled{live: live}
 }
 
 func (s *switchSettled) Wait(
 	ctx context.Context,
-	hold *thread.LiveHold,
+	hold lease.Hold,
 	threadID string,
 ) error {
 	for {

@@ -21,25 +21,25 @@ func NewDefaults(git branch.Git) env.Defaults {
 }
 
 func (d defaults) DefaultBranch(repo string) string {
-	if branch := d.lastSegment(repo, "symbolic-ref", originHeadRef); branch != "" {
-		return branch
+	if name := d.lastSegment(repo, "symbolic-ref", originHeadRef); name != "" {
+		return name
 	}
 	for _, candidate := range []string{"main", "develop", "master"} {
 		if d.verified(repo, candidate) {
 			return candidate
 		}
 	}
-	if branch := d.lastSegment(repo, "symbolic-ref", "HEAD"); branch != "" {
-		return branch
+	if name := d.lastSegment(repo, "symbolic-ref", "HEAD"); name != "" {
+		return name
 	}
 	return fallbackBranch
 }
 
 func (d defaults) verified(
 	repo string,
-	branch string,
+	name string,
 ) bool {
-	result, err := d.git.Run(repo, "rev-parse", "--verify", branch)
+	result, err := d.git.Run(repo, "rev-parse", "--verify", name)
 	return err == nil && result.ExitCode == 0
 }
 

@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
@@ -120,7 +121,7 @@ func TestLinkOnAUnixSocketNeverPairs(t *testing.T) {
 	})
 	rig.Address = "unix://" + socket
 	config := rig.Config()
-	require.NoError(t, os.WriteFile(config.Binary.Path, []byte("#!/bin/sh\necho 'device connections are off' >&2\nexit 1\n"), 0o700))
+	require.NoError(t, os.WriteFile(config.Binary.Path, []byte("#!/bin/sh\n"+testkit.PathsBranch+"echo 'device connections are off' >&2\nexit 1\n"), 0o700))
 	ctx := context.Background()
 	session, err := live.NewLive(config).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)

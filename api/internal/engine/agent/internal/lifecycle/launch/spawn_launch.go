@@ -5,10 +5,13 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -33,14 +36,14 @@ func PlanLaunch(
 	if known && conversation.Resumable() {
 		return SpawnLaunch{ResumeID: conversation.SessionID, RelayID: conversation.RelayID}, nil
 	}
-	launch = SpawnLaunch{AfterLoss: known && conversation.State == ledger.ConversationLost}
+	launch = SpawnLaunch{AfterLoss: known && conversation.State == session.ConversationLost}
 	if spawn.SessionPinsRelay(d) {
 		launch.RelayID = uuid.NewString()
 	}
 	if _, declared := spawn.SessionAssignArg(d); !declared {
 		return launch, nil
 	}
-	row, err := ledger.Assign(st, d.ID, uuid.NewString())
+	row, err := session.Assign(st, d.ID, uuid.NewString())
 	if err != nil {
 		return SpawnLaunch{}, fmt.Errorf("lifecycle: assign session: %w", err)
 	}
@@ -60,7 +63,7 @@ func (l SpawnLaunch) Steps(
 	if l.Assign == nil {
 		return nil, nil
 	}
-	bound, err := ledger.DecodeBody[ledger.SessionBound](*l.Assign)
+	bound, err := ledger.DecodeBody[session.Bound](*l.Assign)
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: assign session: %w", err)
 	}
@@ -83,7 +86,7 @@ func (l SpawnLaunch) BindHandingRecord(
 ) error {
 	rows := l.assigned()
 	if l.AfterLoss {
-		marker, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerFromRecord})
+		marker, err := ledger.NewRow(ledger.KindMarker, "", "", session.Marker{Kind: session.MarkerFromRecord})
 		if err != nil {
 			return fmt.Errorf("lifecycle: spawn runner: from-record marker: %w", err)
 		}
@@ -133,7 +136,7 @@ func sessionArgSteps(
 ) (
 	steps []spawn.Step,
 ) {
-	parts := strings.Fields(spawn.Expand(arg, model.TemplateCtx{ID: sessionID}))
+	parts := strings.Fields(spawn.Expand(arg, template.Values{ID: sessionID}))
 	steps = make([]spawn.Step, 0, len(parts))
 	for _, part := range parts {
 		steps = append(steps, spawn.Step{Verb: passArgVerb, Args: map[string]any{"positional": part}})

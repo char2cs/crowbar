@@ -1,17 +1,19 @@
 package repo
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+	move "github.com/char2cs/crowbar/extensions/git/internal/merge/move"
+	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
+	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 )
 
 type Merging interface {
-	Merge(req merge.Request) (
-		outcome merge.Outcome,
+	Merge(req plan.Request) (
+		outcome plan.Outcome,
 		err error,
 	)
-	Reparent(req merge.ReparentRequest) (
-		outcome merge.Outcome,
+	Reparent(req move.ReparentRequest) (
+		outcome plan.Outcome,
 		err error,
 	)
-	Commit(req merge.CommitRequest) error
+	Commit(req save.CommitRequest) error
 }

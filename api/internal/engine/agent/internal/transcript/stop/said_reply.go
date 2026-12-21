@@ -3,12 +3,14 @@ package stop
 import (
 	"strings"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 )
 
 func withReply(
-	st ledger.State,
+	st modelledger.State,
 	turnID string,
 	reply string,
 	said []delta.RowDraftText,
@@ -34,7 +36,7 @@ func withReply(
 }
 
 func afterWhole(
-	st ledger.State,
+	st modelledger.State,
 	turnID string,
 	reply string,
 	last string,

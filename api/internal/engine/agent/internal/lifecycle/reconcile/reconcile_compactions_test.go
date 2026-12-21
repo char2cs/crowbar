@@ -5,9 +5,11 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/waitfix"
@@ -18,7 +20,7 @@ func compactionRow(
 	t *testing.T,
 ) ledger.Row {
 	t.Helper()
-	row, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerCompactionStarted, ProviderTurnID: "pt-1"})
+	row, err := ledger.NewRow(ledger.KindMarker, "", "", session.Marker{Kind: session.MarkerCompactionStarted, ProviderTurnID: "pt-1"})
 	require.NoError(t, err)
 	return row
 }

@@ -24,6 +24,8 @@ func Object(value any) map[string]any {
 	return typed
 }
 
+const sessionLostCode = 4001
+
 func Text(value any) string {
 	typed, _ := value.(string)
 	return typed
@@ -77,6 +79,6 @@ func RequireSessionLost(
 	response map[string]any,
 ) {
 	t.Helper()
-	require.EqualValues(t, 4001, ErrorOf(response)["code"])
+	require.EqualValues(t, sessionLostCode, ErrorOf(response)["code"])
 	require.Equal(t, "acp_mcp_policy_conflict", ErrorOf(response)["message"])
 }

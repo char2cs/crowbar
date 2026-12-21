@@ -5,14 +5,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 func TestNew(t *testing.T) {
-	plan, err := script.Parse([]byte("steps: [{do: text, text: hi}, {do: hang}]\n"))
+	plan, err := fake.Parse([]byte("steps: [{do: text, text: hi}, {do: hang}]\n"))
 	require.NoError(t, err)
 	server, err := codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()))
 	require.NoError(t, err)

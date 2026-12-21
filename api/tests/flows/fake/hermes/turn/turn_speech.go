@@ -5,8 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/rpc"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/utter"
 )
 
 func (t *Turn) text(

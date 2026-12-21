@@ -2,7 +2,7 @@ package tool
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool"
+	port "github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/tool/internal/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/tool/internal/thread"
 )
@@ -12,6 +12,6 @@ type Ports struct {
 	Comments thread.Comments
 	Diff     scope.Diff
 	Refs     arg.Refs
-	Pending  tool.Pending
+	Pending  port.Pending
 	Branch   Branch
 }

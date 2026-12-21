@@ -3,9 +3,13 @@ package swap_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
@@ -13,12 +17,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/swapfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func newSwitchGate(
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	store *preparefix.FakeLedger,
 ) swap.SwitchGate {
 	orphans := swap.NewSwitchOrphans(store, live)
@@ -38,7 +40,7 @@ func TestSwitchGateClear(t *testing.T) {
 		wantErr   error
 	}{
 		{name: "idle thread is clear"},
-		{name: "work in progress refuses", runners: runner, Rows: haltfix.RunningTurnRows(t, "r1"), wantErr: thread.ErrBusy},
+		{name: "work in progress refuses", runners: runner, Rows: haltfix.RunningTurnRows(t, "r1"), wantErr: record.ErrBusy},
 		{name: "stale work of a gone runner is settled first", Rows: haltfix.RunningTurnRows(t, "ghost")},
 		{name: "a pending prompt is waited out and the caller retries", runners: runner, Rows: pendingPromptRows(t, "r1"), wantRetry: true},
 	}

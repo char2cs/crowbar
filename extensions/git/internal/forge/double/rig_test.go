@@ -7,13 +7,31 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
 )
 
+type rigSignedInCase struct {
+	name       string
+	signIn     func(*double.Rig)
+	wantRemote string
+	authCall   run.Call
+}
+
+func (tc rigSignedInCase) run(t *testing.T) {
+	rig := double.NewRig()
+	tc.signIn(rig)
+	remote, err := rig.Exec.Run(run.Call{Tool: "git", Args: []string{"remote", "get-url", "origin"}})
+	if err != nil || remote.Stdout != tc.wantRemote {
+		t.Fatalf("remote = %+v, %v", remote, err)
+	}
+	if auth, err := rig.Exec.Run(tc.authCall); err != nil || auth.ExitCode != 0 {
+		t.Fatalf("auth = %+v, %v", auth, err)
+	}
+	failed := rig.Forge == nil || rig.Clock == nil || rig.Debug == nil
+	if failed {
+		t.Fatalf("rig is not fully wired: %+v", rig)
+	}
+}
+
 func TestRigSignedIn(t *testing.T) {
-	tests := []struct {
-		name       string
-		signIn     func(*double.Rig)
-		wantRemote string
-		authCall   run.Call
-	}{
+	tests := []rigSignedInCase{
 		{
 			name:       "github",
 			signIn:     (*double.Rig).GithubSignedIn,
@@ -28,19 +46,6 @@ func TestRigSignedIn(t *testing.T) {
 		},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			rig := double.NewRig()
-			tc.signIn(rig)
-			remote, err := rig.Exec.Run(run.Call{Tool: "git", Args: []string{"remote", "get-url", "origin"}})
-			if err != nil || remote.Stdout != tc.wantRemote {
-				t.Fatalf("remote = %+v, %v", remote, err)
-			}
-			if auth, err := rig.Exec.Run(tc.authCall); err != nil || auth.ExitCode != 0 {
-				t.Fatalf("auth = %+v, %v", auth, err)
-			}
-			if rig.Forge == nil || rig.Clock == nil || rig.Debug == nil {
-				t.Fatalf("rig is not fully wired: %+v", rig)
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 }

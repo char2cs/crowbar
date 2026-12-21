@@ -69,12 +69,11 @@ func (a *actions) diff(
 	if err != nil {
 		return answer.ActionResult{}, arg.GuestError(err)
 	}
-	view := scoped{reader: a.reader, Dir: call.CWD, Ref: ref, ranged: req.Commit != ""}
 	switch req.View {
 	case arg.ViewFiles:
-		return reply(view.files())
+		return reply(a.files(call.CWD, ref, req.Commit))
 	case arg.ViewOutline:
-		return reply(view.outline())
+		return reply(a.outline(call.CWD, ref, req.Commit))
 	case arg.ViewPatch:
 		return reply(a.reader.Patch(call.CWD, ref, req.Path, req.MaxLines))
 	case arg.ViewSides:
@@ -97,29 +96,30 @@ func (a *actions) log(
 	return reply(a.reader.Log(call.CWD, req.Limit, req.Skip))
 }
 
-type scoped struct {
-	reader *Reader
-	Dir    string
-	Ref    string
-	ranged bool
-}
-
-func (s scoped) files() (
+func (a *actions) files(
+	dir string,
+	ref string,
+	commit string,
+) (
 	files []summary.Summary,
 	err error,
 ) {
-	if s.ranged {
-		return s.reader.RangeFiles(s.Dir, s.Ref)
+	if commit != "" {
+		return a.reader.RangeFiles(dir, ref)
 	}
-	return s.reader.Files(s.Dir, s.Ref)
+	return a.reader.Files(dir, ref)
 }
 
-func (s scoped) outline() (
+func (a *actions) outline(
+	dir string,
+	ref string,
+	commit string,
+) (
 	files []scan.FileOutline,
 	err error,
 ) {
-	if s.ranged {
-		return s.reader.RangeOutline(s.Dir, s.Ref)
+	if commit != "" {
+		return a.reader.RangeOutline(dir, ref)
 	}
-	return s.reader.Outline(s.Dir, s.Ref)
+	return a.reader.Outline(dir, ref)
 }

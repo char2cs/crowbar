@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
 )
 
@@ -12,7 +13,7 @@ type Emit interface {
 	Emit(
 		ctx context.Context,
 		threadID string,
-		move ledger.Move,
+		move runner.Move,
 		prepare string,
 	) error
 }
@@ -32,7 +33,7 @@ func NewEmit(
 func (d *emit) Emit(
 	ctx context.Context,
 	threadID string,
-	move ledger.Move,
+	move runner.Move,
 	prepare string,
 ) error {
 	record, err := d.records.Get(ctx, threadID)

@@ -2,6 +2,7 @@ package play_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -17,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
@@ -68,11 +69,12 @@ func TestWhenShellStepsAreLeftOutOfAnAPIJob(t *testing.T) {
 }
 
 func TestWhenStepFailuresNameTheStep(t *testing.T) {
+	errBoom := errors.New("boom")
 	r := fakerig.New()
-	r.FailOn["key:b"] = boom.Err
+	r.FailOn["key:b"] = errBoom
 	job := playbook.Job(condition.VariantSteady, []script.Step{{Key: "a"}, {Key: "b"}, {Key: "c"}}, []script.Check{{Stream: "x"}})
 	err := play.NewActor(daemon.V1, r).Execute(context.Background(), job)
-	require.ErrorIs(t, err, boom.Err)
+	require.ErrorIs(t, err, errBoom)
 	require.ErrorContains(t, err, "when step 2")
 	require.NotContains(t, r.Ops(), "key:c")
 }
@@ -206,6 +208,7 @@ func TestWhenCallsCarryExpandedHeaders(t *testing.T) {
 }
 
 func TestWhenCallFailuresAtEachLayer(t *testing.T) {
+	errBoom := errors.New("boom")
 	tests := []struct {
 		name   string
 		failOn string
@@ -216,9 +219,9 @@ func TestWhenCallFailuresAtEachLayer(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := fakerig.New()
-			r.FailOn[tc.failOn] = boom.Err
+			r.FailOn[tc.failOn] = errBoom
 			job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("space.create")}, []script.Check{{Stream: "x"}})
-			require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), boom.Err)
+			require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), errBoom)
 		})
 	}
 }

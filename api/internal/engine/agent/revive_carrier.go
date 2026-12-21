@@ -3,10 +3,17 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+
+	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type reviveCarrier struct {
@@ -15,10 +22,10 @@ type reviveCarrier struct {
 
 func (c reviveCarrier) Plan(
 	ctx context.Context,
-	record thread.Record,
+	record modelrecord.Record,
 	providerID string,
 ) (
-	prompt.Delivery,
+	modeldelivery.Plan[*mapping.AliasDescriptor],
 	error,
 ) {
 	return c.prompt.PlanDelivery(ctx, record.ID, providerID)
@@ -26,12 +33,12 @@ func (c reviveCarrier) Plan(
 
 func (c reviveCarrier) Launch(
 	ctx context.Context,
-	hold *thread.LiveHold,
-	record thread.Record,
-	delivery prompt.Delivery,
+	hold lease.Hold,
+	record modelrecord.Record,
+	delivery modeldelivery.Plan[*mapping.AliasDescriptor],
 	request revive.Request,
 ) (
-	model.AgentPromptSubmission,
+	submission.Submission,
 	error,
 ) {
 	return c.prompt.LaunchDelivery(
@@ -40,10 +47,10 @@ func (c reviveCarrier) Launch(
 }
 
 func chatSelection(
-	selection *model.Selection,
-) *model.ChatSelection {
+	selection *modelselection.Selection,
+) *modelselection.Chat {
 	if selection == nil {
 		return nil
 	}
-	return &model.ChatSelection{Model: selection.Model, Effort: selection.Effort}
+	return &modelselection.Chat{Model: selection.Model, Effort: selection.Effort}
 }

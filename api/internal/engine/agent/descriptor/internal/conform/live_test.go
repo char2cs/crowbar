@@ -7,11 +7,14 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 var errFactoryDown = errors.New("factory down")
@@ -33,11 +36,11 @@ func (f stubFactory) Runtime(
 type failingPlanner struct{}
 
 func (failingPlanner) SpawnPlan(
-	_ model.TemplateCtx,
+	_ template.Values,
 	_ []string,
 	_ []spec.InjectStep,
 ) (
-	*model.SpawnPlan,
+	*spawn.Plan,
 	error,
 ) {
 	return nil, errFactoryDown

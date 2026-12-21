@@ -5,8 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/veto"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 func TestUpdateRetriesAfterALostRace(t *testing.T) {

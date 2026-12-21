@@ -18,7 +18,6 @@ import (
 
 	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/cmd/internal/environment"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/cmd/internal/gateway"
 
 	"github.com/stretchr/testify/require"
@@ -28,7 +27,7 @@ func TestMain(m *testing.M) {
 	if len(os.Args) > 1 && os.Args[1] == "gateway" {
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGHUP, syscall.SIGINT)
 		defer stop()
-		os.Exit(Run(ctx, environment.Environment{Args: os.Args[1:], Lookup: os.LookupEnv, Stdout: os.Stdout, Exit: os.Exit, Executable: os.Args[0], Parent: os.Getppid()}))
+		os.Exit(Run(ctx, Environment{Args: os.Args[1:], Lookup: os.LookupEnv, Stdout: os.Stdout, Exit: os.Exit, Executable: os.Args[0], Parent: os.Getppid()}))
 	}
 	os.Exit(m.Run())
 }
@@ -37,8 +36,8 @@ func TestRunAttachLaunchesOneGatewayAndReusesIt(t *testing.T) {
 	home := t.TempDir()
 	script := flowskit.ScriptFile(t, textScript)
 	t.Setenv("CROWBAR_FAKE_SCRIPT", script)
-	env := func(out *bytes.Buffer) environment.Environment {
-		return environment.Environment{
+	env := func(out *bytes.Buffer) Environment {
+		return Environment{
 			Args:       []string{"gateway", "attach", "--json", "--recover"},
 			Lookup:     flowskit.Environ(map[string]string{"CROWBAR_FAKE_SCRIPT": script, "HOME": home}).Lookup,
 			Stdout:     out,
@@ -59,7 +58,7 @@ func TestRunAttachLaunchesOneGatewayAndReusesIt(t *testing.T) {
 }
 
 func TestRunAttachRefusesAnUnrunnableGateway(t *testing.T) {
-	got := Run(context.Background(), environment.Environment{
+	got := Run(context.Background(), Environment{
 		Args:       []string{"gateway", "attach"},
 		Lookup:     flowskit.Environ(map[string]string{"HOME": t.TempDir()}).Lookup,
 		Stdout:     &bytes.Buffer{},
@@ -77,7 +76,7 @@ func TestRunAttachLaunchesAGatewayThatDiesWithItsParent(t *testing.T) {
 	script := flowskit.ScriptFile(t, textScript)
 	t.Setenv("CROWBAR_FAKE_SCRIPT", script)
 	var out bytes.Buffer
-	got := Run(context.Background(), environment.Environment{
+	got := Run(context.Background(), Environment{
 		Args:       []string{"gateway", "attach"},
 		Lookup:     flowskit.Environ(map[string]string{"CROWBAR_FAKE_SCRIPT": script, "HOME": home}).Lookup,
 		Stdout:     &out,
@@ -121,7 +120,7 @@ func TestRunAttachLaunchesAGatewayThatInheritsNoExtraDescriptors(t *testing.T) {
 	home := t.TempDir()
 	script := flowskit.ScriptFile(t, textScript)
 	t.Setenv("CROWBAR_FAKE_SCRIPT", script)
-	got := Run(context.Background(), environment.Environment{
+	got := Run(context.Background(), Environment{
 		Args:       []string{"gateway", "attach"},
 		Lookup:     flowskit.Environ(map[string]string{"CROWBAR_FAKE_SCRIPT": script, "HOME": home}).Lookup,
 		Stdout:     &bytes.Buffer{},

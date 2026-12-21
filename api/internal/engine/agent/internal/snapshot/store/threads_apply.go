@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func (t *threads) Changed(
@@ -55,7 +56,7 @@ func (t *threads) forgetLocked(
 	t.announcer.Announce(state.Announcement{
 		Deleted: true,
 		Thread: state.Thread{
-			Record:  thread.Record{ID: change.ThreadID, SpaceID: change.Record.SpaceID},
+			Record:  modelrecord.Record{ID: change.ThreadID, SpaceID: change.Record.SpaceID},
 			Version: st.Version,
 		},
 	})

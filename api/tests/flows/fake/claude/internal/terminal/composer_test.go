@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/utter"
 )
 
 func TestPaintComposer(t *testing.T) {

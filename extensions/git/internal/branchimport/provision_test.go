@@ -3,15 +3,17 @@ package branchimport_test
 import (
 	"testing"
 
+	intake "github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+	fault "github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	domainprovision "github.com/char2cs/crowbar/extensions/git/internal/provision"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 func TestProvisioningLeasesAnOperationOnTheNewFolder(t *testing.T) {
 	w := newWorld()
-	key, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature})
+	key, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
 	if err != nil {
 		t.Fatalf("import: %v", err)
 	}
@@ -25,7 +27,7 @@ func TestProvisioningLeasesAnOperationOnTheNewFolder(t *testing.T) {
 
 func TestProvisioningStoresTheCreatedPlacement(t *testing.T) {
 	w := newWorld()
-	key, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: "feat/deep/name"})
+	key, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: "feat/deep/name"})
 	if err != nil {
 		t.Fatalf("import: %v", err)
 	}
@@ -37,7 +39,7 @@ func TestProvisioningSavesTheLocalTipOfAHeldBranchForRetry(t *testing.T) {
 	w := newWorld()
 	w.tips[feature] = "abc123"
 	w.createErr[feature] = errBoom
-	if _, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature}); err == nil {
+	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature}); err == nil {
 		t.Fatal("import succeeded")
 	}
 	expectDeep(t, "saved state", w.states, []string{`{"kind":"provision","branch":"feat/x","sha":"abc123"}`})
@@ -46,7 +48,7 @@ func TestProvisioningSavesTheLocalTipOfAHeldBranchForRetry(t *testing.T) {
 func TestProvisioningFailsWhenTheLocalTipCannotBeResolved(t *testing.T) {
 	w := newWorld()
 	w.tipErr = errBoom
-	_, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature})
+	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
 	requireKind(t, err, problem.KindFailed)
 	expect(t, "created", len(w.created), 0)
 }
@@ -54,7 +56,7 @@ func TestProvisioningFailsWhenTheLocalTipCannotBeResolved(t *testing.T) {
 type failureCase struct {
 	name        string
 	cause       error
-	holder      worktree.Holder
+	holder      checkout.Holder
 	wantReason  string
 	wantActions []string
 	wantKind    problem.ErrorKind
@@ -65,7 +67,7 @@ func (c failureCase) run(t *testing.T) {
 	w.createErr[feature] = c.cause
 	w.holders[feature] = c.holder
 	key := worktreeKey(feature)
-	_, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature})
+	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
 	requireKind(t, err, c.wantKind)
 	stored := w.get(key)
 	expect(t, "phase", stored.Spec.State.Phase, record.PhaseFailed)
@@ -85,7 +87,7 @@ func TestImportFailureShapesTheRow(t *testing.T) {
 		},
 		{
 			name:        "a branch that exists",
-			cause:       &worktree.BranchExistsError{Branch: feature, Cause: errBoom},
+			cause:       &fault.BranchExistsError{Branch: feature, Cause: errBoom},
 			wantReason:  "branch feat/x already exists",
 			wantActions: []string{"git.retry"},
 			wantKind:    problem.KindFailed,
@@ -100,7 +102,7 @@ func TestImportFailureShapesTheRow(t *testing.T) {
 		{
 			name:        "held by a checkout inside the Space",
 			cause:       errBoom,
-			holder:      worktree.Holder{Kind: worktree.HeldByExternal, Path: "/work/other"},
+			holder:      checkout.Holder{Kind: checkout.HeldByExternal, Path: "/work/other"},
 			wantReason:  "branch feat/x is checked out at /work/other",
 			wantActions: []string{"git.detach"},
 			wantKind:    problem.KindFailed,
@@ -108,7 +110,7 @@ func TestImportFailureShapesTheRow(t *testing.T) {
 		{
 			name:        "held by the main checkout",
 			cause:       errBoom,
-			holder:      worktree.Holder{Kind: worktree.HeldByHome, Path: repoPath},
+			holder:      checkout.Holder{Kind: checkout.HeldByHome, Path: repoPath},
 			wantReason:  "branch feat/x is checked out at /work/app",
 			wantActions: []string{"git.detach"},
 			wantKind:    problem.KindFailed,
@@ -116,14 +118,14 @@ func TestImportFailureShapesTheRow(t *testing.T) {
 		{
 			name:       "held by a checkout outside the Space",
 			cause:      errBoom,
-			holder:     worktree.Holder{Kind: worktree.HeldByExternal, Path: "/home/u/other"},
+			holder:     checkout.Holder{Kind: checkout.HeldByExternal, Path: "/home/u/other"},
 			wantReason: "held outside this Space",
 			wantKind:   problem.KindFailed,
 		},
 		{
 			name:        "held by another Crowbar workspace",
 			cause:       errBoom,
-			holder:      worktree.Holder{Kind: worktree.HeldByManaged, Path: "/home/u/.crowbar/spaces/x"},
+			holder:      checkout.Holder{Kind: checkout.HeldByManaged, Path: "/home/u/.crowbar/spaces/x"},
 			wantReason:  "branch is checked out in another Crowbar workspace",
 			wantActions: []string{"git.retry"},
 			wantKind:    problem.KindFailed,
@@ -138,11 +140,11 @@ func TestImportRetryClearsTheRepairActions(t *testing.T) {
 	w := newWorld()
 	w.createErr[feature] = errBoom
 	key := worktreeKey(feature)
-	if _, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature}); err == nil {
+	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature}); err == nil {
 		t.Fatal("first import succeeded")
 	}
 	delete(w.createErr, feature)
-	if _, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature}); err != nil {
+	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature}); err != nil {
 		t.Fatalf("retry: %v", err)
 	}
 	expect(t, "pushed actions", len(w.pushed(key)), 0)
@@ -152,8 +154,8 @@ func TestImportRetryClearsTheRepairActions(t *testing.T) {
 func TestImportLocksAFailedHeldBranch(t *testing.T) {
 	w := newWorld()
 	w.createErr[feature] = errBoom
-	w.holders[feature] = worktree.Holder{Kind: worktree.HeldByExternal, Path: "/home/u/other"}
-	_, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature, Lock: true})
+	w.holders[feature] = checkout.Holder{Kind: checkout.HeldByExternal, Path: "/home/u/other"}
+	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature, Lock: true})
 	requireKind(t, err, problem.KindFailed)
 	expect(t, "locks", len(w.locks), 1)
 	expect(t, "locked owner", w.locks[0].Owner, worktreeKey(feature))
@@ -163,7 +165,7 @@ func TestImportKeepsTheFailureWhenTheFailedRowCannotBeSaved(t *testing.T) {
 	w := newWorld()
 	w.createErr[feature] = errBoom
 	w.upsertFailAt = map[string]bool{"failed": true}
-	_, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature})
+	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
 	requireKind(t, err, problem.KindFailed)
 	expect(t, "warnings", len(w.warnings) > 0, true)
 }

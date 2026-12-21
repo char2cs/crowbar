@@ -1,10 +1,21 @@
 package diff
 
 import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
 	diffcache "github.com/char2cs/crowbar/extensions/git/internal/diff/cache"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/commit"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/hunk"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/tree"
+	difftree "github.com/char2cs/crowbar/extensions/git/internal/diff/tree"
 )
 
 type Reader struct {
@@ -19,4 +30,338 @@ func New(git port.Git) *Reader {
 		counts:   diffcache.New[map[string]summary.Count](),
 		outlines: diffcache.New[[]scan.FileOutline](),
 	}
+}
+
+func (r *Reader) Files(
+	dir string,
+	ref string,
+) (
+	files []summary.Summary,
+	err error,
+) {
+	if err = arg.CheckRef(ref); err != nil {
+		return nil, err
+	}
+	tree, treeErr := difftree.ReadWorkingTree(r.git, dir)
+	if treeErr != nil {
+		return r.summarize(dir, ref, nil)
+	}
+	files, err = r.summarize(dir, ref, tree)
+	if err != nil {
+		return nil, err
+	}
+	return tree.Merge(files), nil
+}
+
+func (r *Reader) RangeFiles(
+	dir string,
+	ref string,
+) (
+	files []summary.Summary,
+	err error,
+) {
+	if err = arg.CheckRef(ref); err != nil {
+		return nil, err
+	}
+	return r.summarize(dir, ref, nil)
+}
+
+func (r *Reader) summarize(
+	dir string,
+	ref string,
+	tree *difftree.WorkingTree,
+) (
+	entries []summary.Summary,
+	err error,
+) {
+	out, err := r.git.Run(dir, arg.DiffOp, arg.NameStatusFlag, arg.RenameFlag, arg.NulFlag, ref, arg.PathsFollow)
+	if err != nil {
+		return nil, fmt.Errorf("diff: list changed files: %w", err)
+	}
+	if err = cli.RequireSuccess("diff: file summary name-status", out); err != nil {
+		return nil, err
+	}
+	entries = difftree.ParseNameStatus(out.Stdout)
+	counts, err := r.countLines(dir, ref, entries, tree)
+	if err != nil {
+		return nil, err
+	}
+	for i := range entries {
+		if found, ok := counts[entries[i].Path]; ok {
+			entries[i].Additions, entries[i].Deletions = found.Additions, found.Deletions
+		}
+	}
+	return entries, nil
+}
+
+func (r *Reader) countLines(
+	dir string,
+	ref string,
+	entries []summary.Summary,
+	tree *difftree.WorkingTree,
+) (
+	counts map[string]summary.Count,
+	err error,
+) {
+	head, cacheable := r.cacheableHead(dir, ref, tree)
+	if !cacheable {
+		return r.numstat(dir, arg.DiffOp, arg.NumstatFlag, arg.RenameFlag, arg.NulFlag, ref, arg.PathsFollow)
+	}
+	committed, err := r.counts.Get(diffcache.Key{Dir: dir, Ref: ref, Head: head}, r.treeCounts)
+	if err != nil {
+		return nil, err
+	}
+	stale := difftree.StaleEntries(entries, tree.Dirty(), committed)
+	fresh, err := r.pathspecCounts(dir, ref, stale)
+	if err != nil {
+		return nil, err
+	}
+	return difftree.MergeCounts(entries, committed, stale, fresh), nil
+}
+
+func (r *Reader) treeCounts(key diffcache.Key) (
+	counts map[string]summary.Count,
+	err error,
+) {
+	return r.numstat(key.Dir, arg.DiffOp, arg.NumstatFlag, arg.RenameFlag, arg.NulFlag, key.Ref, key.Head, arg.PathsFollow)
+}
+
+func (r *Reader) numstat(
+	dir string,
+	args ...string,
+) (
+	counts map[string]summary.Count,
+	err error,
+) {
+	out, err := r.git.Run(dir, args...)
+	if err != nil {
+		return nil, fmt.Errorf("diff: numstat: %w", err)
+	}
+	if err = cli.RequireSuccess("diff: file summary numstat", out); err != nil {
+		return nil, err
+	}
+	return difftree.ParseNumstat(out.Stdout), nil
+}
+
+func (r *Reader) cacheableHead(
+	dir string,
+	ref string,
+	tree *difftree.WorkingTree,
+) (
+	head string,
+	ok bool,
+) {
+	if tree == nil || strings.Contains(ref, arg.RangeMarker) {
+		return "", false
+	}
+	return r.Head(dir)
+}
+
+func (r *Reader) Head(dir string) (
+	head string,
+	ok bool,
+) {
+	out, err := r.git.Run(dir, arg.RevParseOp, arg.HeadRevision)
+	if err != nil || out.ExitCode != 0 {
+		return "", false
+	}
+	head = strings.TrimSpace(out.Stdout)
+	return head, head != ""
+}
+
+const (
+	pathspecChunkBytes = 96 * 1024
+	pathspecSeparator  = 1
+	firstGroup         = 1
+)
+
+func (r *Reader) pathspecCounts(
+	dir string,
+	ref string,
+	stale []summary.Summary,
+) (
+	counts map[string]summary.Count,
+	err error,
+) {
+	counts = make(map[string]summary.Count, len(stale))
+	for _, chunk := range chunkPathspecs(stale) {
+		args := append([]string{arg.DiffOp, arg.NumstatFlag, arg.RenameFlag, arg.NulFlag, ref, arg.PathsFollow}, chunk...)
+		out, runErr := r.git.Run(dir, args...)
+		if runErr != nil {
+			return nil, fmt.Errorf("diff: dirty numstat: %w", runErr)
+		}
+		if err = cli.RequireSuccess("diff: dirty numstat", out); err != nil {
+			return nil, err
+		}
+		maps.Copy(counts, difftree.ParseNumstat(out.Stdout))
+	}
+	return counts, nil
+}
+
+func chunkPathspecs(stale []summary.Summary) (chunks [][]string) {
+	groups := make([][]string, len(stale))
+	for i, entry := range stale {
+		groups[i] = entryPathspecs(entry)
+	}
+	for len(groups) > 0 {
+		take := chunkLength(groups)
+		chunks = append(chunks, slices.Concat(groups[:take]...))
+		groups = groups[take:]
+	}
+	return chunks
+}
+
+func chunkLength(groups [][]string) int {
+	used := 0
+	overflowAt := slices.IndexFunc(groups, func(group []string) bool {
+		used += pathspecsSize(group)
+		return used > pathspecChunkBytes
+	})
+	switch {
+	case overflowAt < 0:
+		return len(groups)
+	case overflowAt == 0:
+		return firstGroup
+	}
+	return overflowAt
+}
+
+func entryPathspecs(entry summary.Summary) []string {
+	if entry.OldPath == "" {
+		return []string{arg.LiteralPathspec + entry.Path}
+	}
+	return []string{arg.LiteralPathspec + entry.Path, arg.LiteralPathspec + entry.OldPath}
+}
+
+func pathspecsSize(specs []string) (size int) {
+	for _, spec := range specs {
+		size += len(spec) + pathspecSeparator
+	}
+	return size
+}
+
+const (
+	defaultLogLimit = 50
+	emptyRepoNotice = "does not have any commits yet"
+	skipFlag        = "--skip="
+	maxCountFlag    = "--max-count="
+	formatFlag      = "--format="
+	logFormat       = commit.RecordSeparatorByte + "%H\n%h\n%s\n%b\n" + commit.FieldSeparatorByte + "%aN\n%aE\n%aI"
+)
+
+func (r *Reader) Log(
+	dir string,
+	limit int,
+	skip int,
+) (
+	commits []commit.Commit,
+	err error,
+) {
+	if limit <= 0 {
+		limit = defaultLogLimit
+	}
+	out, err := r.git.Run(
+		dir,
+		arg.LogOp,
+		fmt.Sprintf("%s%d", skipFlag, skip),
+		fmt.Sprintf("%s%d", maxCountFlag, limit),
+		formatFlag+logFormat,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("diff: log: %w", err)
+	}
+	if out.ExitCode != 0 && strings.Contains(out.Stderr, emptyRepoNotice) {
+		return []commit.Commit{}, nil
+	}
+	if err = cli.RequireSuccess("diff: log", out); err != nil {
+		return nil, err
+	}
+	return commit.ParseCommits(out.Stdout)
+}
+
+func (r *Reader) Outline(
+	dir string,
+	ref string,
+) (
+	files []scan.FileOutline,
+	err error,
+) {
+	if err = arg.CheckRef(ref); err != nil {
+		return nil, err
+	}
+	tree, treeErr := tree.ReadWorkingTree(r.git, dir)
+	if treeErr != nil || tree.HasTracked() {
+		return r.scan(diffcache.Key{Dir: dir, Ref: ref})
+	}
+	head, found := r.Head(dir)
+	if !found {
+		return r.scan(diffcache.Key{Dir: dir, Ref: ref})
+	}
+	return r.cachedOutline(dir, ref, head)
+}
+
+func (r *Reader) RangeOutline(
+	dir string,
+	ref string,
+) (
+	files []scan.FileOutline,
+	err error,
+) {
+	if err = arg.CheckRef(ref); err != nil {
+		return nil, err
+	}
+	return r.cachedOutline(dir, ref, "")
+}
+
+func (r *Reader) cachedOutline(
+	dir string,
+	ref string,
+	head string,
+) (
+	files []scan.FileOutline,
+	err error,
+) {
+	files, err = r.outlines.Get(diffcache.Key{Dir: dir, Ref: ref, Head: head}, r.scan)
+	return slices.Clone(files), err
+}
+
+func (r *Reader) scan(key diffcache.Key) (
+	files []scan.FileOutline,
+	err error,
+) {
+	out, err := r.git.Run(key.Dir, arg.DiffOp, arg.RenameFlag, arg.ContextFlag, key.Ref, arg.PathsFollow)
+	if err != nil {
+		return nil, fmt.Errorf("diff: outline: %w", err)
+	}
+	if err = cli.RequireSuccess("diff: review outline", out); err != nil {
+		return nil, err
+	}
+	return scan.Outline(out.Stdout), nil
+}
+
+const missingPath = "path is required"
+
+func (r *Reader) Patch(
+	dir string,
+	ref string,
+	path string,
+	maxLines int,
+) (
+	patch hunk.Patch,
+	err error,
+) {
+	if err = arg.CheckRef(ref); err != nil {
+		return hunk.Patch{}, err
+	}
+	if path == "" {
+		return hunk.Patch{}, arg.InvalidError{Reason: missingPath}
+	}
+	out, err := r.git.Run(dir, arg.DiffOp, arg.RenameFlag, arg.ContextFlag, ref, arg.PathsFollow, arg.LiteralPathspec+path)
+	if err != nil {
+		return hunk.Patch{}, fmt.Errorf("diff: file patch: %w", err)
+	}
+	if err = cli.RequireSuccess("diff: file patch", out); err != nil {
+		return hunk.Patch{}, err
+	}
+	return hunk.WindowOf(out.Stdout, maxLines), nil
 }

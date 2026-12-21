@@ -10,8 +10,8 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/inquiry"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/toolcall"
 )
 
 func Ask(

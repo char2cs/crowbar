@@ -2,25 +2,19 @@ package repoimport
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/adopt"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/guard"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locate"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rename"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/stamp"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/swap"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/setup"
 )
 
 type Service interface {
 	Actions() map[string]route.ActionFunc
-}
-
-type service struct {
-	adder   adopt.Adder
-	renamer rename.Renamer
-	changer swap.IconChanger
 }
 
 func New(deps setup.Deps) Service {
@@ -38,7 +32,7 @@ func New(deps setup.Deps) Service {
 		creator,
 	)
 	finisher := adopt.NewFinisher(creator, marker, protector, deps.Reconciler)
-	return &service{
+	return &importService{
 		adder:   adopt.New(deps.Spaces, deps.Repos, lookup, creator, finisher),
 		renamer: rename.New(locator, creator),
 		changer: swap.New(deps.Avatars, deps.Icons, locator, creator),

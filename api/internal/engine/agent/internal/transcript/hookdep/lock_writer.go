@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -12,9 +13,9 @@ type LockWriter interface {
 	Do(
 		ctx context.Context,
 		chatID string,
-		decide func(ledger.State) ([]ledger.Row, error),
+		decide func(modelledger.State) ([]modelledger.Row, error),
 	) (
-		[]ledger.Row,
+		[]modelledger.Row,
 		error,
 	)
 }
@@ -34,9 +35,9 @@ func NewLockWriter(
 func (w lockWriter) Do(
 	ctx context.Context,
 	chatID string,
-	decide func(ledger.State) ([]ledger.Row, error),
+	decide func(modelledger.State) ([]modelledger.Row, error),
 ) (
-	rows []ledger.Row,
+	rows []modelledger.Row,
 	err error,
 ) {
 	if err := ctx.Err(); err != nil {

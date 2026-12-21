@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/cmd/internal/environment"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/cmd/internal/gateway"
 )
 
@@ -27,7 +26,7 @@ const (
 
 func attach(
 	ctx context.Context,
-	env environment.Environment,
+	env Environment,
 ) int {
 	line, err := live(ctx, env)
 	if err != nil {
@@ -44,7 +43,7 @@ func attach(
 
 func live(
 	ctx context.Context,
-	env environment.Environment,
+	env Environment,
 ) (
 	line []byte,
 	err error,
@@ -73,7 +72,7 @@ func live(
 }
 
 func launch(
-	env environment.Environment,
+	env Environment,
 ) (
 	line []byte,
 	err error,
@@ -100,7 +99,7 @@ func launch(
 }
 
 func record(
-	env environment.Environment,
+	env Environment,
 	state gateway.State,
 ) error {
 	data, err := json.Marshal(state)
@@ -114,7 +113,7 @@ func record(
 }
 
 func statePath(
-	env environment.Environment,
+	env Environment,
 ) string {
 	home, _ := env.Lookup(envHome)
 	return filepath.Join(home, stateFileName)

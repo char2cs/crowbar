@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -60,7 +62,7 @@ func (a *sessionAnnounce) Announce(
 		[]ledger.Row,
 		error,
 	) {
-		return ledger.Announce(st, providerID, sessionID, "", relayID, nil)
+		return runner.Announce(st, providerID, sessionID, "", relayID, nil)
 	})
 }
 
@@ -79,7 +81,7 @@ func (a *sessionAnnounce) AnnounceCleared(
 		[]ledger.Row,
 		error,
 	) {
-		return ledger.AnnounceCleared(st, providerID, sessionID)
+		return runner.AnnounceCleared(st, providerID, sessionID)
 	})
 }
 

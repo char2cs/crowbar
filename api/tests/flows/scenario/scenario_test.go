@@ -2,6 +2,7 @@ package scenario_test
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -12,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
-	"github.com/char2cs/crowbar/api/tests/flows/scenario/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
@@ -38,10 +38,12 @@ func requireOutcome(
 }
 
 func replaceIn(
+	t *testing.T,
 	old string,
 	replacement string,
 ) string {
-	return strings.Replace(double.ValidScenario, old, replacement, 1)
+	t.Helper()
+	return strings.Replace(validScenario(t), old, replacement, 1)
 }
 
 func TestParse(t *testing.T) {
@@ -50,13 +52,13 @@ func TestParse(t *testing.T) {
 		source  string
 		wantErr error
 	}{
-		{name: "full scenario", source: double.ValidScenario},
-		{name: "unknown surface", source: replaceIn("surfaces: [api, cli, shell, pane]", "surfaces: [api, mobile]"), wantErr: kind.ErrUnknownSurface},
-		{name: "no surfaces", source: replaceIn("surfaces: [api, cli, shell, pane]", "surfaces: []"), wantErr: scenario.ErrEmptySection},
-		{name: "unknown variant", source: replaceIn("provider-hang", "chaos"), wantErr: condition.ErrUnknownVariant},
-		{name: "shell restart without shell", source: replaceIn("surfaces: [api, cli, shell, pane]", "surfaces: [api, cli, pane]"), wantErr: kind.ErrSurfaceNotDeclared},
-		{name: "bad id", source: replaceIn("UF-THR-03", "THR-3"), wantErr: kind.ErrInvalidID},
-		{name: "two members in one step", source: replaceIn("  - key: mod+n\n", "  - key: mod+n\n    type: x\n"), wantErr: kind.ErrMemberCount},
+		{name: "full scenario", source: validScenario(t)},
+		{name: "unknown surface", source: replaceIn(t, "surfaces: [api, cli, shell, pane]", "surfaces: [api, mobile]"), wantErr: kind.ErrUnknownSurface},
+		{name: "no surfaces", source: replaceIn(t, "surfaces: [api, cli, shell, pane]", "surfaces: []"), wantErr: scenario.ErrEmptySection},
+		{name: "unknown variant", source: replaceIn(t, "provider-hang", "chaos"), wantErr: condition.ErrUnknownVariant},
+		{name: "shell restart without shell", source: replaceIn(t, "surfaces: [api, cli, shell, pane]", "surfaces: [api, cli, pane]"), wantErr: kind.ErrSurfaceNotDeclared},
+		{name: "bad id", source: replaceIn(t, "UF-THR-03", "THR-3"), wantErr: kind.ErrInvalidID},
+		{name: "two members in one step", source: replaceIn(t, "  - key: mod+n\n", "  - key: mod+n\n    type: x\n"), wantErr: kind.ErrMemberCount},
 		{name: "no steps", source: "id: UF-THR-03\nsurfaces: [api]\nwhen: []\nthen: []\n", wantErr: scenario.ErrEmptySection},
 		{name: "unreadable yaml", source: "id: [", wantErr: anyFailure{}},
 		{name: "empty document", source: "", wantErr: anyFailure{}},
@@ -70,7 +72,7 @@ func TestParse(t *testing.T) {
 }
 
 func TestParseKeepsEveryStep(t *testing.T) {
-	parsed, err := scenario.Parse([]byte(double.ValidScenario))
+	parsed, err := scenario.Parse([]byte(validScenario(t)))
 	require.NoError(t, err)
 	require.Equal(t, kind.ID("UF-THR-03"), parsed.ID)
 	require.Len(t, parsed.Given, 3)
@@ -83,9 +85,9 @@ func TestParseKeepsEveryStep(t *testing.T) {
 
 func TestLoad(t *testing.T) {
 	files := fstest.MapFS{
-		"scenarios/THR/UF-THR-03.yaml": {Data: []byte(double.ValidScenario)},
-		"scenarios/GIT/UF-THR-03.yaml": {Data: []byte(double.ValidScenario)},
-		"scenarios/THR/UF-THR-04.yaml": {Data: []byte(double.ValidScenario)},
+		"scenarios/THR/UF-THR-03.yaml": {Data: []byte(validScenario(t))},
+		"scenarios/GIT/UF-THR-03.yaml": {Data: []byte(validScenario(t))},
+		"scenarios/THR/UF-THR-04.yaml": {Data: []byte(validScenario(t))},
 		"scenarios/THR/UF-THR-05.yaml": {Data: []byte("id: [")},
 		"scenarios/THR/UF-THR-06.yaml": {Data: []byte("")},
 	}
@@ -196,4 +198,11 @@ func TestScenarioForVariantResolvesStepsAndChecks(t *testing.T) {
 	require.Equal(t, map[string]any{"status": 200}, resolved.When[0].Post.Expect)
 	require.Equal(t, map[string]any{"state": "idle"}, resolved.Then[0].Get.Expect)
 	require.Contains(t, parsed.When[0].Post.Expect, "variants")
+}
+
+func validScenario(t *testing.T) string {
+	t.Helper()
+	data, err := os.ReadFile("testdata/valid.yaml")
+	require.NoError(t, err)
+	return string(data)
 }

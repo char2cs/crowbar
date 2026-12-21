@@ -1,15 +1,16 @@
 package review
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
+	port "github.com/char2cs/crowbar/extensions/git/internal/review/port"
+	record "github.com/char2cs/crowbar/extensions/git/internal/review/record"
 )
 
 type Ports struct {
-	Reader  review.Reader
-	Writer  review.Writer
-	Events  review.Events
-	Calls   review.Calls
-	Avatars review.Avatars
-	Clock   review.Clock
+	Reader  record.Reader
+	Writer  record.Writer
+	Events  port.Events
+	Calls   port.Calls
+	Avatars port.Avatars
+	Clock   port.Clock
 	Names   Names
 }

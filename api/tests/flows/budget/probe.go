@@ -74,7 +74,7 @@ func (p Probe) activation(
 	slot limit.Samples,
 	err error,
 ) {
-	home, err := sandbox.NewHome(filepath.Join(p.root, activationDir))
+	home, err := sandbox.NewHome(ctx, filepath.Join(p.root, activationDir), p.config.Binary.Path)
 	if err != nil {
 		return nil, nil, fmt.Errorf("activation: %w", err)
 	}
@@ -164,7 +164,7 @@ func (p Probe) installOnce(
 	elapsed time.Duration,
 	err error,
 ) {
-	home, err := sandbox.NewHome(filepath.Join(p.root, fmt.Sprintf(installDirFmt, index)))
+	home, err := sandbox.NewHome(ctx, filepath.Join(p.root, fmt.Sprintf(installDirFmt, index)), p.config.Binary.Path)
 	if err != nil {
 		return 0, fmt.Errorf("install: %w", err)
 	}

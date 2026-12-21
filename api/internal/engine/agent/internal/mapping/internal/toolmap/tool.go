@@ -4,14 +4,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/hookdoc"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapfield"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapvalue"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
 )
 
 func BuildTool(
 	payload hookdoc.Payload,
 	specs Specs,
-) (tool *model.ToolEvent) {
-	tool = &model.ToolEvent{
+) (tool *modeltool.Event) {
+	tool = &modeltool.Event{
 		ID:        payload.Get("tool_id"),
 		Name:      payload.Get("tool_name"),
 		Kind:      toolKind(payload, specs.Kinds),

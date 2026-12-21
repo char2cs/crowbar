@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swapdep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type SwitchProvider interface {
@@ -23,17 +25,17 @@ type SwitchProvider interface {
 }
 
 type switchProvider struct {
-	holds    *thread.LiveHolds
-	phases   *thread.LivePhases
-	live     *live.RunnerLive
+	holds    lease.Holds
+	phases   progress.Phases
+	live     live.RunnerLive
 	surfaces swapdep.SwitchSurface
 	locked   resume.ProviderSwitcher
 }
 
 func NewSwitchProvider(
-	holds *thread.LiveHolds,
-	phases *thread.LivePhases,
-	live *live.RunnerLive,
+	holds lease.Holds,
+	phases progress.Phases,
+	live live.RunnerLive,
 	surfaces swapdep.SwitchSurface,
 	locked resume.ProviderSwitcher,
 ) SwitchProvider {

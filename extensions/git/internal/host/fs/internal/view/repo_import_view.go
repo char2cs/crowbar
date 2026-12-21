@@ -3,9 +3,10 @@ package view
 import (
 	"errors"
 
+	port "github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/entry"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 )
 
 type repoImportView struct {
@@ -31,6 +32,6 @@ func (v repoImportView) Read(path string) (
 	return v.files.ReadFile(path)
 }
 
-func RepoImport(files entry.Files) repoimport.Files {
+func RepoImport(files entry.Files) port.Files {
 	return repoImportView{files: files}
 }

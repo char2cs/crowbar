@@ -1,12 +1,12 @@
 package render
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 )
 
 type SpawnContext struct {
-	Record          thread.Record
+	Record          record.Record
 	ProviderID      string
 	RunnerID        string
 	TmpDir          string
@@ -18,7 +18,7 @@ type SpawnContext struct {
 	PromptMessage   string
 	GapTurns        int
 	Resuming        bool
-	Selection       model.Selection
+	Selection       selection.Selection
 	PermissionVars  map[string]string
 	ModelParts      map[string]string
 }

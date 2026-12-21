@@ -4,15 +4,20 @@ import (
 	"cmp"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func PromptShellRows(
-	st ledger.State,
-	shells []model.ShellEvent,
+	st modelledger.State,
+	shells []canonical.ShellEvent,
 ) (
-	rows []ledger.Row,
+	rows []modelledger.Row,
 	err error,
 ) {
 	for _, shell := range shells {
@@ -26,10 +31,10 @@ func PromptShellRows(
 }
 
 func promptShellRow(
-	st ledger.State,
-	shell model.ShellEvent,
+	st modelledger.State,
+	shell canonical.ShellEvent,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	status := cmp.Or(shell.Status, statusOfExit(shell.ExitCode))
@@ -55,10 +60,10 @@ func statusOfExit(
 }
 
 func noteShell(
-	st ledger.State,
-	shell model.ShellEvent,
+	st modelledger.State,
+	shell canonical.ShellEvent,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	known, ok := st.ShellOf(shell.ID)
@@ -67,17 +72,17 @@ func noteShell(
 	if idle || line == "" {
 		return nil, nil
 	}
-	row, err := ledger.NewRow(ledger.KindShell, known.TurnID, known.Scope, ledger.ShellBody{
+	row, err := modelledger.NewRow(modelledger.KindShell, known.TurnID, known.Scope, session.ShellBody{
 		Phase: ledger.ShellNote, ShellID: shell.ID, Tail: line,
 	})
-	return []ledger.Row{row}, err
+	return []modelledger.Row{row}, err
 }
 
 func UnreportedShellRows(
-	st ledger.State,
-	report *model.TaskReport,
+	st modelledger.State,
+	report *subagent.TaskReport,
 ) (
-	rows []ledger.Row,
+	rows []modelledger.Row,
 	err error,
 ) {
 	if report == nil {

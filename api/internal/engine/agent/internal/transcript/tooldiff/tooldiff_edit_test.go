@@ -3,9 +3,10 @@ package tooldiff_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/tooldifffix"
 )
 
@@ -49,7 +50,7 @@ func TestTooldiffEdit_AStartedEditShowsItsChange(
 		t.Run(name, func(
 			t *testing.T,
 		) {
-			call := tooldifffix.StartedTool(t, &model.ToolEvent{
+			call := tooldifffix.StartedTool(t, &tool.Event{
 				ID: "t1", Kind: "edit", Target: tc.target, Cwd: tc.cwd, EditBefore: tc.before, EditAfter: tc.After,
 			})
 

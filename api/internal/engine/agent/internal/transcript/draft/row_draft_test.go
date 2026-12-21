@@ -6,10 +6,11 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
 )
@@ -26,7 +27,7 @@ func TestRowDraftALongToolOutputKeepsATailWindow(t *testing.T) {
 		frame := drafts.Observe(draftfix.TestChat, draftfix.TestRunner, deltaValue)
 		got = wholeOf(drafts, deltaValue)
 		require.Equal(t,
-			ledger.FeedDelta{ID: "tool-1", TurnID: "T1", Stream: delta.KindToolOutput, N: i + 1, Text: text}, *frame,
+			session.FeedDelta{ID: "tool-1", TurnID: "T1", Stream: delta.KindToolOutput, N: i + 1, Text: text}, *frame,
 			"the feed carries each increment once, past the window too")
 	}
 

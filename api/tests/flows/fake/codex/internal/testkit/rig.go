@@ -4,19 +4,22 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
 	frameBuffer = 4096
+	frameLimit  = 1 << 22
+	idAlphabet  = "abcdefghijklmnopqrstuvwxyz"
 	waitLimit   = 10 * time.Second
 	methodTurn  = "turn/completed"
 )
@@ -40,14 +43,14 @@ func Start(
 	source string,
 ) *Rig {
 	t.Helper()
-	plan, err := script.Parse([]byte(source))
+	plan, err := fake.Parse([]byte(source))
 	require.NoError(t, err)
 	return StartPlan(t, plan, port.NewFileSessions(t.TempDir()))
 }
 
 func StartPlan(
 	t *testing.T,
-	plan script.Script,
+	plan fake.Script,
 	sessions port.Sessions,
 ) (
 	r *Rig,
@@ -69,13 +72,12 @@ func StartPlan(
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() {
-		r.done <- server.Serve(ctx, inReader, outWriter)
-		_ = outWriter.Close()
+		r.done <- errors.Join(server.Serve(ctx, inReader, outWriter), outWriter.Close())
 	}()
 	go r.read(outReader)
 	t.Cleanup(func() {
 		cancel()
-		_ = inWriter.Close()
+		require.NoError(t, inWriter.Close())
 	})
 	return r
 }
@@ -84,7 +86,7 @@ func (r *Rig) read(
 	out io.Reader,
 ) {
 	scanner := bufio.NewScanner(out)
-	scanner.Buffer(nil, 1<<22)
+	scanner.Buffer(nil, frameLimit)
 	for scanner.Scan() {
 		var decoded Message
 		if err := json.Unmarshal(scanner.Bytes(), &decoded); err != nil {
@@ -109,7 +111,7 @@ func (r *Rig) Send(
 ) json.RawMessage {
 	r.t.Helper()
 	r.lastID++
-	id := json.RawMessage(`"` + method + "-" + string(rune('a'+r.lastID)) + `"`)
+	id := json.RawMessage(`"` + method + "-" + idAlphabet[r.lastID:r.lastID+1] + `"`)
 	line, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": id, "method": method, "params": params})
 	require.NoError(r.t, err)
 	r.Write(string(line))

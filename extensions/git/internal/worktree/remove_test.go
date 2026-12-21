@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/checkout"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
 const (
@@ -64,7 +64,7 @@ func TestRemove(t *testing.T) {
 		{
 			name:         "a failing remove is logged and the caller goes on",
 			remove:       func(s *worktree.Service) { s.Remove(removeRepo, removePath) },
-			reply:        failReply(128, "fatal: not a working tree"),
+			reply:        failReply("fatal: not a working tree"),
 			wantCommands: []string{"worktree remove " + removePath},
 			wantWarning:  "worktree remove failed (continuing)",
 		},
@@ -113,7 +113,7 @@ func TestPruneDropsWorktreesWhoseDirectoryIsGone(t *testing.T) {
 
 func TestPruneReportsGitFailure(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
-		return failReply(128, "fatal: no repo")
+		return failReply("fatal: no repo")
 	}}
 	err := worktree.New(runner, &recorder{}, noRoots).Prune("/repo")
 	requireKind[*fault.GitError](t, err)
@@ -167,7 +167,7 @@ func TestResolveHolder(t *testing.T) {
 func TestResolveHolderReportsAFailingListing(t *testing.T) {
 	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
 		if req.Args[1] == "list" {
-			return failReply(128, "fatal: broken")
+			return failReply("fatal: broken")
 		}
 		return okReply("")
 	}}
@@ -179,7 +179,7 @@ func TestResolveHolderKeepsGoingWhenThePruneFails(t *testing.T) {
 	log := &recorder{}
 	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
 		if req.Args[1] == "prune" {
-			return failReply(128, "fatal: no prune")
+			return failReply("fatal: no prune")
 		}
 		return okReply("")
 	}}
@@ -234,7 +234,7 @@ type startFallbackCase struct {
 func (c startFallbackCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
 		if req.Args[0] == c.failing {
-			return failReply(128, "fatal: boom")
+			return failReply("fatal: boom")
 		}
 		return okReply("origin-tip\n")
 	}}

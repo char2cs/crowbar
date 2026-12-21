@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/badge"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pr"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 )
 
 func TestSweepRePollsOnlyWorktreesWhoseChipShowsAnOpenPull(t *testing.T) {

@@ -2,6 +2,7 @@ package look_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -10,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/observe"
@@ -55,9 +56,10 @@ func TestShellRestartNeedsNothingBackWhenNothingWasOpen(t *testing.T) {
 }
 
 func TestShellRestartReportsASnapshotFailureBeforeRestarting(t *testing.T) {
+	errBoom := errors.New("boom")
 	r := fakerig.New()
-	r.FailOn["snapshot"] = boom.Err
+	r.FailOn["snapshot"] = errBoom
 	job := playbook.Job(condition.VariantShellRestart, playbook.KeyPresses(2), []script.Check{{Stream: "x"}})
-	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), boom.Err)
+	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), errBoom)
 	require.NotContains(t, r.Ops(), "restart")
 }

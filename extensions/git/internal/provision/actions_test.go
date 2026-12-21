@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	panel "github.com/char2cs/crowbar/extensions/git/internal/provision/panel"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -28,12 +30,12 @@ func TestRoutedSlotAnswersTheFooter(t *testing.T) {
 		t.Fatalf("slot: %v", err)
 	}
 	rig.RequireEqual(t, len(items), 1)
-	rig.RequireEqual(t, items[0].Footer.Submit, provision.ActionNewThread)
+	rig.RequireEqual(t, items[0].Footer.Submit, panel.SubmitAction)
 }
 
 func TestRoutedNewThreadRefusesAnUnknownDestination(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-	_, err := r.Service.Actions()[provision.ActionNewThread](r.Call(), `{"where":"nowhere"}`)
+	_, err := r.Service.Actions()[panel.SubmitAction](r.Call(), `{"where":"nowhere"}`)
 	rig.RequireKind(t, err, problem.KindInvalid)
 }
 

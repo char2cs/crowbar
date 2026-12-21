@@ -1,11 +1,11 @@
 package capability
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type CapabilitiesView struct {
-	Record     thread.Record
+	Record     record.Record
 	Descriptor *spawn.AliasDescriptor
 }

@@ -3,10 +3,11 @@ package handoffscanfix_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/handoffscanfix"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func TestMoveRow_IsARequestedMove(t *testing.T) {

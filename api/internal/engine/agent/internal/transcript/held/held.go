@@ -3,7 +3,7 @@ package held
 import (
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
 
 const heldPerChat = 256
@@ -99,9 +99,9 @@ func (h *held) keep(
 }
 
 func Scope(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) string {
-	if ev.Kind == model.HookSubagentResult && ev.Subagent != nil {
+	if ev.Kind == canonical.HookSubagentResult && ev.Subagent != nil {
 		return ev.Subagent.ID
 	}
 	return ev.SessionID

@@ -16,6 +16,7 @@ func checkOwns(
 	t *testing.T,
 	tc ownsCase,
 ) {
+	t.Helper()
 	roots := func() []string { return []string{"/home/.crowbar/projects", "/alloc/"} }
 	deps := wire.NewDeps(wire.Ports{Roots: roots})
 	if got := deps.Ownership.Owns(tc.path); got != tc.want {

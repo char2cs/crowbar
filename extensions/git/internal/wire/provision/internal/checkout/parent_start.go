@@ -1,16 +1,24 @@
 package checkout
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	lineage "github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 )
 
-type ParentStart struct {
+type parentStart struct {
 	Starts ParentStarts
 }
 
-func (p ParentStart) ParentStart(
+func (p parentStart) ParentStart(
 	repo string,
-	parent provision.Parent,
+	parent lineage.Parent,
 ) string {
 	return p.Starts.ParentStart(repo, parentOf(parent))
+}
+
+func NewParentStart(
+	starts ParentStarts,
+) lineage.ParentStarts {
+	return parentStart{
+		Starts: starts,
+	}
 }

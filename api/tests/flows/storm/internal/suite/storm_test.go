@@ -143,9 +143,9 @@ func stormEveryRoute(
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Minute)
 	defer cancel()
-	for _, route := range routes {
-		t.Run(route.Action, func(t *testing.T) {
-			require.NoError(t, suite.Storm(ctx, env, route, cases[route.Action]))
+	for _, way := range routes {
+		t.Run(way.Action, func(t *testing.T) {
+			require.NoError(t, suite.Storm(ctx, env, way, cases[way.Action]))
 		})
 	}
 }
@@ -156,9 +156,9 @@ func byProvider(
 	grouped map[string][]route.Route,
 ) {
 	grouped = map[string][]route.Route{}
-	for _, route := range routes {
-		script := suite.Provisions()[route.Action].Provider
-		grouped[script] = append(grouped[script], route)
+	for _, way := range routes {
+		script := suite.Provisions()[way.Action].Provider
+		grouped[script] = append(grouped[script], way)
 	}
 	return grouped
 }

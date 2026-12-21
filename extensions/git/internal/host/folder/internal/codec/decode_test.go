@@ -4,23 +4,23 @@ import (
 	"reflect"
 	"testing"
 
+	hostfolderspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	hostfolderstyle "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/style"
 )
 
 func TestListDecodesEverySpecField(t *testing.T) {
 	reader, _, _, host := folderfake.NewPort(t.TempDir())
-	seeded := domainfolder.FolderSpec{
+	seeded := domainfolder.Spec{
 		SpaceID: "s1", Key: "wt:/b", Parent: text("repo:/a"), Path: text("/work/b"), ForThread: text("thread-1"),
 		Style: domainfolder.Style{Icon: "git", Font: "heading", Label: "b", Subtext: text("main"), TitleFrom: "thread", View: text("tree")},
-		State: domainfolder.FolderState{Phase: domainfolder.PhaseFailed, Detail: "boom"},
+		State: domainfolder.State{Phase: domainfolder.PhaseFailed, Detail: "boom"},
 	}
 	_, err := host.Folders.Upsert(seeded, nil)
 	requireNoError(t, err)
-	_, err = host.Folders.Upsert(domainfolder.FolderSpec{SpaceID: "s1", Key: "wt:/c", Style: domainfolder.Style{Font: "mono", TitleFrom: "label"}, State: domainfolder.FolderState{Phase: domainfolder.PhaseBusy, Detail: "Creating"}}, nil)
+	_, err = host.Folders.Upsert(domainfolder.Spec{SpaceID: "s1", Key: "wt:/c", Style: domainfolder.Style{Font: "mono", TitleFrom: "label"}, State: domainfolder.State{Phase: domainfolder.PhaseBusy, Detail: "Creating"}}, nil)
 	requireNoError(t, err)
 
 	listed, err := reader.List("s1")
@@ -35,15 +35,15 @@ func TestListDecodesEverySpecField(t *testing.T) {
 	if first.Detached {
 		t.Fatalf("first = %+v", first)
 	}
-	wantFirst := spec.Spec{
+	wantFirst := hostfolderspec.Spec{
 		SpaceID: "s1", Key: "wt:/b", Parent: text("repo:/a"), Path: text("/work/b"), ForThread: text("thread-1"),
-		Style: style.Style{Icon: "git", Font: style.FontHeading, Label: "b", Subtext: text("main"), TitleFrom: style.TitleFromThread, View: text("tree")},
-		State: spec.State{Phase: spec.PhaseFailed, Detail: "boom"},
+		Style: hostfolderstyle.Style{Icon: "git", Font: hostfolderstyle.FontHeading, Label: "b", Subtext: text("main"), TitleFrom: hostfolderstyle.TitleFromThread, View: text("tree")},
+		State: hostfolderspec.State{Phase: hostfolderspec.PhaseFailed, Detail: "boom"},
 	}
-	wantSecond := spec.Spec{
+	wantSecond := hostfolderspec.Spec{
 		SpaceID: "s1", Key: "wt:/c",
-		Style: style.Style{Font: style.FontMono, TitleFrom: style.TitleFromLabel},
-		State: spec.State{Phase: spec.PhaseBusy, Detail: "Creating"},
+		Style: hostfolderstyle.Style{Font: hostfolderstyle.FontMono, TitleFrom: hostfolderstyle.TitleFromLabel},
+		State: hostfolderspec.State{Phase: hostfolderspec.PhaseBusy, Detail: "Creating"},
 	}
 	if !reflect.DeepEqual(first.Spec, wantFirst) {
 		t.Fatalf("first spec = %+v, want %+v", first.Spec, wantFirst)
@@ -70,11 +70,11 @@ func text(value string) *string {
 func repoSpec(
 	space string,
 	key string,
-) folder.Spec {
-	return folder.Spec{
+) hostfolderspec.Spec {
+	return hostfolderspec.Spec{
 		SpaceID: space,
 		Key:     key,
-		Style:   folder.Style{Font: folder.FontText, Label: key, TitleFrom: folder.TitleFromLabel},
-		State:   folder.State{Phase: folder.PhaseReady},
+		Style:   hostfolderstyle.Style{Font: hostfolderstyle.FontText, Label: key, TitleFrom: hostfolderstyle.TitleFromLabel},
+		State:   hostfolderspec.State{Phase: hostfolderspec.PhaseReady},
 	}
 }

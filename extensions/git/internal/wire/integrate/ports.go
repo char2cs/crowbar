@@ -14,7 +14,7 @@ type Ports struct {
 	Lister     row.Lister
 	Locks      row.Checker
 	Threads    port.Threads
-	Operations operation.Operations
+	Operations operation.Source
 	Merging    repo.Merging
 	Git        repo.Git
 	Files      restore.Files

@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
@@ -44,7 +46,7 @@ func (f *turnFold) noticeTurn(
 }
 
 func (f *turnFold) userTurn(
-	u turnRowFact[ledger.UserMessage],
+	u turnRowFact[prompt.UserMessage],
 ) (
 	turnShown,
 	bool,
@@ -52,7 +54,7 @@ func (f *turnFold) userTurn(
 	lt := chat.LedgerTurn{ID: u.turnID, Role: chat.TurnRoleUser, Text: u.body.Text, At: u.at}
 	seq := u.seq
 	switch u.body.Origin {
-	case ledger.OriginCrowbar:
+	case prompt.OriginCrowbar:
 		t := f.Turns[u.turnID]
 		if t == nil || !t.Started {
 			return turnShown{}, false

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
@@ -29,7 +31,7 @@ func TestLiveRigStartUsesTheSuccessorAddressAfterTheFirstEngine(t *testing.T) {
 	rig := liverig.NewLiveRig(t)
 	rig.Successor = liverig.NewLiveRig(t)
 	for range 2 {
-		home, err := sandbox.NewHome(t.TempDir())
+		home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 		require.NoError(t, err)
 		_, err = rig.Start(context.Background(), engine.Spec{Home: home})
 		require.NoError(t, err)

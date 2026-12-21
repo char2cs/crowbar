@@ -7,10 +7,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/ambient"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/peer"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const shellRelay = `while IFS= read -r line; do
@@ -22,7 +22,7 @@ const shellRelay = `while IFS= read -r line; do
 done`
 
 func TestExecSpawnSpeaksMCPWithAChildProcess(t *testing.T) {
-	parsed, err := script.Parse([]byte("steps:\n  - do: text\n    text: hi\n"))
+	parsed, err := fake.Parse([]byte("steps:\n  - do: text\n    text: hi\n"))
 	require.NoError(t, err)
 	gateway, err := hermesfake.NewGateway(t.Context(), parsed, ambient.Deps{Spawn: peer.ExecSpawn})
 	require.NoError(t, err)
@@ -43,7 +43,7 @@ func TestExecSpawnSpeaksMCPWithAChildProcess(t *testing.T) {
 }
 
 func TestExecSpawnReportsACommandThatCannotStart(t *testing.T) {
-	parsed, err := script.Parse([]byte("steps:\n  - do: text\n    text: hi\n"))
+	parsed, err := fake.Parse([]byte("steps:\n  - do: text\n    text: hi\n"))
 	require.NoError(t, err)
 	gateway, err := hermesfake.NewGateway(t.Context(), parsed, ambient.Deps{Spawn: peer.ExecSpawn})
 	require.NoError(t, err)
@@ -61,7 +61,7 @@ func TestExecSpawnReportsACommandThatCannotStart(t *testing.T) {
 }
 
 func TestExecSpawnReportsARelayThatClosesItsOutput(t *testing.T) {
-	parsed, err := script.Parse([]byte("steps:\n  - do: text\n    text: hi\n"))
+	parsed, err := fake.Parse([]byte("steps:\n  - do: text\n    text: hi\n"))
 	require.NoError(t, err)
 	gateway, err := hermesfake.NewGateway(t.Context(), parsed, ambient.Deps{Spawn: peer.ExecSpawn})
 	require.NoError(t, err)

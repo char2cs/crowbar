@@ -3,10 +3,13 @@ package inboundcore
 import (
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/hookdoc"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func (i Core) injected(
@@ -23,7 +26,7 @@ func (i Core) injected(
 	return spec, true
 }
 
-func (i Core) handedBack(event model.CanonicalEvent) model.CanonicalEvent {
+func (i Core) handedBack(event canonical.Event) canonical.Event {
 	injected, matched := i.injected(
 		descriptor.InjectedPromptSubagentResult,
 		event.Message,
@@ -37,12 +40,12 @@ func (i Core) handedBack(event model.CanonicalEvent) model.CanonicalEvent {
 	}
 	status := injected.Status.Find(event.Message)
 	resultStatuses := i.descriptor.EventStatusMap(descriptor.HookSubagentResult)
-	return model.CanonicalEvent{
+	return canonical.Event{
 		Kind:      descriptor.HookSubagentResult,
 		SessionID: event.SessionID,
 		TurnID:    event.TurnID,
 		Raw:       event.Raw,
-		Subagent: &model.SubagentEvent{
+		Subagent: &subagent.Event{
 			ID:     scope,
 			Status: hookdoc.Mapped(resultStatuses, status),
 			Result: strings.TrimSpace(injected.Result.Find(event.Message)),
@@ -50,7 +53,7 @@ func (i Core) handedBack(event model.CanonicalEvent) model.CanonicalEvent {
 	}
 }
 
-func (i Core) endedShell(event model.CanonicalEvent) model.CanonicalEvent {
+func (i Core) endedShell(event canonical.Event) canonical.Event {
 	if event.Kind != descriptor.HookUserPrompt {
 		return event
 	}
@@ -64,7 +67,7 @@ func (i Core) endedShell(event model.CanonicalEvent) model.CanonicalEvent {
 	summary := injected.Summary.Find(event.Message)
 	note := injected.Event.Find(event.Message)
 	for _, ref := range namedTasks(injected, event.Message) {
-		event.Shells = append(event.Shells, model.ShellEvent{
+		event.Shells = append(event.Shells, canonical.ShellEvent{
 			ID:       ref.ID,
 			Status:   hookdoc.Mapped(injected.StatusMap, ref.Status),
 			ExitCode: ref.ExitCode,

@@ -2,6 +2,7 @@ package treat_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -10,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
@@ -84,6 +85,7 @@ func readOf() []string {
 }
 
 func TestTreatmentFailuresAreNamedAfterTheVariant(t *testing.T) {
+	errBoom := errors.New("boom")
 	tests := []struct {
 		name    string
 		variant condition.Variant
@@ -102,9 +104,9 @@ func TestTreatmentFailuresAreNamedAfterTheVariant(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := fakerig.New()
-			r.FailOn[tc.failOn] = boom.Err
+			r.FailOn[tc.failOn] = errBoom
 			job := playbook.Job(tc.variant, []script.Step{playbook.Post("first")}, []script.Check{{Stream: "done"}}, tc.given...)
-			require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), boom.Err)
+			require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), errBoom)
 			require.NotContains(t, r.Ops(), "read:done")
 		})
 	}

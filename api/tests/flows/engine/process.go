@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/await"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/health"
-	"github.com/char2cs/crowbar/api/tests/flows/engine/internal/address"
+
 	"github.com/char2cs/crowbar/api/tests/flows/engine/internal/owner"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
@@ -108,7 +108,7 @@ func (p *Process) PID() int {
 func (p *Process) WaitHealthy(
 	ctx context.Context,
 ) error {
-	health, err := health.NewHealth(p.address, p.spec.Version, p.spec.Timeouts.Poll)
+	monitor, err := health.NewHealth(p.address, p.spec.Version, p.spec.Timeouts.Poll)
 	if err != nil {
 		return fmt.Errorf("wait healthy: %w", err)
 	}
@@ -121,7 +121,7 @@ func (p *Process) WaitHealthy(
 		case <-ctx.Done():
 		}
 	}()
-	err = health.Wait(ctx)
+	err = monitor.Wait(ctx)
 	if err == nil {
 		return nil
 	}
@@ -215,7 +215,7 @@ func (p *Process) resolveAddress(
 ) (
 	err error,
 ) {
-	p.address, err = address.Develop(ctx, p.spec.Binary.Path, p.spec.Home, p.spec.Env)
+	p.address, err = Develop(ctx, p.spec.Binary.Path, p.spec.Home, p.spec.Env)
 	return err
 }
 

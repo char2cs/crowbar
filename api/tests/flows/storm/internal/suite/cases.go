@@ -43,10 +43,10 @@ func covered(
 	err error,
 ) {
 	named := map[string]bool{}
-	for _, route := range routes {
-		named[route.Action] = true
-		if !slices.Contains(cased, route.Action) {
-			err = errors.Join(err, fmt.Errorf("check covered: %q: %w", route.Action, ErrNoCase))
+	for _, way := range routes {
+		named[way.Action] = true
+		if !slices.Contains(cased, way.Action) {
+			err = errors.Join(err, fmt.Errorf("check covered: %q: %w", way.Action, ErrNoCase))
 		}
 	}
 	slices.Sort(cased)

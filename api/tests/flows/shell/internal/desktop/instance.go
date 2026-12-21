@@ -15,16 +15,16 @@ const opQuit = "quit"
 
 type Instance struct {
 	mu      sync.RWMutex
-	start   func(ctx context.Context) (*proc.Child, *wire.Conn, error)
+	start   func(ctx context.Context) (*proc.Child, wire.Connection, error)
 	process *proc.Child
-	conn    *wire.Conn
+	conn    wire.Connection
 	wait    time.Duration
 	release func() error
 }
 
 func OpenInstance(
 	ctx context.Context,
-	start func(ctx context.Context) (*proc.Child, *wire.Conn, error),
+	start func(ctx context.Context) (*proc.Child, wire.Connection, error),
 	wait time.Duration,
 	release func() error,
 ) (

@@ -3,26 +3,27 @@ package ignore
 import (
 	"errors"
 
+	fault "github.com/char2cs/crowbar/extensions/git/internal/ignore/fault"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 )
 
-type Patterns struct {
+type patterns struct {
 	pusher Pusher
 }
 
-func NewPatterns(pusher Pusher) Patterns {
-	return Patterns{pusher: pusher}
+func NewPatterns(pusher Pusher) patterns {
+	return patterns{pusher: pusher}
 }
 
-func (p Patterns) SetIgnorePatterns(
+func (p patterns) SetIgnorePatterns(
 	space string,
 	key string,
 	patterns []string,
 ) error {
 	err := p.pusher.SetIgnorePatterns(space, key, patterns)
 	if reason, denied := refusal(err); denied {
-		return ignore.RefusedError{Reason: reason}
+		return fault.RefusedError{Reason: reason}
 	}
 	return err
 }

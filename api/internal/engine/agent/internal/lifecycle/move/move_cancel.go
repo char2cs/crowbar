@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -27,12 +29,12 @@ type Cancel interface {
 
 type cancel struct {
 	store port.Ledger
-	touch thread.LiveSnapshots
+	touch progress.Snapshots
 }
 
 func NewCancel(
 	store port.Ledger,
-	touch thread.LiveSnapshots,
+	touch progress.Snapshots,
 ) Cancel {
 	return &cancel{store: store, touch: touch}
 }
@@ -65,10 +67,10 @@ func (c *cancel) CancelPending(
 	error,
 ) {
 	move, ok := st.PendingMove()
-	if !ok || move.Phase != ledger.MoveRequested {
+	if !ok || move.Phase != runner.MoveRequested {
 		return nil, nil
 	}
-	row, err := ledger.NewRow(ledger.KindMove, "", "", closedMove(move, ledger.MoveCancelled, reason))
+	row, err := ledger.NewRow(ledger.KindMove, "", "", closedMove(move, runner.MoveCancelled, reason))
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: cancel move: %w", err)
 	}
@@ -76,11 +78,11 @@ func (c *cancel) CancelPending(
 }
 
 func closedMove(
-	move ledger.Move,
+	move runner.Move,
 	phase string,
 	reason string,
-) ledger.Move {
-	return ledger.Move{
+) runner.Move {
+	return runner.Move{
 		Phase:     phase,
 		RequestID: move.RequestID,
 		To:        move.To,

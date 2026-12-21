@@ -5,5 +5,5 @@ import (
 )
 
 type Drags interface {
-	Drag(ctx context.Context, from string, to string) error
+	Drag(ctx context.Context, from, to string) error
 }

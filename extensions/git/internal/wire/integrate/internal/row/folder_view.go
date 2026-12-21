@@ -5,20 +5,24 @@ import (
 	"fmt"
 	"slices"
 
+	port "github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
+
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	domainlock "github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
-type FolderView struct {
+type folderView struct {
 	Folders Folders
 	Lister  Lister
 	Checker Checker
 }
 
-func (v FolderView) List(space string) (
+func (v folderView) List(space string) (
 	folders []kind.Folder,
 	err error,
 ) {
@@ -26,7 +30,7 @@ func (v FolderView) List(space string) (
 	if err != nil {
 		return nil, err
 	}
-	branches := map[string][]worktree.Entry{}
+	branches := map[string][]checkout.Entry{}
 	folders = make([]kind.Folder, 0, len(listed))
 	for _, entry := range listed {
 		view, viewErr := v.viewOf(entry, branches)
@@ -38,15 +42,15 @@ func (v FolderView) List(space string) (
 	return folders, nil
 }
 
-func (v FolderView) SetState(
+func (v folderView) SetState(
 	space string,
 	key string,
 	state kind.State,
 ) error {
-	return v.Folders.SetState(space, key, folder.State{Phase: folder.Phase(state.Phase), Detail: state.Detail})
+	return v.Folders.SetState(space, key, spec.State{Phase: spec.Phase(state.Phase), Detail: state.Detail})
 }
 
-func (v FolderView) Move(
+func (v folderView) Move(
 	space string,
 	key string,
 	parent string,
@@ -54,22 +58,22 @@ func (v FolderView) Move(
 	return v.Folders.Move(space, key, parent)
 }
 
-func (v FolderView) viewOf(
-	entry folder.Folder,
-	branches map[string][]worktree.Entry,
+func (v folderView) viewOf(
+	entry spec.Folder,
+	branches map[string][]checkout.Entry,
 ) (
 	view kind.Folder,
 	err error,
 ) {
-	spec := entry.Spec
-	view = kind.Folder{Key: spec.Key, Kind: kind.User, Busy: spec.State.Phase == folder.PhaseBusy}
-	if spec.Parent != nil {
-		view.Parent = *spec.Parent
+	item := entry.Spec
+	view = kind.Folder{Key: item.Key, Kind: kind.User, Busy: item.State.Phase == spec.PhaseBusy}
+	if item.Parent != nil {
+		view.Parent = *item.Parent
 	}
-	if spec.Path != nil {
-		view.Path = *spec.Path
+	if item.Path != nil {
+		view.Path = *item.Path
 	}
-	owner, owned := domainowner.ParseKey(spec.Key)
+	owner, owned := domainowner.ParseKey(item.Key)
 	if !owned {
 		return view, nil
 	}
@@ -79,14 +83,14 @@ func (v FolderView) viewOf(
 	if err != nil {
 		return view, err
 	}
-	view.Locked, err = v.locked(spec.Key)
+	view.Locked, err = v.locked(item.Key)
 	return view, err
 }
 
-func (v FolderView) branchOf(
+func (v folderView) branchOf(
 	owner domainowner.Owner,
 	path string,
-	branches map[string][]worktree.Entry,
+	branches map[string][]checkout.Entry,
 ) (
 	branch string,
 	err error,
@@ -105,19 +109,19 @@ func (v FolderView) branchOf(
 		}
 		branches[owner.Root] = entries
 	}
-	at := slices.IndexFunc(entries, func(candidate worktree.Entry) bool { return candidate.Path == path })
+	at := slices.IndexFunc(entries, func(candidate checkout.Entry) bool { return candidate.Path == path })
 	if at < 0 {
 		return "", nil
 	}
 	return entries[at].Branch, nil
 }
 
-func (v FolderView) locked(key string) (
+func (v folderView) locked(key string) (
 	locked bool,
 	err error,
 ) {
-	err = v.Checker.Check(key, domainlock.Rename)
-	var refused domainlock.RefusedError
+	err = v.Checker.Check(key, scope.Rename)
+	var refused veto.RefusedError
 	if errors.As(err, &refused) {
 		return true, nil
 	}
@@ -125,4 +129,16 @@ func (v FolderView) locked(key string) (
 		return false, fmt.Errorf("integrate: check lock of %s: %w", key, err)
 	}
 	return false, nil
+}
+
+func New(
+	folders Folders,
+	lister Lister,
+	checker Checker,
+) port.Folders {
+	return folderView{
+		Folders: folders,
+		Lister:  lister,
+		Checker: checker,
+	}
 }

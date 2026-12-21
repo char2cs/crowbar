@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
@@ -30,11 +30,11 @@ func Run(
 	if len(env.Args) == 0 || env.Args[0] != verbServe {
 		return exitFailure
 	}
-	selected, err := script.FromEnv(env.Lookup)
+	selected, err := fake.FromEnv(env.Lookup)
 	if err != nil {
 		return exitFailure
 	}
-	path, found := env.Lookup(script.EnvScript)
+	path, found := env.Lookup(fake.EnvScript)
 	if !found {
 		return exitFailure
 	}

@@ -6,12 +6,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 )
 
 const reviewScopeFailed = "review scope: %w"
 
-func (s *Scoper) Action(
+func (s *Scope) Action(
 	call invocation.Call,
 	_ string,
 ) (

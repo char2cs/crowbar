@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/search/internal/hunk"
+	"github.com/char2cs/crowbar/extensions/git/internal/search/hunk"
 )
 
 const (

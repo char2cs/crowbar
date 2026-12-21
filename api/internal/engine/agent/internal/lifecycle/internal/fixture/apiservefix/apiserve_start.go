@@ -1,7 +1,7 @@
 package apiservefix
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
@@ -20,21 +20,21 @@ type FakePlan struct{}
 
 func (FakePlan) Steps(
 	_ *spawn.AliasDescriptor,
-	_ model.Selection,
+	_ modelselection.Selection,
 ) []spawn.Step {
 	return nil
 }
 
 func (FakePlan) APISteps(
 	_ *spawn.AliasDescriptor,
-	_ model.Selection,
+	_ modelselection.Selection,
 ) []spawn.Step {
 	return nil
 }
 
 func (FakePlan) Resolve(
 	_ *spawn.AliasDescriptor,
-	selection model.Selection,
-) model.Selection {
+	selection modelselection.Selection,
+) modelselection.Selection {
 	return selection
 }

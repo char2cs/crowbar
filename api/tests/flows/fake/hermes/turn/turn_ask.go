@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/rpc"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/inquiry"
 )
 
 func (t *Turn) askStep(

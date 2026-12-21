@@ -6,10 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const serveWindow = 200 * time.Millisecond
@@ -41,7 +42,7 @@ func TestConformServing_OpenEndpointRefusesAProviderThatIsNotDialed(t *testing.T
 	runtime, err := agent.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, claude))
 	require.NoError(t, err)
 
-	_, err = runtime.Serving.OpenEndpoint(t.Context(), model.TemplateCtx{Cwd: t.TempDir(), Tmp: t.TempDir()})
+	_, err = runtime.Serving.OpenEndpoint(t.Context(), template.Values{Cwd: t.TempDir(), Tmp: t.TempDir()})
 
 	require.Error(t, err)
 }

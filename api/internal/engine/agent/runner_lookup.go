@@ -4,13 +4,14 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type runnerLookup struct {
-	live    *live.RunnerLive
+	live    live.RunnerLive
 	owners  port.LedgerOwners
 	threads threadLookup
 }

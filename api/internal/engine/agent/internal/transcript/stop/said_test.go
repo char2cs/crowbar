@@ -3,11 +3,14 @@ package stop_test
 import (
 	"testing"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
@@ -29,10 +32,10 @@ func TestMap_ATurnStopRecordsEachThoughtWithTheMessageItNames(
 		},
 	}
 
-	rows, _ := c.Mapped(model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: "pt-1", Message: "two"}, s)
+	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1", Message: "two"}, s)
 
-	require.Equal(t, []ledger.Kind{
-		ledger.KindAssistantText, ledger.KindAssistantText, ledger.KindReasoning, ledger.KindReasoning, ledger.KindTurnEnded,
+	require.Equal(t, []modelledger.Kind{
+		ledger.KindAssistantText, ledger.KindAssistantText, ledger.KindReasoning, ledger.KindReasoning, modelledger.KindTurnEnded,
 	}, mapfix.Kinds(rows))
 	assert.Equal(t, ledger.Reasoning{MessageID: "a1", Text: "first"}, mapfix.BodyOf[ledger.Reasoning](t, rows[2]))
 	assert.Equal(t, ledger.Reasoning{MessageID: "a2", Text: "unnamed"}, mapfix.BodyOf[ledger.Reasoning](t, rows[3]),

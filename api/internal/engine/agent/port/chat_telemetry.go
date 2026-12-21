@@ -1,10 +1,10 @@
 package port
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 )
 
 type ChatTelemetry interface {
-	Store[agent.ChatTelemetry, string]
-	StoreLister[agent.ChatTelemetry, string]
+	Store[telemetry.ChatTelemetry, string]
+	StoreLister[telemetry.ChatTelemetry, string]
 }

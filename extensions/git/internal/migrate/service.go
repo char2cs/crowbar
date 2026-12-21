@@ -13,10 +13,6 @@ const (
 	movePrefix   = "move/"
 )
 
-type Migrator interface {
-	Run() error
-}
-
 type service struct {
 	deps Deps
 }

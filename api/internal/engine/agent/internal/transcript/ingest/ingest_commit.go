@@ -5,8 +5,13 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/commit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/conversation"
@@ -23,7 +28,7 @@ func (r *ingest) Commit(
 	ctx context.Context,
 	chatID string,
 	runnerID string,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src row.Source,
 	refs payload.Refs,
 ) (
@@ -45,7 +50,7 @@ func (r *ingest) Commit(
 func (r *ingest) write(
 	ctx context.Context,
 	chatID string,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src row.Source,
 	refs payload.Refs,
 ) (
@@ -53,9 +58,9 @@ func (r *ingest) write(
 	err error,
 ) {
 	done.Rows, done.After, err = r.deps.Ledger.Do(ctx, chatID, func(
-		st ledger.State,
+		st modelledger.State,
 	) (
-		rows []ledger.Row,
+		rows []modelledger.Row,
 		err error,
 	) {
 		rows, done.Fx, err = transcript.Map(st, ev, src, refs)
@@ -67,7 +72,7 @@ func (r *ingest) write(
 
 func (r *ingest) attempt(
 	runnerID string,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src row.Source,
 	write func(row.Source) error,
 ) error {
@@ -89,14 +94,14 @@ func (r *ingest) attempt(
 func endsOwnTurn(
 	kind string,
 ) bool {
-	return kind == model.HookUserPrompt || kind == model.HookTurnStop || kind == model.HookSubagentResult
+	return kind == canonical.HookUserPrompt || kind == canonical.HookTurnStop || kind == canonical.HookSubagentResult
 }
 
 func (r *ingest) settle(
 	ctx context.Context,
 	chatID string,
 	runnerID string,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	done commit.IngestCommitted,
 ) {
 	fx := done.Fx
@@ -146,7 +151,7 @@ func (r *ingest) prepare(
 	frame held.Frame,
 	src *row.Source,
 ) (
-	capability model.AnswerCapability,
+	capability answer.Capability,
 ) {
 	agent, ev, runner := frame.Agent, frame.Ev, frame.Runner
 	src.Command = agent.Prompts.PromptIsCommand
@@ -156,16 +161,16 @@ func (r *ingest) prepare(
 		src.Live.Answers = r.observing.Unrecorded(chatID, runner.ID, "", delta.KindAnswer)
 	}
 	switch ev.Kind {
-	case model.HookUserPrompt:
+	case canonical.HookUserPrompt:
 		src.Prompt = r.promptOf(ctx, chatID, runner, agent, ev.Message)
-	case model.HookPermission, model.HookElicitation:
+	case canonical.HookPermission, canonical.HookElicitation:
 		var ok bool
 		capability, ok = agent.Answers.AnswerCapability(ev.Kind)
 		src.Answerable = ok && len(frame.Raw) <= port.MaxAnswerPayload && !r.deps.Surface.ShowingNativeView(runner.ID)
-	case model.HookCompactPre, model.HookCompactPost:
+	case canonical.HookCompactPre, canonical.HookCompactPost:
 		src.CompactCommand = compactCommand(agent)
-		src.Manual = ev.Kind == model.HookCompactPre && r.manual.Consume(chatID)
-	case model.HookTurnStop, model.HookTurnFailed, model.HookIdle:
+		src.Manual = ev.Kind == canonical.HookCompactPre && r.manual.Consume(chatID)
+	case canonical.HookTurnStop, canonical.HookTurnFailed, canonical.HookIdle:
 		src.Live = r.unrecorded(chatID, runner.ID)
 	}
 	return capability

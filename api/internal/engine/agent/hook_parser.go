@@ -3,6 +3,7 @@ package agent
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
 
 type hookParser struct {
@@ -14,7 +15,7 @@ func (h hookParser) ParseHook(
 	raw []byte,
 	channel model.Channel,
 ) (
-	model.CanonicalEvent,
+	canonical.Event,
 	error,
 ) {
 	return h.inbound.Parse(kind, raw, channel)

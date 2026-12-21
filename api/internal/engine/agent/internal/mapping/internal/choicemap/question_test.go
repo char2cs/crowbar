@@ -5,13 +5,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcore"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestParse_AskUserQuestionBecomesAQuestionChoice(t *testing.T) {
@@ -25,7 +27,7 @@ func TestParse_AskUserQuestionBecomesAQuestionChoice(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, ev.Choice)
-	assert.Equal(t, model.ChoiceQuestion, ev.Choice.Kind)
+	assert.Equal(t, choice.KindQuestion, ev.Choice.Kind)
 	assert.Equal(t, "Pick", ev.Choice.Title)
 	assert.Equal(t, "Do you prefer option A or option B?", ev.Choice.Question)
 	assert.Empty(t, ev.Choice.Options,
@@ -37,7 +39,7 @@ func TestParse_AskUserQuestionBecomesAQuestionChoice(t *testing.T) {
 	assert.Equal(t, "Do you prefer option A or option B?", question.Text)
 	assert.False(t, question.Multi)
 	require.Len(t, question.Options, 2)
-	assert.Equal(t, model.ChoiceOptionAnswer, question.Options[0].Kind)
+	assert.Equal(t, choice.OptionAnswer, question.Options[0].Kind)
 	assert.Equal(t, "A", question.Options[0].Label)
 	assert.Equal(t, "Option A", question.Options[0].Description)
 	assert.NotEqual(t, question.Options[0].ID, question.Options[1].ID,
@@ -51,7 +53,7 @@ func TestRegression_EveryQuestionOfAMultiQuestionPayloadIsModelled(t *testing.T)
 
 	require.NoError(t, err)
 	require.NotNil(t, ev.Choice)
-	assert.Equal(t, model.ChoiceQuestion, ev.Choice.Kind)
+	assert.Equal(t, choice.KindQuestion, ev.Choice.Kind)
 	require.Len(t, ev.Choice.Questions, 3, "three questions asked is three questions modelled")
 
 	assert.Equal(t, "Which language?", ev.Choice.Questions[0].Text)
@@ -103,7 +105,7 @@ func TestParse_AnAbsurdQuestionListIsModelledWithNoQuestionsAtAll(t *testing.T) 
 
 	require.NoError(t, err)
 	require.NotNil(t, ev.Choice)
-	assert.Equal(t, model.ChoiceQuestion, ev.Choice.Kind, "it is still recorded as a question")
+	assert.Equal(t, choice.KindQuestion, ev.Choice.Kind, "it is still recorded as a question")
 	assert.Empty(t, ev.Choice.Questions,
 		"a PARTIAL model is the defect; none at all sends the human to the terminal")
 	assert.Empty(t, ev.Choice.Options)
@@ -170,7 +172,7 @@ func parse(
 	canonical string,
 	raw []byte,
 ) (
-	model.CanonicalEvent,
+	canonical.Event,
 	error,
 ) {
 	return parseOn(d, canonical, raw, descriptor.ChannelHooks)
@@ -212,7 +214,7 @@ func parseOn(
 	raw []byte,
 	channel descriptor.Channel,
 ) (
-	model.CanonicalEvent,
+	canonical.Event,
 	error,
 ) {
 	return inboundcore.NewCore(d, noOrigin{}).Parse(canonical, raw, channel)
