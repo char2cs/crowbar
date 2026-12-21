@@ -2,7 +2,6 @@ package wsconn_test
 
 import (
 	"context"
-	"encoding/json"
 	"sync"
 	"testing"
 
@@ -97,9 +96,4 @@ func TestWsconnTransport_CloseIsIdempotentAndEndsRecv(t *testing.T) {
 	require.Error(t, transport.Send([]byte("{}")))
 	_, err := transport.Recv()
 	require.Error(t, err)
-}
-
-type jsonrpcRequest struct {
-	ID     json.RawMessage `json:"id"`
-	Method string          `json:"method"`
 }

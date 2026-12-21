@@ -71,7 +71,7 @@ func TestParse_ASuggestionsExactGrantReadsInWords(t *testing.T) {
 	m["suggestion_label.setMode.acceptEdits"] = "Accept every edit for the rest of this session"
 	fields := fieldMap(m)
 
-	ev, err := parse(descriptorWithFields(descriptor.HookPermission, fields), descriptor.HookPermission, []byte(permissionPayload))
+	ev, err := parse(descriptorWithFields(fields), descriptor.HookPermission, []byte(permissionPayload))
 	require.NoError(t, err)
 
 	require.Len(t, ev.Choice.Options, 4)

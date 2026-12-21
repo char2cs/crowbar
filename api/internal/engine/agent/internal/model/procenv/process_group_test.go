@@ -11,7 +11,7 @@ import (
 )
 
 func TestIsolateProcessGroup_PutsTheChildInItsOwnGroup(t *testing.T) {
-	cmd := osexec.Command("true")
+	cmd := osexec.CommandContext(t.Context(), "true")
 
 	procenv.IsolateProcessGroup(cmd)
 
@@ -23,7 +23,7 @@ func TestKillProcessTree_NoProcessIsAlreadyDone(t *testing.T) {
 }
 
 func TestKillProcessTree_KillsTheGroupLeader(t *testing.T) {
-	cmd := osexec.Command("sleep", "30")
+	cmd := osexec.CommandContext(t.Context(), "sleep", "30")
 	procenv.IsolateProcessGroup(cmd)
 	assert.NoError(t, cmd.Start())
 

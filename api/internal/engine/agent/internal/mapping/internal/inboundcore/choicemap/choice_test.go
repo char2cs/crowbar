@@ -55,7 +55,7 @@ func permissionChannelSplitDescriptor() (d *descriptor.Descriptor) {
 func TestParse_PermissionCarriesTheWholePrompt(t *testing.T) {
 	fields := fieldMap(permissionMap())
 	fields["suggestion_description"] = descriptor.Paths("mode", "destination")
-	d := descriptorWithFields(descriptor.HookPermission, fields)
+	d := descriptorWithFields(fields)
 
 	ev, err := parse(d, descriptor.HookPermission, []byte(permissionPayload))
 
@@ -85,7 +85,7 @@ func TestParse_PermissionNamesTheCallItIsAskedAbout(t *testing.T) {
 	fields := fieldMap(permissionMap())
 	fields["tool_target"] = descriptor.Paths("tool_input.file_path", "tool_input.command")
 	fields["mcp_server"] = descriptor.Paths("mcp_server.name")
-	d := descriptorWithFields(descriptor.HookPermission, fields)
+	d := descriptorWithFields(fields)
 
 	bash, err := parse(d, descriptor.HookPermission, []byte(permissionPayload))
 	require.NoError(t, err)

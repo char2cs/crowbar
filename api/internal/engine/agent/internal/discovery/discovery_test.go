@@ -59,7 +59,9 @@ func assertSelectionAgrees(
 ) {
 	t.Helper()
 	assert.False(t, discovery.RestartRequired(d, sel, sel))
-	assert.Equal(t, discovery.Steps(d, sel), discovery.Steps(d, sel))
+	first := discovery.Steps(d, sel)
+	second := discovery.Steps(d, sel)
+	assert.Equal(t, first, second)
 	assert.NotPanics(t, func() { discovery.APISteps(d, sel) })
 }
 

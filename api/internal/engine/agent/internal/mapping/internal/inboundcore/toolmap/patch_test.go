@@ -61,11 +61,9 @@ func TestParse_AUnifiedDiffWithNoHunkIsNoPatch(t *testing.T) {
 
 func probeDescriptor(
 	events map[string]map[string]string,
-	require_ ...string,
 ) (d *descriptor.Descriptor) {
 	d = &descriptor.Descriptor{ID: "probe", Events: map[string]descriptor.EventSpec{}}
 	d.Runtime.Hooks.Format = "json"
-	d.Runtime.Hooks.RequirePayloadFields = require_
 	for canonical, fields := range events {
 		d.Events[canonical] = descriptor.EventSpec{In: descriptor.WireRef{canonical}, Map: fieldMap(fields)}
 	}

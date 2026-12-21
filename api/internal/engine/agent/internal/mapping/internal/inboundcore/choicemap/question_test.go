@@ -122,7 +122,7 @@ func TestParse_AQuestionKeepsItsDeclaredIDAndStringChoices(t *testing.T) {
 	body := []byte(`{"request_id":"r1","questions":[
 		{"key":"lang","text":"Which?","options":["Go","Rust"]}, {"text":"Where?","options":["Here"]}]}`)
 
-	ev, err := parse(descriptorWithFields(descriptor.HookPermission, fields), descriptor.HookPermission, body)
+	ev, err := parse(descriptorWithFields(fields), descriptor.HookPermission, body)
 
 	require.NoError(t, err)
 	qs := ev.Choice.Questions
@@ -135,11 +135,9 @@ func TestParse_AQuestionKeepsItsDeclaredIDAndStringChoices(t *testing.T) {
 
 func probeDescriptor(
 	events map[string]map[string]string,
-	require_ ...string,
 ) (d *descriptor.Descriptor) {
 	d = &descriptor.Descriptor{ID: "probe", Events: map[string]descriptor.EventSpec{}}
 	d.Runtime.Hooks.Format = "json"
-	d.Runtime.Hooks.RequirePayloadFields = require_
 	for canonical, fields := range events {
 		d.Events[canonical] = descriptor.EventSpec{In: descriptor.WireRef{canonical}, Map: fieldMap(fields)}
 	}
@@ -189,12 +187,9 @@ func fieldMap(fields map[string]string) (out descriptor.FieldMap) {
 	return out
 }
 
-func descriptorWithFields(
-	canonical string,
-	fields descriptor.FieldMap,
-) (d *descriptor.Descriptor) {
+func descriptorWithFields(fields descriptor.FieldMap) (d *descriptor.Descriptor) {
 	d = &descriptor.Descriptor{ID: "probe", Events: map[string]descriptor.EventSpec{
-		canonical: {In: descriptor.WireRef{canonical}, Map: fields},
+		descriptor.HookPermission: {In: descriptor.WireRef{descriptor.HookPermission}, Map: fields},
 	}}
 	d.Runtime.Hooks.Format = "json"
 	return d

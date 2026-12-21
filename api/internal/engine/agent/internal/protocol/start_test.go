@@ -16,10 +16,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/apiwire"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/connectref"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/httpwire"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/jsonrpcwire"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/httpclient"
 	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
@@ -162,12 +160,6 @@ func (l *apidriverLink) answer(b []byte) bool {
 	return true
 }
 
-func (l *apidriverLink) drop() { close(l.in) }
-
-func (l *apidriverLink) notify(method string) {
-	l.in <- []byte(`{"method":"` + method + `","params":{}}`)
-}
-
 func (l *apidriverLink) next(
 	t *testing.T,
 	want string,
@@ -202,23 +194,6 @@ func (q *apidriverDialQueue) dial(context.Context) (
 	}
 	return next, nil
 }
-
-func next(
-	t *testing.T,
-	c *httpclient.Client,
-) httpwire.Frame {
-	t.Helper()
-	select {
-	case f, ok := <-c.Frames():
-		require.True(t, ok, "frames closed")
-		return f
-	case <-time.After(deadline):
-		t.Fatal("no frame")
-		return httpwire.Frame{}
-	}
-}
-
-const deadline = 5 * time.Second
 
 func TestStartAPIDriver_PropagatesTheUnderlyingStartFailure(t *testing.T) {
 	in, out, linePeer := peer.StdioPipe(t)

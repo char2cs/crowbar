@@ -4,6 +4,8 @@ import (
 	"io"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/apiwire"
 
 	"github.com/stretchr/testify/assert"
@@ -22,6 +24,6 @@ func TestNewWire_ComposesItsPartsAndClosesTheCloser(t *testing.T) {
 
 	wire := apiwire.NewWire(nil, nil, nil, shut)
 
-	assert.NoError(t, wire.Close())
+	require.NoError(t, wire.Close())
 	assert.True(t, closing.closed)
 }

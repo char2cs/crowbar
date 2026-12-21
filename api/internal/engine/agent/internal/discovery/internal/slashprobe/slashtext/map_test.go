@@ -193,17 +193,6 @@ func (e *scriptedExecutor) record(key string) {
 	e.calls = append(e.calls, key)
 }
 
-func (e *scriptedExecutor) called(key string) bool {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	for _, c := range e.calls {
-		if c == key {
-			return true
-		}
-	}
-	return false
-}
-
 func promptJSON(
 	t *testing.T,
 	text string,

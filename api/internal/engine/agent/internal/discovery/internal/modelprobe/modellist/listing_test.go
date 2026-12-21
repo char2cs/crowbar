@@ -121,13 +121,6 @@ func loadDescriptor(
 	return d
 }
 
-func newExecutor(t *testing.T) *fakeExecutor {
-	t.Helper()
-	exe := filepath.Join(t.TempDir(), "provider")
-	require.NoError(t, os.WriteFile(exe, []byte("v1"), 0o600))
-	return &fakeExecutor{output: catalogueJSON, executable: exe}
-}
-
 func realPaths() modelshape.Paths {
 	return modelshape.Paths{Select: mapping.Select, Field: mapping.Field}
 }
@@ -189,21 +182,6 @@ func (e *fakeExecutor) reply(
 	}
 	return []byte(e.output), e.err
 }
-
-func (e *fakeExecutor) set(
-	output string,
-	err error,
-) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	e.output = output
-	e.err = err
-}
-
-const catalogueJSON = `{"models":[` +
-	`{"slug":"m1","display_name":"M1","visibility":"list","priority":1,` +
-	`"default_reasoning_level":"low","supported_reasoning_levels":[{"effort":"low"},{"effort":"high"}]},` +
-	`{"slug":"m2","display_name":"M2","visibility":"list","priority":2}]}`
 
 type fakeRunner struct {
 	exec *fakeExecutor

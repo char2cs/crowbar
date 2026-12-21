@@ -131,6 +131,8 @@ func completenessWarnings(c descriptor.CatalogCompleteness) []string {
 		return []string{
 			"This catalog contains enabled plugin skills only; standalone skills may be available in the native terminal.",
 		}
+	case descriptor.CatalogCompletenessComplete:
+		return []string{}
 	default:
 		return []string{}
 	}

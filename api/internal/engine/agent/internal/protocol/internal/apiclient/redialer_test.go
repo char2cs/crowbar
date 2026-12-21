@@ -12,10 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/apidriver"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/apiwire"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/connectref"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/httpwire"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/jsonrpcwire"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiclient"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/httpclient"
 
 	"github.com/stretchr/testify/require"
 
@@ -379,20 +377,3 @@ func TestApidriverUnmapped_AServerRequestIsRefusedAsMethodNotFound(t *testing.T)
 		t.Fatal("the unmapped request was never answered")
 	}
 }
-
-func next(
-	t *testing.T,
-	c *httpclient.Client,
-) httpwire.Frame {
-	t.Helper()
-	select {
-	case f, ok := <-c.Frames():
-		require.True(t, ok, "frames closed")
-		return f
-	case <-time.After(deadline):
-		t.Fatal("no frame")
-		return httpwire.Frame{}
-	}
-}
-
-const deadline = 5 * time.Second

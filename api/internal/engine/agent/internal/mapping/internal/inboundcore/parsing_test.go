@@ -17,49 +17,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
-func permissionMap() map[string]string {
-	return map[string]string{
-		"session_id":      "session_id",
-		"message":         "tool_name",
-		"prompt_id":       "prompt_id",
-		"tool_name":       "tool_name",
-		"tool_input":      "tool_input",
-		"suggestions":     "permission_suggestions",
-		"suggestion_type": "type",
-
-		"suggestion_label.addRules":       "Add a permanent rule for this",
-		"suggestion_label.addDirectories": "Allow this directory from now on",
-		"suggestion_label.setMode":        "Switch to a more permissive mode",
-		"suggestion_label.default":        "A broader permission than this one",
-		"questions":                       "tool_input.questions",
-		"question_title":                  "header",
-		"question_text":                   "question",
-		"question_options":                "options",
-		"question_multi":                  "multiSelect",
-		"option_label":                    "label",
-		"option_description":              "description",
-	}
-}
-
-const permissionPayload = `{
-  "session_id":"s1","prompt_id":"81899da5","permission_mode":"default",
-  "hook_event_name":"PermissionRequest","tool_name":"Bash",
-  "tool_input":{"command":"touch PROOF","description":"Create proof control file"},
-  "permission_suggestions":[
-    {"type":"addDirectories","directories":["/proof"],"destination":"session"},
-    {"type":"setMode","mode":"acceptEdits","destination":"session"}]}`
-
-const threeQuestionPayload = `{
-  "session_id":"s1","prompt_id":"p3","hook_event_name":"PermissionRequest",
-  "tool_name":"AskUserQuestion",
-  "tool_input":{"questions":[
-    {"question":"Which language?","header":"Language","multiSelect":false,
-     "options":[{"label":"Go","description":"the daemon"},{"label":"TypeScript"}]},
-    {"question":"Which databases?","header":"Storage","multiSelect":true,
-     "options":[{"label":"SQLite"},{"label":"Postgres"},{"label":"Redis"}]},
-    {"question":"Deploy where?","header":"Target","multiSelect":false,
-     "options":[{"label":"Local"},{"label":"Cloud"}]}]}}`
-
 func probeDescriptor(
 	events map[string]map[string]string,
 	require_ ...string,
@@ -79,17 +36,6 @@ func fieldMap(fields map[string]string) (out descriptor.FieldMap) {
 		out[k] = descriptor.Paths(v)
 	}
 	return out
-}
-
-func descriptorWithFields(
-	canonical string,
-	fields descriptor.FieldMap,
-) (d *descriptor.Descriptor) {
-	d = &descriptor.Descriptor{ID: "probe", Events: map[string]descriptor.EventSpec{
-		canonical: {In: descriptor.WireRef{canonical}, Map: fields},
-	}}
-	d.Runtime.Hooks.Format = "json"
-	return d
 }
 
 func parse(

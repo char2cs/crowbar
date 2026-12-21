@@ -22,8 +22,6 @@ func TestDirectProcess_KillIsIdempotentAndEndsTheChild(t *testing.T) {
 	assert.NoError(t, child.Kill())
 }
 
-const budgetLimit = 1 << 20
-
 func TestMain(m *testing.M) {
 	os.Exit(process.HelperMain(m))
 }
