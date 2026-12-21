@@ -1,4 +1,4 @@
-package native
+package attachment
 
 import (
 	"context"
@@ -15,42 +15,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Attach interface {
-	Attach(
-		ctx context.Context,
-		runner model.Runner,
-		onExit func(int, string),
-	) error
-
-	Fork(
-		ctx context.Context,
-		runner model.Runner,
-		conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
-		tctx template.Values,
-		argv []string,
-		onExit func(int, string),
-	) error
-}
-
-type attach struct {
-	conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
-	attached  binding.Attached[*spawn.AliasDescriptor]
-	surfaces  presence.Surfaces
-	running   presence.Running
-	terminal  port.Terminal
-	bin       port.BinPath
-	ledger    port.Ledger
-	records   ViewRecords
-	transport ViewTransport
-	handover  process.Handover
-	touch     progress.Snapshots
+type attaching struct {
+	conns             registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
+	attached          binding.Attached[*spawn.AliasDescriptor]
+	surfaces          presence.Surfaces
+	running           presence.Running
+	terminal          port.Terminal
+	bin               port.BinPath
+	ledger            port.Ledger
+	getRecord         func(ctx context.Context, id string) (record.Record, error)
+	attachArgv        func(d *spawn.AliasDescriptor, tctx template.Values) []string
+	handOver          func(runnerID string)
+	exitUnlessAnother func(ctx context.Context, runnerID string)
+	touch             progress.Snapshots
 }
 
 func NewAttach(
@@ -61,18 +45,19 @@ func NewAttach(
 	terminal port.Terminal,
 	bin port.BinPath,
 	ledger port.Ledger,
-	records ViewRecords,
-	transport ViewTransport,
-	handover process.Handover,
+	getRecord func(ctx context.Context, id string) (record.Record, error),
+	attachArgv func(d *spawn.AliasDescriptor, tctx template.Values) []string,
+	handOver func(runnerID string),
+	exitUnlessAnother func(ctx context.Context, runnerID string),
 	touch progress.Snapshots,
 ) Attach {
-	return &attach{
+	return &attaching{
 		conns: conns, attached: attached, surfaces: surfaces, running: running, terminal: terminal, bin: bin,
-		ledger: ledger, records: records, transport: transport, handover: handover, touch: touch,
+		ledger: ledger, getRecord: getRecord, attachArgv: attachArgv, handOver: handOver, exitUnlessAnother: exitUnlessAnother, touch: touch,
 	}
 }
 
-func (a *attach) Attach(
+func (a *attaching) Attach(
 	ctx context.Context,
 	runner model.Runner,
 	onExit func(int, string),
@@ -91,7 +76,7 @@ func (a *attach) Attach(
 	return a.Fork(ctx, runner, conn, tctx, argv, onExit)
 }
 
-func (a *attach) plan(
+func (a *attaching) plan(
 	ctx context.Context,
 	runner model.Runner,
 	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
@@ -111,11 +96,11 @@ func (a *attach) plan(
 	}
 	tctx = conn.Template
 	tctx.Session = conversation.SessionID
-	argv = a.transport.AttachArgv(conn.Agent, tctx)
+	argv = a.attachArgv(conn.Agent, tctx)
 	return argv, tctx, len(argv) > 0, nil
 }
 
-func (a *attach) Fork(
+func (a *attaching) Fork(
 	ctx context.Context,
 	runner model.Runner,
 	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
@@ -123,16 +108,16 @@ func (a *attach) Fork(
 	argv []string,
 	onExit func(int, string),
 ) error {
-	record, err := a.records.Get(ctx, runner.CurrentChatID)
+	record, err := a.getRecord(ctx, runner.CurrentChatID)
 	if err != nil {
 		return fmt.Errorf("lifecycle: show native view: %w", err)
 	}
-	a.handover.HandOver(runner.ID)
+	a.handOver(runner.ID)
 	a.conns.Drop(runner.ID)
 	resolved := append([]string{a.bin.Resolve(argv[0])}, argv[1:]...)
 	sessionID, err := a.terminal.CreateCommand(ctx, record.SpaceID, tctx.Cwd, resolved, os.Environ(), onExit)
 	if err != nil {
-		a.handover.ExitUnlessAnother(ctx, runner.ID)
+		a.exitUnlessAnother(ctx, runner.ID)
 		return fmt.Errorf("lifecycle: show native view: fork native view: %w", err)
 	}
 	a.attached.Set(runner.ID, binding.AttachedView[*spawn.AliasDescriptor]{

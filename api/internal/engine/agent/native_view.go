@@ -2,6 +2,7 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native/attachment"
 )
 
 func newNativeView(
@@ -11,7 +12,7 @@ func newNativeView(
 	live := root.live
 	handover := root.runner.handover
 	spawned := root.spawnRunner
-	attach := native.NewAttach(
+	attach := attachment.NewAttach(
 		live.conns,
 		live.attached,
 		live.surfaces,
@@ -19,22 +20,23 @@ func newNativeView(
 		ports.Terminal,
 		ports.BinPath,
 		ports.Ledger,
-		root.records,
-		spawned.transport,
-		handover,
+		root.records.Get,
+		spawned.transport.AttachArgv,
+		handover.HandOver,
+		handover.ExitUnlessAnother,
 		snapshotTouch{root: root},
 	)
-	detach := native.NewDetach(
+	detach := attachment.NewDetach(
 		live.table,
 		live.attached,
 		live.surfaces,
 		live.running,
 		live.phases,
 		ports.Terminal,
-		spawned.transport,
-		spawned.watch,
-		handover,
+		spawned.transport.ForSurface,
+		spawned.watch.Exit,
+		handover.ExitUnlessAnother,
 		root.runner.exits,
 	)
-	return native.NewView(live.holds, live.table, live.attached, live.background, handover, attach, detach)
+	return native.NewView(live.holds, live.table, live.attached, live.background, handover.ExitUnlessAnother, attach.Attach, detach.Detach)
 }

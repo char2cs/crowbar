@@ -22,7 +22,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type ender struct {
+type terminating struct {
 	terminal port.Terminal
 	attached binding.Attached[*spawn.AliasDescriptor]
 	conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
@@ -41,11 +41,11 @@ func NewEnder(
 	Displacing,
 	Closing,
 ) {
-	impl := &ender{terminal: terminal, attached: attached, conns: conns, live: live, exits: exits}
+	impl := &terminating{terminal: terminal, attached: attached, conns: conns, live: live, exits: exits}
 	return impl, impl, impl
 }
 
-func (e *ender) EndProcesses(
+func (e *terminating) EndProcesses(
 	ctx context.Context,
 	runner model.Runner,
 ) (
@@ -64,7 +64,7 @@ func (e *ender) EndProcesses(
 	return ptyExits, nil
 }
 
-func (e *ender) endNativeView(
+func (e *terminating) endNativeView(
 	ctx context.Context,
 	runnerID string,
 ) {
@@ -80,7 +80,7 @@ func (e *ender) endNativeView(
 	}
 }
 
-func (e *ender) Quit(
+func (e *terminating) Quit(
 	ctx context.Context,
 	runner model.Runner,
 	cause string,
@@ -97,7 +97,7 @@ func (e *ender) Quit(
 	}
 }
 
-func (e *ender) Retire(
+func (e *terminating) Retire(
 	ctx context.Context,
 	runner model.Runner,
 	cause string,
@@ -115,7 +115,7 @@ func (e *ender) Retire(
 	return exited, nil
 }
 
-func (e *ender) EndMarked(
+func (e *terminating) EndMarked(
 	ctx context.Context,
 	runner model.Runner,
 ) error {
@@ -130,7 +130,7 @@ func (e *ender) EndMarked(
 	return nil
 }
 
-func (e *ender) MarkOutgoingEnding(
+func (e *terminating) MarkOutgoingEnding(
 	threadID string,
 ) {
 	if runner, ok := e.live.ByThread(threadID); ok {
@@ -138,7 +138,7 @@ func (e *ender) MarkOutgoingEnding(
 	}
 }
 
-func (e *ender) QuitOutgoingCLI(
+func (e *terminating) QuitOutgoingCLI(
 	ctx context.Context,
 	threadID string,
 ) error {
@@ -152,7 +152,7 @@ func (e *ender) QuitOutgoingCLI(
 	return nil
 }
 
-func (e *ender) MarkEnding(
+func (e *terminating) MarkEnding(
 	runner model.Runner,
 	cause string,
 ) (
@@ -165,7 +165,7 @@ func (e *ender) MarkEnding(
 	return exited, ok
 }
 
-func (e *ender) ClaimEnd(
+func (e *terminating) ClaimEnd(
 	runnerID string,
 ) (
 	claim table.Claim[runlive.RunnerExit],

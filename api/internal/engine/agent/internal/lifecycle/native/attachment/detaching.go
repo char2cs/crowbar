@@ -1,4 +1,4 @@
-package native
+package attachment
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
@@ -18,32 +19,21 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Detach interface {
-	Detach(
-		ctx context.Context,
-		hold lease.Hold,
-		runner model.Runner,
-		view binding.AttachedView[*spawn.AliasDescriptor],
-	) error
-}
-
-type detach struct {
-	live      table.Table[runlive.RunnerExit]
-	attached  binding.Attached[*spawn.AliasDescriptor]
-	surfaces  presence.Surfaces
-	running   presence.Running
-	phases    progress.Phases
-	terminal  port.Terminal
-	transport ViewTransport
-	watch     conn.ApiserveWatch
-	handover  process.Handover
-	exits     runnerdep.RunnerExits
+type detaching struct {
+	live              table.Table[runlive.RunnerExit]
+	attached          binding.Attached[*spawn.AliasDescriptor]
+	surfaces          presence.Surfaces
+	running           presence.Running
+	phases            progress.Phases
+	terminal          port.Terminal
+	forSurface        func(ctx context.Context, runnerID string, d *spawn.AliasDescriptor, tctx template.Values, resumeContext, storedSurface string) (attachArgv []string, err error)
+	watchExit         func(runnerID string, onExit func(lost string)) bool
+	exitUnlessAnother func(ctx context.Context, runnerID string)
+	exits             runnerdep.RunnerExits
 }
 
 func NewDetach(
@@ -53,18 +43,18 @@ func NewDetach(
 	running presence.Running,
 	phases progress.Phases,
 	terminal port.Terminal,
-	transport ViewTransport,
-	watch conn.ApiserveWatch,
-	handover process.Handover,
+	forSurface func(ctx context.Context, runnerID string, d *spawn.AliasDescriptor, tctx template.Values, resumeContext, storedSurface string) (attachArgv []string, err error),
+	watchExit func(runnerID string, onExit func(lost string)) bool,
+	exitUnlessAnother func(ctx context.Context, runnerID string),
 	exits runnerdep.RunnerExits,
 ) Detach {
-	return &detach{
+	return &detaching{
 		live: live, attached: attached, surfaces: surfaces, running: running, phases: phases, terminal: terminal,
-		transport: transport, watch: watch, handover: handover, exits: exits,
+		forSurface: forSurface, watchExit: watchExit, exitUnlessAnother: exitUnlessAnother, exits: exits,
 	}
 }
 
-func (d *detach) Detach(
+func (d *detaching) Detach(
 	ctx context.Context,
 	hold lease.Hold,
 	runner model.Runner,
@@ -93,7 +83,7 @@ func (d *detach) Detach(
 	return nil
 }
 
-func (d *detach) endView(
+func (d *detaching) endView(
 	ctx context.Context,
 	runnerID string,
 	view binding.AttachedView[*spawn.AliasDescriptor],
@@ -105,19 +95,19 @@ func (d *detach) endView(
 	}
 }
 
-func (d *detach) reconnect(
+func (d *detaching) reconnect(
 	ctx context.Context,
 	runner model.Runner,
 	view binding.AttachedView[*spawn.AliasDescriptor],
 ) {
-	_, err := d.transport.ForSurface(ctx, runner.ID, view.Agent, view.Template, "", "")
+	_, err := d.forSurface(ctx, runner.ID, view.Agent, view.Template, "", "")
 	if err != nil {
 		slog.WarnContext(ctx, "lifecycle: hide native view: re-establish the api session",
 			"runner_id", runner.ID, "err", err)
 	}
 }
 
-func (d *detach) watchOrExit(
+func (d *detaching) watchOrExit(
 	ctx context.Context,
 	runner model.Runner,
 	view binding.AttachedView[*spawn.AliasDescriptor],
@@ -126,13 +116,13 @@ func (d *detach) watchOrExit(
 		return
 	}
 	onExit := d.exits.OnExit(view.Template.CrowbarHome, runner.ID, view.Template.Tmp, runlive.ResumeWatch{})
-	watched := d.watch.Exit(runner.ID, func(lost string) {
+	watched := d.watchExit(runner.ID, func(lost string) {
 		if lost != "" {
 			d.live.NoteCause(runner.ID, lost)
 		}
 		onExit(0, "")
 	})
 	if !watched {
-		d.handover.ExitUnlessAnother(ctx, runner.ID)
+		d.exitUnlessAnother(ctx, runner.ID)
 	}
 }

@@ -16,21 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
-type Handover interface {
-	HandOver(
-		runnerID string,
-	)
-	HasAnother(
-		runnerID string,
-	) bool
-
-	ExitUnlessAnother(
-		ctx context.Context,
-		runnerID string,
-	)
-}
-
-type handover struct {
+type handingOver struct {
 	conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	attached binding.Attached[*spawn.AliasDescriptor]
 	live     table.Table[runlive.RunnerExit]
@@ -43,10 +29,10 @@ func NewHandover(
 	live table.Table[runlive.RunnerExit],
 	exits runnerdep.RunnerExits,
 ) Handover {
-	return &handover{conns: conns, attached: attached, live: live, exits: exits}
+	return &handingOver{conns: conns, attached: attached, live: live, exits: exits}
 }
 
-func (h *handover) HandOver(
+func (h *handingOver) HandOver(
 	runnerID string,
 ) {
 	if conn, ok := h.conns.Get(runnerID); ok {
@@ -54,7 +40,7 @@ func (h *handover) HandOver(
 	}
 }
 
-func (h *handover) HasAnother(
+func (h *handingOver) HasAnother(
 	runnerID string,
 ) bool {
 	if _, showing := h.attached.Get(runnerID); showing {
@@ -67,7 +53,7 @@ func (h *handover) HasAnother(
 	return ok && runner.TerminalSession != ""
 }
 
-func (h *handover) ExitUnlessAnother(
+func (h *handingOver) ExitUnlessAnother(
 	ctx context.Context,
 	runnerID string,
 ) {
