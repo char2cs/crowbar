@@ -1,17 +1,15 @@
-package contract_test
+package threadhost_test
 
 import (
 	"testing"
 
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type testThreadsDeleteCase struct {

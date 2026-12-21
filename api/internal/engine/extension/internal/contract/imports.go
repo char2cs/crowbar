@@ -19,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/spacehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/systemhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/valuehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
@@ -53,7 +54,7 @@ func (c *Contract) Imports(
 		Settings:    valuehost.NewSettings(owner, ports.Settings),
 		Spaces:      spacehost.NewSpaces(ports.Folders.Spaces),
 		Storage:     storagehost.NewStorage(owner, ports.Storage),
-		Threads:     NewThreads(owner, gate, threadPorts(ports, states)),
+		Threads:     threadhost.NewThreads(owner, gate, threadPorts(ports, states)),
 	}
 }
 

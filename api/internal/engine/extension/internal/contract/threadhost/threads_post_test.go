@@ -1,13 +1,12 @@
-package contract_test
+package threadhost_test
 
 import (
 	"testing"
 
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-
-	"github.com/stretchr/testify/require"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type testThreadsPostCase struct {
