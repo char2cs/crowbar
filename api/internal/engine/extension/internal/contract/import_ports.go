@@ -5,6 +5,8 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
@@ -19,7 +21,7 @@ type ImportPorts struct {
 	Threads     threadport.ThreadsPorts
 	Operations  OperationsPorts
 	Storage     storageport.StoragePorts
-	Constraints ConstraintsPorts
+	Constraints constrainthost.ConstraintsPorts
 	Decorations DecorationsPorts
 	Broker      broker.Broker
 	Random      io.Reader
@@ -31,8 +33,8 @@ type ImportPorts struct {
 	Emitter     signal.Emitter
 	EmitAtomic  EmitAtomic
 	Schemas     EventsSchemas
-	Opener      CallsOpener
-	Settler     CallsSettler
+	Opener      callhost.CallsOpener
+	Settler     callhost.CallsSettler
 	Grants      processgate.ProcessGrants
 	Leases      processgate.ProcessLeases
 	Allocations processgate.ProcessAllocations

@@ -3,6 +3,7 @@ package contract
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processhost"
@@ -24,7 +25,7 @@ func (c *Contract) Imports(
 		WallClock:   NewWallClockImport(c.clock),
 		Random:      NewRandomImport(ports.Random),
 		Calls:       NewCalls(owner, ports.Opener, ports.Settler),
-		Constraints: NewConstraints(owner, constraintPorts(ports)),
+		Constraints: constrainthost.NewConstraints(owner, constraintPorts(ports)),
 		Decorations: NewDecorations(owner, decorationPorts(ports)),
 		Events:      NewEvents(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, c.clock),
 		Folders:     NewFolders(owner, folderPorts(ports, states)),
@@ -46,7 +47,7 @@ func (c *Contract) Imports(
 func constraintPorts(
 	ports ImportPorts,
 ) (
-	wired ConstraintsPorts,
+	wired constrainthost.ConstraintsPorts,
 ) {
 	wired = ports.Constraints
 	wired.Folders = ports.Folders.Lister

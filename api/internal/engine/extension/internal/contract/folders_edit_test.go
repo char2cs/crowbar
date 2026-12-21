@@ -87,7 +87,7 @@ func TestFoldersUpsertRefusals(t *testing.T) {
 	}
 }
 
-func ownedFolders(
+func OwnedFolders(
 	count int,
 ) (
 	stored []folder.Folder,
@@ -111,7 +111,7 @@ func TestFoldersUpsertCapsTheOwnedFolders(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld().arrange(withFolders(ownedFolders(tt.count)...))
+			w := newWorld().arrange(withFolders(OwnedFolders(tt.count)...))
 
 			result, err := w.api().Upsert(w.userCtx(t), readySpec(tt.key, "/work/a"), nil)
 

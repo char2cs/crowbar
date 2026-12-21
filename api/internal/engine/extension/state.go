@@ -11,6 +11,7 @@ import (
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
@@ -292,7 +293,7 @@ func (e *extension) importPorts(
 		Threads:     threadImports(ports),
 		Operations:  operationImports(ports, e.operations),
 		Storage:     ports.Storage,
-		Constraints: contract.ConstraintsPorts{Store: e.constraints, Cover: cover},
+		Constraints: constrainthost.ConstraintsPorts{Store: e.constraints, Cover: cover},
 		Decorations: contract.DecorationsPorts{Store: e.decorations, Cover: cover, Panels: declared},
 		Broker:      ports.Broker,
 		Random:      rand.Reader,

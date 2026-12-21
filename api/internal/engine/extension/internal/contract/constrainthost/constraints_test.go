@@ -1,16 +1,15 @@
-package contract_test
+package constrainthost_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -79,7 +78,7 @@ type constraintRig struct {
 	store   *memoryConstraints
 	folders *memoryFolders
 	cover   *fakeCover
-	imports *contract.Constraints
+	imports *constrainthost.Constraints
 }
 
 func newConstraintRig() (
@@ -93,7 +92,7 @@ func newConstraintRig() (
 		}},
 		cover: &fakeCover{paths: map[string]bool{"/home/u/.crowbar/spaces/s/git/feat": true}},
 	}
-	rig.imports = contract.NewConstraints(owner, contract.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
+	rig.imports = constrainthost.NewConstraints(owner, constrainthost.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
 	return rig
 }
 

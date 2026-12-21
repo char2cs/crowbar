@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
@@ -148,7 +149,7 @@ func (d *Decorations) admitLead(
 	if key.Target.Kind != subject.TargetFolder {
 		return fault.Invalid{Reason: leadNeedsOwn}
 	}
-	_, err = ownedFolder(ctx, d.ports.Folders, d.owner, key.Space, key.Target.ID)
+	_, err = constrainthost.OwnedFolder(ctx, d.ports.Folders, d.owner, key.Space, key.Target.ID)
 	if errors.Is(err, fault.ErrInvalid) {
 		return fault.Invalid{Reason: leadNeedsOwn}
 	}
@@ -161,7 +162,7 @@ func (d *Decorations) admitDim(
 ) (
 	err error,
 ) {
-	owned, err := ownedFolders(ctx, d.ports.Folders, d.owner, key.Space)
+	owned, err := constrainthost.OwnedFolders(ctx, d.ports.Folders, d.owner, key.Space)
 	if err != nil {
 		return err
 	}

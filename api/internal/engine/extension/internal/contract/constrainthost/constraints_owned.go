@@ -1,4 +1,4 @@
-package contract
+package constrainthost
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 
 const notOwned = "folder %s is not owned by %s"
 
-func ownedFolders(
+func OwnedFolders(
 	ctx context.Context,
 	folders extensionfolder.Lister,
 	owner extension.ID,
@@ -28,7 +28,7 @@ func ownedFolders(
 	return owned, nil
 }
 
-func ownedFolder(
+func OwnedFolder(
 	ctx context.Context,
 	folders extensionfolder.Lister,
 	owner extension.ID,
@@ -38,7 +38,7 @@ func ownedFolder(
 	found folder.Folder,
 	err error,
 ) {
-	owned, err := ownedFolders(ctx, folders, owner, spaceID)
+	owned, err := OwnedFolders(ctx, folders, owner, spaceID)
 	if err != nil {
 		return folder.Folder{}, err
 	}

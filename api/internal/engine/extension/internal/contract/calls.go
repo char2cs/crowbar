@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -17,14 +18,14 @@ const maxPendingMs = uint64(math.MaxInt64 / int64(time.Millisecond))
 
 type Calls struct {
 	owner   extension.ID
-	opener  CallsOpener
-	settler CallsSettler
+	opener  callhost.CallsOpener
+	settler callhost.CallsSettler
 }
 
 func NewCalls(
 	owner extension.ID,
-	opener CallsOpener,
-	settler CallsSettler,
+	opener callhost.CallsOpener,
+	settler callhost.CallsSettler,
 ) *Calls {
 	return &Calls{owner: owner, opener: opener, settler: settler}
 }

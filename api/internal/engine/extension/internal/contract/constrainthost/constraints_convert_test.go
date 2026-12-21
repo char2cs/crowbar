@@ -1,4 +1,4 @@
-package contract_test
+package constrainthost_test
 
 import (
 	"testing"

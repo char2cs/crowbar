@@ -1,4 +1,4 @@
-package contract
+package constrainthost
 
 import (
 	"context"
@@ -104,7 +104,7 @@ func (c *Constraints) owned(
 	if !inCall {
 		return folder.Folder{}, built, fault.Failed{Reason: bound.NoCallContext}
 	}
-	owned, err = ownedFolder(ctx, c.ports.Folders, c.owner, built.SpaceID, named.Value)
+	owned, err = OwnedFolder(ctx, c.ports.Folders, c.owner, built.SpaceID, named.Value)
 	return owned, built, err
 }
 
