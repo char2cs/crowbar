@@ -132,7 +132,7 @@ func versionOrDefault(
 	version := daemon.APIVersion(text)
 	switch version {
 	case "":
-		return daemon.V0, nil
+		return daemon.V1, nil
 	case daemon.V0, daemon.V1:
 		return version, nil
 	default:
