@@ -5,13 +5,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/write"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/reading"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/writing"
 )
 
 func put(
-	reader read.Reader,
-	writer write.Writer,
+	reader reading.Reader,
+	writer writing.Writer,
 ) (
 	handler gin.HandlerFunc,
 ) {

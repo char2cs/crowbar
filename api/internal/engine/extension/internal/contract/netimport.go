@@ -10,10 +10,15 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witnet "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/net"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -25,63 +30,63 @@ type Netimport struct {
 	owner  extension.ID
 	gate   *ProcessGate
 	hosts  NetimportHosts
-	broker *broker.Broker
+	broker broker.Broker
 }
 
 func NewNetimport(
 	owner extension.ID,
 	gate *ProcessGate,
 	hosts NetimportHosts,
-	host *broker.Broker,
+	host broker.Broker,
 ) *Netimport {
 	return &Netimport{owner: owner, gate: gate, hosts: hosts, broker: host}
 }
 
 func (n *Netimport) Fetch(
 	ctx context.Context,
-	req runtime.NetRequest,
+	req witnet.Request,
 ) (
-	result runtime.Result[runtime.NetResponse, runtime.Error],
+	result witabi.Result[witnet.Response, wittypes.Error],
 	err error,
 ) {
 	res, err := n.fetch(ctx, req)
 	if err != nil {
-		return brokerFailed[runtime.NetResponse](err), nil
+		return brokerFailed[witnet.Response](err), nil
 	}
 	return succeeded(wireResponse(res)), nil
 }
 
 func (n *Netimport) fetch(
 	ctx context.Context,
-	req runtime.NetRequest,
+	req witnet.Request,
 ) (
-	res broker.Response,
+	res fetch.Response,
 	err error,
 ) {
 	target, err := url.Parse(req.Url)
 	if err != nil {
-		return broker.Response{}, model.Invalid{Reason: malformedURL}
+		return fetch.Response{}, model.Invalid{Reason: malformedURL}
 	}
 	if target.Hostname() == "" {
-		return broker.Response{}, model.Invalid{Reason: missingHost}
+		return fetch.Response{}, model.Invalid{Reason: missingHost}
 	}
 	if _, err = n.gate.Require(ctx, registry.NetCapability(target.Hostname())); err != nil {
-		return broker.Response{}, err
+		return fetch.Response{}, err
 	}
 	granted, err := n.hosts.Hosts(ctx, n.owner)
 	if err != nil {
-		return broker.Response{}, err
+		return fetch.Response{}, err
 	}
-	return n.broker.Fetch(ctx, brokerRequest(req, granted))
+	return n.broker.Fetcher.Fetch(ctx, brokerRequest(req, granted))
 }
 
 func brokerRequest(
-	req runtime.NetRequest,
+	req witnet.Request,
 	granted []string,
 ) (
-	wired broker.Request,
+	wired fetch.Request,
 ) {
-	wired = broker.Request{Method: req.Method, URL: req.Url, Header: http.Header{}, Hosts: granted}
+	wired = fetch.Request{Method: req.Method, URL: req.Url, Header: http.Header{}, Hosts: granted}
 	for _, pair := range req.Headers {
 		wired.Header.Add(pair.F0, pair.F1)
 	}
@@ -95,14 +100,14 @@ func brokerRequest(
 }
 
 func wireResponse(
-	res broker.Response,
+	res fetch.Response,
 ) (
-	wired runtime.NetResponse,
+	wired witnet.Response,
 ) {
-	wired = runtime.NetResponse{Status: uint16(res.Status & math.MaxUint16), Body: res.Body}
+	wired = witnet.Response{Status: uint16(res.Status & math.MaxUint16), Body: res.Body}
 	for _, name := range slices.Sorted(maps.Keys(res.Header)) {
 		for _, value := range res.Header[name] {
-			wired.Headers = append(wired.Headers, runtime.Tuple2[string, string]{F0: name, F1: value})
+			wired.Headers = append(wired.Headers, witabi.Tuple2[string, string]{F0: name, F1: value})
 		}
 	}
 	return wired

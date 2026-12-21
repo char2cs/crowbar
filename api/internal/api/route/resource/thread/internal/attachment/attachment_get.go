@@ -13,8 +13,8 @@ import (
 const headerCacheControl = "Cache-Control"
 
 func attachment(
-	reads read.Reads,
-	attachments domainattachment.Attachments,
+	reads read.Read,
+	attachments domainattachment.Attachment,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !scope.InSpace(c, reads) {

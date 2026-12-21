@@ -7,13 +7,13 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	domainconsent "github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )

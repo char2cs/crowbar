@@ -1,3 +1,3 @@
 package timer
 
-type LeaseReporter func(err error)
+type Reporter func(err error)

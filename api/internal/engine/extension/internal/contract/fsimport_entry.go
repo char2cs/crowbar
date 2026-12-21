@@ -1,18 +1,18 @@
 package contract
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
+	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
 )
 
 func wireEntry(
-	entry broker.Entry,
+	entry tree.Entry,
 ) (
-	wired runtime.FsEntry,
+	wired witfs.Entry,
 ) {
-	return runtime.FsEntry{
+	return witfs.Entry{
 		Name:       entry.Name,
-		Dir:        entry.Kind == broker.KindDir,
+		Dir:        entry.Kind == tree.KindDir,
 		Size:       uint64(max(entry.Size, 0)),
 		ModifiedMs: uint64(max(entry.ModTime.UnixMilli(), 0)),
 	}

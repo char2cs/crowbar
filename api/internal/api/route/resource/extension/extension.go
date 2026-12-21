@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/extension/internal/install"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
-	domaininstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	domaininstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	domainpower "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 )
 

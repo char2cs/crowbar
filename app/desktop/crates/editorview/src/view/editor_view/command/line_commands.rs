@@ -65,7 +65,7 @@ fn select_with_active(
     if shown {
         return state.set_scroll_offset(scroll, cx);
     }
-    crate::view::editor_view::widget::reveal::centring::reveal_centered(state, active.start, cx);
+    crate::view::editor_view::widget::centring::reveal_centered(state, active.start, cx);
 }
 
 #[cfg(test)]

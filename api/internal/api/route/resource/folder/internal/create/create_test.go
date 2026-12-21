@@ -16,20 +16,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/create"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrange"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/icon"
-	domainread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrangement"
+	domainread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/writing"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type fakeEngine struct {
 	snapshot  domainread.Snapshot
-	created   write.CreateInput
+	created   writing.CreateInput
 	creates   int
 	renamed   []string
-	moved     []arrange.MoveInput
+	moved     []arrangement.MoveInput
 	deleted   []string
 	retried   []string
 	treeErr   error
@@ -79,7 +78,7 @@ func (f *fakeEngine) Tree(
 
 func (f *fakeEngine) Create(
 	_ context.Context,
-	in write.CreateInput,
+	in writing.CreateInput,
 ) (
 	created model.FolderView,
 	err error,
@@ -99,18 +98,9 @@ func (f *fakeEngine) Rename(
 	return f.renameErr
 }
 
-func (f *fakeEngine) ChangeIcon(
-	_ context.Context,
-	_ string,
-	_ string,
-	_ icon.IconChoice,
-) error {
-	return nil
-}
-
 func (f *fakeEngine) Move(
 	_ context.Context,
-	in arrange.MoveInput,
+	in arrangement.MoveInput,
 ) error {
 	f.moved = append(f.moved, in)
 	return f.moveErr
@@ -207,7 +197,7 @@ func TestCreateAnswers(t *testing.T) {
 		fake       *fakeEngine
 		wantStatus int
 		wantBody   string
-		wantInput  write.CreateInput
+		wantInput  writing.CreateInput
 	}{
 		{
 			name:       "create appends to the named parent",
@@ -215,14 +205,14 @@ func TestCreateAnswers(t *testing.T) {
 			fake:       &fakeEngine{},
 			wantStatus: http.StatusCreated,
 			wantBody:   `"id":"made"`,
-			wantInput:  write.CreateInput{Space: "s1", Parent: "home", Label: "Docs", Index: math.MaxInt32},
+			wantInput:  writing.CreateInput{Space: "s1", Parent: "home", Label: "Docs", Index: math.MaxInt32},
 		},
 		{
 			name:       "create honours the minted id and order",
 			body:       `{"id":"f9","name":"Docs","order":2}`,
 			fake:       &fakeEngine{},
 			wantStatus: http.StatusCreated,
-			wantInput:  write.CreateInput{Space: "s1", ID: "f9", Label: "Docs", Index: 2},
+			wantInput:  writing.CreateInput{Space: "s1", ID: "f9", Label: "Docs", Index: 2},
 		},
 		{
 			name:       "malformed body is refused",
@@ -236,7 +226,7 @@ func TestCreateAnswers(t *testing.T) {
 			fake:       &fakeEngine{createErr: problem.New(problem.TreeNotAContainer, "That row can't hold this one")},
 			wantStatus: http.StatusConflict,
 			wantBody:   "tree_not_a_container",
-			wantInput:  write.CreateInput{Space: "s1", Label: "Docs", Index: math.MaxInt32},
+			wantInput:  writing.CreateInput{Space: "s1", Label: "Docs", Index: math.MaxInt32},
 		},
 	}
 	for _, tt := range tests {

@@ -11,13 +11,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/access/decoration"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 var errStore = errors.New("store down")
 
 type fakeSource struct {
-	snapshot extension.DecorationSnapshot
+	snapshot shape.DecorationSnapshot
 	err      error
 	spaces   []string
 }
@@ -26,7 +26,7 @@ func (f *fakeSource) Decorations(
 	_ context.Context,
 	spaceID string,
 ) (
-	extension.DecorationSnapshot,
+	shape.DecorationSnapshot,
 	error,
 ) {
 	f.spaces = append(f.spaces, spaceID)
@@ -37,7 +37,7 @@ func snapshotOf(
 	t *testing.T,
 	raw string,
 ) (
-	snapshot extension.DecorationSnapshot,
+	snapshot shape.DecorationSnapshot,
 ) {
 	t.Helper()
 	require.NoError(t, json.Unmarshal([]byte(raw), &snapshot))

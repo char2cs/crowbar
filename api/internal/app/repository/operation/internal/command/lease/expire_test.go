@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lease"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
@@ -37,15 +36,15 @@ type expireCase struct {
 func (c expireCase) check(t *testing.T) {
 	t.Parallel()
 
-	ops, db := spy.NewOps(t)
-	started := spy.MustStart(t, ops, spy.NewClock(), spy.TestSpec(spy.LeaseID))
+	ops, db := NewOps(t)
+	started := MustStart(t, ops, NewClock(), SpecOf(LeaseID))
 	now := started.CreatedAt.Add(c.after)
 
 	require.NoError(t, lease.Expire(context.Background(), ops, now))
 	require.NoError(t, lease.Expire(context.Background(), ops, now))
 
-	found := spy.MustFind(t, ops, spy.LeaseID)
+	found := MustFind(t, ops, LeaseID)
 	assert.Equal(t, c.wantState, found.State)
-	assert.Equal(t, c.wantLapse, spy.CountNamed(spy.FactsOf(t, db), event.OperationLapsed))
+	assert.Equal(t, c.wantLapse, CountNamed(FactsOf(t, db), event.OperationLapsed))
 	assert.Equal(t, c.wantLapse > 0, found.Lease.Reason == lease.TimedOut)
 }

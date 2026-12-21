@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owned"
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
@@ -22,14 +21,14 @@ func withThreadIn(
 	t.Helper()
 	tree, err := aggregate.Tree()
 	require.NoError(t, err)
-	tree, err = tree.InsertThread(domainthread.ID("t1"), folder.Placement{Folder: spy.WorktreeID}, spy.EndOfLevel)
+	tree, err = tree.InsertThread(domainthread.ID("t1"), folder.Placement{Folder: WorktreeID}, EndOfLevel)
 	require.NoError(t, err)
 	return aggregate.WithTree(tree)
 }
 
 func requireUntouched(
 	t *testing.T,
-	cmd commandowner.OwnerUpsert,
+	cmd commandowner.Upsert,
 	current *ledger.Aggregate,
 ) {
 	t.Helper()
@@ -52,90 +51,90 @@ func requireCode(
 }
 
 func TestOwnerUpsert_CreatesTheFolderAtTheEndOfItsLevel(t *testing.T) {
-	existing := spy.Seeded(t, spy.OwnedFolder(t, "first", spy.NoParent, spy.ExtensionOwner(t, "git"), "repo:first"))
+	existing := Seeded(t, OwnedFolder(t, "first", NoParent, ExtensionOwner(t, "git"), "repo:first"))
 
-	got := spy.Settle(t, spy.UpsertOf(t, func(*commandowner.OwnerUpsert) {}), &existing)
+	got := Settle(t, UpsertOf(t, func(*commandowner.Upsert) {}), &existing)
 
-	stored, found := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	stored, found := TreeOf(t, got).Folder(WorktreeID)
 	require.True(t, found)
 	assert.Equal(t, "git", stored.Owner().String())
-	assert.Equal(t, spy.RepoKey, stored.OwnerKey)
+	assert.Equal(t, RepoKey, stored.OwnerKey)
 	assert.Equal(t, "/src/crowbar", stored.Path)
 	assert.Equal(t, uint64(1), stored.Rev)
 	assert.Equal(t, 1, stored.Order)
 }
 
 func TestOwnerUpsert_CreatesInAnAggregateThatNeverExisted(t *testing.T) {
-	got := spy.Settle(t, spy.UpsertOf(t, func(*commandowner.OwnerUpsert) {}), nil)
+	got := Settle(t, UpsertOf(t, func(*commandowner.Upsert) {}), nil)
 
-	assert.Equal(t, spy.TestSpace, got.Space)
+	assert.Equal(t, TestSpace, got.Space)
 	assert.Len(t, got.Folders, 1)
 }
 
 func TestOwnerUpsert_RepeatingAWriteChangesNothing(t *testing.T) {
-	first := spy.Settle(t, spy.UpsertOf(t, func(*commandowner.OwnerUpsert) {}), nil)
+	first := Settle(t, UpsertOf(t, func(*commandowner.Upsert) {}), nil)
 
-	second := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) { c.ID = "wt-2" }), &first)
+	second := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) { c.ID = "wt-2" }), &first)
 
 	assert.Equal(t, first, second)
 }
 
 func TestOwnerUpsert_ReplacesWhatTheOwnerWritesAndRaisesTheRev(t *testing.T) {
-	first := spy.Settle(t, spy.UpsertOf(t, func(*commandowner.OwnerUpsert) {}), nil)
+	first := Settle(t, UpsertOf(t, func(*commandowner.Upsert) {}), nil)
 
-	got := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) {
+	got := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) {
 		c.Spec.Style.Label = "renamed"
 		c.Spec.State = folder.Busy("op-1")
 		c.ExpectedRev = 1
 	}), &first)
 
-	stored, _ := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	stored, _ := TreeOf(t, got).Folder(WorktreeID)
 	assert.Equal(t, "renamed", stored.Style.Label)
 	assert.Equal(t, folder.Busy("op-1"), stored.State)
 	assert.Equal(t, uint64(2), stored.Rev)
 }
 
 func TestOwnerUpsert_Refusals(t *testing.T) {
-	held := withThreadIn(t, spy.Settle(t, spy.UpsertOf(t, func(*commandowner.OwnerUpsert) {}), nil))
-	pinned := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) {
+	held := withThreadIn(t, Settle(t, UpsertOf(t, func(*commandowner.Upsert) {}), nil))
+	pinned := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) {
 		c.Spec.ForThread = "t1"
 	}), &held)
 	tests := []upsertRefusal{
-		{"the user owns no extension folder", nil, func(c *commandowner.OwnerUpsert) {
+		{"the user owns no extension folder", nil, func(c *commandowner.Upsert) {
 			c.Owner = folder.UserOwner()
 		}, problem.Forbidden, owned.ErrUserOwner},
-		{"a path outside the allowed roots", nil, func(c *commandowner.OwnerUpsert) {
+		{"a path outside the allowed roots", nil, func(c *commandowner.Upsert) {
 			c.Spec.Path = "/etc"
 		}, problem.InvalidArgument, owned.ErrPathOutside},
-		{"a path with no allowed predicate", nil, func(c *commandowner.OwnerUpsert) {
+		{"a path with no allowed predicate", nil, func(c *commandowner.Upsert) {
 			c.Paths = nil
 		}, problem.InvalidArgument, owned.ErrPathOutside},
-		{"a rev given for a folder that does not exist", nil, func(c *commandowner.OwnerUpsert) {
+		{"a rev given for a folder that does not exist", nil, func(c *commandowner.Upsert) {
 			c.ExpectedRev = 1
 		}, problem.InvalidArgument, owned.ErrStale},
-		{"a stale rev", &pinned, func(c *commandowner.OwnerUpsert) {
+		{"a stale rev", &pinned, func(c *commandowner.Upsert) {
 			c.ExpectedRev = 9
 		}, problem.InvalidArgument, owned.ErrStale},
-		{"a stale rev on an unchanged write", &pinned, func(c *commandowner.OwnerUpsert) {
+		{"a stale rev on an unchanged write", &pinned, func(c *commandowner.Upsert) {
 			c.Spec.ForThread = "t1"
 			c.ExpectedRev = 9
 		}, problem.InvalidArgument, owned.ErrStale},
-		{"a path change while the folder holds threads", &held, func(c *commandowner.OwnerUpsert) {
+		{"a path change while the folder holds threads", &held, func(c *commandowner.Upsert) {
 			c.Spec.Path = "/src/other"
 		}, problem.Conflict, nil},
-		{"a second for-thread", &pinned, func(c *commandowner.OwnerUpsert) {
+		{"a second for-thread", &pinned, func(c *commandowner.Upsert) {
 			c.Spec.ForThread = "t2"
 		}, problem.Conflict, nil},
-		{"a busy state with no operation", nil, func(c *commandowner.OwnerUpsert) {
+		{"a busy state with no operation", nil, func(c *commandowner.Upsert) {
 			c.Spec.State = folder.State{Kind: folder.StateBusy}
 		}, problem.InvalidArgument, owned.ErrBusyWithoutOperation},
-		{"an unknown state", nil, func(c *commandowner.OwnerUpsert) {
+		{"an unknown state", nil, func(c *commandowner.Upsert) {
 			c.Spec.State = folder.State{Kind: "paused"}
 		}, problem.InvalidArgument, owned.ErrUnknownState},
-		{"no id for a new folder", nil, func(c *commandowner.OwnerUpsert) {
+		{"no id for a new folder", nil, func(c *commandowner.Upsert) {
 			c.ID = ""
 		}, problem.InvalidArgument, nil},
-		{"a parent that does not exist", nil, func(c *commandowner.OwnerUpsert) {
+		{"a parent that does not exist", nil, func(c *commandowner.Upsert) {
 			c.Spec.Parent = "nowhere"
 		}, problem.NotFound, nil},
 	}
@@ -148,7 +147,7 @@ func TestOwnerUpsert_Refusals(t *testing.T) {
 type upsertRefusal struct {
 	name    string
 	current *ledger.Aggregate
-	change  func(*commandowner.OwnerUpsert)
+	change  func(*commandowner.Upsert)
 	want    problem.Code
 	because error
 }
@@ -156,7 +155,7 @@ type upsertRefusal struct {
 func (tc upsertRefusal) run(
 	t *testing.T,
 ) {
-	cmd := spy.UpsertOf(t, tc.change)
+	cmd := UpsertOf(t, tc.change)
 
 	err := cmd.Validate(tc.current)
 
@@ -168,59 +167,59 @@ func (tc upsertRefusal) run(
 }
 
 func TestOwnerUpsert_AFolderWithNoPathMayReceiveItsFirstOneWhileHoldingThreads(t *testing.T) {
-	bare := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) { c.Spec.Path = "" }), nil)
+	bare := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) { c.Spec.Path = "" }), nil)
 	held := withThreadIn(t, bare)
 
-	got := spy.Settle(t, spy.UpsertOf(t, func(*commandowner.OwnerUpsert) {}), &held)
+	got := Settle(t, UpsertOf(t, func(*commandowner.Upsert) {}), &held)
 
-	stored, _ := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	stored, _ := TreeOf(t, got).Folder(WorktreeID)
 	assert.Equal(t, "/src/crowbar", stored.Path)
 }
 
 func TestOwnerUpsert_ForThreadIsKeptWhenALaterWriteOmitsIt(t *testing.T) {
-	first := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) { c.Spec.ForThread = "t1" }), nil)
+	first := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) { c.Spec.ForThread = "t1" }), nil)
 
-	got := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) { c.Spec.Style.Label = "renamed" }), &first)
+	got := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) { c.Spec.Style.Label = "renamed" }), &first)
 
-	stored, _ := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	stored, _ := TreeOf(t, got).Folder(WorktreeID)
 	assert.Equal(t, domainthread.ID("t1"), stored.ForThread())
 }
 
 func TestOwnerUpsert_TheSameKeyUnderAnotherOwnerIsAnotherFolder(t *testing.T) {
-	first := spy.Settle(t, spy.UpsertOf(t, func(*commandowner.OwnerUpsert) {}), nil)
+	first := Settle(t, UpsertOf(t, func(*commandowner.Upsert) {}), nil)
 
-	got := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) {
-		c.Owner = spy.ExtensionOwner(t, "flow")
+	got := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) {
+		c.Owner = ExtensionOwner(t, "flow")
 		c.ID = "wt-2"
 	}), &first)
 
 	assert.Len(t, got.Folders, 2)
-	original, _ := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	original, _ := TreeOf(t, got).Folder(WorktreeID)
 	assert.Equal(t, "git", original.Owner().String())
 }
 
 func TestOwnerUpsert_ANewGenerationKeyNeverTouchesTheOlderFolder(t *testing.T) {
-	first := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) { c.Key = "wt:/x.2" }), nil)
+	first := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) { c.Key = "wt:/x.2" }), nil)
 
-	got := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) {
+	got := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) {
 		c.Key = "wt:/x.3"
 		c.ID = "wt-3"
 		c.Spec.Style.Label = "newer"
 	}), &first)
 
-	older, _ := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	older, _ := TreeOf(t, got).Folder(WorktreeID)
 	assert.Equal(t, "crowbar", older.Style.Label)
 	assert.Equal(t, uint64(1), older.Rev)
 }
 
 func TestOwnerUpsert_AnUpsertOfTheSameKeyDrawsADetachedFolderAgain(t *testing.T) {
-	first := spy.Settle(t, spy.UpsertOf(t, func(*commandowner.OwnerUpsert) {}), nil)
-	detached, err := spy.TreeOf(t, first).Detach(spy.WorktreeID)
+	first := Settle(t, UpsertOf(t, func(*commandowner.Upsert) {}), nil)
+	detached, err := TreeOf(t, first).Detach(WorktreeID)
 	require.NoError(t, err)
 	gone := first.WithTree(detached)
 
-	got := spy.Settle(t, spy.UpsertOf(t, func(*commandowner.OwnerUpsert) {}), &gone)
+	got := Settle(t, UpsertOf(t, func(*commandowner.Upsert) {}), &gone)
 
-	stored, _ := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	stored, _ := TreeOf(t, got).Folder(WorktreeID)
 	assert.False(t, stored.Detached)
 }

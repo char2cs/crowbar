@@ -12,7 +12,7 @@ import (
 )
 
 func retry(
-	reads read.Reads,
+	reads read.Read,
 	retries threadretry.Retries,
 ) (
 	handler gin.HandlerFunc,

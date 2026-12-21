@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"testing"
 
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -14,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
 )
 
 const opID = "op-7"
@@ -138,7 +140,7 @@ func (r *opsRig) ctx() context.Context {
 
 func (r *opsRig) open(
 	t *testing.T,
-) runtime.OperationsOperation {
+) witoperations.Operation {
 	t.Helper()
 	result, err := r.api().Start(r.ctx(), "git.worktree-add", "Adding", nil, nil)
 	require.NoError(t, err)
@@ -152,7 +154,7 @@ type testOperationsStartCase struct {
 	folder *string
 	thread *string
 	fail   error
-	want   runtime.Error
+	want   wittypes.Error
 	opened []startedOp
 }
 
@@ -166,13 +168,13 @@ func TestOperationsStart(t *testing.T) {
 			opened: []startedOp{{space: spaceID, kind: "git.worktree-add", label: "Adding", folder: rigFolderKey, thread: rigThread, origin: origin.User()}},
 		},
 		{name: "an own kind alone", kind: "git.fetch", opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: origin.User()}}},
-		{name: "another extension's kind", kind: "other.fetch", want: runtime.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
-		{name: "a kind with no name", kind: "git.", want: runtime.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
-		{name: "no prefix", kind: "fetch", want: runtime.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
+		{name: "another extension's kind", kind: "other.fetch", want: wittypes.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
+		{name: "a kind with no name", kind: "git.", want: wittypes.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
+		{name: "no prefix", kind: "fetch", want: wittypes.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
 		{
 			name: "the starter fails",
 			kind: "git.fetch", fail: assertErr("busy"),
-			want:   runtime.ErrorFailed{Value: "contract: operations start git.fetch: busy"},
+			want:   wittypes.ErrorFailed{Value: "contract: operations start git.fetch: busy"},
 			opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: origin.User()}},
 		},
 	}
@@ -233,5 +235,5 @@ func TestOperationsNeedACallContext(t *testing.T) {
 	result, err := rig.api().Start(context.Background(), "git.fetch", "Adding", nil, nil)
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorFailed{Value: "the call has no context"}, failedWith(t, result))
+	require.Equal(t, wittypes.ErrorFailed{Value: "the call has no context"}, failedWith(t, result))
 }

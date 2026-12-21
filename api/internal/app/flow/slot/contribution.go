@@ -2,11 +2,11 @@ package slot
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type Contribution struct {
 	Extension extension.ID
 	Status    Status
-	Footer    runtime.Footer
+	Footer    wittypes.Footer
 }

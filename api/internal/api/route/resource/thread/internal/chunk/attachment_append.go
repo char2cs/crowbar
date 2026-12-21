@@ -12,8 +12,8 @@ import (
 )
 
 func appendUpload(
-	reads read.Reads,
-	uploads threadupload.Uploads,
+	reads read.Read,
+	uploads threadupload.Upload,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !scope.InSpace(c, reads) {

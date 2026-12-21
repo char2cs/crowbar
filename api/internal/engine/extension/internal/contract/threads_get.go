@@ -7,14 +7,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func (t *Threads) Get(
 	ctx context.Context,
 	id string,
 ) (
-	result runtime.Result[runtime.ThreadInfo, runtime.Error],
+	result witabi.Result[wittypes.ThreadInfo, wittypes.Error],
 	err error,
 ) {
 	return importResult(t.get(ctx, thread.ID(id))), nil
@@ -24,23 +25,23 @@ func (t *Threads) get(
 	ctx context.Context,
 	id thread.ID,
 ) (
-	wired runtime.ThreadInfo,
+	wired wittypes.ThreadInfo,
 	err error,
 ) {
 	call, err := bound(ctx)
 	if err != nil {
-		return runtime.ThreadInfo{}, err
+		return wittypes.ThreadInfo{}, err
 	}
 	info, err := t.ports.Reader.Get(ctx, id)
 	if err != nil {
-		return runtime.ThreadInfo{}, fmt.Errorf(threadsFailure, "get", err)
+		return wittypes.ThreadInfo{}, fmt.Errorf(threadsFailure, "get", err)
 	}
 	readable, err := t.readable(ctx, call, info)
 	if err != nil {
-		return runtime.ThreadInfo{}, err
+		return wittypes.ThreadInfo{}, err
 	}
 	if !readable {
-		return runtime.ThreadInfo{}, model.NotFound{What: "thread " + id.String()}
+		return wittypes.ThreadInfo{}, model.NotFound{What: "thread " + id.String()}
 	}
 	return wireThread(info), nil
 }

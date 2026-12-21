@@ -9,31 +9,31 @@ import (
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
-type DetachAll struct {
+type All struct {
 	Space string
 	Owner folder.Owner
 }
 
-func (c DetachAll) AggregateID() string {
+func (c All) AggregateID() string {
 	return c.Space
 }
 
-func (c DetachAll) EventName() string {
+func (c All) EventName() string {
 	return "folder.detached-all." + c.Space
 }
 
-func (c DetachAll) ShouldSnapshot() bool {
+func (c All) ShouldSnapshot() bool {
 	return true
 }
 
-func (c DetachAll) Validate(
+func (c All) Validate(
 	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
-func (c DetachAll) EmitEvent(
+func (c All) EmitEvent(
 	current *ledger.Aggregate,
 ) ledger.Aggregate {
 	next, err := c.next(current)
@@ -43,7 +43,7 @@ func (c DetachAll) EmitEvent(
 	return next
 }
 
-func (c DetachAll) next(
+func (c All) next(
 	current *ledger.Aggregate,
 ) (
 	next ledger.Aggregate,

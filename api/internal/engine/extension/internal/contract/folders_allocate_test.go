@@ -8,7 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func retrying(
@@ -23,7 +24,7 @@ func allocateEach(
 	edit func(*model.Context),
 	hints []string,
 ) (
-	results []runtime.Result[string, runtime.Error],
+	results []witabi.Result[string, wittypes.Error],
 ) {
 	t.Helper()
 	ctx := w.ctx(t, origin.User(), edit)
@@ -53,7 +54,7 @@ func TestFoldersAllocatePath(t *testing.T) {
 			results := allocateEach(t, w, retrying(tt.retry), tt.hints)
 
 			require.Equal(t, tt.want, w.allocations)
-			require.Equal(t, runtime.Result[string, runtime.Error]{Ok: allocated}, results[0])
+			require.Equal(t, witabi.Result[string, wittypes.Error]{Ok: allocated}, results[0])
 		})
 	}
 }
@@ -62,14 +63,14 @@ func TestFoldersAllocatePathReRun(t *testing.T) {
 	tests := []struct {
 		name string
 		hint string
-		want runtime.Result[string, runtime.Error]
+		want witabi.Result[string, wittypes.Error]
 	}{
-		{name: "the same arguments get the first path back", hint: "feat", want: runtime.Result[string, runtime.Error]{Ok: allocated}},
+		{name: "the same arguments get the first path back", hint: "feat", want: witabi.Result[string, wittypes.Error]{Ok: allocated}},
 		{
 			name: "different arguments diverge",
 			hint: "other",
-			want: runtime.Result[string, runtime.Error]{
-				Err:    runtime.ErrorInvalid{Value: `contract: folders allocate-path "other": invalid: replay diverged`},
+			want: witabi.Result[string, wittypes.Error]{
+				Err:    wittypes.ErrorInvalid{Value: `contract: folders allocate-path "other": invalid: replay diverged`},
 				Failed: true,
 			},
 		},
@@ -96,10 +97,10 @@ func TestFoldersAllocatePathFailures(t *testing.T) {
 	tests := []struct {
 		name string
 		err  error
-		want runtime.Error
+		want wittypes.Error
 	}{
-		{name: "an invalid hint", err: model.Invalid{Reason: "hint"}, want: runtime.ErrorInvalid{Value: `contract: folders allocate-path "feat": invalid: hint`}},
-		{name: "a store failure", err: model.Failed{Reason: "disk"}, want: runtime.ErrorFailed{Value: `contract: folders allocate-path "feat": failed: disk`}},
+		{name: "an invalid hint", err: model.Invalid{Reason: "hint"}, want: wittypes.ErrorInvalid{Value: `contract: folders allocate-path "feat": invalid: hint`}},
+		{name: "a store failure", err: model.Failed{Reason: "disk"}, want: wittypes.ErrorFailed{Value: `contract: folders allocate-path "feat": failed: disk`}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

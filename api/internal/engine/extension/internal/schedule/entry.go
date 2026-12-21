@@ -1,8 +1,5 @@
 package schedule
 
-import "time"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule/internal/model"
 
-type Entry struct {
-	ID    string
-	Every time.Duration
-}
+type Entry = model.Entry

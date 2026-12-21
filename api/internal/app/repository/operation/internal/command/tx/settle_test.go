@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -71,7 +70,7 @@ func (c settleCase) check(t *testing.T) {
 
 	settled := tx.SettleItems(c.op)
 
-	assert.Equal(t, c.wantStates, spy.StatesOf(settled))
+	assert.Equal(t, c.wantStates, StatesOf(settled))
 	assert.Equal(t, c.wantReason, reasonsOf(settled))
 	assert.Equal(t, domainoperation.Running, c.op.Items[0].State)
 }
@@ -108,7 +107,7 @@ func reasonsOf(
 	reasons []string,
 ) {
 	for _, item := range op.Items {
-		reasons = append(reasons, spy.MessageOf(item))
+		reasons = append(reasons, MessageOf(item))
 	}
 	return reasons
 }

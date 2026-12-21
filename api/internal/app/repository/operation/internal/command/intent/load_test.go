@@ -7,9 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/intent"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -38,21 +37,21 @@ type loadIntentCase struct {
 func (c loadIntentCase) check(t *testing.T) {
 	t.Parallel()
 
-	ops, _ := spy.NewOps(t)
-	clock := spy.NewClock()
-	spy.MustStart(t, ops, clock, spy.TestSpec(loadIntentID))
+	ops, _ := NewOps(t)
+	clock := NewClock()
+	MustStart(t, ops, clock, SpecOf(loadIntentID))
 	var want fact.Intent
 	if c.store {
-		want = spy.ConfirmedDelete()
+		want = ConfirmedDelete()
 		require.NoError(t, intent.StoreIntent(context.Background(), ops, clock, loadIntentID, want))
 	}
 	id := loadIntentID
 	if c.missing {
-		id = spy.OtherID
+		id = OtherID
 	}
 
 	got, err := intent.LoadIntent(context.Background(), ops, id)
 
-	assert.Equal(t, c.wantCode, spy.CodeOf(err))
+	assert.Equal(t, c.wantCode, CodeOf(err))
 	assert.Equal(t, want, got)
 }

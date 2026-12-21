@@ -269,10 +269,10 @@ func newFixture(
 	gin.SetMode(gin.TestMode)
 	w := &world{spaces: spaces}
 	pics := newPictures()
-	_, creates, edits, _, _ := usecase.New(w, w, w, w, w, w, w)
+	cases := usecase.New(w, w, w, w, w, w, w)
 	engine := gin.New()
 	engine.Use(idempotency.New(newMemoryStore(), singleClient).Handler())
-	write.Register(engine.Group("/v1"), creates, edits)
+	write.Register(engine.Group("/v1"), cases.Creator, cases.Editor)
 	return &fixture{engine: engine, world: w, pictures: pics}
 }
 

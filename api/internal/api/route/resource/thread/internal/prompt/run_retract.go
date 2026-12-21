@@ -5,12 +5,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 func retract(
-	reads read.Reads,
+	reads read.Read,
 	prompts threadprompt.Prompts,
 ) (
 	handler gin.HandlerFunc,

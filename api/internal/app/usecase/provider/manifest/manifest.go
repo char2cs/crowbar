@@ -16,9 +16,3 @@ type Manifest interface {
 		ctx context.Context,
 	) error
 }
-
-func New(
-	manifest Manifest,
-) Manifest {
-	return &manifestService{manifest: manifest}
-}

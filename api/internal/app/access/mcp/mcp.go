@@ -1,13 +1,9 @@
 package mcp
 
-import (
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-)
-
 func New(
 	engine DispatchEngine,
 	runners DispatchRunners,
-	folders folder.Reader,
+	folders FolderReader,
 	spaces DispatchSpaces,
 	servers DispatchServers,
 	core DispatchCore,

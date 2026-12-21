@@ -13,8 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	domainanswer "github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
-	domainprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	domainprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
+	domainanswer "github.com/char2cs/crowbar/api/internal/app/usecase/thread/reply"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )

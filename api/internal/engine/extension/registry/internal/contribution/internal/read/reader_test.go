@@ -6,11 +6,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/read"
 )
 
@@ -70,7 +71,7 @@ func TestReadBuildsTheOfferAndTheAsk(t *testing.T) {
 	raw, err := os.ReadFile(fixture)
 	require.NoError(t, err)
 
-	offer, declared, storage, err := read.NewReader(pack{manifest: raw}).Read(bundle.Unpacked{ID: gitID})
+	offer, declared, storage, err := read.NewReader(pack{manifest: raw}).Read(unpack.Result{ID: gitID})
 
 	require.NoError(t, err)
 	assert.Equal(t, gitID, offer.ID)
@@ -92,7 +93,7 @@ func TestReadRefuses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, _, _, err := read.NewReader(tt.pack).Read(bundle.Unpacked{ID: gitID})
+			_, _, _, err := read.NewReader(tt.pack).Read(unpack.Result{ID: gitID})
 
 			require.Error(t, err)
 			if tt.want != nil {

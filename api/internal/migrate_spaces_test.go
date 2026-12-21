@@ -16,7 +16,7 @@ func checkMigrateSpaces_PutSpaceAndFolder(
 
 	seedImportedFolder(t, built, args, "spaces-folder")
 
-	got, err := built.repos.SpaceReader.Get(t.Context(), "imported-space")
+	got, err := built.repos.Space.Reader.Get(t.Context(), "imported-space")
 	require.NoError(t, err)
 	assert.Equal(t, "Imported", got.Name)
 	tree, err := built.repos.Folder.Tree(t.Context(), "imported-space")

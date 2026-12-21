@@ -6,11 +6,18 @@ import (
 	"strings"
 	"time"
 
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const (
@@ -24,7 +31,7 @@ type ProcessImport struct {
 	gate      *ProcessGate
 	roots     *ProcessRoots
 	templates ProcessTemplates
-	broker    *broker.Broker
+	broker    broker.Broker
 }
 
 func NewProcessImport(
@@ -32,23 +39,23 @@ func NewProcessImport(
 	gate *ProcessGate,
 	roots *ProcessRoots,
 	templates ProcessTemplates,
-	host *broker.Broker,
+	host broker.Broker,
 ) *ProcessImport {
 	return &ProcessImport{owner: owner, gate: gate, roots: roots, templates: templates, broker: host}
 }
 
 func (p *ProcessImport) Run(
 	ctx context.Context,
-	cmd runtime.ProcessCommand,
+	cmd witprocess.Command,
 ) (
-	result runtime.Result[runtime.ProcessChild, runtime.Error],
+	result witabi.Result[witprocess.Child, wittypes.Error],
 	err error,
 ) {
 	proc, err := p.start(ctx, cmd)
 	if err != nil {
-		return brokerFailed[runtime.ProcessChild](err), nil
+		return brokerFailed[witprocess.Child](err), nil
 	}
-	return succeeded[runtime.ProcessChild](processChild{proc: proc}), nil
+	return succeeded[witprocess.Child](processChild{proc: proc}), nil
 }
 
 func (p *ProcessImport) Drain(
@@ -59,14 +66,14 @@ func (p *ProcessImport) Drain(
 	if !isProcess {
 		return
 	}
-	p.broker.Drain(ctx, broker.StopScope{Owner: p.owner, Template: template})
+	p.broker.Runner.Drain(ctx, launch.StopScope{Owner: p.owner, Template: template})
 }
 
 func (p *ProcessImport) start(
 	ctx context.Context,
-	cmd runtime.ProcessCommand,
+	cmd witprocess.Command,
 ) (
-	proc *broker.Process,
+	proc broker.Process,
 	err error,
 ) {
 	command, declared := p.templates.Template(p.owner, cmd.Template)
@@ -84,18 +91,18 @@ func (p *ProcessImport) start(
 	if err != nil {
 		return nil, err
 	}
-	return p.broker.Run(ctx, p.spec(call, scope, command, cmd))
+	return p.broker.Runner.Run(ctx, p.spec(call, scope, command, cmd))
 }
 
 func (p *ProcessImport) spec(
 	call model.Context,
-	scope broker.Scope,
-	command broker.Command,
-	cmd runtime.ProcessCommand,
+	scope tree.Scope,
+	command launch.Command,
+	cmd witprocess.Command,
 ) (
-	spec broker.Spec,
+	spec launch.Spec,
 ) {
-	spec = broker.Spec{
+	spec = launch.Spec{
 		Owner:    p.owner,
 		Template: cmd.Template,
 		Program:  command.Program,
@@ -116,14 +123,14 @@ func (p *ProcessImport) spec(
 }
 
 func passedEnv(
-	command broker.Command,
-	passed []runtime.Tuple2[string, string],
+	command launch.Command,
+	passed []witabi.Tuple2[string, string],
 ) (
 	env []string,
 ) {
-	variables := make([]broker.Variable, 0, len(passed))
+	variables := make([]launch.Variable, 0, len(passed))
 	for _, pair := range passed {
-		variables = append(variables, broker.Variable{Name: pair.F0, Value: pair.F1})
+		variables = append(variables, launch.Variable{Name: pair.F0, Value: pair.F1})
 	}
 	for _, kept := range broker.FilterEnv(command, variables) {
 		env = append(env, kept.Name+pairSeparator+kept.Value)

@@ -1,8 +1,6 @@
 package continuation
 
-import (
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
-)
+import "github.com/char2cs/crowbar/api/internal/domain/problem"
 
 var ErrOff = problem.New(problem.Unavailable, "extension is off")
 

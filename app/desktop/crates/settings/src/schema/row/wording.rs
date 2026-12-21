@@ -1,4 +1,4 @@
-use crate::schema::condition::Condition;
+use crate::schema::Condition;
 use crate::schema::row::Row;
 
 impl Row {
@@ -32,7 +32,7 @@ impl Row {
 
 #[cfg(test)]
 mod tests {
-    use crate::schema::condition::Condition;
+    use crate::schema::Condition;
     use crate::schema::control::Control;
     use crate::schema::row::Row;
 

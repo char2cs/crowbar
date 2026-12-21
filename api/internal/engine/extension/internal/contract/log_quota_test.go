@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
 )
 
 func TestLogQuotaWindowRenewsEachMinute(t *testing.T) {
@@ -28,10 +28,10 @@ func TestLogQuotaWindowRenewsEachMinute(t *testing.T) {
 			log := newLog(&out, clock, &recordedStatus{})
 			chunk := strings.Repeat("x", 1<<19)
 
-			require.NoError(t, log.Write(callContext(), runtime.LogLevelInfo, chunk))
-			require.NoError(t, log.Write(callContext(), runtime.LogLevelInfo, chunk))
+			require.NoError(t, log.Write(callContext(), witlog.LevelInfo, chunk))
+			require.NoError(t, log.Write(callContext(), witlog.LevelInfo, chunk))
 			clock.now = clock.now.Add(tt.advance)
-			require.NoError(t, log.Write(callContext(), runtime.LogLevelInfo, chunk))
+			require.NoError(t, log.Write(callContext(), witlog.LevelInfo, chunk))
 
 			require.Equal(t, tt.dropped, log.Dropped())
 			require.Equal(t, tt.written, strings.Count(out.String(), `"msg"`))

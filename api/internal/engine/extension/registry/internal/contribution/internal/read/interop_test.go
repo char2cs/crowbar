@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/read"
 )
 
@@ -24,7 +24,7 @@ func TestReadLoadsProvidedInterfacesAndUses(t *testing.T) {
 	body := []byte(`{"functions":[{"name":"pull-request-for"}],"events":[{"name":"forge.pr-changed","schema":{}}]}`)
 	reader := read.NewReader(pack{manifest: providing(t), files: map[string][]byte{"interfaces/hosting.json": body}})
 
-	offer, _, _, err := reader.Read(bundle.Unpacked{ID: gitID})
+	offer, _, _, err := reader.Read(unpack.Result{ID: gitID})
 
 	require.NoError(t, err)
 	require.Len(t, offer.Provides, 1)
@@ -44,7 +44,7 @@ func TestReadRefusesAnInterfaceThatCannotBeLoaded(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, _, _, err := read.NewReader(tt.pack).Read(bundle.Unpacked{ID: gitID})
+			_, _, _, err := read.NewReader(tt.pack).Read(unpack.Result{ID: gitID})
 
 			require.ErrorContains(t, err, "interface "+forgeRef)
 		})

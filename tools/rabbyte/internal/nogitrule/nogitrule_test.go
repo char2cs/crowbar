@@ -1,6 +1,7 @@
 package nogitrule_test
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -91,5 +92,34 @@ func TestRunShellSources(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestRunSkipsTestsTree(t *testing.T) {
+	dir := t.TempDir()
+	thread := filepath.Join(dir, "api", "tests", "internal", "thread")
+	if err := os.MkdirAll(thread, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{
+		filepath.Join(dir, "api", "tests", "go.mod"): "module example.com/tests\n\ngo 1.26\n",
+		filepath.Join(thread, "thread.go"):           "package thread\n\ntype Thread struct{ Branch string }\n",
+	}
+	for path, content := range files {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	allowed, err := allowlist.Parse("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	findings, err := nogitrule.Run([]string{filepath.Join("api", "tests")}, allowed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(findings) != 0 {
+		t.Errorf("got %v", finding.Strings(findings))
 	}
 }

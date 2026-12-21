@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owned"
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
@@ -20,12 +19,12 @@ func removeFixture(
 	state folder.State,
 ) ledger.Aggregate {
 	t.Helper()
-	owner := spy.ExtensionOwner(t, "git")
-	repo := spy.OwnedFolder(t, "repo", spy.NoParent, owner, spy.RepoKey)
-	worktree := spy.OwnedFolder(t, spy.WorktreeID, "repo", owner, spy.WorktreeKey)
+	owner := ExtensionOwner(t, "git")
+	repo := OwnedFolder(t, "repo", NoParent, owner, RepoKey)
+	worktree := OwnedFolder(t, WorktreeID, "repo", owner, WorktreeKey)
 	worktree.Path = "/spaces/s/git/feat.1"
 	worktree.State = state
-	return spy.Seeded(t, repo, worktree)
+	return Seeded(t, repo, worktree)
 }
 
 func agentOrigin(
@@ -41,23 +40,23 @@ func TestOwnerRemove_Allowed(t *testing.T) {
 	tests := []struct {
 		name    string
 		state   folder.State
-		change  func(*commandowner.OwnerRemove)
+		change  func(*commandowner.Remove)
 		deleted bool
 	}{
-		{"an empty ready folder whose path is gone, from any origin", folder.Ready(), func(c *commandowner.OwnerRemove) {
-			c.Removal = commandowner.OwnerRemoval{Origin: agentOrigin(t)}
+		{"an empty ready folder whose path is gone, from any origin", folder.Ready(), func(c *commandowner.Remove) {
+			c.Removal = commandowner.Removal{Origin: agentOrigin(t)}
 		}, true},
-		{"a ready folder whose path exists, by the user", folder.Ready(), func(c *commandowner.OwnerRemove) {
+		{"a ready folder whose path exists, by the user", folder.Ready(), func(c *commandowner.Remove) {
 			c.Removal.PathExists = true
 		}, true},
-		{"a ready folder whose path exists, inside the prepare action", folder.Ready(), func(c *commandowner.OwnerRemove) {
-			c.Removal = commandowner.OwnerRemoval{Origin: agentOrigin(t), PathExists: true, InsidePrepare: true}
+		{"a ready folder whose path exists, inside the prepare action", folder.Ready(), func(c *commandowner.Remove) {
+			c.Removal = commandowner.Removal{Origin: agentOrigin(t), PathExists: true, InsidePrepare: true}
 		}, true},
-		{"a failed folder, by the user", folder.Failed("boom"), func(*commandowner.OwnerRemove) {}, true},
-		{"a busy folder, inside the prepare action", folder.Busy("op-1"), func(c *commandowner.OwnerRemove) {
-			c.Removal = commandowner.OwnerRemoval{Origin: agentOrigin(t), InsidePrepare: true}
+		{"a failed folder, by the user", folder.Failed("boom"), func(*commandowner.Remove) {}, true},
+		{"a busy folder, inside the prepare action", folder.Busy("op-1"), func(c *commandowner.Remove) {
+			c.Removal = commandowner.Removal{Origin: agentOrigin(t), InsidePrepare: true}
 		}, true},
-		{"a key that does not exist is a no-op", folder.Ready(), func(c *commandowner.OwnerRemove) {
+		{"a key that does not exist is a no-op", folder.Ready(), func(c *commandowner.Remove) {
 			c.Key = "wt:/spaces/s/git/feat.2"
 		}, false},
 	}
@@ -65,12 +64,12 @@ func TestOwnerRemove_Allowed(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			current := removeFixture(t, tc.state)
-			cmd := spy.RemoveOf(t, tc.change)
+			cmd := RemoveOf(t, tc.change)
 
 			require.NoError(t, cmd.Validate(&current))
 			got := cmd.EmitEvent(&current)
 
-			_, found := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+			_, found := TreeOf(t, got).Folder(WorktreeID)
 			assert.Equal(t, !tc.deleted, found)
 		})
 	}
@@ -80,23 +79,23 @@ func TestOwnerRemove_Refused(t *testing.T) {
 	tests := []struct {
 		name    string
 		state   folder.State
-		change  func(*commandowner.OwnerRemove)
+		change  func(*commandowner.Remove)
 		want    problem.Code
 		because error
 	}{
-		{"a path that exists from a background origin", folder.Ready(), func(c *commandowner.OwnerRemove) {
-			c.Removal = commandowner.OwnerRemoval{Origin: agentOrigin(t), PathExists: true}
+		{"a path that exists from a background origin", folder.Ready(), func(c *commandowner.Remove) {
+			c.Removal = commandowner.Removal{Origin: agentOrigin(t), PathExists: true}
 		}, problem.Forbidden, owned.ErrRemovalRefused},
-		{"a failed folder from a background origin", folder.Failed("boom"), func(c *commandowner.OwnerRemove) {
-			c.Removal = commandowner.OwnerRemoval{Origin: agentOrigin(t)}
+		{"a failed folder from a background origin", folder.Failed("boom"), func(c *commandowner.Remove) {
+			c.Removal = commandowner.Removal{Origin: agentOrigin(t)}
 		}, problem.Forbidden, owned.ErrRemovalRefused},
-		{"a busy folder from a background origin", folder.Busy("op-1"), func(c *commandowner.OwnerRemove) {
-			c.Removal = commandowner.OwnerRemoval{Origin: agentOrigin(t)}
+		{"a busy folder from a background origin", folder.Busy("op-1"), func(c *commandowner.Remove) {
+			c.Removal = commandowner.Removal{Origin: agentOrigin(t)}
 		}, problem.Forbidden, owned.ErrRemovalRefused},
-		{"a folder under another call's lease, whatever the origin", folder.Busy("op-1"), func(c *commandowner.OwnerRemove) {
+		{"a folder under another call's lease, whatever the origin", folder.Busy("op-1"), func(c *commandowner.Remove) {
 			c.Removal.LeaseHeldByOther = true
 		}, problem.OperationRunning, owned.ErrLeaseHeld},
-		{"a user folder owner", folder.Ready(), func(c *commandowner.OwnerRemove) {
+		{"a user folder owner", folder.Ready(), func(c *commandowner.Remove) {
 			c.Owner = folder.UserOwner()
 		}, problem.Forbidden, owned.ErrUserOwner},
 	}
@@ -104,7 +103,7 @@ func TestOwnerRemove_Refused(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			current := removeFixture(t, tc.state)
-			cmd := spy.RemoveOf(t, tc.change)
+			cmd := RemoveOf(t, tc.change)
 
 			err := cmd.Validate(&current)
 
@@ -117,64 +116,65 @@ func TestOwnerRemove_Refused(t *testing.T) {
 
 func TestOwnerRemove_APathThatExistsRemovesAndLiftsThePlacementRowsInside(t *testing.T) {
 	current := withThreadIn(t, removeFixture(t, folder.Ready()))
-	cmd := spy.RemoveOf(t, func(c *commandowner.OwnerRemove) { c.Removal.PathExists = true })
+	cmd := RemoveOf(t, func(c *commandowner.Remove) { c.Removal.PathExists = true })
 
 	require.NoError(t, cmd.Validate(&current))
 	got := cmd.EmitEvent(&current)
 
-	_, found := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	_, found := TreeOf(t, got).Folder(WorktreeID)
 	assert.False(t, found)
-	placement, _ := spy.TreeOf(t, got).Placement("t1")
+	placement, _ := TreeOf(t, got).Placement("t1")
 	assert.Equal(t, "repo", placement.Folder)
 }
 
 func TestOwnerRemove_AWorkingThreadRefusesTheRemoval(t *testing.T) {
 	current := withThreadIn(t, removeFixture(t, folder.Failed("boom")))
-	cmd := spy.RemoveOf(t, func(c *commandowner.OwnerRemove) { c.Working = spy.WorkingSet{"t1": true} })
+	cmd := RemoveOf(t, func(c *commandowner.Remove) { c.Working = WorkingSet{"t1": true} })
 
 	requireCode(t, problem.TreeSubtreeWorking, cmd.Validate(&current))
 }
 
 func TestOwnerRemove_AFolderWithChildrenWhosePathIsGoneStaysDetached(t *testing.T) {
 	current := withThreadIn(t, removeFixture(t, folder.Ready()))
-	current.Ignore = map[string][]string{spy.WorktreeID: {"dist"}, "repo": {"out"}}
-	cmd := spy.RemoveOf(t, func(*commandowner.OwnerRemove) {})
+	current.Ignore = map[string][]string{WorktreeID: {"dist"}, "repo": {"out"}}
+	cmd := RemoveOf(t, func(*commandowner.Remove) {})
 
 	require.NoError(t, cmd.Validate(&current))
 	got := cmd.EmitEvent(&current)
 
-	stored, found := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	stored, found := TreeOf(t, got).Folder(WorktreeID)
 	require.True(t, found)
 	assert.True(t, stored.Detached)
 	assert.Equal(t, map[string][]string{"repo": {"out"}}, got.Ignore)
-	placement, _ := spy.TreeOf(t, got).Placement("t1")
-	assert.Equal(t, spy.WorktreeID, placement.Folder)
+	placement, _ := TreeOf(t, got).Placement("t1")
+	assert.Equal(t, WorktreeID, placement.Folder)
 }
 
 func TestOwnerRemove_UserFoldersInsideMoveUpWithTheRemoval(t *testing.T) {
-	tree, err := spy.TreeOf(t, removeFixture(t, folder.Ready())).InsertFolder(
-		spy.OwnedFolder(t, "mine", spy.WorktreeID, folder.UserOwner(), ""), spy.EndOfLevel)
+	tree, err := TreeOf(t, removeFixture(t, folder.Ready())).InsertFolder(
+		OwnedFolder(t, "mine", WorktreeID, folder.UserOwner(), ""), EndOfLevel,
+	)
 	require.NoError(t, err)
-	current := ledger.NewAggregate(spy.TestSpace).WithTree(tree)
-	cmd := spy.RemoveOf(t, func(c *commandowner.OwnerRemove) { c.Removal.PathExists = true })
+	current := ledger.NewAggregate(TestSpace).WithTree(tree)
+	cmd := RemoveOf(t, func(c *commandowner.Remove) { c.Removal.PathExists = true })
 
 	require.NoError(t, cmd.Validate(&current))
 	got := cmd.EmitEvent(&current)
 
-	moved, _ := spy.TreeOf(t, got).Folder("mine")
+	moved, _ := TreeOf(t, got).Folder("mine")
 	assert.Equal(t, "repo", moved.Parent)
 }
 
 func TestOwnerRemove_RepeatingTheRemovalChangesNothing(t *testing.T) {
 	current := removeFixture(t, folder.Ready())
-	cmd := spy.RemoveOf(t, func(*commandowner.OwnerRemove) {})
+	cmd := RemoveOf(t, func(*commandowner.Remove) {})
 	once := cmd.EmitEvent(&current)
 
 	assert.Equal(t, once, cmd.EmitEvent(&once))
 }
 
 func TestOwnerRemove_ARemovalOnAnAggregateThatNeverExistedChangesNothing(t *testing.T) {
-	got := spy.RemoveOf(t, func(*commandowner.OwnerRemove) {}).EmitEvent(nil)
+	got := RemoveOf(t, func(*commandowner.Remove) {}).EmitEvent(nil)
 
 	assert.Empty(t, got.Folders)
 }

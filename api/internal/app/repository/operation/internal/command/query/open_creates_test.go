@@ -9,7 +9,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/finish"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/query"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -39,18 +38,18 @@ type openCreatesCase struct {
 func (c openCreatesCase) check(t *testing.T) {
 	t.Parallel()
 
-	ops, _ := spy.NewOps(t)
-	clock := spy.NewClock()
+	ops, _ := NewOps(t)
+	clock := NewClock()
 	kinds := map[string]domainoperation.Kind{
 		openCreate:   domainoperation.ThreadCreate,
 		failedCreate: domainoperation.ThreadCreate,
-		openOther:    spy.TestKind,
+		openOther:    TestKind,
 	}
 	for id, kind := range kinds {
-		spec := spy.TestSpec(id)
+		spec := SpecOf(id)
 		spec.Kind = kind
 		spec.Subject.Folder = "folder-" + id
-		spy.MustStart(t, ops, clock, spec)
+		MustStart(t, ops, clock, spec)
 	}
 	_, err := finish.Fail(context.Background(), ops, clock, failedCreate, problem.New(problem.Conflict, "boom"))
 	require.NoError(t, err)

@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
@@ -82,7 +82,7 @@ type sentCall struct {
 	name    string
 	target  string
 	payload string
-	call    extension.CallContext
+	call    shape.CallContext
 }
 
 type deliverExtensions struct {
@@ -96,7 +96,7 @@ func (e *deliverExtensions) Event(
 	eventID string,
 	name string,
 	payload string,
-	call extension.CallContext,
+	call shape.CallContext,
 ) error {
 	e.sent = append(e.sent, sentCall{id: id, eventID: eventID, name: name, payload: payload, call: call})
 	return e.err
@@ -108,7 +108,7 @@ func (e *deliverExtensions) Signal(
 	name string,
 	target string,
 	payload string,
-	call extension.CallContext,
+	call shape.CallContext,
 ) error {
 	e.sent = append(e.sent, sentCall{signal: true, id: id, name: name, target: target, payload: payload, call: call})
 	return e.err

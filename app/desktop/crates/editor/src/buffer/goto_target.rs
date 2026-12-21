@@ -1,6 +1,4 @@
-mod typed_number;
-
-use typed_number::{clamp_signed, leading_number, signed};
+use crate::buffer::typed_number::{clamp_signed, leading_number, signed};
 
 const PREFIX: char = ':';
 const SEPARATORS: [char; 3] = [',', ':', '#'];

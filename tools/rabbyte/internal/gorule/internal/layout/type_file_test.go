@@ -18,6 +18,13 @@ func TestTypeFile(t *testing.T) {
 		{Name: "os suffix is a build constraint", Files: map[string]string{"event_darwin.go": "package p\n\ntype Event struct{}\n"}},
 		{Name: "os and arch suffixes are build constraints", Files: map[string]string{"event_linux_amd64.go": "package p\n\ntype Event struct{}\n"}},
 		{Name: "suffix that is no build constraint", Files: map[string]string{"event_mac.go": "package p\n\ntype Event struct{}\n"}, Want: []string{"event_mac.go:3"}},
+		{Name: "aliases file may hold several aliases", Files: map[string]string{"aliases.go": "package p\n\nimport \"x\"\n\ntype A = x.A\ntype B = x.B\n"}},
+		{Name: "aliases file may re-export consts and vars", Files: map[string]string{"aliases.go": "package p\n\nimport \"x\"\n\nconst K = x.K\n\nvar V = x.V\n\nvar (\n\tErrA = x.ErrA\n)\n"}},
+		{Name: "aliases file holds no defined type", Files: map[string]string{"aliases.go": "package p\n\nimport \"x\"\n\ntype A = x.A\ntype B struct{}\n"}, Want: []string{"aliases.go:6"}},
+		{Name: "aliases file holds no function", Files: map[string]string{"aliases.go": "package p\n\nfunc F() {}\n"}, Want: []string{"aliases.go:3"}},
+		{Name: "aliases file holds no computed value", Files: map[string]string{"aliases.go": "package p\n\nconst K = 1\n"}, Want: []string{"aliases.go:3"}},
+		{Name: "another file named aliases_x is a normal file", Files: map[string]string{"aliases_x.go": "package p\n\ntype A = x.A\ntype B struct{}\n"}, Want: []string{"aliases_x.go:4"}},
+		{Name: "tests tree is skipped", Files: map[string]string{"api/tests/a.go": "package p\n\ntype A struct{}\ntype B struct{}\n"}},
 		{Name: "test files are skipped", Files: map[string]string{"a_test.go": "package p\n\ntype A struct{}\ntype B struct{}\n"}},
 	})
 }

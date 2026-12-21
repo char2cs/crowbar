@@ -10,7 +10,7 @@ func allowedGrouping(
 	dir string,
 	isModule func(dir string) bool,
 ) bool {
-	return slices.Contains(groupingNames(), filepath.Base(dir)) || isModule(dir)
+	return slices.Contains(groupingNames(), filepath.Base(dir)) || exemptGrouping(dir) || isModule(dir)
 }
 
 func groupingNames() []string {

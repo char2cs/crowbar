@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/view"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 )
 
 type artifactService struct {
@@ -21,7 +21,7 @@ func (s *artifactService) Telemetry(
 	telemetry model.ThreadTelemetryView,
 	found bool,
 ) {
-	if argument.RequireThread(id) != nil {
+	if threadargument.RequireThread(id) != nil {
 		return model.ThreadTelemetryView{}, false
 	}
 	if !s.surface.TelemetryOnSurface(ctx, id) {
@@ -31,7 +31,7 @@ func (s *artifactService) Telemetry(
 	if !found {
 		return model.ThreadTelemetryView{}, false
 	}
-	return view.TelemetryView(report), true
+	return threadmapper.TelemetryView(report), true
 }
 
 func (s *artifactService) Handoff(
@@ -41,7 +41,7 @@ func (s *artifactService) Handoff(
 	handoff string,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return "", fmt.Errorf("thread: handoff: %w", err)
 	}
 	handoff, err = s.evidence.Handoff(ctx, id)
@@ -59,7 +59,7 @@ func (s *artifactService) Blob(
 	data []byte,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return nil, fmt.Errorf("thread: blob: %w", err)
 	}
 	data, err = s.evidence.Blob(ctx, id, ref)
@@ -67,4 +67,11 @@ func (s *artifactService) Blob(
 		return nil, fmt.Errorf("thread: blob %s of %s: %w", ref, id, err)
 	}
 	return data, nil
+}
+
+func New(
+	evidence Evidence,
+	surface TelemetrySurface,
+) Artifact {
+	return &artifactService{evidence: evidence, surface: surface}
 }

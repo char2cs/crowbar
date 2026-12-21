@@ -61,7 +61,7 @@ func (file *File) Finding(
 }
 
 func (file *File) IsTest() bool {
-	return strings.HasSuffix(file.Path, testSuffix)
+	return strings.HasSuffix(file.Path, testSuffix) || UnderTestsRoot(repoRelative(file.Path))
 }
 
 func (file *File) Stem() string {

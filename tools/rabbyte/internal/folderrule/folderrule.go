@@ -30,9 +30,10 @@ func scanRoot(root string) (
 	if err != nil {
 		return nil, fmt.Errorf("folders: %w", err)
 	}
-	counts := map[string]int{}
+	sources := map[string][]string{}
 	for _, path := range paths {
-		counts[filepath.Dir(path)]++
+		dir := filepath.Dir(path)
+		sources[dir] = append(sources[dir], filepath.Base(path))
 	}
-	return Judge(root, counts, isModuleRoot), nil
+	return Judge(root, sources, isModuleRoot), nil
 }

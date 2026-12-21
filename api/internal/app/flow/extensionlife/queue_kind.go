@@ -1,12 +1,10 @@
 package extensionlife
 
-import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
-)
+import "github.com/char2cs/crowbar/api/internal/engine/extension/local"
 
-type QueueKind = extension.QueueKind
+type QueueKind = local.Kind
 
 const (
-	QueuedPackage   = extension.QueuedPackage
-	QueuedUninstall = extension.QueuedUninstall
+	QueuedPackage   = local.QueuedPackage
+	QueuedUninstall = local.QueuedUninstall
 )

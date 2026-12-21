@@ -4,12 +4,12 @@ import (
 	"encoding/json"
 	"testing"
 
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type testThreadsMoveCase struct {
@@ -20,7 +20,7 @@ type testThreadsMoveCase struct {
 	arrange func(*threadsRig)
 	prepare *string
 	values  *string
-	want    runtime.Error
+	want    wittypes.Error
 	moves   []rigMove
 }
 
@@ -76,7 +76,7 @@ func TestThreadsMove(t *testing.T) {
 		{
 			name:   "a folder it does not own",
 			origin: userOrigin, thread: rigThread, target: "wt:/other",
-			want: runtime.ErrorInvalid{Value: "the folder is not one this extension owns"},
+			want: wittypes.ErrorInvalid{Value: "the folder is not one this extension owns"},
 		},
 	}
 	for _, tt := range tests {
@@ -118,6 +118,6 @@ func TestThreadsMoveReportsAMissingThread(t *testing.T) {
 	result, err := rig.api().Move(rig.ctx(origin.User(), ""), string(rigThread), rigFolderKey, nil, nil)
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorNotFound{Value: "thread " + string(rigThread)}, failedWith(t, result))
+	require.Equal(t, wittypes.ErrorNotFound{Value: "thread " + string(rigThread)}, failedWith(t, result))
 	require.Empty(t, rig.moves)
 }

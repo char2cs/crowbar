@@ -11,7 +11,7 @@ func TestNewRepositories_OpensEveryRepository(t *testing.T) {
 	repos := newRepositories(t)
 
 	assertWired(t, reflectOf(repos), "Repositories")
-	spaces, err := repos.SpaceReader.List(t.Context())
+	spaces, err := repos.Space.Reader.List(t.Context())
 	require.NoError(t, err)
 	assert.Empty(t, spaces)
 }

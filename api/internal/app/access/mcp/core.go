@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
@@ -17,7 +16,7 @@ type Core struct {
 	titles  CoreTitles
 	threads CoreThreads
 	logs    CoreChatLogs
-	folders folder.Reader
+	folders FolderReader
 	metrics *CoreMetrics
 	tools   map[string]coreTool
 }
@@ -26,7 +25,7 @@ func NewCore(
 	titles CoreTitles,
 	threads CoreThreads,
 	logs CoreChatLogs,
-	folders folder.Reader,
+	folders FolderReader,
 	metrics *CoreMetrics,
 ) (
 	core *Core,

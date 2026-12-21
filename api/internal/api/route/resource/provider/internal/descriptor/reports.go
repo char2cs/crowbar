@@ -8,7 +8,7 @@ import (
 )
 
 func reports(
-	descriptors descriptor.Descriptors,
+	descriptors descriptor.Descriptor,
 ) (
 	handler gin.HandlerFunc,
 ) {

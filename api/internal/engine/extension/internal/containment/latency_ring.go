@@ -3,7 +3,38 @@ package containment
 import (
 	"slices"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
+
+func (c *monitor) Latency(
+	id extension.ID,
+) (
+	p50 time.Duration,
+	p95 time.Duration,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	ring, found := c.latencies[id]
+	if !found {
+		return 0, 0
+	}
+	return ring.percentiles()
+}
+
+func (c *monitor) observe(
+	id extension.ID,
+	elapsed time.Duration,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	ring, found := c.latencies[id]
+	if !found {
+		ring = &latencyRing{}
+		c.latencies[id] = ring
+	}
+	ring.record(elapsed)
+}
 
 const (
 	latencyWindow  = 256
@@ -11,6 +42,16 @@ const (
 	latencyTail    = 95
 	percentileBase = 100
 )
+
+func rank(
+	sorted []time.Duration,
+	percentile int,
+) (
+	value time.Duration,
+) {
+	position := (percentile*len(sorted) + percentileBase - 1) / percentileBase
+	return sorted[position-1]
+}
 
 type latencyRing struct {
 	durations [latencyWindow]time.Duration
@@ -36,14 +77,4 @@ func (r *latencyRing) percentiles() (
 	sorted := slices.Clone(r.durations[:r.size])
 	slices.Sort(sorted)
 	return rank(sorted, latencyMedian), rank(sorted, latencyTail)
-}
-
-func rank(
-	sorted []time.Duration,
-	percentile int,
-) (
-	value time.Duration,
-) {
-	position := (percentile*len(sorted) + percentileBase - 1) / percentileBase
-	return sorted[position-1]
 }

@@ -23,10 +23,3 @@ type Catalog interface {
 		err error,
 	)
 }
-
-func New(
-	offers Offers,
-	choices CatalogChoices,
-) Catalog {
-	return &catalogService{offers: offers, choices: choices}
-}

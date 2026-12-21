@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 )
 
-func IconRef(
+func Ref(
 	image []byte,
 ) string {
 	sum := sha256.Sum256(image)

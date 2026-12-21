@@ -1,11 +1,11 @@
 package pool
 
-type Lane int
+import poolmodel "github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/model"
+
+type Lane = poolmodel.Lane
 
 const (
-	Slot Lane = iota
-	User
-	Background
+	Slot       = poolmodel.Slot
+	User       = poolmodel.User
+	Background = poolmodel.Background
 )
-
-const laneCount = int(Background) + 1
