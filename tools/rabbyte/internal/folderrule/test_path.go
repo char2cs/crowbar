@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
 )
 
 const (
@@ -24,12 +26,16 @@ func hasTestSuffix(path string) bool {
 
 func isInTestDir(path string) bool {
 	dirs := strings.Split(filepath.Dir(path), "/")
-	return slices.Contains(dirs, testsDir) || slices.Contains(dirs, languageTestDir(filepath.Ext(path)))
+	return slices.Contains(dirs, testsDir) || slices.Contains(dirs, languageTestDir(filepath.Ext(path))) || isGoTestsTree(path)
+}
+
+func isGoTestsTree(path string) bool {
+	return filepath.Ext(path) == ".go" && source.UnderTestsRoot(path)
 }
 
 func languageTestDir(extension string) string {
 	switch extension {
-	case ".rs", ".go":
+	case ".rs":
 		return testsTree
 	case ".swift":
 		return swiftTestsDir

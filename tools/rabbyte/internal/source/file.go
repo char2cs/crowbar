@@ -7,7 +7,6 @@ import (
 	"go/parser"
 	"go/token"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
@@ -16,7 +15,6 @@ import (
 const (
 	goSuffix   = ".go"
 	testSuffix = "_test.go"
-	testsTree  = "tests"
 )
 
 type File struct {
@@ -63,7 +61,7 @@ func (file *File) Finding(
 }
 
 func (file *File) IsTest() bool {
-	return strings.HasSuffix(file.Path, testSuffix) || slices.Contains(strings.Split(filepath.ToSlash(filepath.Dir(file.Path)), "/"), testsTree)
+	return strings.HasSuffix(file.Path, testSuffix) || UnderTestsRoot(repoRelative(file.Path))
 }
 
 func (file *File) Stem() string {

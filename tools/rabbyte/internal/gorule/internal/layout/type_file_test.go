@@ -24,6 +24,7 @@ func TestTypeFile(t *testing.T) {
 		{Name: "aliases file holds no function", Files: map[string]string{"aliases.go": "package p\n\nfunc F() {}\n"}, Want: []string{"aliases.go:3"}},
 		{Name: "aliases file holds no computed value", Files: map[string]string{"aliases.go": "package p\n\nconst K = 1\n"}, Want: []string{"aliases.go:3"}},
 		{Name: "another file named aliases_x is a normal file", Files: map[string]string{"aliases_x.go": "package p\n\ntype A = x.A\ntype B struct{}\n"}, Want: []string{"aliases_x.go:4"}},
+		{Name: "tests tree is skipped", Files: map[string]string{"api/tests/a.go": "package p\n\ntype A struct{}\ntype B struct{}\n"}},
 		{Name: "test files are skipped", Files: map[string]string{"a_test.go": "package p\n\ntype A struct{}\ntype B struct{}\n"}},
 	})
 }

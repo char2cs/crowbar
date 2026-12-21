@@ -16,6 +16,8 @@ func TestRunSkipsTestFiles(t *testing.T) {
 		{name: "rust integration tests are not counted", dir: "crate/tests", suffix: ".rs"},
 		{name: "swift tests are not counted", dir: "app/Tests", suffix: ".swift"},
 		{name: "go tests tree is not counted", dir: "api/tests", suffix: ".go"},
+		{name: "go in a nested tests dir is counted with its two grouping folders", dir: "api/internal/x/tests", suffix: ".go", want: 3},
+		{name: "git extension go tests tree is not counted", dir: "extensions/git/tests", suffix: ".go"},
 		{name: "ts in a folder called tests is counted", dir: "tests", suffix: ".ts", want: 1},
 	}
 	for _, tt := range tests {

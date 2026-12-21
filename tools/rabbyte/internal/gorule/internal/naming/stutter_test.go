@@ -16,6 +16,7 @@ func TestStutter(t *testing.T) {
 		named("unexported", "package vault\n\ntype vaultThing struct{}\n"),
 		named("method", "package vault\n\nfunc (v Vault) VaultName() {}\n"),
 		named("main", "package main\n\ntype MainThing struct{}\n"),
+		{Name: "tests tree", Files: map[string]string{"api/tests/a.go": "package vault\n\ntype VaultCase struct{}\n"}},
 		{Name: "test files", Files: map[string]string{"a_test.go": "package vault\n\ntype VaultCase struct{}\n"}},
 	})
 }
