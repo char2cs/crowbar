@@ -143,7 +143,7 @@ func (l *memoryLedger) appendLocked(
 
 type choiceWorld struct {
 	t        *testing.T
-	desk     answer.Desk
+	desk     *answer.Desk
 	ledger   *memoryLedger
 	answers  answer.Responder
 	renderer *renderer

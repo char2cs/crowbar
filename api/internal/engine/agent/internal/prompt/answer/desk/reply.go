@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 )
 
-func (d *tracking) Answer(
+func (d *Desk) Answer(
 	ctx context.Context,
 	threadID string,
 	choiceID string,
@@ -39,7 +39,7 @@ func (d *tracking) Answer(
 	}
 }
 
-func (d *tracking) claim(
+func (d *Desk) claim(
 	choiceID string,
 ) (
 	*claim,
@@ -62,7 +62,7 @@ func openForClaim(
 	return undecided && held.answering == nil
 }
 
-func (d *tracking) waiting(
+func (d *Desk) waiting(
 	claim *claim,
 ) bool {
 	d.mu.Lock()
@@ -70,7 +70,7 @@ func (d *tracking) waiting(
 	return !claim.slot.spent
 }
 
-func (d *tracking) unclaim(
+func (d *Desk) unclaim(
 	claim *claim,
 ) bool {
 	d.mu.Lock()
@@ -88,7 +88,7 @@ func endClaim(
 	close(claim.done)
 }
 
-func (d *tracking) resolve(
+func (d *Desk) resolve(
 	ctx context.Context,
 	claim *claim,
 	stdout []byte,

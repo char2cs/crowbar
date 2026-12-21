@@ -81,7 +81,7 @@ type Stages struct {
 	BracketedPaste halt.StopBracketedPaste
 	Screens        typed.Screens
 	Live           Live
-	Desk           answer.Desk
+	Desk           *answer.Desk
 	Sigils         typed.Marks
 	Injections     injection.Registry
 	Thread         *thread.Thread

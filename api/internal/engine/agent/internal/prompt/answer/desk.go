@@ -13,6 +13,6 @@ func NewDesk(
 	ledger port.Ledger,
 	now func() time.Time,
 	after func(time.Duration) <-chan time.Time,
-) Desk {
+) *Desk {
 	return desk.NewDesk(ledger, desk.Clock{Now: now, After: after})
 }
