@@ -101,7 +101,7 @@ const (
 	dimNotCovered = "a dimming badge needs a file under an owned folder with an allocated or granted path"
 )
 
-func (d *Decorations) Admit(
+func (d *decorations) Admit(
 	ctx context.Context,
 	key subject.Key,
 	items []wittypes.Decoration,
@@ -123,7 +123,7 @@ func (d *Decorations) Admit(
 	return nil
 }
 
-func (d *Decorations) admitBadge(
+func (d *decorations) admitBadge(
 	ctx context.Context,
 	key subject.Key,
 	badge wittypes.Badge,
@@ -140,7 +140,7 @@ func (d *Decorations) admitBadge(
 	return nil
 }
 
-func (d *Decorations) admitLead(
+func (d *decorations) admitLead(
 	ctx context.Context,
 	key subject.Key,
 ) (
@@ -156,7 +156,7 @@ func (d *Decorations) admitLead(
 	return err
 }
 
-func (d *Decorations) admitDim(
+func (d *decorations) admitDim(
 	ctx context.Context,
 	key subject.Key,
 ) (

@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witconstraints "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/constraints"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -20,7 +21,7 @@ const (
 	writeNotCovered  = "file-write deny needs an allocated path or an approved fs grant"
 )
 
-type Constraints struct {
+type constraints struct {
 	owner extension.ID
 	ports ConstraintsPorts
 }
@@ -28,11 +29,11 @@ type Constraints struct {
 func NewConstraints(
 	owner extension.ID,
 	ports ConstraintsPorts,
-) *Constraints {
-	return &Constraints{owner: owner, ports: ports}
+) witconstraints.Host {
+	return &constraints{owner: owner, ports: ports}
 }
 
-func (c *Constraints) Set(
+func (c *constraints) Set(
 	ctx context.Context,
 	target wittypes.Target,
 	rules []wittypes.Constraint,
@@ -43,7 +44,7 @@ func (c *Constraints) Set(
 	return outcome.SettledUnit(c.set(ctx, target, rules)), nil
 }
 
-func (c *Constraints) Clear(
+func (c *constraints) Clear(
 	ctx context.Context,
 	target wittypes.Target,
 ) (
@@ -53,7 +54,7 @@ func (c *Constraints) Clear(
 	return outcome.SettledUnit(c.clear(ctx, target)), nil
 }
 
-func (c *Constraints) set(
+func (c *constraints) set(
 	ctx context.Context,
 	target wittypes.Target,
 	rules []wittypes.Constraint,
@@ -75,7 +76,7 @@ func (c *Constraints) set(
 	return c.ports.Store.Set(ctx, c.owner.String(), owned.ID, converted)
 }
 
-func (c *Constraints) clear(
+func (c *constraints) clear(
 	ctx context.Context,
 	target wittypes.Target,
 ) (
@@ -88,7 +89,7 @@ func (c *Constraints) clear(
 	return c.ports.Store.Clear(ctx, c.owner.String(), owned.ID)
 }
 
-func (c *Constraints) owned(
+func (c *constraints) owned(
 	ctx context.Context,
 	target wittypes.Target,
 ) (
@@ -108,7 +109,7 @@ func (c *Constraints) owned(
 	return owned, built, err
 }
 
-func (c *Constraints) admitWrite(
+func (c *constraints) admitWrite(
 	ctx context.Context,
 	built model.Context,
 	owned folder.Folder,

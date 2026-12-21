@@ -24,6 +24,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/valuehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witcalls "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/calls"
 	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
 )
 
@@ -303,7 +304,7 @@ func newEvents(
 func newCalls(
 	owner extension.ID,
 	table continuation.Table,
-) *callhost.Calls {
+) witcalls.Host {
 	return callhost.NewCalls(owner, table.Waiter, table.Settler)
 }
 

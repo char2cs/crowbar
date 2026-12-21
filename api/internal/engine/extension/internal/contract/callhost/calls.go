@@ -10,12 +10,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witcalls "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/calls"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const maxPendingMs = uint64(math.MaxInt64 / int64(time.Millisecond))
 
-type Calls struct {
+type calls struct {
 	owner   extension.ID
 	opener  CallsOpener
 	settler CallsSettler
@@ -25,11 +26,11 @@ func NewCalls(
 	owner extension.ID,
 	opener CallsOpener,
 	settler CallsSettler,
-) *Calls {
-	return &Calls{owner: owner, opener: opener, settler: settler}
+) witcalls.Host {
+	return &calls{owner: owner, opener: opener, settler: settler}
 }
 
-func (c *Calls) Pending(
+func (c *calls) Pending(
 	_ context.Context,
 	timeoutMs uint64,
 	onTimeout wittypes.ToolResult,
@@ -46,7 +47,7 @@ func (c *Calls) Pending(
 	return c.opener.Pending(c.owner, timeout, encoded, topic), nil
 }
 
-func (c *Calls) Complete(
+func (c *calls) Complete(
 	_ context.Context,
 	waitID string,
 	value wittypes.ToolResult,
@@ -61,7 +62,7 @@ func (c *Calls) Complete(
 	return outcome.SettledUnit(c.settler.Complete(c.owner, waitID, encoded)), nil
 }
 
-func (c *Calls) List(
+func (c *calls) List(
 	_ context.Context,
 	topic string,
 ) (
@@ -71,7 +72,7 @@ func (c *Calls) List(
 	return c.opener.List(c.owner, topic), nil
 }
 
-func (c *Calls) Fail(
+func (c *calls) Fail(
 	_ context.Context,
 	waitID string,
 	reason string,

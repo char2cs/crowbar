@@ -29,6 +29,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witdecorations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/decorations"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -77,7 +78,7 @@ type decorationRig struct {
 	store   *memoryDecorations
 	folders *memoryFolders
 	cover   *fakeCover
-	imports *decorationhost.Decorations
+	imports witdecorations.Host
 }
 
 func newDecorationRig() (

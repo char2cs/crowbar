@@ -46,7 +46,7 @@ func (s *countingStarter) Start(
 
 type importsRig struct {
 	starter  *countingStarter
-	statuses *loghost.LogStatuses
+	statuses loghost.LogStatusBook
 	host     wit.Imports
 	contract contract.Contract
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
+	witconstraints "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/constraints"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -78,7 +79,7 @@ type constraintRig struct {
 	store   *memoryConstraints
 	folders *memoryFolders
 	cover   *fakeCover
-	imports *constrainthost.Constraints
+	imports witconstraints.Host
 }
 
 func newConstraintRig() (

@@ -33,6 +33,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
+	witconstraints "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/constraints"
+	witdecorations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/decorations"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -571,7 +573,7 @@ type constraintRig struct {
 	store   *memoryConstraints
 	folders *memoryFolders
 	cover   *fakeCover
-	imports *constrainthost.Constraints
+	imports witconstraints.Host
 }
 
 type memoryConstraints struct {
@@ -658,7 +660,7 @@ type decorationRig struct {
 	store   *memoryDecorations
 	folders *memoryFolders
 	cover   *fakeCover
-	imports *decorationhost.Decorations
+	imports witdecorations.Host
 }
 
 type memoryDecorations struct {

@@ -13,13 +13,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	witcalls "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/calls"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func newCalls(
 	owner extension.ID,
 	table continuation.Table,
-) *callhost.Calls {
+) witcalls.Host {
 	return callhost.NewCalls(owner, table.Waiter, table.Settler)
 }
 

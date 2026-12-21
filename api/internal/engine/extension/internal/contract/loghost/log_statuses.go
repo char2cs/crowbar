@@ -8,16 +8,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type LogStatuses struct {
+type logStatuses struct {
 	mu    sync.Mutex
 	lines map[extension.ID][]LogStatusLine
 }
 
-func NewLogStatuses() *LogStatuses {
-	return &LogStatuses{lines: map[extension.ID][]LogStatusLine{}}
+func NewLogStatuses() LogStatusBook {
+	return &logStatuses{lines: map[extension.ID][]LogStatusLine{}}
 }
 
-func (s *LogStatuses) Replace(
+func (s *logStatuses) Replace(
 	_ context.Context,
 	owner extension.ID,
 	lines []LogStatusLine,
@@ -32,7 +32,7 @@ func (s *LogStatuses) Replace(
 	return nil
 }
 
-func (s *LogStatuses) Lines(
+func (s *logStatuses) Lines(
 	owner extension.ID,
 ) (
 	lines []LogStatusLine,

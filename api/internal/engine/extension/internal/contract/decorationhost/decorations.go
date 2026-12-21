@@ -11,10 +11,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witdecorations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/decorations"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-type Decorations struct {
+type decorations struct {
 	owner extension.ID
 	ports DecorationsPorts
 }
@@ -22,11 +23,11 @@ type Decorations struct {
 func NewDecorations(
 	owner extension.ID,
 	ports DecorationsPorts,
-) *Decorations {
-	return &Decorations{owner: owner, ports: ports}
+) witdecorations.Host {
+	return &decorations{owner: owner, ports: ports}
 }
 
-func (d *Decorations) key(
+func (d *decorations) key(
 	ctx context.Context,
 	target wittypes.Target,
 	surface string,
@@ -45,7 +46,7 @@ func (d *Decorations) key(
 	return subject.Key{Owner: d.owner, Space: built.SpaceID, Target: converted, Surface: surface}, nil
 }
 
-func (d *Decorations) Get(
+func (d *decorations) Get(
 	ctx context.Context,
 	target wittypes.Target,
 	surface string,
@@ -75,7 +76,7 @@ func (d *Decorations) Get(
 	return result, nil
 }
 
-func (d *Decorations) Set(
+func (d *decorations) Set(
 	ctx context.Context,
 	target wittypes.Target,
 	surface string,
@@ -87,7 +88,7 @@ func (d *Decorations) Set(
 	return outcome.SettledUnit(d.set(ctx, target, surface, items)), nil
 }
 
-func (d *Decorations) set(
+func (d *decorations) set(
 	ctx context.Context,
 	target wittypes.Target,
 	surface string,
@@ -113,7 +114,7 @@ func (d *Decorations) set(
 	return d.ports.Store.Set(ctx, key, converted)
 }
 
-func (d *Decorations) Clear(
+func (d *decorations) Clear(
 	ctx context.Context,
 	target wittypes.Target,
 	surface string,

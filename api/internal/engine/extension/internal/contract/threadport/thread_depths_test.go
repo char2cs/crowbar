@@ -11,15 +11,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 )
 
-var _ threadport.ThreadsChain = (*threadport.ThreadDepths)(nil)
-
 type carried struct {
 	thread thread.ID
 	depth  int
 }
 
 func carryAll(
-	depths *threadport.ThreadDepths,
+	depths threadport.ThreadsChain,
 	items []carried,
 ) {
 	for _, item := range items {
