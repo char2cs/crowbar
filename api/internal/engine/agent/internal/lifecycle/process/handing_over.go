@@ -20,14 +20,14 @@ type handingOver struct {
 	conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	attached binding.Attached[*spawn.AliasDescriptor]
 	live     table.Table[runlive.RunnerExit]
-	exits    runnerdep.RunnerExits
+	exits    runnerdep.Exits
 }
 
 func NewHandover(
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	attached binding.Attached[*spawn.AliasDescriptor],
 	live table.Table[runlive.RunnerExit],
-	exits runnerdep.RunnerExits,
+	exits runnerdep.Exits,
 ) Handover {
 	return &handingOver{conns: conns, attached: attached, live: live, exits: exits}
 }

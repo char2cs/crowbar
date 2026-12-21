@@ -58,7 +58,7 @@ func (f *failing) Record(
 	if _, live := f.live.ByThread(threadID); live {
 		return
 	}
-	reason, detail := model.AgentExitSpawnFailed, FailureDetail(spawnErr)
+	reason, detail := model.AgentExitSpawnFailed, Detail(spawnErr)
 	if errors.Is(spawnErr, protocol.ErrApidriverSessionLost) {
 		reason, detail = model.AgentExitResumeFailed, ""
 	}

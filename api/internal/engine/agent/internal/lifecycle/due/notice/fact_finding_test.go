@@ -42,7 +42,7 @@ var (
 	_ port.Emitter                   = (*fakeEmitter)(nil)
 	_ due.Announcer                  = due.Facts(nil)
 	_ runnerdep.Dirs                 = workdir.RunnerTmpDirs(nil)
-	_ runnerdep.RunnerExits          = exit.RunnerExitHandler(nil)
+	_ runnerdep.Exits                = exit.RunnerExitHandler(nil)
 	_ session.ResumeSessionAnnouncer = sessionmove.SessionAnnounce(nil)
 )
 

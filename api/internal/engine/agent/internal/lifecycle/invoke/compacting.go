@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/capcall"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
@@ -24,7 +23,7 @@ const compactStartEvent = "compact_start"
 
 type compacting struct {
 	capabilities func(ctx context.Context, threadID string) (view capcall.CapabilitiesView, err error)
-	outboundCall func(d *descriptor.Descriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool)
+	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool)
 	submit       func(ctx context.Context, threadID, text, requestID string) error
 	live         table.Table[runlive.RunnerExit]
 	conns        registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
@@ -32,7 +31,7 @@ type compacting struct {
 
 func NewCompaction(
 	capabilities func(ctx context.Context, threadID string) (view capcall.CapabilitiesView, err error),
-	outboundCall func(d *descriptor.Descriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool),
+	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool),
 	submit func(ctx context.Context, threadID, text, requestID string) error,
 	live table.Table[runlive.RunnerExit],
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],

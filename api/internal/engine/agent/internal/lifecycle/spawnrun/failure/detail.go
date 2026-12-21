@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
-func FailureDetail(
+func Detail(
 	err error,
 ) string {
 	if reason, ok := protocol.APIFailureReason(err); ok {

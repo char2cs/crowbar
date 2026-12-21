@@ -12,10 +12,10 @@ type waiting struct {
 	store port.Ledger
 }
 
-func NewMoveWaiting(
+func NewWaiter(
 	sweep port.LedgerSweep,
 	store port.Ledger,
-) MoveWaiting {
+) Waiter {
 	return &waiting{sweep: sweep, store: store}
 }
 

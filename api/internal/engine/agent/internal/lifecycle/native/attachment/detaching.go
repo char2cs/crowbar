@@ -33,7 +33,7 @@ type detaching struct {
 	forSurface        func(ctx context.Context, runnerID string, d *spawn.AliasDescriptor, tctx template.Values, resumeContext, storedSurface string) (attachArgv []string, err error)
 	watchExit         func(runnerID string, onExit func(lost string)) bool
 	exitUnlessAnother func(ctx context.Context, runnerID string)
-	exits             runnerdep.RunnerExits
+	exits             runnerdep.Exits
 }
 
 func NewDetach(
@@ -46,7 +46,7 @@ func NewDetach(
 	forSurface func(ctx context.Context, runnerID string, d *spawn.AliasDescriptor, tctx template.Values, resumeContext, storedSurface string) (attachArgv []string, err error),
 	watchExit func(runnerID string, onExit func(lost string)) bool,
 	exitUnlessAnother func(ctx context.Context, runnerID string),
-	exits runnerdep.RunnerExits,
+	exits runnerdep.Exits,
 ) Detach {
 	return &detaching{
 		live: live, attached: attached, surfaces: surfaces, running: running, phases: phases, terminal: terminal,

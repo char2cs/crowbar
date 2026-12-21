@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch/handoff"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -24,8 +25,8 @@ type launching struct {
 	clear       func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error)
 	handoffOf   func(ctx context.Context, threadID, providerID, sessionID string) (handover handoff.SwitchHandover, err error)
 	displace    func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error)
-	spawn       func(ctx context.Context, threadID, providerID string, in spawnstep.SpawnInput) (string, error)
-	planLaunch  func(st ledger.State, d *descriptor.Descriptor) (delivery.SessionLaunch, error)
+	start       func(ctx context.Context, threadID, providerID string, in spawnstep.SpawnInput) (string, error)
+	planLaunch  func(st ledger.State, d *spawn.AliasDescriptor) (delivery.SessionLaunch, error)
 }
 
 func NewSwitchLaunch(
@@ -35,12 +36,12 @@ func NewSwitchLaunch(
 	clear func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error),
 	handoffOf func(ctx context.Context, threadID, providerID, sessionID string) (handover handoff.SwitchHandover, err error),
 	displace func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error),
-	spawn func(ctx context.Context, threadID, providerID string, in spawnstep.SpawnInput) (string, error),
-	planLaunch func(st ledger.State, d *descriptor.Descriptor) (delivery.SessionLaunch, error),
+	start func(ctx context.Context, threadID, providerID string, in spawnstep.SpawnInput) (string, error),
+	planLaunch func(st ledger.State, d *spawn.AliasDescriptor) (delivery.SessionLaunch, error),
 ) SwitchLaunch {
 	return &launching{
 		providers: providers, descriptors: descriptors, store: store, clear: clear, handoffOf: handoffOf,
-		displace: displace, spawn: spawn, planLaunch: planLaunch,
+		displace: displace, start: start, planLaunch: planLaunch,
 	}
 }
 
@@ -97,7 +98,7 @@ func (l *launching) attempt(
 	if retry, err = l.displace(ctx, hold, threadID); retry || err != nil {
 		return retry, "", err
 	}
-	runnerID, err = l.spawn(ctx, threadID, providerID, spawnstep.SpawnInput{
+	runnerID, err = l.start(ctx, threadID, providerID, spawnstep.SpawnInput{
 		Launch: &launchValue, Conversation: handover.Conversation, GapTurns: handover.GapTurns, Resuming: handover.Resuming,
 	})
 	return false, runnerID, err

@@ -4,7 +4,7 @@ import (
 	"context"
 )
 
-type MoveWaiting interface {
+type Waiter interface {
 	Threads(
 		ctx context.Context,
 	) (

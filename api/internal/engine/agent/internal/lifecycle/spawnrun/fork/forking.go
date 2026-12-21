@@ -27,7 +27,7 @@ type forking struct {
 	terminal  port.Terminal
 	conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	live      table.Table[runlive.RunnerExit]
-	exits     runnerdep.RunnerExits
+	exits     runnerdep.Exits
 	abandon   func(ctx context.Context, runnerID string, site spawnsite.SpawnPaths)
 	teardown  func(ctx context.Context, threadID, runnerID, terminalSessionID string, cause error) error
 	push      func(ctx context.Context, runnerID, sessionID, cwd, text string) (usedSessionID string, ok bool, err error)
@@ -39,7 +39,7 @@ func NewSpawnFork(
 	terminal port.Terminal,
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	live table.Table[runlive.RunnerExit],
-	exits runnerdep.RunnerExits,
+	exits runnerdep.Exits,
 	abandon func(ctx context.Context, runnerID string, site spawnsite.SpawnPaths),
 	teardown func(ctx context.Context, threadID, runnerID, terminalSessionID string, cause error) error,
 	push func(ctx context.Context, runnerID, sessionID, cwd, text string) (usedSessionID string, ok bool, err error),

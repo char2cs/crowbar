@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 )
 
-type RunnerExits interface {
+type Exits interface {
 	Reconcile(
 		ctx context.Context,
 		runnerID string,

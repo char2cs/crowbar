@@ -37,7 +37,7 @@ type recording struct {
 	commitCarried func(ctx context.Context, threadID, model, effort string) error
 	touch         progress.Snapshots
 	teardown      func(ctx context.Context, threadID, runnerID, terminalSessionID string, cause error) error
-	exits         runnerdep.RunnerExits
+	exits         runnerdep.Exits
 }
 
 func NewSpawnRecorder(
@@ -50,7 +50,7 @@ func NewSpawnRecorder(
 	commitCarried func(ctx context.Context, threadID, model, effort string) error,
 	touch progress.Snapshots,
 	teardown func(ctx context.Context, threadID, runnerID, terminalSessionID string, cause error) error,
-	exits runnerdep.RunnerExits,
+	exits runnerdep.Exits,
 ) SpawnRecorder {
 	return &recording{
 		store: store, live: live, records: records, retirer: retirer, divide: divide, wake: wake,

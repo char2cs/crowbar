@@ -27,7 +27,7 @@ type terminating struct {
 	attached binding.Attached[*spawn.AliasDescriptor]
 	conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	live     table.Table[runlive.RunnerExit]
-	exits    runnerdep.RunnerExits
+	exits    runnerdep.Exits
 }
 
 func NewEnder(
@@ -35,14 +35,15 @@ func NewEnder(
 	attached binding.Attached[*spawn.AliasDescriptor],
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	live table.Table[runlive.RunnerExit],
-	exits runnerdep.RunnerExits,
+	exits runnerdep.Exits,
 ) (
-	Ending,
-	Displacing,
-	Closing,
+	ending Ending,
+	displacing Displacing,
+	closing Closing,
 ) {
 	impl := &terminating{terminal: terminal, attached: attached, conns: conns, live: live, exits: exits}
-	return impl, impl, impl
+	ending, displacing, closing = impl, impl, impl
+	return ending, displacing, closing
 }
 
 func (e *terminating) EndProcesses(

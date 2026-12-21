@@ -36,7 +36,7 @@ func newMoveStages(
 	return moveStages{
 		request: command.NewRequest(ports.Ledger, touch),
 		cancel:  root.stop.moves,
-		watch:   due.NewWatch(execute.Execute, move.NewMoveWaiting(ports.LedgerSweep, ports.Ledger).Threads, live.background),
+		watch:   due.NewWatch(execute.Execute, move.NewWaiter(ports.LedgerSweep, ports.Ledger).Threads, live.background),
 		reconcile: reconcile.NewBoot(
 			mcpLeftovers{registry: root.descriptors, accept: root.lookup.acceptsOverride, home: ports.Home}.Sweep,
 			ports.LedgerSweep,

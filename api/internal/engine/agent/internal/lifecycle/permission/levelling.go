@@ -6,28 +6,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
-type Levels interface {
-	Available(
-		d *spawn.AliasDescriptor,
-	) []string
-
-	Resolve(
-		available []string,
-		desired string,
-	) string
-}
-
-type levels struct {
+type levelling struct {
 	canonical []string
 }
 
 func NewLevels(
 	canonical []string,
 ) Levels {
-	return &levels{canonical: slices.Clone(canonical)}
+	return &levelling{canonical: slices.Clone(canonical)}
 }
 
-func (p *levels) Available(
+func (p *levelling) Available(
 	d *spawn.AliasDescriptor,
 ) []string {
 	if d == nil || d.PermissionLevels == nil {
@@ -40,7 +29,7 @@ func (p *levels) Available(
 	})
 }
 
-func (p *levels) Resolve(
+func (p *levelling) Resolve(
 	available []string,
 	desired string,
 ) string {

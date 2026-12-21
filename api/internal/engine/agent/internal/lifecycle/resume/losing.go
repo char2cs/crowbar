@@ -23,7 +23,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type losses struct {
+type losing struct {
 	store port.Ledger
 	live  table.Table[runlive.RunnerExit]
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
@@ -34,10 +34,10 @@ func NewLosses(
 	live table.Table[runlive.RunnerExit],
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 ) runnerdep.Losses {
-	return &losses{store: store, live: live, conns: conns}
+	return &losing{store: store, live: live, conns: conns}
 }
 
-func (l *losses) LoseRefusedExit(
+func (l *losing) LoseRefusedExit(
 	ctx context.Context,
 	runnerID string,
 	exit runlive.RunnerExit,
@@ -53,7 +53,7 @@ func (l *losses) LoseRefusedExit(
 	return model.AgentExitResumeFailed
 }
 
-func (l *losses) LoseRefused(
+func (l *losing) LoseRefused(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -66,7 +66,7 @@ func (l *losses) LoseRefused(
 	}
 }
 
-func (l *losses) LoseAPI(
+func (l *losing) LoseAPI(
 	ctx context.Context,
 	threadID string,
 	runner model.Runner,
@@ -82,7 +82,7 @@ func (l *losses) LoseAPI(
 	}
 }
 
-func (l *losses) lose(
+func (l *losing) lose(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -110,7 +110,7 @@ func (l *losses) lose(
 	return true
 }
 
-func (l *losses) noteRefusedRunner(
+func (l *losing) noteRefusedRunner(
 	threadID string,
 	runnerID string,
 ) {

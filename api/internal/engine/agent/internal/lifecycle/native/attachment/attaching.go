@@ -108,14 +108,14 @@ func (a *attaching) Fork(
 	argv []string,
 	onExit func(int, string),
 ) error {
-	record, err := a.getRecord(ctx, runner.CurrentChatID)
+	rec, err := a.getRecord(ctx, runner.CurrentChatID)
 	if err != nil {
 		return fmt.Errorf("lifecycle: show native view: %w", err)
 	}
 	a.handOver(runner.ID)
 	a.conns.Drop(runner.ID)
 	resolved := append([]string{a.bin.Resolve(argv[0])}, argv[1:]...)
-	sessionID, err := a.terminal.CreateCommand(ctx, record.SpaceID, tctx.Cwd, resolved, os.Environ(), onExit)
+	sessionID, err := a.terminal.CreateCommand(ctx, rec.SpaceID, tctx.Cwd, resolved, os.Environ(), onExit)
 	if err != nil {
 		a.exitUnlessAnother(ctx, runner.ID)
 		return fmt.Errorf("lifecycle: show native view: fork native view: %w", err)

@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/capcall"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
@@ -18,13 +19,13 @@ const shellStopEvent = "shell_stop"
 
 type shellTyping struct {
 	capabilities func(ctx context.Context, threadID string) (view capcall.CapabilitiesView, err error)
-	outboundCall func(d *descriptor.Descriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool)
+	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool)
 	live         table.Table[runlive.RunnerExit]
 }
 
 func NewShellText(
 	capabilities func(ctx context.Context, threadID string) (view capcall.CapabilitiesView, err error),
-	outboundCall func(d *descriptor.Descriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool),
+	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool),
 	live table.Table[runlive.RunnerExit],
 ) ShellText {
 	return &shellTyping{capabilities: capabilities, outboundCall: outboundCall, live: live}

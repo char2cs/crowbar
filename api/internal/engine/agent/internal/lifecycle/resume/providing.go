@@ -11,30 +11,20 @@ import (
 
 var ErrChatProviderUnknown = fmt.Errorf("%w", problem.New(
 	problem.NotFound,
-	"lifecycle: this thread no longer records which provider it ran",
+	"lifecycle: this thread no longer records which providing it ran",
 ))
 
-type Provider interface {
-	LastActive(
-		ctx context.Context,
-		threadID string,
-	) (
-		providerID string,
-		err error,
-	)
-}
-
-type provider struct {
+type providing struct {
 	records spawnport.SpawnRecords
 }
 
 func NewProvider(
 	records spawnport.SpawnRecords,
 ) Provider {
-	return &provider{records: records}
+	return &providing{records: records}
 }
 
-func (p *provider) LastActive(
+func (p *providing) LastActive(
 	ctx context.Context,
 	threadID string,
 ) (

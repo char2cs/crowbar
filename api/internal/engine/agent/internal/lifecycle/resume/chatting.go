@@ -12,17 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 )
 
-type Chat interface {
-	Resume(
-		ctx context.Context,
-		threadID string,
-	) (
-		runnerID string,
-		err error,
-	)
-}
-
-type chat struct {
+type chatting struct {
 	holds    lease.Holds
 	phases   progress.Phases
 	live     table.Table[runlive.RunnerExit]
@@ -37,10 +27,10 @@ func NewChat(
 	provider Provider,
 	switcher ProviderSwitcher,
 ) Chat {
-	return &chat{holds: holds, phases: phases, live: live, provider: provider, switcher: switcher}
+	return &chatting{holds: holds, phases: phases, live: live, provider: provider, switcher: switcher}
 }
 
-func (r *chat) Resume(
+func (r *chatting) Resume(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -67,7 +57,7 @@ func (r *chat) Resume(
 	return r.switcher.SwitchLocked(ctx, hold, threadID, providerID)
 }
 
-func (r *chat) settledRunner(
+func (r *chatting) settledRunner(
 	park context.Context,
 	hold lease.Hold,
 	threadID string,

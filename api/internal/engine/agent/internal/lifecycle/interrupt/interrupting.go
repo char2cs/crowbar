@@ -4,7 +4,6 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/capcall"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
@@ -23,7 +22,7 @@ const interruptEvent = "interrupt"
 type interrupting struct {
 	conns          registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	descriptors    spawnport.SpawnDescriptors
-	outboundCall   func(d *descriptor.Descriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool)
+	outboundCall   func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool)
 	terminal       port.Terminal
 	bracketedPaste func(sessionID string) (bool, error)
 }
@@ -31,7 +30,7 @@ type interrupting struct {
 func NewStopInterrupter(
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	descriptors spawnport.SpawnDescriptors,
-	outboundCall func(d *descriptor.Descriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool),
+	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool),
 	terminal port.Terminal,
 	bracketedPaste func(sessionID string) (bool, error),
 ) StopInterrupter {
