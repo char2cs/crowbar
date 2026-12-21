@@ -17,3 +17,5 @@ type ContextScope struct {
 	Cwd         string
 	TraceID     trace.ID
 }
+
+const MigrateOrigin = "migrate"

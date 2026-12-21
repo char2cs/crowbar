@@ -100,7 +100,7 @@ func (c *Constraints) owned(
 	}
 	built, bound := Bound(ctx)
 	if !bound {
-		return folder.Folder{}, built, fault.Failed{Reason: noCallContext}
+		return folder.Folder{}, built, fault.Failed{Reason: NoCallContext}
 	}
 	owned, err = ownedFolder(ctx, c.ports.Folders, c.owner, built.SpaceID, named.Value)
 	return owned, built, err

@@ -1,0 +1,149 @@
+package contract
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+)
+
+const listFailure = "contract: folders list %s: %w"
+
+func (f *Folders) List(
+	ctx context.Context,
+	space string,
+) (
+	result witabi.Result[[]wittypes.Folder, wittypes.Error],
+	err error,
+) {
+	return folderResult(f.list(ctx, space)), nil
+}
+
+func (f *Folders) list(
+	ctx context.Context,
+	space string,
+) (
+	wired []wittypes.Folder,
+	err error,
+) {
+	listed, err := f.ports.Lister.List(ctx, f.owner, space)
+	if err != nil {
+		return nil, fmt.Errorf(listFailure, space, err)
+	}
+	keys := folderKeys(listed)
+	wired = make([]wittypes.Folder, 0, len(listed))
+	for _, one := range listed {
+		wired = append(wired, wireFolder(one, keys))
+	}
+	return wired, nil
+}
+
+const (
+	forThreadWriteOnce = "for-thread is write-once"
+	forThreadForeign   = "for-thread names a thread this call may not draw"
+)
+
+func (f *Folders) checkForThread(
+	ctx context.Context,
+	call model.Context,
+	spec model.FolderSpec,
+	current *folder.Folder,
+) error {
+	drawn := heldThread(current)
+	if spec.ForThread == "" || spec.ForThread == drawn {
+		return nil
+	}
+	if drawn != "" {
+		return fault.Invalid{Reason: forThreadWriteOnce}
+	}
+	if !f.mayDraw(ctx, call, spec.ForThread) {
+		return fault.Invalid{Reason: forThreadForeign}
+	}
+	return nil
+}
+
+func (f *Folders) mayDraw(
+	ctx context.Context,
+	call model.Context,
+	thread thread.ID,
+) bool {
+	pending := call.PendingThreadID != "" && thread == call.PendingThreadID
+	return pending || f.ports.Creations.CreatedThread(ctx, thread) || f.preparing(ctx, call, thread)
+}
+
+func (f *Folders) preparing(
+	ctx context.Context,
+	call model.Context,
+	thread thread.ID,
+) bool {
+	forCallThread := call.ThreadID != "" && thread == call.ThreadID
+	return forCallThread && f.ports.Call.InPrepare(ctx)
+}
+
+const placeFailure = "contract: move thread %s into %s: %w"
+
+func (f *Folders) placeThreads(
+	ctx context.Context,
+	call model.Context,
+	spec model.FolderSpec,
+	current *folder.Folder,
+) error {
+	if err := f.placeDrawn(ctx, call, spec, current); err != nil {
+		return err
+	}
+	firstPath := current != nil && current.Path == "" && spec.Path != ""
+	if !firstPath {
+		return nil
+	}
+	return f.moveHeld(ctx, spec)
+}
+
+func (f *Folders) placeDrawn(
+	ctx context.Context,
+	call model.Context,
+	spec model.FolderSpec,
+	current *folder.Folder,
+) error {
+	alreadyDrawn := spec.ForThread == heldThread(current)
+	dueMove := f.preparing(ctx, call, spec.ForThread)
+	nothingToMove := spec.ForThread == "" || alreadyDrawn
+	if nothingToMove || dueMove {
+		return nil
+	}
+	return f.move(ctx, spec.ForThread, spec.Key)
+}
+
+func (f *Folders) moveHeld(
+	ctx context.Context,
+	spec model.FolderSpec,
+) error {
+	held, err := f.ports.Threads.List(ctx, f.owner, spec.SpaceID, spec.Key)
+	if err != nil {
+		return fmt.Errorf(placeFailure, "held", spec.Key, err)
+	}
+	for _, thread := range held {
+		if thread.ID == spec.ForThread {
+			continue
+		}
+		if err = f.move(ctx, thread.ID, spec.Key); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (f *Folders) move(
+	ctx context.Context,
+	thread thread.ID,
+	key model.FolderKey,
+) error {
+	if err := f.ports.Mover.Move(ctx, f.owner, thread, key, "", nil); err != nil {
+		return fmt.Errorf(placeFailure, thread, key, err)
+	}
+	return nil
+}

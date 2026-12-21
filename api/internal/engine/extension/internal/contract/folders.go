@@ -8,8 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
-const noCallContext = "the call has no context"
-
 type Folders struct {
 	owner extension.ID
 	ports FoldersPorts
@@ -30,7 +28,7 @@ func (f *Folders) call(
 ) {
 	built, found := Bound(ctx)
 	if !found {
-		return model.Context{}, fault.Failed{Reason: noCallContext}
+		return model.Context{}, fault.Failed{Reason: NoCallContext}
 	}
 	return built, nil
 }

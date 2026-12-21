@@ -58,7 +58,7 @@ func (e *Events) emit(
 ) {
 	built, bound := Bound(ctx)
 	if !bound {
-		return fault.Failed{Reason: noCallContext}
+		return fault.Failed{Reason: NoCallContext}
 	}
 	schema, declared := e.schemas.Schema(e.owner, name)
 	if !declared {

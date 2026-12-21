@@ -126,7 +126,7 @@ func startsFromUser(
 func inMigrate(
 	call model.Context,
 ) bool {
-	return call.Origin.Kind() == origin.KindEvent && call.Origin.Name() == migrateOrigin
+	return call.Origin.Kind() == origin.KindEvent && call.Origin.Name() == MigrateOrigin
 }
 
 func movesFrom(

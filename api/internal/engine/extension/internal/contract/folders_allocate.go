@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -55,4 +56,73 @@ func (f *Folders) allocate(
 		return "", fmt.Errorf(allocateFailure, hint, err)
 	}
 	return string(created), nil
+}
+
+const (
+	pathNotAbsolute = "folder path must be absolute"
+	pathOutside     = "folder path lies outside the Space root and the allocated directories"
+)
+
+func (f *Folders) checkPath(
+	ctx context.Context,
+	space string,
+	path string,
+) error {
+	if !filepath.IsAbs(path) {
+		return fault.Invalid{Reason: pathNotAbsolute}
+	}
+	resolved, err := resolveExisting(f.ports.Paths, filepath.Clean(path))
+	if err != nil {
+		return fault.Invalid{Reason: err.Error()}
+	}
+	inside, err := f.insideSpace(ctx, space, resolved)
+	if err != nil || inside {
+		return err
+	}
+	allocated, err := f.insideAllocation(ctx, space, resolved)
+	if err != nil {
+		return err
+	}
+	if !allocated {
+		return fault.Invalid{Reason: pathOutside}
+	}
+	return nil
+}
+
+func (f *Folders) insideSpace(
+	ctx context.Context,
+	space string,
+	resolved string,
+) (
+	inside bool,
+	err error,
+) {
+	stored, err := f.ports.Spaces.Get(ctx, space)
+	if err != nil {
+		return false, err
+	}
+	root, err := resolveExisting(f.ports.Paths, filepath.Clean(stored.Root))
+	if err != nil {
+		return false, fault.Failed{Reason: err.Error()}
+	}
+	return within(root, resolved), nil
+}
+
+func (f *Folders) insideAllocation(
+	ctx context.Context,
+	space string,
+	resolved string,
+) (
+	allocated bool,
+	err error,
+) {
+	for dir := resolved; ; dir = filepath.Dir(dir) {
+		allocated, err = f.ports.Allocations.Allocated(ctx, f.owner, space, dir)
+		if err != nil || allocated {
+			return allocated, err
+		}
+		if filepath.Dir(dir) == dir {
+			return false, nil
+		}
+	}
 }

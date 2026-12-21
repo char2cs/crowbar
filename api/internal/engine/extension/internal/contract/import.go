@@ -35,7 +35,7 @@ func (i *InteropImport) Call(
 ) {
 	caller, found := Bound(ctx)
 	if !found {
-		return failed[string](fault.Failed{Reason: noCallContext}), nil
+		return failed[string](fault.Failed{Reason: NoCallContext}), nil
 	}
 	request := InteropRequest{
 		Consumer: i.owner,

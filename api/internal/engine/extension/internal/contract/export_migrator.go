@@ -13,7 +13,6 @@ import (
 
 const (
 	exportMigrate = "migrate"
-	migrateOrigin = "migrate"
 	migrateKey    = "migrate/%d"
 	swapFailure   = "contract: migrate: restore previous version: %w"
 )
@@ -77,5 +76,5 @@ func (m *ExportMigrator) context(
 	err error,
 ) {
 	key := idempotency.Key(fmt.Sprintf(migrateKey, from))
-	return m.contract.named(ContextCall{IdempotencyKey: key}, origin.KindEvent, migrateOrigin, ceiling.MigrateWallClock)
+	return m.contract.named(ContextCall{IdempotencyKey: key}, origin.KindEvent, MigrateOrigin, ceiling.MigrateWallClock)
 }

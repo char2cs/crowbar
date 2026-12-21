@@ -95,7 +95,7 @@ func bound(
 ) {
 	call, found := Bound(ctx)
 	if !found {
-		return model.Context{}, fault.Failed{Reason: noCallContext}
+		return model.Context{}, fault.Failed{Reason: NoCallContext}
 	}
 	return call, nil
 }

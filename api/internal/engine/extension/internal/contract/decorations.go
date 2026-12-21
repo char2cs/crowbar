@@ -34,7 +34,7 @@ func (d *Decorations) key(
 ) {
 	built, bound := Bound(ctx)
 	if !bound {
-		return key, fault.Failed{Reason: noCallContext}
+		return key, fault.Failed{Reason: NoCallContext}
 	}
 	converted, err := decorationTarget(target, built.SpaceID)
 	if err != nil {

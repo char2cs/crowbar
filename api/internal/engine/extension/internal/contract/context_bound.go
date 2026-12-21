@@ -24,3 +24,5 @@ func Bound(
 	built, found = ctx.Value(contextBoundKey{}).(model.Context)
 	return built, found
 }
+
+const NoCallContext = "the call has no context"
