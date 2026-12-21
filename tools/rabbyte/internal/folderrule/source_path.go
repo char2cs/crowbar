@@ -8,6 +8,21 @@ import (
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/treerule"
 )
 
+func relativeTo(
+	root string,
+	path string,
+) string {
+	relative, err := filepath.Rel(root, path)
+	if err != nil {
+		return path
+	}
+	return filepath.ToSlash(relative)
+}
+
+func isCountedTest(path string) bool {
+	return isSource(path) && isTest(path) && !isVendored(path)
+}
+
 func IsSource(path string) bool {
 	return isSource(path) && !isTest(path) && !isVendored(path)
 }

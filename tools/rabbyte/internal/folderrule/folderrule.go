@@ -37,10 +37,11 @@ func scanRoot(root string) (
 	for _, path := range paths {
 		dir := filepath.Dir(path)
 		dirs = append(dirs, dir)
-		switch kindIn(root, path) {
-		case sourceFile:
+		relative := relativeTo(root, path)
+		if IsSource(relative) {
 			sources[dir] = append(sources[dir], filepath.Base(path))
-		case testFile:
+		}
+		if isCountedTest(relative) {
 			tests[dir] = append(tests[dir], filepath.Base(path))
 		}
 	}

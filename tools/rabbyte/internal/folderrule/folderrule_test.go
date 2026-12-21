@@ -119,15 +119,8 @@ func TestRunReportsBucketFolders(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			root := t.TempDir()
-			crowd(t, root, tt.dir, numbered(2, ".go"))
-			findings, err := folderrule.Run([]string{root})
-			if err != nil {
-				t.Fatal(err)
-			}
-			structural := structural(findings)
-			if structural != tt.want {
-				t.Errorf("got %d structure findings %v want %d", structural, findings, tt.want)
+			if got := structuralFindings(t, tt.dir); got != tt.want {
+				t.Errorf("got %d structure findings want %d", got, tt.want)
 			}
 		})
 	}
@@ -140,4 +133,18 @@ func structural(findings []finding.Finding) (count int) {
 		}
 	}
 	return count
+}
+
+func structuralFindings(
+	t *testing.T,
+	dir string,
+) int {
+	t.Helper()
+	root := t.TempDir()
+	crowd(t, root, dir, numbered(2, ".go"))
+	findings, err := folderrule.Run([]string{root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return structural(findings)
 }
