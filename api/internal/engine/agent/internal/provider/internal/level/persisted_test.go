@@ -40,12 +40,12 @@ func TestLevelSet(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			level := level.New(newLevelStore())
+			stored := level.New(newLevelStore())
 
-			err := level.Set(t.Context(), tt.level)
+			err := stored.Set(t.Context(), tt.level)
 
 			require.Equal(t, tt.wantCode, testutil.CodeOf(err))
-			got, getErr := level.Get(t.Context())
+			got, getErr := stored.Get(t.Context())
 			require.NoError(t, getErr)
 			require.Equal(t, tt.want, got)
 		})
@@ -56,10 +56,10 @@ func TestLevel_StoreFailuresAreWrapped(t *testing.T) {
 	boom := errors.New("boom")
 	store := newLevelStore()
 	store.Failing = boom
-	level := level.New(store)
+	stored := level.New(store)
 
-	_, getErr := level.Get(t.Context())
-	setErr := level.Set(t.Context(), "guarded")
+	_, getErr := stored.Get(t.Context())
+	setErr := stored.Set(t.Context(), "guarded")
 
 	require.ErrorIs(t, getErr, boom)
 	require.ErrorIs(t, setErr, boom)

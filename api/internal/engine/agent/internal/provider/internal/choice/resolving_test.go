@@ -7,8 +7,6 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/choice"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/toolswitch"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/memory"
 
@@ -28,6 +26,8 @@ func (s staticCatalog) Providers(
 ) {
 	return s, nil
 }
+
+var errBlocked = errors.New("blocked")
 
 type staticGate map[string]error
 
@@ -173,12 +173,12 @@ func TestChoicesRequireEnabled(t *testing.T) {
 		{
 			name:    "disabled by the user",
 			stored:  []agent.ProviderPreference{{ProviderID: "alpha", Disabled: true}},
-			wantErr: registry.ErrDisabled,
+			wantErr: choice.ErrDisabled,
 		},
 		{
 			name:    "blocked descriptor",
-			gate:    staticGate{"alpha": registry.ErrBlocked},
-			wantErr: registry.ErrBlocked,
+			gate:    staticGate{"alpha": errBlocked},
+			wantErr: errBlocked,
 		},
 	}
 	for _, tt := range tests {
@@ -276,7 +276,31 @@ func TestChoices_StoreFailuresAreWrapped(t *testing.T) {
 func newChoices(
 	prefs *memory.Store[agent.ProviderPreference],
 	catalog choice.Catalog,
-	gate registry.Gate,
-) *choice.Resolver {
-	return choice.NewResolver(prefs, catalog, gate, toolswitch.NewSwitch(prefs))
+	gate staticGate,
+) choice.Resolver {
+	return choice.NewResolver(prefs, catalog, gate.Blocked, mcpEnabledOf(prefs))
+}
+
+func mcpEnabledOf(
+	prefs *memory.Store[agent.ProviderPreference],
+) func(
+	ctx context.Context,
+	id string,
+) (
+	bool,
+	error,
+) {
+	return func(
+		ctx context.Context,
+		id string,
+	) (
+		bool,
+		error,
+	) {
+		pref, err := prefs.FindByKey(ctx, id)
+		if err != nil {
+			return false, err
+		}
+		return pref == nil || !pref.MCPDisabled, nil
+	}
 }

@@ -1,4 +1,4 @@
-package choice
+package enabling
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/agent"

@@ -1,16 +1,16 @@
-package choice_test
+package listing_test
 
 import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/choice/listing"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestRankingCompare(t *testing.T) {
-	ranking := choice.Ranking{
+	ranking := listing.Ranking{
 		"first":  {ProviderID: "first", Priority: 1},
 		"second": {ProviderID: "second", Priority: 2},
 	}

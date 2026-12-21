@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/choice"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/offer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 
@@ -164,5 +162,3 @@ func TestDescriptorsBlocked_NamesTheFirstError(t *testing.T) {
 	require.ErrorIs(t, blocked["custom"], registry.ErrBlocked)
 	require.ErrorContains(t, blocked["custom"], "line ")
 }
-
-var _ choice.Catalog = (*offer.Source)(nil)

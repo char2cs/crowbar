@@ -18,7 +18,7 @@ type spawnStages struct {
 func newSpawnStages(
 	ports Ports,
 	wires mcpinject.Wires,
-	tools *provider.ToolSwitch,
+	tools provider.ToolSwitch,
 ) spawnStages {
 	return spawnStages{
 		probes:   spawn.NewProbeExecutor(ports.BinPath, newProbeSlots().Acquire, probeCall),

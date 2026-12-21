@@ -5,7 +5,6 @@ import (
 )
 
 var (
-	ErrDisabled = problem.New(problem.InvalidArgument, "agent: provider disabled")
-	ErrBlocked  = problem.New(problem.Unprocessable, "agent: descriptor has errors")
-	ErrExists   = problem.New(problem.InvalidArgument, "agent: provider already exists")
+	ErrBlocked = problem.New(problem.Unprocessable, "agent: descriptor has errors")
+	ErrExists  = problem.New(problem.InvalidArgument, "agent: provider already exists")
 )

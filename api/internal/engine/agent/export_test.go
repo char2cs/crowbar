@@ -64,10 +64,10 @@ import (
 type Stages struct {
 	Descriptors    *descriptor.Registry
 	Levels         permission.Levels
-	Defaults       *provider.Level
-	Gate           *provider.Descriptors
-	Offers         *provider.Offers
-	Choices        *provider.Choices
+	Defaults       provider.Level
+	Gate           provider.Descriptors
+	Offers         provider.Offers
+	Choices        provider.Choices
 	Inventory      *discovery.Inventory
 	Discovery      *discovery.Discovery
 	Slash          *discovery.SlashProber
