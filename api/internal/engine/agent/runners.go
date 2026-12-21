@@ -20,7 +20,7 @@ type Runners struct {
 	desk     *answer.Desk
 	lookup   runnerLookup
 	owners   port.LedgerOwners
-	records  store.Store
+	records  *store.Store
 }
 
 func newRunners(

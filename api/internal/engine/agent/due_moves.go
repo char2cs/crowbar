@@ -15,7 +15,7 @@ import (
 
 type DueMoves struct {
 	ledger  port.Ledger
-	records store.Store
+	records *store.Store
 }
 
 func newDueMoves(

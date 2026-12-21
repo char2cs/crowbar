@@ -114,7 +114,7 @@ type Stages struct {
 	WaitAnswer     termanswer.Answerer
 	WaitCommands   termcommand.Commands
 	Snapshot       store.Threads
-	Records        modelstore.Store
+	Records        *modelstore.Store
 }
 
 type Live struct {

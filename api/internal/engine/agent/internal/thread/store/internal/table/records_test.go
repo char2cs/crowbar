@@ -1,4 +1,4 @@
-package row_test
+package table_test
 
 import (
 	"testing"

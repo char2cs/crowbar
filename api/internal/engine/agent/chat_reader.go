@@ -12,7 +12,7 @@ import (
 )
 
 type ChatReader struct {
-	records store.Store
+	records *store.Store
 	log     chatlog.Read
 }
 
