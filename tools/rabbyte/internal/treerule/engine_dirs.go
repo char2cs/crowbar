@@ -5,7 +5,7 @@ import (
 )
 
 func engineDirs() []string {
-	return slices.Concat(engineAgentDirs(), engineExtensionDirs(), engineWorkbenchDirs())
+	return slices.Concat(engineAgentDirs(), engineAgentStoreDirs(), engineExtensionDirs(), engineWorkbenchDirs())
 }
 
 func engineAgentDirs() []string {
@@ -99,6 +99,11 @@ func engineAgentDirs() []string {
 		"internal/engine/agent/internal/thread/table",
 		"internal/engine/agent/internal/thread/table/internal/exit",
 		"internal/engine/agent/internal/thread/table/internal/roster",
+	}
+}
+
+func engineAgentStoreDirs() []string {
+	return []string{
 		"internal/engine/agent/descriptor",
 		"internal/engine/agent/descriptor/internal/spec",
 		"internal/engine/agent/descriptor/internal/parse",
