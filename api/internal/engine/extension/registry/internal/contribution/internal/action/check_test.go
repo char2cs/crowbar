@@ -35,9 +35,9 @@ func TestCheck(t *testing.T) {
 		{"parent that is not declared", func(a *action.Declaration) { a.Parent = "a.root" }, true},
 		{"modal from a space item", func(a *action.Declaration) {
 			a.Surface = "space"
-			a.Opens = &open.Opens{Modal: "m"}
+			a.Opens = &open.Contribution{Modal: "m"}
 		}, true},
-		{"modal from a row item", func(a *action.Declaration) { a.Opens = &open.Opens{Modal: "m"} }, false},
+		{"modal from a row item", func(a *action.Declaration) { a.Opens = &open.Contribution{Modal: "m"} }, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -74,7 +74,7 @@ func TestCheckRejectsADuplicateID(t *testing.T) {
 
 func TestCheckClose(t *testing.T) {
 	opening := valid()
-	opening.Opens = &open.Opens{Modal: "m", OnClose: "a.closed"}
+	opening.Opens = &open.Contribution{Modal: "m", OnClose: "a.closed"}
 	tests := []struct {
 		name     string
 		declared []string

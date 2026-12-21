@@ -19,7 +19,7 @@ const (
 func CheckWorld(parsed document.Manifest) error {
 	declared, ok := world.Declared(parsed.World)
 	if !ok {
-		return refuse.Rejectf(refuse.KeyWorld, reasonWorld, world.WorldName)
+		return refuse.Rejectf(refuse.KeyWorld, reasonWorld, world.Name)
 	}
 	if world.Compare(declared, world.Supported()) < 0 {
 		return refuse.Reject(refuse.KeyWorld, reasonOldWorld)

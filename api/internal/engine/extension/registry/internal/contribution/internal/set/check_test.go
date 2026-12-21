@@ -18,7 +18,7 @@ func TestCheck(t *testing.T) {
 		bad    bool
 	}{
 		{"valid", func(*set.Contributions) {}, false},
-		{"unknown folder reference", func(s *set.Contributions) { s.Folders = folder.Folders{Rename: "nothing"} }, true},
+		{"unknown folder reference", func(s *set.Contributions) { s.Folders = folder.Contribution{Rename: "nothing"} }, true},
 		{"repeated modal", func(s *set.Contributions) {
 			item := modal.Declaration{ID: "m", Title: "M", Entry: "m.html", Size: "small"}
 			s.Modals = []modal.Declaration{item, item}

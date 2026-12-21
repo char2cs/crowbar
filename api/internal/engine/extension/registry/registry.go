@@ -6,17 +6,18 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/enabled"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
@@ -355,4 +356,67 @@ func (r *Registry) WatchIgnore(
 	subscribed bool,
 ) {
 	return r.contributions.WatchIgnore(owner)
+}
+
+func ProcessCapability(
+	name string,
+) Capability {
+	return grant.Process(name)
+}
+
+func NetCapability(
+	host string,
+) Capability {
+	return grant.Net(host)
+}
+
+func UseCapability(
+	iface string,
+) Capability {
+	return grant.Use(iface)
+}
+
+func NewReader(
+	packages Package,
+) *Reader {
+	return contribution.NewReader(packages)
+}
+
+func Decode(
+	data []byte,
+) (
+	unpack.Spec,
+	error,
+) {
+	return contribution.Decode(data)
+}
+
+func ExitOf(
+	message string,
+) int {
+	return exit.Of(message)
+}
+
+func NewBootOwners(
+	registry *Registry,
+) *BootOwners {
+	return standing.NewBootOwners(registry.standing)
+}
+
+func NewCallDirectory(
+	registry *Registry,
+) *CallDirectory {
+	return standing.NewCallDirectory(registry.standing)
+}
+
+func NewRecordList(
+	registry *Registry,
+) *RecordList {
+	return standing.NewRecordList(registry)
+}
+
+func NewToolServers(
+	registry *Registry,
+) *ToolServers {
+	return standing.NewToolServers(registry, registry.declarations, registry.grants, registry.tools)
 }

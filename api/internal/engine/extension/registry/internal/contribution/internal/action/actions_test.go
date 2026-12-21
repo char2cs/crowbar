@@ -44,7 +44,7 @@ func TestFrom(t *testing.T) {
 			manifest.Action{ID: "a.x", Confirm: &manifest.Confirm{Title: "T", Body: "B", ConfirmLabel: "Go", Destructive: true}},
 			action.Declaration{ID: "a.x", Confirm: &action.Confirm{Title: "T", Body: "B", ConfirmLabel: "Go", Destructive: true}},
 		},
-		{"opens", manifest.Action{ID: "a.x", Opens: &manifest.Opens{Modal: "m"}}, action.Declaration{ID: "a.x", Opens: &open.Opens{Modal: "m"}}},
+		{"opens", manifest.Action{ID: "a.x", Opens: &manifest.Opens{Modal: "m"}}, action.Declaration{ID: "a.x", Opens: &open.Contribution{Modal: "m"}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

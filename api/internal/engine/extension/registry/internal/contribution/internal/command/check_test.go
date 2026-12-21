@@ -20,9 +20,9 @@ func TestCheck(t *testing.T) {
 		{"bad id", command.Declaration{ID: "a c", Title: "C", When: "space"}, true},
 		{"missing title", command.Declaration{ID: "a.c", When: "space"}, true},
 		{"bad when", command.Declaration{ID: "a.c", Title: "C", When: "never"}, true},
-		{"opens a tab", command.Declaration{ID: "a.c", Title: "C", When: "thread", Opens: &open.Opens{IDETab: "t"}}, false},
-		{"opens a modal", command.Declaration{ID: "a.c", Title: "C", When: "thread", Opens: &open.Opens{Modal: "m"}}, true},
-		{"opens an undeclared tab", command.Declaration{ID: "a.c", Title: "C", When: "thread", Opens: &open.Opens{IDETab: "x"}}, true},
+		{"opens a tab", command.Declaration{ID: "a.c", Title: "C", When: "thread", Opens: &open.Contribution{IDETab: "t"}}, false},
+		{"opens a modal", command.Declaration{ID: "a.c", Title: "C", When: "thread", Opens: &open.Contribution{Modal: "m"}}, true},
+		{"opens an undeclared tab", command.Declaration{ID: "a.c", Title: "C", When: "thread", Opens: &open.Contribution{IDETab: "x"}}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

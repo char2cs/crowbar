@@ -15,7 +15,7 @@ import (
 )
 
 type Contributions struct {
-	Folders         folder.Folders
+	Folders         folder.Contribution
 	Decorations     []string
 	Actions         []action.Declaration
 	Handlers        []string

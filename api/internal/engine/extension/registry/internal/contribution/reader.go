@@ -7,5 +7,5 @@ import (
 func NewReader(
 	packages Package,
 ) *Reader {
-	return read.NewReader(packages)
+	return read.NewLoader(packages)
 }
