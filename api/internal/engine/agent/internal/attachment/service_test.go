@@ -10,7 +10,7 @@ import (
 )
 
 func TestNew_RolesShareOneStore(t *testing.T) {
-	svc := attachment.New(attachmentsDir)
+	svc := attachment.New(dirsIn(t.TempDir()))
 
 	stored, err := svc.Upload(threadID, uploadID, "a.bin", []byte("x"))
 	require.NoError(t, err)
