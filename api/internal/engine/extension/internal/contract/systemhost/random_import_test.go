@@ -1,4 +1,4 @@
-package contract_test
+package systemhost_test
 
 import (
 	"bytes"
@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/systemhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
@@ -41,7 +41,7 @@ func TestRandomImportGetRandomBytes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := contract.NewRandomImport(tt.source()).GetRandomBytes(context.Background(), tt.length)
+			got, err := systemhost.NewRandomImport(tt.source()).GetRandomBytes(context.Background(), tt.length)
 
 			require.ErrorIs(t, err, tt.wantErr)
 			require.Equal(t, tt.want, got)
@@ -61,7 +61,7 @@ func TestRandomImportGetRandomU64(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := contract.NewRandomImport(tt.source).GetRandomU64(context.Background())
+			got, err := systemhost.NewRandomImport(tt.source).GetRandomU64(context.Background())
 
 			require.Equal(t, tt.wantErr, err != nil)
 			require.Equal(t, tt.want, got)

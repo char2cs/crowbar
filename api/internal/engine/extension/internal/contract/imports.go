@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/systemhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
@@ -27,8 +28,8 @@ func (c *Contract) Imports(
 	states := callstate.NewCallStates()
 	interop := NewInterop(c, ports.Directory, ports.Grants, ports.Providers)
 	return wit.Imports{
-		WallClock:   NewWallClockImport(c.clock),
-		Random:      NewRandomImport(ports.Random),
+		WallClock:   systemhost.NewWallClockImport(c.clock),
+		Random:      systemhost.NewRandomImport(ports.Random),
 		Calls:       NewCalls(owner, ports.Opener, ports.Settler),
 		Constraints: constrainthost.NewConstraints(owner, constraintPorts(ports)),
 		Decorations: decorationhost.NewDecorations(owner, decorationPorts(ports)),

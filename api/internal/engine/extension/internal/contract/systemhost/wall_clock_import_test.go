@@ -1,4 +1,4 @@
-package contract_test
+package systemhost_test
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/systemhost"
 	witwallclock "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/wallclock"
 )
 
@@ -23,7 +23,7 @@ func TestWallClockImport(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			clock := contract.NewWallClockImport(fixedClock{now: tt.now})
+			clock := systemhost.NewWallClockImport(fixedClock{now: tt.now})
 
 			got, err := clock.Now(context.Background())
 
@@ -34,7 +34,7 @@ func TestWallClockImport(t *testing.T) {
 }
 
 func TestWallClockImportResolutionIsOneNanosecond(t *testing.T) {
-	clock := contract.NewWallClockImport(fixedClock{now: epoch()})
+	clock := systemhost.NewWallClockImport(fixedClock{now: epoch()})
 
 	got, err := clock.Resolution(context.Background())
 
