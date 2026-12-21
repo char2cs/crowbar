@@ -28,7 +28,7 @@ type Runs struct {
 	resume     resume.Chat
 	switching  provider.SwitchProvider
 	compact    compaction.Compaction
-	unviewed   unviewed.End
+	unviewed   unviewed.Unviewing
 	ingest     intake.Committing
 }
 

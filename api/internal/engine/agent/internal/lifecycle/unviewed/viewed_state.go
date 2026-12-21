@@ -1,6 +1,6 @@
 package unviewed
 
-type Set interface {
+type ViewedState interface {
 	Add(
 		threadID string,
 	)

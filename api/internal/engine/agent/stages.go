@@ -45,7 +45,7 @@ type stages struct {
 	native       native.View
 	compact      compactStages
 	moves        moveStages
-	unviewed     unviewed.End
+	unviewed     unviewed.Unviewing
 	prompt       promptStages
 	snapshot     snapshotStages
 }

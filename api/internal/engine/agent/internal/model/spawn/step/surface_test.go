@@ -7,23 +7,23 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 )
 
 func TestSurfaceForSpawn(t *testing.T) {
 	d := shippedDescriptor(t, "codex")
-	require.Empty(t, spawnstep.ForSpawn(d, ""))
-	require.Empty(t, spawnstep.ForSpawn(d, "no-such-surface"))
+	require.Empty(t, step.ForSpawn(d, ""))
+	require.Empty(t, step.ForSpawn(d, "no-such-surface"))
 }
 
 func TestAPIDrivesSurface(t *testing.T) {
 	d := shippedDescriptor(t, "codex")
-	require.True(t, spawnstep.APIDrivesSurface(d, ""))
+	require.True(t, step.APIDrivesSurface(d, ""))
 }
 
 func TestAPIIsOnlyChannel(t *testing.T) {
 	claude := shippedDescriptor(t, "claude")
-	require.False(t, spawnstep.APIIsOnlyChannel(claude, ""))
+	require.False(t, step.APIIsOnlyChannel(claude, ""))
 }
 
 func shippedDescriptor(

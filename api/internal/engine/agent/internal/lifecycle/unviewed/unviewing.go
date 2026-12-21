@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 )
 
-type End interface {
+type Unviewing interface {
 	Viewed(
 		threadID string,
 	)

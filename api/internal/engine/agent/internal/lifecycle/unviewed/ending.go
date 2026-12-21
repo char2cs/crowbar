@@ -22,19 +22,19 @@ type ending struct {
 	store      port.Ledger
 	locks      exclusion.Locks
 	live       table.Table[runnerexit.Exit]
-	ender      Ender
+	ender      RunnerEnder
 	background presence.Background
-	unviewed   Set
+	unviewed   ViewedState
 }
 
-func NewEnd(
+func NewUnviewing(
 	store port.Ledger,
 	locks exclusion.Locks,
 	live table.Table[runnerexit.Exit],
-	ender Ender,
+	ender RunnerEnder,
 	background presence.Background,
-	unviewed Set,
-) End {
+	unviewed ViewedState,
+) Unviewing {
 	return &ending{
 		store: store, locks: locks, live: live, ender: ender, background: background, unviewed: unviewed,
 	}

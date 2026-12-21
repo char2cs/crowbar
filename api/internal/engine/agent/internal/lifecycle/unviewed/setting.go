@@ -9,7 +9,7 @@ type setting struct {
 	threads map[string]struct{}
 }
 
-func NewSet() Set {
+func NewViewedState() ViewedState {
 	return &setting{threads: map[string]struct{}{}}
 }
 

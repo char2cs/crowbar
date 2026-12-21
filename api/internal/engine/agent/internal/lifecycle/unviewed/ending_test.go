@@ -91,7 +91,7 @@ func (c unviewedCase) run(
 		Live: live, Retired: make(chan string, 4), Marked: make(chan string, 4), exiting: make(chan bool, 4),
 	}
 	background := presence.NewBackground()
-	end := unviewed.NewEnd(store, exclusion.NewLocks(), live, recorder, background, unviewed.NewSet())
+	end := unviewed.NewUnviewing(store, exclusion.NewLocks(), live, recorder, background, unviewed.NewViewedState())
 	end.Unviewed(ctx, "t1")
 	if c.viewed {
 		end.Viewed("t1")

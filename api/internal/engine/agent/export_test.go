@@ -114,7 +114,7 @@ type Stages struct {
 	MoveCancel     command.Cancel
 	DueWatch       due.Watch
 	Reconcile      reconcile.Boot
-	Unviewed       unviewed.End
+	Unviewed       unviewed.Unviewing
 	Prompt         *prompt.Prompt
 	Revive         *revive.Launcher[modeldelivery.Plan[*mapping.AliasDescriptor]]
 	Answer         answer.Responder

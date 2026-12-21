@@ -5,17 +5,17 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 func TestPermissionVarsNilDescriptor(t *testing.T) {
-	require.Nil(t, spawnstep.PermissionVars(nil, "any"))
-	require.Nil(t, spawnstep.PermissionVarsAfterLeaving(nil, "any"))
-	require.Nil(t, spawnstep.PermissionVars(&spawn.AliasDescriptor{}, "any"))
+	require.Nil(t, step.PermissionVars(nil, "any"))
+	require.Nil(t, step.PermissionVarsAfterLeaving(nil, "any"))
+	require.Nil(t, step.PermissionVars(&spawn.AliasDescriptor{}, "any"))
 }
 
 func TestModelParts(t *testing.T) {
-	require.Nil(t, spawnstep.ModelParts(nil, "a/b"))
-	require.Nil(t, spawnstep.ModelParts(&spawn.AliasDescriptor{}, "a/b"))
+	require.Nil(t, step.ModelParts(nil, "a/b"))
+	require.Nil(t, step.ModelParts(&spawn.AliasDescriptor{}, "a/b"))
 }
