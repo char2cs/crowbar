@@ -1,8 +1,9 @@
 package adapter
 
 import (
-	badge "github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 	"go.bytecodealliance.org/cm"
+
+	badge "github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/option"

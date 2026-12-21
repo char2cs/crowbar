@@ -4,12 +4,13 @@ import (
 	"errors"
 	"slices"
 
+	"go.bytecodealliance.org/cm"
+
 	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakepair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
 	hostnet "github.com/char2cs/crowbar/extensions/git/internal/host/net"
-	"go.bytecodealliance.org/cm"
 )
 
 const unroutedRequest = "no response for "

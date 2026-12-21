@@ -1,8 +1,9 @@
 package decorationfake
 
 import (
-	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"go.bytecodealliance.org/cm"
+
+	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"

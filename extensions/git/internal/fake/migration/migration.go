@@ -4,11 +4,12 @@ import (
 	"errors"
 	"slices"
 
+	"go.bytecodealliance.org/cm"
+
 	binding "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	hostmigration "github.com/char2cs/crowbar/extensions/git/internal/host/migration"
-	"go.bytecodealliance.org/cm"
 )
 
 type Migration struct {

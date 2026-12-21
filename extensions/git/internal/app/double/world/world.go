@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"go.bytecodealliance.org/cm"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	witspaces "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/spaces"
@@ -28,7 +30,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/random"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
-	"go.bytecodealliance.org/cm"
 )
 
 const (

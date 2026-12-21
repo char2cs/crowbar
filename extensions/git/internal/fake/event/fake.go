@@ -4,11 +4,12 @@ import (
 	"errors"
 	"slices"
 
+	"go.bytecodealliance.org/cm"
+
 	witevents "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/events"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	hostevent "github.com/char2cs/crowbar/extensions/git/internal/host/event"
-	"go.bytecodealliance.org/cm"
 )
 
 type Fake struct {

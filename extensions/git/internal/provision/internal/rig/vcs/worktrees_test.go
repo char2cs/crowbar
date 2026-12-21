@@ -11,7 +11,7 @@ import (
 
 type addCase struct {
 	name     string
-	add      func(w *vcs.Worktrees, repo string, path string) error
+	add      func(w *vcs.Worktrees, repo, path string) error
 	wantCall string
 }
 

@@ -6,5 +6,5 @@ import (
 
 type Reader interface {
 	List(space string) (folders []spec.Folder, err error)
-	AllocatePath(space string, hint string) (path string, err error)
+	AllocatePath(space, hint string) (path string, err error)
 }

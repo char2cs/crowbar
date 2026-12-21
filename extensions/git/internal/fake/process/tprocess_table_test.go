@@ -3,11 +3,12 @@ package process_test
 import (
 	"testing"
 
+	"go.bytecodealliance.org/cm"
+
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakeprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	"go.bytecodealliance.org/cm"
 )
 
 type runCase struct {

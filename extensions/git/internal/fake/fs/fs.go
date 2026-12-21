@@ -7,12 +7,13 @@ import (
 	"slices"
 	"strings"
 
+	"go.bytecodealliance.org/cm"
+
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	"go.bytecodealliance.org/cm"
 )
 
 const (

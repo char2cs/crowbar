@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 type jsonrpcRequest struct {
@@ -23,30 +23,30 @@ type jsonrpcRequest struct {
 
 func openStdioConn(t *testing.T) (
 	conn *jsonrpcconn.Conn,
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 ) {
 	t.Helper()
-	in, out, peer := testutil.StdioPipe(t)
+	in, out, linePeer := peer.StdioPipe(t)
 	conn = jsonrpcconn.New(jsonrpcconn.Stdio{In: in, Out: out})
 	t.Cleanup(func() { _ = conn.Close() })
-	return conn, peer
+	return conn, linePeer
 }
 
 func serveStdio(
 	t *testing.T,
-	script func(*testutil.LinePeer),
+	script func(*peer.LinePeer),
 ) *jsonrpcconn.Conn {
 	t.Helper()
-	conn, peer := openStdioConn(t)
-	go script(peer)
+	conn, linePeer := openStdioConn(t)
+	go script(linePeer)
 	return conn
 }
 
-func readJSONRPCRequest(peer *testutil.LinePeer) (
+func readJSONRPCRequest(linePeer *peer.LinePeer) (
 	req jsonrpcRequest,
 	err error,
 ) {
-	msg, err := peer.Read()
+	msg, err := linePeer.Read()
 	if err != nil {
 		return jsonrpcRequest{}, err
 	}
@@ -55,10 +55,10 @@ func readJSONRPCRequest(peer *testutil.LinePeer) (
 
 func mustReadJSONRPCRequest(
 	t *testing.T,
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 ) (req jsonrpcRequest) {
 	t.Helper()
-	req, err := readJSONRPCRequest(peer)
+	req, err := readJSONRPCRequest(linePeer)
 	require.NoError(t, err)
 	return req
 }
@@ -124,7 +124,7 @@ func overFakeTransport(
 }
 
 func TestJSONRPCConn_Call_RoundTrips(t *testing.T) {
-	conn, peer := openStdioConn(t)
+	conn, linePeer := openStdioConn(t)
 	answered := make(chan json.RawMessage, 1)
 	go func() {
 		result, err := conn.Call(t.Context(), "initialize", map[string]any{"clientInfo": map[string]string{"name": "crowbar"}})
@@ -132,35 +132,35 @@ func TestJSONRPCConn_Call_RoundTrips(t *testing.T) {
 		answered <- result
 	}()
 
-	req := mustReadJSONRPCRequest(t, peer)
+	req := mustReadJSONRPCRequest(t, linePeer)
 	require.Equal(t, "initialize", req.Method)
-	require.NoError(t, peer.WriteJSON(map[string]any{"id": req.ID, "result": map[string]string{"home": "/fake"}}))
+	require.NoError(t, linePeer.WriteJSON(map[string]any{"id": req.ID, "result": map[string]string{"home": "/fake"}}))
 
 	require.JSONEq(t, `{"home":"/fake"}`, string(<-answered))
 }
 
 func TestJSONRPCConn_Call_WaitsInThePipeUntilALateChildAnswers(t *testing.T) {
-	conn, peer := openStdioConn(t)
+	conn, linePeer := openStdioConn(t)
 	answered := make(chan error, 1)
 	go func() {
 		_, err := conn.Call(context.Background(), "initialize", nil)
 		answered <- err
 	}()
 
-	req := mustReadJSONRPCRequest(t, peer)
+	req := mustReadJSONRPCRequest(t, linePeer)
 	select {
 	case err := <-answered:
 		t.Fatalf("the call returned before the child answered: %v", err)
 	default:
 	}
-	require.NoError(t, peer.WriteJSON(map[string]any{"id": req.ID, "result": map[string]string{}}))
+	require.NoError(t, linePeer.WriteJSON(map[string]any{"id": req.ID, "result": map[string]string{}}))
 	require.NoError(t, <-answered)
 }
 
 func TestJSONRPCConn_Call_AChildThatHangsUpFailsTheCallAtOnce(t *testing.T) {
-	conn := serveStdio(t, func(peer *testutil.LinePeer) {
-		_, _ = peer.Read()
-		_ = peer.Close()
+	conn := serveStdio(t, func(linePeer *peer.LinePeer) {
+		_, _ = linePeer.Read()
+		_ = linePeer.Close()
 	})
 
 	_, err := conn.Call(context.Background(), "initialize", nil)
@@ -224,9 +224,9 @@ func assertCallError(
 }
 
 func TestJSONRPCConn_Frames_DeliversNotificationsAndAsksButNotOwnCallResponses(t *testing.T) {
-	conn, peer := openStdioConn(t)
-	require.NoError(t, peer.WriteJSON(map[string]any{"method": "thread/started", "params": map[string]string{"threadId": "t1"}}))
-	require.NoError(t, peer.WriteJSON(map[string]any{
+	conn, linePeer := openStdioConn(t)
+	require.NoError(t, linePeer.WriteJSON(map[string]any{"method": "thread/started", "params": map[string]string{"threadId": "t1"}}))
+	require.NoError(t, linePeer.WriteJSON(map[string]any{
 		"id": 99, "method": "item/permissions/requestApproval", "params": map[string]string{"tool": "shell"},
 	}))
 
@@ -238,7 +238,7 @@ func TestJSONRPCConn_Frames_DeliversNotificationsAndAsksButNotOwnCallResponses(t
 	require.NotNil(t, ask.ID)
 
 	require.NoError(t, conn.Reply(ask.ID, json.RawMessage(`{"decision":"approved"}`)))
-	msg, err := peer.Read()
+	msg, err := linePeer.Read()
 	require.NoError(t, err)
 	var reply struct {
 		ID     int             `json:"id"`
@@ -250,18 +250,18 @@ func TestJSONRPCConn_Frames_DeliversNotificationsAndAsksButNotOwnCallResponses(t
 }
 
 func TestJSONRPCConn_Call_IsAnsweredWhileNotificationsBackUp(t *testing.T) {
-	conn := serveStdio(t, func(peer *testutil.LinePeer) {
-		req, err := readJSONRPCRequest(peer)
+	conn := serveStdio(t, func(linePeer *peer.LinePeer) {
+		req, err := readJSONRPCRequest(linePeer)
 		if !assert.NoError(t, err) {
 			return
 		}
 		for i := 0; i < 500 && err == nil; i++ {
-			err = peer.WriteJSON(map[string]any{"method": "item/agentMessage/delta", "params": map[string]int{"i": i}})
+			err = linePeer.WriteJSON(map[string]any{"method": "item/agentMessage/delta", "params": map[string]int{"i": i}})
 		}
 		if !assert.NoError(t, err) {
 			return
 		}
-		assert.NoError(t, peer.WriteJSON(map[string]any{"id": req.ID, "result": map[string]string{}}))
+		assert.NoError(t, linePeer.WriteJSON(map[string]any{"id": req.ID, "result": map[string]string{}}))
 	})
 
 	_, err := conn.Call(t.Context(), "turn/interrupt", map[string]any{})
@@ -273,11 +273,11 @@ func TestJSONRPCConn_Call_IsAnsweredWhileNotificationsBackUp(t *testing.T) {
 }
 
 func TestJSONRPCConn_Notify_SendsNoID(t *testing.T) {
-	conn, peer := openStdioConn(t)
+	conn, linePeer := openStdioConn(t)
 
 	require.NoError(t, conn.Notify("turn/interrupt", map[string]string{"threadId": "t1"}))
 
-	msg, err := peer.Read()
+	msg, err := linePeer.Read()
 	require.NoError(t, err)
 	var frame map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(msg, &frame))
@@ -287,14 +287,14 @@ func TestJSONRPCConn_Notify_SendsNoID(t *testing.T) {
 }
 
 func TestJSONRPCConn_UnmarshalableParamsFailBeforeAnyWrite(t *testing.T) {
-	conn, peer := openStdioConn(t)
+	conn, linePeer := openStdioConn(t)
 
 	_, err := conn.Call(t.Context(), "initialize", map[string]any{"bad": make(chan int)})
 	require.ErrorContains(t, err, "marshal params")
 	require.ErrorContains(t, conn.Notify("progress", map[string]any{"bad": make(chan int)}), "marshal params")
 
 	require.NoError(t, conn.Notify("progress", nil))
-	assert.Equal(t, "progress", mustReadJSONRPCRequest(t, peer).Method)
+	assert.Equal(t, "progress", mustReadJSONRPCRequest(t, linePeer).Method)
 }
 
 func TestJSONRPCConn_Call_AfterCloseReturnsConnectionClosedWithoutBlocking(t *testing.T) {
@@ -307,13 +307,13 @@ func TestJSONRPCConn_Call_AfterCloseReturnsConnectionClosedWithoutBlocking(t *te
 }
 
 func TestJSONRPCConn_Close_UnblocksAPendingCallAndEndsFrames(t *testing.T) {
-	conn, peer := openStdioConn(t)
+	conn, linePeer := openStdioConn(t)
 	done := make(chan error, 1)
 	go func() {
 		_, err := conn.Call(context.Background(), "thread/start", map[string]any{})
 		done <- err
 	}()
-	mustReadJSONRPCRequest(t, peer)
+	mustReadJSONRPCRequest(t, linePeer)
 
 	require.NoError(t, conn.Close())
 
@@ -323,14 +323,14 @@ func TestJSONRPCConn_Close_UnblocksAPendingCallAndEndsFrames(t *testing.T) {
 }
 
 func TestJSONRPCConn_Call_ContextCanceledUnblocksWithContextError(t *testing.T) {
-	conn, peer := openStdioConn(t)
+	conn, linePeer := openStdioConn(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
 		_, err := conn.Call(ctx, "initialize", nil)
 		done <- err
 	}()
-	mustReadJSONRPCRequest(t, peer)
+	mustReadJSONRPCRequest(t, linePeer)
 
 	cancel()
 
@@ -338,21 +338,21 @@ func TestJSONRPCConn_Call_ContextCanceledUnblocksWithContextError(t *testing.T) 
 }
 
 func TestJSONRPCConn_MalformedLineIsDroppedNotFatal(t *testing.T) {
-	conn, peer := openStdioConn(t)
-	require.NoError(t, peer.Write([]byte("not json at all")))
-	require.NoError(t, peer.WriteJSON(map[string]any{"method": "progress", "params": map[string]string{"ok": "yes"}}))
+	conn, linePeer := openStdioConn(t)
+	require.NoError(t, linePeer.Write([]byte("not json at all")))
+	require.NoError(t, linePeer.WriteJSON(map[string]any{"method": "progress", "params": map[string]string{"ok": "yes"}}))
 
 	assert.Equal(t, "progress", (<-conn.Frames()).Method)
 }
 
 func TestJSONRPCConn_NonNumericResponseIDIsDroppedNotFatal(t *testing.T) {
-	conn := serveStdio(t, func(peer *testutil.LinePeer) {
-		req, err := readJSONRPCRequest(peer)
+	conn := serveStdio(t, func(linePeer *peer.LinePeer) {
+		req, err := readJSONRPCRequest(linePeer)
 		if !assert.NoError(t, err) {
 			return
 		}
-		assert.NoError(t, peer.WriteJSON(map[string]any{"id": "not-a-number", "result": map[string]string{}}))
-		assert.NoError(t, peer.WriteJSON(map[string]any{"id": req.ID, "result": map[string]string{"ok": "yes"}}))
+		assert.NoError(t, linePeer.WriteJSON(map[string]any{"id": "not-a-number", "result": map[string]string{}}))
+		assert.NoError(t, linePeer.WriteJSON(map[string]any{"id": req.ID, "result": map[string]string{"ok": "yes"}}))
 	})
 
 	result, err := conn.Call(t.Context(), "initialize", nil)
@@ -362,13 +362,13 @@ func TestJSONRPCConn_NonNumericResponseIDIsDroppedNotFatal(t *testing.T) {
 }
 
 func TestJSONRPCConn_ReplyError_AnswersAnAskWithAnErrorResponse(t *testing.T) {
-	conn, peer := openStdioConn(t)
-	require.NoError(t, peer.WriteJSON(map[string]any{"id": 41, "method": "unknown/ask", "params": map[string]string{}}))
+	conn, linePeer := openStdioConn(t)
+	require.NoError(t, linePeer.WriteJSON(map[string]any{"id": 41, "method": "unknown/ask", "params": map[string]string{}}))
 	ask := <-conn.Frames()
 
 	require.NoError(t, conn.ReplyError(ask.ID, -32601, "method not found"))
 
-	msg, err := peer.Read()
+	msg, err := linePeer.Read()
 	require.NoError(t, err)
 	var reply struct {
 		ID    int `json:"id"`
@@ -461,11 +461,11 @@ func serveReply(
 	errorBody map[string]any,
 ) *jsonrpcconn.Conn {
 	t.Helper()
-	return serveStdio(t, func(peer *testutil.LinePeer) {
-		req, err := readJSONRPCRequest(peer)
+	return serveStdio(t, func(linePeer *peer.LinePeer) {
+		req, err := readJSONRPCRequest(linePeer)
 		if !assert.NoError(t, err) {
 			return
 		}
-		assert.NoError(t, peer.WriteJSON(map[string]any{"id": req.ID, "error": errorBody}))
+		assert.NoError(t, linePeer.WriteJSON(map[string]any{"id": req.ID, "error": errorBody}))
 	})
 }

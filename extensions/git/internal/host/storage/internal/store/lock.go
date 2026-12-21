@@ -1,9 +1,10 @@
 package store
 
 import (
+	"go.bytecodealliance.org/cm"
+
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
-	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 )

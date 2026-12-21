@@ -4,12 +4,13 @@ import (
 	"errors"
 	"slices"
 
+	"go.bytecodealliance.org/cm"
+
 	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	hostconstraint "github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
-	"go.bytecodealliance.org/cm"
 )
 
 type Fake struct {

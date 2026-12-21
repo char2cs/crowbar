@@ -17,7 +17,7 @@ func githubOver(
 ) interface {
 	ProtectedBranches(cwd string) ([]string, error)
 	OwnerAvatarURL(cwd string) (string, error)
-	PullRequestForBranch(cwd string, branch string) (*pull.PRInfo, error)
+	PullRequestForBranch(cwd, branch string) (*pull.PRInfo, error)
 	OpenPullRequests(cwd string) ([]pull.PRLink, error)
 } {
 	return provider.NewGitHub(run.NewCLIRunner(exec), remote)

@@ -3,12 +3,13 @@ package process
 import (
 	"errors"
 
+	"go.bytecodealliance.org/cm"
+
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakepair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
 	hostprocess "github.com/char2cs/crowbar/extensions/git/internal/host/process"
-	"go.bytecodealliance.org/cm"
 )
 
 type tprocessTable struct {

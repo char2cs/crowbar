@@ -5,12 +5,13 @@ import (
 	"fmt"
 	"slices"
 
+	"go.bytecodealliance.org/cm"
+
 	witthreads "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/threads"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"go.bytecodealliance.org/cm"
 )
 
 const (

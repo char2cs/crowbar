@@ -3,12 +3,13 @@ package fake
 import (
 	"errors"
 
+	"go.bytecodealliance.org/cm"
+
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakeoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	"go.bytecodealliance.org/cm"
 )
 
 type toperationHarness struct {

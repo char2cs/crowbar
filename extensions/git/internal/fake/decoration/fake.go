@@ -4,13 +4,14 @@ import (
 	"errors"
 	"slices"
 
+	"go.bytecodealliance.org/cm"
+
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakepair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
-	"go.bytecodealliance.org/cm"
 )
 
 type Fake struct {

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 func serveReply(
@@ -19,12 +19,12 @@ func serveReply(
 	errorBody map[string]any,
 ) *jsonrpcconn.Conn {
 	t.Helper()
-	return serveStdio(t, func(peer *testutil.LinePeer) {
-		req, err := readJSONRPCRequest(peer)
+	return serveStdio(t, func(linePeer *peer.LinePeer) {
+		req, err := readJSONRPCRequest(linePeer)
 		if !assert.NoError(t, err) {
 			return
 		}
-		assert.NoError(t, peer.WriteJSON(map[string]any{"id": req.ID, "error": errorBody}))
+		assert.NoError(t, linePeer.WriteJSON(map[string]any{"id": req.ID, "error": errorBody}))
 	})
 }
 
@@ -77,19 +77,19 @@ func TestJSONRPCCallError_UnreadableDataYieldsNoDetail(t *testing.T) {
 
 func serveStdio(
 	t *testing.T,
-	script func(*testutil.LinePeer),
+	script func(*peer.LinePeer),
 ) *jsonrpcconn.Conn {
 	t.Helper()
-	conn, peer := openStdioConn(t)
-	go script(peer)
+	conn, linePeer := openStdioConn(t)
+	go script(linePeer)
 	return conn
 }
 
-func readJSONRPCRequest(peer *testutil.LinePeer) (
+func readJSONRPCRequest(linePeer *peer.LinePeer) (
 	req jsonrpcRequest,
 	err error,
 ) {
-	msg, err := peer.Read()
+	msg, err := linePeer.Read()
 	if err != nil {
 		return jsonrpcRequest{}, err
 	}
@@ -98,13 +98,13 @@ func readJSONRPCRequest(peer *testutil.LinePeer) (
 
 func openStdioConn(t *testing.T) (
 	conn *jsonrpcconn.Conn,
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 ) {
 	t.Helper()
-	in, out, peer := testutil.StdioPipe(t)
+	in, out, linePeer := peer.StdioPipe(t)
 	conn = jsonrpcconn.New(jsonrpcconn.Stdio{In: in, Out: out})
 	t.Cleanup(func() { _ = conn.Close() })
-	return conn, peer
+	return conn, linePeer
 }
 
 type jsonrpcRequest struct {

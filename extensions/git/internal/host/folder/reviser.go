@@ -5,7 +5,7 @@ import (
 )
 
 type Reviser interface {
-	SetIgnorePatterns(space string, key string, patterns []string) error
-	SetState(space string, key string, state spec.State) error
-	Move(space string, key string, parent string) error
+	SetIgnorePatterns(space, key string, patterns []string) error
+	SetState(space, key string, state spec.State) error
+	Move(space, key, parent string) error
 }

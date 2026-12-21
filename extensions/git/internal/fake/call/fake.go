@@ -8,13 +8,14 @@ import (
 	"strings"
 	"time"
 
+	"go.bytecodealliance.org/cm"
+
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	hostcall "github.com/char2cs/crowbar/extensions/git/internal/host/call"
-	"go.bytecodealliance.org/cm"
 )
 
 const (

@@ -3,10 +3,11 @@ package fake_test
 import (
 	"testing"
 
+	"go.bytecodealliance.org/cm"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
-	"go.bytecodealliance.org/cm"
 )
 
 func TestOperationTableStartsAndIdentifiesOperations(t *testing.T) {

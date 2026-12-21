@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/toolswitch"
 	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/memory"
 
 	"github.com/stretchr/testify/require"
 
@@ -56,7 +57,7 @@ func idsOf(providers []agent.Provider) (ids []string) {
 
 func storedIDs(
 	t *testing.T,
-	store *testutil.MemoryStore[agent.ProviderPreference],
+	store *memory.Store[agent.ProviderPreference],
 ) (ids []string) {
 	t.Helper()
 	all, err := store.FindAll(t.Context())
@@ -95,7 +96,7 @@ func TestChoicesList(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			choices := newChoices(testutil.NewProviderPreferences(tt.stored...), threeProviders(), tt.gate)
+			choices := newChoices(memory.NewProviderPreferences(tt.stored...), threeProviders(), tt.gate)
 
 			got, err := choices.List(t.Context())
 
@@ -120,7 +121,7 @@ func TestChoicesList_AppliesTheStoredSwitches(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			catalog := staticCatalog{{ID: "alpha", Connected: true}}
 
-			got, err := newChoices(testutil.NewProviderPreferences(tt.stored...), catalog, staticGate{}).List(t.Context())
+			got, err := newChoices(memory.NewProviderPreferences(tt.stored...), catalog, staticGate{}).List(t.Context())
 
 			require.NoError(t, err)
 			require.Equal(t, tt.wantEnabled, got[0].Enabled)
@@ -151,7 +152,7 @@ func TestChoicesDefault(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			choices := newChoices(testutil.NewProviderPreferences(tt.stored...), threeProviders(), staticGate{})
+			choices := newChoices(memory.NewProviderPreferences(tt.stored...), threeProviders(), staticGate{})
 
 			got, err := choices.Default(t.Context())
 
@@ -182,7 +183,7 @@ func TestChoicesRequireEnabled(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			choices := newChoices(testutil.NewProviderPreferences(tt.stored...), staticCatalog{}, tt.gate)
+			choices := newChoices(memory.NewProviderPreferences(tt.stored...), staticCatalog{}, tt.gate)
 
 			err := choices.RequireEnabled(t.Context(), "alpha")
 
@@ -211,7 +212,7 @@ func TestChoicesMCPEnabled(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			choices := newChoices(testutil.NewProviderPreferences(tt.stored...), staticCatalog{}, staticGate{})
+			choices := newChoices(memory.NewProviderPreferences(tt.stored...), staticCatalog{}, staticGate{})
 
 			got, err := choices.MCPEnabled(t.Context(), "alpha")
 
@@ -245,7 +246,7 @@ func TestChoicesReplace(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			prefs := testutil.NewProviderPreferences(tt.existing...)
+			prefs := memory.NewProviderPreferences(tt.existing...)
 
 			err := newChoices(prefs, threeProviders(), staticGate{}).Replace(t.Context(), tt.submit)
 
@@ -257,7 +258,7 @@ func TestChoicesReplace(t *testing.T) {
 
 func TestChoices_StoreFailuresAreWrapped(t *testing.T) {
 	boom := errors.New("boom")
-	prefs := testutil.NewProviderPreferences()
+	prefs := memory.NewProviderPreferences()
 	prefs.Failing = boom
 	choices := newChoices(prefs, threeProviders(), staticGate{})
 
@@ -273,7 +274,7 @@ func TestChoices_StoreFailuresAreWrapped(t *testing.T) {
 }
 
 func newChoices(
-	prefs *testutil.MemoryStore[agent.ProviderPreference],
+	prefs *memory.Store[agent.ProviderPreference],
 	catalog choice.Catalog,
 	gate registry.Gate,
 ) *choice.Resolver {

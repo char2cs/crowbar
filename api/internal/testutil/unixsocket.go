@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -56,4 +57,21 @@ func unixDialer(
 		var d net.Dialer
 		return d.DialContext(ctx, "unix", sock)
 	}
+}
+
+func ServeUnix(
+	tb testing.TB,
+	handler http.Handler,
+) string {
+	tb.Helper()
+	sock := ShortSocket(tb)
+	listener, err := (&net.ListenConfig{}).Listen(tb.Context(), "unix", sock)
+	if err != nil {
+		tb.Fatalf("serve unix: listen: %v", err)
+	}
+	server := httptest.NewUnstartedServer(handler)
+	server.Listener = listener
+	server.Start()
+	tb.Cleanup(server.Close)
+	return sock
 }

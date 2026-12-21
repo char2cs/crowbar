@@ -1,9 +1,10 @@
 package setting
 
 import (
+	"go.bytecodealliance.org/cm"
+
 	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
 	hostsetting "github.com/char2cs/crowbar/extensions/git/internal/host/setting"
-	"go.bytecodealliance.org/cm"
 )
 
 type Fake struct {

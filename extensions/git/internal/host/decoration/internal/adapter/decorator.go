@@ -3,6 +3,8 @@ package adapter
 import (
 	"errors"
 
+	"go.bytecodealliance.org/cm"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	domaintarget "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
@@ -10,7 +12,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/option"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
-	"go.bytecodealliance.org/cm"
 )
 
 type Decorator struct {

@@ -25,6 +25,7 @@ import (
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 	"github.com/char2cs/crowbar/api/tests/migration"
 )
@@ -298,7 +299,7 @@ func boot(
 	u migration.Migration,
 ) {
 	t.Helper()
-	c, err := internal.New(t.Context(), "tcp://127.0.0.1:0", nil, internal.WithHomeDir(u.Home.Root()))
+	c, err := internal.New(t.Context(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(u.Home.Root()))
 	require.NoError(t, err)
 	defer c.Close()
 	require.Nil(t, c.Halt())
@@ -397,7 +398,7 @@ func inDir(
 func TestMigration_SplitRoutesNeverLandOnATableAnOwnerCreated(t *testing.T) {
 	fresh, err := home.At(t.TempDir())
 	require.NoError(t, err)
-	c, err := internal.New(t.Context(), "tcp://127.0.0.1:0", nil, internal.WithHomeDir(fresh.Root()))
+	c, err := internal.New(t.Context(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(fresh.Root()))
 	require.NoError(t, err)
 	c.Close()
 	owners := shapes(t, inDir(fresh.Store(), splitTargets()))

@@ -13,6 +13,9 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/diff"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
@@ -20,9 +23,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/testutil"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/testutil/process"
 )
 
 func doneWhenDrained(
@@ -215,7 +216,7 @@ func TestNewCommand(t *testing.T) {
 }
 
 func TestMain(m *testing.M) {
-	testutil.RunWithoutLeaks(m)
+	process.RunWithoutLeaks(m)
 }
 
 func TestApplyBirthTheme(t *testing.T) {

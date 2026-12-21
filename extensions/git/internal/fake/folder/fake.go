@@ -10,11 +10,12 @@ import (
 	"slices"
 	"strings"
 
+	"go.bytecodealliance.org/cm"
+
 	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"go.bytecodealliance.org/cm"
 )
 
 const (

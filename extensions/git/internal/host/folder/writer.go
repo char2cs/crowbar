@@ -6,6 +6,6 @@ import (
 
 type Writer interface {
 	Upsert(specValue spec.Spec, expectedRev *uint64) (folder spec.Folder, err error)
-	Remove(space string, key string) error
+	Remove(space, key string) error
 	PutIcon(image []byte) (reference string, err error)
 }

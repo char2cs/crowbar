@@ -11,12 +11,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 func TestStartAPIDriver_PropagatesTheUnderlyingStartFailure(t *testing.T) {
-	in, out, peer := testutil.StdioPipe(t)
-	require.NoError(t, peer.Close())
+	in, out, linePeer := peer.StdioPipe(t)
+	require.NoError(t, linePeer.Close())
 
 	conn, err := protocol.StartAPIDriver(t.Context(), loadApidriverCodex(t), jsonrpcconn.Stdio{In: in, Out: out}, nil)
 
@@ -25,8 +25,8 @@ func TestStartAPIDriver_PropagatesTheUnderlyingStartFailure(t *testing.T) {
 }
 
 func TestStartAPIDriver_HandsBackAConnOverTheStdioPeer(t *testing.T) {
-	in, out, peer := testutil.StdioPipe(t)
-	go answerEveryCall(peer)
+	in, out, linePeer := peer.StdioPipe(t)
+	go answerEveryCall(linePeer)
 
 	conn, err := protocol.StartAPIDriver(t.Context(), loadApidriverCodex(t), jsonrpcconn.Stdio{In: in, Out: out}, nil)
 
@@ -58,18 +58,18 @@ func TestStartServe_ACommandThatCannotStartIsAnError(t *testing.T) {
 	require.ErrorContains(t, err, "protocol: start serve")
 }
 
-func answerEveryCall(peer *testutil.LinePeer) {
+func answerEveryCall(linePeer *peer.LinePeer) {
 	for {
 		var req struct {
 			ID json.RawMessage `json:"id"`
 		}
-		if peer.ReadJSON(&req) != nil {
+		if linePeer.ReadJSON(&req) != nil {
 			return
 		}
 		if len(req.ID) == 0 {
 			continue
 		}
-		if peer.WriteJSON(map[string]any{"id": req.ID, "result": map[string]any{}}) != nil {
+		if linePeer.WriteJSON(map[string]any{"id": req.ID, "result": map[string]any{}}) != nil {
 			return
 		}
 	}

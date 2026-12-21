@@ -6,11 +6,12 @@ import (
 	"slices"
 	"strings"
 
+	"go.bytecodealliance.org/cm"
+
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
-	"go.bytecodealliance.org/cm"
 )
 
 type Storage struct {
