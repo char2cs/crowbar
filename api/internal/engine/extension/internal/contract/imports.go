@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/confighost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
@@ -20,10 +21,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/spacehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/surface"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/systemhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/valuehost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wasihost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
@@ -38,8 +38,8 @@ func (h *hub) Imports(
 	states := callstate.NewCallStates()
 	served := interop.NewInterop(ports.Directory, ports.Grants, ports.Providers)
 	return wit.Imports{
-		WallClock:   systemhost.NewWallClockImport(h.clock),
-		Random:      systemhost.NewRandomImport(ports.Random),
+		WallClock:   wasihost.NewWallClockImport(h.clock),
+		Random:      wasihost.NewRandomImport(ports.Random),
 		Calls:       callhost.NewCalls(owner, ports.Opener, ports.Settler),
 		Constraints: constrainthost.NewConstraints(owner, constraintPorts(ports)),
 		Decorations: decorationhost.NewDecorations(owner, decorationPorts(ports)),
@@ -52,8 +52,8 @@ func (h *hub) Imports(
 		Net:         networkhost.NewNetimport(owner, gate, ports.Hosts, ports.Broker),
 		Operations:  operationhost.NewOperations(owner, operationPorts(ports, states)),
 		Process:     processhost.NewProcessImport(owner, gate, roots, ports.Templates, ports.Broker),
-		Secret:      valuehost.NewSecretimport(owner, gate, ports.Broker),
-		Settings:    valuehost.NewSettings(owner, ports.Settings),
+		Secret:      confighost.NewSecretimport(owner, gate, ports.Broker),
+		Settings:    confighost.NewSettings(owner, ports.Settings),
 		Spaces:      spacehost.NewSpaces(ports.Folders.Spaces),
 		Storage:     storagehost.NewStorage(owner, ports.Storage),
 		Threads:     threadhost.NewThreads(owner, gate, threadPorts(ports, states)),

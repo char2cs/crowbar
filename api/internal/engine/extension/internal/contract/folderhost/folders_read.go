@@ -6,8 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -23,7 +23,7 @@ func (f *Folders) List(
 	result witabi.Result[[]wittypes.Folder, wittypes.Error],
 	err error,
 ) {
-	return outcome.FolderResult(f.list(ctx, space)), nil
+	return witresult.FolderResult(f.list(ctx, space)), nil
 }
 
 func (f *Folders) list(
@@ -37,10 +37,10 @@ func (f *Folders) list(
 	if err != nil {
 		return nil, fmt.Errorf(ListFailure, space, err)
 	}
-	keys := wire.FolderKeys(listed)
+	keys := witconv.FolderKeys(listed)
 	wired = make([]wittypes.Folder, 0, len(listed))
 	for _, one := range listed {
-		wired = append(wired, wire.Folder(one, keys))
+		wired = append(wired, witconv.Folder(one, keys))
 	}
 	return wired, nil
 }
@@ -56,7 +56,7 @@ func (f *Folders) checkForThread(
 	spec model.FolderSpec,
 	current *folder.Folder,
 ) error {
-	drawn := wire.HeldThread(current)
+	drawn := witconv.HeldThread(current)
 	if spec.ForThread == "" || spec.ForThread == drawn {
 		return nil
 	}
@@ -111,7 +111,7 @@ func (f *Folders) placeDrawn(
 	spec model.FolderSpec,
 	current *folder.Folder,
 ) error {
-	alreadyDrawn := spec.ForThread == wire.HeldThread(current)
+	alreadyDrawn := spec.ForThread == witconv.HeldThread(current)
 	dueMove := f.preparing(ctx, call, spec.ForThread)
 	nothingToMove := spec.ForThread == "" || alreadyDrawn
 	if nothingToMove || dueMove {

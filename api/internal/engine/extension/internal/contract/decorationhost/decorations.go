@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
@@ -85,7 +85,7 @@ func (d *decorations) Set(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return outcome.SettledUnit(d.set(ctx, target, surface, items)), nil
+	return witresult.SettledUnit(d.set(ctx, target, surface, items)), nil
 }
 
 func (d *decorations) set(
@@ -124,7 +124,7 @@ func (d *decorations) Clear(
 ) {
 	key, err := d.key(ctx, target, surface)
 	if err != nil {
-		return outcome.Failed[witabi.Unit](err), nil
+		return witresult.Failed[witabi.Unit](err), nil
 	}
-	return outcome.SettledUnit(d.ports.Store.Clear(ctx, key)), nil
+	return witresult.SettledUnit(d.ports.Store.Clear(ctx, key)), nil
 }

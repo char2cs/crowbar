@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -21,7 +21,7 @@ func (t *Threads) Post(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return wire.ImportResult(witabi.Unit{}, t.post(ctx, thread.ID(id), body)), nil
+	return witconv.ImportResult(witabi.Unit{}, t.post(ctx, thread.ID(id), body)), nil
 }
 
 func (t *Threads) post(

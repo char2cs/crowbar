@@ -3,7 +3,7 @@ package storagehost
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -20,7 +20,7 @@ func (s *Storage) Batch(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return outcome.SettledUnit(s.batch(ctx, ops)), nil
+	return witresult.SettledUnit(s.batch(ctx, ops)), nil
 }
 
 func (s *Storage) batch(

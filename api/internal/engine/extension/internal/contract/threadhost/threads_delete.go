@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -19,7 +19,7 @@ func (t *Threads) Delete(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return wire.ImportResult(witabi.Unit{}, t.delete(ctx, thread.ID(id))), nil
+	return witconv.ImportResult(witabi.Unit{}, t.delete(ctx, thread.ID(id))), nil
 }
 
 func (t *Threads) delete(

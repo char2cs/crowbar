@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
@@ -66,16 +66,16 @@ func (s *Storage) Get(
 	err error,
 ) {
 	if err = checkStorageKey(key); err != nil {
-		return outcome.Failed[*witstorage.Entry](err), nil
+		return witresult.Failed[*witstorage.Entry](err), nil
 	}
 	entry, found, err := s.ports.Entries.Get(ctx, s.owner, key)
 	if err != nil {
-		return outcome.Failed[*witstorage.Entry](err), nil
+		return witresult.Failed[*witstorage.Entry](err), nil
 	}
 	if !found {
-		return outcome.Succeeded[*witstorage.Entry](nil), nil
+		return witresult.Succeeded[*witstorage.Entry](nil), nil
 	}
-	return outcome.Succeeded(&witstorage.Entry{Value: entry.Value, Revision: entry.Revision}), nil
+	return witresult.Succeeded(&witstorage.Entry{Value: entry.Value, Revision: entry.Revision}), nil
 }
 
 func (s *Storage) List(
@@ -86,5 +86,5 @@ func (s *Storage) List(
 	err error,
 ) {
 	keys, listErr := s.ports.Entries.List(ctx, s.owner, prefix)
-	return outcome.Settled2(keys, listErr), nil
+	return witresult.Settled2(keys, listErr), nil
 }

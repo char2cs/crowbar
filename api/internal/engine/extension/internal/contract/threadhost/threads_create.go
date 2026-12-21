@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -27,7 +27,7 @@ func (t *Threads) Create(
 	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
-	return wire.ImportResult(t.create(ctx, wire.ModelThreadSpec(wired))), nil
+	return witconv.ImportResult(t.create(ctx, witconv.ModelThreadSpec(wired))), nil
 }
 
 func (t *Threads) create(

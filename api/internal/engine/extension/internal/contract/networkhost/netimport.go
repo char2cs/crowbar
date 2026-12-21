@@ -11,8 +11,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -51,9 +51,9 @@ func (n *Netimport) Fetch(
 ) {
 	res, err := n.fetch(ctx, req)
 	if err != nil {
-		return outcome.BrokerFailed[witnet.Response](err), nil
+		return witresult.BrokerFailed[witnet.Response](err), nil
 	}
-	return outcome.Succeeded(wireResponse(res)), nil
+	return witresult.Succeeded(wireResponse(res)), nil
 }
 
 func (n *Netimport) fetch(

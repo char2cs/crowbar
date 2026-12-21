@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -26,7 +26,7 @@ func (f *Folders) AllocatePath(
 	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
-	return outcome.FolderResult(f.allocate(ctx, space, hint)), nil
+	return witresult.FolderResult(f.allocate(ctx, space, hint)), nil
 }
 
 func (f *Folders) allocate(

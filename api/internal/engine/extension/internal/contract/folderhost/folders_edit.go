@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -31,7 +31,7 @@ func (f *Folders) Upsert(
 	result witabi.Result[wittypes.Folder, wittypes.Error],
 	err error,
 ) {
-	return outcome.FolderResult(f.upsert(ctx, wired, expectedRev)), nil
+	return witresult.FolderResult(f.upsert(ctx, wired, expectedRev)), nil
 }
 
 func (f *Folders) upsert(
@@ -50,11 +50,11 @@ func (f *Folders) upsert(
 	if err != nil {
 		return wittypes.Folder{}, fmt.Errorf(upsertFailure, wired.Key, err)
 	}
-	spec, err := wire.ModelSpec(wired, f.ports.Call.OpenOperation(ctx))
+	spec, err := witconv.ModelSpec(wired, f.ports.Call.OpenOperation(ctx))
 	if err != nil {
 		return wittypes.Folder{}, err
 	}
-	current := wire.FindFolder(listed, spec.Key)
+	current := witconv.FindFolder(listed, spec.Key)
 	revision, err := f.Admit(ctx, call, spec, listed, expectedRev)
 	if err != nil {
 		return wittypes.Folder{}, err
@@ -67,7 +67,7 @@ func (f *Folders) upsert(
 	if err = f.placeThreads(ctx, call, spec, current); err != nil {
 		return wittypes.Folder{}, err
 	}
-	return wire.Folder(stored, wire.FolderKeys(listed)), nil
+	return witconv.Folder(stored, witconv.FolderKeys(listed)), nil
 }
 
 func (f *Folders) Admit(
@@ -80,7 +80,7 @@ func (f *Folders) Admit(
 	revision uint64,
 	err error,
 ) {
-	current := wire.FindFolder(listed, spec.Key)
+	current := witconv.FindFolder(listed, spec.Key)
 	if current == nil && len(listed) >= quota.MaxOwnedFolders {
 		return 0, ceiling.ErrFull
 	}
@@ -99,7 +99,7 @@ func (f *Folders) checkChangedPath(
 	spec model.FolderSpec,
 	current *folder.Folder,
 ) error {
-	unchanged := spec.Path == "" || spec.Path == wire.HeldPath(current)
+	unchanged := spec.Path == "" || spec.Path == witconv.HeldPath(current)
 	if unchanged {
 		return nil
 	}
@@ -139,7 +139,7 @@ func (f *Folders) PutIcon(
 	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
-	return outcome.FolderResult(f.putIcon(ctx, image)), nil
+	return witresult.FolderResult(f.putIcon(ctx, image)), nil
 }
 
 func (f *Folders) putIcon(
@@ -181,7 +181,7 @@ func (f *Folders) SetIgnorePatterns(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return outcome.FolderResult(witabi.Unit{}, f.setIgnore(ctx, space, model.FolderKey(key), patterns)), nil
+	return witresult.FolderResult(witabi.Unit{}, f.setIgnore(ctx, space, model.FolderKey(key), patterns)), nil
 }
 
 func (f *Folders) setIgnore(
@@ -197,7 +197,7 @@ func (f *Folders) setIgnore(
 	if err != nil {
 		return fmt.Errorf(ignoreFailure, key, err)
 	}
-	stored := wire.FindFolder(listed, key)
+	stored := witconv.FindFolder(listed, key)
 	if stored == nil {
 		return fault.NotFound{What: fmt.Sprintf(ignoreNoFolder, key)}
 	}

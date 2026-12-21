@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -49,10 +49,10 @@ func (o *Operations) Start(
 	started, err := o.start(ctx, operationsStart{
 		Kind:   operation.Kind(kind),
 		Label:  label,
-		Folder: model.FolderKey(wire.Text(folder)),
-		Thread: thread.ID(wire.Text(threadRef)),
+		Folder: model.FolderKey(witconv.Text(folder)),
+		Thread: thread.ID(witconv.Text(threadRef)),
 	})
-	return wire.ImportResult(started, err), nil
+	return witconv.ImportResult(started, err), nil
 }
 
 func (o *Operations) start(

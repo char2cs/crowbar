@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witcalls "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/calls"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -57,9 +57,9 @@ func (c *calls) Complete(
 ) {
 	encoded, err := json.Marshal(value)
 	if err != nil {
-		return outcome.Failed[witabi.Unit](fmt.Errorf("calls: encode value: %w", err)), nil
+		return witresult.Failed[witabi.Unit](fmt.Errorf("calls: encode value: %w", err)), nil
 	}
-	return outcome.SettledUnit(c.settler.Complete(c.owner, waitID, encoded)), nil
+	return witresult.SettledUnit(c.settler.Complete(c.owner, waitID, encoded)), nil
 }
 
 func (c *calls) List(
@@ -80,7 +80,7 @@ func (c *calls) Fail(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return outcome.SettledUnit(c.settler.Fail(c.owner, waitID, reason)), nil
+	return witresult.SettledUnit(c.settler.Fail(c.owner, waitID, reason)), nil
 }
 
 func pendingTimeout(

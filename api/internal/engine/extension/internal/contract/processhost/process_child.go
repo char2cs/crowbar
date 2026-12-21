@@ -7,7 +7,7 @@ import (
 	"math"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -29,13 +29,13 @@ func (c processChild) Read(
 ) {
 	chunk, err := c.proc.Read(ctx)
 	if errors.Is(err, io.EOF) {
-		return outcome.Succeeded[*witprocess.Chunk](nil), nil
+		return witresult.Succeeded[*witprocess.Chunk](nil), nil
 	}
 	if err != nil {
-		return outcome.BrokerFailed[*witprocess.Chunk](err), nil
+		return witresult.BrokerFailed[*witprocess.Chunk](err), nil
 	}
 	wired := wireChunk(chunk)
-	return outcome.Succeeded(&wired), nil
+	return witresult.Succeeded(&wired), nil
 }
 
 func (c processChild) Wait(
@@ -46,12 +46,12 @@ func (c processChild) Wait(
 ) {
 	code, err := c.proc.Wait(ctx)
 	if err != nil {
-		return outcome.BrokerFailed[int32](err), nil
+		return witresult.BrokerFailed[int32](err), nil
 	}
 	if code < math.MinInt32 || code > math.MaxInt32 {
-		return outcome.BrokerFailed[int32](fault.Failed{Reason: exitReason}), nil
+		return witresult.BrokerFailed[int32](fault.Failed{Reason: exitReason}), nil
 	}
-	return outcome.Succeeded(int32(code)), nil
+	return witresult.Succeeded(int32(code)), nil
 }
 
 func (c processChild) Kill(

@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
@@ -74,7 +74,7 @@ func (t *Threads) requireOwned(
 	if err != nil {
 		return fmt.Errorf(threadsFailure, "list folders", err)
 	}
-	if wire.FindFolder(listed, key) == nil {
+	if witconv.FindFolder(listed, key) == nil {
 		return fault.Invalid{Reason: notOwnedFolder}
 	}
 	return nil

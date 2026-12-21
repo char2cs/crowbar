@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -29,7 +29,7 @@ func (f *Folders) Remove(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return outcome.FolderResult(witabi.Unit{}, f.remove(ctx, space, model.FolderKey(key))), nil
+	return witresult.FolderResult(witabi.Unit{}, f.remove(ctx, space, model.FolderKey(key))), nil
 }
 
 func (f *Folders) remove(
@@ -45,7 +45,7 @@ func (f *Folders) remove(
 	if err != nil {
 		return fmt.Errorf(removeFailure, key, err)
 	}
-	if stored := wire.FindFolder(listed, key); stored != nil {
+	if stored := witconv.FindFolder(listed, key); stored != nil {
 		if err = f.permitRemoval(ctx, call, space, *stored); err != nil {
 			return err
 		}

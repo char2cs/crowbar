@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -47,7 +47,7 @@ func (e *invoker) enterWith(
 	wired wittypes.Context,
 	err error,
 ) {
-	wired, err = wire.Context(built)
+	wired, err = witconv.Context(built)
 	if err != nil {
 		return ctx, func() {}, wired, err
 	}
@@ -286,7 +286,7 @@ func (e *invoker) Slot(
 	}
 	wired := make([]wittypes.Context, 0, len(builts))
 	for _, built := range builts {
-		one, wireErr := wire.Context(built)
+		one, wireErr := witconv.Context(built)
 		if wireErr != nil {
 			return nil, wireErr
 		}

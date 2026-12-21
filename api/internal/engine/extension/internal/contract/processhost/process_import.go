@@ -8,8 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -53,9 +53,9 @@ func (p *ProcessImport) Run(
 ) {
 	proc, err := p.start(ctx, cmd)
 	if err != nil {
-		return outcome.BrokerFailed[witprocess.Child](err), nil
+		return witresult.BrokerFailed[witprocess.Child](err), nil
 	}
-	return outcome.Succeeded[witprocess.Child](processChild{proc: proc}), nil
+	return witresult.Succeeded[witprocess.Child](processChild{proc: proc}), nil
 }
 
 func (p *ProcessImport) Drain(

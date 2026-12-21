@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -26,8 +26,8 @@ func (t *Threads) Move(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	moved := t.move(ctx, thread.ID(id), model.FolderKey(folder), wire.Text(prepare), wire.Text(prepareValues))
-	return wire.ImportResult(witabi.Unit{}, moved), nil
+	moved := t.move(ctx, thread.ID(id), model.FolderKey(folder), witconv.Text(prepare), witconv.Text(prepareValues))
+	return witconv.ImportResult(witabi.Unit{}, moved), nil
 }
 
 func (t *Threads) move(

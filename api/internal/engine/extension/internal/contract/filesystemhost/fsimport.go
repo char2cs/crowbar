@@ -5,8 +5,8 @@ import (
 	"math"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -45,16 +45,16 @@ func (f *Fsimport) Read(
 ) {
 	scope, err := f.reading(ctx)
 	if err != nil {
-		return outcome.BrokerFailed[[]uint8](err), nil
+		return witresult.BrokerFailed[[]uint8](err), nil
 	}
 	if offset > math.MaxInt64 {
-		return outcome.BrokerFailed[[]uint8](fault.Invalid{Reason: offsetReason}), nil
+		return witresult.BrokerFailed[[]uint8](fault.Invalid{Reason: offsetReason}), nil
 	}
 	data, err := f.broker.Reader.Read(scope, path, int64(offset), int64(length))
 	if err != nil {
-		return outcome.BrokerFailed[[]uint8](err), nil
+		return witresult.BrokerFailed[[]uint8](err), nil
 	}
-	return outcome.Succeeded(data), nil
+	return witresult.Succeeded(data), nil
 }
 
 func (f *Fsimport) Write(
@@ -67,9 +67,9 @@ func (f *Fsimport) Write(
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return outcome.BrokerFailed[witabi.Unit](err), nil
+		return witresult.BrokerFailed[witabi.Unit](err), nil
 	}
-	return outcome.Unit(f.broker.Writer.Write(scope, path, data)), nil
+	return witresult.Unit(f.broker.Writer.Write(scope, path, data)), nil
 }
 
 func (f *Fsimport) List(
@@ -81,17 +81,17 @@ func (f *Fsimport) List(
 ) {
 	scope, err := f.reading(ctx)
 	if err != nil {
-		return outcome.BrokerFailed[[]witfs.Entry](err), nil
+		return witresult.BrokerFailed[[]witfs.Entry](err), nil
 	}
 	entries, err := f.broker.Reader.List(scope, path)
 	if err != nil {
-		return outcome.BrokerFailed[[]witfs.Entry](err), nil
+		return witresult.BrokerFailed[[]witfs.Entry](err), nil
 	}
 	wired := make([]witfs.Entry, 0, len(entries))
 	for _, entry := range entries {
 		wired = append(wired, wireEntry(entry))
 	}
-	return outcome.Succeeded(wired), nil
+	return witresult.Succeeded(wired), nil
 }
 
 func (f *Fsimport) Stat(
@@ -103,13 +103,13 @@ func (f *Fsimport) Stat(
 ) {
 	scope, err := f.reading(ctx)
 	if err != nil {
-		return outcome.BrokerFailed[witfs.Entry](err), nil
+		return witresult.BrokerFailed[witfs.Entry](err), nil
 	}
 	entry, err := f.broker.Reader.Stat(scope, path)
 	if err != nil {
-		return outcome.BrokerFailed[witfs.Entry](err), nil
+		return witresult.BrokerFailed[witfs.Entry](err), nil
 	}
-	return outcome.Succeeded(wireEntry(entry)), nil
+	return witresult.Succeeded(wireEntry(entry)), nil
 }
 
 func (f *Fsimport) Remove(
@@ -122,9 +122,9 @@ func (f *Fsimport) Remove(
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return outcome.BrokerFailed[witabi.Unit](err), nil
+		return witresult.BrokerFailed[witabi.Unit](err), nil
 	}
-	return outcome.Unit(f.broker.Remover.Remove(scope, path, brokerDepth(depth))), nil
+	return witresult.Unit(f.broker.Remover.Remove(scope, path, brokerDepth(depth))), nil
 }
 
 func (f *Fsimport) Rename(
@@ -137,9 +137,9 @@ func (f *Fsimport) Rename(
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return outcome.BrokerFailed[witabi.Unit](err), nil
+		return witresult.BrokerFailed[witabi.Unit](err), nil
 	}
-	return outcome.Unit(f.broker.Writer.Rename(scope, from, to)), nil
+	return witresult.Unit(f.broker.Writer.Rename(scope, from, to)), nil
 }
 
 func (f *Fsimport) Mkdir(
@@ -151,9 +151,9 @@ func (f *Fsimport) Mkdir(
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return outcome.BrokerFailed[witabi.Unit](err), nil
+		return witresult.BrokerFailed[witabi.Unit](err), nil
 	}
-	return outcome.Unit(f.broker.Writer.Mkdir(scope, path)), nil
+	return witresult.Unit(f.broker.Writer.Mkdir(scope, path)), nil
 }
 
 func (f *Fsimport) reading(

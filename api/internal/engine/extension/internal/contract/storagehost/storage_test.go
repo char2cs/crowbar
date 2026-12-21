@@ -15,13 +15,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/confighost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/valuehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witcalls "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/calls"
@@ -216,7 +216,7 @@ func TestImportsFillTheRuntimeHost(t *testing.T) {
 
 	host := wit.Imports{
 		Storage:     newStorage(memory),
-		Settings:    valuehost.NewSettings(owner, &fakeSettings{}),
+		Settings:    confighost.NewSettings(owner, &fakeSettings{}),
 		Events:      newEvents(&recordedFacts{}, &steppingClock{now: epoch()}),
 		Calls:       newCalls(owner, table),
 		Log:         newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, &recordedStatus{}),

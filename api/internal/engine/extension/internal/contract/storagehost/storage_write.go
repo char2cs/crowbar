@@ -3,7 +3,7 @@ package storagehost
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -18,7 +18,7 @@ func (s *Storage) Set(
 	err error,
 ) {
 	revision, writeErr := s.set(ctx, key, value, ifRevision)
-	return outcome.Settled2(revision, writeErr), nil
+	return witresult.Settled2(revision, writeErr), nil
 }
 
 func (s *Storage) set(
@@ -51,7 +51,7 @@ func (s *Storage) Delete(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return outcome.SettledUnit(s.remove(ctx, key, ifRevision)), nil
+	return witresult.SettledUnit(s.remove(ctx, key, ifRevision)), nil
 }
 
 func (s *Storage) remove(
