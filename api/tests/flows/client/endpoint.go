@@ -82,19 +82,6 @@ func (e Endpoint) trustedRoots() (
 	return pool, nil
 }
 
-type failedTransport struct {
-	err error
-}
-
-func (f failedTransport) RoundTrip(
-	*http.Request,
-) (
-	*http.Response,
-	error,
-) {
-	return nil, f.err
-}
-
 func IsUnixAddress(
 	address string,
 ) bool {
