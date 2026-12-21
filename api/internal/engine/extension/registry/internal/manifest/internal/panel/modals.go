@@ -2,8 +2,8 @@ package panel
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/action"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/file"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
 
@@ -25,7 +25,7 @@ func CheckModals(parsed document.Manifest) error {
 	if contributes.SettingsPage == "" {
 		return nil
 	}
-	return file.RequireEntry(parsed, refuse.Member(refuse.KeyContrib, "settings-page"), contributes.SettingsPage)
+	return check.RequireEntry(parsed, refuse.Member(refuse.KeyContrib, "settings-page"), contributes.SettingsPage)
 }
 
 func validateModalList(
@@ -59,7 +59,7 @@ func validateModal(
 	if err = refuse.Names(refuse.Member(key, "params"), modal.Params, forFolder, forThread, action.WhenSpace); err != nil {
 		return err
 	}
-	return file.RequireEntry(parsed, refuse.Member(key, "entry"), modal.Entry)
+	return check.RequireEntry(parsed, refuse.Member(key, "entry"), modal.Entry)
 }
 
 func validateRenderers(
@@ -85,5 +85,5 @@ func validateRenderer(
 	if err := refuse.Fields(refuse.Required{Key: refuse.Member(key, "lang"), Value: renderer.Lang}); err != nil {
 		return err
 	}
-	return file.RequireEntry(parsed, refuse.Member(key, "entry"), renderer.Entry)
+	return check.RequireEntry(parsed, refuse.Member(key, "entry"), renderer.Entry)
 }

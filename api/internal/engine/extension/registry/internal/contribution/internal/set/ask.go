@@ -1,11 +1,11 @@
-package ask
+package set
 
 import (
 	"maps"
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/convert"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
@@ -13,19 +13,19 @@ import (
 
 const versionSeparator = "@"
 
-func From(
+func Ask(
 	parsed manifest.Manifest,
 	sources []tool.Source,
 ) grant.Ask {
 	declared := parsed.Grants
-	capabilities := convert.Each(slices.Sorted(maps.Keys(declared.Process)), grant.Process)
-	capabilities = append(capabilities, convert.Each(declared.Net, grant.Net)...)
+	capabilities := check.Each(slices.Sorted(maps.Keys(declared.Process)), grant.Process)
+	capabilities = append(capabilities, check.Each(declared.Net, grant.Net)...)
 	capabilities = append(capabilities, flagCapabilities(declared)...)
-	capabilities = append(capabilities, convert.Each(parsed.Uses, useCapability)...)
+	capabilities = append(capabilities, check.Each(parsed.Uses, useCapability)...)
 	return grant.Ask{
 		Capabilities: capabilities,
 		Templates:    templates(declared.Process),
-		Tools:        convert.Each(sources, grantTool),
+		Tools:        check.Each(sources, grantTool),
 	}
 }
 

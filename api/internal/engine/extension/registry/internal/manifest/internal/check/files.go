@@ -1,4 +1,4 @@
-package file
+package check
 
 import (
 	"maps"
@@ -6,13 +6,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
 
 const (
-	Filename          = "crowbar.extension.yaml"
 	ParentSegment     = ".."
 	SchemaSuffix      = ".schema.json"
 	reasonSafePath    = "must be a relative path inside the package"
@@ -24,7 +22,7 @@ const (
 	entrySeparator    = "#"
 )
 
-func Check(parsed document.Manifest) error {
+func Files(parsed document.Manifest) error {
 	for _, name := range slices.Sorted(maps.Keys(parsed.Files)) {
 		if err := validateListedFile(name, parsed.Files[name]); err != nil {
 			return err
@@ -38,13 +36,13 @@ func validateListedFile(
 	digest string,
 ) error {
 	key := refuse.Member(refuse.KeyFiles, name)
-	if name == Filename {
+	if name == Name {
 		return refuse.Reject(key, reasonManifestRef)
 	}
 	if !IsSafePath(name) {
 		return refuse.Reject(key, reasonSafePath)
 	}
-	if !charset.IsDigest(digest) {
+	if !IsDigest(digest) {
 		return refuse.Reject(key, reasonDigest)
 	}
 	return nil

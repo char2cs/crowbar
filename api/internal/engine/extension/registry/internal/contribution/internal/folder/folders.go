@@ -1,7 +1,7 @@
 package folder
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/convert"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
 
@@ -20,7 +20,7 @@ func From(
 		Owner:       declared.Owner,
 		Rename:      declared.Rename,
 		Icon:        declared.Icon,
-		IconSources: convert.Each(declared.IconSources, iconSourceFrom),
+		IconSources: check.Each(declared.IconSources, iconSourceFrom),
 		Remove:      declared.Remove,
 	}
 }

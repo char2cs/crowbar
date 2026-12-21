@@ -1,7 +1,7 @@
 package action
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
@@ -27,7 +27,7 @@ func validateCommand(
 	key string,
 	command document.Command,
 ) error {
-	if !charset.IsToken(command.ID) {
+	if !check.IsToken(command.ID) {
 		return refuse.Reject(refuse.Member(key, "id"), refuse.ReasonToken)
 	}
 	if err := refuse.Fields(refuse.Required{Key: refuse.Member(key, "title"), Value: command.Title}); err != nil {

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 )
 
 const (
@@ -42,7 +42,7 @@ func parseNumber(text string) (
 	number int,
 	ok bool,
 ) {
-	if !charset.IsDigits(text) {
+	if !check.IsDigits(text) {
 		return 0, false
 	}
 	number, err := strconv.Atoi(text)

@@ -1,7 +1,7 @@
 package action
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
@@ -37,7 +37,7 @@ func validateHandlers(
 	handlers []string,
 ) error {
 	for _, handler := range handlers {
-		if !charset.IsToken(handler) {
+		if !check.IsToken(handler) {
 			return refuse.Reject(key, refuse.ReasonToken)
 		}
 	}

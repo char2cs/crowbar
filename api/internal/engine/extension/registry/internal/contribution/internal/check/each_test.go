@@ -1,4 +1,4 @@
-package convert_test
+package check_test
 
 import (
 	"strconv"
@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/convert"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
 )
 
 func TestEach(t *testing.T) {
@@ -21,7 +21,7 @@ func TestEach(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, convert.Each(tt.items, strconv.Itoa))
+			assert.Equal(t, tt.want, check.Each(tt.items, strconv.Itoa))
 		})
 	}
 }

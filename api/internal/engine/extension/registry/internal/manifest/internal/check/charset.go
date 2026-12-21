@@ -1,4 +1,4 @@
-package charset
+package check
 
 import (
 	"strings"

@@ -6,18 +6,17 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/ask"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/capability"
 )
 
 func TestWantedIsSortedAndUnique(t *testing.T) {
 	tests := []struct {
 		name string
 		ask  ask.Request
-		want []capability.Permission
+		want []ask.Permission
 	}{
 		{"none", ask.Request{}, nil},
-		{"sorted", ask.Request{Capabilities: []capability.Permission{capability.Secret, capability.MCP}}, []capability.Permission{capability.MCP, capability.Secret}},
-		{"repeated", ask.Request{Capabilities: []capability.Permission{capability.MCP, capability.MCP}}, []capability.Permission{capability.MCP}},
+		{"sorted", ask.Request{Capabilities: []ask.Permission{ask.Secret, ask.MCP}}, []ask.Permission{ask.MCP, ask.Secret}},
+		{"repeated", ask.Request{Capabilities: []ask.Permission{ask.MCP, ask.MCP}}, []ask.Permission{ask.MCP}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

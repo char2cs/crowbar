@@ -3,7 +3,7 @@ package action
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
@@ -38,7 +38,7 @@ func validateAction(
 	key string,
 	action document.Action,
 ) error {
-	if !charset.IsToken(action.ID) {
+	if !check.IsToken(action.ID) {
 		return refuse.Reject(refuse.Member(key, "id"), refuse.ReasonToken)
 	}
 	if err := validateActionEnums(key, action); err != nil {

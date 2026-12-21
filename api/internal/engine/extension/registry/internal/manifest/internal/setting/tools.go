@@ -4,9 +4,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/file"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
 
@@ -41,7 +40,7 @@ func validateTool(
 	key string,
 	tool document.Tool,
 ) error {
-	if !charset.IsIdentifier(tool.Name, toolJoiner) {
+	if !check.IsIdentifier(tool.Name, toolJoiner) {
 		return refuse.Reject(refuse.Member(key, "name"), reasonToolName)
 	}
 	if len(parsed.ID)+len(tool.Name) > ceiling.MaxToolIDLength {
@@ -59,10 +58,10 @@ func validateToolSchema(
 	schema string,
 ) error {
 	name, isTool := strings.CutPrefix(schema, toolsDir)
-	stem, isSchema := strings.CutSuffix(name, file.SchemaSuffix)
+	stem, isSchema := strings.CutSuffix(name, check.SchemaSuffix)
 	wellFormed := isTool && isSchema && stem != ""
-	if !wellFormed || !file.IsSafePath(schema) {
-		return refuse.Rejectf(key, reasonToolSchema, toolsDir, file.SchemaSuffix)
+	if !wellFormed || !check.IsSafePath(schema) {
+		return refuse.Rejectf(key, reasonToolSchema, toolsDir, check.SchemaSuffix)
 	}
-	return file.RequireFile(parsed, key, schema)
+	return check.RequireFile(parsed, key, schema)
 }

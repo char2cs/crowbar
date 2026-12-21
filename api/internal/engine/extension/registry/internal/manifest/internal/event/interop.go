@@ -3,9 +3,8 @@ package event
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/file"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/identity"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/world"
@@ -54,12 +53,12 @@ func isInterfaceRef(reference string) bool {
 		return false
 	}
 	pkg, iface, found := strings.Cut(rest, interfaceSeparator)
-	return found && charset.IsIdentifier(namespace, identity.IDJoiner) && charset.IsIdentifier(pkg, identity.IDJoiner) && charset.IsIdentifier(iface, identity.IDJoiner)
+	return found && check.IsIdentifier(namespace, identity.IDJoiner) && check.IsIdentifier(pkg, identity.IDJoiner) && check.IsIdentifier(iface, identity.IDJoiner)
 }
 
 func requireInterfaceFiles(parsed document.Manifest) error {
 	for _, provided := range parsed.Provides {
-		if err := file.RequireFile(parsed, refuse.KeyProvides, InterfaceFile(provided)); err != nil {
+		if err := check.RequireFile(parsed, refuse.KeyProvides, InterfaceFile(provided)); err != nil {
 			return err
 		}
 	}

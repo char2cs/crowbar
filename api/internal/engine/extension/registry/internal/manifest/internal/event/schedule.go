@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
@@ -30,7 +30,7 @@ func validateEntry(
 	key string,
 	entry document.ScheduleEntry,
 ) error {
-	if !charset.IsToken(entry.ID) {
+	if !check.IsToken(entry.ID) {
 		return refuse.Reject(refuse.Member(key, "id"), refuse.ReasonToken)
 	}
 	if err := refuse.OneOf(refuse.Member(key, "while"), entry.While, whileSpaceOpen); err != nil {

@@ -2,8 +2,8 @@ package panel
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/action"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/file"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
 
@@ -54,7 +54,7 @@ func validateTab(
 	if err = refuse.OneOf(refuse.Member(key, "when"), tab.When, forThread, forFolder, whenAny); err != nil {
 		return err
 	}
-	return file.RequireEntry(parsed, refuse.Member(key, "entry"), tab.Entry)
+	return check.RequireEntry(parsed, refuse.Member(key, "entry"), tab.Entry)
 }
 
 func validateViews(
@@ -90,7 +90,7 @@ func validateView(
 	if err := refuse.OneOf(refuse.Member(key, "for"), view.For, forFolder, forThread); err != nil {
 		return err
 	}
-	return file.RequireEntry(parsed, refuse.Member(key, "entry"), view.Entry)
+	return check.RequireEntry(parsed, refuse.Member(key, "entry"), view.Entry)
 }
 
 func validateSidebars(
@@ -119,5 +119,5 @@ func validateSidebar(
 	if err != nil {
 		return err
 	}
-	return file.RequireEntry(parsed, refuse.Member(key, "entry"), sidebar.Entry)
+	return check.RequireEntry(parsed, refuse.Member(key, "entry"), sidebar.Entry)
 }

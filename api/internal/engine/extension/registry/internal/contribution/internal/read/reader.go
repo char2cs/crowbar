@@ -4,8 +4,7 @@ import (
 	"maps"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/ask"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/convert"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/set"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
@@ -49,12 +48,12 @@ func (r *Reader) Read(
 	if err != nil {
 		return Offer{}, grant.Ask{}, 0, err
 	}
-	declared = ask.From(parsed, sources)
+	declared = set.Ask(parsed, sources)
 	offer = Offer{
 		ID:        unpacked.ID,
 		Entry:     set.Entry{ID: parsed.ID, Name: parsed.Name, Author: parsed.Author, Description: parsed.Description, Contributions: set.From(parsed)},
 		Provides:  provides,
-		Uses:      convert.Each(parsed.Uses, used),
+		Uses:      check.Each(parsed.Uses, used),
 		Tools:     sources,
 		Templates: maps.Clone(declared.Templates),
 		Emits:     emits,

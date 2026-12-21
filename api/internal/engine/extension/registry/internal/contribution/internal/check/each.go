@@ -1,4 +1,4 @@
-package convert
+package check
 
 func Each[T, U any](
 	items []T,

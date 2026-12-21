@@ -2,10 +2,9 @@ package manifest
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/action"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/event"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/file"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/identity"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/panel"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/setting"
@@ -15,9 +14,9 @@ func validate(parsed document.Manifest) error {
 	checks := []func(document.Manifest) error{
 		identity.Check,
 		identity.CheckWorld,
-		file.Check,
+		check.Files,
 		identity.CheckLimits,
-		grant.Check,
+		check.Grants,
 		action.CheckFolders,
 		action.CheckDeclared,
 		action.CheckActions,

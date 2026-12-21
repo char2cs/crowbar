@@ -1,13 +1,11 @@
-package grant
+package check
 
 import (
 	"maps"
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/file"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
 
@@ -23,7 +21,7 @@ const (
 	currentDir      = "."
 )
 
-func Check(parsed document.Manifest) error {
+func Grants(parsed document.Manifest) error {
 	grants := parsed.Grants
 	for _, name := range slices.Sorted(maps.Keys(grants.Process)) {
 		if err := validateTemplate(name, grants.Process[name]); err != nil {
@@ -38,7 +36,7 @@ func validateTemplate(
 	template document.ProcessTemplate,
 ) error {
 	key := refuse.Member(refuse.Member(refuse.KeyGrants, document.GrantProcess), name)
-	if !charset.IsToken(name) {
+	if !IsToken(name) {
 		return refuse.Reject(key, refuse.ReasonToken)
 	}
 	if !isBareProgram(template.Program) {
@@ -63,7 +61,7 @@ func validateTemplateLists(
 		}
 	}
 	for _, variable := range template.Env {
-		if !charset.IsEnvName(variable) {
+		if !IsEnvName(variable) {
 			return refuse.Rejectf(refuse.Member(key, "env"), reasonEnvName, variable)
 		}
 	}
@@ -71,7 +69,7 @@ func validateTemplateLists(
 }
 
 func isBareProgram(program string) bool {
-	if slices.Contains([]string{"", currentDir, file.ParentSegment}, program) {
+	if slices.Contains([]string{"", currentDir, ParentSegment}, program) {
 		return false
 	}
 	return !strings.ContainsAny(program, pathSeparators) && strings.TrimSpace(program) == program
@@ -83,7 +81,7 @@ func validateNet(hosts []string) error {
 		return refuse.Reject(key, reasonNoHosts)
 	}
 	for _, host := range hosts {
-		if !charset.IsHost(host) {
+		if !IsHost(host) {
 			return refuse.Rejectf(key, reasonHost, host)
 		}
 	}

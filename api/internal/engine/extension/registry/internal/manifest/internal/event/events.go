@@ -3,9 +3,8 @@ package event
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/file"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
 
@@ -51,10 +50,10 @@ func validateEmits(
 	prefix := parsed.ID + "."
 	for _, name := range parsed.Events.Emit {
 		event, owned := strings.CutPrefix(name, prefix)
-		if !owned || !charset.IsToken(event) {
+		if !owned || !check.IsToken(event) {
 			return refuse.Rejectf(key, reasonEmitName, prefix)
 		}
-		if err := file.RequireFile(parsed, key, eventsDir+event+file.SchemaSuffix); err != nil {
+		if err := check.RequireFile(parsed, key, eventsDir+event+check.SchemaSuffix); err != nil {
 			return err
 		}
 	}

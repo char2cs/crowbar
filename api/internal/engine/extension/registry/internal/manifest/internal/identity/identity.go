@@ -3,7 +3,7 @@ package identity
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/world"
@@ -23,7 +23,7 @@ func Check(parsed document.Manifest) error {
 	if parsed.Manifest != world.SupportedManifest {
 		return refuse.Rejectf(refuse.KeyManifest, reasonSchema, world.SupportedManifest)
 	}
-	if !charset.IsIdentifier(parsed.ID, IDJoiner) {
+	if !check.IsIdentifier(parsed.ID, IDJoiner) {
 		return refuse.Reject(refuse.KeyID, reasonIdentity)
 	}
 	if err := refuse.Fields(

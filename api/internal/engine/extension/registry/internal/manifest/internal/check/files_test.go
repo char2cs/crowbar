@@ -1,4 +1,4 @@
-package file_test
+package check_test
 
 import (
 	"os"
@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/file"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
 
@@ -36,14 +36,14 @@ func requireRejected(
 	assert.Contains(t, bad.Key, key)
 }
 
-func TestCheck(t *testing.T) {
+func TestFiles(t *testing.T) {
 	tests := []struct {
 		name   string
 		change func(*document.Manifest)
 		key    string
 	}{
 		{"valid", func(*document.Manifest) {}, ""},
-		{"lists the manifest itself", func(m *document.Manifest) { m.Files[file.Filename] = m.Files["extension.wasm"] }, "files"},
+		{"lists the manifest itself", func(m *document.Manifest) { m.Files[check.Name] = m.Files["extension.wasm"] }, "files"},
 		{"unsafe path", func(m *document.Manifest) { m.Files["../x"] = m.Files["extension.wasm"] }, "files"},
 		{"bad digest", func(m *document.Manifest) { m.Files["extension.wasm"] = "xyz" }, "files.extension.wasm"},
 	}
@@ -52,7 +52,7 @@ func TestCheck(t *testing.T) {
 			parsed := valid(t)
 			tt.change(&parsed)
 
-			err := file.Check(parsed)
+			err := check.Files(parsed)
 
 			if tt.key == "" {
 				require.NoError(t, err)
@@ -79,7 +79,7 @@ func TestIsSafePath(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, file.IsSafePath(tt.path))
+			assert.Equal(t, tt.want, check.IsSafePath(tt.path))
 		})
 	}
 }
@@ -87,8 +87,8 @@ func TestIsSafePath(t *testing.T) {
 func TestRequireFile(t *testing.T) {
 	parsed := valid(t)
 
-	require.NoError(t, file.RequireFile(parsed, "k", "extension.wasm"))
-	requireRejected(t, file.RequireFile(parsed, "k", "missing"), "k")
+	require.NoError(t, check.RequireFile(parsed, "k", "extension.wasm"))
+	requireRejected(t, check.RequireFile(parsed, "k", "missing"), "k")
 }
 
 func TestRequireEntry(t *testing.T) {
@@ -108,7 +108,7 @@ func TestRequireEntry(t *testing.T) {
 			parsed := valid(t)
 			parsed.UI = tt.ui
 
-			err := file.RequireEntry(parsed, "k", tt.entry)
+			err := check.RequireEntry(parsed, "k", tt.entry)
 
 			if tt.key == "" {
 				require.NoError(t, err)

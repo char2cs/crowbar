@@ -1,4 +1,4 @@
-package activation
+package grant
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
