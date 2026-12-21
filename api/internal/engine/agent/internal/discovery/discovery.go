@@ -37,7 +37,7 @@ func New(
 	prober ModelProber,
 	fetch ManifestFetch,
 ) Discovery {
-	return modelcatalog.New(prober, prober.MapManifestDoc, fetch.Policy)
+	return modelcatalog.New(prober, fetch.Policy)
 }
 
 func NewInventory(

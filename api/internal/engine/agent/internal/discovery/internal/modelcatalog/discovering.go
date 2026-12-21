@@ -28,29 +28,26 @@ const (
 )
 
 type discovering struct {
-	mu          sync.Mutex
-	entries     map[string]entry
-	slots       chan struct{}
-	prober      Prober
-	mapManifest ManifestMapper
-	policy      PolicySource
-	quit        chan struct{}
-	inflight    sync.WaitGroup
-	closed      bool
+	mu       sync.Mutex
+	entries  map[string]entry
+	slots    chan struct{}
+	prober   Prober
+	policy   PolicySource
+	quit     chan struct{}
+	inflight sync.WaitGroup
+	closed   bool
 }
 
 func New(
 	prober Prober,
-	mapManifest ManifestMapper,
 	policy PolicySource,
 ) lookup.Discovery {
 	c := &discovering{
-		entries:     map[string]entry{},
-		slots:       make(chan struct{}, maxConcurrentProbes),
-		prober:      prober,
-		mapManifest: mapManifest,
-		policy:      policy,
-		quit:        make(chan struct{}),
+		entries: map[string]entry{},
+		slots:   make(chan struct{}, maxConcurrentProbes),
+		prober:  prober,
+		policy:  policy,
+		quit:    make(chan struct{}),
 	}
 	return lookup.Discovery{ModelLookup: c, EffortLookup: c, Lifecycle: c}
 }
@@ -181,7 +178,7 @@ func (c *discovering) seedManifestFromEmbedded(
 	if !ok {
 		return
 	}
-	c.store(d.ID, c.mapManifest(doc, d), "")
+	c.store(d.ID, c.prober.MapManifestDoc(doc, d), "")
 }
 
 func (c *discovering) resolved(id string) bool {

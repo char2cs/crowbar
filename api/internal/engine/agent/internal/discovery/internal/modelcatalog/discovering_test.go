@@ -86,6 +86,19 @@ func embeddedMapping(
 type funcProber struct {
 	models   probeModelsFunc
 	manifest probeManifestFunc
+	mapping  mapManifestFunc
+}
+
+type mapManifestFunc func(
+	manifest.Doc,
+	*descriptor.Descriptor,
+) []modelshape.Shape
+
+func (p funcProber) MapManifestDoc(
+	doc manifest.Doc,
+	d *descriptor.Descriptor,
+) []modelshape.Shape {
+	return p.mapping(doc, d)
 }
 
 func (p funcProber) Fingerprint(
@@ -120,8 +133,7 @@ func (p funcProber) ProbeManifest(
 
 func newCatalog(probeModels probeModelsFunc) lookup.Discovery {
 	return modelcatalog.New(
-		funcProber{models: probeModels, manifest: noManifest},
-		noMapping,
+		funcProber{models: probeModels, manifest: noManifest, mapping: noMapping},
 		func(context.Context) manifest.Policy { return manifest.FetchOff },
 	)
 }
@@ -206,8 +218,7 @@ func TestDiscovering_RefreshManifestSeedsTheEmbeddedCopy(t *testing.T) {
 		return []modelshape.Shape{{ID: "remote"}}, nil
 	}
 	d := modelcatalog.New(
-		funcProber{models: twoModels, manifest: remote},
-		embeddedMapping,
+		funcProber{models: twoModels, manifest: remote, mapping: embeddedMapping},
 		func(context.Context) manifest.Policy { return manifest.FetchOn },
 	)
 	manifestDescriptor := &descriptor.Descriptor{
@@ -353,13 +364,12 @@ func TestDiscovering_RefreshManifestWithTheSwitchOffSeedsOnlyTheEmbeddedCopy(t *
 			got = policy
 			calls.Done()
 			return []modelshape.Shape{{ID: "bundled"}}, nil
-		}},
-		func(
+		}, mapping: func(
 			manifest.Doc,
 			*descriptor.Descriptor,
 		) []modelshape.Shape {
 			return []modelshape.Shape{{ID: "bundled"}}
-		},
+		}},
 		func(context.Context) manifest.Policy { return manifest.FetchOff },
 	)
 	desc := &descriptor.Descriptor{

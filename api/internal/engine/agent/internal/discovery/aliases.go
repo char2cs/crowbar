@@ -3,15 +3,17 @@ package discovery
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/manifestfetch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelcatalog"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelcatalog/inventory"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelcatalog/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelprobe"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/slashprobe"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/modelshape"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 )
 
-type Discovery = modelcatalog.Discovery
+type Discovery = lookup.Discovery
 
-type Inventory = modelcatalog.Inventory
+type Inventory = inventory.Inventory
 
 type ManifestFetch = manifestfetch.Fetch
 
