@@ -1,4 +1,4 @@
-.PHONY: check-tools wit-artifact extkit-artifact pane-sdk-artifact engine fetch bindings vet-handwritten no-reflect-json wasm-test test verify build ui ui-lock ui-lock-verify pack extkit clean
+.PHONY: check-tools wit-artifact extkit-artifact pane-sdk-artifact engine fetch bindings vet-handwritten no-reflect-json test-lists wasm-test test verify build ui ui-lock ui-lock-verify pack extkit clean
 
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
@@ -38,6 +38,7 @@ WASM_TARGET := $(WORK)/wasip1-node.json
 WASM_RUNNER := $(CURDIR)/report/wasm-runner.mjs
 WASM_PACKAGES := branchimport branchimport/plan branchout/cutting branchout/notice branchout/rename change change/blocker change/folder change/payload cli decorate decorate/mark diff/arg diff/cache diff/commit diff/hunk diff/scan diff/tree discard discard/fault discard/plan discard/request discard/risk discard/value folder folder/failure folder/owner folder/repo forge forge/avatar forge/cache forge/check forge/double forge/fault forge/identity forge/kind forge/provider forge/pull forge/run forge/tile guest/... ignore/... integrate/... lock/... merge merge/internal/fake/check merge/internal/fake/logger merge/internal/fake/script merge/internal/settle migrate/... repoimport/... review/... schedule/... side/fault side/source status/porcelain tool/... worktree/fault
 WASM_GITLESS_PACKAGES := branchout diff provision/... search/...
+NATIVE_PACKAGES := app/... merge/audit merge/move merge/save merge/internal/fault merge/internal/join merge/internal/runner merge/internal/fake/fixture side status worktree
 WASM_GITLESS_TESTS := Codec
 WASM_APP_TESTS := ^TestRetryDispatchesOnTheKindOfTheRetryState$$
 PACKAGES := $(WORK)/package
@@ -78,6 +79,18 @@ vet-handwritten: bindings
 no-reflect-json:
 	! grep -rln '"encoding/json"' --include='*.go' --exclude='*_test.go' --exclude='json_decode.go' --exclude-dir=$(notdir $(BINDINGS)) internal
 
+test-lists:
+	@for dir in $$(find internal -name '*_test.go' -printf '%h\n' | sort -u | sed 's|^internal/||' | grep -Ev '^(wire|fake|host|bindings)(/|$$)'); do \
+		hits=0; \
+		for entry in $(WASM_PACKAGES) $(WASM_GITLESS_PACKAGES) $(NATIVE_PACKAGES); do \
+			case "$$entry" in \
+				*/...) base=$${entry%/...}; if [ "$$dir" = "$$base" ] || [ "$${dir#$$base/}" != "$$dir" ]; then hits=$$((hits+1)); fi ;; \
+				*) if [ "$$dir" = "$$entry" ]; then hits=$$((hits+1)); fi ;; \
+			esac; \
+		done; \
+		[ "$$hits" -eq 1 ] || { echo "test-lists: internal/$$dir is in $$hits test lists, want 1"; exit 1; }; \
+	done
+
 wasm-test: bindings
 	mkdir -p $(WORK)
 	printf '{"inherits":["wasip1"],"emulator":"node --no-warnings $(WASM_RUNNER) {tmpDir} {}"}\n' >$(WASM_TARGET)
@@ -89,7 +102,7 @@ wasm-test: bindings
 test: bindings
 	go test -race -count=1 ./...
 
-verify: vet-handwritten no-reflect-json test wasm-test
+verify: vet-handwritten no-reflect-json test-lists test wasm-test
 
 build: bindings
 	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo build -target=wasip2 -no-debug -wit-package $(WORK)/wit -wit-world $(BUILD_WORLD) -o $(WORK)/extension.wasm .

@@ -10,14 +10,7 @@ const wasi = new WASI({
   preopens: { "/tmp": tmpDir, "/ext": fileURLToPath(new URL("..", import.meta.url)) },
   returnOnExit: true,
 });
-const module = await WebAssembly.compile(await readFile(binary));
-const imports = { wasi_snapshot_preview1: wasi.wasiImport };
-for (const { module: name, name: member, kind } of WebAssembly.Module.imports(module)) {
-  if (name === "wasi_snapshot_preview1" || kind !== "function") continue;
-  imports[name] ??= {};
-  imports[name][member] = () => {
-    throw new Error(`host import ${name}.${member} is not available in the test runner`);
-  };
-}
-const instance = await WebAssembly.instantiate(module, imports);
+const { instance } = await WebAssembly.instantiate(await readFile(binary), {
+  wasi_snapshot_preview1: wasi.wasiImport,
+});
 process.exitCode = wasi.start(instance);
