@@ -2,9 +2,10 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	promptanswer "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/target"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
 )
@@ -14,7 +15,7 @@ type promptStages struct {
 	answer           *promptanswer.Responder
 	termwaitAnswer   *termwait.Answerer
 	termwaitCommands *termwait.Commands
-	revive           *revive.Launcher[delivery.Plan]
+	revive           *revive.Launcher[modeldelivery.Plan[*mapping.AliasDescriptor]]
 }
 
 func newPromptStages(

@@ -3,15 +3,17 @@ package relay
 import (
 	"context"
 
-	modelsubmission "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 )
 
 type Sender interface {
 	Send(
 		ctx context.Context,
-		sending Request,
+		sending submission.Request[*mapping.AliasDescriptor],
 	) (
-		submission modelsubmission.Submission,
+		sent submission.Submission,
 		handled bool,
 		err error,
 	)

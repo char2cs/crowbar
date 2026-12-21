@@ -16,5 +16,5 @@ type Deps struct {
 	FreshSteps  func(d *mapping.AliasDescriptor) ([]spawn.Step, bool)
 	ResumeSteps func(d *mapping.AliasDescriptor) ([]spawn.Step, bool)
 	ResumeArg   func(d *mapping.AliasDescriptor) (string, bool)
-	Handoff     *Handoff
+	Handoff     Handoff
 }

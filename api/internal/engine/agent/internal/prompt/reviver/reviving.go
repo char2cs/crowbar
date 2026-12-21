@@ -59,5 +59,5 @@ func (r *reviving) Launch(
 	error,
 ) {
 	planned.Selection = selection
-	return r.deps.Launch(ctx, held, Request{Record: record, ID: requestID, Text: text}, planned)
+	return r.deps.Launch(ctx, held, submission.Request[*mapping.AliasDescriptor]{Record: record, ID: requestID, Text: text}, planned)
 }

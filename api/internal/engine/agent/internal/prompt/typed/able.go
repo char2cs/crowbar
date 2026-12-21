@@ -14,7 +14,7 @@ import (
 
 func requireTypeable(
 	st ledger.State,
-	sending Request,
+	sending submission.Request[*mapping.AliasDescriptor],
 	write []byte,
 ) error {
 	typing, _ := composer.Typing(sending.Target.Descriptor)

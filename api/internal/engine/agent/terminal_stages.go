@@ -7,7 +7,7 @@ import (
 
 type terminalStages struct {
 	bracketedPaste halt.StopBracketedPaste
-	screens        *typed.Screens
+	screens        typed.Screens
 }
 
 func newTerminalStages(

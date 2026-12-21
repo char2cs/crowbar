@@ -18,7 +18,7 @@ import (
 )
 
 type Prompt struct {
-	sender    *sender.Sender
+	sender    sender.Sender
 	switcher  switcher.Switcher
 	selector  staged.Selector
 	retractor retractor.Retractor
@@ -128,7 +128,7 @@ func New(
 
 func newSelector(
 	deps Deps,
-	pending *guard.Guard,
+	pending guard.Guard,
 ) staged.Selector {
 	return staged.New(staged.Deps{
 		Holds:            deps.Holds,
@@ -144,8 +144,8 @@ func newSelector(
 
 func newReviver(
 	deps Deps,
-	pending *guard.Guard,
-	resolver *delivery.Resolver,
+	pending guard.Guard,
+	resolver delivery.Resolver,
 	carrying *carrier.Carrier,
 ) reviver.Reviver {
 	return reviver.New(reviver.Deps{
@@ -175,7 +175,7 @@ func newRetractor(
 func newSwitcher(
 	deps Deps,
 	selector staged.Selector,
-	sending *sender.Sender,
+	sending sender.Sender,
 	reviving reviver.Reviver,
 ) switcher.Switcher {
 	return switcher.New(switcher.Deps{

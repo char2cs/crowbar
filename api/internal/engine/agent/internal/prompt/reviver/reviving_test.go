@@ -22,7 +22,7 @@ type revival struct {
 	disabled error
 	busy     error
 	resolved []string
-	launched []reviver.Request
+	launched []submission.Request[*mapping.AliasDescriptor]
 	chosen   *selection.Chat
 }
 
@@ -59,7 +59,7 @@ func (r *revival) reviver() reviver.Reviver {
 		Launch: func(
 			_ context.Context,
 			_ lease.Hold,
-			sending reviver.Request,
+			sending submission.Request[*mapping.AliasDescriptor],
 			planned delivery.Plan[*mapping.AliasDescriptor],
 		) (
 			submission.Submission,

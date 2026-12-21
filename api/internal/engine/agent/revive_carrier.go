@@ -3,10 +3,11 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
-	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
+	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
@@ -24,7 +25,7 @@ func (c reviveCarrier) Plan(
 	record modelrecord.Record,
 	providerID string,
 ) (
-	modeldelivery.Plan,
+	modeldelivery.Plan[*mapping.AliasDescriptor],
 	error,
 ) {
 	return c.prompt.PlanDelivery(ctx, record.ID, providerID)
@@ -34,7 +35,7 @@ func (c reviveCarrier) Launch(
 	ctx context.Context,
 	hold lease.Hold,
 	record modelrecord.Record,
-	delivery modeldelivery.Plan,
+	delivery modeldelivery.Plan[*mapping.AliasDescriptor],
 	request revive.Request,
 ) (
 	submission.Submission,

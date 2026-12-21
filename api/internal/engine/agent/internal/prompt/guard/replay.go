@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
 
-func (g *Guard) Replay(
+func (g *guarding) Replay(
 	ctx context.Context,
 	threadID string,
 	requestID string,

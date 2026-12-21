@@ -208,7 +208,7 @@ func (f *typing) record(
 	return note, err
 }
 
-func (f *typing) sender() *typed.Sender {
+func (f *typing) sender() typed.Sender {
 	return typed.NewSender(typed.Deps{
 		Terminal: f.term,
 		Parks:    exclusion.NewParks(),
@@ -292,7 +292,7 @@ func (f *typing) send(
 	error,
 ) {
 	t.Helper()
-	return f.sender().Send(t.Context(), typed.Request{
+	return f.sender().Send(t.Context(), submission.Request[*mapping.AliasDescriptor]{
 		ID: requestID, Text: text, Record: record.Record{ID: threadID}, Live: f.live,
 		Target: submission.Target[*mapping.AliasDescriptor]{Descriptor: f.desc},
 	})

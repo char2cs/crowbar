@@ -9,6 +9,6 @@ type Screens = composer.Reader
 
 func NewScreens(
 	terminal port.TerminalScreen,
-) *Screens {
+) Screens {
 	return composer.NewReader(terminal)
 }

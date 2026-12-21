@@ -8,7 +8,7 @@ import (
 
 type promptBasics struct {
 	desk       *answer.Desk
-	sigils     *typed.Marks
+	sigils     typed.Marks
 	injections injection.Registry
 }
 

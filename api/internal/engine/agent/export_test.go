@@ -9,7 +9,6 @@ import (
 
 	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/injection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed"
@@ -77,10 +76,10 @@ type Stages struct {
 	Payloads       payload.Payloads
 	Turns          fold.ReadTurns
 	BracketedPaste halt.StopBracketedPaste
-	Screens        *typed.Screens
+	Screens        typed.Screens
 	Live           Live
 	Desk           *answer.Desk
-	Sigils         *typed.Marks
+	Sigils         typed.Marks
 	Injections     injection.Registry
 	Thread         *thread.Thread
 	Capabilities   capability.CapabilitiesContext
@@ -107,7 +106,7 @@ type Stages struct {
 	Reconcile      reconcile.Boot
 	Unviewed       unviewed.End
 	Prompt         *prompt.Prompt
-	Revive         *revive.Launcher[delivery.Plan]
+	Revive         *revive.Launcher[modeldelivery.Plan[*mapping.AliasDescriptor]]
 	Answer         *answer.Responder
 	WaitAnswer     *termwait.Answerer
 	WaitCommands   *termwait.Commands

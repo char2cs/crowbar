@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -158,7 +160,7 @@ func TestHandoffAttach_AssemblesTheConversationForTheNewCarrier(t *testing.T) {
 	older, newer := time.Unix(100, 0), time.Unix(200, 0)
 	tests := []struct {
 		name         string
-		planned      delivery.Plan
+		planned      modeldelivery.Plan[*mapping.AliasDescriptor]
 		prepare      func(*testing.T, *memoryLedger)
 		wantAssembly int
 		wantResuming bool
@@ -167,13 +169,13 @@ func TestHandoffAttach_AssemblesTheConversationForTheNewCarrier(t *testing.T) {
 	}{
 		{
 			name:         "a fresh session gets the whole conversation",
-			planned:      delivery.Plan{Provider: "claude"},
+			planned:      modeldelivery.Plan[*mapping.AliasDescriptor]{Provider: "claude"},
 			wantAssembly: 1,
 			wantTalk:     "earlier talk",
 		},
 		{
 			name:         "a resumed session gets what it missed since it left",
-			planned:      delivery.Plan{Provider: "claude", Resuming: true, Launch: modeldelivery.SessionLaunch{ResumeID: "s-1"}},
+			planned:      modeldelivery.Plan[*mapping.AliasDescriptor]{Provider: "claude", Resuming: true, Launch: modeldelivery.SessionLaunch{ResumeID: "s-1"}},
 			wantAssembly: 1,
 			wantResuming: true,
 			wantLeftAt:   newer,
@@ -181,7 +183,7 @@ func TestHandoffAttach_AssemblesTheConversationForTheNewCarrier(t *testing.T) {
 		},
 		{
 			name: "an outgoing runner that already turned needs no handoff",
-			planned: delivery.Plan{
+			planned: modeldelivery.Plan[*mapping.AliasDescriptor]{
 				Provider: "claude",
 				Outgoing: model.Runner{ID: runnerID, ProviderID: "claude"},
 			},
@@ -189,7 +191,7 @@ func TestHandoffAttach_AssemblesTheConversationForTheNewCarrier(t *testing.T) {
 		},
 		{
 			name: "an outgoing runner of another provider is replaced with a handoff",
-			planned: delivery.Plan{
+			planned: modeldelivery.Plan[*mapping.AliasDescriptor]{
 				Provider: "claude",
 				Outgoing: model.Runner{ID: runnerID, ProviderID: "codex"},
 			},

@@ -3,11 +3,13 @@ package prompt
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 )
 
@@ -28,7 +30,7 @@ func (p *Prompt) PlanDelivery(
 	threadID string,
 	providerID string,
 ) (
-	delivery.Plan,
+	modeldelivery.Plan[*mapping.AliasDescriptor],
 	error,
 ) {
 	return p.reviver.Plan(ctx, threadID, providerID)
@@ -41,7 +43,7 @@ func (p *Prompt) LaunchDelivery(
 	requestID string,
 	text string,
 	chosen *selection.Chat,
-	planned delivery.Plan,
+	planned modeldelivery.Plan[*mapping.AliasDescriptor],
 ) (
 	submission.Submission,
 	error,

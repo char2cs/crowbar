@@ -38,7 +38,7 @@ func stepless(
 func newResolver(
 	t *testing.T,
 	steps func(*mapping.AliasDescriptor) ([]spawn.Step, bool),
-) *delivery.Resolver {
+) delivery.Resolver {
 	t.Helper()
 	return delivery.NewResolver(delivery.Deps{
 		Plan: func(

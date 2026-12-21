@@ -199,7 +199,7 @@ func (p *pushes) send(
 	error,
 ) {
 	t.Helper()
-	return p.sender().Send(t.Context(), relay.Request{
+	return p.sender().Send(t.Context(), submission.Request[*mapping.AliasDescriptor]{
 		ID: requestID, Text: "hello", Record: record.Record{ID: threadID},
 		Live:   model.Runner{ID: runnerID, ProviderID: "codex"},
 		Target: submission.Target[*mapping.AliasDescriptor]{Descriptor: &mapping.AliasDescriptor{ID: "codex"}, Cwd: "/work"},
