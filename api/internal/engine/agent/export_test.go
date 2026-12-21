@@ -112,7 +112,7 @@ type Stages struct {
 	WaitAnswer     *termwait.Answerer
 	WaitCommands   *termwait.Commands
 	Snapshot       store.Threads
-	Records        *modelstore.Store
+	Records        modelstore.Store
 }
 
 type Live struct {

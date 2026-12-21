@@ -14,7 +14,7 @@ import (
 )
 
 type followingRecords struct {
-	records  *store.Store
+	records  store.Store
 	defaults *provider.Level
 }
 

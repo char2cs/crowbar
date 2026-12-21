@@ -15,7 +15,7 @@ import (
 )
 
 type slashCatalogs struct {
-	records *store.Store
+	records store.Store
 	lookup  descriptorLookup
 	prober  *discovery.SlashProber
 }

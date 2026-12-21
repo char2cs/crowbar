@@ -140,6 +140,8 @@ func engineDirs() []string {
 		"internal/engine/agent/internal/thread/starter",
 		"internal/engine/agent/internal/thread/store",
 		"internal/engine/agent/internal/thread/store/internal/projection",
+		"internal/engine/agent/internal/thread/store/internal/role",
+		"internal/engine/agent/internal/thread/store/internal/row",
 		"internal/engine/agent/internal/thread/table",
 		"internal/engine/agent/internal/thread/table/internal/exit",
 		"internal/engine/agent/internal/thread/table/internal/roster",

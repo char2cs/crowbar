@@ -30,7 +30,7 @@ func (o *outbox) Emit(
 }
 
 func TestFacts_CarryTheThreadAndItsSpace(t *testing.T) {
-	rows, db := openRows(t)
+	rows, db := &writer{}, openDB(t)
 	emitted := &outbox{}
 	projecting := projection.New(rows, emitted)
 	events := []asynxModels.Event[record.Record]{

@@ -1,4 +1,4 @@
-package projection
+package row
 
 import (
 	"context"
@@ -21,34 +21,27 @@ const (
 		ON CONFLICT(id) DO UPDATE SET space_id = excluded.space_id, data = excluded.data`
 	deleteRow    = `DELETE FROM thread_records WHERE id = ?`
 	selectOne    = `SELECT data FROM thread_records WHERE id = ?`
-	SelectAll    = `SELECT data FROM thread_records ORDER BY id`
-	SelectSpace  = `SELECT data FROM thread_records WHERE space_id = ? ORDER BY id`
+	selectAll    = `SELECT data FROM thread_records ORDER BY id`
+	selectSpace  = `SELECT data FROM thread_records WHERE space_id = ? ORDER BY id`
 	createStones = `CREATE TABLE IF NOT EXISTS thread_tombstones (id TEXT PRIMARY KEY)`
 	insertStone  = `INSERT OR IGNORE INTO thread_tombstones (id) VALUES (?)`
 	countStone   = `SELECT COUNT(*) FROM thread_tombstones WHERE id = ?`
 	countRows    = `SELECT COUNT(*) FROM thread_records`
 )
 
-type Rows struct {
+type sqlRows struct {
 	db *sql.DB
 }
 
-func Open(
+func (r sqlRows) Save(
 	ctx context.Context,
-	db *sql.DB,
-) (
-	Rows,
-	error,
-) {
-	for _, ddl := range []string{createTable, createIndex, createStones} {
-		if _, err := db.ExecContext(ctx, ddl); err != nil {
-			return Rows{}, fmt.Errorf("thread: records: migrate: %w", err)
-		}
-	}
-	return Rows{db: db}, nil
+	tx *sql.Tx,
+	record modelrecord.Record,
+) error {
+	return r.save(ctx, tx, record)
 }
 
-func (r Rows) Save(
+func (r sqlRows) save(
 	ctx context.Context,
 	conn execer,
 	record modelrecord.Record,
@@ -63,9 +56,9 @@ func (r Rows) Save(
 	return nil
 }
 
-func (r Rows) Remove(
+func (r sqlRows) Remove(
 	ctx context.Context,
-	conn execer,
+	conn *sql.Tx,
 	id string,
 ) error {
 	if _, err := conn.ExecContext(ctx, deleteRow, id); err != nil {
@@ -77,7 +70,7 @@ func (r Rows) Remove(
 	return nil
 }
 
-func (r Rows) Deleted(
+func (r sqlRows) Deleted(
 	ctx context.Context,
 	id string,
 ) (
@@ -91,7 +84,7 @@ func (r Rows) Deleted(
 	return count > 0, nil
 }
 
-func (r Rows) Find(
+func (r sqlRows) Find(
 	ctx context.Context,
 	id string,
 ) (
@@ -109,7 +102,26 @@ func (r Rows) Find(
 	return decode(data)
 }
 
-func (r Rows) List(
+func (r sqlRows) List(
+	ctx context.Context,
+) (
+	[]modelrecord.Record,
+	error,
+) {
+	return r.query(ctx, selectAll)
+}
+
+func (r sqlRows) ListBySpace(
+	ctx context.Context,
+	spaceID string,
+) (
+	[]modelrecord.Record,
+	error,
+) {
+	return r.query(ctx, selectSpace, spaceID)
+}
+
+func (r sqlRows) query(
 	ctx context.Context,
 	query string,
 	args ...any,
@@ -140,7 +152,7 @@ func (r Rows) List(
 	return records, nil
 }
 
-func (r Rows) Empty(
+func (r sqlRows) Empty(
 	ctx context.Context,
 ) (
 	bool,
@@ -165,9 +177,9 @@ func decode(
 	return record, nil
 }
 
-func (r Rows) Put(
+func (r sqlRows) Put(
 	ctx context.Context,
 	record modelrecord.Record,
 ) error {
-	return r.Save(ctx, r.db, record)
+	return r.save(ctx, r.db, record)
 }

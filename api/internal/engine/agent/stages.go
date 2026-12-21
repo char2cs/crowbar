@@ -17,7 +17,7 @@ import (
 )
 
 type stages struct {
-	records      *store.Store
+	records      store.Store
 	following    followingRecords
 	descriptors  *descriptor.Registry
 	lookup       descriptorLookup
@@ -51,7 +51,7 @@ type stages struct {
 func newStages(
 	ctx context.Context,
 	ports Ports,
-	records *store.Store,
+	records store.Store,
 ) (
 	root *stages,
 ) {

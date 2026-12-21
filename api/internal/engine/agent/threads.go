@@ -20,7 +20,7 @@ import (
 type Threads struct {
 	thread  *thread.Thread
 	prompt  *prompt.Prompt
-	records *store.Store
+	records store.Store
 	request move.Request
 	cancel  move.Cancel
 	stop    halt.StopThread

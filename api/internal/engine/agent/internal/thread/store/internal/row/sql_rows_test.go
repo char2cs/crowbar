@@ -1,42 +1,13 @@
-package projection_test
+package row_test
 
 import (
-	"database/sql"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/projection"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 )
-
-func openDB(
-	t *testing.T,
-) *sql.DB {
-	t.Helper()
-	gormDB, err := sqlite.OpenDB(t.TempDir() + "/agent.db")
-	require.NoError(t, err)
-	db, err := gormDB.DB()
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = db.Close() })
-	return db
-}
-
-func openRows(
-	t *testing.T,
-) (
-	projection.Rows,
-	*sql.DB,
-) {
-	t.Helper()
-	db := openDB(t)
-	rows, err := projection.Open(t.Context(), db)
-	require.NoError(t, err)
-	return rows, db
-}
 
 func TestRows_AnUndecodableRowFailsTheRead(t *testing.T) {
 	rows, db := openRows(t)
@@ -44,7 +15,7 @@ func TestRows_AnUndecodableRowFailsTheRead(t *testing.T) {
 	require.NoError(t, err)
 
 	_, findErr := rows.Find(t.Context(), "bad")
-	_, listErr := rows.List(t.Context(), projection.SelectAll)
+	_, listErr := rows.List(t.Context())
 
 	require.ErrorContains(t, findErr, "decode")
 	require.ErrorContains(t, listErr, "decode")
@@ -53,13 +24,13 @@ func TestRows_AnUndecodableRowFailsTheRead(t *testing.T) {
 func TestRows_SaveFindListAndRemove(t *testing.T) {
 	rows, _ := openRows(t)
 	ctx := t.Context()
-	for _, row := range []record.Record{{ID: "b", SpaceID: "s2"}, {ID: "a", SpaceID: "s1"}, {ID: "c", SpaceID: "s1"}} {
-		require.NoError(t, rows.Put(ctx, row))
+	for _, saved := range []record.Record{{ID: "b", SpaceID: "s2"}, {ID: "a", SpaceID: "s1"}, {ID: "c", SpaceID: "s1"}} {
+		require.NoError(t, rows.Put(ctx, saved))
 	}
 
-	all, err := rows.List(ctx, projection.SelectAll)
+	all, err := rows.List(ctx)
 	require.NoError(t, err)
-	inSpace, spaceErr := rows.List(ctx, projection.SelectSpace, "s1")
+	inSpace, spaceErr := rows.ListBySpace(ctx, "s1")
 	found, findErr := rows.Find(ctx, "b")
 
 	require.NoError(t, spaceErr)
@@ -89,8 +60,8 @@ func idsOf(
 	ids []string,
 ) {
 	ids = make([]string, 0, len(records))
-	for _, row := range records {
-		ids = append(ids, row.ID)
+	for _, saved := range records {
+		ids = append(ids, saved.ID)
 	}
 	return ids
 }
