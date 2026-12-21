@@ -10,17 +10,17 @@ import (
 
 const resolutionNanoseconds = 1
 
-type WallClockImport struct {
+type wallClockImport struct {
 	clock scope.ContextClock
 }
 
-func NewWallClockImport(
+func NewWallClock(
 	clock scope.ContextClock,
-) *WallClockImport {
-	return &WallClockImport{clock: clock}
+) witwallclock.Host {
+	return &wallClockImport{clock: clock}
 }
 
-func (w *WallClockImport) Now(
+func (w *wallClockImport) Now(
 	_ context.Context,
 ) (
 	result witwallclock.Datetime,
@@ -33,7 +33,7 @@ func (w *WallClockImport) Now(
 	}, nil
 }
 
-func (w *WallClockImport) Resolution(
+func (w *wallClockImport) Resolution(
 	_ context.Context,
 ) (
 	result witwallclock.Datetime,

@@ -11,13 +11,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
 )
-
-var _ threadport.ThreadsHandoffs = (*migrationhost.HandoffNames)(nil)
 
 func TestHandoffNames(t *testing.T) {
 	tests := []struct {
@@ -35,10 +32,10 @@ func TestHandoffNames(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			store := migrationhost.NewMigrationStore(newMemoryRecords())
+			store := migrationhost.NewStore(newMemoryRecords())
 			require.NoError(t, putAll(store, tt.puts))
 
-			got := migrationhost.NewHandoffNames(store).Names(context.Background(), tt.owner, tt.thread)
+			got := migrationhost.NewNames(store).Names(context.Background(), tt.owner, tt.thread)
 
 			require.Equal(t, tt.want, got)
 		})
@@ -49,7 +46,7 @@ func TestHandoffNamesAreFalseWhenTheStoreFails(t *testing.T) {
 	records := newMemoryRecords()
 	records.failure = errors.New("store down")
 
-	got := migrationhost.NewHandoffNames(migrationhost.NewMigrationStore(records)).Names(context.Background(), owner, "t-1")
+	got := migrationhost.NewNames(migrationhost.NewStore(records)).Names(context.Background(), owner, "t-1")
 
 	require.False(t, got)
 }
@@ -75,6 +72,6 @@ func newMemoryStorage() *memoryStorage {
 
 func newStorage(
 	memory *memoryStorage,
-) *storagehost.Storage {
-	return storagehost.NewStorage(owner, memory.ports())
+) witstorage.Host {
+	return storagehost.New(owner, memory.ports())
 }

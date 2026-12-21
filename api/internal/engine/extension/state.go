@@ -290,7 +290,7 @@ func (e *engine) importPorts(
 	wired surface.ImportPorts,
 ) {
 	declared := declaration.Declared{Registry: ports.Registry}
-	cover := ownership.NewFolderCover(ports.Folders.Lister)
+	cover := ownership.NewCover(ports.Folders.Lister)
 	return surface.ImportPorts{
 		Folders:     folderImports(ports),
 		Threads:     threadImports(ports),
@@ -331,7 +331,7 @@ func folderImports(
 		Threads:     ports.Threads.Reader,
 		Mover:       ports.Threads.Mover,
 		Spaces:      ports.Spaces,
-		Paths:       ownership.NewOSPaths(),
+		Paths:       ownership.NewPaths(),
 		Allocations: ports.Folders.Allocations,
 		Grants:      supplier.Cover{Grants: ports.Registry.Grants(), Spaces: ports.Spaces},
 	}

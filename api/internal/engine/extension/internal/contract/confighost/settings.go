@@ -4,13 +4,15 @@ import (
 	"context"
 	"fmt"
 
+	witsettings "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/settings"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 )
 
-type Settings struct {
+type settings struct {
 	owner  extension.ID
 	reader space.SettingReader
 }
@@ -18,11 +20,11 @@ type Settings struct {
 func NewSettings(
 	owner extension.ID,
 	reader space.SettingReader,
-) *Settings {
-	return &Settings{owner: owner, reader: reader}
+) witsettings.Host {
+	return &settings{owner: owner, reader: reader}
 }
 
-func (s *Settings) Get(
+func (s *settings) Get(
 	ctx context.Context,
 	key string,
 ) (
@@ -47,7 +49,7 @@ func (s *Settings) Get(
 	return &value.Raw, nil
 }
 
-func (s *Settings) ownKey(
+func (s *settings) ownKey(
 	key string,
 ) (
 	parsed setting.Key,

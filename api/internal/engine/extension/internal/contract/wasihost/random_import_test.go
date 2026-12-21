@@ -41,7 +41,7 @@ func TestRandomImportGetRandomBytes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := wasihost.NewRandomImport(tt.source()).GetRandomBytes(context.Background(), tt.length)
+			got, err := wasihost.NewRandom(tt.source()).GetRandomBytes(context.Background(), tt.length)
 
 			require.ErrorIs(t, err, tt.wantErr)
 			require.Equal(t, tt.want, got)
@@ -61,7 +61,7 @@ func TestRandomImportGetRandomU64(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := wasihost.NewRandomImport(tt.source).GetRandomU64(context.Background())
+			got, err := wasihost.NewRandom(tt.source).GetRandomU64(context.Background())
 
 			require.Equal(t, tt.wantErr, err != nil)
 			require.Equal(t, tt.want, got)

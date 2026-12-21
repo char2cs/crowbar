@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	witfolders "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/folders"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -166,7 +168,7 @@ type world struct {
 	createdThreads map[thread.ID]bool
 	createdFolders map[model.FolderKey]bool
 	recorded       []model.FolderKey
-	writes         *keyed.Writes
+	writes         keyed.Writer
 }
 
 func (w *world) List(
@@ -339,7 +341,7 @@ func (w *world) CoversPath(
 
 func (w *world) Writes(
 	_ context.Context,
-) *keyed.Writes {
+) keyed.Writer {
 	return w.writes
 }
 
@@ -376,14 +378,14 @@ func (w *world) RecordFolder(
 	w.recorded = append(w.recorded, key)
 }
 
-func (w *world) api() *folderhost.Folders {
+func (w *world) api() witfolders.Host {
 	return w.apiWithPaths(w)
 }
 
 func (w *world) apiWithPaths(
 	paths folderport.FoldersPaths,
-) *folderhost.Folders {
-	return folderhost.NewFolders(gitOwner, folderport.FoldersPorts{
+) witfolders.Host {
+	return folderhost.New(gitOwner, folderport.FoldersPorts{
 		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
 		Threads: threadReader{world: w}, Mover: w, Spaces: spaceReader{world: w},
 		Paths: paths, Allocations: w, Grants: w, Call: w, Creations: w,
@@ -565,7 +567,7 @@ func newConstraintRig() (
 		}},
 		cover: &fakeCover{paths: map[string]bool{"/home/u/.crowbar/spaces/s/git/feat": true}},
 	}
-	rig.imports = constrainthost.NewConstraints(owner, constrainthost.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
+	rig.imports = constrainthost.New(owner, constrainthost.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
 	return rig
 }
 
@@ -647,7 +649,7 @@ func newDecorationRig() (
 		}},
 		cover: &fakeCover{paths: map[string]bool{"/src/crowbar": true}},
 	}
-	rig.imports = decorationhost.NewDecorations(owner, decorationhost.DecorationsPorts{
+	rig.imports = decorationhost.New(owner, decorationhost.DecorationsPorts{
 		Store:   rig.store,
 		Folders: rig.folders,
 		Cover:   rig.cover,

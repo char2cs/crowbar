@@ -8,6 +8,9 @@ import (
 	"testing"
 	"time"
 
+	witfolders "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/folders"
+	witthreads "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/threads"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -68,7 +71,7 @@ type threadsRig struct {
 	failure     error
 	listFailure error
 	grants      map[string]error
-	writes      *keyed.Writes
+	writes      keyed.Writer
 }
 
 func newThreadsRig() *threadsRig {
@@ -165,7 +168,7 @@ func (r *threadsRig) Delete(
 
 func (r *threadsRig) Writes(
 	_ context.Context,
-) *keyed.Writes {
+) keyed.Writer {
 	return r.writes
 }
 
@@ -206,10 +209,10 @@ func (r *threadsRig) Names(
 	return r.handoffs[threadID]
 }
 
-func (r *threadsRig) api() *threadhost.Threads {
+func (r *threadsRig) api() witthreads.Host {
 	r.writes = keyed.New(r.ledger, callKey)
-	gate := processgate.NewProcessGate(gitOwner, grantBook(r.grants), &failedCalls{})
-	return threadhost.NewThreads(gitOwner, gate, threadport.ThreadsPorts{
+	gate := processgate.NewGate(gitOwner, grantBook(r.grants), &failedCalls{})
+	return threadhost.New(gitOwner, gate, threadport.ThreadsPorts{
 		Lister: rigFolders{rig: r}, Reader: r, Creator: r, Poster: r, Mover: r, Deleter: r,
 		Call: r, Creations: r, Chain: r, Handoffs: r,
 	})
@@ -521,7 +524,7 @@ type world struct {
 	createdThreads map[thread.ID]bool
 	createdFolders map[model.FolderKey]bool
 	recorded       []model.FolderKey
-	writes         *keyed.Writes
+	writes         keyed.Writer
 }
 
 func (w *world) List(
@@ -694,7 +697,7 @@ func (w *world) CoversPath(
 
 func (w *world) Writes(
 	_ context.Context,
-) *keyed.Writes {
+) keyed.Writer {
 	return w.writes
 }
 
@@ -731,14 +734,14 @@ func (w *world) RecordFolder(
 	w.recorded = append(w.recorded, key)
 }
 
-func (w *world) api() *folderhost.Folders {
+func (w *world) api() witfolders.Host {
 	return w.apiWithPaths(w)
 }
 
 func (w *world) apiWithPaths(
 	paths folderport.FoldersPaths,
-) *folderhost.Folders {
-	return folderhost.NewFolders(gitOwner, folderport.FoldersPorts{
+) witfolders.Host {
+	return folderhost.New(gitOwner, folderport.FoldersPorts{
 		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
 		Threads: threadReader{world: w}, Mover: w, Spaces: spaceReader{world: w},
 		Paths: paths, Allocations: w, Grants: w, Call: w, Creations: w,

@@ -10,18 +10,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
-type MigrationStore struct {
+type migrationStore struct {
 	mu      sync.Mutex
 	records store.Keyed[MigrationRecord, string]
 }
 
-func NewMigrationStore(
+func NewStore(
 	records store.Keyed[MigrationRecord, string],
-) *MigrationStore {
-	return &MigrationStore{records: records}
+) HandoffStore {
+	return &migrationStore{records: records}
 }
 
-func (s *MigrationStore) Put(
+func (s *migrationStore) Put(
 	ctx context.Context,
 	owner extension.ID,
 	key string,
@@ -44,7 +44,7 @@ func (s *MigrationStore) Put(
 	return nil
 }
 
-func (s *MigrationStore) Read(
+func (s *migrationStore) Read(
 	ctx context.Context,
 	owner extension.ID,
 ) (
@@ -56,7 +56,7 @@ func (s *MigrationStore) Read(
 	return s.load(ctx, owner)
 }
 
-func (s *MigrationStore) Discard(
+func (s *migrationStore) Discard(
 	ctx context.Context,
 	owner extension.ID,
 ) error {
@@ -68,7 +68,7 @@ func (s *MigrationStore) Discard(
 	return nil
 }
 
-func (s *MigrationStore) load(
+func (s *migrationStore) load(
 	ctx context.Context,
 	owner extension.ID,
 ) (

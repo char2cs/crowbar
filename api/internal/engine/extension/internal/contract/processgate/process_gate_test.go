@@ -178,17 +178,17 @@ func (h *harness) ctx() context.Context {
 func (h *harness) gate(
 	grants processgate.ProcessGrants,
 ) (
-	gate *processgate.ProcessGate,
+	gate processgate.Requirer,
 ) {
-	return processgate.NewProcessGate(importOwner, grants, h.leases)
+	return processgate.NewGate(importOwner, grants, h.leases)
 }
 
 func (h *harness) roots(
 	allocated ...string,
 ) (
-	roots *processgate.ProcessRoots,
+	roots processgate.Scoper,
 ) {
-	return processgate.NewProcessRoots(importOwner, allocatedDirs{dirs: allocated})
+	return processgate.NewRoots(importOwner, allocatedDirs{dirs: allocated})
 }
 
 func TestGateRequire(t *testing.T) {

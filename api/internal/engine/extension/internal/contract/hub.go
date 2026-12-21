@@ -68,18 +68,18 @@ func (h *hub) Named(
 
 func (h *hub) KeyedWrites(
 	call idempotency.Key,
-) *keyed.Writes {
+) keyed.Writer {
 	return keyed.New(h.ledger, call)
 }
 
 func (h *hub) CallState(
 	built model.Context,
-) *callstate.CallState {
+) callstate.State {
 	return callstate.New(h.KeyedWrites(built.IdempotencyKey), built.Operation)
 }
 
 func (h *hub) PrepareState(
 	built model.Context,
-) *callstate.CallState {
+) callstate.State {
 	return callstate.NewPrepare(h.KeyedWrites(built.IdempotencyKey), built.Operation)
 }

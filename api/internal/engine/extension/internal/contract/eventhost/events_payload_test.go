@@ -29,7 +29,7 @@ func TestEventsPayloadValidation(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			events := eventhost.NewEvents(owner, fakeSchemas{"git.e": tt.schema}, &recordedFacts{}, hostAtomic{}, &steppingClock{now: epoch()})
+			events := eventhost.New(owner, fakeSchemas{"git.e": tt.schema}, &recordedFacts{}, hostAtomic{}, &steppingClock{now: epoch()})
 
 			result, err := events.Emit(callContext(), "git.e", tt.payload)
 

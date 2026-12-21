@@ -23,7 +23,7 @@ func TestWallClockImport(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			clock := wasihost.NewWallClockImport(fixedClock{now: tt.now})
+			clock := wasihost.NewWallClock(fixedClock{now: tt.now})
 
 			got, err := clock.Now(context.Background())
 
@@ -34,7 +34,7 @@ func TestWallClockImport(t *testing.T) {
 }
 
 func TestWallClockImportResolutionIsOneNanosecond(t *testing.T) {
-	clock := wasihost.NewWallClockImport(fixedClock{now: epoch()})
+	clock := wasihost.NewWallClock(fixedClock{now: epoch()})
 
 	got, err := clock.Resolution(context.Background())
 

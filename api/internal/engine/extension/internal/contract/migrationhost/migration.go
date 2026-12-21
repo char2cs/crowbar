@@ -10,24 +10,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witmigration "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/migration"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const outsideMigrate = "handoff is valid only inside migrate"
 
-type Migration struct {
+type migration struct {
 	owner   extension.ID
-	handoff *MigrationStore
+	handoff HandoffStore
 }
 
-func NewMigration(
+func New(
 	owner extension.ID,
-	handoff *MigrationStore,
-) *Migration {
-	return &Migration{owner: owner, handoff: handoff}
+	handoff HandoffStore,
+) witmigration.Host {
+	return &migration{owner: owner, handoff: handoff}
 }
 
-func (m *Migration) Handoff(
+func (m *migration) Handoff(
 	ctx context.Context,
 ) (
 	result witabi.Result[[]witabi.Tuple2[string, []uint8], wittypes.Error],

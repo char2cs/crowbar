@@ -27,7 +27,7 @@ func TestSpacesWireCarriesIdentityNameAndRoot(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			reader := spaceReader{spaces: []space.Space{tt.stored}}
 
-			result, err := spacehost.NewSpaces(reader).Get(context.Background(), tt.stored.ID)
+			result, err := spacehost.New(reader).Get(context.Background(), tt.stored.ID)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, result.Ok)

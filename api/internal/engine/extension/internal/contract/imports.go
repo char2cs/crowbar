@@ -33,30 +33,29 @@ func (h *hub) Imports(
 ) (
 	host wit.Imports,
 ) {
-	gate := processgate.NewProcessGate(owner, ports.Grants, ports.Leases)
-	roots := processgate.NewProcessRoots(owner, ports.Allocations)
+	gate := processgate.NewGate(owner, ports.Grants, ports.Leases)
+	roots := processgate.NewRoots(owner, ports.Allocations)
 	states := callstate.NewCallStates()
-	served := interop.NewInterop(ports.Directory, ports.Grants, ports.Providers)
 	return wit.Imports{
-		WallClock:   wasihost.NewWallClockImport(h.clock),
-		Random:      wasihost.NewRandomImport(ports.Random),
-		Calls:       callhost.NewCalls(owner, ports.Opener, ports.Settler),
-		Constraints: constrainthost.NewConstraints(owner, constraintPorts(ports)),
-		Decorations: decorationhost.NewDecorations(owner, decorationPorts(ports)),
-		Events:      eventhost.NewEvents(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, h.clock),
-		Folders:     folderhost.NewFolders(owner, folderPorts(ports, states)),
-		Fs:          filesystemhost.NewFsimport(gate, roots, ports.Broker),
-		Interop:     interop.NewImport(owner, served, states),
-		Log:         loghost.NewLog(owner, ports.Logger, h.clock, ports.Status),
-		Migration:   migrationhost.NewMigration(owner, ports.Handoff),
-		Net:         networkhost.NewNetimport(owner, gate, ports.Hosts, ports.Broker),
-		Operations:  operationhost.NewOperations(owner, operationPorts(ports, states)),
-		Process:     processhost.NewProcessImport(owner, gate, roots, ports.Templates, ports.Broker),
-		Secret:      confighost.NewSecretimport(owner, gate, ports.Broker),
+		WallClock:   wasihost.NewWallClock(h.clock),
+		Random:      wasihost.NewRandom(ports.Random),
+		Calls:       callhost.New(owner, ports.Opener, ports.Settler),
+		Constraints: constrainthost.New(owner, constraintPorts(ports)),
+		Decorations: decorationhost.New(owner, decorationPorts(ports)),
+		Events:      eventhost.New(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, h.clock),
+		Folders:     folderhost.New(owner, folderPorts(ports, states)),
+		Fs:          filesystemhost.New(gate, roots, ports.Broker),
+		Interop:     interop.New(owner, ports.Directory, ports.Grants, ports.Providers, states.Ordinals),
+		Log:         loghost.New(owner, ports.Logger, h.clock, ports.Status),
+		Migration:   migrationhost.New(owner, ports.Handoff),
+		Net:         networkhost.New(owner, gate, ports.Hosts, ports.Broker),
+		Operations:  operationhost.New(owner, operationPorts(ports, states)),
+		Process:     processhost.New(owner, gate, roots, ports.Templates, ports.Broker),
+		Secret:      confighost.NewSecret(owner, gate, ports.Broker),
 		Settings:    confighost.NewSettings(owner, ports.Settings),
-		Spaces:      spacehost.NewSpaces(ports.Folders.Spaces),
-		Storage:     storagehost.NewStorage(owner, ports.Storage),
-		Threads:     threadhost.NewThreads(owner, gate, threadPorts(ports, states)),
+		Spaces:      spacehost.New(ports.Folders.Spaces),
+		Storage:     storagehost.New(owner, ports.Storage),
+		Threads:     threadhost.New(owner, gate, threadPorts(ports, states)),
 	}
 }
 
@@ -82,30 +81,30 @@ func decorationPorts(
 
 func folderPorts(
 	ports surface.ImportPorts,
-	states *callstate.CallStates,
+	states callstate.States,
 ) (
 	wired folderport.FoldersPorts,
 ) {
 	wired = ports.Folders
-	wired.Call = states
-	wired.Creations = states
+	wired.Call = states.Call
+	wired.Creations = states.Creations
 	return wired
 }
 
 func operationPorts(
 	ports surface.ImportPorts,
-	states *callstate.CallStates,
+	states callstate.States,
 ) (
 	wired operationhost.OperationsPorts,
 ) {
 	wired = ports.Operations
-	wired.Call = states
+	wired.Call = states.Operation
 	return wired
 }
 
 func threadPorts(
 	ports surface.ImportPorts,
-	states *callstate.CallStates,
+	states callstate.States,
 ) (
 	wired threadport.ThreadsPorts,
 ) {
@@ -113,8 +112,8 @@ func threadPorts(
 	wired.Lister = ports.Folders.Lister
 	wired.Reader = ports.Folders.Threads
 	wired.Mover = ports.Folders.Mover
-	wired.Call = states
-	wired.Creations = states
-	wired.Handoffs = migrationhost.NewHandoffNames(ports.Handoff)
+	wired.Call = states.Call
+	wired.Creations = states.ThreadCreations
+	wired.Handoffs = migrationhost.NewNames(ports.Handoff)
 	return wired
 }

@@ -35,9 +35,9 @@ func (h *harness) network(
 	grants grantBook,
 	hosts ...string,
 ) (
-	network *networkhost.Netimport,
+	network witnet.Host,
 ) {
-	return networkhost.NewNetimport(importOwner, h.gate(grants), hostList(hosts), h.broker)
+	return networkhost.New(importOwner, h.gate(grants), hostList(hosts), h.broker)
 }
 
 func echo(
@@ -128,9 +128,9 @@ func (h *harness) ctx() context.Context {
 func (h *harness) gate(
 	grants processgate.ProcessGrants,
 ) (
-	gate *processgate.ProcessGate,
+	gate processgate.Requirer,
 ) {
-	return processgate.NewProcessGate(importOwner, grants, h.leases)
+	return processgate.NewGate(importOwner, grants, h.leases)
 }
 
 type failedCalls struct {

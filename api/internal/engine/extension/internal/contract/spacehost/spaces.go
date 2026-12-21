@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	witspaces "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/spaces"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -12,17 +14,17 @@ import (
 
 const spacesListFailure = "contract: list spaces: %w"
 
-type Spaces struct {
+type spaces struct {
 	reader space.Reader
 }
 
-func NewSpaces(
+func New(
 	reader space.Reader,
-) *Spaces {
-	return &Spaces{reader: reader}
+) witspaces.Host {
+	return &spaces{reader: reader}
 }
 
-func (s *Spaces) Get(
+func (s *spaces) Get(
 	ctx context.Context,
 	id string,
 ) (
@@ -36,7 +38,7 @@ func (s *Spaces) Get(
 	return witabi.Result[wittypes.SpaceInfo, wittypes.Error]{Ok: wireSpace(stored)}, nil
 }
 
-func (s *Spaces) List(
+func (s *spaces) List(
 	ctx context.Context,
 ) (
 	listed []wittypes.SpaceInfo,

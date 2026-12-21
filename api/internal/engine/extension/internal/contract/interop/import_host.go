@@ -5,7 +5,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
@@ -15,21 +14,23 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-type Import struct {
-	owner   extension.ID
-	interop *Interop
-	states  *callstate.CallStates
+type importHost struct {
+	owner    extension.ID
+	interop  *served
+	ordinals interopport.InteropOrdinals
 }
 
-func NewImport(
+func New(
 	owner extension.ID,
-	interop *Interop,
-	states *callstate.CallStates,
-) *Import {
-	return &Import{owner: owner, interop: interop, states: states}
+	directory interopport.InteropDirectory,
+	grants interopport.InteropGrants,
+	providers interopport.InteropProviders,
+	ordinals interopport.InteropOrdinals,
+) witinterop.Host {
+	return &importHost{owner: owner, interop: newServed(directory, grants, providers), ordinals: ordinals}
 }
 
-func (i *Import) Call(
+func (i *importHost) Call(
 	ctx context.Context,
 	iface string,
 	function string,
@@ -47,13 +48,13 @@ func (i *Import) Call(
 		Iface:    iface,
 		Function: function,
 		Args:     args,
-		Ordinal:  i.states.NextOrdinal(ctx),
+		Ordinal:  i.ordinals.NextOrdinal(ctx),
 	}
 	answered, callErr := i.interop.Call(ctx, caller, bound.Chain(ctx), request)
 	return witconv.ImportResult(answered, callErr), nil
 }
 
-func (i *Import) Available(
+func (i *importHost) Available(
 	_ context.Context,
 	iface string,
 ) (
@@ -63,7 +64,7 @@ func (i *Import) Available(
 	return i.interop.Available(i.owner, iface), nil
 }
 
-func (i *Import) Catalogue(
+func (i *importHost) Catalogue(
 	_ context.Context,
 ) (
 	entries []witinterop.Entry,

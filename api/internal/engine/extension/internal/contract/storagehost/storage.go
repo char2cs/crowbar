@@ -20,16 +20,16 @@ const (
 	storageFullShape = "storage: %s: %w"
 )
 
-type Storage struct {
+type storage struct {
 	owner extension.ID
 	ports storageport.StoragePorts
 }
 
-func NewStorage(
+func New(
 	owner extension.ID,
 	ports storageport.StoragePorts,
-) *Storage {
-	return &Storage{owner: owner, ports: ports}
+) witstorage.Host {
+	return &storage{owner: owner, ports: ports}
 }
 
 func checkStorageKey(
@@ -41,7 +41,7 @@ func checkStorageKey(
 	return nil
 }
 
-func (s *Storage) Admit(
+func (s *storage) Admit(
 	ctx context.Context,
 	growth int,
 ) error {
@@ -58,7 +58,7 @@ func (s *Storage) Admit(
 	return nil
 }
 
-func (s *Storage) Get(
+func (s *storage) Get(
 	ctx context.Context,
 	key string,
 ) (
@@ -78,7 +78,7 @@ func (s *Storage) Get(
 	return witresult.Succeeded(&witstorage.Entry{Value: entry.Value, Revision: entry.Revision}), nil
 }
 
-func (s *Storage) List(
+func (s *storage) List(
 	ctx context.Context,
 	prefix string,
 ) (

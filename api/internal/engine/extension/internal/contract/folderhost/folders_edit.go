@@ -23,7 +23,7 @@ import (
 
 const upsertFailure = "contract: folders upsert %s: %w"
 
-func (f *Folders) Upsert(
+func (f *folders) Upsert(
 	ctx context.Context,
 	wired wittypes.FolderSpec,
 	expectedRev *uint64,
@@ -34,7 +34,7 @@ func (f *Folders) Upsert(
 	return witresult.FolderResult(f.upsert(ctx, wired, expectedRev)), nil
 }
 
-func (f *Folders) upsert(
+func (f *folders) upsert(
 	ctx context.Context,
 	wired wittypes.FolderSpec,
 	expectedRev *uint64,
@@ -70,7 +70,7 @@ func (f *Folders) upsert(
 	return witconv.Folder(stored, witconv.FolderKeys(listed)), nil
 }
 
-func (f *Folders) Admit(
+func (f *folders) Admit(
 	ctx context.Context,
 	call model.Context,
 	spec model.FolderSpec,
@@ -94,7 +94,7 @@ func (f *Folders) Admit(
 	return revision, f.checkForThread(ctx, call, spec, current)
 }
 
-func (f *Folders) checkChangedPath(
+func (f *folders) checkChangedPath(
 	ctx context.Context,
 	spec model.FolderSpec,
 	current *folder.Folder,
@@ -132,7 +132,7 @@ const (
 	imageType    = "image/"
 )
 
-func (f *Folders) PutIcon(
+func (f *folders) PutIcon(
 	ctx context.Context,
 	image []uint8,
 ) (
@@ -142,7 +142,7 @@ func (f *Folders) PutIcon(
 	return witresult.FolderResult(f.putIcon(ctx, image)), nil
 }
 
-func (f *Folders) putIcon(
+func (f *folders) putIcon(
 	ctx context.Context,
 	image []byte,
 ) (
@@ -172,7 +172,7 @@ const (
 	ignoreNoPathYet = "ignore patterns need a folder with a path"
 )
 
-func (f *Folders) SetIgnorePatterns(
+func (f *folders) SetIgnorePatterns(
 	ctx context.Context,
 	space string,
 	key string,
@@ -184,7 +184,7 @@ func (f *Folders) SetIgnorePatterns(
 	return witresult.FolderResult(witabi.Unit{}, f.setIgnore(ctx, space, model.FolderKey(key), patterns)), nil
 }
 
-func (f *Folders) setIgnore(
+func (f *folders) setIgnore(
 	ctx context.Context,
 	space string,
 	key model.FolderKey,
@@ -210,7 +210,7 @@ func (f *Folders) setIgnore(
 	return nil
 }
 
-func (f *Folders) checkIgnoreAccess(
+func (f *folders) checkIgnoreAccess(
 	ctx context.Context,
 	space string,
 	path string,

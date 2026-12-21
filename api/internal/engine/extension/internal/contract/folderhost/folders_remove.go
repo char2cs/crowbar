@@ -21,7 +21,7 @@ const (
 	removeHolds   = "folder still holds threads: delete them first"
 )
 
-func (f *Folders) Remove(
+func (f *folders) Remove(
 	ctx context.Context,
 	space string,
 	key string,
@@ -32,7 +32,7 @@ func (f *Folders) Remove(
 	return witresult.FolderResult(witabi.Unit{}, f.remove(ctx, space, model.FolderKey(key))), nil
 }
 
-func (f *Folders) remove(
+func (f *folders) remove(
 	ctx context.Context,
 	space string,
 	key model.FolderKey,
@@ -56,7 +56,7 @@ func (f *Folders) remove(
 	return nil
 }
 
-func (f *Folders) permitRemoval(
+func (f *folders) permitRemoval(
 	ctx context.Context,
 	call model.Context,
 	space string,
@@ -77,7 +77,7 @@ func (f *Folders) permitRemoval(
 	return f.refuseHeldThreads(ctx, space, key)
 }
 
-func (f *Folders) mayRemove(
+func (f *folders) mayRemove(
 	ctx context.Context,
 	call model.Context,
 	key model.FolderKey,
@@ -87,7 +87,7 @@ func (f *Folders) mayRemove(
 	return byUser || byPrepare
 }
 
-func (f *Folders) leasedByOther(
+func (f *folders) leasedByOther(
 	ctx context.Context,
 	stored folder.Folder,
 ) bool {
@@ -97,7 +97,7 @@ func (f *Folders) leasedByOther(
 	return f.ports.Call.OpenOperation(ctx) != stored.State.Operation
 }
 
-func (f *Folders) refuseHeldThreads(
+func (f *folders) refuseHeldThreads(
 	ctx context.Context,
 	space string,
 	key model.FolderKey,

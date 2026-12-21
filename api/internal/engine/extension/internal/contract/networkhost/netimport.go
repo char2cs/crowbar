@@ -26,23 +26,23 @@ const (
 	missingHost  = "url has no host"
 )
 
-type Netimport struct {
+type netImport struct {
 	owner  extension.ID
-	gate   *processgate.ProcessGate
+	gate   processgate.Requirer
 	hosts  NetimportHosts
 	broker broker.Broker
 }
 
-func NewNetimport(
+func New(
 	owner extension.ID,
-	gate *processgate.ProcessGate,
+	gate processgate.Requirer,
 	hosts NetimportHosts,
 	host broker.Broker,
-) *Netimport {
-	return &Netimport{owner: owner, gate: gate, hosts: hosts, broker: host}
+) witnet.Host {
+	return &netImport{owner: owner, gate: gate, hosts: hosts, broker: host}
 }
 
-func (n *Netimport) Fetch(
+func (n *netImport) Fetch(
 	ctx context.Context,
 	req witnet.Request,
 ) (
@@ -56,7 +56,7 @@ func (n *Netimport) Fetch(
 	return witresult.Succeeded(wireResponse(res)), nil
 }
 
-func (n *Netimport) fetch(
+func (n *netImport) fetch(
 	ctx context.Context,
 	req witnet.Request,
 ) (

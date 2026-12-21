@@ -7,17 +7,20 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
+
+	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 )
 
 func setThenBreakDisk(
-	storage *storagehost.Storage,
+	storage witstorage.Host,
 	memory *memoryStorage,
 	trapped error,
 	disk error,
@@ -32,7 +35,7 @@ func setThenBreakDisk(
 }
 
 func setRepeatedly(
-	storage *storagehost.Storage,
+	storage witstorage.Host,
 	values []string,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) error {
@@ -45,7 +48,7 @@ func setRepeatedly(
 
 func setEach(
 	ctx context.Context,
-	storage *storagehost.Storage,
+	storage witstorage.Host,
 	values []string,
 ) error {
 	for _, value := range values {
@@ -56,8 +59,8 @@ func setEach(
 	return nil
 }
 
-func newTransaction() *migrationhost.MigrationTransaction {
-	return migrationhost.NewMigrationTransaction(migrationhost.NewMigrationStore(newMemoryRecords()))
+func newTransaction() migratorport.ExportMigrateStorage {
+	return migrationhost.NewTransaction(migrationhost.NewStore(newMemoryRecords()))
 }
 
 func TestStorageJournalReportsAFailedUndo(t *testing.T) {

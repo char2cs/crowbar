@@ -36,13 +36,13 @@ func newLog(
 	out *bytes.Buffer,
 	clock scope.ContextClock,
 	status loghost.LogStatus,
-) *loghost.Log {
+) witlog.Host {
 	logger := slog.New(slog.NewJSONHandler(out, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	return loghost.NewLog(owner, logger, clock, status)
+	return loghost.New(owner, logger, clock, status)
 }
 
 func reportAll(
-	log *loghost.Log,
+	log witlog.Host,
 	batches [][]witabi.Tuple2[wittypes.Tone, string],
 ) error {
 	for _, lines := range batches {
@@ -143,6 +143,6 @@ func TestLogWriteDropsPastTheQuotaAndCountsIt(t *testing.T) {
 		require.NoError(t, log.Write(callContext(), witlog.LevelInfo, chunk))
 	}
 
-	require.Equal(t, uint64(1), log.Dropped())
+	require.Equal(t, uint64(1), droppedOf(t, log))
 	require.Equal(t, 2, strings.Count(out.String(), `"msg"`))
 }

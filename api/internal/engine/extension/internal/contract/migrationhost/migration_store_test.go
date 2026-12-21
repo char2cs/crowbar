@@ -51,7 +51,7 @@ func (m *memoryRecords) Delete(
 }
 
 func putAll(
-	store *migrationhost.MigrationStore,
+	store migrationhost.HandoffStore,
 	puts map[string]string,
 ) error {
 	for key, value := range puts {
@@ -75,7 +75,7 @@ func TestMigrationStore(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			store := migrationhost.NewMigrationStore(newMemoryRecords())
+			store := migrationhost.NewStore(newMemoryRecords())
 			require.NoError(t, putAll(store, tt.puts))
 			require.NoError(t, store.Discard(context.Background(), tt.discarded))
 
@@ -88,7 +88,7 @@ func TestMigrationStore(t *testing.T) {
 }
 
 func TestMigrationStoreKeepsOwnersApart(t *testing.T) {
-	store := migrationhost.NewMigrationStore(newMemoryRecords())
+	store := migrationhost.NewStore(newMemoryRecords())
 	require.NoError(t, store.Put(context.Background(), owner, "a", []byte("1")))
 
 	got, err := store.Read(context.Background(), "other")
@@ -101,7 +101,7 @@ func TestMigrationStoreSurfacesStoreFailures(t *testing.T) {
 	boom := errors.New("disk")
 	records := newMemoryRecords()
 	records.failure = boom
-	store := migrationhost.NewMigrationStore(records)
+	store := migrationhost.NewStore(records)
 
 	require.ErrorIs(t, store.Put(context.Background(), owner, "a", nil), boom)
 	_, readErr := store.Read(context.Background(), owner)

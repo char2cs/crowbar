@@ -8,7 +8,7 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-func (s *Storage) Set(
+func (s *storage) Set(
 	ctx context.Context,
 	key string,
 	value []uint8,
@@ -21,7 +21,7 @@ func (s *Storage) Set(
 	return witresult.Settled2(revision, writeErr), nil
 }
 
-func (s *Storage) set(
+func (s *storage) set(
 	ctx context.Context,
 	key string,
 	value []uint8,
@@ -43,7 +43,7 @@ func (s *Storage) set(
 	return s.ports.Writes.Set(ctx, s.owner, key, value, ifRevision)
 }
 
-func (s *Storage) Delete(
+func (s *storage) Delete(
 	ctx context.Context,
 	key string,
 	ifRevision *uint64,
@@ -54,7 +54,7 @@ func (s *Storage) Delete(
 	return witresult.SettledUnit(s.remove(ctx, key, ifRevision)), nil
 }
 
-func (s *Storage) remove(
+func (s *storage) remove(
 	ctx context.Context,
 	key string,
 	ifRevision *uint64,

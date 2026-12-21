@@ -13,7 +13,7 @@ import (
 
 const notCreated = "only threads this extension created"
 
-func (t *Threads) Post(
+func (t *threads) Post(
 	ctx context.Context,
 	id string,
 	body string,
@@ -24,7 +24,7 @@ func (t *Threads) Post(
 	return witconv.ImportResult(witabi.Unit{}, t.post(ctx, thread.ID(id), body)), nil
 }
 
-func (t *Threads) post(
+func (t *threads) post(
 	ctx context.Context,
 	id thread.ID,
 	body string,

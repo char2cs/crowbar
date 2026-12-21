@@ -26,7 +26,7 @@ type constraints struct {
 	ports ConstraintsPorts
 }
 
-func NewConstraints(
+func New(
 	owner extension.ID,
 	ports ConstraintsPorts,
 ) witconstraints.Host {

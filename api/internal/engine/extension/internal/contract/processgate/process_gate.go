@@ -14,21 +14,21 @@ import (
 
 const unboundReason = "import called outside a call"
 
-type ProcessGate struct {
+type processGate struct {
 	owner  extension.ID
 	grants ProcessGrants
 	leases ProcessLeases
 }
 
-func NewProcessGate(
+func NewGate(
 	owner extension.ID,
 	grants ProcessGrants,
 	leases ProcessLeases,
-) *ProcessGate {
-	return &ProcessGate{owner: owner, grants: grants, leases: leases}
+) Requirer {
+	return &processGate{owner: owner, grants: grants, leases: leases}
 }
 
-func (g *ProcessGate) Require(
+func (g *processGate) Require(
 	ctx context.Context,
 	capabilities ...registry.Capability,
 ) (
@@ -53,7 +53,7 @@ func (g *ProcessGate) Require(
 	return call, g.settle(ctx, call, denial)
 }
 
-func (g *ProcessGate) settle(
+func (g *processGate) settle(
 	ctx context.Context,
 	call model.Context,
 	denial error,

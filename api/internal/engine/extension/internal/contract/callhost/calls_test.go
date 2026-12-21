@@ -21,7 +21,7 @@ func newCalls(
 	owner extension.ID,
 	table continuation.Table,
 ) witcalls.Host {
-	return callhost.NewCalls(owner, table.Waiter, table.Settler)
+	return callhost.New(owner, table.Waiter, table.Settler)
 }
 
 func newTable() continuation.Table {

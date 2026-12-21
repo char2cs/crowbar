@@ -12,7 +12,7 @@ const (
 	blobSlot  = "blob:"
 )
 
-func (s *Storage) remember(
+func (s *storage) remember(
 	ctx context.Context,
 	key string,
 ) (
@@ -37,7 +37,7 @@ func (s *Storage) remember(
 	return entry.Value, nil
 }
 
-func (s *Storage) rememberBlob(
+func (s *storage) rememberBlob(
 	ctx context.Context,
 	key string,
 ) (

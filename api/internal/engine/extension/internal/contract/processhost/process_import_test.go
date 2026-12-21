@@ -41,9 +41,9 @@ func (h *harness) process(
 	grants grantBook,
 	allocated ...string,
 ) (
-	process *processhost.ProcessImport,
+	process witprocess.Host,
 ) {
-	return processhost.NewProcessImport(importOwner, h.gate(grants), h.roots(allocated...), shellTemplates(), h.broker)
+	return processhost.New(importOwner, h.gate(grants), h.roots(allocated...), shellTemplates(), h.broker)
 }
 
 func (h *harness) shell(
@@ -178,7 +178,7 @@ func TestProcessDrainStopsChildrenStartedUnderTheRevokedGrant(t *testing.T) {
 	result, err := process.Run(h.ctx(), h.shell(`exec sleep 30`))
 	require.NoError(t, err)
 
-	process.Drain(h.ctx(), processGrant)
+	revoke(t, h.ctx(), process, processGrant)
 
 	waited, err := result.Ok.Wait(h.ctx())
 	require.NoError(t, err)
@@ -200,7 +200,7 @@ func TestProcessDrainLeavesOtherGrantsChildrenRunning(t *testing.T) {
 			result, err := process.Run(h.ctx(), h.shell(`exec sleep 30`))
 			require.NoError(t, err)
 
-			process.Drain(h.ctx(), tt.revoked)
+			revoke(t, h.ctx(), process, tt.revoked)
 
 			waiting, cancel := context.WithTimeout(h.ctx(), shortWait)
 			defer cancel()
@@ -340,4 +340,18 @@ func contextFor(
 		Origin:         source,
 		Deadline:       time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC).Add(ceiling.CallWallClock),
 	}
+}
+
+func revoke(
+	t *testing.T,
+	ctx context.Context,
+	process witprocess.Host,
+	capability string,
+) {
+	t.Helper()
+	drainer, ok := process.(interface {
+		Drain(ctx context.Context, capability string)
+	})
+	require.True(t, ok)
+	drainer.Drain(ctx, capability)
 }

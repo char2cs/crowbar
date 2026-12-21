@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-func (i *Interop) Available(
+func (i *served) Available(
 	consumer extension.ID,
 	iface string,
 ) (
@@ -24,7 +24,7 @@ func (i *Interop) Available(
 	return err == nil
 }
 
-func (i *Interop) Catalogue() (
+func (i *served) Catalogue() (
 	entries []interopport.InteropEntry,
 ) {
 	for _, provision := range i.directory.Catalogue().Interfaces {
@@ -55,7 +55,7 @@ func entryOf(
 	}
 }
 
-func (i *Interop) Admits(
+func (i *served) Admits(
 	ctx context.Context,
 	subscriber extension.ID,
 	event string,
@@ -81,7 +81,7 @@ func (i *Interop) Admits(
 	return true, nil
 }
 
-func (i *Interop) providing(
+func (i *served) providing(
 	event string,
 ) (
 	provision registry.Provision,

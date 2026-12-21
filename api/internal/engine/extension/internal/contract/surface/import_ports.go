@@ -33,7 +33,7 @@ type ImportPorts struct {
 	Random      io.Reader
 	Logger      *slog.Logger
 	Status      loghost.LogStatus
-	Handoff     *migrationhost.MigrationStore
+	Handoff     migrationhost.HandoffStore
 	Hosts       networkhost.NetimportHosts
 	Settings    space.SettingReader
 	Emitter     signal.Emitter

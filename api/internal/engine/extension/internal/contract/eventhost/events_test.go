@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	witevents "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/events"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -63,8 +65,8 @@ func (c *steppingClock) Now() time.Time { return c.now }
 func newEvents(
 	emitted *recordedFacts,
 	clock scope.ContextClock,
-) *eventhost.Events {
-	return eventhost.NewEvents(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, hostAtomic{}, clock)
+) witevents.Host {
+	return eventhost.New(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, hostAtomic{}, clock)
 }
 
 func TestEventsEmit(t *testing.T) {

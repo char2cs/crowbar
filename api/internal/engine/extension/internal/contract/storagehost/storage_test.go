@@ -10,6 +10,9 @@ import (
 	"testing"
 	"time"
 
+	witevents "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/events"
+	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -204,8 +207,8 @@ func (m *memoryStorage) ports() storageport.StoragePorts {
 
 func newStorage(
 	memory *memoryStorage,
-) *storagehost.Storage {
-	return storagehost.NewStorage(owner, memory.ports())
+) witstorage.Host {
+	return storagehost.New(owner, memory.ports())
 }
 
 func TestImportsFillTheRuntimeHost(t *testing.T) {
@@ -220,7 +223,7 @@ func TestImportsFillTheRuntimeHost(t *testing.T) {
 		Events:      newEvents(&recordedFacts{}, &steppingClock{now: epoch()}),
 		Calls:       newCalls(owner, table),
 		Log:         newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, &recordedStatus{}),
-		Migration:   migrationhost.NewMigration(owner, migrationhost.NewMigrationStore(newMemoryRecords())),
+		Migration:   migrationhost.New(owner, migrationhost.NewStore(newMemoryRecords())),
 		Constraints: rig.imports,
 		Decorations: decorations.imports,
 	}
@@ -297,24 +300,24 @@ func (c *steppingClock) Now() time.Time { return c.now }
 func newEvents(
 	emitted *recordedFacts,
 	clock scope.ContextClock,
-) *eventhost.Events {
-	return eventhost.NewEvents(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, hostAtomic{}, clock)
+) witevents.Host {
+	return eventhost.New(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, hostAtomic{}, clock)
 }
 
 func newCalls(
 	owner extension.ID,
 	table continuation.Table,
 ) witcalls.Host {
-	return callhost.NewCalls(owner, table.Waiter, table.Settler)
+	return callhost.New(owner, table.Waiter, table.Settler)
 }
 
 func newLog(
 	out *bytes.Buffer,
 	clock scope.ContextClock,
 	status loghost.LogStatus,
-) *loghost.Log {
+) witlog.Host {
 	logger := slog.New(slog.NewJSONHandler(out, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	return loghost.NewLog(owner, logger, clock, status)
+	return loghost.New(owner, logger, clock, status)
 }
 
 type recordedStatus struct {

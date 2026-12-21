@@ -7,20 +7,21 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 )
 
-type FolderCover struct {
+type folderCover struct {
 	lister extensionfolder.Lister
 }
 
-func NewFolderCover(
+func NewCover(
 	lister extensionfolder.Lister,
-) *FolderCover {
-	return &FolderCover{lister: lister}
+) constrainthost.ConstraintsCover {
+	return &folderCover{lister: lister}
 }
 
-func (c *FolderCover) Covers(
+func (c *folderCover) Covers(
 	ctx context.Context,
 	owner extension.ID,
 	spaceID string,

@@ -20,7 +20,7 @@ import (
 
 const createImport = "threads.create"
 
-func (t *Threads) Create(
+func (t *threads) Create(
 	ctx context.Context,
 	wired wittypes.ThreadSpec,
 ) (
@@ -30,7 +30,7 @@ func (t *Threads) Create(
 	return witconv.ImportResult(t.create(ctx, witconv.ModelThreadSpec(wired))), nil
 }
 
-func (t *Threads) create(
+func (t *threads) create(
 	ctx context.Context,
 	spec threadview.ThreadSpec,
 ) (
@@ -67,7 +67,7 @@ func (t *Threads) create(
 	return string(created), nil
 }
 
-func (t *Threads) make(
+func (t *threads) make(
 	ctx context.Context,
 	spec threadview.ThreadSpec,
 	depth int,
@@ -86,7 +86,7 @@ func (t *Threads) make(
 	return made, nil
 }
 
-func (t *Threads) hops(
+func (t *threads) hops(
 	ctx context.Context,
 	call model.Context,
 ) (

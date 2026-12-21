@@ -36,7 +36,7 @@ type startedOp struct {
 
 type opsRig struct {
 	ledger    keyed.Ledger
-	writes    *keyed.Writes
+	writes    keyed.Writer
 	started   []startedOp
 	recorded  []string
 	startErr  error
@@ -119,7 +119,7 @@ func (r *opsRig) Fail(
 
 func (r *opsRig) Writes(
 	_ context.Context,
-) *keyed.Writes {
+) keyed.Writer {
 	return r.writes
 }
 
@@ -130,9 +130,9 @@ func (r *opsRig) RecordOperation(
 	r.recorded = append(r.recorded, id)
 }
 
-func (r *opsRig) api() *operationhost.Operations {
+func (r *opsRig) api() witoperations.Host {
 	r.writes = keyed.New(r.ledger, callKey)
-	return operationhost.NewOperations(gitOwner, operationhost.OperationsPorts{
+	return operationhost.New(gitOwner, operationhost.OperationsPorts{
 		Starter: r, Lease: r, Cancel: r, Finisher: r, Call: r,
 	})
 }

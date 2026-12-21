@@ -8,8 +8,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-type CallState struct {
-	writes  *keyed.Writes
+type callState struct {
+	writes  keyed.Writer
 	prepare bool
 
 	mu      sync.Mutex
@@ -20,10 +20,26 @@ type CallState struct {
 }
 
 func New(
-	writes *keyed.Writes,
+	writes keyed.Writer,
 	operation string,
-) *CallState {
-	return &CallState{
+) State {
+	return newState(writes, operation)
+}
+
+func NewPrepare(
+	writes keyed.Writer,
+	operation string,
+) State {
+	state := newState(writes, operation)
+	state.prepare = true
+	return state
+}
+
+func newState(
+	writes keyed.Writer,
+	operation string,
+) *callState {
+	return &callState{
 		writes:  writes,
 		opened:  operation,
 		threads: map[thread.ID]struct{}{},
@@ -31,16 +47,7 @@ func New(
 	}
 }
 
-func NewPrepare(
-	writes *keyed.Writes,
-	operation string,
-) *CallState {
-	state := New(writes, operation)
-	state.prepare = true
-	return state
-}
-
-func (s *CallState) recordThread(
+func (s *callState) recordThread(
 	id thread.ID,
 ) {
 	s.mu.Lock()
@@ -48,7 +55,7 @@ func (s *CallState) recordThread(
 	s.threads[id] = struct{}{}
 }
 
-func (s *CallState) createdThread(
+func (s *callState) createdThread(
 	id thread.ID,
 ) bool {
 	s.mu.Lock()
@@ -57,7 +64,7 @@ func (s *CallState) createdThread(
 	return created
 }
 
-func (s *CallState) recordFolder(
+func (s *callState) recordFolder(
 	key model.FolderKey,
 ) {
 	s.mu.Lock()
@@ -65,7 +72,7 @@ func (s *CallState) recordFolder(
 	s.folders[key] = struct{}{}
 }
 
-func (s *CallState) createdFolder(
+func (s *callState) createdFolder(
 	key model.FolderKey,
 ) bool {
 	s.mu.Lock()
@@ -74,7 +81,7 @@ func (s *CallState) createdFolder(
 	return created
 }
 
-func (s *CallState) nextOrdinal() (ordinal int) {
+func (s *callState) nextOrdinal() (ordinal int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	ordinal = s.ordinal
@@ -82,16 +89,20 @@ func (s *CallState) nextOrdinal() (ordinal int) {
 	return ordinal
 }
 
-func (s *CallState) openOperation() (id string) {
+func (s *callState) openOperation() (id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.opened
 }
 
-func (s *CallState) recordOperation(
+func (s *callState) recordOperation(
 	id string,
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.opened = id
+}
+
+func (s *callState) prepared() bool {
+	return s.prepare
 }

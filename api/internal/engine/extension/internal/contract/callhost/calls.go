@@ -22,7 +22,7 @@ type calls struct {
 	settler CallsSettler
 }
 
-func NewCalls(
+func New(
 	owner extension.ID,
 	opener CallsOpener,
 	settler CallsSettler,

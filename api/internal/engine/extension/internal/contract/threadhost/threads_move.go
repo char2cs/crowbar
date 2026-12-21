@@ -16,7 +16,7 @@ import (
 
 const notMovable = "only the call's own thread or one this extension created"
 
-func (t *Threads) Move(
+func (t *threads) Move(
 	ctx context.Context,
 	id string,
 	folder string,
@@ -30,7 +30,7 @@ func (t *Threads) Move(
 	return witconv.ImportResult(witabi.Unit{}, moved), nil
 }
 
-func (t *Threads) move(
+func (t *threads) move(
 	ctx context.Context,
 	id thread.ID,
 	key model.FolderKey,
@@ -57,7 +57,7 @@ func (t *Threads) move(
 	return nil
 }
 
-func (t *Threads) requireTarget(
+func (t *threads) requireTarget(
 	ctx context.Context,
 	space string,
 	key model.FolderKey,
@@ -72,7 +72,7 @@ func (t *Threads) requireTarget(
 	return nil
 }
 
-func (t *Threads) movable(
+func (t *threads) movable(
 	ctx context.Context,
 	call model.Context,
 	id thread.ID,

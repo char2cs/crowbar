@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 
+	witthreads "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/threads"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
@@ -29,21 +31,21 @@ const (
 	deleteRefusal = "threads.delete needs a call chain rooted in a user action"
 )
 
-type Threads struct {
+type threads struct {
 	owner extension.ID
-	gate  *processgate.ProcessGate
+	gate  processgate.Requirer
 	ports threadport.ThreadsPorts
 }
 
-func NewThreads(
+func New(
 	owner extension.ID,
-	gate *processgate.ProcessGate,
+	gate processgate.Requirer,
 	ports threadport.ThreadsPorts,
-) *Threads {
-	return &Threads{owner: owner, gate: gate, ports: ports}
+) witthreads.Host {
+	return &threads{owner: owner, gate: gate, ports: ports}
 }
 
-func (t *Threads) authorize(
+func (t *threads) authorize(
 	ctx context.Context,
 	admits func(model.Context) bool,
 	refusal string,
@@ -62,7 +64,7 @@ func (t *Threads) authorize(
 	return call, err
 }
 
-func (t *Threads) requireOwned(
+func (t *threads) requireOwned(
 	ctx context.Context,
 	space string,
 	key model.FolderKey,
@@ -80,7 +82,7 @@ func (t *Threads) requireOwned(
 	return nil
 }
 
-func (t *Threads) sits(
+func (t *threads) sits(
 	ctx context.Context,
 	info threadview.ThreadInfo,
 ) (
@@ -100,7 +102,7 @@ func (t *Threads) sits(
 	return false, nil
 }
 
-func (t *Threads) holds(
+func (t *threads) holds(
 	ctx context.Context,
 	info threadview.ThreadInfo,
 	key model.FolderKey,

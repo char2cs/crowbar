@@ -40,7 +40,7 @@ func TestRootsScopeWrapsAnAllocationFailure(t *testing.T) {
 	require.True(t, ok)
 	cause := errors.New("allocation store down")
 
-	_, err := processgate.NewProcessRoots(importOwner, allocatedDirs{err: cause}).Scope(h.ctx(), call)
+	_, err := processgate.NewRoots(importOwner, allocatedDirs{err: cause}).Scope(h.ctx(), call)
 
 	require.ErrorIs(t, err, cause)
 }

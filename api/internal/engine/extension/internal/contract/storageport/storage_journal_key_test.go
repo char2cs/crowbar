@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -14,7 +16,7 @@ import (
 )
 
 func failAfterSetting(
-	storage *storagehost.Storage,
+	storage witstorage.Host,
 	writeOn func(inside context.Context) context.Context,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) error {
@@ -49,7 +51,7 @@ func TestStorageJournalOnlyFollowsTheTransactionContext(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			memory := seededStorage()
-			transaction := migrationhost.NewMigrationTransaction(migrationhost.NewMigrationStore(newMemoryRecords()))
+			transaction := migrationhost.NewTransaction(migrationhost.NewStore(newMemoryRecords()))
 
 			err := transaction.Transact(context.Background(), owner, failAfterSetting(newStorage(memory), tt.writeOn))
 
@@ -111,8 +113,8 @@ const owner extension.ID = "git"
 
 func newStorage(
 	memory *memoryStorage,
-) *storagehost.Storage {
-	return storagehost.NewStorage(owner, memory.ports())
+) witstorage.Host {
+	return storagehost.New(owner, memory.ports())
 }
 
 func newMemoryStorage() *memoryStorage {

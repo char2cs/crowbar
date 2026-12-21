@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	witsecret "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/secret"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -33,9 +35,9 @@ const secretName = "token"
 func (h *harness) secrets(
 	grants grantBook,
 ) (
-	secrets *confighost.Secretimport,
+	secrets witsecret.Host,
 ) {
-	return confighost.NewSecretimport(importOwner, h.gate(grants), h.broker)
+	return confighost.NewSecret(importOwner, h.gate(grants), h.broker)
 }
 
 func TestSecretImportStoresOnlyItsOwnNames(t *testing.T) {
@@ -116,9 +118,9 @@ func (h *harness) ctx() context.Context {
 func (h *harness) gate(
 	grants processgate.ProcessGrants,
 ) (
-	gate *processgate.ProcessGate,
+	gate processgate.Requirer,
 ) {
-	return processgate.NewProcessGate(importOwner, grants, h.leases)
+	return processgate.NewGate(importOwner, grants, h.leases)
 }
 
 type failedCalls struct {

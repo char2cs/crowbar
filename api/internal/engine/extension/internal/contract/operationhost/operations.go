@@ -24,19 +24,19 @@ const (
 	kindNeedsPrefix = "the kind must be <extension-id>.<name>"
 )
 
-type Operations struct {
+type operations struct {
 	owner extension.ID
 	ports OperationsPorts
 }
 
-func NewOperations(
+func New(
 	owner extension.ID,
 	ports OperationsPorts,
-) *Operations {
-	return &Operations{owner: owner, ports: ports}
+) witoperations.Host {
+	return &operations{owner: owner, ports: ports}
 }
 
-func (o *Operations) Start(
+func (o *operations) Start(
 	ctx context.Context,
 	kind string,
 	label string,
@@ -55,7 +55,7 @@ func (o *Operations) Start(
 	return witconv.ImportResult(started, err), nil
 }
 
-func (o *Operations) start(
+func (o *operations) start(
 	ctx context.Context,
 	args operationsStart,
 ) (

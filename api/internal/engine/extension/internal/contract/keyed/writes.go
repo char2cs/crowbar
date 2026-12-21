@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 )
 
-type Writes struct {
+type writes struct {
 	ledger   Ledger
 	call     idempotency.Key
 	ordinals map[string]int
@@ -15,11 +15,11 @@ type Writes struct {
 func New(
 	ledger Ledger,
 	call idempotency.Key,
-) *Writes {
-	return &Writes{ledger: ledger, call: call, ordinals: map[string]int{}}
+) Writer {
+	return &writes{ledger: ledger, call: call, ordinals: map[string]int{}}
 }
 
-func (w *Writes) Create(
+func (w *writes) Create(
 	ctx context.Context,
 	importName string,
 	args []byte,

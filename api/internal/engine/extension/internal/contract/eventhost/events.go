@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	witevents "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/events"
+
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
@@ -22,7 +24,7 @@ const (
 	rateLimited = "rate"
 )
 
-type Events struct {
+type events struct {
 	owner   extension.ID
 	schemas EventsSchemas
 	emitter signal.Emitter
@@ -31,17 +33,17 @@ type Events struct {
 	rate    eventsRate
 }
 
-func NewEvents(
+func New(
 	owner extension.ID,
 	schemas EventsSchemas,
 	emitter signal.Emitter,
 	atomic EmitAtomic,
 	clock scope.ContextClock,
-) *Events {
-	return &Events{owner: owner, schemas: schemas, emitter: emitter, atomic: atomic, clock: clock}
+) witevents.Host {
+	return &events{owner: owner, schemas: schemas, emitter: emitter, atomic: atomic, clock: clock}
 }
 
-func (e *Events) Emit(
+func (e *events) Emit(
 	ctx context.Context,
 	name string,
 	payload string,
@@ -52,7 +54,7 @@ func (e *Events) Emit(
 	return witresult.SettledUnit(e.emit(ctx, name, payload)), nil
 }
 
-func (e *Events) emit(
+func (e *events) emit(
 	ctx context.Context,
 	name string,
 	payload string,

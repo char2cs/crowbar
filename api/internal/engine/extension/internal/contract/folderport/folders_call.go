@@ -9,7 +9,7 @@ import (
 type FoldersCall interface {
 	Writes(
 		ctx context.Context,
-	) *keyed.Writes
+	) keyed.Writer
 
 	OpenOperation(
 		ctx context.Context,

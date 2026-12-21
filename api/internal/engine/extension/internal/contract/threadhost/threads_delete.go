@@ -12,7 +12,7 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-func (t *Threads) Delete(
+func (t *threads) Delete(
 	ctx context.Context,
 	id string,
 ) (
@@ -22,7 +22,7 @@ func (t *Threads) Delete(
 	return witconv.ImportResult(witabi.Unit{}, t.delete(ctx, thread.ID(id))), nil
 }
 
-func (t *Threads) delete(
+func (t *threads) delete(
 	ctx context.Context,
 	id thread.ID,
 ) error {

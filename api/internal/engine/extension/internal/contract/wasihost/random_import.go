@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 
+	witrandom "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/random"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
@@ -16,17 +18,17 @@ const (
 	randomReadFailed = "contract: random: read: %w"
 )
 
-type RandomImport struct {
+type randomImport struct {
 	source io.Reader
 }
 
-func NewRandomImport(
+func NewRandom(
 	source io.Reader,
-) *RandomImport {
-	return &RandomImport{source: source}
+) witrandom.Host {
+	return &randomImport{source: source}
 }
 
-func (r *RandomImport) GetRandomBytes(
+func (r *randomImport) GetRandomBytes(
 	_ context.Context,
 	length uint64,
 ) (
@@ -43,7 +45,7 @@ func (r *RandomImport) GetRandomBytes(
 	return result, nil
 }
 
-func (r *RandomImport) GetRandomU64(
+func (r *randomImport) GetRandomU64(
 	ctx context.Context,
 ) (
 	result uint64,

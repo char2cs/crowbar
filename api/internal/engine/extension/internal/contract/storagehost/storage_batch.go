@@ -13,7 +13,7 @@ import (
 
 const unknownStorageOp = "storage op has an unknown shape"
 
-func (s *Storage) Batch(
+func (s *storage) Batch(
 	ctx context.Context,
 	ops []witstorage.Op,
 ) (
@@ -23,7 +23,7 @@ func (s *Storage) Batch(
 	return witresult.SettledUnit(s.batch(ctx, ops)), nil
 }
 
-func (s *Storage) batch(
+func (s *storage) batch(
 	ctx context.Context,
 	ops []witstorage.Op,
 ) (
@@ -43,7 +43,7 @@ func (s *Storage) batch(
 	return s.ports.Batches.Batch(ctx, s.owner, converted)
 }
 
-func (s *Storage) batchGrowth(
+func (s *storage) batchGrowth(
 	ctx context.Context,
 	ops []storageop.StorageOp,
 ) (
@@ -61,7 +61,7 @@ func (s *Storage) batchGrowth(
 	return growth, nil
 }
 
-func (s *Storage) opGrowth(
+func (s *storage) opGrowth(
 	ctx context.Context,
 	sizes map[string]int,
 	op storageop.StorageOp,

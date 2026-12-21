@@ -9,7 +9,7 @@ import (
 type OperationsCall interface {
 	Writes(
 		ctx context.Context,
-	) *keyed.Writes
+	) keyed.Writer
 
 	RecordOperation(
 		ctx context.Context,

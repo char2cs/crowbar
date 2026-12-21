@@ -5,19 +5,20 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 )
 
-type HandoffNames struct {
-	store *MigrationStore
+type handoffNames struct {
+	store HandoffStore
 }
 
-func NewHandoffNames(
-	store *MigrationStore,
-) *HandoffNames {
-	return &HandoffNames{store: store}
+func NewNames(
+	store HandoffStore,
+) threadport.ThreadsHandoffs {
+	return &handoffNames{store: store}
 }
 
-func (h *HandoffNames) Names(
+func (h *handoffNames) Names(
 	ctx context.Context,
 	owner extension.ID,
 	threadID thread.ID,

@@ -7,33 +7,21 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
-)
-
-var (
-	_ keyed.WritesSource           = (*callstate.CallStates)(nil)
-	_ operationhost.OperationsCall = (*callstate.CallStates)(nil)
-	_ folderport.FoldersCall       = (*callstate.CallStates)(nil)
-	_ folderport.FoldersCreations  = (*callstate.CallStates)(nil)
-	_ threadport.ThreadsCreations  = (*callstate.CallStates)(nil)
 )
 
 func TestCallStatesWithoutACallAreInert(t *testing.T) {
 	ctx := context.Background()
 	states := callstate.NewCallStates()
 
-	states.RecordThread(ctx, "t-1")
-	states.RecordFolder(ctx, "wt:/a")
-	states.RecordOperation(ctx, "op-1")
+	states.ThreadCreations.RecordThread(ctx, "t-1")
+	states.Creations.RecordFolder(ctx, "wt:/a")
+	states.Operation.RecordOperation(ctx, "op-1")
 
-	require.False(t, states.CreatedThread(ctx, "t-1"))
-	require.False(t, states.CreatedFolder(ctx, "wt:/a"))
-	require.False(t, states.InPrepare(ctx))
-	require.Empty(t, states.OpenOperation(ctx))
-	require.Zero(t, states.NextOrdinal(ctx))
+	require.False(t, states.Creations.CreatedThread(ctx, "t-1"))
+	require.False(t, states.Creations.CreatedFolder(ctx, "wt:/a"))
+	require.False(t, states.Call.InPrepare(ctx))
+	require.Empty(t, states.Call.OpenOperation(ctx))
+	require.Zero(t, states.Ordinals.NextOrdinal(ctx))
 }
 
 func TestCallStatesWithoutACallRunUnkeyedWrites(t *testing.T) {
@@ -42,7 +30,7 @@ func TestCallStatesWithoutACallRunUnkeyedWrites(t *testing.T) {
 	ran := 0
 
 	for range 2 {
-		_, err := states.Writes(ctx).Create(ctx, "threads.create", nil, func(context.Context) (
+		_, err := states.Call.Writes(ctx).Create(ctx, "threads.create", nil, func(context.Context) (
 			[]byte,
 			error,
 		) {

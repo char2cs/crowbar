@@ -40,7 +40,7 @@ func (e *invoker) enter(
 func (e *invoker) enterWith(
 	ctx context.Context,
 	built model.Context,
-	state *callstate.CallState,
+	state callstate.State,
 ) (
 	entered context.Context,
 	cancel context.CancelFunc,
@@ -141,7 +141,7 @@ func (e *invoker) act(
 	id string,
 	built model.Context,
 	values string,
-	state *callstate.CallState,
+	state callstate.State,
 ) (
 	result wittypes.ActionResult,
 	err error,

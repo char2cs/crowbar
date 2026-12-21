@@ -3,18 +3,20 @@ package ownership
 import (
 	"os"
 	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 )
 
-type OSPaths struct {
+type osPaths struct {
 	evalSymlinks func(string) (string, error)
 	stat         func(string) (os.FileInfo, error)
 }
 
-func NewOSPaths() *OSPaths {
-	return &OSPaths{evalSymlinks: filepath.EvalSymlinks, stat: os.Stat}
+func NewPaths() folderport.FoldersPaths {
+	return &osPaths{evalSymlinks: filepath.EvalSymlinks, stat: os.Stat}
 }
 
-func (p *OSPaths) EvalSymlinks(
+func (p *osPaths) EvalSymlinks(
 	path string,
 ) (
 	resolved string,
@@ -23,7 +25,7 @@ func (p *OSPaths) EvalSymlinks(
 	return p.evalSymlinks(path)
 }
 
-func (p *OSPaths) Exists(
+func (p *osPaths) Exists(
 	path string,
 ) bool {
 	_, err := p.stat(path)

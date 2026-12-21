@@ -3,6 +3,8 @@ package confighost
 import (
 	"context"
 
+	witsecret "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/secret"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
@@ -12,21 +14,21 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-type Secretimport struct {
+type secretImport struct {
 	owner  extension.ID
-	gate   *processgate.ProcessGate
+	gate   processgate.Requirer
 	broker broker.Broker
 }
 
-func NewSecretimport(
+func NewSecret(
 	owner extension.ID,
-	gate *processgate.ProcessGate,
+	gate processgate.Requirer,
 	host broker.Broker,
-) *Secretimport {
-	return &Secretimport{owner: owner, gate: gate, broker: host}
+) witsecret.Host {
+	return &secretImport{owner: owner, gate: gate, broker: host}
 }
 
-func (s *Secretimport) Get(
+func (s *secretImport) Get(
 	ctx context.Context,
 	name string,
 ) (
@@ -46,7 +48,7 @@ func (s *Secretimport) Get(
 	return witresult.Succeeded(&value), nil
 }
 
-func (s *Secretimport) Set(
+func (s *secretImport) Set(
 	ctx context.Context,
 	name string,
 	value string,
@@ -60,7 +62,7 @@ func (s *Secretimport) Set(
 	return witresult.Unit(s.broker.Secrets.Set(s.owner.String(), name, value)), nil
 }
 
-func (s *Secretimport) Delete(
+func (s *secretImport) Delete(
 	ctx context.Context,
 	name string,
 ) (

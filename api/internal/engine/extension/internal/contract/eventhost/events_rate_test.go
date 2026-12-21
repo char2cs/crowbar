@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	witevents "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/events"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -27,7 +29,7 @@ func (c *countingEmitter) Emit(
 }
 
 func emitRepeatedly(
-	events *eventhost.Events,
+	events witevents.Host,
 	clock *steppingClock,
 	times int,
 	step time.Duration,
@@ -42,7 +44,7 @@ func emitRepeatedly(
 }
 
 func emitCountingRejections(
-	events *eventhost.Events,
+	events witevents.Host,
 	rejected *atomic.Int64,
 ) {
 	result, err := events.Emit(callContext(), "git.review-changed", `{"thread":"t1"}`)
@@ -78,7 +80,7 @@ func TestEventsEmitRateLimitsPerSecond(t *testing.T) {
 
 func TestEventsEmitRateIsSharedAcrossGoroutines(t *testing.T) {
 	emitter := &countingEmitter{}
-	events := eventhost.NewEvents(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitter, hostAtomic{}, &steppingClock{now: epoch()})
+	events := eventhost.New(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitter, hostAtomic{}, &steppingClock{now: epoch()})
 	var wait sync.WaitGroup
 	var rejected atomic.Int64
 

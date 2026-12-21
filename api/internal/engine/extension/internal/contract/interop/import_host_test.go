@@ -18,9 +18,8 @@ import (
 func newInteropImport(
 	providers *fakeProviders,
 	directory fakeDirectory,
-) *interop.Import {
-	served := interop.NewInterop(directory, approved(), providers)
-	return interop.NewImport("deploy", served, callstate.NewCallStates())
+) witinterop.Host {
+	return interop.New("deploy", directory, approved(), providers, callstate.NewCallStates().Ordinals)
 }
 
 func BoundCall(

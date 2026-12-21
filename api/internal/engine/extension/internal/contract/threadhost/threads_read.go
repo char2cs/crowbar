@@ -15,7 +15,7 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-func (t *Threads) Get(
+func (t *threads) Get(
 	ctx context.Context,
 	id string,
 ) (
@@ -25,7 +25,7 @@ func (t *Threads) Get(
 	return witconv.ImportResult(t.get(ctx, thread.ID(id))), nil
 }
 
-func (t *Threads) get(
+func (t *threads) get(
 	ctx context.Context,
 	id thread.ID,
 ) (
@@ -50,7 +50,7 @@ func (t *Threads) get(
 	return witconv.Thread(info), nil
 }
 
-func (t *Threads) readable(
+func (t *threads) readable(
 	ctx context.Context,
 	call model.Context,
 	info threadview.ThreadInfo,
@@ -65,7 +65,7 @@ func (t *Threads) readable(
 	return t.sits(ctx, info)
 }
 
-func (t *Threads) List(
+func (t *threads) List(
 	ctx context.Context,
 	folder string,
 ) (
@@ -75,7 +75,7 @@ func (t *Threads) List(
 	return witconv.ImportResult(t.list(ctx, model.FolderKey(folder))), nil
 }
 
-func (t *Threads) list(
+func (t *threads) list(
 	ctx context.Context,
 	key model.FolderKey,
 ) (

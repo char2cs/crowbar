@@ -34,9 +34,9 @@ func (h *harness) files(
 	grants grantBook,
 	allocated ...string,
 ) (
-	files *filesystemhost.Fsimport,
+	files witfs.Host,
 ) {
-	return filesystemhost.NewFsimport(h.gate(grants), h.roots(allocated...), h.broker)
+	return filesystemhost.New(h.gate(grants), h.roots(allocated...), h.broker)
 }
 
 func TestFsImportReadsAndWritesInsideTheSpace(t *testing.T) {
@@ -75,7 +75,7 @@ func TestFsImportRequiresTheRightGrantPerOperation(t *testing.T) {
 	tests := []struct {
 		name       string
 		grants     grantBook
-		call       func(h *harness, files *filesystemhost.Fsimport) wittypes.Error
+		call       func(h *harness, files witfs.Host) wittypes.Error
 		want       wittypes.Error
 		wantLeases int
 	}{
@@ -150,7 +150,7 @@ const (
 
 func statSpace(
 	h *harness,
-	files *filesystemhost.Fsimport,
+	files witfs.Host,
 ) (
 	failure wittypes.Error,
 ) {
@@ -160,7 +160,7 @@ func statSpace(
 
 func mkdirInSpace(
 	h *harness,
-	files *filesystemhost.Fsimport,
+	files witfs.Host,
 ) (
 	failure wittypes.Error,
 ) {
@@ -183,17 +183,17 @@ func (h *harness) ctx() context.Context {
 func (h *harness) gate(
 	grants processgate.ProcessGrants,
 ) (
-	gate *processgate.ProcessGate,
+	gate processgate.Requirer,
 ) {
-	return processgate.NewProcessGate(importOwner, grants, h.leases)
+	return processgate.NewGate(importOwner, grants, h.leases)
 }
 
 func (h *harness) roots(
 	allocated ...string,
 ) (
-	roots *processgate.ProcessRoots,
+	roots processgate.Scoper,
 ) {
-	return processgate.NewProcessRoots(importOwner, allocatedDirs{dirs: allocated})
+	return processgate.NewRoots(importOwner, allocatedDirs{dirs: allocated})
 }
 
 type failedCalls struct {

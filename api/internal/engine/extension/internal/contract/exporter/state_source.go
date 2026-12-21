@@ -8,8 +8,8 @@ import (
 type stateSource interface {
 	CallState(
 		built model.Context,
-	) *callstate.CallState
+	) callstate.State
 	PrepareState(
 		built model.Context,
-	) *callstate.CallState
+	) callstate.State
 }

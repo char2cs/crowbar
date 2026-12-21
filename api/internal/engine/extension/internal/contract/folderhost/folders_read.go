@@ -16,7 +16,7 @@ import (
 
 const ListFailure = "contract: folders list %s: %w"
 
-func (f *Folders) List(
+func (f *folders) List(
 	ctx context.Context,
 	space string,
 ) (
@@ -26,7 +26,7 @@ func (f *Folders) List(
 	return witresult.FolderResult(f.list(ctx, space)), nil
 }
 
-func (f *Folders) list(
+func (f *folders) list(
 	ctx context.Context,
 	space string,
 ) (
@@ -50,7 +50,7 @@ const (
 	forThreadForeign   = "for-thread names a thread this call may not draw"
 )
 
-func (f *Folders) checkForThread(
+func (f *folders) checkForThread(
 	ctx context.Context,
 	call model.Context,
 	spec model.FolderSpec,
@@ -69,7 +69,7 @@ func (f *Folders) checkForThread(
 	return nil
 }
 
-func (f *Folders) mayDraw(
+func (f *folders) mayDraw(
 	ctx context.Context,
 	call model.Context,
 	threadID thread.ID,
@@ -78,7 +78,7 @@ func (f *Folders) mayDraw(
 	return pending || f.ports.Creations.CreatedThread(ctx, threadID) || f.preparing(ctx, call, threadID)
 }
 
-func (f *Folders) preparing(
+func (f *folders) preparing(
 	ctx context.Context,
 	call model.Context,
 	threadID thread.ID,
@@ -89,7 +89,7 @@ func (f *Folders) preparing(
 
 const placeFailure = "contract: move thread %s into %s: %w"
 
-func (f *Folders) placeThreads(
+func (f *folders) placeThreads(
 	ctx context.Context,
 	call model.Context,
 	spec model.FolderSpec,
@@ -105,7 +105,7 @@ func (f *Folders) placeThreads(
 	return f.moveHeld(ctx, spec)
 }
 
-func (f *Folders) placeDrawn(
+func (f *folders) placeDrawn(
 	ctx context.Context,
 	call model.Context,
 	spec model.FolderSpec,
@@ -120,7 +120,7 @@ func (f *Folders) placeDrawn(
 	return f.move(ctx, spec.ForThread, spec.Key)
 }
 
-func (f *Folders) moveHeld(
+func (f *folders) moveHeld(
 	ctx context.Context,
 	spec model.FolderSpec,
 ) error {
@@ -139,7 +139,7 @@ func (f *Folders) moveHeld(
 	return nil
 }
 
-func (f *Folders) move(
+func (f *folders) move(
 	ctx context.Context,
 	threadID thread.ID,
 	key model.FolderKey,

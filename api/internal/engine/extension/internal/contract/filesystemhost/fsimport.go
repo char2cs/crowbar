@@ -20,21 +20,21 @@ const (
 	unknownDepth = tree.Depth(-1)
 )
 
-type Fsimport struct {
-	gate   *processgate.ProcessGate
-	roots  *processgate.ProcessRoots
+type fsImport struct {
+	gate   processgate.Requirer
+	roots  processgate.Scoper
 	broker broker.Broker
 }
 
-func NewFsimport(
-	gate *processgate.ProcessGate,
-	roots *processgate.ProcessRoots,
+func New(
+	gate processgate.Requirer,
+	roots processgate.Scoper,
 	host broker.Broker,
-) *Fsimport {
-	return &Fsimport{gate: gate, roots: roots, broker: host}
+) witfs.Host {
+	return &fsImport{gate: gate, roots: roots, broker: host}
 }
 
-func (f *Fsimport) Read(
+func (f *fsImport) Read(
 	ctx context.Context,
 	path string,
 	offset uint64,
@@ -57,7 +57,7 @@ func (f *Fsimport) Read(
 	return witresult.Succeeded(data), nil
 }
 
-func (f *Fsimport) Write(
+func (f *fsImport) Write(
 	ctx context.Context,
 	path string,
 	data []uint8,
@@ -72,7 +72,7 @@ func (f *Fsimport) Write(
 	return witresult.Unit(f.broker.Writer.Write(scope, path, data)), nil
 }
 
-func (f *Fsimport) List(
+func (f *fsImport) List(
 	ctx context.Context,
 	path string,
 ) (
@@ -94,7 +94,7 @@ func (f *Fsimport) List(
 	return witresult.Succeeded(wired), nil
 }
 
-func (f *Fsimport) Stat(
+func (f *fsImport) Stat(
 	ctx context.Context,
 	path string,
 ) (
@@ -112,7 +112,7 @@ func (f *Fsimport) Stat(
 	return witresult.Succeeded(wireEntry(entry)), nil
 }
 
-func (f *Fsimport) Remove(
+func (f *fsImport) Remove(
 	ctx context.Context,
 	path string,
 	depth witfs.Depth,
@@ -127,7 +127,7 @@ func (f *Fsimport) Remove(
 	return witresult.Unit(f.broker.Remover.Remove(scope, path, brokerDepth(depth))), nil
 }
 
-func (f *Fsimport) Rename(
+func (f *fsImport) Rename(
 	ctx context.Context,
 	from string,
 	to string,
@@ -142,7 +142,7 @@ func (f *Fsimport) Rename(
 	return witresult.Unit(f.broker.Writer.Rename(scope, from, to)), nil
 }
 
-func (f *Fsimport) Mkdir(
+func (f *fsImport) Mkdir(
 	ctx context.Context,
 	path string,
 ) (
@@ -156,7 +156,7 @@ func (f *Fsimport) Mkdir(
 	return witresult.Unit(f.broker.Writer.Mkdir(scope, path)), nil
 }
 
-func (f *Fsimport) reading(
+func (f *fsImport) reading(
 	ctx context.Context,
 ) (
 	scope tree.Scope,
@@ -165,7 +165,7 @@ func (f *Fsimport) reading(
 	return f.scope(ctx, registry.FSReadCapability, registry.FSReadWriteCapability)
 }
 
-func (f *Fsimport) writing(
+func (f *fsImport) writing(
 	ctx context.Context,
 ) (
 	scope tree.Scope,
@@ -174,7 +174,7 @@ func (f *Fsimport) writing(
 	return f.scope(ctx, registry.FSReadWriteCapability)
 }
 
-func (f *Fsimport) scope(
+func (f *fsImport) scope(
 	ctx context.Context,
 	capabilities ...registry.Capability,
 ) (

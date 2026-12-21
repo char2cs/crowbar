@@ -9,7 +9,7 @@ import (
 )
 
 type handoff struct {
-	store *migrationhost.MigrationStore
+	store migrationhost.HandoffStore
 	owner extension.ID
 }
 
@@ -23,7 +23,7 @@ func NewHandoff(
 		value []byte,
 	) error
 } {
-	return &handoff{store: migrationhost.NewMigrationStore(records), owner: owner}
+	return &handoff{store: migrationhost.NewStore(records), owner: owner}
 }
 
 func (h *handoff) Put(

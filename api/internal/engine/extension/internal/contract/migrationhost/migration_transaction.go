@@ -5,20 +5,21 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 )
 
-type MigrationTransaction struct {
-	handoff *MigrationStore
+type migrationTransaction struct {
+	handoff HandoffStore
 }
 
-func NewMigrationTransaction(
-	handoff *MigrationStore,
-) *MigrationTransaction {
-	return &MigrationTransaction{handoff: handoff}
+func NewTransaction(
+	handoff HandoffStore,
+) migratorport.ExportMigrateStorage {
+	return &migrationTransaction{handoff: handoff}
 }
 
-func (t *MigrationTransaction) Transact(
+func (t *migrationTransaction) Transact(
 	ctx context.Context,
 	owner extension.ID,
 	run func(ctx context.Context) error,

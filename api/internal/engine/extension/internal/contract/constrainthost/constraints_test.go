@@ -93,7 +93,7 @@ func newConstraintRig() (
 		}},
 		cover: &fakeCover{paths: map[string]bool{"/home/u/.crowbar/spaces/s/git/feat": true}},
 	}
-	rig.imports = constrainthost.NewConstraints(owner, constrainthost.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
+	rig.imports = constrainthost.New(owner, constrainthost.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
 	return rig
 }
 

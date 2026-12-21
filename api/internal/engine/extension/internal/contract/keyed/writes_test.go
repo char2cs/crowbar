@@ -81,7 +81,7 @@ func (s step) run(
 
 func play(
 	t *testing.T,
-	writes *keyed.Writes,
+	writes keyed.Writer,
 	s step,
 ) {
 	t.Helper()
@@ -102,7 +102,7 @@ func play(
 
 func playAll(
 	t *testing.T,
-	writes *keyed.Writes,
+	writes keyed.Writer,
 	steps []step,
 ) {
 	t.Helper()

@@ -26,25 +26,25 @@ const (
 	pairSeparator    = "="
 )
 
-type ProcessImport struct {
+type processImport struct {
 	owner     extension.ID
-	gate      *processgate.ProcessGate
-	roots     *processgate.ProcessRoots
+	gate      processgate.Requirer
+	roots     processgate.Scoper
 	templates processgate.ProcessTemplates
 	broker    broker.Broker
 }
 
-func NewProcessImport(
+func New(
 	owner extension.ID,
-	gate *processgate.ProcessGate,
-	roots *processgate.ProcessRoots,
+	gate processgate.Requirer,
+	roots processgate.Scoper,
 	templates processgate.ProcessTemplates,
 	host broker.Broker,
-) *ProcessImport {
-	return &ProcessImport{owner: owner, gate: gate, roots: roots, templates: templates, broker: host}
+) witprocess.Host {
+	return &processImport{owner: owner, gate: gate, roots: roots, templates: templates, broker: host}
 }
 
-func (p *ProcessImport) Run(
+func (p *processImport) Run(
 	ctx context.Context,
 	cmd witprocess.Command,
 ) (
@@ -58,7 +58,7 @@ func (p *ProcessImport) Run(
 	return witresult.Succeeded[witprocess.Child](processChild{proc: proc}), nil
 }
 
-func (p *ProcessImport) Drain(
+func (p *processImport) Drain(
 	ctx context.Context,
 	capability string,
 ) {
@@ -69,7 +69,7 @@ func (p *ProcessImport) Drain(
 	p.broker.Runner.Drain(ctx, launch.StopScope{Owner: p.owner, Template: template})
 }
 
-func (p *ProcessImport) start(
+func (p *processImport) start(
 	ctx context.Context,
 	cmd witprocess.Command,
 ) (
@@ -94,7 +94,7 @@ func (p *ProcessImport) start(
 	return p.broker.Runner.Run(ctx, p.spec(call, scope, command, cmd))
 }
 
-func (p *ProcessImport) spec(
+func (p *processImport) spec(
 	call model.Context,
 	scope tree.Scope,
 	command launch.Command,

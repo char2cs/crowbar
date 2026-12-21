@@ -28,7 +28,7 @@ func TestSpacesGet(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			reader := spaceReader{spaces: []space.Space{{ID: spaceID, Name: "Work", Root: spaceRoot}}, err: tt.spaceE}
 
-			result, err := spacehost.NewSpaces(reader).Get(context.Background(), tt.id)
+			result, err := spacehost.New(reader).Get(context.Background(), tt.id)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed != nil, result.Failed)
@@ -58,7 +58,7 @@ func TestSpacesList(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			reader := spaceReader{spaces: tt.spaces, err: tt.spaceE}
 
-			listed, err := spacehost.NewSpaces(reader).List(context.Background())
+			listed, err := spacehost.New(reader).List(context.Background())
 
 			require.Equal(t, tt.wantErr, err != nil)
 			require.Equal(t, tt.want, listed)

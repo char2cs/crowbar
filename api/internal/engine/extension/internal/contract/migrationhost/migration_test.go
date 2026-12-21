@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	witmigration "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/migration"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -18,10 +20,10 @@ type handoffResult = witabi.Result[[]witabi.Tuple2[string, []uint8], wittypes.Er
 func keptStore(
 	t *testing.T,
 ) (
-	store *migrationhost.MigrationStore,
+	store migrationhost.HandoffStore,
 ) {
 	t.Helper()
-	store = migrationhost.NewMigrationStore(newMemoryRecords())
+	store = migrationhost.NewStore(newMemoryRecords())
 	require.NoError(t, store.Put(context.Background(), owner, "b", []byte("2")))
 	require.NoError(t, store.Put(context.Background(), owner, "a", []byte("1")))
 	return store
@@ -29,14 +31,14 @@ func keptStore(
 
 type handoffRun func(
 	t *testing.T,
-	handoff *migrationhost.Migration,
-	store *migrationhost.MigrationStore,
+	handoff witmigration.Host,
+	store migrationhost.HandoffStore,
 ) handoffResult
 
 func runOutside(
 	_ *testing.T,
-	handoff *migrationhost.Migration,
-	_ *migrationhost.MigrationStore,
+	handoff witmigration.Host,
+	_ migrationhost.HandoffStore,
 ) (
 	result handoffResult,
 ) {
@@ -46,8 +48,8 @@ func runOutside(
 
 func runInsideOwner(
 	t *testing.T,
-	handoff *migrationhost.Migration,
-	store *migrationhost.MigrationStore,
+	handoff witmigration.Host,
+	store migrationhost.HandoffStore,
 ) handoffResult {
 	t.Helper()
 	return handoffInside(t, handoff, store, owner)
@@ -55,8 +57,8 @@ func runInsideOwner(
 
 func runInsideOther(
 	t *testing.T,
-	handoff *migrationhost.Migration,
-	store *migrationhost.MigrationStore,
+	handoff witmigration.Host,
+	store migrationhost.HandoffStore,
 ) handoffResult {
 	t.Helper()
 	return handoffInside(t, handoff, store, "other")
@@ -64,20 +66,20 @@ func runInsideOther(
 
 func handoffInside(
 	t *testing.T,
-	handoff *migrationhost.Migration,
-	store *migrationhost.MigrationStore,
+	handoff witmigration.Host,
+	store migrationhost.HandoffStore,
 	owner extension.ID,
 ) (
 	result handoffResult,
 ) {
 	t.Helper()
-	err := migrationhost.NewMigrationTransaction(store).Transact(context.Background(), owner, captureHandoff(handoff, &result))
+	err := migrationhost.NewTransaction(store).Transact(context.Background(), owner, captureHandoff(handoff, &result))
 	require.NoError(t, err)
 	return result
 }
 
 func captureHandoff(
-	handoff *migrationhost.Migration,
+	handoff witmigration.Host,
 	into *handoffResult,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) (err error) {
@@ -107,7 +109,7 @@ func TestMigrationHandoff(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			store := keptStore(t)
 
-			result := tt.run(t, migrationhost.NewMigration(owner, store), store)
+			result := tt.run(t, migrationhost.New(owner, store), store)
 
 			require.Equal(t, tt.failed, result.Failed)
 			require.Equal(t, tt.err, result.Err)
@@ -119,9 +121,9 @@ func TestMigrationHandoff(t *testing.T) {
 func TestMigrationHandoffSurfacesStoreFailure(t *testing.T) {
 	records := newMemoryRecords()
 	records.failure = errors.New("disk")
-	failing := migrationhost.NewMigration(owner, migrationhost.NewMigrationStore(records))
+	failing := migrationhost.New(owner, migrationhost.NewStore(records))
 
-	result := handoffInside(t, failing, migrationhost.NewMigrationStore(newMemoryRecords()), owner)
+	result := handoffInside(t, failing, migrationhost.NewStore(newMemoryRecords()), owner)
 
 	require.True(t, result.Failed)
 	require.IsType(t, wittypes.ErrorFailed{}, result.Err)

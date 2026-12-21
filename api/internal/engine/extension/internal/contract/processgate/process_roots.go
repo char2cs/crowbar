@@ -9,19 +9,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 )
 
-type ProcessRoots struct {
+type processRoots struct {
 	owner       extension.ID
 	allocations ProcessAllocations
 }
 
-func NewProcessRoots(
+func NewRoots(
 	owner extension.ID,
 	allocations ProcessAllocations,
-) *ProcessRoots {
-	return &ProcessRoots{owner: owner, allocations: allocations}
+) Scoper {
+	return &processRoots{owner: owner, allocations: allocations}
 }
 
-func (r *ProcessRoots) Scope(
+func (r *processRoots) Scope(
 	ctx context.Context,
 	call model.Context,
 ) (

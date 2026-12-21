@@ -29,21 +29,21 @@ const (
 	versionSeparator   = "@"
 )
 
-type Interop struct {
+type served struct {
 	directory interopport.InteropDirectory
 	grants    interopport.InteropGrants
 	providers interopport.InteropProviders
 }
 
-func NewInterop(
+func newServed(
 	directory interopport.InteropDirectory,
 	grants interopport.InteropGrants,
 	providers interopport.InteropProviders,
-) *Interop {
-	return &Interop{directory: directory, grants: grants, providers: providers}
+) *served {
+	return &served{directory: directory, grants: grants, providers: providers}
 }
 
-func (i *Interop) Call(
+func (i *served) Call(
 	ctx context.Context,
 	caller model.Context,
 	chain bound.ContextChain,
@@ -68,7 +68,7 @@ func (i *Interop) Call(
 	return result, providerFailure(provision.Provider, err)
 }
 
-func (i *Interop) Admit(
+func (i *served) Admit(
 	ctx context.Context,
 	request interopport.InteropRequest,
 ) (
@@ -117,7 +117,7 @@ func providerFailure(
 	return err
 }
 
-func (i *Interop) usedRef(
+func (i *served) usedRef(
 	consumer extension.ID,
 	iface string,
 ) (

@@ -18,7 +18,7 @@ const (
 	traceAttribute     = "trace"
 )
 
-type Log struct {
+type logs struct {
 	owner  extension.ID
 	logger *slog.Logger
 	clock  scope.ContextClock
@@ -26,20 +26,20 @@ type Log struct {
 	quota  logQuota
 }
 
-func NewLog(
+func New(
 	owner extension.ID,
 	logger *slog.Logger,
 	clock scope.ContextClock,
 	status LogStatus,
-) *Log {
-	return &Log{owner: owner, logger: logger, clock: clock, status: status}
+) witlog.Host {
+	return &logs{owner: owner, logger: logger, clock: clock, status: status}
 }
 
-func (l *Log) Dropped() uint64 {
+func (l *logs) Dropped() uint64 {
 	return l.quota.dropped.Load()
 }
 
-func (l *Log) Write(
+func (l *logs) Write(
 	ctx context.Context,
 	level witlog.Level,
 	msg string,
@@ -57,7 +57,7 @@ func (l *Log) Write(
 	return nil
 }
 
-func (l *Log) Status(
+func (l *logs) Status(
 	ctx context.Context,
 	lines []witabi.Tuple2[wittypes.Tone, string],
 ) (

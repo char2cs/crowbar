@@ -20,7 +20,7 @@ type decorations struct {
 	ports DecorationsPorts
 }
 
-func NewDecorations(
+func New(
 	owner extension.ID,
 	ports DecorationsPorts,
 ) witdecorations.Host {

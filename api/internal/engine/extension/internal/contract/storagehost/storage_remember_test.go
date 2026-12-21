@@ -5,14 +5,14 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
+	"github.com/stretchr/testify/require"
 )
 
 func failedSet(
 	ctx context.Context,
-	storage *storagehost.Storage,
+	storage witstorage.Host,
 ) bool {
 	result, _ := storage.Set(ctx, "k", []byte("v"), nil)
 	return result.Failed
@@ -20,7 +20,7 @@ func failedSet(
 
 func failedDelete(
 	ctx context.Context,
-	storage *storagehost.Storage,
+	storage witstorage.Host,
 ) bool {
 	result, _ := storage.Delete(ctx, "k", nil)
 	return result.Failed
@@ -28,7 +28,7 @@ func failedDelete(
 
 func failedBlobPut(
 	ctx context.Context,
-	storage *storagehost.Storage,
+	storage witstorage.Host,
 ) bool {
 	result, _ := storage.BlobPut(ctx, "k", []byte("v"))
 	return result.Failed
@@ -36,7 +36,7 @@ func failedBlobPut(
 
 func failedBlobDelete(
 	ctx context.Context,
-	storage *storagehost.Storage,
+	storage witstorage.Host,
 ) bool {
 	result, _ := storage.BlobDelete(ctx, "k")
 	return result.Failed
@@ -45,7 +45,7 @@ func failedBlobDelete(
 func TestStorageRememberReadsBeforeAnyWrite(t *testing.T) {
 	tests := []struct {
 		name string
-		call func(ctx context.Context, storage *storagehost.Storage) bool
+		call func(ctx context.Context, storage witstorage.Host) bool
 	}{
 		{name: "set", call: failedSet},
 		{name: "delete", call: failedDelete},

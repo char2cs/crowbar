@@ -37,7 +37,7 @@ func TestLogQuotaWindowRenewsEachMinute(t *testing.T) {
 			clock.now = clock.now.Add(tt.advance)
 			require.NoError(t, log.Write(callContext(), witlog.LevelInfo, chunk))
 
-			require.Equal(t, tt.dropped, log.Dropped())
+			require.Equal(t, tt.dropped, droppedOf(t, log))
 			require.Equal(t, tt.written, strings.Count(out.String(), `"msg"`))
 		})
 	}
@@ -56,3 +56,15 @@ func callContext() context.Context {
 }
 
 const owner extension.ID = "git"
+
+func droppedOf(
+	t *testing.T,
+	log witlog.Host,
+) (
+	dropped uint64,
+) {
+	t.Helper()
+	counter, ok := log.(interface{ Dropped() uint64 })
+	require.True(t, ok)
+	return counter.Dropped()
+}

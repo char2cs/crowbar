@@ -16,13 +16,13 @@ type statelessSource struct{}
 
 func (statelessSource) CallState(
 	built model.Context,
-) *callstate.CallState {
+) callstate.State {
 	return callstate.New(nil, built.Operation)
 }
 
 func (statelessSource) PrepareState(
 	built model.Context,
-) *callstate.CallState {
+) callstate.State {
 	return callstate.NewPrepare(nil, built.Operation)
 }
 

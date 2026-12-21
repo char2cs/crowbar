@@ -3,6 +3,8 @@ package folderhost
 import (
 	"context"
 
+	witfolders "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/folders"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
@@ -10,19 +12,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
-type Folders struct {
+type folders struct {
 	owner extension.ID
 	ports folderport.FoldersPorts
 }
 
-func NewFolders(
+func New(
 	owner extension.ID,
 	ports folderport.FoldersPorts,
-) *Folders {
-	return &Folders{owner: owner, ports: ports}
+) witfolders.Host {
+	return &folders{owner: owner, ports: ports}
 }
 
-func (f *Folders) call(
+func (f *folders) call(
 	ctx context.Context,
 ) (
 	built model.Context,

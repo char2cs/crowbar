@@ -8,7 +8,7 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-func (s *Storage) BlobPut(
+func (s *storage) BlobPut(
 	ctx context.Context,
 	key string,
 	data []uint8,
@@ -19,7 +19,7 @@ func (s *Storage) BlobPut(
 	return witresult.SettledUnit(s.putBlob(ctx, key, data)), nil
 }
 
-func (s *Storage) putBlob(
+func (s *storage) putBlob(
 	ctx context.Context,
 	key string,
 	data []uint8,
@@ -39,7 +39,7 @@ func (s *Storage) putBlob(
 	return s.ports.Puts.PutBlob(ctx, s.owner, key, data)
 }
 
-func (s *Storage) BlobGet(
+func (s *storage) BlobGet(
 	ctx context.Context,
 	key string,
 ) (
@@ -59,7 +59,7 @@ func (s *Storage) BlobGet(
 	return witresult.Succeeded(&data), nil
 }
 
-func (s *Storage) BlobDelete(
+func (s *storage) BlobDelete(
 	ctx context.Context,
 	key string,
 ) (
@@ -69,7 +69,7 @@ func (s *Storage) BlobDelete(
 	return witresult.SettledUnit(s.dropBlob(ctx, key)), nil
 }
 
-func (s *Storage) dropBlob(
+func (s *storage) dropBlob(
 	ctx context.Context,
 	key string,
 ) (
@@ -84,7 +84,7 @@ func (s *Storage) dropBlob(
 	return s.ports.Puts.DeleteBlob(ctx, s.owner, key)
 }
 
-func (s *Storage) BlobList(
+func (s *storage) BlobList(
 	ctx context.Context,
 	prefix string,
 ) (

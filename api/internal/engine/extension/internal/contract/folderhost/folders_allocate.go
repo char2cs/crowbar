@@ -18,7 +18,7 @@ const (
 	allocateFailure = "contract: folders allocate-path %q: %w"
 )
 
-func (f *Folders) AllocatePath(
+func (f *folders) AllocatePath(
 	ctx context.Context,
 	space string,
 	hint string,
@@ -29,7 +29,7 @@ func (f *Folders) AllocatePath(
 	return witresult.FolderResult(f.allocate(ctx, space, hint)), nil
 }
 
-func (f *Folders) allocate(
+func (f *folders) allocate(
 	ctx context.Context,
 	space string,
 	hint string,
@@ -65,7 +65,7 @@ const (
 	pathOutside     = "folder path lies outside the Space root and the allocated directories"
 )
 
-func (f *Folders) checkPath(
+func (f *folders) checkPath(
 	ctx context.Context,
 	space string,
 	path string,
@@ -91,7 +91,7 @@ func (f *Folders) checkPath(
 	return nil
 }
 
-func (f *Folders) insideSpace(
+func (f *folders) insideSpace(
 	ctx context.Context,
 	space string,
 	resolved string,
@@ -110,7 +110,7 @@ func (f *Folders) insideSpace(
 	return ownership.Within(root, resolved), nil
 }
 
-func (f *Folders) insideAllocation(
+func (f *folders) insideAllocation(
 	ctx context.Context,
 	space string,
 	resolved string,
