@@ -44,6 +44,21 @@ func TestFolderPlan(t *testing.T) {
 			body: `{"folders":{"api/internal/core/deep/a":["a.go","b.go"]}}`,
 		},
 		{
+			name: "bucket folder",
+			body: `{"folders":{"api/internal/core/role":["a.go","b.go"]}}`,
+			want: "folder name is a bucket",
+		},
+		{
+			name: "bucket ancestor of a planned folder",
+			body: `{"folders":{"api/internal/core/util/a":["a.go","b.go"]}}`,
+			want: "folder name is a bucket",
+		},
+		{
+			name: "four internal levels",
+			body: `{"folders":{"api/internal/a/internal/b/internal/c/internal":["a.go","b.go"]}}`,
+			want: "more than 3 internal levels",
+		},
+		{
 			name: "testdata is skipped",
 			body: `{"folders":{"api/internal/core/a/testdata":["a.go"]}}`,
 		},
