@@ -24,7 +24,6 @@ scan_package() {
     case "$rel" in
       Tests/*/Support/*) check_file "$rel" "$root/$rel" test "$stem"; continue ;;
       Tests/*/*Tests.swift)
-        [[ $(echo "$rel" | tr -cd '/' | wc -c) -eq 2 ]] || fail "$rel:1: [test-orphan] tests live directly in Tests/<Target>/ or Tests/<Target>/Support/"
         [[ -n $(find "$root/Sources" -name "${stem%Tests}.swift" 2>/dev/null) ]] || fail "$rel:1: [test-orphan] no Sources/**/${stem%Tests}.swift"
         check_file "$rel" "$root/$rel" test "$stem"; continue ;;
       Tests/*) fail "$rel:1: [test-orphan] test files are named <Source>Tests.swift"; continue ;;

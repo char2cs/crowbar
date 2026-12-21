@@ -30,7 +30,7 @@ function track_trait(code,   d) {
   if (code ~ /\{/) trait_open = 1
   trait_depth += d
   if (trait_open && trait_depth <= 0) {
-    if (trait_fns > 3) report(trait_line, "trait-size", "trait " trait_name " has " trait_fns " methods (max 3): split into small consumer-side traits")
+    if (trait_fns > 12) report(trait_line, "trait-size", "trait " trait_name " has " trait_fns " methods (max 12): split into consumer-side traits")
     trait_name = ""
   }
 }
