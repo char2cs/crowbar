@@ -42,13 +42,13 @@ type Losses interface {
 
 type losses struct {
 	store port.Ledger
-	live  *live.RunnerLive
+	live  live.RunnerLive
 	conns live.RunnerConns
 }
 
 func NewLosses(
 	store port.Ledger,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	conns live.RunnerConns,
 ) Losses {
 	return &losses{store: store, live: live, conns: conns}

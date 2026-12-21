@@ -32,7 +32,7 @@ type SpawnFailure interface {
 
 type spawnFailure struct {
 	store  port.Ledger
-	live   *live.RunnerLive
+	live   live.RunnerLive
 	ender  process.Closing
 	losses resume.Losses
 	touch  progress.Snapshots
@@ -40,7 +40,7 @@ type spawnFailure struct {
 
 func NewSpawnFailure(
 	store port.Ledger,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	ender process.Closing,
 	losses resume.Losses,
 	touch progress.Snapshots,

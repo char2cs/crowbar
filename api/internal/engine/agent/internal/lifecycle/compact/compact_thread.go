@@ -27,7 +27,7 @@ type thread struct {
 	capabilities capability.CapabilitiesContext
 	calls        invoke.CapabilitiesCalls
 	prompts      invoke.CapabilitiesPrompts
-	live         *live.RunnerLive
+	live         live.RunnerLive
 	conns        live.RunnerConns
 }
 
@@ -35,7 +35,7 @@ func NewThread(
 	capabilities capability.CapabilitiesContext,
 	calls invoke.CapabilitiesCalls,
 	prompts invoke.CapabilitiesPrompts,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	conns live.RunnerConns,
 ) Thread {
 	return &thread{capabilities: capabilities, calls: calls, prompts: prompts, live: live, conns: conns}

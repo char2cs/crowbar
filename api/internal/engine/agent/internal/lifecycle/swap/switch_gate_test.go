@@ -20,7 +20,7 @@ import (
 )
 
 func newSwitchGate(
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	store *preparefix.FakeLedger,
 ) swap.SwitchGate {
 	orphans := swap.NewSwitchOrphans(store, live)

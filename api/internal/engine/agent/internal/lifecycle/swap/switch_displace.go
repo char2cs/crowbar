@@ -23,13 +23,13 @@ type SwitchDisplace interface {
 }
 
 type switchDisplace struct {
-	live    *live.RunnerLive
+	live    live.RunnerLive
 	orphans SwitchOrphans
 	ender   swapdep.SwitchEnder
 }
 
 func NewSwitchDisplace(
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	orphans SwitchOrphans,
 	ender swapdep.SwitchEnder,
 ) SwitchDisplace {

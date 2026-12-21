@@ -30,7 +30,7 @@ type Detach interface {
 }
 
 type detach struct {
-	live      *live.RunnerLive
+	live      live.RunnerLive
 	attached  binding.Attached[*spawn.AliasDescriptor]
 	surfaces  presence.Surfaces
 	running   presence.Running
@@ -43,7 +43,7 @@ type detach struct {
 }
 
 func NewDetach(
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	attached binding.Attached[*spawn.AliasDescriptor],
 	surfaces presence.Surfaces,
 	running presence.Running,

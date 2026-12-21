@@ -24,7 +24,7 @@ type Chat interface {
 type chat struct {
 	holds    lease.Holds
 	phases   progress.Phases
-	live     *live.RunnerLive
+	live     live.RunnerLive
 	provider Provider
 	switcher ProviderSwitcher
 }
@@ -32,7 +32,7 @@ type chat struct {
 func NewChat(
 	holds lease.Holds,
 	phases progress.Phases,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	provider Provider,
 	switcher ProviderSwitcher,
 ) Chat {

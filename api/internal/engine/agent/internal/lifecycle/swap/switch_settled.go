@@ -18,11 +18,11 @@ type SwitchSettled interface {
 }
 
 type switchSettled struct {
-	live *live.RunnerLive
+	live live.RunnerLive
 }
 
 func NewSwitchSettled(
-	live *live.RunnerLive,
+	live live.RunnerLive,
 ) SwitchSettled {
 	return &switchSettled{live: live}
 }

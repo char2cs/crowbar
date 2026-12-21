@@ -13,7 +13,7 @@ import (
 )
 
 type liveStages struct {
-	table      *live.RunnerLive
+	table      live.RunnerLive
 	conns      live.RunnerConns
 	attached   binding.Attached[*spawn.AliasDescriptor]
 	surfaces   presence.Surfaces

@@ -38,7 +38,7 @@ type exitReconcileCase struct {
 
 type exitRig struct {
 	reconcile exit.Reconcile
-	Live      *live.RunnerLive
+	Live      live.RunnerLive
 	Store     *preparefix.FakeLedger
 	retirer   *sessionfix.FakeRetirer
 	answers   *fakeReleases

@@ -27,7 +27,7 @@ type SwitchProvider interface {
 type switchProvider struct {
 	holds    lease.Holds
 	phases   progress.Phases
-	live     *live.RunnerLive
+	live     live.RunnerLive
 	surfaces swapdep.SwitchSurface
 	locked   resume.ProviderSwitcher
 }
@@ -35,7 +35,7 @@ type switchProvider struct {
 func NewSwitchProvider(
 	holds lease.Holds,
 	phases progress.Phases,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	surfaces swapdep.SwitchSurface,
 	locked resume.ProviderSwitcher,
 ) SwitchProvider {

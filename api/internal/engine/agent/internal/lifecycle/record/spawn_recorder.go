@@ -37,7 +37,7 @@ type SpawnRecorder interface {
 
 type spawnRecorder struct {
 	store     port.Ledger
-	live      *live.RunnerLive
+	live      live.RunnerLive
 	records   spawnport.SpawnRecords
 	retirer   runner.TurnRetirer
 	divider   workdir.RunnerDivider
@@ -50,7 +50,7 @@ type spawnRecorder struct {
 
 func NewSpawnRecorder(
 	store port.Ledger,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	records spawnport.SpawnRecords,
 	retirer runner.TurnRetirer,
 	divider workdir.RunnerDivider,

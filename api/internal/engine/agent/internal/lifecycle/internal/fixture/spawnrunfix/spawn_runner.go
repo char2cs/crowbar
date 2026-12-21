@@ -111,7 +111,7 @@ type spawnHarness struct {
 	Dirs      *renderfix.FakeDirs
 	Exits     *processfix.FakeExits
 	Conns     live.RunnerConns
-	Live      *live.RunnerLive
+	Live      live.RunnerLive
 	Wake      *fakeWake
 	Carried   *fakeCarried
 	Injection *abandonfix.FakeInjections

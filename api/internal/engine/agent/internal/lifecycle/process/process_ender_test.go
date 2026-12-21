@@ -22,7 +22,7 @@ import (
 
 func newEnder(
 	term *processfix.FakeTerminal,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	exits *processfix.FakeExits,
 ) enderRoles {
 	ending, displacing, closing := process.NewEnder(term, binding.NewAttached[*spawn.AliasDescriptor](), connfix.NewConns(), live, exits)

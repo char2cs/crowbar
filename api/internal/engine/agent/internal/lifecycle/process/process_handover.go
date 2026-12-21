@@ -26,14 +26,14 @@ type Handover interface {
 type handover struct {
 	conns    live.RunnerConns
 	attached binding.Attached[*spawn.AliasDescriptor]
-	live     *live.RunnerLive
+	live     live.RunnerLive
 	exits    live.RunnerExits
 }
 
 func NewHandover(
 	conns live.RunnerConns,
 	attached binding.Attached[*spawn.AliasDescriptor],
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	exits live.RunnerExits,
 ) Handover {
 	return &handover{conns: conns, attached: attached, live: live, exits: exits}

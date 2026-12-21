@@ -21,7 +21,7 @@ import (
 )
 
 type retireRecorder struct {
-	Live    *live.RunnerLive
+	Live    live.RunnerLive
 	Retired chan string
 	Marked  chan string
 	exiting chan bool

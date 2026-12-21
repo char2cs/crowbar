@@ -23,12 +23,12 @@ type SwitchOrphans interface {
 
 type switchOrphans struct {
 	store port.Ledger
-	live  *live.RunnerLive
+	live  live.RunnerLive
 }
 
 func NewSwitchOrphans(
 	store port.Ledger,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 ) SwitchOrphans {
 	return &switchOrphans{store: store, live: live}
 }

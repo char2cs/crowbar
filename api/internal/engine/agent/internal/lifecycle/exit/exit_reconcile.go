@@ -28,7 +28,7 @@ type Reconcile interface {
 
 type reconcile struct {
 	forget  Forget
-	live    *live.RunnerLive
+	live    live.RunnerLive
 	store   port.Ledger
 	losses  resume.Losses
 	retirer runner.TurnRetirer
@@ -37,7 +37,7 @@ type reconcile struct {
 
 func NewReconcile(
 	forget Forget,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	store port.Ledger,
 	losses resume.Losses,
 	retirer runner.TurnRetirer,

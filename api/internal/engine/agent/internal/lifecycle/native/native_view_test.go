@@ -154,7 +154,7 @@ func (n *nativeTransport) ForSurface(
 }
 
 type nativeWorld struct {
-	Live       *live.RunnerLive
+	Live       live.RunnerLive
 	Conns      live.RunnerConns
 	attached   binding.Attached[*spawn.AliasDescriptor]
 	surfaces   presence.Surfaces

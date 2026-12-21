@@ -40,7 +40,7 @@ func (p fakeMovePrepares) PrepareOf(
 }
 
 type fakeMoveEnder struct {
-	Live  *live.RunnerLive
+	Live  live.RunnerLive
 	Err   error
 	quits []string
 }

@@ -11,7 +11,7 @@ import (
 )
 
 type runnerLookup struct {
-	live    *live.RunnerLive
+	live    live.RunnerLive
 	owners  port.LedgerOwners
 	threads threadLookup
 }

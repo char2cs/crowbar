@@ -33,7 +33,7 @@ type End interface {
 type end struct {
 	store      port.Ledger
 	locks      exclusion.Locks
-	live       *live.RunnerLive
+	live       live.RunnerLive
 	ender      Ender
 	background presence.Background
 	unviewed   Set
@@ -42,7 +42,7 @@ type end struct {
 func NewEnd(
 	store port.Ledger,
 	locks exclusion.Locks,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	ender Ender,
 	background presence.Background,
 	unviewed Set,

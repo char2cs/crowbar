@@ -1,12 +1,13 @@
-package table
+package roster
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-type Claim[X any] struct {
+type View struct {
 	Runner  model.Runner
 	Started bool
-	Cause   string
-	Exit    X
+	Exiting bool
+	Claimed bool
+	Exited  <-chan struct{}
 }

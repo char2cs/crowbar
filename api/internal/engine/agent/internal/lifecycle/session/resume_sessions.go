@@ -41,7 +41,7 @@ type resumeSessions struct {
 	retirer   runner.TurnRetirer
 	ender     runner.Ender
 	agents    port.HookAgents
-	live      *live.RunnerLive
+	live      live.RunnerLive
 	touch     progress.Snapshots
 }
 
@@ -51,7 +51,7 @@ func NewResumeSessions(
 	retirer runner.TurnRetirer,
 	ender runner.Ender,
 	agents port.HookAgents,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	touch progress.Snapshots,
 ) ResumeSessions {
 	return &resumeSessions{

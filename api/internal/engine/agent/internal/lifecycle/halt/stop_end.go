@@ -26,7 +26,7 @@ type stopEnd struct {
 	parks  exclusion.Parks
 	locks  exclusion.Locks
 	phases progress.Phases
-	live   *live.RunnerLive
+	live   live.RunnerLive
 	stale  StopStale
 	runner StopRunner
 	ender  haltdep.StopEnder
@@ -36,7 +36,7 @@ func NewStopEnd(
 	parks exclusion.Parks,
 	locks exclusion.Locks,
 	phases progress.Phases,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	stale StopStale,
 	runner StopRunner,
 	ender haltdep.StopEnder,

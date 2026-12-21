@@ -78,7 +78,7 @@ type sessionHarness struct {
 	settler   *fakeSettler
 	retirer   *sessionfix.FakeRetirer
 	ender     *sessionfix.FakeEnder
-	Live      *live.RunnerLive
+	Live      live.RunnerLive
 	sessions  session.ResumeSessions
 }
 

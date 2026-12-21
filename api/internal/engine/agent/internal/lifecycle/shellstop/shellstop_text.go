@@ -28,13 +28,13 @@ type Text interface {
 type text struct {
 	capabilities capability.CapabilitiesContext
 	calls        invoke.CapabilitiesCalls
-	live         *live.RunnerLive
+	live         live.RunnerLive
 }
 
 func NewText(
 	capabilities capability.CapabilitiesContext,
 	calls invoke.CapabilitiesCalls,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 ) Text {
 	return &text{capabilities: capabilities, calls: calls, live: live}
 }

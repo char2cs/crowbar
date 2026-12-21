@@ -44,7 +44,7 @@ func (FakeSnapshots) Touch(
 func LiveWith(
 	t *testing.T,
 	runners []model.Runner,
-) *live.RunnerLive {
+) live.RunnerLive {
 	t.Helper()
 	live := table.NewTable[live.RunnerExit]()
 	for _, runner := range runners {

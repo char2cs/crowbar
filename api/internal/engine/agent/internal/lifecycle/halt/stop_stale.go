@@ -20,12 +20,12 @@ type StopStale interface {
 
 type stopStale struct {
 	store port.Ledger
-	live  *live.RunnerLive
+	live  live.RunnerLive
 }
 
 func NewStopStale(
 	store port.Ledger,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 ) StopStale {
 	return &stopStale{store: store, live: live}
 }

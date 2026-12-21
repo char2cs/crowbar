@@ -20,7 +20,7 @@ type ender struct {
 	terminal port.Terminal
 	attached binding.Attached[*spawn.AliasDescriptor]
 	conns    live.RunnerConns
-	live     *live.RunnerLive
+	live     live.RunnerLive
 	exits    live.RunnerExits
 }
 
@@ -28,7 +28,7 @@ func NewEnder(
 	terminal port.Terminal,
 	attached binding.Attached[*spawn.AliasDescriptor],
 	conns live.RunnerConns,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	exits live.RunnerExits,
 ) (
 	Ending,

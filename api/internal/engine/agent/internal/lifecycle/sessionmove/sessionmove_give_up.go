@@ -27,14 +27,14 @@ type GiveUp interface {
 
 type giveUp struct {
 	store port.Ledger
-	live  *live.RunnerLive
+	live  live.RunnerLive
 	ender runner.Ender
 	touch progress.Snapshots
 }
 
 func NewGiveUp(
 	store port.Ledger,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	ender runner.Ender,
 	touch progress.Snapshots,
 ) GiveUp {
