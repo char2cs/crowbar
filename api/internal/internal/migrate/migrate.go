@@ -24,10 +24,7 @@ func Open(
 	shut stack.Closer,
 	err error,
 ) {
-	impls, err := importImpls(ctx, e, in)
-	if err != nil {
-		return stack.Layers{}, nil, err
-	}
+	impls := importImpls(e, in)
 	if err = e.Migration.RunPostOpen(ctx, impls); err != nil {
 		return stack.Layers{}, nil, fmt.Errorf("run import: %w", err)
 	}
@@ -35,28 +32,16 @@ func Open(
 }
 
 func importImpls(
-	ctx context.Context,
 	e stack.Env,
 	in stack.Layers,
-) (
-	impls migrate.Impls,
-	err error,
-) {
-	args, err := importArgs(ctx, e, in)
-	if err != nil {
-		return nil, err
-	}
-	return Observe(e.Config.CommitHook, migration.Impls(args)), nil
+) migrate.Impls {
+	return Observe(e.Config.CommitHook, migration.Impls(importArgs(e, in)))
 }
 
 func importArgs(
-	ctx context.Context,
 	e stack.Env,
 	in stack.Layers,
-) (
-	args migration.ImplArgs,
-	err error,
-) {
+) migration.ImplArgs {
 	importFolder := in.Repos.Folder.Migration.Import
 	importOperation := in.Repos.Operation.Importer.Import
 	folders := writer.Folders{ImportFolder: importFolder, Owners: in.Agent.Importer()}
@@ -70,5 +55,5 @@ func importArgs(
 		Terminals: legacy.Terminals{Sessions: in.Sessions},
 		Moves:     writer.Moves{Threads: in.Agent.Threads()},
 		Clock:     e.Clock,
-	}, nil
+	}
 }

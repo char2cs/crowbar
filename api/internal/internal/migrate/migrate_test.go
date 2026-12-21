@@ -60,9 +60,8 @@ func openThroughExtension(
 func TestImportArgs_WireEverySession(t *testing.T) {
 	env, built := openThroughExtension(t)
 
-	args, err := importArgs(t.Context(), env, built)
+	args := importArgs(env, built)
 
-	require.NoError(t, err)
 	assert.NotNil(t, args.Spaces)
 	assert.NotNil(t, args.Folders)
 	assert.NotNil(t, args.Threads)

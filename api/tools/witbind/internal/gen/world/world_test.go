@@ -36,19 +36,6 @@ const (
 	genImportPath  = "example.com/bindings"
 )
 
-const genKitchenWit = `
-interface i {
-  record rec { a: u8, b: string }
-  variant shape { dot, circle(u32), named(rec) }
-  enum color { red, green }
-  flags perm { read, write }
-  resource conn { send: func(data: list<u8>) -> u32; }
-  open: func(name: string) -> result<conn, string>;
-  paint: func(c: color, p: perm, s: shape, o: option<rec>, t: tuple<u8, string>, l: list<rec>) -> result<_, string>;
-}
-world w { import i; }
-`
-
 func fixtureFS(files map[string]string) (fsys fstest.MapFS) {
 	fsys = fstest.MapFS{}
 	for name, content := range files {
@@ -119,14 +106,4 @@ func joinGenerated(
 		}
 	}
 	return joined.String()
-}
-
-type fragmentCase struct {
-	Name  string
-	File  string
-	Wants []string
-}
-
-func (tc fragmentCase) Check(t *testing.T) {
-	requireFragments(t, generateWit(t, genKitchenWit), tc.File, tc.Wants)
 }

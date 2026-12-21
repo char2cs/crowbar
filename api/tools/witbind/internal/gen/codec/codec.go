@@ -106,6 +106,8 @@ func genGroupOf(e *collect.Entry) string {
 		return genGroupVariants
 	case kind.Enum, kind.Flags, kind.Own, kind.Borrow:
 		return genGroupScalars
+	case kind.Primitive, kind.Named, kind.Alias, kind.Resource:
+		return ""
 	}
 	return ""
 }
@@ -134,5 +136,7 @@ func genEmitCodec(
 		scalar.EmitFlags(w, e)
 	case kind.Own, kind.Borrow:
 		handle.Emit(w, e)
+	case kind.Primitive, kind.Named, kind.Alias, kind.Resource:
+		return
 	}
 }

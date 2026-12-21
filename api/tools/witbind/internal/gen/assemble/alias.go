@@ -53,8 +53,9 @@ func genTypeNames(file *ast.File) (names []string) {
 
 func genExportedNames(general *ast.GenDecl) (names []string) {
 	for _, spec := range general.Specs {
-		if named := spec.(*ast.TypeSpec).Name; named.IsExported() {
-			names = append(names, named.Name)
+		typed, isType := spec.(*ast.TypeSpec)
+		if isType && typed.Name.IsExported() {
+			names = append(names, typed.Name.Name)
 		}
 	}
 	return names
