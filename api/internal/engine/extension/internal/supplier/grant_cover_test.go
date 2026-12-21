@@ -138,7 +138,7 @@ func registryAsking(
 		newMemory(func(item registry.Book) extension.ID { return item.Extension }),
 		emitter{},
 	)
-	require.NoError(t, reg.Approvals.Grants().Register(t.Context(), demoID, registry.Ask{Capabilities: []registry.Capability{capability}}))
+	require.NoError(t, reg.Approvals.Grants().Registering.Register(t.Context(), demoID, registry.Ask{Capabilities: []registry.Capability{capability}}))
 	return reg
 }
 
@@ -151,7 +151,7 @@ func registryApproved(
 	t.Helper()
 	reg = registryAsking(t, capability)
 	decision := registry.Decision{Client: "settings", At: time.Unix(1700000000, 0)}
-	require.NoError(t, reg.Approvals.Grants().Approve(t.Context(), string(demoID)+":"+string(capability), decision))
+	require.NoError(t, reg.Approvals.Grants().Deciding.Approve(t.Context(), string(demoID)+":"+string(capability), decision))
 	return reg
 }
 
@@ -177,7 +177,7 @@ func TestCover_CoversPath(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			reg := tt.build(t, tt.capability)
 
-			got := supplier.NewCover(reg.Approvals.Grants(), tt.spaces).CoversPath(t.Context(), demoID, tt.path)
+			got := supplier.NewCover(reg.Approvals.Grants().Checking, tt.spaces).CoversPath(t.Context(), demoID, tt.path)
 
 			require.Equal(t, tt.want, got)
 		})

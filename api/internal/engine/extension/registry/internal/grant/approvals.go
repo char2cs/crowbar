@@ -2,246 +2,140 @@ package grant
 
 import (
 	"context"
-	"fmt"
-	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/ask"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/entry"
 )
 
 type Approvals struct {
-	books  Books
-	atomic store.Atomic[Book, extension.ID]
+	Registering interface {
+		Register(
+			ctx context.Context,
+			owner extension.ID,
+			ask Ask,
+		) error
+
+		RegisterBundled(
+			ctx context.Context,
+			owner extension.ID,
+			ask Ask,
+			decision Decision,
+		) error
+
+		Remove(
+			ctx context.Context,
+			owner extension.ID,
+		) error
+	}
+	Deciding interface {
+		Approve(
+			ctx context.Context,
+			id string,
+			decision Decision,
+		) error
+
+		Revoke(
+			ctx context.Context,
+			id string,
+			decision Decision,
+		) error
+
+		Owner(
+			id string,
+		) (
+			owner extension.ID,
+			err error,
+		)
+	}
+	Checking interface {
+		Check(
+			ctx context.Context,
+			owner extension.ID,
+			capability Capability,
+		) error
+
+		List(
+			ctx context.Context,
+			owner extension.ID,
+		) (
+			grants []Grant,
+			err error,
+		)
+
+		Hosts(
+			ctx context.Context,
+			owner extension.ID,
+		) (
+			hosts []string,
+			err error,
+		)
+	}
+	Updating interface {
+		Update(
+			ctx context.Context,
+			owner extension.ID,
+			next Ask,
+		) (
+			outcome Verdict,
+			err error,
+		)
+
+		Accept(
+			ctx context.Context,
+			owner extension.ID,
+			next Ask,
+			decision Decision,
+		) error
+
+		TurnOn(
+			ctx context.Context,
+			turn Turn,
+		) error
+	}
 }
 
 func New(
 	books Books,
 	atomic store.Atomic[Book, extension.ID],
-) *Approvals {
-	return &Approvals{books: books, atomic: atomic}
+) Approvals {
+	held := newApprovals(books, atomic)
+	return Approvals{Registering: held, Deciding: held, Checking: held, Updating: held}
 }
 
-func (a *Approvals) mutate(
-	ctx context.Context,
-	owner extension.ID,
-	change func(book *Book) error,
-) error {
-	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, extension.ID]) error {
-		book, err := tx.FindByKey(ctx, owner)
-		if err != nil {
-			return fmt.Errorf("grant: find %s: %w", owner, err)
-		}
-		if book == nil {
-			return Unknown{ID: owner.String()}
-		}
-		if err = change(book); err != nil {
-			return err
-		}
-		if err = tx.Save(ctx, *book); err != nil {
-			return fmt.Errorf("grant: save %s: %w", owner, err)
-		}
-		return nil
-	})
+func Process(
+	name string,
+) Capability {
+	return ask.Process(name)
 }
 
-func (a *Approvals) Register(
-	ctx context.Context,
-	owner extension.ID,
-	ask Ask,
-) error {
-	return a.store(ctx, newBook(owner, ask))
+func Net(
+	host string,
+) Capability {
+	return ask.Net(host)
 }
 
-func (a *Approvals) RegisterBundled(
-	ctx context.Context,
-	owner extension.ID,
-	ask Ask,
-	decision Decision,
-) error {
-	book := newBook(owner, ask)
-	for index := range book.Grants {
-		book.approve(index, decision, BasisInstall)
-	}
-	return a.store(ctx, book)
+func Use(
+	iface string,
+) Capability {
+	return ask.Use(iface)
 }
 
-func (a *Approvals) Remove(
-	ctx context.Context,
-	owner extension.ID,
-) error {
-	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, extension.ID]) error {
-		if err := tx.Delete(ctx, owner); err != nil {
-			return fmt.Errorf("grant: remove %s: %w", owner, err)
-		}
-		return nil
-	})
-}
-
-func (a *Approvals) store(
-	ctx context.Context,
-	book Book,
-) error {
-	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, extension.ID]) error {
-		if err := tx.Save(ctx, book); err != nil {
-			return fmt.Errorf("grant: register %s: %w", book.Extension, err)
-		}
-		return nil
-	})
-}
-
-func (a *Approvals) Owner(
+func ParseID(
 	id string,
 ) (
-	owner extension.ID,
+	extension domainextension.ID,
+	granted Capability,
 	err error,
 ) {
-	owner, _, err = ParseID(id)
-	return owner, err
+	return entry.ParseID(id)
 }
 
-func (a *Approvals) List(
-	ctx context.Context,
-	owner extension.ID,
-) (
-	grants []Grant,
-	err error,
-) {
-	book, err := a.books.FindByKey(ctx, owner)
-	if err != nil {
-		return nil, fmt.Errorf("grant: list %s: %w", owner, err)
-	}
-	if book == nil {
-		return nil, nil
-	}
-	return book.Grants, nil
-}
-
-func (a *Approvals) Approve(
-	ctx context.Context,
-	id string,
-	decision Decision,
-) error {
-	return a.decide(ctx, id, Approved, BasisApprove, decision)
-}
-
-func (a *Approvals) Revoke(
-	ctx context.Context,
-	id string,
-	decision Decision,
-) error {
-	return a.decide(ctx, id, Revoked, "", decision)
-}
-
-func (a *Approvals) decide(
-	ctx context.Context,
-	id string,
-	state State,
-	basis Basis,
-	decision Decision,
-) error {
-	owner, capability, err := ParseID(id)
-	if err != nil {
-		return err
-	}
-	return a.mutate(ctx, owner, func(book *Book) error {
-		index := book.index(capability)
-		if index < 0 {
-			return Unknown{ID: id}
-		}
-		book.Grants[index].State = state
-		book.Grants[index].Basis = basis
-		book.Grants[index].Decision = decision
-		return nil
-	})
-}
-
-const reasonNotListed = "not in manifest"
-
-func (a *Approvals) Check(
-	ctx context.Context,
-	owner extension.ID,
-	capability Capability,
-) error {
-	book, err := a.books.FindByKey(ctx, owner)
-	if err != nil {
-		return fmt.Errorf("grant: check %s %s: %w", owner, capability, err)
-	}
-	if book == nil {
-		return verdict.Denied{Denial: verdict.Refuse(reasonNotListed)}
-	}
-	index := book.index(capability)
-	if index < 0 {
-		return verdict.Denied{Denial: verdict.Refuse(reasonNotListed)}
-	}
-	if book.Grants[index].State != Approved {
-		return verdict.Denied{Denial: verdict.RequireApproval(string(capability))}
-	}
-	return nil
-}
-
-func (a *Approvals) Hosts(
-	ctx context.Context,
-	owner extension.ID,
-) (
-	hosts []string,
-	err error,
-) {
-	book, err := a.books.FindByKey(ctx, owner)
-	if err != nil {
-		return nil, fmt.Errorf("grant: hosts %s: %w", owner, err)
-	}
-	if book == nil {
-		return nil, nil
-	}
-	for _, item := range book.Grants {
-		if item.State == Approved && item.Capability.IsNet() {
-			hosts = append(hosts, item.Capability.Host())
-		}
-	}
-	slices.Sort(hosts)
-	return hosts, nil
-}
-
-func (a *Approvals) TurnOn(
-	ctx context.Context,
-	turn Turn,
-) error {
-	return a.mutate(ctx, turn.Extension, func(book *Book) error {
-		book.turnOn(turn)
-		return nil
-	})
-}
-
-func (a *Approvals) Update(
-	ctx context.Context,
-	owner extension.ID,
+func Diff(
+	previous Ask,
 	next Ask,
-) (
-	outcome Verdict,
-	err error,
-) {
-	err = a.mutate(ctx, owner, func(book *Book) error {
-		if !Diff(book.Ask, next).Empty() {
-			outcome = ReviewRequired
-			return nil
-		}
-		book.Ask = next
-		book.retain(next)
-		outcome = Applied
-		return nil
-	})
-	return outcome, err
-}
-
-func (a *Approvals) Accept(
-	ctx context.Context,
-	owner extension.ID,
-	next Ask,
-	decision Decision,
-) error {
-	return a.mutate(ctx, owner, func(book *Book) error {
-		book.accept(next, decision)
-		return nil
-	})
+) Change {
+	return ask.Diff(previous, next)
 }

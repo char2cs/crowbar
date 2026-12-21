@@ -17,12 +17,12 @@ import (
 const parentSegment = ".."
 
 type grantCover struct {
-	grants *registry.Grants
+	grants GrantChecker
 	spaces portspace.Reader
 }
 
 func NewCover(
-	grants *registry.Grants,
+	grants GrantChecker,
 	spaces portspace.Reader,
 ) folderport.FoldersGrants {
 	return grantCover{grants: grants, spaces: spaces}

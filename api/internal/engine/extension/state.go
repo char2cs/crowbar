@@ -190,7 +190,7 @@ func (e *engine) Grants(
 	grants []registry.Grant,
 	err error,
 ) {
-	return e.registry.Approvals.Grants().List(ctx, id)
+	return e.registry.Approvals.Grants().Checking.List(ctx, id)
 }
 
 func (e *engine) Approve(
@@ -198,7 +198,7 @@ func (e *engine) Approve(
 	grantID string,
 	decision registry.Decision,
 ) error {
-	return e.registry.Approvals.Grants().Approve(ctx, grantID, decision)
+	return e.registry.Approvals.Grants().Deciding.Approve(ctx, grantID, decision)
 }
 
 func (e *engine) Revoke(
@@ -206,11 +206,11 @@ func (e *engine) Revoke(
 	grantID string,
 	decision registry.Decision,
 ) error {
-	id, err := e.registry.Approvals.Grants().Owner(grantID)
+	id, err := e.registry.Approvals.Grants().Deciding.Owner(grantID)
 	if err != nil {
 		return err
 	}
-	if err = e.registry.Approvals.Grants().Revoke(ctx, grantID, decision); err != nil {
+	if err = e.registry.Approvals.Grants().Deciding.Revoke(ctx, grantID, decision); err != nil {
 		return err
 	}
 	return e.Drain(ctx, id)
@@ -310,7 +310,7 @@ func (e *engine) importPorts(
 		Schemas:     declared.Schemas,
 		Opener:      e.continuations.Waiter,
 		Settler:     e.continuations.Settler,
-		Grants:      ports.Registry.Approvals.Grants(),
+		Grants:      ports.Registry.Approvals.Grants().Checking,
 		Leases:      e.hosts.Leases,
 		Allocations: ports.Folders.Allocated,
 		Templates:   ports.Registry.Contributing,
@@ -333,7 +333,7 @@ func folderImports(
 		Spaces:      ports.Spaces,
 		Paths:       ownership.NewPaths(),
 		Allocations: ports.Folders.Allocations,
-		Grants:      supplier.NewCover(ports.Registry.Approvals.Grants(), ports.Spaces),
+		Grants:      supplier.NewCover(ports.Registry.Approvals.Grants().Checking, ports.Spaces),
 	}
 }
 

@@ -1,29 +1,86 @@
 package enabled
 
 import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
 type Contributions struct {
-	catalog *contribution.Catalog
+	Actions interface {
+		RenameAction(
+			owner extension.ID,
+		) (
+			action string,
+			declared bool,
+		)
+
+		RetryAction(
+			owner extension.ID,
+		) (
+			action string,
+			declared bool,
+		)
+
+		HeldAction(
+			owner extension.ID,
+			action string,
+		) bool
+	}
+	Footing interface {
+		DeclaresFooter(
+			_ context.Context,
+			extension domainextension.ID,
+		) (
+			declared bool,
+			err error,
+		)
+
+		Footers(
+			_ context.Context,
+		) (
+			footers []domainextension.ID,
+			err error,
+		)
+
+		DeclaresSubmit(
+			_ context.Context,
+			owner extension.ID,
+			submit string,
+		) (
+			declared bool,
+			err error,
+		)
+	}
+	Subscriptions interface {
+		Subscribing() (
+			subscribing []extension.ID,
+		)
+
+		Subscribes(
+			_ context.Context,
+			id extension.ID,
+			name event.Name,
+		) (
+			subscribed bool,
+			err error,
+		)
+
+		WatchIgnore(
+			owner string,
+		) (
+			globs []string,
+			subscribed bool,
+		)
+	}
 }
 
 func New(
 	catalog *contribution.Catalog,
-) *Contributions {
-	return &Contributions{catalog: catalog}
-}
-
-func (e *Contributions) find(
-	id string,
-) (
-	held contribution.Entry,
-	found bool,
-) {
-	for _, entry := range e.catalog.Snapshot().Entries {
-		if entry.ID == id {
-			return entry, true
-		}
-	}
-	return held, false
+) Contributions {
+	held := newBook(catalog)
+	return Contributions{Actions: held, Footing: held, Subscriptions: held}
 }

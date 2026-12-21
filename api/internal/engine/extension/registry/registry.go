@@ -254,7 +254,7 @@ type Registry struct {
 		)
 	}
 	Approvals interface {
-		Grants() *Grants
+		Grants() Grants
 	}
 
 	held *holdings
@@ -314,24 +314,24 @@ func ExitOf(
 
 func NewBootOwners(
 	registry Registry,
-) *BootOwners {
+) BootOwners {
 	return standing.NewBootOwners(registry.held.standing)
 }
 
 func NewCallDirectory(
 	registry Registry,
-) *CallDirectory {
+) CallDirectory {
 	return standing.NewCallDirectory(registry.held.standing)
 }
 
 func NewRecordList(
 	registry Registry,
-) *RecordList {
+) RecordList {
 	return standing.NewRecordList(registry.held)
 }
 
 func NewToolServers(
 	registry Registry,
-) *ToolServers {
-	return standing.NewToolServers(registry.Reading, registry.held.declarations, registry.held.grants, registry.held.tools)
+) ToolServers {
+	return standing.NewToolServers(registry.Reading, registry.held.declarations.Looking, registry.held.grants.Checking, registry.held.tools)
 }

@@ -1,108 +1,124 @@
 package directory
 
 import (
-	"fmt"
-	"maps"
-	"slices"
-	"sync"
+	"encoding/json"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
-const reasonEnabled = "extension %s is enabled"
-
 type Declarations struct {
-	mu       sync.RWMutex
-	declared map[domainextension.ID]Declaration
-}
+	Registering interface {
+		Add(
+			offer contribution.Offer,
+		) error
 
-func New() *Declarations {
-	return &Declarations{declared: make(map[domainextension.ID]Declaration)}
-}
+		Hold(
+			offer contribution.Offer,
+		)
 
-func (d *Declarations) Lookup(
-	id domainextension.ID,
-) (
-	held Declaration,
-	ok bool,
-) {
-	d.mu.RLock()
-	defer d.mu.RUnlock()
-	held, ok = d.declared[id]
-	return held, ok
-}
-
-func (d *Declarations) Add(
-	offer contribution.Offer,
-) error {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.declared[offer.ID].Available {
-		return fault.Invalid{Reason: fmt.Sprintf(reasonEnabled, offer.ID)}
+		Forget(
+			id domainextension.ID,
+		)
 	}
-	d.declared[offer.ID] = Declaration{Offer: offer}
-	return nil
-}
+	Activating interface {
+		Serve(
+			offer contribution.Offer,
+		)
 
-func (d *Declarations) Hold(
-	offer contribution.Offer,
-) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.declared[offer.ID] = Declaration{Offer: offer}
-}
+		Activate(
+			id domainextension.ID,
+		)
 
-func (d *Declarations) Serve(
-	offer contribution.Offer,
-) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.declared[offer.ID] = Declaration{Offer: offer, Available: true}
-}
-
-func (d *Declarations) Activate(
-	id domainextension.ID,
-) {
-	d.amend(id, func(held Declaration) Declaration {
-		held.Available = true
-		return held
-	})
-}
-
-func (d *Declarations) Deactivate(
-	id domainextension.ID,
-) {
-	d.amend(id, func(held Declaration) Declaration {
-		held.Available = false
-		return held
-	})
-}
-
-func (d *Declarations) amend(
-	id domainextension.ID,
-	change func(Declaration) Declaration,
-) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	held, ok := d.declared[id]
-	if !ok {
-		return
+		Deactivate(
+			id domainextension.ID,
+		)
 	}
-	d.declared[id] = change(held)
+	Looking interface {
+		Lookup(
+			id domainextension.ID,
+		) (
+			held Declaration,
+			ok bool,
+		)
+
+		Installed() []domainextension.ID
+
+		RequireFree(
+			offer contribution.Offer,
+		) error
+	}
+	Routing interface {
+		Route(
+			requested string,
+		) (
+			Provision,
+			error,
+		)
+
+		Provisions() (
+			all []Provision,
+		)
+
+		FolderOwners() (
+			owners []FolderOwner,
+		)
+	}
+	Viewing interface {
+		Template(
+			id extension.ID,
+			name string,
+		) (
+			command launch.Command,
+			declared bool,
+		)
+
+		OwnsPanel(
+			id extension.ID,
+			panel string,
+		) bool
+
+		EventSchema(
+			id extension.ID,
+			name string,
+		) (
+			schema json.RawMessage,
+			declared bool,
+		)
+	}
+	Reading interface {
+		Entry(
+			id extension.ID,
+		) (
+			entry contribution.Entry,
+			declared bool,
+		)
+
+		Settings(
+			id extension.ID,
+		) []contribution.Setting
+
+		Uses(
+			id extension.ID,
+		) []string
+	}
+	Showing interface {
+		Display(
+			id extension.ID,
+		) (
+			name string,
+			enabled bool,
+		)
+
+		On(
+			id extension.ID,
+		) bool
+	}
 }
 
-func (d *Declarations) Forget(
-	id domainextension.ID,
-) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	delete(d.declared, id)
-}
-
-func (d *Declarations) Installed() []domainextension.ID {
-	d.mu.RLock()
-	defer d.mu.RUnlock()
-	return slices.Sorted(maps.Keys(d.declared))
+func New() Declarations {
+	held := newBook()
+	return Declarations{Registering: held, Activating: held, Looking: held, Routing: held, Viewing: held, Reading: held, Showing: held}
 }

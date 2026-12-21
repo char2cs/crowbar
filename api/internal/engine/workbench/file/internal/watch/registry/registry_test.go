@@ -95,7 +95,7 @@ func (t *fakeTimer) fire() {
 }
 
 type registryRig struct {
-	registry registry.Registry
+	registry *registry.Registry
 	journal  *journal
 	procs    chan *fakeProc
 	specs    chan registry.Spec
@@ -150,17 +150,17 @@ func (r *registryRig) nextProc() *fakeProc {
 func TestRegistry_Watch(t *testing.T) {
 	tests := []struct {
 		name  string
-		watch func(r registry.Registry) error
+		watch func(r *registry.Registry) error
 		want  registry.Spec
 	}{
 		{
 			name:  "patterns only",
-			watch: func(r registry.Registry) error { return r.Watch("/p", "k", nil, []string{"a"}) },
+			watch: func(r *registry.Registry) error { return r.Watch("/p", "k", nil, []string{"a"}) },
 			want:  registry.Spec{Key: "k", Root: "/p", IgnorePatterns: []string{"a"}},
 		},
 		{
 			name:  "globs and patterns",
-			watch: func(r registry.Registry) error { return r.Watch("/p", "k", []string{"*.log"}, []string{"a"}) },
+			watch: func(r *registry.Registry) error { return r.Watch("/p", "k", []string{"*.log"}, []string{"a"}) },
 			want:  registry.Spec{Key: "k", Root: "/p", IgnoreGlobs: []string{"*.log"}, IgnorePatterns: []string{"a"}},
 		},
 	}
@@ -218,23 +218,23 @@ func TestRegistry_WatchSameSpecKeepsRunningWatcher(t *testing.T) {
 func TestRegistry_ReissueReplacesAfterNewStarted(t *testing.T) {
 	tests := []struct {
 		name  string
-		first func(r registry.Registry) error
-		again func(r registry.Registry) error
+		first func(r *registry.Registry) error
+		again func(r *registry.Registry) error
 	}{
 		{
 			name:  "patterns change",
-			first: func(r registry.Registry) error { return r.Watch("/p", "k", nil, []string{"a"}) },
-			again: func(r registry.Registry) error { return r.Watch("/p", "k", nil, []string{"b"}) },
+			first: func(r *registry.Registry) error { return r.Watch("/p", "k", nil, []string{"a"}) },
+			again: func(r *registry.Registry) error { return r.Watch("/p", "k", nil, []string{"b"}) },
 		},
 		{
 			name:  "globs change",
-			first: func(r registry.Registry) error { return r.Watch("/p", "k", []string{"a"}, nil) },
-			again: func(r registry.Registry) error { return r.Watch("/p", "k", []string{"b"}, nil) },
+			first: func(r *registry.Registry) error { return r.Watch("/p", "k", []string{"a"}, nil) },
+			again: func(r *registry.Registry) error { return r.Watch("/p", "k", []string{"b"}, nil) },
 		},
 		{
 			name:  "root changes",
-			first: func(r registry.Registry) error { return r.Watch("/p", "k", nil, nil) },
-			again: func(r registry.Registry) error { return r.Watch("/q", "k", nil, nil) },
+			first: func(r *registry.Registry) error { return r.Watch("/p", "k", nil, nil) },
+			again: func(r *registry.Registry) error { return r.Watch("/q", "k", nil, nil) },
 		},
 	}
 	for _, tt := range tests {

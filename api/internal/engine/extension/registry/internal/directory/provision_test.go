@@ -55,13 +55,13 @@ func (tt testRouteCase) run(
 	t *testing.T,
 ) {
 	held := directory.New()
-	declare := held.Hold
+	declare := held.Registering.Hold
 	if tt.serve {
-		declare = held.Serve
+		declare = held.Activating.Serve
 	}
 	declare(offering("alpha", forge12))
 
-	got, err := held.Route(tt.requested)
+	got, err := held.Routing.Route(tt.requested)
 
 	assert.Equal(t, tt.code, codeOf(t, err))
 	assert.Equal(t, tt.provider, got.Provider)
@@ -69,10 +69,10 @@ func (tt testRouteCase) run(
 
 func TestProvisionsAreSortedByInterfaceThenProvider(t *testing.T) {
 	held := directory.New()
-	held.Serve(offering("beta", forge12))
-	held.Hold(offering("alpha", forge10, "crowbar:aaa/x@1.0.0"))
+	held.Activating.Serve(offering("beta", forge12))
+	held.Registering.Hold(offering("alpha", forge10, "crowbar:aaa/x@1.0.0"))
 
-	got := held.Provisions()
+	got := held.Routing.Provisions()
 
 	require.Len(t, got, 3)
 	assert.Equal(t, "crowbar:aaa/x", got[0].Interface)
@@ -103,19 +103,19 @@ func (tt testRequireFreeCase) run(
 ) {
 	held := directory.New()
 	if tt.serve != nil {
-		held.Serve(offering("alpha", tt.serve...))
+		held.Activating.Serve(offering("alpha", tt.serve...))
 	}
 
-	err := held.RequireFree(offering("beta", tt.offer...))
+	err := held.Looking.RequireFree(offering("beta", tt.offer...))
 
 	assert.Equal(t, tt.code, codeOf(t, err))
 }
 
 func TestRequireFreeIgnoresTheOfferingExtension(t *testing.T) {
 	held := directory.New()
-	held.Serve(offering("alpha", forge10))
+	held.Activating.Serve(offering("alpha", forge10))
 
-	require.NoError(t, held.RequireFree(offering("alpha", forge12)))
+	require.NoError(t, held.Looking.RequireFree(offering("alpha", forge12)))
 }
 
 func TestValidateRefs(t *testing.T) {

@@ -5,14 +5,116 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 )
 
-func viewed() *directory.Declarations {
+func offering(
+	id extension.ID,
+	refs ...string,
+) contribution.Offer {
+	provides := make([]contribution.Interface, 0, len(refs))
+	for _, ref := range refs {
+		provides = append(provides, contribution.Interface{Ref: ref})
+	}
+	return contribution.Offer{ID: id, Provides: provides}
+}
+
+func TestAddHoldsADeclarationThatIsOff(t *testing.T) {
+	tests := []struct {
+		name  string
+		prep  func(held directory.Declarations)
+		code  problem.Code
+		avail bool
+	}{
+		{"a new offer", func(directory.Declarations) {}, "", false},
+		{"an offer held off is replaced", func(held directory.Declarations) { held.Registering.Hold(offering("alpha")) }, "", false},
+		{"an offer that is served is refused", func(held directory.Declarations) { held.Activating.Serve(offering("alpha")) }, problem.InvalidArgument, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			held := directory.New()
+			tt.prep(held)
+
+			err := held.Registering.Add(offering("alpha"))
+
+			requireCode(t, err, tt.code)
+			declared, ok := held.Looking.Lookup("alpha")
+			require.True(t, ok)
+			assert.Equal(t, tt.avail, declared.Available)
+		})
+	}
+}
+
+func TestDeclarationLifecycle(t *testing.T) {
+	tests := []struct {
+		name string
+		do   func(held directory.Declarations)
+		ok   bool
+		on   bool
+	}{
+		{"hold", func(held directory.Declarations) { held.Registering.Hold(offering("alpha")) }, true, false},
+		{"serve", func(held directory.Declarations) { held.Activating.Serve(offering("alpha")) }, true, true},
+		{"activate", func(held directory.Declarations) {
+			held.Registering.Hold(offering("alpha"))
+			held.Activating.Activate("alpha")
+		}, true, true},
+		{"deactivate", func(held directory.Declarations) {
+			held.Activating.Serve(offering("alpha"))
+			held.Activating.Deactivate("alpha")
+		}, true, false},
+		{"activate an unknown id", func(held directory.Declarations) { held.Activating.Activate("alpha") }, false, false},
+		{"forget", func(held directory.Declarations) {
+			held.Activating.Serve(offering("alpha"))
+			held.Registering.Forget("alpha")
+		}, false, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			held := directory.New()
+
+			tt.do(held)
+
+			declared, ok := held.Looking.Lookup("alpha")
+			assert.Equal(t, tt.ok, ok)
+			assert.Equal(t, tt.on, declared.Available)
+		})
+	}
+}
+
+func TestInstalledListsDeclaredIDsSorted(t *testing.T) {
+	held := directory.New()
+	assert.Empty(t, held.Looking.Installed())
+
+	held.Registering.Hold(offering("beta"))
+	held.Registering.Hold(offering("alpha"))
+
+	assert.Equal(t, []extension.ID{"alpha", "beta"}, held.Looking.Installed())
+	held.Registering.Forget("alpha")
+	assert.Equal(t, []extension.ID{"beta"}, held.Looking.Installed())
+}
+
+func requireCode(
+	t *testing.T,
+	err error,
+	code problem.Code,
+) {
+	t.Helper()
+	if code == "" {
+		require.NoError(t, err)
+		return
+	}
+	require.Error(t, err)
+	assert.Equal(t, code, problem.CodeOf(err))
+}
+
+func viewed() directory.Declarations {
 	given := offering("alpha")
 	given.Entry.Name = "Alpha"
 	given.Entry.Author = "Crowbar"
@@ -26,7 +128,7 @@ func viewed() *directory.Declarations {
 	given.Provides = []contribution.Interface{{Ref: forge12, Events: []contribution.Event{{Name: "forge.pr-changed", Schema: json.RawMessage(`{}`)}}}}
 	given.Templates = map[string]grant.Template{"git": {Program: "git", DenyArgs: []string{"--upload-pack"}, AllowConfig: []string{"core.quotePath=false"}, Env: []string{"GIT_OPTIONAL_LOCKS"}}}
 	held := directory.New()
-	held.Hold(given)
+	held.Registering.Hold(given)
 	return held
 }
 
@@ -43,7 +145,7 @@ func TestTemplate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			command, declared := viewed().Template(tt.id, tt.template)
+			command, declared := viewed().Viewing.Template(tt.id, tt.template)
 
 			assert.Equal(t, tt.declared, declared)
 			assert.Equal(t, tt.declared, command.Program == tt.template)
@@ -52,7 +154,7 @@ func TestTemplate(t *testing.T) {
 }
 
 func TestTemplateCarriesTheDeclaredLimits(t *testing.T) {
-	command, _ := viewed().Template("alpha", "git")
+	command, _ := viewed().Viewing.Template("alpha", "git")
 
 	assert.Equal(t, []string{"--upload-pack"}, command.DenyArgs)
 	assert.Equal(t, []string{"core.quotePath=false"}, command.AllowConfig)
@@ -75,7 +177,7 @@ func TestOwnsPanel(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.owns, viewed().OwnsPanel(tt.id, tt.panel))
+			assert.Equal(t, tt.owns, viewed().Viewing.OwnsPanel(tt.id, tt.panel))
 		})
 	}
 }
@@ -94,7 +196,7 @@ func TestEventSchema(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schema, declared := viewed().EventSchema(tt.id, tt.event)
+			schema, declared := viewed().Viewing.EventSchema(tt.id, tt.event)
 
 			assert.Equal(t, tt.declared, declared)
 			assert.Equal(t, tt.declared, len(schema) > 0)
@@ -114,7 +216,7 @@ func TestEntry(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			entry, declared := viewed().Entry(tt.id)
+			entry, declared := viewed().Reading.Entry(tt.id)
 
 			assert.Equal(t, tt.declared, declared)
 			assert.Equal(t, tt.author, entry.Author)
@@ -125,11 +227,11 @@ func TestEntry(t *testing.T) {
 func TestSettingsAndUsesSurviveUntilForgotten(t *testing.T) {
 	held := viewed()
 
-	assert.Equal(t, []contribution.Setting{{Key: "alpha.compact", Type: "boolean", Scope: "global"}}, held.Settings("alpha"))
-	assert.Equal(t, []string{forge10}, held.Uses("alpha"))
-	held.Forget("alpha")
-	assert.Empty(t, held.Settings("alpha"))
-	assert.Empty(t, held.Uses("alpha"))
+	assert.Equal(t, []contribution.Setting{{Key: "alpha.compact", Type: "boolean", Scope: "global"}}, held.Reading.Settings("alpha"))
+	assert.Equal(t, []string{forge10}, held.Reading.Uses("alpha"))
+	held.Registering.Forget("alpha")
+	assert.Empty(t, held.Reading.Settings("alpha"))
+	assert.Empty(t, held.Reading.Uses("alpha"))
 }
 
 type testDisplayAndOnCase struct {
@@ -156,12 +258,12 @@ func (tt testDisplayAndOnCase) run(
 ) {
 	held := viewed()
 	if tt.serve {
-		held.Activate("alpha")
+		held.Activating.Activate("alpha")
 	}
 
-	name, enabled := held.Display(tt.id)
+	name, enabled := held.Showing.Display(tt.id)
 
 	assert.Equal(t, tt.display, name)
 	assert.Equal(t, tt.on, enabled)
-	assert.Equal(t, tt.on, held.On(tt.id))
+	assert.Equal(t, tt.on, held.Showing.On(tt.id))
 }

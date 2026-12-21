@@ -27,7 +27,7 @@ type Provision struct {
 	Events    []contribution.Event
 }
 
-func (d *Declarations) Provisions() (
+func (d *declarationBook) Provisions() (
 	all []Provision,
 ) {
 	d.mu.RLock()
@@ -35,7 +35,7 @@ func (d *Declarations) Provisions() (
 	return d.provisions()
 }
 
-func (d *Declarations) provisions() (
+func (d *declarationBook) provisions() (
 	all []Provision,
 ) {
 	for id, held := range d.declared {
@@ -55,7 +55,7 @@ func (d *Declarations) provisions() (
 	return all
 }
 
-func (d *Declarations) Route(
+func (d *declarationBook) Route(
 	requested string,
 ) (
 	Provision,
@@ -77,7 +77,7 @@ func (d *Declarations) Route(
 	return Provision{}, fault.NotFound{What: fmt.Sprintf(whatInterface, requested)}
 }
 
-func (d *Declarations) RequireFree(
+func (d *declarationBook) RequireFree(
 	offer contribution.Offer,
 ) error {
 	taken := d.Provisions()

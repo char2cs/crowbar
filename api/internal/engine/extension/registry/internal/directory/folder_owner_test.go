@@ -23,24 +23,24 @@ func owning(
 
 type testFolderOwnersCase struct {
 	name  string
-	setup func(held *directory.Declarations)
+	setup func(held directory.Declarations)
 	want  []directory.FolderOwner
 }
 
 func TestFolderOwners(t *testing.T) {
 	tests := []testFolderOwnersCase{
-		{"owners with bundled first", func(held *directory.Declarations) {
-			held.Hold(owning("zeta", ""))
-			held.Serve(owning("alpha", "alpha.remove"))
-			held.Serve(owning("git", "git.remove"))
-			held.Serve(offering("plain"))
+		{"owners with bundled first", func(held directory.Declarations) {
+			held.Registering.Hold(owning("zeta", ""))
+			held.Activating.Serve(owning("alpha", "alpha.remove"))
+			held.Activating.Serve(owning("git", "git.remove"))
+			held.Activating.Serve(offering("plain"))
 		}, []directory.FolderOwner{
 			{ID: "git", Name: "git name", Enabled: true, Remove: "git.remove"},
 			{ID: "alpha", Name: "alpha name", Enabled: true, Remove: "alpha.remove"},
 			{ID: "zeta", Name: "zeta name"},
 		}},
-		{"no owners", func(held *directory.Declarations) {
-			held.Serve(offering("plain"))
+		{"no owners", func(held directory.Declarations) {
+			held.Activating.Serve(offering("plain"))
 		}, nil},
 	}
 	for _, tt := range tests {
@@ -54,7 +54,7 @@ func (tt testFolderOwnersCase) run(
 	held := directory.New()
 	tt.setup(held)
 
-	owners := held.FolderOwners()
+	owners := held.Routing.FolderOwners()
 
 	if tt.want == nil {
 		assert.Empty(t, owners)

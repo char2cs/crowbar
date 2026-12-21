@@ -11,10 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
-	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
-	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
-	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -364,8 +360,6 @@ func TestReaderRefusesAnUnreadablePackage(t *testing.T) {
 	require.ErrorIs(t, err, errRead)
 }
 
-var _ reconcile.BootOpOwners = (*registry.BootOwners)(nil)
-
 type changed struct {
 	revoked  bool
 	disabled bool
@@ -378,7 +372,7 @@ func (c changed) apply(
 ) {
 	t.Helper()
 	if c.revoked {
-		require.NoError(t, e.registry.Approvals.Grants().Revoke(ctx, "git:"+string(capWrite), registryDecision()))
+		require.NoError(t, e.registry.Approvals.Grants().Deciding.Revoke(ctx, "git:"+string(capWrite), registryDecision()))
 	}
 	if c.disabled {
 		require.NoError(t, e.registry.Powering.Disable(ctx, gitID))
@@ -416,8 +410,6 @@ func (c bootOwnersCase) check(t *testing.T) {
 	assert.Equal(t, c.want, got)
 }
 
-var _ mcp.ExtcallDirectory = (*registry.CallDirectory)(nil)
-
 const gitDescription = "Branches, worktrees and branch review for your threads."
 
 type callDirectoryCase struct {
@@ -450,8 +442,6 @@ func (c callDirectoryCase) check(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, c.want, got)
 }
-
-var _ toolset.Registry = (*registry.ToolServers)(nil)
 
 type toolServersCase struct {
 	name string
@@ -499,8 +489,6 @@ func TestToolServersCarryTheDefinitions(t *testing.T) {
 	assert.Equal(t, "branch_out", servers[0].Tools[0].Name)
 	assert.JSONEq(t, baseSchema, string(servers[0].Tools[0].InputSchema))
 }
-
-var _ extensionlife.ReconcileRecords = (*registry.RecordList)(nil)
 
 type recordListCase struct {
 	name      string

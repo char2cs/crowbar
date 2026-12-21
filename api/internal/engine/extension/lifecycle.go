@@ -66,7 +66,7 @@ func (e *engine) first(
 	if err = e.registry.Installing.Install(ctx, candidateOf(unpacked, storage)); err != nil {
 		return err
 	}
-	if err = e.registry.Approvals.Grants().Register(ctx, unpacked.ID, ask); err != nil {
+	if err = e.registry.Approvals.Grants().Registering.Register(ctx, unpacked.ID, ask); err != nil {
 		return err
 	}
 	return e.registry.Installing.Declare(offer)
@@ -92,7 +92,7 @@ func (e *engine) Remove(
 	return errors.Join(
 		wrapRemoval(id, e.Drain(ctx, id)),
 		wrapRemoval(id, e.unpacker.Removal.Remove(id)),
-		wrapRemoval(id, e.registry.Approvals.Grants().Remove(ctx, id)),
+		wrapRemoval(id, e.registry.Approvals.Grants().Registering.Remove(ctx, id)),
 	)
 }
 
@@ -144,7 +144,7 @@ func (e *engine) Accept(
 	if err != nil {
 		return fmt.Errorf(acceptFailure, id, err)
 	}
-	if err = e.registry.Approvals.Grants().Accept(ctx, id, ask, decision); err != nil {
+	if err = e.registry.Approvals.Grants().Updating.Accept(ctx, id, ask, decision); err != nil {
 		return fmt.Errorf(acceptFailure, id, err)
 	}
 	if err = e.apply(ctx, staged); err != nil {
@@ -235,7 +235,7 @@ func (e *engine) update(
 	if err = e.registry.Staging.Stage(ctx, candidateOf(unpacked, storage)); err != nil {
 		return err
 	}
-	verdict, err := e.registry.Approvals.Grants().Update(ctx, unpacked.ID, ask)
+	verdict, err := e.registry.Approvals.Grants().Updating.Update(ctx, unpacked.ID, ask)
 	if err != nil || verdict == registry.VerdictReviewRequired {
 		return err
 	}
