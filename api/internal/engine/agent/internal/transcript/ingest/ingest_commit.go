@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -12,47 +14,46 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/commit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/conversation"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/held"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/stop"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-func (r *ingest) Commit(
+func (r *ingester) Commit(
 	ctx context.Context,
 	chatID string,
 	runnerID string,
 	ev canonical.Event,
-	src row.Source,
-	refs payload.Refs,
+	src ingest.Source,
+	refs ingest.Refs,
 ) (
-	row.Effects,
+	ingest.Effects,
 	error,
 ) {
 	var done commit.IngestCommitted
-	err := r.attempt(runnerID, ev, src, func(with row.Source) (err error) {
+	err := r.attempt(runnerID, ev, src, func(with ingest.Source) (err error) {
 		done, err = r.write(ctx, chatID, ev, with, refs)
 		return err
 	})
 	if err != nil {
-		return row.Effects{}, err
+		return ingest.Effects{}, err
 	}
 	r.settle(ctx, chatID, runnerID, ev, done)
 	return done.Fx, nil
 }
 
-func (r *ingest) write(
+func (r *ingester) write(
 	ctx context.Context,
 	chatID string,
 	ev canonical.Event,
-	src row.Source,
-	refs payload.Refs,
+	src ingest.Source,
+	refs ingest.Refs,
 ) (
 	done commit.IngestCommitted,
 	err error,
@@ -70,11 +71,11 @@ func (r *ingest) write(
 	return done, err
 }
 
-func (r *ingest) attempt(
+func (r *ingester) attempt(
 	runnerID string,
 	ev canonical.Event,
-	src row.Source,
-	write func(row.Source) error,
+	src ingest.Source,
+	write func(ingest.Source) error,
 ) error {
 	if !src.OpensTurn && !endsOwnTurn(ev.Kind) {
 		return write(src)
@@ -97,7 +98,7 @@ func endsOwnTurn(
 	return kind == canonical.HookUserPrompt || kind == canonical.HookTurnStop || kind == canonical.HookSubagentResult
 }
 
-func (r *ingest) settle(
+func (r *ingester) settle(
 	ctx context.Context,
 	chatID string,
 	runnerID string,
@@ -129,7 +130,7 @@ func (r *ingest) settle(
 	}
 }
 
-func (r *ingest) rename(
+func (r *ingester) rename(
 	ctx context.Context,
 	chatID string,
 	prompt string,
@@ -145,11 +146,11 @@ const (
 	promptWire        = "prompt"
 )
 
-func (r *ingest) prepare(
+func (r *ingester) prepare(
 	ctx context.Context,
 	chatID string,
 	frame held.Frame,
-	src *row.Source,
+	src *ingest.Source,
 ) (
 	capability answer.Capability,
 ) {
@@ -186,28 +187,28 @@ func compactCommand(
 	return strings.TrimSpace(payload["text"])
 }
 
-func (r *ingest) promptOf(
+func (r *ingester) promptOf(
 	ctx context.Context,
 	chatID string,
 	runner model.Runner,
 	agent port.HookAgent,
 	text string,
-) row.Prompt {
+) ingest.Prompt {
 	remainder, injected := r.deps.Prefixes.ConsumeInjectedPrefix(runner.ID, text)
 	switch {
 	case injected && remainder == "":
-		return row.Prompt{}
+		return ingest.Prompt{}
 	case injected:
 		text = remainder
 	case agent.Prompts.MatchInjectedPrompt(text):
-		return row.Prompt{Text: text, Origin: ledger.OriginHarness}
+		return ingest.Prompt{Text: text, Origin: ledger.OriginHarness}
 	}
 	text = r.restoredRefs(ctx, chatID, runner.ID, text)
 	chars, escape := agent.Prompts.PromptLeadingSigils()
-	return row.Prompt{Text: r.deps.Sigils.Strip(chars, escape, chatID, text), Origin: ledger.OriginProvider}
+	return ingest.Prompt{Text: r.deps.Sigils.Strip(chars, escape, chatID, text), Origin: ledger.OriginProvider}
 }
 
-func (r *ingest) restoredRefs(
+func (r *ingester) restoredRefs(
 	ctx context.Context,
 	chatID string,
 	runnerID string,

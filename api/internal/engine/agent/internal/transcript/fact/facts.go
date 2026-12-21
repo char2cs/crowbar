@@ -4,14 +4,15 @@ import (
 	"cmp"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -20,20 +21,20 @@ var errNoTurn = fmt.Errorf("transcript: a message of no turn: %w", port.ErrHookN
 func MapText(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
-	row.Effects,
+	ingest.Effects,
 	error,
 ) {
-	scope := turn.SubagentScope(ev)
+	scope := ingest.SubagentScope(ev)
 	if ev.Kind == canonical.HookMessageComplete {
 		rows, err := mapComplete(st, ev, src, scope)
-		return rows, row.Effects{}, err
+		return rows, ingest.Effects{}, err
 	}
 	delta := ev.Delta
 	if delta == nil {
-		return nil, row.Effects{}, nil
+		return nil, ingest.Effects{}, nil
 	}
 	if ev.Kind == canonical.HookMessageDelta && delta.Sequenced {
 		return mapChunk(st, ev, src, scope)
@@ -44,15 +45,15 @@ func MapText(
 func mapDraft(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 	scope string,
 ) (
 	[]modelledger.Row,
-	row.Effects,
+	ingest.Effects,
 	error,
 ) {
 	d := ev.Delta
-	turnID, _ := turn.For(st, src, scope, d.TurnID)
+	turnID, _ := ingest.TurnFor(st, src, scope, d.TurnID)
 	draft := delta.RowDraftDelta{TurnID: turnID, Scope: scope, ID: d.MessageID, Index: d.Index, Text: d.Text}
 	switch ev.Kind {
 	case canonical.HookReasoningDelta:
@@ -68,45 +69,45 @@ func mapDraft(
 	unnamed := draft.ID == "" && draft.Kind == delta.KindAnswer
 	empty := d.Text == "" && !draft.Replace
 	if unnamed || empty {
-		return nil, row.Effects{}, nil
+		return nil, ingest.Effects{}, nil
 	}
-	return nil, row.Effects{Live: &draft}, nil
+	return nil, ingest.Effects{Live: &draft}, nil
 }
 
 func mapChunk(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 	scope string,
 ) (
 	[]modelledger.Row,
-	row.Effects,
+	ingest.Effects,
 	error,
 ) {
 	d := ev.Delta
 	if d.MessageID == "" || st.HasChunk(scope, d.MessageID, d.Index) {
-		return nil, row.Effects{}, nil
+		return nil, ingest.Effects{}, nil
 	}
 	turnID, reply, err := chunkTurn(st, src, scope, d)
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
 	rowValue, err := modelledger.NewRow(ledger.KindAssistantText, turnID, scope, ledger.AssistantText{
 		MessageID: d.MessageID, Index: d.Index, Final: d.Final, Text: d.Text, Reply: reply,
 	})
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
 	live := &delta.RowDraftDelta{
 		TurnID: turnID, Scope: scope, ID: d.MessageID, Kind: delta.KindAnswer,
 		Index: d.Index, Numbered: true, Text: d.Text,
 	}
-	return []modelledger.Row{rowValue}, row.Effects{Live: live}, nil
+	return []modelledger.Row{rowValue}, ingest.Effects{Live: live}, nil
 }
 
 func chunkTurn(
 	st modelledger.State,
-	src row.Source,
+	src ingest.Source,
 	scope string,
 	d *canonical.MessageDelta,
 ) (
@@ -118,7 +119,7 @@ func chunkTurn(
 	if known {
 		return turnID, "", nil
 	}
-	turnID, ok := turn.For(st, src, scope, d.TurnID)
+	turnID, ok := ingest.TurnFor(st, src, scope, d.TurnID)
 	if !ok {
 		return "", "", errNoTurn
 	}
@@ -159,7 +160,7 @@ func joinedReply(
 func mapComplete(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 	scope string,
 ) (
 	[]modelledger.Row,
@@ -177,7 +178,7 @@ func mapComplete(
 	}
 	turnID, ok := st.MessageTurn(scope, c.MessageID)
 	if !ok {
-		turnID, ok = turn.For(st, src, scope, c.TurnID)
+		turnID, ok = ingest.TurnFor(st, src, scope, c.TurnID)
 	}
 	if !ok {
 		return nil, errNoTurn

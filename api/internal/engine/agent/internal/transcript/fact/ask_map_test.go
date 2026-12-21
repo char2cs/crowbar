@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func TestMap_AnAskBindsToTheOpenToolOfItsScope(
@@ -111,7 +111,7 @@ func TestMap_AnAskIsOpenAndAnswerableExactlyWhenItIsHeld(
 	for name, tc := range map[string]struct {
 		chat func(*testing.T) *mapfix.ChatRows
 		Ev   canonical.Event
-		src  row.Source
+		src  ingest.Source
 		held bool
 	}{
 		"held outside a turn":         {chat: mapfix.LiveChatRows, Ev: ask, src: mapfix.HooksSource(), held: true},
@@ -290,8 +290,8 @@ func TestMap_AnAPIAskCrowbarDoesNotHoldIsClosedAsRefused(
 	t *testing.T,
 ) {
 	api := func(
-		edit func(*row.Source),
-	) row.Source {
+		edit func(*ingest.Source),
+	) ingest.Source {
 		s := mapfix.HooksSource()
 		s.Channel = model.ChannelAPI
 		edit(&s)
@@ -300,19 +300,19 @@ func TestMap_AnAPIAskCrowbarDoesNotHoldIsClosedAsRefused(
 	bash := mapfix.Permission(modelchoice.Prompt{Kind: "tool_permission", ToolName: "Bash"})
 	for name, tc := range map[string]struct {
 		Ev  canonical.Event
-		src row.Source
+		src ingest.Source
 	}{
 		"one it cannot hold": {bash, api(func(
-			s *row.Source,
+			s *ingest.Source,
 		) {
 			s.Answerable = false
 		})},
 		"one offering no choice": {canonical.Event{Kind: canonical.HookPermission}, api(func(
-			*row.Source,
+			*ingest.Source,
 		) {
 		})},
 		"of a runner past its exit": {bash, api(func(
-			s *row.Source,
+			s *ingest.Source,
 		) {
 			s.RunnerID = "run-gone"
 		})},

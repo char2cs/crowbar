@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
@@ -15,11 +17,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func recordedRows(
@@ -81,7 +82,7 @@ func replayRow(
 	case whole && text.Phase != "":
 		return replayEvent(t, c, canonical.Event{Kind: canonical.HookMessageComplete, Complete: &canonical.MessageComplete{
 			TurnID: turn.ProviderTurnID, MessageID: text.MessageID, Text: text.Text, Phase: text.Phase,
-		}}, row.Source{RunnerID: turn.RunnerID}), nil
+		}}, ingest.Source{RunnerID: turn.RunnerID}), nil
 	case r.Kind == ledger.KindReasoning || whole:
 		return nil, append(spoken, r)
 	case r.Kind == modelledger.KindTurnEnded && (end.Reason == "" || end.Reason == ledger.ReasonProviderIdle):
@@ -96,12 +97,12 @@ func replayEvent(
 	t *testing.T,
 	c *mapfix.ChatRows,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 ) (
 	rows []modelledger.Row,
 ) {
 	t.Helper()
-	rows, _, err := transcript.Map(c.St, ev, src, payload.Refs{})
+	rows, _, err := transcript.Map(c.St, ev, src, ingest.Refs{})
 	require.NoError(t, err)
 	c.Commit(rows...)
 	return rows
@@ -115,7 +116,7 @@ func recordedEnd(
 	spoken []modelledger.Row,
 ) (
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 ) {
 	t.Helper()
 	turn, _ := st.LastTurn()
@@ -125,7 +126,7 @@ func recordedEnd(
 	if end.Reason == ledger.ReasonProviderIdle {
 		ev = canonical.Event{Kind: canonical.HookIdle}
 	}
-	src = row.Source{RunnerID: end.RunnerID}
+	src = ingest.Source{RunnerID: end.RunnerID}
 	for _, r := range spoken {
 		text := mapfix.BodyOf[ledger.AssistantText](t, r)
 		switch {

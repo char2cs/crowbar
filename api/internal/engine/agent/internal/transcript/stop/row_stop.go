@@ -4,32 +4,31 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
 )
 
 func MapStop(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
-	row.Effects,
+	ingest.Effects,
 	error,
 ) {
 	if rows, ok, err := compactionEnd(st, ev.TurnID); ok || err != nil {
-		return rows, row.Effects{}, err
+		return rows, ingest.Effects{}, err
 	}
 	end := ledger.TurnEnded{
-		Status: string(turn.StopStatus(ev.TurnStatus)), Effort: ev.Effort,
+		Status: string(ingest.StopStatus(ev.TurnStatus)), Effort: ev.Effort,
 		Diff: LastText(src.Live.Diff, ""), ProviderTurnID: ev.TurnID,
 	}
 	turnID, ended, _, err := ledger.EndTurnOf(st, src.RunnerID, ev.TurnID, end)
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
 	closing := closingRows
 	if st.SubagentRunning() {
@@ -37,57 +36,57 @@ func MapStop(
 	}
 	rows, err := closing(st, turnID, ev.Message, src)
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
 	rows = append(rows, ended...)
 	compacted, err := compactionEndedWith(st, turnID)
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
-	return append(rows, compacted...), row.Effects{Ended: turnID}, nil
+	return append(rows, compacted...), ingest.Effects{Ended: turnID}, nil
 }
 
 func MapIdle(
 	st modelledger.State,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
-	row.Effects,
+	ingest.Effects,
 	error,
 ) {
 	turnID, rows, closes, err := ledger.EndTurnOf(st, src.RunnerID, "", ledger.TurnEnded{
 		Status: string(prompt.TurnStatusDone), Reason: ledger.ReasonProviderIdle,
 	})
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
 	if closes {
 		return idleClosing(st, turnID, rows, src)
 	}
 	if _, running := st.RunningTurn(); running || src.Channel == model.ChannelAPI {
-		return nil, row.Effects{}, nil
+		return nil, ingest.Effects{}, nil
 	}
 	settled, err := ledger.SettleUntaken(st, func(p prompt.Prompt) bool {
 		return p.RunnerID == src.RunnerID
 	}, src.Command)
-	return settled, row.Effects{}, err
+	return settled, ingest.Effects{}, err
 }
 
 func idleClosing(
 	st modelledger.State,
 	turnID string,
 	ended []modelledger.Row,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
-	row.Effects,
+	ingest.Effects,
 	error,
 ) {
 	closing, err := closingRows(st, turnID, "", src)
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
-	return append(closing, ended...), row.Effects{Ended: turnID}, nil
+	return append(closing, ended...), ingest.Effects{Ended: turnID}, nil
 }
 
 func LastText(

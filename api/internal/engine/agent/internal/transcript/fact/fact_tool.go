@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
@@ -16,12 +18,11 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/shell"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/tooldiff"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
 )
 
 const (
@@ -54,9 +55,9 @@ func shortOutput(
 func MapTool(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 	scope string,
-	refs payload.Refs,
+	refs ingest.Refs,
 ) (
 	[]modelledger.Row,
 	error,
@@ -70,7 +71,7 @@ func MapTool(
 	if st.HasToolPhase(scope, id, phase) {
 		return nil, nil
 	}
-	turnID, _ := turn.For(st, src, scope, ev.TurnID)
+	turnID, _ := ingest.TurnFor(st, src, scope, ev.TurnID)
 	body := toolBody(st, ev, scope, id, phase, refs)
 	row, err := modelledger.NewRow(modelledger.KindToolCall, turnID, scope, body)
 	if err != nil {
@@ -106,7 +107,7 @@ func toolBody(
 	scope string,
 	id string,
 	phase string,
-	refs payload.Refs,
+	refs ingest.Refs,
 ) (
 	body session.ToolCall,
 ) {

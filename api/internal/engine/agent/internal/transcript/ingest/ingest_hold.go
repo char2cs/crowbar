@@ -10,21 +10,21 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/conversation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/held"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const reasonUnclaimedScope = "unclaimed_scope"
 
-func (r *ingest) placeScope(
+func (r *ingester) placeScope(
 	ctx context.Context,
 	chatID string,
 	st ledger.State,
 	frame held.Frame,
-	src *row.Source,
+	src *ingest.Source,
 ) (
 	held bool,
 	err error,
@@ -45,7 +45,7 @@ func (r *ingest) placeScope(
 	return false, fmt.Errorf("transcript: hook: session %s: %w", frame.Ev.SessionID, deadletter.ErrForeignConversation)
 }
 
-func (r *ingest) holdFrame(
+func (r *ingester) holdFrame(
 	ctx context.Context,
 	chatID string,
 	frame held.Frame,
@@ -55,7 +55,7 @@ func (r *ingest) holdFrame(
 	}
 }
 
-func (r *ingest) drain(
+func (r *ingester) drain(
 	ctx context.Context,
 	chatID string,
 	scope string,
@@ -70,7 +70,7 @@ func (r *ingest) drain(
 	}
 }
 
-func (r *ingest) unclaimed(
+func (r *ingester) unclaimed(
 	ctx context.Context,
 	chatID string,
 	frames []held.Frame,
@@ -80,7 +80,7 @@ func (r *ingest) unclaimed(
 	}
 }
 
-func (r *ingest) settleUnclaimed(
+func (r *ingester) settleUnclaimed(
 	ctx context.Context,
 	chatID string,
 	frames []held.Frame,
@@ -96,7 +96,7 @@ func (r *ingest) settleUnclaimed(
 	r.unclaimed(ctx, chatID, rest)
 }
 
-func (r *ingest) dispatchHandBack(
+func (r *ingester) dispatchHandBack(
 	ctx context.Context,
 	chatID string,
 	frame held.Frame,
@@ -110,7 +110,7 @@ func (r *ingest) dispatchHandBack(
 	r.deadLetterFrame(ctx, chatID, frame, drainReason(err))
 }
 
-func (r *ingest) deadLetterFrame(
+func (r *ingester) deadLetterFrame(
 	ctx context.Context,
 	chatID string,
 	frame held.Frame,

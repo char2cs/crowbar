@@ -4,15 +4,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
 )
 
 func MapHandBack(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
 	error,
@@ -21,7 +21,7 @@ func MapHandBack(
 	if err != nil {
 		return nil, err
 	}
-	src.Prompt = row.Prompt{}
+	src.Prompt = ingest.Prompt{}
 	opened, err := turn.OpenProviderTurn(st, ev.TurnID, src)
 	return append(rows, opened...), err
 }
@@ -29,7 +29,7 @@ func MapHandBack(
 func resultRows(
 	st modelledger.State,
 	sub *subagent.Event,
-	src row.Source,
+	src ingest.Source,
 ) (
 	rows []modelledger.Row,
 	err error,
@@ -43,7 +43,7 @@ func resultRows(
 	}
 	turnID := known.TurnID
 	if !seen {
-		turnID, _ = turn.For(st, src, "", "")
+		turnID, _ = ingest.TurnFor(st, src, "", "")
 		if rows, err = started(turnID, sub); err != nil {
 			return nil, err
 		}

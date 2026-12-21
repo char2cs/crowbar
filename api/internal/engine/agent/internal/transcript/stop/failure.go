@@ -12,40 +12,40 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 )
 
 func MapFailure(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
-	row.Effects,
+	ingest.Effects,
 	error,
 ) {
 	if rows, ok, err := compactionEnd(st, ev.TurnID); ok || err != nil {
-		return rows, row.Effects{}, err
+		return rows, ingest.Effects{}, err
 	}
 	fail, reply := turnFailure(ev)
 	failed, _, fresh, err := ledger.FailTurnOf(st, src.RunnerID, ev.TurnID, fail)
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
 	if fresh {
 		settled, err := ledger.SettleCarried(st, src.RunnerID, ledger.ReasonTurnFailed)
-		return append([]modelledger.Row{failed}, settled...), row.Effects{}, err
+		return append([]modelledger.Row{failed}, settled...), ingest.Effects{}, err
 	}
 	rows, err := closingRows(st, failed.TurnID, reply, src)
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
 	rows = append(rows, failed)
 	compacted, err := compactionEndedWith(st, failed.TurnID)
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
-	return append(rows, compacted...), row.Effects{Ended: failed.TurnID}, nil
+	return append(rows, compacted...), ingest.Effects{Ended: failed.TurnID}, nil
 }
 
 func turnFailure(
@@ -71,7 +71,7 @@ func NoticeRows(
 	st modelledger.State,
 	runnerID string,
 	notice provider.TerminalNotice,
-	live row.Unrecorded,
+	live ingest.Unrecorded,
 ) (
 	[]modelledger.Row,
 	error,
@@ -87,7 +87,7 @@ func NoticeRows(
 	if err != nil || !closes {
 		return nil, err
 	}
-	rows, err := closingRows(st, failed.TurnID, "", row.Source{Live: live})
+	rows, err := closingRows(st, failed.TurnID, "", ingest.Source{Live: live})
 	if err != nil {
 		return nil, err
 	}

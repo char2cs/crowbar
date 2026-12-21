@@ -3,20 +3,20 @@ package subagent
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
 )
 
 func MapSubagent(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 ) (
 	rows []modelledger.Row,
 	err error,
@@ -27,7 +27,7 @@ func MapSubagent(
 	sub := ev.Subagent
 	known, seen := st.SubagentOf(sub.ID)
 	if ev.Kind == canonical.HookSubagentPre && !seen {
-		turnID, _ := turn.For(st, src, "", ev.TurnID)
+		turnID, _ := ingest.TurnFor(st, src, "", ev.TurnID)
 		return started(turnID, sub)
 	}
 	if ev.Kind == canonical.HookSubagentPre {
@@ -40,7 +40,7 @@ func MapSubagent(
 	}
 	turnID := known.TurnID
 	if !seen {
-		turnID, _ = turn.For(st, src, "", ev.TurnID)
+		turnID, _ = ingest.TurnFor(st, src, "", ev.TurnID)
 		if rows, err = started(turnID, sub); err != nil {
 			return nil, err
 		}

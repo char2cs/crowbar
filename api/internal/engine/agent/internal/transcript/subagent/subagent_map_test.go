@@ -3,6 +3,8 @@ package subagent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
@@ -14,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
 )
 
 func TestMap_ASubagentsPhasesAreRecordedOnce(
@@ -47,7 +48,7 @@ func TestMap_AStopOfAnUntypedUnknownSubagentIsInternal(
 
 	rows, _, err := transcript.Map(c.St, canonical.Event{
 		Kind: canonical.HookSubagentPost, Subagent: &subagent.Event{ID: "housekeeping"},
-	}, mapfix.HooksSource(), payload.Refs{})
+	}, mapfix.HooksSource(), ingest.Refs{})
 	require.NoError(t, err)
 	assert.Empty(t, rows)
 

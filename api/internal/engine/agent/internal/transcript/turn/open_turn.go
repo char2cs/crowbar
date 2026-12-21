@@ -3,23 +3,24 @@ package turn
 import (
 	"github.com/google/uuid"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func OpenProviderTurn(
 	st modelledger.State,
 	providerTurnID string,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
 	error,
 ) {
-	if !src.Held || !StartsOn(st, src.RunnerID) {
+	if !src.Held || !ingest.StartsOn(st, src.RunnerID) {
 		return nil, nil
 	}
 	started := session.TurnStarted{
@@ -47,7 +48,7 @@ func OpenProviderTurn(
 func openRows(
 	st modelledger.State,
 	started session.TurnStarted,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
 	error,
@@ -64,7 +65,7 @@ func openRows(
 func openProviderPrompt(
 	st modelledger.State,
 	started session.TurnStarted,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
 	error,
@@ -91,7 +92,7 @@ func openProviderPrompt(
 
 func providerPromptTurn(
 	started session.TurnStarted,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
 	error,
@@ -119,12 +120,12 @@ func bareTurn(
 func UnannouncedTurn(
 	st modelledger.State,
 	providerTurnID string,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
 	error,
 ) {
-	skips := !src.OpensTurn || !src.Held || providerTurnID == "" || !StartsOn(st, src.RunnerID)
+	skips := !src.OpensTurn || !src.Held || providerTurnID == "" || !ingest.StartsOn(st, src.RunnerID)
 	if skips {
 		return nil, nil
 	}

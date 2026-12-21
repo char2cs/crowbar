@@ -3,11 +3,10 @@ package transcript
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fact"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/shell"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/stop"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/subagent"
@@ -17,11 +16,11 @@ import (
 type rowMapper func(
 	modelledger.State,
 	canonical.Event,
-	row.Source,
-	payload.Refs,
+	ingest.Source,
+	ingest.Refs,
 ) (
 	[]modelledger.Row,
-	row.Effects,
+	ingest.Effects,
 	error,
 )
 

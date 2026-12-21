@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func TestMap_AnInjectedPromptIsHarnessNotUser(
@@ -21,7 +21,7 @@ func TestMap_AnInjectedPromptIsHarnessNotUser(
 ) {
 	c := mapfix.LiveChatRows(t)
 	s := mapfix.HooksSource()
-	s.Prompt = row.Prompt{Text: "a subagent finished", Origin: ledger.OriginHarness}
+	s.Prompt = ingest.Prompt{Text: "a subagent finished", Origin: ledger.OriginHarness}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt}, s)
 

@@ -1,7 +1,7 @@
-package row
+package ingest
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 )
 
 type Effects struct {

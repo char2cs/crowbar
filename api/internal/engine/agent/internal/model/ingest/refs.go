@@ -1,4 +1,4 @@
-package payload
+package ingest
 
 type Refs struct {
 	Input  string

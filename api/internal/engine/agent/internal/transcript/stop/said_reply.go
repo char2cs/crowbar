@@ -6,7 +6,7 @@ import (
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 )
 
 func withReply(

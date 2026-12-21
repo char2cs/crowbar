@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func TestMap_ATurnStopRecordsEachThoughtWithTheMessageItNames(
@@ -22,7 +22,7 @@ func TestMap_ATurnStopRecordsEachThoughtWithTheMessageItNames(
 	c := mapfix.LiveChatRows(t)
 	turnID := c.Typed("go")
 	s := mapfix.HooksSource()
-	s.Live = row.Unrecorded{
+	s.Live = ingest.Unrecorded{
 		Answers: []delta.RowDraftText{{TurnID: turnID, ID: "a1", Text: "one"}, {TurnID: turnID, ID: "a2", Text: "two"}},
 		Reasoning: []delta.RowDraftText{
 			{TurnID: turnID, ID: "a1", Text: "first"},

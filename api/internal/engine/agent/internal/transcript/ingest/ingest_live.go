@@ -10,24 +10,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/stop"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-func (r *ingest) unrecorded(
+func (r *ingester) unrecorded(
 	chatID string,
 	runnerID string,
-) row.Unrecorded {
-	return row.Unrecorded{
+) ingest.Unrecorded {
+	return ingest.Unrecorded{
 		Answers:   r.observing.Unrecorded(chatID, runnerID, "", delta.KindAnswer),
 		Reasoning: r.observing.Unrecorded(chatID, runnerID, "", delta.KindReasoning),
 		Diff:      r.observing.Unrecorded(chatID, runnerID, "", delta.KindDiff),
 	}
 }
 
-func (r *ingest) publishLive(
+func (r *ingester) publishLive(
 	chatID string,
 	runnerID string,
 	delta delta.RowDraftDelta,
@@ -37,14 +37,14 @@ func (r *ingest) publishLive(
 	}
 }
 
-func (r *ingest) Snapshot(
+func (r *ingester) Snapshot(
 	chatID string,
 	st ledger.State,
 ) []session.FeedDelta {
 	return r.observing.Snapshot(chatID, st)
 }
 
-func (r *ingest) ExitRows(
+func (r *ingester) ExitRows(
 	st ledger.State,
 	chatID string,
 	runnerID string,
@@ -55,14 +55,14 @@ func (r *ingest) ExitRows(
 	return stop.Salvage(st, r.observing.Unrecorded(chatID, runnerID, "", delta.KindAnswer))
 }
 
-func (r *ingest) LiveDiff(
+func (r *ingester) LiveDiff(
 	chatID string,
 	runnerID string,
 ) string {
 	return stop.LastText(r.observing.Unrecorded(chatID, runnerID, "", delta.KindDiff), "")
 }
 
-func (r *ingest) Retire(
+func (r *ingester) Retire(
 	ctx context.Context,
 	chatID string,
 	runnerID string,
@@ -71,7 +71,7 @@ func (r *ingest) Retire(
 	r.settleUnclaimed(ctx, chatID, r.releasing.ReleaseRunner(chatID, runnerID))
 }
 
-func (r *ingest) RecordTelemetry(
+func (r *ingester) RecordTelemetry(
 	ctx context.Context,
 	runner model.Runner,
 	agent port.HookAgent,
@@ -93,7 +93,7 @@ func (r *ingest) RecordTelemetry(
 	return nil
 }
 
-func (r *ingest) ForgetTelemetry(
+func (r *ingester) ForgetTelemetry(
 	ctx context.Context,
 	chatID string,
 ) {

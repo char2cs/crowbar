@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingestrole"
 )
 
-type ingest struct {
+type ingester struct {
 	deps      Deps
 	observing draft.Observing
 	retiring  draft.Retiring
@@ -27,7 +27,7 @@ func NewIngest(
 ) {
 	observing, retiring := draft.NewRowDrafts()
 	holding, releasing := held.NewHeld()
-	impl := &ingest{
+	impl := &ingester{
 		deps:      deps,
 		observing: observing,
 		retiring:  retiring,
@@ -38,7 +38,7 @@ func NewIngest(
 	return impl, impl, impl, impl
 }
 
-func (r *ingest) ForgetChat(
+func (r *ingester) ForgetChat(
 	chatID string,
 ) {
 	r.retiring.ForgetChat(chatID)
@@ -46,7 +46,7 @@ func (r *ingest) ForgetChat(
 	r.releasing.Release(chatID)
 }
 
-func (r *ingest) ArmManualCompaction(
+func (r *ingester) ArmManualCompaction(
 	chatID string,
 ) {
 	r.manual.Arm(chatID)

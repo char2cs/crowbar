@@ -3,10 +3,9 @@ package ingestrole
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
 
 type Committing interface {
@@ -15,10 +14,10 @@ type Committing interface {
 		chatID string,
 		runnerID string,
 		ev canonical.Event,
-		src row.Source,
-		refs payload.Refs,
+		src ingest.Source,
+		refs ingest.Refs,
 	) (
-		row.Effects,
+		ingest.Effects,
 		error,
 	)
 	ArmManualCompaction(

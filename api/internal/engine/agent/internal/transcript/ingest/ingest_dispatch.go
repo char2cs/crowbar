@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelprompt "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -14,19 +16,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/conversation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/guard"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/held"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/stop"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 var errChatGone = fmt.Errorf("transcript: hook: the runner's chat is gone: %w", problem.ErrNotFound)
 
-func (r *ingest) Dispatch(
+func (r *ingester) Dispatch(
 	ctx context.Context,
 	runner model.Runner,
 	agent port.HookAgent,
@@ -49,7 +50,7 @@ func (r *ingest) Dispatch(
 	if denial, ok := guard.LeftFolder(st, agent, ev, raw, channel); ok {
 		return denial, "", nil
 	}
-	src := row.Source{
+	src := ingest.Source{
 		RunnerID: runner.ID, Provider: runner.ProviderID, SessionID: conversation.BoundSession(st, runner.ProviderID),
 		Persists: agent.Turns.SessionPersists(), Channel: channel,
 	}
@@ -63,19 +64,19 @@ func (r *ingest) Dispatch(
 	return r.record(ctx, chatID, frame, src)
 }
 
-func (r *ingest) settleSession(
+func (r *ingester) settleSession(
 	ctx context.Context,
 	runner model.Runner,
 	ev canonical.Event,
 	st ledger.State,
-	src row.Source,
+	src ingest.Source,
 ) (
 	handled bool,
 	err error,
 ) {
 	topLevelStart := src.Scope == "" && ev.Kind == canonical.HookSessionStart
 	switch {
-	case topLevelStart && !turn.StartsOn(st, runner.ID):
+	case topLevelStart && !ingest.StartsOn(st, runner.ID):
 		return true, fmt.Errorf("transcript: hook: a past runner's session: %w", port.ErrHookNotRecorded)
 	case topLevelStart:
 		return true, r.deps.Turns.HandleSessionStart(ctx, runner, ev)
@@ -87,11 +88,11 @@ func (r *ingest) settleSession(
 	return false, nil
 }
 
-func (r *ingest) record(
+func (r *ingester) record(
 	ctx context.Context,
 	chatID string,
 	frame held.Frame,
-	src row.Source,
+	src ingest.Source,
 ) (
 	reply []byte,
 	ask string,
@@ -115,12 +116,12 @@ func (r *ingest) record(
 
 func acknowledgedOnly(
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 ) bool {
 	return ev.Kind == canonical.HookSessionEnd || src.Scope != "" && ev.Kind == canonical.HookSessionStart
 }
 
-func (r *ingest) withRunnerDir(
+func (r *ingester) withRunnerDir(
 	ctx context.Context,
 	runner model.Runner,
 	ev canonical.Event,
@@ -138,7 +139,7 @@ func (r *ingest) withRunnerDir(
 	return ev
 }
 
-func (r *ingest) chatState(
+func (r *ingester) chatState(
 	ctx context.Context,
 	runner model.Runner,
 ) (
@@ -157,7 +158,7 @@ func (r *ingest) chatState(
 	return chatID, st, nil
 }
 
-func (r *ingest) surfaceGated(
+func (r *ingester) surfaceGated(
 	runnerID string,
 	agent port.HookAgent,
 	kind string,
@@ -173,7 +174,7 @@ func (r *ingest) surfaceGated(
 	return !slices.Contains(surfaces, surface)
 }
 
-func (r *ingest) chatForRunner(
+func (r *ingester) chatForRunner(
 	ctx context.Context,
 	runner model.Runner,
 ) (
@@ -193,7 +194,7 @@ func (r *ingest) chatForRunner(
 	return runner.CurrentChatID, nil
 }
 
-func (r *ingest) Mark(
+func (r *ingester) Mark(
 	ctx context.Context,
 	runner model.Runner,
 	row ledger.Row,
@@ -208,7 +209,7 @@ func (r *ingest) Mark(
 	return nil
 }
 
-func (r *ingest) FailTurnOnNotice(
+func (r *ingester) FailTurnOnNotice(
 	ctx context.Context,
 	runner model.Runner,
 	notice provider.TerminalNotice,

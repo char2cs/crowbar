@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
 
 	"github.com/stretchr/testify/assert"
@@ -87,7 +89,7 @@ func TestPayloadsPut(t *testing.T) {
 			require.Len(t, blobs.stored, tc.wantStored)
 			assert.Equal(t, tc.wantInput, string(blobs.stored[refs.Input]))
 			assert.Equal(t, tc.wantResult, string(blobs.stored[refs.Result]))
-			assert.Equal(t, tc.wantStored == 0, refs == payload.Refs{})
+			assert.Equal(t, tc.wantStored == 0, refs == ingest.Refs{})
 		})
 	}
 }

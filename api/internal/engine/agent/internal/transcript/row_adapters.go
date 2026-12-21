@@ -2,26 +2,24 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fact"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/stop"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
 )
 
 func withoutRefs(
-	mapper func(ledger.State, canonical.Event, row.Source) ([]ledger.Row, row.Effects, error),
+	mapper func(ledger.State, canonical.Event, ingest.Source) ([]ledger.Row, ingest.Effects, error),
 ) rowMapper {
 	return func(
 		st ledger.State,
 		ev canonical.Event,
-		src row.Source,
-		_ payload.Refs,
+		src ingest.Source,
+		_ ingest.Refs,
 	) (
 		[]ledger.Row,
-		row.Effects,
+		ingest.Effects,
 		error,
 	) {
 		return mapper(st, ev, src)
@@ -29,55 +27,55 @@ func withoutRefs(
 }
 
 func rowsOnly(
-	mapper func(ledger.State, canonical.Event, row.Source) ([]ledger.Row, error),
+	mapper func(ledger.State, canonical.Event, ingest.Source) ([]ledger.Row, error),
 ) rowMapper {
 	return func(
 		st ledger.State,
 		ev canonical.Event,
-		src row.Source,
-		_ payload.Refs,
+		src ingest.Source,
+		_ ingest.Refs,
 	) (
 		[]ledger.Row,
-		row.Effects,
+		ingest.Effects,
 		error,
 	) {
 		rows, err := mapper(st, ev, src)
-		return rows, row.Effects{}, err
+		return rows, ingest.Effects{}, err
 	}
 }
 
 func scoped(
-	mapper func(ledger.State, canonical.Event, row.Source, string) ([]ledger.Row, row.Effects, error),
+	mapper func(ledger.State, canonical.Event, ingest.Source, string) ([]ledger.Row, ingest.Effects, error),
 ) rowMapper {
 	return func(
 		st ledger.State,
 		ev canonical.Event,
-		src row.Source,
-		_ payload.Refs,
+		src ingest.Source,
+		_ ingest.Refs,
 	) (
 		[]ledger.Row,
-		row.Effects,
+		ingest.Effects,
 		error,
 	) {
-		return mapper(st, ev, src, turn.SubagentScope(ev))
+		return mapper(st, ev, src, ingest.SubagentScope(ev))
 	}
 }
 
 func scopedRows(
-	mapper func(ledger.State, canonical.Event, row.Source, string) ([]ledger.Row, error),
+	mapper func(ledger.State, canonical.Event, ingest.Source, string) ([]ledger.Row, error),
 ) rowMapper {
 	return func(
 		st ledger.State,
 		ev canonical.Event,
-		src row.Source,
-		_ payload.Refs,
+		src ingest.Source,
+		_ ingest.Refs,
 	) (
 		[]ledger.Row,
-		row.Effects,
+		ingest.Effects,
 		error,
 	) {
-		rows, err := mapper(st, ev, src, turn.SubagentScope(ev))
-		return rows, row.Effects{}, err
+		rows, err := mapper(st, ev, src, ingest.SubagentScope(ev))
+		return rows, ingest.Effects{}, err
 	}
 }
 
@@ -87,26 +85,26 @@ func mapSaid(
 	return func(
 		st ledger.State,
 		ev canonical.Event,
-		_ row.Source,
-		_ payload.Refs,
+		_ ingest.Source,
+		_ ingest.Refs,
 	) (
 		[]ledger.Row,
-		row.Effects,
+		ingest.Effects,
 		error,
 	) {
-		rowValue, err := ledger.NewRow(ledger.KindMarker, turn.RunningTurn(st), "", session.Marker{Kind: marker, Detail: ev.Message})
-		return []ledger.Row{rowValue}, row.Effects{}, err
+		rowValue, err := ledger.NewRow(ledger.KindMarker, ingest.RunningTurn(st), "", session.Marker{Kind: marker, Detail: ev.Message})
+		return []ledger.Row{rowValue}, ingest.Effects{}, err
 	}
 }
 
 func mapIdleEvent(
 	st ledger.State,
 	_ canonical.Event,
-	src row.Source,
-	_ payload.Refs,
+	src ingest.Source,
+	_ ingest.Refs,
 ) (
 	[]ledger.Row,
-	row.Effects,
+	ingest.Effects,
 	error,
 ) {
 	return stop.MapIdle(st, src)
@@ -115,13 +113,13 @@ func mapIdleEvent(
 func mapToolCall(
 	st ledger.State,
 	ev canonical.Event,
-	src row.Source,
-	refs payload.Refs,
+	src ingest.Source,
+	refs ingest.Refs,
 ) (
 	[]ledger.Row,
-	row.Effects,
+	ingest.Effects,
 	error,
 ) {
-	rows, err := fact.MapTool(st, ev, src, turn.SubagentScope(ev), refs)
-	return rows, row.Effects{}, err
+	rows, err := fact.MapTool(st, ev, src, ingest.SubagentScope(ev), refs)
+	return rows, ingest.Effects{}, err
 }

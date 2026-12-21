@@ -3,6 +3,8 @@ package fact
 import (
 	"github.com/google/uuid"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -11,40 +13,39 @@ import (
 	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
 )
 
 func MapAsk(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 	scope string,
 ) (
 	rows []modelledger.Row,
-	fx row.Effects,
+	fx ingest.Effects,
 	err error,
 ) {
 	ask, err := payload.AskOf(ev)
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
 	unbound := bindTool(st, scope, &ask, ev.Choice)
 	if id, ok := st.SameAsk(scope, ask); ok {
-		return nil, row.Effects{HoldAsk: heldAgain(st, id, src)}, nil
+		return nil, ingest.Effects{HoldAsk: heldAgain(st, id, src)}, nil
 	}
-	live := turn.StartsOn(st, src.RunnerID)
+	live := ingest.StartsOn(st, src.RunnerID)
 	held := src.Answerable && ask.Kind != "" && live
 	ask.AskID = "choice-" + uuid.NewString()
 	ask.Answerable = held
 	if unbound {
 		fx.Unbound = ask.AskID
 	}
-	turnID, _ := turn.For(st, src, scope, ev.TurnID)
+	turnID, _ := ingest.TurnFor(st, src, scope, ev.TurnID)
 	rowValue, err := modelledger.NewRow(modelledger.KindAsk, turnID, scope, ask)
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
 	if held {
 		fx.HoldAsk = ask.AskID
@@ -96,7 +97,7 @@ func waitedOn(
 func heldAgain(
 	st modelledger.State,
 	askID string,
-	src row.Source,
+	src ingest.Source,
 ) string {
 	for _, pending := range st.PendingAsks() {
 		holdsAgain := pending.AskID == askID && pending.Answerable && src.Answerable

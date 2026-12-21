@@ -3,10 +3,9 @@ package stop
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
 )
 
 func EndsText(
@@ -22,12 +21,12 @@ func EndsText(
 func TextBefore(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
 	error,
 ) {
-	turnID, ok := turn.For(st, src, "", ev.TurnID)
+	turnID, ok := ingest.TurnFor(st, src, "", ev.TurnID)
 	if !ok {
 		return nil, nil
 	}
@@ -57,7 +56,7 @@ func closingRows(
 	st modelledger.State,
 	turnID string,
 	reply string,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
 	error,
@@ -69,7 +68,7 @@ func closingRowsKeepingAnswerable(
 	st modelledger.State,
 	turnID string,
 	reply string,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
 	error,
@@ -81,7 +80,7 @@ func closeTurn(
 	st modelledger.State,
 	turnID string,
 	reply string,
-	src row.Source,
+	src ingest.Source,
 	outlives func(ledger.PendingAsk) bool,
 ) (
 	[]modelledger.Row,
@@ -104,7 +103,7 @@ func closeTurn(
 func unsaid(
 	st modelledger.State,
 	turnID string,
-	src row.Source,
+	src ingest.Source,
 ) (
 	out []delta.RowDraftText,
 ) {

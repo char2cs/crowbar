@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -18,10 +20,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func At0() time.Time {
@@ -64,13 +65,13 @@ func (c *ChatRows) Commit(
 
 func (c *ChatRows) Mapped(
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
-	row.Effects,
+	ingest.Effects,
 ) {
 	c.T.Helper()
-	rows, fx, err := transcript.Map(c.St, ev, src, payload.Refs{})
+	rows, fx, err := transcript.Map(c.St, ev, src, ingest.Refs{})
 	require.NoError(c.T, err)
 	c.Commit(rows...)
 	return rows, fx
@@ -81,15 +82,15 @@ func (c *ChatRows) Typed(
 ) string {
 	c.T.Helper()
 	s := HooksSource()
-	s.Prompt = row.Prompt{Text: text, Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: text, Origin: ledger.OriginProvider}
 	c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 	turn, ok := c.St.RunningTurn()
 	require.True(c.T, ok)
 	return turn.ID
 }
 
-func HooksSource() row.Source {
-	return row.Source{RunnerID: "run-1", Provider: "p1", Held: true, Answerable: true, Channel: model.ChannelHooks}
+func HooksSource() ingest.Source {
+	return ingest.Source{RunnerID: "run-1", Provider: "p1", Held: true, Answerable: true, Channel: model.ChannelHooks}
 }
 
 func Row[B any](
@@ -277,13 +278,13 @@ func NestedChat(
 	return c, turnID
 }
 
-func NestedSource() row.Source {
+func NestedSource() ingest.Source {
 	s := HooksSource()
 	s.Scope = "child"
 	return s
 }
 
-func OpensTurns() row.Source {
+func OpensTurns() ingest.Source {
 	s := HooksSource()
 	s.OpensTurn = true
 	return s
@@ -331,10 +332,10 @@ func Received(
 	providerTurnID string,
 ) (
 	canonical.Event,
-	row.Source,
+	ingest.Source,
 ) {
 	s := HooksSource()
-	s.Prompt = row.Prompt{Text: text, Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: text, Origin: ledger.OriginProvider}
 	return canonical.Event{Kind: canonical.HookUserPrompt, TurnID: providerTurnID}, s
 }
 

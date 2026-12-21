@@ -16,9 +16,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/stop"
 )
 
@@ -28,7 +28,7 @@ func TestMap_ATurnStopRecordsItsReplyWithItsEnd(
 	c := mapfix.LiveChatRows(t)
 	turnID := c.Typed("go")
 	s := mapfix.HooksSource()
-	s.Live = row.Unrecorded{
+	s.Live = ingest.Unrecorded{
 		Answers: []delta.RowDraftText{
 			{TurnID: turnID, ID: "a1", Text: "streamed"},
 			{TurnID: "other", ID: "a2", Text: "of another turn"},
@@ -95,7 +95,7 @@ func raiseTwoAsks(
 	t.Helper()
 	unheld := mapfix.HooksSource()
 	unheld.Answerable = false
-	for i, src := range []row.Source{mapfix.HooksSource(), unheld} {
+	for i, src := range []ingest.Source{mapfix.HooksSource(), unheld} {
 		c.Mapped(canonical.Event{
 			Kind:   canonical.HookPermission,
 			Choice: &choice.Prompt{Kind: "tool_permission", ToolName: []string{"Bash", "Read"}[i]},
@@ -152,7 +152,7 @@ func TestMap_AnIdleThatEndsTheTurnKeepsWhatItSaid(
 	turnID := c.Typed("go")
 	c.Mapped(mapfix.Permission(choice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), mapfix.HooksSource())
 	s := mapfix.HooksSource()
-	s.Live = row.Unrecorded{Answers: []delta.RowDraftText{{TurnID: turnID, ID: "a1", Text: "streamed"}}}
+	s.Live = ingest.Unrecorded{Answers: []delta.RowDraftText{{TurnID: turnID, ID: "a1", Text: "streamed"}}}
 
 	rows, fx := c.Mapped(canonical.Event{Kind: canonical.HookIdle}, s)
 

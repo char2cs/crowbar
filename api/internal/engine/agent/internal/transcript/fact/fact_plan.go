@@ -3,15 +3,14 @@ package fact
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
 )
 
 func MapPlan(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 	scope string,
 ) (
 	[]modelledger.Row,
@@ -21,7 +20,7 @@ func MapPlan(
 	for _, step := range ev.Plan {
 		items = append(items, ledger.PlanItem{Text: step.Text, Status: step.Status})
 	}
-	turnID, _ := turn.For(st, src, scope, ev.TurnID)
+	turnID, _ := ingest.TurnFor(st, src, scope, ev.TurnID)
 	row, err := modelledger.NewRow(ledger.KindPlan, turnID, scope, ledger.Plan{Op: ledger.PlanReplace, Items: items})
 	return []modelledger.Row{row}, err
 }
@@ -29,7 +28,7 @@ func MapPlan(
 func MapPlanStep(
 	st modelledger.State,
 	ev canonical.Event,
-	src row.Source,
+	src ingest.Source,
 	scope string,
 ) (
 	[]modelledger.Row,
@@ -39,7 +38,7 @@ func MapPlanStep(
 	if step == nil || step.StepID == "" {
 		return nil, nil
 	}
-	turnID, _ := turn.For(st, src, scope, ev.TurnID)
+	turnID, _ := ingest.TurnFor(st, src, scope, ev.TurnID)
 	row, err := modelledger.NewRow(ledger.KindPlan, turnID, scope, ledger.Plan{Op: ledger.PlanUpsert, Items: []ledger.PlanItem{{
 		ID: step.StepID, Text: step.Text, Detail: step.Detail, Status: step.Status,
 	}}})

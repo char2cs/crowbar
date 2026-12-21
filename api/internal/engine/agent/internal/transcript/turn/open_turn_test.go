@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func TestMap_ATypedPromptOpensATurnWithItsWords(
@@ -23,7 +23,7 @@ func TestMap_ATypedPromptOpensATurnWithItsWords(
 ) {
 	c := mapfix.LiveChatRows(t)
 	s := mapfix.HooksSource()
-	s.Prompt = row.Prompt{Text: "hello", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "hello", Origin: ledger.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 
@@ -41,7 +41,7 @@ func TestMap_ARepeatedUserPromptOpensNoSecondTurn(
 	c := mapfix.LiveChatRows(t)
 	c.Typed("hello")
 	s := mapfix.HooksSource()
-	s.Prompt = row.Prompt{Text: "hello", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "hello", Origin: ledger.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 
@@ -55,7 +55,7 @@ func TestMap_ThePendingPromptsWordsInTheRunningTurnHandItOverToThatTurn(
 	running := c.Typed("count to ten")
 	c.Commit(mapfix.CrowbarPrompt(t, "req-2", "then say hi", modelprompt.DeliveryType))
 	s := mapfix.HooksSource()
-	s.Prompt = row.Prompt{Text: "then say hi", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "then say hi", Origin: ledger.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 
@@ -80,7 +80,7 @@ func TestMap_APromptOpensNoTurnWhereNoneMayStart(
 
 	for name, tc := range map[string]struct {
 		Ev  canonical.Event
-		src row.Source
+		src ingest.Source
 	}{
 		"unheld":        {prompt, unheld},
 		"another CLI":   {prompt, other},
@@ -101,7 +101,7 @@ func TestMap_APromptSupersedesTheRunningTurn(
 	c := mapfix.LiveChatRows(t)
 	first := c.Typed("one")
 	s := mapfix.HooksSource()
-	s.Prompt = row.Prompt{Text: "two", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "two", Origin: ledger.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-2"}, s)
 
@@ -116,7 +116,7 @@ func TestMap_TypedWordsOfACrowbarPromptStartItsTurn(
 	c := mapfix.LiveChatRows(t)
 	c.Commit(mapfix.CrowbarPrompt(t, "req-1", "do it", modelprompt.DeliveryRestart))
 	s := mapfix.HooksSource()
-	s.Prompt = row.Prompt{Text: "do it", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "do it", Origin: ledger.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt}, s)
 
@@ -131,7 +131,7 @@ func TestMap_AWordlessTurnStartClaimsTheOldestPendingPrompt(
 	c := mapfix.LiveChatRows(t)
 	c.Commit(mapfix.CrowbarPrompt(t, "req-1", "first", modelprompt.DeliveryRestart), mapfix.CrowbarPrompt(t, "req-2", "second", modelprompt.DeliveryRestart))
 	s := mapfix.HooksSource()
-	s.Prompt = row.Prompt{Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Origin: ledger.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 
@@ -145,7 +145,7 @@ func TestMap_AWordlessTurnStartWithNothingPendingOpensNoEmptyRow(
 ) {
 	c := mapfix.LiveChatRows(t)
 	s := mapfix.HooksSource()
-	s.Prompt = row.Prompt{Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Origin: ledger.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 
@@ -160,7 +160,7 @@ func TestMap_TypedWordsOfAnotherRunnersPromptAreItsOwn(
 		RequestID: "req-1", Text: "do it", Origin: modelprompt.OriginCrowbar, Delivery: modelprompt.DeliveryRestart, RunnerID: "run-0",
 	}))
 	s := mapfix.HooksSource()
-	s.Prompt = row.Prompt{Text: "do it", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "do it", Origin: ledger.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt}, s)
 
@@ -180,7 +180,7 @@ func TestMap_ATypedPromptIsReceivedAsARestartedOneIs(
 			c := mapfix.LiveChatRows(t)
 			c.Commit(mapfix.CrowbarPrompt(t, "req-1", text, delivery))
 			s := mapfix.HooksSource()
-			s.Prompt = row.Prompt{Text: text, Origin: ledger.OriginProvider}
+			s.Prompt = ingest.Prompt{Text: text, Origin: ledger.OriginProvider}
 
 			rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 
@@ -210,7 +210,7 @@ func TestRegression_OpenProviderTurn_ATypedPromptNamingTheEndedTurnOpensItsOwn(
 	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1"}, mapfix.HooksSource())
 	c.Commit(mapfix.CrowbarPrompt(t, "req-2", "R2", modelprompt.DeliveryType))
 	stale := mapfix.HooksSource()
-	stale.Prompt = row.Prompt{Text: "R2", Origin: ledger.OriginProvider}
+	stale.Prompt = ingest.Prompt{Text: "R2", Origin: ledger.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, stale)
 
@@ -234,7 +234,7 @@ func TestOpenProviderTurn_ARetryAfterTheTurnEndedOpensNothing(
 	c.Typed("R1")
 	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1"}, mapfix.HooksSource())
 	again := mapfix.HooksSource()
-	again.Prompt = row.Prompt{Text: "R1", Origin: ledger.OriginProvider}
+	again.Prompt = ingest.Prompt{Text: "R1", Origin: ledger.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, again)
 
@@ -249,12 +249,12 @@ func TestRegression_OpenProviderTurn_ATypedPromptNamingAnEndedTurnsOwnEndId(
 	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1"}, mapfix.HooksSource())
 	c.Commit(mapfix.CrowbarPrompt(t, "req-2", "R2", modelprompt.DeliveryType))
 	stale := mapfix.HooksSource()
-	stale.Prompt = row.Prompt{Text: "R2", Origin: ledger.OriginProvider}
+	stale.Prompt = ingest.Prompt{Text: "R2", Origin: ledger.OriginProvider}
 	c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, stale)
 	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-2"}, mapfix.HooksSource())
 	c.Commit(mapfix.CrowbarPrompt(t, "req-3", "R3", modelprompt.DeliveryType))
 	stale3 := mapfix.HooksSource()
-	stale3.Prompt = row.Prompt{Text: "R3", Origin: ledger.OriginProvider}
+	stale3.Prompt = ingest.Prompt{Text: "R3", Origin: ledger.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-2"}, stale3)
 

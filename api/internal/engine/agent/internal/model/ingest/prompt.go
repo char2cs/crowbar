@@ -1,4 +1,4 @@
-package row
+package ingest
 
 type Prompt struct {
 	Text   string

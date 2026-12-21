@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -19,7 +20,7 @@ type Payloads interface {
 	Put(
 		ctx context.Context,
 		tool *modeltool.Event,
-	) Refs
+	) ingest.Refs
 }
 
 type payloads struct {
@@ -35,11 +36,11 @@ func NewPayloads(
 func (p *payloads) Put(
 	ctx context.Context,
 	tool *modeltool.Event,
-) Refs {
+) ingest.Refs {
 	if tool == nil {
-		return Refs{}
+		return ingest.Refs{}
 	}
-	return Refs{
+	return ingest.Refs{
 		Input:  p.store(ctx, payloadInput, tool.Input),
 		Result: p.store(ctx, payloadResult, resultPayload(tool)),
 	}

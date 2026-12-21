@@ -3,6 +3,8 @@ package fact_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
@@ -12,11 +14,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -130,7 +131,7 @@ func TestMap_AMessageStaysInTheTurnItBeganIn(
 	first := c.Typed("one")
 	c.Mapped(mapfix.Chunk("m1", "hel"), mapfix.HooksSource())
 	s := mapfix.HooksSource()
-	s.Prompt = row.Prompt{Text: "two", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "two", Origin: ledger.OriginProvider}
 	c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-2"}, s)
 	second, ok := c.St.RunningTurn()
 	require.True(t, ok)
@@ -151,12 +152,12 @@ func TestMap_AMessageOfNoTurnIsRefused(
 ) {
 	c := mapfix.LiveChatRows(t)
 
-	_, _, err := transcript.Map(c.St, mapfix.Chunk("m1", "x"), mapfix.HooksSource(), payload.Refs{})
+	_, _, err := transcript.Map(c.St, mapfix.Chunk("m1", "x"), mapfix.HooksSource(), ingest.Refs{})
 	require.ErrorIs(t, err, port.ErrHookNotRecorded)
 	_, _, err = transcript.Map(c.St, canonical.Event{
 		Kind:     canonical.HookMessageComplete,
 		Complete: &canonical.MessageComplete{MessageID: "m1", Text: "x"},
-	}, mapfix.HooksSource(), payload.Refs{})
+	}, mapfix.HooksSource(), ingest.Refs{})
 	require.ErrorIs(t, err, port.ErrHookNotRecorded)
 }
 

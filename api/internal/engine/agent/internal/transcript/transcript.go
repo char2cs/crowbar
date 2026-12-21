@@ -2,10 +2,9 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fact"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/shell"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/stop"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
@@ -14,11 +13,11 @@ import (
 func Map(
 	st ledger.State,
 	ev canonical.Event,
-	src row.Source,
-	refs payload.Refs,
+	src ingest.Source,
+	refs ingest.Refs,
 ) (
 	rows []ledger.Row,
-	fx row.Effects,
+	fx ingest.Effects,
 	err error,
 ) {
 	if src.Scope != "" {
@@ -26,11 +25,11 @@ func Map(
 	}
 	mapper, ok := mapperFor(ev.Kind)
 	if !ok {
-		return nil, row.Effects{}, nil
+		return nil, ingest.Effects{}, nil
 	}
 	opened, err := turn.UnannouncedTurn(st, ev.TurnID, src)
 	if err != nil {
-		return nil, row.Effects{}, err
+		return nil, ingest.Effects{}, err
 	}
 	if len(opened) == 0 {
 		return mapWith(mapper, st, ev, src, refs)
@@ -43,11 +42,11 @@ func mapWith(
 	mapper rowMapper,
 	st ledger.State,
 	ev canonical.Event,
-	src row.Source,
-	refs payload.Refs,
+	src ingest.Source,
+	refs ingest.Refs,
 ) (
 	rows []ledger.Row,
-	fx row.Effects,
+	fx ingest.Effects,
 	err error,
 ) {
 	rows, fx, err = mapper(st, ev, src, refs)

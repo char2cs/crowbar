@@ -3,6 +3,8 @@ package shell
 import (
 	"cmp"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
@@ -10,8 +12,6 @@ import (
 	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func ToolShellRows(
@@ -75,27 +75,27 @@ func callEndStatus(
 func MapTerminalInput(
 	st modelledger.State,
 	ev canonical.Event,
-	_ row.Source,
-	_ payload.Refs,
+	_ ingest.Source,
+	_ ingest.Refs,
 ) (
 	[]modelledger.Row,
-	row.Effects,
+	ingest.Effects,
 	error,
 ) {
 	tool := ev.Tool
 	if tool == nil || ev.Subagent != nil {
-		return nil, row.Effects{}, nil
+		return nil, ingest.Effects{}, nil
 	}
 	id := tool.ID
 	if !st.ToolOpen("", id) {
 		var found bool
 		if id, found = st.OpenToolOfRef("", tool.ShellRef); !found {
-			return nil, row.Effects{}, nil
+			return nil, ingest.Effects{}, nil
 		}
 	}
 	kind, command := st.ToolAim("", id)
 	if _, seen := st.ShellOf(id); seen || kind != ledger.ToolKindExecute {
-		return nil, row.Effects{}, nil
+		return nil, ingest.Effects{}, nil
 	}
 	turnID, _ := st.ToolTurn("", id)
 	cwd, ref := st.ToolRun("", id)
@@ -103,5 +103,5 @@ func MapTerminalInput(
 		Phase: ledger.ShellStart, ShellID: id, Kind: ledger.ShellKindShell,
 		Command: command, Cwd: cwd, Ref: cmp.Or(ref, tool.ShellRef),
 	})
-	return []modelledger.Row{rowValue}, row.Effects{}, err
+	return []modelledger.Row{rowValue}, ingest.Effects{}, err
 }

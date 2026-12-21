@@ -9,12 +9,12 @@ import (
 	modelprompt "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 )
 
 func pendingFor(
 	st modelledger.State,
-	src row.Source,
+	src ingest.Source,
 ) (
 	modelprompt.Prompt,
 	bool,
@@ -32,7 +32,7 @@ func pendingFor(
 
 func receivedFor(
 	st modelledger.State,
-	src row.Source,
+	src ingest.Source,
 ) []modelprompt.Prompt {
 	if pending, ok := pendingFor(st, src); ok {
 		return []modelprompt.Prompt{pending}
@@ -75,7 +75,7 @@ func settleJoined(
 
 func handOver(
 	st modelledger.State,
-	src row.Source,
+	src ingest.Source,
 ) (
 	[]modelledger.Row,
 	error,
@@ -88,7 +88,7 @@ func handOver(
 
 func awaitsWords(
 	st modelledger.State,
-	src row.Source,
+	src ingest.Source,
 ) bool {
 	if src.Prompt.Origin != ledger.OriginProvider || src.Prompt.Text == "" {
 		return false
