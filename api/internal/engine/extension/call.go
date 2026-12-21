@@ -11,7 +11,7 @@ import (
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -199,14 +199,14 @@ func (e *extension) exports(
 	delivery host.Route,
 	run host.Runner,
 ) (
-	exports *contract.Exports,
+	exports *exporter.Exports,
 	err error,
 ) {
 	started, err := e.host(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return e.contract.Exports(host.Instance{Id: id, Instances: started.Pool, Route: delivery, Run: run}), nil
+	return e.exporter.Exports(host.Instance{Id: id, Instances: started.Pool, Route: delivery, Run: run}), nil
 }
 
 func (e *extension) Pending(
