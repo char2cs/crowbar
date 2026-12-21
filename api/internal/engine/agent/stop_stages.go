@@ -11,10 +11,10 @@ import (
 )
 
 type stopStages struct {
-	interrupter interrupt.StopInterrupter
+	interrupter interrupt.Interrupter
 	moves       command.Cancel
-	stale       settle.StopStale
-	thread      halt.StopThread
+	stale       settle.Stale
+	thread      halt.Thread
 	kill        interrupt.KillThread
 }
 
@@ -24,9 +24,9 @@ func newStopStages(
 ) stopStages {
 	live := root.live
 	touch := snapshotTouch{root: root}
-	stale := settle.NewStopStale(ports.Ledger, live.table)
+	stale := settle.NewStale(ports.Ledger, live.table)
 	moves := command.NewCancel(ports.Ledger, touch)
-	interrupter := interrupt.NewStopInterrupter(
+	interrupter := interrupt.NewInterrupter(
 		live.conns,
 		descriptorLookup{registry: root.descriptors},
 		outboundCalls(mapping.NewOutbound).OutboundCall,
@@ -37,16 +37,16 @@ func newStopStages(
 		threadID string,
 		runnerID string,
 		kept string,
-	) shutdown.StopPlanner {
-		return plan.NewStopPlan(root.ingest.watching.LiveDiff, moves.CancelPending, threadID, runnerID, kept)
+	) shutdown.Planner {
+		return plan.NewPlan(root.ingest.watching.LiveDiff, moves.CancelPending, threadID, runnerID, kept)
 	}
-	runner := shutdown.NewStopRunner(ports.Ledger, plans, root.runner.ending.MarkEnding, live.background)
+	runner := shutdown.NewRunner(ports.Ledger, plans, root.runner.ending.MarkEnding, live.background)
 	end := halt.NewStopEnd(live.parks, live.locks, live.phases, live.table, stale.Settle, runner.Stop, root.runner.ending.Retire)
 	return stopStages{
 		interrupter: interrupter,
 		moves:       moves,
 		stale:       stale,
-		thread:      halt.NewStopThread(end, interrupter.For),
+		thread:      halt.NewThread(end, interrupter.For),
 		kill:        interrupt.NewKillThread(end.End),
 	}
 }

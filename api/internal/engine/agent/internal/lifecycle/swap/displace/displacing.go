@@ -16,14 +16,14 @@ import (
 type displacing struct {
 	live   table.Table[runnerexit.Exit]
 	settle func(ctx context.Context, threadID string) (st ledger.State, err error)
-	ender  SwitchEnder
+	ender  Ender
 }
 
-func NewSwitchDisplace(
+func NewDisplace(
 	live table.Table[runnerexit.Exit],
 	settle func(ctx context.Context, threadID string) (st ledger.State, err error),
-	ender SwitchEnder,
-) SwitchDisplace {
+	ender Ender,
+) Displace {
 	return &displacing{live: live, settle: settle, ender: ender}
 }
 

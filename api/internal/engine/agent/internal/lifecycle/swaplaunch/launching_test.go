@@ -99,14 +99,14 @@ func (c switchLaunchCase) run(
 	store := swaplaunch.StoreWith(t, c.Rows)
 	ender := &swaplaunch.FakeSwitchEnder{Live: live}
 	spawner := &fakeSwitchSpawner{Err: c.spawnErr}
-	orphans := orphan.NewSwitchOrphans(store, live)
-	gate := swap.NewSwitchGate(
-		swap.NewSwitchSettled(live), settle.NewStopStale(store, live).Settle, store,
-		orphan.NewSwitchPending(orphans, &swaplaunch.FakeLedgerWatcher{Store: store}).WaitOut,
+	orphans := orphan.NewOrphans(store, live)
+	gate := swap.NewGate(
+		swap.NewSettled(live), settle.NewStale(store, live).Settle, store,
+		orphan.NewPending(orphans, &swaplaunch.FakeLedgerWatcher{Store: store}).WaitOut,
 	)
-	launch := swaplaunch.NewSwitchLaunch(
-		c.Providers, c.resolver, store, gate.Clear, handoff.NewSwitchHandoff(&fakeConversations{}).Of,
-		displace.NewSwitchDisplace(live, orphans.Settle, ender).Displace, spawner.Spawn, prepare.PlanLaunch,
+	launch := swaplaunch.NewLaunch(
+		c.Providers, c.resolver, store, gate.Clear, handoff.NewHandoff(&fakeConversations{}).Of,
+		displace.NewDisplace(live, orphans.Settle, ender).Displace, spawner.Spawn, prepare.PlanLaunch,
 	)
 	hold, park := swaplaunch.NewHold(t)
 	got, err := launch.SwitchLocked(park, hold, "t1", "codex")

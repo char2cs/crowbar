@@ -9,7 +9,7 @@ import (
 )
 
 type promptInterrupts struct {
-	interrupter interrupt.StopInterrupter
+	interrupter interrupt.Interrupter
 }
 
 func (p promptInterrupts) Interrupt(

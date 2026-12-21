@@ -45,7 +45,7 @@ type assembling struct {
 	abandon    func(ctx context.Context, runnerID string, site environment.Paths)
 }
 
-func NewSpawnAssemble(
+func NewAssemble(
 	plan step.SelectionPlan,
 	render func(in environment.Context) (template.Values, bool),
 	buildPlan func(ctx context.Context, d *spawn.AliasDescriptor, tctx template.Values, steps []spawn.Step, attachArgv []string) (*modelspawn.Plan, error),
@@ -55,7 +55,7 @@ func NewSpawnAssemble(
 	surfaces presence.Surfaces,
 	divide func(ctx context.Context, threadID, kind, detail string),
 	abandon func(ctx context.Context, runnerID string, site environment.Paths),
-) SpawnAssemble {
+) Assemble {
 	return &assembling{
 		plan: plan, render: render, buildPlan: buildPlan, transport: transport, injections: injections,
 		live: live, surfaces: surfaces, divide: divide, abandon: abandon,

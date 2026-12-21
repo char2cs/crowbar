@@ -14,17 +14,17 @@ import (
 
 type stopRunnerStopping struct {
 	store      port.Ledger
-	plan       func(threadID, runnerID, kept string) StopPlanner
+	plan       func(threadID, runnerID, kept string) Planner
 	markEnding func(runner model.Runner, cause string) (exited <-chan struct{}, ok bool)
 	background presence.Background
 }
 
-func NewStopRunner(
+func NewRunner(
 	store port.Ledger,
-	plan func(threadID, runnerID, kept string) StopPlanner,
+	plan func(threadID, runnerID, kept string) Planner,
 	markEnding func(runner model.Runner, cause string) (exited <-chan struct{}, ok bool),
 	background presence.Background,
-) StopRunner {
+) Runner {
 	return &stopRunnerStopping{store: store, plan: plan, markEnding: markEnding, background: background}
 }
 

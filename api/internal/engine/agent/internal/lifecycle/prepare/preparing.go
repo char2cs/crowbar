@@ -18,7 +18,7 @@ import (
 )
 
 type preparing struct {
-	checks      SpawnChecks
+	checks      Checks
 	resolveSite func(record modelrecord.Record, runnerID, providerID string) (environment.Paths, error)
 	descriptors supplier.Descriptors
 	store       port.Ledger
@@ -27,15 +27,15 @@ type preparing struct {
 	abandon     func(ctx context.Context, runnerID string, site environment.Paths)
 }
 
-func NewSpawnPrepare(
-	checks SpawnChecks,
+func NewPrepare(
+	checks Checks,
 	resolveSite func(record modelrecord.Record, runnerID, providerID string) (environment.Paths, error),
 	descriptors supplier.Descriptors,
 	store port.Ledger,
 	guard func(chars []string, escape, threadID, text string) string,
 	materialize func(home, threadID, text string) string,
 	abandon func(ctx context.Context, runnerID string, site environment.Paths),
-) SpawnPrepare {
+) Prepare {
 	return &preparing{
 		checks: checks, resolveSite: resolveSite, descriptors: descriptors, store: store, guard: guard,
 		materialize: materialize, abandon: abandon,

@@ -70,7 +70,7 @@ type spawnHarness struct {
 	Wake      *fakeWake
 	Carried   *fakeCarried
 	Injection *FakeInjections
-	Recorder  SpawnRecorder
+	Recorder  Recorder
 
 	ApiTransport bool
 }
@@ -80,8 +80,8 @@ func (h *spawnHarness) Wire(
 ) {
 	t.Helper()
 	divide := workdir.NewRunnerDivider(h.Store).Divide
-	teardown := abandon.NewSpawnTeardown(h.Terminal, h.Conns).Teardown
-	h.Recorder = NewSpawnRecorder(
+	teardown := abandon.NewTeardown(h.Terminal, h.Conns).Teardown
+	h.Recorder = NewRecorder(
 		h.Store, h.Live, h.Records, &FakeRetirer{}, divide, h.Wake.Wake, h.Carried.Commit,
 		FakeSnapshots{}, teardown, h.Exits,
 	)

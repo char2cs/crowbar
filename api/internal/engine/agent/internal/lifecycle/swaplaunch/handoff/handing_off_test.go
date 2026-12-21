@@ -58,7 +58,7 @@ type switchHandoffCase struct {
 	name      string
 	sessionID string
 	conv      *fakeConversations
-	want      handoff.SwitchHandover
+	want      handoff.Handover
 	wantWhole int
 	wantSince []time.Time
 	wantErr   string
@@ -68,7 +68,7 @@ func (c switchHandoffCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	got, err := handoff.NewSwitchHandoff(c.conv).Of(context.Background(), "t1", "codex", c.sessionID)
+	got, err := handoff.NewHandoff(c.conv).Of(context.Background(), "t1", "codex", c.sessionID)
 	handoff.RequireFailure(t, err, c.wantErr)
 	if c.wantErr != "" {
 		return
@@ -89,11 +89,11 @@ func TestSwitchHandoffOf(t *testing.T) {
 	tests := []switchHandoffCase{
 		{
 			name: "fresh session carries the whole conversation", conv: &fakeConversations{turns: turns},
-			want: handoff.SwitchHandover{Conversation: "handoff"}, wantWhole: 1,
+			want: handoff.Handover{Conversation: "handoff"}, wantWhole: 1,
 		},
 		{
 			name: "resumed session carries only what it missed", sessionID: "s1", conv: &fakeConversations{turns: turns},
-			want:      handoff.SwitchHandover{Conversation: "handoff", GapTurns: 2, Resuming: true},
+			want:      handoff.Handover{Conversation: "handoff", GapTurns: 2, Resuming: true},
 			wantSince: []time.Time{left},
 		},
 		{name: "turns unreadable", sessionID: "s1", conv: &fakeConversations{turnsErr: errors.New("db")}, wantErr: "last turn on the session"},

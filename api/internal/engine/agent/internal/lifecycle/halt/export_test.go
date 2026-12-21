@@ -177,19 +177,19 @@ func NewEnd(
 	store *FakeLedger,
 	live table.Table[runnerexit.Exit],
 	ender *FakeStopEnder,
-) StopEnd {
+) End {
 	moves := &FakeStopMoves{}
 	plans := func(
 		threadID string,
 		runnerID string,
 		kept string,
-	) shutdown.StopPlanner {
-		return plan.NewStopPlan(FakeStopTurns{}.LiveDiff, moves.CancelPending, threadID, runnerID, kept)
+	) shutdown.Planner {
+		return plan.NewPlan(FakeStopTurns{}.LiveDiff, moves.CancelPending, threadID, runnerID, kept)
 	}
-	runner := shutdown.NewStopRunner(store, plans, ender.MarkEnding, presence.NewBackground())
+	runner := shutdown.NewRunner(store, plans, ender.MarkEnding, presence.NewBackground())
 	return NewStopEnd(
 		exclusion.NewParks(), exclusion.NewLocks(), progress.NewPhases(FakeSnapshots{}), live,
-		settle.NewStopStale(store, live).Settle, runner.Stop, ender.Retire,
+		settle.NewStale(store, live).Settle, runner.Stop, ender.Retire,
 	)
 }
 

@@ -17,13 +17,13 @@ type stopPlanning struct {
 	running       bool
 }
 
-func NewStopPlan(
+func NewPlan(
 	liveDiff func(threadID, runnerID string) string,
 	cancelPending func(st ledger.State, reason string) ([]ledger.Row, error),
 	threadID string,
 	runnerID string,
 	kept string,
-) StopPlan {
+) Plan {
 	return &stopPlanning{liveDiff: liveDiff, cancelPending: cancelPending, threadID: threadID, runnerID: runnerID, kept: kept}
 }
 

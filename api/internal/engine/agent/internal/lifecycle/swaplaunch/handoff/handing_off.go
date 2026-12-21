@@ -9,12 +9,12 @@ import (
 )
 
 type handingOff struct {
-	conversations SwitchConversations
+	conversations Conversations
 }
 
-func NewSwitchHandoff(
-	conversations SwitchConversations,
-) SwitchHandoff {
+func NewHandoff(
+	conversations Conversations,
+) Handoff {
 	return &handingOff{conversations: conversations}
 }
 
@@ -24,7 +24,7 @@ func (h *handingOff) Of(
 	providerID string,
 	sessionID string,
 ) (
-	handover SwitchHandover,
+	handover Handover,
 	err error,
 ) {
 	if sessionID == "" {
@@ -32,28 +32,28 @@ func (h *handingOff) Of(
 	}
 	turns, err := h.conversations.Turns(ctx, threadID)
 	if err != nil {
-		return SwitchHandover{}, fmt.Errorf("lifecycle: switch provider: last turn on the session: %w", err)
+		return Handover{}, fmt.Errorf("lifecycle: switch provider: last turn on the session: %w", err)
 	}
 	leftAt := lastTurnOn(turns, providerID, sessionID)
 	conversation, err := h.conversations.Since(ctx, threadID, leftAt)
 	if err != nil {
-		return SwitchHandover{}, fmt.Errorf("lifecycle: switch provider: assemble handoff: %w", err)
+		return Handover{}, fmt.Errorf("lifecycle: switch provider: assemble handoff: %w", err)
 	}
-	return SwitchHandover{Conversation: conversation, GapTurns: countAfter(turns, leftAt), Resuming: true}, nil
+	return Handover{Conversation: conversation, GapTurns: countAfter(turns, leftAt), Resuming: true}, nil
 }
 
 func (h *handingOff) whole(
 	ctx context.Context,
 	threadID string,
 ) (
-	handover SwitchHandover,
+	handover Handover,
 	err error,
 ) {
 	conversation, err := h.conversations.Whole(ctx, threadID)
 	if err != nil {
-		return SwitchHandover{}, fmt.Errorf("lifecycle: switch provider: assemble handoff: %w", err)
+		return Handover{}, fmt.Errorf("lifecycle: switch provider: assemble handoff: %w", err)
 	}
-	return SwitchHandover{Conversation: conversation}, nil
+	return Handover{Conversation: conversation}, nil
 }
 
 func lastTurnOn(

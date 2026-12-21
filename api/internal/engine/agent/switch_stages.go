@@ -12,7 +12,7 @@ import (
 )
 
 type switchStages struct {
-	provider provider.SwitchProvider
+	provider provider.Provider
 	resume   resume.Chat
 }
 
@@ -21,21 +21,21 @@ func newSwitchStages(
 	root *stages,
 ) switchStages {
 	live := root.live
-	orphans := orphan.NewSwitchOrphans(ports.Ledger, live.table)
-	pending := orphan.NewSwitchPending(orphans, ports.LedgerReader)
-	gate := swap.NewSwitchGate(swap.NewSwitchSettled(live.table), root.stop.stale.Settle, ports.Ledger, pending.WaitOut)
-	launch := swaplaunch.NewSwitchLaunch(
+	orphans := orphan.NewOrphans(ports.Ledger, live.table)
+	pending := orphan.NewPending(orphans, ports.LedgerReader)
+	gate := swap.NewGate(swap.NewSettled(live.table), root.stop.stale.Settle, ports.Ledger, pending.WaitOut)
+	launch := swaplaunch.NewLaunch(
 		root.provider.choices,
 		root.lookup,
 		ports.Ledger,
 		gate.Clear,
-		handoff.NewSwitchHandoff(root.feeds.windowing).Of,
-		displace.NewSwitchDisplace(live.table, orphans.Settle, root.runner.displacing).Displace,
+		handoff.NewHandoff(root.feeds.windowing).Of,
+		displace.NewDisplace(live.table, orphans.Settle, root.runner.displacing).Displace,
 		root.spawnRunner.Runner.Spawn,
 		prepare.PlanLaunch,
 	)
 	return switchStages{
-		provider: provider.NewSwitchProvider(
+		provider: provider.NewProvider(
 			live.holds,
 			live.phases,
 			live.table,

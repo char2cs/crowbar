@@ -8,9 +8,9 @@ type stopPasting struct {
 	terminal port.TerminalScreen
 }
 
-func NewStopBracketedPaste(
+func NewBracketed(
 	terminal port.TerminalScreen,
-) StopBracketedPaste {
+) Bracketed {
 	return &stopPasting{terminal: terminal}
 }
 

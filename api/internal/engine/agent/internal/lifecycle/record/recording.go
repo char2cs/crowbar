@@ -40,7 +40,7 @@ type recording struct {
 	exits         runnerdep.Exits
 }
 
-func NewSpawnRecorder(
+func NewRecorder(
 	store port.Ledger,
 	live table.Table[runnerexit.Exit],
 	records supplier.Records,
@@ -51,7 +51,7 @@ func NewSpawnRecorder(
 	touch progress.Snapshots,
 	teardown func(ctx context.Context, threadID, runnerID, terminalSessionID string, cause error) error,
 	exits runnerdep.Exits,
-) SpawnRecorder {
+) Recorder {
 	return &recording{
 		store: store, live: live, records: records, retirer: retirer, divide: divide, wake: wake,
 		commitCarried: commitCarried, touch: touch, teardown: teardown, exits: exits,

@@ -19,13 +19,13 @@ type providerSwitching struct {
 	switchLocked func(ctx context.Context, hold lease.Hold, threadID, providerID string) (runnerID string, err error)
 }
 
-func NewSwitchProvider(
+func NewProvider(
 	holds lease.Holds,
 	phases progress.Phases,
 	live table.Table[runnerexit.Exit],
 	moveSurface func(ctx context.Context, threadID, surface string) error,
 	switchLocked func(ctx context.Context, hold lease.Hold, threadID, providerID string) (runnerID string, err error),
-) SwitchProvider {
+) Provider {
 	return &providerSwitching{holds: holds, phases: phases, live: live, moveSurface: moveSurface, switchLocked: switchLocked}
 }
 

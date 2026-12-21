@@ -47,7 +47,7 @@ func (c switchProviderCase) run(
 	t.Helper()
 	surfaces := &fakeSwitchSurface{Err: c.moveErr}
 	locked := &provider.FakeSwitcher{RunnerID: "r9"}
-	switcher := provider.NewSwitchProvider(
+	switcher := provider.NewProvider(
 		lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),
 		progress.NewPhases(provider.FakeSnapshots{}), provider.LiveWith(t, []model.Runner{}), surfaces.Move, locked.SwitchLocked,
 	)

@@ -16,11 +16,11 @@ type announcing struct {
 	claim  Claim
 }
 
-func NewSessionAnnounce(
+func NewAnnounce(
 	store port.Ledger,
 	owners port.LedgerOwners,
 	claim Claim,
-) SessionAnnounce {
+) Announce {
 	return &announcing{store: store, owners: owners, claim: claim}
 }
 

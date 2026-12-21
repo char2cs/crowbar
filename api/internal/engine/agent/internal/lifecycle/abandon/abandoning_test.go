@@ -23,7 +23,7 @@ func TestSpawnAbandonAbandon(t *testing.T) {
 	injections := &abandon.FakeInjections{}
 	surfaces := presence.NewSurfaces()
 	surfaces.Set("r1", "chat")
-	abandoner := abandon.NewSpawnAbandon(registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]](), injections, surfaces, dirs)
+	abandoner := abandon.NewAbandon(registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]](), injections, surfaces, dirs)
 	abandoner.Abandon(context.Background(), "r1", environment.Paths{Home: "h", TmpDir: "tmp"})
 	require.Equal(t, []string{"r1"}, injections.Forgot)
 	require.Equal(t, []string{"tmp"}, dirs.Reaped)

@@ -30,7 +30,7 @@ type running struct {
 	failure     func(ctx context.Context, threadID, runnerID string, spawnErr error)
 }
 
-func NewSpawnRunner(
+func NewRunner(
 	holds lease.Holds,
 	phases progress.Phases,
 	records supplier.Records,
@@ -40,7 +40,7 @@ func NewSpawnRunner(
 	assemble func(ctx context.Context, prepared flow.Prepared) (flow.Assembled, error),
 	launch func(ctx context.Context, prepared flow.Prepared, assembled flow.Assembled) (string, error),
 	failure func(ctx context.Context, threadID, runnerID string, spawnErr error),
-) SpawnRunner {
+) Runner {
 	return &running{
 		holds: holds, phases: phases, records: records, providers: providers, descriptors: descriptors,
 		prepare: prepare, assemble: assemble, launch: launch, failure: failure,

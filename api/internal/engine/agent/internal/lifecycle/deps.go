@@ -43,7 +43,7 @@ type Deps struct {
 	Contexts      supplier.ThreadContexts
 	Injections    supplier.Injections
 	Plan          step.SelectionPlan
-	Tokens        render.SpawnTokens
+	Tokens        render.Tokens
 	Dirs          runnerdep.Dirs
 	Losses        runnerdep.Losses
 	Exits         runnerdep.Exits

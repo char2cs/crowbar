@@ -23,12 +23,12 @@ type abandoning struct {
 	dirs       runnerdep.Dirs
 }
 
-func NewSpawnAbandon(
+func NewAbandon(
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	injections supplier.Injections,
 	surfaces presence.Surfaces,
 	dirs runnerdep.Dirs,
-) SpawnAbandon {
+) Abandon {
 	return &abandoning{conns: conns, injections: injections, surfaces: surfaces, dirs: dirs}
 }
 

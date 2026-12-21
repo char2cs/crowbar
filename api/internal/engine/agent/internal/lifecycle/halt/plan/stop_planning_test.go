@@ -28,7 +28,7 @@ func (c stopPlanCase) run(
 	st, err := plan.StoreWith(t, c.Rows).State(context.Background(), "t1")
 	require.NoError(t, err)
 	moves := &plan.FakeStopMoves{Err: c.moveErr}
-	stopPlan := plan.NewStopPlan(plan.FakeStopTurns{}.LiveDiff, moves.CancelPending, "t1", "r1", "")
+	stopPlan := plan.NewPlan(plan.FakeStopTurns{}.LiveDiff, moves.CancelPending, "t1", "r1", "")
 	rows, err := stopPlan.Decide(st)
 	require.Equal(t, c.wantErr, err != nil)
 	require.Equal(t, c.wantRunning, stopPlan.Running())

@@ -20,7 +20,7 @@ func newSessionStages(
 	claim := sessionmove.NewClaim(ports.Ledger, ports.LedgerOwners, giveUp)
 	return sessionStages{
 		sessions: session.NewResumeSessions(
-			sessionmove.NewSessionAnnounce(ports.Ledger, ports.LedgerOwners, claim),
+			sessionmove.NewAnnounce(ports.Ledger, ports.LedgerOwners, claim),
 			resumeSettler{ledger: ports.Ledger}.Settle,
 			root.runner.retirer,
 			ender.EndOffLock,

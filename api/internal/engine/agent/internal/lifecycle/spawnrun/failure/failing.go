@@ -30,13 +30,13 @@ type failing struct {
 	touch    progress.Snapshots
 }
 
-func NewSpawnFailure(
+func NewFailure(
 	store port.Ledger,
 	live table.Table[runnerexit.Exit],
 	claimEnd func(runnerID string) (claim table.Claim[runnerexit.Exit], ok bool),
 	losses runnerdep.Losses,
 	touch progress.Snapshots,
-) SpawnFailure {
+) Failure {
 	return &failing{store: store, live: live, claimEnd: claimEnd, losses: losses, touch: touch}
 }
 

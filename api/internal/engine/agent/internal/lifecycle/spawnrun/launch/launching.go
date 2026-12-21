@@ -32,14 +32,14 @@ type launching struct {
 	injections supplier.Injections
 }
 
-func NewSpawnLauncher(
+func NewLauncher(
 	store port.Ledger,
 	plan step.SelectionPlan,
 	fork func(ctx context.Context, req flow.ForkRequest, attachArgv []string) (terminalSessionID string, carried modelselection.Selection, err error),
 	record func(ctx context.Context, runner model.Runner, resumeID string, staged *modelselection.Selection) error,
 	abandon func(ctx context.Context, runnerID string, site environment.Paths),
 	injections supplier.Injections,
-) SpawnLauncher {
+) Launcher {
 	return &launching{
 		store: store, plan: plan, fork: fork, record: record, abandon: abandon, injections: injections,
 	}

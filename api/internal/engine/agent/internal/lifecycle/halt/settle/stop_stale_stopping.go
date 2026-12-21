@@ -18,10 +18,10 @@ type stopStaleStopping struct {
 	live  table.Table[runnerexit.Exit]
 }
 
-func NewStopStale(
+func NewStale(
 	store port.Ledger,
 	live table.Table[runnerexit.Exit],
-) StopStale {
+) Stale {
 	return &stopStaleStopping{store: store, live: live}
 }
 

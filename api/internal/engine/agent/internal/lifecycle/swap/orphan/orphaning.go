@@ -18,10 +18,10 @@ type orphaning struct {
 	live  table.Table[runnerexit.Exit]
 }
 
-func NewSwitchOrphans(
+func NewOrphans(
 	store port.Ledger,
 	live table.Table[runnerexit.Exit],
-) SwitchOrphans {
+) Orphans {
 	return &orphaning{store: store, live: live}
 }
 

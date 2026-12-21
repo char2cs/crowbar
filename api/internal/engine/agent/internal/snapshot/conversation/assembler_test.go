@@ -24,9 +24,9 @@ import (
 )
 
 var (
-	_ delivery.Handoffs               = conversation.Briefing(nil)
-	_ handoff.Conversations           = conversation.Briefing(nil)
-	_ swaphandoff.SwitchConversations = conversation.Windowing(nil)
+	_ delivery.Handoffs         = conversation.Briefing(nil)
+	_ handoff.Conversations     = conversation.Briefing(nil)
+	_ swaphandoff.Conversations = conversation.Windowing(nil)
 )
 
 func whole(

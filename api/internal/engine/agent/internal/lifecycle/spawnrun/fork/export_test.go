@@ -83,7 +83,7 @@ type spawnHarness struct {
 	Wake      *fakeWake
 	Carried   *fakeCarried
 	Injection *FakeInjections
-	Fork      SpawnFork
+	Fork      Fork
 
 	ApiTransport bool
 }
@@ -93,10 +93,10 @@ func (h *spawnHarness) Wire(
 ) {
 	t.Helper()
 	surfaces := presence.NewSurfaces()
-	abandonValue := abandon.NewSpawnAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
+	abandonValue := abandon.NewAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
-	teardown := abandon.NewSpawnTeardown(h.Terminal, h.Conns).Teardown
-	h.Fork = NewSpawnFork(
+	teardown := abandon.NewTeardown(h.Terminal, h.Conns).Teardown
+	h.Fork = NewFork(
 		h.Terminal, h.Conns, h.Live, h.Exits, abandonValue, teardown,
 		conn.NewPush(h.Conns).Push, conn.NewApiserveWatch(h.Conns).Exit, losses,
 	)

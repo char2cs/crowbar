@@ -21,12 +21,12 @@ type checking struct {
 	store     port.Ledger
 }
 
-func NewSpawnChecks(
+func NewChecks(
 	providers supplier.Providers,
 	contexts supplier.ThreadContexts,
 	records supplier.Records,
 	store port.Ledger,
-) SpawnChecks {
+) Checks {
 	return &checking{providers: providers, contexts: contexts, records: records, store: store}
 }
 

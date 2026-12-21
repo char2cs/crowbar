@@ -50,7 +50,7 @@ func TestStopBracketedPasteBracketedPaste(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := paste.NewStopBracketedPaste(tc.source).BracketedPaste("term-1")
+			got, err := paste.NewBracketed(tc.source).BracketedPaste("term-1")
 
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.want, got)

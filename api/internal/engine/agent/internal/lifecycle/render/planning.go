@@ -23,10 +23,10 @@ type planning struct {
 	bin    port.BinPath
 }
 
-func NewSpawnPlanner(
+func NewPlanner(
 	inject func(ctx context.Context, req mcpinject.Request) (mcpinject.Injection, error),
 	bin port.BinPath,
-) SpawnPlanner {
+) Planner {
 	return &planning{inject: inject, bin: bin}
 }
 

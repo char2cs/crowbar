@@ -24,7 +24,7 @@ func TestSpawnTeardownTeardown(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			term := &abandon.FakeTerminal{Err: tc.Err}
-			got := abandon.NewSpawnTeardown(term, abandon.NewConns()).Teardown(context.Background(), "t1", "r1", "s1", cause)
+			got := abandon.NewTeardown(term, abandon.NewConns()).Teardown(context.Background(), "t1", "r1", "s1", cause)
 			require.ErrorIs(t, got, cause)
 			require.Equal(t, []string{"s1"}, term.Terminate)
 		})

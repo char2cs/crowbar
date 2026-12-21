@@ -34,9 +34,9 @@ func New(
 		return Spawn{}, err
 	}
 	shared := pieces{
-		abandon:  abandon.NewSpawnAbandon(deps.Conns, deps.Injections, deps.Surfaces, deps.Dirs).Abandon,
+		abandon:  abandon.NewAbandon(deps.Conns, deps.Injections, deps.Surfaces, deps.Dirs).Abandon,
 		divide:   workdir.NewRunnerDivider(deps.Ledger).Divide,
-		teardown: abandon.NewSpawnTeardown(deps.Terminal, deps.Conns).Teardown,
+		teardown: abandon.NewTeardown(deps.Terminal, deps.Conns).Teardown,
 	}
 	transport := newTransport(deps, shared)
 	watch := conn.NewApiserveWatch(deps.Conns)
@@ -61,20 +61,20 @@ func newRunner(
 	shared pieces,
 	transport apiserve.Transport,
 	watchExit func(runnerID string, onExit func(lost string)) bool,
-) spawnrun.SpawnRunner {
-	prepared := prepare.NewSpawnPrepare(
-		prepare.NewSpawnChecks(deps.Providers, deps.Contexts, deps.Following, deps.Ledger),
-		site.NewSpawnSite(deps.Config.Home, deps.Dirs, deps.Paths).Resolve,
+) spawnrun.Runner {
+	prepared := prepare.NewPrepare(
+		prepare.NewChecks(deps.Providers, deps.Contexts, deps.Following, deps.Ledger),
+		site.NewSite(deps.Config.Home, deps.Dirs, deps.Paths).Resolve,
 		deps.Descriptors,
 		deps.Ledger,
 		deps.Guard,
 		deps.Materialize,
 		shared.abandon,
 	)
-	assembled := assemble.NewSpawnAssemble(
+	assembled := assemble.NewAssemble(
 		deps.Plan,
-		render.NewSpawnRender(deps.Config, deps.Tokens, deps.Paths, deps.HookURL, deps.PromptTexts).Render,
-		render.NewSpawnPlanner(deps.Inject, deps.BinPath).Build,
+		render.NewRender(deps.Config, deps.Tokens, deps.Paths, deps.HookURL, deps.PromptTexts).Render,
+		render.NewPlanner(deps.Inject, deps.BinPath).Build,
 		transport,
 		deps.Injections,
 		deps.Live,
@@ -82,19 +82,19 @@ func newRunner(
 		shared.divide,
 		shared.abandon,
 	)
-	forked := fork.NewSpawnFork(
+	forked := fork.NewFork(
 		deps.Terminal, deps.Conns, deps.Live, deps.Exits, shared.abandon, shared.teardown,
 		conn.NewPush(deps.Conns).Push, watchExit, deps.Losses,
 	)
-	recorded := record.NewSpawnRecorder(
+	recorded := record.NewRecorder(
 		deps.Ledger, deps.Live, deps.Records, deps.Retirer, shared.divide, deps.Wake, deps.CommitCarried,
 		deps.Touch, shared.teardown, deps.Exits,
 	)
-	launched := launch.NewSpawnLauncher(
+	launched := launch.NewLauncher(
 		deps.Ledger, deps.Plan, forked.Run, recorded.Record, shared.abandon, deps.Injections,
 	)
-	failed := failure.NewSpawnFailure(deps.Ledger, deps.Live, deps.ClaimEnd, deps.Losses, deps.Touch)
-	return spawnrun.NewSpawnRunner(
+	failed := failure.NewFailure(deps.Ledger, deps.Live, deps.ClaimEnd, deps.Losses, deps.Touch)
+	return spawnrun.NewRunner(
 		deps.Holds, deps.Phases, deps.Records, deps.Providers, deps.Descriptors,
 		prepared.Run, assembled.Run, launched.Run, failed.Record,
 	)

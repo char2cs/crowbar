@@ -14,9 +14,9 @@ type settling struct {
 	live table.Table[runnerexit.Exit]
 }
 
-func NewSwitchSettled(
+func NewSettled(
 	live table.Table[runnerexit.Exit],
-) SwitchSettled {
+) Settled {
 	return &settling{live: live}
 }
 

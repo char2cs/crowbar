@@ -22,11 +22,11 @@ type Runs struct {
 	prompt     *prompt.Prompt
 	answer     promptanswer.Responder
 	waitAnswer termanswer.Answerer
-	stop       halt.StopThread
+	stop       halt.Thread
 	kill       interrupt.KillThread
 	shellstop  shell.Stopper
 	resume     resume.Chat
-	switching  provider.SwitchProvider
+	switching  provider.Provider
 	compact    compaction.Compaction
 	unviewed   unviewed.Unviewing
 	ingest     intake.Committing

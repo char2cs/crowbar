@@ -11,14 +11,14 @@ import (
 )
 
 type awaiting struct {
-	orphans SwitchOrphans
+	orphans Orphans
 	reader  port.LedgerReader
 }
 
-func NewSwitchPending(
-	orphans SwitchOrphans,
+func NewPending(
+	orphans Orphans,
 	reader port.LedgerReader,
-) SwitchPending {
+) Pending {
 	return &awaiting{orphans: orphans, reader: reader}
 }
 

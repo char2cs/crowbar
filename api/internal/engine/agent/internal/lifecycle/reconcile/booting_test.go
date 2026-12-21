@@ -44,7 +44,7 @@ func TestReconcileBootRun(t *testing.T) {
 			store := reconcile.StoreWith(t, tc.Rows)
 			dirs := &reconcile.FakeDirs{}
 			applier := &reconcile.FakeMoveApplier{ApplyErr: tc.ApplyErr}
-			stale := settle.NewStopStale(store, reconcile.LiveWith(t, nil))
+			stale := settle.NewStale(store, reconcile.LiveWith(t, nil))
 			boot := reconcile.NewBoot(
 				fakeLeftovers{Err: tc.leftoversErr}.Sweep,
 				tc.sweep,

@@ -25,7 +25,7 @@ func (c reconcileRunnerCase) run(
 	t.Helper()
 	store := reconcile.StoreWith(t, c.Rows)
 	dirs := &reconcile.FakeDirs{}
-	stale := settle.NewStopStale(store, reconcile.LiveWith(t, nil))
+	stale := settle.NewStale(store, reconcile.LiveWith(t, nil))
 	err := reconcile.NewSettle(store, stale.Settle, dirs, reconcile.FakePaths{}, "home").Settle(context.Background(), "t1")
 	require.NoError(t, err)
 	require.Equal(t, c.wantReaped, dirs.Reaped)

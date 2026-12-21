@@ -36,7 +36,7 @@ func TestSpawnChecksRun(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			records := &prepare.FakeRecords{Records: map[string]modelrecord.Record{"t1": record}}
-			checks := prepare.NewSpawnChecks(tc.Providers, tc.contexts, records, prepare.NewFakeLedger())
+			checks := prepare.NewChecks(tc.Providers, tc.contexts, records, prepare.NewFakeLedger())
 			pre, err := checks.Run(context.Background(), "t1", "claude", tc.staged)
 			require.Equal(t, tc.wantErr, err != nil)
 			require.Equal(t, tc.wantModel, pre.Selection.Model)
@@ -47,7 +47,7 @@ func TestSpawnChecksRun(t *testing.T) {
 
 func TestSpawnChecksRunUnknownThread(t *testing.T) {
 	records := &prepare.FakeRecords{Records: map[string]modelrecord.Record{}}
-	checks := prepare.NewSpawnChecks(prepare.FakeProviders{}, prepare.FakeThreadContexts{}, records, prepare.NewFakeLedger())
+	checks := prepare.NewChecks(prepare.FakeProviders{}, prepare.FakeThreadContexts{}, records, prepare.NewFakeLedger())
 	_, err := checks.Run(context.Background(), "gone", "claude", nil)
 	require.Error(t, err)
 }

@@ -35,7 +35,7 @@ type forking struct {
 	losses    runnerdep.Losses
 }
 
-func NewSpawnFork(
+func NewFork(
 	terminal port.Terminal,
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	live table.Table[runnerexit.Exit],
@@ -45,7 +45,7 @@ func NewSpawnFork(
 	push func(ctx context.Context, runnerID, sessionID, cwd, text string) (usedSessionID string, ok bool, err error),
 	watchConn func(runnerID string, onExit func(lost string)) bool,
 	losses runnerdep.Losses,
-) SpawnFork {
+) Fork {
 	return &forking{
 		terminal: terminal, conns: conns, live: live, exits: exits, abandon: abandon, teardown: teardown,
 		push: push, watchConn: watchConn, losses: losses,

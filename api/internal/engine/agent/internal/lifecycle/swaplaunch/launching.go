@@ -23,22 +23,22 @@ type launching struct {
 	descriptors supplier.Descriptors
 	store       port.Ledger
 	clear       func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error)
-	handoffOf   func(ctx context.Context, threadID, providerID, sessionID string) (handover handoff.SwitchHandover, err error)
+	handoffOf   func(ctx context.Context, threadID, providerID, sessionID string) (handover handoff.Handover, err error)
 	displace    func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error)
 	start       func(ctx context.Context, threadID, providerID string, in step.Input) (string, error)
 	planLaunch  func(st ledger.State, d *spawn.AliasDescriptor) (delivery.SessionLaunch, error)
 }
 
-func NewSwitchLaunch(
+func NewLaunch(
 	providers supplier.Providers,
 	descriptors supplier.Descriptors,
 	store port.Ledger,
 	clear func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error),
-	handoffOf func(ctx context.Context, threadID, providerID, sessionID string) (handover handoff.SwitchHandover, err error),
+	handoffOf func(ctx context.Context, threadID, providerID, sessionID string) (handover handoff.Handover, err error),
 	displace func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error),
 	start func(ctx context.Context, threadID, providerID string, in step.Input) (string, error),
 	planLaunch func(st ledger.State, d *spawn.AliasDescriptor) (delivery.SessionLaunch, error),
-) SwitchLaunch {
+) Launch {
 	return &launching{
 		providers: providers, descriptors: descriptors, store: store, clear: clear, handoffOf: handoffOf,
 		displace: displace, start: start, planLaunch: planLaunch,

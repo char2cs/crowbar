@@ -36,7 +36,7 @@ func TestSpawnPlannerBuild(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			plan, err := render.NewSpawnPlanner(tc.injector.Inject, render.FakeBinPath{}).Build(context.Background(), d, tctx, nil, tc.attachArgv)
+			plan, err := render.NewPlanner(tc.injector.Inject, render.FakeBinPath{}).Build(context.Background(), d, tctx, nil, tc.attachArgv)
 			require.Equal(t, tc.wantErr, err != nil)
 			require.Equal(t, "r1", tc.injector.Requests[0].RunnerID)
 			require.Contains(t, argvOf(plan), tc.wantArgv)
@@ -51,7 +51,7 @@ func TestSpawnPlannerBuild_InjectedFlagsPrecedeTheOptionsEnd(t *testing.T) {
 	injector := &render.FakeInjector{Injection: mcpinject.Injection{Args: []string{"--mcp-config", "mcp.json"}}}
 	steps := []spawn.Step{positional("--"), positional("hello")}
 
-	plan, err := render.NewSpawnPlanner(injector.Inject, render.FakeBinPath{}).Build(context.Background(), d, tctx, steps, nil)
+	plan, err := render.NewPlanner(injector.Inject, render.FakeBinPath{}).Build(context.Background(), d, tctx, steps, nil)
 
 	require.NoError(t, err)
 	require.Equal(t, []string{"--mcp-config", "mcp.json", "--", "hello"}, plan.Argv[len(plan.Argv)-4:])

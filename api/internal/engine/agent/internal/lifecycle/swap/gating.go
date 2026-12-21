@@ -11,18 +11,18 @@ import (
 )
 
 type gating struct {
-	settled     SwitchSettled
+	settled     Settled
 	settleStale func(ctx context.Context, threadID string) error
 	store       port.Ledger
 	waitOut     func(ctx context.Context, hold lease.Hold, threadID string) (waited bool, err error)
 }
 
-func NewSwitchGate(
-	settled SwitchSettled,
+func NewGate(
+	settled Settled,
 	settleStale func(ctx context.Context, threadID string) error,
 	store port.Ledger,
 	waitOut func(ctx context.Context, hold lease.Hold, threadID string) (waited bool, err error),
-) SwitchGate {
+) Gate {
 	return &gating{settled: settled, settleStale: settleStale, store: store, waitOut: waitOut}
 }
 

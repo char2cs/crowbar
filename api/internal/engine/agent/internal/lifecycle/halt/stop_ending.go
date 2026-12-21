@@ -34,7 +34,7 @@ func NewStopEnd(
 	settle func(ctx context.Context, threadID string) error,
 	stop func(ctx context.Context, threadID string, runner model.Runner, interrupts runnerdep.StopInterrupts) (retiring bool, err error),
 	retire func(ctx context.Context, runner model.Runner, cause string) (exited <-chan struct{}, err error),
-) StopEnd {
+) End {
 	return &stopEnding{parks: parks, locks: locks, phases: phases, live: live, settle: settle, stop: stop, retire: retire}
 }
 

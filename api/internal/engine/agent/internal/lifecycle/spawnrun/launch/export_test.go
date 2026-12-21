@@ -121,11 +121,11 @@ type spawnHarness struct {
 	Wake      *fakeWake
 	Carried   *fakeCarried
 	Injection *FakeInjections
-	Prepare   prepare.SpawnPrepare
-	Assemble  assemble.SpawnAssemble
-	Launcher  SpawnLauncher
-	Fork      fork.SpawnFork
-	Recorder  record.SpawnRecorder
+	Prepare   prepare.Prepare
+	Assemble  assemble.Assemble
+	Launcher  Launcher
+	Fork      fork.Fork
+	Recorder  record.Recorder
 
 	ApiTransport bool
 }
@@ -138,34 +138,34 @@ func (h *spawnHarness) Wire(
 	descriptors := shippedDescriptors{source: descriptor.New(t.TempDir())}
 	surfaces := presence.NewSurfaces()
 	divide := workdir.NewRunnerDivider(h.Store).Divide
-	abandonValue := abandon.NewSpawnAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
+	abandonValue := abandon.NewAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
-	teardown := abandon.NewSpawnTeardown(h.Terminal, h.Conns).Teardown
+	teardown := abandon.NewTeardown(h.Terminal, h.Conns).Teardown
 	pump := relay.NewPump(FakeHooks{}.Hook, FakeAnswers{}.Await, FailingAgents{}, conn.NewLossHandler(h.Conns).Lost)
 	transport := apiserve.NewTransport(
 		startup.NewStart(cfg, FakePlan{}, h.Conns, FakeOrigins{}.Origin, h.serveFork()),
 		startup.NewSession(h.Conns, losses), pump, FakePlan{}, divide,
 	)
-	h.Prepare = prepare.NewSpawnPrepare(
-		prepare.NewSpawnChecks(h.Providers, FakeThreadContexts{}, h.Records, h.Store),
-		site.NewSpawnSite(h.home, h.Dirs, FakePaths{}).Resolve, descriptors, h.Store, fakeSigils{}.Guard,
+	h.Prepare = prepare.NewPrepare(
+		prepare.NewChecks(h.Providers, FakeThreadContexts{}, h.Records, h.Store),
+		site.NewSite(h.home, h.Dirs, FakePaths{}).Resolve, descriptors, h.Store, fakeSigils{}.Guard,
 		fakeAttachments{}.Materialize, abandonValue,
 	)
-	h.Assemble = assemble.NewSpawnAssemble(
+	h.Assemble = assemble.NewAssemble(
 		FakePlan{},
-		render.NewSpawnRender(cfg, FakeTokens{}, FakePaths{}, FakeHookURL{}, FakePromptTexts{}).Render,
-		render.NewSpawnPlanner((&FakeInjector{Injection: mcpinject.Injection{}}).Inject, FakeBinPath{}).Build,
+		render.NewRender(cfg, FakeTokens{}, FakePaths{}, FakeHookURL{}, FakePromptTexts{}).Render,
+		render.NewPlanner((&FakeInjector{Injection: mcpinject.Injection{}}).Inject, FakeBinPath{}).Build,
 		transport, h.Injection, h.Live, surfaces, divide, abandonValue,
 	)
-	h.Fork = fork.NewSpawnFork(
+	h.Fork = fork.NewFork(
 		h.Terminal, h.Conns, h.Live, h.Exits, abandonValue, teardown,
 		conn.NewPush(h.Conns).Push, conn.NewApiserveWatch(h.Conns).Exit, losses,
 	)
-	h.Recorder = record.NewSpawnRecorder(
+	h.Recorder = record.NewRecorder(
 		h.Store, h.Live, h.Records, &FakeRetirer{}, divide, h.Wake.Wake, h.Carried.Commit,
 		FakeSnapshots{}, teardown, h.Exits,
 	)
-	h.Launcher = NewSpawnLauncher(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection)
+	h.Launcher = NewLauncher(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection)
 }
 
 func (h *spawnHarness) serveFork() func(

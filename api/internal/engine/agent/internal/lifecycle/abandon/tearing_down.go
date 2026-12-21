@@ -18,10 +18,10 @@ type tearingDown struct {
 	conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 }
 
-func NewSpawnTeardown(
+func NewTeardown(
 	terminal port.Terminal,
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
-) SpawnTeardown {
+) Teardown {
 	return &tearingDown{terminal: terminal, conns: conns}
 }
 

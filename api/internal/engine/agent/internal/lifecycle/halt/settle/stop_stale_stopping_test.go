@@ -27,7 +27,7 @@ func TestStopStaleSettle(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			store := settle.StoreWith(t, tc.Rows)
-			err := settle.NewStopStale(store, settle.LiveWith(t, tc.runners)).Settle(context.Background(), "t1")
+			err := settle.NewStale(store, settle.LiveWith(t, tc.runners)).Settle(context.Background(), "t1")
 			require.NoError(t, err)
 			st, err := store.State(context.Background(), "t1")
 			require.NoError(t, err)

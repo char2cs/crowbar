@@ -20,11 +20,11 @@ type siting struct {
 	paths port.Paths
 }
 
-func NewSpawnSite(
+func NewSite(
 	home string,
 	dirs runnerdep.Dirs,
 	paths port.Paths,
-) SpawnSite {
+) Site {
 	return &siting{home: home, dirs: dirs, paths: paths}
 }
 

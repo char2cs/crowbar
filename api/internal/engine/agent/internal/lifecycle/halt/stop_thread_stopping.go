@@ -7,14 +7,14 @@ import (
 )
 
 type stopThreadStopping struct {
-	end        StopEnd
+	end        End
 	interrupts runnerdep.StopInterrupts
 }
 
-func NewStopThread(
-	end StopEnd,
+func NewThread(
+	end End,
 	interrupts runnerdep.StopInterrupts,
-) StopThread {
+) Thread {
 	return &stopThreadStopping{end: end, interrupts: interrupts}
 }
 

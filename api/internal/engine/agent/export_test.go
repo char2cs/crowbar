@@ -85,7 +85,7 @@ type Stages struct {
 	Writer         ledgerlock.LockWriter
 	Payloads       payload.Store
 	Turns          chatlog.ReadTurns
-	BracketedPaste paste.StopBracketedPaste
+	BracketedPaste paste.Bracketed
 	Screens        typed.Screens
 	Live           Live
 	Desk           *answer.Desk
@@ -102,11 +102,11 @@ type Stages struct {
 	Hook           deadletter.IngestHook
 	Termwait       termwait.Watcher
 	Exits          exit.RunnerExitHandler
-	Stop           halt.StopThread
+	Stop           halt.Thread
 	Kill           interrupt.KillThread
 	Sessions       session.ResumeSessions
-	Spawner        spawnrun.SpawnRunner
-	Switching      swapprovider.SwitchProvider
+	Spawner        spawnrun.Runner
+	Switching      swapprovider.Provider
 	Resume         resume.Chat
 	Compact        compaction.Compaction
 	Shellstop      shell.Stopper

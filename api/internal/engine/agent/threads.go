@@ -23,7 +23,7 @@ type Threads struct {
 	records *store.Store
 	request command.Request
 	cancel  command.Cancel
-	stop    halt.StopThread
+	stop    halt.Thread
 	native  native.View
 	live    liveStages
 	offset  port.ThreadOffset

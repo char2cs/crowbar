@@ -36,7 +36,7 @@ func TestSpawnRenderRender(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.in.Record = record.Record{ID: "t1", SpaceID: "sp"}
 			tc.in.WorkDir = t.TempDir()
-			tctx, inject := render.NewSpawnRender(cfg, render.FakeTokens{}, render.FakePaths{}, render.FakeHookURL{}, render.FakePromptTexts{}).Render(tc.in)
+			tctx, inject := render.NewRender(cfg, render.FakeTokens{}, render.FakePaths{}, render.FakeHookURL{}, render.FakePromptTexts{}).Render(tc.in)
 			require.Equal(t, tc.wantInject, inject)
 			require.Equal(t, "run-r1", tctx.RunnerToken)
 			require.Equal(t, tc.wantRelay, tctx.RelayToken)

@@ -18,19 +18,19 @@ const sectionSeparator = "\n\n"
 
 type rendering struct {
 	cfg     environment.Config
-	tokens  SpawnTokens
+	tokens  Tokens
 	paths   port.Paths
 	hookURL port.HookURL
 	prompts port.PromptTexts
 }
 
-func NewSpawnRender(
+func NewRender(
 	cfg environment.Config,
-	tokens SpawnTokens,
+	tokens Tokens,
 	paths port.Paths,
 	hookURL port.HookURL,
 	prompts port.PromptTexts,
-) SpawnRender {
+) Render {
 	return &rendering{cfg: cfg, tokens: tokens, paths: paths, hookURL: hookURL, prompts: prompts}
 }
 

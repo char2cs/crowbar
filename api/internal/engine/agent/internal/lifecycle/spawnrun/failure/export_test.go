@@ -79,7 +79,7 @@ type spawnHarness struct {
 	Wake      *fakeWake
 	Carried   *fakeCarried
 	Injection *FakeInjections
-	Failure   SpawnFailure
+	Failure   Failure
 
 	ApiTransport bool
 }
@@ -90,7 +90,7 @@ func (h *spawnHarness) Wire(
 	t.Helper()
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
 	_, _, closing := process.NewEnder(h.Terminal, binding.NewAttached[*spawn.AliasDescriptor](), h.Conns, h.Live, h.Exits)
-	h.Failure = NewSpawnFailure(h.Store, h.Live, closing.ClaimEnd, losses, FakeSnapshots{})
+	h.Failure = NewFailure(h.Store, h.Live, closing.ClaimEnd, losses, FakeSnapshots{})
 }
 
 type SelfBinPath struct{}

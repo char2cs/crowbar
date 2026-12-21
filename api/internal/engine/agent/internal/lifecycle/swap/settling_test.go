@@ -28,7 +28,7 @@ func (c switchSettledCase) run(
 		go live.Remove("r1")
 	}
 	hold, park := swap.NewHold(t)
-	require.NoError(t, swap.NewSwitchSettled(live).Wait(park, hold, "t1"))
+	require.NoError(t, swap.NewSettled(live).Wait(park, hold, "t1"))
 	_, still := live.ByThread("t1")
 	require.Equal(t, len(c.runners) > 0 && !c.exiting, still)
 }
@@ -54,5 +54,5 @@ func TestSwitchSettledWaitStopsWhenPreempted(t *testing.T) {
 	hold, _ := swap.NewHold(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	require.ErrorIs(t, swap.NewSwitchSettled(live).Wait(ctx, hold, "t1"), context.Canceled)
+	require.ErrorIs(t, swap.NewSettled(live).Wait(ctx, hold, "t1"), context.Canceled)
 }

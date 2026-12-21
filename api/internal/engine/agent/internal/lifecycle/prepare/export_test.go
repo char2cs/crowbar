@@ -82,7 +82,7 @@ type spawnHarness struct {
 	Wake      *fakeWake
 	Carried   *fakeCarried
 	Injection *FakeInjections
-	Prepare   SpawnPrepare
+	Prepare   Prepare
 
 	ApiTransport bool
 }
@@ -93,10 +93,10 @@ func (h *spawnHarness) Wire(
 	t.Helper()
 	descriptors := shippedDescriptors{source: descriptor.New(t.TempDir())}
 	surfaces := presence.NewSurfaces()
-	abandonValue := abandon.NewSpawnAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
-	h.Prepare = NewSpawnPrepare(
-		NewSpawnChecks(h.Providers, FakeThreadContexts{}, h.Records, h.Store),
-		site.NewSpawnSite(h.home, h.Dirs, FakePaths{}).Resolve, descriptors, h.Store, fakeSigils{}.Guard,
+	abandonValue := abandon.NewAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
+	h.Prepare = NewPrepare(
+		NewChecks(h.Providers, FakeThreadContexts{}, h.Records, h.Store),
+		site.NewSite(h.home, h.Dirs, FakePaths{}).Resolve, descriptors, h.Store, fakeSigils{}.Guard,
 		fakeAttachments{}.Materialize, abandonValue,
 	)
 }

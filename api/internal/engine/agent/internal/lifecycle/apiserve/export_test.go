@@ -95,8 +95,8 @@ type spawnHarness struct {
 	Wake      *fakeWake
 	Carried   *fakeCarried
 	Injection *FakeInjections
-	Prepare   prepare.SpawnPrepare
-	Assemble  assemble.SpawnAssemble
+	Prepare   prepare.Prepare
+	Assemble  assemble.Assemble
 
 	ApiTransport bool
 }
@@ -109,22 +109,22 @@ func (h *spawnHarness) Wire(
 	descriptors := shippedDescriptors{source: descriptor.New(t.TempDir())}
 	surfaces := presence.NewSurfaces()
 	divide := workdir.NewRunnerDivider(h.Store).Divide
-	abandonValue := abandon.NewSpawnAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
+	abandonValue := abandon.NewAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
 	pump := relay.NewPump(FakeHooks{}.Hook, FakeAnswers{}.Await, FailingAgents{}, conn.NewLossHandler(h.Conns).Lost)
 	transport := NewTransport(
 		startup.NewStart(cfg, FakePlan{}, h.Conns, FakeOrigins{}.Origin, h.serveFork()),
 		startup.NewSession(h.Conns, losses), pump, FakePlan{}, divide,
 	)
-	h.Prepare = prepare.NewSpawnPrepare(
-		prepare.NewSpawnChecks(h.Providers, FakeThreadContexts{}, h.Records, h.Store),
-		site.NewSpawnSite(h.home, h.Dirs, FakePaths{}).Resolve, descriptors, h.Store, fakeSigils{}.Guard,
+	h.Prepare = prepare.NewPrepare(
+		prepare.NewChecks(h.Providers, FakeThreadContexts{}, h.Records, h.Store),
+		site.NewSite(h.home, h.Dirs, FakePaths{}).Resolve, descriptors, h.Store, fakeSigils{}.Guard,
 		fakeAttachments{}.Materialize, abandonValue,
 	)
-	h.Assemble = assemble.NewSpawnAssemble(
+	h.Assemble = assemble.NewAssemble(
 		FakePlan{},
-		render.NewSpawnRender(cfg, FakeTokens{}, FakePaths{}, FakeHookURL{}, FakePromptTexts{}).Render,
-		render.NewSpawnPlanner((&FakeInjector{Injection: mcpinject.Injection{}}).Inject, FakeBinPath{}).Build,
+		render.NewRender(cfg, FakeTokens{}, FakePaths{}, FakeHookURL{}, FakePromptTexts{}).Render,
+		render.NewPlanner((&FakeInjector{Injection: mcpinject.Injection{}}).Inject, FakeBinPath{}).Build,
 		transport, h.Injection, h.Live, surfaces, divide, abandonValue,
 	)
 }

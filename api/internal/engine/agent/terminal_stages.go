@@ -6,7 +6,7 @@ import (
 )
 
 type terminalStages struct {
-	bracketedPaste paste.StopBracketedPaste
+	bracketedPaste paste.Bracketed
 	screens        typed.Screens
 }
 
@@ -14,7 +14,7 @@ func newTerminalStages(
 	ports Ports,
 ) terminalStages {
 	return terminalStages{
-		bracketedPaste: paste.NewStopBracketedPaste(ports.TerminalScreen),
+		bracketedPaste: paste.NewBracketed(ports.TerminalScreen),
 		screens:        typed.NewScreens(ports.TerminalScreen),
 	}
 }

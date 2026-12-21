@@ -25,7 +25,7 @@ type sessionAnnounceCase struct {
 
 func (c sessionAnnounceCase) announce(
 	ctx context.Context,
-	announce sessionmove.SessionAnnounce,
+	announce sessionmove.Announce,
 ) (
 	[]ledger.Row,
 	error,
@@ -47,7 +47,7 @@ func (c sessionAnnounceCase) run(
 	}
 	owners := fakeOwners{owner: c.owner, Err: c.ownerErr}
 	giveUp := sessionmove.NewGiveUp(store, sessionmove.LiveWith(t, []model.Runner(nil)), (&sessionmove.FakeEnder{}).EndOffLock, sessionmove.FakeSnapshots{})
-	announce := sessionmove.NewSessionAnnounce(store, owners, sessionmove.NewClaim(store, owners, giveUp))
+	announce := sessionmove.NewAnnounce(store, owners, sessionmove.NewClaim(store, owners, giveUp))
 	rows, err := c.announce(ctx, announce)
 	sessionmove.RequireFailure(t, err, c.wantErr)
 	if c.wantErr != "" {
