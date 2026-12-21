@@ -1,11 +1,11 @@
-package operation
+package internal
 
 import (
 	"context"
 	"time"
 )
 
-type ExpiredCounter interface {
+type expiredCounter interface {
 	CountExpired(
 		ctx context.Context,
 		now time.Time,

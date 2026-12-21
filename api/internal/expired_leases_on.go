@@ -4,8 +4,6 @@ package internal
 
 import (
 	"context"
-
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 )
 
 func WithExpiredLeases(
@@ -18,7 +16,7 @@ func WithExpiredLeases(
 
 func bindExpiredLeases(
 	bind func(count ExpiredLeases),
-	counter operation.ExpiredCounter,
+	counter expiredCounter,
 	clock Clock,
 ) {
 	if bind == nil {
