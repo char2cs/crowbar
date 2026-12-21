@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelcatalog/lookup"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelcatalog/source"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/manifest"
 
@@ -32,27 +31,24 @@ type discovering struct {
 	mu          sync.Mutex
 	entries     map[string]entry
 	slots       chan struct{}
-	prober      source.Prober
-	mapManifest source.ManifestMapper
-	fingerprint source.Fingerprint
-	policy      source.Policy
+	prober      Prober
+	mapManifest func(doc manifest.Doc, d *descriptor.Descriptor) []modelshape.Shape
+	policy      func(ctx context.Context) manifest.Policy
 	quit        chan struct{}
 	inflight    sync.WaitGroup
 	closed      bool
 }
 
 func New(
-	prober source.Prober,
-	mapManifest source.ManifestMapper,
-	fingerprint source.Fingerprint,
-	policy source.Policy,
+	prober Prober,
+	mapManifest func(doc manifest.Doc, d *descriptor.Descriptor) []modelshape.Shape,
+	policy func(ctx context.Context) manifest.Policy,
 ) lookup.Discovery {
 	c := &discovering{
 		entries:     map[string]entry{},
 		slots:       make(chan struct{}, maxConcurrentProbes),
 		prober:      prober,
 		mapManifest: mapManifest,
-		fingerprint: fingerprint,
 		policy:      policy,
 		quit:        make(chan struct{}),
 	}
@@ -199,7 +195,7 @@ func (c *discovering) attemptRefresh(
 	d *descriptor.Descriptor,
 	home string,
 ) {
-	fp := c.fingerprint(d.Spawn.Cmd)
+	fp := c.prober.Fingerprint(d.Spawn.Cmd)
 	timeout := time.Duration(d.Model.Discover.EffectiveTimeoutMS()) * time.Millisecond
 	probe := func(
 		probeCtx context.Context,

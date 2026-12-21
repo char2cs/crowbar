@@ -1,4 +1,4 @@
-package source
+package modelcatalog
 
 import (
 	"context"
@@ -28,4 +28,5 @@ type Prober interface {
 		[]modelshape.Shape,
 		error,
 	)
+	Fingerprint(cmd string) string
 }

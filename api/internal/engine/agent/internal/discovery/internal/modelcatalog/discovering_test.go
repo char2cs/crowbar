@@ -88,6 +88,12 @@ type funcProber struct {
 	manifest probeManifestFunc
 }
 
+func (p funcProber) Fingerprint(
+	cmd string,
+) string {
+	return cmd
+}
+
 func (p funcProber) Probe(
 	ctx context.Context,
 	d *descriptor.Descriptor,
@@ -116,7 +122,6 @@ func newCatalog(probeModels probeModelsFunc) lookup.Discovery {
 	return modelcatalog.New(
 		funcProber{models: probeModels, manifest: noManifest},
 		noMapping,
-		func(cmd string) string { return cmd },
 		func(context.Context) manifest.Policy { return manifest.FetchOff },
 	)
 }
@@ -203,7 +208,6 @@ func TestDiscovering_RefreshManifestSeedsTheEmbeddedCopy(t *testing.T) {
 	d := modelcatalog.New(
 		funcProber{models: twoModels, manifest: remote},
 		embeddedMapping,
-		func(cmd string) string { return cmd },
 		func(context.Context) manifest.Policy { return manifest.FetchOn },
 	)
 	manifestDescriptor := &descriptor.Descriptor{
@@ -356,7 +360,6 @@ func TestDiscovering_RefreshManifestWithTheSwitchOffSeedsOnlyTheEmbeddedCopy(t *
 		) []modelshape.Shape {
 			return []modelshape.Shape{{ID: "bundled"}}
 		},
-		func(cmd string) string { return cmd },
 		func(context.Context) manifest.Policy { return manifest.FetchOff },
 	)
 	desc := &descriptor.Descriptor{
