@@ -16,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
@@ -160,7 +159,7 @@ const (
 )
 
 type FakeTurns struct {
-	TurnSource []modelledger.Turn
+	TurnSource []ledger.Turn
 	Err        error
 }
 
@@ -168,7 +167,7 @@ func (f FakeTurns) Turns(
 	context.Context,
 	string,
 ) (
-	[]modelledger.Turn,
+	[]ledger.Turn,
 	error,
 ) {
 	return f.TurnSource, f.Err
@@ -183,17 +182,17 @@ func (f FakeStates) State(
 	_ context.Context,
 	threadID string,
 ) (
-	st modelledger.State,
+	st ledger.State,
 	err error,
 ) {
 	if f.Err != nil {
 		return st, f.Err
 	}
-	st = modelledger.State{ChatID: threadID}
+	st = ledger.State{ChatID: threadID}
 	if f.ClearedAt.IsZero() {
 		return st, nil
 	}
-	row, err := modelledger.NewRow(modelledger.KindSessionBound, "", "", session.Bound{
+	row, err := ledger.NewRow(ledger.KindSessionBound, "", "", session.Bound{
 		Provider: "p1", SessionID: "s1", Cause: runner.CauseCleared,
 	})
 	if err != nil {
@@ -208,14 +207,14 @@ func TurnAt(
 	second int,
 	role string,
 	text string,
-) modelledger.Turn {
-	return modelledger.Turn{Role: role, Text: text, At: time.Unix(int64(second), 0).UTC()}
+) ledger.Turn {
+	return ledger.Turn{Role: role, Text: text, At: time.Unix(int64(second), 0).UTC()}
 }
 
 func Numbered(
 	n int,
 ) (
-	turns []modelledger.Turn,
+	turns []ledger.Turn,
 ) {
 	for i := 1; i <= n; i++ {
 		turns = append(turns, TurnAt(i, chat.TurnRoleAssistant, "turn-"+strconv.Itoa(i)))

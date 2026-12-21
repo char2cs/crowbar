@@ -31,7 +31,7 @@ func liveRunnerState(
 }
 
 func TestSubagentScope_NamesTheSubagentOfAnEventAndNothingElse(t *testing.T) {
-	assert.Equal(t, "", ingest.SubagentScope(canonical.Event{}))
+	assert.Empty(t, ingest.SubagentScope(canonical.Event{}))
 	assert.Equal(t, "A", ingest.SubagentScope(canonical.Event{Subagent: &subagent.Event{ID: "A"}}))
 }
 
@@ -64,6 +64,6 @@ func TestTurnFor_AChatWithNoTurnHasNone(t *testing.T) {
 	id, ok := ingest.TurnFor(st, ingest.Source{RunnerID: "r1"}, "", "")
 
 	assert.False(t, ok)
-	assert.Equal(t, "", id)
-	assert.Equal(t, "", ingest.RunningTurn(st))
+	assert.Empty(t, id)
+	assert.Empty(t, ingest.RunningTurn(st))
 }
