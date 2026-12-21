@@ -3,7 +3,6 @@
 package apiproc
 
 import (
-	"errors"
 	"os/exec"
 	"syscall"
 	"testing"
@@ -31,7 +30,7 @@ func TestSignalGroup(t *testing.T) {
 			require.NoError(t, signalGroup(cmd.Process, tt.signal))
 
 			var exit *exec.ExitError
-			require.True(t, errors.As(cmd.Wait(), &exit))
+			require.ErrorAs(t, cmd.Wait(), &exit)
 			status, ok := exit.Sys().(syscall.WaitStatus)
 			require.True(t, ok)
 			assert.Equal(t, tt.wantState, status.Signal())

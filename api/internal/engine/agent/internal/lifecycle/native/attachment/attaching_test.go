@@ -92,13 +92,6 @@ func (n *nativeTerminal) Write(
 	return nil
 }
 
-func (n *nativeTerminal) exit() {
-	n.mu.Lock()
-	onExit := n.Exits[len(n.Exits)-1]
-	n.mu.Unlock()
-	onExit(0, "")
-}
-
 type identityBin struct{}
 
 func (identityBin) Resolve(

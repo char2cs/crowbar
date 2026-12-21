@@ -1,7 +1,6 @@
 package lifecycle
 
 import (
-	"context"
 	"fmt"
 	"reflect"
 
@@ -21,16 +20,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun/fork"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
-
-type pieces struct {
-	abandon  func(ctx context.Context, runnerID string, site spawnsite.SpawnPaths)
-	divide   func(ctx context.Context, threadID, kind, detail string)
-	teardown func(ctx context.Context, threadID, runnerID, terminalSessionID string, cause error) error
-}
 
 func New(
 	deps Deps,
@@ -127,12 +119,16 @@ func bound(
 ) error {
 	fields := reflect.ValueOf(deps)
 	for i := range fields.NumField() {
-		switch fields.Field(i).Kind() {
-		case reflect.Func, reflect.Interface, reflect.Pointer, reflect.Map, reflect.Slice:
-			if fields.Field(i).IsNil() {
-				return fmt.Errorf("lifecycle: dependency %s is not bound", fields.Type().Field(i).Name)
-			}
+		if unbound(fields.Field(i)) {
+			return fmt.Errorf("lifecycle: dependency %s is not bound", fields.Type().Field(i).Name)
 		}
 	}
 	return nil
+}
+
+func unbound(
+	field reflect.Value,
+) bool {
+	kind := field.Kind()
+	return (kind == reflect.Func || kind == reflect.Interface) && field.IsNil()
 }

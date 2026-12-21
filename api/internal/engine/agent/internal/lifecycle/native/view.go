@@ -14,11 +14,4 @@ type View interface {
 		ctx context.Context,
 		threadID string,
 	) error
-
-	OnExit(
-		threadID string,
-		runnerID string,
-	) (
-		hook func(int, string),
-	)
 }

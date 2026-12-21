@@ -57,7 +57,7 @@ func (v *viewing) Show(
 	if _, showing := v.attached.Get(runner.ID); showing {
 		return nil
 	}
-	return v.attach(ctx, runner, v.OnExit(threadID, runner.ID))
+	return v.attach(ctx, runner, v.onExit(ctx, threadID, runner.ID))
 }
 
 func (v *viewing) Hide(
@@ -80,7 +80,8 @@ func (v *viewing) Hide(
 	return v.detach(ctx, hold, runner, viewing)
 }
 
-func (v *viewing) OnExit(
+func (v *viewing) onExit(
+	ctx context.Context,
 	threadID string,
 	runnerID string,
 ) (
@@ -90,7 +91,7 @@ func (v *viewing) OnExit(
 		int,
 		string,
 	) {
-		v.background.Run(context.Background(), func(ctx context.Context) {
+		v.background.Run(context.WithoutCancel(ctx), func(ctx context.Context) {
 			v.exited(ctx, threadID, runnerID)
 		})
 	}

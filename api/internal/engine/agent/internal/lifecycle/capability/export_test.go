@@ -9,7 +9,6 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
@@ -56,7 +55,7 @@ func (d FakeCapabilityDescriptors) Get(
 func CapabilityRecords(
 	surface string,
 ) *FakeRecords {
-	return &FakeRecords{Records: map[string]record.Record{
+	return &FakeRecords{Records: map[string]modelrecord.Record{
 		"t1": {ID: "t1", ProviderID: "codex", Surface: surface},
 	}}
 }

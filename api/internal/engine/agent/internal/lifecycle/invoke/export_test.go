@@ -12,7 +12,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
@@ -184,7 +183,7 @@ func NewCapabilities(
 func CapabilityRecords(
 	surface string,
 ) *FakeRecords {
-	return &FakeRecords{Records: map[string]record.Record{
+	return &FakeRecords{Records: map[string]modelrecord.Record{
 		"t1": {ID: "t1", ProviderID: "codex", Surface: surface},
 	}}
 }
