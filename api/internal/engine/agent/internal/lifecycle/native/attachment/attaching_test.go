@@ -299,9 +299,9 @@ func attachAndVerify(
 	if tc.disconnect {
 		w.Conns.Drop(nativeRunner)
 	}
-	runner, _ := w.Live.ByRunner(nativeRunner)
+	current, _ := w.Live.ByRunner(nativeRunner)
 
-	err := w.attach.Attach(t.Context(), runner, func(
+	err := w.attach.Attach(t.Context(), current, func(
 		int,
 		string,
 	) {

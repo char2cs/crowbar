@@ -12,7 +12,6 @@ import (
 
 	asynxModels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiproc"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -24,7 +23,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 func NewSpawnHarness(
@@ -93,16 +91,6 @@ func (h *spawnHarness) Wire(
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
 	_, _, closing := process.NewEnder(h.Terminal, binding.NewAttached[*spawn.AliasDescriptor](), h.Conns, h.Live, h.Exits)
 	h.Failure = NewSpawnFailure(h.Store, h.Live, closing.ClaimEnd, losses, FakeSnapshots{})
-}
-
-func (h *spawnHarness) serveFork() func([]string) (func(), protocol.JSONRPCStdio, error) {
-	var bin port.BinPath = FakeBinPath{}
-	if h.ApiTransport {
-		bin = SelfBinPath{}
-	}
-	return func(argv []string) (func(), protocol.JSONRPCStdio, error) {
-		return apiproc.ForkApiserve(bin, argv)
-	}
 }
 
 type SelfBinPath struct{}

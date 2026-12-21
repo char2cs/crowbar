@@ -85,10 +85,10 @@ func (c exitReconcileCase) run(
 	require.NoError(t, err)
 	_, running := st.LiveRunner()
 	require.False(t, running)
-	exit, recorded := st.LastExit()
+	exited, recorded := st.LastExit()
 	require.Equal(t, c.wantRows, recorded)
 	if c.wantRows {
-		require.Equal(t, runner.ExitRecord{RunnerID: "r1", Reason: c.wantReason, ExitCode: c.exit.Code, At: exit.At}, exit)
+		require.Equal(t, runner.ExitRecord{RunnerID: "r1", Reason: c.wantReason, ExitCode: c.exit.Code, At: exited.At}, exited)
 	}
 }
 

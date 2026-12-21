@@ -63,10 +63,10 @@ func (c exitHandlerCase) run(
 	require.Equal(t, !c.wantEnded, live)
 	st, err := rig.Store.State(ctx, "t1")
 	require.NoError(t, err)
-	exit, recorded := st.LastExit()
+	exited, recorded := st.LastExit()
 	require.Equal(t, c.wantRecorded, recorded)
 	if recorded {
-		require.Equal(t, 7, exit.ExitCode)
+		require.Equal(t, 7, exited.ExitCode)
 	}
 }
 

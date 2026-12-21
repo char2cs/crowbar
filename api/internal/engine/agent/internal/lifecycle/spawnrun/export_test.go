@@ -160,12 +160,24 @@ func (h *spawnHarness) Wire(
 	)
 }
 
-func (h *spawnHarness) serveFork() func([]string) (func(), protocol.JSONRPCStdio, error) {
+func (h *spawnHarness) serveFork() func(
+	argv []string,
+) (
+	func(),
+	protocol.JSONRPCStdio,
+	error,
+) {
 	var bin port.BinPath = FakeBinPath{}
 	if h.ApiTransport {
 		bin = SelfBinPath{}
 	}
-	return func(argv []string) (func(), protocol.JSONRPCStdio, error) {
+	return func(
+		argv []string,
+	) (
+		func(),
+		protocol.JSONRPCStdio,
+		error,
+	) {
 		return apiproc.ForkApiserve(bin, argv)
 	}
 }
@@ -595,11 +607,11 @@ func (r *FakeRecords) Get(
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	record, ok := r.Records[id]
+	found, ok := r.Records[id]
 	if !ok {
 		return modelrecord.Record{}, errors.New("no such thread")
 	}
-	return record, nil
+	return found, nil
 }
 
 func (r *FakeRecords) Apply(

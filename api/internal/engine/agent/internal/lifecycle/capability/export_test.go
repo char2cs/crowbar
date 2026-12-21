@@ -77,11 +77,11 @@ func (r *FakeRecords) Get(
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	record, ok := r.Records[id]
+	found, ok := r.Records[id]
 	if !ok {
 		return modelrecord.Record{}, errors.New("no such thread")
 	}
-	return record, nil
+	return found, nil
 }
 
 func (r *FakeRecords) Apply(

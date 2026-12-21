@@ -104,8 +104,8 @@ func LiveWith(
 ) table.Table[runlive.RunnerExit] {
 	t.Helper()
 	live := table.NewTable[runlive.RunnerExit]()
-	for _, runner := range runners {
-		require.NoError(t, live.Add(runner))
+	for _, member := range runners {
+		require.NoError(t, live.Add(member))
 	}
 	return live
 }

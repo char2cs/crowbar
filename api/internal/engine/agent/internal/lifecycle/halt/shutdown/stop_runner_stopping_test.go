@@ -42,11 +42,18 @@ func (c stopRunnerCase) run(
 	if c.interrupting {
 		interrupt = func(context.Context) { called <- struct{}{} }
 	}
-	interrupts := func(context.Context, model.Runner) func(context.Context) {
+	interrupts := func(
+		context.Context,
+		model.Runner,
+	) func(context.Context) {
 		return interrupt
 	}
 	moves := &shutdown.FakeStopMoves{Err: c.moveErr}
-	plans := func(threadID, runnerID, kept string) shutdown.StopPlanner {
+	plans := func(
+		threadID string,
+		runnerID string,
+		kept string,
+	) shutdown.StopPlanner {
 		return plan.NewStopPlan(shutdown.FakeStopTurns{}.LiveDiff, moves.CancelPending, threadID, runnerID, kept)
 	}
 	runner := shutdown.NewStopRunner(store, plans, ender.MarkEnding, background)

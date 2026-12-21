@@ -31,9 +31,9 @@ func TestSpawnSiteResolve(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dirs := &site.FakeDirs{Err: tc.dirsErr}
-			site, err := site.NewSpawnSite(home, dirs, site.FakePaths{}).Resolve(tc.record, "r1", "claude")
+			resolved, err := site.NewSpawnSite(home, dirs, site.FakePaths{}).Resolve(tc.record, "r1", "claude")
 			require.Equal(t, tc.wantErr, err != nil)
-			require.Equal(t, tc.want, site.WorkDir)
+			require.Equal(t, tc.want, resolved.WorkDir)
 		})
 	}
 }
