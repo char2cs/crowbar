@@ -1,4 +1,4 @@
-package contract
+package spacehost
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"

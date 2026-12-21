@@ -1,4 +1,4 @@
-package contract_test
+package spacehost_test
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/spacehost"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -28,7 +28,7 @@ func TestSpacesWireCarriesIdentityNameAndRoot(t *testing.T) {
 			w := newWorld()
 			w.spaces = []space.Space{tt.stored}
 
-			result, err := contract.NewSpaces(spaceReader{world: w}).Get(context.Background(), tt.stored.ID)
+			result, err := spacehost.NewSpaces(spaceReader{world: w}).Get(context.Background(), tt.stored.ID)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, result.Ok)

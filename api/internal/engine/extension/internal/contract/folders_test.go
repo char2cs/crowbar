@@ -18,6 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/spacehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
@@ -467,7 +468,7 @@ func withCreatedThread(
 func TestFoldersAreAnImportsMember(t *testing.T) {
 	w := newWorld()
 
-	imports := wit.Imports{Folders: w.api(), Spaces: contract.NewSpaces(spaceReader{world: w})}
+	imports := wit.Imports{Folders: w.api(), Spaces: spacehost.NewSpaces(spaceReader{world: w})}
 
 	require.NotNil(t, imports.Folders)
 	require.NotNil(t, imports.Spaces)

@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/spacehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/systemhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
@@ -44,7 +45,7 @@ func (c *Contract) Imports(
 		Process:     processhost.NewProcessImport(owner, gate, roots, ports.Templates, ports.Broker),
 		Secret:      NewSecretimport(owner, gate, ports.Broker),
 		Settings:    NewSettings(owner, ports.Settings),
-		Spaces:      NewSpaces(ports.Folders.Spaces),
+		Spaces:      spacehost.NewSpaces(ports.Folders.Spaces),
 		Storage:     storagehost.NewStorage(owner, ports.Storage),
 		Threads:     NewThreads(owner, gate, threadPorts(ports, states)),
 	}
