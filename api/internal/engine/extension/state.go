@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
@@ -300,7 +301,7 @@ func (e *extension) importPorts(
 		Broker:      ports.Broker,
 		Random:      rand.Reader,
 		Logger:      ports.Logger,
-		Status:      contract.NewLogStatuses(),
+		Status:      loghost.NewLogStatuses(),
 		Handoff:     e.handoff,
 		Hosts:       ports.Registry,
 		Settings:    ports.Settings,

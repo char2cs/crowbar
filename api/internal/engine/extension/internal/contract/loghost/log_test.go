@@ -1,4 +1,4 @@
-package contract_test
+package loghost_test
 
 import (
 	"bytes"
@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
@@ -19,14 +19,14 @@ import (
 )
 
 type recordedStatus struct {
-	lines   map[extension.ID][]contract.LogStatusLine
+	lines   map[extension.ID][]loghost.LogStatusLine
 	failure error
 }
 
 func (r *recordedStatus) Replace(
 	_ context.Context,
 	extension extension.ID,
-	lines []contract.LogStatusLine,
+	lines []loghost.LogStatusLine,
 ) error {
 	r.lines[extension] = lines
 	return r.failure
@@ -35,14 +35,14 @@ func (r *recordedStatus) Replace(
 func newLog(
 	out *bytes.Buffer,
 	clock scope.ContextClock,
-	status contract.LogStatus,
-) *contract.Log {
+	status loghost.LogStatus,
+) *loghost.Log {
 	logger := slog.New(slog.NewJSONHandler(out, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	return contract.NewLog(owner, logger, clock, status)
+	return loghost.NewLog(owner, logger, clock, status)
 }
 
 func reportAll(
-	log *contract.Log,
+	log *loghost.Log,
 	batches [][]witabi.Tuple2[wittypes.Tone, string],
 ) error {
 	for _, lines := range batches {
@@ -92,12 +92,12 @@ func TestLogStatusReplacesTheLines(t *testing.T) {
 	tests := []struct {
 		name    string
 		batches [][]witabi.Tuple2[wittypes.Tone, string]
-		want    []contract.LogStatusLine
+		want    []loghost.LogStatusLine
 	}{
 		{
 			name:    "one line",
 			batches: [][]witabi.Tuple2[wittypes.Tone, string]{{{F0: wittypes.ToneWarning, F1: "Not signed in"}}},
-			want:    []contract.LogStatusLine{{Tone: wittypes.ToneWarning, Text: "Not signed in"}},
+			want:    []loghost.LogStatusLine{{Tone: wittypes.ToneWarning, Text: "Not signed in"}},
 		},
 		{
 			name: "a later call replaces the earlier lines",
@@ -105,17 +105,17 @@ func TestLogStatusReplacesTheLines(t *testing.T) {
 				{{F0: wittypes.ToneWarning, F1: "old"}},
 				{{F0: wittypes.TonePositive, F1: "ok"}},
 			},
-			want: []contract.LogStatusLine{{Tone: wittypes.TonePositive, Text: "ok"}},
+			want: []loghost.LogStatusLine{{Tone: wittypes.TonePositive, Text: "ok"}},
 		},
 		{
 			name:    "an empty list clears them",
 			batches: [][]witabi.Tuple2[wittypes.Tone, string]{{{F0: wittypes.ToneWarning, F1: "old"}}, {}},
-			want:    []contract.LogStatusLine{},
+			want:    []loghost.LogStatusLine{},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			status := &recordedStatus{lines: map[extension.ID][]contract.LogStatusLine{}}
+			status := &recordedStatus{lines: map[extension.ID][]loghost.LogStatusLine{}}
 			log := newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, status)
 
 			require.NoError(t, reportAll(log, tt.batches))
@@ -126,7 +126,7 @@ func TestLogStatusReplacesTheLines(t *testing.T) {
 }
 
 func TestLogStatusSurfacesBoardFailure(t *testing.T) {
-	status := &recordedStatus{lines: map[extension.ID][]contract.LogStatusLine{}, failure: errors.New("disk")}
+	status := &recordedStatus{lines: map[extension.ID][]loghost.LogStatusLine{}, failure: errors.New("disk")}
 
 	err := newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, status).Status(callContext(), nil)
 

@@ -1,4 +1,4 @@
-package contract
+package loghost
 
 import (
 	"sync"

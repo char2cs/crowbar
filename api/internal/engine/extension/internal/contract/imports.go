@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
@@ -39,7 +40,7 @@ func (c *Contract) Imports(
 		Folders:     NewFolders(owner, folderPorts(ports, states)),
 		Fs:          NewFsimport(gate, roots, ports.Broker),
 		Interop:     NewInteropImport(owner, interop, states),
-		Log:         NewLog(owner, ports.Logger, c.clock, ports.Status),
+		Log:         loghost.NewLog(owner, ports.Logger, c.clock, ports.Status),
 		Migration:   migrationhost.NewMigration(owner, ports.Handoff),
 		Net:         NewNetimport(owner, gate, ports.Hosts, ports.Broker),
 		Operations:  operationhost.NewOperations(owner, operationPorts(ports, states)),

@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
@@ -30,7 +31,7 @@ type ImportPorts struct {
 	Broker      broker.Broker
 	Random      io.Reader
 	Logger      *slog.Logger
-	Status      LogStatus
+	Status      loghost.LogStatus
 	Handoff     *migrationhost.MigrationStore
 	Hosts       NetimportHosts
 	Settings    space.SettingReader

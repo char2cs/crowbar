@@ -1,4 +1,4 @@
-package contract
+package loghost
 
 import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"

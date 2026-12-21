@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
@@ -43,7 +44,7 @@ func (s *countingStarter) Start(
 type importsRig struct {
 	world    *world
 	starter  *countingStarter
-	statuses *contract.LogStatuses
+	statuses *loghost.LogStatuses
 	host     wit.Imports
 	contract *contract.Contract
 }
@@ -54,7 +55,7 @@ func newImportsRig(
 	rig *importsRig,
 ) {
 	t.Helper()
-	rig = &importsRig{world: newWorld(), starter: &countingStarter{}, statuses: contract.NewLogStatuses(), contract: newContract()}
+	rig = &importsRig{world: newWorld(), starter: &countingStarter{}, statuses: loghost.NewLogStatuses(), contract: newContract()}
 	rig.host = rig.contract.Imports(gitOwner, contract.ImportPorts{
 		Folders: folderport.FoldersPorts{
 			Lister: rig.world, Threads: threadReader{world: rig.world}, Spaces: spaceReader{world: rig.world},
@@ -97,7 +98,7 @@ func TestImportsAnswerThroughTheHost(t *testing.T) {
 	require.Equal(t, spaceID, spaces[0].Id)
 
 	require.NoError(t, rig.host.Log.Status(ctx, []witabi.Tuple2[wittypes.Tone, string]{{F1: "Ready"}}))
-	require.Equal(t, []contract.LogStatusLine{{Text: "Ready"}}, rig.statuses.Lines(gitOwner))
+	require.Equal(t, []loghost.LogStatusLine{{Text: "Ready"}}, rig.statuses.Lines(gitOwner))
 
 	catalogue, err := rig.host.Interop.Catalogue(ctx)
 	require.NoError(t, err)
