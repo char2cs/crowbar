@@ -1,6 +1,8 @@
 package treerule
 
-import "slices"
+import (
+	"slices"
+)
 
 func engineDirs() []string {
 	return slices.Concat(engineAgentDirs(), engineExtensionDirs(), engineWorkbenchDirs())
