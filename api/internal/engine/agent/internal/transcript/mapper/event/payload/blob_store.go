@@ -16,24 +16,17 @@ const (
 	payloadResult = "result"
 )
 
-type Payloads interface {
-	Put(
-		ctx context.Context,
-		tool *modeltool.Event,
-	) ingest.Refs
-}
-
-type payloads struct {
+type blobStore struct {
 	blobs port.Blobs
 }
 
-func NewPayloads(
+func NewStore(
 	blobs port.Blobs,
-) Payloads {
-	return &payloads{blobs: blobs}
+) Store {
+	return &blobStore{blobs: blobs}
 }
 
-func (p *payloads) Put(
+func (p *blobStore) Put(
 	ctx context.Context,
 	tool *modeltool.Event,
 ) ingest.Refs {
@@ -46,7 +39,7 @@ func (p *payloads) Put(
 	}
 }
 
-func (p *payloads) store(
+func (p *blobStore) store(
 	ctx context.Context,
 	payload string,
 	data []byte,

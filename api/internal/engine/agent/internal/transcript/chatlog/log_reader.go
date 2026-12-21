@@ -2,38 +2,24 @@ package chatlog
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog/fold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-var ErrChatLogThreadAbsent = errors.New("transcript: chat log: thread not found")
-
-type Read interface {
-	ReadChatLog(
-		ctx context.Context,
-		threadID string,
-	) (
-		out []Turn,
-		err error,
-	)
-}
-
-type read struct {
+type logReader struct {
 	threads port.ThreadPresence
-	reads   fold.ReadTurns
+	reads   ReadTurns
 }
 
 func NewRead(
 	threads port.ThreadPresence,
-	reads fold.ReadTurns,
+	reads ReadTurns,
 ) Read {
-	return &read{threads: threads, reads: reads}
+	return &logReader{threads: threads, reads: reads}
 }
 
-func (c *read) ReadChatLog(
+func (c *logReader) ReadChatLog(
 	ctx context.Context,
 	threadID string,
 ) (

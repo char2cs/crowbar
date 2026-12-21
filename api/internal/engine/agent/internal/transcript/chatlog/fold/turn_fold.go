@@ -19,10 +19,6 @@ type turnFold struct {
 	notices []turnRowFact[string]
 }
 
-func newTurnFold() *turnFold {
-	return &turnFold{Turns: map[string]*turnFact{}, runners: map[string]string{}}
-}
-
 func (f *turnFold) turn(
 	id string,
 ) *turnFact {
@@ -34,7 +30,7 @@ func (f *turnFold) turn(
 	return t
 }
 
-func (f *turnFold) apply(
+func (f *turnFold) Apply(
 	r modelledger.Row,
 ) {
 	f.text.Apply(r)

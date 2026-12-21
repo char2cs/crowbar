@@ -2,7 +2,6 @@ package fold_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -17,26 +16,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog/fold"
 )
 
-func TestReadsTurnsReadsEveryPageOfTheLedger(t *testing.T) {
-	b := &RowBook{T: t}
-	for range 512 {
-		b.Add(modelledger.KindMarker, "", "", session.Marker{Kind: ledger.MarkerNotification})
-	}
-	b.Open("T1", "past the first page")
-
-	got := b.Turns()
-
-	require.Len(t, got, 1)
-	assert.Equal(t, "past the first page", got[0].Text)
-}
-
-func TestReadsTurnsWrapsALedgerFailure(t *testing.T) {
-	boom := errors.New("boom")
-	b := &RowBook{T: t, Err: boom}
-
-	_, err := fold.NewReadTurns(b).Turns(t.Context(), ReadChat)
-
-	require.ErrorIs(t, err, boom)
+func TestNew_AFreshFoldSaysNothing(t *testing.T) {
+	assert.Empty(t, fold.New().Said())
 }
 
 const ReadChat = "chat-1"
@@ -118,7 +99,9 @@ func (b *RowBook) Say(
 
 func (b *RowBook) Turns() []domainchat.LedgerTurn {
 	b.T.Helper()
-	got, err := fold.NewReadTurns(b).Turns(b.T.Context(), ReadChat)
-	require.NoError(b.T, err)
-	return got
+	f := fold.New()
+	for _, r := range b.Rows {
+		f.Apply(r)
+	}
+	return f.Said()
 }

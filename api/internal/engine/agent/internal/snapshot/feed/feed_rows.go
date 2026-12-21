@@ -6,8 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 )
 
 func (f *feed) Rows(

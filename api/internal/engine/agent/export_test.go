@@ -3,6 +3,8 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termcommand"
 
@@ -47,14 +49,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog/fold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/payload"
@@ -76,8 +76,8 @@ type Stages struct {
 	Probes         *spawn.ProbeExecutor
 	Launcher       port.Launcher
 	Writer         ledgerlock.LockWriter
-	Payloads       payload.Payloads
-	Turns          fold.ReadTurns
+	Payloads       payload.Store
+	Turns          chatlog.ReadTurns
 	BracketedPaste halt.StopBracketedPaste
 	Screens        typed.Screens
 	Live           Live
@@ -87,8 +87,8 @@ type Stages struct {
 	Thread         *thread.Thread
 	Capabilities   capability.CapabilitiesContext
 	Telemetry      telemetry.Telemetry
-	Feed           feedrole.Streaming
-	Frames         feed.Frames
+	Feed           access.Streaming
+	Frames         access.Frames
 	Briefing       conversation.Briefing
 	Windowing      conversation.Windowing
 	Handoff        handoff.Handoff

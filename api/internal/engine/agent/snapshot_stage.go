@@ -19,7 +19,7 @@ func newSnapshot(
 			Runners:   root.live.table,
 			Terminals: terminalAttached{attached: root.live.attached},
 		},
-		root.feeds.publishing,
+		root.feeds.publishing.Announce,
 	)
 	return snapshotStages{threads: threads, changes: changes}
 }

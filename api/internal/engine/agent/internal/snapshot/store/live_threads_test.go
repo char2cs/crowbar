@@ -196,7 +196,7 @@ func newOwner(
 	}
 	o.threads, o.changes = store.NewThreads(1000, o.records, o.views, runstate.Runtime{
 		Phases: o.runtime, Waits: o.runtime, Runners: o.runtime, Terminals: o.runtime,
-	}, o.rec)
+	}, o.rec.Announce)
 	return o
 }
 

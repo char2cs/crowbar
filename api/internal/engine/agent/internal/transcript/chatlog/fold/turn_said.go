@@ -12,7 +12,7 @@ import (
 
 const noteSpeaker = "crowbar"
 
-func (f *turnFold) said() (
+func (f *turnFold) Said() (
 	out []chat.LedgerTurn,
 ) {
 	var items []turnShown

@@ -15,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog/fold"
 )
 
 var errChatLog = errors.New("boom")
@@ -38,7 +37,7 @@ func (tc chatLogCase) read(
 	b.Open("T1", "hi")
 	b.Say("", "m1", "hello")
 	b.Add(modelledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1"})
-	return chatlog.NewRead(tc.Threads, fold.NewReadTurns(b)).ReadChatLog(t.Context(), ReadChat)
+	return chatlog.NewRead(tc.Threads, chatlog.NewReadTurns(b)).ReadChatLog(t.Context(), ReadChat)
 }
 
 func TestChatlogReadChatLogSaysWhoSpokeInOrder(t *testing.T) {
@@ -146,7 +145,7 @@ func (b *RowBook) Say(
 
 func (b *RowBook) Turns() []domainchat.LedgerTurn {
 	b.T.Helper()
-	got, err := fold.NewReadTurns(b).Turns(b.T.Context(), ReadChat)
+	got, err := chatlog.NewReadTurns(b).Turns(b.T.Context(), ReadChat)
 	require.NoError(b.T, err)
 	return got
 }

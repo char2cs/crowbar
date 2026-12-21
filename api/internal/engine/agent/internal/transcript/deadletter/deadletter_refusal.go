@@ -6,16 +6,15 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-func (i *ingestHook) Refusals(
+func (i *hookIngester) Refusals(
 	ctx context.Context,
 ) (
 	int,
@@ -28,7 +27,7 @@ func (i *ingestHook) Refusals(
 	return n, nil
 }
 
-func (i *ingestHook) deadLetter(
+func (i *hookIngester) deadLetter(
 	ctx context.Context,
 	call deadletterCall,
 	chatID string,
@@ -44,7 +43,7 @@ func (i *ingestHook) deadLetter(
 	return nil
 }
 
-func (i *ingestHook) refuse(
+func (i *hookIngester) refuse(
 	ctx context.Context,
 	call deadletterCall,
 	chatID string,
@@ -60,7 +59,7 @@ func (i *ingestHook) refuse(
 	return refused
 }
 
-func (i *ingestHook) unmappable(
+func (i *hookIngester) unmappable(
 	ctx context.Context,
 	call deadletterCall,
 	runner model.Runner,
@@ -83,7 +82,7 @@ func (i *ingestHook) unmappable(
 	return i.refuse(ctx, call, chatID, reasonUnmappable, refused)
 }
 
-func (i *ingestHook) mark(
+func (i *hookIngester) mark(
 	ctx context.Context,
 	runner model.Runner,
 	call deadletterCall,
@@ -96,4 +95,19 @@ func (i *ingestHook) mark(
 		return nil
 	}
 	return err
+}
+
+const (
+	reasonUnknownRunner = "unknown_runner"
+	reasonUnknownChat   = "unknown_chat"
+	ReasonForeign       = "foreign_conversation"
+	ReasonNotRecorded   = "not_recorded"
+	reasonUnmappable    = "unmappable"
+	reasonNoDescriptor  = "no_descriptor"
+	ReasonWriteFailed   = "write_failed"
+	reasonSenderGone    = "sender_gone"
+)
+
+func refusalReasons() []string {
+	return []string{reasonUnknownRunner, reasonUnknownChat, reasonUnmappable, reasonNoDescriptor, ReasonWriteFailed}
 }

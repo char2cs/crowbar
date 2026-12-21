@@ -701,7 +701,7 @@ func NewIngestFixture(
 func (f *IngestFixture) Build() {
 	turns, exiting, watching, committing := transcript.NewIngest(transcript.Deps{
 		Threads: f.Threads, Dirs: f.Dirs, Ledger: f.Ledger, DeadLetters: f.Ledger,
-		Payloads: payload.NewPayloads(f.Blobs), Naming: f.Naming, Telemetry: f.RecordedTelemetry,
+		Payloads: payload.NewStore(f.Blobs), Naming: f.Naming, Telemetry: f.RecordedTelemetry,
 		Answers: f.Answers, Titles: f.Titles, Frames: f.Frames, Sigils: plainSigils{}, Refs: f.Refs,
 		Prefixes: f.Prefixes, Turns: f.Turns, Surface: f.Surface,
 	})

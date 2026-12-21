@@ -84,7 +84,7 @@ func TestPayloadsPut(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			blobs := &memoryBlobs{failing: tc.failing, stored: map[string][]byte{}}
 
-			refs := payload.NewPayloads(blobs).Put(context.Background(), tc.tool)
+			refs := payload.NewStore(blobs).Put(context.Background(), tc.tool)
 
 			require.Len(t, blobs.stored, tc.wantStored)
 			assert.Equal(t, tc.wantInput, string(blobs.stored[refs.Input]))
