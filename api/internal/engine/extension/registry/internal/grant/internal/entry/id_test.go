@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/entry"
 )
 
-var (
+const (
 	gitID       = domainextension.ID("git")
 	workflowsID = domainextension.ID("workflows")
 )

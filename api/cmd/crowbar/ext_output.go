@@ -70,7 +70,7 @@ func authorOf(
 ) (
 	author string,
 ) {
-	author, err := local.Author(id)
+	author, err := local.Queueing.Author(id)
 	if err != nil {
 		return ""
 	}

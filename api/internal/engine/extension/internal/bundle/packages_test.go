@@ -291,7 +291,7 @@ func TestPinned_ManifestIsTheVersionsManifest(t *testing.T) {
 func serving(
 	t *testing.T,
 	versions ...fixture,
-) serve.Server {
+) serve.Files {
 	t.Helper()
 	unpacker, home := newUnpacker(t, &fakeCompiler{})
 	for _, held := range versions {
@@ -302,7 +302,7 @@ func serving(
 
 func readAll(
 	t *testing.T,
-	server serve.Server,
+	server serve.Files,
 	rel string,
 ) string {
 	t.Helper()

@@ -78,7 +78,7 @@ func localExtensions(
 	held []extList,
 	err error,
 ) {
-	records, err := deps.local.Records(ctx)
+	records, err := deps.local.History.Records(ctx)
 	if err != nil {
 		return nil, err
 	}

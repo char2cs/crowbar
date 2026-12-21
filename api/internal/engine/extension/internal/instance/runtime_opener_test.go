@@ -47,7 +47,16 @@ func (f *fakeRuntime) Instantiate(
 
 type runtimeInstance struct{}
 
-func (runtimeInstance) Call(context.Context, string, ...any) ([]any, error) { return nil, nil }
+func (runtimeInstance) Call(
+	context.Context,
+	string,
+	...any,
+) (
+	[]any,
+	error,
+) {
+	return nil, nil
+}
 
 func (runtimeInstance) Close(context.Context) error { return nil }
 

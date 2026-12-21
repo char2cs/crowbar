@@ -15,6 +15,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/role"
 )
 
 const (
@@ -437,6 +438,6 @@ func isLeftover(
 
 func (v *directory) Pinned(
 	version string,
-) Pinned {
-	return Pinned{versions: v, version: version}
+) role.Reader {
+	return pinned{versions: v, version: version}
 }

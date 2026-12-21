@@ -11,10 +11,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-type Local interface {
-	role.Queueing
-	role.Inbox
-	role.History
+type Local struct {
+	Queueing role.Queueing
+	Inbox    role.Inbox
+	History  role.History
 }
 
 func New(
@@ -23,11 +23,12 @@ func New(
 	logger *slog.Logger,
 ) Local {
 	specs := declaration.Decoder(registry.Decode)
-	return &directory{
+	opened := &directory{
 		unpacker: bundle.NewUnpacker(home, specs, nil),
 		incoming: incoming.New(home, logger),
 		bundles:  serve.New(home, specs),
 		database: database,
 		logger:   logger,
 	}
+	return Local{Queueing: opened, Inbox: opened, History: opened}
 }

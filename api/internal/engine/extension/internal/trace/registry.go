@@ -13,6 +13,10 @@ type registry struct {
 	pending map[trace.ID]map[int]context.CancelCauseFunc
 }
 
+func NewCancels() Cancels {
+	return &registry{pending: map[trace.ID]map[int]context.CancelCauseFunc{}}
+}
+
 func (c *registry) Scope(
 	ctx context.Context,
 ) (

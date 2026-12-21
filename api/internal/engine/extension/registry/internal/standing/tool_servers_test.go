@@ -42,7 +42,7 @@ func TestToolServersExtensions(t *testing.T) {
 				"beta":  approved(grant.Revoked),
 			}},
 			tools: fakeTools{"alpha": {{Name: "status", Description: "reads status", Schema: []byte(`{}`)}}},
-			decls: fakeDeclarations{"alpha": declared("Alpha", "", true), "beta": declared("Beta", "", false)},
+			decls: fakeDeclarations{"alpha": declared("Alpha", ""), "beta": declaredUnavailable("Beta")},
 			want: []domaintool.Server{
 				{ID: "alpha", Enabled: true, Granted: true, Tools: []domaintool.Tool{{Name: "status", Description: "reads status", InputSchema: []byte(`{}`)}}},
 				{ID: "beta"},

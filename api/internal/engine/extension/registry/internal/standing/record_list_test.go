@@ -40,12 +40,21 @@ func TestRecordListDereferencesTheStoredRecords(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := standing.NewRecordList(tt.lister).List(context.Background())
 
-			if tt.err != nil {
-				require.ErrorIs(t, err, tt.err)
-			} else {
-				require.NoError(t, err)
-			}
+			requireError(t, err, tt.err)
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func requireError(
+	t *testing.T,
+	err error,
+	want error,
+) {
+	t.Helper()
+	if want == nil {
+		require.NoError(t, err)
+		return
+	}
+	require.ErrorIs(t, err, want)
 }

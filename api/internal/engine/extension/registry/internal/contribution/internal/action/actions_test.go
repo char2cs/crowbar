@@ -15,9 +15,10 @@ import (
 func decoded(
 	t *testing.T,
 	source string,
-) manifest.Action {
+) (
+	declared manifest.Action,
+) {
 	t.Helper()
-	var declared manifest.Action
 	require.NoError(t, yaml.Unmarshal([]byte(source), &declared))
 	return declared
 }

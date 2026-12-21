@@ -172,7 +172,7 @@ func TestQueue(t *testing.T) {
 func (c queueCase) check(t *testing.T) {
 	home := t.TempDir()
 
-	got, err := newLocal(home).Queue(t.Context(), c.kind.path(t))
+	got, err := newLocal(home).Queueing.Queue(t.Context(), c.kind.path(t))
 
 	require.Equal(t, c.want, got)
 	require.Equal(t, c.wantQueued, queuedNames(t, home))
@@ -187,7 +187,7 @@ func (c queueCase) check(t *testing.T) {
 func TestRequestUninstall(t *testing.T) {
 	home := t.TempDir()
 
-	err := newLocal(home).RequestUninstall("demo", "1.0.0", "abc")
+	err := newLocal(home).Queueing.RequestUninstall("demo", "1.0.0", "abc")
 
 	require.NoError(t, err)
 	require.Equal(t, []string{queuedRequestName}, queuedNames(t, home))
@@ -229,7 +229,7 @@ func (c authorCase) check(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	got, err := newLocal(home).Author("demo")
+	got, err := newLocal(home).Queueing.Author("demo")
 
 	require.NoError(t, err)
 	require.Equal(t, c.want, got)
@@ -262,7 +262,7 @@ func TestLocalPending_DescribesEachQueuedFile(t *testing.T) {
 	queue(t, home, "uninstall-bad.json", []byte("nope"))
 	queue(t, home, "uninstall-id.json", []byte(`{"id":"Bad_Id"}`))
 
-	entries, err := newLocal(home).Pending(t.Context())
+	entries, err := newLocal(home).Inbox.Pending(t.Context())
 
 	require.NoError(t, err)
 	byName := map[string]local.Entry{}
@@ -287,7 +287,7 @@ func TestLocalPending_DescribesEachQueuedFile(t *testing.T) {
 }
 
 func TestLocalPending_OfAnEmptyQueue(t *testing.T) {
-	entries, err := newLocal(t.TempDir()).Pending(t.Context())
+	entries, err := newLocal(t.TempDir()).Inbox.Pending(t.Context())
 
 	require.NoError(t, err)
 	assert.Empty(t, entries)
@@ -299,7 +299,7 @@ func TestLocalPending_RefusesACancelledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err := newLocal(home).Pending(ctx)
+	_, err := newLocal(home).Inbox.Pending(ctx)
 
 	require.ErrorIs(t, err, context.Canceled)
 }
@@ -310,8 +310,8 @@ func TestLocalSettlesQueuedFiles(t *testing.T) {
 	quarantined := queue(t, home, "b.crowbar-ext", []byte("x"))
 	held := newLocal(home)
 
-	require.NoError(t, held.Discard(discarded))
-	require.NoError(t, held.Quarantine(quarantined))
+	require.NoError(t, held.Inbox.Discard(discarded))
+	require.NoError(t, held.Inbox.Quarantine(quarantined))
 
 	assert.NoFileExists(t, discarded)
 	assert.NoFileExists(t, quarantined)
@@ -320,7 +320,7 @@ func TestLocalSettlesQueuedFiles(t *testing.T) {
 
 func TestLocalChanges_SignalsAQueuedFile(t *testing.T) {
 	home := t.TempDir()
-	changes := newLocal(home).Changes(t.Context())
+	changes := newLocal(home).History.Changes(t.Context())
 
 	queue(t, home, queuedPackageName, []byte("x"))
 
@@ -400,7 +400,7 @@ func (c recordsCase) check(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, []byte("not sqlite at all, not even close"), 0o600))
 	}
 
-	got, err := newLocal(home).Records(t.Context())
+	got, err := newLocal(home).History.Records(t.Context())
 
 	require.Equal(t, c.fails, err != nil)
 	require.Equal(t, c.want, got)
@@ -413,7 +413,7 @@ func TestRecords_LeavesTheDatabaseUntouched(t *testing.T) {
 	before, err := os.ReadFile(path)
 	require.NoError(t, err)
 
-	_, err = newLocal(home).Records(t.Context())
+	_, err = newLocal(home).History.Records(t.Context())
 
 	require.NoError(t, err)
 	after, err := os.ReadFile(path)

@@ -7,6 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 )
 
 type exitCase struct {
@@ -34,7 +36,7 @@ func (c exitCase) check(t *testing.T) {
 func TestEmitters(t *testing.T) {
 	var asText, asJSON bytes.Buffer
 
-	require.NoError(t, textEmitter(nil).record(&asText, summary("quill", "1.0.0", "off")))
+	require.NoError(t, textEmitter(local.Local{}).record(&asText, summary("quill", "1.0.0", "off")))
 	require.NoError(t, jsonEmitter().record(&asJSON, summary("quill", "1.0.0", "off")))
 
 	assert.Equal(t, "quill 1.0.0 off\n", asText.String())

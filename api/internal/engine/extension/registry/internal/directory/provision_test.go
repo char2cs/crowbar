@@ -47,11 +47,11 @@ func TestRoute(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			held := directory.New()
+			declare := held.Hold
 			if tt.serve {
-				held.Serve(offering("alpha", forge12))
-			} else {
-				held.Hold(offering("alpha", forge12))
+				declare = held.Serve
 			}
+			declare(offering("alpha", forge12))
 
 			got, err := held.Route(tt.requested)
 

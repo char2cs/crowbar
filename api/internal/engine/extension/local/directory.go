@@ -29,7 +29,7 @@ const (
 type directory struct {
 	unpacker bundle.Unpacker
 	incoming *incoming.Incoming
-	bundles  serve.Server
+	bundles  serve.Files
 	database string
 	logger   *slog.Logger
 }

@@ -58,7 +58,7 @@ func queueInstall(
 	deps ext,
 	path string,
 ) error {
-	queued, err := deps.local.Queue(ctx, path)
+	queued, err := deps.local.Queueing.Queue(ctx, path)
 	if err != nil {
 		return err
 	}

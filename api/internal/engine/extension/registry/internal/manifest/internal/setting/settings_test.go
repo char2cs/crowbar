@@ -13,11 +13,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/setting"
 )
 
-func valid(t *testing.T) document.Manifest {
+func valid(
+	t *testing.T,
+) (
+	parsed document.Manifest,
+) {
 	t.Helper()
 	raw, err := os.ReadFile("../../testdata/git.yaml")
 	require.NoError(t, err)
-	var parsed document.Manifest
 	require.NoError(t, yaml.Unmarshal(raw, &parsed))
 	return parsed
 }

@@ -1,4 +1,4 @@
-package version
+package role
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -7,5 +7,5 @@ import (
 type Catalog interface {
 	Current(id extension.ID) (string, error)
 	Installed() (ids []extension.ID, err error)
-	Pinned(version string) Pinned
+	Pinned(version string) Reader
 }

@@ -76,11 +76,7 @@ func TestCatalog(t *testing.T) {
 
 			err := tt.run(catalog)
 
-			if tt.wantErr {
-				require.ErrorIs(t, err, contribution.ErrRejected)
-			} else {
-				require.NoError(t, err)
-			}
+			requireRejection(t, err, tt.wantErr)
 			snapshot := catalog.Snapshot()
 			assert.Equal(t, tt.wantRevision, snapshot.Revision)
 			assert.Equal(t, tt.wantIDs, ids(snapshot))
@@ -99,4 +95,17 @@ func TestCatalogSnapshotIsNotAffectedByLaterChanges(t *testing.T) {
 	catalog.Disable("git")
 
 	assert.Equal(t, []string{"git"}, ids(held))
+}
+
+func requireRejection(
+	t *testing.T,
+	err error,
+	rejected bool,
+) {
+	t.Helper()
+	if rejected {
+		require.ErrorIs(t, err, contribution.ErrRejected)
+		return
+	}
+	require.NoError(t, err)
 }

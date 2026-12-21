@@ -41,12 +41,7 @@ func TestAddHoldsADeclarationThatIsOff(t *testing.T) {
 
 			err := held.Add(offering("alpha"))
 
-			if tt.code == "" {
-				require.NoError(t, err)
-			} else {
-				require.Error(t, err)
-				assert.Equal(t, tt.code, problem.CodeOf(err))
-			}
+			requireCode(t, err, tt.code)
 			declared, ok := held.Lookup("alpha")
 			require.True(t, ok)
 			assert.Equal(t, tt.avail, declared.Available)
@@ -100,4 +95,18 @@ func TestInstalledListsDeclaredIDsSorted(t *testing.T) {
 	assert.Equal(t, []extension.ID{"alpha", "beta"}, held.Installed())
 	held.Forget("alpha")
 	assert.Equal(t, []extension.ID{"beta"}, held.Installed())
+}
+
+func requireCode(
+	t *testing.T,
+	err error,
+	code problem.Code,
+) {
+	t.Helper()
+	if code == "" {
+		require.NoError(t, err)
+		return
+	}
+	require.Error(t, err)
+	assert.Equal(t, code, problem.CodeOf(err))
 }

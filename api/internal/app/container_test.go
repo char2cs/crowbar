@@ -76,7 +76,7 @@ func newRepositories(
 
 type localHost struct{ extension.Extension }
 
-func (localHost) Local() local.Local { return nil }
+func (localHost) Local() local.Local { return local.Local{} }
 
 func newContainer(
 	t *testing.T,

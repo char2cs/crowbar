@@ -46,7 +46,7 @@ type extension struct {
 	unpacker      bundle.Unpacker
 	home          string
 	bundled       []byte
-	bundles       serve.Server
+	bundles       serve.Files
 	local         local.Local
 	wasm          instance.Runtime
 	cache         interface{ CacheEntries() (count int, err error) }
@@ -66,7 +66,7 @@ type extension struct {
 	operations    *operation.Ledger
 	opened        *space.Set
 	imports       contract.ImportPorts
-	clock         clock.Wall
+	clock         clock.Clock
 	reporter      report.Reporter
 	logger        *slog.Logger
 	spaces        portspace.Reader

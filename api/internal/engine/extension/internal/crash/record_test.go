@@ -10,7 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-var epoch = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+func epoch() time.Time {
+	return time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+}
 
 func TestRecord_StateFollowsTheCrashes(t *testing.T) {
 	tests := []struct {
@@ -28,10 +30,10 @@ func TestRecord_StateFollowsTheCrashes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var record crash.Record
 			for range tt.crashes {
-				record.Crash(epoch)
+				record.Crash(epoch())
 			}
 
-			require.Equal(t, tt.want, record.State(epoch.Add(tt.advance)))
+			require.Equal(t, tt.want, record.State(epoch().Add(tt.advance)))
 		})
 	}
 }
@@ -39,13 +41,13 @@ func TestRecord_StateFollowsTheCrashes(t *testing.T) {
 func TestRecord_RestartClearsTheCrashes(t *testing.T) {
 	var record crash.Record
 	for range model.CrashLimit {
-		record.Crash(epoch)
+		record.Crash(epoch())
 	}
 
-	record.Restart(epoch)
+	record.Restart(epoch())
 
-	require.Equal(t, crash.StateHealthy, record.State(epoch))
-	require.Equal(t, uint64(model.CrashLimit), record.Status(epoch).Counters.Crashes)
+	require.Equal(t, crash.StateHealthy, record.State(epoch()))
+	require.Equal(t, uint64(model.CrashLimit), record.Status(epoch()).Counters.Crashes)
 }
 
 func TestRecord_CountersAccumulate(t *testing.T) {
@@ -56,5 +58,5 @@ func TestRecord_CountersAccumulate(t *testing.T) {
 	record.TimedOut()
 	record.Limited(crash.LimitCPU)
 
-	require.Equal(t, crash.Counters{Calls: 2, Timeouts: 1, LastLimit: crash.LimitCPU}, record.Status(epoch).Counters)
+	require.Equal(t, crash.Counters{Calls: 2, Timeouts: 1, LastLimit: crash.LimitCPU}, record.Status(epoch()).Counters)
 }

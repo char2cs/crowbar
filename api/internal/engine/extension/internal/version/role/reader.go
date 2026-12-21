@@ -1,4 +1,4 @@
-package version
+package role
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"

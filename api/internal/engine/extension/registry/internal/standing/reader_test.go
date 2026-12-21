@@ -70,12 +70,32 @@ func (f fakeDeclarations) Lookup(
 func declared(
 	name string,
 	description string,
-	available bool,
 ) directory.Declaration {
 	return directory.Declaration{
 		Offer:     contribution.Offer{Entry: contribution.Entry{Name: name, Description: description}},
-		Available: available,
+		Available: true,
 	}
+}
+
+func declaredUnavailable(
+	name string,
+) directory.Declaration {
+	held := declared(name, "")
+	held.Available = false
+	return held
+}
+
+func requireReadFailure(
+	t *testing.T,
+	err error,
+	failed bool,
+) {
+	t.Helper()
+	if failed {
+		require.ErrorIs(t, err, errRead)
+		return
+	}
+	require.NoError(t, err)
 }
 
 func approved(state grant.State) []grant.Grant {
@@ -95,20 +115,20 @@ func TestReaderOf(t *testing.T) {
 			name:    "an enabled and approved extension",
 			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
 			grants:  fakeGrants{held: map[domainextension.ID][]grant.Grant{"alpha": approved(grant.Approved)}},
-			decls:   fakeDeclarations{"alpha": declared("Alpha", "does things", true)},
+			decls:   fakeDeclarations{"alpha": declared("Alpha", "does things")},
 			want:    standing.Held{Name: "Alpha", Description: "does things", On: true, Approved: true},
 		},
 		{
 			name:    "a revoked grant is not approved",
 			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
 			grants:  fakeGrants{held: map[domainextension.ID][]grant.Grant{"alpha": approved(grant.Revoked)}},
-			decls:   fakeDeclarations{"alpha": declared("Alpha", "", true)},
+			decls:   fakeDeclarations{"alpha": declared("Alpha", "")},
 			want:    standing.Held{Name: "Alpha", On: true},
 		},
 		{
 			name:    "a disabled extension",
 			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredDisabled}}},
-			decls:   fakeDeclarations{"alpha": declared("Alpha", "", false)},
+			decls:   fakeDeclarations{"alpha": declaredUnavailable("Alpha")},
 			want:    standing.Held{Name: "Alpha", Approved: true},
 		},
 		{

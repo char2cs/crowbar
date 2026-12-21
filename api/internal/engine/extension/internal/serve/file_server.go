@@ -24,14 +24,14 @@ const (
 )
 
 type fileServer struct {
-	versions version.Versions
+	versions version.Set
 	specs    unpack.SpecReader
 }
 
 func New(
 	home string,
 	specs unpack.SpecReader,
-) Server {
+) Files {
 	return &fileServer{versions: version.New(home), specs: specs}
 }
 
@@ -45,11 +45,11 @@ func (s *fileServer) Open(
 	if !layout.Relative(rel) {
 		return nil, model.Invalid{Reason: fmt.Sprintf(reasonUIPath, rel)}
 	}
-	version, err := s.versions.Current(id)
+	version, err := s.versions.Catalog.Current(id)
 	if err != nil {
 		return nil, err
 	}
-	root, err := os.OpenRoot(filepath.Join(s.versions.VersionDir(id, version), layout.UIDir))
+	root, err := os.OpenRoot(filepath.Join(s.versions.Extraction.VersionDir(id, version), layout.UIDir))
 	if err != nil {
 		return nil, notFound(err, rel)
 	}
@@ -66,11 +66,11 @@ func (s *fileServer) UIDigest(
 	digest map[string]string,
 	err error,
 ) {
-	version, err := s.versions.Current(id)
+	version, err := s.versions.Catalog.Current(id)
 	if err != nil {
 		return nil, err
 	}
-	data, err := os.ReadFile(filepath.Join(s.versions.VersionDir(id, version), layout.ManifestName))
+	data, err := os.ReadFile(filepath.Join(s.versions.Extraction.VersionDir(id, version), layout.ManifestName))
 	if err != nil {
 		return nil, err
 	}
@@ -117,14 +117,14 @@ func (s *fileServer) Author(
 	author string,
 	err error,
 ) {
-	version, err := s.versions.Current(id)
+	version, err := s.versions.Catalog.Current(id)
 	if errors.Is(err, model.ErrNotFound) {
 		return "", nil
 	}
 	if err != nil {
 		return "", err
 	}
-	data, err := os.ReadFile(filepath.Join(s.versions.VersionDir(id, version), layout.ManifestName))
+	data, err := os.ReadFile(filepath.Join(s.versions.Extraction.VersionDir(id, version), layout.ManifestName))
 	if err != nil {
 		return "", err
 	}
