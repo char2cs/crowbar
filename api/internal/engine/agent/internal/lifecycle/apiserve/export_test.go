@@ -3,12 +3,10 @@ package apiserve
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sync"
-	"sync/atomic"
 	"testing"
 
 	asynxModels "github.com/char2cs/asynx/models"
@@ -48,9 +46,9 @@ func NewSpawnHarness(
 ) {
 	t.Helper()
 	h = &spawnHarness{
-		home: t.TempDir(), cwd: t.TempDir(), Store: NewFakeLedger(), Providers: &FakeProviders{}, Terminal: &FakeTerminal{},
-		Dirs: &FakeDirs{}, Exits: &FakeExits{}, Conns: NewConns(), Live: table.NewTable[runnerexit.Exit](),
-		Wake: &fakeWake{}, Carried: &fakeCarried{}, Injection: &FakeInjections{},
+		home: t.TempDir(), cwd: t.TempDir(), Store: NewFakeLedger(), Providers: &FakeProviders{},
+		Dirs: &FakeDirs{}, Conns: NewConns(), Live: table.NewTable[runnerexit.Exit](),
+		Injection: &FakeInjections{},
 	}
 	h.Records = &FakeRecords{Records: map[string]modelrecord.Record{
 		"t1": {ID: "t1", SpaceID: "sp", Cwd: h.cwd, ProviderID: "codex", Model: "gpt", PermissionLevel: "ask"},
@@ -59,41 +57,18 @@ func NewSpawnHarness(
 	return h
 }
 
-type fakeCarried struct {
-	Committed []string
-}
-
-func (c *fakeCarried) Commit(
-	_ context.Context,
-	threadID string,
-	selectedModel string,
-	effort string,
-) error {
-	c.Committed = append(c.Committed, threadID+"/"+selectedModel+"/"+effort)
-	return nil
-}
-
-type fakeWake struct {
-	Woken atomic.Int32
-}
-
-func (w *fakeWake) Wake() {
-	w.Woken.Add(1)
-}
-
 type spawnHarness struct {
 	home      string
 	cwd       string
 	Store     *FakeLedger
 	Records   *FakeRecords
 	Providers *FakeProviders
-	Terminal  *FakeTerminal
-	Dirs      *FakeDirs
-	Exits     *FakeExits
-	Conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
-	Live      table.Table[runnerexit.Exit]
-	Wake      *fakeWake
-	Carried   *fakeCarried
+
+	Dirs *FakeDirs
+
+	Conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
+	Live  table.Table[runnerexit.Exit]
+
 	Injection *FakeInjections
 	Prepare   prepare.Prepare
 	Assemble  assemble.Assemble
@@ -397,46 +372,6 @@ func (i *FakeInjections) Forget(
 	i.Forgot = append(i.Forgot, runnerID)
 }
 
-type FakeExits struct {
-	Reconciled []string
-	Unheld     []string
-	Reason     string
-	OnUnheld   func(runnerID string)
-}
-
-func (e *FakeExits) Reconcile(
-	_ context.Context,
-	runnerID string,
-) string {
-	e.Reconciled = append(e.Reconciled, runnerID)
-	return e.Reason
-}
-
-func (e *FakeExits) EndUnheld(
-	_ context.Context,
-	runnerID string,
-) {
-	e.Unheld = append(e.Unheld, runnerID)
-	if e.OnUnheld != nil {
-		e.OnUnheld(runnerID)
-	}
-}
-
-func (e *FakeExits) OnExit(
-	_ string,
-	_ string,
-	_ string,
-	_ runnerexit.ResumeWatch,
-) (
-	onExit func(int, string),
-) {
-	return func(
-		_ int,
-		_ string,
-	) {
-	}
-}
-
 type FakeDirs struct {
 	Created []string
 	Reaped  []string
@@ -456,54 +391,6 @@ func (d *FakeDirs) Reap(
 	dir string,
 ) {
 	d.Reaped = append(d.Reaped, dir)
-}
-
-type FakeTerminal struct {
-	mu        sync.Mutex
-	Terminate []string
-	Err       error
-	OnExit    func(sessionID string)
-	Created   []string
-	CreateErr error
-}
-
-func (f *FakeTerminal) CreateCommand(
-	_ context.Context,
-	spaceID string,
-	_ string,
-	argv []string,
-	_ []string,
-	_ func(int, string),
-) (
-	string,
-	error,
-) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.Created = append(f.Created, fmt.Sprint(spaceID, argv))
-	return "term-1", f.CreateErr
-}
-
-func (f *FakeTerminal) TerminateGraceful(
-	_ context.Context,
-	sessionID string,
-) error {
-	f.mu.Lock()
-	f.Terminate = append(f.Terminate, sessionID)
-	err, onExit := f.Err, f.OnExit
-	f.mu.Unlock()
-	if err == nil && onExit != nil {
-		onExit(sessionID)
-	}
-	return err
-}
-
-func (f *FakeTerminal) Write(
-	_ context.Context,
-	_ string,
-	_ []byte,
-) error {
-	return nil
 }
 
 type FakeProviders struct {

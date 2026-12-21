@@ -4,10 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
-	"os/exec"
 	"sync"
-	"sync/atomic"
 	"testing"
 
 	asynxModels "github.com/char2cs/asynx/models"
@@ -32,9 +29,8 @@ func NewSpawnHarness(
 ) {
 	t.Helper()
 	h = &spawnHarness{
-		home: t.TempDir(), cwd: t.TempDir(), Store: NewFakeLedger(), Providers: &FakeProviders{}, Terminal: &FakeTerminal{},
-		Dirs: &FakeDirs{}, Exits: &FakeExits{}, Conns: NewConns(), Live: table.NewTable[runnerexit.Exit](),
-		Wake: &fakeWake{}, Carried: &fakeCarried{}, Injection: &FakeInjections{},
+		cwd: t.TempDir(), Store: NewFakeLedger(), Terminal: &FakeTerminal{},
+		Exits: &FakeExits{}, Conns: NewConns(), Live: table.NewTable[runnerexit.Exit](),
 	}
 	h.Records = &FakeRecords{Records: map[string]modelrecord.Record{
 		"t1": {ID: "t1", SpaceID: "sp", Cwd: h.cwd, ProviderID: "codex", Model: "gpt", PermissionLevel: "ask"},
@@ -43,45 +39,18 @@ func NewSpawnHarness(
 	return h
 }
 
-type fakeWake struct {
-	Woken atomic.Int32
-}
-
-func (w *fakeWake) Wake() {
-	w.Woken.Add(1)
-}
-
-type fakeCarried struct {
-	Committed []string
-}
-
-func (c *fakeCarried) Commit(
-	_ context.Context,
-	threadID string,
-	selectedModel string,
-	effort string,
-) error {
-	c.Committed = append(c.Committed, threadID+"/"+selectedModel+"/"+effort)
-	return nil
-}
-
 type spawnHarness struct {
-	home      string
-	cwd       string
-	Store     *FakeLedger
-	Records   *FakeRecords
-	Providers *FakeProviders
-	Terminal  *FakeTerminal
-	Dirs      *FakeDirs
-	Exits     *FakeExits
-	Conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
-	Live      table.Table[runnerexit.Exit]
-	Wake      *fakeWake
-	Carried   *fakeCarried
-	Injection *FakeInjections
-	Failure   Failure
+	cwd     string
+	Store   *FakeLedger
+	Records *FakeRecords
 
-	ApiTransport bool
+	Terminal *FakeTerminal
+
+	Exits *FakeExits
+	Conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
+	Live  table.Table[runnerexit.Exit]
+
+	Failure Failure
 }
 
 func (h *spawnHarness) Wire(
@@ -93,53 +62,12 @@ func (h *spawnHarness) Wire(
 	h.Failure = NewFailure(h.Store, h.Live, closing.ClaimEnd, losses, FakeSnapshots{})
 }
 
-type SelfBinPath struct{}
-
-func (SelfBinPath) Resolve(
-	_ string,
-) string {
-	return os.Args[0]
-}
-
-type FakeBinPath struct{}
-
-func (FakeBinPath) Resolve(
-	name string,
-) string {
-	path, err := exec.LookPath(name)
-	if err != nil {
-		return name
-	}
-	return path
-}
-
 type FakeSnapshots struct{}
 
 func (FakeSnapshots) Touch(
 	_ context.Context,
 	_ string,
 ) {
-}
-
-type FakeInjections struct {
-	Recorded map[string][]string
-	Forgot   []string
-}
-
-func (i *FakeInjections) Record(
-	runnerID string,
-	documents ...string,
-) {
-	if i.Recorded == nil {
-		i.Recorded = map[string][]string{}
-	}
-	i.Recorded[runnerID] = append(i.Recorded[runnerID], documents...)
-}
-
-func (i *FakeInjections) Forget(
-	runnerID string,
-) {
-	i.Forgot = append(i.Forgot, runnerID)
 }
 
 type FakeExits struct {
@@ -180,27 +108,6 @@ func (e *FakeExits) OnExit(
 		_ string,
 	) {
 	}
-}
-
-type FakeDirs struct {
-	Created []string
-	Reaped  []string
-	Err     error
-}
-
-func (d *FakeDirs) Create(
-	dir string,
-) error {
-	d.Created = append(d.Created, dir)
-	return d.Err
-}
-
-func (d *FakeDirs) Reap(
-	_ context.Context,
-	_ string,
-	dir string,
-) {
-	d.Reaped = append(d.Reaped, dir)
 }
 
 type FakeTerminal struct {
@@ -249,29 +156,6 @@ func (f *FakeTerminal) Write(
 	_ []byte,
 ) error {
 	return nil
-}
-
-type FakeProviders struct {
-	RequireErr error
-	Mcp        bool
-	McpErr     error
-}
-
-func (p FakeProviders) RequireEnabled(
-	_ context.Context,
-	_ string,
-) error {
-	return p.RequireErr
-}
-
-func (p FakeProviders) MCPEnabled(
-	_ context.Context,
-	_ string,
-) (
-	bool,
-	error,
-) {
-	return p.Mcp, p.McpErr
 }
 
 type FakeRecords struct {

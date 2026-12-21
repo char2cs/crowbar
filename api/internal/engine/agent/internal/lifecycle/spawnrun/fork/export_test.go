@@ -4,10 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
-	"os/exec"
 	"sync"
-	"sync/atomic"
 	"testing"
 
 	asynxModels "github.com/char2cs/asynx/models"
@@ -36,9 +33,9 @@ func NewSpawnHarness(
 ) {
 	t.Helper()
 	h = &spawnHarness{
-		home: t.TempDir(), cwd: t.TempDir(), Store: NewFakeLedger(), Providers: &FakeProviders{}, Terminal: &FakeTerminal{},
+		cwd: t.TempDir(), Store: NewFakeLedger(), Terminal: &FakeTerminal{},
 		Dirs: &FakeDirs{}, Exits: &FakeExits{}, Conns: NewConns(), Live: table.NewTable[runnerexit.Exit](),
-		Wake: &fakeWake{}, Carried: &fakeCarried{}, Injection: &FakeInjections{},
+		Injection: &FakeInjections{},
 	}
 	h.Records = &FakeRecords{Records: map[string]modelrecord.Record{
 		"t1": {ID: "t1", SpaceID: "sp", Cwd: h.cwd, ProviderID: "codex", Model: "gpt", PermissionLevel: "ask"},
@@ -47,45 +44,19 @@ func NewSpawnHarness(
 	return h
 }
 
-type fakeCarried struct {
-	Committed []string
-}
-
-func (c *fakeCarried) Commit(
-	_ context.Context,
-	threadID string,
-	selectedModel string,
-	effort string,
-) error {
-	c.Committed = append(c.Committed, threadID+"/"+selectedModel+"/"+effort)
-	return nil
-}
-
-type fakeWake struct {
-	Woken atomic.Int32
-}
-
-func (w *fakeWake) Wake() {
-	w.Woken.Add(1)
-}
-
 type spawnHarness struct {
-	home      string
-	cwd       string
-	Store     *FakeLedger
-	Records   *FakeRecords
-	Providers *FakeProviders
-	Terminal  *FakeTerminal
-	Dirs      *FakeDirs
-	Exits     *FakeExits
-	Conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
-	Live      table.Table[runnerexit.Exit]
-	Wake      *fakeWake
-	Carried   *fakeCarried
+	cwd     string
+	Store   *FakeLedger
+	Records *FakeRecords
+
+	Terminal *FakeTerminal
+	Dirs     *FakeDirs
+	Exits    *FakeExits
+	Conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
+	Live     table.Table[runnerexit.Exit]
+
 	Injection *FakeInjections
 	Fork      Fork
-
-	ApiTransport bool
 }
 
 func (h *spawnHarness) Wire(
@@ -107,26 +78,6 @@ func (h *spawnHarness) Wire(
 		WatchConn: conn.NewApiserveWatch(h.Conns).Exit,
 		Losses:    losses,
 	})
-}
-
-type SelfBinPath struct{}
-
-func (SelfBinPath) Resolve(
-	_ string,
-) string {
-	return os.Args[0]
-}
-
-type FakeBinPath struct{}
-
-func (FakeBinPath) Resolve(
-	name string,
-) string {
-	path, err := exec.LookPath(name)
-	if err != nil {
-		return name
-	}
-	return path
 }
 
 type FakeInjections struct {
@@ -257,29 +208,6 @@ func (f *FakeTerminal) Write(
 	_ []byte,
 ) error {
 	return nil
-}
-
-type FakeProviders struct {
-	RequireErr error
-	Mcp        bool
-	McpErr     error
-}
-
-func (p FakeProviders) RequireEnabled(
-	_ context.Context,
-	_ string,
-) error {
-	return p.RequireErr
-}
-
-func (p FakeProviders) MCPEnabled(
-	_ context.Context,
-	_ string,
-) (
-	bool,
-	error,
-) {
-	return p.Mcp, p.McpErr
 }
 
 type FakeRecords struct {
