@@ -65,7 +65,7 @@ func (p *probing) probeWith(
 	error,
 ) {
 	sc := d.Presentation.SlashCatalog
-	adapter, ok := SlashAdapterFor(sc.Pipeline.Adapter, p.paths)
+	adapter, ok := adapterFor(sc.Pipeline.Adapter, p.paths)
 	if !ok {
 		return slash.Catalog{}, probe.ErrCatalogMalformedOutput
 	}
@@ -132,7 +132,7 @@ func completenessWarnings(c descriptor.CatalogCompleteness) []string {
 			"This catalog contains enabled plugin skills only; standalone skills may be available in the native terminal.",
 		}
 	case descriptor.CatalogCompletenessComplete:
-		return []string{}
+		fallthrough
 	default:
 		return []string{}
 	}
