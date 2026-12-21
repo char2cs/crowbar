@@ -8,27 +8,26 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
-	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witinterop "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/interop"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func newInteropImport(
 	providers *fakeProviders,
 	directory fakeDirectory,
 ) *interop.Import {
-	interop := interop.NewInterop(newContract(), directory, approved(), providers)
-	return interop.NewImport("deploy", interop, callstate.NewCallStates())
+	served := interop.NewInterop(directory, approved(), providers)
+	return interop.NewImport("deploy", served, callstate.NewCallStates())
 }
 
 func BoundCall(
 	t *testing.T,
 ) context.Context {
 	t.Helper()
-	return bound.Bind(context.Background(), userContext(t))
+	return bound.Bind(context.Background(), contextFor(origin.User()))
 }
 
 func TestInteropImportCall(t *testing.T) {
@@ -63,17 +62,11 @@ func TestInteropImportNumbersItsCallsWithinOneCall(t *testing.T) {
 	providers := &fakeProviders{result: `{}`}
 	imported := newInteropImport(providers, forgeDirectory())
 	var keys []idempotency.Key
-	instance := &fakeInstance{results: []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{}}}
-	instance.inspect = func(ctx context.Context) {
-		for range 2 {
-			_, err := imported.Call(ctx, forge, "pull-request-for", `{}`)
-			require.NoError(t, err)
-		}
+	ctx := BoundCall(t)
+	for range 2 {
+		_, err := imported.Call(ctx, forge, "pull-request-for", `{}`)
+		require.NoError(t, err)
 	}
-
-	_, err := newExports(instance).Action(context.Background(), "a", userContext(t), "{}")
-
-	require.NoError(t, err)
 	for _, served := range providers.served {
 		keys = append(keys, served.built.IdempotencyKey)
 	}
@@ -128,4 +121,19 @@ func TestInteropImportCatalogue(t *testing.T) {
 		Provider:  "git",
 		Available: true,
 	}}, got)
+}
+
+func descend(
+	path []extension.ID,
+) (
+	chain bound.ContextChain,
+	err error,
+) {
+	for _, extension := range path {
+		chain, err = chain.Descend(extension)
+		if err != nil {
+			return chain, err
+		}
+	}
+	return chain, nil
 }

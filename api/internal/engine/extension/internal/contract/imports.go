@@ -36,7 +36,7 @@ func (h *hub) Imports(
 	gate := processgate.NewProcessGate(owner, ports.Grants, ports.Leases)
 	roots := processgate.NewProcessRoots(owner, ports.Allocations)
 	states := callstate.NewCallStates()
-	served := interop.NewInterop(h, ports.Directory, ports.Grants, ports.Providers)
+	served := interop.NewInterop(ports.Directory, ports.Grants, ports.Providers)
 	return wit.Imports{
 		WallClock:   systemhost.NewWallClockImport(h.clock),
 		Random:      systemhost.NewRandomImport(ports.Random),

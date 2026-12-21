@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -28,19 +30,17 @@ const (
 )
 
 type Interop struct {
-	serving   serving
 	directory interopport.InteropDirectory
 	grants    interopport.InteropGrants
 	providers interopport.InteropProviders
 }
 
 func NewInterop(
-	serving serving,
 	directory interopport.InteropDirectory,
 	grants interopport.InteropGrants,
 	providers interopport.InteropProviders,
 ) *Interop {
-	return &Interop{serving: serving, directory: directory, grants: grants, providers: providers}
+	return &Interop{directory: directory, grants: grants, providers: providers}
 }
 
 func (i *Interop) Call(
@@ -56,7 +56,7 @@ func (i *Interop) Call(
 	if err != nil {
 		return "", err
 	}
-	built, consumed, err := i.serving.Serve(caller, request.Consumer, request.Ordinal, chain)
+	built, consumed, err := serve(caller, request.Consumer, request.Ordinal, chain)
 	if err != nil {
 		return "", err
 	}
@@ -131,4 +131,32 @@ func (i *Interop) usedRef(
 		}
 	}
 	return "", false
+}
+
+const interopSegment = "/interop-"
+
+func serve(
+	caller model.Context,
+	consumer extension.ID,
+	ordinal int,
+	chain bound.ContextChain,
+) (
+	built model.Context,
+	next bound.ContextChain,
+	err error,
+) {
+	next, err = chain.Descend(consumer)
+	if err != nil {
+		return model.Context{}, chain, err
+	}
+	return model.Context{
+		HostID:         caller.HostID,
+		SpaceID:        caller.SpaceID,
+		SpaceRoot:      caller.SpaceRoot,
+		Origin:         caller.Origin,
+		Caller:         consumer,
+		Deadline:       caller.Deadline,
+		TraceID:        caller.TraceID,
+		IdempotencyKey: idempotency.Key(caller.IdempotencyKey.String() + interopSegment + strconv.Itoa(ordinal)),
+	}, next, nil
 }

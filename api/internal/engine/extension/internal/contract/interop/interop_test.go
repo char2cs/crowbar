@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -279,12 +281,11 @@ func TestInteropCall(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c := newContract()
-			interop := interop.NewInterop(c, tt.directory, tt.grants, tt.providers)
-			caller := c.Action(sampleCall(), tt.origin)
+			served := interop.NewInterop(tt.directory, tt.grants, tt.providers)
+			caller := contextFor(tt.origin)
 			chain := chainOf(t, tt.chain)
 
-			got, err := interop.Call(context.Background(), caller, chain, tt.request)
+			got, err := served.Call(context.Background(), caller, chain, tt.request)
 
 			requireOutcome(t, err, tt.wantErr, tt.wantText)
 			require.Equal(t, tt.result, got)
@@ -294,40 +295,37 @@ func TestInteropCall(t *testing.T) {
 }
 
 func TestInteropCallCarriesTheDerivedKey(t *testing.T) {
-	c := newContract()
 	providers := &fakeProviders{}
-	interop := interop.NewInterop(c, forgeDirectory(), approved(), providers)
-	caller := c.Action(sampleCall(), origin.User())
+	served := interop.NewInterop(forgeDirectory(), approved(), providers)
+	caller := contextFor(origin.User())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`, Ordinal: 2}
 
-	_, err := interop.Call(context.Background(), caller, bound.ContextChain{}, request)
+	_, err := served.Call(context.Background(), caller, bound.ContextChain{}, request)
 
 	require.NoError(t, err)
 	require.Equal(t, idempotency.Key("key-1/interop-2"), providers.served[0].built.IdempotencyKey)
 }
 
 func TestInteropCallStopsAtTheDepthCap(t *testing.T) {
-	c := newContract()
 	providers := &fakeProviders{}
-	interop := interop.NewInterop(c, forgeDirectory(), approved(), providers)
-	caller := c.Action(sampleCall(), origin.User())
+	served := interop.NewInterop(forgeDirectory(), approved(), providers)
+	caller := contextFor(origin.User())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
-	_, err := interop.Call(context.Background(), caller, chainOf(t, []extension.ID{"a", "b", "c", "d"}), request)
+	_, err := served.Call(context.Background(), caller, chainOf(t, []extension.ID{"a", "b", "c", "d"}), request)
 
 	require.ErrorIs(t, err, verdict.ErrRefused)
 	require.Empty(t, providers.served)
 }
 
 func TestInteropCallWrapsGrantStoreFailures(t *testing.T) {
-	c := newContract()
 	broken := errors.New("store down")
 	grants := fakeGrants{verdicts: map[string]error{"use:" + forge: broken}}
-	interop := interop.NewInterop(c, forgeDirectory(), grants, &fakeProviders{})
-	caller := c.Action(sampleCall(), origin.User())
+	served := interop.NewInterop(forgeDirectory(), grants, &fakeProviders{})
+	caller := contextFor(origin.User())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
-	_, err := interop.Call(context.Background(), caller, bound.ContextChain{}, request)
+	_, err := served.Call(context.Background(), caller, bound.ContextChain{}, request)
 
 	require.ErrorIs(t, err, broken)
 }
@@ -386,13 +384,12 @@ func requireServed(
 }
 
 func TestInteropCallHandsTheProviderTheDescendedChain(t *testing.T) {
-	c := newContract()
 	providers := &fakeProviders{}
-	interop := interop.NewInterop(c, forgeDirectory(), approved(), providers)
-	caller := c.Action(sampleCall(), origin.User())
+	served := interop.NewInterop(forgeDirectory(), approved(), providers)
+	caller := contextFor(origin.User())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
-	_, err := interop.Call(context.Background(), caller, chainOf(t, []extension.ID{"root"}), request)
+	_, err := served.Call(context.Background(), caller, chainOf(t, []extension.ID{"root"}), request)
 
 	require.NoError(t, err)
 	received := providers.served[0].chain
@@ -403,4 +400,73 @@ func TestInteropCallHandsTheProviderTheDescendedChain(t *testing.T) {
 	require.ErrorIs(t, err, verdict.ErrRefused)
 	_, err = received.Descend("other")
 	require.NoError(t, err)
+}
+
+func TestInteropCallServesWithTheCallersScope(t *testing.T) {
+	root := mustOrigin(t, origin.KindAgent, "claude")
+	tests := []struct {
+		name    string
+		ordinal int
+		key     idempotency.Key
+	}{
+		{name: "callee inherits the callers scope", ordinal: 2, key: "key-1/interop-2"},
+		{name: "first interop call", key: "key-1/interop-0"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			providers := &fakeProviders{}
+			caller := contextFor(root)
+			imported := interop.NewInterop(forgeDirectory(), approved(), providers)
+			request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`, Ordinal: tt.ordinal}
+
+			_, err := imported.Call(context.Background(), caller, bound.ContextChain{}, request)
+
+			require.NoError(t, err)
+			served := providers.served[0]
+			require.Equal(t, 1, served.chain.Depth())
+			require.Equal(t, root, served.built.Origin)
+			require.Equal(t, extension.ID("deploy"), served.built.Caller)
+			require.Equal(t, caller.Deadline, served.built.Deadline)
+			require.Equal(t, caller.TraceID, served.built.TraceID)
+			require.Equal(t, caller.HostID, served.built.HostID)
+			require.Equal(t, caller.SpaceID, served.built.SpaceID)
+			require.Equal(t, caller.SpaceRoot, served.built.SpaceRoot)
+			require.Equal(t, tt.key, served.built.IdempotencyKey)
+			require.Empty(t, served.built.Params)
+			require.Empty(t, served.built.FolderID)
+			require.Empty(t, served.built.FolderKey)
+			require.Empty(t, served.built.ThreadID)
+			require.Empty(t, served.built.Cwd)
+		})
+	}
+}
+
+func contextFor(
+	source origin.Origin,
+) model.Context {
+	return model.Context{
+		HostID:         "host",
+		SpaceID:        "space-1",
+		SpaceRoot:      "/work",
+		FolderID:       "folder-1",
+		FolderKey:      "repo:/a",
+		ThreadID:       "thread-1",
+		OwnedFolder:    "repo:/",
+		Cwd:            "/work/a",
+		TraceID:        "trace-1",
+		IdempotencyKey: "key-1",
+		Origin:         source,
+		Deadline:       time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC).Add(ceiling.CallWallClock),
+	}
+}
+
+func mustOrigin(
+	t *testing.T,
+	kind string,
+	name string,
+) origin.Origin {
+	t.Helper()
+	origin, err := origin.New(kind, name)
+	require.NoError(t, err)
+	return origin
 }

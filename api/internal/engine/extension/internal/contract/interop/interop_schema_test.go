@@ -46,12 +46,11 @@ func TestInteropCallValidatesPayload(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			providers := &fakeProviders{}
-			c := newContract()
-			interop := interop.NewInterop(c, schemaDirectory(tt.input), approved(), providers)
-			caller := c.Action(sampleCall(), origin.User())
+			served := interop.NewInterop(schemaDirectory(tt.input), approved(), providers)
+			caller := contextFor(origin.User())
 			request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: tt.args}
 
-			_, err := interop.Call(context.Background(), caller, bound.ContextChain{}, request)
+			_, err := served.Call(context.Background(), caller, bound.ContextChain{}, request)
 
 			requireOutcome(t, err, tt.wantErr, "")
 			require.Len(t, providers.served, tt.served)
