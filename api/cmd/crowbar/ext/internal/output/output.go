@@ -24,7 +24,7 @@ func JSON() Emitter {
 }
 
 func Text(
-	local local.Local,
+	installed local.Local,
 ) Emitter {
 	return Emitter{
 		Record: textRecord,
@@ -32,7 +32,7 @@ func Text(
 			out io.Writer,
 			rows []map[string]string,
 		) error {
-			return textTable(local, out, rows)
+			return textTable(installed, out, rows)
 		},
 	}
 }
@@ -60,12 +60,12 @@ func textRecord(
 }
 
 func authorOf(
-	local local.Local,
+	installed local.Local,
 	id extension.ID,
 ) (
 	author string,
 ) {
-	author, err := local.Author(id)
+	author, err := installed.Author(id)
 	if err != nil {
 		return ""
 	}
@@ -73,7 +73,7 @@ func authorOf(
 }
 
 func textTable(
-	local local.Local,
+	installed local.Local,
 	out io.Writer,
 	rows []map[string]string,
 ) error {
@@ -83,7 +83,7 @@ func textTable(
 		return err
 	}
 	for _, row := range rows {
-		author := authorOf(local, extension.ID(row[keyID]))
+		author := authorOf(installed, extension.ID(row[keyID]))
 		if _, err := fmt.Fprintf(grid, "%s\t%s\t%s\t%s\n", row[keyID], row[keyVersion], author, row[keyState]); err != nil {
 			return err
 		}

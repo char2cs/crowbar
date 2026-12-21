@@ -113,7 +113,7 @@ func bind(
 	if err != nil {
 		return nil, fmt.Errorf(loadFailure, witDir, err)
 	}
-	files, err = gen.Generate(loaded, options)
+	files, err = gen.Build(loaded, options)
 	if err != nil {
 		return nil, fmt.Errorf(generateFailure, options.World, err)
 	}

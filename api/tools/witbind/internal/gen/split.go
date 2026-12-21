@@ -2,7 +2,7 @@ package gen
 
 import (
 	"fmt"
-	"path"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/assemble"
 	codecpkg "github.com/char2cs/crowbar/api/tools/witbind/internal/gen/codec"
@@ -17,58 +17,10 @@ import (
 const (
 	genMaxFiles      = 6
 	genUnitLines     = 450
-	genLiftPackage   = "lift"
-	genLowerPackage  = "lower"
 	genAliasName     = "alias"
 	genSplitFunction = "interface %s is too large for one package and declares functions"
 	genSplitTwice    = "interfaces %s and %s are both too large for one package"
 )
-
-type interfacePlan struct {
-	iface *model.Interface
-	dir   string
-	units []string
-	split bool
-}
-
-type side struct {
-	pkg string
-	dir collect.Direction
-}
-
-func genSides() []side {
-	return []side{{pkg: genLiftPackage, dir: collect.Lift}, {pkg: genLowerPackage, dir: collect.Lower}}
-}
-
-type routes struct {
-	split map[*model.Interface]bool
-}
-
-func (r routes) Lift(owner *model.Interface) string {
-	return r.name(owner, genLiftPackage)
-}
-
-func (r routes) Lower(owner *model.Interface) string {
-	return r.name(owner, genLowerPackage)
-}
-
-func (r routes) name(
-	owner *model.Interface,
-	splitName string,
-) string {
-	if r.split[owner] {
-		return splitName
-	}
-	return typing.GoPackage(owner.Name)
-}
-
-func genRoutes(plans []*interfacePlan) routes {
-	split := make(map[*model.Interface]bool)
-	for _, plan := range plans {
-		split[plan.iface] = plan.split
-	}
-	return routes{split: split}
-}
 
 func genPlans(
 	scope *collect.Scope,
@@ -78,18 +30,13 @@ func genPlans(
 	plans []*interfacePlan,
 	err error,
 ) {
-	seen := make(map[string]bool)
 	var splitName string
 	for _, iface := range scope.All() {
 		plan := genNewPlan(scope, layout, collectors[iface])
-		if seen[plan.dir] {
-			return nil, &spec.Error{Subject: iface.ID, Reason: fmt.Sprintf(genDuplicateFile, plan.dir)}
+		if err = genAdmit(plan, plans, splitName); err != nil {
+			return nil, err
 		}
-		seen[plan.dir] = true
 		if plan.split {
-			if err = genCheckSplit(plan, splitName); err != nil {
-				return nil, err
-			}
 			splitName = plan.iface.ID
 		}
 		plans = append(plans, plan)
@@ -129,57 +76,19 @@ func genNewPlan(
 	}
 }
 
-func (p *interfacePlan) files(
-	layout *layoutpkg.Layout,
-	collector *collect.Plan,
-	router routes,
-	imports assemble.Imports,
-) (
-	files []spec.File,
-	err error,
-) {
-	for index, unit := range p.units {
-		file, assembleErr := assemble.Assemble(genUnitFileName(p.dir, index), p.dir, unit, imports)
-		if assembleErr != nil {
-			return nil, assembleErr
-		}
-		files = append(files, file)
+func genAdmit(
+	plan *interfacePlan,
+	admitted []*interfacePlan,
+	previousSplit string,
+) error {
+	duplicate := slices.ContainsFunc(admitted, func(other *interfacePlan) bool {
+		return other.dir == plan.dir
+	})
+	if duplicate {
+		return &spec.Error{Subject: plan.iface.ID, Reason: fmt.Sprintf(genDuplicateFile, plan.dir)}
 	}
-	if p.split {
-		return p.splitFiles(files, layout, collector, router, imports)
+	if !plan.split {
+		return nil
 	}
-	parts := codecpkg.Emit(collector.Qual, layout, collector.Sorted(), router)
-	codec, err := genCodecFiles(p.dir, p.dir, parts, imports)
-	return append(files, codec...), err
-}
-
-func (p *interfacePlan) splitFiles(
-	files []spec.File,
-	layout *layoutpkg.Layout,
-	collector *collect.Plan,
-	router routes,
-	imports assemble.Imports,
-) (
-	result []spec.File,
-	err error,
-) {
-	for _, side := range genSides() {
-		var entries []*collect.Entry
-		for _, entry := range collector.Sorted() {
-			if restricted, kept := entry.Only(side.dir); kept {
-				entries = append(entries, restricted)
-			}
-		}
-		parts := codecpkg.Emit(collector.Qual, layout, entries, router)
-		codec, codecErr := genCodecFiles(path.Join(p.dir, side.pkg), side.pkg, parts, imports)
-		if codecErr != nil {
-			return nil, codecErr
-		}
-		aliases, aliasErr := genAliasFile(p, side.pkg, imports)
-		if aliasErr != nil {
-			return nil, aliasErr
-		}
-		files = append(append(files, codec...), aliases)
-	}
-	return files, nil
+	return genCheckSplit(plan, previousSplit)
 }

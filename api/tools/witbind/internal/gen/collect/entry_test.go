@@ -20,7 +20,8 @@ func TestEntryDirections(t *testing.T) {
 func TestEntryOnly(t *testing.T) {
 	both := &Entry{Key: "K", Lift: true, Lower: true}
 	lifted, kept := both.Only(Lift)
-	if !kept || !lifted.Lift || lifted.Lower || !both.Lower {
+	onlyLifted := kept && lifted.Lift && !lifted.Lower
+	if !onlyLifted || !both.Lower {
 		t.Fatalf("lifted = %+v kept = %v", lifted, kept)
 	}
 	if _, kept = (&Entry{Lift: true}).Only(Lower); kept {

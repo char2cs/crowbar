@@ -67,7 +67,7 @@ func generateWit(
 ) (output map[string]string) {
 	t.Helper()
 	loaded := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + source})
-	files, err := gen.Generate(loaded, spec.Options{Package: genPackageName, Import: genImportPath, World: fixtureWorld})
+	files, err := gen.Build(loaded, spec.Options{Package: genPackageName, Import: genImportPath, World: fixtureWorld})
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
 	}

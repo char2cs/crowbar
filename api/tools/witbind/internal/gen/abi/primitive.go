@@ -1,6 +1,7 @@
 package abi
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -13,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/writer"
 )
 
-func genPrimitiveEntries(entries []*collect.Entry) []*collect.Entry {
+func genPrimitiveEntries(entries []*collect.Entry) (primitives []*collect.Entry) {
 	merged := make(map[string]*collect.Entry)
 	for _, entry := range entries {
 		if !typing.Shared(entry.Key) {
@@ -27,27 +28,38 @@ func genPrimitiveEntries(entries []*collect.Entry) []*collect.Entry {
 		current.Lift = current.Lift || entry.Lift
 		current.Lower = current.Lower || entry.Lower
 	}
-	sorted := make([]*collect.Entry, 0, len(merged))
-	for _, entry := range merged {
-		sorted = append(sorted, entry)
-	}
-	slices.SortFunc(sorted, func(left, right *collect.Entry) int {
-		return strings.Compare(left.Key, right.Key)
-	})
-	return sorted
+	return slices.SortedFunc(maps.Values(merged), genCompareEntries)
 }
 
-func genPrimitiveSource(entries []*collect.Entry) string {
+func genCompareEntries(
+	left *collect.Entry,
+	right *collect.Entry,
+) int {
+	return strings.Compare(left.Key, right.Key)
+}
+
+func genPrimitiveSource(
+	entries []*collect.Entry,
+) (
+	source string,
+) {
 	w := writer.NewLocal()
 	for _, entry := range entries {
-		prim, found := typing.PrimOfLocal(entry.Type.Name)
-		if !found {
-			sequence.EmitString(w, entry)
-			continue
-		}
-		scalar.EmitPrimitive(w, entry, prim)
+		genEmitPrimitive(w, entry)
 	}
 	return w.String()
+}
+
+func genEmitPrimitive(
+	w *writer.Writer,
+	entry *collect.Entry,
+) {
+	prim, found := typing.PrimOfLocal(entry.Type.Name)
+	if !found {
+		sequence.EmitString(w, entry)
+		return
+	}
+	scalar.EmitPrimitive(w, entry, prim)
 }
 
 func genAppendPrimitives(

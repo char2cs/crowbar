@@ -18,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/typing"
 	worldpkg "github.com/char2cs/crowbar/api/tools/witbind/internal/gen/world"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/writer"
-	contractpkg "github.com/char2cs/crowbar/api/tools/witbind/internal/wit/contract"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/contract"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/model"
 )
 
@@ -32,8 +32,8 @@ const (
 	genDuplicateFile   = "package %s is produced by two interfaces"
 )
 
-func Generate(
-	contract *contractpkg.Contract,
+func Build(
+	loaded *contract.Contract,
 	options spec.Options,
 ) (
 	files []spec.File,
@@ -45,7 +45,7 @@ func Generate(
 	if options.Import == "" {
 		return nil, &spec.Error{Subject: options.World, Reason: genMissingImport}
 	}
-	scope, err := collect.NewScope(contract, options.World)
+	scope, err := collect.NewScope(loaded, options.World)
 	if err != nil {
 		return nil, err
 	}

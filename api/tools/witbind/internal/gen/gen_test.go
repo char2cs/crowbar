@@ -26,11 +26,11 @@ func generateReal(
 	importPath string,
 ) []spec.File {
 	t.Helper()
-	contract, err := wit.Load(os.DirFS(filepath.Join("..", "..", "..", "..")), "wit/crowbar-extension@1")
+	loaded, err := wit.Load(os.DirFS(filepath.Join("..", "..", "..", "..")), "wit/crowbar-extension@1")
 	if err != nil {
 		t.Fatalf("LoadWit: %v", err)
 	}
-	files, err := gen.Generate(contract, spec.Options{Package: genPackageName, Import: importPath, World: genRealWorldID})
+	files, err := gen.Build(loaded, spec.Options{Package: genPackageName, Import: importPath, World: genRealWorldID})
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
 	}
@@ -84,8 +84,8 @@ type generateRejectsCase struct {
 }
 
 func (tc generateRejectsCase) check(t *testing.T) {
-	contract := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + tc.wit})
-	if _, err := gen.Generate(contract, tc.options); !errors.Is(err, spec.Err) {
+	loaded := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + tc.wit})
+	if _, err := gen.Build(loaded, tc.options); !errors.Is(err, spec.Err) {
 		t.Fatalf("error = %v, want a generate error", err)
 	}
 }

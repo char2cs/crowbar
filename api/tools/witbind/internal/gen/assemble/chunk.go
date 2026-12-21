@@ -44,7 +44,8 @@ func genStartsBlock(
 	line string,
 	block []string,
 ) bool {
-	if line == "" || len(block) == 0 || block[len(block)-1] != "" {
+	afterBlank := len(block) > 0 && block[len(block)-1] == ""
+	if line == "" || !afterBlank {
 		return false
 	}
 	return !strings.ContainsRune(blockContinuation, rune(line[0]))

@@ -5,7 +5,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/spec"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/contract"
-	contractpkg "github.com/char2cs/crowbar/api/tools/witbind/internal/wit/contract"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/model"
 )
 
@@ -18,13 +17,13 @@ type Scope struct {
 }
 
 func NewScope(
-	contract *contractpkg.Contract,
+	loaded *contract.Contract,
 	worldID string,
 ) (
 	scope *Scope,
 	err error,
 ) {
-	world, found := contract.World(worldID)
+	world, found := loaded.World(worldID)
 	if !found {
 		return nil, &spec.Error{Subject: worldID, Reason: genUnknownWorld}
 	}
@@ -36,7 +35,7 @@ func NewScope(
 		members = genUsesOf(members, iface)
 	}
 	scope = &Scope{World: world, Exports: world.Exports}
-	for _, iface := range contract.Interfaces {
+	for _, iface := range loaded.Interfaces {
 		if slices.Contains(members, iface) && !slices.Contains(world.Exports, iface) {
 			scope.Imports = append(scope.Imports, iface)
 		}

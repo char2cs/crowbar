@@ -33,10 +33,10 @@ func (tc qualCase) check(t *testing.T) {
 }
 
 func TestQual(t *testing.T) {
-	contract := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + qualWit})
+	loaded := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + qualWit})
 	interfaces := map[string]*model.Interface{}
 	for _, name := range []string{"i", "other"} {
-		iface, _ := contract.Interface("a:b/" + name + "@1.0.0")
+		iface, _ := loaded.Interface("a:b/" + name + "@1.0.0")
 		interfaces[name] = iface
 	}
 	cases := []qualCase{

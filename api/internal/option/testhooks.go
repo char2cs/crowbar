@@ -10,11 +10,11 @@ import (
 
 func WithClock(
 	clock Clock,
-	budget budget.Clock,
+	metered budget.Clock,
 ) Option {
 	return func(o *Config) {
 		o.Clock = clock
-		o.Budget = budget
+		o.Budget = metered
 	}
 }
 

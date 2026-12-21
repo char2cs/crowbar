@@ -19,7 +19,10 @@ const (
 func Alias(
 	owner string,
 	unit string,
-) (source string, err error) {
+) (
+	source string,
+	err error,
+) {
 	file, err := parser.ParseFile(token.NewFileSet(), "", genParsePrefix+unit, parser.SkipObjectResolution)
 	if err != nil {
 		return "", fmt.Errorf("alias %s: parse: %w", owner, err)
@@ -40,15 +43,19 @@ func Alias(
 func genTypeNames(file *ast.File) (names []string) {
 	for _, decl := range file.Decls {
 		general, isGeneral := decl.(*ast.GenDecl)
-		if !isGeneral || general.Tok != token.TYPE {
-			continue
-		}
-		for _, spec := range general.Specs {
-			if named := spec.(*ast.TypeSpec).Name; named.IsExported() {
-				names = append(names, named.Name)
-			}
+		if isGeneral && general.Tok == token.TYPE {
+			names = append(names, genExportedNames(general)...)
 		}
 	}
 	slices.Sort(names)
+	return names
+}
+
+func genExportedNames(general *ast.GenDecl) (names []string) {
+	for _, spec := range general.Specs {
+		if named := spec.(*ast.TypeSpec).Name; named.IsExported() {
+			names = append(names, named.Name)
+		}
+	}
 	return names
 }

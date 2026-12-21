@@ -26,8 +26,8 @@ type genFuncWant struct {
 }
 
 func TestFuncsOf(t *testing.T) {
-	contract := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + genFuncsWit})
-	iface, _ := contract.Interface("a:b/i@1.0.0")
+	loaded := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + genFuncsWit})
+	iface, _ := loaded.Interface("a:b/i@1.0.0")
 	wants := []genFuncWant{
 		{wire: "ping", goN: "Ping"},
 		{wire: "[constructor]conn", goN: "NewIConn"},

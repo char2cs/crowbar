@@ -15,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/typing"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/variant"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/writer"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/model"
 )
 
 const (
@@ -28,16 +27,6 @@ const (
 	genChunkBase     = "codec"
 )
 
-type Part struct {
-	Name   string
-	Source string
-}
-
-type Router interface {
-	Lift(owner *model.Interface) string
-	Lower(owner *model.Interface) string
-}
-
 func Emit(
 	q typing.Qual,
 	layout *layoutpkg.Layout,
@@ -46,22 +35,44 @@ func Emit(
 ) (parts []Part) {
 	var chunks []*writer.Writer
 	for _, group := range genGroups() {
-		for _, e := range entries {
-			if genGroupOf(e) != group {
-				continue
-			}
-			var rendered writer.Writer
-			genEmitCodec(&rendered, q, layout, e, router)
-			if len(chunks) == 0 || genLines(chunks[len(chunks)-1])+genLines(&rendered) > genChunkLines {
-				chunks = append(chunks, &writer.Writer{})
-			}
-			chunks[len(chunks)-1].Raw(rendered.String())
-		}
+		chunks = genAppendGroup(chunks, group, q, layout, entries, router)
 	}
 	for index, w := range chunks {
 		parts = append(parts, Part{Name: genChunkName(index), Source: w.String()})
 	}
 	return parts
+}
+
+func genAppendGroup(
+	chunks []*writer.Writer,
+	group string,
+	q typing.Qual,
+	layout *layoutpkg.Layout,
+	entries []*collect.Entry,
+	router Router,
+) []*writer.Writer {
+	for _, e := range entries {
+		if genGroupOf(e) == group {
+			chunks = genAppendEntry(chunks, q, layout, e, router)
+		}
+	}
+	return chunks
+}
+
+func genAppendEntry(
+	chunks []*writer.Writer,
+	q typing.Qual,
+	layout *layoutpkg.Layout,
+	e *collect.Entry,
+	router Router,
+) []*writer.Writer {
+	var rendered writer.Writer
+	genEmitCodec(&rendered, q, layout, e, router)
+	if len(chunks) == 0 || genLines(chunks[len(chunks)-1])+genLines(&rendered) > genChunkLines {
+		chunks = append(chunks, &writer.Writer{})
+	}
+	chunks[len(chunks)-1].Raw(rendered.String())
+	return chunks
 }
 
 func genLines(w *writer.Writer) int {

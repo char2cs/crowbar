@@ -53,7 +53,7 @@ func TestDirectoriesNameTheRFCTree(t *testing.T) {
 		{name: "repository stage", dir: "internal/app/repository/folder/internal/command"},
 		{name: "wit package", dir: "wit/crowbar-extension@1"},
 		{name: "witbind", dir: "tools/witbind"},
-		{name: "witbind model", dir: "tools/witbind/internal/model"},
+		{name: "witbind model", dir: "tools/witbind/internal/wit/model"},
 		{name: "owned lease stage", dir: "internal/engine/extension/runtime/internal/owned/internal/lease"},
 		{name: "flows suite", dir: "tests/flows"},
 		{name: "domain root", dir: "internal/domain"},

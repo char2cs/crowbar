@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/assemble"
 )
 
-func TestSplit(t *testing.T) {
+func TestChunks(t *testing.T) {
 	const source = "type A struct {\n\tx int\n\n\ty int\n}\n\nfunc (A) f() {}\n\ntype B struct{}\n"
 	cases := []struct {
 		name  string
@@ -20,14 +20,22 @@ func TestSplit(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			chunks := assemble.Chunks(source, tc.limit)
-			if len(chunks) != tc.want {
-				t.Fatalf("chunks = %d, want %d", len(chunks), tc.want)
-			}
-			if got := strings.Join(chunks, "\n"); strings.Count(got, "type") != 2 {
-				t.Fatalf("lost a declaration: %q", got)
-			}
+			requireChunks(t, assemble.Chunks(source, tc.limit), tc.want)
 		})
+	}
+}
+
+func requireChunks(
+	t *testing.T,
+	chunks []string,
+	want int,
+) {
+	t.Helper()
+	if len(chunks) != want {
+		t.Fatalf("chunks = %d, want %d", len(chunks), want)
+	}
+	if got := strings.Join(chunks, "\n"); strings.Count(got, "type") != 2 {
+		t.Fatalf("lost a declaration: %q", got)
 	}
 }
 

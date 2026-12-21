@@ -21,8 +21,8 @@ type genCollectorCase struct {
 }
 
 func (tc genCollectorCase) check(t *testing.T) {
-	contract := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + tc.wit})
-	iface, _ := contract.Interface("a:b/i@1.0.0")
+	loaded := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + tc.wit})
+	iface, _ := loaded.Interface("a:b/i@1.0.0")
 	collector := NewPlan(iface, &Requirements{})
 	err := collector.CollectInterface(iface, tc.params, tc.result)
 	if tc.reason == "" {
@@ -59,8 +59,8 @@ func genLabels(count int) string {
 }
 
 func TestCollectorSortsAndMarksDirections(t *testing.T) {
-	contract := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + "interface i { f: func(x: string) -> list<u8>; }"})
-	iface, _ := contract.Interface("a:b/i@1.0.0")
+	loaded := loadFixture(t, map[string]string{"pkg/a.wit": fixtureHead + "interface i { f: func(x: string) -> list<u8>; }"})
+	iface, _ := loaded.Interface("a:b/i@1.0.0")
 	collector := NewPlan(iface, &Requirements{})
 	if err := collector.CollectInterface(iface, Lift, Lower); err != nil {
 		t.Fatalf("collect: %v", err)

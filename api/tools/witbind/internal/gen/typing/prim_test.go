@@ -46,7 +46,8 @@ func TestPrimOf(t *testing.T) {
 func TestPrimOfLocalDropsQualifier(t *testing.T) {
 	qualified, _ := PrimOf("bool")
 	local, found := PrimOfLocal("bool")
-	if !found || qualified.Lower != "abi.BoolBits(%s)" || local.Lower != "BoolBits(%s)" {
+	qualifiedOnlyInAbi := qualified.Lower == "abi.BoolBits(%s)" && local.Lower == "BoolBits(%s)"
+	if !found || !qualifiedOnlyInAbi {
 		t.Fatalf("qualified = %q, local = %q", qualified.Lower, local.Lower)
 	}
 }
