@@ -121,12 +121,17 @@ func (h *spawnHarness) Wire(
 		site.NewSite(h.home, h.Dirs, FakePaths{}).Resolve, descriptors, h.Store, fakeSigils{}.Guard,
 		fakeAttachments{}.Materialize, abandonValue,
 	)
-	h.Assemble = assemble.NewAssemble(
-		FakePlan{},
-		render.NewRender(cfg, FakeTokens{}, FakePaths{}, FakeHookURL{}, FakePromptTexts{}).Render,
-		render.NewPlanner((&FakeInjector{Injection: mcpinject.Injection{}}).Inject, FakeBinPath{}).Build,
-		transport, h.Injection, h.Live, surfaces, divide, abandonValue,
-	)
+	h.Assemble = assemble.NewAssemble(assemble.Deps{
+		Plan:       FakePlan{},
+		Render:     render.NewRender(cfg, FakeTokens{}, FakePaths{}, FakeHookURL{}, FakePromptTexts{}).Render,
+		BuildPlan:  render.NewPlanner((&FakeInjector{Injection: mcpinject.Injection{}}).Inject, FakeBinPath{}).Build,
+		Transport:  transport,
+		Injections: h.Injection,
+		Live:       h.Live,
+		Surfaces:   surfaces,
+		Divide:     divide,
+		Abandon:    abandonValue,
+	})
 }
 
 func (h *spawnHarness) serveFork() func(

@@ -38,22 +38,11 @@ type attaching struct {
 }
 
 func NewAttach(
-	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
-	attached binding.Attached[*spawn.AliasDescriptor],
-	surfaces presence.Surfaces,
-	running presence.Running,
-	terminal port.Terminal,
-	bin port.BinPath,
-	ledger port.Ledger,
-	getRecord func(ctx context.Context, id string) (record.Record, error),
-	attachArgv func(d *spawn.AliasDescriptor, tctx template.Values) []string,
-	handOver func(runnerID string),
-	exitUnlessAnother func(ctx context.Context, runnerID string),
-	touch progress.Snapshots,
+	deps AttachDeps,
 ) Attach {
 	return &attaching{
-		conns: conns, attached: attached, surfaces: surfaces, running: running, terminal: terminal, bin: bin,
-		ledger: ledger, getRecord: getRecord, attachArgv: attachArgv, handOver: handOver, exitUnlessAnother: exitUnlessAnother, touch: touch,
+		conns: deps.Conns, attached: deps.Attached, surfaces: deps.Surfaces, running: deps.Running, terminal: deps.Terminal, bin: deps.Bin,
+		ledger: deps.Ledger, getRecord: deps.GetRecord, attachArgv: deps.AttachArgv, handOver: deps.HandOver, exitUnlessAnother: deps.ExitUnlessAnother, touch: deps.Touch,
 	}
 }
 

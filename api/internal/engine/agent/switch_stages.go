@@ -24,16 +24,16 @@ func newSwitchStages(
 	orphans := orphan.NewOrphans(ports.Ledger, live.table)
 	pending := orphan.NewPending(orphans, ports.LedgerReader)
 	gate := swap.NewGate(swap.NewSettled(live.table), root.stop.stale.Settle, ports.Ledger, pending.WaitOut)
-	launch := swaplaunch.NewLaunch(
-		root.provider.choices,
-		root.lookup,
-		ports.Ledger,
-		gate.Clear,
-		handoff.NewHandoff(root.feeds.windowing).Of,
-		displace.NewDisplace(live.table, orphans.Settle, root.runner.displacing).Displace,
-		root.spawnRunner.Runner.Spawn,
-		prepare.PlanLaunch,
-	)
+	launch := swaplaunch.NewLaunch(swaplaunch.Deps{
+		Providers:   root.provider.choices,
+		Descriptors: root.lookup,
+		Store:       ports.Ledger,
+		Clear:       gate.Clear,
+		HandoffOf:   handoff.NewHandoff(root.feeds.windowing).Of,
+		Displace:    displace.NewDisplace(live.table, orphans.Settle, root.runner.displacing).Displace,
+		Start:       root.spawnRunner.Runner.Spawn,
+		PlanLaunch:  prepare.PlanLaunch,
+	})
 	return switchStages{
 		provider: provider.NewProvider(
 			live.holds,

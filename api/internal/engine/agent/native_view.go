@@ -12,31 +12,31 @@ func newNativeView(
 	live := root.live
 	handover := root.runner.handover
 	spawned := root.spawnRunner
-	attach := attachment.NewAttach(
-		live.conns,
-		live.attached,
-		live.surfaces,
-		live.running,
-		ports.Terminal,
-		ports.BinPath,
-		ports.Ledger,
-		root.records.Get,
-		spawned.Transport.AttachArgv,
-		handover.HandOver,
-		handover.ExitUnlessAnother,
-		snapshotTouch{root: root},
-	)
-	detach := attachment.NewDetach(
-		live.table,
-		live.attached,
-		live.surfaces,
-		live.running,
-		live.phases,
-		ports.Terminal,
-		spawned.Transport.ForSurface,
-		spawned.Watch,
-		handover.ExitUnlessAnother,
-		root.runner.exits,
-	)
+	attach := attachment.NewAttach(attachment.AttachDeps{
+		Conns:             live.conns,
+		Attached:          live.attached,
+		Surfaces:          live.surfaces,
+		Running:           live.running,
+		Terminal:          ports.Terminal,
+		Bin:               ports.BinPath,
+		Ledger:            ports.Ledger,
+		GetRecord:         root.records.Get,
+		AttachArgv:        spawned.Transport.AttachArgv,
+		HandOver:          handover.HandOver,
+		ExitUnlessAnother: handover.ExitUnlessAnother,
+		Touch:             snapshotTouch{root: root},
+	})
+	detach := attachment.NewDetach(attachment.DetachDeps{
+		Live:              live.table,
+		Attached:          live.attached,
+		Surfaces:          live.surfaces,
+		Running:           live.running,
+		Phases:            live.phases,
+		Terminal:          ports.Terminal,
+		ForSurface:        spawned.Transport.ForSurface,
+		WatchExit:         spawned.Watch,
+		ExitUnlessAnother: handover.ExitUnlessAnother,
+		Exits:             root.runner.exits,
+	})
 	return native.NewView(live.holds, live.table, live.attached, live.background, handover.ExitUnlessAnother, attach.Attach, detach.Detach)
 }

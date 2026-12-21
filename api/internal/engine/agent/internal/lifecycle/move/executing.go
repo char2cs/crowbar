@@ -33,17 +33,10 @@ type executing struct {
 }
 
 func NewExecute(
-	holds lease.Holds,
-	store port.Ledger,
-	live table.Table[runnerexit.Exit],
-	quit func(ctx context.Context, runner model.Runner, cause string) error,
-	prepares func(move modelrunner.Move) string,
-	emitDue func(ctx context.Context, threadID string, move modelrunner.Move, prepare string) error,
-	applier Applier,
-	touch progress.Snapshots,
+	deps Deps,
 ) Execute {
 	return &executing{
-		holds: holds, store: store, live: live, quit: quit, prepares: prepares, emitDue: emitDue, applier: applier, touch: touch,
+		holds: deps.Holds, store: deps.Store, live: deps.Live, quit: deps.Quit, prepares: deps.Prepares, emitDue: deps.EmitDue, applier: deps.Applier, touch: deps.Touch,
 	}
 }
 

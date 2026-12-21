@@ -138,26 +138,53 @@ func (h *spawnHarness) Wire(
 		site.NewSite(h.home, h.Dirs, FakePaths{}).Resolve, descriptors, h.Store, fakeSigils{}.Guard,
 		fakeAttachments{}.Materialize, abandonValue,
 	)
-	h.Assemble = assemble.NewAssemble(
-		FakePlan{},
-		render.NewRender(cfg, FakeTokens{}, FakePaths{}, FakeHookURL{}, FakePromptTexts{}).Render,
-		render.NewPlanner((&FakeInjector{Injection: mcpinject.Injection{}}).Inject, FakeBinPath{}).Build,
-		transport, h.Injection, h.Live, surfaces, divide, abandonValue,
-	)
-	h.Fork = fork.NewFork(
-		h.Terminal, h.Conns, h.Live, h.Exits, abandonValue, teardown,
-		conn.NewPush(h.Conns).Push, conn.NewApiserveWatch(h.Conns).Exit, losses,
-	)
-	h.Recorder = record.NewRecorder(
-		h.Store, h.Live, h.Records, &FakeRetirer{}, divide, h.Wake.Wake, h.Carried.Commit,
-		FakeSnapshots{}, teardown, h.Exits,
-	)
+	h.Assemble = assemble.NewAssemble(assemble.Deps{
+		Plan:       FakePlan{},
+		Render:     render.NewRender(cfg, FakeTokens{}, FakePaths{}, FakeHookURL{}, FakePromptTexts{}).Render,
+		BuildPlan:  render.NewPlanner((&FakeInjector{Injection: mcpinject.Injection{}}).Inject, FakeBinPath{}).Build,
+		Transport:  transport,
+		Injections: h.Injection,
+		Live:       h.Live,
+		Surfaces:   surfaces,
+		Divide:     divide,
+		Abandon:    abandonValue,
+	})
+	h.Fork = fork.NewFork(fork.Deps{
+		Terminal:  h.Terminal,
+		Conns:     h.Conns,
+		Live:      h.Live,
+		Exits:     h.Exits,
+		Abandon:   abandonValue,
+		Teardown:  teardown,
+		Push:      conn.NewPush(h.Conns).Push,
+		WatchConn: conn.NewApiserveWatch(h.Conns).Exit,
+		Losses:    losses,
+	})
+	h.Recorder = record.NewRecorder(record.Deps{
+		Store:         h.Store,
+		Live:          h.Live,
+		Records:       h.Records,
+		Retirer:       &FakeRetirer{},
+		Divide:        divide,
+		Wake:          h.Wake.Wake,
+		CommitCarried: h.Carried.Commit,
+		Touch:         FakeSnapshots{},
+		Teardown:      teardown,
+		Exits:         h.Exits,
+	})
 	h.Launcher = launch.NewLauncher(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection)
 	h.Failure = failure.NewFailure(h.Store, h.Live, closing.ClaimEnd, losses, FakeSnapshots{})
-	h.Runner = NewRunner(
-		lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()), progress.NewPhases(FakeSnapshots{}),
-		h.Records, h.Providers, descriptors, h.Prepare.Run, h.Assemble.Run, h.Launcher.Run, h.Failure.Record,
-	)
+	h.Runner = NewRunner(Deps{
+		Holds:       lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),
+		Phases:      progress.NewPhases(FakeSnapshots{}),
+		Records:     h.Records,
+		Providers:   h.Providers,
+		Descriptors: descriptors,
+		Prepare:     h.Prepare.Run,
+		Assemble:    h.Assemble.Run,
+		Launch:      h.Launcher.Run,
+		Failure:     h.Failure.Record,
+	})
 }
 
 func (h *spawnHarness) serveFork() func(

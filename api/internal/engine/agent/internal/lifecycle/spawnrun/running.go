@@ -31,19 +31,11 @@ type running struct {
 }
 
 func NewRunner(
-	holds lease.Holds,
-	phases progress.Phases,
-	records supplier.Records,
-	providers supplier.Providers,
-	descriptors supplier.Descriptors,
-	prepare func(ctx context.Context, threadID, providerID, runnerID string, in step.Input) (flow.Prepared, error),
-	assemble func(ctx context.Context, prepared flow.Prepared) (flow.Assembled, error),
-	launch func(ctx context.Context, prepared flow.Prepared, assembled flow.Assembled) (string, error),
-	failure func(ctx context.Context, threadID, runnerID string, spawnErr error),
+	deps Deps,
 ) Runner {
 	return &running{
-		holds: holds, phases: phases, records: records, providers: providers, descriptors: descriptors,
-		prepare: prepare, assemble: assemble, launch: launch, failure: failure,
+		holds: deps.Holds, phases: deps.Phases, records: deps.Records, providers: deps.Providers, descriptors: deps.Descriptors,
+		prepare: deps.Prepare, assemble: deps.Assemble, launch: deps.Launch, failure: deps.Failure,
 	}
 }
 

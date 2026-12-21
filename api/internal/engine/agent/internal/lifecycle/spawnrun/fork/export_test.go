@@ -96,10 +96,17 @@ func (h *spawnHarness) Wire(
 	abandonValue := abandon.NewAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
 	teardown := abandon.NewTeardown(h.Terminal, h.Conns).Teardown
-	h.Fork = NewFork(
-		h.Terminal, h.Conns, h.Live, h.Exits, abandonValue, teardown,
-		conn.NewPush(h.Conns).Push, conn.NewApiserveWatch(h.Conns).Exit, losses,
-	)
+	h.Fork = NewFork(Deps{
+		Terminal:  h.Terminal,
+		Conns:     h.Conns,
+		Live:      h.Live,
+		Exits:     h.Exits,
+		Abandon:   abandonValue,
+		Teardown:  teardown,
+		Push:      conn.NewPush(h.Conns).Push,
+		WatchConn: conn.NewApiserveWatch(h.Conns).Exit,
+		Losses:    losses,
+	})
 }
 
 type SelfBinPath struct{}

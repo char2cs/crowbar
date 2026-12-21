@@ -23,16 +23,16 @@ func newMoveStages(
 	live := root.live
 	touch := snapshotTouch{root: root}
 	dueValue := notice.NewEmit(root.records, notice.NewFacts(ports.Emitter, ports.DB).MoveDue)
-	execute := move.NewExecute(
-		live.holds,
-		ports.Ledger,
-		live.table,
-		root.runner.closing.Quit,
-		movePrepares(movePrepare).PrepareOf,
-		dueValue.Emit,
-		root.thread,
-		touch,
-	)
+	execute := move.NewExecute(move.Deps{
+		Holds:    live.holds,
+		Store:    ports.Ledger,
+		Live:     live.table,
+		Quit:     root.runner.closing.Quit,
+		Prepares: movePrepares(movePrepare).PrepareOf,
+		EmitDue:  dueValue.Emit,
+		Applier:  root.thread,
+		Touch:    touch,
+	})
 	return moveStages{
 		request: command.NewRequest(ports.Ledger, touch),
 		cancel:  root.stop.moves,

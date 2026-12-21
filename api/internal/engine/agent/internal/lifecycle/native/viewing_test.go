@@ -242,14 +242,32 @@ func (w *nativeWorld) compose() {
 	holds := lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks())
 	handing := handover.New(w.Conns, w.attached, w.Live, w.Exits)
 	records := &native.FakeRecords{Records: map[string]record.Record{nativeThread: {ID: nativeThread, SpaceID: "s1"}}}
-	w.attach = attachment.NewAttach(
-		w.Conns, w.attached, w.surfaces, w.running, w.Terminal, identityBin{}, w.ledger, records.Get,
-		w.transport.AttachArgv, handing.HandOver, handing.ExitUnlessAnother, native.FakeSnapshots{},
-	)
-	w.detach = attachment.NewDetach(
-		w.Live, w.attached, w.surfaces, w.running, progress.NewPhases(native.FakeSnapshots{}), w.Terminal,
-		w.transport.ForSurface, conn.NewApiserveWatch(w.Conns).Exit, handing.ExitUnlessAnother, w.Exits,
-	)
+	w.attach = attachment.NewAttach(attachment.AttachDeps{
+		Conns:             w.Conns,
+		Attached:          w.attached,
+		Surfaces:          w.surfaces,
+		Running:           w.running,
+		Terminal:          w.Terminal,
+		Bin:               identityBin{},
+		Ledger:            w.ledger,
+		GetRecord:         records.Get,
+		AttachArgv:        w.transport.AttachArgv,
+		HandOver:          handing.HandOver,
+		ExitUnlessAnother: handing.ExitUnlessAnother,
+		Touch:             native.FakeSnapshots{},
+	})
+	w.detach = attachment.NewDetach(attachment.DetachDeps{
+		Live:              w.Live,
+		Attached:          w.attached,
+		Surfaces:          w.surfaces,
+		Running:           w.running,
+		Phases:            progress.NewPhases(native.FakeSnapshots{}),
+		Terminal:          w.Terminal,
+		ForSurface:        w.transport.ForSurface,
+		WatchExit:         conn.NewApiserveWatch(w.Conns).Exit,
+		ExitUnlessAnother: handing.ExitUnlessAnother,
+		Exits:             w.Exits,
+	})
 	w.view = native.NewView(holds, w.Live, w.attached, w.background, handing.ExitUnlessAnother, w.attach.Attach, w.detach.Detach)
 }
 

@@ -36,19 +36,11 @@ type forking struct {
 }
 
 func NewFork(
-	terminal port.Terminal,
-	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
-	live table.Table[runnerexit.Exit],
-	exits runnerdep.Exits,
-	abandon func(ctx context.Context, runnerID string, site environment.Paths),
-	teardown func(ctx context.Context, threadID, runnerID, terminalSessionID string, cause error) error,
-	push func(ctx context.Context, runnerID, sessionID, cwd, text string) (usedSessionID string, ok bool, err error),
-	watchConn func(runnerID string, onExit func(lost string)) bool,
-	losses runnerdep.Losses,
+	deps Deps,
 ) Fork {
 	return &forking{
-		terminal: terminal, conns: conns, live: live, exits: exits, abandon: abandon, teardown: teardown,
-		push: push, watchConn: watchConn, losses: losses,
+		terminal: deps.Terminal, conns: deps.Conns, live: deps.Live, exits: deps.Exits, abandon: deps.Abandon, teardown: deps.Teardown,
+		push: deps.Push, watchConn: deps.WatchConn, losses: deps.Losses,
 	}
 }
 

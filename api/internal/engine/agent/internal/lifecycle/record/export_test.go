@@ -81,10 +81,18 @@ func (h *spawnHarness) Wire(
 	t.Helper()
 	divide := workdir.NewRunnerDivider(h.Store).Divide
 	teardown := abandon.NewTeardown(h.Terminal, h.Conns).Teardown
-	h.Recorder = NewRecorder(
-		h.Store, h.Live, h.Records, &FakeRetirer{}, divide, h.Wake.Wake, h.Carried.Commit,
-		FakeSnapshots{}, teardown, h.Exits,
-	)
+	h.Recorder = NewRecorder(Deps{
+		Store:         h.Store,
+		Live:          h.Live,
+		Records:       h.Records,
+		Retirer:       &FakeRetirer{},
+		Divide:        divide,
+		Wake:          h.Wake.Wake,
+		CommitCarried: h.Carried.Commit,
+		Touch:         FakeSnapshots{},
+		Teardown:      teardown,
+		Exits:         h.Exits,
+	})
 }
 
 type SelfBinPath struct{}

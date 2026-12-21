@@ -93,10 +93,16 @@ func (c moveExecuteCase) run(
 	emitter := &move.DueRecorder{}
 	records := &move.FakeRecords{Records: map[string]record.Record{"t1": {ID: "t1", SpaceID: "s1"}}}
 	holds := lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks())
-	execute := move.NewExecute(
-		holds, store, live, ender.Quit, fakeMovePrepares{Prepare: c.Prepare}.PrepareOf,
-		notice.NewEmit(records, emitter.MoveDue).Emit, applier, move.FakeSnapshots{},
-	)
+	execute := move.NewExecute(move.Deps{
+		Holds:    holds,
+		Store:    store,
+		Live:     live,
+		Quit:     ender.Quit,
+		Prepares: fakeMovePrepares{Prepare: c.Prepare}.PrepareOf,
+		EmitDue:  notice.NewEmit(records, emitter.MoveDue).Emit,
+		Applier:  applier,
+		Touch:    move.FakeSnapshots{},
+	})
 	ran, err := execute.Execute(context.Background(), "t1")
 	move.RequireFailure(t, err, c.wantErr)
 	require.Equal(t, c.wantRan, ran)

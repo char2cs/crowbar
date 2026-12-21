@@ -41,20 +41,11 @@ type recording struct {
 }
 
 func NewRecorder(
-	store port.Ledger,
-	live table.Table[runnerexit.Exit],
-	records supplier.Records,
-	retirer runnerdep.TurnRetirer,
-	divide func(ctx context.Context, threadID, kind, detail string),
-	wake func(),
-	commitCarried func(ctx context.Context, threadID, model, effort string) error,
-	touch progress.Snapshots,
-	teardown func(ctx context.Context, threadID, runnerID, terminalSessionID string, cause error) error,
-	exits runnerdep.Exits,
+	deps Deps,
 ) Recorder {
 	return &recording{
-		store: store, live: live, records: records, retirer: retirer, divide: divide, wake: wake,
-		commitCarried: commitCarried, touch: touch, teardown: teardown, exits: exits,
+		store: deps.Store, live: deps.Live, records: deps.Records, retirer: deps.Retirer, divide: deps.Divide, wake: deps.Wake,
+		commitCarried: deps.CommitCarried, touch: deps.Touch, teardown: deps.Teardown, exits: deps.Exits,
 	}
 }
 

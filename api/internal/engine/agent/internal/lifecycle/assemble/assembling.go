@@ -46,19 +46,11 @@ type assembling struct {
 }
 
 func NewAssemble(
-	plan step.SelectionPlan,
-	render func(in environment.Context) (template.Values, bool),
-	buildPlan func(ctx context.Context, d *spawn.AliasDescriptor, tctx template.Values, steps []spawn.Step, attachArgv []string) (*modelspawn.Plan, error),
-	transport Transport,
-	injections supplier.Injections,
-	live table.Table[runnerexit.Exit],
-	surfaces presence.Surfaces,
-	divide func(ctx context.Context, threadID, kind, detail string),
-	abandon func(ctx context.Context, runnerID string, site environment.Paths),
+	deps Deps,
 ) Assemble {
 	return &assembling{
-		plan: plan, render: render, buildPlan: buildPlan, transport: transport, injections: injections,
-		live: live, surfaces: surfaces, divide: divide, abandon: abandon,
+		plan: deps.Plan, render: deps.Render, buildPlan: deps.BuildPlan, transport: deps.Transport, injections: deps.Injections,
+		live: deps.Live, surfaces: deps.Surfaces, divide: deps.Divide, abandon: deps.Abandon,
 	}
 }
 

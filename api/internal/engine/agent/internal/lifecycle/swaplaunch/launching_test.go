@@ -104,10 +104,16 @@ func (c switchLaunchCase) run(
 		swap.NewSettled(live), settle.NewStale(store, live).Settle, store,
 		orphan.NewPending(orphans, &swaplaunch.FakeLedgerWatcher{Store: store}).WaitOut,
 	)
-	launch := swaplaunch.NewLaunch(
-		c.Providers, c.resolver, store, gate.Clear, handoff.NewHandoff(&fakeConversations{}).Of,
-		displace.NewDisplace(live, orphans.Settle, ender).Displace, spawner.Spawn, prepare.PlanLaunch,
-	)
+	launch := swaplaunch.NewLaunch(swaplaunch.Deps{
+		Providers:   c.Providers,
+		Descriptors: c.resolver,
+		Store:       store,
+		Clear:       gate.Clear,
+		HandoffOf:   handoff.NewHandoff(&fakeConversations{}).Of,
+		Displace:    displace.NewDisplace(live, orphans.Settle, ender).Displace,
+		Start:       spawner.Spawn,
+		PlanLaunch:  prepare.PlanLaunch,
+	})
 	hold, park := swaplaunch.NewHold(t)
 	got, err := launch.SwitchLocked(park, hold, "t1", "codex")
 	swaplaunch.RequireFailure(t, err, c.wantErr)
