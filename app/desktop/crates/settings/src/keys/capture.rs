@@ -1,6 +1,14 @@
+mod chord_capture;
+mod chord_source;
+mod refusal;
+
+pub(crate) use chord_capture::ChordCapture;
+pub use chord_source::ChordSource;
+pub use refusal::Refusal;
+
 use crate::keys::modifier_key::ModifierKey;
 use crate::keys::pressed::Pressed;
-use crate::keys::refusal::Refusal;
+
 use chord::Chord;
 use chord::Primary;
 

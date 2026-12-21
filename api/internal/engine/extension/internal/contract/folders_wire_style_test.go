@@ -3,28 +3,29 @@ package contract_test
 import (
 	"testing"
 
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 func TestFoldersWireStyleEnums(t *testing.T) {
 	tests := []struct {
 		name      string
-		font      runtime.Font
-		titleFrom runtime.TitleFrom
+		font      wittypes.Font
+		titleFrom wittypes.TitleFrom
 		stored    style.Style
 	}{
-		{name: "heading and thread", font: runtime.FontHeading, titleFrom: runtime.TitleFromThread, stored: style.Style{Font: style.FontHeading, TitleFrom: style.TitleFromThread}},
-		{name: "mono and label", font: runtime.FontMono, titleFrom: runtime.TitleFromLabel, stored: style.Style{Font: style.FontMono, TitleFrom: style.TitleFromLabel}},
-		{name: "text", font: runtime.FontText, stored: style.Style{Font: style.FontText, TitleFrom: style.TitleFromThread}},
+		{name: "heading and thread", font: wittypes.FontHeading, titleFrom: wittypes.TitleFromThread, stored: style.Style{Font: style.FontHeading, TitleFrom: style.TitleFromThread}},
+		{name: "mono and label", font: wittypes.FontMono, titleFrom: wittypes.TitleFromLabel, stored: style.Style{Font: style.FontMono, TitleFrom: style.TitleFromLabel}},
+		{name: "text", font: wittypes.FontText, stored: style.Style{Font: style.FontText, TitleFrom: style.TitleFromThread}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newWorld()
 			spec := readySpec(repoKey, "/work/a")
-			spec.Style = runtime.Style{Font: tt.font, TitleFrom: tt.titleFrom}
+			spec.Style = wittypes.Style{Font: tt.font, TitleFrom: tt.titleFrom}
 
 			result, err := w.api().Upsert(w.userCtx(t), spec, nil)
 
@@ -40,18 +41,18 @@ func TestFoldersWireStyleEnums(t *testing.T) {
 func TestFoldersWireStyleRefusesUnknownEnums(t *testing.T) {
 	tests := []struct {
 		name      string
-		font      runtime.Font
-		titleFrom runtime.TitleFrom
-		want      runtime.Error
+		font      wittypes.Font
+		titleFrom wittypes.TitleFrom
+		want      wittypes.Error
 	}{
-		{name: "unknown font", font: runtime.Font(9), want: runtime.ErrorInvalid{Value: "invalid: unknown font 9"}},
-		{name: "unknown title source", titleFrom: runtime.TitleFrom(9), want: runtime.ErrorInvalid{Value: "invalid: unknown title-from 9"}},
+		{name: "unknown font", font: wittypes.Font(9), want: wittypes.ErrorInvalid{Value: "invalid: unknown font 9"}},
+		{name: "unknown title source", titleFrom: wittypes.TitleFrom(9), want: wittypes.ErrorInvalid{Value: "invalid: unknown title-from 9"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newWorld()
 			spec := readySpec(repoKey, "/work/a")
-			spec.Style = runtime.Style{Font: tt.font, TitleFrom: tt.titleFrom}
+			spec.Style = wittypes.Style{Font: tt.font, TitleFrom: tt.titleFrom}
 
 			result, err := w.api().Upsert(w.userCtx(t), spec, nil)
 

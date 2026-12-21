@@ -15,3 +15,13 @@ type wait struct {
 	settled   bool
 	result    outcome
 }
+
+func (w *wait) openOn(
+	owner extension.ID,
+	topic string,
+	now time.Time,
+) bool {
+	open := !w.settled && !now.After(w.deadline)
+	mine := w.owner == owner && w.topic == topic
+	return open && mine
+}

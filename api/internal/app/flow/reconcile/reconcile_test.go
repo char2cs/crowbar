@@ -115,7 +115,7 @@ type fakeFolders struct {
 	upsertErr error
 	detachErr error
 	dropErr   error
-	upserts   []folder.OwnerUpsert
+	upserts   []folder.Upsert
 	detached  []string
 	dropped   []thread.ID
 }
@@ -142,7 +142,7 @@ func (f *fakeFolders) Tree(
 
 func (f *fakeFolders) Upsert(
 	_ context.Context,
-	cmd folder.OwnerUpsert,
+	cmd folder.Upsert,
 ) (
 	tree.Tree,
 	error,

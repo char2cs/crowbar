@@ -8,24 +8,24 @@ import (
 	"path/filepath"
 	"testing"
 
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
-	gitID       = domainextension.ID("git")
-	otherID     = domainextension.ID("notes")
+	gitID       = extension.ID("git")
+	otherID     = extension.ID("notes")
 	indexPage   = "index.html"
 	indexDigest = "sha256-index"
 )
@@ -40,7 +40,7 @@ type fakeBundles struct {
 }
 
 func (f *fakeBundles) Open(
-	_ domainextension.ID,
+	_ extension.ID,
 	rel string,
 ) (
 	*os.File,
@@ -53,7 +53,7 @@ func (f *fakeBundles) Open(
 }
 
 func (f *fakeBundles) UIDigest(
-	_ domainextension.ID,
+	_ extension.ID,
 ) (
 	map[string]string,
 	error,
@@ -62,28 +62,28 @@ func (f *fakeBundles) UIDigest(
 }
 
 type actionCall struct {
-	id     domainextension.ID
+	id     extension.ID
 	action string
 	origin origin.Origin
-	call   extension.CallContext
+	call   shape.CallContext
 	values string
 }
 
 type fakeActions struct {
-	result runtime.ActionResult
+	result wittypes.ActionResult
 	err    error
 	calls  []actionCall
 }
 
 func (f *fakeActions) Action(
 	_ context.Context,
-	id domainextension.ID,
+	id extension.ID,
 	action string,
 	origin origin.Origin,
-	call extension.CallContext,
+	call shape.CallContext,
 	values string,
 ) (
-	runtime.ActionResult,
+	wittypes.ActionResult,
 	error,
 ) {
 	f.calls = append(f.calls, actionCall{id: id, action: action, origin: origin, call: call, values: values})
@@ -91,13 +91,13 @@ func (f *fakeActions) Action(
 }
 
 type fakePresence struct {
-	names map[domainextension.ID]string
-	off   map[domainextension.ID]bool
+	names map[extension.ID]string
+	off   map[extension.ID]bool
 	held  map[string]bool
 }
 
 func (f fakePresence) HeldAction(
-	_ domainextension.ID,
+	_ extension.ID,
 	action string,
 ) bool {
 	return f.held[action]
@@ -117,7 +117,7 @@ func (f *fakeHolds) Hold(
 }
 
 func (f fakePresence) Display(
-	id domainextension.ID,
+	id extension.ID,
 ) (
 	string,
 	bool,
@@ -166,26 +166,26 @@ type rig struct {
 
 func newRig(
 	t *testing.T,
-	off ...domainextension.ID,
+	off ...extension.ID,
 ) *rig {
 	t.Helper()
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, indexPage), []byte("<html></html>"), 0o600))
 	bundles := &fakeBundles{dir: dir, digests: map[string]string{"ui/" + indexPage: indexDigest}}
-	actions := &fakeActions{result: runtime.ActionResult{Value: `{"ok":true}`}}
-	offSet := map[domainextension.ID]bool{}
+	actions := &fakeActions{result: wittypes.ActionResult{Value: `{"ok":true}`}}
+	offSet := map[extension.ID]bool{}
 	for _, id := range off {
 		offSet[id] = true
 	}
-	presence := fakePresence{names: map[domainextension.ID]string{gitID: "Git"}, off: offSet, held: map[string]bool{"git.discard": true}}
+	presence := fakePresence{names: map[extension.ID]string{gitID: "Git"}, off: offSet, held: map[string]bool{"git.discard": true}}
 	holds := &fakeHolds{}
 	return &rig{bundles: bundles, actions: actions, holds: holds, access: extui.New(bundles, actions, presence, fakeSpaces{}, fakeFolders{}, holds)}
 }
 
 type fileCase struct {
 	name    string
-	id      domainextension.ID
-	off     []domainextension.ID
+	id      extension.ID
+	off     []extension.ID
 	rel     string
 	mutate  func(*fakeBundles)
 	wantErr string
@@ -195,8 +195,8 @@ type fileCase struct {
 func TestFile(t *testing.T) {
 	cases := []fileCase{
 		{name: "served at its manifest digest", id: gitID, rel: indexPage},
-		{name: "refused when off", id: gitID, off: []domainextension.ID{gitID}, rel: indexPage, wantErr: "Git is off", code: problem.Unavailable},
-		{name: "off without a name shows the id", id: otherID, off: []domainextension.ID{otherID}, rel: indexPage, wantErr: "notes is off", code: problem.Unavailable},
+		{name: "refused when off", id: gitID, off: []extension.ID{gitID}, rel: indexPage, wantErr: "Git is off", code: problem.Unavailable},
+		{name: "off without a name shows the id", id: otherID, off: []extension.ID{otherID}, rel: indexPage, wantErr: "notes is off", code: problem.Unavailable},
 		{name: "file absent from the manifest", id: gitID, rel: "other.js", wantErr: "not in the manifest", code: problem.NotFound},
 		{
 			name:    "digest read fails",

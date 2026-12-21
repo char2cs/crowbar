@@ -89,7 +89,7 @@ func checkMigrateDrop_PutOperation(
 
 	require.NoError(t, session.PutOperation(t.Context(), carriedFailure("1c7d2b63-9e20-4d4f-8b88-2a3e4d5c6b72")))
 
-	got, err := built.repos.OperationReader.Get(t.Context(), "1c7d2b63-9e20-4d4f-8b88-2a3e4d5c6b72")
+	got, err := built.repos.Operation.Reader.Get(t.Context(), "1c7d2b63-9e20-4d4f-8b88-2a3e4d5c6b72")
 	require.NoError(t, err)
 	require.NotNil(t, got)
 	assert.Equal(t, operation.Failed, got.State)

@@ -1,5 +1,3 @@
-mod keymap;
-
 use std::collections::BTreeMap;
 
 use super::State;
@@ -9,7 +7,7 @@ use crate::keys::Refusal;
 use crate::keys::Shortcut;
 use crate::keys::ShortcutGroup;
 use crate::state::edit::Effect;
-use crate::state::shortcuts::keymap::Keymap;
+use crate::state::edit::Keymap;
 use crate::values::Key;
 use crate::values::Value;
 use chord::Chord;

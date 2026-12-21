@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/extension/internal/install"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	extensioninstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	extensioninstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 )
 
 type fakeInstalls struct {

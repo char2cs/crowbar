@@ -3,19 +3,18 @@ package structure_test
 import (
 	"context"
 	"encoding/json"
-	"testing"
-
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
-	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const retryAction = "git.retry"
@@ -51,7 +50,7 @@ func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 	extensions := newExtensions()
 	extensions.retryAction = retryAction
 	task := owned.Task{
-		Operation: domainoperation.Operation{ID: "op"},
+		Operation: operation.Operation{ID: "op"},
 		Folder:    failedFolder(),
 		Origin:    origin.User(),
 		Key:       idempotency.AttemptKey("op", 2),
@@ -67,7 +66,7 @@ func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 	assert.Equal(t, origin.User(), call.origin)
 	assert.Equal(t, spaceID, call.call.SpaceID)
 	assert.Equal(t, "wt", call.call.FolderID)
-	assert.Equal(t, extension.FolderKey("wt:wt"), call.call.RetryOf)
+	assert.Equal(t, shape.FolderKey("wt:wt"), call.call.RetryOf)
 	assert.Equal(t, idempotency.AttemptKey("op", 2), call.call.IdempotencyKey)
 	assert.JSONEq(t, `{"step":"rebase"}`, string(call.call.RetryState))
 	assert.Equal(t, "op", call.call.Operation)

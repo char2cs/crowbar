@@ -1,11 +1,11 @@
 package model
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/reading"
 )
 
 func ExtensionSettingViewsOf(
-	entries []read.ExtensionEntry,
+	entries []reading.ExtensionEntry,
 ) (
 	views []SettingView,
 ) {

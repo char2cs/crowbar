@@ -5,35 +5,35 @@ import (
 
 	extensionusecase "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/slot"
 	folderusecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	operationusecase "github.com/char2cs/crowbar/api/internal/app/usecase/operation"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/control"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/dismiss"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/controlling"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/dismissal"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/reading"
 	pairingusecase "github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
 	permissionusecase "github.com/char2cs/crowbar/api/internal/app/usecase/permission"
 	providerusecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
 	settingusecase "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
-	settingread "github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/write"
+	settingread "github.com/char2cs/crowbar/api/internal/app/usecase/setting/reading"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/writing"
 	spaceusecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/create"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/edit"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/creation"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/editing"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space/icon"
-	spaceread "github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/remove"
+	spaceread "github.com/char2cs/crowbar/api/internal/app/usecase/space/reading"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/removal"
 	threadusecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
 
 type Usecases struct {
 	SpaceReader         spaceread.Reader
-	SpaceCreator        create.Creator
-	SpaceEditor         edit.Editor
-	SpaceIcons          icon.Icons
-	SpaceRemover        remove.Remover
+	SpaceCreator        creation.Creator
+	SpaceEditor         editing.Editor
+	SpaceIcons          icon.Icon
+	SpaceRemover        removal.Remover
 	SpaceDeletions      spaceread.Deletions
 	Folders             folderusecase.Usecase
 	Threads             threadusecase.Usecase
@@ -41,15 +41,15 @@ type Usecases struct {
 	PairCodes           pairingusecase.Codes
 	Clients             pairingusecase.Clients
 	Permissions         permissionusecase.Approvals
-	ExtensionInstalls   install.Installs
+	ExtensionInstalls   installation.Installs
 	ExtensionPower      power.Power
 	ExtensionReader     contribution.Reader
 	SettingReader       settingread.Reader
-	SettingWriter       write.Writer
-	OperationReader     read.Reader
-	OperationController control.Controller
-	OperationDismisser  dismiss.Dismisser
-	Slots               slot.Slots
+	SettingWriter       writing.Writer
+	OperationReader     reading.Reader
+	OperationController controlling.Controller
+	OperationDismisser  dismissal.Dismisser
+	Slots               slot.Slot
 }
 
 func newUsecases(
@@ -61,23 +61,26 @@ func newUsecases(
 ) {
 	repos := in.Repositories
 	host := in.Engines.Extensions
-	cases.SpaceDeletions = repos.OperationReader
-	cases.SpaceReader, cases.SpaceCreator, cases.SpaceEditor, cases.SpaceIcons, cases.SpaceRemover = spaceusecase.New(
-		repos.SpaceReader, repos.SpaceCreator, repos.SpaceEditor, repos.SpaceIcons, flows.Structure.space, repos.OperationReader, in.Files)
+	cases.SpaceDeletions = repos.Operation.Reader
+	spaces := spaceusecase.New(
+		repos.Space.Reader, repos.Space.Creator, repos.Space.Editor, repos.Space.Icons, flows.Structure.space, repos.Operation.Reader, in.Files,
+	)
+	cases.SpaceReader, cases.SpaceCreator, cases.SpaceEditor, cases.SpaceIcons, cases.SpaceRemover = spaces.Reader, spaces.Creator, spaces.Editor, spaces.Icons, spaces.Remover
 	cases.Folders = folderusecase.New(flows.Structure.read, flows.Structure.creator, flows.Structure.renamer, flows.Structure.mover,
-		flows.Structure.deleter, repos.Folder, host)
+		flows.Structure.deleter, repos.Folder)
 	cases.Threads = threadusecase.New(threadPorts(in, flows))
 	cases.Providers = providerusecase.New(in.Engines.Agents.Providers(), in.Engines.Agents.Providers(), in.Engines.Agents.Providers(),
 		in.Engines.Agents.Providers(), in.Engines.Agents.Providers(), in.Engines.Agents.Providers())
 	cases.PairCodes, cases.Clients = pairingusecase.New(repos.ClientReader, repos.ClientWriter)
 	cases.Permissions = permissionusecase.New(host, in.Registry, in.Clock)
-	cases.ExtensionInstalls, cases.ExtensionPower, cases.ExtensionReader = extensionusecase.New(flows.Extension.life, flows.Extension.life, in.Registry, host)
+	extensions := extensionusecase.New(flows.Extension.life, flows.Extension.life, in.Registry, host)
+	cases.ExtensionInstalls, cases.ExtensionPower, cases.ExtensionReader = extensions.Installs, extensions.Power, extensions.Reads
 	cases.Slots = slot.New(flows.Extension.slot)
 	if cases.SettingReader, cases.SettingWriter, err = settingusecase.New(repos.SettingValues, host, nil); err != nil {
 		return cases, fmt.Errorf("app: setting usecase: %w", err)
 	}
-	cases.OperationReader, cases.OperationController, cases.OperationDismisser = operationusecase.New(
-		repos.OperationReader, repos.OperationSettle, repos.OperationHide, flows.Reconcile.retry)
+	operations := operationusecase.New(repos.Operation.Reader, repos.Operation.Settler, repos.Operation.Dismisser, flows.Reconcile.retry)
+	cases.OperationReader, cases.OperationController, cases.OperationDismisser = operations.Reader, operations.Controller, operations.Dismisser
 	return cases, nil
 }
 

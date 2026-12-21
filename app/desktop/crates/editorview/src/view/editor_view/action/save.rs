@@ -6,7 +6,7 @@ use crate::SaveFormat;
 use crate::lsp::request::lsp_formatting::formatted;
 use crate::view::editor_view::EditorView;
 use crate::view::editor_view::action::replay::replace_keeping_selections as replaced;
-use crate::view::keys::save_key::Save;
+use crate::view::save_key::Save;
 use crate::{Access, EditorEvent, LspError, Settings};
 
 impl EditorView {

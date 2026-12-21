@@ -10,7 +10,7 @@ import (
 )
 
 func remove(
-	reads read.Reads,
+	reads read.Read,
 	structure threadstructure.Structure,
 ) (
 	handler gin.HandlerFunc,

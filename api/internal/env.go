@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 )
 
 type env struct {
@@ -20,7 +20,7 @@ type env struct {
 	exposure   *exposure.Exposure
 	crowbarBin string
 	clock      Clock
-	budget     runtime.Clock
+	budget     budget.Clock
 	logger     *slog.Logger
 	perf       *perf.Ring
 	gate       http.Handler

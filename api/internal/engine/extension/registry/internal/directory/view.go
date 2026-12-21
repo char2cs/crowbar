@@ -5,7 +5,9 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
@@ -13,15 +15,15 @@ func (d *Declarations) Template(
 	id extension.ID,
 	name string,
 ) (
-	command broker.Command,
+	command launch.Command,
 	declared bool,
 ) {
 	held, _ := d.Lookup(id)
 	template, declared := held.Offer.Templates[name]
 	if !declared {
-		return broker.Command{}, false
+		return launch.Command{}, false
 	}
-	return broker.Command{
+	return launch.Command{
 		Program:     template.Program,
 		DenyArgs:    slices.Clone(template.DenyArgs),
 		AllowConfig: slices.Clone(template.AllowConfig),

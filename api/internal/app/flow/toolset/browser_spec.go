@@ -33,7 +33,8 @@ func (s browserSpec) schema() json.RawMessage {
 	}
 	return json.RawMessage(fmt.Sprintf(
 		`{"type":"object","properties":{%s},"required":[%s],"additionalProperties":false}`,
-		strings.Join(props, ","), strings.Join(quoted, ",")))
+		strings.Join(props, ","), strings.Join(quoted, ","),
+	))
 }
 
 func (s browserSpec) tool() mcp.Tool {

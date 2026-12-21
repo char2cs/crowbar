@@ -94,14 +94,14 @@ func busyOn(
 func failedUpsert(
 	held domainfolder.Folder,
 	reason string,
-) folder.OwnerUpsert {
-	return folder.OwnerUpsert{
+) folder.Upsert {
+	return folder.Upsert{
 		Space:       held.Space,
 		Owner:       held.Owner(),
 		Key:         held.OwnerKey,
 		ID:          held.ID,
 		ExpectedRev: held.Rev,
-		Spec: folder.OwnerSpec{
+		Spec: folder.Spec{
 			Parent: held.Parent,
 			Path:   held.Path,
 			Style:  held.Style,

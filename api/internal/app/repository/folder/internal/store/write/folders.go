@@ -20,7 +20,7 @@ const (
 	insertIconRef = "INSERT INTO icon_refs (folder, space, ref) VALUES (?, ?, ?)"
 )
 
-func WriteFolders(
+func Folders(
 	ctx context.Context,
 	conn *sql.Tx,
 	after ledger.Aggregate,

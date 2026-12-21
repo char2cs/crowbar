@@ -8,12 +8,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 )
 
 func TestNew_IsRepeatable(t *testing.T) {
-	f := spy.Open(t)
+	f := Open(t)
 
 	_, err := store.New(context.Background(), f.DB)
 
@@ -21,15 +20,15 @@ func TestNew_IsRepeatable(t *testing.T) {
 }
 
 func TestPurge_RemovesOnlyTheSpacesRows(t *testing.T) {
-	f := spy.Open(t)
+	f := Open(t)
 	ctx := context.Background()
 	kept := ledger.NewAggregate("other")
-	require.NoError(t, f.Project(t, ledger.NewAggregate(spy.TestSpace), withImage(t, "sha-1"), 1))
+	require.NoError(t, f.Project(t, ledger.NewAggregate(TestSpace), withImage(t, "sha-1"), 1))
 	require.NoError(t, f.Project(t, kept, kept, 1))
 
-	require.NoError(t, f.Store.Purge(ctx, spy.TestSpace))
+	require.NoError(t, f.Store.Purge(ctx, TestSpace))
 
-	snapshot, err := f.Store.Get(ctx, spy.TestSpace)
+	snapshot, err := f.Store.Get(ctx, TestSpace)
 	require.NoError(t, err)
 	assert.Empty(t, snapshot.Tree.Folders())
 	assert.Zero(t, snapshot.Rev)
@@ -46,7 +45,7 @@ func withImage(
 	ref string,
 ) ledger.Aggregate {
 	t.Helper()
-	pictured := spy.UserFolder(t, "pictured")
+	pictured := UserFolder(t, "pictured")
 	pictured.Style.Icon = "image:" + ref
-	return spy.AggregateOf(t, pictured)
+	return AggregateOf(t, pictured)
 }

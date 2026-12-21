@@ -1,0 +1,70 @@
+package view_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/constraint"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/api/route/system/catalogue"
+	"github.com/char2cs/crowbar/api/internal/app/access/document"
+	"github.com/char2cs/crowbar/api/internal/app/access/file"
+	"github.com/char2cs/crowbar/api/internal/app/access/search"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
+)
+
+var (
+	_ file.Constraints     = view.NewFolderConstraints(nil)
+	_ search.Constraints   = view.NewFolderConstraints(nil)
+	_ document.Constraints = view.NewFolderConstraints(nil)
+	_ catalogue.Source     = view.NewCatalogueSource(nil)
+)
+
+type constraintsCase struct {
+	name    string
+	held    []shape.ConstraintRule
+	failure error
+	want    []constraint.Rule
+}
+
+func TestFolderConstraintsConstraints(t *testing.T) {
+	tests := []constraintsCase{
+		{
+			name: "a folder with a stored rule",
+			held: []shape.ConstraintRule{{On: "file-write", Effect: "deny", Reason: "locked"}},
+			want: []constraint.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}},
+		},
+		{name: "a folder without rules"},
+		{name: "a failing store", failure: errors.New("refused")},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c constraintsCase) check(t *testing.T) {
+	var asked []string
+	constraints := view.NewFolderConstraints(func(
+		_ context.Context,
+		owner extension.ID,
+		folder string,
+	) (
+		[]shape.ConstraintRule,
+		error,
+	) {
+		asked = []string{owner.String(), folder}
+		return c.held, c.failure
+	})
+
+	got, err := constraints.Constraints(t.Context(), "demo", "folder-1")
+
+	require.ErrorIs(t, err, c.failure)
+	assert.Equal(t, c.want, got)
+	assert.Equal(t, []string{"demo", "folder-1"}, asked)
+}

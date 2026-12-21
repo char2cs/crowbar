@@ -9,7 +9,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/dismiss"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/finish"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -20,7 +19,7 @@ func TestDismiss(t *testing.T) {
 	tests := []dismissCase{
 		{name: "dismisses a settled operation", id: id, settle: true, want: true},
 		{name: "refused while running", id: id, wantCode: problem.OperationRunning},
-		{name: "unknown operation", id: spy.OtherID, wantCode: problem.NotFound},
+		{name: "unknown operation", id: OtherID, wantCode: problem.NotFound},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -39,9 +38,9 @@ func (c dismissCase) check(t *testing.T) {
 	t.Parallel()
 
 	const running = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d009"
-	ops, _ := spy.NewOps(t)
-	clock := spy.NewClock()
-	spy.MustStart(t, ops, clock, spy.TestSpec(running))
+	ops, _ := NewOps(t)
+	clock := NewClock()
+	MustStart(t, ops, clock, SpecOf(running))
 	if c.settle {
 		_, err := finish.Finish(context.Background(), ops, clock, running)
 		require.NoError(t, err)
@@ -49,7 +48,7 @@ func (c dismissCase) check(t *testing.T) {
 
 	op, err := dismiss.Dismiss(context.Background(), ops, clock, c.id)
 
-	assert.Equal(t, c.wantCode, spy.CodeOf(err))
+	assert.Equal(t, c.wantCode, CodeOf(err))
 	assert.Equal(t, c.want, op.Dismissed)
-	assert.Equal(t, c.want, spy.MustFind(t, ops, running).Dismissed)
+	assert.Equal(t, c.want, MustFind(t, ops, running).Dismissed)
 }

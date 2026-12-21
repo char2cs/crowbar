@@ -3,8 +3,9 @@ package slot
 import (
 	"context"
 
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type Caller interface {
@@ -14,7 +15,7 @@ type Caller interface {
 		surface string,
 		call Call,
 	) (
-		[]runtime.SlotItem,
+		[]wittypes.SlotItem,
 		error,
 	)
 }

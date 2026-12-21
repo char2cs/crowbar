@@ -1,0 +1,210 @@
+package schedule
+
+import (
+	"context"
+	"sync"
+	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule/internal/role"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
+
+const eventPrefix = "timer:"
+
+type wheel struct {
+	clock      clock.Clock
+	dispatcher role.Dispatcher
+	changed    chan struct{}
+	mu         sync.Mutex
+	entries    map[extension.ID][]Entry
+	open       map[string]struct{}
+	due        map[dueKey]time.Time
+}
+
+func (t *wheel) wake() {
+	select {
+	case t.changed <- struct{}{}:
+	default:
+	}
+}
+
+func (t *wheel) arm(
+	owner extension.ID,
+	entry Entry,
+	space string,
+	now time.Time,
+) {
+	key := dueKey{extension: owner, entry: entry.ID, space: space}
+	t.due[key] = now.Add(entry.Every)
+}
+
+func (t *wheel) disarmExtension(
+	owner extension.ID,
+) {
+	for key := range t.due {
+		if key.extension == owner {
+			delete(t.due, key)
+		}
+	}
+}
+
+func (t *wheel) Register(
+	owner extension.ID,
+	entries []Entry,
+) error {
+	for _, entry := range entries {
+		if entry.Every < model.MinScheduleInterval {
+			return model.Invalid{Reason: "schedule " + entry.ID + " fires more than once a minute"}
+		}
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.disarmExtension(owner)
+	t.entries[owner] = entries
+	now := t.clock.Now()
+	for space := range t.open {
+		for _, entry := range entries {
+			t.arm(owner, entry, space, now)
+		}
+	}
+	t.wake()
+	return nil
+}
+
+func (t *wheel) Unregister(
+	owner extension.ID,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	delete(t.entries, owner)
+	t.disarmExtension(owner)
+	t.wake()
+}
+
+func (t *wheel) Open(
+	space string,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if _, already := t.open[space]; already {
+		return
+	}
+	t.open[space] = struct{}{}
+	now := t.clock.Now()
+	for owner, entries := range t.entries {
+		for _, entry := range entries {
+			t.arm(owner, entry, space, now)
+		}
+	}
+	t.wake()
+}
+
+func (t *wheel) Close(
+	space string,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	delete(t.open, space)
+	for key := range t.due {
+		if key.space == space {
+			delete(t.due, key)
+		}
+	}
+	t.wake()
+}
+
+func (t *wheel) Run(
+	ctx context.Context,
+) {
+	for {
+		t.drainWake()
+		wait, pending := t.fireDue(ctx)
+		var next <-chan time.Time
+		if pending {
+			next = t.clock.After(wait)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-next:
+		case <-t.changed:
+		}
+	}
+}
+
+func (t *wheel) drainWake() {
+	select {
+	case <-t.changed:
+	default:
+	}
+}
+
+func (t *wheel) fireDue(
+	ctx context.Context,
+) (
+	wait time.Duration,
+	pending bool,
+) {
+	ticks, wait, pending := t.collectDue()
+	for _, tick := range ticks {
+		t.dispatcher.Dispatch(ctx, tick)
+	}
+	return wait, pending
+}
+
+func (t *wheel) collectDue() (
+	ticks []Tick,
+	wait time.Duration,
+	pending bool,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	now := t.clock.Now()
+	for key, at := range t.due {
+		if at.After(now) {
+			continue
+		}
+		ticks = append(ticks, Tick{Extension: key.extension, Event: eventPrefix + key.entry, SpaceID: key.space})
+		t.due[key] = now.Add(t.every(key))
+	}
+	for _, at := range t.due {
+		remaining := at.Sub(now)
+		if !pending || remaining < wait {
+			wait = remaining
+		}
+		pending = true
+	}
+	return ticks, wait, pending
+}
+
+func (t *wheel) every(
+	key dueKey,
+) time.Duration {
+	for _, entry := range t.entries[key.extension] {
+		if entry.ID == key.entry {
+			return entry.Every
+		}
+	}
+	return 0
+}
+
+func New(
+	timer clock.Clock,
+	dispatcher role.Dispatcher,
+) (
+	timers Timers,
+) {
+	opened := &wheel{
+		clock:      timer,
+		dispatcher: dispatcher,
+		changed:    make(chan struct{}, 1),
+		entries:    map[extension.ID][]Entry{},
+		open:       map[string]struct{}{},
+		due:        map[dueKey]time.Time{},
+	}
+	return Timers{Registrar: opened, Spaces: opened, Runner: opened}
+}

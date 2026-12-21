@@ -1,8 +1,19 @@
 package runtime
 
-import "context"
+import (
+	"context"
+)
 
-type Runtime interface {
-	Compile(ctx context.Context, wasm []byte) (Module, error)
-	Instantiate(ctx context.Context, m Module, imports Host) (Instance, error)
+func New(
+	ctx context.Context,
+	config Config,
+) (
+	engine *Engine,
+	err error,
+) {
+	engine, err = open(ctx, config)
+	if err != nil {
+		return nil, err
+	}
+	return engine, nil
 }

@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 )
 
@@ -25,22 +24,22 @@ func (nativeless) Native() any {
 }
 
 func TestProject_RollbackRemovesRowsAndFacts(t *testing.T) {
-	f := spy.Open(t)
+	f := Open(t)
 	ctx := context.Background()
-	after := spy.AggregateOf(t, spy.UserFolder(t, "first"))
+	after := AggregateOf(t, UserFolder(t, "first"))
 
 	err := f.Events.Atomically(ctx, func(tx models.Tx) error {
 		require.NoError(t, store.Project(ctx, tx, models.Event[ledger.Aggregate]{
 			Version:           1,
 			Aggregate:         after,
-			PreviousAggregate: ledger.NewAggregate(spy.TestSpace),
+			PreviousAggregate: ledger.NewAggregate(TestSpace),
 		}))
 		return errAbort
 	})
 
 	require.ErrorIs(t, err, errAbort)
 	assert.Empty(t, f.Facts(t))
-	snapshot, err := f.Store.Get(ctx, spy.TestSpace)
+	snapshot, err := f.Store.Get(ctx, TestSpace)
 	require.NoError(t, err)
 	assert.Empty(t, snapshot.Tree.Folders())
 	assert.Zero(t, snapshot.Rev)

@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -25,18 +28,18 @@ func openWasm(
 	shut closer,
 	err error,
 ) {
-	in.wasm, err = runtime.New(ctx, runtime.Config{
+	engine, err := runtime.New(ctx, runtime.Config{
 		CacheDir:       filepath.Join(e.home.Root(), wasmCacheDir),
 		Version:        e.version,
-		MemoryBudget:   runtime.GlobalMemoryBudget,
-		InstanceMemory: runtime.DefaultInstanceMemory,
-		Limits:         runtime.Limits{CPU: exportCPUBudget, Wall: exportWallBudget},
+		MemoryBudget:   memory.GlobalLimit,
+		InstanceMemory: memory.DefaultInstanceLimit,
+		Limits:         budget.Limits{CPU: exportCPUBudget, Wall: exportWallBudget},
 		Clock:          e.budget,
 		Log:            io.Discard,
 	})
 	if err != nil {
 		return layers{}, nil, fmt.Errorf("runtime: %w", err)
 	}
-	wasm := in.wasm
-	return in, wasm.Close, nil
+	in.wasm = engine
+	return in, engine.Close, nil
 }

@@ -7,7 +7,7 @@ func Directories() []string {
 }
 
 func Allowed() []string {
-	return slices.Concat(named(), leaves())
+	return slices.Concat(named(), leaves(), generated())
 }
 
 func named() []string {
@@ -56,6 +56,10 @@ func foundationDirs() []string {
 }
 
 func engineDirs() []string {
+	return slices.Concat(engineAgentDirs(), engineExtensionDirs(), engineWorkbenchDirs())
+}
+
+func engineAgentDirs() []string {
 	return []string{
 		"internal/engine",
 		"internal/engine/agent",
@@ -77,6 +81,11 @@ func engineDirs() []string {
 		"internal/engine/agent/descriptor/internal/parse",
 		"internal/engine/agent/descriptor/internal/rule",
 		"internal/engine/agent/descriptor/internal/conform",
+	}
+}
+
+func engineExtensionDirs() []string {
+	return []string{
 		"internal/engine/extension",
 		"internal/engine/extension/internal/bundle",
 		"internal/engine/extension/internal/pool",
@@ -84,6 +93,13 @@ func engineDirs() []string {
 		"internal/engine/extension/internal/contract",
 		"internal/engine/extension/internal/schedule",
 		"internal/engine/extension/internal/continuation",
+		"internal/engine/extension/internal/pool/internal/model",
+		"internal/engine/extension/internal/pool/internal/role",
+		"internal/engine/extension/internal/pool/internal/seat",
+		"internal/engine/extension/internal/containment/internal/role",
+		"internal/engine/extension/internal/continuation/internal/role",
+		"internal/engine/extension/internal/schedule/internal/model",
+		"internal/engine/extension/internal/schedule/internal/role",
 		"internal/engine/extension/internal/store/decoration",
 		"internal/engine/extension/internal/store/constraint",
 		"internal/engine/extension/internal/store/idempotency",
@@ -94,14 +110,48 @@ func engineDirs() []string {
 		"internal/engine/extension/registry/internal/record",
 		"internal/engine/extension/registry/internal/grant",
 		"internal/engine/extension/runtime",
-		"internal/engine/extension/runtime/internal/wacogo",
+		"internal/engine/extension/runtime/budget",
+		"internal/engine/extension/runtime/budget/internal/block",
+		"internal/engine/extension/runtime/budget/internal/wrap",
+		"internal/engine/extension/runtime/cpu",
+		"internal/engine/extension/runtime/crash",
+		"internal/engine/extension/runtime/guest",
+		"internal/engine/extension/runtime/loader",
+		"internal/engine/extension/runtime/memory",
+		"internal/engine/extension/runtime/wit",
 		"internal/engine/extension/runtime/internal/compilecache",
+		"internal/engine/extension/runtime/internal/check",
+		"internal/engine/extension/runtime/internal/dispatch",
+		"internal/engine/extension/runtime/internal/dispatch/env",
+		"internal/engine/extension/runtime/internal/dispatch/scope",
+		"internal/engine/extension/runtime/internal/dispatch/signal",
+		"internal/engine/extension/runtime/internal/dispatch/state",
+		"internal/engine/extension/runtime/internal/dispatch/system",
+		"internal/engine/extension/runtime/internal/dispatch/workspace",
+		"internal/engine/extension/runtime/internal/instance",
+		"internal/engine/extension/runtime/internal/owned",
+		"internal/engine/extension/runtime/internal/owned/internal/lease",
+		"internal/engine/extension/runtime/internal/owned/internal/process",
+		"internal/engine/extension/runtime/internal/owned/internal/operation",
+		"internal/engine/extension/runtime/internal/wasi",
+		"internal/engine/extension/runtime/internal/wasi/internal/provider",
 		"internal/engine/extension/broker",
 		"internal/engine/extension/broker/internal/process",
 		"internal/engine/extension/broker/internal/template",
 		"internal/engine/extension/broker/internal/fs",
 		"internal/engine/extension/broker/internal/net",
+		"internal/engine/extension/broker/internal/clock",
+		"internal/engine/extension/broker/internal/fs/internal/place",
+		"internal/engine/extension/broker/internal/orphan",
+		"internal/engine/extension/broker/internal/orphan/internal/identity",
+		"internal/engine/extension/broker/internal/redact",
+		"internal/engine/extension/broker/internal/slot",
 		"internal/engine/extension/broker/internal/secret",
+	}
+}
+
+func engineWorkbenchDirs() []string {
+	return []string{
 		"internal/engine/workbench/file",
 		"internal/engine/workbench/file/internal/content",
 		"internal/engine/workbench/file/internal/mutate",
@@ -139,6 +189,10 @@ func engineDirs() []string {
 }
 
 func storageDirs() []string {
+	return slices.Concat(adapterDirs(), repositoryDirs(), usecaseDirs(), accessDirs())
+}
+
+func adapterDirs() []string {
 	return []string{
 		"internal/adapter",
 		"internal/adapter/store",
@@ -152,6 +206,11 @@ func storageDirs() []string {
 		"internal/adapter/migration",
 		"internal/app",
 		"internal/app/model",
+	}
+}
+
+func repositoryDirs() []string {
+	return []string{
 		"internal/app/repository/space",
 		"internal/app/repository/folder",
 		"internal/app/repository/client",
@@ -167,6 +226,38 @@ func storageDirs() []string {
 		"internal/app/repository/setting/internal/store",
 		"internal/app/repository/operation/internal/command",
 		"internal/app/repository/operation/internal/store",
+		"internal/app/repository/folder/internal/access",
+		"internal/app/repository/folder/internal/agent",
+		"internal/app/repository/folder/internal/extension",
+		"internal/app/repository/folder/internal/migrate",
+		"internal/app/repository/folder/internal/query",
+		"internal/app/repository/folder/internal/spot",
+		"internal/app/repository/folder/internal/trust",
+		"internal/app/repository/folder/internal/command/alloc",
+		"internal/app/repository/folder/internal/command/detach",
+		"internal/app/repository/folder/internal/command/icon",
+		"internal/app/repository/folder/internal/command/ignore",
+		"internal/app/repository/folder/internal/command/owned",
+		"internal/app/repository/folder/internal/command/owner",
+		"internal/app/repository/folder/internal/command/place",
+		"internal/app/repository/folder/internal/command/tree",
+		"internal/app/repository/folder/internal/store/ledger",
+		"internal/app/repository/folder/internal/store/record",
+		"internal/app/repository/folder/internal/store/write",
+		"internal/app/repository/operation/internal/command/dismiss",
+		"internal/app/repository/operation/internal/command/finish",
+		"internal/app/repository/operation/internal/command/intent",
+		"internal/app/repository/operation/internal/command/lapse",
+		"internal/app/repository/operation/internal/command/lease",
+		"internal/app/repository/operation/internal/command/query",
+		"internal/app/repository/operation/internal/command/start",
+		"internal/app/repository/operation/internal/command/timer",
+		"internal/app/repository/operation/internal/command/tx",
+	}
+}
+
+func usecaseDirs() []string {
+	return []string{
 		"internal/app/flow/newthread",
 		"internal/app/flow/structure",
 		"internal/app/flow/extensionlife",
@@ -183,6 +274,53 @@ func storageDirs() []string {
 		"internal/app/usecase/extension",
 		"internal/app/usecase/setting",
 		"internal/app/usecase/operation",
+		"internal/app/usecase/extension/contribution",
+		"internal/app/usecase/extension/installation",
+		"internal/app/usecase/extension/power",
+		"internal/app/usecase/extension/slot",
+		"internal/app/usecase/folder/arrangement",
+		"internal/app/usecase/folder/reading",
+		"internal/app/usecase/folder/writing",
+		"internal/app/usecase/operation/controlling",
+		"internal/app/usecase/operation/dismissal",
+		"internal/app/usecase/operation/reading",
+		"internal/app/usecase/pairing/internal/code",
+		"internal/app/usecase/provider/catalog",
+		"internal/app/usecase/provider/descriptor",
+		"internal/app/usecase/provider/manifest",
+		"internal/app/usecase/provider/selection",
+		"internal/app/usecase/provider/slash",
+		"internal/app/usecase/setting/reading",
+		"internal/app/usecase/setting/writing",
+		"internal/app/usecase/space/creation",
+		"internal/app/usecase/space/editing",
+		"internal/app/usecase/space/icon",
+		"internal/app/usecase/space/reading",
+		"internal/app/usecase/space/removal",
+		"internal/app/usecase/thread/artifact",
+		"internal/app/usecase/thread/attachment",
+		"internal/app/usecase/thread/creation",
+		"internal/app/usecase/thread/edit",
+		"internal/app/usecase/thread/feed",
+		"internal/app/usecase/thread/halt",
+		"internal/app/usecase/thread/message",
+		"internal/app/usecase/thread/read",
+		"internal/app/usecase/thread/reply",
+		"internal/app/usecase/thread/retry",
+		"internal/app/usecase/thread/session",
+		"internal/app/usecase/thread/structure",
+		"internal/app/usecase/thread/surface",
+		"internal/app/usecase/thread/upload",
+		"internal/app/model/folderargument",
+		"internal/app/model/settingdeclaration",
+		"internal/app/model/spaceargument",
+		"internal/app/model/threadargument",
+		"internal/app/model/threadmapper",
+	}
+}
+
+func accessDirs() []string {
+	return []string{
 		"internal/app/access/file",
 		"internal/app/access/search",
 		"internal/app/access/terminal",
@@ -246,6 +384,37 @@ func toolDirs() []string {
 		"tests/extkit",
 		"tests/migration",
 		"tools/witbind",
+		"tools/witbind/internal/abi",
+		"tools/witbind/internal/assemble",
+		"tools/witbind/internal/binding",
+		"tools/witbind/internal/codec",
+		"tools/witbind/internal/collect",
+		"tools/witbind/internal/contract",
+		"tools/witbind/internal/decl",
+		"tools/witbind/internal/export",
+		"tools/witbind/internal/failure",
+		"tools/witbind/internal/fixture",
+		"tools/witbind/internal/function",
+		"tools/witbind/internal/generate",
+		"tools/witbind/internal/handle",
+		"tools/witbind/internal/host",
+		"tools/witbind/internal/ident",
+		"tools/witbind/internal/layout",
+		"tools/witbind/internal/lex",
+		"tools/witbind/internal/load",
+		"tools/witbind/internal/model",
+		"tools/witbind/internal/order",
+		"tools/witbind/internal/parse",
+		"tools/witbind/internal/record",
+		"tools/witbind/internal/render",
+		"tools/witbind/internal/resolve",
+		"tools/witbind/internal/scalar",
+		"tools/witbind/internal/sequence",
+		"tools/witbind/internal/typing",
+		"tools/witbind/internal/variant",
+		"tools/witbind/internal/world",
+		"tools/witbind/internal/wrapper",
+		"tools/witbind/internal/writer",
 		"wit/crowbar-extension@1",
 	}
 }
@@ -268,6 +437,22 @@ func leaves() (dirs []string) {
 		dirs = append(dirs, root+"/port", root+"/internal/model")
 	}
 	return dirs
+}
+
+func generated() (dirs []string) {
+	for _, name := range witPackages() {
+		dirs = append(dirs, "internal/engine/extension/runtime/wit/"+name)
+	}
+	return dirs
+}
+
+func witPackages() []string {
+	return []string{
+		"abi", "calls", "constraints", "decorations", "events", "folders", "fs",
+		"guest", "interop", "log", "migration", "net", "operations", "process",
+		"random", "secret", "settings", "spaces", "storage", "threads", "types",
+		"wallclock",
+	}
 }
 
 func engineRoots() []string {

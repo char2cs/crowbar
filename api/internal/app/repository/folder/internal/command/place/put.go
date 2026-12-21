@@ -11,13 +11,13 @@ import (
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
-func PlaceThread(
+func Thread(
 	space string,
 	thread domainthread.ID,
 	at folder.Placement,
 	working threadview.Working,
 ) asynxModels.Command[ledger.Aggregate] {
-	return treepkg.TreeEdit{
+	return treepkg.Edit{
 		Space: space,
 		Name:  "placed",
 		Apply: func(

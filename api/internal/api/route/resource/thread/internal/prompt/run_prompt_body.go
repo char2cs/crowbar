@@ -1,7 +1,7 @@
 package prompt
 
 import (
-	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
 )
 
 type runPromptBody struct {

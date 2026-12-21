@@ -3,16 +3,17 @@ package patch
 import (
 	"context"
 	"fmt"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"math"
 	"net/http"
+
+	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrange"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrangement"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/writing"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -31,9 +32,9 @@ func Register(
 }
 
 func patch(
-	reader read.Reader,
-	writer write.Writer,
-	arranger arrange.Arranger,
+	reader reading.Reader,
+	writer writing.Writer,
+	arranger arrangement.Arranger,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -54,9 +55,9 @@ func patch(
 
 func apply(
 	ctx context.Context,
-	reader read.Reader,
-	writer write.Writer,
-	arranger arrange.Arranger,
+	reader reading.Reader,
+	writer writing.Writer,
+	arranger arrangement.Arranger,
 	space string,
 	id string,
 	in patchBody,
@@ -73,7 +74,7 @@ func apply(
 	if err != nil {
 		return err
 	}
-	return arranger.Move(ctx, arrange.MoveInput{Space: space, ID: id, Parent: parent, Index: indexOf(in.Order)})
+	return arranger.Move(ctx, arrangement.MoveInput{Space: space, ID: id, Parent: parent, Index: indexOf(in.Order)})
 }
 
 func empty(
@@ -90,7 +91,7 @@ func moves(
 
 func parentOf(
 	ctx context.Context,
-	reader read.Reader,
+	reader reading.Reader,
 	space string,
 	id string,
 	in patchBody,

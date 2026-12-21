@@ -9,5 +9,7 @@ import (
 )
 
 func TestNew(t *testing.T) {
-	require.NotNil(t, secret.New(newFakeBackend()))
+	keychain, purger := secret.New(newFakeBackend())
+	require.NotNil(t, keychain)
+	require.NotNil(t, purger)
 }

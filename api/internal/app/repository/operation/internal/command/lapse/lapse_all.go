@@ -4,27 +4,27 @@ import (
 	"context"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	txpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
 
-func LapseAllHeld(
+func AllHeld(
 	ctx context.Context,
 	ops store.Operations,
 	clock fact.Clock,
 	reason string,
 ) error {
-	return LapseWhere(ctx, ops, clock.Now(), reason, IsHeld)
+	return Where(ctx, ops, clock.Now(), reason, IsHeld)
 }
 
-func LapseWhere(
+func Where(
 	ctx context.Context,
 	ops store.Operations,
 	now time.Time,
 	reason string,
-	matches LeaseDue,
+	matches Due,
 ) error {
 	_, err := txpkg.InTx(ctx, ops, func(
 		ctx context.Context,
@@ -43,7 +43,7 @@ func lapseMatching(
 	tx store.Tx,
 	now time.Time,
 	reason string,
-	matches LeaseDue,
+	matches Due,
 ) error {
 	all, err := tx.All(ctx)
 	if err != nil {

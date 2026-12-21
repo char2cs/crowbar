@@ -1,10 +1,10 @@
 package contract
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type LogStatusLine struct {
-	Tone runtime.Tone
+	Tone wittypes.Tone
 	Text string
 }

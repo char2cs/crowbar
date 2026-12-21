@@ -12,7 +12,7 @@ mod tests {
     use std::rc::Rc;
 
     use super::*;
-    use crate::records::FakeBackend;
+    use crate::state::records::FakeBackend;
     use crate::values::entry::Key;
     use crate::values::entry::Value;
 

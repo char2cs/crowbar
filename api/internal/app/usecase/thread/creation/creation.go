@@ -15,10 +15,3 @@ type Creation interface {
 		err error,
 	)
 }
-
-func New(
-	creator Creator,
-	submitter Submitter,
-) Creation {
-	return &creationService{creator: creator, submitter: submitter}
-}

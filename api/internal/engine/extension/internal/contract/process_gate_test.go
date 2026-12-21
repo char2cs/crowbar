@@ -15,6 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
@@ -95,13 +97,13 @@ func (a allocatedDirs) Allocated(
 	return a.dirs, a.err
 }
 
-type templateBook map[string]broker.Command
+type templateBook map[string]launch.Command
 
 func (b templateBook) Template(
 	_ extension.ID,
 	name string,
 ) (
-	command broker.Command,
+	command launch.Command,
 	declared bool,
 ) {
 	command, declared = b[name]
@@ -162,7 +164,7 @@ func (m memoryVault) Delete(
 type harness struct {
 	space  string
 	home   string
-	broker *broker.Broker
+	broker broker.Broker
 	leases *failedCalls
 	built  model.Context
 }

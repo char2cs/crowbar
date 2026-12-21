@@ -3,6 +3,8 @@ package contract_test
 import (
 	"testing"
 
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
@@ -10,7 +12,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type testThreadsDeleteCase struct {
@@ -18,7 +19,7 @@ type testThreadsDeleteCase struct {
 	origin  func(*testing.T) origin.Origin
 	listed  bool
 	failure error
-	want    runtime.Error
+	want    wittypes.Error
 	deleted []thread.ID
 }
 
@@ -46,7 +47,7 @@ func TestThreadsDelete(t *testing.T) {
 		{
 			name:   "any other port failure",
 			origin: userOrigin, listed: true, failure: assertErr("db down"),
-			want:    runtime.ErrorFailed{Value: "contract: threads delete: db down"},
+			want:    wittypes.ErrorFailed{Value: "contract: threads delete: db down"},
 			deleted: []thread.ID{rigThread},
 		},
 	}

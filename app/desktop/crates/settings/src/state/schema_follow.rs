@@ -15,8 +15,8 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::catalog::{ExtensionSpec, default_schema, schema_with_extensions};
     use crate::schema::PageId;
+    use crate::schema::catalog::{ExtensionSpec, default_schema, schema_with_extensions};
     use crate::values::Snapshot;
     use chord::Primary;
 

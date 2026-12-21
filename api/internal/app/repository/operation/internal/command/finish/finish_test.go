@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/finish"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -50,9 +49,9 @@ func (c finishCase) check(t *testing.T) {
 	t.Parallel()
 
 	const id = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d005"
-	ops, _ := spy.NewOps(t)
-	clock := spy.NewClock()
-	spy.MustStart(t, ops, clock, spy.TestSpec(id))
+	ops, _ := NewOps(t)
+	clock := NewClock()
+	MustStart(t, ops, clock, SpecOf(id))
 	if c.failing {
 		_, err := finish.Progress(context.Background(), ops, clock, id, c.progress)
 		require.NoError(t, err)
@@ -62,7 +61,7 @@ func (c finishCase) check(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, c.wantState, op.State)
-	assert.Equal(t, c.wantItems, spy.StatesOf(op))
+	assert.Equal(t, c.wantItems, StatesOf(op))
 	assert.Equal(t, c.wantMessage != "", op.Error != nil)
 	assert.Equal(t, c.wantMessage, errorMessage(op))
 }
@@ -71,15 +70,15 @@ func TestFinishRefusesASettledOperation(t *testing.T) {
 	t.Parallel()
 
 	const id = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d006"
-	ops, _ := spy.NewOps(t)
-	clock := spy.NewClock()
-	spy.MustStart(t, ops, clock, spy.TestSpec(id))
+	ops, _ := NewOps(t)
+	clock := NewClock()
+	MustStart(t, ops, clock, SpecOf(id))
 	_, err := finish.Finish(context.Background(), ops, clock, id)
 	require.NoError(t, err)
 
 	_, err = finish.Finish(context.Background(), ops, clock, id)
 
-	assert.Equal(t, problem.Conflict, spy.CodeOf(err))
+	assert.Equal(t, problem.Conflict, CodeOf(err))
 }
 
 func errorMessage(

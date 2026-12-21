@@ -21,15 +21,15 @@ const (
 )
 
 type source struct {
-	feeds     feed.Feeds
-	artifacts artifact.Artifacts
-	reads     domainread.Reads
+	feeds     feed.Feed
+	artifacts artifact.Artifact
+	reads     domainread.Read
 }
 
 func NewSource(
-	feeds feed.Feeds,
-	artifacts artifact.Artifacts,
-	reads domainread.Reads,
+	feeds feed.Feed,
+	artifacts artifact.Artifact,
+	reads domainread.Read,
 ) follow.Attacher {
 	return &source{feeds: feeds, artifacts: artifacts, reads: reads}
 }

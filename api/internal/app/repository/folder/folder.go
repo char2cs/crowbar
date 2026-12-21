@@ -2,7 +2,6 @@ package folder
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/char2cs/asynx"
@@ -10,15 +9,14 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/alloc"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/writer"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/access"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/agent"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/extension"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/migrate"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/query"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const (
@@ -34,6 +32,7 @@ func New(
 	snapshots asynxModels.SnapshotStore,
 	blobs *blob.Store,
 	home string,
+	roots Roots,
 ) (
 	*Repository,
 	error,
@@ -51,177 +50,54 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("folder repository: build: %w", err)
 	}
-	return &Repository{Writer: writer.NewWriter(ax, rows, blobs, home), rows: rows, blobs: blobs}, nil
+	look := store.NewLookup(rows)
+	writer := command.NewWriter(ax, rows, blobs, home)
+	reads := query.New(rows, blobs)
+	return &Repository{
+		Writer:    writer,
+		Reads:     reads,
+		Access:    accessRoles(look, roots),
+		Agent:     agentRoles(writer, look, roots),
+		Extension: extensionRoles(writer, reads, look),
+		Migration: migrate.NewImporter(writer),
+	}, nil
 }
 
-func (r *Repository) Tree(
-	ctx context.Context,
-	space string,
-) (
-	Snapshot,
-	error,
-) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return Snapshot{}, err
+func accessRoles(
+	look store.Lookup,
+	roots Roots,
+) access.Access {
+	return access.Access{
+		Folders:   access.NewFolders(look, roots),
+		Documents: access.NewDocuments(look, roots),
+		Terminal:  access.NewTerminal(look, roots),
 	}
-	return Snapshot{Tree: held.Tree, Rev: held.Rev, Offset: held.Offset}, nil
 }
 
-func (r *Repository) Placement(
-	ctx context.Context,
-	space string,
-	thread domainthread.ID,
-) (
-	at domainfolder.Placement,
-	found bool,
-	err error,
-) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return domainfolder.Placement{}, false, err
+func agentRoles(
+	writer *command.Writer,
+	look store.Lookup,
+	roots Roots,
+) agent.Agent {
+	return agent.Agent{
+		Placement: agent.NewPlacement(writer, look),
+		Tree:      agent.NewTree(look),
+		Roots:     agent.NewRoots(roots),
+		Folders:   agent.NewFolders(look),
+		Owned:     agent.NewOwned(look),
 	}
-	at, found = held.Tree.Placement(thread)
-	return at, found, nil
 }
 
-func (r *Repository) Placements(
-	ctx context.Context,
-	space string,
-	ids []domainthread.ID,
-) (
-	map[domainthread.ID]domainfolder.Placement,
-	error,
-) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return nil, err
+func extensionRoles(
+	writer *command.Writer,
+	reads *query.Reads,
+	look store.Lookup,
+) extension.Extension {
+	return extension.Extension{
+		Folders:     extension.NewFolders(writer, look),
+		Paths:       extension.NewPaths(writer, reads),
+		Ignore:      extension.NewIgnore(writer, look),
+		Icons:       extension.NewIcons(writer),
+		Allocations: extension.NewAllocations(look),
 	}
-	return place.PlacementsOf(held.Tree, ids), nil
-}
-
-func (r *Repository) FolderByPath(
-	ctx context.Context,
-	space string,
-	path string,
-) (
-	found domainfolder.Folder,
-	ok bool,
-	err error,
-) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return domainfolder.Folder{}, false, err
-	}
-	found, ok = place.FolderByPath(held.Tree, path)
-	return found, ok, nil
-}
-
-func (r *Repository) Folder(
-	ctx context.Context,
-	space string,
-	id string,
-) (
-	found domainfolder.Folder,
-	ok bool,
-	err error,
-) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return domainfolder.Folder{}, false, err
-	}
-	found, ok = held.Tree.Folder(id)
-	return found, ok, nil
-}
-
-func (r *Repository) NearestOwned(
-	ctx context.Context,
-	space string,
-	from string,
-) (
-	nearest domainfolder.Folder,
-	found bool,
-	err error,
-) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return domainfolder.Folder{}, false, err
-	}
-	nearest, found = place.NearestOwnedFolder(held.Tree, from)
-	return nearest, found, nil
-}
-
-func (r *Repository) RowsWithoutThread(
-	ctx context.Context,
-	space string,
-	known []domainthread.ID,
-) (
-	[]domainthread.ID,
-	error,
-) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return nil, err
-	}
-	return place.RowsWithoutThread(held.Tree, known), nil
-}
-
-func (r *Repository) Allocated(
-	ctx context.Context,
-	space string,
-	extension string,
-	path string,
-) (
-	bool,
-	error,
-) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return false, err
-	}
-	return alloc.Allocated(&ledger.Aggregate{Allocations: held.Allocations}, extension, path), nil
-}
-
-func (r *Repository) IgnorePatterns(
-	ctx context.Context,
-	space string,
-) (
-	map[string][]string,
-	error,
-) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return nil, err
-	}
-	return held.Ignore, nil
-}
-
-func (r *Repository) Icon(
-	ctx context.Context,
-	space string,
-	id string,
-) (
-	image []byte,
-	err error,
-) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return nil, fmt.Errorf("folder: icon %s: %w", id, err)
-	}
-	stored, found := held.Tree.Folder(id)
-	if !found {
-		return nil, fmt.Errorf("folder: icon %s: %w", id, problem.ErrNotFound)
-	}
-	digest, hasImage := record.ImageDigest(stored.Style.Icon)
-	if !hasImage {
-		return nil, fmt.Errorf("folder: icon %s: no image: %w", id, problem.ErrNotFound)
-	}
-	image, err = r.blobs.Get(blob.RefPrefix + digest)
-	if errors.Is(err, blob.ErrNotFound) {
-		return nil, fmt.Errorf("folder: icon %s: %w", id, problem.ErrNotFound)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("folder: icon %s: %w", id, err)
-	}
-	return image, nil
 }

@@ -6,13 +6,8 @@ import (
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 
-	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	foldermigrate "github.com/char2cs/crowbar/api/internal/app/repository/folder/migrate"
-	operationimporter "github.com/char2cs/crowbar/api/internal/app/repository/operation/importer"
-	"github.com/char2cs/crowbar/api/internal/app/repository/space/importer"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
 const handoffOwner = domainextension.ID("git")
@@ -59,22 +54,16 @@ func importArgs(
 	args migration.ImplArgs,
 	err error,
 ) {
-	spaces, err := importer.New(in.adapters.Store(adapter.Space))
-	if err != nil {
-		return args, err
-	}
-	operations, err := operationimporter.New(ctx, in.adapters.Store(adapter.Operation))
-	if err != nil {
-		return args, fmt.Errorf("operation importer: %w", err)
-	}
-	folders := migrateFolders{folders: foldermigrate.NewImporter(in.repos.Folder), owners: in.agent.Importer()}
+	importFolder := in.repos.Folder.Migration.Import
+	importOperation := in.repos.Operation.Importer.Import
+	folders := migrateFolders{importFolder: importFolder, owners: in.agent.Importer()}
 	return migration.ImplArgs{
-		Spaces:    migrateSpaces{spaces: spaces, folders: foldermigrate.NewImporter(in.repos.Folder)},
+		Spaces:    migrateSpaces{importSpace: in.repos.Space.Importer.Import, importFolder: importFolder},
 		Folders:   folders,
 		Threads:   migrateThreads{threads: in.agent.Importer()},
-		Pending:   migratePending{migrateFolders: folders, operations: operations},
-		Drop:      migrateDrop{operations: operations},
-		Handoff:   extension.NewHandoff(in.stores, handoffOwner),
+		Pending:   migratePending{migrateFolders: folders, importOperation: importOperation},
+		Drop:      migrateDrop{importOperation: importOperation},
+		Handoff:   in.stores.Handoff(handoffOwner),
 		Terminals: migrateTerminals{sessions: in.sessions},
 		Moves:     migrateMoves{threads: in.agent.Threads()},
 		Clock:     e.clock,

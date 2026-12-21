@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func TestMoveFolder_RunEffectCallsOnlyTheThenAction(t *testing.T) {
@@ -52,7 +52,7 @@ func TestMoveFolder_RunEffectCallsOnlyTheThenAction(t *testing.T) {
 			assert.Equal(t, origin.User(), call.origin)
 			assert.Equal(t, spaceID, call.call.SpaceID)
 			assert.Equal(t, "wt", call.call.FolderID)
-			assert.Equal(t, extension.FolderKey("wt:/w"), call.call.FolderKey)
+			assert.Equal(t, shape.FolderKey("wt:/w"), call.call.FolderKey)
 			assert.Equal(t, tc.wantValues, mustJSON(t, call.values))
 			assert.Equal(t, tc.wantTrace, w.repo.trace)
 		})
@@ -85,14 +85,14 @@ func TestMoveFolder_OrderIsWrittenOnlyAfterTheActionReturnsOk(t *testing.T) {
 func TestMoveFolder_RefusalNamesTheExtension(t *testing.T) {
 	tests := []struct {
 		name      string
-		rules     []extension.ConstraintRule
+		rules     []shape.ConstraintRule
 		actionErr error
 		wantText  string
 		wantCalls int
 	}{
 		{
 			"deny effect",
-			[]extension.ConstraintRule{{On: "move", Effect: "deny", Reason: lockReason}},
+			[]shape.ConstraintRule{{On: "move", Effect: "deny", Reason: lockReason}},
 			nil,
 			"git: " + lockReason,
 			0,

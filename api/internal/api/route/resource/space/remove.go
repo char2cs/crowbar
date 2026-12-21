@@ -8,8 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
-	spaceremove "github.com/char2cs/crowbar/api/internal/app/usecase/space/remove"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/reading"
+	spaceremove "github.com/char2cs/crowbar/api/internal/app/usecase/space/removal"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -18,7 +18,7 @@ const spaceDeleteKind domainoperation.Kind = "space.delete"
 
 func remove(
 	remover spaceremove.Remover,
-	deletions read.Deletions,
+	deletions reading.Deletions,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -40,7 +40,7 @@ func remove(
 
 func deletionOf(
 	ctx context.Context,
-	deletions read.Deletions,
+	deletions reading.Deletions,
 	id string,
 ) (
 	op domainoperation.Operation,

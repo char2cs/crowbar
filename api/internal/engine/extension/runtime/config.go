@@ -3,12 +3,7 @@ package runtime
 import (
 	"io"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/wacogo"
-)
-
-const (
-	GlobalMemoryBudget    = wacogo.GlobalMemoryBudget
-	DefaultInstanceMemory = wacogo.DefaultInstanceMemory
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 )
 
 type Config struct {
@@ -16,7 +11,7 @@ type Config struct {
 	Version        string
 	MemoryBudget   uint64
 	InstanceMemory uint64
-	Limits         Limits
-	Clock          Clock
+	Limits         budget.Limits
+	Clock          budget.Clock
 	Log            io.Writer
 }

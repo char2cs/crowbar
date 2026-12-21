@@ -15,7 +15,7 @@ const eventPrefix = "folder."
 
 var ErrUnchanged = errors.New("folder: edit leaves the tree unchanged")
 
-type TreeEdit struct {
+type Edit struct {
 	Space string
 	Name  string
 	Apply func(
@@ -26,19 +26,19 @@ type TreeEdit struct {
 	)
 }
 
-func (e TreeEdit) AggregateID() string {
+func (e Edit) AggregateID() string {
 	return e.Space
 }
 
-func (e TreeEdit) EventName() string {
+func (e Edit) EventName() string {
 	return eventPrefix + e.Name + "." + e.Space
 }
 
-func (e TreeEdit) ShouldSnapshot() bool {
+func (e Edit) ShouldSnapshot() bool {
 	return true
 }
 
-func (e TreeEdit) Validate(
+func (e Edit) Validate(
 	current *ledger.Aggregate,
 ) error {
 	if e.Space == "" {
@@ -48,7 +48,7 @@ func (e TreeEdit) Validate(
 	return err
 }
 
-func (e TreeEdit) EmitEvent(
+func (e Edit) EmitEvent(
 	current *ledger.Aggregate,
 ) ledger.Aggregate {
 	base := e.base(current)
@@ -59,7 +59,7 @@ func (e TreeEdit) EmitEvent(
 	return edited
 }
 
-func (e TreeEdit) base(
+func (e Edit) base(
 	current *ledger.Aggregate,
 ) ledger.Aggregate {
 	if current == nil {
@@ -68,7 +68,7 @@ func (e TreeEdit) base(
 	return *current
 }
 
-func (e TreeEdit) edited(
+func (e Edit) edited(
 	aggregate ledger.Aggregate,
 ) (
 	ledger.Aggregate,

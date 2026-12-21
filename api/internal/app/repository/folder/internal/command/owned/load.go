@@ -64,7 +64,7 @@ func WithoutIgnore(
 	return kept
 }
 
-func OwnedByID(
+func ByID(
 	tree domaintree.Tree,
 	owner folder.Owner,
 	id string,

@@ -10,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/permission"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
-	folderagent "github.com/char2cs/crowbar/api/internal/app/repository/folder/agent"
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/core/config"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
@@ -96,8 +95,8 @@ func agentCore(
 		Emitter:          in.bus,
 		ThreadOffset:     in.bus,
 		FooterDeclarer:   in.registry,
-		Operations:       in.repos.AgentOps,
-		ParkedOperations: in.repos.AgentOps,
+		Operations:       in.repos.Operation.Agent,
+		ParkedOperations: in.repos.Operation.Agent,
 		Terminal:         in.bench.Terminal,
 		TerminalScreen:   in.bench.Terminal,
 		Paths:            paths.NewThreadDirs(),
@@ -120,14 +119,13 @@ func agentFolders(
 	in layers,
 	ports *agent.Ports,
 ) {
-	repo := in.repos.Folder
-	placement := folderagent.NewPlacement(repo)
-	ports.Placement = placement
-	ports.PlacementOwner = placement
-	ports.PlacementTree = folderagent.NewTree(repo)
-	ports.PlacementFolders = folderagent.NewRoots(in.repos.SpaceReader)
-	ports.ThreadFolders = folderagent.NewFolders(repo)
-	ports.OwnedFolders = folderagent.NewOwned(repo)
+	roles := in.repos.Folder.Agent
+	ports.Placement = roles.Placement
+	ports.PlacementOwner = roles.Placement
+	ports.PlacementTree = roles.Tree
+	ports.PlacementFolders = roles.Roots
+	ports.ThreadFolders = roles.Folders
+	ports.OwnedFolders = roles.Owned
 }
 
 func agentLedger(

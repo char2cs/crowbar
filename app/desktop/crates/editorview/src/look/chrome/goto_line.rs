@@ -8,8 +8,6 @@ use gpui::{
 use gpui_kit::component::input::{EditorState, RangeDecorationCollection};
 use ui::{Surface, TextInput, TextInputEvent, TextInputStyle, Theme, shadow};
 
-mod preview;
-
 const PREFIX: &str = ":";
 
 type ViewBefore = (Range<usize>, Point<Pixels>);
@@ -27,12 +25,12 @@ const TOP: f32 = 8.0;
 const SHADOW_ALPHA: f32 = 0.36;
 
 pub(crate) struct GotoLine {
-    editor: Entity<EditorState>,
+    pub(super) editor: Entity<EditorState>,
     input: Entity<TextInput>,
     shown: bool,
     before: Option<ViewBefore>,
     width: Pixels,
-    highlight: RangeDecorationCollection,
+    pub(super) highlight: RangeDecorationCollection,
     _subscription: Subscription,
 }
 
@@ -76,7 +74,7 @@ impl GotoLine {
         cx.notify();
     }
 
-    fn target(
+    pub(super) fn target(
         &self,
         cx: &Context<'_, Self>,
     ) -> GotoTarget {
@@ -109,7 +107,7 @@ impl GotoLine {
         };
         self.editor.update(cx, |state, cx| {
             state.set_selected_range(offset..offset, cx);
-            crate::view::editor_view::widget::reveal::centring::reveal_centered(state, offset, cx);
+            crate::view::editor_view::widget::centring::reveal_centered(state, offset, cx);
         });
         self.hide(window, cx);
     }

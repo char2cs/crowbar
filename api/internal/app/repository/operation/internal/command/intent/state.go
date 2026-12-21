@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -43,4 +43,22 @@ func saving(
 		op.RetryState = append(json.RawMessage(nil), state...)
 		return tx.Touched(op, now), nil
 	}
+}
+
+func ReadState(
+	ctx context.Context,
+	ops store.Operations,
+	id string,
+) (
+	state json.RawMessage,
+	err error,
+) {
+	found, err := ops.ByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if found == nil {
+		return nil, problem.New(problem.NotFound, "no operation "+id)
+	}
+	return found.RetryState, nil
 }

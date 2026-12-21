@@ -1,0 +1,151 @@
+package declaration_test
+
+import (
+	"context"
+	"encoding/json"
+	"maps"
+	"slices"
+	"sync"
+	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
+	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+)
+
+const demoID extension.ID = "demo"
+
+type memory[T any, K comparable] struct {
+	mu    sync.Mutex
+	items map[K]T
+	key   func(T) K
+}
+
+func newMemory[T any, K comparable](
+	key func(T) K,
+) *memory[T, K] {
+	return &memory[T, K]{items: map[K]T{}, key: key}
+}
+
+func (m *memory[T, K]) FindByKey(
+	_ context.Context,
+	id K,
+) (
+	*T,
+	error,
+) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	item, found := m.items[id]
+	if !found {
+		return nil, nil
+	}
+	return &item, nil
+}
+
+func (m *memory[T, K]) FindAll(
+	_ context.Context,
+) (
+	[]T,
+	error,
+) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.Collect(maps.Values(m.items)), nil
+}
+
+func (m *memory[T, K]) Save(
+	_ context.Context,
+	item T,
+) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.items[m.key(item)] = item
+	return nil
+}
+
+func (m *memory[T, K]) Delete(
+	_ context.Context,
+	id K,
+) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.items, id)
+	return nil
+}
+
+func (m *memory[T, K]) Atomically(
+	_ context.Context,
+	fn func(tx portstore.Tx[T, K]) error,
+) error {
+	return fn(memoryTx[T, K]{m})
+}
+
+type memoryTx[T any, K comparable] struct {
+	*memory[T, K]
+}
+
+func (memoryTx[T, K]) Native() any { return nil }
+
+type emitter struct{}
+
+func (emitter) Emit(
+	_ context.Context,
+	_ any,
+	_ event.Fact,
+) error {
+	return nil
+}
+
+func declaredRegistry(
+	t *testing.T,
+) (
+	reg *registry.Registry,
+) {
+	t.Helper()
+	reg = registry.New(
+		newMemory(func(item registry.Record) extension.ID { return item.ID }),
+		newMemory(func(item registry.Book) extension.ID { return item.Extension }),
+		emitter{},
+	)
+	var entry registry.Entry
+	require.NoError(t, json.Unmarshal([]byte(`{"Contributions":{"Views":[{"ID":"side","Entry":"ui/index.html","For":"folder"}]}}`), &entry))
+	require.NoError(t, reg.Install(t.Context(), registry.Candidate{ID: demoID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
+	require.NoError(t, reg.Declare(registry.Offer{
+		ID:    demoID,
+		Entry: entry,
+		Emits: []registry.Event{{Name: "demo.changed", Schema: []byte(`{"type":"object"}`)}},
+	}))
+	return reg
+}
+
+func TestDeclared(t *testing.T) {
+	tests := []struct {
+		name       string
+		owner      extension.ID
+		panel      string
+		event      string
+		wantPanel  bool
+		wantSchema bool
+	}{
+		{"what the package declares", demoID, "side", "demo.changed", true, true},
+		{"a panel and an event nobody declared", demoID, "other", "demo.other", false, false},
+		{"an extension that is not installed", "absent", "side", "absent.changed", false, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			declared := declaration.Declared{Registry: declaredRegistry(t)}
+
+			schema, hasSchema := declared.Schema(tt.owner, tt.event)
+
+			require.Equal(t, tt.wantPanel, declared.Owns(tt.owner, tt.panel))
+			require.Equal(t, tt.wantSchema, hasSchema)
+			require.Equal(t, tt.wantSchema, len(schema) > 0)
+		})
+	}
+}

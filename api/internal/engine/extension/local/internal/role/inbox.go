@@ -1,0 +1,20 @@
+package role
+
+import (
+	"context"
+)
+
+type Inbox interface {
+	Pending(
+		ctx context.Context,
+	) (
+		entries []Entry,
+		err error,
+	)
+	Discard(
+		path string,
+	) error
+	Quarantine(
+		path string,
+	) error
+}

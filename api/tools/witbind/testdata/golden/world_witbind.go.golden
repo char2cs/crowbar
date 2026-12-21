@@ -8,133 +8,154 @@ import (
 
 	"github.com/partite-ai/wacogo"
 	"github.com/partite-ai/wacogo/host"
+
+	"example.com/bindings/calls"
+	"example.com/bindings/constraints"
+	"example.com/bindings/decorations"
+	"example.com/bindings/events"
+	"example.com/bindings/folders"
+	"example.com/bindings/fs"
+	"example.com/bindings/interop"
+	"example.com/bindings/log"
+	"example.com/bindings/migration"
+	"example.com/bindings/net"
+	"example.com/bindings/operations"
+	"example.com/bindings/process"
+	"example.com/bindings/random"
+	"example.com/bindings/secret"
+	"example.com/bindings/settings"
+	"example.com/bindings/spaces"
+	"example.com/bindings/storage"
+	"example.com/bindings/threads"
+	"example.com/bindings/types"
+	"example.com/bindings/wallclock"
 )
 
 type Imports struct {
-	WallClock   WallClock
-	Random      Random
-	Calls       Calls
-	Constraints Constraints
-	Decorations Decorations
-	Events      Events
-	Folders     Folders
-	Fs          Fs
-	Interop     Interop
-	Log         Log
-	Migration   Migration
-	Net         Net
-	Operations  Operations
-	Process     Process
-	Secret      Secret
-	Settings    Settings
-	Spaces      Spaces
-	Storage     Storage
-	Threads     Threads
+	WallClock   wallclock.Host
+	Random      random.Host
+	Calls       calls.Host
+	Constraints constraints.Host
+	Decorations decorations.Host
+	Events      events.Host
+	Folders     folders.Host
+	Fs          fs.Host
+	Interop     interop.Host
+	Log         log.Host
+	Migration   migration.Host
+	Net         net.Host
+	Operations  operations.Host
+	Process     process.Host
+	Secret      secret.Host
+	Settings    settings.Host
+	Spaces      spaces.Host
+	Storage     storage.Host
+	Threads     threads.Host
 }
 
 type Bindings struct {
-	wallClock   *WallClockBinding
-	random      *RandomBinding
-	types       *TypesBinding
-	calls       *CallsBinding
-	constraints *ConstraintsBinding
-	decorations *DecorationsBinding
-	events      *EventsBinding
-	folders     *FoldersBinding
-	fs          *FsBinding
-	interop     *InteropBinding
-	log         *LogBinding
-	migration   *MigrationBinding
-	net         *NetBinding
-	operations  *OperationsBinding
-	process     *ProcessBinding
-	secret      *SecretBinding
-	settings    *SettingsBinding
-	spaces      *SpacesBinding
-	storage     *StorageBinding
-	threads     *ThreadsBinding
+	wallClock   *wallclock.Binding
+	random      *random.Binding
+	types       *types.Binding
+	calls       *calls.Binding
+	constraints *constraints.Binding
+	decorations *decorations.Binding
+	events      *events.Binding
+	folders     *folders.Binding
+	fs          *fs.Binding
+	interop     *interop.Binding
+	log         *log.Binding
+	migration   *migration.Binding
+	net         *net.Binding
+	operations  *operations.Binding
+	process     *process.Binding
+	secret      *secret.Binding
+	settings    *settings.Binding
+	spaces      *spaces.Binding
+	storage     *storage.Binding
+	threads     *threads.Binding
 }
 
 func NewBindings(ctx context.Context, engine *wacogo.Engine) (*Bindings, error) {
 	bindings := &Bindings{}
 	var err error
-	if bindings.wallClock, err = NewWallClockBinding(ctx, engine); err != nil {
+	if bindings.wallClock, err = wallclock.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.random, err = NewRandomBinding(ctx, engine); err != nil {
+	if bindings.random, err = random.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.types, err = NewTypesBinding(ctx, engine); err != nil {
+	if bindings.types, err = types.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.calls, err = NewCallsBinding(ctx, engine); err != nil {
+	if bindings.calls, err = calls.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.constraints, err = NewConstraintsBinding(ctx, engine); err != nil {
+	if bindings.constraints, err = constraints.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.decorations, err = NewDecorationsBinding(ctx, engine); err != nil {
+	if bindings.decorations, err = decorations.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.events, err = NewEventsBinding(ctx, engine); err != nil {
+	if bindings.events, err = events.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.folders, err = NewFoldersBinding(ctx, engine); err != nil {
+	if bindings.folders, err = folders.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.fs, err = NewFsBinding(ctx, engine); err != nil {
+	if bindings.fs, err = fs.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.interop, err = NewInteropBinding(ctx, engine); err != nil {
+	if bindings.interop, err = interop.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.log, err = NewLogBinding(ctx, engine); err != nil {
+	if bindings.log, err = log.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.migration, err = NewMigrationBinding(ctx, engine); err != nil {
+	if bindings.migration, err = migration.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.net, err = NewNetBinding(ctx, engine); err != nil {
+	if bindings.net, err = net.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.operations, err = NewOperationsBinding(ctx, engine); err != nil {
+	if bindings.operations, err = operations.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.process, err = NewProcessBinding(ctx, engine); err != nil {
+	if bindings.process, err = process.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.secret, err = NewSecretBinding(ctx, engine); err != nil {
+	if bindings.secret, err = secret.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.settings, err = NewSettingsBinding(ctx, engine); err != nil {
+	if bindings.settings, err = settings.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.spaces, err = NewSpacesBinding(ctx, engine); err != nil {
+	if bindings.spaces, err = spaces.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.storage, err = NewStorageBinding(ctx, engine); err != nil {
+	if bindings.storage, err = storage.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
-	if bindings.threads, err = NewThreadsBinding(ctx, engine); err != nil {
+	if bindings.threads, err = threads.NewBinding(ctx, engine); err != nil {
 		_ = bindings.Close(ctx)
 		return nil, err
 	}
@@ -211,102 +232,102 @@ func (b *Bindings) Link(ctx context.Context, imports Imports) (*Linked, error) {
 	var inst *host.ComponentInstance
 	var err error
 	inst, err = b.wallClock.Instantiate(ctx, imports.WallClock)
-	if err = linked.add(WallClockID, inst, err); err != nil {
+	if err = linked.add(wallclock.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.random.Instantiate(ctx, imports.Random)
-	if err = linked.add(RandomID, inst, err); err != nil {
+	if err = linked.add(random.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.types.Instantiate(ctx)
-	if err = linked.add(TypesID, inst, err); err != nil {
+	if err = linked.add(types.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.calls.Instantiate(ctx, imports.Calls)
-	if err = linked.add(CallsID, inst, err); err != nil {
+	if err = linked.add(calls.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.constraints.Instantiate(ctx, imports.Constraints)
-	if err = linked.add(ConstraintsID, inst, err); err != nil {
+	if err = linked.add(constraints.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.decorations.Instantiate(ctx, imports.Decorations)
-	if err = linked.add(DecorationsID, inst, err); err != nil {
+	if err = linked.add(decorations.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.events.Instantiate(ctx, imports.Events)
-	if err = linked.add(EventsID, inst, err); err != nil {
+	if err = linked.add(events.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.folders.Instantiate(ctx, imports.Folders)
-	if err = linked.add(FoldersID, inst, err); err != nil {
+	if err = linked.add(folders.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.fs.Instantiate(ctx, imports.Fs)
-	if err = linked.add(FsID, inst, err); err != nil {
+	if err = linked.add(fs.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.interop.Instantiate(ctx, imports.Interop)
-	if err = linked.add(InteropID, inst, err); err != nil {
+	if err = linked.add(interop.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.log.Instantiate(ctx, imports.Log)
-	if err = linked.add(LogID, inst, err); err != nil {
+	if err = linked.add(log.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.migration.Instantiate(ctx, imports.Migration)
-	if err = linked.add(MigrationID, inst, err); err != nil {
+	if err = linked.add(migration.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.net.Instantiate(ctx, imports.Net)
-	if err = linked.add(NetID, inst, err); err != nil {
+	if err = linked.add(net.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.operations.Instantiate(ctx, imports.Operations)
-	if err = linked.add(OperationsID, inst, err); err != nil {
+	if err = linked.add(operations.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.process.Instantiate(ctx, imports.Process)
-	if err = linked.add(ProcessID, inst, err); err != nil {
+	if err = linked.add(process.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.secret.Instantiate(ctx, imports.Secret)
-	if err = linked.add(SecretID, inst, err); err != nil {
+	if err = linked.add(secret.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.settings.Instantiate(ctx, imports.Settings)
-	if err = linked.add(SettingsID, inst, err); err != nil {
+	if err = linked.add(settings.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.spaces.Instantiate(ctx, imports.Spaces)
-	if err = linked.add(SpacesID, inst, err); err != nil {
+	if err = linked.add(spaces.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.storage.Instantiate(ctx, imports.Storage)
-	if err = linked.add(StorageID, inst, err); err != nil {
+	if err = linked.add(storage.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}
 	inst, err = b.threads.Instantiate(ctx, imports.Threads)
-	if err = linked.add(ThreadsID, inst, err); err != nil {
+	if err = linked.add(threads.ID, inst, err); err != nil {
 		_ = linked.Close(ctx)
 		return nil, err
 	}

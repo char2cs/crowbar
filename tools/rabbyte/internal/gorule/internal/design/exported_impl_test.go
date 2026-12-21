@@ -18,6 +18,10 @@ func TestExportedImpl(t *testing.T) {
 		ruletest.Body("interface without methods", "type Any interface{}\n\ntype Memory struct{}\n"),
 		ruletest.Body("exported interface alias is not a struct", store+"type Memory interface{ Get() string }\n"),
 		{
+			Name:  "tests tree struct is ignored",
+			Files: map[string]string{"api/tests/a.go": "package p\n\n" + store + "type Fake struct{}\n\nfunc (f Fake) Get() string { return \"\" }\n"},
+		},
+		{
 			Name:  "test file struct is ignored",
 			Files: map[string]string{"a.go": "package p\n\n" + store, "a_test.go": "package p\n\ntype Fake struct{}\n\nfunc (f Fake) Get() string { return \"\" }\n"},
 		},

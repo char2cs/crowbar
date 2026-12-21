@@ -10,32 +10,32 @@ import (
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
-type DetachDeleteEmpty struct {
+type DeleteEmpty struct {
 	Space   string
 	Owner   folder.Owner
 	Working threadview.Working
 }
 
-func (c DetachDeleteEmpty) AggregateID() string {
+func (c DeleteEmpty) AggregateID() string {
 	return c.Space
 }
 
-func (c DetachDeleteEmpty) EventName() string {
+func (c DeleteEmpty) EventName() string {
 	return "folder.empty-deleted." + c.Space
 }
 
-func (c DetachDeleteEmpty) ShouldSnapshot() bool {
+func (c DeleteEmpty) ShouldSnapshot() bool {
 	return true
 }
 
-func (c DetachDeleteEmpty) Validate(
+func (c DeleteEmpty) Validate(
 	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
-func (c DetachDeleteEmpty) EmitEvent(
+func (c DeleteEmpty) EmitEvent(
 	current *ledger.Aggregate,
 ) ledger.Aggregate {
 	next, err := c.next(current)
@@ -45,7 +45,7 @@ func (c DetachDeleteEmpty) EmitEvent(
 	return next
 }
 
-func (c DetachDeleteEmpty) next(
+func (c DeleteEmpty) next(
 	current *ledger.Aggregate,
 ) (
 	next ledger.Aggregate,
@@ -65,7 +65,7 @@ func (c DetachDeleteEmpty) next(
 	return aggregate.WithTree(swept), nil
 }
 
-func (c DetachDeleteEmpty) sweep(
+func (c DeleteEmpty) sweep(
 	tree domaintree.Tree,
 ) (
 	swept domaintree.Tree,
@@ -83,7 +83,7 @@ func (c DetachDeleteEmpty) sweep(
 	}
 }
 
-func (c DetachDeleteEmpty) emptyLeaf(
+func (c DeleteEmpty) emptyLeaf(
 	tree domaintree.Tree,
 ) (
 	id string,

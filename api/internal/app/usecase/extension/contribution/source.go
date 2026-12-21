@@ -1,12 +1,12 @@
 package contribution
 
 import (
-	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type Source interface {
 	Contributions() registry.Snapshot
 	Catalogue() registry.Catalogue
-	SafeMode() engine.SafeMode
+	SafeMode() shape.SafeMode
 }

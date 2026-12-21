@@ -2,26 +2,26 @@ package delivery
 
 import (
 	"context"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type DeliverExtensions interface {
 	Event(
 		ctx context.Context,
-		id domainextension.ID,
+		id extension.ID,
 		eventID string,
 		name string,
 		payload string,
-		call extension.CallContext,
+		call shape.CallContext,
 	) error
 	Signal(
 		ctx context.Context,
-		id domainextension.ID,
+		id extension.ID,
 		name string,
 		target string,
 		payload string,
-		call extension.CallContext,
+		call shape.CallContext,
 	) error
 }
