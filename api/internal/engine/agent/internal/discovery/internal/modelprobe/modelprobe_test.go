@@ -40,6 +40,13 @@ func (f *recordingFetcher) Fetch(
 	return nil, assert.AnError
 }
 
+func selectNothing(
+	[]any,
+	string,
+) []any {
+	return nil
+}
+
 func TestNewProber_RoutesEachCallToItsRole(t *testing.T) {
 	exec := &recordingExecutor{}
 	fetcher := &recordingFetcher{}
