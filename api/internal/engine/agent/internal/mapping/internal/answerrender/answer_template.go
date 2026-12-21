@@ -8,8 +8,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapvalue"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
@@ -22,7 +20,7 @@ const (
 	nullJSON        = "null"
 )
 
-func (r Renderer) replacer(
+func (r *rendering) replacer(
 	event descriptor.AnswerEventSpec,
 	canonical string,
 	raw []byte,
@@ -39,7 +37,7 @@ func (r Renderer) replacer(
 	)
 }
 
-func (r Renderer) pickedSuggestions(
+func (r *rendering) pickedSuggestions(
 	canonical string,
 	raw []byte,
 	picked []string,
@@ -53,7 +51,7 @@ func (r Renderer) pickedSuggestions(
 	if nothingToOffer || json.Unmarshal(raw, &decoded) != nil {
 		return out
 	}
-	offered := mapvalue.EventSuggestions(r.descriptor, canonical, decoded)
+	offered := r.suggestions(canonical, decoded)
 	for _, id := range picked {
 		index, ok := choice.SuggestionIndex(id)
 		if ok && index < len(offered) {
@@ -63,7 +61,7 @@ func (r Renderer) pickedSuggestions(
 	return out
 }
 
-func (r Renderer) toolInput(
+func (r *rendering) toolInput(
 	event descriptor.AnswerEventSpec,
 	canonical string,
 	raw []byte,
@@ -76,7 +74,7 @@ func (r Renderer) toolInput(
 	return encode(merged, emptyObjectJSON)
 }
 
-func (r Renderer) declaredToolInput(
+func (r *rendering) declaredToolInput(
 	canonical string,
 	raw []byte,
 ) map[string]any {
@@ -88,7 +86,7 @@ func (r Renderer) declaredToolInput(
 	if json.Unmarshal(raw, &decoded) != nil {
 		return map[string]any{}
 	}
-	sub := mapvalue.Object(decoded, fields[toolInputField])
+	sub := r.reader.Over(decoded).Object(fields[toolInputField])
 	if sub == nil {
 		return map[string]any{}
 	}

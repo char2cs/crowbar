@@ -3,10 +3,6 @@ package mapexpr_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapfield"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/telemetrymap"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
@@ -22,13 +18,13 @@ const mcpName = `^mcp__.+?__(?P<v>.+)$`
 func TestPattern_KeepsGroupVAndFallsThroughWhenItDoesNotMatch(t *testing.T) {
 	paths := exprOf(t, "{first_present: ["+patternExpr("name", mcpName)+", other]}")
 
-	if got := mapfield.String(map[string]any{"name": "mcp__echo__shout", "other": "kept"}, paths); got != "shout" {
+	if got := payloadOf(map[string]any{"name": "mcp__echo__shout", "other": "kept"}).String(paths); got != "shout" {
 		t.Fatalf("got %q, want the group", got)
 	}
-	if got := mapfield.String(map[string]any{"name": "Bash", "other": "kept"}, paths); got != "kept" {
+	if got := payloadOf(map[string]any{"name": "Bash", "other": "kept"}).String(paths); got != "kept" {
 		t.Fatalf("got %q, want the next branch: a pattern that does not match is absent", got)
 	}
-	if mapfield.Present(map[string]any{"name": 7}, exprOf(t, patternExpr("name", mcpName))) {
+	if payloadOf(map[string]any{"name": 7}).Present(exprOf(t, patternExpr("name", mcpName))) {
 		t.Fatal("a value that is no string must be absent")
 	}
 }
@@ -45,7 +41,7 @@ func TestPattern_ReadsWithoutCompiling(t *testing.T) {
 	paths := exprOf(t, patternExpr("name", mcpName))
 	doc := map[string]any{"name": "Bash"}
 
-	allocs := testing.AllocsPerRun(100, func() { mapfield.String(doc, paths) })
+	allocs := testing.AllocsPerRun(100, func() { payloadOf(doc).String(paths) })
 
 	if allocs > 20 {
 		t.Fatalf("a pattern read made %.0f allocations; the regexp must be compiled once, at build", allocs)
@@ -69,9 +65,7 @@ func patternRead(
 	return func(b *testing.B) {
 		b.ReportAllocs()
 		for range b.N {
-			_ = mapfield.String(doc, paths)
+			_ = payloadOf(doc).String(paths)
 		}
 	}
 }
-
-var _ capability.CapabilitiesChannels = telemetrymap.SurfaceTelemetry(telemetrymap.TelemetryOnSurface)
