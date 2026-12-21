@@ -14,7 +14,7 @@ func TestConstraintsRejectCorruptRecord(t *testing.T) {
 	require.NoError(t, records.Save(context.Background(), constraint.Record{Extension: "git", Folders: []byte("{")}))
 	store := constraint.New(records)
 
-	_, err := store.Constraints(context.Background(), "git", "f1")
+	_, err := store.Reading.Constraints(context.Background(), "git", "f1")
 
 	require.ErrorContains(t, err, "constraint: decode git")
 }

@@ -25,9 +25,9 @@ func TestWriteKeysAreDistinctPerCallImportAndOrdinal(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
 			store := idempotency.New(newMemoryRecords(), newFakeClock())
-			require.NoError(t, store.Remember(ctx, stored, []byte("a"), []byte("r")))
+			require.NoError(t, store.Ledger.Remember(ctx, stored, []byte("a"), []byte("r")))
 
-			_, found, err := store.Replay(ctx, tt.probe, []byte("a"))
+			_, found, err := store.Ledger.Replay(ctx, tt.probe, []byte("a"))
 
 			require.NoError(t, err)
 			require.Equal(t, tt.found, found)

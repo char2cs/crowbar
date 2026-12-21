@@ -177,7 +177,7 @@ func TestCover_CoversPath(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			reg := tt.build(t, tt.capability)
 
-			got := supplier.Cover{Grants: reg.Grants(), Spaces: tt.spaces}.CoversPath(t.Context(), demoID, tt.path)
+			got := supplier.NewCover(reg.Grants(), tt.spaces).CoversPath(t.Context(), demoID, tt.path)
 
 			require.Equal(t, tt.want, got)
 		})

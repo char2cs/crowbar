@@ -71,9 +71,9 @@ func (e *engine) Disable(
 	e.continuations.Closer.Disable(id, name)
 	return errors.Join(
 		drained,
-		e.operations.End(ctx, id, name),
-		e.decorations.DeleteExtension(ctx, id),
-		e.constraints.DropExtension(ctx, id.String()),
+		e.operations.Ending.End(ctx, id, name),
+		e.decorations.Removing.DeleteExtension(ctx, id),
+		e.constraints.Dropping.DropExtension(ctx, id.String()),
 		e.ignores.Clear(ctx, id),
 	)
 }
@@ -280,7 +280,7 @@ func (e *engine) Status(
 		LastLimit:    string(crash.LastLimit),
 	}
 	status.P50, status.P95 = e.containment.Status.Latency(id)
-	status.Instances, status.Memory = e.hosts.Usage(id)
+	status.Instances, status.Memory = e.hosts.Serving.Usage(id)
 	return status, nil
 }
 
@@ -296,8 +296,8 @@ func (e *engine) importPorts(
 		Threads:     threadImports(ports),
 		Operations:  operationImports(ports, e.operations),
 		Storage:     ports.Storage,
-		Constraints: constrainthost.ConstraintsPorts{Store: e.constraints, Cover: cover},
-		Decorations: decorationhost.DecorationsPorts{Store: e.decorations, Cover: cover, Panels: declared},
+		Constraints: constrainthost.ConstraintsPorts{Store: e.constraints.Editing, Cover: cover},
+		Decorations: decorationhost.DecorationsPorts{Store: e.decorations.Items, Cover: cover, Panels: declared},
 		Broker:      ports.Broker,
 		Random:      rand.Reader,
 		Logger:      ports.Logger,
@@ -311,7 +311,7 @@ func (e *engine) importPorts(
 		Opener:      e.continuations.Waiter,
 		Settler:     e.continuations.Settler,
 		Grants:      ports.Registry.Grants(),
-		Leases:      e.hosts,
+		Leases:      e.hosts.Leases,
 		Allocations: ports.Folders.Allocated,
 		Templates:   ports.Registry,
 		Directory:   ports.Registry,
@@ -333,7 +333,7 @@ func folderImports(
 		Spaces:      ports.Spaces,
 		Paths:       ownership.NewPaths(),
 		Allocations: ports.Folders.Allocations,
-		Grants:      supplier.Cover{Grants: ports.Registry.Grants(), Spaces: ports.Spaces},
+		Grants:      supplier.NewCover(ports.Registry.Grants(), ports.Spaces),
 	}
 }
 
@@ -350,12 +350,12 @@ func threadImports(
 
 func operationImports(
 	ports wire.Ports,
-	ledger *supplier.Ledger,
+	ledger supplier.Ledger,
 ) operationhost.OperationsPorts {
 	return operationhost.OperationsPorts{
-		Starter:  ledger,
+		Starter:  ledger.Starter,
 		Lease:    ports.Operations.Lease,
 		Cancel:   ports.Operations.Cancel,
-		Finisher: ledger,
+		Finisher: ledger.Finisher,
 	}
 }

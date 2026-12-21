@@ -11,7 +11,7 @@ import (
 )
 
 func TestSwap_RestoreRefusesAnExtensionWithNothingToRollBack(t *testing.T) {
-	swap := migration.Swap{Unpacker: bundle.NewUnpacker(t.TempDir(), nil, nil)}
+	swap := migration.NewSwap(bundle.NewUnpacker(t.TempDir(), nil, nil), nil)
 
 	restored, err := swap.Restore(t.Context(), "absent")
 

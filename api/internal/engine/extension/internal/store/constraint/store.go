@@ -2,183 +2,52 @@ package constraint
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
-	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 type Store struct {
-	mu      sync.Mutex
-	records store.Keyed[Record, string]
+	Editing interface {
+		Set(
+			ctx context.Context,
+			extension string,
+			folder string,
+			rules []Rule,
+		) error
+
+		Clear(
+			ctx context.Context,
+			extension string,
+			folder string,
+		) error
+	}
+	Reading interface {
+		Constraints(
+			ctx context.Context,
+			extension string,
+			folder string,
+		) (
+			rules []Rule,
+			err error,
+		)
+	}
+	Dropping interface {
+		DropExtension(
+			ctx context.Context,
+			extension string,
+		) error
+
+		DropFileWrite(
+			ctx context.Context,
+			extension string,
+			covered func(folder string) bool,
+		) error
+	}
 }
 
 func New(
 	records store.Keyed[Record, string],
-) *Store {
-	return &Store{records: records}
-}
-
-func (s *Store) Clear(
-	ctx context.Context,
-	extension string,
-	folder string,
-) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	kept, err := s.load(ctx, extension)
-	if err != nil {
-		return err
-	}
-	delete(kept, folder)
-	return s.store(ctx, extension, kept)
-}
-
-func (s *Store) Constraints(
-	ctx context.Context,
-	extension string,
-	folder string,
-) (
-	rules []Rule,
-	err error,
-) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	kept, err := s.load(ctx, extension)
-	if err != nil {
-		return nil, err
-	}
-	return kept[folder], nil
-}
-
-func (s *Store) DropExtension(
-	ctx context.Context,
-	extension string,
-) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.delete(ctx, extension)
-}
-
-func (s *Store) DropFileWrite(
-	ctx context.Context,
-	extension string,
-	covered func(folder string) bool,
-) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	kept, err := s.load(ctx, extension)
-	if err != nil {
-		return err
-	}
-	for folder, rules := range kept {
-		if covered(folder) {
-			withoutFileWrite(kept, folder, rules)
-		}
-	}
-	return s.store(ctx, extension, kept)
-}
-
-func withoutFileWrite(
-	kept folders,
-	folder string,
-	rules []Rule,
-) {
-	remaining := make([]Rule, 0, len(rules))
-	for _, rule := range rules {
-		if rule.On != FileWrite {
-			remaining = append(remaining, rule)
-		}
-	}
-	if len(remaining) == 0 {
-		delete(kept, folder)
-		return
-	}
-	kept[folder] = remaining
-}
-
-func (s *Store) Set(
-	ctx context.Context,
-	extension string,
-	folder string,
-	rules []Rule,
-) error {
-	if len(rules) == 0 {
-		return s.Clear(ctx, extension, folder)
-	}
-	if err := admit(rules); err != nil {
-		return err
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	kept, err := s.load(ctx, extension)
-	if err != nil {
-		return err
-	}
-	if _, known := kept[folder]; !known && len(kept) >= quota.MaxDecorationsPerKind {
-		return fmt.Errorf("constraint: set %s: %w", extension, ceiling.ErrFull)
-	}
-	kept[folder] = rules
-	return s.store(ctx, extension, kept)
-}
-
-func admit(
-	rules []Rule,
-) error {
-	for _, rule := range rules {
-		if err := validate(rule); err != nil {
-			return err
-		}
-	}
-	encoded, err := json.Marshal(rules)
-	if err != nil {
-		return fmt.Errorf("constraint: encode rules: %w", err)
-	}
-	if len(encoded) > quota.MaxDecorationBytes {
-		return fault.Invalid{Reason: "constraints exceed the entry size"}
-	}
-	return nil
-}
-
-func validate(
-	rule Rule,
-) error {
-	if rule.On != Move && rule.On != FileWrite {
-		return fault.Invalid{Reason: "unknown constrained op " + string(rule.On)}
-	}
-	if rule.Effect != Deny && rule.Effect != Run {
-		return fault.Invalid{Reason: "unknown effect " + string(rule.Effect)}
-	}
-	if rule.Effect == Deny {
-		return validateDeny(rule)
-	}
-	return validateRun(rule)
-}
-
-func validateDeny(
-	rule Rule,
-) error {
-	if rule.Reason == "" {
-		return fault.Invalid{Reason: "deny needs a reason"}
-	}
-	if rule.Then != "" {
-		return fault.Invalid{Reason: "then is for run only"}
-	}
-	return nil
-}
-
-func validateRun(
-	rule Rule,
-) error {
-	if rule.On != Move {
-		return fault.Invalid{Reason: "run applies to move only"}
-	}
-	if rule.Then == "" {
-		return fault.Invalid{Reason: "run needs then"}
-	}
-	return nil
+) Store {
+	held := newRuleStore(records)
+	return Store{Editing: held, Reading: held, Dropping: held}
 }

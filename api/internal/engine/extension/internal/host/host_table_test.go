@@ -59,7 +59,7 @@ func TestHosts_Ensure(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			held := NewTable()
+			held := newHostTable()
 			builds := 0
 			build := tt.build(t, &builds)
 
@@ -74,7 +74,7 @@ func TestHosts_Ensure(t *testing.T) {
 }
 
 func TestHosts_Take(t *testing.T) {
-	held := NewTable()
+	held := newHostTable()
 	_, err := held.Ensure("demo", func() (
 		*Host,
 		error,
@@ -91,7 +91,7 @@ func TestHosts_Take(t *testing.T) {
 }
 
 func TestHosts_TakeAll(t *testing.T) {
-	held := NewTable()
+	held := newHostTable()
 	for _, id := range []extension.ID{"one", "two"} {
 		_, err := held.Ensure(id, func() (
 			*Host,
@@ -109,7 +109,7 @@ func TestHosts_TakeAll(t *testing.T) {
 }
 
 func TestHosts_Usage(t *testing.T) {
-	held := NewTable()
+	held := newHostTable()
 	running := echoHost(t)
 	_, err := held.Ensure("demo", func() (
 		*Host,
@@ -131,7 +131,7 @@ func TestHosts_Usage(t *testing.T) {
 }
 
 func TestHosts_FailCall(t *testing.T) {
-	held := NewTable()
+	held := newHostTable()
 	_, err := held.Ensure("demo", func() (
 		*Host,
 		error,

@@ -101,7 +101,7 @@ func TestClearer_Clear(t *testing.T) {
 func (c clearCase) check(t *testing.T) {
 	ignore := &recordingIgnore{}
 
-	err := space.Clearer{Spaces: c.spaces, Lister: c.folders, Ignore: ignore}.Clear(t.Context(), "demo")
+	err := space.NewClearer(c.spaces, c.folders, ignore).Clear(t.Context(), "demo")
 
 	require.ErrorIs(t, err, c.wantErr)
 	require.Equal(t, c.want, ignore.calls)

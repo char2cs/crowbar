@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	portspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
@@ -14,12 +16,19 @@ import (
 
 const parentSegment = ".."
 
-type Cover struct {
-	Grants *registry.Grants
-	Spaces portspace.Reader
+type grantCover struct {
+	grants *registry.Grants
+	spaces portspace.Reader
 }
 
-func (c Cover) CoversPath(
+func NewCover(
+	grants *registry.Grants,
+	spaces portspace.Reader,
+) folderport.FoldersGrants {
+	return grantCover{grants: grants, spaces: spaces}
+}
+
+func (c grantCover) CoversPath(
 	ctx context.Context,
 	owner extension.ID,
 	path string,
@@ -27,20 +36,20 @@ func (c Cover) CoversPath(
 	return c.granted(ctx, owner) && c.insideSpace(ctx, path)
 }
 
-func (c Cover) granted(
+func (c grantCover) granted(
 	ctx context.Context,
 	owner extension.ID,
 ) bool {
-	readable := c.Grants.Check(ctx, owner, registry.FSReadCapability) == nil
-	writable := c.Grants.Check(ctx, owner, registry.FSReadWriteCapability) == nil
+	readable := c.grants.Check(ctx, owner, registry.FSReadCapability) == nil
+	writable := c.grants.Check(ctx, owner, registry.FSReadWriteCapability) == nil
 	return readable || writable
 }
 
-func (c Cover) insideSpace(
+func (c grantCover) insideSpace(
 	ctx context.Context,
 	path string,
 ) bool {
-	spaces, err := c.Spaces.List(ctx)
+	spaces, err := c.spaces.List(ctx)
 	if err != nil {
 		return false
 	}

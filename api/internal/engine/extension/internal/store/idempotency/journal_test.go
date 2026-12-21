@@ -92,7 +92,7 @@ func TestNewStoresThroughTheGivenRecords(t *testing.T) {
 	records := newMemoryRecords()
 	store := idempotency.New(records, newFakeClock())
 
-	require.NoError(t, store.Remember(context.Background(), idempotency.WriteKey{Call: "k"}, nil, []byte("r")))
+	require.NoError(t, store.Ledger.Remember(context.Background(), idempotency.WriteKey{Call: "k"}, nil, []byte("r")))
 	require.Equal(t, 1, records.size())
 }
 
@@ -152,13 +152,13 @@ type callOutcome struct {
 }
 
 func callAsync(
-	store *idempotency.Store,
+	store idempotency.Store,
 	run idempotency.Run,
 	outcomes chan<- callOutcome,
 	wg *sync.WaitGroup,
 ) {
 	defer wg.Done()
-	result, err := store.Call(context.Background(), "k", run)
+	result, err := store.Calls.Call(context.Background(), "k", run)
 	outcomes <- callOutcome{result: result, err: err}
 }
 
@@ -174,7 +174,7 @@ func callEach(
 	clock := newFakeClock()
 	for i, advance := range advances {
 		clock.advance(advance)
-		got, err := idempotency.New(records, clock).Call(context.Background(), "seg/sess/1", c.run)
+		got, err := idempotency.New(records, clock).Calls.Call(context.Background(), "seg/sess/1", c.run)
 
 		require.ErrorIs(t, err, wantErrs[i])
 		require.Equal(t, wantResults[i], got)
@@ -248,7 +248,7 @@ func TestCallStopsWaitingWhenContextEnds(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, err := store.Call(ctx, "k", stuck.run)
+	_, err := store.Calls.Call(ctx, "k", stuck.run)
 
 	require.ErrorIs(t, err, context.Canceled)
 }
@@ -262,7 +262,7 @@ func TestCallLeaderCancelDoesNotAbortJoiner(t *testing.T) {
 	var wg sync.WaitGroup
 
 	go func() {
-		_, err := store.Call(leaderCtx, "k", leader.run)
+		_, err := store.Calls.Call(leaderCtx, "k", leader.run)
 		leaderDone <- err
 	}()
 	<-leader.started
@@ -293,10 +293,10 @@ func TestEntriesExpireAfterRetentionAndSurviveRestart(t *testing.T) {
 			ctx := context.Background()
 			records := newMemoryRecords()
 			clock := newFakeClock()
-			require.NoError(t, idempotency.New(records, clock).Remember(ctx, key, []byte("a"), []byte("r")))
+			require.NoError(t, idempotency.New(records, clock).Ledger.Remember(ctx, key, []byte("a"), []byte("r")))
 			clock.advance(tt.elapsed)
 
-			_, _, err := idempotency.New(records, clock).Replay(ctx, key, []byte("different"))
+			_, _, err := idempotency.New(records, clock).Ledger.Replay(ctx, key, []byte("different"))
 
 			require.Equal(t, tt.kept, err != nil)
 			require.Equal(t, tt.kept, records.size() == 1)
@@ -310,16 +310,16 @@ func replayKey() idempotency.WriteKey {
 
 func rememberedStore(
 	t *testing.T,
-) *idempotency.Store {
+) idempotency.Store {
 	t.Helper()
 	store := idempotency.New(newMemoryRecords(), newFakeClock())
-	require.NoError(t, store.Remember(context.Background(), replayKey(), []byte("a"), []byte("first")))
+	require.NoError(t, store.Ledger.Remember(context.Background(), replayKey(), []byte("a"), []byte("first")))
 	return store
 }
 
 func emptyStore(
 	t *testing.T,
-) *idempotency.Store {
+) idempotency.Store {
 	t.Helper()
 	return idempotency.New(newMemoryRecords(), newFakeClock())
 }
@@ -327,7 +327,7 @@ func emptyStore(
 func TestReplay(t *testing.T) {
 	tests := []struct {
 		name      string
-		store     func(*testing.T) *idempotency.Store
+		store     func(*testing.T) idempotency.Store
 		args      []byte
 		wantFound bool
 		wantGot   []byte
@@ -339,7 +339,7 @@ func TestReplay(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, found, err := tt.store(t).Replay(context.Background(), replayKey(), tt.args)
+			got, found, err := tt.store(t).Ledger.Replay(context.Background(), replayKey(), tt.args)
 
 			require.ErrorIs(t, err, tt.wantErr)
 			require.Equal(t, tt.wantFound, found)

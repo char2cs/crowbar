@@ -9,19 +9,19 @@ import (
 func TestOpenSpaces(t *testing.T) {
 	tests := []struct {
 		name string
-		run  func(o *Set)
+		run  func(o Set)
 		want []string
 	}{
-		{"starts empty", func(o *Set) {}, nil},
-		{"lists added spaces in order", func(o *Set) {
+		{"starts empty", func(o Set) {}, nil},
+		{"lists added spaces in order", func(o Set) {
 			o.Add("b")
 			o.Add("a")
 		}, []string{"a", "b"}},
-		{"adding twice keeps one", func(o *Set) {
+		{"adding twice keeps one", func(o Set) {
 			o.Add("a")
 			o.Add("a")
 		}, []string{"a"}},
-		{"removes a closed space", func(o *Set) {
+		{"removes a closed space", func(o Set) {
 			o.Add("a")
 			o.Add("b")
 			o.Remove("a")

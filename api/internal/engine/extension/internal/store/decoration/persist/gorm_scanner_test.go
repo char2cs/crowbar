@@ -24,7 +24,7 @@ func TestGormDeleteTargetDropsEverySurfaceOfThatTarget(t *testing.T) {
 	g.seedMixed(t)
 	target := subject.Target{Kind: subject.TargetFolder, ID: "f1"}
 
-	require.NoError(t, g.store.DeleteTarget(context.Background(), spaceOne, target))
+	require.NoError(t, g.store.Removing.DeleteTarget(context.Background(), spaceOne, target))
 
 	require.ElementsMatch(
 		t,
@@ -37,7 +37,7 @@ func TestGormCloseSpaceDropsOnlyFileTargets(t *testing.T) {
 	g := newGormRig(t)
 	g.seedMixed(t)
 
-	require.NoError(t, g.store.CloseSpace(context.Background(), spaceOne))
+	require.NoError(t, g.store.Revisions.CloseSpace(context.Background(), spaceOne))
 
 	require.ElementsMatch(
 		t,
@@ -50,7 +50,7 @@ func TestGormDeleteExtensionDropsThatOwnerEverywhere(t *testing.T) {
 	g := newGormRig(t)
 	g.seedMixed(t)
 
-	require.NoError(t, g.store.DeleteExtension(context.Background(), gitOwner))
+	require.NoError(t, g.store.Removing.DeleteExtension(context.Background(), gitOwner))
 
 	require.Equal(t, []subject.Key{badge(other, "f2")}, g.keys(t))
 }

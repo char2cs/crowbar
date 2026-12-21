@@ -14,22 +14,22 @@ import (
 func TestChangesAreSignalledOnlyAfterTheyCommit(t *testing.T) {
 	tests := []struct {
 		name string
-		run  func(store *decoration.Store) error
+		run  func(store decoration.Store) error
 	}{
-		{"set", func(store *decoration.Store) error {
-			return store.Set(context.Background(), keyOf(other, spaceOne, subject.TargetFolder, "f9", "row.badges"), itemsOf(subject.KindBadge, `{}`))
+		{"set", func(store decoration.Store) error {
+			return store.Items.Set(context.Background(), keyOf(other, spaceOne, subject.TargetFolder, "f9", "row.badges"), itemsOf(subject.KindBadge, `{}`))
 		}},
-		{"clear", func(store *decoration.Store) error {
-			return store.Clear(context.Background(), keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges"))
+		{"clear", func(store decoration.Store) error {
+			return store.Items.Clear(context.Background(), keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges"))
 		}},
-		{"delete target", func(store *decoration.Store) error {
-			return store.DeleteTarget(context.Background(), spaceOne, subject.Target{Kind: subject.TargetFolder, ID: "f1"})
+		{"delete target", func(store decoration.Store) error {
+			return store.Removing.DeleteTarget(context.Background(), spaceOne, subject.Target{Kind: subject.TargetFolder, ID: "f1"})
 		}},
-		{"close space", func(store *decoration.Store) error {
-			return store.CloseSpace(context.Background(), spaceOne)
+		{"close space", func(store decoration.Store) error {
+			return store.Revisions.CloseSpace(context.Background(), spaceOne)
 		}},
-		{"delete extension", func(store *decoration.Store) error {
-			return store.DeleteExtension(context.Background(), gitOwner)
+		{"delete extension", func(store decoration.Store) error {
+			return store.Removing.DeleteExtension(context.Background(), gitOwner)
 		}},
 	}
 	for _, tt := range tests {
@@ -57,11 +57,11 @@ func TestChangesAreSignalsNeverFacts(t *testing.T) {
 	ctx := context.Background()
 	key := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges")
 
-	require.NoError(t, store.Set(ctx, key, itemsOf(subject.KindBadge, `{"text":"X"}`)))
-	require.NoError(t, store.Clear(ctx, key))
-	require.NoError(t, store.DeleteTarget(ctx, spaceOne, subject.Target{Kind: subject.TargetFolder, ID: "f2"}))
-	require.NoError(t, store.CloseSpace(ctx, spaceTwo))
-	require.NoError(t, store.DeleteExtension(ctx, gitOwner))
+	require.NoError(t, store.Items.Set(ctx, key, itemsOf(subject.KindBadge, `{"text":"X"}`)))
+	require.NoError(t, store.Items.Clear(ctx, key))
+	require.NoError(t, store.Removing.DeleteTarget(ctx, spaceOne, subject.Target{Kind: subject.TargetFolder, ID: "f2"}))
+	require.NoError(t, store.Revisions.CloseSpace(ctx, spaceTwo))
+	require.NoError(t, store.Removing.DeleteExtension(ctx, gitOwner))
 
 	require.Zero(t, backing.emitted)
 	require.NotEmpty(t, backing.signals)

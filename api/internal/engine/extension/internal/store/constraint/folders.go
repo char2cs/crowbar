@@ -8,7 +8,7 @@ import (
 
 type folders map[string][]Rule
 
-func (s *Store) load(
+func (s *ruleStore) load(
 	ctx context.Context,
 	extension string,
 ) (
@@ -29,7 +29,7 @@ func (s *Store) load(
 	return loaded, nil
 }
 
-func (s *Store) store(
+func (s *ruleStore) store(
 	ctx context.Context,
 	extension string,
 	kept folders,
@@ -47,7 +47,7 @@ func (s *Store) store(
 	return nil
 }
 
-func (s *Store) delete(
+func (s *ruleStore) delete(
 	ctx context.Context,
 	extension string,
 ) error {

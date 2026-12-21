@@ -32,7 +32,7 @@ func TestSetRejectsInvalid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			store, backing := newStore()
 
-			err := store.Set(context.Background(), tt.key, tt.items)
+			err := store.Items.Set(context.Background(), tt.key, tt.items)
 
 			require.ErrorIs(t, err, fault.ErrInvalid)
 			require.Empty(t, backing.entries)
@@ -59,7 +59,7 @@ func TestSurfacesTakeTheirKind(t *testing.T) {
 			store, backing := newStore()
 			key := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", tt.surface)
 
-			require.NoError(t, store.Set(context.Background(), key, itemsOf(tt.kind, `{}`)))
+			require.NoError(t, store.Items.Set(context.Background(), key, itemsOf(tt.kind, `{}`)))
 
 			require.Contains(t, backing.entries, key)
 		})

@@ -73,11 +73,11 @@ func (f *finisher) Fail(
 
 func start(
 	t *testing.T,
-	ledger *supplier.Ledger,
+	ledger supplier.Ledger,
 	owner extension.ID,
 ) string {
 	t.Helper()
-	id, err := ledger.Start(t.Context(), owner, "space", "demo.job", "job", "", "", origin.User())
+	id, err := ledger.Starter.Start(t.Context(), owner, "space", "demo.job", "job", "", "", origin.User())
 	require.NoError(t, err)
 	return id
 }
@@ -85,11 +85,11 @@ func start(
 func TestLedger_Start(t *testing.T) {
 	ledger := supplier.NewLedger(starter{err: errStart}, &finisher{})
 
-	id, err := ledger.Start(t.Context(), "demo", "space", "demo.job", "job", "", "", origin.User())
+	id, err := ledger.Starter.Start(t.Context(), "demo", "space", "demo.job", "job", "", "", origin.User())
 
 	require.ErrorIs(t, err, errStart)
 	require.Empty(t, id)
-	require.Empty(t, ledger.Take("demo"))
+	require.Empty(t, ledger.Ending.Take("demo"))
 }
 
 func TestLedger_End(t *testing.T) {
@@ -107,7 +107,7 @@ func TestLedger_End(t *testing.T) {
 			ledger := supplier.NewLedger(starter{next: "op-1"}, done)
 			start(t, ledger, "demo")
 
-			require.NoError(t, ledger.End(t.Context(), tc.endOwner, "Demo"))
+			require.NoError(t, ledger.Ending.End(t.Context(), tc.endOwner, "Demo"))
 
 			require.Equal(t, tc.wantFailed, done.failed)
 		})
@@ -116,22 +116,22 @@ func TestLedger_End(t *testing.T) {
 
 func succeed(
 	ctx context.Context,
-	ledger *supplier.Ledger,
+	ledger supplier.Ledger,
 ) error {
-	return ledger.Succeed(ctx, "op-1", "done")
+	return ledger.Finisher.Succeed(ctx, "op-1", "done")
 }
 
 func fail(
 	ctx context.Context,
-	ledger *supplier.Ledger,
+	ledger supplier.Ledger,
 ) error {
-	return ledger.Fail(ctx, "op-1", "broke")
+	return ledger.Finisher.Fail(ctx, "op-1", "broke")
 }
 
 func TestLedger_SettlingReleasesTheOperation(t *testing.T) {
 	tests := []struct {
 		name   string
-		settle func(ctx context.Context, ledger *supplier.Ledger) error
+		settle func(ctx context.Context, ledger supplier.Ledger) error
 	}{
 		{name: "succeeded", settle: succeed},
 		{name: "failed", settle: fail},
@@ -144,7 +144,7 @@ func TestLedger_SettlingReleasesTheOperation(t *testing.T) {
 
 			require.NoError(t, tc.settle(t.Context(), ledger))
 
-			require.Empty(t, ledger.Take("demo"))
+			require.Empty(t, ledger.Ending.Take("demo"))
 		})
 	}
 }
@@ -153,8 +153,8 @@ func TestLedger_TakeEmptiesTheOwner(t *testing.T) {
 	ledger := supplier.NewLedger(starter{next: "op-1"}, &finisher{})
 	start(t, ledger, "demo")
 
-	first := ledger.Take("demo")
-	second := ledger.Take("demo")
+	first := ledger.Ending.Take("demo")
+	second := ledger.Ending.Take("demo")
 
 	require.True(t, slices.Equal([]string{"op-1"}, first))
 	require.Empty(t, second)

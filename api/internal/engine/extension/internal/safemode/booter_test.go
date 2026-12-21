@@ -87,7 +87,7 @@ type bootFixture struct {
 	root  *os.Root
 	clock *fakeClock
 	off   *disabler
-	boot  *safemode.Boot
+	boot  safemode.Boot
 }
 
 func newBoot(

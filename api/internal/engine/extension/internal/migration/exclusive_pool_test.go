@@ -31,7 +31,7 @@ func TestPool_Exclusive(t *testing.T) {
 
 func (c exclusiveCase) check(t *testing.T) {
 	ran := false
-	exclusive := migration.Pool{Instances: pool.New(nil, nil, nil)}
+	exclusive := migration.NewPool(pool.New(nil, nil, nil))
 
 	err := exclusive.Exclusive(t.Context(), "demo", func(_ context.Context) error {
 		ran = true

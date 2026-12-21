@@ -60,5 +60,5 @@ func StartOperation(
 	error,
 ) {
 	t.Helper()
-	return engineOf(t, ext).operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", origin.User())
+	return engineOf(t, ext).operations.Starter.Start(ctx, owner, "space-1", "demo.job", "job", "", "", origin.User())
 }

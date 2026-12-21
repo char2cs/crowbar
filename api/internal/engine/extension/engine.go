@@ -58,18 +58,18 @@ type engine struct {
 	broker        broker.Broker
 	contract      contract.Contract
 	containment   containment.Containment
-	inflight      *inflight.Inflight
-	safemode      *safemode.Boot
+	inflight      inflight.Inflight
+	safemode      safemode.Boot
 	bootBlame     atomic.Pointer[health.SafeMode]
 	continuations continuation.Table
 	timers        schedule.Timers
-	decorations   *decoration.Store
-	constraints   *constraint.Store
-	hosts         *host.Table
+	decorations   decoration.Store
+	constraints   constraint.Store
+	hosts         host.Table
 	handoff       migrationhost.HandoffStore
 	migrations    migratorport.ExportMigrateStorage
-	operations    *supplier.Ledger
-	opened        *space.Set
+	operations    supplier.Ledger
+	opened        space.Set
 	imports       surface.ImportPorts
 	clock         clock.Clock
 	reporter      report.Sink
@@ -106,7 +106,7 @@ func New(
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
-		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer)),
+		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer).Ledger),
 		containment:   containment.New(timer.Now),
 		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(timer),
@@ -121,7 +121,7 @@ func New(
 		reporter:      report.NewSlog(ports.Logger),
 		logger:        ports.Logger,
 		spaces:        ports.Spaces,
-		ignores:       space.Clearer{Spaces: ports.Spaces, Lister: ports.Folders.Lister, Ignore: ports.Folders.Ignore},
+		ignores:       space.NewClearer(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore),
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}
@@ -223,7 +223,7 @@ func (e *engine) host(
 	if e.closed.Load() || !e.enabled(id) {
 		return nil, fault.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
 	}
-	return e.hosts.Ensure(id, func() (
+	return e.hosts.Serving.Ensure(id, func() (
 		*host.Host,
 		error,
 	) {

@@ -174,7 +174,7 @@ func (e *engine) apply(
 	ctx context.Context,
 	staged unpack.Result,
 ) error {
-	resume, err := e.hosts.Suspend(staged.ID)
+	resume, err := e.hosts.Retiring.Suspend(staged.ID)
 	if err != nil {
 		return err
 	}
@@ -313,9 +313,9 @@ func (e *engine) migrate(
 		err = errors.Join(err, instance.Close(ctx), instances.Lifecycle.Close(ctx))
 	}()
 	migrating := e.contract.Calling.Migrator(
-		migration.Pool{Instances: instances},
+		migration.NewPool(instances),
 		e.migrations,
-		migration.Swap{Unpacker: e.unpacker, Registry: e.registry},
+		migration.NewSwap(e.unpacker, e.registry),
 	)
 	_, err = migrating.Migrate(ctx, migrator.ExportMigrateRequest{
 		Extension: id,
@@ -373,7 +373,7 @@ func (e *engine) Drain(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	running, found := e.hosts.Take(id)
+	running, found := e.hosts.Retiring.Take(id)
 	e.broker.Runner.Drain(ctx, launch.StopScope{Owner: id})
 	if !found {
 		return nil
@@ -391,7 +391,7 @@ func (e *engine) Shutdown(
 	e.stop()
 	<-e.stopped
 	failures := []error{e.inflight.MarkClean()}
-	for id, running := range e.hosts.TakeAll() {
+	for id, running := range e.hosts.Retiring.TakeAll() {
 		e.broker.Runner.Drain(ctx, launch.StopScope{Owner: id})
 		failures = append(failures, running.Pool.Lifecycle.Close(ctx))
 	}

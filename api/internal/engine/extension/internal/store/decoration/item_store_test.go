@@ -172,7 +172,7 @@ func (m *memory) Emit(
 }
 
 func newStore() (
-	*decoration.Store,
+	decoration.Store,
 	*memory,
 ) {
 	backing := newMemory()
@@ -205,7 +205,7 @@ func TestStoreAtomicity(t *testing.T) {
 	store, backing := newStore()
 	backing.commitErr = errCommit
 
-	err := store.Set(
+	err := store.Items.Set(
 		context.Background(),
 		keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges"),
 		itemsOf(subject.KindBadge, `{"text":"M"}`),
@@ -232,9 +232,9 @@ func TestRevisionIncrementsOncePerChange(t *testing.T) {
 	keyA := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges")
 	keyB := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f2", "row.badges")
 
-	require.NoError(t, store.Set(context.Background(), keyA, itemsOf(subject.KindBadge, `{}`)))
-	require.NoError(t, store.Set(context.Background(), keyB, itemsOf(subject.KindBadge, `{}`)))
-	require.NoError(t, store.Clear(context.Background(), keyA))
+	require.NoError(t, store.Items.Set(context.Background(), keyA, itemsOf(subject.KindBadge, `{}`)))
+	require.NoError(t, store.Items.Set(context.Background(), keyB, itemsOf(subject.KindBadge, `{}`)))
+	require.NoError(t, store.Items.Clear(context.Background(), keyA))
 
 	require.Equal(t, uint64(3), backing.revisions[spaceOne])
 	require.Equal(t, uint64(2), backing.entries[keyB].Revision)
@@ -244,9 +244,9 @@ func TestRevisionIncrementsOncePerChange(t *testing.T) {
 func TestStoreAdvance_SharesTheCounterWithChanges(t *testing.T) {
 	store, backing := newStore()
 	key := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges")
-	require.NoError(t, store.Set(context.Background(), key, itemsOf(subject.KindBadge, `{}`)))
+	require.NoError(t, store.Items.Set(context.Background(), key, itemsOf(subject.KindBadge, `{}`)))
 
-	advanced, err := store.Advance(context.Background(), spaceOne)
+	advanced, err := store.Revisions.Advance(context.Background(), spaceOne)
 
 	require.NoError(t, err)
 	require.Equal(t, uint64(2), advanced)
@@ -256,9 +256,9 @@ func TestStoreAdvance_SharesTheCounterWithChanges(t *testing.T) {
 func TestClear(t *testing.T) {
 	store, backing := newStore()
 	key := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges")
-	require.NoError(t, store.Set(context.Background(), key, itemsOf(subject.KindBadge, `{}`)))
+	require.NoError(t, store.Items.Set(context.Background(), key, itemsOf(subject.KindBadge, `{}`)))
 
-	require.NoError(t, store.Clear(context.Background(), key))
+	require.NoError(t, store.Items.Clear(context.Background(), key))
 
 	require.Empty(t, backing.entries)
 	require.Len(t, backing.signals, 2)
@@ -268,7 +268,7 @@ func TestClear(t *testing.T) {
 func TestClearMissingEntryIsNotAChange(t *testing.T) {
 	store, backing := newStore()
 
-	err := store.Clear(context.Background(), keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges"))
+	err := store.Items.Clear(context.Background(), keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges"))
 
 	require.NoError(t, err)
 	require.Empty(t, backing.signals)
@@ -278,14 +278,14 @@ func TestClearMissingEntryIsNotAChange(t *testing.T) {
 func TestClearRejectsInvalidKey(t *testing.T) {
 	store, _ := newStore()
 
-	err := store.Clear(context.Background(), keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.unknown"))
+	err := store.Items.Clear(context.Background(), keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.unknown"))
 
 	require.ErrorIs(t, err, fault.ErrInvalid)
 }
 
 func seed(
 	t *testing.T,
-	store *decoration.Store,
+	store decoration.Store,
 ) {
 	t.Helper()
 	keys := []subject.Key{
@@ -297,7 +297,7 @@ func seed(
 		keyOf(gitOwner, spaceTwo, subject.TargetThread, "t1", "row.badges"),
 	}
 	for _, key := range keys {
-		require.NoError(t, store.Set(context.Background(), key, itemsOf(subject.KindBadge, `{}`)))
+		require.NoError(t, store.Items.Set(context.Background(), key, itemsOf(subject.KindBadge, `{}`)))
 	}
 }
 
@@ -306,7 +306,7 @@ func TestDeleteTarget(t *testing.T) {
 	seed(t, store)
 	before := len(backing.signals)
 
-	require.NoError(t, store.DeleteTarget(context.Background(), spaceOne, subject.Target{Kind: subject.TargetFolder, ID: "f1"}))
+	require.NoError(t, store.Removing.DeleteTarget(context.Background(), spaceOne, subject.Target{Kind: subject.TargetFolder, ID: "f1"}))
 
 	require.Len(t, backing.entries, 4)
 	require.Len(t, backing.signals, before+1)
@@ -317,7 +317,7 @@ func TestDeleteTargetFileGone(t *testing.T) {
 	store, backing := newStore()
 	seed(t, store)
 
-	require.NoError(t, store.DeleteTarget(context.Background(), spaceOne, subject.Target{Kind: subject.TargetFile, ID: "/a"}))
+	require.NoError(t, store.Removing.DeleteTarget(context.Background(), spaceOne, subject.Target{Kind: subject.TargetFile, ID: "/a"}))
 
 	require.NotContains(t, backing.entries, keyOf(gitOwner, spaceOne, subject.TargetFile, "/a", "row.badges"))
 	require.Len(t, backing.entries, 5)
@@ -327,7 +327,7 @@ func TestCloseSpaceDeletesOnlyItsFileEntries(t *testing.T) {
 	store, backing := newStore()
 	seed(t, store)
 
-	require.NoError(t, store.CloseSpace(context.Background(), spaceOne))
+	require.NoError(t, store.Revisions.CloseSpace(context.Background(), spaceOne))
 
 	require.Len(t, backing.entries, 5)
 	require.Contains(t, backing.entries, keyOf(gitOwner, spaceTwo, subject.TargetFile, "/b", "row.badges"))
@@ -339,7 +339,7 @@ func TestDeleteExtensionIsOneChangePerSpace(t *testing.T) {
 	seed(t, store)
 	before := len(backing.signals)
 
-	require.NoError(t, store.DeleteExtension(context.Background(), gitOwner))
+	require.NoError(t, store.Removing.DeleteExtension(context.Background(), gitOwner))
 
 	require.Len(t, backing.entries, 1)
 	require.Contains(t, backing.entries, keyOf(other, spaceOne, subject.TargetFolder, "f1", "row.badges"))
@@ -351,7 +351,7 @@ func TestDeleteExtensionIsOneChangePerSpace(t *testing.T) {
 func TestDeleteNothingIsNotAChange(t *testing.T) {
 	store, backing := newStore()
 
-	require.NoError(t, store.DeleteExtension(context.Background(), gitOwner))
+	require.NoError(t, store.Removing.DeleteExtension(context.Background(), gitOwner))
 
 	require.Empty(t, backing.signals)
 }
@@ -360,25 +360,25 @@ func TestDeleteRejectsIncompleteInput(t *testing.T) {
 	folder := subject.Target{Kind: subject.TargetFolder, ID: "f1"}
 	tests := []struct {
 		name string
-		call func(*decoration.Store) error
+		call func(decoration.Store) error
 	}{
-		{"target empty space", func(s *decoration.Store) error {
-			return s.DeleteTarget(context.Background(), "", folder)
+		{"target empty space", func(s decoration.Store) error {
+			return s.Removing.DeleteTarget(context.Background(), "", folder)
 		}},
-		{"target zero", func(s *decoration.Store) error {
-			return s.DeleteTarget(context.Background(), spaceOne, subject.Target{})
+		{"target zero", func(s decoration.Store) error {
+			return s.Removing.DeleteTarget(context.Background(), spaceOne, subject.Target{})
 		}},
-		{"target empty kind", func(s *decoration.Store) error {
-			return s.DeleteTarget(context.Background(), spaceOne, subject.Target{ID: "f1"})
+		{"target empty kind", func(s decoration.Store) error {
+			return s.Removing.DeleteTarget(context.Background(), spaceOne, subject.Target{ID: "f1"})
 		}},
-		{"target empty id", func(s *decoration.Store) error {
-			return s.DeleteTarget(context.Background(), spaceOne, subject.Target{Kind: subject.TargetFolder})
+		{"target empty id", func(s decoration.Store) error {
+			return s.Removing.DeleteTarget(context.Background(), spaceOne, subject.Target{Kind: subject.TargetFolder})
 		}},
-		{"close empty space", func(s *decoration.Store) error {
-			return s.CloseSpace(context.Background(), "")
+		{"close empty space", func(s decoration.Store) error {
+			return s.Revisions.CloseSpace(context.Background(), "")
 		}},
-		{"extension empty owner", func(s *decoration.Store) error {
-			return s.DeleteExtension(context.Background(), "")
+		{"extension empty owner", func(s decoration.Store) error {
+			return s.Removing.DeleteExtension(context.Background(), "")
 		}},
 	}
 	for _, tt := range tests {
@@ -398,7 +398,7 @@ func TestGet(t *testing.T) {
 	store, _ := newStore()
 	key := keyOf(gitOwner, spaceOne, subject.TargetThread, "t1", "thread.notices")
 	items := itemsOf(subject.KindNotice, `{"text":"x"}`)
-	require.NoError(t, store.Set(context.Background(), key, items))
+	require.NoError(t, store.Items.Set(context.Background(), key, items))
 
 	tests := []struct {
 		name string
@@ -411,7 +411,7 @@ func TestGet(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := store.Get(context.Background(), tt.key)
+			got, err := store.Items.Get(context.Background(), tt.key)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, got)
@@ -424,7 +424,7 @@ func TestRemovalIsOneRevisionPerSpace(t *testing.T) {
 	seed(t, store)
 	before := backing.revisions[spaceOne]
 
-	require.NoError(t, store.DeleteExtension(context.Background(), gitOwner))
+	require.NoError(t, store.Removing.DeleteExtension(context.Background(), gitOwner))
 
 	require.Equal(t, before+1, backing.revisions[spaceOne])
 	require.Equal(t, before+1, backing.signals[len(backing.signals)-2].Revision)
@@ -446,8 +446,8 @@ func TestSetStoresAndStamps(t *testing.T) {
 	store, backing := newStore()
 	key := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.subtitle")
 
-	require.NoError(t, store.Set(context.Background(), key, itemsOf(subject.KindSubtitle, `{"priority":0}`)))
-	require.NoError(t, store.Set(context.Background(), key, itemsOf(subject.KindSubtitle, `{"priority":1}`)))
+	require.NoError(t, store.Items.Set(context.Background(), key, itemsOf(subject.KindSubtitle, `{"priority":0}`)))
+	require.NoError(t, store.Items.Set(context.Background(), key, itemsOf(subject.KindSubtitle, `{"priority":1}`)))
 
 	require.Equal(t, uint64(2), backing.entries[key].Revision)
 	require.Equal(t, []event.Signal{
@@ -461,8 +461,8 @@ func TestSetSamePayloadIsNotAChange(t *testing.T) {
 	key := keyOf(gitOwner, spaceOne, subject.TargetThread, "t1", "thread.notices")
 	items := itemsOf(subject.KindNotice, `{"text":"x"}`)
 
-	require.NoError(t, store.Set(context.Background(), key, items))
-	require.NoError(t, store.Set(context.Background(), key, items))
+	require.NoError(t, store.Items.Set(context.Background(), key, items))
+	require.NoError(t, store.Items.Set(context.Background(), key, items))
 
 	require.Equal(t, uint64(1), backing.revisions[spaceOne])
 	require.Len(t, backing.signals, 1)
@@ -471,8 +471,8 @@ func TestSetSamePayloadIsNotAChange(t *testing.T) {
 func TestSetRevisionIsPerSpace(t *testing.T) {
 	store, backing := newStore()
 
-	require.NoError(t, store.Set(context.Background(), keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges"), itemsOf(subject.KindBadge, `{}`)))
-	require.NoError(t, store.Set(context.Background(), keyOf(gitOwner, spaceTwo, subject.TargetFolder, "f2", "row.badges"), itemsOf(subject.KindBadge, `{}`)))
+	require.NoError(t, store.Items.Set(context.Background(), keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges"), itemsOf(subject.KindBadge, `{}`)))
+	require.NoError(t, store.Items.Set(context.Background(), keyOf(gitOwner, spaceTwo, subject.TargetFolder, "f2", "row.badges"), itemsOf(subject.KindBadge, `{}`)))
 
 	require.Equal(t, uint64(1), backing.revisions[spaceOne])
 	require.Equal(t, uint64(1), backing.revisions[spaceTwo])
@@ -481,9 +481,9 @@ func TestSetRevisionIsPerSpace(t *testing.T) {
 func TestSetEmptyItemsClears(t *testing.T) {
 	store, backing := newStore()
 	key := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges")
-	require.NoError(t, store.Set(context.Background(), key, itemsOf(subject.KindBadge, `{}`)))
+	require.NoError(t, store.Items.Set(context.Background(), key, itemsOf(subject.KindBadge, `{}`)))
 
-	require.NoError(t, store.Set(context.Background(), key, nil))
+	require.NoError(t, store.Items.Set(context.Background(), key, nil))
 
 	require.Empty(t, backing.entries)
 	require.Equal(t, uint64(2), backing.revisions[spaceOne])
@@ -507,20 +507,20 @@ func TestSetCaps(t *testing.T) {
 			fill(backing, tt.kind, tt.surface, tt.limit)
 
 			overflow := keyOf(gitOwner, spaceOne, tt.kind, "overflow", tt.surface)
-			err := store.Set(context.Background(), overflow, itemsOf(tt.item, `{}`))
+			err := store.Items.Set(context.Background(), overflow, itemsOf(tt.item, `{}`))
 
 			require.ErrorIs(t, err, ceiling.ErrFull)
 			require.Len(t, backing.entries, tt.limit)
 			require.NotContains(t, backing.entries, overflow)
 
 			sibling := keyOf(gitOwner, spaceOne, tt.other, "sibling", tt.surface)
-			require.NoError(t, store.Set(context.Background(), sibling, itemsOf(tt.item, `{}`)))
+			require.NoError(t, store.Items.Set(context.Background(), sibling, itemsOf(tt.item, `{}`)))
 
 			existing := keyOf(gitOwner, spaceOne, tt.kind, "t0", tt.surface)
-			require.NoError(t, store.Set(context.Background(), existing, itemsOf(tt.item, `{"text":"new"}`)))
+			require.NoError(t, store.Items.Set(context.Background(), existing, itemsOf(tt.item, `{"text":"new"}`)))
 
 			otherOwner := keyOf(other, spaceOne, tt.kind, "t0", tt.surface)
-			require.NoError(t, store.Set(context.Background(), otherOwner, itemsOf(tt.item, `{}`)))
+			require.NoError(t, store.Items.Set(context.Background(), otherOwner, itemsOf(tt.item, `{}`)))
 		})
 	}
 }
@@ -529,7 +529,7 @@ func TestSnapshotCarriesRevision(t *testing.T) {
 	store, _ := newStore()
 	seed(t, store)
 
-	snapshot, err := store.Snapshot(context.Background(), spaceOne)
+	snapshot, err := store.Revisions.Snapshot(context.Background(), spaceOne)
 
 	require.NoError(t, err)
 	require.Equal(t, uint64(4), snapshot.Revision)
@@ -543,7 +543,7 @@ func TestSnapshotCarriesRevision(t *testing.T) {
 func TestSnapshotOfEmptySpace(t *testing.T) {
 	store, _ := newStore()
 
-	snapshot, err := store.Snapshot(context.Background(), spaceOne)
+	snapshot, err := store.Revisions.Snapshot(context.Background(), spaceOne)
 
 	require.NoError(t, err)
 	require.Zero(t, snapshot.Revision)
@@ -553,9 +553,9 @@ func TestSnapshotOfEmptySpace(t *testing.T) {
 func TestSnapshotRevisionAdvancesOnRemoval(t *testing.T) {
 	store, _ := newStore()
 	seed(t, store)
-	require.NoError(t, store.DeleteExtension(context.Background(), other))
+	require.NoError(t, store.Removing.DeleteExtension(context.Background(), other))
 
-	snapshot, err := store.Snapshot(context.Background(), spaceOne)
+	snapshot, err := store.Revisions.Snapshot(context.Background(), spaceOne)
 
 	require.NoError(t, err)
 	require.Equal(t, uint64(5), snapshot.Revision)
@@ -577,10 +577,10 @@ func keysOf(
 func TestFileBadgesNeverPushOutRowItems(t *testing.T) {
 	store, backing := newStore()
 	fill(backing, subject.TargetFile, "row.badges", quota.MaxDecorationsPerFileKind)
-	require.Error(t, store.Set(context.Background(), keyOf(gitOwner, spaceOne, subject.TargetFile, "extra", "row.badges"), itemsOf(subject.KindBadge, `{}`)))
+	require.Error(t, store.Items.Set(context.Background(), keyOf(gitOwner, spaceOne, subject.TargetFile, "extra", "row.badges"), itemsOf(subject.KindBadge, `{}`)))
 
 	subtitle := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.subtitle")
-	require.NoError(t, store.Set(context.Background(), subtitle, itemsOf(subject.KindSubtitle, `{}`)))
+	require.NoError(t, store.Items.Set(context.Background(), subtitle, itemsOf(subject.KindSubtitle, `{}`)))
 
 	require.Contains(t, backing.entries, subtitle)
 	require.Len(t, backing.entries, quota.MaxDecorationsPerFileKind+1)
@@ -606,7 +606,7 @@ func TestSpaceAndPanelTargetsCountWithFoldersAndThreads(t *testing.T) {
 			store, backing := newStore()
 			fill(backing, subject.TargetFolder, "row.actions", quota.MaxDecorationsPerKind)
 
-			err := store.Set(context.Background(), keyOf(gitOwner, spaceOne, tt.kind, "x", "row.actions"), itemsOf(tt.item, `{}`))
+			err := store.Items.Set(context.Background(), keyOf(gitOwner, spaceOne, tt.kind, "x", "row.actions"), itemsOf(tt.item, `{}`))
 
 			require.ErrorIs(t, err, ceiling.ErrFull)
 		})

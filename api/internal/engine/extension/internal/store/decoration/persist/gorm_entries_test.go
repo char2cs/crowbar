@@ -16,10 +16,10 @@ func TestGormSetGetSnapshot(t *testing.T) {
 	second := keyOf(gitOwner, spaceOne, subject.TargetThread, "t1", "row.subtitle")
 
 	g.set(t, first, `{"text":"M"}`)
-	require.NoError(t, g.store.Set(ctx, second, itemsOf(subject.KindSubtitle, `{"text":"main"}`)))
-	items, err := g.store.Get(ctx, first)
+	require.NoError(t, g.store.Items.Set(ctx, second, itemsOf(subject.KindSubtitle, `{"text":"main"}`)))
+	items, err := g.store.Items.Get(ctx, first)
 	require.NoError(t, err)
-	snapshot, err := g.store.Snapshot(ctx, spaceOne)
+	snapshot, err := g.store.Revisions.Snapshot(ctx, spaceOne)
 	require.NoError(t, err)
 
 	require.Equal(t, itemsOf(subject.KindBadge, `{"text":"M"}`), items)
@@ -33,7 +33,7 @@ func TestGormSetGetSnapshot(t *testing.T) {
 func TestGormGetUnknownKeyIsEmpty(t *testing.T) {
 	g := newGormRig(t)
 
-	items, err := g.store.Get(context.Background(), badge(gitOwner, "missing"))
+	items, err := g.store.Items.Get(context.Background(), badge(gitOwner, "missing"))
 
 	require.NoError(t, err)
 	require.Empty(t, items)
@@ -45,10 +45,10 @@ func TestGormClear(t *testing.T) {
 	key := badge(gitOwner, "f1")
 	g.set(t, key, `{}`)
 
-	require.NoError(t, g.store.Clear(ctx, key))
-	items, err := g.store.Get(ctx, key)
+	require.NoError(t, g.store.Items.Clear(ctx, key))
+	items, err := g.store.Items.Get(ctx, key)
 	require.NoError(t, err)
-	snapshot, err := g.store.Snapshot(ctx, spaceOne)
+	snapshot, err := g.store.Revisions.Snapshot(ctx, spaceOne)
 	require.NoError(t, err)
 
 	require.Empty(t, items)

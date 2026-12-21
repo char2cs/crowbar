@@ -27,7 +27,7 @@ func TestPoolInstance_Call(t *testing.T) {
 		observed = append(observed, id)
 		return invoke(ctx)
 	}
-	instance := Instance{Id: "demo", Instances: instances, Route: CallRoute(pool.User), Run: around}
+	instance := routedInstance{id: "demo", instances: instances, route: CallRoute(pool.User), run: around}
 
 	results, err := instance.Call(context.Background(), "action", "a")
 
@@ -40,7 +40,7 @@ func TestPoolInstance_Call(t *testing.T) {
 func TestPoolInstance_Usage(t *testing.T) {
 	instances, _ := newEchoPool()
 	closeAfter(t, instances)
-	instance := Instance{Id: "demo", Instances: instances, Route: CallRoute(pool.User)}
+	instance := routedInstance{id: "demo", instances: instances, route: CallRoute(pool.User)}
 	tests := []struct {
 		name    string
 		prepare func(t *testing.T)
@@ -66,7 +66,7 @@ func TestPoolInstance_Usage(t *testing.T) {
 
 func TestPoolInstance_Close(t *testing.T) {
 	instances, _ := newEchoPool()
-	instance := Instance{Id: "demo", Instances: instances, Route: CallRoute(pool.User)}
+	instance := routedInstance{id: "demo", instances: instances, route: CallRoute(pool.User)}
 
 	require.NoError(t, instance.Close(context.Background()))
 
