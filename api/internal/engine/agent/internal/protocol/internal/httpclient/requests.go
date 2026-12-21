@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/httpwire"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/httpwire"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
@@ -58,7 +58,7 @@ func isPlaceholderRune(r rune) bool {
 	return r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9'
 }
 
-func (c *Client) expandPath(
+func (c *httpClient) expandPath(
 	tmpl string,
 	values map[string]string,
 ) (
@@ -108,7 +108,7 @@ const (
 	contentTypeJSON = "application/json"
 )
 
-func (c *Client) do(
+func (c *httpClient) do(
 	ctx context.Context,
 	name string,
 	params map[string]string,
@@ -135,7 +135,7 @@ func (c *Client) do(
 	return raw, nil
 }
 
-func (c *Client) build(
+func (c *httpClient) build(
 	ctx context.Context,
 	name string,
 	req httpwire.Request,
@@ -169,7 +169,7 @@ func (c *Client) build(
 	return hreq, func() { release(); cancel() }, nil
 }
 
-func (c *Client) send(
+func (c *httpClient) send(
 	name string,
 	req httpwire.Request,
 	hreq *http.Request,
@@ -219,7 +219,7 @@ func requestBody(
 	return bytes.NewReader(raw), nil
 }
 
-func (c *Client) abortOnClose(cancel context.CancelFunc) (release func()) {
+func (c *httpClient) abortOnClose(cancel context.CancelFunc) (release func()) {
 	released := make(chan struct{})
 	go func() {
 		select {
@@ -231,7 +231,7 @@ func (c *Client) abortOnClose(cancel context.CancelFunc) (release func()) {
 	return func() { close(released) }
 }
 
-func (c *Client) capture(
+func (c *httpClient) capture(
 	name string,
 	req httpwire.Request,
 	raw []byte,

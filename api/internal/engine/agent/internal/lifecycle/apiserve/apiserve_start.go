@@ -163,7 +163,7 @@ func startDriver(
 	error,
 ) {
 	if d.Runtime.Transport != apiTransport && !hasAPIEventOverride(d) {
-		return nil, errors.Join(ErrAPITransportNotDeclared, stdio.Close())
+		return protocol.Conn{}, errors.Join(ErrAPITransportNotDeclared, stdio.Close())
 	}
 	return protocol.StartAPIDriver(ctx, d, stdio, origin)
 }
