@@ -60,11 +60,11 @@ func (w Wire) Permission(
 	call payload.ToolCall,
 	suggestions []map[string]any,
 ) payload.Payload {
-	payload := w.ModeFrame(EventPermissionRequest).With(call.Fields())
+	body := w.ModeFrame(EventPermissionRequest).With(call.Fields())
 	if len(suggestions) > 0 {
-		payload["permission_suggestions"] = suggestions
+		body["permission_suggestions"] = suggestions
 	}
-	return payload
+	return body
 }
 
 func (w Wire) Elicitation(

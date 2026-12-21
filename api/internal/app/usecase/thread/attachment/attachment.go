@@ -1,7 +1,26 @@
 package attachment
 
-func New(
-	storage Storage,
-) Attachments {
-	return &attachmentService{storage: storage}
+import (
+	"github.com/char2cs/crowbar/api/internal/app/model"
+)
+
+type Attachment interface {
+	Upload(
+		req UploadRequest,
+	) (
+		stored model.ThreadAttachmentView,
+		err error,
+	)
+	Get(
+		id string,
+		fileName string,
+	) (
+		data []byte,
+		contentType string,
+		err error,
+	)
+	Abort(
+		id string,
+		uploadID string,
+	) error
 }

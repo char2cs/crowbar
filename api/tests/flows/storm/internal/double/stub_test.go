@@ -11,7 +11,7 @@ import (
 )
 
 type recorder struct {
-	double.Reporter
+	testing.TB
 	failures []string
 }
 

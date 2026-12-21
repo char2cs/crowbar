@@ -273,12 +273,12 @@ func newFixture(
 	gin.SetMode(gin.TestMode)
 	w := &world{spaces: spaces}
 	pics := newPictures()
-	reads, _, _, icons, _ := usecase.New(w, w, w, w, w, w, w)
+	cases := usecase.New(w, w, w, w, w, w, w)
 	engine := gin.New()
 	engine.Use(idempotency.New(newMemoryStore(), singleClient).Handler())
 	icon.Register(
 		engine.Group("/v1"),
-		reads, icons,
+		cases.Reader, cases.Icons,
 		picture.Pictures{Files: pics, Uploads: pics, Emojis: pics, Home: crowbarHome},
 	)
 	return &fixture{engine: engine, world: w, pictures: pics}

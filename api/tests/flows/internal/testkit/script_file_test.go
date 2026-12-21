@@ -4,8 +4,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 )
 
 func TestScriptFile(t *testing.T) {

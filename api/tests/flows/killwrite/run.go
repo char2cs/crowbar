@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 )
 
 const (
@@ -70,7 +70,7 @@ func specFor(
 	return engine.Spec{
 		Binary:   config.Binary,
 		Home:     home,
-		Env:      map[string]string{script.EnvScript: config.BranchOutScript},
+		Env:      map[string]string{fake.EnvScript: config.BranchOutScript},
 		Version:  daemon.V1,
 		Timeouts: engine.DefaultTimeouts(),
 		Fakes:    provider.FakesDir(),
@@ -87,7 +87,7 @@ func attempt(
 	killed bool,
 	err error,
 ) {
-	home, err := sandbox.NewHome(dir)
+	home, err := sandbox.NewHome(ctx, dir, config.Binary.Path)
 	if err != nil {
 		return false, err
 	}

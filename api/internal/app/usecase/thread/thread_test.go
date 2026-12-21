@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -45,7 +44,7 @@ func TestEngineRolesFillThePorts(t *testing.T) {
 func TestNewWiresEveryRole(t *testing.T) {
 	t.Parallel()
 
-	usecase := spy.NewUsecase(&spy.Agent{}, &spy.Files{})
+	usecase := thread.New(thread.Ports{})
 
 	assert.NotNil(t, usecase.Creation)
 	assert.NotNil(t, usecase.Retries)

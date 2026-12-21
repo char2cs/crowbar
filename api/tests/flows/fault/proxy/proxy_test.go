@@ -64,11 +64,11 @@ func startUnixEcho(
 
 func dialProxy(
 	t *testing.T,
-	proxy *proxy.Proxy,
+	relay *proxy.Proxy,
 ) net.Conn {
 	t.Helper()
 	var dialer net.Dialer
-	conn, err := dialer.DialContext(context.Background(), "tcp", proxy.Address())
+	conn, err := dialer.DialContext(context.Background(), "tcp", relay.Address())
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = conn.Close() })
 	require.NoError(t, conn.SetDeadline(time.Now().Add(ioGuard)))
@@ -88,25 +88,25 @@ func roundTrip(
 
 func TestProxyCutAndRestore(t *testing.T) {
 	ctx := context.Background()
-	proxy, err := proxy.StartProxy(ctx, startEcho(t))
+	relay, err := proxy.StartProxy(ctx, startEcho(t))
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, proxy.Close()) })
+	t.Cleanup(func() { require.NoError(t, relay.Close()) })
 
-	live := dialProxy(t, proxy)
+	live := dialProxy(t, relay)
 	require.NoError(t, roundTrip(live), "traffic flows before the cut")
 
-	require.NoError(t, proxy.Inject(ctx, ""))
+	require.NoError(t, relay.Inject(ctx, ""))
 	require.Error(t, roundTrip(live), "the open link is cut")
-	require.Error(t, roundTrip(dialProxy(t, proxy)), "new links are refused while cut")
+	require.Error(t, roundTrip(dialProxy(t, relay)), "new links are refused while cut")
 
-	require.NoError(t, proxy.Restore(ctx))
-	require.NoError(t, roundTrip(dialProxy(t, proxy)), "traffic flows after restore")
+	require.NoError(t, relay.Restore(ctx))
+	require.NoError(t, roundTrip(dialProxy(t, relay)), "traffic flows after restore")
 }
 
 func TestProxyReachesAUnixSocketTarget(t *testing.T) {
-	proxy, err := proxy.StartProxy(context.Background(), startUnixEcho(t))
+	relay, err := proxy.StartProxy(context.Background(), startUnixEcho(t))
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, proxy.Close()) })
+	t.Cleanup(func() { require.NoError(t, relay.Close()) })
 
-	require.NoError(t, roundTrip(dialProxy(t, proxy)))
+	require.NoError(t, roundTrip(dialProxy(t, relay)))
 }

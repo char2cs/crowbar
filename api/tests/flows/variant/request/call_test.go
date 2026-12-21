@@ -3,6 +3,7 @@ package request_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -15,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
@@ -49,10 +50,11 @@ func TestCLICallExpectations(t *testing.T) {
 }
 
 func TestCLICallRunFailure(t *testing.T) {
+	errBoom := errors.New("boom")
 	r := fakerig.New()
-	r.FailOn["cli:pair"] = boom.Err
+	r.FailOn["cli:pair"] = errBoom
 	job := playbook.Job(condition.VariantSteady, []script.Step{{CLI: &invoke.CLICall{Args: []string{"pair"}}}}, nil)
-	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), boom.Err)
+	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), errBoom)
 }
 
 func TestAPICallExpectations(t *testing.T) {

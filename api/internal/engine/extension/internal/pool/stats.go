@@ -1,6 +1,5 @@
 package pool
 
-type Stats struct {
-	Instances int
-	Memory    uint64
-}
+import poolmodel "github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/model"
+
+type Stats = poolmodel.Stats

@@ -5,9 +5,8 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/flags"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/model"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/persist"
+
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/wire"
 )
 
@@ -15,8 +14,8 @@ var ErrRefused = errors.New("fake daemon: request refused")
 
 type Daemon struct {
 	Mu        sync.Mutex
-	Behaviour flags.Set
-	Store     *persist.Store
+	Behaviour Behaviour
+	Store     *Store
 }
 
 func (d *Daemon) Serve(

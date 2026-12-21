@@ -2,48 +2,48 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const unknownFailure = "guest returned an unknown error"
 
 func wireFailure(
-	wired runtime.Error,
+	wired wittypes.Error,
 ) (
 	err error,
 ) {
 	switch value := wired.(type) {
-	case runtime.ErrorDenied:
+	case wittypes.ErrorDenied:
 		return wireDenied(value.Value)
-	case runtime.ErrorUnavailable:
+	case wittypes.ErrorUnavailable:
 		return model.Unavailable{Reason: value.Value}
-	case runtime.ErrorInvalid:
+	case wittypes.ErrorInvalid:
 		return model.Invalid{Reason: value.Value}
-	case runtime.ErrorNotFound:
+	case wittypes.ErrorNotFound:
 		return model.NotFound{What: value.Value}
-	case runtime.ErrorConflict:
+	case wittypes.ErrorConflict:
 		return model.Conflict{Revision: value.Value}
-	case runtime.ErrorTimeout:
+	case wittypes.ErrorTimeout:
 		return model.ErrTimeout
-	case runtime.ErrorCancelled:
+	case wittypes.ErrorCancelled:
 		return model.ErrCancelled
-	case runtime.ErrorFailed:
+	case wittypes.ErrorFailed:
 		return model.Failed{Reason: value.Value}
-	case runtime.ErrorFull:
+	case wittypes.ErrorFull:
 		return model.ErrFull
 	}
 	return model.Failed{Reason: unknownFailure}
 }
 
 func wireDenied(
-	denial runtime.Denial,
+	denial wittypes.Denial,
 ) (
 	err error,
 ) {
 	switch value := denial.(type) {
-	case runtime.DenialRefused:
+	case wittypes.DenialRefused:
 		return model.Denied{Denial: model.Refused{Reason: value.Value}}
-	case runtime.DenialNeedsApproval:
+	case wittypes.DenialNeedsApproval:
 		return model.Denied{Denial: model.NeedsApproval{Grant: value.Value}}
 	}
 	return model.Failed{Reason: unknownFailure}

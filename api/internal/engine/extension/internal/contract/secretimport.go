@@ -6,19 +6,20 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type Secretimport struct {
 	owner  extension.ID
 	gate   *ProcessGate
-	broker *broker.Broker
+	broker broker.Broker
 }
 
 func NewSecretimport(
 	owner extension.ID,
 	gate *ProcessGate,
-	host *broker.Broker,
+	host broker.Broker,
 ) *Secretimport {
 	return &Secretimport{owner: owner, gate: gate, broker: host}
 }
@@ -27,13 +28,13 @@ func (s *Secretimport) Get(
 	ctx context.Context,
 	name string,
 ) (
-	result runtime.Result[*string, runtime.Error],
+	result witabi.Result[*string, wittypes.Error],
 	err error,
 ) {
 	if _, err = s.gate.Require(ctx, registry.SecretCapability); err != nil {
 		return brokerFailed[*string](err), nil
 	}
-	value, found, err := s.broker.SecretGet(s.owner.String(), name)
+	value, found, err := s.broker.Secrets.Get(s.owner.String(), name)
 	if err != nil {
 		return brokerFailed[*string](err), nil
 	}
@@ -48,24 +49,24 @@ func (s *Secretimport) Set(
 	name string,
 	value string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	if _, err = s.gate.Require(ctx, registry.SecretCapability); err != nil {
-		return brokerFailed[runtime.Unit](err), nil
+		return brokerFailed[witabi.Unit](err), nil
 	}
-	return unit(s.broker.SecretSet(s.owner.String(), name, value)), nil
+	return unit(s.broker.Secrets.Set(s.owner.String(), name, value)), nil
 }
 
 func (s *Secretimport) Delete(
 	ctx context.Context,
 	name string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	if _, err = s.gate.Require(ctx, registry.SecretCapability); err != nil {
-		return brokerFailed[runtime.Unit](err), nil
+		return brokerFailed[witabi.Unit](err), nil
 	}
-	return unit(s.broker.SecretDelete(s.owner.String(), name)), nil
+	return unit(s.broker.Secrets.Delete(s.owner.String(), name)), nil
 }

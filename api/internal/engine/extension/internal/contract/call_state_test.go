@@ -11,7 +11,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type keyedProbe struct {
@@ -81,7 +82,7 @@ func (o *ordinals) take(
 }
 
 func actionInstance() *fakeInstance {
-	return &fakeInstance{results: []any{runtime.Result[runtime.ActionResult, runtime.Error]{}}}
+	return &fakeInstance{results: []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{}}}
 }
 
 func runAction(

@@ -3,11 +3,11 @@ package contract_test
 import (
 	"testing"
 
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type testThreadsPostCase struct {
@@ -15,7 +15,7 @@ type testThreadsPostCase struct {
 	origin  func(*testing.T) origin.Origin
 	created bool
 	failure error
-	want    runtime.Error
+	want    wittypes.Error
 	posted  []string
 }
 
@@ -35,7 +35,7 @@ func TestThreadsPost(t *testing.T) {
 			origin:  userOrigin,
 			created: true,
 			failure: assertErr("no runner"),
-			want:    runtime.ErrorFailed{Value: "contract: threads post: no runner"},
+			want:    wittypes.ErrorFailed{Value: "contract: threads post: no runner"},
 			posted:  []string{"hello"},
 		},
 	}

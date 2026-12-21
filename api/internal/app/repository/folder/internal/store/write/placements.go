@@ -14,7 +14,7 @@ const (
 	deletePlacement = "DELETE FROM placements WHERE thread = ?"
 )
 
-func WritePlacements(
+func Placements(
 	ctx context.Context,
 	conn *sql.Tx,
 	before ledger.Aggregate,

@@ -1,9 +1,7 @@
-pub(crate) mod save_key;
-
 use gpui::{KeyBinding, actions};
 use gpui_kit::base::input::{GoToDefinition, Redo, Replace, ShowCompletions};
 
-use crate::view::keys::save_key::CONTEXT;
+use crate::view::save_key::CONTEXT;
 
 actions!(
     editorview,

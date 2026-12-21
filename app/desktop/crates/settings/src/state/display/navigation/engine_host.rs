@@ -51,7 +51,7 @@ mod tests {
     use chord::Primary;
 
     use super::*;
-    use crate::catalog::default_schema;
+    use crate::schema::catalog::default_schema;
     use crate::values::{Value, Values};
 
     fn host(id: &str) -> EngineHost {

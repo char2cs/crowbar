@@ -13,8 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/run"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
-	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/reply"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -103,7 +103,7 @@ var errBusy = problem.New(problem.ChatBusy, "chat is busy")
 type fakeRuns struct {
 	sends     []threadprompt.SendRequest
 	retracted [2]string
-	answered  answer.AnswerRequest
+	answered  reply.AnswerRequest
 	waited    [2]string
 	switched  session.SwitchRequest
 	resumed   string
@@ -139,7 +139,7 @@ func (f *fakeRuns) Retract(
 
 func (f *fakeRuns) Answer(
 	_ context.Context,
-	req answer.AnswerRequest,
+	req reply.AnswerRequest,
 ) error {
 	f.answered = req
 	return f.err

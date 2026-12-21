@@ -14,12 +14,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/session"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/utter"
 )
 
 type rig struct {
@@ -217,14 +217,14 @@ func TestPaintComposer(t *testing.T) {
 func TestRepaint(t *testing.T) {
 	tests := []struct {
 		name    string
-		typing  *script.Composer
+		typing  *fake.Composer
 		drafted utter.Draft
 		want    string
 	}{
 		{name: "no composer paints nothing"},
-		{name: "the box is empty again", typing: &script.Composer{}, want: "\r\x1b[2K❯\u00a0"},
-		{name: "the suggestion stays", typing: &script.Composer{Ghost: "run"}, want: "\r\x1b[2K❯\u00a0\x1b[2mrun\x1b[0m\x1b[3D"},
-		{name: "a draft the user left stays", typing: &script.Composer{}, drafted: utter.Draft{Text: "half"}, want: "\r\x1b[2K❯\u00a0half"},
+		{name: "the box is empty again", typing: &fake.Composer{}, want: "\r\x1b[2K❯\u00a0"},
+		{name: "the suggestion stays", typing: &fake.Composer{Ghost: "run"}, want: "\r\x1b[2K❯\u00a0\x1b[2mrun\x1b[0m\x1b[3D"},
+		{name: "a draft the user left stays", typing: &fake.Composer{}, drafted: utter.Draft{Text: "half"}, want: "\r\x1b[2K❯\u00a0half"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

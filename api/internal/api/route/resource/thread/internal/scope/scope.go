@@ -18,7 +18,7 @@ const (
 
 func InSpace(
 	c *gin.Context,
-	reads read.Reads,
+	reads read.Read,
 ) (
 	ok bool,
 ) {

@@ -11,8 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/rpc"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/session"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/inquiry"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/toolcall"
 )
 
 func (t *Turn) tool(

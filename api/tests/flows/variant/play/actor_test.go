@@ -2,6 +2,7 @@ package play_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
@@ -29,25 +30,28 @@ func TestPlayerRunsWhenThenAndClosesTheSession(t *testing.T) {
 }
 
 func TestPlayerFailureKeepsArtifactsAndStillCloses(t *testing.T) {
+	errBoom := errors.New("boom")
 	r := fakerig.New()
-	r.FailOn["do:/thread.create"] = boom.Err
+	r.FailOn["do:/thread.create"] = errBoom
 	err := play.NewActor(daemon.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("thread.create")}, []script.Check{{Stream: "x"}}))
-	require.ErrorIs(t, err, boom.Err)
+	require.ErrorIs(t, err, errBoom)
 	require.Equal(t, []string{"open", "resolve:thread.create", "do:/thread.create", "keep", "close"}, r.Ops())
 }
 
 func TestPlayerReportsCloseFailureOfAPassingRun(t *testing.T) {
+	errBoom := errors.New("boom")
 	r := fakerig.New()
-	r.FailOn["close"] = boom.Err
+	r.FailOn["close"] = errBoom
 	err := play.NewActor(daemon.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{Stream: "x"}}))
-	require.ErrorIs(t, err, boom.Err)
+	require.ErrorIs(t, err, errBoom)
 }
 
 func TestPlayerOpenFailure(t *testing.T) {
+	errBoom := errors.New("boom")
 	r := fakerig.New()
-	r.FailOn["open"] = boom.Err
+	r.FailOn["open"] = errBoom
 	err := play.NewActor(daemon.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, nil))
-	require.ErrorIs(t, err, boom.Err)
+	require.ErrorIs(t, err, errBoom)
 	require.Equal(t, []string{"open"}, r.Ops())
 }
 
@@ -76,10 +80,11 @@ func TestPlayerRunsSteadyOnTheBaseline(t *testing.T) {
 }
 
 func TestPlayerSettleFailureStopsBeforeThen(t *testing.T) {
+	errBoom := errors.New("boom")
 	r := fakerig.New()
-	r.FailOn["healthy"] = boom.Err
+	r.FailOn["healthy"] = errBoom
 	job := playbook.Job(condition.VariantExtCrash, []script.Step{playbook.Post("a")}, []script.Check{{Stream: "x"}})
-	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), boom.Err)
+	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), errBoom)
 	require.NotContains(t, r.Ops(), "read:x")
 }
 

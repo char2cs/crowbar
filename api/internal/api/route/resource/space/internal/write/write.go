@@ -3,8 +3,8 @@ package write
 import (
 	"github.com/gin-gonic/gin"
 
-	domaincreate "github.com/char2cs/crowbar/api/internal/app/usecase/space/create"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/edit"
+	domaincreate "github.com/char2cs/crowbar/api/internal/app/usecase/space/creation"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/editing"
 )
 
 const (
@@ -16,7 +16,7 @@ const (
 func Register(
 	guarded *gin.RouterGroup,
 	creator domaincreate.Creator,
-	editor edit.Editor,
+	editor editing.Editor,
 ) {
 	guarded.POST(pathSpaces, create(creator))
 	guarded.PATCH(pathSpace, patch(editor))

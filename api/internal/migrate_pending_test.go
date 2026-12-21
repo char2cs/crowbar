@@ -40,7 +40,7 @@ func checkMigratePending_PutOperation(
 
 	require.NoError(t, session.PutOperation(t.Context(), carriedFailure("0b6c1a52-8d1f-4c3e-9a77-1f2d3c4b5a61")))
 
-	got, err := built.repos.OperationReader.Get(t.Context(), "0b6c1a52-8d1f-4c3e-9a77-1f2d3c4b5a61")
+	got, err := built.repos.Operation.Reader.Get(t.Context(), "0b6c1a52-8d1f-4c3e-9a77-1f2d3c4b5a61")
 	require.NoError(t, err)
 	require.NotNil(t, got)
 	assert.Equal(t, operation.Failed, got.State)

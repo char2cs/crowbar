@@ -8,8 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/play"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/turn"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
 )
 
 var (
@@ -24,42 +23,42 @@ type handler func(
 ) error
 
 func HandlerFor(
-	kind stepkind.Kind,
+	kind contract.Kind,
 ) (
-	play handler,
+	perform handler,
 	known bool,
 ) {
-	play, known = handlers()[kind]
-	return play, known
+	perform, known = handlers()[kind]
+	return perform, known
 }
 
-func handlers() map[stepkind.Kind]handler {
-	return map[stepkind.Kind]handler{
-		stepkind.KindText:        typed(play.Text),
-		stepkind.KindEcho:        typed(play.Echo),
-		stepkind.KindReason:      typed(play.Reason),
-		stepkind.KindSleep:       typed(play.Sleep),
-		stepkind.KindHang:        bare(play.Hang),
-		stepkind.KindGarbage:     typed(play.Garbage),
-		stepkind.KindTool:        typed(play.Tool),
-		stepkind.KindAsk:         typed(play.Ask),
-		stepkind.KindElicit:      typed(play.Elicit),
-		stepkind.KindSubagent:    typed(play.Subagent),
-		stepkind.KindPlan:        typed(play.Plan),
-		stepkind.KindTelemetry:   typed(play.Telemetry),
-		stepkind.KindDiff:        typed(play.Diff),
-		stepkind.KindCompact:     typed(play.Compact),
-		stepkind.KindRepeat:      typed(play.Repeat),
-		stepkind.KindSlowExit:    typed(play.SlowExit),
-		stepkind.KindLoseSession: bare(play.LoseSession),
-		stepkind.KindStop:        typed(play.Stop),
-		stepkind.KindFail:        typed(play.Fail),
-		stepkind.KindExit:        typed(play.Exit),
+func handlers() map[contract.Kind]handler {
+	return map[contract.Kind]handler{
+		contract.KindText:        typed(play.Text),
+		contract.KindEcho:        typed(play.Echo),
+		contract.KindReason:      typed(play.Reason),
+		contract.KindSleep:       typed(play.Sleep),
+		contract.KindHang:        bare(play.Hang),
+		contract.KindGarbage:     typed(play.Garbage),
+		contract.KindTool:        typed(play.Tool),
+		contract.KindAsk:         typed(play.Ask),
+		contract.KindElicit:      typed(play.Elicit),
+		contract.KindSubagent:    typed(play.Subagent),
+		contract.KindPlan:        typed(play.Plan),
+		contract.KindTelemetry:   typed(play.Telemetry),
+		contract.KindDiff:        typed(play.Diff),
+		contract.KindCompact:     typed(play.Compact),
+		contract.KindRepeat:      typed(play.Repeat),
+		contract.KindSlowExit:    typed(play.SlowExit),
+		contract.KindLoseSession: bare(play.LoseSession),
+		contract.KindStop:        typed(play.Stop),
+		contract.KindFail:        typed(play.Fail),
+		contract.KindExit:        typed(play.Exit),
 	}
 }
 
 func typed[A contract.Action](
-	play func(ctx context.Context, t *turn.Turn, payload A) error,
+	perform func(ctx context.Context, t *turn.Turn, payload A) error,
 ) handler {
 	return func(
 		ctx context.Context,
@@ -70,18 +69,18 @@ func typed[A contract.Action](
 		if !matches {
 			return fmt.Errorf("play %T: %w", action, errPayload)
 		}
-		return play(ctx, t, payload)
+		return perform(ctx, t, payload)
 	}
 }
 
 func bare(
-	play func(ctx context.Context, t *turn.Turn) error,
+	perform func(ctx context.Context, t *turn.Turn) error,
 ) handler {
 	return func(
 		ctx context.Context,
 		t *turn.Turn,
 		_ contract.Action,
 	) error {
-		return play(ctx, t)
+		return perform(ctx, t)
 	}
 }

@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type FolderRetry struct {
@@ -31,7 +31,7 @@ func (f *FolderRetry) Run(
 		return fmt.Errorf("structure: retry folder %s: %w", held.ID, ErrRetryNotOffered)
 	}
 	call := folderCall(ctx, held.Space, held)
-	call.RetryOf = extension.FolderKey(held.OwnerKey)
+	call.RetryOf = shape.FolderKey(held.OwnerKey)
 	call.IdempotencyKey = task.Key
 	call.RetryState = task.State
 	call.Operation = task.Operation.ID
@@ -41,10 +41,10 @@ func (f *FolderRetry) Run(
 func invokeRetry(
 	ctx context.Context,
 	extensions RetryExtensions,
-	owner domainextension.ID,
+	owner extension.ID,
 	action string,
 	origin origin.Origin,
-	call extension.CallContext,
+	call shape.CallContext,
 ) error {
 	if _, err := extensions.Action(ctx, owner, action, origin, call, "{}"); err != nil {
 		return fmt.Errorf("structure: retry %s %s: %w", owner, action, err)

@@ -1,5 +1,5 @@
 package owned
 
-type OwnerAllowed interface {
+type Allowed interface {
 	Allows(path string) bool
 }

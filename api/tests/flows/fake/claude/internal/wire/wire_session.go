@@ -19,11 +19,11 @@ func (w Wire) SessionStart(
 	source string,
 	model string,
 ) payload.Payload {
-	payload := w.Frame(EventSessionStart).With(payload.Payload{"source": source})
+	body := w.Frame(EventSessionStart).With(payload.Payload{"source": source})
 	if model != "" {
-		payload["model"] = model
+		body["model"] = model
 	}
-	return payload
+	return body
 }
 
 func (w Wire) SessionEnd(
@@ -55,14 +55,14 @@ func (w Wire) StopFailure(
 	details string,
 	reply string,
 ) payload.Payload {
-	payload := w.Frame(EventStopFailure).With(payload.Payload{"error": failure})
+	body := w.Frame(EventStopFailure).With(payload.Payload{"error": failure})
 	if details != "" {
-		payload["error_details"] = details
+		body["error_details"] = details
 	}
 	if reply != "" {
-		payload["last_assistant_message"] = reply
+		body["last_assistant_message"] = reply
 	}
-	return payload
+	return body
 }
 
 func (w Wire) PreCompact(

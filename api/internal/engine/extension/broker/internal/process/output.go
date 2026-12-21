@@ -7,7 +7,7 @@ import (
 	"os"
 	"sync"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 )
 
 const (
@@ -17,7 +17,7 @@ const (
 
 type output struct {
 	log     *slog.Logger
-	chunks  chan brokermodel.OutputChunk
+	chunks  chan stream.Chunk
 	done    chan struct{}
 	release sync.Once
 	readers [streams]*os.File
@@ -37,15 +37,15 @@ func newOutput(
 ) {
 	out = &output{
 		log:    log,
-		chunks: make(chan brokermodel.OutputChunk, max(childBuffer/readSize-streams, 1)),
+		chunks: make(chan stream.Chunk, max(childBuffer/readSize-streams, 1)),
 		done:   make(chan struct{}),
 		room:   callOutput,
 	}
-	for stream := range streams {
-		out.readers[stream], out.writers[stream], err = os.Pipe()
+	for index := range streams {
+		out.readers[index], out.writers[index], err = os.Pipe()
 		if err != nil {
-			out.shut(out.readers[:stream]...)
-			out.shut(out.writers[:stream]...)
+			out.shut(out.readers[:index]...)
+			out.shut(out.writers[:index]...)
 			return nil, fmt.Errorf("process: open output pipe: %w", err)
 		}
 	}
@@ -64,8 +64,8 @@ func (o *output) handOver() {
 func (o *output) run() {
 	var group sync.WaitGroup
 	group.Add(streams)
-	for stream := range streams {
-		go o.pump(brokermodel.OutputStream(stream), &group)
+	for index := range streams {
+		go o.pump(stream.Source(index), &group)
 	}
 	go func() {
 		group.Wait()
@@ -78,15 +78,15 @@ func (o *output) close() {
 }
 
 func (o *output) pump(
-	stream brokermodel.OutputStream,
+	source stream.Source,
 	group *sync.WaitGroup,
 ) {
 	defer group.Done()
-	defer o.shut(o.readers[stream])
+	defer o.shut(o.readers[source])
 	buf := make([]byte, readSize)
 	for {
-		size, err := o.readers[stream].Read(buf)
-		if size > 0 && !o.deliver(stream, buf[:size]) {
+		size, err := o.readers[source].Read(buf)
+		if size > 0 && !o.deliver(source, buf[:size]) {
 			return
 		}
 		if err != nil {
@@ -96,7 +96,7 @@ func (o *output) pump(
 }
 
 func (o *output) deliver(
-	stream brokermodel.OutputStream,
+	source stream.Source,
 	data []byte,
 ) (
 	open bool,
@@ -105,7 +105,7 @@ func (o *output) deliver(
 	if allowed == 0 && !truncated {
 		return true
 	}
-	chunk := brokermodel.OutputChunk{Stream: stream, Data: append([]byte(nil), data[:allowed]...), Truncated: truncated}
+	chunk := stream.Chunk{Stream: source, Data: append([]byte(nil), data[:allowed]...), Truncated: truncated}
 	select {
 	case o.chunks <- chunk:
 		return true

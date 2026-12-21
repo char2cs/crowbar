@@ -22,7 +22,7 @@ import (
 )
 
 type fakeThreadFeeds struct {
-	domainfeed.Feeds
+	domainfeed.Feed
 	frames []model.FeedFrameView
 	err    error
 	opened []string
@@ -50,7 +50,7 @@ func (f *fakeThreadFeeds) Subscribe(
 }
 
 type fakeThreadArtifacts struct {
-	artifact.Artifacts
+	artifact.Artifact
 	held map[string]model.ThreadTelemetryView
 }
 
@@ -77,7 +77,7 @@ func observedTelemetry(
 }
 
 type fakeThreadReads struct {
-	read.Reads
+	read.Read
 	held map[string]model.ThreadView
 }
 

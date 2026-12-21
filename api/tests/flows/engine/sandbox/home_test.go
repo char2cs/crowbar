@@ -8,13 +8,14 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestNewHome(t *testing.T) {
 	parent := t.TempDir()
-	home, err := sandbox.NewHome(parent)
+	home, err := sandbox.NewHome(t.Context(), parent, testkit.PathsBinary(t))
 	require.NoError(t, err)
 	require.Equal(t, filepath.Join(parent, "home"), home.Root)
 	require.DirExists(t, home.Root)
@@ -23,7 +24,7 @@ func TestNewHome(t *testing.T) {
 }
 
 func TestNewHomeGivesGitAnIdentity(t *testing.T) {
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	for key, want := range map[string]string{"user.name": "Flows", "user.email": "flows@example.invalid"} {
 		cmd := exec.CommandContext(t.Context(), "git", "config", "--global", key)
@@ -37,7 +38,7 @@ func TestNewHomeGivesGitAnIdentity(t *testing.T) {
 func TestNewHomeUnderFile(t *testing.T) {
 	blocker := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
-	_, err := sandbox.NewHome(blocker)
+	_, err := sandbox.NewHome(t.Context(), blocker, testkit.PathsBinary(t))
 	require.Error(t, err)
 }
 
@@ -83,6 +84,16 @@ func TestHomeEnvPutsTheFakeProvidersFirst(t *testing.T) {
 	}
 }
 
-func TestCrowbarDirIn(t *testing.T) {
-	require.Equal(t, filepath.Join("/u", ".crowbar"), sandbox.CrowbarDirIn("/u"))
+func TestNewHomeAsksTheBinaryForTheCrowbarDir(t *testing.T) {
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
+	require.NoError(t, err)
+	require.Equal(t, filepath.Join(home.Root, testkit.StubCrowbarDir), home.Crowbar)
+	require.Equal(t, filepath.Join(home.Crowbar, "tls", "cert.pem"), home.TLSCert())
+}
+
+func TestNewHomeRefusesABinaryThatReportsNoHome(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "crowbar")
+	require.NoError(t, os.WriteFile(binary, []byte("#!/bin/sh\necho '{}'\n"), 0o700))
+	_, err := sandbox.NewHome(t.Context(), t.TempDir(), binary)
+	require.ErrorIs(t, err, sandbox.ErrNoCrowbarHome)
 }

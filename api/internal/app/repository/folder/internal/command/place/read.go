@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
-func PlacementsOf(
+func ByThread(
 	layout tree.Tree,
 	ids []thread.ID,
 ) (

@@ -10,8 +10,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/ambient"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
@@ -19,6 +19,7 @@ const (
 	BasicScript  = "steps:\n  - do: text\n    text: hi\n"
 	eventsBuffer = 256
 	asksBuffer   = 16
+	exitsBuffer  = 4
 )
 
 type Rig struct {
@@ -36,19 +37,19 @@ func NewRig(
 	source string,
 ) *Rig {
 	t.Helper()
-	parsed, err := script.Parse([]byte(source))
+	parsed, err := fake.Parse([]byte(source))
 	require.NoError(t, err)
 	return NewRigFor(t, parsed)
 }
 
 func NewRigFor(
 	t *testing.T,
-	parsed script.Script,
+	parsed fake.Script,
 ) (
 	r *Rig,
 ) {
 	t.Helper()
-	r = &Rig{t: t, Exits: make(chan int, 4), Relays: &RelayFarm{}}
+	r = &Rig{t: t, Exits: make(chan int, exitsBuffer), Relays: &RelayFarm{}}
 	deps := ambient.Deps{
 		Sleep: r.sleep,
 		Exit:  func(code int) { r.Exits <- code },

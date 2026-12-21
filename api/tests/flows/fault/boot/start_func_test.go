@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 
 	"github.com/stretchr/testify/require"
@@ -16,7 +18,7 @@ import (
 
 func TestStartProcessReportsAMissingBinary(t *testing.T) {
 	parent := t.TempDir()
-	home, err := sandbox.NewHome(parent)
+	home, err := sandbox.NewHome(t.Context(), parent, testkit.PathsBinary(t))
 	require.NoError(t, err)
 	spec := engine.Spec{
 		Binary:   daemon.Binary{Path: filepath.Join(parent, "absent")},

@@ -9,7 +9,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
-	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/put"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/route"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/suite"
@@ -47,7 +46,7 @@ func TestPutPreparesTheWorldBeforeBuildingTheRequest(t *testing.T) {
 		Read: "probe.get",
 	}
 
-	require.NoError(t, put.Check(context.Background(), envOverPut(stub), route.Route{Action: "probe"}, replace))
+	require.NoError(t, suite.Check(context.Background(), envOverPut(stub), route.Route{Action: "probe"}, replace))
 
 	require.Equal(t, "prepared", built.FolderID)
 }
@@ -68,7 +67,7 @@ func TestPutStopsWhenThePreparationFails(t *testing.T) {
 		Args: double.NoArgs,
 	}
 
-	err := put.Check(context.Background(), envOverPut(stub), route.Route{Action: "probe"}, replace)
+	err := suite.Check(context.Background(), envOverPut(stub), route.Route{Action: "probe"}, replace)
 
 	require.ErrorIs(t, err, errPrepare)
 }

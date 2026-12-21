@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func TestRename_CarriesTheRequestTrace(t *testing.T) {
@@ -36,7 +36,7 @@ func TestRename_OwnedFolderIsHandedToTheOwner(t *testing.T) {
 	assert.Equal(t, renameAction, call.action)
 	assert.Equal(t, origin.User(), call.origin)
 	assert.Equal(t, "repo", call.call.FolderID)
-	assert.Equal(t, extension.FolderKey("repo:/r"), call.call.FolderKey)
+	assert.Equal(t, shape.FolderKey("repo:/r"), call.call.FolderKey)
 	assert.Equal(t, map[string]any{"name": "crowbar"}, mustJSON(t, call.values))
 	assert.Empty(t, w.repo.trace)
 }

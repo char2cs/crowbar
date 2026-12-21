@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
-	extensioninstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	extensioninstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 )
 
 func list(

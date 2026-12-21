@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -18,14 +17,14 @@ func placedUnderAUserFolder(
 	aggregate ledger.Aggregate,
 ) {
 	t.Helper()
-	owner := spy.ExtensionOwner(t, "git")
-	aggregate = spy.Seeded(t,
-		spy.OwnedFolder(t, "repo", spy.NoParent, owner, "repo:a"),
-		spy.OwnedFolder(t, "mine", "repo", folder.UserOwner(), ""),
-		spy.OwnedFolder(t, "other", spy.NoParent, owner, "repo:b"),
+	owner := ExtensionOwner(t, "git")
+	aggregate = Seeded(t,
+		OwnedFolder(t, "repo", NoParent, owner, "repo:a"),
+		OwnedFolder(t, "mine", "repo", folder.UserOwner(), ""),
+		OwnedFolder(t, "other", NoParent, owner, "repo:b"),
 	)
-	placed := spy.OwnedFolder(t, spy.WorktreeID, "mine", owner, spy.RepoKey)
-	tree, err := spy.TreeOf(t, aggregate).InsertFolder(placed, spy.EndOfLevel)
+	placed := OwnedFolder(t, WorktreeID, "mine", owner, RepoKey)
+	tree, err := TreeOf(t, aggregate).InsertFolder(placed, EndOfLevel)
 	require.NoError(t, err)
 	return aggregate.WithTree(tree)
 }
@@ -33,36 +32,36 @@ func placedUnderAUserFolder(
 func TestOwnerParent_AUserFolderBetweenTheFolderAndItsOwnedParentStays(t *testing.T) {
 	current := placedUnderAUserFolder(t)
 
-	got := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) {
+	got := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) {
 		c.Spec.Parent = "repo"
 		c.Spec.Style.Label = "renamed"
 	}), &current)
 
-	stored, _ := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	stored, _ := TreeOf(t, got).Folder(WorktreeID)
 	assert.Equal(t, "mine", stored.Parent)
 }
 
 func TestOwnerParent_AnotherOwnedParentMovesTheFolder(t *testing.T) {
 	current := placedUnderAUserFolder(t)
 
-	got := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) { c.Spec.Parent = "other" }), &current)
+	got := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) { c.Spec.Parent = "other" }), &current)
 
-	stored, _ := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	stored, _ := TreeOf(t, got).Folder(WorktreeID)
 	assert.Equal(t, "other", stored.Parent)
 }
 
 func TestOwnerParent_AFolderUnderOnlyUserFoldersKeepsItsPlaceAtSpaceLevel(t *testing.T) {
-	owner := spy.ExtensionOwner(t, "git")
-	aggregate := spy.Seeded(t, spy.OwnedFolder(t, "mine", spy.NoParent, folder.UserOwner(), ""))
-	tree, err := spy.TreeOf(t, aggregate).InsertFolder(spy.OwnedFolder(t, spy.WorktreeID, "mine", owner, spy.RepoKey), spy.EndOfLevel)
+	owner := ExtensionOwner(t, "git")
+	aggregate := Seeded(t, OwnedFolder(t, "mine", NoParent, folder.UserOwner(), ""))
+	tree, err := TreeOf(t, aggregate).InsertFolder(OwnedFolder(t, WorktreeID, "mine", owner, RepoKey), EndOfLevel)
 	require.NoError(t, err)
 	current := aggregate.WithTree(tree)
 
-	got := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) {
-		c.Spec.Parent = spy.NoParent
+	got := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) {
+		c.Spec.Parent = NoParent
 		c.Spec.Style.Label = "renamed"
 	}), &current)
 
-	stored, _ := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	stored, _ := TreeOf(t, got).Folder(WorktreeID)
 	assert.Equal(t, "mine", stored.Parent)
 }

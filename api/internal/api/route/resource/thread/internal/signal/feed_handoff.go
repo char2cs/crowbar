@@ -11,8 +11,8 @@ import (
 )
 
 func handoff(
-	reads read.Reads,
-	artifacts artifact.Artifacts,
+	reads read.Read,
+	artifacts artifact.Artifact,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !scope.InSpace(c, reads) {

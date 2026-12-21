@@ -21,23 +21,23 @@ func Coverage(
 		Areas:        map[string]result.Tally{},
 		Destinations: map[entry.Destination]result.Tally{},
 	}
-	for _, entry := range flows.Live() {
-		if isCovered(entry.ID, found, held, passing) {
-			report.count(entry, result.Tally.Counted)
+	for _, item := range flows.Live() {
+		if isCovered(item.ID, found, held, passing) {
+			report.count(item, result.Tally.Counted)
 			continue
 		}
-		report.count(entry, result.Tally.Missed)
+		report.count(item, result.Tally.Missed)
 	}
 	return report
 }
 
 func (r *Report) count(
-	entry entry.Entry,
+	item entry.Entry,
 	outcome func(result.Tally) result.Tally,
 ) {
 	r.Overall = outcome(r.Overall)
-	r.Areas[entry.Area] = outcome(r.Areas[entry.Area])
-	r.Destinations[entry.Destination] = outcome(r.Destinations[entry.Destination])
+	r.Areas[item.Area] = outcome(r.Areas[item.Area])
+	r.Destinations[item.Destination] = outcome(r.Destinations[item.Destination])
 }
 
 func passingKeys(results []result.Result) (passing map[result.Key]struct{}) {

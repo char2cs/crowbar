@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
@@ -87,7 +89,7 @@ func TestRunningShellScreenshotIsNotUniform(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), renderTimeout)
 	defer cancel()
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	driven, stop, err := shell.NewLauncher(config)(ctx, "unix:///engine", home)
 	require.NoError(t, err)

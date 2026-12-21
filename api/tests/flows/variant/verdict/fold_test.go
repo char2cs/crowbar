@@ -1,11 +1,11 @@
 package verdict_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
 
@@ -30,6 +30,7 @@ func statusesOf(
 }
 
 func TestFold(t *testing.T) {
+	errBoom := errors.New("boom")
 	steady := verdict.Case{ID: "UF-A-01", Variant: "steady"}
 	other := verdict.Case{ID: "UF-B-01", Variant: "steady"}
 	pass, fail, skip := verdict.StatusPassed, verdict.StatusFailed, verdict.StatusSkipped
@@ -39,10 +40,10 @@ func TestFold(t *testing.T) {
 		want []verdict.Status
 	}{
 		{name: "all passes stay a pass", in: []verdict.Outcome{outcomeOf(steady, 1, pass, nil), outcomeOf(steady, 2, pass, nil)}, want: []verdict.Status{pass}},
-		{name: "one failure fails the case", in: []verdict.Outcome{outcomeOf(steady, 1, pass, nil), outcomeOf(steady, 2, fail, boom.Err), outcomeOf(steady, 3, pass, nil)}, want: []verdict.Status{fail}},
+		{name: "one failure fails the case", in: []verdict.Outcome{outcomeOf(steady, 1, pass, nil), outcomeOf(steady, 2, fail, errBoom), outcomeOf(steady, 3, pass, nil)}, want: []verdict.Status{fail}},
 		{name: "skip without failure skips", in: []verdict.Outcome{outcomeOf(steady, 1, pass, nil), outcomeOf(steady, 2, skip, verdict.ErrSkipped)}, want: []verdict.Status{skip}},
-		{name: "failure beats skip", in: []verdict.Outcome{outcomeOf(steady, 1, skip, verdict.ErrSkipped), outcomeOf(steady, 2, fail, boom.Err)}, want: []verdict.Status{fail}},
-		{name: "cases keep first-seen order", in: []verdict.Outcome{outcomeOf(other, 1, pass, nil), outcomeOf(steady, 1, fail, boom.Err), outcomeOf(other, 2, pass, nil)}, want: []verdict.Status{pass, fail}},
+		{name: "failure beats skip", in: []verdict.Outcome{outcomeOf(steady, 1, skip, verdict.ErrSkipped), outcomeOf(steady, 2, fail, errBoom)}, want: []verdict.Status{fail}},
+		{name: "cases keep first-seen order", in: []verdict.Outcome{outcomeOf(other, 1, pass, nil), outcomeOf(steady, 1, fail, errBoom), outcomeOf(other, 2, pass, nil)}, want: []verdict.Status{pass, fail}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -52,11 +53,12 @@ func TestFold(t *testing.T) {
 }
 
 func TestFoldKeepsTheFailureCause(t *testing.T) {
+	errBoom := errors.New("boom")
 	steady := verdict.Case{ID: "UF-A-01", Variant: "steady"}
 	folded := verdict.Fold([]verdict.Outcome{
 		outcomeOf(steady, 1, verdict.StatusPassed, nil),
-		outcomeOf(steady, 2, verdict.StatusFailed, boom.Err),
+		outcomeOf(steady, 2, verdict.StatusFailed, errBoom),
 	})
 	require.Len(t, folded, 1)
-	require.ErrorIs(t, folded[0].Err, boom.Err)
+	require.ErrorIs(t, folded[0].Err, errBoom)
 }

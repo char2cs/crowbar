@@ -8,12 +8,10 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/harness"
-	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/load"
-	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/prepare"
-	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/quiet"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/phase"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/reconnect"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/sampler"
-	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
+	"github.com/char2cs/crowbar/api/tests/flows/storm"
 )
 
 const (
@@ -31,7 +29,7 @@ func Run(
 ) {
 	bootCtx, cancel := context.WithTimeout(ctx, bootDeadline)
 	defer cancel()
-	host, err := rig.Start(bootCtx, rig.Config{Binary: config.Binary, Tables: config.Tables, Workdir: config.Workdir, Provider: config.Script})
+	host, err := storm.Start(bootCtx, storm.Config{Binary: config.Binary, Tables: config.Tables, Workdir: config.Workdir, Provider: config.Script})
 	if err != nil {
 		return nil, fmt.Errorf("run: %w", err)
 	}
@@ -42,11 +40,11 @@ func Run(
 	}
 	flow := harness.Flow{Caller: reconnect.Bound{Transport: host}, Clock: clock}
 	flow.Reconnect = reconnect.New(host, endpoint, filepath.Join(config.Workdir, captureName))
-	if flow.Targets, err = prepare.Targets(bootCtx, config.Workdir, config.Fixture, flow); err != nil {
+	if flow.Targets, err = phase.Targets(bootCtx, config.Workdir, config.Fixture, flow); err != nil {
 		return nil, fmt.Errorf("run: %w", err)
 	}
-	gate := &quiet.Quiet{}
-	work := load.NewLoad(flow)
+	gate := &phase.Quiet{}
+	work := phase.NewLoad(flow)
 	work.Cycles = gate.Wrap(work.Cycles)
 	return measure(ctx, sampler.PlanWindow(config.Duration), work, gate, sampler.NewProbe(endpoint, sampler.PS, clock), clock)
 }
@@ -54,8 +52,8 @@ func Run(
 func measure(
 	ctx context.Context,
 	window sampler.Window,
-	work load.Load,
-	gate *quiet.Quiet,
+	work phase.Load,
+	gate *phase.Quiet,
 	probe sampler.Probe,
 	clock harness.Clock,
 ) (
@@ -74,7 +72,7 @@ func measure(
 func sampleUntilDone(
 	ctx context.Context,
 	finished <-chan struct{},
-	gate *quiet.Quiet,
+	gate *phase.Quiet,
 	probe sampler.Probe,
 	every time.Duration,
 	clock harness.Clock,
@@ -100,7 +98,7 @@ func sampleUntilDone(
 
 func finalSample(
 	ctx context.Context,
-	gate *quiet.Quiet,
+	gate *phase.Quiet,
 	probe sampler.Probe,
 	series sampler.Series,
 ) (

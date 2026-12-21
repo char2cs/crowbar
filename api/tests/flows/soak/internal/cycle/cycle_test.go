@@ -13,9 +13,9 @@ import (
 func runCycle(
 	name string,
 ) func(context.Context, harness.Flow) error {
-	for _, cycle := range cycle.Mix() {
-		if cycle.Name == name {
-			return cycle.Run
+	for _, routine := range cycle.Mix() {
+		if routine.Name == name {
+			return routine.Run
 		}
 	}
 	return nil
@@ -23,8 +23,8 @@ func runCycle(
 
 func TestCyclesListEveryFlowOfTheMix(t *testing.T) {
 	names := make([]string, 0, len(cycle.Mix()))
-	for _, cycle := range cycle.Mix() {
-		names = append(names, cycle.Name)
+	for _, routine := range cycle.Mix() {
+		names = append(names, routine.Name)
 	}
 
 	assert.Equal(t, []string{"thread", "terminal", "tree", "git", "reconnect"}, names)

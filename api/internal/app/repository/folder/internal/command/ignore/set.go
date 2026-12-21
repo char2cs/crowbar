@@ -11,34 +11,34 @@ import (
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
-type IgnoreSet struct {
+type Set struct {
 	Space    string
 	Owner    folder.Owner
 	ID       string
 	Patterns []string
-	Paths    owned.OwnerAllowed
+	Paths    owned.Allowed
 }
 
-func (c IgnoreSet) AggregateID() string {
+func (c Set) AggregateID() string {
 	return c.Space
 }
 
-func (c IgnoreSet) EventName() string {
+func (c Set) EventName() string {
 	return "folder.ignore-set." + c.Space
 }
 
-func (c IgnoreSet) ShouldSnapshot() bool {
+func (c Set) ShouldSnapshot() bool {
 	return true
 }
 
-func (c IgnoreSet) Validate(
+func (c Set) Validate(
 	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
-func (c IgnoreSet) EmitEvent(
+func (c Set) EmitEvent(
 	current *ledger.Aggregate,
 ) ledger.Aggregate {
 	next, err := c.next(current)
@@ -48,7 +48,7 @@ func (c IgnoreSet) EmitEvent(
 	return next
 }
 
-func (c IgnoreSet) next(
+func (c Set) next(
 	current *ledger.Aggregate,
 ) (
 	next ledger.Aggregate,
@@ -66,10 +66,10 @@ func (c IgnoreSet) next(
 	return next, nil
 }
 
-func (c IgnoreSet) permitted(
+func (c Set) permitted(
 	tree domaintree.Tree,
 ) error {
-	stored, err := owned.OwnedByID(tree, c.Owner, c.ID)
+	stored, err := owned.ByID(tree, c.Owner, c.ID)
 	if err != nil {
 		return err
 	}
@@ -81,7 +81,7 @@ func (c IgnoreSet) permitted(
 	return checkIgnoreLimits(c.Patterns)
 }
 
-func (c IgnoreSet) replaced(
+func (c Set) replaced(
 	ignore map[string][]string,
 ) (
 	kept map[string][]string,

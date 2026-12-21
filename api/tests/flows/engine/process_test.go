@@ -15,7 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine/internal/address"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/health"
@@ -25,13 +27,12 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
 const (
 	fakeModeEnv      = "FLOWS_FAKE_MODE"
 	ownerHelperEnv   = "FLOWS_OWNER_HELPER"
+	ownerBinaryEnv   = "FLOWS_OWNER_BINARY"
 	fakeSocketEnv    = "FLOWS_FAKE_SOCKET"
 	developMode      = "develop"
 	developCrashMode = "develop-crash"
@@ -160,7 +161,7 @@ func startFake(
 	error,
 ) {
 	t.Helper()
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	exe, err := os.Executable()
 	require.NoError(t, err)
@@ -236,7 +237,7 @@ func TestProcessStartFailures(t *testing.T) {
 }
 
 func TestProcessStartMissingBinary(t *testing.T) {
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	_, err = engine.Start(context.Background(), engine.Spec{
 		Binary:   daemon.Binary{Path: filepath.Join(t.TempDir(), "none")},
@@ -314,12 +315,12 @@ func TestProcessStopReapsDaemonsOutsideItsGroup(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			process, daemon := startDaemonFake(t)
+			process, pid := startDaemonFake(t)
 			tc.strike(t, process)
 
 			_ = process.Stop(context.Background())
 
-			requireGone(t, daemon)
+			requireGone(t, pid)
 		})
 	}
 }
@@ -362,14 +363,14 @@ func startDaemonFake(
 	t.Helper()
 	process, home, err := startFake(t, "daemon", quick())
 	require.NoError(t, err)
-	daemon := daemonPID(t, home)
-	t.Cleanup(func() { _ = syscall.Kill(daemon, syscall.SIGKILL) })
-	require.NoError(t, syscall.Kill(daemon, 0))
-	return process, daemon
+	pid := daemonPID(t, home)
+	t.Cleanup(func() { _ = syscall.Kill(pid, syscall.SIGKILL) })
+	require.NoError(t, syscall.Kill(pid, 0))
+	return process, pid
 }
 
 func runOwnerHelper() {
-	home, err := sandbox.NewHome(os.Getenv(ownerHelperEnv))
+	home, err := sandbox.NewHome(context.Background(), os.Getenv(ownerHelperEnv), os.Getenv(ownerBinaryEnv))
 	if err != nil {
 		syscall.Exit(2)
 	}
@@ -392,7 +393,7 @@ func runOwnerHelper() {
 }
 
 func TestProcessStopFailsWhenAProviderIsNotAFake(t *testing.T) {
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	exe, err := os.Executable()
 	require.NoError(t, err)
@@ -422,7 +423,7 @@ func startDevelopFake(
 	error,
 ) {
 	t.Helper()
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	exe, err := os.Executable()
 	require.NoError(t, err)
@@ -445,7 +446,7 @@ func TestDevelopAddress(t *testing.T) {
 		{name: "paths reports the socket", mode: developMode},
 		{name: "paths exits non-zero", mode: "paths-fail", wantErr: "develop address"},
 		{name: "paths prints invalid json", mode: "paths-garbage", wantErr: "develop address: decode"},
-		{name: "paths reports an empty socket", mode: "paths-empty", wantErr: address.ErrNoSocket.Error()},
+		{name: "paths reports an empty socket", mode: "paths-empty", wantErr: engine.ErrNoSocket.Error()},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -489,7 +490,7 @@ func TestEngineExitsWhenTheTestProcessDies(t *testing.T) {
 	exe, err := os.Executable()
 	require.NoError(t, err)
 	owner := exec.CommandContext(t.Context(), exe)
-	owner.Env = append(os.Environ(), ownerHelperEnv+"="+t.TempDir())
+	owner.Env = append(os.Environ(), ownerHelperEnv+"="+t.TempDir(), ownerBinaryEnv+"="+testkit.PathsBinary(t))
 	stdout, err := owner.StdoutPipe()
 	require.NoError(t, err)
 	require.NoError(t, owner.Start())

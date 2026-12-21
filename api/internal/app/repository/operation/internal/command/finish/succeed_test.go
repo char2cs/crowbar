@@ -9,7 +9,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/finish"
 	lapsepkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lapse"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -41,9 +40,9 @@ type succeedCase struct {
 func (c succeedCase) check(t *testing.T) {
 	t.Parallel()
 
-	ops, _ := spy.NewOps(t)
-	clock := spy.NewClock()
-	spy.MustStart(t, ops, clock, spy.TestSpec(succeedID))
+	ops, _ := NewOps(t)
+	clock := NewClock()
+	MustStart(t, ops, clock, SpecOf(succeedID))
 	if c.lapse {
 		_, err := lapsepkg.Lapse(context.Background(), ops, clock, succeedID, "Crowbar restarted")
 		require.NoError(t, err)
@@ -51,8 +50,8 @@ func (c succeedCase) check(t *testing.T) {
 
 	_, err := finish.Succeed(context.Background(), ops, clock, succeedID, c.text)
 
-	held := spy.MustFind(t, ops, succeedID)
-	assert.Equal(t, c.wantCode, spy.CodeOf(err))
+	held := MustFind(t, ops, succeedID)
+	assert.Equal(t, c.wantCode, CodeOf(err))
 	assert.Equal(t, c.wantState, held.State)
 	if c.wantLabels != nil {
 		assert.Equal(t, c.wantLabels, labelsOf(held.Items))

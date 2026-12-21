@@ -4,10 +4,11 @@ import (
 	"context"
 	"testing"
 
-	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	domainorigin "github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainorigin "github.com/char2cs/crowbar/api/internal/domain/origin"
 )
 
 func TestRowRoundTrip(t *testing.T) {

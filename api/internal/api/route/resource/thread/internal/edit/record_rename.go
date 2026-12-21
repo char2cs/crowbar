@@ -14,8 +14,8 @@ import (
 const sourceQuery = "source"
 
 func rename(
-	reads read.Reads,
-	edits edit.Edits,
+	reads read.Read,
+	edits edit.Edit,
 ) (
 	handler gin.HandlerFunc,
 ) {

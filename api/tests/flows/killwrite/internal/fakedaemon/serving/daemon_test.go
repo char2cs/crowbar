@@ -25,12 +25,7 @@ func TestDaemon_ServeMapsErrorsToStatuses(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			recorder := httptest.NewRecorder()
-			handler := (&serving.Daemon{}).Serve(func(http.ResponseWriter, *http.Request) error { return tc.err })
-
-			handler(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
-
-			require.Equal(t, tc.status, recorder.Code)
+			require.Equal(t, tc.status, serveStatus(t, tc.err))
 		})
 	}
 }
@@ -38,7 +33,10 @@ func TestDaemon_ServeMapsErrorsToStatuses(t *testing.T) {
 func TestDaemon_LockedRunsTheHandler(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	ran := false
-	handler := (&serving.Daemon{}).Locked(func(http.ResponseWriter, *http.Request) error {
+	handler := (&serving.Daemon{}).Locked(func(
+		http.ResponseWriter,
+		*http.Request,
+	) error {
 		ran = true
 		return nil
 	})
@@ -46,4 +44,20 @@ func TestDaemon_LockedRunsTheHandler(t *testing.T) {
 	handler(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
 
 	require.True(t, ran)
+}
+
+func serveStatus(
+	t *testing.T,
+	failure error,
+) int {
+	t.Helper()
+	recorder := httptest.NewRecorder()
+	handler := (&serving.Daemon{}).Serve(func(
+		http.ResponseWriter,
+		*http.Request,
+	) error {
+		return failure
+	})
+	handler(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
+	return recorder.Code
 }

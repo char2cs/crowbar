@@ -10,8 +10,8 @@ import (
 )
 
 func kill(
-	reads read.Reads,
-	halts halt.Halts,
+	reads read.Read,
+	halts halt.Halt,
 ) (
 	handler gin.HandlerFunc,
 ) {

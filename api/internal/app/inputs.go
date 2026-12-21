@@ -12,7 +12,7 @@ type Inputs struct {
 	Repositories *Repositories
 	Engines      *engine.Container
 	Registry     *registry.Registry
-	Broker       *broker.Broker
+	Broker       broker.Broker
 	Storage      *extension.Storage
 	Toolset      *toolset.Lister
 	Clock        Clock

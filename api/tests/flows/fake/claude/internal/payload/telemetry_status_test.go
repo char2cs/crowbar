@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/progress"
 )
 
 func TestStatusFields(t *testing.T) {

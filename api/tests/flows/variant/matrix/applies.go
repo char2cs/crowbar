@@ -43,10 +43,10 @@ func fileWriter(
 }
 
 func providerArea(
-	entry entry.Entry,
+	item entry.Entry,
 	_ scenario.Scenario,
 ) bool {
-	return slices.Contains(providerAreas(), entry.Area)
+	return slices.Contains(providerAreas(), item.Area)
 }
 
 func rules() map[condition.Variant]func(entry.Entry, scenario.Scenario) bool {
@@ -64,14 +64,14 @@ func rules() map[condition.Variant]func(entry.Entry, scenario.Scenario) bool {
 
 func applies(
 	variant condition.Variant,
-	entry entry.Entry,
+	item entry.Entry,
 	declared scenario.Scenario,
 ) bool {
 	if strings.HasPrefix(string(variant), Kill9Prefix) || strings.HasPrefix(string(variant), ShutdownPrefix) {
 		return writesState(declared)
 	}
 	rule, constrained := rules()[variant]
-	return !constrained || rule(entry, declared)
+	return !constrained || rule(item, declared)
 }
 
 func hasSampleExtension(

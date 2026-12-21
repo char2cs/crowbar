@@ -6,7 +6,8 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -19,7 +20,7 @@ func (f *Folders) AllocatePath(
 	space string,
 	hint string,
 ) (
-	result runtime.Result[string, runtime.Error],
+	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
 	return folderResult(f.allocate(ctx, space, hint)), nil

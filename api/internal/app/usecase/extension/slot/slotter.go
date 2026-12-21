@@ -10,7 +10,7 @@ import (
 )
 
 type slotter struct {
-	puller SlotPuller
+	puller Puller
 }
 
 func (s *slotter) Slots(
@@ -23,7 +23,7 @@ func (s *slotter) Slots(
 	views []model.SlotView,
 	err error,
 ) {
-	if surface != SlotNewThreadFooter {
+	if surface != NewThreadFooter {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownSlot, surface)
 	}
 	if space == "" {
@@ -41,4 +41,10 @@ func (s *slotter) Slots(
 		views = append(views, slotViewOf(contribution))
 	}
 	return views, nil
+}
+
+func New(
+	puller Puller,
+) Slot {
+	return &slotter{puller: puller}
 }

@@ -7,7 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func pngImage(
@@ -20,27 +21,27 @@ func pngImage(
 }
 
 func TestFoldersPutIcon(t *testing.T) {
-	notImage := runtime.ErrorInvalid{Value: "invalid: icon must be an image file"}
+	notImage := wittypes.ErrorInvalid{Value: "invalid: icon must be an image file"}
 	tests := []struct {
 		name  string
 		image []byte
 		err   error
-		want  runtime.Result[string, runtime.Error]
+		want  witabi.Result[string, wittypes.Error]
 	}{
-		{name: "a png", image: pngImage(0), want: runtime.Result[string, runtime.Error]{Ok: "image:abc"}},
-		{name: "exactly two mebibytes", image: pngImage(model.MaxFolderIcon - 8), want: runtime.Result[string, runtime.Error]{Ok: "image:abc"}},
+		{name: "a png", image: pngImage(0), want: witabi.Result[string, wittypes.Error]{Ok: "image:abc"}},
+		{name: "exactly two mebibytes", image: pngImage(model.MaxFolderIcon - 8), want: witabi.Result[string, wittypes.Error]{Ok: "image:abc"}},
 		{
 			name:  "over two mebibytes",
 			image: pngImage(model.MaxFolderIcon),
-			want:  runtime.Result[string, runtime.Error]{Err: runtime.ErrorInvalid{Value: "invalid: icon exceeds 2097152 bytes"}, Failed: true},
+			want:  witabi.Result[string, wittypes.Error]{Err: wittypes.ErrorInvalid{Value: "invalid: icon exceeds 2097152 bytes"}, Failed: true},
 		},
-		{name: "text", image: []byte("hello"), want: runtime.Result[string, runtime.Error]{Err: notImage, Failed: true}},
-		{name: "empty", want: runtime.Result[string, runtime.Error]{Err: notImage, Failed: true}},
+		{name: "text", image: []byte("hello"), want: witabi.Result[string, wittypes.Error]{Err: notImage, Failed: true}},
+		{name: "empty", want: witabi.Result[string, wittypes.Error]{Err: notImage, Failed: true}},
 		{
 			name:  "the store fails",
 			image: pngImage(0),
 			err:   model.Failed{Reason: "disk"},
-			want:  runtime.Result[string, runtime.Error]{Err: runtime.ErrorFailed{Value: "contract: folders put-icon: failed: disk"}, Failed: true},
+			want:  witabi.Result[string, wittypes.Error]{Err: wittypes.ErrorFailed{Value: "contract: folders put-icon: failed: disk"}, Failed: true},
 		},
 	}
 	for _, tt := range tests {

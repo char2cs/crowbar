@@ -6,11 +6,11 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrange"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrangement"
 )
 
 func remove(
-	arranger arrange.Arranger,
+	arranger arrangement.Arranger,
 ) (
 	handler gin.HandlerFunc,
 ) {

@@ -1,0 +1,239 @@
+package bundle
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version"
+)
+
+const (
+	keyID          = "id"
+	reasonReserved = "id is reserved for the extension bundled in the Engine: %s"
+	reasonNotGit   = "the bundled package must have id %s, not %s"
+)
+
+type packages struct {
+	version.Versions
+
+	home     string
+	specs    unpack.SpecReader
+	compiler unpack.Compiler
+	admit    func(id extension.ID) error
+}
+
+func (u *packages) Install(
+	ctx context.Context,
+	path string,
+) (
+	unpacked unpack.Result,
+	err error,
+) {
+	unpacked, err = u.Stage(ctx, path)
+	if err != nil {
+		return unpack.Result{}, err
+	}
+	if err = u.Activate(unpacked.ID, unpacked.Version); err != nil {
+		return unpack.Result{}, err
+	}
+	return unpacked, nil
+}
+
+func (u *packages) Stage(
+	ctx context.Context,
+	path string,
+) (
+	unpacked unpack.Result,
+	err error,
+) {
+	raw, digest, err := archive.ReadPackage(path)
+	if err != nil {
+		return unpack.Result{}, err
+	}
+	files, err := archive.Unzip(raw)
+	if err != nil {
+		return unpack.Result{}, err
+	}
+	spec, id, err := u.identify(files)
+	if err != nil {
+		return unpack.Result{}, err
+	}
+	created, err := u.Extract(id, spec.Version, files)
+	if err != nil {
+		return unpack.Result{}, err
+	}
+	if err = u.compile(ctx, spec, files); err != nil {
+		return unpack.Result{}, abandon(err, created)
+	}
+	return unpack.Result{ID: id, Version: spec.Version, Digest: digest}, nil
+}
+
+func (u *packages) identify(
+	files map[string][]byte,
+) (
+	spec unpack.Spec,
+	id extension.ID,
+	err error,
+) {
+	data, err := archive.ManifestOf(files)
+	if err != nil {
+		return unpack.Spec{}, "", err
+	}
+	if spec, err = u.specs.Decode(data); err != nil {
+		return unpack.Spec{}, "", err
+	}
+	if id, err = extension.NewID(spec.ID); err != nil {
+		return unpack.Spec{}, "", archive.Reject(layout.ManifestName, err.Error())
+	}
+	if err = u.admit(id); err != nil {
+		return unpack.Spec{}, "", err
+	}
+	return spec, id, archive.Verify(spec, files)
+}
+
+func (u *packages) compile(
+	ctx context.Context,
+	spec unpack.Spec,
+	files map[string][]byte,
+) error {
+	_, err := u.compiler.Compile(ctx, files[spec.Wasm])
+	if err == nil || ctx.Err() != nil {
+		return err
+	}
+	return archive.Reject(spec.Wasm, err.Error())
+}
+
+func (u *packages) Wasm(
+	id extension.ID,
+) (
+	[]byte,
+	error,
+) {
+	data, err := u.Manifest(id)
+	if err != nil {
+		return nil, err
+	}
+	spec, err := u.specs.Decode(data)
+	if err != nil {
+		return nil, err
+	}
+	return u.File(id, spec.Wasm)
+}
+
+func (u *packages) Inspect(
+	ctx context.Context,
+	path string,
+) (
+	unpacked unpack.Result,
+	err error,
+) {
+	if err = ctx.Err(); err != nil {
+		return unpack.Result{}, err
+	}
+	raw, digest, err := archive.ReadPackage(path)
+	if err != nil {
+		return unpack.Result{}, err
+	}
+	files, err := archive.Unzip(raw)
+	if err != nil {
+		return unpack.Result{}, err
+	}
+	spec, id, err := u.identify(files)
+	if err != nil {
+		return unpack.Result{}, err
+	}
+	return unpack.Result{ID: id, Version: spec.Version, Digest: digest}, nil
+}
+
+func (u *packages) Receive(
+	src string,
+) (
+	incoming string,
+	err error,
+) {
+	if err = archive.RequireSize(src); err != nil {
+		return "", err
+	}
+	dir := filepath.Join(u.home, layout.IncomingDir)
+	if err = os.MkdirAll(dir, layout.DirMode); err != nil {
+		return "", err
+	}
+	tmp, err := os.CreateTemp(dir, layout.TempPattern)
+	if err != nil {
+		return "", err
+	}
+	if err = archive.CopyLimited(tmp, src); err != nil {
+		return "", errors.Join(err, os.Remove(tmp.Name()))
+	}
+	incoming = filepath.Join(dir, filepath.Base(src))
+	if err = os.Rename(tmp.Name(), incoming); err != nil {
+		return "", errors.Join(err, os.Remove(tmp.Name()))
+	}
+	return incoming, layout.SyncDir(dir)
+}
+
+func refuseReserved(
+	id extension.ID,
+) error {
+	if id == GitID {
+		return archive.Rejectf(keyID, reasonReserved, id)
+	}
+	return nil
+}
+
+func requireReserved(
+	id extension.ID,
+) error {
+	if id != GitID {
+		return archive.Rejectf(keyID, reasonNotGit, GitID, id)
+	}
+	return nil
+}
+
+func abandon(
+	cause error,
+	created string,
+) error {
+	if created == "" {
+		return cause
+	}
+	return errors.Join(cause, os.RemoveAll(created))
+}
+
+func NewUnpacker(
+	home string,
+	specs unpack.SpecReader,
+	compiler unpack.Compiler,
+) Unpacker {
+	return assemble(&packages{Versions: version.New(home), home: home, specs: specs, compiler: compiler, admit: refuseReserved})
+}
+
+func NewBundledUnpacker(
+	home string,
+	specs unpack.SpecReader,
+	compiler unpack.Compiler,
+) Unpacker {
+	return assemble(&packages{Versions: version.New(home), home: home, specs: specs, compiler: compiler, admit: requireReserved})
+}
+
+func assemble(
+	opened *packages,
+) (
+	unpacker Unpacker,
+) {
+	return Unpacker{
+		Staging:  opened,
+		Intake:   opened,
+		Catalog:  opened.Versions,
+		Rotation: opened.Versions,
+		Removal:  opened.Versions,
+		Reader:   opened.Versions,
+	}
+}

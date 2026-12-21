@@ -6,17 +6,16 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func TestFolderByPath(t *testing.T) {
-	tree := domaintree.Empty(spy.TestSpace)
+	tree := domaintree.Empty(TestSpace)
 	for _, id := range []string{"a", "b"} {
-		made := spy.NewFolder(t, spy.TestSpace, id, spy.NoParent, spy.UserOwner)
+		made := NewFolder(t, TestSpace, id, NoParent, UserOwner)
 		made.Path = "/work/" + id
-		inserted, err := tree.InsertFolder(made, spy.EndOfLevel)
+		inserted, err := tree.InsertFolder(made, EndOfLevel)
 		require.NoError(t, err)
 		tree = inserted
 	}

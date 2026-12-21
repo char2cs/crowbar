@@ -9,16 +9,28 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	repoclient "github.com/char2cs/crowbar/api/internal/app/repository/client"
 	codepkg "github.com/char2cs/crowbar/api/internal/app/usecase/pairing/internal/code"
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
-	"github.com/google/uuid"
 )
 
 type usecase struct {
 	reader ClientReader
 	writer ClientWriter
 	slot   codepkg.Slot
+}
+
+func New(
+	reader ClientReader,
+	writer ClientWriter,
+) (
+	codes Codes,
+	clients Clients,
+) {
+	u := &usecase{reader: reader, writer: writer}
+	return u, u
 }
 
 func (u *usecase) Mint(

@@ -5,15 +5,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 )
 
 func MustPlan(
 	t *testing.T,
 	source string,
-) script.Script {
+) fake.Script {
 	t.Helper()
-	plan, err := script.Parse([]byte(source))
+	plan, err := fake.Parse([]byte(source))
 	require.NoError(t, err)
 	return plan
 }

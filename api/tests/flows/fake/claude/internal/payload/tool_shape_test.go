@@ -4,8 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/toolcall"
 )
 
 func TestToolName(t *testing.T) {

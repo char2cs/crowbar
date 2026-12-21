@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 const (
@@ -83,8 +83,7 @@ func queueUninstall(
 	if err != nil {
 		return err
 	}
-	request := extension.UninstallRequest{ID: found.ID, Version: found.Version, Digest: found.Digest}
-	if err = deps.local.RequestUninstall(request); err != nil {
+	if err = deps.local.RequestUninstall(found.ID, found.Version, found.Digest); err != nil {
 		return err
 	}
 	return deps.report(id, found.Version, stateQueued)
@@ -108,11 +107,11 @@ func removable(
 func requireRemovable(
 	view extList,
 ) error {
-	if view.ID == extension.BundledID.String() {
-		return fmt.Errorf("%w: %s", extension.ErrBundled, view.ID)
+	if view.ID == registry.ReservedID.String() {
+		return fmt.Errorf("%w: %s", registry.ErrBundled, view.ID)
 	}
 	if view.Desired == desiredEnabled {
-		return fmt.Errorf("%w: %s", extension.ErrStillOn, view.ID)
+		return fmt.Errorf("%w: %s", registry.ErrStillOn, view.ID)
 	}
 	return nil
 }

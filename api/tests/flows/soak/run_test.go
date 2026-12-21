@@ -11,9 +11,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/soak"
-	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/bar"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/env"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/harness"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/phase"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/sampler"
 )
 
@@ -45,7 +45,7 @@ func TestSoak(t *testing.T) {
 
 	series, runErr := soak.Run(t.Context(), config, harness.WallClock())
 
-	failure := errors.Join(runErr, bar.Verify(series, sampler.PlanWindow(duration)))
+	failure := errors.Join(runErr, phase.Verify(series, sampler.PlanWindow(duration)))
 	if failure != nil {
 		keepSeries(t, series)
 	}

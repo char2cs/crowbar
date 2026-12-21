@@ -14,8 +14,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/starter"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
@@ -61,7 +62,7 @@ func TestLiveHostStartFailureIsNamedAndCleansUp(t *testing.T) {
 	rig := liverig.NewLiveRig(t)
 	rig.FailAfter = 1
 	_, err := live.NewLive(rig.Config()).Open(context.Background(), liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Hosts: []arrange.HostFixture{{Name: "far", TLS: true}}}))
-	require.ErrorIs(t, err, boom.Err)
+	require.ErrorIs(t, err, starter.ErrStartFailed)
 	require.ErrorContains(t, err, `"far"`)
 	require.Empty(t, rig.Leftovers())
 	require.True(t, rig.Engines[0].Stopped)

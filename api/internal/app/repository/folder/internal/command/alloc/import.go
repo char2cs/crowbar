@@ -10,31 +10,31 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
-type ImportFolder struct {
+type Import struct {
 	Folder     folder.Folder
 	Allocation string
 }
 
-func (c ImportFolder) AggregateID() string {
+func (c Import) AggregateID() string {
 	return c.Folder.Space
 }
 
-func (c ImportFolder) EventName() string {
+func (c Import) EventName() string {
 	return "folder.imported." + c.Folder.Space
 }
 
-func (c ImportFolder) ShouldSnapshot() bool {
+func (c Import) ShouldSnapshot() bool {
 	return true
 }
 
-func (c ImportFolder) Validate(
+func (c Import) Validate(
 	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
-func (c ImportFolder) EmitEvent(
+func (c Import) EmitEvent(
 	current *ledger.Aggregate,
 ) ledger.Aggregate {
 	next, err := c.next(current)
@@ -44,7 +44,7 @@ func (c ImportFolder) EmitEvent(
 	return next
 }
 
-func (c ImportFolder) next(
+func (c Import) next(
 	current *ledger.Aggregate,
 ) (
 	next ledger.Aggregate,
@@ -70,7 +70,7 @@ func (c ImportFolder) next(
 	return aggregate.WithTree(inserted), nil
 }
 
-func (c ImportFolder) allocated(
+func (c Import) allocated(
 	aggregate ledger.Aggregate,
 ) (
 	next ledger.Aggregate,
@@ -83,6 +83,6 @@ func (c ImportFolder) allocated(
 	if owner.IsUser() {
 		return ledger.Aggregate{}, fmt.Errorf("folder: import %s: %w", c.Folder.ID, owned.ErrUserOwner)
 	}
-	register := AllocRegister{Space: c.Folder.Space, Extension: owner.String(), Path: c.Allocation}
+	register := Register{Space: c.Folder.Space, Extension: owner.String(), Path: c.Allocation}
 	return register.next(&aggregate)
 }

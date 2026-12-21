@@ -56,11 +56,11 @@ func waitHealth(
 	version daemon.APIVersion,
 ) error {
 	t.Helper()
-	health, err := health.NewHealth(address, version, time.Millisecond)
+	monitor, err := health.NewHealth(address, version, time.Millisecond)
 	require.NoError(t, err)
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
-	return health.Wait(ctx)
+	return monitor.Wait(ctx)
 }
 
 func requireOutcome(

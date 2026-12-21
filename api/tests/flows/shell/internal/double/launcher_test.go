@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
@@ -20,7 +22,7 @@ func TestStubConfigPointsTheShellAtTheTestBinary(t *testing.T) {
 }
 
 func TestLinesOfSplitsTheLogFile(t *testing.T) {
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(home.Root, "x.log"), []byte("a\nb\n"), 0o600))
 	require.Equal(t, []string{"a", "b"}, double.LinesOf(t, home, "x.log"))

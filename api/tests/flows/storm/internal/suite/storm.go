@@ -25,50 +25,50 @@ var (
 func Storm(
 	ctx context.Context,
 	env link.Env,
-	route route.Route,
+	way route.Route,
 	build scene.Args,
 ) (
 	err error,
 ) {
 	world, err := Seed(ctx, env)
-	provision := Provisions()[route.Action]
+	provision := Provisions()[way.Action]
 	if err == nil {
 		world, err = provision.Prepare.Run(ctx, env, world)
 	}
 	if err != nil {
-		return fmt.Errorf("storm %s: %w", route.Action, err)
+		return fmt.Errorf("storm %s: %w", way.Action, err)
 	}
-	request, err := env.Resolver.Resolve(daemon.V1, route.Action, build(world))
+	request, err := env.Resolver.Resolve(daemon.V1, way.Action, build(world))
 	if err != nil {
-		return fmt.Errorf("storm %s: %w", route.Action, err)
+		return fmt.Errorf("storm %s: %w", way.Action, err)
 	}
 	key := uuid.NewString()
 	first, err := link.Send(ctx, env.Caller, request, key)
 	if err != nil {
-		return fmt.Errorf("storm %s: first call: %w", route.Action, err)
+		return fmt.Errorf("storm %s: first call: %w", way.Action, err)
 	}
-	if err = Reached(route.Action, first); err != nil {
-		return fmt.Errorf("storm %s: first call: %w", route.Action, err)
+	if err = Reached(way.Action, first); err != nil {
+		return fmt.Errorf("storm %s: first call: %w", way.Action, err)
 	}
 	if _, err = provision.Settle.Run(ctx, env, world); err != nil {
-		return fmt.Errorf("storm %s: %w", route.Action, err)
+		return fmt.Errorf("storm %s: %w", way.Action, err)
 	}
 	stored, err := prepare.Identities(ctx, env, world)
 	if err != nil {
-		return fmt.Errorf("storm %s: %w", route.Action, err)
+		return fmt.Errorf("storm %s: %w", way.Action, err)
 	}
 	second, err := link.Send(ctx, env.Caller, request, key)
 	if err != nil {
-		return fmt.Errorf("storm %s: second call: %w", route.Action, err)
+		return fmt.Errorf("storm %s: second call: %w", way.Action, err)
 	}
-	if err = Reached(route.Action, second); err != nil {
-		return fmt.Errorf("storm %s: second call: %w", route.Action, err)
+	if err = Reached(way.Action, second); err != nil {
+		return fmt.Errorf("storm %s: second call: %w", way.Action, err)
 	}
 	again, err := prepare.Identities(ctx, env, world)
 	if err != nil {
-		return fmt.Errorf("storm %s: %w", route.Action, err)
+		return fmt.Errorf("storm %s: %w", way.Action, err)
 	}
-	return errors.Join(SameStored(route.Action, stored, again), wrapped(route.Action, link.SameAnswer(first, second)))
+	return errors.Join(SameStored(way.Action, stored, again), wrapped(way.Action, link.SameAnswer(first, second)))
 }
 
 func Reached(

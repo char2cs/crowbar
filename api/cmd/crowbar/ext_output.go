@@ -8,8 +8,10 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 const (
@@ -27,7 +29,7 @@ func jsonEmitter() emitter {
 }
 
 func textEmitter(
-	local *extension.Local,
+	local local.Local,
 ) emitter {
 	return emitter{
 		record: textRecord,
@@ -63,8 +65,8 @@ func textRecord(
 }
 
 func authorOf(
-	local *extension.Local,
-	id domainextension.ID,
+	local local.Local,
+	id extension.ID,
 ) (
 	author string,
 ) {
@@ -76,7 +78,7 @@ func authorOf(
 }
 
 func textTable(
-	local *extension.Local,
+	local local.Local,
 	out io.Writer,
 	rows []map[string]string,
 ) error {
@@ -86,7 +88,7 @@ func textTable(
 		return err
 	}
 	for _, row := range rows {
-		author := authorOf(local, domainextension.ID(row[keyID]))
+		author := authorOf(local, extension.ID(row[keyID]))
 		if _, err := fmt.Fprintf(grid, "%s\t%s\t%s\t%s\n", row[keyID], row[keyVersion], author, row[keyState]); err != nil {
 			return err
 		}
@@ -123,7 +125,7 @@ func exitCodeOf(
 	case errors.Is(err, errUnreachable):
 		return exitUnreachable
 	default:
-		return extension.ExitOf(err.Error())
+		return registry.ExitOf(err.Error())
 	}
 }
 

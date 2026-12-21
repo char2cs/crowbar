@@ -2,9 +2,18 @@ package client_test
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
 	"io"
+	"math/big"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -82,4 +91,111 @@ func TestEndpointKnowsAUnixSocket(t *testing.T) {
 	require.False(t, tcp.IsUnix())
 	require.True(t, client.IsUnixAddress("unix:///tmp/s"))
 	require.False(t, client.IsUnixAddress("https://127.0.0.1:9"))
+}
+
+func TestEndpointPinnedTrustsOnlyTheGivenCertificate(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(server.Close)
+	other := newOtherTLSServer(t)
+	dir := t.TempDir()
+	tests := []struct {
+		name       string
+		file       string
+		wantErr    string
+		wantStatus int
+	}{
+		{name: "the server certificate", file: certFile(t, dir, "server.pem", pemOf(server)), wantStatus: http.StatusNoContent},
+		{name: "another certificate", file: certFile(t, dir, "other.pem", pemOf(other)), wantErr: "x509"},
+		{name: "no certificate at all", file: certFile(t, dir, "junk.pem", []byte("not pem")), wantErr: "x509"},
+		{name: "an unreadable certificate file", file: filepath.Join(dir, "missing.pem"), wantErr: "pin certificate: "},
+		{name: "no pinned file", wantErr: "needs a pinned certificate"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			requirePinned(t, server.URL, tc.file, tc.wantErr, tc.wantStatus)
+		})
+	}
+}
+
+func requirePinned(
+	t *testing.T,
+	url string,
+	file string,
+	wantErr string,
+	wantStatus int,
+) {
+	t.Helper()
+	endpoint, err := client.NewEndpoint(url)
+	require.NoError(t, err)
+	status, err := statusOf(t, endpoint.Pinned(file))
+	require.Equal(t, wantStatus, status)
+	if wantErr == "" {
+		require.NoError(t, err)
+		return
+	}
+	require.ErrorContains(t, err, wantErr)
+}
+
+func certFile(
+	t *testing.T,
+	dir string,
+	name string,
+	body []byte,
+) (
+	path string,
+) {
+	t.Helper()
+	path = filepath.Join(dir, name)
+	require.NoError(t, os.WriteFile(path, body, 0o600))
+	return path
+}
+
+func statusOf(
+	t *testing.T,
+	endpoint client.Endpoint,
+) (
+	status int,
+	err error,
+) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, endpoint.URL("/"), http.NoBody)
+	require.NoError(t, err)
+	res, err := endpoint.HTTPClient().Do(req)
+	if err != nil {
+		return 0, err
+	}
+	return res.StatusCode, res.Body.Close()
+}
+
+func pemOf(
+	server *httptest.Server,
+) []byte {
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw})
+}
+
+func newOtherTLSServer(
+	t *testing.T,
+) *httptest.Server {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: "other"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+		IPAddresses:  []net.IP{net.IPv4(127, 0, 0, 1)},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	require.NoError(t, err)
+	other := httptest.NewUnstartedServer(http.NotFoundHandler())
+	other.TLS = &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}}}
+	other.StartTLS()
+	t.Cleanup(other.Close)
+	return other
 }

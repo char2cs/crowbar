@@ -14,8 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	domainstage "github.com/char2cs/crowbar/api/tests/flows/engine/stage"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
 	domainboot "github.com/char2cs/crowbar/api/tests/flows/fault/boot"
@@ -80,7 +80,7 @@ func (l Live) assemble(
 	if err != nil {
 		return stage.Session{}, err
 	}
-	home, err := sandbox.NewHome(workdir)
+	home, err := sandbox.NewHome(ctx, workdir, l.config.Binary.Path)
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -98,7 +98,7 @@ func (l Live) assemble(
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
 	if job.Case.Variant == condition.VariantProviderHang {
-		placement.Provider = bundled.ProviderScript(l.config.Fixtures, string(stepkind.KindHang))
+		placement.Provider = bundled.ProviderScript(l.config.Fixtures, string(contract.KindHang))
 	}
 	if placement.Provider != "" {
 		isolated, isolateErr := sandbox.IsolateProvider(workdir, placement.Provider)
@@ -158,7 +158,7 @@ func (l Live) connect(
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
-	link, err := channel.DialLink(ctx, l.config.Resolver, cli, l.config.Version, locate, home.Logs)
+	link, err := channel.DialLink(ctx, l.config.Resolver, cli, l.config.Version, locate, home.TLSCert(), home.Logs)
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -172,7 +172,7 @@ func (l Live) connect(
 		drop.streams = link
 	}
 	restart := &channel.ReopenAfter{Fault: crash.NewRestart(host), Streams: link}
-	corrupt := &channel.ReopenAfter{Fault: crash.NewCorruptLedger(host, home.Root), Streams: link}
+	corrupt := &channel.ReopenAfter{Fault: crash.NewCorruptLedger(host, home.Crowbar), Streams: link}
 	control := refuse.ExtensionControl{
 		Resolver: l.config.Resolver,
 		Link:     link,
@@ -180,7 +180,7 @@ func (l Live) connect(
 		Version:  l.config.Version,
 		Packages: filepath.Join(l.config.Testdata, bundled.ExtensionsDir),
 	}
-	device, err := channel.DeviceLinkTo(placement.DeviceURL)
+	device, err := channel.DeviceLinkTo(placement.DeviceURL, home.TLSCert())
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -262,7 +262,7 @@ func (l Live) specFor(
 ) {
 	env := map[string]string{}
 	if placement.Provider != "" {
-		env[script.EnvScript] = placement.Provider
+		env[fake.EnvScript] = placement.Provider
 		env[sandbox.EnvClaudeConfig] = placement.ClaudeConfig
 	}
 	if placement.Path != "" {

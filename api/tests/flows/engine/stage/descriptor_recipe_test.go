@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 
@@ -58,7 +60,7 @@ func TestInstallDescriptors(t *testing.T) {
 			source := filepath.Join(dir, "derived.yaml")
 			require.NoError(t, os.WriteFile(source, []byte(tc.recipe), 0o600))
 			require.NoError(t, os.WriteFile(filepath.Join(dir, "base.yaml"), []byte(tc.base), 0o600))
-			home, err := sandbox.NewHome(t.TempDir())
+			home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 			require.NoError(t, err)
 
 			err = stage.InstallDescriptors(home, []string{source})
@@ -76,7 +78,7 @@ func requireInstalled(
 	want map[string]any,
 ) {
 	t.Helper()
-	installed, readErr := os.ReadFile(filepath.Join(home.Root, ".crowbar", "descriptors", "derived.yaml"))
+	installed, readErr := os.ReadFile(filepath.Join(home.Crowbar, "descriptors", "derived.yaml"))
 	if wantErr != nil {
 		require.ErrorIs(t, readErr, os.ErrNotExist)
 		return
@@ -88,10 +90,10 @@ func requireInstalled(
 }
 
 func TestInstallDescriptorsWithNoSources(t *testing.T) {
-	home, err := sandbox.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
 
 	require.NoError(t, stage.InstallDescriptors(home, nil))
-	_, statErr := os.Stat(filepath.Join(home.Root, ".crowbar", "descriptors"))
+	_, statErr := os.Stat(filepath.Join(home.Crowbar, "descriptors"))
 	require.ErrorIs(t, statErr, os.ErrNotExist)
 }

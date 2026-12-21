@@ -11,7 +11,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type recordedCall struct {
@@ -48,7 +50,7 @@ func (f *fakeInstance) Call(
 	return f.results, f.err
 }
 
-func (f *fakeInstance) Usage() runtime.Usage { return runtime.Usage{} }
+func (f *fakeInstance) Usage() guest.Usage { return guest.Usage{} }
 
 func (f *fakeInstance) Close(context.Context) error { return nil }
 
@@ -69,9 +71,9 @@ func wiredArg(
 	t *testing.T,
 	call recordedCall,
 	index int,
-) runtime.Context {
+) wittypes.Context {
 	t.Helper()
-	wired, isContext := call.args[index].(runtime.Context)
+	wired, isContext := call.args[index].(wittypes.Context)
 	require.True(t, isContext)
 	return wired
 }
@@ -100,8 +102,8 @@ func TestExportsPassTheRuntimeErrorThrough(t *testing.T) {
 		name string
 		err  error
 	}{
-		{name: "a crash", err: runtime.ErrCPUBudget},
-		{name: "a wall clock stop", err: runtime.ErrWallClock},
+		{name: "a crash", err: budget.ErrCPUBudget},
+		{name: "a wall clock stop", err: budget.ErrWallClock},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

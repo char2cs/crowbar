@@ -3,7 +3,7 @@ package internal
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 )
 
 type Clock interface {
@@ -14,5 +14,5 @@ type Clock interface {
 	AfterFunc(
 		delay time.Duration,
 		fire func(),
-	) runtime.Timer
+	) budget.Timer
 }

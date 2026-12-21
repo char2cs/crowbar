@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/permission"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -17,8 +17,8 @@ import (
 )
 
 var (
-	_ install.Records    = (*registry.Registry)(nil)
-	_ permission.Records = (*registry.Registry)(nil)
+	_ installation.Records = (*registry.Registry)(nil)
+	_ permission.Records   = (*registry.Registry)(nil)
 )
 
 type listCase struct {

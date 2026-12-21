@@ -1,14 +1,15 @@
 package create
 
 import (
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"math"
 	"net/http"
+
+	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/writing"
 )
 
 const (
@@ -25,7 +26,7 @@ func Register(
 }
 
 func create(
-	writer write.Writer,
+	writer writing.Writer,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -35,7 +36,7 @@ func create(
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return
 		}
-		created, err := writer.Create(c.Request.Context(), write.CreateInput{
+		created, err := writer.Create(c.Request.Context(), writing.CreateInput{
 			Space:  c.Param(spaceParam),
 			ID:     in.ID,
 			Parent: in.ParentID,

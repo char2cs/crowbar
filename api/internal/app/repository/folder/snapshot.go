@@ -1,11 +1,7 @@
 package folder
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/query"
 )
 
-type Snapshot struct {
-	Tree   tree.Tree
-	Rev    int64
-	Offset int64
-}
+type Snapshot = query.Snapshot

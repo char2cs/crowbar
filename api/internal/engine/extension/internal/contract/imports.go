@@ -2,20 +2,20 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func (c *Contract) Imports(
 	owner extension.ID,
 	ports ImportPorts,
 ) (
-	host runtime.Host,
+	host wit.Imports,
 ) {
 	gate := NewProcessGate(owner, ports.Grants, ports.Leases)
 	roots := NewProcessRoots(owner, ports.Allocations)
 	states := NewCallStates()
 	interop := NewInterop(c, ports.Directory, ports.Grants, ports.Providers)
-	return runtime.Host{
+	return wit.Imports{
 		WallClock:   NewWallClockImport(c.clock),
 		Random:      NewRandomImport(ports.Random),
 		Calls:       NewCalls(owner, ports.Opener, ports.Settler),

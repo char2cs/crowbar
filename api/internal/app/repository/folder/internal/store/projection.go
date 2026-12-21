@@ -28,10 +28,10 @@ func Project(
 	space := cmp.Or(after.Space, before.Space)
 	changes := ledger.DiffFolders(before, after)
 	steps := []func() error{
-		func() error { return write.WriteRevision(ctx, conn, space, evt.Version) },
-		func() error { return write.WriteFolders(ctx, conn, after, changes) },
-		func() error { return write.WritePlacements(ctx, conn, before, after) },
-		func() error { return write.WriteAllocations(ctx, conn, before, after) },
+		func() error { return write.Revision(ctx, conn, space, evt.Version) },
+		func() error { return write.Folders(ctx, conn, after, changes) },
+		func() error { return write.Placements(ctx, conn, before, after) },
+		func() error { return write.Allocations(ctx, conn, before, after) },
 		func() error { return ledger.AppendFacts(ctx, tx, space, evt.Version, changes) },
 	}
 	for _, step := range steps {

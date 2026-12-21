@@ -12,8 +12,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/flags"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/persist"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
 )
 
@@ -26,11 +24,11 @@ const (
 func Serve(
 	script string,
 ) error {
-	behaviour, err := flags.Parse(script)
+	behaviour, err := serving.ParseBehaviour(script)
 	if err != nil {
 		return err
 	}
-	store, err := persist.Load(behaviour)
+	store, err := serving.Load(behaviour)
 	if err != nil {
 		return err
 	}

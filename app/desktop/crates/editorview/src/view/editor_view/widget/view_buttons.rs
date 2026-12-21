@@ -1,5 +1,3 @@
-mod view_button;
-
 use gpui::{
     AnyElement, ClickEvent, Context, Focusable, InteractiveElement as _, IntoElement as _,
     ParentElement as _, StatefulInteractiveElement as _, Styled as _, div, px,
@@ -7,7 +5,7 @@ use gpui::{
 use ui::{ClickTarget as _, Icon, IconName, Surface, Theme, Tooltip};
 
 use crate::view::editor_view::EditorView;
-use crate::view::editor_view::widget::view_buttons::view_button::ViewButton;
+use crate::view::editor_view::widget::view_button::ViewButton;
 
 const ACTION_GAP: f32 = 4.0;
 pub(in crate::view::editor_view) const FIND_BUTTON: &str = "find-in-file";

@@ -9,8 +9,6 @@ import (
 
 	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/cmd/internal/environment"
-
 	"github.com/stretchr/testify/require"
 )
 
@@ -60,7 +58,7 @@ func TestRunServeAnnouncesTheGatewayAndStopsOnCancel(t *testing.T) {
 	done := make(chan int, 1)
 	script := flowskit.ScriptFile(t, textScript)
 	go func() {
-		done <- Run(ctx, environment.Environment{
+		done <- Run(ctx, Environment{
 			Args:   []string{"gateway", "run"},
 			Lookup: flowskit.Environ{"CROWBAR_FAKE_SCRIPT": script}.Lookup,
 			Stdout: out,
@@ -96,5 +94,5 @@ func refused(
 	args []string,
 	env map[string]string,
 ) int {
-	return Run(context.Background(), environment.Environment{Args: args, Lookup: flowskit.Environ(env).Lookup, Stdout: &bytes.Buffer{}, Exit: func(int) {}, Executable: "/nonexistent/hermes"})
+	return Run(context.Background(), Environment{Args: args, Lookup: flowskit.Environ(env).Lookup, Stdout: &bytes.Buffer{}, Exit: func(int) {}, Executable: "/nonexistent/hermes"})
 }

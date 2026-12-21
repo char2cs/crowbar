@@ -14,10 +14,10 @@ import (
 
 func TestSessionStartsOneRelayPerServerFromTheBlockItWasCreatedWith(t *testing.T) {
 	r := testkit.NewRig(t, "steps:\n  - do: text\n    text: hi\n")
-	session := r.Client.Create("crw", "crw_git")
+	running := r.Client.Create("crw", "crw_git")
 
 	for range 2 {
-		_, err := r.Gateway.ListTools(t.Context(), session, "crw_git")
+		_, err := r.Gateway.ListTools(t.Context(), running, "crw_git")
 		require.NoError(t, err)
 	}
 
@@ -52,8 +52,8 @@ func TestSessionRelayRefusals(t *testing.T) {
 
 func TestSessionRelaysCloseWithTheGateway(t *testing.T) {
 	r := testkit.NewRig(t, "steps:\n  - do: text\n    text: hi\n")
-	session := r.Client.Create("crw")
-	_, err := r.Gateway.ListTools(t.Context(), session, "crw")
+	running := r.Client.Create("crw")
+	_, err := r.Gateway.ListTools(t.Context(), running, "crw")
 	require.NoError(t, err)
 
 	require.NoError(t, r.Gateway.Close())

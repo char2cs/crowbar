@@ -1,11 +1,14 @@
+mod condition;
 mod label_style;
 mod reset_offer;
+mod scope;
 mod wording;
 
+pub(crate) use condition::Condition;
 pub use label_style::LabelStyle;
 pub(crate) use reset_offer::ResetOffer;
+pub(crate) use scope::Scope;
 
-use crate::schema::condition::Condition;
 use crate::schema::control::Control;
 use crate::values::Key;
 use crate::values::Value;

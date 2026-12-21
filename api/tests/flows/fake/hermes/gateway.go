@@ -17,7 +17,7 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake"
 )
 
 const (
@@ -29,7 +29,7 @@ const (
 var ErrUnknownSession = errors.New("hermes: no such session")
 
 type Gateway struct {
-	script   script.Script
+	script   fake.Script
 	deps     ambient.Deps
 	listener net.Listener
 	server   *http.Server
@@ -47,7 +47,7 @@ type Gateway struct {
 
 func NewGateway(
 	ctx context.Context,
-	selected script.Script,
+	selected fake.Script,
 	deps ambient.Deps,
 ) (
 	gateway *Gateway,

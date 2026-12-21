@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 )
 
 type sessionService struct {
@@ -18,7 +18,7 @@ func (s *sessionService) Resume(
 	runnerID string,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return "", fmt.Errorf("thread: resume: %w", err)
 	}
 	runnerID, err = s.resumer.Resume(ctx, id)
@@ -35,10 +35,10 @@ func (s *sessionService) Switch(
 	runnerID string,
 	err error,
 ) {
-	if err = argument.RequireThread(req.Thread); err != nil {
+	if err = threadargument.RequireThread(req.Thread); err != nil {
 		return "", fmt.Errorf("thread: switch: %w", err)
 	}
-	if err = argument.CheckSurface(req.Surface); err != nil {
+	if err = threadargument.CheckSurface(req.Surface); err != nil {
 		return "", fmt.Errorf("thread: switch: %w", err)
 	}
 	runnerID, err = s.resumer.Switch(ctx, req.Thread, req.Provider, req.Surface)
@@ -52,11 +52,17 @@ func (s *sessionService) Compact(
 	ctx context.Context,
 	id string,
 ) error {
-	if err := argument.RequireThread(id); err != nil {
+	if err := threadargument.RequireThread(id); err != nil {
 		return fmt.Errorf("thread: compact: %w", err)
 	}
 	if err := s.resumer.Compact(ctx, id); err != nil {
 		return fmt.Errorf("thread: compact %s: %w", id, err)
 	}
 	return nil
+}
+
+func New(
+	resumer Resumer,
+) Session {
+	return &sessionService{resumer: resumer}
 }

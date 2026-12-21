@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	commandtree "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -24,29 +23,29 @@ func TestDropThread_RemovesAPlacedThread(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := spy.SeededTree(t)
+			ax := SeededTree(t)
 
-			tree, err := spy.Send(t, ax, place.DropThread(spy.TestSpace, tc.id, spy.WorkingSet{}))
+			tree, err := Send(t, ax, place.DropThread(TestSpace, tc.id, WorkingSet{}))
 
 			require.NoError(t, err)
-			assert.Equal(t, tc.want, spy.Orders(tree, "u-a"))
-			spy.GapFree(t, tree)
+			assert.Equal(t, tc.want, Orders(tree, "u-a"))
+			GapFree(t, tree)
 		})
 	}
 }
 
 func TestDropThread_OfAnUnplacedThreadLeavesTheTreeUnchanged(t *testing.T) {
-	ax := spy.SeededTree(t)
+	ax := SeededTree(t)
 
-	_, err := spy.Send(t, ax, place.DropThread(spy.TestSpace, "nowhere", spy.WorkingSet{}))
+	_, err := Send(t, ax, place.DropThread(TestSpace, "nowhere", WorkingSet{}))
 
 	require.ErrorIs(t, err, commandtree.ErrUnchanged)
 }
 
 func TestDropThread_RefusesAWorkingThread(t *testing.T) {
-	ax := spy.SeededTree(t)
+	ax := SeededTree(t)
 
-	_, err := spy.Send(t, ax, place.DropThread(spy.TestSpace, "t-a", spy.WorkingSet{"t-a": true}))
+	_, err := Send(t, ax, place.DropThread(TestSpace, "t-a", WorkingSet{"t-a": true}))
 
 	assert.Equal(t, problem.TreeSubtreeWorking, problem.CodeOf(err))
 }
@@ -68,16 +67,16 @@ func TestDropThread_LiftsTheSubThreadsToTheDroppedParent(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := spy.NewAsynx(t)
-			tree := spy.WithThread(t, spy.Fixture(t, spy.TestSpace), "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"})
-			tree = spy.WithThread(t, tree, "t-sub2", folder.Placement{Folder: "u-a", ParentThread: "t-sub"})
-			spy.Seed(t, ax, tree)
+			ax := NewAsynx(t)
+			tree := WithThread(t, Fixture(t, TestSpace), "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"})
+			tree = WithThread(t, tree, "t-sub2", folder.Placement{Folder: "u-a", ParentThread: "t-sub"})
+			Seed(t, ax, tree)
 
-			dropped, err := spy.Send(t, ax, place.DropThread(spy.TestSpace, tc.drop, spy.WorkingSet{}))
+			dropped, err := Send(t, ax, place.DropThread(TestSpace, tc.drop, WorkingSet{}))
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, dropped.Placements())
-			spy.GapFree(t, dropped)
+			GapFree(t, dropped)
 		})
 	}
 }
