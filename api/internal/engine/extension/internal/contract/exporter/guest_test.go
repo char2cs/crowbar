@@ -7,9 +7,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -60,17 +64,29 @@ func (f *fakeInstance) Usage() guest.Usage { return guest.Usage{} }
 
 func (f *fakeInstance) Close(context.Context) error { return nil }
 
+type discardLedger struct{}
+
+func (discardLedger) Replay(context.Context, keyed.Key, []byte) ([]byte, bool, error) {
+	return nil, false, nil
+}
+
+func (discardLedger) Remember(context.Context, keyed.Key, []byte, []byte) error { return nil }
+
+func newContract() contract.Contract {
+	return contract.New(fixedClock{now: epoch()}, discardLedger{})
+}
+
 func newExports(
 	instance *fakeInstance,
-) *exporter.Exports {
-	return newContract().Exports(instance)
+) exporter.Exports {
+	return newContract().Calling.Exports(instance)
 }
 
 func userContext(
 	t *testing.T,
 ) model.Context {
 	t.Helper()
-	return newContract().Action(sampleCall(), origin.User())
+	return newContract().Scoping.Action(sampleCall(), origin.User())
 }
 
 func wiredArg(
@@ -96,7 +112,7 @@ func TestExportsRefuseAnUnexpectedGuestResult(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			instance := &fakeInstance{results: tt.results}
 
-			_, err := newExports(instance).Serve(context.Background(), "iface", "fn", "{}", userContext(t))
+			_, err := newExports(instance).Calls.Serve(context.Background(), "iface", "fn", "{}", userContext(t))
 
 			require.ErrorIs(t, err, fault.ErrFailed)
 		})
@@ -115,7 +131,7 @@ func TestExportsPassTheRuntimeErrorThrough(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			instance := &fakeInstance{err: tt.err}
 
-			_, err := newExports(instance).Serve(context.Background(), "iface", "fn", "{}", userContext(t))
+			_, err := newExports(instance).Calls.Serve(context.Background(), "iface", "fn", "{}", userContext(t))
 
 			require.ErrorIs(t, err, tt.err)
 		})
@@ -145,7 +161,7 @@ func TestAction(t *testing.T) {
 			instance := &fakeInstance{results: []any{tt.result}}
 			built := userContext(t)
 
-			got, err := newExports(instance).Action(context.Background(), "git.merge", built, `{"a":1}`)
+			got, err := newExports(instance).Actions.Action(context.Background(), "git.merge", built, `{"a":1}`)
 
 			require.ErrorIs(t, err, tt.is)
 			require.Equal(t, tt.want, got)
@@ -188,7 +204,7 @@ func TestExportsMapGuestErrors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			instance := &fakeInstance{results: failedServe(tt.wired)}
 
-			_, err := newExports(instance).Serve(context.Background(), "iface", "fn", "{}", userContext(t))
+			_, err := newExports(instance).Calls.Serve(context.Background(), "iface", "fn", "{}", userContext(t))
 
 			require.ErrorIs(t, err, tt.is)
 		})
@@ -216,7 +232,7 @@ func TestExportsKeepTheDenialDetail(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			instance := &fakeInstance{results: failedServe(tt.wired)}
 
-			_, err := newExports(instance).Serve(context.Background(), "iface", "fn", "{}", userContext(t))
+			_, err := newExports(instance).Calls.Serve(context.Background(), "iface", "fn", "{}", userContext(t))
 
 			require.ErrorIs(t, err, verdict.ErrDenied)
 			var denied verdict.Denied
@@ -242,10 +258,10 @@ func TestOnEvent(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			instance := &fakeInstance{results: []any{tt.result}}
-			built, err := newContract().Event(sampleCall(), "fs.changed")
+			built, err := newContract().Scoping.Event(sampleCall(), "fs.changed")
 			require.NoError(t, err)
 
-			err = newExports(instance).OnEvent(context.Background(), "evt-1", "fs.changed", "{}", built)
+			err = newExports(instance).Actions.OnEvent(context.Background(), "evt-1", "fs.changed", "{}", built)
 
 			require.ErrorIs(t, err, tt.is)
 			require.Len(t, instance.calls, 1)
@@ -272,7 +288,7 @@ func TestActivate(t *testing.T) {
 			instance := &fakeInstance{results: []any{tt.result}}
 			built := userContext(t)
 
-			err := newExports(instance).Activate(context.Background(), built)
+			err := newExports(instance).Lifecycle.Activate(context.Background(), built)
 
 			require.ErrorIs(t, err, tt.is)
 			require.Len(t, instance.calls, 1)
@@ -289,7 +305,7 @@ func TestActivate(t *testing.T) {
 func TestActivateRefusesAContextWithoutOrigin(t *testing.T) {
 	instance := &fakeInstance{}
 
-	err := newExports(instance).Activate(context.Background(), model.Context{})
+	err := newExports(instance).Lifecycle.Activate(context.Background(), model.Context{})
 
 	require.ErrorIs(t, err, fault.ErrInvalid)
 	require.Empty(t, instance.calls)
@@ -298,7 +314,7 @@ func TestActivateRefusesAContextWithoutOrigin(t *testing.T) {
 func TestActivatePassesTheRuntimeFailure(t *testing.T) {
 	instance := &fakeInstance{err: crash.ErrArgument}
 
-	err := newExports(instance).Activate(context.Background(), userContext(t))
+	err := newExports(instance).Lifecycle.Activate(context.Background(), userContext(t))
 
 	require.ErrorIs(t, err, crash.ErrArgument)
 }
@@ -315,7 +331,7 @@ func TestDeactivate(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			instance := &fakeInstance{err: tt.err}
 
-			err := newExports(instance).Deactivate(context.Background())
+			err := newExports(instance).Lifecycle.Deactivate(context.Background())
 
 			require.ErrorIs(t, err, tt.err)
 			require.Len(t, instance.calls, 1)
@@ -337,13 +353,12 @@ func TestServeCarriesTheCallerAndItsKey(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c := newContract()
-			caller := c.Action(sampleCall(), origin.User())
-			served, _, err := c.Serve(caller, "other", tt.ordinal, bound.ContextChain{})
-			require.NoError(t, err)
+			served := userContext(t)
+			served.Caller = "other"
+			served.IdempotencyKey = idempotency.Key(tt.key)
 			instance := &fakeInstance{results: []any{witabi.Result[string, wittypes.Error]{Ok: `{"ok":true}`}}}
 
-			got, err := c.Exports(instance).Serve(context.Background(), "iface", "fn", "{}", served)
+			got, err := newExports(instance).Calls.Serve(context.Background(), "iface", "fn", "{}", served)
 
 			require.NoError(t, err)
 			require.Equal(t, `{"ok":true}`, got)
@@ -365,7 +380,7 @@ func slotContexts(
 ) {
 	t.Helper()
 	for range count {
-		built, err := newContract().Slot(sampleCall())
+		built, err := newContract().Scoping.Slot(sampleCall())
 		require.NoError(t, err)
 		builts = append(builts, built)
 	}
@@ -390,7 +405,7 @@ func TestSlot(t *testing.T) {
 			instance := &fakeInstance{results: tt.results}
 			builts := slotContexts(t, tt.count)
 
-			got, err := newExports(instance).Slot(context.Background(), "new-thread.footer", builts)
+			got, err := newExports(instance).Calls.Slot(context.Background(), "new-thread.footer", builts)
 
 			require.ErrorIs(t, err, tt.is)
 			require.Equal(t, tt.want, got)
@@ -406,7 +421,7 @@ func TestSlot(t *testing.T) {
 func TestSlotNeedsAContext(t *testing.T) {
 	instance := &fakeInstance{}
 
-	_, err := newExports(instance).Slot(context.Background(), "new-thread.footer", nil)
+	_, err := newExports(instance).Calls.Slot(context.Background(), "new-thread.footer", nil)
 
 	require.ErrorIs(t, err, fault.ErrInvalid)
 	require.Empty(t, instance.calls)
@@ -433,10 +448,10 @@ func TestMcpCall(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			instance := &fakeInstance{results: []any{tt.result}}
-			built, err := newContract().Event(sampleCall(), "tool")
+			built, err := newContract().Scoping.Event(sampleCall(), "tool")
 			require.NoError(t, err)
 
-			got, err := newExports(instance).McpCall(context.Background(), "get_review_scope", "{}", built)
+			got, err := newExports(instance).Calls.McpCall(context.Background(), "get_review_scope", "{}", built)
 
 			require.ErrorIs(t, err, tt.is)
 			require.Equal(t, tt.want, got)
@@ -444,5 +459,30 @@ func TestMcpCall(t *testing.T) {
 			require.Equal(t, "mcp-call", call.export)
 			require.Equal(t, []any{"get_review_scope", "{}"}, call.args[:2])
 		})
+	}
+}
+
+type fixedClock struct{ now time.Time }
+
+func (c fixedClock) Now() time.Time { return c.now }
+
+func epoch() time.Time {
+	return time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+}
+
+func sampleCall() scope.ContextCall {
+	return scope.ContextCall{
+		ContextScope: scope.ContextScope{
+			HostID:      "host",
+			SpaceID:     "space-1",
+			SpaceRoot:   "/work",
+			FolderID:    "folder-1",
+			FolderKey:   "repo:/a",
+			ThreadID:    "thread-1",
+			OwnedFolder: "repo:/",
+			Cwd:         "/work/a",
+			TraceID:     "trace-1",
+		},
+		IdempotencyKey: "key-1",
 	}
 }
