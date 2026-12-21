@@ -8,18 +8,18 @@ import (
 
 type capabilityStages struct {
 	provider  resume.Provider
-	context   capability.CapabilitiesContext
-	telemetry capability.CapabilitiesTelemetry
+	context   capability.Lookup
+	telemetry capability.Telemetry
 }
 
 func newCapabilityStages(
 	root *stages,
 ) capabilityStages {
 	provider := resume.NewProvider(root.records)
-	context := capability.NewCapabilitiesContext(root.records, provider, root.lookup)
+	context := capability.NewLookup(root.records, provider.LastActive, root.lookup)
 	return capabilityStages{
 		provider:  provider,
 		context:   context,
-		telemetry: capability.NewCapabilitiesTelemetry(context, mapping.SurfaceTelemetry(mapping.TelemetryOnSurface)),
+		telemetry: capability.NewTelemetry(context, mapping.SurfaceTelemetry(mapping.TelemetryOnSurface).TelemetryOnSurface),
 	}
 }

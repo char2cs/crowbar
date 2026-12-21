@@ -4,10 +4,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/answerrender"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcore"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapfield"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapwalk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapexpr"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/outboundmap"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/telemetrymap"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mapwalk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/payload"
 )
 
 func Captured(
@@ -18,7 +19,7 @@ func Captured(
 	bool,
 	bool,
 ) {
-	return mapfield.Captured(doc, paths)
+	return reader(doc).Captured(paths)
 }
 
 func ExpandTree(
@@ -40,20 +41,20 @@ func Match(
 	doc map[string]any,
 	when map[string][]string,
 ) bool {
-	return mapfield.Match(doc, when)
+	return reader(doc).Match(when, pathExpr)
 }
 
 func NewAnswerRenderer(
 	d *descriptor.Descriptor,
 ) AnswerRenderer {
-	return answerrender.NewRenderer(d)
+	return answerrender.NewRenderer(d, mapexpr.Resolve, suggestionsOf(d))
 }
 
 func NewInbound(
 	d *descriptor.Descriptor,
-	origin PromptOrigin,
+	origin inboundcore.PromptOrigin,
 ) Inbound {
-	return inboundcore.NewCore(d, origin)
+	return inboundcore.NewCore(d, origin, mapexpr.Resolve, suggestionsOf(d))
 }
 
 func NewOutbound(
@@ -71,7 +72,7 @@ func NewOutboundRouting(
 func NewTelemetryParser(
 	d *descriptor.Descriptor,
 ) TelemetryParser {
-	return telemetrymap.NewParser(d)
+	return telemetrymap.NewParser(d, mapexpr.Resolve)
 }
 
 func Scalar(
@@ -81,7 +82,7 @@ func Scalar(
 	string,
 	bool,
 ) {
-	return mapfield.Scalar(doc, paths)
+	return reader(doc).Scalar(paths)
 }
 
 func Select(
@@ -103,4 +104,26 @@ func TelemetryOnSurface(
 	surface string,
 ) bool {
 	return telemetrymap.TelemetryOnSurface(d, surface)
+}
+
+func reader(doc map[string]any) payload.Payload[descriptor.Expr] {
+	return payload.Payload[descriptor.Expr]{Decoded: doc, Resolve: mapexpr.Resolve}
+}
+
+func pathExpr(path string) descriptor.Expr {
+	return descriptor.Paths(path)
+}
+
+func suggestionsOf(
+	d *descriptor.Descriptor,
+) func(
+	canonical string,
+	decoded map[string]any,
+) []any {
+	return func(
+		canonical string,
+		decoded map[string]any,
+	) []any {
+		return mapexpr.EventSuggestions(d, canonical, decoded)
+	}
 }

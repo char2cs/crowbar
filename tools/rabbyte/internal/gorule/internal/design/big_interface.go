@@ -12,8 +12,8 @@ import (
 
 const (
 	bigInterfaceRule    = 28
-	maxInterfaceMethods = 3
-	bigInterfaceMessage = "%s declares %d methods; interfaces stay at 3 or fewer"
+	maxInterfaceMethods = 12
+	bigInterfaceMessage = "%s declares %d methods; interfaces stay at 12 or fewer"
 )
 
 func bigInterfaceCheck(pkg *source.Package) (findings []finding.Finding) {

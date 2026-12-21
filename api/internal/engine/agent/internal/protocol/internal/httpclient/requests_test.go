@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/httpwire"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/httpclient"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/httpwire"
 
 	"github.com/stretchr/testify/require"
 

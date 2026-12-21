@@ -3,8 +3,6 @@ package mapexpr_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapfield"
-
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 
@@ -56,7 +54,7 @@ func TestDecoded_ReadsAKeyFromAnObjectOrFromJSONTextAtThePath(t *testing.T) {
 	}
 	for _, tc := range cases {
 		paths := exprOf(t, "{json: "+tc.path+", path: inner.text}")
-		if got := mapfield.String(doc, paths); got != tc.want {
+		if got := payloadOf(doc).String(paths); got != tc.want {
 			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
 		}
 	}

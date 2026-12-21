@@ -2,18 +2,20 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/handover"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 )
 
 type runnerStages struct {
-	losses     resume.Losses
+	losses     runnerdep.Losses
 	exits      exit.RunnerExitHandler
 	ending     process.Ending
 	displacing process.Displacing
 	closing    process.Closing
-	handover   process.Handover
+	handover   handover.Handover
 	dirs       workdir.RunnerTmpDirs
 	retirer    turnRetirer
 }
@@ -27,17 +29,17 @@ func newRunnerStages(
 	dirs := workdir.NewRunnerTmpDirs()
 	retirer := turnRetirer{ingest: root.ingest.exiting}
 	losses := resume.NewLosses(ports.Ledger, live.table, live.conns)
-	forget := exit.NewForget(injectionRecords{injections: root.promptBasics.injections}, live.surfaces, root.promptBasics.desk)
-	reconcile := exit.NewReconcile(forget, live.table, ports.Ledger, losses, retirer, touch)
-	exits := exit.NewRunnerExitHandler(reconcile, live.table, live.locks, dirs, live.conns)
-	ending, displacing, closing := process.NewEnder(ports.Terminal, live.attached, live.conns, live.table, exits)
+	forget := exit.NewForget(injectionRecords{injections: root.promptBasics.injections}, live.surfaces, root.promptBasics.desk.ReleaseRunner)
+	finalization := exit.NewFinalization(forget, live.table, ports.Ledger, losses, retirer, touch)
+	exits := exit.NewRunnerExitHandler(finalization, live.table, live.locks, dirs, live.conns)
+	ending, displacing, closing := process.NewEnding(ports.Terminal, live.attached, live.conns, live.table, exits)
 	return runnerStages{
 		losses:     losses,
 		exits:      exits,
 		ending:     ending,
 		displacing: displacing,
 		closing:    closing,
-		handover:   process.NewHandover(live.conns, live.attached, live.table, exits),
+		handover:   handover.New(live.conns, live.attached, live.table, exits),
 		dirs:       dirs,
 		retirer:    retirer,
 	}

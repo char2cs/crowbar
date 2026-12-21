@@ -34,29 +34,29 @@ func Models(
 }
 
 func New(
-	prober *ModelProber,
-	fetch *ManifestFetch,
-) *Discovery {
-	return modelcatalog.New(prober, fetch)
+	prober ModelProber,
+	fetch ManifestFetch,
+) Discovery {
+	return modelcatalog.New(prober, fetch.Policy)
 }
 
 func NewInventory(
-	live *Discovery,
+	live Discovery,
 	home string,
 	manifest []byte,
-) *Inventory {
+) Inventory {
 	return modelcatalog.NewInventory(live, home, manifest)
 }
 
 func NewManifestFetch(
 	prefs port.Store[selection.ManifestSetting, string],
-) *ManifestFetch {
+) ManifestFetch {
 	return manifestfetch.NewFetch(prefs)
 }
 
 func NewManifestHTTPFetcher(
 	client *http.Client,
-) *ManifestHTTPFetcher {
+) ManifestHTTPFetcher {
 	return manifestfetch.NewHTTPFetcher(client)
 }
 
@@ -64,14 +64,14 @@ func NewModelProber(
 	exec ModelExecutor,
 	paths ModelPaths,
 	fetcher ManifestFetcher,
-) *ModelProber {
+) ModelProber {
 	return modelprobe.NewProber(exec, paths, fetcher)
 }
 
 func NewSlashProber(
 	exec SlashExecutor,
 	paths ModelPaths,
-) *SlashProber {
+) SlashProber {
 	return slashprobe.NewProber(exec, paths)
 }
 

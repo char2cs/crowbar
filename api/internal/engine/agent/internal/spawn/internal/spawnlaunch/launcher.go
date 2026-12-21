@@ -6,7 +6,8 @@ import (
 	"fmt"
 	osexec "os/exec"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/procenv"
+	"github.com/char2cs/crowbar/api/internal/core/binpath"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/procenv"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -32,7 +33,7 @@ func launch(
 	if len(argv) == 0 {
 		return nil, ErrEmptyCommand
 	}
-	executable := procenv.ResolveExecutable(argv[0], env)
+	executable := procenv.ResolveExecutable(argv[0], env, binpath.Resolve)
 	cmd := &osexec.Cmd{
 		Path: executable,
 		Args: append([]string{executable}, argv[1:]...),

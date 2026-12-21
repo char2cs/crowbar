@@ -3,12 +3,11 @@ package mapexpr
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapwalk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mapwalk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/payload"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
-
-const KeySeparator = "/"
 
 func joined(
 	branch descriptor.ExprAlternative,
@@ -27,5 +26,5 @@ func joined(
 	if len(parts) == 0 {
 		return nil, false
 	}
-	return strings.Join(parts, KeySeparator), true
+	return strings.Join(parts, payload.KeySeparator), true
 }

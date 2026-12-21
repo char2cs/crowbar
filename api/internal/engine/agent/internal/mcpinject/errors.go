@@ -1,11 +1,11 @@
 package mcpinject
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject/internal/spec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mcpspec"
 )
 
-var ErrNotFound = spec.ErrNotFound
+var ErrNotFound = mcpspec.ErrNotFound
 
-var ErrUnauthorized = spec.ErrUnauthorized
+var ErrUnauthorized = mcpspec.ErrUnauthorized
 
-var ErrUnsupported = spec.ErrUnsupported
+var ErrUnsupported = mcpspec.ErrUnsupported

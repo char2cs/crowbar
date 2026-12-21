@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/connectref"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/jsonrpcwire"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/connectref"
 
 	"github.com/gorilla/websocket"
 )
@@ -15,7 +17,7 @@ func Dial(
 	ctx context.Context,
 	resolve func(context.Context) (connectref.Target, error),
 ) (
-	transport *Transport,
+	transport jsonrpcwire.Transport,
 	err error,
 ) {
 	for range dialAttempts {
@@ -23,9 +25,9 @@ func Dial(
 		if resolveErr != nil {
 			return nil, fmt.Errorf("wsconn: resolve endpoint: %w", resolveErr)
 		}
-		socket, dialErr := dialWsconnOnce(ctx, endpoint)
+		ws, dialErr := dialWsconnOnce(ctx, endpoint)
 		if dialErr == nil {
-			return newWsconnTransport(socket), nil
+			return newWsconnTransport(ws), nil
 		}
 		err = dialErr
 	}

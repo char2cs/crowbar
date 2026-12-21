@@ -10,7 +10,7 @@ import (
 )
 
 type permissionSettings struct {
-	defaults    *provider.Level
+	defaults    provider.Level
 	descriptors *descriptor.Registry
 	levels      permission.Levels
 }

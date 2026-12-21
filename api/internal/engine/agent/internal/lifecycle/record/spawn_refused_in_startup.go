@@ -3,7 +3,7 @@ package record
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 )
 
 type spawnRefusedInStartup struct {
@@ -11,15 +11,15 @@ type spawnRefusedInStartup struct {
 }
 
 func refuseInStartup() error {
-	return spawnRefusedInStartup{startup: spawnport.ErrProviderExitedDuringStartup}
+	return spawnRefusedInStartup{startup: supplier.ErrProviderExitedDuringStartup}
 }
 
 func (r spawnRefusedInStartup) Error() string {
-	return spawnport.ErrSpawnSessionRefused.Error() + ": " + r.startup.Error()
+	return supplier.ErrSessionRefused.Error() + ": " + r.startup.Error()
 }
 
 func (r spawnRefusedInStartup) Unwrap() error {
-	return spawnport.ErrSpawnSessionRefused
+	return supplier.ErrSessionRefused
 }
 
 func (r spawnRefusedInStartup) Is(

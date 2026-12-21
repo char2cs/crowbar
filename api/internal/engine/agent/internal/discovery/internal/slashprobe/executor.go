@@ -2,14 +2,15 @@ package slashprobe
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/probecmd"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type Executor interface {
 	Command(
 		d *descriptor.Descriptor,
 		cwd string,
-		opts probecmd.ModelProbeOptions,
+		opts spawn.ProbeOptions,
 		maxStdout int,
-	) probecmd.ModelRunner
+	) port.ProbeRunner
 }

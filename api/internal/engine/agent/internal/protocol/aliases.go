@@ -1,12 +1,14 @@
 package protocol
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/apidriver"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/apiframe"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/apiwire"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/connectref"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiclient"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiframe"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiwire"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/connectref"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/jsonrpcconn"
 )
+
+type Conn = apidriver.Conn
 
 type ApidriverEvent = apiframe.Event
 
@@ -16,6 +18,6 @@ type ConnectExec = connectref.Exec
 
 type Endpoint = connectref.Endpoint
 
-type JSONRPCStdio = jsonrpcconn.Stdio
+type JSONRPCStdio = connectref.Stdio
 
 var ErrApidriverSessionLost = apiclient.ErrSessionLost

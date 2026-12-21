@@ -15,7 +15,7 @@ import (
 
 type followingRecords struct {
 	records  *store.Store
-	defaults *provider.Level
+	defaults provider.Level
 }
 
 func (f followingRecords) Get(

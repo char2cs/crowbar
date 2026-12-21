@@ -1,15 +1,15 @@
 package discovery
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/capture"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/probe"
 )
 
-var ErrCatalogMalformedOutput = capture.ErrCatalogMalformedOutput
+var ErrCatalogMalformedOutput = probe.ErrCatalogMalformedOutput
 
-var ErrCatalogUnsupported = capture.ErrCatalogUnsupported
+var ErrCatalogUnsupported = probe.ErrCatalogUnsupported
 
-var ErrProbeCommandUnavailable = capture.ErrProbeCommandUnavailable
+var ErrProbeCommandUnavailable = probe.ErrProbeCommandUnavailable
 
-var ErrProbeOutputLimit = capture.ErrProbeOutputLimit
+var ErrProbeOutputLimit = probe.ErrProbeOutputLimit
 
-var ErrProbeTimeout = capture.ErrProbeTimeout
+var ErrProbeTimeout = probe.ErrProbeTimeout

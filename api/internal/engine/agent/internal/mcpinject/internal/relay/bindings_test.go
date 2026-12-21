@@ -9,16 +9,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var _ relay.Servers = (*relay.Bindings)(nil)
-
 func bound(
 	t *testing.T,
 	names map[string][]string,
-) *relay.Bindings {
+) relay.Servers {
 	t.Helper()
 	bindings := relay.NewBindings()
-	for relay, servers := range names {
-		require.NoError(t, bindings.Bind(t.Context(), relay, servers))
+	for relayID, servers := range names {
+		require.NoError(t, bindings.Bind(t.Context(), relayID, servers))
 	}
 	return bindings
 }

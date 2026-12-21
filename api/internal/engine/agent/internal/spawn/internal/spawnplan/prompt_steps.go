@@ -2,13 +2,13 @@ package spawnplan
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 )
 
 func FreshPromptSteps(
 	d *descriptor.Descriptor,
 ) (
-	steps []runstep.Step,
+	steps []spawn.Step,
 	ok bool,
 ) {
 	if !submitsPrompts(d) {
@@ -20,7 +20,7 @@ func FreshPromptSteps(
 func ResumePromptSteps(
 	d *descriptor.Descriptor,
 ) (
-	steps []runstep.Step,
+	steps []spawn.Step,
 	ok bool,
 ) {
 	if !submitsPrompts(d) {

@@ -3,7 +3,7 @@ package mapexpr
 import (
 	"encoding/json"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapwalk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mapwalk"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )

@@ -4,8 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/termscreen"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnarg"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
@@ -57,7 +56,7 @@ func sendsPinRelay(
 			continue
 		}
 		text := string(raw)
-		if strings.Contains(text, relayIDMarker) || strings.Contains(text, runstep.ServersPlaceholder) {
+		if strings.Contains(text, relayIDMarker) || strings.Contains(text, spawnarg.ServersPlaceholder) {
 			return true
 		}
 	}
@@ -68,6 +67,7 @@ func RefusedResume(
 	d *descriptor.Descriptor,
 	exitCode int,
 	output string,
+	find func(output, needle string) (string, bool),
 ) (
 	line string,
 	refused bool,
@@ -76,9 +76,8 @@ func RefusedResume(
 	if declared == nil || exitCode != declared.ExitCode {
 		return "", false
 	}
-	screen := termscreen.SqueezeScreen(output)
 	for _, needle := range declared.Needles {
-		if line, found := screen.Find(needle); found {
+		if line, found := find(output, needle); found {
 			return line, true
 		}
 	}
