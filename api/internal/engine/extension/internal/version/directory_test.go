@@ -25,67 +25,79 @@ func releaseOf(
 	require.NoError(t, versions.Rotation.Activate("demo", number))
 }
 
+type testDirectoryCurrentCase struct {
+	name     string
+	releases []string
+	want     string
+	missing  bool
+}
+
 func TestDirectoryCurrent(t *testing.T) {
-	tests := []struct {
-		name     string
-		releases []string
-		want     string
-		missing  bool
-	}{
+	tests := []testDirectoryCurrentCase{
 		{name: "never installed", missing: true},
 		{name: "one release", releases: []string{"1.0.0"}, want: "1.0.0"},
 		{name: "the latest activated release", releases: []string{"1.0.0", "2.0.0"}, want: "2.0.0"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			versions := version.New(t.TempDir())
-			for _, number := range tt.releases {
-				releaseOf(t, versions, number, map[string][]byte{layout.ManifestName: []byte(number)})
-			}
-
-			got, err := versions.Catalog.Current("demo")
-
-			if tt.missing {
-				require.ErrorIs(t, err, fault.ErrNotFound)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, got)
-		})
+		t.Run(tt.name, tt.run)
 	}
 }
 
+func (tt testDirectoryCurrentCase) run(
+	t *testing.T,
+) {
+	versions := version.New(t.TempDir())
+	for _, number := range tt.releases {
+		releaseOf(t, versions, number, map[string][]byte{layout.ManifestName: []byte(number)})
+	}
+
+	got, err := versions.Catalog.Current("demo")
+
+	if tt.missing {
+		require.ErrorIs(t, err, fault.ErrNotFound)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, tt.want, got)
+}
+
+type testDirectoryRollbackCase struct {
+	name     string
+	releases []string
+	want     string
+	wantErr  bool
+}
+
 func TestDirectoryRollback(t *testing.T) {
-	tests := []struct {
-		name     string
-		releases []string
-		want     string
-		wantErr  bool
-	}{
+	tests := []testDirectoryRollbackCase{
 		{name: "back to the previous release", releases: []string{"1.0.0", "2.0.0"}, want: "1.0.0"},
 		{name: "nothing to go back to", releases: []string{"1.0.0"}, wantErr: true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			home := t.TempDir()
-			versions := version.New(home)
-			for _, number := range tt.releases {
-				releaseOf(t, versions, number, map[string][]byte{layout.ManifestName: []byte(number)})
-			}
-
-			err := versions.Rotation.Rollback("demo")
-
-			if tt.wantErr {
-				require.ErrorIs(t, err, fault.ErrNotFound)
-				return
-			}
-			require.NoError(t, err)
-			current, err := versions.Catalog.Current("demo")
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, current)
-			assert.NoDirExists(t, versions.Extraction.VersionDir("demo", "2.0.0"))
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testDirectoryRollbackCase) run(
+	t *testing.T,
+) {
+	home := t.TempDir()
+	versions := version.New(home)
+	for _, number := range tt.releases {
+		releaseOf(t, versions, number, map[string][]byte{layout.ManifestName: []byte(number)})
+	}
+
+	err := versions.Rotation.Rollback("demo")
+
+	if tt.wantErr {
+		require.ErrorIs(t, err, fault.ErrNotFound)
+		return
+	}
+	require.NoError(t, err)
+	current, err := versions.Catalog.Current("demo")
+	require.NoError(t, err)
+	assert.Equal(t, tt.want, current)
+	assert.NoDirExists(t, versions.Extraction.VersionDir("demo", "2.0.0"))
 }
 
 func TestDirectorySettle(t *testing.T) {
@@ -101,12 +113,14 @@ func TestDirectorySettle(t *testing.T) {
 	require.ErrorIs(t, versions.Rotation.Settle("other"), fault.ErrNotFound)
 }
 
+type testDirectoryExtractCase struct {
+	name  string
+	files map[string][]byte
+	want  map[string]string
+}
+
 func TestDirectoryExtract(t *testing.T) {
-	tests := []struct {
-		name  string
-		files map[string][]byte
-		want  map[string]string
-	}{
+	tests := []testDirectoryExtractCase{
 		{
 			name:  "nested files",
 			files: map[string][]byte{layout.ManifestName: []byte("m"), "ui/index.html": []byte("<html>")},
@@ -115,19 +129,23 @@ func TestDirectoryExtract(t *testing.T) {
 		{name: "no files", files: map[string][]byte{}, want: map[string]string{}},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			versions := version.New(t.TempDir())
+		t.Run(tt.name, tt.run)
+	}
+}
 
-			created, err := versions.Extraction.Extract("demo", "1.0.0", tt.files)
+func (tt testDirectoryExtractCase) run(
+	t *testing.T,
+) {
+	versions := version.New(t.TempDir())
 
-			require.NoError(t, err)
-			assert.Equal(t, versions.Extraction.VersionDir("demo", "1.0.0"), created)
-			for name, content := range tt.want {
-				got, err := os.ReadFile(filepath.Join(created, filepath.FromSlash(name)))
-				require.NoError(t, err)
-				assert.Equal(t, content, string(got))
-			}
-		})
+	created, err := versions.Extraction.Extract("demo", "1.0.0", tt.files)
+
+	require.NoError(t, err)
+	assert.Equal(t, versions.Extraction.VersionDir("demo", "1.0.0"), created)
+	for name, content := range tt.want {
+		got, err := os.ReadFile(filepath.Join(created, filepath.FromSlash(name)))
+		require.NoError(t, err)
+		assert.Equal(t, content, string(got))
 	}
 }
 

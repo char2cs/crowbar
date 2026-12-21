@@ -18,14 +18,16 @@ func subscriber() contribution.Entry {
 	}}
 }
 
+type testSubscribesCase struct {
+	name     string
+	disabled bool
+	id       domainextension.ID
+	event    event.Name
+	want     bool
+}
+
 func TestSubscribes(t *testing.T) {
-	tests := []struct {
-		name     string
-		disabled bool
-		id       domainextension.ID
-		event    event.Name
-		want     bool
-	}{
+	tests := []testSubscribesCase{
 		{"an event the manifest subscribes to", false, "alpha", event.ThreadCreated, true},
 		{"a signal the manifest subscribes to", false, "alpha", event.FsChanged, true},
 		{"an event delivered without a subscription", false, "alpha", event.PermissionGranted, true},
@@ -34,18 +36,22 @@ func TestSubscribes(t *testing.T) {
 		{"an unknown extension", false, "other", event.ThreadCreated, false},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var entries []contribution.Entry
-			if !tt.disabled {
-				entries = append(entries, subscriber())
-			}
-
-			got, err := enabling(t, entries...).Subscribes(context.Background(), tt.id, tt.event)
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, got)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testSubscribesCase) run(
+	t *testing.T,
+) {
+	var entries []contribution.Entry
+	if !tt.disabled {
+		entries = append(entries, subscriber())
+	}
+
+	got, err := enabling(t, entries...).Subscribes(context.Background(), tt.id, tt.event)
+
+	require.NoError(t, err)
+	assert.Equal(t, tt.want, got)
 }
 
 func TestSubscribingIsTheEnabledExtensions(t *testing.T) {

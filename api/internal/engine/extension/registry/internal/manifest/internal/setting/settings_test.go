@@ -36,12 +36,14 @@ func requireRejected(
 	assert.Contains(t, bad.Key, key)
 }
 
+type testCheckSettingsCase struct {
+	name   string
+	change func(*document.Manifest)
+	key    string
+}
+
 func TestCheckSettings(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*document.Manifest)
-		key    string
-	}{
+	tests := []testCheckSettingsCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"key outside the extension", func(m *document.Manifest) { m.Contributes.Settings[0].Key = "other.key" }, "settings[0].key"},
 		{"missing title", func(m *document.Manifest) { m.Contributes.Settings[0].Title = "" }, "settings[0].title"},
@@ -51,17 +53,21 @@ func TestCheckSettings(t *testing.T) {
 		{"repeated key", func(m *document.Manifest) { m.Contributes.Settings[1].Key = m.Contributes.Settings[0].Key }, "settings"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			parsed := valid(t)
-			tt.change(&parsed)
-
-			err := setting.CheckSettings(parsed)
-
-			if tt.key == "" {
-				require.NoError(t, err)
-				return
-			}
-			requireRejected(t, err, tt.key)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckSettingsCase) run(
+	t *testing.T,
+) {
+	parsed := valid(t)
+	tt.change(&parsed)
+
+	err := setting.CheckSettings(parsed)
+
+	if tt.key == "" {
+		require.NoError(t, err)
+		return
+	}
+	requireRejected(t, err, tt.key)
 }

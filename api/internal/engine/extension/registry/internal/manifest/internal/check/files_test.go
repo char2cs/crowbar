@@ -36,31 +36,37 @@ func requireRejected(
 	assert.Contains(t, bad.Key, key)
 }
 
+type testFilesCase struct {
+	name   string
+	change func(*document.Manifest)
+	key    string
+}
+
 func TestFiles(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*document.Manifest)
-		key    string
-	}{
+	tests := []testFilesCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"lists the manifest itself", func(m *document.Manifest) { m.Files[check.Name] = m.Files["extension.wasm"] }, "files"},
 		{"unsafe path", func(m *document.Manifest) { m.Files["../x"] = m.Files["extension.wasm"] }, "files"},
 		{"bad digest", func(m *document.Manifest) { m.Files["extension.wasm"] = "xyz" }, "files.extension.wasm"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			parsed := valid(t)
-			tt.change(&parsed)
-
-			err := check.Files(parsed)
-
-			if tt.key == "" {
-				require.NoError(t, err)
-				return
-			}
-			requireRejected(t, err, tt.key)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testFilesCase) run(
+	t *testing.T,
+) {
+	parsed := valid(t)
+	tt.change(&parsed)
+
+	err := check.Files(parsed)
+
+	if tt.key == "" {
+		require.NoError(t, err)
+		return
+	}
+	requireRejected(t, err, tt.key)
 }
 
 func TestIsSafePath(t *testing.T) {
@@ -91,30 +97,36 @@ func TestRequireFile(t *testing.T) {
 	requireRejected(t, check.RequireFile(parsed, "k", "missing"), "k")
 }
 
+type testRequireEntryCase struct {
+	name  string
+	ui    string
+	entry string
+	key   string
+}
+
 func TestRequireEntry(t *testing.T) {
-	tests := []struct {
-		name  string
-		ui    string
-		entry string
-		key   string
-	}{
+	tests := []testRequireEntryCase{
 		{"an entry under ui", "ui/", "ui/index.html#review", ""},
 		{"no ui declared", "", "ui/index.html", "k"},
 		{"an entry outside ui", "ui/", "other/index.html", "k"},
 		{"an entry that is not listed", "ui/", "ui/missing.html", "k"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			parsed := valid(t)
-			parsed.UI = tt.ui
-
-			err := check.RequireEntry(parsed, "k", tt.entry)
-
-			if tt.key == "" {
-				require.NoError(t, err)
-				return
-			}
-			requireRejected(t, err, tt.key)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testRequireEntryCase) run(
+	t *testing.T,
+) {
+	parsed := valid(t)
+	parsed.UI = tt.ui
+
+	err := check.RequireEntry(parsed, "k", tt.entry)
+
+	if tt.key == "" {
+		require.NoError(t, err)
+		return
+	}
+	requireRejected(t, err, tt.key)
 }

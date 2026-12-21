@@ -11,13 +11,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
 
+type testCheckInteropCase struct {
+	name   string
+	change func(*document.Manifest)
+	key    string
+}
+
 func TestCheckInterop(t *testing.T) {
 	const forge = "crowbar:forge/hosting@1.0.0"
-	tests := []struct {
-		name   string
-		change func(*document.Manifest)
-		key    string
-	}{
+	tests := []testCheckInteropCase{
 		{"nothing", func(*document.Manifest) {}, ""},
 		{"provides and uses", func(m *document.Manifest) {
 			m.Provides = []string{forge}
@@ -30,21 +32,25 @@ func TestCheckInterop(t *testing.T) {
 		{"repeated use", func(m *document.Manifest) { m.Uses = []document.Use{{Iface: forge}, {Iface: forge}} }, "uses"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var parsed document.Manifest
-			tt.change(&parsed)
-
-			err := event.CheckInterop(parsed)
-
-			if tt.key == "" {
-				require.NoError(t, err)
-				return
-			}
-			var bad refuse.BadPackage
-			require.ErrorAs(t, err, &bad)
-			assert.Contains(t, bad.Key, tt.key)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckInteropCase) run(
+	t *testing.T,
+) {
+	var parsed document.Manifest
+	tt.change(&parsed)
+
+	err := event.CheckInterop(parsed)
+
+	if tt.key == "" {
+		require.NoError(t, err)
+		return
+	}
+	var bad refuse.BadPackage
+	require.ErrorAs(t, err, &bad)
+	assert.Contains(t, bad.Key, tt.key)
 }
 
 func TestInterfaceFile(t *testing.T) {

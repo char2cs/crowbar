@@ -22,44 +22,52 @@ func owner() contribution.Entry {
 	}}
 }
 
+type testFolderActionsCase struct {
+	name     string
+	disabled bool
+	id       domainextension.ID
+	rename   string
+	retry    string
+	declared bool
+}
+
 func TestFolderActions(t *testing.T) {
-	tests := []struct {
-		name     string
-		disabled bool
-		id       domainextension.ID
-		rename   string
-		retry    string
-		declared bool
-	}{
+	tests := []testFolderActionsCase{
 		{"the actions an enabled owner declares", false, "alpha", "alpha.rename", "alpha.retry", true},
 		{"a disabled owner", true, "alpha", "", "", false},
 		{"an unknown owner", false, "other", "", "", false},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var entries []contribution.Entry
-			if !tt.disabled {
-				entries = append(entries, owner())
-			}
-			held := enabling(t, entries...)
-
-			rename, renames := held.RenameAction(tt.id)
-			retry, retries := held.RetryAction(tt.id)
-
-			assert.Equal(t, []string{tt.rename, tt.retry}, []string{rename, retry})
-			assert.Equal(t, []bool{tt.declared, tt.declared}, []bool{renames, retries})
-		})
+		t.Run(tt.name, tt.run)
 	}
 }
 
+func (tt testFolderActionsCase) run(
+	t *testing.T,
+) {
+	var entries []contribution.Entry
+	if !tt.disabled {
+		entries = append(entries, owner())
+	}
+	held := enabling(t, entries...)
+
+	rename, renames := held.RenameAction(tt.id)
+	retry, retries := held.RetryAction(tt.id)
+
+	assert.Equal(t, []string{tt.rename, tt.retry}, []string{rename, retry})
+	assert.Equal(t, []bool{tt.declared, tt.declared}, []bool{renames, retries})
+}
+
+type testHeldActionCase struct {
+	name     string
+	disabled bool
+	owner    domainextension.ID
+	action   string
+	want     bool
+}
+
 func TestHeldAction(t *testing.T) {
-	tests := []struct {
-		name     string
-		disabled bool
-		owner    domainextension.ID
-		action   string
-		want     bool
-	}{
+	tests := []testHeldActionCase{
 		{"a hold action", false, "alpha", "alpha.discard", true},
 		{"the on-close action of an opening action", false, "alpha", "alpha.discard-done", true},
 		{"a plain action", false, "alpha", "alpha.detach", false},
@@ -68,13 +76,17 @@ func TestHeldAction(t *testing.T) {
 		{"an unknown owner", false, "other", "alpha.discard", false},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var entries []contribution.Entry
-			if !tt.disabled {
-				entries = append(entries, owner())
-			}
-
-			assert.Equal(t, tt.want, enabling(t, entries...).HeldAction(tt.owner, tt.action))
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testHeldActionCase) run(
+	t *testing.T,
+) {
+	var entries []contribution.Entry
+	if !tt.disabled {
+		entries = append(entries, owner())
+	}
+
+	assert.Equal(t, tt.want, enabling(t, entries...).HeldAction(tt.owner, tt.action))
 }

@@ -9,12 +9,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 )
 
+type testGrantsCase struct {
+	name   string
+	change func(*document.Manifest)
+	key    string
+}
+
 func TestGrants(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*document.Manifest)
-		key    string
-	}{
+	tests := []testGrantsCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"bad template name", func(m *document.Manifest) { m.Grants.Process["a b"] = m.Grants.Process["git"] }, "process"},
 		{"program that is a path", func(m *document.Manifest) { m.Grants.Process["git"] = document.ProcessTemplate{Program: "/bin/git"} }, "process.git.program"},
@@ -35,17 +37,21 @@ func TestGrants(t *testing.T) {
 		{"repeated host", func(m *document.Manifest) { m.Grants.Net = []string{"a.com", "a.com"} }, "grants.net"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			parsed := valid(t)
-			tt.change(&parsed)
-
-			err := check.Grants(parsed)
-
-			if tt.key == "" {
-				require.NoError(t, err)
-				return
-			}
-			requireRejected(t, err, tt.key)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testGrantsCase) run(
+	t *testing.T,
+) {
+	parsed := valid(t)
+	tt.change(&parsed)
+
+	err := check.Grants(parsed)
+
+	if tt.key == "" {
+		require.NoError(t, err)
+		return
+	}
+	requireRejected(t, err, tt.key)
 }

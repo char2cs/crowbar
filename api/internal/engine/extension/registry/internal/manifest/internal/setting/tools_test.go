@@ -9,12 +9,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/setting"
 )
 
+type testCheckToolsCase struct {
+	name   string
+	change func(*document.Manifest)
+	key    string
+}
+
 func TestCheckTools(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*document.Manifest)
-		key    string
-	}{
+	tests := []testCheckToolsCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"bad name", func(m *document.Manifest) { m.Contributes.Tools[0].Name = "Bad-Name" }, "tools[0].name"},
 		{"missing description", func(m *document.Manifest) { m.Contributes.Tools[0].Description = "" }, "tools[0].description"},
@@ -23,17 +25,21 @@ func TestCheckTools(t *testing.T) {
 		{"repeated name", func(m *document.Manifest) { m.Contributes.Tools[1].Name = m.Contributes.Tools[0].Name }, "tools"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			parsed := valid(t)
-			tt.change(&parsed)
-
-			err := setting.CheckTools(parsed)
-
-			if tt.key == "" {
-				require.NoError(t, err)
-				return
-			}
-			requireRejected(t, err, tt.key)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckToolsCase) run(
+	t *testing.T,
+) {
+	parsed := valid(t)
+	tt.change(&parsed)
+
+	err := setting.CheckTools(parsed)
+
+	if tt.key == "" {
+		require.NoError(t, err)
+		return
+	}
+	requireRejected(t, err, tt.key)
 }

@@ -21,12 +21,14 @@ func owning(
 	return given
 }
 
+type testFolderOwnersCase struct {
+	name  string
+	setup func(held *directory.Declarations)
+	want  []directory.FolderOwner
+}
+
 func TestFolderOwners(t *testing.T) {
-	tests := []struct {
-		name  string
-		setup func(held *directory.Declarations)
-		want  []directory.FolderOwner
-	}{
+	tests := []testFolderOwnersCase{
 		{"owners with bundled first", func(held *directory.Declarations) {
 			held.Hold(owning("zeta", ""))
 			held.Serve(owning("alpha", "alpha.remove"))
@@ -42,17 +44,21 @@ func TestFolderOwners(t *testing.T) {
 		}, nil},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			held := directory.New()
-			tt.setup(held)
-
-			owners := held.FolderOwners()
-
-			if tt.want == nil {
-				assert.Empty(t, owners)
-				return
-			}
-			assert.Equal(t, tt.want, owners)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testFolderOwnersCase) run(
+	t *testing.T,
+) {
+	held := directory.New()
+	tt.setup(held)
+
+	owners := held.FolderOwners()
+
+	if tt.want == nil {
+		assert.Empty(t, owners)
+		return
+	}
+	assert.Equal(t, tt.want, owners)
 }

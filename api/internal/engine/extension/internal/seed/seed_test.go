@@ -47,18 +47,20 @@ func (f *fakeEnroller) Enroll(
 	return f.failure
 }
 
+type testSeedCase struct {
+	name         string
+	pkg          []byte
+	installer    *fakeInstaller
+	enroller     *fakeEnroller
+	wantErr      error
+	wantStaged   bool
+	wantEnrolled int
+}
+
 func TestSeed(t *testing.T) {
 	errInstall := errors.New("install failed")
 	errEnroll := errors.New("enroll failed")
-	tests := []struct {
-		name         string
-		pkg          []byte
-		installer    *fakeInstaller
-		enroller     *fakeEnroller
-		wantErr      error
-		wantStaged   bool
-		wantEnrolled int
-	}{
+	tests := []testSeedCase{
 		{name: "no bundled package", installer: &fakeInstaller{}, enroller: &fakeEnroller{}},
 		{
 			name:         "installed and enrolled",
@@ -87,20 +89,24 @@ func TestSeed(t *testing.T) {
 		},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			home := t.TempDir()
-
-			err := seed.Seed(t.Context(), home, tt.installer, tt.enroller, tt.pkg)
-
-			require.ErrorIs(t, err, tt.wantErr)
-			assert.Len(t, tt.enroller.enrolled, tt.wantEnrolled)
-			if !tt.wantStaged {
-				assert.Empty(t, tt.installer.path)
-				return
-			}
-			assert.Equal(t, tt.pkg, tt.installer.staged)
-			assert.Equal(t, filepath.Join(home, layout.IncomingDir), filepath.Dir(tt.installer.path))
-			assert.NoFileExists(t, tt.installer.path)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testSeedCase) run(
+	t *testing.T,
+) {
+	home := t.TempDir()
+
+	err := seed.Seed(t.Context(), home, tt.installer, tt.enroller, tt.pkg)
+
+	require.ErrorIs(t, err, tt.wantErr)
+	assert.Len(t, tt.enroller.enrolled, tt.wantEnrolled)
+	if !tt.wantStaged {
+		assert.Empty(t, tt.installer.path)
+		return
+	}
+	assert.Equal(t, tt.pkg, tt.installer.staged)
+	assert.Equal(t, filepath.Join(home, layout.IncomingDir), filepath.Dir(tt.installer.path))
+	assert.NoFileExists(t, tt.installer.path)
 }

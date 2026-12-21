@@ -102,15 +102,17 @@ func approved(state grant.State) []grant.Grant {
 	return []grant.Grant{{Capability: grant.MCP, State: grant.Approved}, {Capability: grant.Secret, State: state}}
 }
 
+type testReaderOfCase struct {
+	name    string
+	records fakeRecords
+	grants  fakeGrants
+	decls   fakeDeclarations
+	want    standing.Held
+	failure bool
+}
+
 func TestReaderOf(t *testing.T) {
-	tests := []struct {
-		name    string
-		records fakeRecords
-		grants  fakeGrants
-		decls   fakeDeclarations
-		want    standing.Held
-		failure bool
-	}{
+	tests := []testReaderOfCase{
 		{
 			name:    "an enabled and approved extension",
 			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
@@ -153,17 +155,21 @@ func TestReaderOf(t *testing.T) {
 		},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			reader := standing.NewReader(tt.records, tt.grants, tt.decls)
-
-			got, err := reader.Of(context.Background(), "alpha")
-
-			if tt.failure {
-				require.ErrorIs(t, err, errRead)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, got)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testReaderOfCase) run(
+	t *testing.T,
+) {
+	reader := standing.NewReader(tt.records, tt.grants, tt.decls)
+
+	got, err := reader.Of(context.Background(), "alpha")
+
+	if tt.failure {
+		require.ErrorIs(t, err, errRead)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, tt.want, got)
 }

@@ -36,12 +36,14 @@ func requireRejected(
 	assert.Contains(t, bad.Key, key)
 }
 
+type testCheckEventsCase struct {
+	name   string
+	change func(*document.Manifest)
+	key    string
+}
+
 func TestCheckEvents(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*document.Manifest)
-		key    string
-	}{
+	tests := []testCheckEventsCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"empty subscribe entry", func(m *document.Manifest) { m.Events.Subscribe = []string{" "} }, "events.subscribe"},
 		{"repeated watch-ignore", func(m *document.Manifest) { m.Events.WatchIgnore = []string{"a", "a"} }, "events.watch-ignore"},
@@ -49,17 +51,21 @@ func TestCheckEvents(t *testing.T) {
 		{"repeated emit", func(m *document.Manifest) { m.Events.Emit = []string{"git.a", "git.a"} }, "events.emit"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			parsed := valid(t)
-			tt.change(&parsed)
-
-			err := event.CheckEvents(parsed)
-
-			if tt.key == "" {
-				require.NoError(t, err)
-				return
-			}
-			requireRejected(t, err, tt.key)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckEventsCase) run(
+	t *testing.T,
+) {
+	parsed := valid(t)
+	tt.change(&parsed)
+
+	err := event.CheckEvents(parsed)
+
+	if tt.key == "" {
+		require.NoError(t, err)
+		return
+	}
+	requireRejected(t, err, tt.key)
 }

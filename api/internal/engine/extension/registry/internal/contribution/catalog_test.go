@@ -22,6 +22,15 @@ func ids(snapshot contribution.Snapshot) (found []string) {
 	return found
 }
 
+type testCatalogCase struct {
+	name         string
+	run          func(catalog *contribution.Catalog) error
+	wantErr      bool
+	wantRevision uint64
+	wantIDs      []string
+	wantName     string
+}
+
 func TestCatalog(t *testing.T) {
 	updated := entry("git")
 	updated.Name = "Git 2"
@@ -35,14 +44,7 @@ func TestCatalog(t *testing.T) {
 	}
 	badView := entry("git")
 	badView.Contributions.Views = []contribution.View{{ID: "board", Entry: "ui/index.html", For: "space"}}
-	tests := []struct {
-		name         string
-		run          func(catalog *contribution.Catalog) error
-		wantErr      bool
-		wantRevision uint64
-		wantIDs      []string
-		wantName     string
-	}{
+	tests := []testCatalogCase{
 		{"starts empty", func(*contribution.Catalog) error { return nil }, false, 0, []string{}, ""},
 		{"enable lists the extension and advances the revision", func(c *contribution.Catalog) error {
 			return errors.Join(c.Enable(entry("git")), c.Enable(entry("flow")))
@@ -71,19 +73,23 @@ func TestCatalog(t *testing.T) {
 		}, true, 0, []string{}, ""},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			catalog := contribution.NewCatalog()
+		t.Run(tt.name, tt.exercise)
+	}
+}
 
-			err := tt.run(catalog)
+func (tt testCatalogCase) exercise(
+	t *testing.T,
+) {
+	catalog := contribution.NewCatalog()
 
-			requireRejection(t, err, tt.wantErr)
-			snapshot := catalog.Snapshot()
-			assert.Equal(t, tt.wantRevision, snapshot.Revision)
-			assert.Equal(t, tt.wantIDs, ids(snapshot))
-			if tt.wantName != "" {
-				assert.Equal(t, tt.wantName, snapshot.Entries[0].Name)
-			}
-		})
+	err := tt.run(catalog)
+
+	requireRejection(t, err, tt.wantErr)
+	snapshot := catalog.Snapshot()
+	assert.Equal(t, tt.wantRevision, snapshot.Revision)
+	assert.Equal(t, tt.wantIDs, ids(snapshot))
+	if tt.wantName != "" {
+		assert.Equal(t, tt.wantName, snapshot.Entries[0].Name)
 	}
 }
 

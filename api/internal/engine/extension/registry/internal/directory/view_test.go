@@ -132,30 +132,36 @@ func TestSettingsAndUsesSurviveUntilForgotten(t *testing.T) {
 	assert.Empty(t, held.Uses("alpha"))
 }
 
+type testDisplayAndOnCase struct {
+	name    string
+	serve   bool
+	id      domainextension.ID
+	display string
+	on      bool
+}
+
 func TestDisplayAndOn(t *testing.T) {
-	tests := []struct {
-		name    string
-		serve   bool
-		id      domainextension.ID
-		display string
-		on      bool
-	}{
+	tests := []testDisplayAndOnCase{
 		{"an enabled extension", true, "alpha", "Alpha", true},
 		{"a disabled extension", false, "alpha", "Alpha", false},
 		{"an unknown extension", true, "ghost", "", false},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			held := viewed()
-			if tt.serve {
-				held.Activate("alpha")
-			}
-
-			name, enabled := held.Display(tt.id)
-
-			assert.Equal(t, tt.display, name)
-			assert.Equal(t, tt.on, enabled)
-			assert.Equal(t, tt.on, held.On(tt.id))
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testDisplayAndOnCase) run(
+	t *testing.T,
+) {
+	held := viewed()
+	if tt.serve {
+		held.Activate("alpha")
+	}
+
+	name, enabled := held.Display(tt.id)
+
+	assert.Equal(t, tt.display, name)
+	assert.Equal(t, tt.on, enabled)
+	assert.Equal(t, tt.on, held.On(tt.id))
 }

@@ -25,28 +25,34 @@ func fileOfSize(
 	return path
 }
 
+type testRequireSizeCase struct {
+	name    string
+	size    int64
+	wantErr bool
+}
+
 func TestRequireSize(t *testing.T) {
-	tests := []struct {
-		name    string
-		size    int64
-		wantErr bool
-	}{
+	tests := []testRequireSizeCase{
 		{name: "within the limit", size: 1},
 		{name: "at the limit", size: quota.MaxPackageBytes},
 		{name: "over the limit", size: quota.MaxPackageBytes + 1, wantErr: true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := archive.RequireSize(fileOfSize(t, tt.size))
-
-			if tt.wantErr {
-				require.ErrorIs(t, err, archive.ErrRejected)
-				return
-			}
-			require.NoError(t, err)
-		})
+		t.Run(tt.name, tt.run)
 	}
 	require.Error(t, archive.RequireSize(filepath.Join(t.TempDir(), "missing")))
+}
+
+func (tt testRequireSizeCase) run(
+	t *testing.T,
+) {
+	err := archive.RequireSize(fileOfSize(t, tt.size))
+
+	if tt.wantErr {
+		require.ErrorIs(t, err, archive.ErrRejected)
+		return
+	}
+	require.NoError(t, err)
 }
 
 func TestReadPackage(t *testing.T) {
@@ -65,35 +71,41 @@ func TestReadPackage(t *testing.T) {
 	require.Error(t, err)
 }
 
+type testCopyLimitedCase struct {
+	name    string
+	size    int64
+	wantErr bool
+}
+
 func TestCopyLimited(t *testing.T) {
-	tests := []struct {
-		name    string
-		size    int64
-		wantErr bool
-	}{
+	tests := []testCopyLimitedCase{
 		{name: "small", size: 4},
 		{name: "over the limit", size: quota.MaxPackageBytes + 1, wantErr: true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			source := fileOfSize(t, tt.size)
-			target := filepath.Join(t.TempDir(), "copy")
-			dst, err := os.Create(target)
-			require.NoError(t, err)
-
-			err = archive.CopyLimited(dst, source)
-
-			if tt.wantErr {
-				require.ErrorIs(t, err, archive.ErrRejected)
-				return
-			}
-			require.NoError(t, err)
-			info, err := os.Stat(target)
-			require.NoError(t, err)
-			assert.Equal(t, tt.size, info.Size())
-		})
+		t.Run(tt.name, tt.run)
 	}
 	dst, err := os.Create(filepath.Join(t.TempDir(), "copy"))
 	require.NoError(t, err)
 	require.Error(t, archive.CopyLimited(dst, filepath.Join(t.TempDir(), "missing")))
+}
+
+func (tt testCopyLimitedCase) run(
+	t *testing.T,
+) {
+	source := fileOfSize(t, tt.size)
+	target := filepath.Join(t.TempDir(), "copy")
+	dst, err := os.Create(target)
+	require.NoError(t, err)
+
+	err = archive.CopyLimited(dst, source)
+
+	if tt.wantErr {
+		require.ErrorIs(t, err, archive.ErrRejected)
+		return
+	}
+	require.NoError(t, err)
+	info, err := os.Stat(target)
+	require.NoError(t, err)
+	assert.Equal(t, tt.size, info.Size())
 }

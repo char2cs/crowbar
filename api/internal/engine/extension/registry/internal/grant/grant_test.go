@@ -15,32 +15,38 @@ func TestCapabilityConstructors(t *testing.T) {
 	assert.Equal(t, grant.Capability("use:crowbar:forge/hosting"), grant.Use("crowbar:forge/hosting"))
 }
 
+type testParseIDCase struct {
+	name       string
+	id         string
+	extension  string
+	capability grant.Capability
+	bad        bool
+}
+
 func TestParseID(t *testing.T) {
-	tests := []struct {
-		name       string
-		id         string
-		extension  string
-		capability grant.Capability
-		bad        bool
-	}{
+	tests := []testParseIDCase{
 		{"a capability id", "git:fs:read-write", "git", grant.FSReadWrite, false},
 		{"no separator", "git", "", "", true},
 		{"no capability", "git:", "", "", true},
 		{"bad owner", "Bad Owner:mcp", "", "", true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			extension, granted, err := grant.ParseID(tt.id)
-
-			if tt.bad {
-				require.ErrorIs(t, err, grant.ErrUnknown)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tt.extension, extension.String())
-			assert.Equal(t, tt.capability, granted)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testParseIDCase) run(
+	t *testing.T,
+) {
+	extension, granted, err := grant.ParseID(tt.id)
+
+	if tt.bad {
+		require.ErrorIs(t, err, grant.ErrUnknown)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, tt.extension, extension.String())
+	assert.Equal(t, tt.capability, granted)
 }
 
 func TestDiffListsWhatTheNextAskAdds(t *testing.T) {

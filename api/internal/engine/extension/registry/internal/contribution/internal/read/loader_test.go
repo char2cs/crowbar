@@ -82,23 +82,29 @@ func TestReadBuildsTheOfferAndTheAsk(t *testing.T) {
 	assert.Len(t, offer.Tools, 8)
 }
 
+type testReadRefusesCase struct {
+	name string
+	pack pack
+	want error
+}
+
 func TestReadRefuses(t *testing.T) {
-	tests := []struct {
-		name string
-		pack pack
-		want error
-	}{
+	tests := []testReadRefusesCase{
 		{"manifest unreadable", pack{err: errMissing}, errMissing},
 		{"manifest rejected", pack{manifest: []byte("manifest: 1\n")}, nil},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			_, _, _, err := read.NewLoader(tt.pack).Read(unpack.Result{ID: gitID})
+		t.Run(tt.name, tt.run)
+	}
+}
 
-			require.Error(t, err)
-			if tt.want != nil {
-				require.ErrorIs(t, err, tt.want)
-			}
-		})
+func (tt testReadRefusesCase) run(
+	t *testing.T,
+) {
+	_, _, _, err := read.NewLoader(tt.pack).Read(unpack.Result{ID: gitID})
+
+	require.Error(t, err)
+	if tt.want != nil {
+		require.ErrorIs(t, err, tt.want)
 	}
 }

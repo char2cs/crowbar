@@ -51,34 +51,40 @@ func stateFor(
 	return callstate.New(keyed.New(ledger, key), operation)
 }
 
+type testCallStateReplaysKeyedWritesOnARepeatedCallCase struct {
+	name    string
+	key     idempotency.Key
+	wantRan int
+}
+
 func TestCallStateReplaysKeyedWritesOnARepeatedCall(t *testing.T) {
-	tests := []struct {
-		name    string
-		key     idempotency.Key
-		wantRan int
-	}{
+	tests := []testCallStateReplaysKeyedWritesOnARepeatedCallCase{
 		{name: "same key replays", key: "key-1", wantRan: 1},
 		{name: "no key runs every time", key: "", wantRan: 2},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			ledger := &memoryLedger{entries: map[keyed.Key]rememberedWrite{}}
-			states := callstate.NewCallStates()
-			ran := 0
-			run := func(context.Context) ([]byte, error) {
-				ran++
-				return []byte("made"), nil
-			}
-
-			for range 2 {
-				ctx := callstate.WithState(context.Background(), stateFor(ledger, tt.key, ""))
-				_, err := states.Writes(ctx).Create(ctx, "threads.create", []byte("args"), run)
-				require.NoError(t, err)
-			}
-
-			require.Equal(t, tt.wantRan, ran)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCallStateReplaysKeyedWritesOnARepeatedCallCase) run(
+	t *testing.T,
+) {
+	ledger := &memoryLedger{entries: map[keyed.Key]rememberedWrite{}}
+	states := callstate.NewCallStates()
+	ran := 0
+	run := func(context.Context) ([]byte, error) {
+		ran++
+		return []byte("made"), nil
+	}
+
+	for range 2 {
+		ctx := callstate.WithState(context.Background(), stateFor(ledger, tt.key, ""))
+		_, err := states.Writes(ctx).Create(ctx, "threads.create", []byte("args"), run)
+		require.NoError(t, err)
+	}
+
+	require.Equal(t, tt.wantRan, ran)
 }
 
 func TestCallStateKeepsTheOpenOperationAndPrepareMark(t *testing.T) {

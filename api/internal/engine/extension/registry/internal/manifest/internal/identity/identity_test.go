@@ -36,12 +36,14 @@ func requireRejected(
 	assert.Contains(t, bad.Key, key)
 }
 
+type testCheckCase struct {
+	name   string
+	change func(*document.Manifest)
+	key    string
+}
+
 func TestCheck(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*document.Manifest)
-		key    string
-	}{
+	tests := []testCheckCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"wrong schema", func(m *document.Manifest) { m.Manifest = 2 }, "manifest"},
 		{"bad id", func(m *document.Manifest) { m.ID = "Bad" }, "id"},
@@ -52,17 +54,21 @@ func TestCheck(t *testing.T) {
 		{"negative storage version", func(m *document.Manifest) { m.StorageVersion = -1 }, "storage-version"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			parsed := valid(t)
-			tt.change(&parsed)
-
-			err := identity.Check(parsed)
-
-			if tt.key == "" {
-				require.NoError(t, err)
-				return
-			}
-			requireRejected(t, err, tt.key)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckCase) run(
+	t *testing.T,
+) {
+	parsed := valid(t)
+	tt.change(&parsed)
+
+	err := identity.Check(parsed)
+
+	if tt.key == "" {
+		require.NoError(t, err)
+		return
+	}
+	requireRejected(t, err, tt.key)
 }

@@ -36,12 +36,14 @@ func requireRejected(
 	assert.Contains(t, bad.Key, key)
 }
 
+type testCheckAttachmentsCase struct {
+	name   string
+	change func(*document.Manifest)
+	key    string
+}
+
 func TestCheckAttachments(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*document.Manifest)
-		key    string
-	}{
+	tests := []testCheckAttachmentsCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"missing id", func(m *document.Manifest) {
 			m.Contributes.AttachmentTypes = []document.AttachmentType{{Title: "T", Icon: "i", Open: "git.status", Mime: []string{"a/b"}}}
@@ -57,17 +59,21 @@ func TestCheckAttachments(t *testing.T) {
 		}, "attachment-types"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			parsed := valid(t)
-			tt.change(&parsed)
-
-			err := panel.CheckAttachments(parsed)
-
-			if tt.key == "" {
-				require.NoError(t, err)
-				return
-			}
-			requireRejected(t, err, tt.key)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckAttachmentsCase) run(
+	t *testing.T,
+) {
+	parsed := valid(t)
+	tt.change(&parsed)
+
+	err := panel.CheckAttachments(parsed)
+
+	if tt.key == "" {
+		require.NoError(t, err)
+		return
+	}
+	requireRejected(t, err, tt.key)
 }

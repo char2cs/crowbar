@@ -36,12 +36,14 @@ func requireRejected(
 	assert.Contains(t, bad.Key, key)
 }
 
+type testCheckActionsCase struct {
+	name   string
+	change func(*document.Manifest)
+	key    string
+}
+
 func TestCheckActions(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*document.Manifest)
-		key    string
-	}{
+	tests := []testCheckActionsCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"bad id", func(m *document.Manifest) { m.Contributes.Actions[0].ID = "a b" }, "actions[0].id"},
 		{"bad surface", func(m *document.Manifest) { m.Contributes.Actions[0].Surface = "x" }, "actions[0].surface"},
@@ -58,17 +60,21 @@ func TestCheckActions(t *testing.T) {
 		{"opens nothing", func(m *document.Manifest) { m.Contributes.Actions[0].Opens = &document.Opens{} }, "actions[0].opens"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			parsed := valid(t)
-			tt.change(&parsed)
-
-			err := action.CheckActions(parsed)
-
-			if tt.key == "" {
-				require.NoError(t, err)
-				return
-			}
-			requireRejected(t, err, tt.key)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckActionsCase) run(
+	t *testing.T,
+) {
+	parsed := valid(t)
+	tt.change(&parsed)
+
+	err := action.CheckActions(parsed)
+
+	if tt.key == "" {
+		require.NoError(t, err)
+		return
+	}
+	requireRejected(t, err, tt.key)
 }

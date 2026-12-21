@@ -14,12 +14,14 @@ func valid() action.Declaration {
 	return action.Declaration{ID: "a.x", Surface: "row", Placement: "menu", Label: "X", On: "always"}
 }
 
+type testCheckCase struct {
+	name   string
+	change func(*action.Declaration)
+	bad    bool
+}
+
 func TestCheck(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*action.Declaration)
-		bad    bool
-	}{
+	tests := []testCheckCase{
 		{"valid", func(*action.Declaration) {}, false},
 		{"bad id", func(a *action.Declaration) { a.ID = "a x" }, true},
 		{"bad surface", func(a *action.Declaration) { a.Surface = "nowhere" }, true},
@@ -40,19 +42,23 @@ func TestCheck(t *testing.T) {
 		{"modal from a row item", func(a *action.Declaration) { a.Opens = &open.Contribution{Modal: "m"} }, false},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			declared := valid()
-			tt.change(&declared)
-
-			err := action.Check([]action.Declaration{declared}, []string{declared.ID}, open.Targets{Modals: []string{"m"}})
-
-			if tt.bad {
-				require.ErrorIs(t, err, check.ErrRejected)
-				return
-			}
-			require.NoError(t, err)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckCase) run(
+	t *testing.T,
+) {
+	declared := valid()
+	tt.change(&declared)
+
+	err := action.Check([]action.Declaration{declared}, []string{declared.ID}, open.Targets{Modals: []string{"m"}})
+
+	if tt.bad {
+		require.ErrorIs(t, err, check.ErrRejected)
+		return
+	}
+	require.NoError(t, err)
 }
 
 func TestCheckAcceptsADeclaredParentMenu(t *testing.T) {

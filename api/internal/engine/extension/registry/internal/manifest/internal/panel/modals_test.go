@@ -9,12 +9,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/panel"
 )
 
+type testCheckModalsCase struct {
+	name   string
+	change func(*document.Manifest)
+	key    string
+}
+
 func TestCheckModals(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*document.Manifest)
-		key    string
-	}{
+	tests := []testCheckModalsCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"missing title", func(m *document.Manifest) { m.Contributes.Modals[0].Title = "" }, "modals[0].title"},
 		{"bad size", func(m *document.Manifest) { m.Contributes.Modals[0].Size = "huge" }, "modals[0].size"},
@@ -23,17 +25,21 @@ func TestCheckModals(t *testing.T) {
 		{"settings page outside ui", func(m *document.Manifest) { m.Contributes.SettingsPage = "other/x.html" }, "settings-page"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			parsed := valid(t)
-			tt.change(&parsed)
-
-			err := panel.CheckModals(parsed)
-
-			if tt.key == "" {
-				require.NoError(t, err)
-				return
-			}
-			requireRejected(t, err, tt.key)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckModalsCase) run(
+	t *testing.T,
+) {
+	parsed := valid(t)
+	tt.change(&parsed)
+
+	err := panel.CheckModals(parsed)
+
+	if tt.key == "" {
+		require.NoError(t, err)
+		return
+	}
+	requireRejected(t, err, tt.key)
 }

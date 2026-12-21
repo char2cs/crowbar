@@ -26,15 +26,17 @@ func (f fakeTools) Tools(
 	return f[id]
 }
 
+type testToolServersExtensionsCase struct {
+	name    string
+	grants  fakeGrants
+	tools   fakeTools
+	decls   fakeDeclarations
+	want    []domaintool.Server
+	wantErr error
+}
+
 func TestToolServersExtensions(t *testing.T) {
-	tests := []struct {
-		name    string
-		grants  fakeGrants
-		tools   fakeTools
-		decls   fakeDeclarations
-		want    []domaintool.Server
-		wantErr error
-	}{
+	tests := []testToolServersExtensionsCase{
 		{
 			name: "enabled and granted extension carries its tools",
 			grants: fakeGrants{held: map[domainextension.ID][]grant.Grant{
@@ -57,17 +59,21 @@ func TestToolServersExtensions(t *testing.T) {
 		},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			servers := standing.NewToolServers(fakeInstalled{"alpha", "beta"}, tt.decls, tt.grants, tt.tools)
-
-			got, err := servers.Extensions(context.Background())
-
-			if tt.wantErr != nil {
-				require.ErrorIs(t, err, tt.wantErr)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, got)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testToolServersExtensionsCase) run(
+	t *testing.T,
+) {
+	servers := standing.NewToolServers(fakeInstalled{"alpha", "beta"}, tt.decls, tt.grants, tt.tools)
+
+	got, err := servers.Extensions(context.Background())
+
+	if tt.wantErr != nil {
+		require.ErrorIs(t, err, tt.wantErr)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, tt.want, got)
 }

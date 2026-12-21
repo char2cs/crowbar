@@ -34,13 +34,15 @@ func zipOf(
 	return buffer.Bytes()
 }
 
+type testUnzipCase struct {
+	name    string
+	raw     []byte
+	want    map[string][]byte
+	wantKey string
+}
+
 func TestUnzip(t *testing.T) {
-	tests := []struct {
-		name    string
-		raw     []byte
-		want    map[string][]byte
-		wantKey string
-	}{
+	tests := []testUnzipCase{
 		{
 			name: "regular files",
 			raw:  zipOf(t, member{"a.txt", "one"}, member{"dir/b.txt", "two"}),
@@ -52,41 +54,51 @@ func TestUnzip(t *testing.T) {
 		{name: "listed twice", raw: zipOf(t, member{"a.txt", "x"}, member{"a.txt", "y"}), wantKey: "a.txt"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := archive.Unzip(tt.raw)
-
-			if tt.wantKey == "" {
-				require.NoError(t, err)
-				assert.Equal(t, tt.want, got)
-				return
-			}
-			var rejected archive.Rejected
-			require.ErrorAs(t, err, &rejected)
-			assert.Equal(t, tt.wantKey, rejected.Key)
-		})
+		t.Run(tt.name, tt.run)
 	}
 }
 
+func (tt testUnzipCase) run(
+	t *testing.T,
+) {
+	got, err := archive.Unzip(tt.raw)
+
+	if tt.wantKey == "" {
+		require.NoError(t, err)
+		assert.Equal(t, tt.want, got)
+		return
+	}
+	var rejected archive.Rejected
+	require.ErrorAs(t, err, &rejected)
+	assert.Equal(t, tt.wantKey, rejected.Key)
+}
+
+type testManifestOfCase struct {
+	name    string
+	members map[string][]byte
+	want    []byte
+	wantErr bool
+}
+
 func TestManifestOf(t *testing.T) {
-	tests := []struct {
-		name    string
-		members map[string][]byte
-		want    []byte
-		wantErr bool
-	}{
+	tests := []testManifestOfCase{
 		{name: "present", members: map[string][]byte{layout.ManifestName: []byte("m")}, want: []byte("m")},
 		{name: "absent", members: map[string][]byte{"other": []byte("x")}, wantErr: true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := archive.ManifestOf(tt.members)
-
-			if tt.wantErr {
-				require.ErrorIs(t, err, archive.ErrRejected)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, got)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testManifestOfCase) run(
+	t *testing.T,
+) {
+	got, err := archive.ManifestOf(tt.members)
+
+	if tt.wantErr {
+		require.ErrorIs(t, err, archive.ErrRejected)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, tt.want, got)
 }
