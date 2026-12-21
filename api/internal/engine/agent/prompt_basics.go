@@ -7,7 +7,7 @@ import (
 )
 
 type promptBasics struct {
-	desk       answer.Desk
+	desk       *answer.Desk
 	sigils     typed.Marks
 	injections injection.Registry
 }

@@ -14,14 +14,21 @@ import (
 
 const retention = time.Minute
 
-type tracking struct {
+type Desk struct {
 	mu     sync.Mutex
 	slots  map[string]*slot
 	ledger port.Ledger
 	clock  Clock
 }
 
-func (d *tracking) Hold(
+func NewDesk(
+	store port.Ledger,
+	clock Clock,
+) *Desk {
+	return &Desk{slots: map[string]*slot{}, ledger: store, clock: clock}
+}
+
+func (d *Desk) Hold(
 	asked port.AnswerPrompt,
 ) {
 	fresh := &slot{prompt: asked, done: make(chan struct{})}
@@ -37,14 +44,14 @@ func (d *tracking) Hold(
 	d.slots[asked.ChoiceID] = fresh
 }
 
-func (d *tracking) Holds(
+func (d *Desk) Holds(
 	askID string,
 ) bool {
 	_, held := d.held(askID)
 	return held
 }
 
-func (d *tracking) Pending(
+func (d *Desk) Pending(
 	choiceID string,
 	threadID string,
 ) (
@@ -64,7 +71,7 @@ func (d *tracking) Pending(
 	return held.prompt, true
 }
 
-func (d *tracking) ReleaseRunner(
+func (d *Desk) ReleaseRunner(
 	runnerID string,
 ) {
 	d.mu.Lock()
@@ -78,7 +85,7 @@ func (d *tracking) ReleaseRunner(
 	}
 }
 
-func (d *tracking) Abandon(
+func (d *Desk) Abandon(
 	ctx context.Context,
 	askID string,
 ) {
@@ -92,7 +99,7 @@ func (d *tracking) Abandon(
 	d.record(ctx, held, prompt.ResolutionProceeded, "agent: answer: choice resolved elsewhere")
 }
 
-func (d *tracking) held(
+func (d *Desk) held(
 	askID string,
 ) (
 	held *slot,
@@ -105,7 +112,7 @@ func (d *tracking) held(
 	return held, ok
 }
 
-func (d *tracking) discard(
+func (d *Desk) discard(
 	held *slot,
 ) bool {
 	d.mu.Lock()
@@ -116,7 +123,7 @@ func (d *tracking) discard(
 	return decided
 }
 
-func (d *tracking) record(
+func (d *Desk) record(
 	ctx context.Context,
 	held *slot,
 	resolution string,
@@ -128,7 +135,7 @@ func (d *tracking) record(
 	}
 }
 
-func (d *tracking) resolveAsk(
+func (d *Desk) resolveAsk(
 	ctx context.Context,
 	threadID string,
 	choiceID string,
@@ -178,7 +185,7 @@ func handOverClaim(
 	stale.answering, fresh.answering, pending.slot = nil, pending, fresh
 }
 
-func (d *tracking) forgetLocked(
+func (d *Desk) forgetLocked(
 	held *slot,
 ) {
 	current, ok := d.slots[held.prompt.ChoiceID]
@@ -188,7 +195,7 @@ func (d *tracking) forgetLocked(
 	held.spent = true
 }
 
-func (d *tracking) dropExpiredLocked() {
+func (d *Desk) dropExpiredLocked() {
 	for _, held := range d.slots {
 		if d.expiredLocked(held) {
 			d.forgetLocked(held)
@@ -196,7 +203,7 @@ func (d *tracking) dropExpiredLocked() {
 	}
 }
 
-func (d *tracking) expiredLocked(
+func (d *Desk) expiredLocked(
 	held *slot,
 ) bool {
 	if held.decidedAt.IsZero() {
@@ -205,7 +212,7 @@ func (d *tracking) expiredLocked(
 	return d.clock.Now().Sub(held.decidedAt) >= retention
 }
 
-func (d *tracking) claimableLocked(
+func (d *Desk) claimableLocked(
 	held *slot,
 ) bool {
 	decided := !held.spent && !held.decidedAt.IsZero()
@@ -230,7 +237,7 @@ func waitFor(
 	}
 }
 
-func (d *tracking) Await(
+func (d *Desk) Await(
 	ctx context.Context,
 	askID string,
 ) (
@@ -244,7 +251,7 @@ func (d *tracking) Await(
 	return stdout, err
 }
 
-func (d *tracking) await(
+func (d *Desk) await(
 	ctx context.Context,
 	askID string,
 ) (
@@ -269,7 +276,7 @@ func (d *tracking) await(
 	}
 }
 
-func (d *tracking) expire(
+func (d *Desk) expire(
 	ctx context.Context,
 	held *slot,
 ) (
@@ -292,7 +299,7 @@ func (d *tracking) expire(
 	}
 }
 
-func (d *tracking) lapse(
+func (d *Desk) lapse(
 	held *slot,
 ) (
 	stdout []byte,
@@ -315,7 +322,7 @@ func (d *tracking) lapse(
 	return nil, nil, true
 }
 
-func (d *tracking) take(
+func (d *Desk) take(
 	held *slot,
 ) (
 	[]byte,

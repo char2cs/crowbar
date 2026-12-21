@@ -18,7 +18,7 @@ type Recover struct {
 	reconcile reconcile.Boot
 	moves     due.Watch
 	prompt    *prompt.Prompt
-	records   store.Store
+	records   *store.Store
 	parked    *ParkedReports
 }
 

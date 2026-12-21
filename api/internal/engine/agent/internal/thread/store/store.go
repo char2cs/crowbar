@@ -6,8 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/projection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/role"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/row"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/recordtable"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
@@ -23,10 +22,9 @@ const (
 )
 
 type Store struct {
-	role.Writer
-	role.Reader
-	role.Lister
-	role.Lifecycle
+	ax      asynx.Asynx[modelrecord.Record]
+	records recordtable.Records
+	changes changes
 }
 
 func New(
@@ -37,12 +35,12 @@ func New(
 	emitter port.Emitter,
 	parked Parked,
 ) (
-	records Store,
+	records *Store,
 	err error,
 ) {
-	held, err := row.Open(ctx, db)
+	held, err := recordtable.Open(ctx, db)
 	if err != nil {
-		return Store{}, err
+		return nil, err
 	}
 	builder := asynx.New[modelrecord.Record]().
 		WithEventStore(events).
@@ -53,11 +51,11 @@ func New(
 	RetiredFields(builder)
 	ax, err := builder.Build()
 	if err != nil {
-		return Store{}, fmt.Errorf("thread: records: build: %w", err)
+		return nil, fmt.Errorf("thread: records: build: %w", err)
 	}
-	stored := &storing{ax: ax, rows: held}
+	stored := &Store{ax: ax, records: held}
 	if err := stored.heal(ctx, events); err != nil {
-		return Store{}, err
+		return nil, err
 	}
-	return Store{Writer: stored, Reader: stored, Lister: stored, Lifecycle: stored}, nil
+	return stored, nil
 }

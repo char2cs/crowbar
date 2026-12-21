@@ -73,7 +73,7 @@ func (o *outbox) names() (
 }
 
 type harness struct {
-	Records store.Store
+	Records *store.Store
 	DB      *sql.DB
 	Outbox  *outbox
 }

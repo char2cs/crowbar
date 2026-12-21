@@ -1,4 +1,4 @@
-package row_test
+package recordtable_test
 
 import (
 	"testing"

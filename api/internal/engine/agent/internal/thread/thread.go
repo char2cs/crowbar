@@ -30,7 +30,7 @@ type Thread struct {
 	setting    setter.Setter
 	starting   starter.Starter
 	running    Running
-	records    store.Store
+	records    *store.Store
 }
 
 func New(

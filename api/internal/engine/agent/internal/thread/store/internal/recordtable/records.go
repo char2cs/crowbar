@@ -1,4 +1,4 @@
-package row
+package recordtable
 
 import (
 	"context"
@@ -29,11 +29,11 @@ const (
 	countRows    = `SELECT COUNT(*) FROM thread_records`
 )
 
-type sqlRows struct {
+type Records struct {
 	db *sql.DB
 }
 
-func (r sqlRows) Save(
+func (r Records) Save(
 	ctx context.Context,
 	tx *sql.Tx,
 	record modelrecord.Record,
@@ -41,7 +41,7 @@ func (r sqlRows) Save(
 	return r.save(ctx, tx, record)
 }
 
-func (r sqlRows) save(
+func (r Records) save(
 	ctx context.Context,
 	conn execer,
 	record modelrecord.Record,
@@ -56,7 +56,7 @@ func (r sqlRows) save(
 	return nil
 }
 
-func (r sqlRows) Remove(
+func (r Records) Remove(
 	ctx context.Context,
 	conn *sql.Tx,
 	id string,
@@ -70,7 +70,7 @@ func (r sqlRows) Remove(
 	return nil
 }
 
-func (r sqlRows) Deleted(
+func (r Records) Deleted(
 	ctx context.Context,
 	id string,
 ) (
@@ -84,7 +84,7 @@ func (r sqlRows) Deleted(
 	return count > 0, nil
 }
 
-func (r sqlRows) Find(
+func (r Records) Find(
 	ctx context.Context,
 	id string,
 ) (
@@ -102,7 +102,7 @@ func (r sqlRows) Find(
 	return decode(data)
 }
 
-func (r sqlRows) List(
+func (r Records) List(
 	ctx context.Context,
 ) (
 	[]modelrecord.Record,
@@ -111,7 +111,7 @@ func (r sqlRows) List(
 	return r.query(ctx, selectAll)
 }
 
-func (r sqlRows) ListBySpace(
+func (r Records) ListBySpace(
 	ctx context.Context,
 	spaceID string,
 ) (
@@ -121,7 +121,7 @@ func (r sqlRows) ListBySpace(
 	return r.query(ctx, selectSpace, spaceID)
 }
 
-func (r sqlRows) query(
+func (r Records) query(
 	ctx context.Context,
 	query string,
 	args ...any,
@@ -152,7 +152,7 @@ func (r sqlRows) query(
 	return records, nil
 }
 
-func (r sqlRows) Empty(
+func (r Records) Empty(
 	ctx context.Context,
 ) (
 	bool,
@@ -177,7 +177,7 @@ func decode(
 	return record, nil
 }
 
-func (r sqlRows) Put(
+func (r Records) Put(
 	ctx context.Context,
 	record modelrecord.Record,
 ) error {
