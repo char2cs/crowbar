@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type stopStaleStopping struct {
+type staleStopping struct {
 	store port.Ledger
 	live  table.Table[runnerexit.Exit]
 }
@@ -22,10 +22,10 @@ func NewStale(
 	store port.Ledger,
 	live table.Table[runnerexit.Exit],
 ) Stale {
-	return &stopStaleStopping{store: store, live: live}
+	return &staleStopping{store: store, live: live}
 }
 
-func (s *stopStaleStopping) Settle(
+func (s *staleStopping) Settle(
 	ctx context.Context,
 	threadID string,
 ) error {

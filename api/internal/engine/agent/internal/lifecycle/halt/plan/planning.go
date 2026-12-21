@@ -8,7 +8,7 @@ import (
 
 const stoppedMoveReason = "stopped"
 
-type stopPlanning struct {
+type planning struct {
 	liveDiff      func(threadID, runnerID string) string
 	cancelPending func(st ledger.State, reason string) ([]ledger.Row, error)
 	threadID      string
@@ -24,14 +24,14 @@ func NewPlan(
 	runnerID string,
 	kept string,
 ) Plan {
-	return &stopPlanning{liveDiff: liveDiff, cancelPending: cancelPending, threadID: threadID, runnerID: runnerID, kept: kept}
+	return &planning{liveDiff: liveDiff, cancelPending: cancelPending, threadID: threadID, runnerID: runnerID, kept: kept}
 }
 
-func (p *stopPlanning) Running() bool {
+func (p *planning) Running() bool {
 	return p.running
 }
 
-func (p *stopPlanning) Decide(
+func (p *planning) Decide(
 	st ledger.State,
 ) (
 	[]ledger.Row,

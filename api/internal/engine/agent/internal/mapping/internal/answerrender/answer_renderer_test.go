@@ -8,9 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/answerrender"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/telemetrymap"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -193,5 +191,3 @@ func TestAnswerRenderer_EndsAtAction(t *testing.T) {
 	assert.True(t, answerrender.NewRenderer(d).EndsAtAction())
 	assert.False(t, answerrender.NewRenderer(&descriptor.Descriptor{}).EndsAtAction())
 }
-
-var _ capability.CapabilitiesChannels = telemetrymap.SurfaceTelemetry(telemetrymap.TelemetryOnSurface)

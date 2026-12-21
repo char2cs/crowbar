@@ -16,8 +16,8 @@ import (
 func NewCapabilities(
 	surface string,
 	d *spawn.AliasDescriptor,
-) CapabilitiesContext {
-	return NewCapabilitiesContext(
+) Lookup {
+	return NewLookup(
 		CapabilityRecords(surface), FakeCapabilityProvider{Id: "codex"}.LastActive, FakeCapabilityDescriptors{D: d},
 	)
 }

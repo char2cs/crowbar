@@ -92,7 +92,7 @@ type Stages struct {
 	Sigils         typed.Marks
 	Injections     injection.Registry
 	Thread         *thread.Thread
-	Capabilities   capability.CapabilitiesContext
+	Capabilities   capability.Lookup
 	Telemetry      telemetry.Telemetry
 	Feed           access.Streaming
 	Frames         access.Frames

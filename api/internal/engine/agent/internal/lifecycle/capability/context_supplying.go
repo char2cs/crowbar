@@ -15,11 +15,11 @@ type contextSupplying struct {
 	descriptors supplier.Descriptors
 }
 
-func NewCapabilitiesContext(
+func NewLookup(
 	records supplier.Records,
 	lastActive func(ctx context.Context, threadID string) (providerID string, err error),
 	descriptors supplier.Descriptors,
-) CapabilitiesContext {
+) Lookup {
 	return &contextSupplying{records: records, lastActive: lastActive, descriptors: descriptors}
 }
 

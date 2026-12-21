@@ -24,7 +24,7 @@ func (c capabilitiesCase) run(
 	d *spawn.AliasDescriptor,
 ) {
 	t.Helper()
-	view, err := capability.NewCapabilitiesContext(capability.CapabilityRecords("chat"), c.provider.LastActive, c.resolver).
+	view, err := capability.NewLookup(capability.CapabilityRecords("chat"), c.provider.LastActive, c.resolver).
 		Of(context.Background(), c.threadID)
 	capability.RequireFailure(t, err, c.wantErr)
 	if c.wantErr != "" {

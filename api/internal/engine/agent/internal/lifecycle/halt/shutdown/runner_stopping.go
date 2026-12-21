@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type stopRunnerStopping struct {
+type runnerStopping struct {
 	store      port.Ledger
 	plan       func(threadID, runnerID, kept string) Planner
 	markEnding func(runner model.Runner, cause string) (exited <-chan struct{}, ok bool)
@@ -25,10 +25,10 @@ func NewRunner(
 	markEnding func(runner model.Runner, cause string) (exited <-chan struct{}, ok bool),
 	background presence.Background,
 ) Runner {
-	return &stopRunnerStopping{store: store, plan: plan, markEnding: markEnding, background: background}
+	return &runnerStopping{store: store, plan: plan, markEnding: markEnding, background: background}
 }
 
-func (r *stopRunnerStopping) Stop(
+func (r *runnerStopping) Stop(
 	ctx context.Context,
 	threadID string,
 	runner model.Runner,

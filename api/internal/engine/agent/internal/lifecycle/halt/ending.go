@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-type stopEnding struct {
+type ending struct {
 	parks  exclusion.Parks
 	locks  exclusion.Locks
 	phases progress.Phases
@@ -35,10 +35,10 @@ func NewStopEnd(
 	stop func(ctx context.Context, threadID string, runner model.Runner, interrupts runnerdep.StopInterrupts) (retiring bool, err error),
 	retire func(ctx context.Context, runner model.Runner, cause string) (exited <-chan struct{}, err error),
 ) End {
-	return &stopEnding{parks: parks, locks: locks, phases: phases, live: live, settle: settle, stop: stop, retire: retire}
+	return &ending{parks: parks, locks: locks, phases: phases, live: live, settle: settle, stop: stop, retire: retire}
 }
 
-func (e *stopEnding) End(
+func (e *ending) End(
 	ctx context.Context,
 	threadID string,
 	interrupts runnerdep.StopInterrupts,
@@ -53,7 +53,7 @@ func (e *stopEnding) End(
 	}
 }
 
-func (e *stopEnding) step(
+func (e *ending) step(
 	ctx context.Context,
 	threadID string,
 	interrupts runnerdep.StopInterrupts,
@@ -77,7 +77,7 @@ func (e *stopEnding) step(
 	return true, nil
 }
 
-func (e *stopEnding) decide(
+func (e *ending) decide(
 	ctx context.Context,
 	threadID string,
 	interrupts runnerdep.StopInterrupts,

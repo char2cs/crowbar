@@ -5,9 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapfield"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/telemetrymap"
 )
 
 func arrayDoc() map[string]any {
@@ -172,12 +170,11 @@ func TestString_DynamicKeySelectionThatCannotResolveIsEmpty(t *testing.T) {
 
 func TestString_DynamicKeySelectorComposesWithAlternation(t *testing.T) {
 	got := mapfield.String(collabDoc(), p(
-		"item.agentsStates[missing].status", "item.agentsStates[receiverThreadIds[0]].message"))
+		"item.agentsStates[missing].status", "item.agentsStates[receiverThreadIds[0]].message",
+	))
 	if got != "done" {
 		t.Fatalf("got %q, want the fallback branch to resolve", got)
 	}
 }
-
-var _ capability.CapabilitiesChannels = telemetrymap.SurfaceTelemetry(telemetrymap.TelemetryOnSurface)
 
 func p(paths ...string) descriptor.Expr { return descriptor.Paths(paths...) }

@@ -4,7 +4,7 @@ import (
 	"context"
 )
 
-type CapabilitiesTelemetry interface {
+type Telemetry interface {
 	TelemetryOnChatSurface(
 		ctx context.Context,
 		threadID string,

@@ -9,10 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcheck"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcore"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/telemetrymap"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -249,5 +247,3 @@ func TestParse_AskChannelSelectsItsOwnBlock(t *testing.T) {
 	require.NotNil(t, ev.Choice)
 	assert.Equal(t, "hooks-tool", ev.Choice.ToolName)
 }
-
-var _ capability.CapabilitiesChannels = telemetrymap.SurfaceTelemetry(telemetrymap.TelemetryOnSurface)

@@ -3,17 +3,19 @@ package capability
 import (
 	"context"
 	"log/slog"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 type telemetrySupplying struct {
-	capabilities CapabilitiesContext
-	channels     CapabilitiesChannels
+	capabilities Lookup
+	channels     func(d *spawn.AliasDescriptor, surface string) bool
 }
 
-func NewCapabilitiesTelemetry(
-	capabilities CapabilitiesContext,
-	channels CapabilitiesChannels,
-) CapabilitiesTelemetry {
+func NewTelemetry(
+	capabilities Lookup,
+	channels func(d *spawn.AliasDescriptor, surface string) bool,
+) Telemetry {
 	return &telemetrySupplying{capabilities: capabilities, channels: channels}
 }
 
@@ -27,5 +29,5 @@ func (t *telemetrySupplying) TelemetryOnChatSurface(
 			"thread_id", threadID, "err", err)
 		return true
 	}
-	return t.channels.TelemetryOnSurface(view.Descriptor, view.Record.Surface)
+	return t.channels(view.Descriptor, view.Record.Surface)
 }

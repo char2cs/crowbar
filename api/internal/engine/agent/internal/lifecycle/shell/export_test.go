@@ -174,8 +174,8 @@ func (c *FakeCalls) OutboundCall(
 func NewCapabilities(
 	surface string,
 	d *spawn.AliasDescriptor,
-) capability.CapabilitiesContext {
-	return capability.NewCapabilitiesContext(
+) capability.Lookup {
+	return capability.NewLookup(
 		CapabilityRecords(surface), FakeCapabilityProvider{Id: "codex"}.LastActive, FakeCapabilityDescriptors{D: d},
 	)
 }

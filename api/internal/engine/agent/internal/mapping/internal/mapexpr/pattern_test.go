@@ -3,9 +3,7 @@ package mapexpr_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapfield"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/telemetrymap"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
@@ -73,5 +71,3 @@ func patternRead(
 		}
 	}
 }
-
-var _ capability.CapabilitiesChannels = telemetrymap.SurfaceTelemetry(telemetrymap.TelemetryOnSurface)

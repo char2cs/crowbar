@@ -14,7 +14,7 @@ type fakeCapabilityChannels struct {
 	onSurface map[string]bool
 }
 
-func (c fakeCapabilityChannels) TelemetryOnSurface(
+func (c fakeCapabilityChannels) onSurfaceOf(
 	_ *spawn.AliasDescriptor,
 	surface string,
 ) bool {
@@ -35,7 +35,7 @@ func TestCapabilitiesTelemetryTelemetryOnChatSurface(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			telemetry := capability.NewCapabilitiesTelemetry(capability.NewCapabilities(tc.surface, &spawn.AliasDescriptor{}), channels)
+			telemetry := capability.NewTelemetry(capability.NewCapabilities(tc.surface, &spawn.AliasDescriptor{}), channels.onSurfaceOf)
 			require.Equal(t, tc.want, telemetry.TelemetryOnChatSurface(context.Background(), tc.threadID))
 		})
 	}

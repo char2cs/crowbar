@@ -4,17 +4,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type stopPasting struct {
+type pasting struct {
 	terminal port.TerminalScreen
 }
 
 func NewBracketed(
 	terminal port.TerminalScreen,
 ) Bracketed {
-	return &stopPasting{terminal: terminal}
+	return &pasting{terminal: terminal}
 }
 
-func (s *stopPasting) BracketedPaste(
+func (s *pasting) BracketedPaste(
 	sessionID string,
 ) (
 	bool,

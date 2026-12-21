@@ -10,10 +10,8 @@ import (
 
 	modelcanonical "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcheck"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcore"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/telemetrymap"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -432,5 +430,3 @@ func TestInbound_EveryRecordedFixtureYieldsTheDevelopCanonicalEvent(t *testing.T
 		})
 	}
 }
-
-var _ capability.CapabilitiesChannels = telemetrymap.SurfaceTelemetry(telemetrymap.TelemetryOnSurface)
