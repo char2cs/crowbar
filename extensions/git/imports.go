@@ -164,7 +164,7 @@ func threadImports() thread.Imports {
 func clockImports() clock.Imports {
 	return clock.Imports{
 		Now:   wallclock.Now,
-		Sleep: sleep,
+		Sleep: time.Sleep,
 	}
 }
 
@@ -231,9 +231,4 @@ func kill(handle uint32) {
 
 func drop(handle uint32) {
 	witprocess.Child(handle).ResourceDrop()
-}
-
-func sleep(pause time.Duration) {
-	timer := time.NewTimer(pause)
-	<-timer.C
 }
