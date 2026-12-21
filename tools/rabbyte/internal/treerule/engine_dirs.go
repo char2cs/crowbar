@@ -240,7 +240,6 @@ func engineWorkbenchDirs() []string {
 
 func engineExtensionContractDirs() []string {
 	return []string{
-		"api/internal/engine/extension/submit:1  rule 15  folder holds 8 source files; at most 6, split by concept into sub-packages",
 		"internal/engine/extension/internal/admin",
 		"internal/engine/extension/submit/footer",
 		"internal/engine/extension/internal/archive",
