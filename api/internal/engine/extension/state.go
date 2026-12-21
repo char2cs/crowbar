@@ -10,7 +10,6 @@ import (
 	"time"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
@@ -18,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -287,11 +287,11 @@ func (e *engine) Status(
 func (e *engine) importPorts(
 	ports wire.Ports,
 ) (
-	wired binding.ImportPorts,
+	wired surface.ImportPorts,
 ) {
 	declared := declaration.Declared{Registry: ports.Registry}
 	cover := ownership.NewFolderCover(ports.Folders.Lister)
-	return binding.ImportPorts{
+	return surface.ImportPorts{
 		Folders:     folderImports(ports),
 		Threads:     threadImports(ports),
 		Operations:  operationImports(ports, e.operations),

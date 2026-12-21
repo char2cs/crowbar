@@ -1,4 +1,4 @@
-package binding
+package surface
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"

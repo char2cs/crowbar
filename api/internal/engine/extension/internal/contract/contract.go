@@ -1,15 +1,15 @@
 package contract
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/surface"
 )
 
 type Contract struct {
-	Scoping   binding.Scoping
-	Calling   binding.Calling
-	Importing binding.Importing
+	Scoping   surface.Scoping
+	Calling   surface.Calling
+	Importing surface.Importing
 }
 
 func New(

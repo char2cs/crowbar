@@ -14,10 +14,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
@@ -69,7 +69,7 @@ type engine struct {
 	migrations    *migrationhost.MigrationTransaction
 	operations    *supplier.Ledger
 	opened        *space.Set
-	imports       binding.ImportPorts
+	imports       surface.ImportPorts
 	clock         clock.Clock
 	reporter      report.Sink
 	logger        *slog.Logger

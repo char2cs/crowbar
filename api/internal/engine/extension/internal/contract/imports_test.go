@@ -13,9 +13,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
@@ -58,7 +58,7 @@ func newImportsRig(
 ) {
 	t.Helper()
 	rig = &importsRig{starter: &countingStarter{}, statuses: loghost.NewLogStatuses(), contract: newContract()}
-	rig.host = rig.contract.Importing.Imports(gitOwner, binding.ImportPorts{
+	rig.host = rig.contract.Importing.Imports(gitOwner, surface.ImportPorts{
 		Operations: operationhost.OperationsPorts{Starter: rig.starter},
 		Random:     bytes.NewReader([]byte{1, 0, 0, 0, 0, 0, 0, 0}),
 		Status:     rig.statuses,

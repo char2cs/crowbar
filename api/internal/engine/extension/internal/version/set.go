@@ -1,13 +1,13 @@
 package version
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/store"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/release"
 
 type Set struct {
-	Catalog    store.Catalog
-	Rotation   store.Rotation
-	Removal    store.Removal
-	Reader     store.Reader
-	Extraction store.Extraction
+	Catalog    release.Catalog
+	Rotation   release.Rotation
+	Removal    release.Removal
+	Reader     release.Reader
+	Extraction release.Extraction
 }
 
 func New(

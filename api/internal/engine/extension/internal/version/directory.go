@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/store"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/release"
 )
 
 const (
@@ -437,6 +437,6 @@ func isLeftover(
 
 func (v *directory) Pinned(
 	version string,
-) store.Reader {
+) release.Reader {
 	return pinned{versions: v, version: version}
 }

@@ -1,4 +1,4 @@
-package store
+package release
 
 import "github.com/char2cs/crowbar/api/internal/domain/extension"
 

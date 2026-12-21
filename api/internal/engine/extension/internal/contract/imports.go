@@ -2,7 +2,6 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
@@ -20,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/spacehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/systemhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
@@ -29,7 +29,7 @@ import (
 
 func (h *hub) Imports(
 	owner extension.ID,
-	ports binding.ImportPorts,
+	ports surface.ImportPorts,
 ) (
 	host wit.Imports,
 ) {
@@ -61,7 +61,7 @@ func (h *hub) Imports(
 }
 
 func constraintPorts(
-	ports binding.ImportPorts,
+	ports surface.ImportPorts,
 ) (
 	wired constrainthost.ConstraintsPorts,
 ) {
@@ -71,7 +71,7 @@ func constraintPorts(
 }
 
 func decorationPorts(
-	ports binding.ImportPorts,
+	ports surface.ImportPorts,
 ) (
 	wired decorationhost.DecorationsPorts,
 ) {
@@ -81,7 +81,7 @@ func decorationPorts(
 }
 
 func folderPorts(
-	ports binding.ImportPorts,
+	ports surface.ImportPorts,
 	states *callstate.CallStates,
 ) (
 	wired folderport.FoldersPorts,
@@ -93,7 +93,7 @@ func folderPorts(
 }
 
 func operationPorts(
-	ports binding.ImportPorts,
+	ports surface.ImportPorts,
 	states *callstate.CallStates,
 ) (
 	wired operationhost.OperationsPorts,
@@ -104,7 +104,7 @@ func operationPorts(
 }
 
 func threadPorts(
-	ports binding.ImportPorts,
+	ports surface.ImportPorts,
 	states *callstate.CallStates,
 ) (
 	wired threadport.ThreadsPorts,

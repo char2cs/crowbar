@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/store"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/release"
 )
 
 const (
@@ -21,11 +21,11 @@ const (
 )
 
 type packages struct {
-	store.Catalog
-	store.Rotation
-	store.Removal
-	store.Reader
-	store.Extraction
+	release.Catalog
+	release.Rotation
+	release.Removal
+	release.Reader
+	release.Extraction
 
 	home     string
 	specs    unpack.SpecReader
