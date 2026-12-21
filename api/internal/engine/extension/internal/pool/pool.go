@@ -3,16 +3,16 @@ package pool
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/role"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/seat"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/usage"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/trace"
 )
 
 type Pool struct {
-	Caller    role.Caller
-	Excluder  role.Excluder
-	Lifecycle role.Lifecycle
+	Caller    usage.Caller
+	Excluder  usage.Excluder
+	Lifecycle usage.Lifecycle
 }
 
 func New(
