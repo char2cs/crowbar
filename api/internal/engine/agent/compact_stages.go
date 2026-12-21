@@ -1,13 +1,14 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compaction"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shell"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
 type compactStages struct {
-	compact   invoke.Compaction
-	shellstop invoke.ShellStopper
+	compact   compaction.Compaction
+	shellstop shell.Stopper
 }
 
 func newCompactStages(
@@ -18,9 +19,9 @@ func newCompactStages(
 	prompts := promptSubmitter{root: root}
 	context := root.capabilities.context
 	calls := outboundCalls(mapping.NewOutbound).OutboundCall
-	text := invoke.NewShellText(context.Of, calls, live.table)
+	text := shell.NewText(context.Of, calls, live.table)
 	return compactStages{
-		compact:   invoke.NewCompaction(context.Of, calls, prompts.Submit, live.table, live.conns),
-		shellstop: invoke.NewShellStopper(ports.Ledger, text, prompts.Submit),
+		compact:   compaction.New(context.Of, calls, prompts.Submit, live.table, live.conns),
+		shellstop: shell.NewStopper(ports.Ledger, text, prompts.Submit),
 	}
 }

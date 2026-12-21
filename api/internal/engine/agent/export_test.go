@@ -35,18 +35,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compaction"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt/paste"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move/command"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shell"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
 	swapprovider "github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
@@ -107,8 +108,8 @@ type Stages struct {
 	Spawner        spawnrun.SpawnRunner
 	Switching      swapprovider.SwitchProvider
 	Resume         resume.Chat
-	Compact        invoke.Compaction
-	Shellstop      invoke.ShellStopper
+	Compact        compaction.Compaction
+	Shellstop      shell.Stopper
 	MoveRequest    command.Request
 	MoveCancel     command.Cancel
 	DueWatch       due.Watch

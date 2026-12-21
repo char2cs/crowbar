@@ -1,4 +1,4 @@
-package invoke
+package compaction
 
 import (
 	"context"
@@ -29,7 +29,7 @@ type compacting struct {
 	conns        registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 }
 
-func NewCompaction(
+func New(
 	capabilities func(ctx context.Context, threadID string) (view capcall.CapabilitiesView, err error),
 	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool),
 	submit func(ctx context.Context, threadID, text, requestID string) error,

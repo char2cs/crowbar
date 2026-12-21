@@ -7,10 +7,11 @@ import (
 
 	promptanswer "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compaction"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shell"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
@@ -23,10 +24,10 @@ type Runs struct {
 	waitAnswer termanswer.Answerer
 	stop       halt.StopThread
 	kill       interrupt.KillThread
-	shellstop  invoke.ShellStopper
+	shellstop  shell.Stopper
 	resume     resume.Chat
 	switching  provider.SwitchProvider
-	compact    invoke.Compaction
+	compact    compaction.Compaction
 	unviewed   unviewed.End
 	ingest     intake.Committing
 }

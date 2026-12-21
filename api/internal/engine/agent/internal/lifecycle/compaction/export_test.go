@@ -1,4 +1,4 @@
-package invoke
+package compaction
 
 import (
 	"context"

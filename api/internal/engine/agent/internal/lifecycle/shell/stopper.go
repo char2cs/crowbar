@@ -1,16 +1,13 @@
-package invoke
+package shell
 
 import (
 	"context"
 )
 
-type ShellText interface {
-	Of(
+type Stopper interface {
+	Stop(
 		ctx context.Context,
 		threadID string,
 		shellID string,
-	) (
-		text string,
-		err error,
-	)
+	) error
 }

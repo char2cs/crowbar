@@ -32,9 +32,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/handover"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native/attachment"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -235,17 +235,17 @@ func (w *nativeWorld) seedTurn(
 
 func (w *nativeWorld) compose() {
 	holds := lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks())
-	handover := process.NewHandover(w.Conns, w.attached, w.Live, w.Exits)
+	handing := handover.New(w.Conns, w.attached, w.Live, w.Exits)
 	records := &attachment.FakeRecords{Records: map[string]record.Record{nativeThread: {ID: nativeThread, SpaceID: "s1"}}}
 	w.attach = attachment.NewAttach(
 		w.Conns, w.attached, w.surfaces, w.running, w.Terminal, identityBin{}, w.ledger, records.Get,
-		w.transport.AttachArgv, handover.HandOver, handover.ExitUnlessAnother, attachment.FakeSnapshots{},
+		w.transport.AttachArgv, handing.HandOver, handing.ExitUnlessAnother, attachment.FakeSnapshots{},
 	)
 	w.detach = attachment.NewDetach(
 		w.Live, w.attached, w.surfaces, w.running, progress.NewPhases(attachment.FakeSnapshots{}), w.Terminal,
-		w.transport.ForSurface, conn.NewApiserveWatch(w.Conns).Exit, handover.ExitUnlessAnother, w.Exits,
+		w.transport.ForSurface, conn.NewApiserveWatch(w.Conns).Exit, handing.ExitUnlessAnother, w.Exits,
 	)
-	w.view = native.NewView(holds, w.Live, w.attached, w.background, handover.ExitUnlessAnother, w.attach.Attach, w.detach.Detach)
+	w.view = native.NewView(holds, w.Live, w.attached, w.background, handing.ExitUnlessAnother, w.attach.Attach, w.detach.Detach)
 }
 
 type attachCase struct {

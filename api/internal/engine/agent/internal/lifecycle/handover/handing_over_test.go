@@ -1,4 +1,4 @@
-package process_test
+package handover_test
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/handover"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -44,21 +44,21 @@ func TestProcessHandoverExitUnlessAnother(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			live := table.NewTable[runlive.RunnerExit]()
 			require.NoError(t, live.Add(model.Runner{ID: "r1", CurrentChatID: "t1", TerminalSession: tc.Terminal}))
-			exits := &process.FakeExits{}
-			handover := process.NewHandover(process.NewConns(), attachedViews(tc.views), live, exits)
-			handover.ExitUnlessAnother(context.Background(), "r1")
+			exits := &handover.FakeExits{}
+			handoverer := handover.New(handover.NewConns(), attachedViews(tc.views), live, exits)
+			handoverer.ExitUnlessAnother(context.Background(), "r1")
 			require.Equal(t, tc.want, exits.Reconciled)
 		})
 	}
 }
 
 func TestProcessHandoverHandOverWithoutConnection(t *testing.T) {
-	handover := process.NewHandover(
-		process.NewConns(),
+	handoverer := handover.New(
+		handover.NewConns(),
 		binding.NewAttached[*spawn.AliasDescriptor](),
 		table.NewTable[runlive.RunnerExit](),
-		&process.FakeExits{},
+		&handover.FakeExits{},
 	)
-	handover.HandOver("missing")
-	require.False(t, handover.HasAnother("missing"))
+	handoverer.HandOver("missing")
+	require.False(t, handoverer.HasAnother("missing"))
 }

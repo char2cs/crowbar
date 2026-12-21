@@ -1,4 +1,4 @@
-package invoke
+package shell
 
 import (
 	"context"
@@ -17,21 +17,21 @@ import (
 
 const shellStopEvent = "shell_stop"
 
-type shellTyping struct {
+type typing struct {
 	capabilities func(ctx context.Context, threadID string) (view capcall.CapabilitiesView, err error)
 	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool)
 	live         table.Table[runlive.RunnerExit]
 }
 
-func NewShellText(
+func NewText(
 	capabilities func(ctx context.Context, threadID string) (view capcall.CapabilitiesView, err error),
 	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool),
 	live table.Table[runlive.RunnerExit],
-) ShellText {
-	return &shellTyping{capabilities: capabilities, outboundCall: outboundCall, live: live}
+) Text {
+	return &typing{capabilities: capabilities, outboundCall: outboundCall, live: live}
 }
 
-func (s *shellTyping) Of(
+func (s *typing) Of(
 	ctx context.Context,
 	threadID string,
 	shellID string,

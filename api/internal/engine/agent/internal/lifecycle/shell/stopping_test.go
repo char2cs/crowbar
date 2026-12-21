@@ -1,11 +1,11 @@
-package invoke_test
+package shell_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shell"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
@@ -29,16 +29,16 @@ func shellRow(
 
 func newShellstopStopper(
 	t *testing.T,
-	store *invoke.FakeLedger,
-	prompts *invoke.FakePrompts,
-) invoke.ShellStopper {
+	store *shell.FakeLedger,
+	prompts *shell.FakePrompts,
+) shell.Stopper {
 	t.Helper()
-	text := invoke.NewShellText(
-		invoke.NewCapabilities(model.SurfaceChat, &spawn.AliasDescriptor{}).Of,
-		(&invoke.FakeCalls{Ok: true, Wire: "prompt", Payload: map[string]string{"text": "kill sh-1"}}).OutboundCall,
-		invoke.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}}),
+	text := shell.NewText(
+		shell.NewCapabilities(model.SurfaceChat, &spawn.AliasDescriptor{}).Of,
+		(&shell.FakeCalls{Ok: true, Wire: "prompt", Payload: map[string]string{"text": "kill sh-1"}}).OutboundCall,
+		shell.LiveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}}),
 	)
-	return invoke.NewShellStopper(store, text, prompts.Submit)
+	return shell.NewStopper(store, text, prompts.Submit)
 }
 
 type shellstopStopperCase struct {
@@ -54,10 +54,10 @@ func (c shellstopStopperCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	store := invoke.StoreWith(t, c.Rows)
-	prompts := &invoke.FakePrompts{Err: c.submitErr}
+	store := shell.StoreWith(t, c.Rows)
+	prompts := &shell.FakePrompts{Err: c.submitErr}
 	err := newShellstopStopper(t, store, prompts).Stop(context.Background(), "t1", "sh-1")
-	invoke.RequireFailure(t, err, c.wantErr)
+	shell.RequireFailure(t, err, c.wantErr)
 	require.Len(t, prompts.Texts, c.wantSubmit)
 	st, err := store.State(context.Background(), "t1")
 	require.NoError(t, err)
@@ -86,8 +86,8 @@ func TestShellstopStopperStop(t *testing.T) {
 func TestShellstopStopperStopRequestIDIsStablePerShell(t *testing.T) {
 	ids := map[string]struct{}{}
 	for range 2 {
-		store := invoke.StoreWith(t, []ledger.Row{shellRow(t, session.ShellBody{Phase: "start", ShellID: "sh-1"})})
-		prompts := &invoke.FakePrompts{}
+		store := shell.StoreWith(t, []ledger.Row{shellRow(t, session.ShellBody{Phase: "start", ShellID: "sh-1"})})
+		prompts := &shell.FakePrompts{}
 		require.NoError(t, newShellstopStopper(t, store, prompts).Stop(context.Background(), "t1", "sh-1"))
 		ids[prompts.RequestID[0]] = struct{}{}
 	}

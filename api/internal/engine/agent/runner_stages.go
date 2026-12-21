@@ -2,6 +2,7 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/handover"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
@@ -14,7 +15,7 @@ type runnerStages struct {
 	ending     process.Ending
 	displacing process.Displacing
 	closing    process.Closing
-	handover   process.Handover
+	handover   handover.Handover
 	dirs       workdir.RunnerTmpDirs
 	retirer    turnRetirer
 }
@@ -38,7 +39,7 @@ func newRunnerStages(
 		ending:     ending,
 		displacing: displacing,
 		closing:    closing,
-		handover:   process.NewHandover(live.conns, live.attached, live.table, exits),
+		handover:   handover.New(live.conns, live.attached, live.table, exits),
 		dirs:       dirs,
 		retirer:    retirer,
 	}

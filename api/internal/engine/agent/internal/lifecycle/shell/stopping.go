@@ -1,4 +1,4 @@
-package invoke
+package shell
 
 import (
 	"context"
@@ -14,21 +14,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type shellStopping struct {
+type stopping struct {
 	store  port.Ledger
-	text   ShellText
+	text   Text
 	submit func(ctx context.Context, threadID, text, requestID string) error
 }
 
-func NewShellStopper(
+func NewStopper(
 	store port.Ledger,
-	text ShellText,
+	text Text,
 	submit func(ctx context.Context, threadID, text, requestID string) error,
-) ShellStopper {
-	return &shellStopping{store: store, text: text, submit: submit}
+) Stopper {
+	return &stopping{store: store, text: text, submit: submit}
 }
 
-func (s *shellStopping) Stop(
+func (s *stopping) Stop(
 	ctx context.Context,
 	threadID string,
 	shellID string,

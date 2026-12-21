@@ -1,4 +1,4 @@
-package process
+package handover
 
 import (
 	"context"
@@ -23,7 +23,7 @@ type handingOver struct {
 	exits    runnerdep.Exits
 }
 
-func NewHandover(
+func New(
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	attached binding.Attached[*spawn.AliasDescriptor],
 	live table.Table[runlive.RunnerExit],
