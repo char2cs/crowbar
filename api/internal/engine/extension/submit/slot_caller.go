@@ -13,11 +13,13 @@ import (
 const modeParam = "mode"
 
 type slotCaller struct {
-	host Host
+	calls Calls
+	slots Slots
 }
 
 func NewSlotCaller(
-	host Host,
+	calls Calls,
+	slots Slots,
 ) interface {
 	Slot(
 		ctx context.Context,
@@ -29,7 +31,7 @@ func NewSlotCaller(
 		error,
 	)
 } {
-	return &slotCaller{host: host}
+	return &slotCaller{calls: calls, slots: slots}
 }
 
 func (c *slotCaller) Slot(
@@ -41,14 +43,14 @@ func (c *slotCaller) Slot(
 	[]wittypes.SlotItem,
 	error,
 ) {
-	built, err := c.host.CallIn(ctx, call.Space)
+	built, err := c.calls.CallIn(ctx, call.Space)
 	if err != nil {
 		return nil, err
 	}
 	built.FolderID = call.Folder
 	built.FolderKey = model.FolderKey(call.OwnerKey)
 	built.Params = []model.Param{{Name: modeParam, Value: string(call.Mode)}}
-	items, err := c.host.Slot(ctx, id, surface, []scope.ContextCall{built})
+	items, err := c.slots.Slot(ctx, id, surface, []scope.ContextCall{built})
 	if err != nil || len(items) == 0 {
 		return nil, err
 	}

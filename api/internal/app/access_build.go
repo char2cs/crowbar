@@ -34,7 +34,7 @@ func (a *Access) addFiles(
 ) {
 	repos := in.Repositories
 	bench := in.Engines.Workbench
-	constraints := view.NewFolderConstraints(in.Engines.Extensions.Constraints)
+	constraints := view.NewFolderConstraints(in.Engines.Extensions.View.Constraints)
 	folders := repos.Folder.Access.Folders
 	threads := fileaccess.New(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	spaces := fileaccess.NewSpace(folders, constraints, bench.File, bench.File, bench.File, bench.File)
@@ -79,7 +79,7 @@ func (a *Access) addRunner(
 		mcpaccess.NewCore(agents.Threads(), agents.ChatReader(), agents.ChatReader(), repos.Folder, mcpaccess.NewCoreMetrics()),
 	)
 	dispatch := mcpaccess.New(in.Engines.MCP, agents.Runners(), repos.Folder, repos.Space.Reader, in.Toolset, core,
-		registry.NewCallDirectory(in.Registry), in.Engines.Extensions, in.Identifiers, in.Engines.Bus)
+		registry.NewCallDirectory(in.Registry), in.Engines.Extensions.Tool, in.Identifiers, in.Engines.Bus)
 	a.RunnerMCP, a.Relay = dispatch, dispatch
 	hooks := hookaccess.New(agents.Runners(), agents.Runners())
 	a.RunnerHooks, a.RunnerAnswers = hooks, hooks
@@ -90,8 +90,8 @@ func (a *Access) addExtensions(
 	holds extuiaccess.Holds,
 ) {
 	host := in.Engines.Extensions
-	ui := extuiaccess.New(host, host, host, in.Repositories.Space.Reader, in.Repositories.Folder, holds)
+	ui := extuiaccess.New(host.Decision, host.Action, host.Display, in.Repositories.Space.Reader, in.Repositories.Folder, holds)
 	a.ExtensionFiles, a.ExtensionActions = ui, ui
-	a.ExtensionStatuses = view.NewStatuses(host.Status)
-	a.Decorations = decorationaccess.New(host)
+	a.ExtensionStatuses = view.NewStatuses(host.Registry.Status)
+	a.Decorations = decorationaccess.New(host.View)
 }

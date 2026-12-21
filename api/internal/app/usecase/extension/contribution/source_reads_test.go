@@ -64,7 +64,7 @@ func richEntry() (
 
 func TestReaderServesTheRootSnapshots(t *testing.T) {
 	t.Parallel()
-	reads := contribution.New(fakeSource{})
+	reads := contribution.New(fakeSource{}, fakeSource{})
 
 	assert.Equal(t, uint64(7), reads.Contributions().Cursor)
 	assert.Equal(t, uint64(9), reads.Catalogue().Revision)
@@ -72,7 +72,7 @@ func TestReaderServesTheRootSnapshots(t *testing.T) {
 
 func TestContributionsViewIsCamelCaseWithEmptySlices(t *testing.T) {
 	t.Parallel()
-	view := contribution.New(fakeSource{}).Contributions()
+	view := contribution.New(fakeSource{}, fakeSource{}).Contributions()
 
 	body, err := json.Marshal(view.Extensions[0])
 
@@ -88,7 +88,7 @@ func TestContributionsViewIsCamelCaseWithEmptySlices(t *testing.T) {
 
 func TestContributionsViewMapsEverySurface(t *testing.T) {
 	t.Parallel()
-	view := contribution.New(fakeSource{}).Contributions()
+	view := contribution.New(fakeSource{}, fakeSource{}).Contributions()
 
 	rich := view.Extensions[1]
 	assert.Equal(t, model.ContributionIDETab{ID: "t", Title: "T", Entry: "e"}, rich.IDETabs[0])
@@ -102,7 +102,7 @@ func TestContributionsViewMapsEverySurface(t *testing.T) {
 
 func TestContributionsViewCarriesTheFoldersDeclaration(t *testing.T) {
 	t.Parallel()
-	view := contribution.New(fakeSource{}).Contributions()
+	view := contribution.New(fakeSource{}, fakeSource{}).Contributions()
 
 	body, err := json.Marshal(view.Extensions[1].Folders)
 
@@ -123,7 +123,7 @@ func TestSafeModeView(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			reads := contribution.New(fakeSource{safe: tc.safe})
+			reads := contribution.New(fakeSource{safe: tc.safe}, fakeSource{safe: tc.safe})
 
 			assert.Equal(t, tc.want, reads.SafeMode())
 		})

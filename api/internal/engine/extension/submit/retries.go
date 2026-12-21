@@ -9,11 +9,13 @@ import (
 )
 
 type retries struct {
-	host Host
+	calls   Calls
+	actions Actions
 }
 
 func NewRetries(
-	host Host,
+	calls Calls,
+	actions Actions,
 ) interface {
 	Submit(
 		ctx context.Context,
@@ -23,7 +25,7 @@ func NewRetries(
 		error,
 	)
 } {
-	return &retries{host: host}
+	return &retries{calls: calls, actions: actions}
 }
 
 func (r *retries) Submit(
@@ -33,7 +35,7 @@ func (r *retries) Submit(
 	result submit.Result,
 	err error,
 ) {
-	built, err := r.host.CallIn(ctx, invocation.Space)
+	built, err := r.calls.CallIn(ctx, invocation.Space)
 	if err != nil {
 		return result, err
 	}
@@ -47,5 +49,5 @@ func (r *retries) Submit(
 	built.IdempotencyKey = invocation.Key
 	built.Operation = invocation.Operation
 	built.Consent = &consent
-	return submitted(ctx, r.host, invocation.Ext, invocation.Submit, invocation.Origin, built, invocation.Values)
+	return submitted(ctx, r.actions, invocation.Ext, invocation.Submit, invocation.Origin, built, invocation.Values)
 }

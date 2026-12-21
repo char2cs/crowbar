@@ -123,7 +123,7 @@ func TestNewRejectsInvalidCoreDeclarations(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			reader, writer, err := setting.New(newStore(), gitDeclarations(), tc.definitions)
+			reader, writer, err := setting.New(newStore(), gitDeclarations(), gitDeclarations(), tc.definitions)
 
 			require.Error(t, err)
 			assert.Nil(t, reader)
@@ -140,7 +140,7 @@ func TestNewAcceptsCoreDeclarations(t *testing.T) {
 		{Key: "shell.theme", Type: domainsetting.TypeString, Scope: domainsetting.ScopeGlobal, Default: "dark"},
 	}
 
-	reader, writer, err := setting.New(newStore(), gitDeclarations(), definitions)
+	reader, writer, err := setting.New(newStore(), gitDeclarations(), gitDeclarations(), definitions)
 
 	require.NoError(t, err)
 	assert.NotNil(t, reader)
@@ -152,7 +152,7 @@ func TestNewWiresTheReaderAndTheWriterToOneStore(t *testing.T) {
 	definitions := []setting.Definition{
 		{Key: coreFont, Type: domainsetting.TypeNumber, Scope: domainsetting.ScopeGlobal, Default: 14},
 	}
-	reader, writer, err := setting.New(newStore(), gitDeclarations(), definitions)
+	reader, writer, err := setting.New(newStore(), gitDeclarations(), gitDeclarations(), definitions)
 	require.NoError(t, err)
 
 	before, beforeErr := reader.Get(context.Background(), coreFont, "")

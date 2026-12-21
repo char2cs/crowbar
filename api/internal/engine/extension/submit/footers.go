@@ -17,7 +17,8 @@ type footers struct {
 }
 
 func NewFooters(
-	host Host,
+	calls Calls,
+	slots Slots,
 ) interface {
 	Footer(
 		ctx context.Context,
@@ -27,7 +28,7 @@ func NewFooters(
 		error,
 	)
 } {
-	return &footers{caller: &slotCaller{host: host}}
+	return &footers{caller: &slotCaller{calls: calls, slots: slots}}
 }
 
 func (f *footers) Footer(

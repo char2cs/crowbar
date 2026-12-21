@@ -153,7 +153,7 @@ func declaredRegistry(
 	return reg
 }
 
-var _ structure.SpaceExtensions = submit.NewSpaceOwners(nil, nil)
+var _ structure.SpaceExtensions = submit.NewSpaceOwners(nil, nil, nil)
 
 type ownersCase struct {
 	name   string
@@ -179,7 +179,7 @@ func (c ownersCase) check(t *testing.T) {
 		held = ownerRegistry(t, c.remove)
 	}
 
-	assert.Equal(t, c.want, submit.NewSpaceOwners(newHost(), held).Owners())
+	assert.Equal(t, c.want, submit.NewSpaceOwners(newHost(), newHost(), held).Owners())
 }
 
 type removeCase struct {
@@ -212,7 +212,7 @@ func (c removeCase) check(t *testing.T) {
 	host := newHost()
 	host.actionFail = c.failure
 
-	err := submit.NewSpaceOwners(host, ownerRegistry(t, c.remove)).Remove(t.Context(), removal)
+	err := submit.NewSpaceOwners(host, host, ownerRegistry(t, c.remove)).Remove(t.Context(), removal)
 
 	if c.missing {
 		require.ErrorIs(t, err, fault.ErrNotFound)
@@ -256,7 +256,7 @@ func (c actCase) check(t *testing.T) {
 	host := newHost()
 	host.actionFail = c.failure
 
-	err := submit.NewSpaceOwners(host, ownerRegistry(t, "demo.remove")).Act(t.Context(), owned.Action{
+	err := submit.NewSpaceOwners(host, host, ownerRegistry(t, "demo.remove")).Act(t.Context(), owned.Action{
 		Owner:     "demo",
 		Folder:    folder.Folder{ID: "folder-1", Space: "space-1", OwnerKey: "repo"},
 		Action:    "demo.discard",
@@ -287,7 +287,7 @@ func TestSpaceOwnersAct_RefusesAnUnreadableSpace(t *testing.T) {
 	host := newHost()
 	host.scopeFail = errors.New("no space")
 
-	err := submit.NewSpaceOwners(host, ownerRegistry(t, "demo.remove")).Act(t.Context(), owned.Action{Owner: "demo"})
+	err := submit.NewSpaceOwners(host, host, ownerRegistry(t, "demo.remove")).Act(t.Context(), owned.Action{Owner: "demo"})
 
 	require.Error(t, err)
 	assert.Empty(t, host.actions)

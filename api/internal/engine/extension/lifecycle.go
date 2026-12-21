@@ -24,7 +24,7 @@ const (
 	removeFailure  = "extension: remove %s: %w"
 )
 
-func (e *extension) Install(
+func (e *engine) Install(
 	ctx context.Context,
 	path string,
 ) (
@@ -52,7 +52,7 @@ func (e *extension) Install(
 	return e.registry.Find(ctx, unpacked.ID)
 }
 
-func (e *extension) first(
+func (e *engine) first(
 	ctx context.Context,
 	unpacked unpack.Result,
 ) error {
@@ -72,7 +72,7 @@ func (e *extension) first(
 	return e.registry.Declare(offer)
 }
 
-func (e *extension) BeginRemoval(
+func (e *engine) BeginRemoval(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
@@ -82,7 +82,7 @@ func (e *extension) BeginRemoval(
 	return nil
 }
 
-func (e *extension) Remove(
+func (e *engine) Remove(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
@@ -131,7 +131,7 @@ const (
 	noStagedFmt   = "staged update of %s"
 )
 
-func (e *extension) Accept(
+func (e *engine) Accept(
 	ctx context.Context,
 	id domainextension.ID,
 	decision registry.Decision,
@@ -153,7 +153,7 @@ func (e *extension) Accept(
 	return nil
 }
 
-func (e *extension) staged(
+func (e *engine) staged(
 	ctx context.Context,
 	id domainextension.ID,
 ) (
@@ -170,7 +170,7 @@ func (e *extension) staged(
 	return unpack.Result{ID: id, Version: held.Staged.Version.String(), Digest: held.Staged.Digest}, nil
 }
 
-func (e *extension) apply(
+func (e *engine) apply(
 	ctx context.Context,
 	staged unpack.Result,
 ) error {
@@ -188,7 +188,7 @@ func (e *extension) apply(
 	return e.finish(ctx, staged)
 }
 
-func (e *extension) finish(
+func (e *engine) finish(
 	ctx context.Context,
 	staged unpack.Result,
 ) error {
@@ -211,7 +211,7 @@ func (e *extension) finish(
 	return errors.Join(e.unpacker.Rotation.Settle(staged.ID), e.redeclare(staged.ID, offer))
 }
 
-func (e *extension) redeclare(
+func (e *engine) redeclare(
 	id domainextension.ID,
 	offer registry.Offer,
 ) error {
@@ -224,7 +224,7 @@ func (e *extension) redeclare(
 	return e.register(id)
 }
 
-func (e *extension) update(
+func (e *engine) update(
 	ctx context.Context,
 	unpacked unpack.Result,
 ) error {
@@ -242,7 +242,7 @@ func (e *extension) update(
 	return e.apply(ctx, unpacked)
 }
 
-func (e *extension) offerOf(
+func (e *engine) offerOf(
 	unpacked unpack.Result,
 ) (
 	offer registry.Offer,
@@ -253,7 +253,7 @@ func (e *extension) offerOf(
 	return registry.NewReader(e.unpacker.Catalog.Pinned(unpacked.Version)).Read(unpacked)
 }
 
-func (e *extension) recoverUpdates(
+func (e *engine) recoverUpdates(
 	ctx context.Context,
 ) error {
 	ids, err := e.unpacker.Catalog.Installed()
@@ -267,7 +267,7 @@ func (e *extension) recoverUpdates(
 	return errors.Join(failures...)
 }
 
-func (e *extension) recoverUpdate(
+func (e *engine) recoverUpdate(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
@@ -293,7 +293,7 @@ func hasStagedUpdate(
 
 const migrateFailure = "extension: migrate %s: %w"
 
-func (e *extension) migrate(
+func (e *engine) migrate(
 	ctx context.Context,
 	id domainextension.ID,
 	from int,
@@ -337,7 +337,7 @@ func storageFrom(
 	return uint32(version)
 }
 
-func (e *extension) Boot(
+func (e *engine) Boot(
 	ctx context.Context,
 ) (
 	blamed []domainextension.ID,
@@ -353,7 +353,7 @@ func (e *extension) Boot(
 	return blamed, errors.Join(seeded, identified, recovered, err)
 }
 
-func (e *extension) seedBundled(
+func (e *engine) seedBundled(
 	ctx context.Context,
 ) error {
 	installer := bundle.NewBundledUnpacker(e.home, declaration.Decoder(registry.Decode), e.wasm)
@@ -369,7 +369,7 @@ func (e *extension) seedBundled(
 
 const drainFailure = "extension: drain %s: %w"
 
-func (e *extension) Drain(
+func (e *engine) Drain(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
@@ -384,7 +384,7 @@ func (e *extension) Drain(
 	return nil
 }
 
-func (e *extension) Shutdown(
+func (e *engine) Shutdown(
 	ctx context.Context,
 ) error {
 	e.closed.Store(true)

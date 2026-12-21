@@ -18,12 +18,14 @@ const (
 )
 
 type spaceOwners struct {
-	host     Host
+	calls    Calls
+	actions  Actions
 	registry *registry.Registry
 }
 
 func NewSpaceOwners(
-	host Host,
+	calls Calls,
+	actions Actions,
 	owners *registry.Registry,
 ) interface {
 	Owners() []owned.Owner
@@ -36,7 +38,7 @@ func NewSpaceOwners(
 		act owned.Action,
 	) error
 } {
-	return &spaceOwners{host: host, registry: owners}
+	return &spaceOwners{calls: calls, actions: actions, registry: owners}
 }
 
 func (o *spaceOwners) Owners() (
@@ -62,7 +64,7 @@ func (o *spaceOwners) Remove(
 	if index < 0 || owners[index].Remove == "" {
 		return fault.NotFound{What: "remove action of " + removal.Owner.String()}
 	}
-	call, err := o.host.CallIn(ctx, removal.Folder.Space)
+	call, err := o.calls.CallIn(ctx, removal.Folder.Space)
 	if err != nil {
 		return err
 	}
@@ -70,7 +72,7 @@ func (o *spaceOwners) Remove(
 	call.FolderKey = model.FolderKey(removal.Folder.OwnerKey)
 	call.IdempotencyKey = removal.Key
 	call.Consent = &removal.Consent
-	if _, err = o.host.Action(ctx, removal.Owner, owners[index].Remove, removal.Origin, call, removeValues); err != nil {
+	if _, err = o.actions.Action(ctx, removal.Owner, owners[index].Remove, removal.Origin, call, removeValues); err != nil {
 		return fmt.Errorf(removeFolderFailure, removal.Folder.ID, removal.Owner, err)
 	}
 	return nil
@@ -80,7 +82,7 @@ func (o *spaceOwners) Act(
 	ctx context.Context,
 	act owned.Action,
 ) error {
-	call, err := o.host.CallIn(ctx, act.Folder.Space)
+	call, err := o.calls.CallIn(ctx, act.Folder.Space)
 	if err != nil {
 		return err
 	}
@@ -94,7 +96,7 @@ func (o *spaceOwners) Act(
 	if values == "" {
 		values = removeValues
 	}
-	if _, err = o.host.Action(ctx, act.Owner, act.Action, act.Origin, call, values); err != nil {
+	if _, err = o.actions.Action(ctx, act.Owner, act.Action, act.Origin, call, values); err != nil {
 		return fmt.Errorf(actFolderFailure, act.Action, act.Folder.ID, act.Owner, err)
 	}
 	return nil

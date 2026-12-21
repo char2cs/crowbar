@@ -32,7 +32,7 @@ const (
 	decodeWaitError = "extension: decode awaited result: %w"
 )
 
-func (e *extension) Action(
+func (e *engine) Action(
 	ctx context.Context,
 	id domainextension.ID,
 	action string,
@@ -50,7 +50,7 @@ func (e *extension) Action(
 	return exports.Actions.Action(ctx, action, e.contract.Scoping.Action(call, source), values)
 }
 
-func (e *extension) Prepare(
+func (e *engine) Prepare(
 	ctx context.Context,
 	id domainextension.ID,
 	action string,
@@ -68,7 +68,7 @@ func (e *extension) Prepare(
 	return exports.Actions.Prepare(ctx, action, e.contract.Scoping.Action(call, source), values)
 }
 
-func (e *extension) Slot(
+func (e *engine) Slot(
 	ctx context.Context,
 	id domainextension.ID,
 	surface string,
@@ -92,7 +92,7 @@ func (e *extension) Slot(
 	return exports.Calls.Slot(ctx, surface, builts)
 }
 
-func (e *extension) Tool(
+func (e *engine) Tool(
 	ctx context.Context,
 	id domainextension.ID,
 	name string,
@@ -118,7 +118,7 @@ func (e *extension) Tool(
 	return e.settleTool(ctx, outcome)
 }
 
-func (e *extension) Event(
+func (e *engine) Event(
 	ctx context.Context,
 	id domainextension.ID,
 	eventID string,
@@ -129,7 +129,7 @@ func (e *extension) Event(
 	return e.deliver(ctx, id, host.CallRoute(pool.Background), eventID, name, payload, call)
 }
 
-func (e *extension) Signal(
+func (e *engine) Signal(
 	ctx context.Context,
 	id domainextension.ID,
 	name string,
@@ -140,7 +140,7 @@ func (e *extension) Signal(
 	return e.deliver(ctx, id, host.CoalesceRoute(target), "", name, payload, call)
 }
 
-func (e *extension) deliver(
+func (e *engine) deliver(
 	ctx context.Context,
 	id domainextension.ID,
 	delivery host.Route,
@@ -160,7 +160,7 @@ func (e *extension) deliver(
 	return exports.Actions.OnEvent(ctx, eventID, name, payload, built)
 }
 
-func (e *extension) settleTool(
+func (e *engine) settleTool(
 	ctx context.Context,
 	outcome wittypes.ToolOutcome,
 ) (
@@ -176,7 +176,7 @@ func (e *extension) settleTool(
 	return result, fault.Failed{Reason: unexpectedTool}
 }
 
-func (e *extension) awaitTool(
+func (e *engine) awaitTool(
 	ctx context.Context,
 	waitID string,
 ) (
@@ -193,7 +193,7 @@ func (e *extension) awaitTool(
 	return result, nil
 }
 
-func (e *extension) exports(
+func (e *engine) exports(
 	ctx context.Context,
 	id domainextension.ID,
 	delivery host.Route,
@@ -209,7 +209,7 @@ func (e *extension) exports(
 	return e.contract.Calling.Exports(host.Instance{Id: id, Instances: started.Pool, Route: delivery, Run: run}), nil
 }
 
-func (e *extension) Pending(
+func (e *engine) Pending(
 	owner domainextension.ID,
 	timeout time.Duration,
 	onTimeout []byte,
@@ -218,7 +218,7 @@ func (e *extension) Pending(
 	return e.continuations.Waiter.Pending(owner, timeout, onTimeout, topic)
 }
 
-func (e *extension) Complete(
+func (e *engine) Complete(
 	owner domainextension.ID,
 	waitID string,
 	value []byte,
@@ -226,7 +226,7 @@ func (e *extension) Complete(
 	return e.continuations.Settler.Complete(owner, waitID, value)
 }
 
-func (e *extension) Fail(
+func (e *engine) Fail(
 	owner domainextension.ID,
 	waitID string,
 	reason string,
@@ -236,7 +236,7 @@ func (e *extension) Fail(
 
 const crashAction = "crash"
 
-func (e *extension) Crash(
+func (e *engine) Crash(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
@@ -257,7 +257,7 @@ func requestCrash(
 	return nil, &crash.Error{Action: crashAction, Cause: fmt.Errorf("extension: %s requested", crashAction)}
 }
 
-func (e *extension) RenameAction(
+func (e *engine) RenameAction(
 	owner domainextension.ID,
 ) (
 	action string,
@@ -266,7 +266,7 @@ func (e *extension) RenameAction(
 	return e.registry.RenameAction(owner)
 }
 
-func (e *extension) RetryAction(
+func (e *engine) RetryAction(
 	owner domainextension.ID,
 ) (
 	action string,
@@ -275,21 +275,21 @@ func (e *extension) RetryAction(
 	return e.registry.RetryAction(owner)
 }
 
-func (e *extension) HeldAction(
+func (e *engine) HeldAction(
 	owner domainextension.ID,
 	action string,
 ) bool {
 	return e.registry.HeldAction(owner, action)
 }
 
-func (e *extension) SpaceOpened(
+func (e *engine) SpaceOpened(
 	spaceID string,
 ) {
 	e.opened.Add(spaceID)
 	e.timers.Spaces.Open(spaceID)
 }
 
-func (e *extension) SpaceClosed(
+func (e *engine) SpaceClosed(
 	ctx context.Context,
 	spaceID string,
 ) error {
@@ -298,7 +298,7 @@ func (e *extension) SpaceClosed(
 	return e.decorations.CloseSpace(ctx, spaceID)
 }
 
-func (e *extension) CallIn(
+func (e *engine) CallIn(
 	ctx context.Context,
 	spaceID string,
 ) (
@@ -314,7 +314,7 @@ func (e *extension) CallIn(
 	return call, nil
 }
 
-func (e *extension) Advance(
+func (e *engine) Advance(
 	space string,
 ) uint64 {
 	revision, err := e.decorations.Advance(context.Background(), space)
@@ -325,14 +325,14 @@ func (e *extension) Advance(
 	return revision
 }
 
-func (e *extension) CloseSpace(
+func (e *engine) CloseSpace(
 	ctx context.Context,
 	space string,
 ) error {
 	return e.decorations.CloseSpace(ctx, space)
 }
 
-func (e *extension) DeleteTarget(
+func (e *engine) DeleteTarget(
 	ctx context.Context,
 	space string,
 	kind string,
@@ -341,17 +341,17 @@ func (e *extension) DeleteTarget(
 	return e.decorations.DeleteTarget(ctx, space, subject.Target{Kind: subject.TargetKind(kind), ID: id})
 }
 
-func (e *extension) Tools(
+func (e *engine) Tools(
 	id domainextension.ID,
 ) []registry.ToolDefinition {
 	return e.registry.Tools(id)
 }
 
-func (e *extension) Catalogue() registry.Catalogue {
+func (e *engine) Catalogue() registry.Catalogue {
 	return e.registry.Catalogue()
 }
 
-func (e *extension) Decorations(
+func (e *engine) Decorations(
 	ctx context.Context,
 	spaceID string,
 ) (
@@ -361,7 +361,7 @@ func (e *extension) Decorations(
 	return e.decorations.Snapshot(ctx, spaceID)
 }
 
-func (e *extension) Constraints(
+func (e *engine) Constraints(
 	ctx context.Context,
 	owner domainextension.ID,
 	folder string,
@@ -372,6 +372,6 @@ func (e *extension) Constraints(
 	return e.constraints.Constraints(ctx, owner.String(), folder)
 }
 
-func (e *extension) Contributions() registry.Snapshot {
+func (e *engine) Contributions() registry.Snapshot {
 	return e.registry.Contributions()
 }

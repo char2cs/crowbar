@@ -75,14 +75,16 @@ func newEngine(
 ) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
+	declarations := fakeDeclarations{
+		"ext": {
+			{Key: "ext.compact", Section: "Ext", Title: "Compact", Description: "Denser", Type: "boolean", Default: false, Scope: "global"},
+			{Key: "ext.tabWidth", Type: "number", Default: 4.0, Scope: "space"},
+		},
+	}
 	reader, writer, err := usecase.New(
 		&fakeStore{values: map[storeKey]domainsetting.Value{}},
-		fakeDeclarations{
-			"ext": {
-				{Key: "ext.compact", Section: "Ext", Title: "Compact", Description: "Denser", Type: "boolean", Default: false, Scope: "global"},
-				{Key: "ext.tabWidth", Type: "number", Default: 4.0, Scope: "space"},
-			},
-		},
+		declarations,
+		declarations,
 		[]usecase.Definition{
 			{Key: "core.theme", Type: domainsetting.TypeString, Scope: domainsetting.ScopeGlobal, Default: "dark"},
 			{Key: "core.fontSize", Type: domainsetting.TypeNumber, Scope: domainsetting.ScopeGlobal, Default: 14},

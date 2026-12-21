@@ -7,10 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
-
-var _ submit.Host = (*fakeHost)(nil)
 
 type actionCall struct {
 	id     extension.ID

@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
-var _ newthread.SubmitExtensions = submit.NewSubmits(nil)
+var _ newthread.SubmitExtensions = submit.NewSubmits(nil, nil)
 
 func TestSubmitsSubmit(t *testing.T) {
 	tests := []struct {
@@ -31,7 +31,7 @@ func TestSubmitsSubmit(t *testing.T) {
 			host := newHost()
 			host.value = tt.value
 
-			got, err := submit.NewSubmits(host).Submit(t.Context(), domainsubmit.Call{
+			got, err := submit.NewSubmits(host, host).Submit(t.Context(), domainsubmit.Call{
 				Ext:       "demo",
 				Submit:    "demo.new-thread",
 				Values:    []byte(`{"branch":"x"}`),
@@ -77,7 +77,7 @@ func TestSubmitsSubmit_Refuses(t *testing.T) {
 			host.value = tt.value
 			tt.edit(host)
 
-			_, err := submit.NewSubmits(host).Submit(t.Context(), domainsubmit.Call{Ext: "demo", Submit: "demo.new-thread", Space: "space-1"})
+			_, err := submit.NewSubmits(host, host).Submit(t.Context(), domainsubmit.Call{Ext: "demo", Submit: "demo.new-thread", Space: "space-1"})
 
 			require.Error(t, err)
 		})

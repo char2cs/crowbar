@@ -74,13 +74,13 @@ func openExtension(
 func TestOpen_BuildsTheExtensionHostAndItsStorage(t *testing.T) {
 	built := openExtension(t, testEnv(t)).Layers
 
-	assert.True(t, built.Extension != nil && built.Storage != nil)
+	assert.True(t, built.Extension.Process != nil && built.Storage != nil)
 }
 
 func TestOpen_CreatesTheDecorationTables(t *testing.T) {
 	built := openExtension(t, testEnv(t)).Layers
 
-	snapshot, err := built.Extension.Decorations(context.Background(), "space")
+	snapshot, err := built.Extension.View.Decorations(context.Background(), "space")
 
 	require.NoError(t, err)
 	assert.Empty(t, snapshot)

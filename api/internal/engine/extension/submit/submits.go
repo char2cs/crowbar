@@ -14,11 +14,13 @@ import (
 )
 
 type submits struct {
-	host Host
+	calls   Calls
+	actions Actions
 }
 
 func NewSubmits(
-	host Host,
+	calls Calls,
+	actions Actions,
 ) interface {
 	Submit(
 		ctx context.Context,
@@ -28,7 +30,7 @@ func NewSubmits(
 		error,
 	)
 } {
-	return &submits{host: host}
+	return &submits{calls: calls, actions: actions}
 }
 
 func (s *submits) Submit(
@@ -38,7 +40,7 @@ func (s *submits) Submit(
 	result submit.Result,
 	err error,
 ) {
-	built, err := s.host.CallIn(ctx, call.Space)
+	built, err := s.calls.CallIn(ctx, call.Space)
 	if err != nil {
 		return result, err
 	}
@@ -48,12 +50,12 @@ func (s *submits) Submit(
 	built.PendingThreadID = call.Thread
 	built.IdempotencyKey = call.Key
 	built.Operation = call.Operation
-	return submitted(ctx, s.host, call.Ext, call.Submit, origin.User(), built, call.Values)
+	return submitted(ctx, s.actions, call.Ext, call.Submit, origin.User(), built, call.Values)
 }
 
 func submitted(
 	ctx context.Context,
-	host Host,
+	actions Actions,
 	id extension.ID,
 	action string,
 	source origin.Origin,
@@ -63,7 +65,7 @@ func submitted(
 	result submit.Result,
 	err error,
 ) {
-	done, err := host.Action(ctx, id, action, source, call, string(values))
+	done, err := actions.Action(ctx, id, action, source, call, string(values))
 	if err != nil {
 		return result, err
 	}

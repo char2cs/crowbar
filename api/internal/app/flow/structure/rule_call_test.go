@@ -18,7 +18,7 @@ func TestRename_CarriesTheRequestTrace(t *testing.T) {
 	w := renameWorld()
 	ctx := trace.WithID(context.Background(), "trace-9")
 
-	err := structure.NewRenamer(w.repo, w.extensions).Rename(ctx, spaceID, "repo", "crowbar")
+	err := structure.NewRenamer(w.repo, w.extensions, w.extensions, w.extensions).Rename(ctx, spaceID, "repo", "crowbar")
 
 	require.NoError(t, err)
 	assert.Equal(t, trace.ID("trace-9"), w.extensions.calls[0].call.TraceID)
@@ -27,7 +27,7 @@ func TestRename_CarriesTheRequestTrace(t *testing.T) {
 func TestRename_OwnedFolderIsHandedToTheOwner(t *testing.T) {
 	w := renameWorld()
 
-	err := structure.NewRenamer(w.repo, w.extensions).Rename(context.Background(), spaceID, "repo", "crowbar")
+	err := structure.NewRenamer(w.repo, w.extensions, w.extensions, w.extensions).Rename(context.Background(), spaceID, "repo", "crowbar")
 
 	require.NoError(t, err)
 	require.Len(t, w.extensions.calls, 1)

@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
-var _ newthread.PullFooters = submit.NewFooters(nil)
+var _ newthread.PullFooters = submit.NewFooters(nil, nil)
 
 func TestFootersFooter(t *testing.T) {
 	branch := "main"
@@ -43,7 +43,7 @@ func TestFootersFooter(t *testing.T) {
 			host := newHost()
 			host.items = tt.items
 
-			got, err := submit.NewFooters(host).Footer(t.Context(), pull.Input{Ext: "demo", Space: "space-1", Folder: "folder-1"})
+			got, err := submit.NewFooters(host, host).Footer(t.Context(), pull.Input{Ext: "demo", Space: "space-1", Folder: "folder-1"})
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -58,7 +58,7 @@ func TestFootersFooter_RefusesAFailingSlotCall(t *testing.T) {
 	host := newHost()
 	host.scopeFail = assert.AnError
 
-	_, err := submit.NewFooters(host).Footer(t.Context(), pull.Input{Ext: "demo", Space: "space-1"})
+	_, err := submit.NewFooters(host, host).Footer(t.Context(), pull.Input{Ext: "demo", Space: "space-1"})
 
 	require.ErrorIs(t, err, assert.AnError)
 }

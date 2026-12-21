@@ -149,7 +149,7 @@ func needsApproval(
 func (a *Access) isHeld(
 	req ActionRequest,
 ) bool {
-	return req.Caller.Kind == CallerDirect && a.presence.HeldAction(req.Extension, req.Action)
+	return req.Caller.Kind == CallerDirect && a.actions.HeldAction(req.Extension, req.Action)
 }
 
 func (a *Access) hold(

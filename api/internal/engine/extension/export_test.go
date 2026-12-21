@@ -18,11 +18,11 @@ import (
 func engineOf(
 	t *testing.T,
 	ext Extension,
-) *extension {
+) *engine {
 	t.Helper()
-	engine, ok := ext.(*extension)
+	impl, ok := ext.Process.(*engine)
 	require.True(t, ok)
-	return engine
+	return impl
 }
 
 func UseContainmentClock(

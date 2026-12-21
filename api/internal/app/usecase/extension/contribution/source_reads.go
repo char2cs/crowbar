@@ -6,7 +6,8 @@ import (
 )
 
 type sourceReads struct {
-	source Source
+	source     Source
+	catalogues Catalogues
 }
 
 func (r sourceReads) Contributions() (
@@ -24,7 +25,7 @@ func (r sourceReads) Contributions() (
 }
 
 func (r sourceReads) Catalogue() registry.Catalogue {
-	return r.source.Catalogue()
+	return r.catalogues.Catalogue()
 }
 
 func (r sourceReads) SafeMode() (
@@ -40,6 +41,7 @@ func (r sourceReads) SafeMode() (
 
 func New(
 	source Source,
+	catalogues Catalogues,
 ) Reader {
-	return sourceReads{source: source}
+	return sourceReads{source: source, catalogues: catalogues}
 }

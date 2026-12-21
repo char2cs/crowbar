@@ -9,14 +9,7 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-type Host interface {
-	CallIn(
-		ctx context.Context,
-		spaceID string,
-	) (
-		call scope.ContextCall,
-		err error,
-	)
+type Actions interface {
 	Action(
 		ctx context.Context,
 		id extension.ID,
@@ -26,15 +19,6 @@ type Host interface {
 		values string,
 	) (
 		result wittypes.ActionResult,
-		err error,
-	)
-	Slot(
-		ctx context.Context,
-		id extension.ID,
-		surface string,
-		calls []scope.ContextCall,
-	) (
-		items [][]wittypes.SlotItem,
 		err error,
 	)
 }

@@ -38,7 +38,7 @@ const (
 	notInstalled    = "extension %s"
 )
 
-func (e *extension) Enable(
+func (e *engine) Enable(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
@@ -58,7 +58,7 @@ func (e *extension) Enable(
 	return nil
 }
 
-func (e *extension) Disable(
+func (e *engine) Disable(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
@@ -78,13 +78,13 @@ func (e *extension) Disable(
 	)
 }
 
-func (e *extension) Restart(
+func (e *engine) Restart(
 	id domainextension.ID,
 ) {
 	e.containment.Runner.Restart(id)
 }
 
-func (e *extension) declare(
+func (e *engine) declare(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
@@ -103,7 +103,7 @@ func (e *extension) declare(
 	return e.registry.Declare(offer)
 }
 
-func (e *extension) register(
+func (e *engine) register(
 	id domainextension.ID,
 ) error {
 	entry, found := e.entry(id)
@@ -121,7 +121,7 @@ func (e *extension) register(
 	return e.timers.Registrar.Register(id, entries)
 }
 
-func (e *extension) activate(
+func (e *engine) activate(
 	ctx context.Context,
 	id domainextension.ID,
 ) {
@@ -136,7 +136,7 @@ func (e *extension) activate(
 	}
 }
 
-func (e *extension) scope(
+func (e *engine) scope(
 	ctx context.Context,
 	spaceID string,
 ) (
@@ -150,7 +150,7 @@ func (e *extension) scope(
 	return scope.ContextCall{ContextScope: scope.ContextScope{SpaceID: held.ID, SpaceRoot: held.Root}}, nil
 }
 
-func (e *extension) entry(
+func (e *engine) entry(
 	id domainextension.ID,
 ) (
 	found registry.Entry,
@@ -166,14 +166,14 @@ func (e *extension) entry(
 	return entries[index], true
 }
 
-func (e *extension) enabled(
+func (e *engine) enabled(
 	id domainextension.ID,
 ) bool {
 	_, enabled := e.entry(id)
 	return enabled
 }
 
-func (e *extension) displayName(
+func (e *engine) displayName(
 	id domainextension.ID,
 ) string {
 	entry, enabled := e.entry(id)
@@ -183,7 +183,7 @@ func (e *extension) displayName(
 	return entry.Name
 }
 
-func (e *extension) Grants(
+func (e *engine) Grants(
 	ctx context.Context,
 	id domainextension.ID,
 ) (
@@ -193,7 +193,7 @@ func (e *extension) Grants(
 	return e.registry.Grants().List(ctx, id)
 }
 
-func (e *extension) Approve(
+func (e *engine) Approve(
 	ctx context.Context,
 	grantID string,
 	decision registry.Decision,
@@ -201,7 +201,7 @@ func (e *extension) Approve(
 	return e.registry.Grants().Approve(ctx, grantID, decision)
 }
 
-func (e *extension) Revoke(
+func (e *engine) Revoke(
 	ctx context.Context,
 	grantID string,
 	decision registry.Decision,
@@ -216,7 +216,7 @@ func (e *extension) Revoke(
 	return e.Drain(ctx, id)
 }
 
-func (e *extension) Open(
+func (e *engine) Open(
 	id domainextension.ID,
 	rel string,
 ) (
@@ -226,7 +226,7 @@ func (e *extension) Open(
 	return e.bundles.Open(id, rel)
 }
 
-func (e *extension) UIDigest(
+func (e *engine) UIDigest(
 	id domainextension.ID,
 ) (
 	digest map[string]string,
@@ -235,17 +235,17 @@ func (e *extension) UIDigest(
 	return e.bundles.UIDigest(id)
 }
 
-func (e *extension) Installed() []domainextension.ID {
+func (e *engine) Installed() []domainextension.ID {
 	return e.registry.Installed()
 }
 
-func (e *extension) Settings(
+func (e *engine) Settings(
 	id domainextension.ID,
 ) []registry.Setting {
 	return e.registry.Settings(id)
 }
 
-func (e *extension) SafeMode() health.SafeMode {
+func (e *engine) SafeMode() health.SafeMode {
 	held := e.bootBlame.Load()
 	if held == nil {
 		return health.SafeMode{}
@@ -253,7 +253,7 @@ func (e *extension) SafeMode() health.SafeMode {
 	return health.SafeMode{Active: held.Active, Blamed: slices.Clone(held.Blamed)}
 }
 
-func (e *extension) keepBlame(
+func (e *engine) keepBlame(
 	blamed []domainextension.ID,
 ) {
 	e.bootBlame.Store(&health.SafeMode{Active: len(blamed) > 0, Blamed: slices.Clone(blamed)})
@@ -261,7 +261,7 @@ func (e *extension) keepBlame(
 
 const cacheFailure = "extension: status of %s: compile cache: %w"
 
-func (e *extension) Status(
+func (e *engine) Status(
 	id domainextension.ID,
 ) (
 	status health.Status,
@@ -284,7 +284,7 @@ func (e *extension) Status(
 	return status, nil
 }
 
-func (e *extension) importPorts(
+func (e *engine) importPorts(
 	ports wire.Ports,
 ) (
 	wired binding.ImportPorts,

@@ -12,6 +12,7 @@ import (
 
 func New(
 	store Store,
+	installed reading.Installations,
 	declarations reading.Declarations,
 	core []Definition,
 ) (
@@ -24,7 +25,7 @@ func New(
 		return nil, nil, err
 	}
 	resolver := settingdeclaration.Resolver{Core: coreDeclared, Source: declarations}
-	return reading.New(store, declarations, coreDeclared), writing.New(store, resolver), nil
+	return reading.New(store, installed, declarations, coreDeclared), writing.New(store, resolver), nil
 }
 
 func coreDeclarations(

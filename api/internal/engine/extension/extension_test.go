@@ -641,7 +641,7 @@ func (r *rig) restart(
 	ports.Registry = r.reg
 	ports.Bundled = bundled
 	ext := extension.New(t.Context(), ports)
-	t.Cleanup(func() { require.NoError(t, ext.Shutdown(context.Background())) })
+	t.Cleanup(func() { require.NoError(t, ext.Process.Shutdown(context.Background())) })
 	r.ext = ext
 }
 
@@ -813,7 +813,7 @@ func (r *rig) callTimes(
 ) {
 	t.Helper()
 	for range count {
-		_, err = r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+		_, err = r.ext.Action.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 	}
 	return err
 }
@@ -822,7 +822,7 @@ func (r *rig) install(
 	t *testing.T,
 ) {
 	t.Helper()
-	_, err := r.ext.Install(t.Context(), packageOf(t))
+	_, err := r.ext.Package.Install(t.Context(), packageOf(t))
 	require.NoError(t, err)
 }
 
@@ -831,7 +831,7 @@ func (r *rig) turnOn(
 ) {
 	t.Helper()
 	r.install(t)
-	require.NoError(t, r.ext.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
 }
 
 const (
@@ -872,7 +872,7 @@ func TestLifecycle(t *testing.T) {
 
 	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
 
-	require.NoError(t, r.ext.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
 	require.NoError(t, r.callTimes(t, 1))
 	require.Equal(t, 1, r.guest.instances())
 
@@ -881,13 +881,13 @@ func TestLifecycle(t *testing.T) {
 	r.guest.failure = nil
 	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
 
-	r.ext.Restart(demoID)
+	r.ext.Power.Restart(demoID)
 	require.NoError(t, r.callTimes(t, 1))
 
-	require.NoError(t, r.ext.Disable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
 	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
 
-	require.NoError(t, r.ext.Remove(t.Context(), demoID))
+	require.NoError(t, r.ext.Package.Remove(t.Context(), demoID))
 	require.NoDirExists(t, filepath.Join(r.home, string(demoID)))
 	require.Nil(t, r.held(t))
 }
@@ -901,7 +901,7 @@ func TestStatus_CountsCallsATimeoutAndACrash(t *testing.T) {
 	r.guest.failure = &crash.Error{Action: "action", Cause: budget.ErrWallClock}
 	require.Error(t, r.callTimes(t, 1))
 
-	status, err := r.ext.Status(demoID)
+	status, err := r.ext.Registry.Status(demoID)
 
 	require.NoError(t, err)
 	require.Equal(t, uint64(3), status.Calls)
@@ -930,7 +930,7 @@ func disableStop(
 	r *rig,
 ) error {
 	t.Helper()
-	return r.ext.Disable(context.Background(), demoID)
+	return r.ext.Power.Disable(context.Background(), demoID)
 }
 
 func updateStop(
@@ -948,11 +948,11 @@ func revokeStop(
 ) error {
 	t.Helper()
 	grantID := firstGrant(t, r)
-	err := r.ext.Approve(context.Background(), grantID, decision())
+	err := r.ext.Grant.Approve(context.Background(), grantID, decision())
 	if err != nil {
 		return err
 	}
-	return r.ext.Revoke(context.Background(), grantID, decision())
+	return r.ext.Grant.Revoke(context.Background(), grantID, decision())
 }
 
 func shutdownStop(
@@ -960,7 +960,7 @@ func shutdownStop(
 	r *rig,
 ) error {
 	t.Helper()
-	return r.ext.Shutdown(context.Background())
+	return r.ext.Process.Shutdown(context.Background())
 }
 
 func uninstallSetup(
@@ -968,7 +968,7 @@ func uninstallSetup(
 	r *rig,
 ) {
 	t.Helper()
-	require.NoError(t, r.ext.Disable(context.Background(), demoID))
+	require.NoError(t, r.ext.Power.Disable(context.Background(), demoID))
 	r.clock.forget()
 }
 
@@ -977,7 +977,7 @@ func uninstallStop(
 	r *rig,
 ) error {
 	t.Helper()
-	return r.ext.Remove(context.Background(), demoID)
+	return r.ext.Package.Remove(context.Background(), demoID)
 }
 
 func noSetup(
@@ -1043,14 +1043,14 @@ func TestNew(t *testing.T) {
 			r *rig,
 		) {
 			t.Helper()
-			require.Empty(t, r.ext.Catalogue().Interfaces)
+			require.Empty(t, r.ext.View.Catalogue().Interfaces)
 		}},
 		{"shuts down once", func(
 			t *testing.T,
 			r *rig,
 		) {
 			t.Helper()
-			require.NoError(t, r.ext.Shutdown(context.Background()))
+			require.NoError(t, r.ext.Process.Shutdown(context.Background()))
 		}},
 	}
 	for _, tt := range tests {
@@ -1153,7 +1153,7 @@ func TestEventAtomic_EmitReachesTheEmitterInsideAHostTransaction(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	_, err := r.ext.Action(context.Background(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+	_, err := r.ext.Action.Action(context.Background(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 
 	require.NoError(t, err)
 	txs := r.emits.transactions()
@@ -1225,11 +1225,11 @@ func TestSafemodeDisabler(t *testing.T) {
 			r.turnOn(t)
 			r.recordExits(t, tt.exits)
 
-			blamed, err := r.ext.Boot(t.Context())
+			blamed, err := r.ext.Process.Boot(t.Context())
 
 			require.NoError(t, err)
 			require.Equal(t, tt.wantBlamed, blamed)
-			_, callErr := r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, callErr := r.ext.Action.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 			require.ErrorIs(t, callErr, tt.wantCallErr)
 		})
 	}
@@ -1316,11 +1316,11 @@ func TestContaining(t *testing.T) {
 		call func(r *rig) error
 	}{
 		{"an action marks the extension in flight", func(r *rig) error {
-			_, err := r.ext.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, err := r.ext.Action.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 			return err
 		}},
 		{"a pulled slot marks the extension in flight", func(r *rig) error {
-			_, err := r.ext.Slot(ctx, demoID, "new-thread.footer", []shape.CallContext{inSpaceOne()})
+			_, err := r.ext.Dispatch.Slot(ctx, demoID, "new-thread.footer", []shape.CallContext{inSpaceOne()})
 			return err
 		}},
 	}
@@ -1391,7 +1391,7 @@ func TestOn(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			require.NoError(t, r.ext.Disable(t.Context(), demoID))
+			require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
 		}, false},
 		{"one crash within backoff leaves it on", func(
 			t *testing.T,
@@ -1420,7 +1420,7 @@ func TestOn(t *testing.T) {
 			for range ceiling.CrashLimit {
 				failure(t, r)
 			}
-			r.ext.Restart(demoID)
+			r.ext.Power.Restart(demoID)
 		}, true},
 	}
 	for _, tt := range tests {
@@ -1429,12 +1429,12 @@ func TestOn(t *testing.T) {
 			extension.UseContainmentClock(t, r.ext, r.clock.Now)
 			tt.run(t, r)
 
-			require.Equal(t, tt.want, r.ext.On(demoID))
+			require.Equal(t, tt.want, r.ext.Registry.On(demoID))
 		})
 	}
 }
 
-var _ extui.Presence = extension.Extension(nil)
+var _ extui.Presence = extension.Extension{}.Display
 
 type displayCase struct {
 	name    string
@@ -1459,10 +1459,10 @@ func (c displayCase) check(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 	if !c.off {
-		require.NoError(t, r.ext.Enable(t.Context(), demoID))
+		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
 	}
 
-	name, enabled := r.ext.Display(c.id)
+	name, enabled := r.ext.Display.Display(c.id)
 
 	assert.Equal(t, c.display, name)
 	assert.Equal(t, c.enabled, enabled)
@@ -1482,7 +1482,7 @@ func TestOperationLedger(t *testing.T) {
 			id, err := extension.StartOperation(t.Context(), t, r.ext, demoID)
 			require.NoError(t, err)
 
-			require.NoError(t, r.ext.Disable(t.Context(), demoID))
+			require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
 
 			require.Equal(t, "Demo is off", r.finish.reasonOf(id))
 		}},
@@ -1495,7 +1495,7 @@ func TestOperationLedger(t *testing.T) {
 			id, err := extension.StartOperation(t.Context(), t, r.ext, "other")
 			require.NoError(t, err)
 
-			require.NoError(t, r.ext.Disable(t.Context(), demoID))
+			require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
 
 			require.Empty(t, r.finish.reasonOf(id))
 		}},
@@ -2013,7 +2013,7 @@ func TestFootersFooter(t *testing.T) {
 			r.turnOn(t)
 			r.guest.items = tt.items
 
-			got, err := submit.NewFooters(r.ext).Footer(t.Context(), pull.Input{Ext: demoID, Space: spaceOne, Folder: "folder-1"})
+			got, err := submit.NewFooters(r.ext.Space, r.ext.Dispatch).Footer(t.Context(), pull.Input{Ext: demoID, Space: spaceOne, Folder: "folder-1"})
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -2053,7 +2053,7 @@ func (c slotCallerCase) check(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 
-	items, err := submit.NewSlotCaller(r.ext).Slot(t.Context(), demoID, "new-thread.footer", c.call)
+	items, err := submit.NewSlotCaller(r.ext.Space, r.ext.Dispatch).Slot(t.Context(), demoID, "new-thread.footer", c.call)
 
 	require.NoError(t, err)
 	assert.Empty(t, items)
@@ -2081,7 +2081,7 @@ func TestSubmitsSubmit(t *testing.T) {
 			r.turnOn(t)
 			r.guest.value = tt.value
 
-			got, err := submit.NewSubmits(r.ext).Submit(t.Context(), domainsubmit.Call{
+			got, err := submit.NewSubmits(r.ext.Space, r.ext.Action).Submit(t.Context(), domainsubmit.Call{
 				Ext:       demoID,
 				Submit:    "demo.new-thread",
 				Values:    []byte(`{"branch":"x"}`),
@@ -2127,7 +2127,7 @@ func TestSubmitsSubmit_Refuses(t *testing.T) {
 			r.guest.value = tt.value
 			r.guest.failure = tt.failure
 
-			_, err := submit.NewSubmits(r.ext).Submit(t.Context(), domainsubmit.Call{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne})
+			_, err := submit.NewSubmits(r.ext.Space, r.ext.Action).Submit(t.Context(), domainsubmit.Call{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne})
 
 			require.Error(t, err)
 		})
@@ -2149,7 +2149,7 @@ func TestRetriesSubmit(t *testing.T) {
 			r.turnOn(t)
 			r.guest.value = `{"folder":"worktree-a"}`
 
-			got, err := submit.NewRetries(r.ext).Submit(t.Context(), call.RetryCall{
+			got, err := submit.NewRetries(r.ext.Space, r.ext.Action).Submit(t.Context(), call.RetryCall{
 				Ext:        demoID,
 				Submit:     "demo.new-thread",
 				Values:     []byte(`{}`),
@@ -2185,7 +2185,7 @@ func TestRetriesSubmit_RefusesAGuestFailure(t *testing.T) {
 	r.turnOn(t)
 	r.guest.failure = errors.New("guest failed")
 
-	_, err := submit.NewRetries(r.ext).Submit(t.Context(), call.RetryCall{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne, Origin: origin.User()})
+	_, err := submit.NewRetries(r.ext.Space, r.ext.Action).Submit(t.Context(), call.RetryCall{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne, Origin: origin.User()})
 
 	require.Error(t, err)
 }
@@ -2210,7 +2210,7 @@ func (c spaceOwnersCase) check(t *testing.T) {
 	r := newRig(t)
 	r.turnOnEdited(t, c.edit)
 
-	assert.Equal(t, c.want, submit.NewSpaceOwners(r.ext, r.reg).Owners())
+	assert.Equal(t, c.want, submit.NewSpaceOwners(r.ext.Space, r.ext.Action, r.reg).Owners())
 }
 
 type removeCase struct {
@@ -2240,7 +2240,7 @@ func (c removeCase) check(t *testing.T) {
 		Consent: consent.DiscardWorkAtRisk,
 	}
 
-	err := submit.NewSpaceOwners(r.ext, r.reg).Remove(t.Context(), removal)
+	err := submit.NewSpaceOwners(r.ext.Space, r.ext.Action, r.reg).Remove(t.Context(), removal)
 
 	calls := r.guest.called("action")
 	if c.missing {
@@ -2261,7 +2261,7 @@ func TestSpaceOwnersActRunsTheDeclaredActionWithTheStoredCall(t *testing.T) {
 	r := newRig(t)
 	r.turnOnEdited(t, owning)
 
-	err := submit.NewSpaceOwners(r.ext, r.reg).Act(t.Context(), owned.Action{
+	err := submit.NewSpaceOwners(r.ext.Space, r.ext.Action, r.reg).Act(t.Context(), owned.Action{
 		Owner:     demoID,
 		Folder:    folder.Folder{ID: "folder-1", Space: spaceOne, OwnerKey: "repo"},
 		Action:    "demo.discard",
@@ -2287,9 +2287,9 @@ func TestRevisionsAdvance(t *testing.T) {
 	r := newRig(t)
 	revisions := r.ext
 
-	first := revisions.Advance(spaceOne)
-	second := revisions.Advance(spaceOne)
-	other := revisions.Advance(spaceTwo)
+	first := revisions.Target.Advance(spaceOne)
+	second := revisions.Target.Advance(spaceOne)
+	other := revisions.Target.Advance(spaceTwo)
 
 	assert.Equal(t, uint64(1), first)
 	assert.Equal(t, uint64(2), second)
@@ -2314,7 +2314,7 @@ func TestFolderConstraintsConstraints(t *testing.T) {
 			r := newRig(t)
 			require.NoError(t, r.rules.Save(t.Context(), stored))
 
-			got, err := view.NewFolderConstraints(r.ext.Constraints).Constraints(t.Context(), demoID.String(), tt.folder)
+			got, err := view.NewFolderConstraints(r.ext.View.Constraints).Constraints(t.Context(), demoID.String(), tt.folder)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -2363,7 +2363,7 @@ func (c catalogueCase) check(t *testing.T) {
 	got := view.NewCatalogueSource(r.reg).Catalogue()
 
 	assert.Equal(t, c.want, got.Interfaces)
-	assert.Equal(t, r.ext.Catalogue().Revision, got.Revision)
+	assert.Equal(t, r.ext.View.Catalogue().Revision, got.Revision)
 }
 
 func TestStatusesMapTheEngineStatus(t *testing.T) {
@@ -2381,7 +2381,7 @@ func TestStatusesMapTheEngineStatus(t *testing.T) {
 			r.turnOn(t)
 			require.NoError(t, r.callTimes(t, tt.calls))
 
-			status, err := view.NewStatuses(r.ext.Status).Status(demoID)
+			status, err := view.NewStatuses(r.ext.Registry.Status).Status(demoID)
 
 			require.NoError(t, err)
 			status.P50Millis, status.P95Millis = 0, 0
@@ -2394,5 +2394,5 @@ func TestBootPassRun(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 
-	require.NoError(t, view.Boot(r.ext.Boot)(t.Context()))
+	require.NoError(t, view.Boot(r.ext.Process.Boot)(t.Context()))
 }

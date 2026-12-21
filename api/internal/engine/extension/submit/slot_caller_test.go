@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
-var _ slot.Caller = submit.NewSlotCaller(nil)
+var _ slot.Caller = submit.NewSlotCaller(nil, nil)
 
 func TestSlotCallerSlot(t *testing.T) {
 	footer := wittypes.SlotItemFooter{Value: wittypes.Footer{Submit: "demo.new-thread"}}
@@ -52,7 +52,7 @@ func TestSlotCallerSlot(t *testing.T) {
 			host := newHost()
 			host.items = tt.items
 
-			got, err := submit.NewSlotCaller(host).Slot(t.Context(), "demo", "new-thread.footer", tt.call)
+			got, err := submit.NewSlotCaller(host, host).Slot(t.Context(), "demo", "new-thread.footer", tt.call)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantItems, got)
@@ -82,7 +82,7 @@ func TestSlotCallerSlot_Refuses(t *testing.T) {
 			host := newHost()
 			tt.edit(host)
 
-			_, err := submit.NewSlotCaller(host).Slot(t.Context(), "demo", "new-thread.footer", domainslot.Call{Space: "space-1"})
+			_, err := submit.NewSlotCaller(host, host).Slot(t.Context(), "demo", "new-thread.footer", domainslot.Call{Space: "space-1"})
 
 			require.ErrorIs(t, err, refused)
 		})

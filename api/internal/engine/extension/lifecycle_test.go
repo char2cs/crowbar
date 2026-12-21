@@ -23,7 +23,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-var _ extensionlife.CommandPackages = extension.Extension(nil)
+var _ extensionlife.CommandPackages = extension.Extension{}.Package
 
 func TestInstall(t *testing.T) {
 	tests := []struct {
@@ -37,7 +37,7 @@ func TestInstall(t *testing.T) {
 			path string,
 		) {
 			t.Helper()
-			installed, err := r.ext.Install(context.Background(), path)
+			installed, err := r.ext.Package.Install(context.Background(), path)
 
 			require.NoError(t, err)
 			require.Equal(t, demoID, installed.ID)
@@ -50,10 +50,10 @@ func TestInstall(t *testing.T) {
 			path string,
 		) {
 			t.Helper()
-			_, err := r.ext.Install(context.Background(), path)
+			_, err := r.ext.Package.Install(context.Background(), path)
 			require.NoError(t, err)
 
-			_, err = r.ext.Grants(context.Background(), demoID)
+			_, err = r.ext.Grant.Grants(context.Background(), demoID)
 
 			require.NoError(t, err)
 		}},
@@ -63,10 +63,10 @@ func TestInstall(t *testing.T) {
 			path string,
 		) {
 			t.Helper()
-			_, err := r.ext.Install(context.Background(), path)
+			_, err := r.ext.Package.Install(context.Background(), path)
 			require.NoError(t, err)
 
-			again, err := r.ext.Install(context.Background(), path)
+			again, err := r.ext.Package.Install(context.Background(), path)
 
 			require.NoError(t, err)
 			require.Equal(t, demoVersion, again.Current.Version.String())
@@ -80,7 +80,7 @@ func TestInstall(t *testing.T) {
 			path string,
 		) {
 			t.Helper()
-			_, err := r.ext.Install(context.Background(), path)
+			_, err := r.ext.Package.Install(context.Background(), path)
 
 			require.Error(t, err)
 		}},
@@ -118,7 +118,7 @@ func TestRemove(t *testing.T) {
 			r := newRig(t)
 			tt.prepare(t, r)
 
-			err := r.ext.Remove(context.Background(), demoID)
+			err := r.ext.Package.Remove(context.Background(), demoID)
 
 			require.ErrorIs(t, err, tt.wantErr)
 		})
@@ -139,7 +139,7 @@ func TestBeginRemoval(t *testing.T) {
 			r := newRig(t)
 			tt.prepare(t, r)
 
-			err := r.ext.BeginRemoval(t.Context(), demoID)
+			err := r.ext.Package.BeginRemoval(t.Context(), demoID)
 
 			require.ErrorIs(t, err, tt.wantErr)
 			requireRemovableUnless(t, r, tt.wantErr)
@@ -172,17 +172,17 @@ func requireRemovableUnless(
 	if refused != nil {
 		return
 	}
-	require.NoError(t, r.ext.Remove(t.Context(), demoID))
+	require.NoError(t, r.ext.Package.Remove(t.Context(), demoID))
 }
 
 func TestRemoveCleansUp(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 
-	require.NoError(t, r.ext.Remove(t.Context(), demoID))
+	require.NoError(t, r.ext.Package.Remove(t.Context(), demoID))
 
 	require.NoDirExists(t, filepath.Join(r.home, string(demoID)))
-	listed, err := r.ext.Grants(t.Context(), demoID)
+	listed, err := r.ext.Grant.Grants(t.Context(), demoID)
 	require.NoError(t, err)
 	require.Empty(t, listed)
 }
@@ -204,13 +204,13 @@ func TestAccept_AppliesTheStagedUpdate(t *testing.T) {
 	r.install(t)
 	r.stageWidened(t, identity)
 
-	require.NoError(t, r.ext.Accept(context.Background(), demoID, decision()))
+	require.NoError(t, r.ext.Decision.Accept(context.Background(), demoID, decision()))
 
 	held := r.held(t)
 	require.Equal(t, nextVersion, held.Current.Version.String())
 	require.Nil(t, held.Staged)
 	require.Equal(t, "off", string(held.State))
-	granted, err := r.ext.Grants(context.Background(), demoID)
+	granted, err := r.ext.Grant.Grants(context.Background(), demoID)
 	require.NoError(t, err)
 	require.Len(t, granted, 2)
 	approved := 0
@@ -227,7 +227,7 @@ func TestAccept_SwapsTheLiveContributionsOfAnEnabledExtension(t *testing.T) {
 	r.turnOn(t)
 	r.stageWidened(t, renamed)
 
-	require.NoError(t, r.ext.Accept(context.Background(), demoID, decision()))
+	require.NoError(t, r.ext.Decision.Accept(context.Background(), demoID, decision()))
 
 	entries := r.reg.Contributions().Entries
 	require.Len(t, entries, 1)
@@ -242,7 +242,7 @@ func TestAccept_DrainsTheRunningInstancesFirst(t *testing.T) {
 	r.stageWidened(t, identity)
 	opened := r.guest.instances()
 
-	require.NoError(t, r.ext.Accept(context.Background(), demoID, decision()))
+	require.NoError(t, r.ext.Decision.Accept(context.Background(), demoID, decision()))
 	require.NoError(t, r.callTimes(t, 1))
 
 	require.Equal(t, opened+1, r.guest.instances())
@@ -252,8 +252,8 @@ func TestAccept_NothingStaged(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 
-	require.Error(t, r.ext.Accept(context.Background(), demoID, decision()))
-	require.Error(t, r.ext.Accept(context.Background(), "ghost", decision()))
+	require.Error(t, r.ext.Decision.Accept(context.Background(), demoID, decision()))
+	require.Error(t, r.ext.Decision.Accept(context.Background(), "ghost", decision()))
 }
 
 const (
@@ -288,7 +288,7 @@ func (r *rig) installAt(
 	error,
 ) {
 	t.Helper()
-	return r.ext.Install(context.Background(), packageAt(t, version, edit))
+	return r.ext.Package.Install(context.Background(), packageAt(t, version, edit))
 }
 
 func (r *rig) held(
@@ -368,16 +368,16 @@ func TestUpdate_Refusals(t *testing.T) {
 func TestUpdate_ReinstallingTheSamePackageKeepsApprovals(t *testing.T) {
 	r := newRig(t)
 	path := packageOf(t)
-	_, err := r.ext.Install(context.Background(), path)
+	_, err := r.ext.Package.Install(context.Background(), path)
 	require.NoError(t, err)
-	require.NoError(t, r.ext.Approve(context.Background(), firstGrant(t, r), decision()))
-	before, err := r.ext.Grants(context.Background(), demoID)
+	require.NoError(t, r.ext.Grant.Approve(context.Background(), firstGrant(t, r), decision()))
+	before, err := r.ext.Grant.Grants(context.Background(), demoID)
 	require.NoError(t, err)
 
-	_, err = r.ext.Install(context.Background(), path)
+	_, err = r.ext.Package.Install(context.Background(), path)
 
 	require.NoError(t, err)
-	after, err := r.ext.Grants(context.Background(), demoID)
+	after, err := r.ext.Grant.Grants(context.Background(), demoID)
 	require.NoError(t, err)
 	require.Equal(t, before, after)
 }
@@ -407,7 +407,7 @@ func TestRecover_FinishesAnUpdateWhoseSwapWasWritten(t *testing.T) {
 			r.stageWidened(t, tt.edit)
 			r.crashAfterPointerSwap(t)
 
-			_, err := r.ext.Boot(context.Background())
+			_, err := r.ext.Process.Boot(context.Background())
 
 			require.NoError(t, err)
 			held := r.held(t)
@@ -424,7 +424,7 @@ func TestRecover_LeavesAStagedUpdateWhoseSwapWasNeverWritten(t *testing.T) {
 	r.install(t)
 	r.stageWidened(t, identity)
 
-	_, err := r.ext.Boot(context.Background())
+	_, err := r.ext.Process.Boot(context.Background())
 
 	require.NoError(t, err)
 	held := r.held(t)
@@ -440,7 +440,7 @@ func TestRecover_AFailedMigrateSwapsBack(t *testing.T) {
 	r.guest.migrated.Failed = true
 	r.guest.migrated.Err = "bad schema"
 
-	_, err := r.ext.Boot(context.Background())
+	_, err := r.ext.Process.Boot(context.Background())
 
 	require.ErrorContains(t, err, "bad schema")
 	held := r.held(t)
@@ -465,7 +465,7 @@ func TestAccept_MigratesWhenStorageGrew(t *testing.T) {
 	r.install(t)
 	r.stageWidened(t, grownStorage)
 
-	require.NoError(t, r.ext.Accept(context.Background(), demoID, decision()))
+	require.NoError(t, r.ext.Decision.Accept(context.Background(), demoID, decision()))
 
 	require.Len(t, r.guest.called(migrateExit), 1)
 	require.Equal(t, 2, r.held(t).StorageVersion)
@@ -489,7 +489,7 @@ func TestBoot(t *testing.T) {
 			r.turnOn(t)
 			r.recordExits(t, tt.exits)
 
-			blamed, err := r.ext.Boot(context.Background())
+			blamed, err := r.ext.Process.Boot(context.Background())
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, blamed)
@@ -504,7 +504,7 @@ func TestBoot_GivesLegacyRecordsAnInstallID(t *testing.T) {
 	legacy.InstallID = ""
 	r.records.items[demoID] = *legacy
 
-	_, err := r.ext.Boot(context.Background())
+	_, err := r.ext.Process.Boot(context.Background())
 
 	require.NoError(t, err)
 	require.NotEmpty(t, r.held(t).InstallID)
@@ -531,7 +531,7 @@ func (r *rig) bootGit(
 ) {
 	t.Helper()
 	r.restart(t, gitPackage(t, version, edit))
-	_, err := r.ext.Boot(context.Background())
+	_, err := r.ext.Process.Boot(context.Background())
 	require.NoError(t, err)
 }
 
@@ -539,7 +539,7 @@ func (r *rig) gitGrants(
 	t *testing.T,
 ) []registry.Grant {
 	t.Helper()
-	grants, err := r.ext.Grants(context.Background(), gitID)
+	grants, err := r.ext.Grant.Grants(context.Background(), gitID)
 	require.NoError(t, err)
 	return grants
 }
@@ -565,7 +565,7 @@ func TestBoot_InstallsTheBundledGitOnAFreshHome(t *testing.T) {
 func TestBoot_WithoutABundledPackageInstallsNothing(t *testing.T) {
 	r := newRig(t)
 
-	_, err := r.ext.Boot(context.Background())
+	_, err := r.ext.Process.Boot(context.Background())
 
 	require.NoError(t, err)
 	held, err := r.reg.Find(context.Background(), gitID)
@@ -595,7 +595,7 @@ func revokeFirstGrant(
 	r *rig,
 ) {
 	t.Helper()
-	require.NoError(t, r.ext.Revoke(context.Background(), r.gitGrants(t)[0].ID(), registry.Decision{Client: "user"}))
+	require.NoError(t, r.ext.Grant.Revoke(context.Background(), r.gitGrants(t)[0].ID(), registry.Decision{Client: "user"}))
 }
 
 func turnGitOff(
@@ -659,7 +659,7 @@ func TestBoot_ABundledPackageThatFailsDoesNotStopTheEngine(t *testing.T) {
 	r := newRig(t)
 	r.restart(t, []byte("not a package"))
 
-	_, err := r.ext.Boot(context.Background())
+	_, err := r.ext.Process.Boot(context.Background())
 
 	require.Error(t, err)
 	held, findErr := r.reg.Find(context.Background(), gitID)
@@ -675,7 +675,7 @@ func TestBoot_AFailingSeedLeavesAnInstalledGitAlone(t *testing.T) {
 	r.bootGit(t, "1.0.0", identity)
 	r.restart(t, []byte("not a package"))
 
-	_, err := r.ext.Boot(context.Background())
+	_, err := r.ext.Process.Boot(context.Background())
 
 	require.Error(t, err)
 	held, findErr := r.reg.Find(context.Background(), gitID)
@@ -707,12 +707,12 @@ func TestDrain(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			_, err := r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, err := r.ext.Action.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 			require.NoError(t, err)
 			require.Equal(t, 1, r.guest.instances())
 
-			require.NoError(t, r.ext.Drain(t.Context(), demoID))
-			_, err = r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			require.NoError(t, r.ext.Process.Drain(t.Context(), demoID))
+			_, err = r.ext.Action.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 
 			require.NoError(t, err)
 			require.Equal(t, 2, r.guest.instances())
@@ -724,7 +724,7 @@ func TestDrain(t *testing.T) {
 			t.Helper()
 			r.turnOn(t)
 
-			require.NoError(t, r.ext.Drain(t.Context(), demoID))
+			require.NoError(t, r.ext.Process.Drain(t.Context(), demoID))
 			require.Zero(t, r.guest.instances())
 		}},
 	}
@@ -739,9 +739,9 @@ func TestShutdown(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 
-	require.NoError(t, r.ext.Shutdown(t.Context()))
+	require.NoError(t, r.ext.Process.Shutdown(t.Context()))
 
-	_, err := r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+	_, err := r.ext.Action.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 	require.ErrorIs(t, err, fault.ErrUnavailable)
 }
 
@@ -776,7 +776,7 @@ func TestAccept_CallsWaitWhileTheUpdateIsBeingApplied(t *testing.T) {
 		once.Do(func() { refused = r.callTimes(t, 1) })
 	}
 
-	require.NoError(t, r.ext.Accept(context.Background(), demoID, decision()))
+	require.NoError(t, r.ext.Decision.Accept(context.Background(), demoID, decision()))
 
 	require.ErrorContains(t, refused, "updating")
 }
@@ -803,7 +803,7 @@ func TestAccept_FailedMigrateSwapsBack(t *testing.T) {
 	r.stageWidened(t, grownStorage)
 	r.guest.migrated = witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
 
-	err := r.ext.Accept(context.Background(), demoID, decision())
+	err := r.ext.Decision.Accept(context.Background(), demoID, decision())
 
 	require.ErrorContains(t, err, "bad schema")
 	held := r.held(t)
