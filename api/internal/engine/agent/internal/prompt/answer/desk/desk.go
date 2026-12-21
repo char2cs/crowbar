@@ -1,14 +1,14 @@
 package desk
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/internal/desk/internal/role"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/desk/internal/pending"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type Desk struct {
-	role.Intake
-	role.Outcome
-	role.Teardown
+	pending.Intake
+	pending.Outcome
+	pending.Teardown
 }
 
 func NewDesk(

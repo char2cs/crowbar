@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/projection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/role"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/row"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
@@ -23,10 +23,10 @@ const (
 )
 
 type Store struct {
-	role.Writer
-	role.Reader
-	role.Lister
-	role.Lifecycle
+	record.Writer
+	record.Reader
+	record.Lister
+	record.Lifecycle
 }
 
 func New(

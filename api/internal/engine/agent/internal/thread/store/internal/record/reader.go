@@ -1,4 +1,4 @@
-package role
+package record
 
 import (
 	"context"

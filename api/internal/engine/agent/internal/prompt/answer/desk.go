@@ -3,7 +3,7 @@ package answer
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/internal/desk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/desk"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 

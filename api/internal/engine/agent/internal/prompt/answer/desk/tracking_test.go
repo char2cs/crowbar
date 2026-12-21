@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/internal/desk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/desk"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
