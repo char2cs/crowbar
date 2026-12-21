@@ -9,7 +9,7 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-func tableOf(source *fakesetting.Settings) setting.Imports {
+func tableOf(source *fakesetting.Fake) setting.Imports {
 	return setting.Imports{
 		Get: func(key string) cm.Option[witsettings.JSON] {
 			value, found := source.Get(key)

@@ -20,6 +20,7 @@ func checkFinish(
 	t *testing.T,
 	tc finishCase,
 ) {
+	t.Helper()
 	source := &recorder{}
 	deps := wire.NewDeps(wire.Ports{Operations: hostoperation.New(source.imports())})
 	started, err := deps.Operations.Start("git.discard", "Discard worktree", "f")

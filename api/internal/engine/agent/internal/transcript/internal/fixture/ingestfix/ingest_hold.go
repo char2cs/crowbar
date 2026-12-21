@@ -3,10 +3,15 @@ package ingestfix
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
 )
 
@@ -18,14 +23,14 @@ func ApiChild(
 	t.Helper()
 	f = NewIngestFixture(t)
 	BindMain(t, f)
-	f.Api(t, model.CanonicalEvent{Kind: model.HookUserPrompt, SessionID: "main", Message: "delegate", TurnID: "pt-1"})
-	f.Api(t, SpawnOn(model.HookToolPre, ""))
+	f.Api(t, canonical.Event{Kind: canonical.HookUserPrompt, SessionID: "main", Message: "delegate", TurnID: "pt-1"})
+	f.Api(t, SpawnOn(canonical.HookToolPre, ""))
 	return f
 }
 
 func (f *IngestFixture) Api(
 	t *testing.T,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) {
 	t.Helper()
 	f.DispatchOn(t, model.ChannelAPI, ev)
@@ -34,7 +39,7 @@ func (f *IngestFixture) Api(
 func SpawnOn(
 	kind string,
 	scope string,
-) model.CanonicalEvent {
+) canonical.Event {
 	ev := mapfix.SpawnCall(kind, scope)
 	ev.SessionID = "main"
 	return ev
@@ -42,9 +47,9 @@ func SpawnOn(
 
 func ChildTool(
 	id string,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{
-		Kind: model.HookToolPre, SessionID: "child", Tool: &model.ToolEvent{ID: id, Name: "Bash"},
+) canonical.Event {
+	return canonical.Event{
+		Kind: canonical.HookToolPre, SessionID: "child", Tool: &tool.Event{ID: id, Name: "Bash"},
 	}
 }
 
@@ -66,7 +71,7 @@ func ChildToolIDs(
 	t.Helper()
 	for _, r := range f.Rows() {
 		if r.Kind == ledger.KindToolCall && r.Scope == "child" {
-			ids = append(ids, mapfix.BodyOf[ledger.ToolCall](t, r).ToolID)
+			ids = append(ids, mapfix.BodyOf[session.ToolCall](t, r).ToolID)
 		}
 	}
 	return ids

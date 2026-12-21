@@ -1,19 +1,19 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 )
 
-type movePrepares func(move ledger.Move) string
+type movePrepares func(move runner.Move) string
 
 func (m movePrepares) PrepareOf(
-	move ledger.Move,
+	move runner.Move,
 ) string {
 	return m(move)
 }
 
 func movePrepare(
-	move ledger.Move,
+	move runner.Move,
 ) string {
 	return move.Prepare
 }

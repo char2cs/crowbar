@@ -6,16 +6,22 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const executeKind = "execute"
 
 func leftFolderWrite(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 ) string {
 	left := st.LeftDirs()
 	if len(left) == 0 {
@@ -44,25 +50,25 @@ func commandWithin(
 }
 
 func aim(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 ) (
 	kind string,
 	target string,
 	cwd string,
 ) {
 	switch {
-	case ev.Kind == model.HookToolPre && ev.Tool != nil:
+	case ev.Kind == canonical.HookToolPre && ev.Tool != nil:
 		return ev.Tool.Kind, ev.Tool.Target, ev.Tool.Cwd
-	case ev.Kind == model.HookPermission && ev.Choice != nil && ev.Choice.ToolName != "":
+	case ev.Kind == canonical.HookPermission && ev.Choice != nil && ev.Choice.ToolName != "":
 		return permissionAim(st, ev)
 	}
 	return "", "", ""
 }
 
 func permissionAim(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 ) (
 	kind string,
 	target string,
@@ -101,9 +107,9 @@ func within(
 }
 
 func LeftFolder(
-	st ledger.State,
+	st modelledger.State,
 	agent port.HookAgent,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	raw []byte,
 	channel model.Channel,
 ) (
@@ -115,9 +121,9 @@ func LeftFolder(
 		return nil, false
 	}
 	reason := guardReason(dir, st.MovedTo())
-	if ev.Kind == model.HookPermission {
-		reply, err := agent.Answers.RenderAnswer(ev.Kind, raw, model.AnswerDecision{
-			Key: model.ChoiceOptionDeny, Reason: reason,
+	if ev.Kind == canonical.HookPermission {
+		reply, err := agent.Answers.RenderAnswer(ev.Kind, raw, answer.Decision{
+			Key: choice.OptionDeny, Reason: reason,
 		})
 		return reply, err == nil
 	}

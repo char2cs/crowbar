@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -18,12 +20,12 @@ type StopStale interface {
 
 type stopStale struct {
 	store port.Ledger
-	live  *live.RunnerLive
+	live  live.RunnerLive
 }
 
 func NewStopStale(
 	store port.Ledger,
-	live *live.RunnerLive,
+	live live.RunnerLive,
 ) StopStale {
 	return &stopStale{store: store, live: live}
 }
@@ -51,5 +53,5 @@ func endBusyWork(
 	if !st.Busy() {
 		return nil, nil
 	}
-	return ledger.Stop(st, "", "")
+	return runner.Stop(st, "", "")
 }

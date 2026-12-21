@@ -7,7 +7,7 @@ import (
 )
 
 type FakeSwitchEnder struct {
-	Live    *live.RunnerLive
+	Live    live.RunnerLive
 	Marked  []string
 	Quit    []string
 	QuitErr error
@@ -24,7 +24,7 @@ func (e *FakeSwitchEnder) QuitOutgoingCLI(
 	threadID string,
 ) error {
 	e.Quit = append(e.Quit, threadID)
-	if e.QuitErr == nil && e.Live != nil {
+	if e.QuitErr == nil && e.Live.Admission != nil {
 		e.Live.Remove("r1")
 	}
 	return e.QuitErr

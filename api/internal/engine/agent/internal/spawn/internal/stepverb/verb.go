@@ -4,9 +4,11 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
 )
 
 const (
@@ -19,8 +21,8 @@ var ErrUnknownVerb = errors.New("agents: unknown inject verb")
 
 func ApplyStep(
 	step runstep.Step,
-	ctx model.TemplateCtx,
-	plan *model.SpawnPlan,
+	ctx template.Values,
+	plan *spawn.Plan,
 ) error {
 	args := runstep.StepArgs{Raw: step.Args, Ctx: ctx}
 	switch step.Verb {

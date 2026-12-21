@@ -3,30 +3,35 @@ package shell
 import (
 	"cmp"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func ToolShellRows(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 	scope string,
 	turnID string,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	error,
 ) {
 	tool := ev.Tool
 	if id := tool.SpawnsShell; id != "" && tool.Kind == ledger.ToolKindExecute {
 		if _, seen := st.ShellOf(id); !seen {
-			row, err := ledger.NewRow(ledger.KindShell, turnID, scope, ledger.ShellBody{
+			row, err := modelledger.NewRow(modelledger.KindShell, turnID, scope, session.ShellBody{
 				Phase: ledger.ShellStart, ShellID: id, Kind: shellKind(tool.ShellKind),
 				Command: tool.Target, Label: tool.Title, Cwd: tool.Cwd, Ref: tool.ShellRef,
 				Persistent: tool.ShellPersistent, TimeoutMS: tool.ShellTimeoutMS,
 			})
-			return []ledger.Row{row}, err
+			return []modelledger.Row{row}, err
 		}
 	}
 	if tool.StopsShell != "" && tool.Kind == ledger.ToolKindMeta {
@@ -38,8 +43,8 @@ func ToolShellRows(
 }
 
 func RunOf(
-	body *ledger.ToolCall,
-	tool *model.ToolEvent,
+	body *session.ToolCall,
+	tool *modeltool.Event,
 ) {
 	if tool.ShellRef != "" {
 		body.Cwd, body.Ref = tool.Cwd, tool.ShellRef
@@ -56,24 +61,24 @@ func shellKind(
 }
 
 func callEndStatus(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) string {
 	switch {
 	case ev.Tool.Interrupted:
 		return ledger.ShellStopped
-	case ev.Kind == model.HookToolFail, ev.Tool.ExitCode != nil && *ev.Tool.ExitCode != 0:
+	case ev.Kind == canonical.HookToolFail, ev.Tool.ExitCode != nil && *ev.Tool.ExitCode != 0:
 		return ledger.ShellFailed
 	}
 	return ledger.ShellFinished
 }
 
 func MapTerminalInput(
-	st ledger.State,
-	ev model.CanonicalEvent,
+	st modelledger.State,
+	ev canonical.Event,
 	_ row.Source,
 	_ payload.Refs,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	row.Effects,
 	error,
 ) {
@@ -94,9 +99,9 @@ func MapTerminalInput(
 	}
 	turnID, _ := st.ToolTurn("", id)
 	cwd, ref := st.ToolRun("", id)
-	rowValue, err := ledger.NewRow(ledger.KindShell, turnID, "", ledger.ShellBody{
+	rowValue, err := modelledger.NewRow(modelledger.KindShell, turnID, "", session.ShellBody{
 		Phase: ledger.ShellStart, ShellID: id, Kind: ledger.ShellKindShell,
 		Command: command, Cwd: cwd, Ref: cmp.Or(ref, tool.ShellRef),
 	})
-	return []ledger.Row{rowValue}, row.Effects{}, err
+	return []modelledger.Row{rowValue}, row.Effects{}, err
 }

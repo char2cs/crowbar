@@ -2,6 +2,8 @@ package draft
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 )
 
@@ -16,24 +18,24 @@ type rowDraftKey struct {
 func (k rowDraftKey) frame(
 	n int,
 	text string,
-) ledger.FeedDelta {
+) session.FeedDelta {
 	stream := k.kind
 	if stream == delta.KindAnswer {
 		stream = delta.StreamAnswer
 	}
-	return ledger.FeedDelta{
+	return session.FeedDelta{
 		ID: k.id, TurnID: k.turnID, Scope: k.scope, Stream: stream, N: n, Text: text, Replace: true,
 	}
 }
 
 func (k rowDraftKey) recorded(
-	st ledger.State,
+	st modelledger.State,
 ) bool {
 	switch k.kind {
 	case delta.KindAnswer:
 		return st.HasChunk(k.scope, k.id, ledger.IndexComplete)
 	case delta.KindToolOutput:
-		posted := st.HasToolPhase(k.scope, k.id, ledger.ToolPost)
+		posted := st.HasToolPhase(k.scope, k.id, session.ToolPost)
 		return posted || st.HasToolPhase(k.scope, k.id, ledger.ToolFail)
 	}
 	return false

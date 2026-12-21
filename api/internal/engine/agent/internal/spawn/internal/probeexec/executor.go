@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/procenv"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runproc"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -42,7 +43,7 @@ func (e *Executor) Executable(
 func (e *Executor) Command(
 	d *descriptor.Descriptor,
 	cwd string,
-	opts model.ProbeOptions,
+	opts spawn.ProbeOptions,
 	maxStdout int,
 ) port.ProbeRunner {
 	return runproc.NewRunner(runproc.RunnerOptions{
@@ -59,7 +60,7 @@ func (e *Executor) Call(
 	ctx context.Context,
 	d *descriptor.Descriptor,
 	cwd string,
-	opts model.ProbeOptions,
+	opts spawn.ProbeOptions,
 	method string,
 	params map[string]any,
 ) (
@@ -100,7 +101,7 @@ func (e *Executor) connect(
 }
 
 func probeBaseEnv(
-	opts model.ProbeOptions,
+	opts spawn.ProbeOptions,
 ) []string {
 	if opts.Env == nil {
 		return os.Environ()
@@ -111,7 +112,7 @@ func probeBaseEnv(
 func probeEnv(
 	d *descriptor.Descriptor,
 	cwd string,
-	opts model.ProbeOptions,
+	opts spawn.ProbeOptions,
 ) []string {
 	return procenv.ReplaceEnv(procenv.ClearEnv(probeBaseEnv(opts), d.Spawn.Env.Clear), probeWorkdirEnv, cwd)
 }

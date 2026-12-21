@@ -2,7 +2,7 @@ package view
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/entry"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 )
 
 type folderView struct {

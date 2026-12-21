@@ -4,15 +4,17 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swapdep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type SwitchDisplace interface {
 	Displace(
 		ctx context.Context,
-		hold *thread.LiveHold,
+		hold lease.Hold,
 		threadID string,
 	) (
 		retry bool,
@@ -21,13 +23,13 @@ type SwitchDisplace interface {
 }
 
 type switchDisplace struct {
-	live    *live.RunnerLive
+	live    live.RunnerLive
 	orphans SwitchOrphans
 	ender   swapdep.SwitchEnder
 }
 
 func NewSwitchDisplace(
-	live *live.RunnerLive,
+	live live.RunnerLive,
 	orphans SwitchOrphans,
 	ender swapdep.SwitchEnder,
 ) SwitchDisplace {
@@ -36,7 +38,7 @@ func NewSwitchDisplace(
 
 func (d *switchDisplace) Displace(
 	ctx context.Context,
-	hold *thread.LiveHold,
+	hold lease.Hold,
 	threadID string,
 ) (
 	retry bool,
@@ -83,7 +85,7 @@ func (d *switchDisplace) busy(
 		return true, nil
 	}
 	if st.Busy() {
-		return false, thread.ErrBusy
+		return false, record.ErrBusy
 	}
 	return false, nil
 }

@@ -7,15 +7,15 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
-type Patterns struct {
+type patterns struct {
 	pusher Pusher
 }
 
-func NewPatterns(pusher Pusher) Patterns {
-	return Patterns{pusher: pusher}
+func NewPatterns(pusher Pusher) patterns {
+	return patterns{pusher: pusher}
 }
 
-func (p Patterns) SetIgnorePatterns(
+func (p patterns) SetIgnorePatterns(
 	space string,
 	key string,
 	patterns []string,
@@ -31,10 +31,10 @@ func refusal(err error) (
 	reason string,
 	denied bool,
 ) {
-	var failure problem.Error
-	if !errors.As(err, &failure) {
+	var cause problem.Error
+	if !errors.As(err, &cause) {
 		return "", false
 	}
-	denied = failure.Kind == problem.KindRefused || failure.Kind == problem.KindNeedsApproval
-	return failure.Message, denied
+	denied = cause.Kind == problem.KindRefused || cause.Kind == problem.KindNeedsApproval
+	return cause.Message, denied
 }

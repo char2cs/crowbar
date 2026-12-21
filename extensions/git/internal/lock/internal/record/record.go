@@ -1,7 +1,7 @@
 package record
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 )
 
 type Record struct {

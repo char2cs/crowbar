@@ -3,11 +3,15 @@ package fact_test
 import (
 	"testing"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
@@ -22,7 +26,7 @@ func TestMap_UnsequencedDeltaWritesNoRow(
 	c := mapfix.LiveChatRows(t)
 	turnID := c.Typed("go")
 
-	rows, fx := c.Mapped(mapfix.Delta(model.HookMessageDelta, "m1", "hel"), mapfix.HooksSource())
+	rows, fx := c.Mapped(mapfix.Delta(canonical.HookMessageDelta, "m1", "hel"), mapfix.HooksSource())
 
 	assert.Empty(t, rows)
 	require.NotNil(t, fx.Live)
@@ -36,13 +40,13 @@ func TestMap_TheOtherStreamsAreOnlyShown(
 	c.Typed("go")
 
 	for name, tc := range map[string]struct {
-		Ev       model.CanonicalEvent
+		Ev       canonical.Event
 		kind, id string
 		replace  bool
 	}{
-		"reasoning":   {mapfix.Delta(model.HookReasoningDelta, "r1", "hm"), delta.KindReasoning, "r1", false},
-		"tool output": {mapfix.Delta(model.HookToolOutputDelta, "t1", "out"), delta.KindToolOutput, "t1", false},
-		"diff":        {mapfix.Delta(model.HookDiffUpdate, "", "+x"), delta.KindDiff, "pt-9", true},
+		"reasoning":   {mapfix.Delta(canonical.HookReasoningDelta, "r1", "hm"), delta.KindReasoning, "r1", false},
+		"tool output": {mapfix.Delta(canonical.HookToolOutputDelta, "t1", "out"), delta.KindToolOutput, "t1", false},
+		"diff":        {mapfix.Delta(canonical.HookDiffUpdate, "", "+x"), delta.KindDiff, "pt-9", true},
 	} {
 		t.Run(name, func(
 			t *testing.T,
@@ -57,10 +61,10 @@ func TestMap_TheOtherStreamsAreOnlyShown(
 		})
 	}
 
-	for _, ev := range []model.CanonicalEvent{
-		{Kind: model.HookMessageDelta},
-		mapfix.Delta(model.HookMessageDelta, "", "no block"),
-		mapfix.Delta(model.HookReasoningDelta, "r1", ""),
+	for _, ev := range []canonical.Event{
+		{Kind: canonical.HookMessageDelta},
+		mapfix.Delta(canonical.HookMessageDelta, "", "no block"),
+		mapfix.Delta(canonical.HookReasoningDelta, "r1", ""),
 	} {
 		rows, fx := c.Mapped(ev, mapfix.HooksSource())
 		assert.Empty(t, rows)
@@ -76,7 +80,7 @@ func TestMap_ANumberedChunkIsRecordedOnce(
 	chunk := mapfix.Chunk("m1", "hel")
 
 	rows, fx := c.Mapped(chunk, mapfix.HooksSource())
-	require.Equal(t, []ledger.Kind{ledger.KindAssistantText}, mapfix.Kinds(rows))
+	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText}, mapfix.Kinds(rows))
 	assert.Equal(t, turnID, rows[0].TurnID)
 	require.NotNil(t, fx.Live)
 	assert.True(t, fx.Live.Numbered)
@@ -90,15 +94,15 @@ func TestMap_AChunkAfterTheTurnEndedJoinsItsReply(
 ) {
 	c := mapfix.LiveChatRows(t)
 	turnID := c.Typed("go")
-	inA := &model.SubagentEvent{ID: "A"}
-	c.Mapped(model.CanonicalEvent{Kind: model.HookSubagentPre, Subagent: inA}, mapfix.HooksSource())
-	c.Mapped(model.CanonicalEvent{Kind: model.HookTurnStop, Message: "the answer"}, mapfix.HooksSource())
+	inA := &subagent.Event{ID: "A"}
+	c.Mapped(canonical.Event{Kind: canonical.HookSubagentPre, Subagent: inA}, mapfix.HooksSource())
+	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, Message: "the answer"}, mapfix.HooksSource())
 
-	rows, _ := c.Mapped(mapfix.FinalChunk(model.HookMessageDelta, "m1", "the answer"), mapfix.HooksSource())
+	rows, _ := c.Mapped(mapfix.FinalChunk(canonical.HookMessageDelta, "m1", "the answer"), mapfix.HooksSource())
 
 	require.Len(t, rows, 1)
 	assert.Equal(t, ledger.ReplyID(turnID), mapfix.BodyOf[ledger.AssistantText](t, rows[0]).Reply)
-	sub := mapfix.FinalChunk(model.HookMessageDelta, "s1", "the answer")
+	sub := mapfix.FinalChunk(canonical.HookMessageDelta, "s1", "the answer")
 	sub.Subagent = inA
 	rows, _ = c.Mapped(sub, mapfix.HooksSource())
 	require.Len(t, rows, 1)
@@ -110,7 +114,7 @@ func TestMap_AJoinedMessageJoinsItsReply(
 ) {
 	c := mapfix.LiveChatRows(t)
 	turnID := c.Typed("go")
-	c.Mapped(model.CanonicalEvent{Kind: model.HookTurnStop, Message: "the answer"}, mapfix.HooksSource())
+	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, Message: "the answer"}, mapfix.HooksSource())
 	mid := mapfix.Chunk("m1", "unrelated")
 	mid.Delta.Index = 1
 
@@ -127,11 +131,11 @@ func TestMap_AMessageStaysInTheTurnItBeganIn(
 	c.Mapped(mapfix.Chunk("m1", "hel"), mapfix.HooksSource())
 	s := mapfix.HooksSource()
 	s.Prompt = row.Prompt{Text: "two", Origin: ledger.OriginProvider}
-	c.Mapped(model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-2"}, s)
+	c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-2"}, s)
 	second, ok := c.St.RunningTurn()
 	require.True(t, ok)
 
-	late := mapfix.FinalChunk(model.HookMessageDelta, "m1", "lo")
+	late := mapfix.FinalChunk(canonical.HookMessageDelta, "m1", "lo")
 	late.Delta.Index = 1
 	rows, _ := c.Mapped(late, mapfix.HooksSource())
 	require.Len(t, rows, 1)
@@ -149,9 +153,9 @@ func TestMap_AMessageOfNoTurnIsRefused(
 
 	_, _, err := transcript.Map(c.St, mapfix.Chunk("m1", "x"), mapfix.HooksSource(), payload.Refs{})
 	require.ErrorIs(t, err, port.ErrHookNotRecorded)
-	_, _, err = transcript.Map(c.St, model.CanonicalEvent{
-		Kind:     model.HookMessageComplete,
-		Complete: &model.MessageComplete{MessageID: "m1", Text: "x"},
+	_, _, err = transcript.Map(c.St, canonical.Event{
+		Kind:     canonical.HookMessageComplete,
+		Complete: &canonical.MessageComplete{MessageID: "m1", Text: "x"},
 	}, mapfix.HooksSource(), payload.Refs{})
 	require.ErrorIs(t, err, port.ErrHookNotRecorded)
 }
@@ -162,9 +166,9 @@ func TestMap_AWholeMessageIsRecordedOnceInItsTurn(
 	c := mapfix.LiveChatRows(t)
 	turnID := c.Typed("go")
 	c.Mapped(mapfix.Chunk("m1", "hel"), mapfix.HooksSource())
-	complete := model.CanonicalEvent{
-		Kind:     model.HookMessageComplete,
-		Complete: &model.MessageComplete{MessageID: "m1", Text: "hello", Phase: "final"},
+	complete := canonical.Event{
+		Kind:     canonical.HookMessageComplete,
+		Complete: &canonical.MessageComplete{MessageID: "m1", Text: "hello", Phase: "final"},
 	}
 
 	rows, _ := c.Mapped(complete, mapfix.HooksSource())
@@ -174,10 +178,10 @@ func TestMap_AWholeMessageIsRecordedOnceInItsTurn(
 
 	again, _ := c.Mapped(complete, mapfix.HooksSource())
 	assert.Empty(t, again)
-	none, _ := c.Mapped(model.CanonicalEvent{Kind: model.HookMessageComplete}, mapfix.HooksSource())
+	none, _ := c.Mapped(canonical.Event{Kind: canonical.HookMessageComplete}, mapfix.HooksSource())
 	assert.Empty(t, none)
-	empty, _ := c.Mapped(model.CanonicalEvent{
-		Kind: model.HookMessageComplete, Complete: &model.MessageComplete{MessageID: "m2"},
+	empty, _ := c.Mapped(canonical.Event{
+		Kind: canonical.HookMessageComplete, Complete: &canonical.MessageComplete{MessageID: "m2"},
 	}, mapfix.HooksSource())
 	assert.Empty(t, empty, "a message that says nothing writes no row")
 }

@@ -6,9 +6,9 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/event"
 	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
 )
 
 func TestWaitsOfTheOwnerAreAnsweredByAnUnresolvedUserMessage(t *testing.T) {

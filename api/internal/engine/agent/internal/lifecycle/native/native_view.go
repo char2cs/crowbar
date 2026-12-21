@@ -5,10 +5,13 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type View interface {
@@ -31,20 +34,20 @@ type View interface {
 }
 
 type view struct {
-	holds      *thread.LiveHolds
-	live       *live.RunnerLive
-	attached   *thread.LiveAttached[*spawn.AliasDescriptor]
-	background *thread.LiveBackground
+	holds      lease.Holds
+	live       live.RunnerLive
+	attached   binding.Attached[*spawn.AliasDescriptor]
+	background presence.Background
 	handover   process.Handover
 	attach     Attach
 	detach     Detach
 }
 
 func NewView(
-	holds *thread.LiveHolds,
-	live *live.RunnerLive,
-	attached *thread.LiveAttached[*spawn.AliasDescriptor],
-	background *thread.LiveBackground,
+	holds lease.Holds,
+	live live.RunnerLive,
+	attached binding.Attached[*spawn.AliasDescriptor],
+	background presence.Background,
 	handover process.Handover,
 	attach Attach,
 	detach Detach,

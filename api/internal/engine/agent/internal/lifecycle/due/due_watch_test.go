@@ -5,14 +5,16 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/unviewedfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type fakeDueExecutor struct {
@@ -59,7 +61,7 @@ func (c dueChangedCase) run(
 	st, err := haltfix.StoreWith(t, c.Rows).State(context.Background(), "t1")
 	require.NoError(t, err)
 	executor := fakeDueExecutor{executed: make(chan string, 2), Err: c.Err}
-	background := thread.NewLiveBackground()
+	background := presence.NewBackground()
 	due.NewWatch(executor, fakeDueWaiting{}, background).Changed("t1", st)
 	if c.want {
 		require.Equal(t, "t1", <-executor.executed)
@@ -69,11 +71,11 @@ func (c dueChangedCase) run(
 }
 
 func TestDueWatchChanged(t *testing.T) {
-	requested := unviewedfix.MoveRow(t, ledger.Move{Phase: ledger.MoveRequested, RequestID: "m1", To: "f1"})
+	requested := unviewedfix.MoveRow(t, runner.Move{Phase: runner.MoveRequested, RequestID: "m1", To: "f1"})
 	tests := []dueChangedCase{
 		{name: "a quiet thread with a move is executed", Rows: []ledger.Row{requested}, want: true},
 		{name: "a failing move is logged and not fatal", Rows: []ledger.Row{requested}, want: true, Err: errors.New("boom")},
-		{name: "a move already applying is left to boot reconcile", Rows: []ledger.Row{unviewedfix.MoveRow(t, ledger.Move{Phase: ledger.MoveApplying, RequestID: "m1", To: "f1"})}},
+		{name: "a move already applying is left to boot reconcile", Rows: []ledger.Row{unviewedfix.MoveRow(t, runner.Move{Phase: runner.MoveApplying, RequestID: "m1", To: "f1"})}},
 		{name: "a thread without a move is ignored"},
 		{name: "a busy thread keeps its move queued", Rows: append(haltfix.RunningTurnRows(t, "r1"), requested)},
 	}
@@ -94,7 +96,7 @@ func (c dueResumeCase) run(
 ) {
 	t.Helper()
 	executor := fakeDueExecutor{executed: make(chan string, 4)}
-	background := thread.NewLiveBackground()
+	background := presence.NewBackground()
 	err := due.NewWatch(executor, c.waiting, background).Resume(context.Background())
 	capabilityfix.RequireFailure(t, err, c.wantErr)
 	var got []string

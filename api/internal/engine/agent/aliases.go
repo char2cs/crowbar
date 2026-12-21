@@ -2,7 +2,6 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 const (
@@ -11,6 +10,6 @@ const (
 )
 
 const (
-	SurfaceChat     = thread.SurfaceChat
-	SurfaceTerminal = thread.SurfaceTerminal
+	SurfaceChat     = model.SurfaceChat
+	SurfaceTerminal = model.SurfaceTerminal
 )

@@ -2,12 +2,12 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 )
 
 func spawnInput(
-	in prompt.SpawnInput,
+	in delivery.SpawnInput,
 ) (
 	out launch.SpawnInput,
 ) {
@@ -24,7 +24,7 @@ func spawnInput(
 		out.Launch = &launch
 	}
 	if in.Selection != nil {
-		out.Selection = &model.Selection{Model: in.Selection.Model, Effort: in.Selection.Effort}
+		out.Selection = &selection.Selection{Model: in.Selection.Model, Effort: in.Selection.Effort}
 	}
 	return out
 }

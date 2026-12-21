@@ -3,8 +3,9 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
 type promptSpawner struct {
@@ -15,7 +16,7 @@ func (p promptSpawner) Spawn(
 	ctx context.Context,
 	threadID string,
 	providerID string,
-	in prompt.SpawnInput,
+	in delivery.SpawnInput,
 ) (
 	runnerID string,
 	err error,

@@ -1,12 +1,12 @@
 package row
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 type Lister interface {
 	List(repo string) (
-		entries []worktree.Entry,
+		entries []checkout.Entry,
 		err error,
 	)
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	wiredecorate "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	refresh "github.com/char2cs/crowbar/extensions/git/internal/wire/folder/refresh"
 	wireignore "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
 )
@@ -21,7 +22,7 @@ type State struct {
 }
 
 func NewState(
-	p port.Ports,
+	p port.Set,
 	c Core,
 ) State {
 	locks := lock.New(wirelock.NewDeps(wirelock.Ports{
@@ -42,7 +43,7 @@ func NewState(
 		Git:         c.Git,
 		Decorations: p.DecorationTable,
 	}))
-	refresher := wirefolder.NewRefresher(wirefolder.Refreshing{
+	refresher := wirefolder.NewRefresher(refresh.Refresh{
 		Index:       p.FolderReader,
 		Lister:      c.Worktrees,
 		Statuses:    c.Status,

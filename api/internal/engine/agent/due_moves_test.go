@@ -3,6 +3,9 @@ package agent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
@@ -10,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -21,8 +23,8 @@ func (w world) requestPreparedMove(
 	id string,
 ) {
 	t.Helper()
-	row, err := ledger.NewRow(ledger.KindMove, "", "", ledger.Move{
-		Phase: ledger.MoveRequested, RequestID: requestID, To: targetKey, Prepare: "git.cut",
+	row, err := ledger.NewRow(ledger.KindMove, "", "", runner.Move{
+		Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, Prepare: "git.cut",
 		PrepareValues: `{"a":1}`, Owner: "git",
 	})
 	require.NoError(t, err)

@@ -4,14 +4,17 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	asynxModels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type followingRecords struct {
-	records  *thread.RecordStore
+	records  store.Store
 	defaults *provider.Level
 }
 
@@ -19,7 +22,7 @@ func (f followingRecords) Get(
 	ctx context.Context,
 	id string,
 ) (
-	thread.Record,
+	modelrecord.Record,
 	error,
 ) {
 	record, err := f.records.Get(ctx, id)
@@ -28,16 +31,16 @@ func (f followingRecords) Get(
 	}
 	record.PermissionLevel, err = f.defaults.Get(ctx)
 	if err != nil {
-		return thread.Record{}, fmt.Errorf("agent: followed permission level: thread %s: %w", id, err)
+		return modelrecord.Record{}, fmt.Errorf("agent: followed permission level: thread %s: %w", id, err)
 	}
 	return record, nil
 }
 
 func (f followingRecords) Apply(
 	ctx context.Context,
-	command asynxModels.Command[thread.Record],
+	command asynxModels.Command[modelrecord.Record],
 ) (
-	thread.Record,
+	modelrecord.Record,
 	error,
 ) {
 	return f.records.Apply(ctx, command)

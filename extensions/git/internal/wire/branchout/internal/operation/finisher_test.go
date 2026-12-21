@@ -4,7 +4,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/operation"
 )
 
 type finishCase struct {
@@ -13,26 +14,28 @@ type finishCase struct {
 	wantSucceeded bool
 }
 
-func (tc finishCase) finish(operation work.Operation) error {
+func (tc finishCase) finish(started work.Operation) error {
 	if tc.failure != "" {
-		return operation.Fail(tc.failure)
+		return started.Fail(tc.failure)
 	}
-	return operation.Succeed()
+	return started.Succeed()
 }
 
 func (tc finishCase) run() func(t *testing.T) {
 	return func(t *testing.T) {
-		r := rig.New(t)
-		operation, err := r.Deps().Operations.Start("k", "l", nil, nil)
+		host := fake.NewHost(t.TempDir())
+		started, err := operation.New(hostSource{host: host}).Start("k", "l", nil, nil)
 		if err != nil {
 			t.Fatalf("Start: %v", err)
 		}
-		if err = tc.finish(operation); err != nil {
+		if err = tc.finish(started); err != nil {
 			t.Fatalf("finish: %v", err)
 		}
-		outcome, finished := r.Host.Operations.Started()[0].Result()
-		rig.RequireEqual(t, [3]any{finished, outcome.Succeeded, outcome.Text}, [3]any{true, tc.wantSucceeded, tc.failure})
-		if err = tc.finish(operation); err == nil {
+		outcome, finished := host.Operations.Started()[0].Result()
+		if got := [3]any{finished, outcome.Succeeded, outcome.Text}; got != [3]any{true, tc.wantSucceeded, tc.failure} {
+			t.Fatalf("outcome = %v", got)
+		}
+		if err = tc.finish(started); err == nil {
 			t.Fatal("a second finish succeeded")
 		}
 	}

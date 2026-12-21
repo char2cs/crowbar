@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/fork"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
@@ -11,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -26,11 +28,11 @@ type SpawnLauncher interface {
 		err error,
 	)
 	Carried(
-		selection model.Selection,
+		selection modelselection.Selection,
 		d *spawn.AliasDescriptor,
-		steps func(*spawn.AliasDescriptor, model.Selection) []spawn.Step,
+		steps func(*spawn.AliasDescriptor, modelselection.Selection) []spawn.Step,
 	) (
-		carried model.Selection,
+		carried modelselection.Selection,
 	)
 }
 
@@ -111,17 +113,17 @@ func (l *spawnLauncher) request(
 }
 
 func (l *spawnLauncher) Carried(
-	selection model.Selection,
+	selection modelselection.Selection,
 	d *spawn.AliasDescriptor,
-	steps func(*spawn.AliasDescriptor, model.Selection) []spawn.Step,
+	steps func(*spawn.AliasDescriptor, modelselection.Selection) []spawn.Step,
 ) (
-	carried model.Selection,
+	carried modelselection.Selection,
 ) {
-	carried = model.Selection{PermissionLevel: selection.PermissionLevel}
-	if selection.Model != "" && len(steps(d, model.Selection{Model: selection.Model})) > 0 {
+	carried = modelselection.Selection{PermissionLevel: selection.PermissionLevel}
+	if selection.Model != "" && len(steps(d, modelselection.Selection{Model: selection.Model})) > 0 {
 		carried.Model = selection.Model
 	}
-	if selection.Effort != "" && len(steps(d, model.Selection{Effort: selection.Effort})) > 0 {
+	if selection.Effort != "" && len(steps(d, modelselection.Selection{Effort: selection.Effort})) > 0 {
 		carried.Effort = selection.Effort
 	}
 	return carried

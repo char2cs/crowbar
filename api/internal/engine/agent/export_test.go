@@ -3,6 +3,24 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termcommand"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
+	modelstore "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+
+	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/injection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
@@ -53,7 +71,7 @@ type Stages struct {
 	Inventory      *discovery.Inventory
 	Discovery      *discovery.Discovery
 	Slash          *discovery.SlashProber
-	Attachments    *attachment.Service
+	Attachments    attachment.Service
 	Injector       *mcpinject.Injector
 	Probes         *spawn.ProbeExecutor
 	Launcher       port.Launcher
@@ -61,11 +79,11 @@ type Stages struct {
 	Payloads       payload.Payloads
 	Turns          fold.ReadTurns
 	BracketedPaste halt.StopBracketedPaste
-	Screens        *prompt.TerminalScreens
+	Screens        typed.Screens
 	Live           Live
-	Desk           *prompt.AnswerDesk
-	Sigils         *prompt.SigilMarks
-	Injections     *prompt.Injections
+	Desk           answer.Desk
+	Sigils         typed.Marks
+	Injections     injection.Registry
 	Thread         *thread.Thread
 	Capabilities   capability.CapabilitiesContext
 	Telemetry      telemetry.Telemetry
@@ -75,7 +93,7 @@ type Stages struct {
 	Windowing      conversation.Windowing
 	Handoff        handoff.Handoff
 	Hook           deadletter.IngestHook
-	Termwait       *prompt.Termwait
+	Termwait       termwait.Watcher
 	Exits          exit.RunnerExitHandler
 	Stop           halt.StopThread
 	Kill           interrupt.KillThread
@@ -91,24 +109,24 @@ type Stages struct {
 	Reconcile      reconcile.Boot
 	Unviewed       unviewed.End
 	Prompt         *prompt.Prompt
-	Revive         *revive.Launcher[prompt.Delivery]
-	Answer         *prompt.AnswerChoice
-	WaitAnswer     *prompt.TermwaitAnswer
-	WaitCommands   *prompt.TermwaitCommands
+	Revive         *revive.Launcher[modeldelivery.Plan[*mapping.AliasDescriptor]]
+	Answer         answer.Responder
+	WaitAnswer     termanswer.Answerer
+	WaitCommands   termcommand.Commands
 	Snapshot       store.Threads
-	Records        *thread.RecordStore
+	Records        modelstore.Store
 }
 
 type Live struct {
-	Table      *live.RunnerLive
-	Conns      *live.RunnerConns
-	Surfaces   *thread.LiveSurfaces
-	Attached   *thread.LiveAttached[*spawn.AliasDescriptor]
-	Locks      *thread.LiveLocks
-	Holds      *thread.LiveHolds
-	Phases     *thread.LivePhases
-	Background *thread.LiveBackground
-	Running    *thread.LiveRunning
+	Table      live.RunnerLive
+	Conns      live.RunnerConns
+	Surfaces   presence.Surfaces
+	Attached   binding.Attached[*spawn.AliasDescriptor]
+	Locks      exclusion.Locks
+	Holds      lease.Holds
+	Phases     progress.Phases
+	Background presence.Background
+	Running    presence.Running
 }
 
 func StagesOf(
@@ -157,7 +175,7 @@ func NewProbeSlots() interface {
 }
 
 func SpawnInput(
-	in prompt.SpawnInput,
+	in modeldelivery.SpawnInput,
 ) launch.SpawnInput {
 	return spawnInput(in)
 }
@@ -234,6 +252,10 @@ func NewPromptAPI(a *Agent) promptAPI {
 
 func NewPromptAttached(a *Agent) promptAttached {
 	return promptAttached{attached: a.stages.live.attached}
+}
+
+func NewTerminalAttached(a *Agent) terminalAttached {
+	return terminalAttached{attached: a.stages.live.attached}
 }
 
 func NewPromptDisplacer(a *Agent) promptDisplacer {
@@ -333,7 +355,7 @@ func NewTurnTraits(d *descriptor.Descriptor) turnTraits {
 }
 
 func NewPromptTraits(d *descriptor.Descriptor) promptTraits {
-	return promptTraits{descriptor: d, origin: prompt.NewOrigin(d)}
+	return promptTraits{descriptor: d, origin: injection.NewOrigin(d)}
 }
 
 func FollowingRecordsOf(a *Agent) followingRecords {

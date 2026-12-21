@@ -4,11 +4,18 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/ingestfix"
@@ -19,14 +26,14 @@ func TestHeldScope_ChildFramesBeforeTheBindAreHeldThenDrained(
 ) {
 	f := ingestfix.ApiChild(t)
 
-	f.Api(t, model.CanonicalEvent{Kind: model.HookSessionStart, SessionID: "child"})
+	f.Api(t, canonical.Event{Kind: canonical.HookSessionStart, SessionID: "child"})
 	f.Api(t, ingestfix.ChildTool("c1"))
 	assert.Empty(t, f.Turns.Started, "a child's thread start never rebinds the chat")
 	conv, ok := f.State(t).Conversation(ingestfix.TestProvider)
 	require.True(t, ok)
 	assert.Equal(t, "main", conv.SessionID)
 
-	f.Api(t, ingestfix.SpawnOn(model.HookToolPost, "child"))
+	f.Api(t, ingestfix.SpawnOn(canonical.HookToolPost, "child"))
 
 	rows := f.Rows()
 	last := rows[len(rows)-1]
@@ -38,9 +45,9 @@ func TestHeldScope_ChildFramesBeforeTheBindAreHeldThenDrained(
 	assert.Zero(t, notRecorded, "a child's thread start says nothing new: acknowledged, no row")
 	assert.True(t, f.State(t).ScopeWaits("child"))
 
-	f.Api(t, model.CanonicalEvent{Kind: model.HookTurnStop, SessionID: "main", TurnID: "pt-1"})
+	f.Api(t, canonical.Event{Kind: canonical.HookTurnStop, SessionID: "main", TurnID: "pt-1"})
 	assert.True(t, f.State(t).Busy(), "a backgrounded subagent keeps the chat working")
-	f.Api(t, model.CanonicalEvent{Kind: model.HookTurnStop, SessionID: "child", Message: "done"})
+	f.Api(t, canonical.Event{Kind: canonical.HookTurnStop, SessionID: "child", Message: "done"})
 	assert.False(t, f.State(t).Busy())
 }
 
@@ -50,7 +57,7 @@ func TestHeldScope_HeldFramesTheParentTurnsEndLeavesAreDeadLettered(
 	f := ingestfix.ApiChild(t)
 	f.Api(t, ingestfix.ChildTool("c1"))
 
-	f.Api(t, model.CanonicalEvent{Kind: model.HookTurnStop, SessionID: "main", TurnID: "pt-1"})
+	f.Api(t, canonical.Event{Kind: canonical.HookTurnStop, SessionID: "main", TurnID: "pt-1"})
 
 	assert.Equal(t, 1, f.UnclaimedCount(t))
 	assert.False(t, f.State(t).Busy(), "the spawn nothing bound is abandoned with its turn")
@@ -63,9 +70,9 @@ func TestHeldScope_AnAskOfAnUnboundConversationIsNeverHeld(
 ) {
 	f := ingestfix.ApiChild(t)
 
-	_, _, err := f.DispatchRaw(t, model.CanonicalEvent{
-		Kind: model.HookPermission, SessionID: "child",
-		Choice: &model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash"},
+	_, _, err := f.DispatchRaw(t, canonical.Event{
+		Kind: canonical.HookPermission, SessionID: "child",
+		Choice: &choice.Prompt{Kind: "tool_permission", ToolName: "Bash"},
 	}, []byte(`{}`), model.ChannelAPI)
 
 	require.ErrorIs(t, err, deadletter.ErrForeignConversation, "its sender waits on an answer a hold could never give")
@@ -77,12 +84,12 @@ func TestHeldScope_ALateTurnEndLeavesTheRunningTurnsHeldFrames(
 	f := ingestfix.ApiChild(t)
 	f.Api(t, ingestfix.ChildTool("c1"))
 
-	f.Api(t, model.CanonicalEvent{Kind: model.HookTurnStop, SessionID: "main", TurnID: "pt-0"})
+	f.Api(t, canonical.Event{Kind: canonical.HookTurnStop, SessionID: "main", TurnID: "pt-0"})
 	_, running := f.State(t).RunningTurn()
 	require.True(t, running, "precondition: the late end closed nothing")
 	assert.Zero(t, f.UnclaimedCount(t))
 
-	f.Api(t, ingestfix.SpawnOn(model.HookToolPost, "child"))
+	f.Api(t, ingestfix.SpawnOn(canonical.HookToolPost, "child"))
 
 	assert.Len(t, ingestfix.ChildToolIDs(t, f), 1)
 }
@@ -90,10 +97,10 @@ func TestHeldScope_ALateTurnEndLeavesTheRunningTurnsHeldFrames(
 func handBack(
 	scope string,
 	result string,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{
-		Kind: model.HookSubagentResult, SessionID: "main", TurnID: "pt-2",
-		Subagent: &model.SubagentEvent{ID: scope, Result: result},
+) canonical.Event {
+	return canonical.Event{
+		Kind: canonical.HookSubagentResult, SessionID: "main", TurnID: "pt-2",
+		Subagent: &subagent.Event{ID: scope, Result: result},
 	}
 }
 
@@ -101,7 +108,7 @@ func TestHeldScope_AHandBackBeforeItsBindLandsInTheBoundSubagent(
 	t *testing.T,
 ) {
 	f := ingestfix.ApiChild(t)
-	other := ingestfix.SpawnOn(model.HookToolPre, "")
+	other := ingestfix.SpawnOn(canonical.HookToolPre, "")
 	other.Tool.ID = "call-2"
 	f.Api(t, other)
 
@@ -109,7 +116,7 @@ func TestHeldScope_AHandBackBeforeItsBindLandsInTheBoundSubagent(
 
 	_, recorded := f.State(t).SubagentOf("child")
 	assert.False(t, recorded, "held until the call that spawned it binds")
-	f.Api(t, ingestfix.SpawnOn(model.HookToolPost, "child"))
+	f.Api(t, ingestfix.SpawnOn(canonical.HookToolPost, "child"))
 	child, ok := f.State(t).SubagentOf("child")
 	require.True(t, ok)
 	assert.Equal(t, "call-1", child.SpawnToolID, "the spawn and the hand-back are one subagent")
@@ -123,7 +130,7 @@ func TestHeldScope_AHeldHandBackNothingBindsIsRecorded(
 	f := ingestfix.ApiChild(t)
 	f.Api(t, handBack("child", "found it"))
 
-	f.Api(t, model.CanonicalEvent{Kind: model.HookTurnStop, SessionID: "main", TurnID: "pt-1"})
+	f.Api(t, canonical.Event{Kind: canonical.HookTurnStop, SessionID: "main", TurnID: "pt-1"})
 
 	child, ok := f.State(t).SubagentOf("child")
 	require.True(t, ok)
@@ -142,7 +149,7 @@ func exitRunner(
 		[]ledger.Row,
 		error,
 	) {
-		return ledger.Exit(st, ledger.RunnerExited{RunnerID: draftfix.TestRunner, Reason: "exited"}, ledger.ReasonRunnerExited)
+		return runner.Exit(st, runner.Exited{RunnerID: draftfix.TestRunner, Reason: "exited"}, prompt.ReasonRunnerExited)
 	})
 	require.NoError(t, err)
 }
@@ -177,9 +184,9 @@ func TestHeldScope_ADrainedFrameThatCannotBeRecordedIsDeadLetteredWithItsReason(
 	t *testing.T,
 ) {
 	f := ingestfix.ApiChild(t)
-	f.Api(t, model.CanonicalEvent{Kind: model.HookTelemetry, SessionID: "child"})
+	f.Api(t, canonical.Event{Kind: canonical.HookTelemetry, SessionID: "child"})
 
-	f.Api(t, ingestfix.SpawnOn(model.HookToolPost, "child"))
+	f.Api(t, ingestfix.SpawnOn(canonical.HookToolPost, "child"))
 
 	assert.Equal(t, 0, f.UnclaimedCount(t))
 }
@@ -193,7 +200,7 @@ func TestHeldScope_AFullChatDeadLettersItsOldestHeldFrame(
 	}
 
 	assert.Equal(t, 1, f.UnclaimedCount(t))
-	f.Api(t, ingestfix.SpawnOn(model.HookToolPost, "child"))
+	f.Api(t, ingestfix.SpawnOn(canonical.HookToolPost, "child"))
 	drained := ingestfix.ChildToolIDs(t, f)
 	require.Len(t, drained, 256)
 	assert.Equal(t, "c1", drained[0], "the oldest went first, the rest in arrival order")

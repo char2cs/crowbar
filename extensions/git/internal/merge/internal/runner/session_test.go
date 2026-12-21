@@ -9,25 +9,33 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/runner"
 )
 
+type sessionGitDirResolvesPerCheckoutCase struct {
+	name string
+	dir  string
+	want string
+}
+
 func TestSessionGitDirResolvesPerCheckout(t *testing.T) {
 	f := fixture.New(t, fake.NewRepo(t))
-	cases := []struct {
-		name string
-		dir  string
-		want string
-	}{
+	cases := []sessionGitDirResolvesPerCheckoutCase{
 		{name: "main checkout", dir: f.Parent(), want: filepath.Join(f.Parent(), ".git")},
 		{name: "plain directory", dir: t.TempDir(), want: ""},
 	}
+	verify := func(
+		t *testing.T,
+		tc sessionGitDirResolvesPerCheckoutCase,
+	) {
+		got := runner.New(f.Git(), f.Files()).GitDir(tc.dir)
+		if tc.want == "" {
+			tc.want = filepath.Join(tc.dir, ".git")
+		}
+		if got != tc.want {
+			t.Fatalf("GitDir = %q, want %q", got, tc.want)
+		}
+	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := runner.New(f.Git(), f.Files()).GitDir(tc.dir)
-			if tc.want == "" {
-				tc.want = filepath.Join(tc.dir, ".git")
-			}
-			if got != tc.want {
-				t.Fatalf("GitDir = %q, want %q", got, tc.want)
-			}
+			verify(t, tc)
 		})
 	}
 }

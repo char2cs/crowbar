@@ -3,18 +3,21 @@ package agent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestTranscriptStages_PayloadsStoreToolInputAndResultInTheBlobs(t *testing.T) {
 	w := newWorld(t)
 
-	refs := agent.StagesOf(w.agent).Payloads.Put(t.Context(), &model.ToolEvent{Input: []byte("in"), Result: []byte("out")})
+	refs := agent.StagesOf(w.agent).Payloads.Put(t.Context(), &tool.Event{Input: []byte("in"), Result: []byte("out")})
 
 	input, err := w.blobs.Get(refs.Input)
 	require.NoError(t, err)
@@ -27,7 +30,7 @@ func TestTranscriptStages_PayloadsStoreToolInputAndResultInTheBlobs(t *testing.T
 func TestTranscriptStages_WriterAppendsTheDecidedRowsUnderTheThreadsLock(t *testing.T) {
 	w := newWorld(t)
 	stages := agent.StagesOf(w.agent)
-	row, err := ledger.NewRow(ledger.KindMove, "", "", ledger.Move{Phase: ledger.MoveRequested, RequestID: requestID})
+	row, err := ledger.NewRow(ledger.KindMove, "", "", runner.Move{Phase: runner.MoveRequested, RequestID: requestID})
 	require.NoError(t, err)
 
 	rows, err := stages.Writer.Do(t.Context(), "c1", decided{row}.decide)

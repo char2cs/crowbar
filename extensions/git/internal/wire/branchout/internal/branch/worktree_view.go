@@ -1,10 +1,14 @@
 package branch
 
-type WorktreeView struct {
+import (
+	work "github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
+)
+
+type worktreeView struct {
 	Worktrees Worktrees
 }
 
-func (v WorktreeView) AddBranch(
+func (v worktreeView) AddBranch(
 	repo string,
 	path string,
 	branch string,
@@ -20,9 +24,17 @@ func (v WorktreeView) AddBranch(
 	return added.StartSha, nil
 }
 
-func (v WorktreeView) Remove(
+func (v worktreeView) Remove(
 	repo string,
 	path string,
 ) {
 	v.Worktrees.Remove(repo, path)
+}
+
+func New(
+	worktrees Worktrees,
+) work.Tree {
+	return worktreeView{
+		Worktrees: worktrees,
+	}
 }

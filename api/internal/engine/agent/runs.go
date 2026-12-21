@@ -3,6 +3,10 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
+
+	promptanswer "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compact"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
@@ -16,8 +20,8 @@ import (
 
 type Runs struct {
 	prompt     *prompt.Prompt
-	answer     *prompt.AnswerChoice
-	waitAnswer *prompt.TermwaitAnswer
+	answer     promptanswer.Responder
+	waitAnswer termanswer.Answerer
 	stop       halt.StopThread
 	kill       interrupt.KillThread
 	shellstop  shellstop.Stopper

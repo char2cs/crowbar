@@ -1,7 +1,7 @@
 package repo
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 type Holders interface {
@@ -9,7 +9,7 @@ type Holders interface {
 		repo string,
 		branch string,
 	) (
-		holder worktree.Holder,
+		holder checkout.Holder,
 		err error,
 	)
 }

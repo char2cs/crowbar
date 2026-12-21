@@ -5,9 +5,24 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
@@ -17,9 +32,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 const (
@@ -114,7 +127,7 @@ type nativeTransport struct {
 
 func (n *nativeTransport) AttachArgv(
 	_ *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Values,
 ) []string {
 	if n.argv == nil {
 		return nil
@@ -126,7 +139,7 @@ func (n *nativeTransport) ForSurface(
 	_ context.Context,
 	runnerID string,
 	_ *spawn.AliasDescriptor,
-	_ model.TemplateCtx,
+	_ template.Values,
 	_ string,
 	_ string,
 ) (
@@ -141,12 +154,12 @@ func (n *nativeTransport) ForSurface(
 }
 
 type nativeWorld struct {
-	Live       *live.RunnerLive
-	Conns      *live.RunnerConns
-	attached   *thread.LiveAttached[*spawn.AliasDescriptor]
-	surfaces   *thread.LiveSurfaces
-	running    *thread.LiveRunning
-	background *thread.LiveBackground
+	Live       live.RunnerLive
+	Conns      live.RunnerConns
+	attached   binding.Attached[*spawn.AliasDescriptor]
+	surfaces   presence.Surfaces
+	running    presence.Running
+	background presence.Background
 	Terminal   *nativeTerminal
 	transport  *nativeTransport
 	Exits      *nativeExits
@@ -180,12 +193,12 @@ func newUnturnedNativeWorld(
 	done := make(chan struct{}, 4)
 	w = &nativeWorld{
 		done:       done,
-		Live:       thread.NewLiveTable[live.RunnerExit](),
+		Live:       table.NewTable[live.RunnerExit](),
 		Conns:      connfix.NewConns(),
-		attached:   thread.NewLiveAttached[*spawn.AliasDescriptor](),
-		surfaces:   thread.NewLiveSurfaces(),
-		running:    thread.NewLiveRunning(),
-		background: thread.NewLiveBackground(),
+		attached:   binding.NewAttached[*spawn.AliasDescriptor](),
+		surfaces:   presence.NewSurfaces(),
+		running:    presence.NewRunning(),
+		background: presence.NewBackground(),
 		Terminal:   &nativeTerminal{},
 		transport:  &nativeTransport{argv: attachArgv, done: done},
 		Exits:      &nativeExits{FakeExits: &processfix.FakeExits{}, done: done},
@@ -194,7 +207,7 @@ func newUnturnedNativeWorld(
 	t.Cleanup(w.background.Stop)
 	w.seedSession(t)
 	w.conn = connfix.NewConn(t)
-	w.conn.Bind(surfacefix.ShippedDescriptor(t, "codex"), model.TemplateCtx{Cwd: "/w"})
+	w.conn.Agent, w.conn.Template = surfacefix.ShippedDescriptor(t, "codex"), template.Values{Cwd: "/w"}
 	require.NoError(t, w.Live.Add(model.Runner{ID: nativeRunner, ProviderID: "codex", CurrentChatID: nativeThread}))
 	w.Live.MarkStarted(nativeRunner)
 	w.Conns.Set(nativeRunner, w.conn)
@@ -206,8 +219,8 @@ func (w *nativeWorld) seedSession(
 	t *testing.T,
 ) {
 	t.Helper()
-	bound, err := ledger.NewRow(ledger.KindSessionBound, "", "", ledger.SessionBound{
-		Provider: "codex", SessionID: nativeSession, Cause: ledger.CauseAssigned,
+	bound, err := modelledger.NewRow(modelledger.KindSessionBound, "", "", session.Bound{
+		Provider: "codex", SessionID: nativeSession, Cause: runner.CauseAssigned,
 	})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), nativeThread, bound)
@@ -218,22 +231,22 @@ func (w *nativeWorld) seedTurn(
 	t *testing.T,
 ) {
 	t.Helper()
-	started, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{Provider: "codex", SessionID: nativeSession})
+	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{Provider: "codex", SessionID: nativeSession})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), nativeThread, started)
 	require.NoError(t, err)
 }
 
 func (w *nativeWorld) compose() {
-	holds := thread.NewLiveHolds(thread.NewLiveLocks(), thread.NewLiveParks())
+	holds := lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks())
 	handover := process.NewHandover(w.Conns, w.attached, w.Live, w.Exits)
-	records := &preparefix.FakeRecords{Records: map[string]thread.Record{nativeThread: {ID: nativeThread, SpaceID: "s1"}}}
+	records := &preparefix.FakeRecords{Records: map[string]record.Record{nativeThread: {ID: nativeThread, SpaceID: "s1"}}}
 	w.attach = native.NewAttach(
 		w.Conns, w.attached, w.surfaces, w.running, w.Terminal, identityBin{}, w.ledger, records, w.transport, handover,
 		resumefix.FakeSnapshots{},
 	)
 	w.detach = native.NewDetach(
-		w.Live, w.attached, w.surfaces, w.running, thread.NewLivePhases(resumefix.FakeSnapshots{}), w.Terminal, w.transport,
+		w.Live, w.attached, w.surfaces, w.running, progress.NewPhases(resumefix.FakeSnapshots{}), w.Terminal, w.transport,
 		conn.NewApiserveWatch(w.Conns), handover, w.Exits,
 	)
 	w.view = native.NewView(holds, w.Live, w.attached, w.background, handover, w.attach, w.detach)

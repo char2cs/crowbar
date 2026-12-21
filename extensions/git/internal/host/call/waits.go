@@ -3,12 +3,13 @@ package call
 import (
 	"fmt"
 
+	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
+
 	"go.bytecodealliance.org/cm"
 
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
 
 type Waits struct {
@@ -37,7 +38,7 @@ func (c Waits) List(topic string) []string {
 
 func (c Waits) Complete(
 	waitID string,
-	value review.ToolResult,
+	value render.ToolResult,
 ) error {
 	result := c.imports.Complete(waitID, encodeResult(answer.ToolResult{Text: value.Text}))
 	if problem := result.Err(); problem != nil {

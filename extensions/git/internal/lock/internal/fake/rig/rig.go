@@ -4,10 +4,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/adapter"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig/view"
+	keeper "github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 )
 
 const (
@@ -16,59 +19,21 @@ const (
 )
 
 type Rig interface {
-	Host() *fake.Host
-	Service() lock.Service
-	Badges() []decoration.Decoration
-	ActionIDs() []string
-	Rules() []constraint.Constraint
-	Stored() string
-}
-
-type rig struct {
-	host    *fake.Host
-	service lock.Service
+	view.Wiring
+	view.Shown
+	view.Recorded
 }
 
 func New(t Reporter) Rig {
 	t.Helper()
 	host := fake.NewHost(t.TempDir())
-	service := lock.New(lock.Deps{
+	service := lock.New(keeper.Deps{
 		Store:       adapter.NewStorage(host.Storage),
 		Badges:      adapter.NewBadges(host.Decorations),
 		Actions:     adapter.NewActions(host.Decorations),
 		Constraints: adapter.NewConstraints(host.Constraints),
 	})
-	return &rig{host: host, service: service}
-}
-
-func (r *rig) Host() *fake.Host {
-	return r.host
-}
-
-func (r *rig) Service() lock.Service {
-	return r.service
-}
-
-func (r *rig) Badges() []decoration.Decoration {
-	return r.host.Decorations.Get(adapter.FolderTarget(FolderID), adapter.BadgesSurface)
-}
-
-func (r *rig) ActionIDs() (ids []string) {
-	for _, shown := range r.host.Decorations.Get(adapter.FolderTarget(FolderID), adapter.ActionsSurface) {
-		for _, action := range shown.Actions {
-			ids = append(ids, action.ID)
-		}
-	}
-	return ids
-}
-
-func (r *rig) Rules() []constraint.Constraint {
-	return r.host.Constraints.Rules(adapter.FolderTarget(FolderID))
-}
-
-func (r *rig) Stored() string {
-	entry, _, _ := r.host.Storage.Get("locks/" + OwnerKey)
-	return string(entry.Value)
+	return &fakeRig{host: host, service: service}
 }
 
 func Worktree() site.Folder {
@@ -85,4 +50,39 @@ func Protect(service lock.Service) error {
 
 func Unlock(service lock.Service) error {
 	return service.Unlock(Worktree())
+}
+
+const (
+	WorktreeKey   = "repo:/work/app/wt:/work/app-wt"
+	RepoFolderKey = "repo:/work/app"
+	BranchFolder  = "repo:/work/app/branch:feature"
+)
+
+func Invoke(
+	t Reporter,
+	r Rig,
+	id string,
+	call invocation.Call,
+) error {
+	t.Helper()
+	route, found := r.Service().Actions()[id]
+	if !found {
+		t.Fatalf("no route %q", id)
+	}
+	_, err := route(call, "")
+	return err
+}
+
+func ReparentRule() constraint.Constraint {
+	then := "git.reparent"
+	return constraint.Constraint{On: "move", Effect: "run", Then: &then}
+}
+
+func DenyRule() constraint.Constraint {
+	return constraint.Constraint{On: "file-write", Effect: "deny", Reason: "Read-only: this branch is locked"}
+}
+
+func LockBadge() []decoration.Decoration {
+	icon := "lock-fill"
+	return []decoration.Decoration{{Badge: &decoration.Badge{Icon: &icon, Lead: true}}}
 }

@@ -3,7 +3,7 @@ package world
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/listing"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 )
 
 type PatternCase struct {

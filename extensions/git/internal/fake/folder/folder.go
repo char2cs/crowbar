@@ -1,15 +1,10 @@
 package folder
 
 type Folder struct {
-	Spec     FolderSpec
+	Spec     Spec
 	ID       string
 	Rev      uint64
 	Detached bool
-}
-
-type FolderState struct {
-	Phase  string
-	Detail string
 }
 
 const (

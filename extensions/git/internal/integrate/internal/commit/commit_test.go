@@ -5,11 +5,12 @@ import (
 	"reflect"
 	"testing"
 
+	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/commit"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/refuse"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 )
 
 type commitCase struct {
@@ -69,7 +70,7 @@ func requireCommitted(
 	if len(w.Commits()) != 1 {
 		t.Fatalf("commits = %+v, want one", w.Commits())
 	}
-	want := merge.CommitRequest{
+	want := save.CommitRequest{
 		Dir:     "/w/a",
 		Chosen:  []string{"a.txt"},
 		Staged:  []string{"a.txt", "b.txt"},

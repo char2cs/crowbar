@@ -8,6 +8,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/capture"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelshape"
@@ -17,15 +19,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestSlashAdapter_Probe_TheTextSectionAdapterReadsTheMarkedBlock(t *testing.T) {
 	got, err := slashProbe(t, descriptorWith(textSectionSpec()), textSectionReply(t, "- alpha: one"))
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{"alpha"}, labelsOfKind(got, model.CatalogItemKindSkill))
+	assert.Equal(t, []string{"alpha"}, labelsOfKind(got, slash.CatalogItemKindSkill))
 }
 
 func TestSlashAdapter_Probe_TheInventoryAdapterListsTheEnabledRows(t *testing.T) {
@@ -38,7 +38,7 @@ func TestSlashAdapter_Probe_TheInventoryAdapterListsTheEnabledRows(t *testing.T)
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"a:brainstorming", "a:systematic-debugging", "a:writing-plans"},
-		labelsOfKind(got, model.CatalogItemKindSkill))
+		labelsOfKind(got, slash.CatalogItemKindSkill))
 }
 
 func TestSlashAdapter_Probe_AnUnknownAdapterIsMalformed(t *testing.T) {
@@ -55,7 +55,7 @@ func slashProbe(
 	d *descriptor.Descriptor,
 	exec slashprobe.Executor,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	t.Helper()
@@ -96,7 +96,7 @@ func textSectionReply(
 }
 
 func labelsOfKind(
-	cat model.SlashCatalog,
+	cat slash.Catalog,
 	kind string,
 ) (
 	labels []string,
@@ -182,7 +182,7 @@ func slashProbeIn(
 	d *descriptor.Descriptor,
 	exec slashprobe.Executor,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	t.Helper()

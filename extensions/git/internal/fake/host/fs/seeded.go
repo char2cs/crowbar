@@ -3,11 +3,11 @@ package fsfake
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 )
 
 func Seeded() (
-	files fs.Files,
+	files entry.Files,
 	err error,
 ) {
 	files, source, _ := NewFiles()

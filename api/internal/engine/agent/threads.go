@@ -5,7 +5,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
@@ -18,7 +20,7 @@ import (
 type Threads struct {
 	thread  *thread.Thread
 	prompt  *prompt.Prompt
-	records *thread.RecordStore
+	records store.Store
 	request move.Request
 	cancel  move.Cancel
 	stop    halt.StopThread
@@ -47,7 +49,7 @@ func newThreads(
 func (t *Threads) Move(
 	ctx context.Context,
 	id string,
-	move ledger.Move,
+	move modelrunner.Move,
 ) (
 	bool,
 	error,
@@ -223,7 +225,7 @@ func (t *Threads) terminalSession(
 	if !ok {
 		return ""
 	}
-	attached, _ := t.live.attached.TerminalSession(runner.ID)
+	attached, _ := terminalAttached{attached: t.live.attached}.TerminalSession(runner.ID)
 	return cmp.Or(attached, runner.TerminalSession)
 }
 

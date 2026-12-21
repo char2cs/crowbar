@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
+
 	"go.bytecodealliance.org/cm"
 
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
@@ -17,7 +19,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	call "github.com/char2cs/crowbar/extensions/git/internal/host/call"
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
 
 type completeResult = cm.Result[witcalls.Error, struct{}, witcalls.Error]
@@ -44,7 +45,7 @@ func encodeFault(err error) types.Error {
 	return types.ErrorFailed(fault.Message)
 }
 
-func tableOf(source *domaincall.Calls) call.Imports {
+func tableOf(source *domaincall.Fake) call.Imports {
 	return call.Imports{
 		Pending: func(
 			timeoutMs uint64,
@@ -81,7 +82,7 @@ func requireEqual[T any](
 }
 
 func newWaits() (
-	source *domaincall.Calls,
+	source *domaincall.Fake,
 	clock *domainclock.Clock,
 	waits call.Waits,
 ) {
@@ -138,14 +139,14 @@ func TestCompleteSettlesTheWaitOnce(t *testing.T) {
 	source, _, waits := newWaits()
 	waitID, err := waits.Pending(1000, answer.ToolResult{}, "owner-a")
 	requireEqual(t, err, nil)
-	requireEqual(t, waits.Complete(waitID, review.ToolResult{Text: "unresolved comments"}), nil)
+	requireEqual(t, waits.Complete(waitID, render.ToolResult{Text: "unresolved comments"}), nil)
 	requireEqual(t, len(waits.List("owner-a")), 0)
 	requireEqual(t, source.Completions(), []domaincall.Completion{{
 		WaitID: waitID,
 		Result: turn.ToolResult{Text: "unresolved comments", Images: nil},
 	}})
 	var failure problem.Error
-	err = waits.Complete(waitID, review.ToolResult{})
+	err = waits.Complete(waitID, render.ToolResult{})
 	requireEqual(t, errors.As(err, &failure), true)
 	requireEqual(t, failure.Kind, problem.KindNotFound)
 }
@@ -168,7 +169,7 @@ func TestCompletePropagatesFaults(t *testing.T) {
 			waitID, err := waits.Pending(1000, answer.ToolResult{}, "owner-a")
 			requireEqual(t, err, nil)
 			var failure problem.Error
-			err = waits.Complete(waitID, review.ToolResult{})
+			err = waits.Complete(waitID, render.ToolResult{})
 			requireEqual(t, errors.As(err, &failure), true)
 			requireEqual(t, failure.Kind, tc.want)
 		})

@@ -1,8 +1,8 @@
 package transcript
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fact"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
@@ -13,7 +13,7 @@ import (
 
 func Map(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src row.Source,
 	refs payload.Refs,
 ) (
@@ -42,7 +42,7 @@ func Map(
 func mapWith(
 	mapper rowMapper,
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src row.Source,
 	refs payload.Refs,
 ) (

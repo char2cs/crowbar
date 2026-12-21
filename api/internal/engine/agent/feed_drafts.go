@@ -1,7 +1,8 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 )
 
 type feedDrafts struct {
@@ -11,6 +12,6 @@ type feedDrafts struct {
 func (f feedDrafts) Snapshot(
 	threadID string,
 	st ledger.State,
-) []ledger.FeedDelta {
+) []session.FeedDelta {
 	return f.root.ingest.watching.Snapshot(threadID, st)
 }

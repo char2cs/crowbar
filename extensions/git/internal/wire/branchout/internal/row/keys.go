@@ -7,7 +7,7 @@ import (
 
 type keys struct {
 	parse    func(key string) (owner domainowner.Owner, found bool)
-	worktree func(root string, path string) string
+	worktree func(root, path string) string
 }
 
 func OwnerKeys() domainowner.Keys {

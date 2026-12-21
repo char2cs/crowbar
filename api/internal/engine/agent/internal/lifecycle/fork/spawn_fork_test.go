@@ -4,13 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/fork"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -19,7 +20,7 @@ func forkRequest(
 ) fork.SpawnForkRequest {
 	return fork.SpawnForkRequest{
 		RunnerID: "r1", ProviderID: "codex", ThreadID: "t1", SpaceID: "sp", Argv: []string{"codex"},
-		PromptMessage: prompt, ArgvSelection: model.Selection{Model: "argv"}, APISelection: model.Selection{Model: "api"},
+		PromptMessage: prompt, ArgvSelection: selection.Selection{Model: "argv"}, APISelection: selection.Selection{Model: "api"},
 	}
 }
 

@@ -1,7 +1,7 @@
 package branch
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 type Worktrees interface {
@@ -11,7 +11,7 @@ type Worktrees interface {
 		branch string,
 		start string,
 	) (
-		added worktree.Added,
+		added checkout.Added,
 		err error,
 	)
 	Remove(

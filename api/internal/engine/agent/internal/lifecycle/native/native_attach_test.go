@@ -4,10 +4,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
+	"github.com/stretchr/testify/require"
 )
 
 type attachCase struct {
@@ -26,7 +27,7 @@ func TestNativeAttachAttach(t *testing.T) {
 	tests := []attachCase{
 		{name: "forks the native view", turned: true, argv: []string{"codex", "resume"}, wantFork: true},
 		{name: "no api connection", turned: true, argv: []string{"codex"}, disconnect: true},
-		{name: "a turn runs", turned: true, argv: []string{"codex"}, busy: true, wantErr: thread.ErrBusy},
+		{name: "a turn runs", turned: true, argv: []string{"codex"}, busy: true, wantErr: record.ErrBusy},
 		{name: "conversation has not turned", argv: []string{"codex"}},
 		{name: "provider declares no attach", turned: true},
 		{name: "fork fails", turned: true, argv: []string{"codex"}, CreateErr: errors.New("no pty"), wantErr: errors.New("no pty"), wantEnded: true},

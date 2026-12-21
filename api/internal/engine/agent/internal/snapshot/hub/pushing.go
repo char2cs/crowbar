@@ -1,7 +1,8 @@
 package hub
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
 )
 
@@ -12,7 +13,7 @@ type Pushing interface {
 	)
 	Delta(
 		threadID string,
-		delta ledger.FeedDelta,
+		delta session.FeedDelta,
 	)
 	Live(
 		threadID string,

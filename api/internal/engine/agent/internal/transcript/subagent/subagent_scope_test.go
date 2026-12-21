@@ -3,10 +3,11 @@ package subagent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/tooldifffix"
 )
 
@@ -27,7 +28,7 @@ func TestSubagentScope_ASpawningCallNamesTheScopeItSpawnsAndAnyOtherCallTheOneIt
 		t.Run(name, func(
 			t *testing.T,
 		) {
-			call := tooldifffix.StartedTool(t, &model.ToolEvent{
+			call := tooldifffix.StartedTool(t, &tool.Event{
 				ID: "t1", Kind: tc.kind, SpawnsScope: tc.spawns, AddressesScope: tc.addresses,
 			})
 

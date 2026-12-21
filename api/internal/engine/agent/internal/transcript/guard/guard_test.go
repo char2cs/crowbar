@@ -3,11 +3,18 @@ package guard_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/ingestfix"
 )
@@ -19,13 +26,13 @@ func movedOutOf(
 	to string,
 ) {
 	t.Helper()
-	moved, err := ledger.NewRow(ledger.KindMove, "", "", ledger.Move{
+	moved, err := modelledger.NewRow(modelledger.KindMove, "", "", runner.Move{
 		Phase: ledger.MoveDone, RequestID: "m1", To: "ws-b", FromDir: from, ToDir: to,
 	})
 	require.NoError(t, err)
 	_, _, err = f.Ledger.Append(t.Context(), draftfix.TestChat, moved)
 	require.NoError(t, err)
-	f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 }
 
 func TestGuard_ACallWritingIntoTheFolderTheChatLeftIsDeniedWithoutARecord(
@@ -67,7 +74,7 @@ func TestGuard_AChatThatNeverMovedIsNotGuarded(
 ) {
 	f := ingestfix.NewIngestFixture(t)
 	f.Agent.Denies, f.Agent.Denial = true, `{"denied":true}`
-	f.DispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 
 	reply, _, err := f.Dispatch(t, ingestfix.ToolPre("edit", "/anywhere/x", ""))
 
@@ -95,13 +102,13 @@ func TestGuard_AnAskToWriteIntoAFolderTheChatLeftIsRefusedUnasked(
 	f := ingestfix.NewIngestFixture(t)
 	f.Agent.Rendered = []byte(`{"decision":"decline"}`)
 	movedOutOf(t, f, "/old", ingestfix.TestWorktree)
-	f.DispatchOn(t, model.ChannelAPI, model.CanonicalEvent{
-		Kind: model.HookToolPre,
-		Tool: &model.ToolEvent{ID: "c1", Name: "fileChange", Kind: "edit", Target: "/old/notes.txt"},
+	f.DispatchOn(t, model.ChannelAPI, canonical.Event{
+		Kind: canonical.HookToolPre,
+		Tool: &tool.Event{ID: "c1", Name: "fileChange", Kind: "edit", Target: "/old/notes.txt"},
 	})
-	ask := model.CanonicalEvent{
-		Kind:   model.HookPermission,
-		Choice: &model.ChoicePrompt{Kind: "tool_permission", ToolName: "fileChange", ToolTarget: "/old/notes.txt"},
+	ask := canonical.Event{
+		Kind:   canonical.HookPermission,
+		Choice: &choice.Prompt{Kind: "tool_permission", ToolName: "fileChange", ToolTarget: "/old/notes.txt"},
 	}
 
 	reply, held, err := f.Ingest.Dispatch(t.Context(), f.Runner, f.Agent.Bundle(), ask, []byte(`{}`), model.ChannelAPI)

@@ -7,7 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/turn"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
@@ -88,7 +91,7 @@ func (a *assembler) Turns(
 	ctx context.Context,
 	threadID string,
 ) (
-	[]model.LedgerTurn,
+	[]ledger.Turn,
 	error,
 ) {
 	return a.turnSource.Turns(ctx, threadID)
@@ -147,15 +150,15 @@ func (a *assembler) render(
 	return chatlog.RenderTurns(head) + note + chatlog.RenderTurns(recent), nil
 }
 
-func noPin([]model.LedgerTurn) int {
+func noPin([]ledger.Turn) int {
 	return -1
 }
 
 func turnsAfter(
-	turns []model.LedgerTurn,
+	turns []ledger.Turn,
 	cut time.Time,
 ) (
-	since []model.LedgerTurn,
+	since []ledger.Turn,
 ) {
 	for _, t := range turns {
 		if t.At.After(cut) {
@@ -166,9 +169,9 @@ func turnsAfter(
 }
 
 func firstUserAsk(
-	turns []model.LedgerTurn,
+	turns []ledger.Turn,
 ) int {
-	return slices.IndexFunc(turns, func(t model.LedgerTurn) bool {
-		return t.Role == model.TurnRoleUser
+	return slices.IndexFunc(turns, func(t ledger.Turn) bool {
+		return t.Role == turn.RoleUser
 	})
 }

@@ -4,20 +4,23 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+
 	"github.com/char2cs/crowbar/api/internal/domain/activity"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const maxAskInput = 16 << 10
 
 func AskOf(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) (
-	ask ledger.Ask,
+	ask session.Ask,
 	err error,
 ) {
-	ask = ledger.Ask{Event: ev.Kind}
+	ask = session.Ask{Event: ev.Kind}
 	if ev.Interrupt != nil {
 		ask.Detail = ev.Interrupt.Detail
 	}
@@ -41,8 +44,8 @@ func AskOf(
 }
 
 func askChoices(
-	ask *ledger.Ask,
-	choice *model.ChoicePrompt,
+	ask *session.Ask,
+	choice *modelchoice.Prompt,
 ) (
 	err error,
 ) {
@@ -86,7 +89,7 @@ func askInput(
 }
 
 func choiceQuestions(
-	in []model.PromptQuestion,
+	in []modelchoice.Question,
 ) (
 	out []activity.ChoiceQuestion,
 ) {
@@ -101,7 +104,7 @@ func choiceQuestions(
 }
 
 func choiceOptions(
-	in []model.ChoiceOption,
+	in []modelchoice.Option,
 ) (
 	out []activity.ChoiceOption,
 ) {

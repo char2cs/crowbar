@@ -4,12 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelproblem "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestRefusedInStartup(t *testing.T) {
@@ -22,5 +24,5 @@ func TestRefusedInStartup(t *testing.T) {
 	require.ErrorIs(t, err, spawnport.ErrProviderExitedDuringStartup)
 	require.ErrorIs(t, err, spawnport.ErrSpawnSessionRefused)
 	require.NotErrorIs(t, err, spawnport.ErrSpawnPromptUndeliverable)
-	require.Equal(t, model.ProblemSessionLost, problem.Of(err).Code)
+	require.Equal(t, modelproblem.SessionLost, problem.Of(err).Code)
 }

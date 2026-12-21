@@ -6,8 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/chat"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pr"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 )
 
 func TestEventsKeysAreTheRoutedNames(t *testing.T) {

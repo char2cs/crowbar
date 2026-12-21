@@ -1,7 +1,6 @@
 package tool_test
 
 import (
-	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -11,13 +10,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/filescope"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
-
-var errPort = errors.New("port down")
 
 type fakeBranch struct{}
 
@@ -65,7 +62,7 @@ func (f *fakeThreads) Post(
 	owner string,
 	in thread.Posting,
 ) (
-	thread thread.Thread,
+	item thread.Thread,
 	err error,
 ) {
 	f.owner = owner

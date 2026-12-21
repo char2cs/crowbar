@@ -4,8 +4,9 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
@@ -18,11 +19,11 @@ type ConnlossHandler interface {
 }
 
 type connlossHandler struct {
-	conns *live.RunnerConns
+	conns live.RunnerConns
 }
 
 func NewConnlossHandler(
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 ) ConnlossHandler {
 	return &connlossHandler{conns: conns}
 }

@@ -1,11 +1,11 @@
 package review
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/record"
 )
 
 const (
@@ -14,7 +14,7 @@ const (
 )
 
 type Service struct {
-	records record.Records
+	records record.Store
 	events  port.Events
 	calls   port.Calls
 	avatars port.Avatars
@@ -24,7 +24,7 @@ type Service struct {
 
 func New(deps port.Deps) *Service {
 	return &Service{
-		records: record.Records{Reader: deps.Reader, Writer: deps.Writer},
+		records: record.Store{Reader: deps.Reader, Writer: deps.Writer},
 		events:  deps.Events,
 		calls:   deps.Calls,
 		avatars: deps.Avatars,

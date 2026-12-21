@@ -4,13 +4,14 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/filescope"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 const (
 	maxScopeRangesPerFile = 6
 	maxScopeRanges        = 300
+	sidesPerFile          = 2
 	scopeRangesLegend     = "Changed line ranges follow each file, indented: right is this branch, " +
 		"left the base revision, both ends inclusive. post_review_comment needs its whole anchor " +
 		"inside ONE range, on the side it names.\n"
@@ -25,7 +26,7 @@ const (
 		"ranges past the last one are unknown)"
 )
 
-func RenderScope(
+func Scope(
 	base string,
 	files []filescope.ScopeFile,
 	outline []filescope.FileOutline,
@@ -65,7 +66,7 @@ func rangeLine(
 ) {
 	right, rightHidden := cappedRanges(file, thread.SideRight, allowance)
 	left, leftHidden := cappedRanges(file, thread.SideLeft, allowance-len(right))
-	groups := make([]string, 0, 2)
+	groups := make([]string, 0, sidesPerFile)
 	for _, group := range []string{
 		sideGroup(thread.SideRight, right, rightHidden),
 		sideGroup(thread.SideLeft, left, leftHidden),

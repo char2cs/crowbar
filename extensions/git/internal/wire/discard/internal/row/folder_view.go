@@ -4,22 +4,24 @@ import (
 	"fmt"
 	"path/filepath"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/refusal"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/guard"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
-type FolderView struct {
+type folderView struct {
 	Index  Folders
-	Locks  wirefolder.Locks
+	Locks  guard.Locks
 	Lister Lister
 	Logger port.Logger
 }
 
-func (f FolderView) List(space string) (
+func (f folderView) List(space string) (
 	listed []tree.Folder,
 	err error,
 ) {
@@ -27,7 +29,7 @@ func (f FolderView) List(space string) (
 	if err != nil {
 		return nil, err
 	}
-	branches := map[string][]worktree.Entry{}
+	branches := map[string][]checkout.Entry{}
 	for _, entry := range stored {
 		view, err := f.viewOf(entry.Spec, branches)
 		if err != nil {
@@ -38,7 +40,7 @@ func (f FolderView) List(space string) (
 	return listed, nil
 }
 
-func (f FolderView) Reparent(
+func (f folderView) Reparent(
 	space string,
 	key string,
 	parent string,
@@ -64,33 +66,33 @@ func parentOf(parent string) *string {
 	return &parent
 }
 
-func (f FolderView) Remove(
+func (f folderView) Remove(
 	space string,
 	key string,
 ) error {
 	return f.Index.Remove(space, key)
 }
 
-func (f FolderView) viewOf(
-	spec domainfolder.Spec,
-	branches map[string][]worktree.Entry,
+func (f folderView) viewOf(
+	item spec.Spec,
+	branches map[string][]checkout.Entry,
 ) (
 	view tree.Folder,
 	err error,
 ) {
 	view = tree.Folder{
-		Key:   spec.Key,
-		Label: spec.Style.Label,
+		Key:   item.Key,
+		Label: item.Style.Label,
 		Kind:  tree.KindUser,
-		Busy:  spec.State.Phase == domainfolder.PhaseBusy,
+		Busy:  item.State.Phase == spec.PhaseBusy,
 	}
-	if spec.Parent != nil {
-		view.Parent = *spec.Parent
+	if item.Parent != nil {
+		view.Parent = *item.Parent
 	}
-	if spec.Path != nil {
-		view.Path = *spec.Path
+	if item.Path != nil {
+		view.Path = *item.Path
 	}
-	owner, found := domainowner.ParseKey(spec.Key)
+	owner, found := domainowner.ParseKey(item.Key)
 	if !found {
 		return view, nil
 	}
@@ -102,13 +104,13 @@ func (f FolderView) viewOf(
 	if owner.Kind == domainowner.KindWorktree {
 		view.Branch = f.branchAt(owner, branches)
 	}
-	view.Locked, err = f.Locks.Locked(spec.Key)
+	view.Locked, err = f.Locks.Locked(item.Key)
 	return view, err
 }
 
-func (f FolderView) branchAt(
+func (f folderView) branchAt(
 	owner domainowner.Owner,
-	cache map[string][]worktree.Entry,
+	cache map[string][]checkout.Entry,
 ) string {
 	entries, cached := cache[owner.Root]
 	if !cached {
@@ -125,4 +127,18 @@ func (f FolderView) branchAt(
 		}
 	}
 	return ""
+}
+
+func New(
+	index Folders,
+	checker Checker,
+	lister Lister,
+	logger port.Logger,
+) tree.Folders {
+	return folderView{
+		Index:  index,
+		Locks:  refusal.NewLocks(checker),
+		Lister: lister,
+		Logger: logger,
+	}
 }

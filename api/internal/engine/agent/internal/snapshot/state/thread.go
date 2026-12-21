@@ -1,15 +1,16 @@
 package state
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/terminal"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 )
 
 type Thread struct {
-	Record  thread.Record
-	Live    *thread.AliasModelRunner
-	Phase   thread.LivePhase
+	Record  record.Record
+	Live    *model.Runner
+	Phase   model.Phase
 	Version int64
 
 	TerminalWait      terminal.Wait
@@ -18,7 +19,7 @@ type Thread struct {
 }
 
 func (t Thread) Conversation() (
-	ledger.Conversation,
+	session.Conversation,
 	bool,
 ) {
 	provider := t.Record.ProviderID

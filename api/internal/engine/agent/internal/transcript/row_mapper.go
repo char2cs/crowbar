@@ -2,7 +2,9 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fact"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
@@ -13,12 +15,12 @@ import (
 )
 
 type rowMapper func(
-	ledger.State,
-	model.CanonicalEvent,
+	modelledger.State,
+	canonical.Event,
 	row.Source,
 	payload.Refs,
 ) (
-	[]ledger.Row,
+	[]modelledger.Row,
 	row.Effects,
 	error,
 )
@@ -52,14 +54,14 @@ func textMappers(
 	bool,
 ) {
 	switch kind {
-	case model.HookMessageDelta, model.HookMessageComplete, model.HookReasoningDelta,
-		model.HookToolOutputDelta, model.HookDiffUpdate:
+	case canonical.HookMessageDelta, canonical.HookMessageComplete, canonical.HookReasoningDelta,
+		canonical.HookToolOutputDelta, canonical.HookDiffUpdate:
 		return withoutRefs(fact.MapText), true
-	case model.HookNotification:
+	case canonical.HookNotification:
 		return mapSaid(ledger.MarkerNotification), true
-	case model.HookWarning:
-		return mapSaid(ledger.MarkerWarning), true
-	case model.HookCompactPre, model.HookCompactPost:
+	case canonical.HookWarning:
+		return mapSaid(session.MarkerWarning), true
+	case canonical.HookCompactPre, canonical.HookCompactPost:
 		return rowsOnly(stop.MapCompaction), true
 	}
 	return nil, false
@@ -72,17 +74,17 @@ func turnMappers(
 	bool,
 ) {
 	switch kind {
-	case model.HookUserPrompt:
+	case canonical.HookUserPrompt:
 		return turn.MapPromptEvent, true
-	case model.HookTurnStop:
+	case canonical.HookTurnStop:
 		return withoutRefs(stop.MapStop), true
-	case model.HookTurnFailed:
+	case canonical.HookTurnFailed:
 		return withoutRefs(stop.MapFailure), true
-	case model.HookIdle:
+	case canonical.HookIdle:
 		return mapIdleEvent, true
-	case model.HookSubagentResult:
+	case canonical.HookSubagentResult:
 		return rowsOnly(subagent.MapHandBack), true
-	case model.HookSubagentPre, model.HookSubagentPost:
+	case canonical.HookSubagentPre, canonical.HookSubagentPost:
 		return rowsOnly(subagent.MapSubagent), true
 	}
 	return nil, false
@@ -95,15 +97,15 @@ func callMappers(
 	bool,
 ) {
 	switch kind {
-	case model.HookToolPre, model.HookToolPost, model.HookToolFail:
+	case canonical.HookToolPre, canonical.HookToolPost, canonical.HookToolFail:
 		return mapToolCall, true
-	case model.HookTerminalInput:
+	case canonical.HookTerminalInput:
 		return shell.MapTerminalInput, true
-	case model.HookPermission, model.HookElicitation:
+	case canonical.HookPermission, canonical.HookElicitation:
 		return scoped(fact.MapAsk), true
-	case model.HookPlanUpdate:
+	case canonical.HookPlanUpdate:
 		return scopedRows(fact.MapPlan), true
-	case model.HookPlanStep:
+	case canonical.HookPlanStep:
 		return scopedRows(fact.MapPlanStep), true
 	}
 	return nil, false

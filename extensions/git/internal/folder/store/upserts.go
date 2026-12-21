@@ -10,7 +10,7 @@ type Upserts interface {
 		spec record.Spec,
 		rev uint64,
 	) (
-		stored Stored,
+		stored Entry,
 		err error,
 	)
 }

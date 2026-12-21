@@ -7,6 +7,10 @@ import (
 	"testing"
 	"time"
 
+	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
+	record "github.com/char2cs/crowbar/extensions/git/internal/review/record"
+	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
@@ -24,12 +28,12 @@ type storeView struct {
 }
 
 func (s storeView) Get(key string) (
-	entry review.Entry,
+	entry record.Entry,
 	found bool,
 	err error,
 ) {
 	stored, found, err := s.storage.Get(key)
-	return review.Entry{Value: stored.Value, Revision: stored.Revision}, found, err
+	return record.Entry{Value: stored.Value, Revision: stored.Revision}, found, err
 }
 
 func (s storeView) List(prefix string) (
@@ -56,7 +60,7 @@ func (s storeView) Delete(
 }
 
 type waitView struct {
-	calls *call.Calls
+	calls *call.Fake
 }
 
 func (w waitView) List(topic string) []string {
@@ -65,7 +69,7 @@ func (w waitView) List(topic string) []string {
 
 func (w waitView) Complete(
 	waitID string,
-	value review.ToolResult,
+	value render.ToolResult,
 ) error {
 	return w.calls.Complete(waitID, turn.ToolResult{Text: value.Text})
 }
@@ -91,6 +95,8 @@ func (n *sequenceNames) Short() string {
 	return "a" + strconv.Itoa(n.drawn) + "a" + "a"
 }
 
+const reviewOwner = "o1"
+
 type rig struct {
 	host    *fake.Host
 	service *review.Service
@@ -113,15 +119,14 @@ func newRig(t *testing.T) *rig {
 
 func (r *rig) post(
 	t *testing.T,
-	owner string,
 	body string,
-) review.Thread {
+) discussion.Thread {
 	t.Helper()
-	thread, err := r.service.Post(owner, review.PostInput{
-		Comment:    review.Comment{Author: "ada", Body: body},
+	thread, err := r.service.Post(reviewOwner, discussion.PostInput{
+		Comment:    discussion.Comment{Author: "ada", Body: body},
 		FilePath:   "a.go",
 		LineNumber: 3,
-		Side:       review.SideRight,
+		Side:       discussion.SideRight,
 	})
 	if err != nil {
 		t.Fatalf("post: %v", err)
@@ -143,8 +148,8 @@ func (tc postCase) run(t *testing.T) {
 
 func TestPostMintsIDsAndStampsTimeFromThePorts(t *testing.T) {
 	r := newRig(t)
-	first := r.post(t, "o1", "one")
-	second := r.post(t, "o1", "two")
+	first := r.post(t, "one")
+	second := r.post(t, "two")
 	cases := []postCase{
 		{"first id", first.ID, "a1aaa2aaa3aaa4aa"},
 		{"second id", second.ID, "a9aaa10aaa11aaa12aa"},
@@ -158,7 +163,7 @@ func TestPostMintsIDsAndStampsTimeFromThePorts(t *testing.T) {
 
 func TestPostPersistsThroughTheStoreAndAnnouncesThroughEvents(t *testing.T) {
 	r := newRig(t)
-	thread := r.post(t, "o1", "one")
+	thread := r.post(t, "one")
 	if _, found, err := r.host.Storage.Get("review/o1/" + thread.ID); err != nil || !found {
 		t.Fatalf("stored thread: found=%v err=%v", found, err)
 	}
@@ -171,7 +176,7 @@ func TestPostPersistsThroughTheStoreAndAnnouncesThroughEvents(t *testing.T) {
 func TestPostWakesWaitsThroughCalls(t *testing.T) {
 	r := newRig(t)
 	wait := r.host.Calls.Pending(50000, turn.ToolResult{Text: "timeout"}, "o1")
-	r.post(t, "o1", "needs an answer")
+	r.post(t, "needs an answer")
 	completions := r.host.Calls.Completions()
 	if len(completions) != 1 || completions[0].WaitID != wait {
 		t.Fatalf("completions = %+v, want one for %s", completions, wait)

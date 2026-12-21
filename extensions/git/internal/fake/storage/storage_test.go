@@ -15,7 +15,7 @@ func revision(value uint64) *uint64 {
 
 func seededStorage(
 	t *testing.T,
-	faults *fault.Faults,
+	faults *fault.Fake,
 ) *storage.Storage {
 	t.Helper()
 	storage := storage.NewStorage(faults)
@@ -115,7 +115,7 @@ func TestStorageDelete(t *testing.T) {
 
 type batchCase struct {
 	name         string
-	ops          []storage.StorageOp
+	ops          []storage.Op
 	wantConflict uint64
 	wantKeys     []string
 }
@@ -136,12 +136,12 @@ func TestStorageBatch(t *testing.T) {
 	cases := []batchCase{
 		{
 			name:     "all operations apply together",
-			ops:      []storage.StorageOp{storage.SetOp("b", []byte("2"), nil), storage.DeleteOp("k", nil)},
+			ops:      []storage.Op{storage.SetOp("b", []byte("2"), nil), storage.DeleteOp("k", nil)},
 			wantKeys: []string{"b"},
 		},
 		{
 			name:         "one conflicting operation applies nothing",
-			ops:          []storage.StorageOp{storage.SetOp("b", []byte("2"), nil), storage.SetOp("k", []byte("x"), revision(9))},
+			ops:          []storage.Op{storage.SetOp("b", []byte("2"), nil), storage.SetOp("k", []byte("x"), revision(9))},
 			wantConflict: 1,
 			wantKeys:     []string{"k"},
 		},

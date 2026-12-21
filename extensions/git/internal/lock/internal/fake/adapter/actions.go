@@ -2,16 +2,16 @@ package adapter
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/action"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 )
 
 const ActionsSurface = "row.actions"
 
 type actions struct {
-	decorations *decoration.Decorations
+	decorations *decoration.Fake
 }
 
-func NewActions(host *decoration.Decorations) action.Actions {
+func NewActions(host *decoration.Fake) action.Store {
 	return actions{decorations: host}
 }
 

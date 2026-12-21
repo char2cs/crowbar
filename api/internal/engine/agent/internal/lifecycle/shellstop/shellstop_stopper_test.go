@@ -5,22 +5,25 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/capabilityfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/compactfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/haltfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shellstop"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 func shellRow(
 	t *testing.T,
-	body ledger.ShellBody,
+	body session.ShellBody,
 ) ledger.Row {
 	t.Helper()
 	row, err := ledger.NewRow(ledger.KindShell, "T1", "", body)
@@ -67,9 +70,9 @@ func (c shellstopStopperCase) run(
 }
 
 func TestShellstopStopperStop(t *testing.T) {
-	start := shellRow(t, ledger.ShellBody{Phase: "start", ShellID: "sh-1"})
-	stopping := shellRow(t, ledger.ShellBody{Phase: ledger.ShellStopping, ShellID: "sh-1"})
-	ended := shellRow(t, ledger.ShellBody{Phase: "end", ShellID: "sh-1", Status: "finished"})
+	start := shellRow(t, session.ShellBody{Phase: "start", ShellID: "sh-1"})
+	stopping := shellRow(t, session.ShellBody{Phase: session.ShellStopping, ShellID: "sh-1"})
+	ended := shellRow(t, session.ShellBody{Phase: "end", ShellID: "sh-1", Status: "finished"})
 	tests := []shellstopStopperCase{
 		{name: "unknown shell", wantErr: "not a running shell"},
 		{name: "finished shell", Rows: []ledger.Row{start, ended}, wantErr: "not a running shell"},
@@ -87,7 +90,7 @@ func TestShellstopStopperStop(t *testing.T) {
 func TestShellstopStopperStopRequestIDIsStablePerShell(t *testing.T) {
 	ids := map[string]struct{}{}
 	for range 2 {
-		store := haltfix.StoreWith(t, []ledger.Row{shellRow(t, ledger.ShellBody{Phase: "start", ShellID: "sh-1"})})
+		store := haltfix.StoreWith(t, []ledger.Row{shellRow(t, session.ShellBody{Phase: "start", ShellID: "sh-1"})})
 		prompts := &compactfix.FakePrompts{}
 		require.NoError(t, newShellstopStopper(t, store, prompts).Stop(context.Background(), "t1", "sh-1"))
 		ids[prompts.RequestID[0]] = struct{}{}

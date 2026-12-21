@@ -5,27 +5,90 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/branch"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
+type recordedLog struct{}
+
+func (recordedLog) Warn(string) {}
+
+func newTree(t *testing.T) (
+	repo *fake.Repo,
+	tree work.Tree,
+) {
+	t.Helper()
+	repo = fake.NewRepo(t)
+	runner := worktreeRunner{git: gitRunner{runner: repo.Process()}}
+	return repo, branch.New(worktree.New(runner, recordedLog{}, func() []string { return []string{filepath.Dir(t.TempDir())} }))
+}
+
+func requireEqual(
+	t *testing.T,
+	got any,
+	want any,
+) {
+	t.Helper()
+	if got != want {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+type gitRunner struct {
+	runner *process.Exec
+}
+
+func (g gitRunner) Run(
+	dir string,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	child, err := g.runner.Run(process.Command{Template: "git", Args: args, Cwd: dir})
+	if err != nil {
+		return cli.Result{}, err
+	}
+	stdout, stderr := child.Output()
+	exit, err := child.Wait()
+	return cli.Result{Stdout: string(stdout), Stderr: string(stderr), ExitCode: int(exit)}, err
+}
+
+type worktreeRunner struct {
+	git gitRunner
+}
+
+func (r worktreeRunner) Run(req port.Request) (
+	result port.Result,
+	err error,
+) {
+	out, err := r.git.Run(req.Cwd, req.Args...)
+	return port.Result{Stdout: out.Stdout, Stderr: out.Stderr, ExitCode: out.ExitCode}, err
+}
+
 func TestWorktreeViewAddBranchReturnsTheStartCommit(t *testing.T) {
-	r := rig.New(t)
-	path := filepath.Join(r.T.TempDir(), "feat")
-	sha, err := r.Deps().Worktrees.AddBranch(r.Repo.Dir(), path, "feat", "HEAD")
+	repo, tree := newTree(t)
+	path := filepath.Join(t.TempDir(), "feat")
+	sha, err := tree.AddBranch(repo.Dir(), path, "feat", "HEAD")
 	if err != nil {
 		t.Fatalf("AddBranch: %v", err)
 	}
-	rig.RequireEqual(t, sha, r.Repo.Git("rev-parse", "HEAD"))
-	rig.RequireEqual(t, r.Repo.Git("-C", path, "symbolic-ref", "--short", "HEAD"), "feat")
-	if _, err = r.Deps().Worktrees.AddBranch(r.Repo.Dir(), filepath.Join(path, "other"), "feat", "HEAD"); err == nil {
+	requireEqual(t, sha, repo.Git("rev-parse", "HEAD"))
+	requireEqual(t, repo.Git("-C", path, "symbolic-ref", "--short", "HEAD"), "feat")
+	if _, err = tree.AddBranch(repo.Dir(), filepath.Join(path, "other"), "feat", "HEAD"); err == nil {
 		t.Fatal("AddBranch of an existing branch succeeded")
 	}
 }
 
 func TestWorktreeViewRemoveDropsTheCheckout(t *testing.T) {
-	r := rig.New(t)
-	path := filepath.Join(filepath.Dir(r.T.TempDir()), "gone")
-	r.Repo.Git("worktree", "add", path, "-b", "gone")
-	r.Deps().Worktrees.Remove(r.Repo.Dir(), path)
-	rig.RequireEqual(t, strings.Contains(r.Repo.Git("worktree", "list"), path), false)
+	repo, tree := newTree(t)
+	path := filepath.Join(filepath.Dir(t.TempDir()), "gone")
+	repo.Git("worktree", "add", path, "-b", "gone")
+	tree.Remove(repo.Dir(), path)
+	requireEqual(t, strings.Contains(repo.Git("worktree", "list"), path), false)
 }

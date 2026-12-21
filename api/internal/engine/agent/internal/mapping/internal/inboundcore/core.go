@@ -4,6 +4,10 @@ import (
 	"errors"
 	"fmt"
 
+	modelcanonical "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/choicemap"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/hookdoc"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcheck"
@@ -12,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/toolmap"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 var (
@@ -38,16 +41,16 @@ func (i Core) Parse(
 	raw []byte,
 	channel descriptor.Channel,
 ) (
-	event model.CanonicalEvent,
+	event modelcanonical.Event,
 	err error,
 ) {
 	decoded, err := decodeHook(i.descriptor, raw, channel)
 	if err != nil {
-		return model.CanonicalEvent{}, err
+		return modelcanonical.Event{}, err
 	}
 	fields, err := i.admit(canonical, channel, decoded)
 	if err != nil {
-		return model.CanonicalEvent{}, err
+		return modelcanonical.Event{}, err
 	}
 	event = buildEvent(i.descriptor, canonical, fields, decoded)
 	if canonical == descriptor.HookUserPrompt {
@@ -109,7 +112,7 @@ func buildEvent(
 	canonical string,
 	fields descriptor.FieldMap,
 	decoded map[string]any,
-) (event model.CanonicalEvent) {
+) (event modelcanonical.Event) {
 	tool := toolmap.Specs{
 		Status:     d.EventStatusMap(canonical),
 		Kinds:      d.EventKindMap(canonical),
@@ -126,7 +129,7 @@ func buildEvent(
 		decoded,
 	)
 	event.Tasks = hookdoc.BuildTaskReport(d.EventRunningTasks(canonical), decoded)
-	if event.Choice == nil || event.Choice.Kind != model.ChoiceToolPermission {
+	if event.Choice == nil || event.Choice.Kind != choice.KindToolPermission {
 		return event
 	}
 	suggestions := mapvalue.EventSuggestions(d, canonical, decoded)

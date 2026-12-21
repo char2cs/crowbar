@@ -5,6 +5,6 @@ import (
 )
 
 type Member struct {
-	store.Stored
+	store.Entry
 	Owner Owner
 }

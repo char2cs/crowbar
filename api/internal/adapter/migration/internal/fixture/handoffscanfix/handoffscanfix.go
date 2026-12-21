@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
+	"github.com/stretchr/testify/require"
 )
 
 func MoveRow(

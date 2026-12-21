@@ -5,9 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/anchor"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 const (
@@ -16,7 +15,7 @@ const (
 	postedText    = "Posted review comment %s on %s:%d-%d (%s side)."
 )
 
-func (s *Poster) Handle(
+func (s *Post) Handle(
 	call invocation.Call,
 	raw string,
 ) (
@@ -36,7 +35,7 @@ func (s *Poster) Handle(
 	if err != nil {
 		return answer.ToolOutcome{}, fmt.Errorf(outlineFailed, err)
 	}
-	if err = anchor.ValidateAnchor(scope.Outline, in.FilePath, in.StartLine, in.EndLine, side); err != nil {
+	if err = invoke.ValidateAnchor(scope.Outline, in.FilePath, in.StartLine, in.EndLine, side); err != nil {
 		return answer.ToolOutcome{}, err
 	}
 	stored, err := s.deps.Writer.Post(owner, thread.Posting{
@@ -56,14 +55,14 @@ func checkPost(in postArgs) (
 	side thread.Side,
 	err error,
 ) {
-	side, err = anchor.ParseSide(in.Side)
+	side, err = invoke.ParseSide(in.Side)
 	if err != nil {
 		return "", err
 	}
-	if err = anchor.CheckRange(in.StartLine, in.EndLine); err != nil {
+	if err = invoke.CheckRange(in.StartLine, in.EndLine); err != nil {
 		return "", err
 	}
-	if err = anchor.CheckBody(invoke.NamePost, in.Body); err != nil {
+	if err = invoke.CheckBody(invoke.NamePost, in.Body); err != nil {
 		return "", err
 	}
 	return side, nil

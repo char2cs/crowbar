@@ -9,6 +9,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/capture"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelshape"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/probecmd"
@@ -19,7 +21,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const claudePluginList = `[
@@ -189,7 +190,7 @@ func slashProbe(
 	d *descriptor.Descriptor,
 	exec slashprobe.Executor,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	t.Helper()
@@ -202,7 +203,7 @@ func slashProbeIn(
 	d *descriptor.Descriptor,
 	exec slashprobe.Executor,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	t.Helper()
@@ -233,7 +234,7 @@ func textSectionReply(
 }
 
 func labelsOfKind(
-	cat model.SlashCatalog,
+	cat slash.Catalog,
 	kind string,
 ) (
 	labels []string,
@@ -333,7 +334,7 @@ func TestSlashProber_Probe_AFailedListKeepsTheBuiltinsWithAWarning(t *testing.T)
 	got, err := slashProbe(t, descriptorWith(spec), &scriptedExecutor{})
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{"/compact"}, labelsOfKind(got, model.CatalogItemKindBuiltin))
+	assert.Equal(t, []string{"/compact"}, labelsOfKind(got, slash.CatalogItemKindBuiltin))
 	assert.Contains(t, strings.Join(got.Warnings, "|"), "Plugin skills could not be listed")
 }
 
@@ -351,7 +352,7 @@ func TestSlashProber_Probe_ListsOnlyEnabledClaudePluginSkills(t *testing.T) {
 		"superpowers:brainstorming",
 		"superpowers:systematic-debugging",
 		"superpowers:writing-plans",
-	}, labelsOfKind(got, model.CatalogItemKindSkill))
+	}, labelsOfKind(got, slash.CatalogItemKindSkill))
 	assert.Equal(t, "claude", got.ProviderID)
 	assert.Equal(t, string(descriptor.CatalogCompletenessPluginOnly), got.Completeness)
 	assert.NotEmpty(t, got.Warnings, "a plugin-only inventory must say so")
@@ -366,7 +367,7 @@ func TestSlashProber_Probe_ReadsModelVisibleSkillsFromTheCodexPromptText(t *test
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"imagegen", "plugin-management:plugin-management"},
-		labelsOfKind(got, model.CatalogItemKindSkill))
+		labelsOfKind(got, slash.CatalogItemKindSkill))
 	for _, item := range got.Items {
 		assert.NotContains(t, item.Description, "/Users/",
 			"a filesystem location must never reach a published catalogue")

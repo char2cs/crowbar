@@ -95,7 +95,7 @@ func (f netFetcher) Fetch(req avatar.FetchRequest) (
 	resp avatar.FetchResponse,
 	err error,
 ) {
-	response, err := f.network.Fetch(net.NetRequest{Method: "GET", URL: req.URL})
+	response, err := f.network.Fetch(net.Request{Method: "GET", URL: req.URL})
 	if err != nil {
 		return avatar.FetchResponse{}, err
 	}
@@ -134,7 +134,7 @@ func (r *rig) image(
 	url string,
 	body string,
 ) {
-	r.network.Respond("GET", url, net.NetResponse{Status: 200, Body: []byte(body)})
+	r.network.Respond("GET", url, net.Response{Status: 200, Body: []byte(body)})
 }
 
 func TestProtectedBranchesView(t *testing.T) {

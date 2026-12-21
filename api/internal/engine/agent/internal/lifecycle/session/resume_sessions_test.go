@@ -6,15 +6,19 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type fakeAnnouncer struct {
@@ -74,7 +78,7 @@ type sessionHarness struct {
 	settler   *fakeSettler
 	retirer   *sessionfix.FakeRetirer
 	ender     *sessionfix.FakeEnder
-	Live      *live.RunnerLive
+	Live      live.RunnerLive
 	sessions  session.ResumeSessions
 }
 
@@ -91,7 +95,7 @@ func newSessionHarness(
 	}
 	h.announcer.Rows = markerRows(t, kind)
 	h.sessions = session.NewResumeSessions(
-		h.announcer, h.settler, h.retirer, h.ender, sessionfix.FailingAgents{}, h.Live, thread.LiveSnapshots(resumefix.FakeSnapshots{}),
+		h.announcer, h.settler, h.retirer, h.ender, sessionfix.FailingAgents{}, h.Live, progress.Snapshots(resumefix.FakeSnapshots{}),
 	)
 	return h
 }
@@ -101,14 +105,14 @@ func markerRows(
 	kind string,
 ) []ledger.Row {
 	t.Helper()
-	row, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: kind})
+	row, err := ledger.NewRow(ledger.KindMarker, "", "", modelsession.Marker{Kind: kind})
 	require.NoError(t, err)
 	return []ledger.Row{row}
 }
 
 func TestResumeSessionsHandleSessionStart(t *testing.T) {
 	runner := model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}
-	event := model.CanonicalEvent{SessionID: "s1", Model: "gpt", Effort: "high"}
+	event := canonical.Event{SessionID: "s1", Model: "gpt", Effort: "high"}
 	tests := []struct {
 		name        string
 		marker      string
@@ -117,13 +121,13 @@ func TestResumeSessionsHandleSessionStart(t *testing.T) {
 		wantEnded   []string
 		wantModel   string
 	}{
-		{name: "same session just reports the launch", marker: ledger.MarkerWarning, wantModel: "gpt"},
+		{name: "same session just reports the launch", marker: modelsession.MarkerWarning, wantModel: "gpt"},
 		{
-			name: "a changed session leaves the runner", marker: ledger.MarkerSessionChanged,
+			name: "a changed session leaves the runner", marker: modelsession.MarkerSessionChanged,
 			wantSettled: 1, wantRetired: []string{"t1/r1"}, wantModel: "gpt",
 		},
 		{
-			name: "a conflicting session ends the runner", marker: ledger.MarkerSessionConflict,
+			name: "a conflicting session ends the runner", marker: modelsession.MarkerSessionConflict,
 			wantEnded: []string{"r1/" + model.AgentExitDisplaced},
 		},
 	}
@@ -141,22 +145,22 @@ func TestResumeSessionsHandleSessionStart(t *testing.T) {
 }
 
 func TestResumeSessionsHandleSessionStartIgnoresEmptySession(t *testing.T) {
-	h := newSessionHarness(t, ledger.MarkerSessionChanged)
-	require.NoError(t, h.sessions.HandleSessionStart(context.Background(), model.Runner{ID: "r1"}, model.CanonicalEvent{}))
+	h := newSessionHarness(t, modelsession.MarkerSessionChanged)
+	require.NoError(t, h.sessions.HandleSessionStart(context.Background(), model.Runner{ID: "r1"}, canonical.Event{}))
 	require.Empty(t, h.announcer.Calls)
 }
 
 func TestResumeSessionsHandleSessionStartClearedAndFailure(t *testing.T) {
-	h := newSessionHarness(t, ledger.MarkerWarning)
+	h := newSessionHarness(t, modelsession.MarkerWarning)
 	runner := model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}
-	require.NoError(t, h.sessions.HandleSessionStart(context.Background(), runner, model.CanonicalEvent{SessionID: "s2", Reason: "cleared"}))
+	require.NoError(t, h.sessions.HandleSessionStart(context.Background(), runner, canonical.Event{SessionID: "s2", Reason: "cleared"}))
 	require.Equal(t, []string{"t1/s2"}, h.announcer.cleared)
 	h.announcer.Err = errors.New("x")
-	require.Error(t, h.sessions.HandleSessionStart(context.Background(), runner, model.CanonicalEvent{SessionID: "s3"}))
+	require.Error(t, h.sessions.HandleSessionStart(context.Background(), runner, canonical.Event{SessionID: "s3"}))
 }
 
 func TestResumeSessionsOrigin(t *testing.T) {
-	h := newSessionHarness(t, ledger.MarkerWarning)
+	h := newSessionHarness(t, modelsession.MarkerWarning)
 	bind := h.sessions.Origin("t1", "codex", "rl")()
 	bind("")
 	bind("s9")

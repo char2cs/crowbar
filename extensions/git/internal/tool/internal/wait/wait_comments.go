@@ -6,9 +6,9 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/render"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 const (
@@ -20,7 +20,7 @@ const (
 	waitTimedOut       = "No new review comments arrived. Call wait_for_review_comments again to keep watching."
 )
 
-func (s *Waiter) Handle(
+func (s *Wait) Handle(
 	call invocation.Call,
 	raw string,
 ) (
@@ -37,7 +37,7 @@ func (s *Waiter) Handle(
 		return answer.ToolOutcome{}, fmt.Errorf(waitFailed, err)
 	}
 	if waiting := needingAttention(threads); len(waiting) > 0 {
-		return invoke.Done(render.RenderPending(waiting)), nil
+		return invoke.Done(render.Pending(waiting)), nil
 	}
 	waitID, err := s.deps.Pending.Pending(
 		waitMillis(in.TimeoutSeconds),
@@ -51,8 +51,8 @@ func (s *Waiter) Handle(
 }
 
 func needingAttention(threads []thread.Thread) []thread.Thread {
-	return slices.DeleteFunc(slices.Clone(threads), func(thread thread.Thread) bool {
-		return !thread.NeedsAttention()
+	return slices.DeleteFunc(slices.Clone(threads), func(item thread.Thread) bool {
+		return !item.NeedsAttention()
 	})
 }
 

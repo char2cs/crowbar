@@ -3,11 +3,12 @@ package permission_test
 import (
 	"testing"
 
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -35,36 +36,36 @@ func TestSelectionResolverResolve(t *testing.T) {
 		name      string
 		D         *spawn.AliasDescriptor
 		catalog   fakeSelectionCatalog
-		selection model.Selection
-		want      model.Selection
+		selection modelselection.Selection
+		want      modelselection.Selection
 	}{
 		{
 			name:      "known model and effort kept, level resolved",
 			D:         &spawn.AliasDescriptor{PermissionLevels: levels},
 			catalog:   fakeSelectionCatalog{models: []string{"m1"}, efforts: map[string][]string{"m1": {"high"}}},
-			selection: model.Selection{Model: "m1", Effort: "high", PermissionLevel: "guarded"},
-			want:      model.Selection{Model: "m1", Effort: "high", PermissionLevel: "trusted"},
+			selection: modelselection.Selection{Model: "m1", Effort: "high", PermissionLevel: "guarded"},
+			want:      modelselection.Selection{Model: "m1", Effort: "high", PermissionLevel: "trusted"},
 		},
 		{
 			name:      "unknown model and effort dropped",
 			D:         &spawn.AliasDescriptor{},
 			catalog:   fakeSelectionCatalog{models: []string{"m1"}, efforts: map[string][]string{"": {"low"}}},
-			selection: model.Selection{Model: "gone", Effort: "high", PermissionLevel: "guarded"},
-			want:      model.Selection{PermissionLevel: "guarded"},
+			selection: modelselection.Selection{Model: "gone", Effort: "high", PermissionLevel: "guarded"},
+			want:      modelselection.Selection{PermissionLevel: "guarded"},
 		},
 		{
 			name:      "discovered catalogue accepts what it has not listed yet",
 			D:         &spawn.AliasDescriptor{Model: &descriptor.ModelSpec{Discover: &descriptor.ModelDiscoverSpec{}}},
 			catalog:   fakeSelectionCatalog{},
-			selection: model.Selection{Model: "fresh", Effort: "max"},
-			want:      model.Selection{Model: "fresh", Effort: "max"},
+			selection: modelselection.Selection{Model: "fresh", Effort: "max"},
+			want:      modelselection.Selection{Model: "fresh", Effort: "max"},
 		},
 		{
 			name:      "nothing chosen stays empty",
 			D:         &spawn.AliasDescriptor{},
 			catalog:   fakeSelectionCatalog{models: []string{"m1"}},
-			selection: model.Selection{},
-			want:      model.Selection{},
+			selection: modelselection.Selection{},
+			want:      modelselection.Selection{},
 		},
 	}
 	for _, tc := range tests {

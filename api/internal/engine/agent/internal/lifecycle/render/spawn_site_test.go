@@ -5,11 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/renderfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func TestSpawnSiteResolve(t *testing.T) {
@@ -19,14 +20,14 @@ func TestSpawnSiteResolve(t *testing.T) {
 	require.NoError(t, evalErr)
 	tests := []struct {
 		name    string
-		record  thread.Record
+		record  modelrecord.Record
 		dirsErr error
 		want    string
 		wantErr bool
 	}{
-		{name: "resolves the workdir", record: thread.Record{ID: "t1", Cwd: work}, want: resolved},
-		{name: "no working directory", record: thread.Record{ID: "t1"}, wantErr: true},
-		{name: "cannot create the runner dir", record: thread.Record{ID: "t1", Cwd: work}, dirsErr: errors.New("x"), wantErr: true},
+		{name: "resolves the workdir", record: modelrecord.Record{ID: "t1", Cwd: work}, want: resolved},
+		{name: "no working directory", record: modelrecord.Record{ID: "t1"}, wantErr: true},
+		{name: "cannot create the runner dir", record: modelrecord.Record{ID: "t1", Cwd: work}, dirsErr: errors.New("x"), wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

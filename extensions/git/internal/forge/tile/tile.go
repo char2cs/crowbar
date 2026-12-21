@@ -12,7 +12,7 @@ type Tile struct {
 	Color string
 }
 
-func TileOf(name string) Tile {
+func Of(name string) Tile {
 	return Tile{Label: tileLabel(name), Color: tileColor(name)}
 }
 

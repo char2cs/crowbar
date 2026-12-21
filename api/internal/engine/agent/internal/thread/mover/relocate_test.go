@@ -1,0 +1,36 @@
+package mover_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/mover"
+
+	asynxModels "github.com/char2cs/asynx/models"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestRelocate_SetsTheCwd(t *testing.T) {
+	w := newWorld(record.StatePending)
+
+	got, err := w.records.Apply(t.Context(), mover.Relocate{ThreadID: threadID, Cwd: "/elsewhere"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "/elsewhere", got.Cwd)
+}
+
+func TestRelocate_Refusals(t *testing.T) {
+	for name, command := range map[string]mover.Relocate{
+		"needs a directory": {ThreadID: threadID},
+		"needs a thread":    {ThreadID: "missing", Cwd: "/elsewhere"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(record.StatePending)
+
+			_, err := w.records.Apply(t.Context(), command)
+
+			require.ErrorIs(t, err, asynxModels.ErrValidation)
+		})
+	}
+}

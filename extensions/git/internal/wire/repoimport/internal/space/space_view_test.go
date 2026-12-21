@@ -5,8 +5,9 @@ import (
 	"reflect"
 	"testing"
 
+	locale "github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
+
 	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport"
 )
 
@@ -33,7 +34,7 @@ func (s spaceSource) List() []hostspace.Space {
 type getCase struct {
 	name    string
 	id      string
-	want    repoimport.Space
+	want    locale.Space
 	wantErr error
 }
 
@@ -41,6 +42,7 @@ func checkGet(
 	t *testing.T,
 	tc getCase,
 ) {
+	t.Helper()
 	deps := wire.NewDeps(wire.Ports{Spaces: knownSpaces()})
 	got, err := deps.Spaces.Get(tc.id)
 	if got != tc.want || !errors.Is(err, tc.wantErr) {
@@ -57,8 +59,8 @@ func knownSpaces() spaceSource {
 
 func TestSpacesGet(t *testing.T) {
 	cases := []getCase{
-		{"known", "two", repoimport.Space{ID: "two", Name: "Second", Root: "/two"}, nil},
-		{"unknown", "three", repoimport.Space{}, errBoom},
+		{"known", "two", locale.Space{ID: "two", Name: "Second", Root: "/two"}, nil},
+		{"unknown", "three", locale.Space{}, errBoom},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) { checkGet(t, tc) })
@@ -67,7 +69,7 @@ func TestSpacesGet(t *testing.T) {
 
 func TestSpacesList(t *testing.T) {
 	deps := wire.NewDeps(wire.Ports{Spaces: knownSpaces()})
-	want := []repoimport.Space{
+	want := []locale.Space{
 		{ID: "one", Name: "First", Root: "/one"},
 		{ID: "two", Name: "Second", Root: "/two"},
 	}

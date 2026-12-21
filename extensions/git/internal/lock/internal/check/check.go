@@ -3,8 +3,8 @@ package check
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/veto"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 const (
@@ -35,4 +35,8 @@ func refusalFor(operation scope.Operation) string {
 		return mergeRefusal
 	}
 	return changeRefusal
+}
+
+func New(records Loader) Gate {
+	return checker{records: records}
 }

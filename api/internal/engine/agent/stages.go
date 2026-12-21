@@ -3,18 +3,21 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+
+	modeltermwait "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
+
 	domainpermission "github.com/char2cs/crowbar/api/internal/domain/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type stages struct {
-	records      *thread.RecordStore
+	records      store.Store
 	following    followingRecords
 	descriptors  *descriptor.Registry
 	lookup       descriptorLookup
@@ -31,7 +34,7 @@ type stages struct {
 	capabilities capabilityStages
 	feeds        feedStages
 	ingest       ingestStages
-	termwait     *prompt.Termwait
+	termwait     modeltermwait.Watcher
 	runner       runnerStages
 	stop         stopStages
 	sessions     sessionStages
@@ -48,7 +51,7 @@ type stages struct {
 func newStages(
 	ctx context.Context,
 	ports Ports,
-	records *thread.RecordStore,
+	records store.Store,
 ) (
 	root *stages,
 ) {

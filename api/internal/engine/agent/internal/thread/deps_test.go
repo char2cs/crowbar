@@ -1,0 +1,205 @@
+package thread_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/creator"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+)
+
+type footers bool
+
+func (f footers) DeclaresFooter(
+	context.Context,
+	extension.ID,
+) (
+	bool,
+	error,
+) {
+	return bool(f), nil
+}
+
+type roots string
+
+func (r roots) Root(
+	context.Context,
+	string,
+) (
+	string,
+	error,
+) {
+	return string(r), nil
+}
+
+type permissions struct{}
+
+func (permissions) Default(
+	context.Context,
+) (
+	string,
+	error,
+) {
+	return "ask", nil
+}
+
+func (permissions) Levels(
+	context.Context,
+	string,
+) (
+	[]string,
+	error,
+) {
+	return []string{"ask"}, nil
+}
+
+type providers struct{ err error }
+
+func (p providers) RequireEnabled(
+	context.Context,
+	string,
+) error {
+	return p.err
+}
+
+type placement struct{}
+
+func (placement) Place(
+	context.Context,
+	string,
+	domainthread.ID,
+	folder.Placement,
+) error {
+	return nil
+}
+
+func (placement) Path(
+	context.Context,
+	string,
+) (
+	string,
+	error,
+) {
+	return "", nil
+}
+
+func (placement) State(
+	context.Context,
+	string,
+) (
+	folder.State,
+	error,
+) {
+	return folder.Ready(), nil
+}
+
+func (placement) Owner(
+	context.Context,
+	string,
+) (
+	string,
+	error,
+) {
+	return "git", nil
+}
+
+type subtree struct{}
+
+func (subtree) Subtree(
+	_ context.Context,
+	threadID string,
+) (
+	[]string,
+	error,
+) {
+	return []string{threadID}, nil
+}
+
+type operations struct{}
+
+func (operations) OpenCreates(
+	context.Context,
+) (
+	[]string,
+	error,
+) {
+	return []string{threadID}, nil
+}
+
+type emptyLedger struct{ port.Ledger }
+
+func (emptyLedger) State(
+	context.Context,
+	string,
+) (
+	ledger.State,
+	error,
+) {
+	return ledger.State{}, nil
+}
+
+func newThreads(
+	t *testing.T,
+	declared footers,
+	enabled error,
+) *thread.Thread {
+	t.Helper()
+	return thread.New(thread.Deps{
+		Records:     openStore(t),
+		Running:     running{},
+		Placement:   placement{},
+		Owners:      placement{},
+		Footers:     declared,
+		Roots:       roots("/space"),
+		Permissions: permissions{},
+		Providers:   providers{err: enabled},
+		Subtree:     subtree{},
+		Operations:  operations{},
+		Ledger:      emptyLedger{},
+		Now:         func() time.Time { return time.Unix(100, 0).UTC() },
+	})
+}
+
+func spec() creator.Spec {
+	return creator.Spec{ID: threadID, SpaceID: "s1", Prompt: "hello", ProviderID: "claude", Surface: model.SurfaceChat}
+}
+
+func TestDepsCreate_TakesTheCwdAndPermissionFromTheCollaborators(t *testing.T) {
+	got, err := newThreads(t, false, nil).Create(t.Context(), spec())
+
+	require.NoError(t, err)
+	assert.Equal(t, "/space", got.Cwd)
+	assert.Equal(t, "ask", got.PermissionLevel)
+	assert.Equal(t, record.StatePending, got.State)
+}
+
+func TestDepsCreate_LeavesTheCwdEmptyWhenTheOwnerDeclaresAFooter(t *testing.T) {
+	in := spec()
+	in.Folder = "f1"
+
+	got, err := newThreads(t, true, nil).Create(t.Context(), in)
+
+	require.NoError(t, err)
+	assert.Empty(t, got.Cwd)
+}
+
+func TestDepsCreate_RefusesAProviderThatIsNotEnabled(t *testing.T) {
+	disabled := errors.New("provider disabled")
+
+	_, err := newThreads(t, false, disabled).Create(t.Context(), spec())
+
+	require.ErrorIs(t, err, disabled)
+}

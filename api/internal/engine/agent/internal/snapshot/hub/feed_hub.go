@@ -5,7 +5,9 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
 )
@@ -33,7 +35,7 @@ func RowFrame(
 }
 
 func DeltaFrame(
-	delta ledger.FeedDelta,
+	delta session.FeedDelta,
 ) frame.Frame {
 	return frame.Frame{Type: frame.Delta, Delta: &delta}
 }
@@ -111,7 +113,7 @@ func (h *feedHub) Rows(
 
 func (h *feedHub) Delta(
 	threadID string,
-	delta ledger.FeedDelta,
+	delta session.FeedDelta,
 ) {
 	for _, sub := range h.subs(threadID) {
 		sub.offer(DeltaFrame(delta), h.capacity)

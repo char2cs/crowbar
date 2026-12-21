@@ -5,13 +5,14 @@ import (
 	"testing"
 	"time"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/sourcefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -20,7 +21,7 @@ func writeLedger(
 	path string,
 ) {
 	t.Helper()
-	sourcefix.WriteLedgerRows(t, path, ledger.Row{Kind: ledger.KindUserMessage, TurnID: "t1", Body: []byte(`{}`), At: time.Now()})
+	sourcefix.WriteLedgerRows(t, path, modelledger.Row{Kind: modelledger.KindUserMessage, TurnID: "t1", Body: []byte(`{}`), At: time.Now()})
 }
 
 func writeLedgerAt(

@@ -19,7 +19,7 @@ type runningCase struct {
 func (c runningCase) run(t *testing.T) {
 	_, reader, _, host := threadfake.NewPort(t.TempDir())
 	for index, state := range c.states {
-		host.Threads.Seed(domainthread.ThreadInfo{ID: "t" + strconv.Itoa(index), SpaceID: "s1", State: state}, "wt:/a")
+		host.Threads.Seed(domainthread.Info{ID: "t" + strconv.Itoa(index), SpaceID: "s1", State: state}, "wt:/a")
 	}
 	running, err := reader.Running("wt:/a")
 	requireNoError(t, err)

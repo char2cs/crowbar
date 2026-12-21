@@ -1,7 +1,8 @@
 package feedrole
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
 )
 
@@ -12,7 +13,7 @@ type Publishing interface {
 	)
 	Delta(
 		threadID string,
-		delta ledger.FeedDelta,
+		delta session.FeedDelta,
 	)
 	Announce(
 		announcement state.Announcement,

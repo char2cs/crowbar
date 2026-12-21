@@ -3,13 +3,13 @@ package hookdoc
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapfield"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapvalue"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
 
-func BuildDelta(payload Payload) *model.MessageDelta {
+func BuildDelta(payload Payload) *canonical.MessageDelta {
 	index, _ := mapvalue.Int(payload.Decoded, payload.Fields["index"])
 	final, _ := mapfield.Bool(payload.Decoded, payload.Fields["final"])
-	return &model.MessageDelta{
+	return &canonical.MessageDelta{
 		TurnID:    payload.Get("turn_id"),
 		MessageID: payload.Get("message_id"),
 		Index:     index,

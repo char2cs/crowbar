@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/check"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/plan"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 type refusalCase struct {

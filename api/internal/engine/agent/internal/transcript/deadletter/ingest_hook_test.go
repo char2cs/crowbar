@@ -11,13 +11,19 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/deadletterfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -93,13 +99,13 @@ func (d *fakeHookAgents) HookAgent(
 
 type dispatched struct {
 	Runner  model.Runner
-	Ev      model.CanonicalEvent
+	Ev      canonical.Event
 	Channel model.Channel
 }
 
 type fakeTurns struct {
 	dispatched        []dispatched
-	marked            []ledger.Row
+	marked            []modelledger.Row
 	RecordedTelemetry int
 	reply             []byte
 	ask               string
@@ -121,7 +127,7 @@ func (t *fakeTurns) RecordTelemetry(
 func (t *fakeTurns) Mark(
 	_ context.Context,
 	_ model.Runner,
-	row ledger.Row,
+	row modelledger.Row,
 ) error {
 	if t.Err != nil {
 		return t.Err
@@ -134,7 +140,7 @@ func (t *fakeTurns) Dispatch(
 	_ context.Context,
 	runner model.Runner,
 	_ port.HookAgent,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	_ []byte,
 	channel model.Channel,
 ) (
@@ -185,7 +191,7 @@ type hookFixture struct {
 	agents  *fakeHookAgents
 	Turns   *fakeTurns
 	letters *recordingLetters
-	locks   *thread.LiveLocks
+	locks   exclusion.Locks
 	hook    deadletter.IngestHook
 }
 
@@ -199,7 +205,7 @@ func newHookFixture() (
 		agents:  &fakeHookAgents{},
 		Turns:   &fakeTurns{},
 		letters: &recordingLetters{},
-		locks:   thread.NewLiveLocks(),
+		locks:   exclusion.NewLocks(),
 	}
 	f.hook = deadletter.NewIngestHook(deadletter.IngestHookDeps{
 		Runners: f.runners, Agents: f.agents, Turns: f.Turns, DeadLetters: f.letters, Locks: f.locks,
@@ -296,7 +302,7 @@ func TestIngestHook_UnmappablePayloadRecordsAMarkerAndIsRefused(
 	require.ErrorIs(t, err, deadletter.ErrUnmappable)
 	require.ErrorIs(t, err, problem.ErrUnprocessable)
 	require.Len(t, f.Turns.marked, 1, "one marker on the runner's chat")
-	marker, decodeErr := ledger.DecodeBody[ledger.Marker](f.Turns.marked[0])
+	marker, decodeErr := modelledger.DecodeBody[session.Marker](f.Turns.marked[0])
 	require.NoError(t, decodeErr)
 	assert.Equal(t, ledger.MarkerDeadLetter, marker.Kind)
 	assert.Equal(t, "user_prompt: "+f.agents.parser.Err.Error(), marker.Detail)
@@ -339,7 +345,7 @@ func TestIngestHook_AnAskIsHeldOnItsAskID(
 	t *testing.T,
 ) {
 	f := newHookFixture()
-	f.agents.parser.Parsed = model.CanonicalEvent{Kind: model.HookPermission}
+	f.agents.parser.Parsed = canonical.Event{Kind: canonical.HookPermission}
 	f.Turns.ask = "choice-1"
 
 	reply, err := f.hook.Hook(t.Context(), "runner-1", "p", "permission", []byte(`{}`), model.ChannelAPI)
@@ -523,7 +529,7 @@ func TestIngestHook_TelemetryIsRecordedUnderTheChatsLockWithoutParsing(
 	f := newHookFixture()
 	f.agents.parser.Err = errors.New("telemetry is never parsed as a hook")
 
-	reply, err := f.send(t.Context(), model.HookTelemetry)
+	reply, err := f.send(t.Context(), canonical.HookTelemetry)
 
 	require.NoError(t, err)
 	assert.Equal(t, deadletter.IngestReply{}, reply)
@@ -593,10 +599,10 @@ func BenchmarkIngestHook_AToolLoop(
 	b.Cleanup(func() { slog.SetDefault(previous) })
 	f := newHookFixture()
 	ctx := b.Context()
-	if _, err := f.send(ctx, model.HookSessionStart); err != nil {
+	if _, err := f.send(ctx, canonical.HookSessionStart); err != nil {
 		b.Fatal(err)
 	}
-	events := [...]string{model.HookToolPre, model.HookToolPost}
+	events := [...]string{canonical.HookToolPre, canonical.HookToolPost}
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := range b.N {

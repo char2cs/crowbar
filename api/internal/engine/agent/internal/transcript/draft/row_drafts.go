@@ -5,7 +5,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 )
 
@@ -27,7 +29,7 @@ func (r *rowDrafts) Observe(
 	chatID string,
 	runnerID string,
 	deltaValue delta.RowDraftDelta,
-) *ledger.FeedDelta {
+) *session.FeedDelta {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	key := rowDraftKey{runnerID: runnerID, turnID: deltaValue.TurnID, scope: deltaValue.Scope, id: deltaValue.ID, kind: deltaValue.Kind}
@@ -54,7 +56,7 @@ func (r *rowDrafts) Snapshot(
 	chatID string,
 	st ledger.State,
 ) (
-	frames []ledger.FeedDelta,
+	frames []session.FeedDelta,
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

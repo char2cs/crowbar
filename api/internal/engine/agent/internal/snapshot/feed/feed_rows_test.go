@@ -4,10 +4,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
@@ -19,8 +21,8 @@ func bulkyCall(
 	seq int64,
 ) ledger.Row {
 	t.Helper()
-	row, err := ledger.NewRow(ledger.KindToolCall, "T1", "", ledger.ToolCall{
-		ToolID: "tool", Phase: ledger.ToolPost, Name: "edit", Diff: strings.Repeat("+line\n", 20000),
+	row, err := ledger.NewRow(ledger.KindToolCall, "T1", "", session.ToolCall{
+		ToolID: "tool", Phase: session.ToolPost, Name: "edit", Diff: strings.Repeat("+line\n", 20000),
 	})
 	require.NoError(t, err)
 	row.ChatID, row.Seq = "t1", seq

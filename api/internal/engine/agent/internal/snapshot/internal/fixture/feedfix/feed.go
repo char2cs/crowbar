@@ -5,9 +5,11 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
@@ -101,13 +103,13 @@ func (f *FakeLedger) Window(
 }
 
 type FakeDrafts struct {
-	deltas []ledger.FeedDelta
+	deltas []session.FeedDelta
 }
 
 func (f FakeDrafts) Snapshot(
 	string,
 	ledger.State,
-) []ledger.FeedDelta {
+) []session.FeedDelta {
 	return f.deltas
 }
 
@@ -183,7 +185,7 @@ func Take(
 
 func NewFeed(
 	rows []ledger.Row,
-	drafts ...ledger.FeedDelta,
+	drafts ...session.FeedDelta,
 ) (
 	feedValue Fed,
 	led *FakeLedger,

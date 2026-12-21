@@ -4,9 +4,16 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/abandonfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
@@ -16,8 +23,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/sessionfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type exitReconcileCase struct {
@@ -33,7 +38,7 @@ type exitReconcileCase struct {
 
 type exitRig struct {
 	reconcile exit.Reconcile
-	Live      *live.RunnerLive
+	Live      live.RunnerLive
 	Store     *preparefix.FakeLedger
 	retirer   *sessionfix.FakeRetirer
 	answers   *fakeReleases
@@ -49,7 +54,7 @@ func newExitRig(
 	retirer := &sessionfix.FakeRetirer{}
 	answers := &fakeReleases{}
 	injections := &abandonfix.FakeInjections{}
-	forget := exit.NewForget(injections, thread.NewLiveSurfaces(), answers)
+	forget := exit.NewForget(injections, presence.NewSurfaces(), answers)
 	losses := resume.NewLosses(store, live, connfix.NewConns())
 	reconcile := exit.NewReconcile(forget, live, store, losses, retirer, resumefix.FakeSnapshots{})
 	return exitRig{
@@ -86,7 +91,7 @@ func (c exitReconcileCase) run(
 	exit, recorded := st.LastExit()
 	require.Equal(t, c.wantRows, recorded)
 	if c.wantRows {
-		require.Equal(t, ledger.RunnerExit{RunnerID: "r1", Reason: c.wantReason, ExitCode: c.exit.Code, At: exit.At}, exit)
+		require.Equal(t, runner.ExitRecord{RunnerID: "r1", Reason: c.wantReason, ExitCode: c.exit.Code, At: exit.At}, exit)
 	}
 }
 
@@ -114,9 +119,9 @@ func TestExitReconcileReconcileClosesTheHeldAskOfTheKilledRunner(t *testing.T) {
 	require.NoError(t, rig.Live.Add(model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude"}))
 	rig.Live.NoteExit("r1", live.RunnerExit{Code: 137})
 	rig.Live.MarkStarted("r1")
-	turn, err := ledger.NewRow(ledger.KindTurnStarted, "T1", "", ledger.TurnStarted{RunnerID: "r1"})
+	turn, err := ledger.NewRow(ledger.KindTurnStarted, "T1", "", session.TurnStarted{RunnerID: "r1"})
 	require.NoError(t, err)
-	held, err := ledger.NewRow(ledger.KindAsk, "T1", "", ledger.Ask{AskID: "a1", Event: "permission", Answerable: true})
+	held, err := ledger.NewRow(ledger.KindAsk, "T1", "", session.Ask{AskID: "a1", Event: "permission", Answerable: true})
 	require.NoError(t, err)
 	_, _, err = rig.Store.Append(ctx, "t1", reconcilefix.StartedRow(t, "r1"), turn, held)
 	require.NoError(t, err)
@@ -127,9 +132,9 @@ func TestExitReconcileReconcileClosesTheHeldAskOfTheKilledRunner(t *testing.T) {
 		if row.Kind != ledger.KindAskResolved {
 			continue
 		}
-		body, err := ledger.DecodeBody[ledger.AskResolved](row)
+		body, err := ledger.DecodeBody[session.AskResolved](row)
 		require.NoError(t, err)
-		require.Equal(t, ledger.AskResolved{AskID: "a1", Resolution: ledger.ResolutionProceeded}, body)
+		require.Equal(t, session.AskResolved{AskID: "a1", Resolution: prompt.ResolutionProceeded}, body)
 		return
 	}
 	require.FailNow(t, "the held ask of the killed runner was never resolved")

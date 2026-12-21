@@ -9,13 +9,13 @@ import (
 )
 
 type Deps struct {
-	Threads    thread.Threads
-	Notices    notice.Notices
+	Threads    thread.Store
+	Notices    notice.Store
 	Folders    port.Folders
 	Allocator  port.Allocator
 	Keys       owner.Keys
 	Git        port.Git
-	Worktrees  work.Worktrees
+	Worktrees  work.Tree
 	Operations work.Operations
 	Names      work.Names
 	Locks      port.Locks

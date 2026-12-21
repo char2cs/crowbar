@@ -21,8 +21,8 @@ func (tc repoCase) runSpace(t *testing.T) {
 	requireQueries(t, w.queries, tc.wantRisks)
 }
 
-func spaceRisks() []risk.RiskQuery {
-	return append(repoRisks(), risk.RiskQuery{Repo: "/q", Worktree: "/crowbar/q1", Forced: true})
+func spaceRisks() []risk.Query {
+	return append(repoRisks(), risk.Query{Repo: "/q", Worktree: "/crowbar/q1", Forced: true})
 }
 
 func TestRemoveSumsWorkAtRiskOverEveryRepoBeforeStoppingAnything(t *testing.T) {
@@ -128,7 +128,7 @@ type repoCase struct {
 	request   discardrequest.RepoRequest
 	wantCalls []string
 	wantErr   func(*testing.T, error)
-	wantRisks []risk.RiskQuery
+	wantRisks []risk.Query
 }
 
 func repoRequest(
@@ -150,8 +150,8 @@ func failingRepo(call string) func(*world) {
 	}
 }
 
-func repoRisks() []risk.RiskQuery {
-	return []risk.RiskQuery{
+func repoRisks() []risk.Query {
+	return []risk.Query{
 		{Repo: "/r", Worktree: "/crowbar/b", Forced: true},
 		{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
 		{Repo: "/r", Worktree: "/crowbar/l"},

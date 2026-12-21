@@ -25,6 +25,7 @@ func checkDefault(
 	t *testing.T,
 	tc defaultCase,
 ) {
+	t.Helper()
 	deps := wire.NewDeps(wire.Ports{Defaults: defaults{"/work/app": "trunk"}})
 	got, err := deps.Repos.DefaultBranch(tc.repo)
 	if err != nil || got != tc.want {

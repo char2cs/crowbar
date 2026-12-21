@@ -8,13 +8,14 @@ import (
 	"os"
 	"testing"
 
+	modelproblem "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
@@ -61,7 +62,7 @@ func TestSpawnAssembleRunRefusesAResumeTheProviderLost(t *testing.T) {
 	_, err = h.Assemble.Run(context.Background(), prepared)
 	require.ErrorIs(t, err, spawnport.ErrSpawnSessionRefused)
 	require.ErrorIs(t, err, protocol.ErrApidriverSessionLost)
-	require.Equal(t, model.ProblemSessionLost, problem.Of(err).Code)
+	require.Equal(t, modelproblem.SessionLost, problem.Of(err).Code)
 }
 
 func TestSpawnAssembleRun(t *testing.T) {

@@ -2,7 +2,7 @@ package forge
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
+	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 )
 
 type scheduleView struct {
@@ -13,7 +13,7 @@ func (v scheduleView) PollOnView(
 	cwd string,
 	branch string,
 ) (
-	pull *schedule.PullRequest,
+	pull *pr.PullRequest,
 	err error,
 ) {
 	state, err := v.forge.PollOnView(cwd, branch)
@@ -23,5 +23,5 @@ func (v scheduleView) PollOnView(
 	if state.PR == nil {
 		return nil, nil
 	}
-	return &schedule.PullRequest{Status: state.PR.Status, Base: state.PR.TargetBranch}, nil
+	return &pr.PullRequest{Status: state.PR.Status, Base: state.PR.TargetBranch}, nil
 }

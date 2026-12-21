@@ -4,6 +4,12 @@ import (
 	"context"
 	"fmt"
 
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/assemble"
@@ -11,8 +17,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type SpawnRunner interface {
@@ -44,8 +48,8 @@ type SpawnRunner interface {
 }
 
 type spawnRunner struct {
-	holds       *thread.LiveHolds
-	phases      *thread.LivePhases
+	holds       lease.Holds
+	phases      progress.Phases
 	records     spawnport.SpawnRecords
 	providers   spawnport.SpawnProviders
 	descriptors spawnport.SpawnDescriptors
@@ -56,8 +60,8 @@ type spawnRunner struct {
 }
 
 func NewSpawnRunner(
-	holds *thread.LiveHolds,
-	phases *thread.LivePhases,
+	holds lease.Holds,
+	phases progress.Phases,
 	records spawnport.SpawnRecords,
 	providers spawnport.SpawnProviders,
 	descriptors spawnport.SpawnDescriptors,
@@ -81,7 +85,7 @@ func (s *spawnRunner) Start(
 	error,
 ) {
 	return s.underHold(ctx, threadID, "start runner", func(
-		record thread.Record,
+		record modelrecord.Record,
 	) (
 		string,
 		error,
@@ -99,7 +103,7 @@ func (s *spawnRunner) Open(
 	error,
 ) {
 	return s.underHold(ctx, threadID, "open thread", func(
-		record thread.Record,
+		record modelrecord.Record,
 	) (
 		string,
 		error,
@@ -149,7 +153,7 @@ func (s *spawnRunner) underHold(
 	ctx context.Context,
 	threadID string,
 	operation string,
-	launch func(thread.Record) (string, error),
+	launch func(modelrecord.Record) (string, error),
 ) (
 	string,
 	error,
@@ -168,7 +172,7 @@ func (s *spawnRunner) underHold(
 
 func (s *spawnRunner) openLocked(
 	ctx context.Context,
-	record thread.Record,
+	record modelrecord.Record,
 	providerID string,
 ) (
 	string,
@@ -189,13 +193,13 @@ func (s *spawnRunner) openLocked(
 
 func (s *spawnRunner) startLocked(
 	ctx context.Context,
-	record thread.Record,
+	record modelrecord.Record,
 	providerID string,
 ) (
 	string,
 	error,
 ) {
-	defer s.phases.Enter(ctx, record.ID, thread.PhaseStarting)()
+	defer s.phases.Enter(ctx, record.ID, model.PhaseStarting)()
 	return s.Spawn(ctx, record.ID, providerID, launch.SpawnInput{})
 }
 

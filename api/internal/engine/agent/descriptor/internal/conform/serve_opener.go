@@ -5,7 +5,7 @@ import (
 	"io"
 	"os/exec"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
 type ServeOpener interface {
@@ -16,6 +16,6 @@ type ServeOpener interface {
 
 	OpenEndpoint(
 		ctx context.Context,
-		templates model.TemplateCtx,
+		templates template.Values,
 	) (io.Closer, error)
 }

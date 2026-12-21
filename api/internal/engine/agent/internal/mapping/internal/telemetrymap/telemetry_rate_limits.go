@@ -3,16 +3,16 @@ package telemetrymap
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapvalue"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 )
 
 func telemetryRateLimits(
 	windows []descriptor.TelemetryRateLimitMap,
 	decoded map[string]any,
 ) (
-	out []model.RateLimitWindow,
+	out []telemetry.RateLimitWindow,
 ) {
-	out = make([]model.RateLimitWindow, 0, len(windows))
+	out = make([]telemetry.RateLimitWindow, 0, len(windows))
 	for _, declared := range windows {
 		window := rateLimitWindow(declared, decoded)
 		if window.UsedPercent != nil || window.ResetsAt != nil {
@@ -29,9 +29,9 @@ func rateLimitWindow(
 	declared descriptor.TelemetryRateLimitMap,
 	decoded map[string]any,
 ) (
-	window model.RateLimitWindow,
+	window telemetry.RateLimitWindow,
 ) {
-	window = model.RateLimitWindow{ID: declared.ID, Label: declared.Label}
+	window = telemetry.RateLimitWindow{ID: declared.ID, Label: declared.Label}
 	percent, ok := mapvalue.Float(decoded, descriptor.Paths(declared.UsedPercent))
 	if ok {
 		window.UsedPercent = &percent

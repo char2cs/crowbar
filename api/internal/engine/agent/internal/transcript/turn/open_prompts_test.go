@@ -3,6 +3,9 @@ package turn_test
 import (
 	"testing"
 
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -18,8 +21,8 @@ func TestRegression_OpenProviderTurn_QueuedPromptsTheCLIJoinsIntoOneAreEachDeliv
 
 	rows, _ := c.Mapped(mapfix.Received("Say CHERRY.Then say MELON.Then say PEACH.", "pt-9"))
 
-	require.Equal(t, ledger.KindTurnStarted, rows[0].Kind, "no second copy of the words")
-	assert.Equal(t, ids[0], mapfix.BodyOf[ledger.TurnStarted](t, rows[0]).RequestID)
+	require.Equal(t, modelledger.KindTurnStarted, rows[0].Kind, "no second copy of the words")
+	assert.Equal(t, ids[0], mapfix.BodyOf[session.TurnStarted](t, rows[0]).RequestID)
 	assert.Equal(t, map[string]string{ids[1]: ledger.ReasonJoinedTurn, ids[2]: ledger.ReasonJoinedTurn}, mapfix.SettledOf(t, rows))
 	assert.Empty(t, c.St.PendingPrompts())
 	for _, id := range ids[1:] {
@@ -36,7 +39,7 @@ func TestOpenProviderTurn_AJoinedReceiptTakesOnlyThePromptsItHolds(
 
 	rows, _ := c.Mapped(mapfix.Received("Say A.\nThen B.", "pt-9"))
 
-	assert.Equal(t, ids[0], mapfix.BodyOf[ledger.TurnStarted](t, rows[0]).RequestID)
+	assert.Equal(t, ids[0], mapfix.BodyOf[session.TurnStarted](t, rows[0]).RequestID)
 	assert.Equal(t, map[string]string{ids[1]: ledger.ReasonJoinedTurn}, mapfix.SettledOf(t, rows))
 	pending := c.St.PendingPrompts()
 	require.Len(t, pending, 1, "the last still waits for its own receipt")

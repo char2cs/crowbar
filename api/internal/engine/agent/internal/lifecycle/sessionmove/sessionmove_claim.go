@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -85,7 +87,7 @@ func (m *claim) announce(
 		[]ledger.Row,
 		error,
 	) {
-		return ledger.Announce(st, providerID, sessionID, owner, relayID, nil)
+		return runner.Announce(st, providerID, sessionID, owner, relayID, nil)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: announce session: %w", err)

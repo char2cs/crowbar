@@ -25,7 +25,7 @@ type RecordFlows struct {
 }
 
 func NewRecordFlows(
-	p port.Ports,
+	p port.Set,
 	c Core,
 	s State,
 ) RecordFlows {

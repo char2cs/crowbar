@@ -7,26 +7,26 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/identity"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
-	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/refusal"
 	wiretool "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
 )
 
 type QueryFlows struct {
 	Refs       space.BaseRefs
 	Change     *change.Service
-	Tool       *tool.Service
+	Tool       tool.Tool
 	Identities *identity.Identities
 }
 
 func NewQueryFlows(
-	p port.Ports,
+	p port.Set,
 	c Core,
 	s State,
 	calls *appsession.Session,
 	w WorktreeFlows,
 	r RecordFlows,
 ) QueryFlows {
-	folders := space.ChangeFolders{Folders: p.FolderReader, Worktrees: c.Worktrees, Locks: wirefolder.NewLocks(s.Lock)}
+	folders := space.ChangeFolders{Folders: p.FolderReader, Worktrees: c.Worktrees, Locks: refusal.NewLocks(s.Lock)}
 	refs := space.BaseRefs{Calls: calls, Folders: folders, Status: c.Status}
 	return QueryFlows{
 		Refs: refs,

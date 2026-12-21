@@ -4,8 +4,9 @@ import (
 	"fmt"
 	"slices"
 
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type Lookup struct {
@@ -15,7 +16,7 @@ type Lookup struct {
 func (l Lookup) BranchOf(
 	owner domainowner.Owner,
 	path string,
-	listed map[string][]worktree.Entry,
+	listed map[string][]checkout.Entry,
 ) (
 	branch string,
 	err error,
@@ -34,7 +35,7 @@ func (l Lookup) BranchOf(
 		}
 		listed[owner.Root] = entries
 	}
-	at := slices.IndexFunc(entries, func(candidate worktree.Entry) bool { return candidate.Path == path })
+	at := slices.IndexFunc(entries, func(candidate checkout.Entry) bool { return candidate.Path == path })
 	if at < 0 {
 		return "", nil
 	}

@@ -9,13 +9,13 @@ import (
 )
 
 type Identities struct {
-	cli     *run.CliRunner
-	avatars *avatar.Avatars
+	cli     run.Caller
+	avatars *avatar.Source
 }
 
 func NewIdentities(
 	exec run.Exec,
-	avatars *avatar.Avatars,
+	avatars *avatar.Source,
 ) *Identities {
 	return &Identities{cli: run.NewCLIRunner(exec), avatars: avatars}
 }

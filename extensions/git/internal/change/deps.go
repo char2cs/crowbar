@@ -6,7 +6,7 @@ import (
 )
 
 type Deps struct {
-	Folders    folder.Folders
+	Folders    folder.Store
 	Status     port.StatusReader
 	Diff       port.DiffReader
 	Threads    port.Threads
