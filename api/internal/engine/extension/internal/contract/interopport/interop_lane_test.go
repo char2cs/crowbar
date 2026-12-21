@@ -26,3 +26,14 @@ func TestLaneOf(t *testing.T) {
 		})
 	}
 }
+
+func mustOrigin(
+	t *testing.T,
+	kind string,
+	name string,
+) origin.Origin {
+	t.Helper()
+	origin, err := origin.New(kind, name)
+	require.NoError(t, err)
+	return origin
+}

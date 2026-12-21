@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/filesystemhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/argument"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -47,7 +47,7 @@ func TestImportsWireEveryFailureKind(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			h := newHarness(t, http.DefaultClient, memoryVault{})
 			gate := h.gate(failingGrants{err: tt.err})
-			files := contract.NewFsimport(gate, h.roots(), h.broker)
+			files := filesystemhost.NewFsimport(gate, h.roots(), h.broker)
 
 			result, err := files.Stat(h.ctx(), h.space)
 

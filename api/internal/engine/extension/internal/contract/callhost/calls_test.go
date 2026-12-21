@@ -106,3 +106,9 @@ func TestCallsPendingClampsAnEnormousTimeout(t *testing.T) {
 	require.NoError(t, listErr)
 	require.Equal(t, []string{id}, listed)
 }
+
+func epoch() time.Time {
+	return time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+}
+
+const owner extension.ID = "git"

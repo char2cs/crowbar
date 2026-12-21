@@ -78,12 +78,12 @@ func TestFoldersAllocatePathReRun(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			shared := newContract()
+			shared := newMemoryLedger()
 			first := newWorld()
-			first.writes = shared.KeyedWrites(callKey)
+			first.writes = keyed.New(shared, callKey)
 			allocateEach(t, first, nil, []string{"feat"})
 			rerun := newWorld()
-			rerun.writes = shared.KeyedWrites(callKey)
+			rerun.writes = keyed.New(shared, callKey)
 
 			results := allocateEach(t, rerun, nil, []string{tt.hint})
 

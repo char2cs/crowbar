@@ -11,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadhost"
@@ -42,7 +41,7 @@ type rigMove struct {
 type rigFolders struct{ rig *threadsRig }
 
 type threadsRig struct {
-	contract    *contract.Contract
+	ledger      keyed.Ledger
 	folders     []folder.Folder
 	held        map[model.FolderKey][]threadview.ThreadInfo
 	infos       map[thread.ID]threadview.ThreadInfo
@@ -57,12 +56,12 @@ type threadsRig struct {
 	failure     error
 	listFailure error
 	grants      map[string]error
-	writes      *contract.KeyedWrites
+	writes      *keyed.Writes
 }
 
 func newThreadsRig() *threadsRig {
 	return &threadsRig{
-		contract: newContract(),
+		ledger:   newMemoryLedger(),
 		folders:  []folder.Folder{storedFolder(rigFolderKey, "/a", folder.Ready(), "")},
 		held:     map[model.FolderKey][]threadview.ThreadInfo{},
 		infos:    map[thread.ID]threadview.ThreadInfo{},
@@ -154,7 +153,7 @@ func (r *threadsRig) Delete(
 
 func (r *threadsRig) Writes(
 	_ context.Context,
-) *contract.KeyedWrites {
+) *keyed.Writes {
 	return r.writes
 }
 
@@ -196,7 +195,7 @@ func (r *threadsRig) Names(
 }
 
 func (r *threadsRig) api() *threadhost.Threads {
-	r.writes = r.contract.KeyedWrites(callKey)
+	r.writes = keyed.New(r.ledger, callKey)
 	gate := processgate.NewProcessGate(gitOwner, grantBook(r.grants), &failedCalls{})
 	return threadhost.NewThreads(gitOwner, gate, threadport.ThreadsPorts{
 		Lister: rigFolders{rig: r}, Reader: r, Creator: r, Poster: r, Mover: r, Deleter: r,

@@ -6,17 +6,19 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 )
 
 var (
-	_ keyed.WritesSource        = (*callstate.CallStates)(nil)
-	_ contract.OperationsCall   = (*callstate.CallStates)(nil)
-	_ contract.FoldersCall      = (*callstate.CallStates)(nil)
-	_ contract.FoldersCreations = (*callstate.CallStates)(nil)
-	_ contract.ThreadsCreations = (*callstate.CallStates)(nil)
+	_ keyed.WritesSource           = (*callstate.CallStates)(nil)
+	_ operationhost.OperationsCall = (*callstate.CallStates)(nil)
+	_ folderport.FoldersCall       = (*callstate.CallStates)(nil)
+	_ folderport.FoldersCreations  = (*callstate.CallStates)(nil)
+	_ threadport.ThreadsCreations  = (*callstate.CallStates)(nil)
 )
 
 func TestCallStatesWithoutACallAreInert(t *testing.T) {

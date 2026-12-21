@@ -3,15 +3,18 @@ package bound_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 func TestBindCarriesTheCallContextToImports(t *testing.T) {
-	built := newContract().Action(sampleCall(), origin.User())
+	built := contextFor(origin.User())
 
 	got, found := bound.Bound(bound.Bind(context.Background(), built))
 
@@ -23,4 +26,23 @@ func TestBoundIsAbsentOnAnUnboundContext(t *testing.T) {
 	_, found := bound.Bound(context.Background())
 
 	require.False(t, found)
+}
+
+func contextFor(
+	source origin.Origin,
+) model.Context {
+	return model.Context{
+		HostID:         "host",
+		SpaceID:        "space-1",
+		SpaceRoot:      "/work",
+		FolderID:       "folder-1",
+		FolderKey:      "repo:/a",
+		ThreadID:       "thread-1",
+		OwnedFolder:    "repo:/",
+		Cwd:            "/work/a",
+		TraceID:        "trace-1",
+		IdempotencyKey: "key-1",
+		Origin:         source,
+		Deadline:       time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC).Add(ceiling.CallWallClock),
+	}
 }

@@ -5,7 +5,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -22,17 +24,16 @@ func TestFoldersWireStyleEnums(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld()
 			spec := readySpec(repoKey, "/work/a")
 			spec.Style = wittypes.Style{Font: tt.font, TitleFrom: tt.titleFrom}
 
-			result, err := w.api().Upsert(w.userCtx(t), spec, nil)
+			modeled, err := wire.ModelSpec(spec, "")
 
 			require.NoError(t, err)
-			require.False(t, result.Failed)
-			require.Equal(t, tt.stored, w.upserts[0].Style)
-			require.Equal(t, tt.font, result.Ok.Spec.Style.Font)
-			require.Equal(t, tt.titleFrom, result.Ok.Spec.Style.TitleFrom)
+			require.Equal(t, tt.stored, modeled.Style)
+			back := wire.WireFolder(folder.Folder{Style: modeled.Style}, nil).Spec.Style
+			require.Equal(t, tt.font, back.Font)
+			require.Equal(t, tt.titleFrom, back.TitleFrom)
 		})
 	}
 }
@@ -42,21 +43,19 @@ func TestFoldersWireStyleRefusesUnknownEnums(t *testing.T) {
 		name      string
 		font      wittypes.Font
 		titleFrom wittypes.TitleFrom
-		want      wittypes.Error
+		want      string
 	}{
-		{name: "unknown font", font: wittypes.Font(9), want: wittypes.ErrorInvalid{Value: "invalid: unknown font 9"}},
-		{name: "unknown title source", titleFrom: wittypes.TitleFrom(9), want: wittypes.ErrorInvalid{Value: "invalid: unknown title-from 9"}},
+		{name: "unknown font", font: wittypes.Font(9), want: "invalid: unknown font 9"},
+		{name: "unknown title source", titleFrom: wittypes.TitleFrom(9), want: "invalid: unknown title-from 9"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld()
 			spec := readySpec(repoKey, "/work/a")
 			spec.Style = wittypes.Style{Font: tt.font, TitleFrom: tt.titleFrom}
 
-			result, err := w.api().Upsert(w.userCtx(t), spec, nil)
+			_, err := wire.ModelSpec(spec, "")
 
-			require.NoError(t, err)
-			require.Equal(t, tt.want, wiredError(t, result.Err))
+			require.EqualError(t, err, tt.want)
 		})
 	}
 }

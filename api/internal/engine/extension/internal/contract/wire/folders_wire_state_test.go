@@ -6,8 +6,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
+
+const openedOp = "op-1"
 
 func TestFoldersWireState(t *testing.T) {
 	tests := []struct {
@@ -22,27 +25,34 @@ func TestFoldersWireState(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld().arrange(withOpenOperation())
 			spec := readySpec(repoKey, "/work/a")
 			spec.State = tt.state
 
-			result, err := w.api().Upsert(w.userCtx(t), spec, nil)
+			modeled, err := wire.ModelSpec(spec, openedOp)
 
 			require.NoError(t, err)
-			require.False(t, result.Failed)
-			require.Equal(t, tt.stored, w.upserts[0].State)
-			require.Equal(t, tt.back, result.Ok.Spec.State)
+			require.Equal(t, tt.stored, modeled.State)
+			require.Equal(t, tt.back, wire.WireFolder(folder.Folder{State: modeled.State}, nil).Spec.State)
 		})
 	}
 }
 
 func TestFoldersWireStateRefusesAnUnknownState(t *testing.T) {
-	w := newWorld()
 	spec := readySpec(repoKey, "/work/a")
 	spec.State = nil
 
-	result, err := w.api().Upsert(w.userCtx(t), spec, nil)
+	_, err := wire.ModelSpec(spec, openedOp)
 
-	require.NoError(t, err)
-	require.Equal(t, wittypes.ErrorInvalid{Value: "invalid: unknown folder state"}, wiredError(t, result.Err))
+	require.EqualError(t, err, "invalid: unknown folder state")
+}
+
+func readySpec(
+	key string,
+	path string,
+) wittypes.FolderSpec {
+	return wittypes.FolderSpec{
+		SpaceId: spaceID, Key: key, Path: &path,
+		Style: wittypes.Style{Font: wittypes.FontText, TitleFrom: wittypes.TitleFromLabel, Label: key},
+		State: wittypes.FolderStateReady{},
+	}
 }

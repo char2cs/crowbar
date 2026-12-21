@@ -26,10 +26,9 @@ func TestSpacesGet(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld()
-			w.spaceErr = tt.spaceE
+			reader := spaceReader{spaces: []space.Space{{ID: spaceID, Name: "Work", Root: spaceRoot}}, err: tt.spaceE}
 
-			result, err := spacehost.NewSpaces(spaceReader{world: w}).Get(context.Background(), tt.id)
+			result, err := spacehost.NewSpaces(reader).Get(context.Background(), tt.id)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed != nil, result.Failed)
@@ -57,14 +56,46 @@ func TestSpacesList(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld()
-			w.spaces = tt.spaces
-			w.spaceErr = tt.spaceE
+			reader := spaceReader{spaces: tt.spaces, err: tt.spaceE}
 
-			listed, err := spacehost.NewSpaces(spaceReader{world: w}).List(context.Background())
+			listed, err := spacehost.NewSpaces(reader).List(context.Background())
 
 			require.Equal(t, tt.wantErr, err != nil)
 			require.Equal(t, tt.want, listed)
 		})
 	}
+}
+
+const (
+	spaceID   = "space-1"
+	spaceRoot = "/work"
+)
+
+type spaceReader struct {
+	spaces []space.Space
+	err    error
+}
+
+func (r spaceReader) Get(
+	_ context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	for _, one := range r.spaces {
+		if one.ID == id {
+			return one, r.err
+		}
+	}
+	return space.Space{}, fault.NotFound{What: "space " + id}
+}
+
+func (r spaceReader) List(
+	_ context.Context,
+) (
+	[]space.Space,
+	error,
+) {
+	return r.spaces, r.err
 }

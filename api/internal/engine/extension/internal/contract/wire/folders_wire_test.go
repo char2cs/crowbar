@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -44,24 +45,19 @@ func TestFoldersWireCarriesEveryOptionalField(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld()
-			w.createdThreads[thread.ID(Text(tt.spec.ForThread))] = true
-			w.resolves["/work/a/wt"] = "/work/a/wt"
-
-			result, err := w.api().Upsert(w.userCtx(t), tt.spec, nil)
+			got, err := wire.ModelSpec(tt.spec, "")
 
 			require.NoError(t, err)
-			require.False(t, result.Failed)
-			require.Equal(t, tt.want, w.upserts[0])
+			require.Equal(t, tt.want, got)
 		})
 	}
 }
 
-func Text(
-	value *string,
-) string {
-	if value == nil {
-		return ""
-	}
-	return *value
-}
+func ptr[T any](value T) *T { return &value }
+
+const (
+	spaceID     = "space-1"
+	repoKey     = "repo:/work/a"
+	worktreeKey = "wt:/a"
+	threadOne   = thread.ID("thread-1")
+)

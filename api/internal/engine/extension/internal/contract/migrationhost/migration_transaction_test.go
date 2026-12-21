@@ -7,14 +7,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
 )
 
 func writeAll(
-	storage *contract.Storage,
+	storage *storagehost.Storage,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) error {
 		if _, err := storage.Set(ctx, "kept", []byte("changed"), nil); err != nil {

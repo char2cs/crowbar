@@ -11,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -31,8 +30,8 @@ type startedOp struct {
 }
 
 type opsRig struct {
-	contract  *contract.Contract
-	writes    *contract.KeyedWrites
+	ledger    keyed.Ledger
+	writes    *keyed.Writes
 	started   []startedOp
 	recorded  []string
 	startErr  error
@@ -48,7 +47,7 @@ type opsRig struct {
 }
 
 func newOpsRig() *opsRig {
-	return &opsRig{contract: newContract()}
+	return &opsRig{ledger: newMemoryLedger()}
 }
 
 func (r *opsRig) Start(
@@ -115,7 +114,7 @@ func (r *opsRig) Fail(
 
 func (r *opsRig) Writes(
 	_ context.Context,
-) *contract.KeyedWrites {
+) *keyed.Writes {
 	return r.writes
 }
 
@@ -127,7 +126,7 @@ func (r *opsRig) RecordOperation(
 }
 
 func (r *opsRig) api() *operationhost.Operations {
-	r.writes = r.contract.KeyedWrites(callKey)
+	r.writes = keyed.New(r.ledger, callKey)
 	return operationhost.NewOperations(gitOwner, operationhost.OperationsPorts{
 		Starter: r, Lease: r, Cancel: r, Finisher: r, Call: r,
 	})

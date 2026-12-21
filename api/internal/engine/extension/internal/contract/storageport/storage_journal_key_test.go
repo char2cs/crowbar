@@ -7,11 +7,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 )
 
 func failAfterSetting(
-	storage *contract.Storage,
+	storage *storagehost.Storage,
 	writeOn func(inside context.Context) context.Context,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) error {
@@ -46,7 +49,7 @@ func TestStorageJournalOnlyFollowsTheTransactionContext(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			memory := seededStorage()
-			transaction := contract.NewMigrationTransaction(contract.NewMigrationStore(newMemoryRecords()))
+			transaction := migrationhost.NewMigrationTransaction(migrationhost.NewMigrationStore(newMemoryRecords()))
 
 			err := transaction.Transact(context.Background(), owner, failAfterSetting(newStorage(memory), tt.writeOn))
 
@@ -54,4 +57,64 @@ func TestStorageJournalOnlyFollowsTheTransactionContext(t *testing.T) {
 			require.Equal(t, tt.survives, memory.entries["fresh"].Value != nil)
 		})
 	}
+}
+
+func seededStorage() *memoryStorage {
+	memory := newMemoryStorage()
+	memory.entries["kept"] = storageop.Entry{Value: []byte("original"), Revision: 1}
+	memory.entries["gone"] = storageop.Entry{Value: []byte("bye"), Revision: 2}
+	memory.blobs["icon"] = []byte("old icon")
+	memory.blobs["old"] = []byte("legacy")
+	return memory
+}
+
+func newMemoryRecords() *memoryRecords {
+	return &memoryRecords{records: map[string]migrationhost.MigrationRecord{}}
+}
+
+type memoryRecords struct {
+	records map[string]migrationhost.MigrationRecord
+	failure error
+}
+
+func (m *memoryRecords) FindByKey(
+	_ context.Context,
+	id string,
+) (
+	*migrationhost.MigrationRecord,
+	error,
+) {
+	record, found := m.records[id]
+	if !found {
+		return nil, m.failure
+	}
+	return &record, m.failure
+}
+
+func (m *memoryRecords) Save(
+	_ context.Context,
+	item migrationhost.MigrationRecord,
+) error {
+	m.records[item.Extension] = item
+	return m.failure
+}
+
+func (m *memoryRecords) Delete(
+	_ context.Context,
+	id string,
+) error {
+	delete(m.records, id)
+	return m.failure
+}
+
+const owner extension.ID = "git"
+
+func newStorage(
+	memory *memoryStorage,
+) *storagehost.Storage {
+	return storagehost.NewStorage(owner, memory.ports())
+}
+
+func newMemoryStorage() *memoryStorage {
+	return &memoryStorage{entries: map[string]storageop.Entry{}, blobs: map[string][]byte{}}
 }

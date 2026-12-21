@@ -19,7 +19,7 @@ func TestWithinCarriesTheDeadlineToTheCall(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built := newContract().Action(sampleCall(), tt.origin)
+			built := contextFor(tt.origin)
 
 			bounded, cancel := bound.Within(context.Background(), built)
 			defer cancel()

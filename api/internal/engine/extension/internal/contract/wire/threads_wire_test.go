@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -31,12 +31,8 @@ func TestThreadsWireStates(t *testing.T) {
 }
 
 func (tt testThreadsWireStateCase) run(t *testing.T) {
-	rig := newThreadsRig()
-	rig.hold(rigFolderKey, threadview.ThreadInfo{ID: rigThread, State: tt.state, LastTurn: &threadview.TurnInfo{ID: "t", Status: tt.status}})
+	wired := wire.WireThread(threadview.ThreadInfo{ID: "thread-1", State: tt.state, LastTurn: &threadview.TurnInfo{ID: "t", Status: tt.status}})
 
-	result, err := rig.api().List(rig.ctx(origin.User(), ""), rigFolderKey)
-
-	require.NoError(t, err)
-	require.Equal(t, tt.want, result.Ok[0].State)
-	require.Equal(t, tt.turn, result.Ok[0].LastTurn.Status)
+	require.Equal(t, tt.want, wired.State)
+	require.Equal(t, tt.turn, wired.LastTurn.Status)
 }

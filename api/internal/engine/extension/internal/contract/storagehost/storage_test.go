@@ -11,11 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/valuehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
@@ -210,7 +210,7 @@ func TestImportsFillTheRuntimeHost(t *testing.T) {
 
 	host := wit.Imports{
 		Storage:     newStorage(memory),
-		Settings:    contract.NewSettings(owner, &fakeSettings{}),
+		Settings:    valuehost.NewSettings(owner, &fakeSettings{}),
 		Events:      newEvents(&recordedFacts{}, &steppingClock{now: epoch()}),
 		Calls:       newCalls(owner, table),
 		Log:         newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, &recordedStatus{}),

@@ -9,11 +9,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 )
 
-var _ contract.ConstraintsCover = (*ownership.FolderCover)(nil)
+var _ constrainthost.ConstraintsCover = (*ownership.FolderCover)(nil)
 
 type listedFolders struct {
 	folders []folder.Folder

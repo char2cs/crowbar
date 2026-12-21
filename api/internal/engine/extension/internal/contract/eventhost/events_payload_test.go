@@ -1,11 +1,16 @@
 package eventhost_test
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -33,4 +38,14 @@ func TestEventsPayloadValidation(t *testing.T) {
 			require.IsType(t, tt.want, result.Err)
 		})
 	}
+}
+
+const owner extension.ID = "git"
+
+func epoch() time.Time {
+	return time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+}
+
+func callContext() context.Context {
+	return bound.Bind(context.Background(), model.Context{SpaceID: "space-1", SpaceRoot: "/work", TraceID: "trace-1"})
 }

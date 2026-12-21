@@ -15,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
@@ -82,7 +81,7 @@ type world struct {
 	createdThreads map[thread.ID]bool
 	createdFolders map[model.FolderKey]bool
 	recorded       []model.FolderKey
-	writes         *contract.KeyedWrites
+	writes         *keyed.Writes
 }
 
 func newWorld() *world {
@@ -93,7 +92,7 @@ func newWorld() *world {
 		granted:        map[string]bool{},
 		createdThreads: map[thread.ID]bool{},
 		createdFolders: map[model.FolderKey]bool{},
-		writes:         newContract().KeyedWrites(callKey),
+		writes:         keyed.New(newMemoryLedger(), callKey),
 	}
 }
 
@@ -267,7 +266,7 @@ func (w *world) CoversPath(
 
 func (w *world) Writes(
 	_ context.Context,
-) *contract.KeyedWrites {
+) *keyed.Writes {
 	return w.writes
 }
 

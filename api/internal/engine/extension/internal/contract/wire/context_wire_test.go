@@ -1,14 +1,16 @@
 package wire_test
 
 import (
-	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -18,9 +20,9 @@ func wireOf(
 	built model.Context,
 ) wittypes.Context {
 	t.Helper()
-	instance := &fakeInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
-	require.NoError(t, newExports(instance).Activate(context.Background(), built))
-	return wiredArg(t, instance.calls[0], 0)
+	wired, err := wire.WireContext(built)
+	require.NoError(t, err)
+	return wired
 }
 
 func TestWireOrigin(t *testing.T) {
@@ -36,7 +38,7 @@ func TestWireOrigin(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built := newContract().Action(sampleCall(), tt.origin)
+			built := contextFor(tt.origin)
 
 			require.Equal(t, tt.want, wireOf(t, built).Origin)
 		})
@@ -57,11 +59,10 @@ func TestWireContextFields(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			call := sampleCall()
-			call.Consent = tt.consent
-			call.Params = []model.Param{{Name: "mode", Value: "x"}}
-			call.RetryState = []byte(`{"n":1}`)
-			built := newContract().Action(call, origin.User())
+			built := contextFor(origin.User())
+			built.Consent = tt.consent
+			built.Params = []model.Param{{Name: "mode", Value: "x"}}
+			built.RetryState = []byte(`{"n":1}`)
 
 			wired := wireOf(t, built)
 
@@ -83,4 +84,34 @@ func consentOf(
 	consent wittypes.DeleteConsent,
 ) *wittypes.DeleteConsent {
 	return &consent
+}
+
+func contextFor(
+	source origin.Origin,
+) model.Context {
+	return model.Context{
+		HostID:         "host",
+		SpaceID:        "space-1",
+		SpaceRoot:      "/work",
+		FolderID:       "folder-1",
+		FolderKey:      "repo:/a",
+		ThreadID:       "thread-1",
+		OwnedFolder:    "repo:/",
+		Cwd:            "/work/a",
+		TraceID:        "trace-1",
+		IdempotencyKey: "key-1",
+		Origin:         source,
+		Deadline:       time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC).Add(ceiling.CallWallClock),
+	}
+}
+
+func mustOrigin(
+	t *testing.T,
+	kind string,
+	name string,
+) origin.Origin {
+	t.Helper()
+	origin, err := origin.New(kind, name)
+	require.NoError(t, err)
+	return origin
 }

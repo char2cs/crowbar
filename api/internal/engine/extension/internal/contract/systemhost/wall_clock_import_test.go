@@ -41,3 +41,11 @@ func TestWallClockImportResolutionIsOneNanosecond(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, witwallclock.Datetime{Nanoseconds: 1}, got)
 }
+
+type fixedClock struct{ now time.Time }
+
+func (c fixedClock) Now() time.Time { return c.now }
+
+func epoch() time.Time {
+	return time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+}
