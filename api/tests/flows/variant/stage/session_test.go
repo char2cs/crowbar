@@ -207,7 +207,8 @@ func newGatewayRig(
 	rig = &gatewayRig{LiveRig: liverig.NewLiveRig(t), t: t}
 	steps := filepath.Join(t.TempDir(), "steps.yaml")
 	require.NoError(t, os.WriteFile(steps, []byte("steps:\n  - do: text\n    text: hi\n"), 0o600))
-	body := "#!/bin/sh\nif [ \"$1\" != serve ]; then echo 'Pairing code 424242'; exit 0; fi\n" +
+	body := "#!/bin/sh\nif [ \"$1\" = paths ]; then printf '{\"home\":\"%s/stub-crowbar\"}' \"$HOME\"; exit 0; fi\n" +
+		"if [ \"$1\" != serve ]; then echo 'Pairing code 424242'; exit 0; fi\n" +
 		"export " + fake.EnvScript + "=" + steps + "\n" + hermes + " gateway attach >/dev/null\n" +
 		"echo 'crowbar: ready address=unix:///unused'\nexec sleep 300\n"
 	rig.binary = filepath.Join(t.TempDir(), "crowbar")

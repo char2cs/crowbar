@@ -120,7 +120,7 @@ func TestLinkOnAUnixSocketNeverPairs(t *testing.T) {
 	})
 	rig.Address = "unix://" + socket
 	config := rig.Config()
-	require.NoError(t, os.WriteFile(config.Binary.Path, []byte("#!/bin/sh\necho 'device connections are off' >&2\nexit 1\n"), 0o700))
+	require.NoError(t, os.WriteFile(config.Binary.Path, []byte("#!/bin/sh\nif [ \"$1\" = paths ]; then printf '{\"home\":\"%s/stub-crowbar\"}' \"$HOME\"; exit 0; fi\necho 'device connections are off' >&2\nexit 1\n"), 0o700))
 	ctx := context.Background()
 	session, err := live.NewLive(config).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)

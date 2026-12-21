@@ -28,6 +28,7 @@ const (
 const CliScript = `#!/bin/sh
 case "$1" in
   pair) echo "Pairing code 424242" ;;
+  paths) printf '{"home":"%s/stub-crowbar"}' "$HOME" ;;
   ext)
     echo "$@" >> "$HOME/ext.log"
     if [ "$3" = broken ]; then exit 3; fi ;;
