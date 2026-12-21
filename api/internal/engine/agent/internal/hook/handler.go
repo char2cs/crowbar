@@ -2,37 +2,22 @@ package hook
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 )
 
-type Handler struct {
-	ingest Ingest
-}
-
-func NewHandler(
-	ingest Ingest,
-) *Handler {
-	return &Handler{ingest: ingest}
-}
-
-func (h *Handler) Handle(
-	ctx context.Context,
-	segid string,
-	provider string,
-	event string,
-	raw []byte,
-	channel model.Channel,
-) (
-	reply deadletter.IngestReply,
-	err error,
-) {
-	reply, err = h.ingest.Hook(ctx, segid, provider, event, raw, channel)
-	if err != nil {
-		return deadletter.IngestReply{}, fmt.Errorf("hook: handle %s: %w", event, err)
-	}
-	return reply, nil
+type Handler interface {
+	Handle(
+		ctx context.Context,
+		segid string,
+		provider string,
+		event string,
+		raw []byte,
+		channel model.Channel,
+	) (
+		reply deadletter.IngestReply,
+		err error,
+	)
 }

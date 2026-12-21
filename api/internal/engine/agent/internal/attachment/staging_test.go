@@ -19,7 +19,7 @@ func begun(
 	size int64,
 ) (
 	home string,
-	svc *attachment.Service,
+	svc attachment.Service,
 ) {
 	t.Helper()
 	home = t.TempDir()
@@ -30,7 +30,7 @@ func begun(
 }
 
 func put(
-	svc *attachment.Service,
+	svc attachment.Service,
 	offset int64,
 	data string,
 ) (

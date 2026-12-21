@@ -69,7 +69,7 @@ type Stages struct {
 	Inventory      *discovery.Inventory
 	Discovery      *discovery.Discovery
 	Slash          *discovery.SlashProber
-	Attachments    *attachment.Service
+	Attachments    attachment.Service
 	Injector       *mcpinject.Injector
 	Probes         *spawn.ProbeExecutor
 	Launcher       port.Launcher
