@@ -18,7 +18,9 @@ type recordingExecutor struct {
 	cmds []string
 }
 
-func (e *recordingExecutor) Executable(cmd string) string {
+func (e *recordingExecutor) Executable(
+	cmd string,
+) string {
 	e.cmds = append(e.cmds, cmd)
 	return "/missing/" + cmd
 }

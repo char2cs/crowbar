@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelcatalog/lookup"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelcatalog/source"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/manifest"
 
@@ -31,20 +32,20 @@ type discovering struct {
 	mu          sync.Mutex
 	entries     map[string]entry
 	slots       chan struct{}
-	prober      Prober
-	mapManifest ManifestMapper
-	fingerprint Fingerprint
-	policy      Policy
+	prober      source.Prober
+	mapManifest source.ManifestMapper
+	fingerprint source.Fingerprint
+	policy      source.Policy
 	quit        chan struct{}
 	inflight    sync.WaitGroup
 	closed      bool
 }
 
 func New(
-	prober Prober,
-	mapManifest ManifestMapper,
-	fingerprint Fingerprint,
-	policy Policy,
+	prober source.Prober,
+	mapManifest source.ManifestMapper,
+	fingerprint source.Fingerprint,
+	policy source.Policy,
 ) lookup.Discovery {
 	c := &discovering{
 		entries:     map[string]entry{},

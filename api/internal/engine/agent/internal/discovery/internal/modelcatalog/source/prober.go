@@ -1,4 +1,4 @@
-package modelcatalog
+package source
 
 import (
 	"context"
@@ -29,12 +29,3 @@ type Prober interface {
 		error,
 	)
 }
-
-type ManifestMapper func(
-	doc manifest.Doc,
-	d *descriptor.Descriptor,
-) []modelshape.Shape
-
-type Fingerprint func(cmd string) string
-
-type Policy func(ctx context.Context) manifest.Policy
