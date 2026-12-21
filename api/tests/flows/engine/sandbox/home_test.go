@@ -87,7 +87,7 @@ func TestHomeEnvPutsTheFakeProvidersFirst(t *testing.T) {
 func TestNewHomeAsksTheBinaryForTheCrowbarDir(t *testing.T) {
 	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
-	require.Equal(t, filepath.Join(home.Root, "stub-crowbar"), home.Crowbar)
+	require.Equal(t, filepath.Join(home.Root, testkit.StubCrowbarDir), home.Crowbar)
 	require.Equal(t, filepath.Join(home.Crowbar, "tls", "cert.pem"), home.TLSCert())
 }
 

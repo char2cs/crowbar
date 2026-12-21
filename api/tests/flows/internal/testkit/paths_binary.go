@@ -10,7 +10,9 @@ import (
 
 const (
 	pathsBinaryMode = 0o700
-	pathsBinaryBody = "#!/bin/sh\nprintf '{\"home\":\"%s/stub-crowbar\"}' \"$HOME\"\n"
+	StubCrowbarDir  = "stub-crowbar"
+	PathsBranch     = "if [ \"$1\" = paths ]; then printf '{\"home\":\"%s/" + StubCrowbarDir + "\"}' \"$HOME\"; exit 0; fi\n"
+	pathsBinaryBody = "#!/bin/sh\n" + PathsBranch
 )
 
 func PathsBinary(

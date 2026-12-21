@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	domainstage "github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/starter"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/stubserver"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
@@ -25,10 +26,8 @@ const (
 	execPerm = 0o700
 )
 
-const CliScript = `#!/bin/sh
-case "$1" in
+const CliScript = "#!/bin/sh\n" + testkit.PathsBranch + `case "$1" in
   pair) echo "Pairing code 424242" ;;
-  paths) printf '{"home":"%s/stub-crowbar"}' "$HOME" ;;
   ext)
     echo "$@" >> "$HOME/ext.log"
     if [ "$3" = broken ]; then exit 3; fi ;;

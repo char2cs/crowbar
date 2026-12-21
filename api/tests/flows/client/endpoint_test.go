@@ -103,23 +103,36 @@ func TestEndpointPinnedTrustsOnlyTheGivenCertificate(t *testing.T) {
 	t.Cleanup(server.Close)
 	other := newOtherTLSServer(t)
 	tests := []struct {
-		name       string
-		cert       []byte
-		wantErr    bool
-		wantStatus int
+		name        string
+		cert        []byte
+		missing     bool
+		unpinned    bool
+		wantMessage string
+		wantErr     bool
+		wantStatus  int
 	}{
 		{name: "the server certificate", cert: pemOf(server), wantStatus: http.StatusNoContent},
 		{name: "another certificate", cert: pemOf(other), wantErr: true},
 		{name: "no certificate at all", cert: []byte("not pem"), wantErr: true},
+		{name: "an unreadable certificate file", missing: true, wantErr: true, wantMessage: "pin certificate: "},
+		{name: "no pinned file", unpinned: true, wantErr: true, wantMessage: "needs a pinned certificate"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			file := filepath.Join(t.TempDir(), "cert.pem")
-			require.NoError(t, os.WriteFile(file, tc.cert, 0o600))
+			if !tc.missing {
+				require.NoError(t, os.WriteFile(file, tc.cert, 0o600))
+			}
+			if tc.unpinned {
+				file = ""
+			}
 			endpoint, err := client.NewEndpoint(server.URL)
 			require.NoError(t, err)
 			pinned := endpoint.Pinned(file)
 			status, err := statusOf(t, pinned)
+			if tc.wantMessage != "" {
+				require.ErrorContains(t, err, tc.wantMessage)
+			}
 			require.Equal(t, tc.wantStatus, status)
 			require.Equal(t, tc.wantErr, err != nil)
 		})

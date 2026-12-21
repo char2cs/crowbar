@@ -16,5 +16,5 @@ func TestPathsBinaryReportsTheCrowbarDirUnderHome(t *testing.T) {
 	cmd.Env = []string{"HOME=" + home}
 	out, err := cmd.Output()
 	require.NoError(t, err)
-	require.JSONEq(t, `{"home":"`+filepath.Join(home, "stub-crowbar")+`"}`, string(out))
+	require.JSONEq(t, `{"home":"`+filepath.Join(home, testkit.StubCrowbarDir)+`"}`, string(out))
 }

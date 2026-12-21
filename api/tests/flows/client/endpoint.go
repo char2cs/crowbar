@@ -26,6 +26,8 @@ const (
 	wsPrefix     = "ws"
 )
 
+var errNoCertificate = errors.New("client: https endpoint needs a pinned certificate")
+
 var ErrUnsupportedAddress = errors.New("client: address must be unix://, http:// or https://")
 
 type Endpoint struct {
@@ -60,21 +62,37 @@ func (e Endpoint) Pinned(
 	return e
 }
 
-func (e Endpoint) trustedRoots() *x509.CertPool {
+func (e Endpoint) trustedRoots() (
+	pool *x509.CertPool,
+	err error,
+) {
 	if e.certFile == "" {
-		return nil
+		return nil, fmt.Errorf("pin certificate: %s: %w", e.base, errNoCertificate)
 	}
-	pool := x509.NewCertPool()
 	handle, err := os.OpenInRoot(filepath.Dir(e.certFile), filepath.Base(e.certFile))
 	if err != nil {
-		return pool
+		return nil, fmt.Errorf("pin certificate: %s: %w", e.certFile, err)
 	}
 	pem, readErr := io.ReadAll(handle)
 	if err = errors.Join(readErr, handle.Close()); err != nil {
-		return pool
+		return nil, fmt.Errorf("pin certificate: %s: %w", e.certFile, err)
 	}
+	pool = x509.NewCertPool()
 	pool.AppendCertsFromPEM(pem)
-	return pool
+	return pool, nil
+}
+
+type failedTransport struct {
+	err error
+}
+
+func (f failedTransport) RoundTrip(
+	*http.Request,
+) (
+	*http.Response,
+	error,
+) {
+	return nil, f.err
 }
 
 func IsUnixAddress(
@@ -90,7 +108,11 @@ func (e Endpoint) IsUnix() bool {
 func (e Endpoint) HTTPClient() *http.Client {
 	transport := &http.Transport{DialContext: e.dial}
 	if e.secure {
-		transport.TLSClientConfig = &tls.Config{RootCAs: e.trustedRoots(), MinVersion: tls.VersionTLS13}
+		roots, err := e.trustedRoots()
+		if err != nil {
+			return &http.Client{Transport: failedTransport{err: err}}
+		}
+		transport.TLSClientConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS13}
 	}
 	return &http.Client{Transport: transport}
 }
