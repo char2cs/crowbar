@@ -1,4 +1,4 @@
-package contract
+package interop
 
 import (
 	"context"
@@ -15,21 +15,21 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-type InteropImport struct {
+type Import struct {
 	owner   extension.ID
 	interop *Interop
 	states  *callstate.CallStates
 }
 
-func NewInteropImport(
+func NewImport(
 	owner extension.ID,
 	interop *Interop,
 	states *callstate.CallStates,
-) *InteropImport {
-	return &InteropImport{owner: owner, interop: interop, states: states}
+) *Import {
+	return &Import{owner: owner, interop: interop, states: states}
 }
 
-func (i *InteropImport) Call(
+func (i *Import) Call(
 	ctx context.Context,
 	iface string,
 	function string,
@@ -53,7 +53,7 @@ func (i *InteropImport) Call(
 	return wire.ImportResult(answered, callErr), nil
 }
 
-func (i *InteropImport) Available(
+func (i *Import) Available(
 	_ context.Context,
 	iface string,
 ) (
@@ -63,7 +63,7 @@ func (i *InteropImport) Available(
 	return i.interop.Available(i.owner, iface), nil
 }
 
-func (i *InteropImport) Catalogue(
+func (i *Import) Catalogue(
 	_ context.Context,
 ) (
 	entries []witinterop.Entry,

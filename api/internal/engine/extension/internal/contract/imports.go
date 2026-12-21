@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/filesystemhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/networkhost"
@@ -34,7 +35,7 @@ func (c *Contract) Imports(
 	gate := processgate.NewProcessGate(owner, ports.Grants, ports.Leases)
 	roots := processgate.NewProcessRoots(owner, ports.Allocations)
 	states := callstate.NewCallStates()
-	interop := NewInterop(c, ports.Directory, ports.Grants, ports.Providers)
+	served := interop.NewInterop(c, ports.Directory, ports.Grants, ports.Providers)
 	return wit.Imports{
 		WallClock:   systemhost.NewWallClockImport(c.clock),
 		Random:      systemhost.NewRandomImport(ports.Random),
@@ -44,7 +45,7 @@ func (c *Contract) Imports(
 		Events:      eventhost.NewEvents(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, c.clock),
 		Folders:     folderhost.NewFolders(owner, folderPorts(ports, states)),
 		Fs:          filesystemhost.NewFsimport(gate, roots, ports.Broker),
-		Interop:     NewInteropImport(owner, interop, states),
+		Interop:     interop.NewImport(owner, served, states),
 		Log:         loghost.NewLog(owner, ports.Logger, c.clock, ports.Status),
 		Migration:   migrationhost.NewMigration(owner, ports.Handoff),
 		Net:         networkhost.NewNetimport(owner, gate, ports.Hosts, ports.Broker),

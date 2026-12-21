@@ -1,4 +1,4 @@
-package contract
+package interop
 
 import (
 	"context"
@@ -28,19 +28,19 @@ const (
 )
 
 type Interop struct {
-	contract  *Contract
+	serving   serving
 	directory interopport.InteropDirectory
 	grants    interopport.InteropGrants
 	providers interopport.InteropProviders
 }
 
 func NewInterop(
-	contract *Contract,
+	serving serving,
 	directory interopport.InteropDirectory,
 	grants interopport.InteropGrants,
 	providers interopport.InteropProviders,
 ) *Interop {
-	return &Interop{contract: contract, directory: directory, grants: grants, providers: providers}
+	return &Interop{serving: serving, directory: directory, grants: grants, providers: providers}
 }
 
 func (i *Interop) Call(
@@ -56,7 +56,7 @@ func (i *Interop) Call(
 	if err != nil {
 		return "", err
 	}
-	built, consumed, err := i.contract.Serve(caller, request.Consumer, request.Ordinal, chain)
+	built, consumed, err := i.serving.Serve(caller, request.Consumer, request.Ordinal, chain)
 	if err != nil {
 		return "", err
 	}

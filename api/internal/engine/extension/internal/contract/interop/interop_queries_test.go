@@ -1,4 +1,4 @@
-package contract_test
+package interop_test
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
@@ -28,7 +28,7 @@ func TestInteropAvailable(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			interop := contract.NewInterop(newContract(), tt.directory, approved(), &fakeProviders{})
+			interop := interop.NewInterop(newContract(), tt.directory, approved(), &fakeProviders{})
 
 			require.Equal(t, tt.want, interop.Available(tt.consumer, tt.iface))
 		})
@@ -46,7 +46,7 @@ func TestInteropCatalogue(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			interop := contract.NewInterop(newContract(), tt.directory, approved(), &fakeProviders{})
+			interop := interop.NewInterop(newContract(), tt.directory, approved(), &fakeProviders{})
 
 			got := interop.Catalogue()
 
@@ -83,7 +83,7 @@ func TestInteropAdmits(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			grants := fakeGrants{verdicts: map[string]error{"use:" + forge: tt.verdict}}
-			interop := contract.NewInterop(newContract(), tt.directory, grants, &fakeProviders{})
+			interop := interop.NewInterop(newContract(), tt.directory, grants, &fakeProviders{})
 
 			got, err := interop.Admits(context.Background(), tt.subscriber, tt.event)
 

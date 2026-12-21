@@ -1,4 +1,4 @@
-package contract_test
+package interop_test
 
 import (
 	"context"
@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -47,7 +47,7 @@ func TestInteropCallValidatesPayload(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			providers := &fakeProviders{}
 			c := newContract()
-			interop := contract.NewInterop(c, schemaDirectory(tt.input), approved(), providers)
+			interop := interop.NewInterop(c, schemaDirectory(tt.input), approved(), providers)
 			caller := c.Action(sampleCall(), origin.User())
 			request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: tt.args}
 

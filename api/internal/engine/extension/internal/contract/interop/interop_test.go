@@ -1,4 +1,4 @@
-package contract_test
+package interop_test
 
 import (
 	"context"
@@ -10,8 +10,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -280,7 +280,7 @@ func TestInteropCall(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := newContract()
-			interop := contract.NewInterop(c, tt.directory, tt.grants, tt.providers)
+			interop := interop.NewInterop(c, tt.directory, tt.grants, tt.providers)
 			caller := c.Action(sampleCall(), tt.origin)
 			chain := chainOf(t, tt.chain)
 
@@ -296,7 +296,7 @@ func TestInteropCall(t *testing.T) {
 func TestInteropCallCarriesTheDerivedKey(t *testing.T) {
 	c := newContract()
 	providers := &fakeProviders{}
-	interop := contract.NewInterop(c, forgeDirectory(), approved(), providers)
+	interop := interop.NewInterop(c, forgeDirectory(), approved(), providers)
 	caller := c.Action(sampleCall(), origin.User())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`, Ordinal: 2}
 
@@ -309,7 +309,7 @@ func TestInteropCallCarriesTheDerivedKey(t *testing.T) {
 func TestInteropCallStopsAtTheDepthCap(t *testing.T) {
 	c := newContract()
 	providers := &fakeProviders{}
-	interop := contract.NewInterop(c, forgeDirectory(), approved(), providers)
+	interop := interop.NewInterop(c, forgeDirectory(), approved(), providers)
 	caller := c.Action(sampleCall(), origin.User())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
@@ -323,7 +323,7 @@ func TestInteropCallWrapsGrantStoreFailures(t *testing.T) {
 	c := newContract()
 	broken := errors.New("store down")
 	grants := fakeGrants{verdicts: map[string]error{"use:" + forge: broken}}
-	interop := contract.NewInterop(c, forgeDirectory(), grants, &fakeProviders{})
+	interop := interop.NewInterop(c, forgeDirectory(), grants, &fakeProviders{})
 	caller := c.Action(sampleCall(), origin.User())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
@@ -388,7 +388,7 @@ func requireServed(
 func TestInteropCallHandsTheProviderTheDescendedChain(t *testing.T) {
 	c := newContract()
 	providers := &fakeProviders{}
-	interop := contract.NewInterop(c, forgeDirectory(), approved(), providers)
+	interop := interop.NewInterop(c, forgeDirectory(), approved(), providers)
 	caller := c.Action(sampleCall(), origin.User())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 

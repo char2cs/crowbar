@@ -1,4 +1,4 @@
-package contract_test
+package interop_test
 
 import (
 	"context"
@@ -8,9 +8,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witinterop "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/interop"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -19,9 +19,9 @@ import (
 func newInteropImport(
 	providers *fakeProviders,
 	directory fakeDirectory,
-) *contract.InteropImport {
-	interop := contract.NewInterop(newContract(), directory, approved(), providers)
-	return contract.NewInteropImport("deploy", interop, callstate.NewCallStates())
+) *interop.Import {
+	interop := interop.NewInterop(newContract(), directory, approved(), providers)
+	return interop.NewImport("deploy", interop, callstate.NewCallStates())
 }
 
 func BoundCall(
