@@ -5,9 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
@@ -17,18 +16,18 @@ type actionCall struct {
 	id     extension.ID
 	action string
 	origin origin.Origin
-	call   contract.ContextCall
+	call   scope.ContextCall
 	values string
 }
 
 type slotCall struct {
 	id      extension.ID
 	surface string
-	calls   []contract.ContextCall
+	calls   []scope.ContextCall
 }
 
 type fakeHost struct {
-	scopes      map[string]contract.ContextScope
+	scopes      map[string]scope.ContextScope
 	scopeFail   error
 	value       string
 	actionFail  error
@@ -43,7 +42,7 @@ func (h *fakeHost) CallIn(
 	_ context.Context,
 	spaceID string,
 ) (
-	call contract.ContextCall,
+	call scope.ContextCall,
 	err error,
 ) {
 	h.scopeLookup = append(h.scopeLookup, spaceID)
@@ -59,7 +58,7 @@ func (h *fakeHost) Action(
 	id extension.ID,
 	action string,
 	origin origin.Origin,
-	call contract.ContextCall,
+	call scope.ContextCall,
 	values string,
 ) (
 	result wittypes.ActionResult,
@@ -73,7 +72,7 @@ func (h *fakeHost) Slot(
 	_ context.Context,
 	id extension.ID,
 	surface string,
-	calls []contract.ContextCall,
+	calls []scope.ContextCall,
 ) (
 	items [][]wittypes.SlotItem,
 	err error,
@@ -83,7 +82,7 @@ func (h *fakeHost) Slot(
 }
 
 func newHost() *fakeHost {
-	return &fakeHost{scopes: map[string]contract.ContextScope{
+	return &fakeHost{scopes: map[string]scope.ContextScope{
 		"space-1": {SpaceID: "space-1", SpaceRoot: "/spaces/one"},
 		"space-2": {SpaceID: "space-2", SpaceRoot: "/spaces/two"},
 	}}

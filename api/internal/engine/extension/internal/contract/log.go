@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -20,7 +21,7 @@ const (
 type Log struct {
 	owner  extension.ID
 	logger *slog.Logger
-	clock  ContextClock
+	clock  scope.ContextClock
 	status LogStatus
 	quota  logQuota
 }
@@ -28,7 +29,7 @@ type Log struct {
 func NewLog(
 	owner extension.ID,
 	logger *slog.Logger,
-	clock ContextClock,
+	clock scope.ContextClock,
 	status LogStatus,
 ) *Log {
 	return &Log{owner: owner, logger: logger, clock: clock, status: status}

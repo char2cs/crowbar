@@ -1,4 +1,4 @@
-package contract
+package keyed
 
 import (
 	"context"
@@ -6,23 +6,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 )
 
-type KeyedWrites struct {
-	ledger   KeyedLedger
+type Writes struct {
+	ledger   Ledger
 	call     idempotency.Key
 	ordinals map[string]int
 }
 
-func (c *Contract) KeyedWrites(
+func New(
+	ledger Ledger,
 	call idempotency.Key,
-) *KeyedWrites {
-	return &KeyedWrites{ledger: c.ledger, call: call, ordinals: map[string]int{}}
+) *Writes {
+	return &Writes{ledger: ledger, call: call, ordinals: map[string]int{}}
 }
 
-func (w *KeyedWrites) Create(
+func (w *Writes) Create(
 	ctx context.Context,
 	importName string,
 	args []byte,
-	run KeyedRun,
+	run Run,
 ) (
 	result []byte,
 	err error,
@@ -30,7 +31,7 @@ func (w *KeyedWrites) Create(
 	if w.call == "" {
 		return run(ctx)
 	}
-	key := KeyedKey{Call: w.call, Import: importName, Ordinal: w.ordinals[importName]}
+	key := Key{Call: w.call, Import: importName, Ordinal: w.ordinals[importName]}
 	w.ordinals[importName]++
 	result, found, err := w.ledger.Replay(ctx, key, args)
 	if err != nil || found {

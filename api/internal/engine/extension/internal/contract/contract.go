@@ -4,7 +4,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -15,19 +18,19 @@ const (
 )
 
 type Contract struct {
-	clock  ContextClock
-	ledger KeyedLedger
+	clock  scope.ContextClock
+	ledger keyed.Ledger
 }
 
 func New(
-	clock ContextClock,
-	ledger KeyedLedger,
+	clock scope.ContextClock,
+	ledger keyed.Ledger,
 ) *Contract {
 	return &Contract{clock: clock, ledger: ledger}
 }
 
 func (c *Contract) build(
-	call ContextCall,
+	call scope.ContextCall,
 	origin origin.Origin,
 	budget time.Duration,
 ) model.Context {
@@ -54,7 +57,7 @@ func (c *Contract) build(
 }
 
 func (c *Contract) named(
-	call ContextCall,
+	call scope.ContextCall,
 	kind string,
 	name string,
 	budget time.Duration,
@@ -67,4 +70,10 @@ func (c *Contract) named(
 		return model.Context{}, fmt.Errorf(originFailure, kind, err)
 	}
 	return c.build(call, origin, budget), nil
+}
+
+func (c *Contract) KeyedWrites(
+	call idempotency.Key,
+) *keyed.Writes {
+	return keyed.New(c.ledger, call)
 }

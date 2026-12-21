@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
@@ -26,7 +27,7 @@ type Events struct {
 	schemas EventsSchemas
 	emitter signal.Emitter
 	atomic  EmitAtomic
-	clock   ContextClock
+	clock   scope.ContextClock
 	rate    eventsRate
 }
 
@@ -35,7 +36,7 @@ func NewEvents(
 	schemas EventsSchemas,
 	emitter signal.Emitter,
 	atomic EmitAtomic,
-	clock ContextClock,
+	clock scope.ContextClock,
 ) *Events {
 	return &Events{owner: owner, schemas: schemas, emitter: emitter, atomic: atomic, clock: clock}
 }

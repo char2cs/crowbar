@@ -7,10 +7,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 )
 
 var (
-	_ contract.WritesSource     = (*contract.CallStates)(nil)
+	_ keyed.WritesSource        = (*contract.CallStates)(nil)
 	_ contract.OperationsCall   = (*contract.CallStates)(nil)
 	_ contract.FoldersCall      = (*contract.CallStates)(nil)
 	_ contract.FoldersCreations = (*contract.CallStates)(nil)

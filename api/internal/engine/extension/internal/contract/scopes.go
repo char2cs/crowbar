@@ -7,12 +7,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 func (c *Contract) Action(
-	call ContextCall,
+	call scope.ContextCall,
 	origin origin.Origin,
 ) (
 	built model.Context,
@@ -21,7 +22,7 @@ func (c *Contract) Action(
 }
 
 func (c *Contract) Event(
-	call ContextCall,
+	call scope.ContextCall,
 	name string,
 ) (
 	built model.Context,
@@ -59,7 +60,7 @@ func (c *Contract) Serve(
 }
 
 func (c *Contract) Signal(
-	call ContextCall,
+	call scope.ContextCall,
 	name string,
 ) (
 	built model.Context,
@@ -69,7 +70,7 @@ func (c *Contract) Signal(
 }
 
 func (c *Contract) Slot(
-	call ContextCall,
+	call scope.ContextCall,
 ) (
 	built model.Context,
 	err error,
@@ -80,7 +81,7 @@ func (c *Contract) Slot(
 const timerPrefix = "timer:"
 
 func (c *Contract) Timer(
-	call ContextCall,
+	call scope.ContextCall,
 	timerID string,
 ) (
 	built model.Context,
@@ -90,7 +91,7 @@ func (c *Contract) Timer(
 }
 
 func (c *Contract) Tool(
-	call ContextCall,
+	call scope.ContextCall,
 	provider string,
 ) (
 	built model.Context,

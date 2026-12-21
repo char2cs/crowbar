@@ -12,6 +12,7 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -36,7 +37,7 @@ func (e *extension) Action(
 	id domainextension.ID,
 	action string,
 	origin origin.Origin,
-	call contract.ContextCall,
+	call scope.ContextCall,
 	values string,
 ) (
 	result wittypes.ActionResult,
@@ -54,7 +55,7 @@ func (e *extension) Prepare(
 	id domainextension.ID,
 	action string,
 	origin origin.Origin,
-	call contract.ContextCall,
+	call scope.ContextCall,
 	values string,
 ) (
 	result wittypes.ActionResult,
@@ -71,7 +72,7 @@ func (e *extension) Slot(
 	ctx context.Context,
 	id domainextension.ID,
 	surface string,
-	calls []contract.ContextCall,
+	calls []scope.ContextCall,
 ) (
 	items [][]wittypes.SlotItem,
 	err error,
@@ -97,7 +98,7 @@ func (e *extension) Tool(
 	name string,
 	args string,
 	provider string,
-	call contract.ContextCall,
+	call scope.ContextCall,
 ) (
 	result wittypes.ToolResult,
 	err error,
@@ -123,7 +124,7 @@ func (e *extension) Event(
 	eventID string,
 	name string,
 	payload string,
-	call contract.ContextCall,
+	call scope.ContextCall,
 ) error {
 	return e.deliver(ctx, id, host.CallRoute(pool.Background), eventID, name, payload, call)
 }
@@ -134,7 +135,7 @@ func (e *extension) Signal(
 	name string,
 	target string,
 	payload string,
-	call contract.ContextCall,
+	call scope.ContextCall,
 ) error {
 	return e.deliver(ctx, id, host.CoalesceRoute(target), "", name, payload, call)
 }
@@ -146,7 +147,7 @@ func (e *extension) deliver(
 	eventID string,
 	name string,
 	payload string,
-	call contract.ContextCall,
+	call scope.ContextCall,
 ) error {
 	exports, err := e.exports(ctx, id, delivery, e.standard)
 	if err != nil {
@@ -301,7 +302,7 @@ func (e *extension) CallIn(
 	ctx context.Context,
 	spaceID string,
 ) (
-	call contract.ContextCall,
+	call scope.ContextCall,
 	err error,
 ) {
 	held, err := e.spaces.Get(ctx, spaceID)

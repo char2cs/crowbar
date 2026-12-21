@@ -11,6 +11,7 @@ import (
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
@@ -132,14 +133,14 @@ func (e *extension) scope(
 	ctx context.Context,
 	spaceID string,
 ) (
-	call contract.ContextCall,
+	call scope.ContextCall,
 	err error,
 ) {
 	held, err := e.spaces.Get(ctx, spaceID)
 	if err != nil {
 		return call, err
 	}
-	return contract.ContextCall{ContextScope: contract.ContextScope{SpaceID: held.ID, SpaceRoot: held.Root}}, nil
+	return scope.ContextCall{ContextScope: scope.ContextScope{SpaceID: held.ID, SpaceRoot: held.Root}}, nil
 }
 
 func (e *extension) entry(

@@ -5,10 +5,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/slot"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const modeParam = "mode"
@@ -49,7 +48,7 @@ func (c *slotCaller) Slot(
 	built.FolderID = call.Folder
 	built.FolderKey = model.FolderKey(call.OwnerKey)
 	built.Params = []model.Param{{Name: modeParam, Value: string(call.Mode)}}
-	items, err := c.host.Slot(ctx, id, surface, []contract.ContextCall{built})
+	items, err := c.host.Slot(ctx, id, surface, []scope.ContextCall{built})
 	if err != nil || len(items) == 0 {
 		return nil, err
 	}

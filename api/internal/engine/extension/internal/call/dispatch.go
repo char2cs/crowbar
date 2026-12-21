@@ -4,9 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 )
 
 type Dispatch interface {
@@ -16,7 +15,7 @@ type Dispatch interface {
 		eventID string,
 		name string,
 		payload string,
-		call contract.ContextCall,
+		call scope.ContextCall,
 	) error
 	Signal(
 		ctx context.Context,
@@ -24,13 +23,13 @@ type Dispatch interface {
 		name string,
 		target string,
 		payload string,
-		call contract.ContextCall,
+		call scope.ContextCall,
 	) error
 	Slot(
 		ctx context.Context,
 		id extension.ID,
 		surface string,
-		calls []contract.ContextCall,
+		calls []scope.ContextCall,
 	) (
 		items [][]wittypes.SlotItem,
 		err error,

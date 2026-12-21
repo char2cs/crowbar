@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -34,7 +34,7 @@ func (r *recordedStatus) Replace(
 
 func newLog(
 	out *bytes.Buffer,
-	clock contract.ContextClock,
+	clock scope.ContextClock,
 	status contract.LogStatus,
 ) *contract.Log {
 	logger := slog.New(slog.NewJSONHandler(out, &slog.HandlerOptions{Level: slog.LevelDebug}))

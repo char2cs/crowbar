@@ -4,21 +4,22 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type CallStates struct {
-	unkeyed *KeyedWrites
+	unkeyed *keyed.Writes
 }
 
 func NewCallStates() *CallStates {
-	return &CallStates{unkeyed: &KeyedWrites{}}
+	return &CallStates{unkeyed: &keyed.Writes{}}
 }
 
 func (c *CallStates) Writes(
 	ctx context.Context,
 ) (
-	writes *KeyedWrites,
+	writes *keyed.Writes,
 ) {
 	state, bound := stateOf(ctx)
 	if !bound {

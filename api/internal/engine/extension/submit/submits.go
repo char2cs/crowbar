@@ -9,8 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/submit"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -58,7 +57,7 @@ func submitted(
 	id extension.ID,
 	action string,
 	origin origin.Origin,
-	call contract.ContextCall,
+	call scope.ContextCall,
 	values json.RawMessage,
 ) (
 	result submit.Result,

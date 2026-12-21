@@ -1,11 +1,15 @@
 package contract
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
+)
 
 type FoldersCall interface {
 	Writes(
 		ctx context.Context,
-	) *KeyedWrites
+	) *keyed.Writes
 
 	OpenOperation(
 		ctx context.Context,

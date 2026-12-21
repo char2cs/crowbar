@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
@@ -126,7 +127,7 @@ func startsFromUser(
 func inMigrate(
 	call model.Context,
 ) bool {
-	return call.Origin.Kind() == origin.KindEvent && call.Origin.Name() == MigrateOrigin
+	return call.Origin.Kind() == origin.KindEvent && call.Origin.Name() == scope.MigrateOrigin
 }
 
 func movesFrom(

@@ -7,24 +7,23 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func inSpaceOne() shape.CallContext {
-	return shape.CallContext{ContextScope: contract.ContextScope{SpaceID: spaceOne, SpaceRoot: "/spaces/one"}}
+	return shape.CallContext{ContextScope: scope.ContextScope{SpaceID: spaceOne, SpaceRoot: "/spaces/one"}}
 }
 
 func TestCalls(t *testing.T) {

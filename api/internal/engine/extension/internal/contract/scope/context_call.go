@@ -1,4 +1,4 @@
-package contract
+package scope
 
 import (
 	"encoding/json"

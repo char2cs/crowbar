@@ -1,11 +1,11 @@
-package contract
+package keyed
 
 import "context"
 
-type KeyedLedger interface {
+type Ledger interface {
 	Replay(
 		ctx context.Context,
-		key KeyedKey,
+		key Key,
 		args []byte,
 	) (
 		result []byte,
@@ -14,7 +14,7 @@ type KeyedLedger interface {
 	)
 	Remember(
 		ctx context.Context,
-		key KeyedKey,
+		key Key,
 		args []byte,
 		result []byte,
 	) error

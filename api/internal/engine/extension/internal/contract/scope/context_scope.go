@@ -1,4 +1,4 @@
-package contract
+package scope
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"

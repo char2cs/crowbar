@@ -1,8 +1,8 @@
-package contract
+package keyed
 
 import "context"
 
-type KeyedRun func(
+type Run func(
 	ctx context.Context,
 ) (
 	[]byte,

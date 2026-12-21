@@ -1,7 +1,7 @@
-package contract
+package keyed
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
 )
 
-type KeyedKey = idempotency.WriteKey
+type Key = idempotency.WriteKey

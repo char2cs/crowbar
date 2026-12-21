@@ -5,9 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 )
 
 type Host interface {
@@ -15,7 +14,7 @@ type Host interface {
 		ctx context.Context,
 		spaceID string,
 	) (
-		call contract.ContextCall,
+		call scope.ContextCall,
 		err error,
 	)
 	Action(
@@ -23,7 +22,7 @@ type Host interface {
 		id extension.ID,
 		action string,
 		origin origin.Origin,
-		call contract.ContextCall,
+		call scope.ContextCall,
 		values string,
 	) (
 		result wittypes.ActionResult,
@@ -33,7 +32,7 @@ type Host interface {
 		ctx context.Context,
 		id extension.ID,
 		surface string,
-		calls []contract.ContextCall,
+		calls []scope.ContextCall,
 	) (
 		items [][]wittypes.SlotItem,
 		err error,

@@ -4,11 +4,12 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type CallState struct {
-	writes  *KeyedWrites
+	writes  *keyed.Writes
 	prepare bool
 
 	mu      sync.Mutex

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
@@ -16,7 +17,7 @@ const unexpectedResult = "guest returned an unexpected result"
 type Exports struct {
 	contract *Contract
 	instance guest.Instance
-	clock    ContextClock
+	clock    scope.ContextClock
 }
 
 func (c *Contract) Exports(

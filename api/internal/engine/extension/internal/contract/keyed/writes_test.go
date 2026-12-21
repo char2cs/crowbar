@@ -1,4 +1,4 @@
-package contract_test
+package keyed_test
 
 import (
 	"bytes"
@@ -6,11 +6,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
@@ -20,16 +19,16 @@ type remembered struct {
 }
 
 type memoryLedger struct {
-	entries map[contract.KeyedKey]remembered
+	entries map[keyed.Key]remembered
 }
 
 func newMemoryLedger() *memoryLedger {
-	return &memoryLedger{entries: map[contract.KeyedKey]remembered{}}
+	return &memoryLedger{entries: map[keyed.Key]remembered{}}
 }
 
 func (l *memoryLedger) Replay(
 	_ context.Context,
-	key contract.KeyedKey,
+	key keyed.Key,
 	args []byte,
 ) (
 	result []byte,
@@ -48,7 +47,7 @@ func (l *memoryLedger) Replay(
 
 func (l *memoryLedger) Remember(
 	_ context.Context,
-	key contract.KeyedKey,
+	key keyed.Key,
 	args []byte,
 	result []byte,
 ) error {
@@ -70,7 +69,7 @@ type probe struct{ ran bool }
 
 func (s step) run(
 	p *probe,
-) contract.KeyedRun {
+) keyed.Run {
 	return func(context.Context) (
 		result []byte,
 		err error,
@@ -82,7 +81,7 @@ func (s step) run(
 
 func play(
 	t *testing.T,
-	writes *contract.KeyedWrites,
+	writes *keyed.Writes,
 	s step,
 ) {
 	t.Helper()
@@ -103,7 +102,7 @@ func play(
 
 func playAll(
 	t *testing.T,
-	writes *contract.KeyedWrites,
+	writes *keyed.Writes,
 	steps []step,
 ) {
 	t.Helper()

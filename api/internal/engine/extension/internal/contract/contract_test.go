@@ -4,12 +4,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 )
 
 type fixedClock struct{ now time.Time }
@@ -24,9 +24,9 @@ func newContract() *contract.Contract {
 	return contract.New(fixedClock{now: epoch()}, newMemoryLedger())
 }
 
-func sampleCall() contract.ContextCall {
-	return contract.ContextCall{
-		ContextScope: contract.ContextScope{
+func sampleCall() scope.ContextCall {
+	return scope.ContextCall{
+		ContextScope: scope.ContextScope{
 			HostID:      "host",
 			SpaceID:     "space-1",
 			SpaceRoot:   "/work",

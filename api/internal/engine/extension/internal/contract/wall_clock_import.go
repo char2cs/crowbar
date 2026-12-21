@@ -4,17 +4,18 @@ import (
 	"context"
 	"math"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	witwallclock "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/wallclock"
 )
 
 const resolutionNanoseconds = 1
 
 type WallClockImport struct {
-	clock ContextClock
+	clock scope.ContextClock
 }
 
 func NewWallClockImport(
-	clock ContextClock,
+	clock scope.ContextClock,
 ) *WallClockImport {
 	return &WallClockImport{clock: clock}
 }
