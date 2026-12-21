@@ -6,19 +6,19 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/capcall"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 )
 
 type contextSupplying struct {
-	records     spawnport.SpawnRecords
+	records     supplier.Records
 	lastActive  func(ctx context.Context, threadID string) (providerID string, err error)
-	descriptors spawnport.SpawnDescriptors
+	descriptors supplier.Descriptors
 }
 
 func NewCapabilitiesContext(
-	records spawnport.SpawnRecords,
+	records supplier.Records,
 	lastActive func(ctx context.Context, threadID string) (providerID string, err error),
-	descriptors spawnport.SpawnDescriptors,
+	descriptors supplier.Descriptors,
 ) CapabilitiesContext {
 	return &contextSupplying{records: records, lastActive: lastActive, descriptors: descriptors}
 }

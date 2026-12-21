@@ -48,7 +48,7 @@ func TestReconcileBootRun(t *testing.T) {
 			boot := reconcile.NewBoot(
 				fakeLeftovers{Err: tc.leftoversErr}.Sweep,
 				tc.sweep,
-				reconcile.NewRunner(store, stale.Settle, dirs, reconcile.FakePaths{}, "home"),
+				reconcile.NewSettle(store, stale.Settle, dirs, reconcile.FakePaths{}, "home"),
 				repair.NewMoves(store, applier).Repair,
 				repair.NewCompactions(tc.sweep, store).End,
 			)

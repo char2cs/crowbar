@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -15,12 +15,12 @@ import (
 
 type stopStaleStopping struct {
 	store port.Ledger
-	live  table.Table[runlive.RunnerExit]
+	live  table.Table[runnerexit.Exit]
 }
 
 func NewStopStale(
 	store port.Ledger,
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 ) StopStale {
 	return &stopStaleStopping{store: store, live: live}
 }

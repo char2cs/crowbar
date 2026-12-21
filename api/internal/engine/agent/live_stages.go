@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
@@ -15,7 +15,7 @@ import (
 )
 
 type liveStages struct {
-	table      table.Table[runlive.RunnerExit]
+	table      table.Table[runnerexit.Exit]
 	conns      registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	attached   binding.Attached[*spawn.AliasDescriptor]
 	surfaces   presence.Surfaces
@@ -33,7 +33,7 @@ func newLiveStages(
 	locks := exclusion.NewLocks()
 	parks := exclusion.NewParks()
 	return liveStages{
-		table:      table.NewTable[runlive.RunnerExit](),
+		table:      table.NewTable[runnerexit.Exit](),
 		conns:      registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]](),
 		attached:   binding.NewAttached[*spawn.AliasDescriptor](),
 		surfaces:   presence.NewSurfaces(),

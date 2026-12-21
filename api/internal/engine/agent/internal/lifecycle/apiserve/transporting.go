@@ -8,9 +8,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
@@ -30,7 +30,7 @@ type transporting struct {
 	start   startup.Start
 	session startup.Session
 	pump    relay.Pump
-	plan    spawnstep.SpawnSelectionPlan
+	plan    step.SelectionPlan
 	divide  func(ctx context.Context, threadID, kind, detail string)
 }
 
@@ -38,7 +38,7 @@ func NewTransport(
 	start startup.Start,
 	session startup.Session,
 	pump relay.Pump,
-	plan spawnstep.SpawnSelectionPlan,
+	plan step.SelectionPlan,
 	divide func(ctx context.Context, threadID, kind, detail string),
 ) Transport {
 	return &transporting{start: start, session: session, pump: pump, plan: plan, divide: divide}
@@ -55,15 +55,15 @@ func (t *transporting) ForSurface(
 	attachArgv []string,
 	err error,
 ) {
-	if !spawnstep.APIDrivesSurface(d, spawnstep.ForSpawn(d, storedSurface)) {
+	if !step.APIDrivesSurface(d, step.ForSpawn(d, storedSurface)) {
 		return nil, nil
 	}
 	attachArgv, err = t.apply(ctx, runnerID, d, tctx, resumeContext)
 	if err == nil || errors.Is(err, protocol.ErrApidriverSessionLost) {
 		return attachArgv, err
 	}
-	if spawnstep.APIIsOnlyChannel(d, storedSurface) {
-		return nil, &spawnflow.ApiserveFailure{Cause: err}
+	if step.APIIsOnlyChannel(d, storedSurface) {
+		return nil, &flow.ApiserveFailure{Cause: err}
 	}
 	t.divide(ctx, tctx.ChatID, modelsession.MarkerWarning, fmt.Sprintf(
 		"Crowbar could not connect to %s (%v). Stop the chat and send again to retry.", d.DisplayName, err,

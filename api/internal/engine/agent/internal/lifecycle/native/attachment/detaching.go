@@ -8,8 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
@@ -24,7 +24,7 @@ import (
 )
 
 type detaching struct {
-	live              table.Table[runlive.RunnerExit]
+	live              table.Table[runnerexit.Exit]
 	attached          binding.Attached[*spawn.AliasDescriptor]
 	surfaces          presence.Surfaces
 	running           presence.Running
@@ -37,7 +37,7 @@ type detaching struct {
 }
 
 func NewDetach(
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	attached binding.Attached[*spawn.AliasDescriptor],
 	surfaces presence.Surfaces,
 	running presence.Running,
@@ -115,7 +115,7 @@ func (d *detaching) watchOrExit(
 	if runner.TerminalSession != "" {
 		return
 	}
-	onExit := d.exits.OnExit(view.Template.CrowbarHome, runner.ID, view.Template.Tmp, runlive.ResumeWatch{})
+	onExit := d.exits.OnExit(view.Template.CrowbarHome, runner.ID, view.Template.Tmp, runnerexit.ResumeWatch{})
 	watched := d.watchExit(runner.ID, func(lost string) {
 		if lost != "" {
 			d.live.NoteCause(runner.ID, lost)

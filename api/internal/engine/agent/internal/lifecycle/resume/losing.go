@@ -11,7 +11,7 @@ import (
 
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
@@ -25,13 +25,13 @@ import (
 
 type losing struct {
 	store port.Ledger
-	live  table.Table[runlive.RunnerExit]
+	live  table.Table[runnerexit.Exit]
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 }
 
 func NewLosses(
 	store port.Ledger,
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 ) runnerdep.Losses {
 	return &losing{store: store, live: live, conns: conns}
@@ -40,7 +40,7 @@ func NewLosses(
 func (l *losing) LoseRefusedExit(
 	ctx context.Context,
 	runnerID string,
-	exit runlive.RunnerExit,
+	exit runnerexit.Exit,
 ) string {
 	watch := exit.Resume
 	if watch.SessionID == "" {

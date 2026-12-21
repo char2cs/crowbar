@@ -6,16 +6,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 )
 
 type emitting struct {
-	records spawnport.SpawnRecords
+	records supplier.Records
 	moveDue func(ctx context.Context, spaceID string, payload Payload) error
 }
 
 func NewEmit(
-	records spawnport.SpawnRecords,
+	records supplier.Records,
 	moveDue func(ctx context.Context, spaceID string, payload Payload) error,
 ) Emit {
 	return &emitting{records: records, moveDue: moveDue}

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
@@ -15,14 +15,14 @@ import (
 )
 
 type Launcher[D any] struct {
-	Live       table.Table[runlive.RunnerExit]
+	Live       table.Table[runnerexit.Exit]
 	phases     progress.Phases
 	lastActive func(ctx context.Context, threadID string) (string, error)
 	carrier    Carrier[D]
 }
 
 func NewLauncher[D any](
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	phases progress.Phases,
 	lastActive func(ctx context.Context, threadID string) (string, error),
 	carrier Carrier[D],

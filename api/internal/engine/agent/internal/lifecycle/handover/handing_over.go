@@ -3,7 +3,7 @@ package handover
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
@@ -19,14 +19,14 @@ import (
 type handingOver struct {
 	conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	attached binding.Attached[*spawn.AliasDescriptor]
-	live     table.Table[runlive.RunnerExit]
+	live     table.Table[runnerexit.Exit]
 	exits    runnerdep.Exits
 }
 
 func New(
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	attached binding.Attached[*spawn.AliasDescriptor],
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	exits runnerdep.Exits,
 ) Handover {
 	return &handingOver{conns: conns, attached: attached, live: live, exits: exits}

@@ -3,13 +3,13 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
 
@@ -125,7 +125,7 @@ type Stages struct {
 }
 
 type Live struct {
-	Table      table.Table[runlive.RunnerExit]
+	Table      table.Table[runnerexit.Exit]
 	Conns      registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	Surfaces   presence.Surfaces
 	Attached   binding.Attached[*spawn.AliasDescriptor]
@@ -183,7 +183,7 @@ func NewProbeSlots() interface {
 
 func SpawnInput(
 	in modeldelivery.SpawnInput,
-) spawnstep.SpawnInput {
+) step.Input {
 	return spawnInput(in)
 }
 

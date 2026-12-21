@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun/launch"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
@@ -17,7 +17,7 @@ import (
 
 func TestSpawnLauncherRun(t *testing.T) {
 	h := launch.NewSpawnHarness(t)
-	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", spawnstep.SpawnInput{})
+	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{})
 	require.NoError(t, err)
 	assembled, err := h.Assemble.Run(context.Background(), prepared)
 	require.NoError(t, err)
@@ -30,7 +30,7 @@ func TestSpawnLauncherRun(t *testing.T) {
 func TestSpawnLauncherRunTerminalFailure(t *testing.T) {
 	h := launch.NewSpawnHarness(t)
 	h.Terminal.CreateErr = errors.New("x")
-	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", spawnstep.SpawnInput{})
+	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{})
 	require.NoError(t, err)
 	assembled, err := h.Assemble.Run(context.Background(), prepared)
 	require.NoError(t, err)

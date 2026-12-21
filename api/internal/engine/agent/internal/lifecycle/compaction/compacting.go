@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/capcall"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
@@ -25,7 +25,7 @@ type compacting struct {
 	capabilities func(ctx context.Context, threadID string) (view capcall.CapabilitiesView, err error)
 	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool)
 	submit       func(ctx context.Context, threadID, text, requestID string) error
-	live         table.Table[runlive.RunnerExit]
+	live         table.Table[runnerexit.Exit]
 	conns        registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 }
 
@@ -33,7 +33,7 @@ func New(
 	capabilities func(ctx context.Context, threadID string) (view capcall.CapabilitiesView, err error),
 	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool),
 	submit func(ctx context.Context, threadID, text, requestID string) error,
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 ) Compaction {
 	return &compacting{capabilities: capabilities, outboundCall: outboundCall, submit: submit, live: live, conns: conns}

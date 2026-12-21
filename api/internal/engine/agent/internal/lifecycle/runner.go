@@ -3,7 +3,7 @@ package lifecycle
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 )
 
 type Runner interface {
@@ -27,7 +27,7 @@ type Runner interface {
 		ctx context.Context,
 		threadID string,
 		providerID string,
-		in spawnstep.SpawnInput,
+		in step.Input,
 	) (
 		string,
 		error,

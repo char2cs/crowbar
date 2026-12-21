@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
@@ -150,7 +150,7 @@ func (n *nativeTransport) ForSurface(
 }
 
 type nativeWorld struct {
-	Live       table.Table[runlive.RunnerExit]
+	Live       table.Table[runnerexit.Exit]
 	Conns      registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	attached   binding.Attached[*spawn.AliasDescriptor]
 	surfaces   presence.Surfaces
@@ -189,7 +189,7 @@ func newUnturnedNativeWorld(
 	done := make(chan struct{}, 4)
 	w = &nativeWorld{
 		done:       done,
-		Live:       table.NewTable[runlive.RunnerExit](),
+		Live:       table.NewTable[runnerexit.Exit](),
 		Conns:      attachment.NewConns(),
 		attached:   binding.NewAttached[*spawn.AliasDescriptor](),
 		surfaces:   presence.NewSurfaces(),

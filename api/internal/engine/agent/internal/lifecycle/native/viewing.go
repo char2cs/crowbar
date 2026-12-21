@@ -6,7 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
@@ -18,7 +18,7 @@ import (
 
 type viewing struct {
 	holds             lease.Holds
-	live              table.Table[runlive.RunnerExit]
+	live              table.Table[runnerexit.Exit]
 	attached          binding.Attached[*spawn.AliasDescriptor]
 	background        presence.Background
 	exitUnlessAnother func(ctx context.Context, runnerID string)
@@ -28,7 +28,7 @@ type viewing struct {
 
 func NewView(
 	holds lease.Holds,
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	attached binding.Attached[*spawn.AliasDescriptor],
 	background presence.Background,
 	exitUnlessAnother func(ctx context.Context, runnerID string),

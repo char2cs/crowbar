@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
@@ -67,7 +67,7 @@ func (e *FakeExits) OnExit(
 	_ string,
 	_ string,
 	_ string,
-	_ runlive.ResumeWatch,
+	_ runnerexit.ResumeWatch,
 ) (
 	onExit func(int, string),
 ) {

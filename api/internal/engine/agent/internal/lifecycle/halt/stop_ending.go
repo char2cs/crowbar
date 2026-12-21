@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
@@ -20,7 +20,7 @@ type stopEnding struct {
 	parks  exclusion.Parks
 	locks  exclusion.Locks
 	phases progress.Phases
-	live   table.Table[runlive.RunnerExit]
+	live   table.Table[runnerexit.Exit]
 	settle func(ctx context.Context, threadID string) error
 	stop   func(ctx context.Context, threadID string, runner model.Runner, interrupts runnerdep.StopInterrupts) (retiring bool, err error)
 	retire func(ctx context.Context, runner model.Runner, cause string) (exited <-chan struct{}, err error)
@@ -30,7 +30,7 @@ func NewStopEnd(
 	parks exclusion.Parks,
 	locks exclusion.Locks,
 	phases progress.Phases,
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	settle func(ctx context.Context, threadID string) error,
 	stop func(ctx context.Context, threadID string, runner model.Runner, interrupts runnerdep.StopInterrupts) (retiring bool, err error),
 	retire func(ctx context.Context, runner model.Runner, cause string) (exited <-chan struct{}, err error),

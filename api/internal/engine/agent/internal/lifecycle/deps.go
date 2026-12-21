@@ -5,11 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
@@ -22,7 +22,7 @@ import (
 )
 
 type Deps struct {
-	Config        spawnsite.SpawnConfig
+	Config        environment.Config
 	BinPath       port.BinPath
 	Ledger        port.Ledger
 	Paths         port.Paths
@@ -31,18 +31,18 @@ type Deps struct {
 	PromptTexts   port.PromptTexts
 	Agents        port.HookAgents
 	Conns         registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
-	Live          table.Table[runlive.RunnerExit]
+	Live          table.Table[runnerexit.Exit]
 	Surfaces      presence.Surfaces
 	Holds         lease.Holds
 	Phases        progress.Phases
 	Touch         progress.Snapshots
-	Records       spawnport.SpawnRecords
-	Following     spawnport.SpawnRecords
-	Providers     spawnport.SpawnProviders
-	Descriptors   spawnport.SpawnDescriptors
-	Contexts      spawnport.SpawnThreadContexts
-	Injections    spawnport.SpawnInjections
-	Plan          spawnstep.SpawnSelectionPlan
+	Records       supplier.Records
+	Following     supplier.Records
+	Providers     supplier.Providers
+	Descriptors   supplier.Descriptors
+	Contexts      supplier.ThreadContexts
+	Injections    supplier.Injections
+	Plan          step.SelectionPlan
 	Tokens        render.SpawnTokens
 	Dirs          runnerdep.Dirs
 	Losses        runnerdep.Losses
@@ -54,7 +54,7 @@ type Deps struct {
 	Guard         func(chars []string, escape, threadID, text string) string
 	Materialize   func(home, threadID, text string) string
 	Inject        func(ctx context.Context, req mcpinject.Request) (mcpinject.Injection, error)
-	ClaimEnd      func(runnerID string) (claim table.Claim[runlive.RunnerExit], ok bool)
+	ClaimEnd      func(runnerID string) (claim table.Claim[runnerexit.Exit], ok bool)
 	Wake          func()
 	CommitCarried func(ctx context.Context, threadID, model, effort string) error
 }

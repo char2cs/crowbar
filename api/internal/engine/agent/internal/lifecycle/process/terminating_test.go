@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
@@ -21,7 +21,7 @@ import (
 
 func newEnder(
 	term *process.FakeTerminal,
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	exits *process.FakeExits,
 ) enderRoles {
 	ending, displacing, closing := process.NewEnder(term, binding.NewAttached[*spawn.AliasDescriptor](), process.NewConns(), live, exits)
@@ -51,7 +51,7 @@ func TestProcessEnderEndProcesses(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			term := &process.FakeTerminal{Err: tc.Err}
-			ender := newEnder(term, table.NewTable[runlive.RunnerExit](), &process.FakeExits{})
+			ender := newEnder(term, table.NewTable[runnerexit.Exit](), &process.FakeExits{})
 			pty, err := ender.EndProcesses(context.Background(), model.Runner{ID: "r1", TerminalSession: tc.Terminal})
 			require.Equal(t, tc.wantErr, err != nil)
 			require.Equal(t, tc.wantPty, pty)
@@ -61,7 +61,7 @@ func TestProcessEnderEndProcesses(t *testing.T) {
 }
 
 func TestProcessEnderQuitWaitsForTerminalExit(t *testing.T) {
-	live := table.NewTable[runlive.RunnerExit]()
+	live := table.NewTable[runnerexit.Exit]()
 	runner := model.Runner{ID: "r1", CurrentChatID: "t1", TerminalSession: "s1"}
 	require.NoError(t, live.Add(runner))
 	term := &process.FakeTerminal{OnExit: func(string) { live.Remove("r1") }}
@@ -72,7 +72,7 @@ func TestProcessEnderQuitWaitsForTerminalExit(t *testing.T) {
 }
 
 func TestProcessEnderQuitWithoutTerminalEndsUnheld(t *testing.T) {
-	live := table.NewTable[runlive.RunnerExit]()
+	live := table.NewTable[runnerexit.Exit]()
 	runner := model.Runner{ID: "r1", CurrentChatID: "t1"}
 	require.NoError(t, live.Add(runner))
 	exits := &process.FakeExits{OnUnheld: func(id string) { live.Remove(id) }}
@@ -81,7 +81,7 @@ func TestProcessEnderQuitWithoutTerminalEndsUnheld(t *testing.T) {
 }
 
 func TestProcessEnderRetireKeepsRunnerLiveWhenTerminateFails(t *testing.T) {
-	live := table.NewTable[runlive.RunnerExit]()
+	live := table.NewTable[runnerexit.Exit]()
 	runner := model.Runner{ID: "r1", CurrentChatID: "t1", TerminalSession: "s1"}
 	require.NoError(t, live.Add(runner))
 	ender := newEnder(&process.FakeTerminal{Err: errors.New("x")}, live, &process.FakeExits{})
@@ -93,14 +93,14 @@ func TestProcessEnderRetireKeepsRunnerLiveWhenTerminateFails(t *testing.T) {
 }
 
 func TestProcessEnderRetireOfUnknownRunner(t *testing.T) {
-	ender := newEnder(&process.FakeTerminal{}, table.NewTable[runlive.RunnerExit](), &process.FakeExits{})
+	ender := newEnder(&process.FakeTerminal{}, table.NewTable[runnerexit.Exit](), &process.FakeExits{})
 	exited, err := ender.Retire(context.Background(), model.Runner{ID: "gone", CurrentChatID: "t1"}, "x")
 	require.NoError(t, err)
 	require.Nil(t, exited)
 }
 
 func TestProcessEnderQuitOutgoingCLI(t *testing.T) {
-	live := table.NewTable[runlive.RunnerExit]()
+	live := table.NewTable[runnerexit.Exit]()
 	require.NoError(t, live.Add(model.Runner{ID: "r1", CurrentChatID: "t1", TerminalSession: "s1"}))
 	term := &process.FakeTerminal{OnExit: func(string) { live.Remove("r1") }}
 	ender := newEnder(term, live, &process.FakeExits{})
@@ -110,7 +110,7 @@ func TestProcessEnderQuitOutgoingCLI(t *testing.T) {
 }
 
 func TestProcessEnderMarkOutgoingEnding(t *testing.T) {
-	live := table.NewTable[runlive.RunnerExit]()
+	live := table.NewTable[runnerexit.Exit]()
 	require.NoError(t, live.Add(model.Runner{ID: "r1", CurrentChatID: "t1"}))
 	newEnder(&process.FakeTerminal{}, live, &process.FakeExits{}).MarkOutgoingEnding("t1")
 	view, ok := live.View("t1")
@@ -119,7 +119,7 @@ func TestProcessEnderMarkOutgoingEnding(t *testing.T) {
 }
 
 func TestProcessEnderClaimEnd(t *testing.T) {
-	live := table.NewTable[runlive.RunnerExit]()
+	live := table.NewTable[runnerexit.Exit]()
 	require.NoError(t, live.Add(model.Runner{ID: "r1", CurrentChatID: "t1"}))
 	ender := newEnder(&process.FakeTerminal{}, live, &process.FakeExits{})
 	claim, ok := ender.ClaimEnd("r1")

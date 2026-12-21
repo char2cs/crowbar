@@ -11,7 +11,7 @@ import (
 type booting struct {
 	leftovers      func(ctx context.Context) error
 	sweep          port.LedgerSweep
-	runners        Runner
+	runners        Settle
 	repairMove     func(ctx context.Context, threadID string) error
 	endCompactions func(ctx context.Context) error
 }
@@ -19,7 +19,7 @@ type booting struct {
 func NewBoot(
 	leftovers func(ctx context.Context) error,
 	sweep port.LedgerSweep,
-	runners Runner,
+	runners Settle,
 	repairMove func(ctx context.Context, threadID string) error,
 	endCompactions func(ctx context.Context) error,
 ) Boot {

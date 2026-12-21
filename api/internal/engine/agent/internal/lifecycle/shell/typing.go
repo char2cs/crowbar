@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/capcall"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -20,13 +20,13 @@ const shellStopEvent = "shell_stop"
 type typing struct {
 	capabilities func(ctx context.Context, threadID string) (view capcall.CapabilitiesView, err error)
 	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool)
-	live         table.Table[runlive.RunnerExit]
+	live         table.Table[runnerexit.Exit]
 }
 
 func NewText(
 	capabilities func(ctx context.Context, threadID string) (view capcall.CapabilitiesView, err error),
 	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool),
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 ) Text {
 	return &typing{capabilities: capabilities, outboundCall: outboundCall, live: live}
 }

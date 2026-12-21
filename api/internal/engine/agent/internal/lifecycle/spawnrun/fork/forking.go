@@ -11,24 +11,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type forking struct {
 	terminal  port.Terminal
 	conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
-	live      table.Table[runlive.RunnerExit]
+	live      table.Table[runnerexit.Exit]
 	exits     runnerdep.Exits
-	abandon   func(ctx context.Context, runnerID string, site spawnsite.SpawnPaths)
+	abandon   func(ctx context.Context, runnerID string, site environment.Paths)
 	teardown  func(ctx context.Context, threadID, runnerID, terminalSessionID string, cause error) error
 	push      func(ctx context.Context, runnerID, sessionID, cwd, text string) (usedSessionID string, ok bool, err error)
 	watchConn func(runnerID string, onExit func(lost string)) bool
@@ -38,9 +38,9 @@ type forking struct {
 func NewSpawnFork(
 	terminal port.Terminal,
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	exits runnerdep.Exits,
-	abandon func(ctx context.Context, runnerID string, site spawnsite.SpawnPaths),
+	abandon func(ctx context.Context, runnerID string, site environment.Paths),
 	teardown func(ctx context.Context, threadID, runnerID, terminalSessionID string, cause error) error,
 	push func(ctx context.Context, runnerID, sessionID, cwd, text string) (usedSessionID string, ok bool, err error),
 	watchConn func(runnerID string, onExit func(lost string)) bool,
@@ -54,7 +54,7 @@ func NewSpawnFork(
 
 func (f *forking) Run(
 	ctx context.Context,
-	req spawnflow.SpawnForkRequest,
+	req flow.ForkRequest,
 	attachArgv []string,
 ) (
 	terminalSessionID string,
@@ -76,7 +76,7 @@ func (f *forking) Run(
 
 func (f *forking) forkCLI(
 	ctx context.Context,
-	req spawnflow.SpawnForkRequest,
+	req flow.ForkRequest,
 ) (
 	string,
 	error,
@@ -95,7 +95,7 @@ func (f *forking) forkCLI(
 
 func (f *forking) adopt(
 	ctx context.Context,
-	req spawnflow.SpawnForkRequest,
+	req flow.ForkRequest,
 ) error {
 	if !f.watchExit(req) {
 		f.abandon(ctx, req.RunnerID, req.Site)
@@ -109,9 +109,9 @@ func (f *forking) adopt(
 }
 
 func (f *forking) watchExit(
-	req spawnflow.SpawnForkRequest,
+	req flow.ForkRequest,
 ) bool {
-	onExit := f.exits.OnExit(req.Site.Home, req.RunnerID, req.Site.TmpDir, runlive.ResumeWatch{})
+	onExit := f.exits.OnExit(req.Site.Home, req.RunnerID, req.Site.TmpDir, runnerexit.ResumeWatch{})
 	return f.watchConn(req.RunnerID, func(lost string) {
 		if lost != "" {
 			f.live.NoteCause(req.RunnerID, lost)
@@ -122,14 +122,14 @@ func (f *forking) watchExit(
 
 func (f *forking) carry(
 	ctx context.Context,
-	req spawnflow.SpawnForkRequest,
+	req flow.ForkRequest,
 ) error {
 	if req.PromptMessage == "" {
 		return nil
 	}
 	conn, ok := f.conns.Get(req.RunnerID)
 	if !ok {
-		return spawnport.ErrSpawnPromptUndeliverable
+		return supplier.ErrPromptUndeliverable
 	}
 	_, _, err := f.push(ctx, req.RunnerID, conn.Template.Session, conn.Template.Cwd, req.PromptMessage)
 	if err == nil {
@@ -137,5 +137,5 @@ func (f *forking) carry(
 	}
 	carrier := model.Runner{ID: req.RunnerID, ProviderID: req.ProviderID}
 	f.losses.LoseAPI(ctx, req.ThreadID, carrier, conn.Template.Session, err)
-	return fmt.Errorf("%w: %w", spawnport.ErrSpawnPromptUndeliverable, err)
+	return fmt.Errorf("%w: %w", supplier.ErrPromptUndeliverable, err)
 }

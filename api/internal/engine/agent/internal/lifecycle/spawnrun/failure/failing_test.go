@@ -11,7 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 )
 
 func TestSpawnFailureRecord(t *testing.T) {
@@ -21,7 +21,7 @@ func TestSpawnFailureRecord(t *testing.T) {
 		wantLive bool
 	}{
 		{name: "no error leaves the runner", wantLive: true},
-		{name: "startup exit is reconciled elsewhere", Err: spawnport.ErrProviderExitedDuringStartup, wantLive: true},
+		{name: "startup exit is reconciled elsewhere", Err: supplier.ErrProviderExitedDuringStartup, wantLive: true},
 		{name: "a canceled spawn only drops the runner", Err: context.Canceled},
 		{name: "a failed spawn is dropped", Err: errors.New("boom")},
 	}

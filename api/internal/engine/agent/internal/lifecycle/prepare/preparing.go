@@ -8,33 +8,33 @@ import (
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type preparing struct {
 	checks      SpawnChecks
-	resolveSite func(record modelrecord.Record, runnerID, providerID string) (spawnsite.SpawnPaths, error)
-	descriptors spawnport.SpawnDescriptors
+	resolveSite func(record modelrecord.Record, runnerID, providerID string) (environment.Paths, error)
+	descriptors supplier.Descriptors
 	store       port.Ledger
 	guard       func(chars []string, escape, threadID, text string) string
 	materialize func(home, threadID, text string) string
-	abandon     func(ctx context.Context, runnerID string, site spawnsite.SpawnPaths)
+	abandon     func(ctx context.Context, runnerID string, site environment.Paths)
 }
 
 func NewSpawnPrepare(
 	checks SpawnChecks,
-	resolveSite func(record modelrecord.Record, runnerID, providerID string) (spawnsite.SpawnPaths, error),
-	descriptors spawnport.SpawnDescriptors,
+	resolveSite func(record modelrecord.Record, runnerID, providerID string) (environment.Paths, error),
+	descriptors supplier.Descriptors,
 	store port.Ledger,
 	guard func(chars []string, escape, threadID, text string) string,
 	materialize func(home, threadID, text string) string,
-	abandon func(ctx context.Context, runnerID string, site spawnsite.SpawnPaths),
+	abandon func(ctx context.Context, runnerID string, site environment.Paths),
 ) SpawnPrepare {
 	return &preparing{
 		checks: checks, resolveSite: resolveSite, descriptors: descriptors, store: store, guard: guard,
@@ -47,23 +47,23 @@ func (p *preparing) Run(
 	threadID string,
 	providerID string,
 	runnerID string,
-	in spawnstep.SpawnInput,
+	in step.Input,
 ) (
-	prepared spawnflow.SpawnPrepared,
+	prepared flow.Prepared,
 	err error,
 ) {
 	pre, err := p.checks.Run(ctx, threadID, providerID, in.Selection)
 	if err != nil {
-		return spawnflow.SpawnPrepared{}, err
+		return flow.Prepared{}, err
 	}
 	site, err := p.resolveSite(pre.Record, runnerID, providerID)
 	if err != nil {
-		return spawnflow.SpawnPrepared{}, err
+		return flow.Prepared{}, err
 	}
-	prepared = spawnflow.SpawnPrepared{ThreadID: threadID, ProviderID: providerID, RunnerID: runnerID, Input: in, Pre: pre, Site: site}
+	prepared = flow.Prepared{ThreadID: threadID, ProviderID: providerID, RunnerID: runnerID, Input: in, Pre: pre, Site: site}
 	if err = p.resolve(ctx, &prepared); err != nil {
 		p.abandon(ctx, runnerID, site)
-		return spawnflow.SpawnPrepared{}, err
+		return flow.Prepared{}, err
 	}
 	p.shapeMessages(&prepared)
 	return prepared, nil
@@ -71,7 +71,7 @@ func (p *preparing) Run(
 
 func (p *preparing) resolve(
 	ctx context.Context,
-	prepared *spawnflow.SpawnPrepared,
+	prepared *flow.Prepared,
 ) error {
 	d, err := p.descriptors.Get(ctx, prepared.ProviderID)
 	if err != nil {
@@ -112,7 +112,7 @@ func (p *preparing) launch(
 }
 
 func (p *preparing) shapeMessages(
-	prepared *spawnflow.SpawnPrepared,
+	prepared *flow.Prepared,
 ) {
 	chars, escape := leadingSigils(prepared.Descriptor)
 	in := prepared.Input

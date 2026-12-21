@@ -10,8 +10,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
@@ -26,7 +26,7 @@ type terminating struct {
 	terminal port.Terminal
 	attached binding.Attached[*spawn.AliasDescriptor]
 	conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
-	live     table.Table[runlive.RunnerExit]
+	live     table.Table[runnerexit.Exit]
 	exits    runnerdep.Exits
 }
 
@@ -34,7 +34,7 @@ func NewEnder(
 	terminal port.Terminal,
 	attached binding.Attached[*spawn.AliasDescriptor],
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	exits runnerdep.Exits,
 ) (
 	ending Ending,
@@ -169,12 +169,12 @@ func (e *terminating) MarkEnding(
 func (e *terminating) ClaimEnd(
 	runnerID string,
 ) (
-	claim table.Claim[runlive.RunnerExit],
+	claim table.Claim[runnerexit.Exit],
 	ok bool,
 ) {
 	runner, ok := e.live.ByRunner(runnerID)
 	if !ok {
-		return table.Claim[runlive.RunnerExit]{}, false
+		return table.Claim[runnerexit.Exit]{}, false
 	}
 	e.live.InTurnOrder(runner.CurrentChatID, func() {
 		claim, ok = e.live.ClaimExit(runnerID)

@@ -29,9 +29,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
@@ -49,7 +49,7 @@ func NewSpawnHarness(
 	t.Helper()
 	h = &spawnHarness{
 		home: t.TempDir(), cwd: t.TempDir(), Store: NewFakeLedger(), Providers: &FakeProviders{}, Terminal: &FakeTerminal{},
-		Dirs: &FakeDirs{}, Exits: &FakeExits{}, Conns: NewConns(), Live: table.NewTable[runlive.RunnerExit](),
+		Dirs: &FakeDirs{}, Exits: &FakeExits{}, Conns: NewConns(), Live: table.NewTable[runnerexit.Exit](),
 		Wake: &fakeWake{}, Carried: &fakeCarried{}, Injection: &FakeInjections{},
 	}
 	h.Records = &FakeRecords{Records: map[string]modelrecord.Record{
@@ -91,7 +91,7 @@ type spawnHarness struct {
 	Dirs      *FakeDirs
 	Exits     *FakeExits
 	Conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
-	Live      table.Table[runlive.RunnerExit]
+	Live      table.Table[runnerexit.Exit]
 	Wake      *fakeWake
 	Carried   *fakeCarried
 	Injection *FakeInjections
@@ -105,7 +105,7 @@ func (h *spawnHarness) Wire(
 	t *testing.T,
 ) {
 	t.Helper()
-	cfg := spawnsite.SpawnConfig{Home: h.home, DaemonHost: "127.0.0.1:1", CrowbarBin: "crowbar", NoAPITransport: !h.ApiTransport}
+	cfg := environment.Config{Home: h.home, DaemonHost: "127.0.0.1:1", CrowbarBin: "crowbar", NoAPITransport: !h.ApiTransport}
 	descriptors := shippedDescriptors{source: descriptor.New(t.TempDir())}
 	surfaces := presence.NewSurfaces()
 	divide := workdir.NewRunnerDivider(h.Store).Divide
@@ -421,7 +421,7 @@ func (e *FakeExits) OnExit(
 	_ string,
 	_ string,
 	_ string,
-	_ runlive.ResumeWatch,
+	_ runnerexit.ResumeWatch,
 ) (
 	onExit func(int, string),
 ) {

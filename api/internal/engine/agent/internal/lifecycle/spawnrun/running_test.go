@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
@@ -69,7 +69,7 @@ func TestSpawnRunnerOpenSkipsThreadsWithoutATerminalSurface(t *testing.T) {
 
 func TestSpawnRunnerSpawnUsesThePreallocatedRunnerID(t *testing.T) {
 	h := spawnrun.NewSpawnHarness(t)
-	got, err := h.Runner.Spawn(context.Background(), "t1", "codex", spawnstep.SpawnInput{
+	got, err := h.Runner.Spawn(context.Background(), "t1", "codex", step.Input{
 		RunnerID: "r-fixed", Selection: &selection.Selection{Model: "gpt", Effort: "high"},
 	})
 	require.NoError(t, err)

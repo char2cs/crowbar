@@ -3,7 +3,7 @@ package fork
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 )
@@ -11,7 +11,7 @@ import (
 type SpawnFork interface {
 	Run(
 		ctx context.Context,
-		req spawnflow.SpawnForkRequest,
+		req flow.ForkRequest,
 		attachArgv []string,
 	) (
 		terminalSessionID string,

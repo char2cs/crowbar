@@ -3,8 +3,8 @@ package prepare
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 )
 
 type SpawnPrepare interface {
@@ -13,9 +13,9 @@ type SpawnPrepare interface {
 		threadID string,
 		providerID string,
 		runnerID string,
-		in spawnstep.SpawnInput,
+		in step.Input,
 	) (
-		prepared spawnflow.SpawnPrepared,
+		prepared flow.Prepared,
 		err error,
 	)
 }

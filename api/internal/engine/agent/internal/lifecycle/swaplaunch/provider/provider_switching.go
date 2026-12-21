@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
@@ -14,7 +14,7 @@ import (
 type providerSwitching struct {
 	holds        lease.Holds
 	phases       progress.Phases
-	live         table.Table[runlive.RunnerExit]
+	live         table.Table[runnerexit.Exit]
 	moveSurface  func(ctx context.Context, threadID, surface string) error
 	switchLocked func(ctx context.Context, hold lease.Hold, threadID, providerID string) (runnerID string, err error)
 }
@@ -22,7 +22,7 @@ type providerSwitching struct {
 func NewSwitchProvider(
 	holds lease.Holds,
 	phases progress.Phases,
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	moveSurface func(ctx context.Context, threadID, surface string) error,
 	switchLocked func(ctx context.Context, hold lease.Hold, threadID, providerID string) (runnerID string, err error),
 ) SwitchProvider {

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -24,7 +24,7 @@ import (
 type executing struct {
 	holds    lease.Holds
 	store    port.Ledger
-	live     table.Table[runlive.RunnerExit]
+	live     table.Table[runnerexit.Exit]
 	quit     func(ctx context.Context, runner model.Runner, cause string) error
 	prepares func(move modelrunner.Move) string
 	emitDue  func(ctx context.Context, threadID string, move modelrunner.Move, prepare string) error
@@ -35,7 +35,7 @@ type executing struct {
 func NewExecute(
 	holds lease.Holds,
 	store port.Ledger,
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	quit func(ctx context.Context, runner model.Runner, cause string) error,
 	prepares func(move modelrunner.Move) string,
 	emitDue func(ctx context.Context, threadID string, move modelrunner.Move, prepare string) error,

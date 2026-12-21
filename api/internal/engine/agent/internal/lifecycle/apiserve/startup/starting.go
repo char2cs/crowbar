@@ -9,10 +9,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 
@@ -30,16 +30,16 @@ const (
 var ErrAPITransportNotDeclared = errors.New("lifecycle: provider does not declare an api transport")
 
 type starting struct {
-	cfg    spawnsite.SpawnConfig
-	plan   spawnstep.SpawnSelectionPlan
+	cfg    environment.Config
+	plan   step.SelectionPlan
 	conns  registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	origin func(threadID, providerID, relayID string) protocol.ApidriverOrigin
 	fork   func(argv []string) (kill func(), stdio protocol.JSONRPCStdio, err error)
 }
 
 func NewStart(
-	cfg spawnsite.SpawnConfig,
-	plan spawnstep.SpawnSelectionPlan,
+	cfg environment.Config,
+	plan step.SelectionPlan,
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	origin func(threadID, providerID, relayID string) protocol.ApidriverOrigin,
 	fork func(argv []string) (kill func(), stdio protocol.JSONRPCStdio, err error),

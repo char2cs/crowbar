@@ -3,15 +3,15 @@ package agent
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 )
 
 func spawnInput(
 	in delivery.SpawnInput,
 ) (
-	out spawnstep.SpawnInput,
+	out step.Input,
 ) {
-	out = spawnstep.SpawnInput{
+	out = step.Input{
 		RunnerID:      in.RunnerID,
 		FinalSteps:    in.FinalSteps,
 		Conversation:  in.Conversation,

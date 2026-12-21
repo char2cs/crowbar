@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 )
 
 func TestRefusedInStartup(t *testing.T) {
@@ -22,8 +22,8 @@ func TestRefusedInStartup(t *testing.T) {
 	require.True(t, h.Live.ExitBeforeStart("r1"))
 	runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
 	err := h.Recorder.Record(context.Background(), runner, "", nil)
-	require.ErrorIs(t, err, spawnport.ErrProviderExitedDuringStartup)
-	require.ErrorIs(t, err, spawnport.ErrSpawnSessionRefused)
-	require.NotErrorIs(t, err, spawnport.ErrSpawnPromptUndeliverable)
+	require.ErrorIs(t, err, supplier.ErrProviderExitedDuringStartup)
+	require.ErrorIs(t, err, supplier.ErrSessionRefused)
+	require.NotErrorIs(t, err, supplier.ErrPromptUndeliverable)
 	require.Equal(t, modelproblem.SessionLost, problem.Of(err).Code)
 }

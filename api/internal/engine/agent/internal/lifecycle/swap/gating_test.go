@@ -3,7 +3,7 @@ package swap_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -19,7 +19,7 @@ import (
 )
 
 func newSwitchGate(
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	store *swap.FakeLedger,
 ) swap.SwitchGate {
 	orphans := orphan.NewSwitchOrphans(store, live)

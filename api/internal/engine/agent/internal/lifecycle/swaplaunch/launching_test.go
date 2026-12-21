@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
@@ -25,7 +25,7 @@ import (
 )
 
 type fakeSwitchSpawner struct {
-	inputs []spawnstep.SpawnInput
+	inputs []step.Input
 	Err    error
 }
 
@@ -33,7 +33,7 @@ func (s *fakeSwitchSpawner) Spawn(
 	_ context.Context,
 	_ string,
 	providerID string,
-	in spawnstep.SpawnInput,
+	in step.Input,
 ) (
 	string,
 	error,
@@ -119,7 +119,7 @@ func (c switchLaunchCase) run(
 
 func requireFreshLaunch(
 	t *testing.T,
-	inputs []spawnstep.SpawnInput,
+	inputs []step.Input,
 ) {
 	t.Helper()
 	for _, in := range inputs {

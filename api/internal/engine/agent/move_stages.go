@@ -40,7 +40,7 @@ func newMoveStages(
 		reconcile: reconcile.NewBoot(
 			mcpLeftovers{registry: root.descriptors, accept: root.lookup.acceptsOverride, home: ports.Home}.Sweep,
 			ports.LedgerSweep,
-			reconcile.NewRunner(ports.Ledger, root.stop.stale.Settle, root.runner.dirs, ports.Paths, ports.Home),
+			reconcile.NewSettle(ports.Ledger, root.stop.stale.Settle, root.runner.dirs, ports.Paths, ports.Home),
 			repair.NewMoves(ports.Ledger, root.thread).Repair,
 			repair.NewCompactions(ports.LedgerSweep, ports.Ledger).End,
 		),

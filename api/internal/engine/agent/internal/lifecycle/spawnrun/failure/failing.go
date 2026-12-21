@@ -5,7 +5,7 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
@@ -17,23 +17,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type failing struct {
 	store    port.Ledger
-	live     table.Table[runlive.RunnerExit]
-	claimEnd func(runnerID string) (claim table.Claim[runlive.RunnerExit], ok bool)
+	live     table.Table[runnerexit.Exit]
+	claimEnd func(runnerID string) (claim table.Claim[runnerexit.Exit], ok bool)
 	losses   runnerdep.Losses
 	touch    progress.Snapshots
 }
 
 func NewSpawnFailure(
 	store port.Ledger,
-	live table.Table[runlive.RunnerExit],
-	claimEnd func(runnerID string) (claim table.Claim[runlive.RunnerExit], ok bool),
+	live table.Table[runnerexit.Exit],
+	claimEnd func(runnerID string) (claim table.Claim[runnerexit.Exit], ok bool),
 	losses runnerdep.Losses,
 	touch progress.Snapshots,
 ) SpawnFailure {
@@ -46,7 +46,7 @@ func (f *failing) Record(
 	runnerID string,
 	spawnErr error,
 ) {
-	if spawnErr == nil || errors.Is(spawnErr, spawnport.ErrProviderExitedDuringStartup) {
+	if spawnErr == nil || errors.Is(spawnErr, supplier.ErrProviderExitedDuringStartup) {
 		return
 	}
 	claim, _ := f.claimEnd(runnerID)

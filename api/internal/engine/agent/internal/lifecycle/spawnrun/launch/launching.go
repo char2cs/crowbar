@@ -5,40 +5,40 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type launching struct {
 	store      port.Ledger
-	plan       spawnstep.SpawnSelectionPlan
-	fork       func(ctx context.Context, req spawnflow.SpawnForkRequest, attachArgv []string) (terminalSessionID string, carried modelselection.Selection, err error)
+	plan       step.SelectionPlan
+	fork       func(ctx context.Context, req flow.ForkRequest, attachArgv []string) (terminalSessionID string, carried modelselection.Selection, err error)
 	record     func(ctx context.Context, runner model.Runner, resumeID string, staged *modelselection.Selection) error
-	abandon    func(ctx context.Context, runnerID string, site spawnsite.SpawnPaths)
-	injections spawnport.SpawnInjections
+	abandon    func(ctx context.Context, runnerID string, site environment.Paths)
+	injections supplier.Injections
 }
 
 func NewSpawnLauncher(
 	store port.Ledger,
-	plan spawnstep.SpawnSelectionPlan,
-	fork func(ctx context.Context, req spawnflow.SpawnForkRequest, attachArgv []string) (terminalSessionID string, carried modelselection.Selection, err error),
+	plan step.SelectionPlan,
+	fork func(ctx context.Context, req flow.ForkRequest, attachArgv []string) (terminalSessionID string, carried modelselection.Selection, err error),
 	record func(ctx context.Context, runner model.Runner, resumeID string, staged *modelselection.Selection) error,
-	abandon func(ctx context.Context, runnerID string, site spawnsite.SpawnPaths),
-	injections spawnport.SpawnInjections,
+	abandon func(ctx context.Context, runnerID string, site environment.Paths),
+	injections supplier.Injections,
 ) SpawnLauncher {
 	return &launching{
 		store: store, plan: plan, fork: fork, record: record, abandon: abandon, injections: injections,
@@ -47,8 +47,8 @@ func NewSpawnLauncher(
 
 func (l *launching) Run(
 	ctx context.Context,
-	prepared spawnflow.SpawnPrepared,
-	assembled spawnflow.SpawnAssembled,
+	prepared flow.Prepared,
+	assembled flow.Assembled,
 ) (
 	runnerID string,
 	err error,
@@ -67,7 +67,7 @@ func (l *launching) Run(
 		LaunchPermissionLevel: carried.PermissionLevel,
 	}
 	if err = l.record(ctx, runner, prepared.Launch.ResumeID, assembled.Staged); err != nil {
-		if !errors.Is(err, spawnport.ErrProviderExitedDuringStartup) {
+		if !errors.Is(err, supplier.ErrProviderExitedDuringStartup) {
 			l.injections.Forget(prepared.RunnerID)
 		}
 		return "", err
@@ -76,12 +76,12 @@ func (l *launching) Run(
 }
 
 func (l *launching) request(
-	prepared spawnflow.SpawnPrepared,
-	assembled spawnflow.SpawnAssembled,
-) spawnflow.SpawnForkRequest {
+	prepared flow.Prepared,
+	assembled flow.Assembled,
+) flow.ForkRequest {
 	d := prepared.Descriptor
 	plan := assembled.Plan
-	return spawnflow.SpawnForkRequest{
+	return flow.ForkRequest{
 		RunnerID:      prepared.RunnerID,
 		ProviderID:    prepared.ProviderID,
 		ThreadID:      prepared.ThreadID,
@@ -92,7 +92,7 @@ func (l *launching) request(
 		PromptMessage: prepared.PromptMessage,
 		ArgvSelection: l.Carried(assembled.Selection, d, l.plan.Steps),
 		APISelection:  l.Carried(assembled.Selection, d, l.plan.APISteps),
-		Resume: runlive.ResumeWatch{
+		Resume: runnerexit.ResumeWatch{
 			ThreadID: prepared.ThreadID, ProviderID: prepared.ProviderID,
 			SessionID: prepared.Launch.ResumeID, Descriptor: d,
 		},
@@ -118,7 +118,7 @@ func (l *launching) Carried(
 
 func (l *launching) bind(
 	ctx context.Context,
-	prepared spawnflow.SpawnPrepared,
+	prepared flow.Prepared,
 ) error {
 	if prepared.Input.Conversation != "" {
 		return bindHandingRecord(ctx, prepared.Launch, l.store, prepared.ThreadID)

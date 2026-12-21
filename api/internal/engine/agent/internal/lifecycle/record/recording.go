@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
@@ -23,14 +23,14 @@ import (
 
 	asynxModels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type recording struct {
 	store         port.Ledger
-	live          table.Table[runlive.RunnerExit]
-	records       spawnport.SpawnRecords
+	live          table.Table[runnerexit.Exit]
+	records       supplier.Records
 	retirer       runnerdep.TurnRetirer
 	divide        func(ctx context.Context, threadID, kind, detail string)
 	wake          func()
@@ -42,8 +42,8 @@ type recording struct {
 
 func NewSpawnRecorder(
 	store port.Ledger,
-	live table.Table[runlive.RunnerExit],
-	records spawnport.SpawnRecords,
+	live table.Table[runnerexit.Exit],
+	records supplier.Records,
 	retirer runnerdep.TurnRetirer,
 	divide func(ctx context.Context, threadID, kind, detail string),
 	wake func(),
@@ -110,7 +110,7 @@ func startupExit(
 	if reason == model.AgentExitResumeFailed {
 		return refuseInStartup()
 	}
-	return spawnport.ErrProviderExitedDuringStartup
+	return supplier.ErrProviderExitedDuringStartup
 }
 
 func (r *recording) recordProvider(

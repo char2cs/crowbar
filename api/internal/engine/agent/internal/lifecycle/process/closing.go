@@ -3,7 +3,7 @@ package process
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
@@ -25,7 +25,7 @@ type Closing interface {
 	ClaimEnd(
 		runnerID string,
 	) (
-		claim table.Claim[runlive.RunnerExit],
+		claim table.Claim[runnerexit.Exit],
 		ok bool,
 	)
 }

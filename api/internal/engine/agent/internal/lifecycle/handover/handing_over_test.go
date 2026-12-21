@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
@@ -42,7 +42,7 @@ func TestProcessHandoverExitUnlessAnother(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			live := table.NewTable[runlive.RunnerExit]()
+			live := table.NewTable[runnerexit.Exit]()
 			require.NoError(t, live.Add(model.Runner{ID: "r1", CurrentChatID: "t1", TerminalSession: tc.Terminal}))
 			exits := &handover.FakeExits{}
 			handoverer := handover.New(handover.NewConns(), attachedViews(tc.views), live, exits)
@@ -56,7 +56,7 @@ func TestProcessHandoverHandOverWithoutConnection(t *testing.T) {
 	handoverer := handover.New(
 		handover.NewConns(),
 		binding.NewAttached[*spawn.AliasDescriptor](),
-		table.NewTable[runlive.RunnerExit](),
+		table.NewTable[runnerexit.Exit](),
 		&handover.FakeExits{},
 	)
 	handoverer.HandOver("missing")

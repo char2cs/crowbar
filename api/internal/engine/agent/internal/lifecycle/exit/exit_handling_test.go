@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
@@ -55,8 +55,8 @@ func (c exitHandlerCase) run(
 	}
 	dirs := &exit.FakeDirs{}
 	locks := &fakeLocker{Err: c.lockErr}
-	handler := exit.NewRunnerExitHandler(rig.reconcile, rig.Live, locks, dirs, exit.NewConns())
-	handler.OnExit("home", "r1", "tmp", runlive.ResumeWatch{})(7, "screen")
+	handler := exit.NewRunnerExitHandler(rig.finalization, rig.Live, locks, dirs, exit.NewConns())
+	handler.OnExit("home", "r1", "tmp", runnerexit.ResumeWatch{})(7, "screen")
 	require.Equal(t, c.wantReaped, dirs.Reaped)
 	require.Equal(t, c.wantLocked, locks.locked)
 	_, live := rig.Live.ByRunner("r1")
@@ -90,7 +90,7 @@ func TestRunnerExitHandlerOnExit(t *testing.T) {
 func TestRunnerExitHandlerEndUnheld(t *testing.T) {
 	rig := newExitRig(t)
 	locks := &fakeLocker{}
-	handler := exit.NewRunnerExitHandler(rig.reconcile, rig.Live, locks, &exit.FakeDirs{}, exit.NewConns())
+	handler := exit.NewRunnerExitHandler(rig.finalization, rig.Live, locks, &exit.FakeDirs{}, exit.NewConns())
 	handler.EndUnheld(context.Background(), "gone")
 	require.Empty(t, locks.locked)
 	require.Equal(t, []string{"gone"}, rig.answers.released)

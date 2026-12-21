@@ -10,35 +10,35 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
 )
 
 type exitHandling struct {
-	reconcile Reconcile
-	live      table.Table[runlive.RunnerExit]
-	locks     ledgerlock.Locker
-	dirs      runnerdep.Dirs
-	conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
+	finalization Finalization
+	live         table.Table[runnerexit.Exit]
+	locks        ledgerlock.Locker
+	dirs         runnerdep.Dirs
+	conns        registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 }
 
 func NewRunnerExitHandler(
-	reconcile Reconcile,
-	live table.Table[runlive.RunnerExit],
+	finalization Finalization,
+	live table.Table[runnerexit.Exit],
 	locks ledgerlock.Locker,
 	dirs runnerdep.Dirs,
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 ) RunnerExitHandler {
-	return &exitHandling{reconcile: reconcile, live: live, locks: locks, dirs: dirs, conns: conns}
+	return &exitHandling{finalization: finalization, live: live, locks: locks, dirs: dirs, conns: conns}
 }
 
 func (h *exitHandling) Reconcile(
 	ctx context.Context,
 	runnerID string,
 ) string {
-	return h.reconcile.Reconcile(ctx, runnerID)
+	return h.finalization.Finalize(ctx, runnerID)
 }
 
 func (h *exitHandling) EndUnheld(
@@ -48,7 +48,7 @@ func (h *exitHandling) EndUnheld(
 	ctx = context.WithoutCancel(ctx)
 	runner, ok := h.live.ByRunner(runnerID)
 	if !ok {
-		h.reconcile.Reconcile(ctx, runnerID)
+		h.finalization.Finalize(ctx, runnerID)
 		return
 	}
 	unlock, err := h.locks.Lock(ctx, runner.CurrentChatID)
@@ -57,14 +57,14 @@ func (h *exitHandling) EndUnheld(
 		return
 	}
 	defer unlock()
-	h.reconcile.Reconcile(ctx, runnerID)
+	h.finalization.Finalize(ctx, runnerID)
 }
 
 func (h *exitHandling) OnExit(
 	home string,
 	runnerID string,
 	tmpDir string,
-	watch runlive.ResumeWatch,
+	watch runnerexit.ResumeWatch,
 ) func(code int, screen string) {
 	return func(
 		code int,
@@ -73,7 +73,7 @@ func (h *exitHandling) OnExit(
 		ctx := context.Background()
 		h.dirs.Reap(ctx, home, tmpDir)
 		h.conns.Drop(runnerID)
-		h.live.NoteExit(runnerID, runlive.RunnerExit{Code: code, Screen: screen, Resume: watch})
+		h.live.NoteExit(runnerID, runnerexit.Exit{Code: code, Screen: screen, Resume: watch})
 		if h.live.ExitBeforeStart(runnerID) {
 			return
 		}

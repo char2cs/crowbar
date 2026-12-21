@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
@@ -51,14 +51,14 @@ func TestResumeLossesLoseRefused(t *testing.T) {
 func TestResumeLossesLoseRefusedExit(t *testing.T) {
 	tests := []struct {
 		name  string
-		watch runlive.ResumeWatch
+		watch runnerexit.ResumeWatch
 		code  int
 		want  string
 	}{
-		{name: "no session to lose", watch: runlive.ResumeWatch{ThreadID: "t1", ProviderID: "codex"}},
+		{name: "no session to lose", watch: runnerexit.ResumeWatch{ThreadID: "t1", ProviderID: "codex"}},
 		{
 			name:  "exit that is not a refusal",
-			watch: runlive.ResumeWatch{ThreadID: "t1", ProviderID: "codex", SessionID: "s1"},
+			watch: runnerexit.ResumeWatch{ThreadID: "t1", ProviderID: "codex", SessionID: "s1"},
 		},
 	}
 	for _, tc := range tests {
@@ -66,7 +66,7 @@ func TestResumeLossesLoseRefusedExit(t *testing.T) {
 			store := ledgerWithSession(t, "codex", "s1")
 			tc.watch.Descriptor = resume.ShippedDescriptor(t, "codex")
 			losses := resume.NewLosses(store, resume.LiveWith(t, nil), resume.NewConns())
-			got := losses.LoseRefusedExit(context.Background(), "r1", runlive.RunnerExit{Code: tc.code, Resume: tc.watch})
+			got := losses.LoseRefusedExit(context.Background(), "r1", runnerexit.Exit{Code: tc.code, Resume: tc.watch})
 			require.Equal(t, tc.want, got)
 		})
 	}

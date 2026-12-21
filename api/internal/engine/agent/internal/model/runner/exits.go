@@ -3,7 +3,7 @@ package runner
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 )
 
 type Exits interface {
@@ -19,6 +19,6 @@ type Exits interface {
 		home string,
 		runnerID string,
 		tmpDir string,
-		watch runlive.ResumeWatch,
+		watch runnerexit.ResumeWatch,
 	) func(code int, screen string)
 }

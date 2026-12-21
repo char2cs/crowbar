@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 )
 
@@ -71,9 +71,9 @@ func (FakeSnapshots) Touch(
 func LiveWith(
 	t *testing.T,
 	runners []model.Runner,
-) table.Table[runlive.RunnerExit] {
+) table.Table[runnerexit.Exit] {
 	t.Helper()
-	live := table.NewTable[runlive.RunnerExit]()
+	live := table.NewTable[runnerexit.Exit]()
 	for _, member := range runners {
 		require.NoError(t, live.Add(member))
 	}

@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve/startup"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
 	"github.com/stretchr/testify/require"
@@ -15,12 +15,12 @@ import (
 func TestApiserveStartStart(t *testing.T) {
 	tests := []struct {
 		name       string
-		cfg        spawnsite.SpawnConfig
+		cfg        environment.Config
 		provider   string
 		wantNoConn bool
 	}{
-		{name: "transport disabled", cfg: spawnsite.SpawnConfig{NoAPITransport: true}, provider: "codex", wantNoConn: true},
-		{name: "provider declares no api serve", cfg: spawnsite.SpawnConfig{}, provider: "claude", wantNoConn: true},
+		{name: "transport disabled", cfg: environment.Config{NoAPITransport: true}, provider: "codex", wantNoConn: true},
+		{name: "provider declares no api serve", cfg: environment.Config{}, provider: "claude", wantNoConn: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
@@ -33,7 +33,7 @@ func NewSpawnHarness(
 	t.Helper()
 	h = &spawnHarness{
 		home: t.TempDir(), cwd: t.TempDir(), Store: NewFakeLedger(), Providers: &FakeProviders{}, Terminal: &FakeTerminal{},
-		Dirs: &FakeDirs{}, Exits: &FakeExits{}, Conns: NewConns(), Live: table.NewTable[runlive.RunnerExit](),
+		Dirs: &FakeDirs{}, Exits: &FakeExits{}, Conns: NewConns(), Live: table.NewTable[runnerexit.Exit](),
 		Wake: &fakeWake{}, Carried: &fakeCarried{}, Injection: &FakeInjections{},
 	}
 	h.Records = &FakeRecords{Records: map[string]modelrecord.Record{
@@ -75,7 +75,7 @@ type spawnHarness struct {
 	Dirs      *FakeDirs
 	Exits     *FakeExits
 	Conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
-	Live      table.Table[runlive.RunnerExit]
+	Live      table.Table[runnerexit.Exit]
 	Wake      *fakeWake
 	Carried   *fakeCarried
 	Injection *FakeInjections
@@ -171,7 +171,7 @@ func (e *FakeExits) OnExit(
 	_ string,
 	_ string,
 	_ string,
-	_ runlive.ResumeWatch,
+	_ runnerexit.ResumeWatch,
 ) (
 	onExit func(int, string),
 ) {

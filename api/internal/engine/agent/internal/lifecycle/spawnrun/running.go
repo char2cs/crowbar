@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
@@ -15,30 +15,30 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 )
 
 type running struct {
 	holds       lease.Holds
 	phases      progress.Phases
-	records     spawnport.SpawnRecords
-	providers   spawnport.SpawnProviders
-	descriptors spawnport.SpawnDescriptors
-	prepare     func(ctx context.Context, threadID, providerID, runnerID string, in spawnstep.SpawnInput) (spawnflow.SpawnPrepared, error)
-	assemble    func(ctx context.Context, prepared spawnflow.SpawnPrepared) (spawnflow.SpawnAssembled, error)
-	launch      func(ctx context.Context, prepared spawnflow.SpawnPrepared, assembled spawnflow.SpawnAssembled) (string, error)
+	records     supplier.Records
+	providers   supplier.Providers
+	descriptors supplier.Descriptors
+	prepare     func(ctx context.Context, threadID, providerID, runnerID string, in step.Input) (flow.Prepared, error)
+	assemble    func(ctx context.Context, prepared flow.Prepared) (flow.Assembled, error)
+	launch      func(ctx context.Context, prepared flow.Prepared, assembled flow.Assembled) (string, error)
 	failure     func(ctx context.Context, threadID, runnerID string, spawnErr error)
 }
 
 func NewSpawnRunner(
 	holds lease.Holds,
 	phases progress.Phases,
-	records spawnport.SpawnRecords,
-	providers spawnport.SpawnProviders,
-	descriptors spawnport.SpawnDescriptors,
-	prepare func(ctx context.Context, threadID, providerID, runnerID string, in spawnstep.SpawnInput) (spawnflow.SpawnPrepared, error),
-	assemble func(ctx context.Context, prepared spawnflow.SpawnPrepared) (spawnflow.SpawnAssembled, error),
-	launch func(ctx context.Context, prepared spawnflow.SpawnPrepared, assembled spawnflow.SpawnAssembled) (string, error),
+	records supplier.Records,
+	providers supplier.Providers,
+	descriptors supplier.Descriptors,
+	prepare func(ctx context.Context, threadID, providerID, runnerID string, in step.Input) (flow.Prepared, error),
+	assemble func(ctx context.Context, prepared flow.Prepared) (flow.Assembled, error),
+	launch func(ctx context.Context, prepared flow.Prepared, assembled flow.Assembled) (string, error),
 	failure func(ctx context.Context, threadID, runnerID string, spawnErr error),
 ) SpawnRunner {
 	return &running{
@@ -87,7 +87,7 @@ func (s *running) Spawn(
 	ctx context.Context,
 	threadID string,
 	providerID string,
-	in spawnstep.SpawnInput,
+	in step.Input,
 ) (
 	string,
 	error,
@@ -104,7 +104,7 @@ func (s *running) spawn(
 	threadID string,
 	providerID string,
 	runnerID string,
-	in spawnstep.SpawnInput,
+	in step.Input,
 ) (
 	string,
 	error,
@@ -156,7 +156,7 @@ func (s *running) openLocked(
 	if err != nil {
 		return "", err
 	}
-	if spawnstep.ForSpawn(d, record.Surface) != model.SurfaceTerminal {
+	if step.ForSpawn(d, record.Surface) != model.SurfaceTerminal {
 		return "", nil
 	}
 	return s.startLocked(ctx, record, providerID)
@@ -171,7 +171,7 @@ func (s *running) startLocked(
 	error,
 ) {
 	defer s.phases.Enter(ctx, record.ID, model.PhaseStarting)()
-	return s.Spawn(ctx, record.ID, providerID, spawnstep.SpawnInput{})
+	return s.Spawn(ctx, record.ID, providerID, step.Input{})
 }
 
 func newRunnerID(

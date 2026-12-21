@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
@@ -119,9 +119,9 @@ func NewFakeLedger() *FakeLedger {
 func LiveWith(
 	t *testing.T,
 	runners []model.Runner,
-) table.Table[runlive.RunnerExit] {
+) table.Table[runnerexit.Exit] {
 	t.Helper()
-	live := table.NewTable[runlive.RunnerExit]()
+	live := table.NewTable[runnerexit.Exit]()
 	for _, runner := range runners {
 		require.NoError(t, live.Add(runner))
 	}

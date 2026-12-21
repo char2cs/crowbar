@@ -9,23 +9,23 @@ import (
 
 	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
@@ -34,27 +34,27 @@ const levelNarrowedNote = "This chat now writes only inside its new folder: " +
 	"its permission level cannot otherwise keep it out of the one it left."
 
 type assembling struct {
-	plan       spawnstep.SpawnSelectionPlan
-	render     func(in spawnsite.SpawnContext) (template.Values, bool)
+	plan       step.SelectionPlan
+	render     func(in environment.Context) (template.Values, bool)
 	buildPlan  func(ctx context.Context, d *spawn.AliasDescriptor, tctx template.Values, steps []spawn.Step, attachArgv []string) (*modelspawn.Plan, error)
 	transport  Transport
-	injections spawnport.SpawnInjections
-	live       table.Table[runlive.RunnerExit]
+	injections supplier.Injections
+	live       table.Table[runnerexit.Exit]
 	surfaces   presence.Surfaces
 	divide     func(ctx context.Context, threadID, kind, detail string)
-	abandon    func(ctx context.Context, runnerID string, site spawnsite.SpawnPaths)
+	abandon    func(ctx context.Context, runnerID string, site environment.Paths)
 }
 
 func NewSpawnAssemble(
-	plan spawnstep.SpawnSelectionPlan,
-	render func(in spawnsite.SpawnContext) (template.Values, bool),
+	plan step.SelectionPlan,
+	render func(in environment.Context) (template.Values, bool),
 	buildPlan func(ctx context.Context, d *spawn.AliasDescriptor, tctx template.Values, steps []spawn.Step, attachArgv []string) (*modelspawn.Plan, error),
 	transport Transport,
-	injections spawnport.SpawnInjections,
-	live table.Table[runlive.RunnerExit],
+	injections supplier.Injections,
+	live table.Table[runnerexit.Exit],
 	surfaces presence.Surfaces,
 	divide func(ctx context.Context, threadID, kind, detail string),
-	abandon func(ctx context.Context, runnerID string, site spawnsite.SpawnPaths),
+	abandon func(ctx context.Context, runnerID string, site environment.Paths),
 ) SpawnAssemble {
 	return &assembling{
 		plan: plan, render: render, buildPlan: buildPlan, transport: transport, injections: injections,
@@ -64,20 +64,20 @@ func NewSpawnAssemble(
 
 func (a *assembling) Run(
 	ctx context.Context,
-	prepared spawnflow.SpawnPrepared,
+	prepared flow.Prepared,
 ) (
-	assembled spawnflow.SpawnAssembled,
+	assembled flow.Assembled,
 	err error,
 ) {
 	d := prepared.Descriptor
 	selection := a.plan.Resolve(d, prepared.Pre.Selection)
 	tctx, inject := a.render(a.contextOf(prepared, selection))
 	a.recordMove(ctx, prepared, tctx)
-	steps := spawnstep.BuildSteps(prepared.SessionSteps, a.plan.Steps(d, selection), prepared.Input.FinalSteps)
+	steps := step.BuildSteps(prepared.SessionSteps, a.plan.Steps(d, selection), prepared.Input.FinalSteps)
 	resumeContext := ""
 	if inject {
 		a.injections.Record(prepared.RunnerID, tctx.Context, tctx.ContextPointer)
-		steps = spawnstep.BuildStepsWithContext(
+		steps = step.BuildStepsWithContext(
 			prepared.SessionSteps, a.plan.Steps(d, selection), contextSteps(prepared), prepared.Input.FinalSteps,
 		)
 		resumeContext = injectedOnResume(prepared, tctx)
@@ -86,33 +86,33 @@ func (a *assembling) Run(
 		ID: prepared.RunnerID, ProviderID: prepared.ProviderID, CurrentChatID: prepared.ThreadID,
 	}); err != nil {
 		a.abandon(ctx, prepared.RunnerID, prepared.Site)
-		return spawnflow.SpawnAssembled{}, err
+		return flow.Assembled{}, err
 	}
-	a.surfaces.Set(prepared.RunnerID, spawnstep.ForSpawn(d, prepared.Pre.Record.Surface))
+	a.surfaces.Set(prepared.RunnerID, step.ForSpawn(d, prepared.Pre.Record.Surface))
 	attachArgv, err := a.transport.ForSurface(
 		ctx, prepared.RunnerID, d, tctx, resumeContext, prepared.Pre.Record.Surface,
 	)
 	if err != nil {
 		a.abandon(ctx, prepared.RunnerID, prepared.Site)
-		return spawnflow.SpawnAssembled{}, refusal(err)
+		return flow.Assembled{}, refusal(err)
 	}
 	plan, err := a.buildPlan(ctx, d, tctx, steps, attachArgv)
 	if err != nil {
 		a.abandon(ctx, prepared.RunnerID, prepared.Site)
-		return spawnflow.SpawnAssembled{}, err
+		return flow.Assembled{}, err
 	}
-	return spawnflow.SpawnAssembled{
+	return flow.Assembled{
 		Selection: selection, Staged: stagedSelection(prepared.Pre.Staged, selection), Template: tctx,
 		AttachArgv: attachArgv, Plan: plan,
 	}, nil
 }
 
 func (a *assembling) contextOf(
-	prepared spawnflow.SpawnPrepared,
+	prepared flow.Prepared,
 	selection modelselection.Selection,
-) spawnsite.SpawnContext {
+) environment.Context {
 	d := prepared.Descriptor
-	return spawnsite.SpawnContext{
+	return environment.Context{
 		Record:          prepared.Pre.Record,
 		ProviderID:      prepared.ProviderID,
 		RunnerID:        prepared.RunnerID,
@@ -127,23 +127,23 @@ func (a *assembling) contextOf(
 		Resuming:        prepared.Input.Resuming,
 		Selection:       selection,
 		PermissionVars:  permissionVars(prepared, selection.PermissionLevel),
-		ModelParts:      spawnstep.ModelParts(d, selection.Model),
+		ModelParts:      step.ModelParts(d, selection.Model),
 	}
 }
 
 func permissionVars(
-	prepared spawnflow.SpawnPrepared,
+	prepared flow.Prepared,
 	level string,
 ) map[string]string {
 	if prepared.Pre.Left {
-		return spawnstep.PermissionVarsAfterLeaving(prepared.Descriptor, level)
+		return step.PermissionVarsAfterLeaving(prepared.Descriptor, level)
 	}
-	return spawnstep.PermissionVars(prepared.Descriptor, level)
+	return step.PermissionVars(prepared.Descriptor, level)
 }
 
 func (a *assembling) recordMove(
 	ctx context.Context,
-	prepared spawnflow.SpawnPrepared,
+	prepared flow.Prepared,
 	tctx template.Values,
 ) {
 	note := prepared.Input.MoveNote
@@ -151,14 +151,14 @@ func (a *assembling) recordMove(
 		return
 	}
 	a.injections.Record(prepared.RunnerID, strings.TrimSpace(note))
-	declared := spawnstep.PermissionVars(prepared.Descriptor, tctx.PermissionLevel)
+	declared := step.PermissionVars(prepared.Descriptor, tctx.PermissionLevel)
 	if !maps.Equal(declared, tctx.PermissionVars) {
 		a.divide(ctx, prepared.ThreadID, session.MarkerWarning, levelNarrowedNote)
 	}
 }
 
 func injectedOnResume(
-	prepared spawnflow.SpawnPrepared,
+	prepared flow.Prepared,
 	tctx template.Values,
 ) string {
 	if !prepared.Input.Resuming {
@@ -178,7 +178,7 @@ func stagedSelection(
 }
 
 func contextSteps(
-	prepared spawnflow.SpawnPrepared,
+	prepared flow.Prepared,
 ) []spawn.Step {
 	if prepared.Input.Resuming {
 		return declaredSteps(prepared.Descriptor.ResumeContextInject)
@@ -202,7 +202,7 @@ func refusal(
 	err error,
 ) error {
 	if errors.Is(err, protocol.ErrApidriverSessionLost) {
-		return fmt.Errorf("%w: %w", spawnport.ErrSpawnSessionRefused, err)
+		return fmt.Errorf("%w: %w", supplier.ErrSessionRefused, err)
 	}
 	return err
 }

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
@@ -30,7 +30,7 @@ type sessioning struct {
 	retirer    runnerdep.TurnRetirer
 	endOffLock func(ctx context.Context, runner model.Runner, cause string)
 	agents     port.HookAgents
-	live       table.Table[runlive.RunnerExit]
+	live       table.Table[runnerexit.Exit]
 	touch      progress.Snapshots
 }
 
@@ -40,7 +40,7 @@ func NewResumeSessions(
 	retirer runnerdep.TurnRetirer,
 	endOffLock func(ctx context.Context, runner model.Runner, cause string),
 	agents port.HookAgents,
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	touch progress.Snapshots,
 ) ResumeSessions {
 	return &sessioning{

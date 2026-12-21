@@ -3,7 +3,7 @@ package agent_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
@@ -22,9 +22,9 @@ func TestSpawnInput_ConvertsThePromptInputToTheLifecycleInput(t *testing.T) {
 	tests := []struct {
 		name string
 		in   delivery.SpawnInput
-		want spawnstep.SpawnInput
+		want step.Input
 	}{
-		{"empty", delivery.SpawnInput{}, spawnstep.SpawnInput{}},
+		{"empty", delivery.SpawnInput{}, step.Input{}},
 		{
 			"full",
 			delivery.SpawnInput{
@@ -32,7 +32,7 @@ func TestSpawnInput_ConvertsThePromptInputToTheLifecycleInput(t *testing.T) {
 				FinalSteps: steps, Conversation: "c", Resuming: true, PromptMessage: "p", MoveNote: "m",
 				Selection: &chat.Selection{Model: "m1", Effort: "high"},
 			},
-			spawnstep.SpawnInput{
+			step.Input{
 				RunnerID: "r1", Launch: &delivery.SessionLaunch{ResumeID: "s1", RelayID: "relay", AfterLoss: true},
 				FinalSteps: steps, Conversation: "c", Resuming: true, PromptMessage: "p", MoveNote: "m",
 				Selection: &selection.Selection{Model: "m1", Effort: "high"},

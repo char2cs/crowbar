@@ -17,7 +17,7 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 )
 
 func TestSpawnRecorderRecord(t *testing.T) {
@@ -51,8 +51,8 @@ func TestSpawnRecorderRecordSurfacesAnEarlyExit(t *testing.T) {
 	require.True(t, h.Live.ExitBeforeStart("r1"))
 	runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
 	err := h.Recorder.Record(context.Background(), runner, "", nil)
-	require.ErrorIs(t, err, spawnport.ErrProviderExitedDuringStartup)
-	require.NotErrorIs(t, err, spawnport.ErrSpawnSessionRefused)
+	require.ErrorIs(t, err, supplier.ErrProviderExitedDuringStartup)
+	require.NotErrorIs(t, err, supplier.ErrSessionRefused)
 }
 
 func TestSpawnRecorderRecordMarksOnlyARealProviderSwitch(t *testing.T) {

@@ -3,7 +3,7 @@ package launch
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
@@ -13,8 +13,8 @@ import (
 type SpawnLauncher interface {
 	Run(
 		ctx context.Context,
-		prepared spawnflow.SpawnPrepared,
-		assembled spawnflow.SpawnAssembled,
+		prepared flow.Prepared,
+		assembled flow.Assembled,
 	) (
 		runnerID string,
 		err error,

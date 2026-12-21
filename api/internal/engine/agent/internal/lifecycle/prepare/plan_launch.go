@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
@@ -63,7 +63,7 @@ func sessionArgSteps(
 	parts := strings.Fields(spawn.Expand(arg, template.Values{ID: sessionID}))
 	steps = make([]spawn.Step, 0, len(parts))
 	for _, part := range parts {
-		steps = append(steps, spawn.Step{Verb: spawnstep.PassArgVerb, Args: map[string]any{"positional": part}})
+		steps = append(steps, spawn.Step{Verb: step.PassArgVerb, Args: map[string]any{"positional": part}})
 	}
 	return steps
 }

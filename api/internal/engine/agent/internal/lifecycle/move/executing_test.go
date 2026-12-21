@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
@@ -35,7 +35,7 @@ func (p fakeMovePrepares) PrepareOf(
 }
 
 type fakeMoveEnder struct {
-	Live  table.Table[runlive.RunnerExit]
+	Live  table.Table[runnerexit.Exit]
 	Err   error
 	quits []string
 }

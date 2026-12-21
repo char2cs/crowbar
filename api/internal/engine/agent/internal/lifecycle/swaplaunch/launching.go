@@ -10,33 +10,33 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type launching struct {
-	providers   spawnport.SpawnProviders
-	descriptors spawnport.SpawnDescriptors
+	providers   supplier.Providers
+	descriptors supplier.Descriptors
 	store       port.Ledger
 	clear       func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error)
 	handoffOf   func(ctx context.Context, threadID, providerID, sessionID string) (handover handoff.SwitchHandover, err error)
 	displace    func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error)
-	start       func(ctx context.Context, threadID, providerID string, in spawnstep.SpawnInput) (string, error)
+	start       func(ctx context.Context, threadID, providerID string, in step.Input) (string, error)
 	planLaunch  func(st ledger.State, d *spawn.AliasDescriptor) (delivery.SessionLaunch, error)
 }
 
 func NewSwitchLaunch(
-	providers spawnport.SpawnProviders,
-	descriptors spawnport.SpawnDescriptors,
+	providers supplier.Providers,
+	descriptors supplier.Descriptors,
 	store port.Ledger,
 	clear func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error),
 	handoffOf func(ctx context.Context, threadID, providerID, sessionID string) (handover handoff.SwitchHandover, err error),
 	displace func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error),
-	start func(ctx context.Context, threadID, providerID string, in spawnstep.SpawnInput) (string, error),
+	start func(ctx context.Context, threadID, providerID string, in step.Input) (string, error),
 	planLaunch func(st ledger.State, d *spawn.AliasDescriptor) (delivery.SessionLaunch, error),
 ) SwitchLaunch {
 	return &launching{
@@ -98,7 +98,7 @@ func (l *launching) attempt(
 	if retry, err = l.displace(ctx, hold, threadID); retry || err != nil {
 		return retry, "", err
 	}
-	runnerID, err = l.start(ctx, threadID, providerID, spawnstep.SpawnInput{
+	runnerID, err = l.start(ctx, threadID, providerID, step.Input{
 		Launch: &launchValue, Conversation: handover.Conversation, GapTurns: handover.GapTurns, Resuming: handover.Resuming,
 	})
 	return false, runnerID, err

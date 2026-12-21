@@ -7,7 +7,7 @@ import (
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
@@ -33,19 +33,19 @@ func (s *siting) Resolve(
 	runnerID string,
 	providerID string,
 ) (
-	site spawnsite.SpawnPaths,
+	site environment.Paths,
 	err error,
 ) {
 	if record.Cwd == "" {
-		return spawnsite.SpawnPaths{}, fmt.Errorf(
+		return environment.Paths{}, fmt.Errorf(
 			"lifecycle: spawn runner: thread %s has no working directory: %w", record.ID, problem.ErrUnprocessable,
 		)
 	}
 	tmpDir := s.paths.RunnerDir(s.home, record.ID, runnerID, providerID)
 	if err = s.dirs.Create(tmpDir); err != nil {
-		return spawnsite.SpawnPaths{}, fmt.Errorf("lifecycle: spawn runner: mkdir tmp: %w", err)
+		return environment.Paths{}, fmt.Errorf("lifecycle: spawn runner: mkdir tmp: %w", err)
 	}
-	return spawnsite.SpawnPaths{Home: s.home, WorkDir: CanonicalDir(record.Cwd), TmpDir: tmpDir}, nil
+	return environment.Paths{Home: s.home, WorkDir: CanonicalDir(record.Cwd), TmpDir: tmpDir}, nil
 }
 
 func CanonicalDir(

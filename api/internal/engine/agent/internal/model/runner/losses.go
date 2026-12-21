@@ -3,7 +3,7 @@ package runner
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
@@ -12,7 +12,7 @@ type Losses interface {
 	LoseRefusedExit(
 		ctx context.Context,
 		runnerID string,
-		exit runlive.RunnerExit,
+		exit runnerexit.Exit,
 	) string
 
 	LoseRefused(

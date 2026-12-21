@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -78,7 +78,7 @@ type sessionHarness struct {
 	settler   *fakeSettler
 	retirer   *session.FakeRetirer
 	ender     *session.FakeEnder
-	Live      table.Table[runlive.RunnerExit]
+	Live      table.Table[runnerexit.Exit]
 	sessions  session.ResumeSessions
 }
 

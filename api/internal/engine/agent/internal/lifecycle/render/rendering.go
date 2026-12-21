@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render/site"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
@@ -17,7 +17,7 @@ import (
 const sectionSeparator = "\n\n"
 
 type rendering struct {
-	cfg     spawnsite.SpawnConfig
+	cfg     environment.Config
 	tokens  SpawnTokens
 	paths   port.Paths
 	hookURL port.HookURL
@@ -25,7 +25,7 @@ type rendering struct {
 }
 
 func NewSpawnRender(
-	cfg spawnsite.SpawnConfig,
+	cfg environment.Config,
 	tokens SpawnTokens,
 	paths port.Paths,
 	hookURL port.HookURL,
@@ -35,7 +35,7 @@ func NewSpawnRender(
 }
 
 func (r *rendering) Render(
-	in spawnsite.SpawnContext,
+	in environment.Context,
 ) (
 	tctx template.Values,
 	inject bool,

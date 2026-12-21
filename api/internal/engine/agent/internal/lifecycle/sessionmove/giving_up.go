@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -18,14 +18,14 @@ import (
 
 type givingUp struct {
 	store      port.Ledger
-	live       table.Table[runlive.RunnerExit]
+	live       table.Table[runnerexit.Exit]
 	endOffLock func(ctx context.Context, runner model.Runner, cause string)
 	touch      progress.Snapshots
 }
 
 func NewGiveUp(
 	store port.Ledger,
-	live table.Table[runlive.RunnerExit],
+	live table.Table[runnerexit.Exit],
 	endOffLock func(ctx context.Context, runner model.Runner, cause string),
 	touch progress.Snapshots,
 ) GiveUp {

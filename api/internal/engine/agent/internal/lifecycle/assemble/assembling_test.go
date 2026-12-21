@@ -11,14 +11,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/assemble"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	modelproblem "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
@@ -59,18 +59,18 @@ func TestSpawnAssembleRunRefusesAResumeTheProviderLost(t *testing.T) {
 	h := assemble.NewSpawnHarness(t)
 	h.ApiTransport = true
 	h.Wire(t)
-	input := spawnstep.SpawnInput{Launch: &delivery.SessionLaunch{ResumeID: "t-dead"}}
+	input := step.Input{Launch: &delivery.SessionLaunch{ResumeID: "t-dead"}}
 	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", input)
 	require.NoError(t, err)
 	_, err = h.Assemble.Run(context.Background(), prepared)
-	require.ErrorIs(t, err, spawnport.ErrSpawnSessionRefused)
+	require.ErrorIs(t, err, supplier.ErrSessionRefused)
 	require.ErrorIs(t, err, protocol.ErrApidriverSessionLost)
 	require.Equal(t, modelproblem.SessionLost, problem.Of(err).Code)
 }
 
 func TestSpawnAssembleRun(t *testing.T) {
 	h := assemble.NewSpawnHarness(t)
-	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", spawnstep.SpawnInput{PromptMessage: "hi"})
+	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{PromptMessage: "hi"})
 	require.NoError(t, err)
 	assembled, err := h.Assemble.Run(context.Background(), prepared)
 	require.NoError(t, err)
@@ -85,7 +85,7 @@ func TestSpawnAssembleRun(t *testing.T) {
 
 func TestSpawnAssembleRunRefusesASecondLiveRunner(t *testing.T) {
 	h := assemble.NewSpawnHarness(t)
-	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", spawnstep.SpawnInput{})
+	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{})
 	require.NoError(t, err)
 	_, err = h.Assemble.Run(context.Background(), prepared)
 	require.NoError(t, err)
@@ -96,7 +96,7 @@ func TestSpawnAssembleRunRefusesASecondLiveRunner(t *testing.T) {
 
 func TestSpawnAssembleRunWarnsWhenAMovedChatNarrowsItsLevel(t *testing.T) {
 	h := assemble.NewSpawnHarness(t)
-	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", spawnstep.SpawnInput{MoveNote: "moved"})
+	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{MoveNote: "moved"})
 	require.NoError(t, err)
 	_, err = h.Assemble.Run(context.Background(), prepared)
 	require.NoError(t, err)
