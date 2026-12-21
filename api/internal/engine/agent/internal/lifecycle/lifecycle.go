@@ -30,26 +30,20 @@ func New(
 	if err := bound(deps); err != nil {
 		return Spawn{}, err
 	}
-	shared := pieces{
-		abandon:  abandon.NewAbandon(deps.Conns, deps.Injections, deps.Surfaces, deps.Dirs).Abandon,
-		divide:   workdir.NewRunnerDivider(deps.Ledger).Divide,
-		teardown: abandon.NewTeardown(deps.Terminal, deps.Conns).Teardown,
-	}
-	transport := newTransport(deps, shared)
+	transport := newTransport(deps)
 	watch := conn.NewApiserveWatch(deps.Conns)
-	return Spawn{Runner: newRunner(deps, shared, transport, watch.Exit), Transport: transport, Watch: watch.Exit}, nil
+	return Spawn{Runner: newRunner(deps, transport, watch.Exit), Transport: transport, Watch: watch.Exit}, nil
 }
 
 func newTransport(
 	deps Deps,
-	shared pieces,
 ) apiserve.Transport {
 	return apiserve.NewTransport(
 		startup.NewStart(deps.Config, deps.Plan, deps.Conns, deps.Origin, forkApiserve(deps.BinPath)),
 		startup.NewSession(deps.Conns, deps.Losses),
 		relay.NewPump(deps.Hook, deps.Await, deps.Agents, conn.NewLossHandler(deps.Conns).Lost),
 		deps.Plan,
-		shared.divide,
+		workdir.NewRunnerDivider(deps.Ledger).Divide,
 	)
 }
 
@@ -69,10 +63,12 @@ func forkApiserve(
 
 func newRunner(
 	deps Deps,
-	shared pieces,
 	transport apiserve.Transport,
 	watchExit func(runnerID string, onExit func(lost string)) bool,
 ) spawnrun.Runner {
+	abandoning := abandon.NewAbandon(deps.Conns, deps.Injections, deps.Surfaces, deps.Dirs).Abandon
+	divide := workdir.NewRunnerDivider(deps.Ledger).Divide
+	teardown := abandon.NewTeardown(deps.Terminal, deps.Conns).Teardown
 	prepared := prepare.NewPrepare(
 		prepare.NewChecks(deps.Providers, deps.Contexts, deps.Following, deps.Ledger),
 		site.NewSite(deps.Config.Home, deps.Dirs, deps.Paths).Resolve,
@@ -80,7 +76,7 @@ func newRunner(
 		deps.Ledger,
 		deps.Guard,
 		deps.Materialize,
-		shared.abandon,
+		abandoning,
 	)
 	assembled := assemble.NewAssemble(assemble.Deps{
 		Plan:       deps.Plan,
@@ -90,16 +86,16 @@ func newRunner(
 		Injections: deps.Injections,
 		Live:       deps.Live,
 		Surfaces:   deps.Surfaces,
-		Divide:     shared.divide,
-		Abandon:    shared.abandon,
+		Divide:     divide,
+		Abandon:    abandoning,
 	})
 	forked := fork.NewFork(fork.Deps{
 		Terminal:  deps.Terminal,
 		Conns:     deps.Conns,
 		Live:      deps.Live,
 		Exits:     deps.Exits,
-		Abandon:   shared.abandon,
-		Teardown:  shared.teardown,
+		Abandon:   abandoning,
+		Teardown:  teardown,
 		Push:      conn.NewPush(deps.Conns).Push,
 		WatchConn: watchExit,
 		Losses:    deps.Losses,
@@ -109,15 +105,15 @@ func newRunner(
 		Live:          deps.Live,
 		Records:       deps.Records,
 		Retirer:       deps.Retirer,
-		Divide:        shared.divide,
+		Divide:        divide,
 		Wake:          deps.Wake,
 		CommitCarried: deps.CommitCarried,
 		Touch:         deps.Touch,
-		Teardown:      shared.teardown,
+		Teardown:      teardown,
 		Exits:         deps.Exits,
 	})
 	launched := launch.NewLaunch(
-		deps.Ledger, deps.Plan, forked.Run, recorded.Record, shared.abandon, deps.Injections,
+		deps.Ledger, deps.Plan, forked.Run, recorded.Record, abandoning, deps.Injections,
 	)
 	failed := failure.NewFailure(deps.Ledger, deps.Live, deps.ClaimEnd, deps.Losses, deps.Touch)
 	return spawnrun.NewRunner(spawnrun.Deps{
