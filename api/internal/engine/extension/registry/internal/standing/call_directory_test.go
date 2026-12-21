@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
@@ -17,10 +18,10 @@ func TestCallDirectoryStanding(t *testing.T) {
 		name    string
 		records fakeRecords
 		want    domainextension.ExtcallStanding
-		failure bool
+		failure error
 	}{
-		{"an enabled extension", enabled, domainextension.ExtcallStanding{Name: "Alpha", Description: "does things", Enabled: true, Granted: true}, false},
-		{"a read failure", fakeRecords{err: errRead}, domainextension.ExtcallStanding{}, true},
+		{"an enabled extension", enabled, domainextension.ExtcallStanding{Name: "Alpha", Description: "does things", Enabled: true, Granted: true}, nil},
+		{"a read failure", fakeRecords{err: errRead}, domainextension.ExtcallStanding{}, errRead},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -28,7 +29,7 @@ func TestCallDirectoryStanding(t *testing.T) {
 
 			got, err := standing.NewCallDirectory(reader).Standing(context.Background(), "alpha")
 
-			requireReadFailure(t, err, tt.failure)
+			require.ErrorIs(t, err, tt.failure)
 			assert.Equal(t, tt.want, got)
 		})
 	}

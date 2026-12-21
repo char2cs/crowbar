@@ -20,12 +20,12 @@ func TestPinnedReadsItsOwnRelease(t *testing.T) {
 		pinned  string
 		file    string
 		want    string
-		wantErr bool
+		wantErr error
 	}{
 		{name: "manifest of the pinned release", pinned: "1.0.0", file: layout.ManifestName, want: "one"},
 		{name: "file of the pinned release", pinned: "1.0.0", file: "a.txt", want: "a1"},
 		{name: "manifest of the current release", pinned: "2.0.0", file: layout.ManifestName, want: "two"},
-		{name: "file absent from the pinned release", pinned: "2.0.0", file: "a.txt", wantErr: true},
+		{name: "file absent from the pinned release", pinned: "2.0.0", file: "a.txt", wantErr: fault.ErrNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -33,26 +33,11 @@ func TestPinnedReadsItsOwnRelease(t *testing.T) {
 
 			got, err := pinned.File("demo", tt.file)
 
-			requireFile(t, got, err, tt.want, tt.wantErr)
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.want, string(got))
 		})
 	}
 	manifest, err := versions.Catalog.Pinned("1.0.0").Manifest("demo")
 	require.NoError(t, err)
 	assert.Equal(t, "one", string(manifest))
-}
-
-func requireFile(
-	t *testing.T,
-	got []byte,
-	err error,
-	want string,
-	wantErr bool,
-) {
-	t.Helper()
-	if wantErr {
-		require.ErrorIs(t, err, fault.ErrNotFound)
-		return
-	}
-	require.NoError(t, err)
-	assert.Equal(t, want, string(got))
 }

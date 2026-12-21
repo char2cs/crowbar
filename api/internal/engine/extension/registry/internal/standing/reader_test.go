@@ -85,19 +85,6 @@ func declaredUnavailable(
 	return held
 }
 
-func requireReadFailure(
-	t *testing.T,
-	err error,
-	failed bool,
-) {
-	t.Helper()
-	if failed {
-		require.ErrorIs(t, err, errRead)
-		return
-	}
-	require.NoError(t, err)
-}
-
 func approved(state grant.State) []grant.Grant {
 	return []grant.Grant{{Capability: grant.MCP, State: grant.Approved}, {Capability: grant.Secret, State: state}}
 }

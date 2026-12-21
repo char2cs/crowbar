@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
@@ -17,10 +18,10 @@ func TestBootOwnersStanding(t *testing.T) {
 		name    string
 		records fakeRecords
 		want    domainextension.BootOpStanding
-		failure bool
+		failure error
 	}{
-		{"an enabled extension", records, domainextension.BootOpStanding{Name: "Alpha", On: true, Approved: true}, false},
-		{"a read failure", fakeRecords{err: errRead}, domainextension.BootOpStanding{}, true},
+		{"an enabled extension", records, domainextension.BootOpStanding{Name: "Alpha", On: true, Approved: true}, nil},
+		{"a read failure", fakeRecords{err: errRead}, domainextension.BootOpStanding{}, errRead},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -28,7 +29,7 @@ func TestBootOwnersStanding(t *testing.T) {
 
 			got, err := standing.NewBootOwners(reader).Standing(context.Background(), "alpha")
 
-			requireReadFailure(t, err, tt.failure)
+			require.ErrorIs(t, err, tt.failure)
 			assert.Equal(t, tt.want, got)
 		})
 	}
