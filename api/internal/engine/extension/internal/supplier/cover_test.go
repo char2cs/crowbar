@@ -1,4 +1,4 @@
-package cover_test
+package supplier_test
 
 import (
 	"context"
@@ -8,13 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/cover"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -178,7 +177,7 @@ func TestCover_CoversPath(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			reg := tt.build(t, tt.capability)
 
-			got := cover.Cover{Grants: reg.Grants(), Spaces: tt.spaces}.CoversPath(t.Context(), demoID, tt.path)
+			got := supplier.Cover{Grants: reg.Grants(), Spaces: tt.spaces}.CoversPath(t.Context(), demoID, tt.path)
 
 			require.Equal(t, tt.want, got)
 		})

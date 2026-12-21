@@ -1,20 +1,19 @@
-package interop_test
+package supplier_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 )
 
-var _ contract.InteropProviders = interop.Router(nil)
+var _ contract.InteropProviders = supplier.Router(nil)
 
 type routerCase struct {
 	name    string
@@ -34,7 +33,7 @@ func TestRouter_ServeForwardsEveryArgumentAndTheOutcome(t *testing.T) {
 
 func (c routerCase) check(t *testing.T) {
 	var got []any
-	router := interop.Router(func(
+	router := supplier.Router(func(
 		_ context.Context,
 		provider extension.ID,
 		lane contract.InteropLane,

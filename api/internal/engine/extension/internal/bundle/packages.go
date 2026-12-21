@@ -7,12 +7,11 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/role"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/store"
 )
 
 const (
@@ -22,11 +21,11 @@ const (
 )
 
 type packages struct {
-	role.Catalog
-	role.Rotation
-	role.Removal
-	role.Reader
-	role.Extraction
+	store.Catalog
+	store.Rotation
+	store.Removal
+	store.Reader
+	store.Extraction
 
 	home     string
 	specs    unpack.SpecReader

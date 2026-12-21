@@ -10,18 +10,13 @@ import (
 	"time"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/cover"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/emit"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
@@ -303,7 +298,7 @@ func (e *extension) importPorts(
 		Hosts:       ports.Registry,
 		Settings:    ports.Settings,
 		Emitter:     ports.Emitter,
-		EmitAtomic:  emit.NewAtomic(ports.Stores.Revisions),
+		EmitAtomic:  supplier.NewAtomic(ports.Stores.Revisions),
 		Schemas:     declared,
 		Opener:      e.continuations.Waiter,
 		Settler:     e.continuations.Settler,
@@ -312,7 +307,7 @@ func (e *extension) importPorts(
 		Allocations: ports.Folders.Allocated,
 		Templates:   ports.Registry,
 		Directory:   ports.Registry,
-		Providers:   interop.Router(e.serve),
+		Providers:   supplier.Router(e.serve),
 	}
 }
 
@@ -330,7 +325,7 @@ func folderImports(
 		Spaces:      ports.Spaces,
 		Paths:       contract.NewOSPaths(),
 		Allocations: ports.Folders.Allocations,
-		Grants:      cover.Cover{Grants: ports.Registry.Grants(), Spaces: ports.Spaces},
+		Grants:      supplier.Cover{Grants: ports.Registry.Grants(), Spaces: ports.Spaces},
 	}
 }
 
@@ -347,7 +342,7 @@ func threadImports(
 
 func operationImports(
 	ports wire.Ports,
-	ledger *operation.Ledger,
+	ledger *supplier.Ledger,
 ) contract.OperationsPorts {
 	return contract.OperationsPorts{
 		Starter:  ledger,

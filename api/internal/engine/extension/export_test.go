@@ -5,15 +5,14 @@ import (
 	"testing"
 	"time"
 
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-
 	"github.com/stretchr/testify/require"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 )
 
 func engineOf(
@@ -48,7 +47,7 @@ func NewProviders(
 	ext Extension,
 ) contract.InteropProviders {
 	t.Helper()
-	return interop.Router(engineOf(t, ext).serve)
+	return supplier.Router(engineOf(t, ext).serve)
 }
 
 func StartOperation(

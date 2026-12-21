@@ -1,4 +1,4 @@
-package emit
+package supplier
 
 import (
 	"context"

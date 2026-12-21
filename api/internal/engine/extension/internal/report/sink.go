@@ -4,6 +4,6 @@ import (
 	"context"
 )
 
-type Reporter interface {
+type Sink interface {
 	Report(ctx context.Context, err error)
 }

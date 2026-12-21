@@ -6,12 +6,11 @@ import (
 	"fmt"
 	"sync"
 
-	poolmodel "github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/model"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	poolmodel "github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/seat"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/trace"
@@ -20,7 +19,7 @@ import (
 type instances struct {
 	opener   instance.Opener
 	clock    clock.Sleeper
-	reporter report.Reporter
+	reporter report.Sink
 	mu       sync.Mutex
 	lanes    [poolmodel.Count]seat.State
 	jobs     map[string]*seat.Job

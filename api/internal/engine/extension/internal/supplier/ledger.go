@@ -1,4 +1,4 @@
-package operation
+package supplier
 
 import (
 	"context"
@@ -7,10 +7,9 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	portoperation "github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
 )

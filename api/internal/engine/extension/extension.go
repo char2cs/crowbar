@@ -22,7 +22,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
@@ -34,6 +33,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persist"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	portspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -63,11 +63,11 @@ type extension struct {
 	hosts         *host.Table
 	handoff       *contract.MigrationStore
 	migrations    *contract.MigrationTransaction
-	operations    *operation.Ledger
+	operations    *supplier.Ledger
 	opened        *space.Set
 	imports       contract.ImportPorts
 	clock         clock.Clock
-	reporter      report.Reporter
+	reporter      report.Sink
 	logger        *slog.Logger
 	spaces        portspace.Reader
 	ignores       space.Clearer
@@ -110,7 +110,7 @@ func New(
 		hosts:         host.NewTable(),
 		handoff:       handoff,
 		migrations:    contract.NewMigrationTransaction(handoff),
-		operations:    operation.NewLedger(ports.Operations.Starter, ports.Operations.Finisher),
+		operations:    supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher),
 		opened:        space.NewSet(),
 		clock:         clock,
 		reporter:      report.NewSlog(ports.Logger),

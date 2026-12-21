@@ -1,10 +1,9 @@
-package interop
+package supplier
 
 import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )

@@ -1,4 +1,4 @@
-package cover
+package supplier
 
 import (
 	"context"

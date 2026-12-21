@@ -1,4 +1,4 @@
-package emit_test
+package supplier_test
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/emit"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persisted"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
@@ -58,7 +58,7 @@ func TestAtomic_AtomicallyHandsOverTheNativeTransaction(t *testing.T) {
 func (c atomicCase) check(t *testing.T) {
 	var got any
 
-	err := emit.NewAtomic(c.base).Atomically(t.Context(), func(native any) error {
+	err := supplier.NewAtomic(c.base).Atomically(t.Context(), func(native any) error {
 		got = native
 		return c.inside
 	})
