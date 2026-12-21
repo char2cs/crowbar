@@ -1,11 +1,13 @@
 package outcome_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
@@ -14,7 +16,7 @@ import (
 )
 
 func TestFoldersFailureMapping(t *testing.T) {
-	const prefix = "contract: folders upsert repo:/work/a: "
+	const prefix = ""
 	tests := []struct {
 		name string
 		err  error
@@ -29,7 +31,7 @@ func TestFoldersFailureMapping(t *testing.T) {
 		{
 			name: "refused keeps the reason",
 			err:  verdict.Denied{Denial: verdict.Refused{Reason: "loop"}},
-			want: refused("loop"),
+			want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "loop"}},
 		},
 		{name: "full", err: ceiling.ErrFull, want: wittypes.ErrorFull{}},
 		{name: "timeout", err: fault.ErrTimeout, want: wittypes.ErrorTimeout{}},
@@ -39,17 +41,11 @@ func TestFoldersFailureMapping(t *testing.T) {
 		{name: "forbidden", err: problem.New(problem.Forbidden, "no"), want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: prefix + "no"}}},
 		{name: "another call's lease", err: problem.New(problem.OperationRunning, "held"), want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: prefix + "held"}}},
 		{name: "unavailable", err: problem.New(problem.Unavailable, "down"), want: wittypes.ErrorUnavailable{Value: prefix + "down"}},
-		{name: "anything else", err: assertErr("disk"), want: wittypes.ErrorFailed{Value: prefix + "disk"}},
+		{name: "anything else", err: errors.New("disk"), want: wittypes.ErrorFailed{Value: prefix + "disk"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld()
-			w.upsertErr = tt.err
-
-			result, err := w.api().Upsert(w.userCtx(t), readySpec(repoKey, "/work/a"), nil)
-
-			require.NoError(t, err)
-			require.Equal(t, tt.want, wiredError(t, result.Err))
+			require.Equal(t, tt.want, outcome.FoldersFailure(tt.err))
 		})
 	}
 }

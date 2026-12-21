@@ -1,6 +1,7 @@
 package operationhost_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"testing"
@@ -8,12 +9,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -235,4 +240,92 @@ func TestOperationsNeedACallContext(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, wittypes.ErrorFailed{Value: "the call has no context"}, failedWith(t, result))
+}
+
+func failedWith[O any](
+	t *testing.T,
+	result witabi.Result[O, wittypes.Error],
+) wittypes.Error {
+	t.Helper()
+	require.True(t, result.Failed, "the call should have failed")
+	return result.Err
+}
+
+func assertErr(
+	text string,
+) error {
+	return plainError(text)
+}
+
+func newMemoryLedger() *memoryLedger {
+	return &memoryLedger{entries: map[keyed.Key]remembered{}}
+}
+
+type memoryLedger struct {
+	entries map[keyed.Key]remembered
+}
+
+func (l *memoryLedger) Replay(
+	_ context.Context,
+	key keyed.Key,
+	args []byte,
+) (
+	result []byte,
+	found bool,
+	err error,
+) {
+	entry, ok := l.entries[key]
+	if !ok {
+		return nil, false, nil
+	}
+	if !bytes.Equal(entry.args, args) {
+		return nil, false, fault.Invalid{Reason: "replay diverged"}
+	}
+	return entry.result, true, nil
+}
+
+func (l *memoryLedger) Remember(
+	_ context.Context,
+	key keyed.Key,
+	args []byte,
+	result []byte,
+) error {
+	l.entries[key] = remembered{args: args, result: result}
+	return nil
+}
+
+type remembered struct {
+	args   []byte
+	result []byte
+}
+
+const (
+	gitOwner    extension.ID    = "git"
+	spaceID                     = "space-1"
+	spaceRoot                   = "/work"
+	allocated                   = "/home/u/.crowbar/spaces/space-1/git/feat.1"
+	callKey     idempotency.Key = "call-1"
+	openedOp                    = "op-1"
+	repoKey                     = "repo:/work/a"
+	worktreeKey                 = "wt:/a"
+	threadOne   thread.ID       = "thread-1"
+	threadTwo   thread.ID       = "thread-2"
+)
+
+const (
+	rigThread    thread.ID = "thread-9"
+	rigOther     thread.ID = "thread-8"
+	rigMinted    thread.ID = "thread-new"
+	rigFolderKey           = "wt:/a"
+	rigUserDir             = "user-dir"
+)
+
+type plainError string
+
+func (e plainError) Error() string { return string(e) }
+
+func assertErr(
+	text string,
+) error {
+	return plainError(text)
 }

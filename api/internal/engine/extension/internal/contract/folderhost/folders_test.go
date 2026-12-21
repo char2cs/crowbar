@@ -1,6 +1,7 @@
 package folderhost_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io/fs"
@@ -18,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/spacehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -512,4 +514,57 @@ func assertErr(
 	text string,
 ) error {
 	return plainError(text)
+}
+
+func newMemoryLedger() *memoryLedger {
+	return &memoryLedger{entries: map[keyed.Key]remembered{}}
+}
+
+type memoryLedger struct {
+	entries map[keyed.Key]remembered
+}
+
+func (l *memoryLedger) Replay(
+	_ context.Context,
+	key keyed.Key,
+	args []byte,
+) (
+	result []byte,
+	found bool,
+	err error,
+) {
+	entry, ok := l.entries[key]
+	if !ok {
+		return nil, false, nil
+	}
+	if !bytes.Equal(entry.args, args) {
+		return nil, false, fault.Invalid{Reason: "replay diverged"}
+	}
+	return entry.result, true, nil
+}
+
+func (l *memoryLedger) Remember(
+	_ context.Context,
+	key keyed.Key,
+	args []byte,
+	result []byte,
+) error {
+	l.entries[key] = remembered{args: args, result: result}
+	return nil
+}
+
+type remembered struct {
+	args   []byte
+	result []byte
+}
+
+func mustOrigin(
+	t *testing.T,
+	kind string,
+	name string,
+) origin.Origin {
+	t.Helper()
+	origin, err := origin.New(kind, name)
+	require.NoError(t, err)
+	return origin
 }

@@ -1,6 +1,7 @@
 package constrainthost_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io/fs"
@@ -10,12 +11,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -381,3 +387,116 @@ type moveCall struct {
 	thread thread.ID
 	key    model.FolderKey
 }
+
+func readySpec(
+	key string,
+	path string,
+) wittypes.FolderSpec {
+	return wittypes.FolderSpec{
+		SpaceId: spaceID, Key: key, Path: &path,
+		Style: wittypes.Style{Font: wittypes.FontText, TitleFrom: wittypes.TitleFromLabel, Label: key},
+		State: wittypes.FolderStateReady{},
+	}
+}
+
+const (
+	gitOwner    extension.ID    = "git"
+	spaceID                     = "space-1"
+	spaceRoot                   = "/work"
+	allocated                   = "/home/u/.crowbar/spaces/space-1/git/feat.1"
+	callKey     idempotency.Key = "call-1"
+	openedOp                    = "op-1"
+	repoKey                     = "repo:/work/a"
+	worktreeKey                 = "wt:/a"
+	threadOne   thread.ID       = "thread-1"
+	threadTwo   thread.ID       = "thread-2"
+)
+
+func newMemoryLedger() *memoryLedger {
+	return &memoryLedger{entries: map[keyed.Key]remembered{}}
+}
+
+type memoryLedger struct {
+	entries map[keyed.Key]remembered
+}
+
+func (l *memoryLedger) Replay(
+	_ context.Context,
+	key keyed.Key,
+	args []byte,
+) (
+	result []byte,
+	found bool,
+	err error,
+) {
+	entry, ok := l.entries[key]
+	if !ok {
+		return nil, false, nil
+	}
+	if !bytes.Equal(entry.args, args) {
+		return nil, false, fault.Invalid{Reason: "replay diverged"}
+	}
+	return entry.result, true, nil
+}
+
+func (l *memoryLedger) Remember(
+	_ context.Context,
+	key keyed.Key,
+	args []byte,
+	result []byte,
+) error {
+	l.entries[key] = remembered{args: args, result: result}
+	return nil
+}
+
+type remembered struct {
+	args   []byte
+	result []byte
+}
+
+type threadReader struct{ world *world }
+
+func (r threadReader) Get(
+	_ context.Context,
+	id thread.ID,
+) (
+	threadview.ThreadInfo,
+	error,
+) {
+	return threadview.ThreadInfo{ID: id}, nil
+}
+
+func (r threadReader) List(
+	ctx context.Context,
+	owner extension.ID,
+	space string,
+	key model.FolderKey,
+) (
+	[]threadview.ThreadInfo,
+	error,
+) {
+	return r.world.ListThreads(ctx, owner, space, key)
+}
+
+type spaceReader struct{ world *world }
+
+func (r spaceReader) Get(
+	ctx context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	return r.world.Get(ctx, id)
+}
+
+func (r spaceReader) List(
+	ctx context.Context,
+) (
+	[]space.Space,
+	error,
+) {
+	return r.world.ListSpaces(ctx)
+}
+
+const owner extension.ID = "git"

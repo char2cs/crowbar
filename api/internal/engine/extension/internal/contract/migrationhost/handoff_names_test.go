@@ -10,7 +10,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
 )
 
 var _ threadport.ThreadsHandoffs = (*migrationhost.HandoffNames)(nil)
@@ -48,4 +52,29 @@ func TestHandoffNamesAreFalseWhenTheStoreFails(t *testing.T) {
 	got := migrationhost.NewHandoffNames(migrationhost.NewMigrationStore(records)).Names(context.Background(), owner, "t-1")
 
 	require.False(t, got)
+}
+
+const owner extension.ID = "git"
+
+func setOp(
+	key string,
+	value string,
+) witstorage.Op {
+	return witstorage.OpSet{Value: witabi.Tuple3[string, []uint8, *uint64]{F0: key, F1: []byte(value)}}
+}
+
+func deleteOp(
+	key string,
+) witstorage.Op {
+	return witstorage.OpDelete{Value: witabi.Tuple2[string, *uint64]{F0: key}}
+}
+
+func newMemoryStorage() *memoryStorage {
+	return &memoryStorage{entries: map[string]storageop.Entry{}, blobs: map[string][]byte{}}
+}
+
+func newStorage(
+	memory *memoryStorage,
+) *storagehost.Storage {
+	return storagehost.NewStorage(owner, memory.ports())
 }

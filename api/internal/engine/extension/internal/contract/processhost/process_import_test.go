@@ -2,12 +2,20 @@ package processhost_test
 
 import (
 	"context"
+	"io"
+	"log/slog"
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -204,4 +212,109 @@ func needsApprovalWire(
 	wired wittypes.Error,
 ) {
 	return wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: grant}}
+}
+
+type templateBook map[string]launch.Command
+
+func (b templateBook) Template(
+	_ extension.ID,
+	name string,
+) (
+	command launch.Command,
+	declared bool,
+) {
+	command, declared = b[name]
+	return command, declared
+}
+
+type grantBook map[string]error
+
+func (b grantBook) Check(
+	_ context.Context,
+	_ extension.ID,
+	capability registry.Capability,
+) error {
+	result, listed := b[string(capability)]
+	if !listed {
+		return verdict.Denied{Denial: verdict.Refused{Reason: notListed}}
+	}
+	return result
+}
+
+func newHarness(
+	t *testing.T,
+	client *http.Client,
+	vault memoryVault,
+) (
+	h *harness,
+) {
+	t.Helper()
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	space := filepath.Join(home, "space")
+	require.NoError(t, os.Mkdir(space, 0o755))
+	limits := broker.DefaultLimits()
+	limits.DrainWait = shortWait
+	limits.Grace = shortWait
+	host, err := broker.New(
+		[]string{"PATH=" + os.Getenv("PATH")},
+		limits,
+		broker.SystemClock(),
+		t.TempDir(),
+		home,
+		client,
+		vault,
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+	)
+	require.NoError(t, err)
+	call := sampleCall()
+	call.SpaceRoot = space
+	call.TraceID = importTrace
+	built := newContract().Action(call, origin.User())
+	return &harness{
+		space:  space,
+		home:   home,
+		broker: host,
+		leases: &failedCalls{},
+		built:  built,
+	}
+}
+
+type memoryVault struct {
+	items map[string]string
+	err   error
+}
+
+func (m memoryVault) Get(
+	key string,
+) (
+	value string,
+	err error,
+) {
+	if m.err != nil {
+		return "", m.err
+	}
+	value, ok := m.items[key]
+	if !ok {
+		return "", keychain.ErrSecretMissing
+	}
+	return value, nil
+}
+
+func (m memoryVault) Set(
+	key string,
+	value string,
+) error {
+	if m.err != nil {
+		return m.err
+	}
+	m.items[key] = value
+	return nil
+}
+
+func (m memoryVault) Delete(
+	key string,
+) error {
+	delete(m.items, key)
+	return nil
 }

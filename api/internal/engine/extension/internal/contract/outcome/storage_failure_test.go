@@ -1,12 +1,12 @@
 package outcome_test
 
 import (
-	"context"
 	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
@@ -35,12 +35,8 @@ func TestStorageFailureMapsEveryKindOfError(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			memory := newMemoryStorage()
-			memory.failure = tt.err
+			result := outcome.Failed[string](tt.err)
 
-			result, err := newStorage(memory).List(context.Background(), "")
-
-			require.NoError(t, err)
 			require.True(t, result.Failed)
 			require.Equal(t, tt.want, result.Err)
 		})

@@ -1,11 +1,12 @@
 package outcome_test
 
 import (
-	"context"
 	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 )
 
 func TestStorageResultCarriesSuccessOrFailureNeverATrap(t *testing.T) {
@@ -19,13 +20,8 @@ func TestStorageResultCarriesSuccessOrFailureNeverATrap(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			memory := newMemoryStorage()
-			memory.failure = tt.failure
-
-			result, err := newStorage(memory).BlobDelete(context.Background(), "k")
-
-			require.NoError(t, err)
-			require.Equal(t, tt.failed, result.Failed)
+			require.Equal(t, tt.failed, outcome.SettledUnit(tt.failure).Failed)
+			require.Equal(t, tt.failed, outcome.Settled2("ok", tt.failure).Failed)
 		})
 	}
 }

@@ -17,7 +17,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -299,4 +301,25 @@ func TestGateRequireRefusesAnUnboundContext(t *testing.T) {
 
 	require.ErrorIs(t, err, fault.ErrFailed)
 	require.Empty(t, h.leases.traces)
+}
+
+func sampleCall() scope.ContextCall {
+	return scope.ContextCall{
+		ContextScope: scope.ContextScope{
+			HostID:      "host",
+			SpaceID:     "space-1",
+			SpaceRoot:   "/work",
+			FolderID:    "folder-1",
+			FolderKey:   "repo:/a",
+			ThreadID:    "thread-1",
+			OwnedFolder: "repo:/",
+			Cwd:         "/work/a",
+			TraceID:     "trace-1",
+		},
+		IdempotencyKey: "key-1",
+	}
+}
+
+func newContract() *contract.Contract {
+	return contract.New(fixedClock{now: epoch()}, newMemoryLedger())
 }

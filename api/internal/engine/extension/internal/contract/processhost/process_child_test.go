@@ -1,12 +1,17 @@
 package processhost_test
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -80,4 +85,48 @@ func record(
 	case witprocess.ChunkStderr:
 		stderr.Write(value.Value)
 	}
+}
+
+type harness struct {
+	space  string
+	home   string
+	broker broker.Broker
+	leases *failedCalls
+	built  model.Context
+}
+
+func (h *harness) ctx() (bound context.Context) {
+	return bound.Bind(context.Background(), h.built)
+}
+
+func (h *harness) gate(
+	grants processgate.ProcessGrants,
+) (
+	gate *processgate.ProcessGate,
+) {
+	return processgate.NewProcessGate(importOwner, grants, h.leases)
+}
+
+func (h *harness) roots(
+	allocated ...string,
+) (
+	roots *processgate.ProcessRoots,
+) {
+	return processgate.NewProcessRoots(importOwner, allocatedDirs{dirs: allocated})
+}
+
+type failedCalls struct {
+	traces  []trace.ID
+	reasons []string
+	err     error
+}
+
+func (f *failedCalls) FailCall(
+	_ context.Context,
+	trace trace.ID,
+	reason string,
+) error {
+	f.traces = append(f.traces, trace)
+	f.reasons = append(f.reasons, reason)
+	return f.err
 }

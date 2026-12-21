@@ -1,15 +1,25 @@
 package filesystemhost_test
 
 import (
+	"context"
+	"io"
+	"log/slog"
 	"math"
 	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/filesystemhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -152,3 +162,167 @@ func mkdirInSpace(
 	result, _ := files.Mkdir(h.ctx(), filepath.Join(h.space, "made"))
 	return result.Err
 }
+
+type harness struct {
+	space  string
+	home   string
+	broker broker.Broker
+	leases *failedCalls
+	built  model.Context
+}
+
+func (h *harness) ctx() (bound context.Context) {
+	return bound.Bind(context.Background(), h.built)
+}
+
+func (h *harness) gate(
+	grants processgate.ProcessGrants,
+) (
+	gate *processgate.ProcessGate,
+) {
+	return processgate.NewProcessGate(importOwner, grants, h.leases)
+}
+
+func (h *harness) roots(
+	allocated ...string,
+) (
+	roots *processgate.ProcessRoots,
+) {
+	return processgate.NewProcessRoots(importOwner, allocatedDirs{dirs: allocated})
+}
+
+type failedCalls struct {
+	traces  []trace.ID
+	reasons []string
+	err     error
+}
+
+func (f *failedCalls) FailCall(
+	_ context.Context,
+	trace trace.ID,
+	reason string,
+) error {
+	f.traces = append(f.traces, trace)
+	f.reasons = append(f.reasons, reason)
+	return f.err
+}
+
+type grantBook map[string]error
+
+func (b grantBook) Check(
+	_ context.Context,
+	_ extension.ID,
+	capability registry.Capability,
+) error {
+	result, listed := b[string(capability)]
+	if !listed {
+		return verdict.Denied{Denial: verdict.Refused{Reason: notListed}}
+	}
+	return result
+}
+
+func newHarness(
+	t *testing.T,
+	client *http.Client,
+	vault memoryVault,
+) (
+	h *harness,
+) {
+	t.Helper()
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	space := filepath.Join(home, "space")
+	require.NoError(t, os.Mkdir(space, 0o755))
+	limits := broker.DefaultLimits()
+	limits.DrainWait = shortWait
+	limits.Grace = shortWait
+	host, err := broker.New(
+		[]string{"PATH=" + os.Getenv("PATH")},
+		limits,
+		broker.SystemClock(),
+		t.TempDir(),
+		home,
+		client,
+		vault,
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+	)
+	require.NoError(t, err)
+	call := sampleCall()
+	call.SpaceRoot = space
+	call.TraceID = importTrace
+	built := newContract().Action(call, origin.User())
+	return &harness{
+		space:  space,
+		home:   home,
+		broker: host,
+		leases: &failedCalls{},
+		built:  built,
+	}
+}
+
+type memoryVault struct {
+	items map[string]string
+	err   error
+}
+
+func (m memoryVault) Get(
+	key string,
+) (
+	value string,
+	err error,
+) {
+	if m.err != nil {
+		return "", m.err
+	}
+	value, ok := m.items[key]
+	if !ok {
+		return "", keychain.ErrSecretMissing
+	}
+	return value, nil
+}
+
+func (m memoryVault) Set(
+	key string,
+	value string,
+) error {
+	if m.err != nil {
+		return m.err
+	}
+	m.items[key] = value
+	return nil
+}
+
+func (m memoryVault) Delete(
+	key string,
+) error {
+	delete(m.items, key)
+	return nil
+}
+
+func needsApproval(
+	capability string,
+) error {
+	return verdict.Denied{Denial: verdict.NeedsApproval{Grant: capability}}
+}
+
+func needsApprovalWire(
+	grant string,
+) (
+	wired wittypes.Error,
+) {
+	return wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: grant}}
+}
+
+func refused(
+	reason string,
+) wittypes.Error {
+	return wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: reason}}
+}
+
+const (
+	importOwner  extension.ID = "ext-a"
+	importTrace  trace.ID     = "trace-1"
+	shortWait                 = 50 * time.Millisecond
+	notListed                 = "not in manifest"
+	shellProgram              = "sh"
+)

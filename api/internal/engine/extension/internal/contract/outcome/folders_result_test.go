@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
@@ -19,12 +20,8 @@ func TestFoldersResultSeparatesGuestErrorsFromHostErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld()
-			w.removeErr = tt.writer
+			result := outcome.FolderResult("ok", tt.writer)
 
-			result, err := w.api().Remove(w.userCtx(t), spaceID, repoKey)
-
-			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)
 		})
 	}
