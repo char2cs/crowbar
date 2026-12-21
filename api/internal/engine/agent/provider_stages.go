@@ -7,20 +7,20 @@ import (
 )
 
 type providerStages struct {
-	defaults *provider.Level
-	gate     *provider.Descriptors
-	offers   *provider.Offers
-	choices  *provider.Choices
+	defaults provider.Level
+	gate     provider.Descriptors
+	offers   provider.Offers
+	choices  provider.Choices
 }
 
 func newProviderStages(
 	ports Ports,
 	registry *descriptor.Registry,
-	inventory *discovery.Inventory,
-	tools *provider.ToolSwitch,
+	inventory discovery.Inventory,
+	tools provider.ToolSwitch,
 ) providerStages {
 	gate := provider.NewDescriptors(registry)
-	offers := provider.NewOffers(registry, inventory, inventory, ports.BinPath)
+	offers := provider.NewOffers(registry.List, inventory, inventory, ports.BinPath)
 	return providerStages{
 		defaults: provider.NewLevel(ports.PermissionDefaults),
 		gate:     gate,

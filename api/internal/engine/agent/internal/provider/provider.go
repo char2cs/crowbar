@@ -1,6 +1,8 @@
 package provider
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/domain/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
@@ -13,37 +15,37 @@ import (
 )
 
 func NewChoices(
-	prefs Preferences,
-	catalog Catalog,
-	gate Gate,
-	tools *ToolSwitch,
-) *Choices {
-	return choice.NewResolver(prefs, catalog, gate, tools)
+	prefs choice.Preferences,
+	catalog choice.Catalog,
+	descriptors Descriptors,
+	tools ToolSwitch,
+) Choices {
+	return choice.NewResolver(prefs, catalog, descriptors.Blocked, tools.MCPEnabled)
 }
 
 func NewDescriptors(
 	descriptors *descriptor.Registry,
-) *Descriptors {
+) Descriptors {
 	return registry.NewDescriptors(descriptors)
 }
 
 func NewLevel(
 	store port.Store[permission.Default, string],
-) *Level {
+) Level {
 	return level.New(store)
 }
 
 func NewOffers(
-	descriptors Listing,
-	models ModelInventory,
-	efforts EffortInventory,
+	list func(ctx context.Context, accept func(raw []byte) bool) ([]*descriptor.Descriptor, error),
+	models offer.ModelInventory,
+	efforts offer.EffortInventory,
 	bin port.BinPath,
-) *Offers {
-	return offer.NewSource(descriptors, models, efforts, bin)
+) Offers {
+	return offer.NewSource(list, models, efforts, bin)
 }
 
 func NewToolSwitch(
 	prefs port.Store[agent.ProviderPreference, string],
-) *ToolSwitch {
+) ToolSwitch {
 	return toolswitch.NewSwitch(prefs)
 }

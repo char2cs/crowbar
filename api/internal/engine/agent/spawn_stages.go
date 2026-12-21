@@ -9,16 +9,16 @@ import (
 )
 
 type spawnStages struct {
-	probes      *spawn.ProbeExecutor
+	probes      spawn.ProbeExecutor
 	launcher    port.Launcher
-	injector    *mcpinject.Injector
+	injector    mcpinject.Injector
 	attachments attachment.Service
 }
 
 func newSpawnStages(
 	ports Ports,
 	wires mcpinject.Wires,
-	tools *provider.ToolSwitch,
+	tools provider.ToolSwitch,
 ) spawnStages {
 	return spawnStages{
 		probes:   spawn.NewProbeExecutor(ports.BinPath, newProbeSlots().Acquire, probeCall),

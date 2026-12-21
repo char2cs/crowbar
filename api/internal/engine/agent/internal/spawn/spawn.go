@@ -1,14 +1,15 @@
 package spawn
 
 import (
+	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/procenv"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnarg"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/probeexec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/procenv"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runproc"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnlaunch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnplan"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/termscreen"
@@ -48,7 +49,7 @@ func Expand(
 	text string,
 	ctx template.Values,
 ) string {
-	return runstep.Expand(text, ctx)
+	return spawnarg.Expand(text, ctx)
 }
 
 func FreshPromptSteps(
@@ -88,13 +89,17 @@ func NewProbeExecutor(
 	bin port.BinPath,
 	acquire Acquire,
 	call ProbeCall,
-) *ProbeExecutor {
-	return probeexec.NewExecutor(bin, acquire, call)
+) ProbeExecutor {
+	return probeexec.NewExecutor(bin, acquire, call, newProbeRunner)
+}
+
+func newProbeRunner(options RunnerOptions) port.ProbeRunner {
+	return runproc.NewRunner(options)
 }
 
 func NewRunner(
 	options RunnerOptions,
-) *Runner {
+) Runner {
 	return runproc.NewRunner(options)
 }
 
@@ -119,14 +124,24 @@ func RefusedResume(
 	string,
 	bool,
 ) {
-	return spawnplan.RefusedResume(d, exitCode, output)
+	return spawnplan.RefusedResume(d, exitCode, output, squeezedFind)
+}
+
+func squeezedFind(
+	output string,
+	needle string,
+) (
+	string,
+	bool,
+) {
+	return termscreen.SqueezeScreen(output).Find(needle)
 }
 
 func ResolveExecutable(
 	name string,
 	environ []string,
 ) string {
-	return procenv.ResolveExecutable(name, environ)
+	return procenv.ResolveExecutable(name, environ, binpath.Resolve)
 }
 
 func ResumeArg(

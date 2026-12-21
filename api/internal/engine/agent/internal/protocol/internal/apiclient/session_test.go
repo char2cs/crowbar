@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/apidriver"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiclient"
 
 	"github.com/stretchr/testify/assert"
@@ -53,7 +54,7 @@ type apidriverRefusalCase struct {
 
 func establishApidriverAtSpawn(
 	t *testing.T,
-	drv *apiclient.Driver,
+	drv apidriver.Conn,
 ) {
 	t.Helper()
 	_, err := drv.EstablishSession(t.Context(), apidriverPrompt, map[string]string{

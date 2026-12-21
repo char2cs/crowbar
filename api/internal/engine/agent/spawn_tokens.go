@@ -7,7 +7,7 @@ import (
 )
 
 type spawnTokens struct {
-	injector *mcpinject.Injector
+	injector mcpinject.Injector
 }
 
 func (s spawnTokens) MintRunner(

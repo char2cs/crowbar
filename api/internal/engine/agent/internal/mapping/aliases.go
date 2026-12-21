@@ -1,26 +1,26 @@
 package mapping
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/aliasdesc"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/answerrender"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcore"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/outboundmap"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/telemetrymap"
 )
 
-type AliasDescriptor = aliasdesc.Descriptor
+type AliasDescriptor = descriptor.Descriptor
 
-const AliasDescriptorDeliveryRestartTUI = aliasdesc.AliasDescriptorDeliveryRestartTUI
+const AliasDescriptorDeliveryRestartTUI = descriptor.DeliveryRestartTUI
 
-const AliasDescriptorDuringCompaction = aliasdesc.AliasDescriptorDuringCompaction
+const AliasDescriptorDuringCompaction = descriptor.DuringCompaction
 
-const AliasDescriptorDuringTurn = aliasdesc.AliasDescriptorDuringTurn
+const AliasDescriptorDuringTurn = descriptor.DuringTurn
 
-type AliasDescriptorInjectedPromptSpec = aliasdesc.InjectedPromptSpec
+type AliasDescriptorInjectedPromptSpec = descriptor.InjectedPromptSpec
 
-const AliasDescriptorInputPaste = aliasdesc.AliasDescriptorInputPaste
+const AliasDescriptorInputPaste = descriptor.InputPaste
 
-type AliasDescriptorPromptTypeSpec = aliasdesc.PromptTypeSpec
+type AliasDescriptorPromptTypeSpec = descriptor.PromptTypeSpec
 
 type AnswerRenderer = answerrender.Renderer
 
@@ -31,8 +31,6 @@ type Outbound = outboundmap.Map
 type OutboundLiterals = outboundmap.Literals
 
 type OutboundRouting = outboundmap.Routing
-
-type PromptOrigin = inboundcore.PromptOrigin
 
 type SurfaceTelemetry = telemetrymap.SurfaceTelemetry
 

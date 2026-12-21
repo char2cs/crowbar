@@ -17,7 +17,7 @@ import (
 type slashCatalogs struct {
 	records *store.Store
 	lookup  descriptorLookup
-	prober  *discovery.SlashProber
+	prober  discovery.SlashProber
 }
 
 func (s slashCatalogs) Of(

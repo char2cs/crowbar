@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelshape"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/modelshape"
 )
 
 type entry struct {

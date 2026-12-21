@@ -8,8 +8,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/answerrender"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -24,7 +22,7 @@ func renderWith(
 	decision answer.Decision,
 ) string {
 	t.Helper()
-	out, err := answerrender.NewRenderer(d).RenderAnswer(canonical, raw, decision)
+	out, err := newRenderer(d).RenderAnswer(canonical, raw, decision)
 	require.NoError(t, err)
 	return string(out)
 }

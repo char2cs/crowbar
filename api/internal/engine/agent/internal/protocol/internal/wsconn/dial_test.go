@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/connectref"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/connectref"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/wsconn"
 
 	"github.com/stretchr/testify/require"

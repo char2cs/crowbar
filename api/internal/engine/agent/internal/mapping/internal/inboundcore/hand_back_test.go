@@ -8,8 +8,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcore"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
@@ -72,7 +70,7 @@ func handBackParse(
 	for _, p := range prompts {
 		origin.byPrefix[p.Needle] = p
 	}
-	event, err := inboundcore.NewCore(d, origin).Parse(
+	event, err := newCore(d, origin).Parse(
 		descriptor.HookUserPrompt,
 		[]byte(`{"prompt":`+quote(message)+`,"session_id":"s1","turn":"t1"}`),
 		descriptor.ChannelHooks,

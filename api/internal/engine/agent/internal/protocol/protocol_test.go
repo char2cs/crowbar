@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/jsonrpcwire"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/jsonrpcwire"
 
 	"github.com/stretchr/testify/assert"
 

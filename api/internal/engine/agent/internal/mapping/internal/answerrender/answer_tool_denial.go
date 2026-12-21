@@ -12,7 +12,7 @@ const (
 	denialReasonPlaceholder = "{reason_json}"
 )
 
-func (r Renderer) ToolDenial(reason string) (
+func (r *rendering) ToolDenial(reason string) (
 	stdout string,
 	ok bool,
 ) {

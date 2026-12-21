@@ -1,9 +1,11 @@
 package termscreen_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/termscreen"
 
 	"github.com/stretchr/testify/assert"
@@ -118,4 +120,14 @@ func TestMatchTerminalNotice_ShippedCodex(t *testing.T) {
 			assert.Equal(t, tc.want, matched)
 		})
 	}
+}
+
+func shipped(
+	t *testing.T,
+	id string,
+) *descriptor.Descriptor {
+	t.Helper()
+	d, err := descriptor.New("").Get(context.Background(), id, nil)
+	require.NoError(t, err)
+	return d
 }

@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/answerrender"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -19,7 +17,7 @@ func TestAnswerRenderer_ToolDenialRefusesTheCallWithItsReasonAsJSON(t *testing.T
 			d, err := descriptor.New("").Get(context.Background(), id, nil)
 			require.NoError(t, err)
 
-			stdout, ok := answerrender.NewRenderer(d).ToolDenial(`write "elsewhere"`)
+			stdout, ok := newRenderer(d).ToolDenial(`write "elsewhere"`)
 
 			require.True(t, ok)
 			var reply map[string]map[string]string
@@ -48,7 +46,7 @@ func TestAnswerRenderer_ToolDenialIsAbsentWithoutADenyReply(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			_, ok := answerrender.NewRenderer(test.d).ToolDenial("why")
+			_, ok := newRenderer(test.d).ToolDenial("why")
 
 			assert.False(t, ok)
 		})

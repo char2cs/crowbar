@@ -8,10 +8,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiclient/apistate/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiclient/turnstate"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apistate"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiwire"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/jsonrpcwire"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/apiwire"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/jsonrpcwire"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiclient/apistate"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
@@ -26,8 +29,8 @@ const (
 
 type session struct {
 	spec   *descriptor.Descriptor
-	mem    *apistate.Memory
-	turn   *apistate.Turn
+	mem    apistate.Memory
+	turn   turnstate.Turn
 	steps  *stepper
 	origin apiwire.Origin
 }
@@ -67,7 +70,7 @@ func (s *session) enter(
 	map[string]string,
 	error,
 ) {
-	out := apistate.CloneValues(values)
+	out := frame.CloneValues(values)
 	resuming := out[apistate.SessionKey] != ""
 	steps := event.Fresh
 	if resuming {
