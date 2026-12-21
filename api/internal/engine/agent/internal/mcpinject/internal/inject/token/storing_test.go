@@ -3,8 +3,7 @@ package token
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject/internal/relay"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject/internal/spec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mcpspec"
 
 	"github.com/stretchr/testify/require"
 )
@@ -24,11 +23,11 @@ func TestTokensVerify(t *testing.T) {
 		err    error
 	}{
 		{name: "valid", token: token, server: "crw_git", id: "run.1"},
-		{name: "not injected", token: other, server: "crw_git", err: spec.ErrNotFound},
-		{name: "empty", err: spec.ErrUnauthorized},
-		{name: "no separator", token: "abc", server: "crw", err: spec.ErrUnauthorized},
-		{name: "unknown id", token: "ghost.secret", server: "crw", err: spec.ErrUnauthorized},
-		{name: "forged secret", token: "run2.forged", server: "crw", err: spec.ErrUnauthorized},
+		{name: "not injected", token: other, server: "crw_git", err: mcpspec.ErrNotFound},
+		{name: "empty", err: mcpspec.ErrUnauthorized},
+		{name: "no separator", token: "abc", server: "crw", err: mcpspec.ErrUnauthorized},
+		{name: "unknown id", token: "ghost.secret", server: "crw", err: mcpspec.ErrUnauthorized},
+		{name: "forged secret", token: "run2.forged", server: "crw", err: mcpspec.ErrUnauthorized},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -47,13 +46,13 @@ func TestTokensReissueReplacesAndRevokeOwner(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = tokens.Verify(first, "crw")
-	require.ErrorIs(t, err, spec.ErrUnauthorized)
+	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
 	_, err = tokens.Verify(second, "crw")
 	require.NoError(t, err)
 
 	tokens.RevokeOwner("runner")
 	_, err = tokens.Verify(second, "crw")
-	require.ErrorIs(t, err, spec.ErrUnauthorized)
+	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
 }
 
 func TestTokensEnsure(t *testing.T) {
@@ -69,14 +68,14 @@ func TestTokensEnsure(t *testing.T) {
 		require.NoError(t, err)
 	}
 	_, err = tokens.Verify(first, "other")
-	require.ErrorIs(t, err, spec.ErrNotFound)
+	require.ErrorIs(t, err, mcpspec.ErrNotFound)
 
 	tokens.RevokeOwner("run1")
 	revoked, err := tokens.Ensure("run1", "run1", []string{"crw"})
 	require.NoError(t, err)
 	require.NotEqual(t, first, revoked)
 	_, err = tokens.Verify(first, "crw")
-	require.ErrorIs(t, err, spec.ErrUnauthorized)
+	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
 }
 
 func TestTokensVerifyID(t *testing.T) {
@@ -93,10 +92,10 @@ func TestTokensVerifyID(t *testing.T) {
 		err   error
 	}{
 		{name: "token without servers", token: bare, id: "run1"},
-		{name: "token of another runner", token: other, id: "run1", err: spec.ErrUnauthorized},
-		{name: "empty", id: "run1", err: spec.ErrUnauthorized},
-		{name: "forged secret", token: "run1.forged", id: "run1", err: spec.ErrUnauthorized},
-		{name: "unknown id", token: "ghost.secret", id: "ghost", err: spec.ErrUnauthorized},
+		{name: "token of another runner", token: other, id: "run1", err: mcpspec.ErrUnauthorized},
+		{name: "empty", id: "run1", err: mcpspec.ErrUnauthorized},
+		{name: "forged secret", token: "run1.forged", id: "run1", err: mcpspec.ErrUnauthorized},
+		{name: "unknown id", token: "ghost.secret", id: "ghost", err: mcpspec.ErrUnauthorized},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -104,5 +103,3 @@ func TestTokensVerifyID(t *testing.T) {
 		})
 	}
 }
-
-var _ relay.Servers = (*relay.Bindings)(nil)

@@ -6,16 +6,16 @@ import (
 	"sync"
 )
 
-type Bindings struct {
+type bindings struct {
 	mu    sync.Mutex
 	names map[string][]string
 }
 
-func NewBindings() *Bindings {
-	return &Bindings{names: map[string][]string{}}
+func NewBindings() Servers {
+	return &bindings{names: map[string][]string{}}
 }
 
-func (b *Bindings) Servers(
+func (b *bindings) Servers(
 	_ context.Context,
 	relayID string,
 ) (
@@ -27,7 +27,7 @@ func (b *Bindings) Servers(
 	return slices.Clone(b.names[relayID]), nil
 }
 
-func (b *Bindings) Bind(
+func (b *bindings) Bind(
 	_ context.Context,
 	relayID string,
 	names []string,

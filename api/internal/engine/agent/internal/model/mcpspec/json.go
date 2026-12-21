@@ -1,4 +1,4 @@
-package server
+package mcpspec
 
 type JSON struct {
 	Type       string            `json:"type"`

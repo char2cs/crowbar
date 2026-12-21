@@ -1,4 +1,4 @@
-package spec
+package mcpspec
 
 type Request struct {
 	RunnerID    string

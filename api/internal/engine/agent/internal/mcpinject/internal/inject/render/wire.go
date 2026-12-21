@@ -1,19 +1,18 @@
-package server
+package render
 
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject/internal/spec"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mcpspec"
 )
 
-type Renderer func(
+type Wire func(
 	ctx context.Context,
-	req spec.Request,
+	req mcpspec.Request,
 	wire descriptor.MCPWireSpec,
 	names []string,
 ) (
-	spec.Injection,
+	mcpspec.Injection,
 	error,
 )

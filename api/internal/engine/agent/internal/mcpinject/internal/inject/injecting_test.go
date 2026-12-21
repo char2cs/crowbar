@@ -8,7 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject/internal/spec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mcpspec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/require"
 
@@ -116,9 +117,9 @@ func (f *fakeRelays) Bind(
 }
 
 type rig struct {
-	injector *Service
+	injector Service
 	relays   *fakeRelays
-	request  spec.Request
+	request  mcpspec.Request
 }
 
 func newRig(
@@ -129,7 +130,7 @@ func newRig(
 	t.Helper()
 	home := t.TempDir()
 	relays := &fakeRelays{stored: map[string][]string{}}
-	injector := New(
+	injector := newInjector(
 		fakeServers{names: extensions},
 		fakeSwitch{on: true},
 		fakeListener{url: "http://127.0.0.1:7000/"},
@@ -139,7 +140,7 @@ func newRig(
 	return rig{
 		injector: injector,
 		relays:   relays,
-		request: spec.Request{
+		request: mcpspec.Request{
 			RunnerID:    "runner-1",
 			ProviderID:  provider,
 			TmpDir:      filepath.Join(home, "tmp"),
@@ -157,48 +158,48 @@ func TestInjectorInject(t *testing.T) {
 	cases := []struct {
 		name     string
 		provider string
-		injector *Service
+		injector Service
 		err      error
 	}{
 		{
 			name:     "unknown provider",
 			provider: "other",
-			injector: New(fakeServers{}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, newWires()),
-			err:      spec.ErrUnsupported,
+			injector: newInjector(fakeServers{}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, newWires()),
+			err:      mcpspec.ErrUnsupported,
 		},
 		{
 			name:     "tools off injects nothing",
 			provider: "claude",
-			injector: New(fakeServers{names: []string{"crw_git"}}, fakeSwitch{}, fakeListener{}, &fakeRelays{}, newWires()),
+			injector: newInjector(fakeServers{names: []string{"crw_git"}}, fakeSwitch{}, fakeListener{}, &fakeRelays{}, newWires()),
 		},
 		{
 			name:     "switch failure",
 			provider: "claude",
-			injector: New(fakeServers{}, fakeSwitch{err: boom}, fakeListener{}, &fakeRelays{}, newWires()),
+			injector: newInjector(fakeServers{}, fakeSwitch{err: boom}, fakeListener{}, &fakeRelays{}, newWires()),
 			err:      boom,
 		},
 		{
 			name:     "servers failure",
 			provider: "claude",
-			injector: New(fakeServers{err: boom}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, newWires()),
+			injector: newInjector(fakeServers{err: boom}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, newWires()),
 			err:      boom,
 		},
 		{
 			name:     "listener failure",
 			provider: "codex",
-			injector: New(fakeServers{}, fakeSwitch{on: true}, fakeListener{err: boom}, &fakeRelays{}, newWires()),
+			injector: newInjector(fakeServers{}, fakeSwitch{on: true}, fakeListener{err: boom}, &fakeRelays{}, newWires()),
 			err:      boom,
 		},
 		{
 			name:     "descriptor without an mcp wire",
 			provider: "claude",
-			injector: New(fakeServers{}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, fixedWires{found: &descriptor.Descriptor{}}),
-			err:      spec.ErrUnsupported,
+			injector: newInjector(fakeServers{}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, fixedWires{found: &descriptor.Descriptor{}}),
+			err:      mcpspec.ErrUnsupported,
 		},
 		{
 			name:     "descriptor lookup failure",
 			provider: "claude",
-			injector: New(fakeServers{}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, fixedWires{err: boom}),
+			injector: newInjector(fakeServers{}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, fixedWires{err: boom}),
 			err:      boom,
 		},
 	}
@@ -207,7 +208,7 @@ func TestInjectorInject(t *testing.T) {
 			request := newRig(t, tc.provider, nil).request
 			got, err := tc.injector.Inject(context.Background(), request)
 			require.ErrorIs(t, err, tc.err)
-			require.Equal(t, spec.Injection{}, got)
+			require.Equal(t, mcpspec.Injection{}, got)
 		})
 	}
 }
@@ -223,14 +224,14 @@ func TestInjectorRunnerTokens(t *testing.T) {
 	require.Equal(t, "runner-1", id)
 
 	_, err = r.injector.VerifyRunner(token, "crw_other")
-	require.ErrorIs(t, err, spec.ErrNotFound)
+	require.ErrorIs(t, err, mcpspec.ErrNotFound)
 
 	_, err = r.injector.VerifyRelay(token, "crw")
-	require.ErrorIs(t, err, spec.ErrUnauthorized)
+	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
 
 	require.NoError(t, r.injector.Release("runner-1", r.request.TmpDir, "mcp.json"))
 	_, err = r.injector.VerifyRunner(token, "crw")
-	require.ErrorIs(t, err, spec.ErrUnauthorized)
+	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
 }
 
 func TestInjectorReleaseRemovesConfigAndRelayToken(t *testing.T) {
@@ -252,7 +253,7 @@ func TestInjectorReleaseRemovesConfigAndRelayToken(t *testing.T) {
 	require.NoError(t, r.injector.Release(r.request.RunnerID, r.request.TmpDir, "mcp.json"))
 	require.NoFileExists(t, config)
 	_, err = r.injector.VerifyRelay(string(raw), "crw")
-	require.ErrorIs(t, err, spec.ErrUnauthorized)
+	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
 	require.NoError(t, r.injector.Release(r.request.RunnerID, r.request.TmpDir, "mcp.json"))
 }
 
@@ -272,7 +273,7 @@ func TestInjectorMintRunnerToken(t *testing.T) {
 			require.NoError(t, err)
 
 			_, err = r.injector.VerifyRunner(minted, "crw")
-			require.ErrorIs(t, err, spec.ErrNotFound)
+			require.ErrorIs(t, err, mcpspec.ErrNotFound)
 
 			_, err = r.injector.Inject(context.Background(), r.request)
 			require.NoError(t, err)
@@ -296,8 +297,8 @@ func TestInjectorVerifyHook(t *testing.T) {
 		err   error
 	}{
 		{name: "token of the runner", token: minted, id: "runner-1"},
-		{name: "token of another runner", token: other, id: "runner-1", err: spec.ErrUnauthorized},
-		{name: "malformed", token: "bad", id: "runner-1", err: spec.ErrUnauthorized},
+		{name: "token of another runner", token: other, id: "runner-1", err: mcpspec.ErrUnauthorized},
+		{name: "malformed", token: "bad", id: "runner-1", err: mcpspec.ErrUnauthorized},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -314,7 +315,7 @@ func TestInjectorMintRunnerTokenIsRevokedWithTheRunner(t *testing.T) {
 	require.NoError(t, r.injector.Release(r.request.RunnerID, r.request.TmpDir, "mcp.json"))
 
 	_, err = r.injector.VerifyRunner(minted, "crw")
-	require.ErrorIs(t, err, spec.ErrUnauthorized)
+	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
 }
 
 func TestInjectorMintRelayTokenOpensNoServerUntilInjected(t *testing.T) {
@@ -324,10 +325,10 @@ func TestInjectorMintRelayTokenOpensNoServerUntilInjected(t *testing.T) {
 	require.NoError(t, err)
 
 	relayID, err := r.injector.VerifyRelay(minted, "crw")
-	require.ErrorIs(t, err, spec.ErrNotFound)
+	require.ErrorIs(t, err, mcpspec.ErrNotFound)
 	require.Empty(t, relayID)
 	_, err = r.injector.VerifyRelay("relay-1.forged", "crw")
-	require.ErrorIs(t, err, spec.ErrUnauthorized)
+	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
 }
 
 func requireRunnerServers(
@@ -342,4 +343,26 @@ func requireRunnerServers(
 		require.NoError(t, err)
 		require.Equal(t, r.request.RunnerID, id)
 	}
+}
+
+func newInjector(
+	servers port.Servers,
+	tools fakeSwitch,
+	listener fakeListener,
+	relays *fakeRelays,
+	wires interface {
+		Get(ctx context.Context, providerID string) (*descriptor.Descriptor, error)
+	},
+) Service {
+	return New(servers, tools.MCPEnabled, listener.URL, relays.Servers, relays.Bind, writeSecretFile, wires.Get)
+}
+
+func writeSecretFile(
+	path string,
+	content []byte,
+) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(path, content, 0o600)
 }

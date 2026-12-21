@@ -1,4 +1,4 @@
-package spec
+package mcpspec
 
 type ShimEnv struct {
 	Name  string `json:"name"`

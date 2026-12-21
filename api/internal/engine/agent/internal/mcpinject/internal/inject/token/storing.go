@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject/internal/spec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mcpspec"
 )
 
 const (
@@ -16,16 +16,17 @@ const (
 	tokenEntropy   = 32
 )
 
-type Store struct {
+type storing struct {
 	mu      sync.Mutex
 	entries map[string]entry
 }
 
-func NewStore() *Store {
-	return &Store{entries: map[string]entry{}}
+func NewStore() Store {
+	service := &storing{entries: map[string]entry{}}
+	return Store{Issuer: service, Verifier: service}
 }
 
-func (t *Store) Issue(
+func (t *storing) Issue(
 	id string,
 	owner string,
 	servers []string,
@@ -38,7 +39,7 @@ func (t *Store) Issue(
 	return t.issueLocked(id, owner, servers)
 }
 
-func (t *Store) Ensure(
+func (t *storing) Ensure(
 	id string,
 	owner string,
 	servers []string,
@@ -58,7 +59,7 @@ func (t *Store) Ensure(
 	return entry.token, nil
 }
 
-func (t *Store) issueLocked(
+func (t *storing) issueLocked(
 	id string,
 	owner string,
 	servers []string,
@@ -79,7 +80,7 @@ func (t *Store) issueLocked(
 	return token, nil
 }
 
-func (t *Store) Verify(
+func (t *storing) Verify(
 	token string,
 	server string,
 ) (
@@ -91,12 +92,12 @@ func (t *Store) Verify(
 		return "", err
 	}
 	if _, injected := entry.servers[server]; !injected {
-		return "", spec.ErrNotFound
+		return "", mcpspec.ErrNotFound
 	}
 	return id, nil
 }
 
-func (t *Store) VerifyID(
+func (t *storing) VerifyID(
 	token string,
 	id string,
 ) error {
@@ -105,12 +106,12 @@ func (t *Store) VerifyID(
 		return err
 	}
 	if tokenID != id {
-		return spec.ErrUnauthorized
+		return mcpspec.ErrUnauthorized
 	}
 	return nil
 }
 
-func (t *Store) authenticate(
+func (t *storing) authenticate(
 	token string,
 ) (
 	found entry,
@@ -119,19 +120,19 @@ func (t *Store) authenticate(
 ) {
 	cut := strings.LastIndex(token, tokenSeparator)
 	if cut <= 0 {
-		return entry{}, "", spec.ErrUnauthorized
+		return entry{}, "", mcpspec.ErrUnauthorized
 	}
 	id = token[:cut]
 	t.mu.Lock()
 	found, known := t.entries[id]
 	t.mu.Unlock()
 	if !known || subtle.ConstantTimeCompare([]byte(found.token), []byte(token)) != 1 {
-		return entry{}, "", spec.ErrUnauthorized
+		return entry{}, "", mcpspec.ErrUnauthorized
 	}
 	return found, id, nil
 }
 
-func (t *Store) RevokeOwner(
+func (t *storing) RevokeOwner(
 	owner string,
 ) {
 	t.mu.Lock()

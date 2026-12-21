@@ -15,7 +15,7 @@ import (
 )
 
 type Runners struct {
-	injector *mcpinject.Injector
+	injector mcpinject.Injector
 	hook     deadletter.IngestHook
 	desk     *answer.Desk
 	lookup   runnerLookup

@@ -72,7 +72,7 @@ type Stages struct {
 	Discovery      *discovery.Discovery
 	Slash          *discovery.SlashProber
 	Attachments    attachment.Service
-	Injector       *mcpinject.Injector
+	Injector       mcpinject.Injector
 	Probes         *spawn.ProbeExecutor
 	Launcher       port.Launcher
 	Writer         ledgerlock.LockWriter

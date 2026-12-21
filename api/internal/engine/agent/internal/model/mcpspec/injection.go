@@ -1,4 +1,4 @@
-package spec
+package mcpspec
 
 type Injection struct {
 	Args    []string
