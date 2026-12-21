@@ -19,8 +19,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -49,18 +47,6 @@ func (b grantBook) Check(
 		return verdict.Denied{Denial: verdict.Refused{Reason: notListed}}
 	}
 	return result
-}
-
-type failingGrants struct {
-	err error
-}
-
-func (f failingGrants) Check(
-	_ context.Context,
-	_ extension.ID,
-	_ registry.Capability,
-) error {
-	return f.err
 }
 
 func needsApproval(
@@ -99,31 +85,6 @@ func (a allocatedDirs) Allocated(
 	error,
 ) {
 	return a.dirs, a.err
-}
-
-type templateBook map[string]launch.Command
-
-func (b templateBook) Template(
-	_ extension.ID,
-	name string,
-) (
-	command launch.Command,
-	declared bool,
-) {
-	command, declared = b[name]
-	return command, declared
-}
-
-type hostList []string
-
-func (h hostList) Hosts(
-	_ context.Context,
-	_ extension.ID,
-) (
-	[]string,
-	error,
-) {
-	return h, nil
 }
 
 type memoryVault struct {
@@ -176,7 +137,6 @@ type harness struct {
 func newHarness(
 	t *testing.T,
 	client *http.Client,
-	vault memoryVault,
 ) (
 	h *harness,
 ) {
@@ -195,7 +155,7 @@ func newHarness(
 		t.TempDir(),
 		home,
 		client,
-		vault,
+		memoryVault{},
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)
 	require.NoError(t, err)
@@ -249,7 +209,7 @@ func TestGateRequire(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := newHarness(t, http.DefaultClient, memoryVault{})
+			h := newHarness(t, http.DefaultClient)
 
 			call, err := h.gate(tt.grants).Require(h.ctx(), tt.capabilities...)
 
@@ -285,7 +245,7 @@ func repeatTrace(
 }
 
 func TestGateRequireKeepsTheDenialWhenLeasesFail(t *testing.T) {
-	h := newHarness(t, http.DefaultClient, memoryVault{})
+	h := newHarness(t, http.DefaultClient)
 	h.leases.err = errors.New("lease store down")
 
 	_, err := h.gate(grantBook{"secret": needsApproval("secret")}).Require(h.ctx(), "secret")
@@ -295,29 +255,12 @@ func TestGateRequireKeepsTheDenialWhenLeasesFail(t *testing.T) {
 }
 
 func TestGateRequireRefusesAnUnboundContext(t *testing.T) {
-	h := newHarness(t, http.DefaultClient, memoryVault{})
+	h := newHarness(t, http.DefaultClient)
 
 	_, err := h.gate(grantBook{"secret": nil}).Require(context.Background(), "secret")
 
 	require.ErrorIs(t, err, fault.ErrFailed)
 	require.Empty(t, h.leases.traces)
-}
-
-func sampleCall() scope.ContextCall {
-	return scope.ContextCall{
-		ContextScope: scope.ContextScope{
-			HostID:      "host",
-			SpaceID:     "space-1",
-			SpaceRoot:   "/work",
-			FolderID:    "folder-1",
-			FolderKey:   "repo:/a",
-			ThreadID:    "thread-1",
-			OwnedFolder: "repo:/",
-			Cwd:         "/work/a",
-			TraceID:     "trace-1",
-		},
-		IdempotencyKey: "key-1",
-	}
 }
 
 func contextFor(

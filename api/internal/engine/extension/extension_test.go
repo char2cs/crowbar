@@ -1357,7 +1357,6 @@ func markerSeenDuringCalls(
 }
 
 func TestOn(t *testing.T) {
-	ctx := context.Background()
 	crash := func(
 		t *testing.T,
 		r *rig,
@@ -1392,7 +1391,7 @@ func TestOn(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			require.NoError(t, r.ext.Disable(ctx, demoID))
+			require.NoError(t, r.ext.Disable(t.Context(), demoID))
 		}, false},
 		{"one crash within backoff leaves it on", func(
 			t *testing.T,

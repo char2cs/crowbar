@@ -22,7 +22,7 @@ func TestRootsScopeIsTheSpaceRootAndAllocatedPaths(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := newHarness(t, http.DefaultClient, memoryVault{})
+			h := newHarness(t, http.DefaultClient)
 			call, ok := bound.Bound(h.ctx())
 			require.True(t, ok)
 
@@ -35,7 +35,7 @@ func TestRootsScopeIsTheSpaceRootAndAllocatedPaths(t *testing.T) {
 }
 
 func TestRootsScopeWrapsAnAllocationFailure(t *testing.T) {
-	h := newHarness(t, http.DefaultClient, memoryVault{})
+	h := newHarness(t, http.DefaultClient)
 	call, ok := bound.Bound(h.ctx())
 	require.True(t, ok)
 	cause := errors.New("allocation store down")

@@ -24,7 +24,7 @@ func TestFoldersWireStyleEnums(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			spec := readySpec(repoKey, "/work/a")
+			spec := readySpec()
 			spec.Style = wittypes.Style{Font: tt.font, TitleFrom: tt.titleFrom}
 
 			modeled, err := wire.ModelSpec(spec, "")
@@ -50,7 +50,7 @@ func TestFoldersWireStyleRefusesUnknownEnums(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			spec := readySpec(repoKey, "/work/a")
+			spec := readySpec()
 			spec.Style = wittypes.Style{Font: tt.font, TitleFrom: tt.titleFrom}
 
 			_, err := wire.ModelSpec(spec, "")

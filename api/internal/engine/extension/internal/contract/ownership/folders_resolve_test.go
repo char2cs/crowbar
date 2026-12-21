@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"maps"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -508,12 +507,4 @@ func (l *memoryLedger) Remember(
 type remembered struct {
 	args   []byte
 	result []byte
-}
-
-type fixedClock struct{ now time.Time }
-
-func (c fixedClock) Now() time.Time { return c.now }
-
-func epoch() time.Time {
-	return time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
 }

@@ -11,7 +11,7 @@ import (
 )
 
 func TestFsEntriesDescribeFilesAndDirectories(t *testing.T) {
-	h := newHarness(t, http.DefaultClient, memoryVault{})
+	h := newHarness(t, http.DefaultClient)
 	files := h.files(grantBook{capabilityRead: nil})
 	file := filepath.Join(h.space, "a.txt")
 	modified := time.UnixMilli(1_700_000_000_000)

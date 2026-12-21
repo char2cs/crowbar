@@ -408,15 +408,6 @@ func (w *world) userCtx(
 	return w.ctx(t, origin.User(), nil)
 }
 
-func (w *world) arrange(
-	edits ...func(*world),
-) *world {
-	for _, edit := range edits {
-		edit(w)
-	}
-	return w
-}
-
 type ignoreCall struct {
 	key      model.FolderKey
 	patterns []string

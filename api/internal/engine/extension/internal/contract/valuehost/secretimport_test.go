@@ -121,14 +121,6 @@ func (h *harness) gate(
 	return processgate.NewProcessGate(importOwner, grants, h.leases)
 }
 
-func (h *harness) roots(
-	allocated ...string,
-) (
-	roots *processgate.ProcessRoots,
-) {
-	return processgate.NewProcessRoots(importOwner, allocatedDirs{dirs: allocated})
-}
-
 type failedCalls struct {
 	traces  []trace.ID
 	reasons []string
@@ -262,22 +254,6 @@ func needsApprovalWire(
 	wired wittypes.Error,
 ) {
 	return wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: grant}}
-}
-
-type allocatedDirs struct {
-	dirs []string
-	err  error
-}
-
-func (a allocatedDirs) Allocated(
-	_ context.Context,
-	_ extension.ID,
-	_ string,
-) (
-	[]string,
-	error,
-) {
-	return a.dirs, a.err
 }
 
 func contextFor(

@@ -14,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -23,7 +22,7 @@ import (
 )
 
 func TestProcessChildKillStopsTheProcess(t *testing.T) {
-	h := newHarness(t, http.DefaultClient, memoryVault{})
+	h := newHarness(t, http.DefaultClient)
 	result, err := h.process(grantBook{processGrant: nil}).Run(h.ctx(), h.shell(`exec sleep 30`))
 	require.NoError(t, err)
 
@@ -36,7 +35,7 @@ func TestProcessChildKillStopsTheProcess(t *testing.T) {
 }
 
 func TestProcessChildReadsStdoutThenStderrThenEnds(t *testing.T) {
-	h := newHarness(t, http.DefaultClient, memoryVault{})
+	h := newHarness(t, http.DefaultClient)
 	result, err := h.process(grantBook{processGrant: nil}).Run(h.ctx(), h.shell(`echo out; echo err >&2`))
 	require.NoError(t, err)
 
@@ -170,21 +169,4 @@ func refused(
 	reason string,
 ) wittypes.Error {
 	return wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: reason}}
-}
-
-func sampleCall() scope.ContextCall {
-	return scope.ContextCall{
-		ContextScope: scope.ContextScope{
-			HostID:      "host",
-			SpaceID:     "space-1",
-			SpaceRoot:   "/work",
-			FolderID:    "folder-1",
-			FolderKey:   "repo:/a",
-			ThreadID:    "thread-1",
-			OwnedFolder: "repo:/",
-			Cwd:         "/work/a",
-			TraceID:     "trace-1",
-		},
-		IdempotencyKey: "key-1",
-	}
 }

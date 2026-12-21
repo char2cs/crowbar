@@ -25,7 +25,7 @@ func TestFoldersWireState(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			spec := readySpec(repoKey, "/work/a")
+			spec := readySpec()
 			spec.State = tt.state
 
 			modeled, err := wire.ModelSpec(spec, openedOp)
@@ -38,7 +38,7 @@ func TestFoldersWireState(t *testing.T) {
 }
 
 func TestFoldersWireStateRefusesAnUnknownState(t *testing.T) {
-	spec := readySpec(repoKey, "/work/a")
+	spec := readySpec()
 	spec.State = nil
 
 	_, err := wire.ModelSpec(spec, openedOp)
@@ -46,13 +46,11 @@ func TestFoldersWireStateRefusesAnUnknownState(t *testing.T) {
 	require.EqualError(t, err, "invalid: unknown folder state")
 }
 
-func readySpec(
-	key string,
-	path string,
-) wittypes.FolderSpec {
+func readySpec() wittypes.FolderSpec {
+	path := "/work/a"
 	return wittypes.FolderSpec{
-		SpaceId: spaceID, Key: key, Path: &path,
-		Style: wittypes.Style{Font: wittypes.FontText, TitleFrom: wittypes.TitleFromLabel, Label: key},
+		SpaceId: spaceID, Key: repoKey, Path: &path,
+		Style: wittypes.Style{Font: wittypes.FontText, TitleFrom: wittypes.TitleFromLabel, Label: repoKey},
 		State: wittypes.FolderStateReady{},
 	}
 }
