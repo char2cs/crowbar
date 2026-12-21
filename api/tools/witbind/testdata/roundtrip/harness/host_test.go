@@ -19,14 +19,6 @@ import (
 
 const migrateFrom = uint32(7)
 
-func TestHostServeUnknownScenario(t *testing.T) {
-	host := harness.New(t)
-	assert.Equal(t,
-		rtabi.Result[string, rttypes.Error]{Err: rttypes.ErrorNotFound{Value: "missing"}, Failed: true},
-		harness.Serve(t, host, "missing"),
-	)
-}
-
 func TestHostGuestMigrateAndDeactivate(t *testing.T) {
 	tests := []struct {
 		name   string

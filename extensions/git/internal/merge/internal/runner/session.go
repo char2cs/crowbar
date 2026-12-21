@@ -6,26 +6,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/dep"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 )
-
-type Runner interface {
-	Run(
-		dir string,
-		args ...string,
-	) (
-		result cli.Result,
-		err error,
-	)
-	Require(
-		op string,
-		dir string,
-		args ...string,
-	) error
-	Exists(path string) bool
-	GitDir(dir string) string
-	Abort(dir string) error
-}
 
 type session struct {
 	git   dep.Git

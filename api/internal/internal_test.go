@@ -1,4 +1,4 @@
-package internal_test
+package internal
 
 import (
 	"bufio"
@@ -22,7 +22,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal"
 	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
@@ -30,17 +29,20 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	reposetting "github.com/char2cs/crowbar/api/internal/app/repository/setting"
 	usesetting "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
+	"github.com/char2cs/crowbar/api/internal/core/bootgate"
 	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	busport "github.com/char2cs/crowbar/api/internal/engine/bus/port"
 	extensionspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	extensionstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
@@ -63,11 +65,11 @@ var (
 
 func TestNew_BootsFullStack(t *testing.T) {
 	dir := t.TempDir()
-	c, err := internal.New(
+	c, err := New(
 		context.Background(),
 		"tcp://127.0.0.1:0",
 		nil,
-		internal.WithHomeDir(dir),
+		option.WithHomeDir(dir),
 	)
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
@@ -81,7 +83,7 @@ func TestNew_ReportsTheSocketItBound(t *testing.T) {
 	h, err := home.Resolve()
 	require.NoError(t, err)
 
-	c, err := internal.New(context.Background(), "unix://", nil)
+	c, err := New(context.Background(), "unix://", nil)
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 
@@ -98,7 +100,7 @@ func TestNew_BindsTheSocketOfTheHomeItWasGiven(t *testing.T) {
 	t.Setenv(home.EnvVar, t.TempDir())
 	given := testutil.FixtureHome(t)
 
-	c, err := internal.New(context.Background(), "unix://", nil, internal.WithHomeDir(given.Root()))
+	c, err := New(context.Background(), "unix://", nil, option.WithHomeDir(given.Root()))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 
@@ -107,7 +109,7 @@ func TestNew_BindsTheSocketOfTheHomeItWasGiven(t *testing.T) {
 }
 
 func TestNew_ReportsItsBoundTCPAddress(t *testing.T) {
-	c, err := internal.New(context.Background(), "tcp://127.0.0.1:0", nil, internal.WithHomeDir(t.TempDir()))
+	c, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(t.TempDir()))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 
@@ -118,7 +120,7 @@ func TestNew_AnExposedBindHandsCallbacksTheHomeSocket(t *testing.T) {
 	for _, host := range []string{"tcp://0.0.0.0:0", "tcp://[::]:0"} {
 		t.Run(host, func(t *testing.T) {
 			h := testutil.FixtureHome(t)
-			c, err := internal.New(context.Background(), host, nil, internal.WithHomeDir(h.Root()))
+			c, err := New(context.Background(), host, nil, option.WithHomeDir(h.Root()))
 			require.NoError(t, err)
 			t.Cleanup(c.Close)
 
@@ -128,7 +130,7 @@ func TestNew_AnExposedBindHandsCallbacksTheHomeSocket(t *testing.T) {
 }
 
 func TestNew_InvalidHost_ReturnsError(t *testing.T) {
-	_, err := internal.New(context.Background(), "bogus://x", nil, internal.WithHomeDir(t.TempDir()))
+	_, err := New(context.Background(), "bogus://x", nil, option.WithHomeDir(t.TempDir()))
 	assert.Error(t, err)
 }
 
@@ -136,22 +138,22 @@ func TestNew_InvalidHomeDir_ReturnsError(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(file, []byte("x"), 0o600))
 
-	_, err := internal.New(
+	_, err := New(
 		context.Background(),
 		"tcp://127.0.0.1:0",
 		nil,
-		internal.WithHomeDir(filepath.Join(file, "home")),
+		option.WithHomeDir(filepath.Join(file, "home")),
 	)
 	assert.ErrorContains(t, err, "internal: migrate: migration: begin: migrate: create home")
 }
 
 func TestNew_RefusesASecondDaemonOnTheSameHome(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	_, err := boot(t.Context(), t, h)
+	_, err := bootDaemon(t.Context(), t, h)
 	require.NoError(t, err)
 	sock := testutil.ShortSocket(t)
 
-	_, err = internal.New(t.Context(), "unix://"+sock, nil, internal.WithHomeDir(h.Root()))
+	_, err = New(t.Context(), "unix://"+sock, nil, option.WithHomeDir(h.Root()))
 
 	require.ErrorIs(t, err, migrate.ErrHomeLocked)
 	assert.NoFileExists(t, sock)
@@ -160,7 +162,7 @@ func TestNew_RefusesASecondDaemonOnTheSameHome(t *testing.T) {
 func TestNew_RunsThePreOpenStepsBeforeServing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 
-	d, err := boot(t.Context(), t, h)
+	d, err := bootDaemon(t.Context(), t, h)
 	require.NoError(t, err)
 
 	applied := migratetest.Applied(t, h)
@@ -177,7 +179,7 @@ func TestNew_HaltsOnANewerLayout(t *testing.T) {
 	testutil.WriteFile(t, h, "LAYOUT", "9\n")
 	warnings := testutil.CaptureLog(t, testutil.AtLeast(slog.LevelWarn))
 
-	d, err := boot(t.Context(), t, h)
+	d, err := bootDaemon(t.Context(), t, h)
 	require.NoError(t, err)
 
 	assert.Empty(t, warnings, "a clean halt warns of nothing: serve announces it")
@@ -207,7 +209,7 @@ func TestNew_HaltsOnANewerLayout(t *testing.T) {
 func TestNew_AHaltedDaemonAnswersTheWebview(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "LAYOUT", "9\n")
-	d, err := boot(t.Context(), t, h)
+	d, err := bootDaemon(t.Context(), t, h)
 	require.NoError(t, err)
 	webview := http.Header{"Origin": {"tauri://localhost"}}
 
@@ -249,7 +251,7 @@ func TestNew_AMigratingDaemonShowsABrowserAPageThatReloads(t *testing.T) {
 		}
 	}))
 
-	c, err := internal.New(t.Context(), "unix://"+sock, nil, internal.WithHomeDir(h.Root()), internal.WithMigrateLog(midway))
+	c, err := New(t.Context(), "unix://"+sock, nil, option.WithHomeDir(h.Root()), withMigrateLog(midway))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 
@@ -271,7 +273,7 @@ func TestNew_HaltsWhenAPlanFails(t *testing.T) {
 	testutil.WriteFile(t, h, "state/store/agent_activity.db", "not a database")
 	warnings := testutil.CaptureLog(t, testutil.AtLeast(slog.LevelWarn))
 
-	d, err := boot(t.Context(), t, h)
+	d, err := bootDaemon(t.Context(), t, h)
 	require.NoError(t, err)
 
 	assert.Empty(t, warnings, "a clean halt warns of nothing: serve announces it")
@@ -322,7 +324,7 @@ func assertHaltsHoldingHome(
 	require.NoError(t, os.Chmod(locked, 0o500))
 	t.Cleanup(chmodBack(t, locked))
 
-	d, err := boot(t.Context(), t, h)
+	d, err := bootDaemon(t.Context(), t, h)
 
 	require.NoError(t, err)
 	health := d.get(t, "/v1/health")
@@ -357,7 +359,7 @@ func TestNew_HaltsOnAHomeItCannotLock(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "state", "a file, not a directory")
 
-	d, err := boot(t.Context(), t, h)
+	d, err := bootDaemon(t.Context(), t, h)
 
 	require.NoError(t, err)
 	health := d.get(t, "/v1/health")
@@ -381,7 +383,7 @@ func TestNew_CancelledDuringMigrationReturnsTheContextError(t *testing.T) {
 	cancel()
 	sock := testutil.ShortSocket(t)
 
-	c, err := internal.New(ctx, "unix://"+sock, nil, internal.WithHomeDir(h.Root()))
+	c, err := New(ctx, "unix://"+sock, nil, option.WithHomeDir(h.Root()))
 
 	require.ErrorIs(t, err, context.Canceled)
 	assert.Nil(t, c)
@@ -401,8 +403,8 @@ func TestNew_CancelledDuringAStepStopsWhatItStarted(t *testing.T) {
 	var err error
 
 	pprof.Do(ctx, pprof.Labels("internal_new", t.Name()), func(ctx context.Context) {
-		_, err = internal.New(ctx, "unix://"+testutil.ShortSocket(t), nil,
-			internal.WithHomeDir(h.Root()), internal.WithMigrateLog(cancelPostOpen))
+		_, err = New(ctx, "unix://"+testutil.ShortSocket(t), nil,
+			option.WithHomeDir(h.Root()), withMigrateLog(cancelPostOpen))
 	})
 
 	require.ErrorIs(t, err, context.Canceled)
@@ -417,7 +419,7 @@ func TestNew_CancelledDuringAStepStopsWhatItStarted(t *testing.T) {
 func TestNew_DefaultDirs_UsesHome(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv(home.EnvVar, "")
-	c, err := internal.New(
+	c, err := New(
 		context.Background(),
 		"tcp://127.0.0.1:0",
 		nil,
@@ -463,7 +465,7 @@ func startLocalDaemon(
 	h home.Home,
 ) {
 	t.Helper()
-	c, err := internal.New(context.Background(), bindFor(t, host), nil, internal.WithHomeDir(h.Root()))
+	c, err := New(context.Background(), bindFor(t, host), nil, option.WithHomeDir(h.Root()))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 }
@@ -506,7 +508,7 @@ func TestRegression_New_ExposedBindRefusesAnUnloadableIdentity(t *testing.T) {
 	tlsDir := filepath.Join(h.Root(), "tls")
 	writeCorruptIdentity(t, tlsDir)
 
-	_, err := internal.New(context.Background(), "tcp://localhost.:0", nil, internal.WithHomeDir(h.Root()))
+	_, err := New(context.Background(), "tcp://localhost.:0", nil, option.WithHomeDir(h.Root()))
 
 	require.ErrorContains(t, err, "identity cannot be loaded")
 	require.ErrorContains(t, err, "identity change")
@@ -516,11 +518,11 @@ func TestRegression_New_ExposedBindRefusesAnUnloadableIdentity(t *testing.T) {
 }
 
 type daemon struct {
-	*internal.Container
+	*Container
 	client *http.Client
 }
 
-func boot(
+func bootDaemon(
 	ctx context.Context,
 	t *testing.T,
 	h home.Home,
@@ -530,7 +532,7 @@ func boot(
 ) {
 	t.Helper()
 	sock := testutil.ShortSocket(t)
-	c, err := internal.New(ctx, "unix://"+sock, nil, internal.WithHomeDir(h.Root()))
+	c, err := New(ctx, "unix://"+sock, nil, option.WithHomeDir(h.Root()))
 	if c != nil {
 		t.Cleanup(c.Close)
 	}
@@ -752,4 +754,80 @@ func freePort(t *testing.T) string {
 type accessBody struct {
 	Enabled     bool   `json:"enabled"`
 	Fingerprint string `json:"fingerprint"`
+}
+
+func withMigrateLog(
+	l *slog.Logger,
+) option.Option {
+	return func(c *option.Config) {
+		c.MigrateLog = l
+	}
+}
+
+func TestReport_IsStartingUntilTheSessionIsPublished(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	testutil.WriteFile(t, h, "LAYOUT", "9\n")
+	sock := testutil.ShortSocket(t)
+	client := testutil.UnixClient(t, sock)
+	var health, refusal answer
+	askBeforePublish := slog.New(testutil.OnLog("migrate: halted", func(slog.Record) {
+		health = call(t, client, http.MethodGet, "/v1/health", nil)
+		refusal = call(t, client, http.MethodGet, "/v1/spaces", nil)
+	}))
+
+	c, err := New(t.Context(), "unix://"+sock, nil,
+		option.WithHomeDir(h.Root()), withMigrateLog(askBeforePublish))
+	require.NoError(t, err)
+	t.Cleanup(c.Close)
+
+	assert.Equal(t, http.StatusOK, health.status)
+	assert.Equal(t, "migrating", health.Data.Status, health.raw)
+	assert.Equal(t, "null", string(health.Data.Detail), health.raw)
+	assert.Equal(t, http.StatusServiceUnavailable, refusal.status)
+	assert.Equal(t, "daemon_migrating", refusal.Code)
+	assert.Equal(t, "Crowbar is starting", refusal.Error)
+}
+
+type progress struct {
+	Phase string     `json:"phase"`
+	Step  migrate.ID `json:"step"`
+	Index int        `json:"index"`
+	Total int        `json:"total"`
+}
+
+func TestReport_NamesTheStepThatIsRunning(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	sock := testutil.ShortSocket(t)
+	client := testutil.UnixClient(t, sock)
+	var healths, refusals []answer
+	askAtEachStep := slog.New(testutil.OnLog("migrate: step started", func(slog.Record) {
+		healths = append(healths, call(t, client, http.MethodGet, "/v1/health", nil))
+		refusals = append(refusals, call(t, client, http.MethodGet, "/v1/spaces", nil))
+	}))
+
+	c, err := New(t.Context(), "unix://"+sock, nil,
+		option.WithHomeDir(h.Root()), withMigrateLog(askAtEachStep))
+	require.NoError(t, err)
+	t.Cleanup(c.Close)
+
+	require.Len(t, healths, 12)
+	for _, health := range healths {
+		assert.Equal(t, http.StatusOK, health.status)
+		assert.Equal(t, "migrating", health.Data.Status, health.raw)
+	}
+	assert.Equal(t, progress{Phase: "pre-open", Step: migrate.ID{Number: 9, Name: "ledger-layout"}, Index: 1, Total: 12},
+		detail[progress](t, healths[0]))
+	assert.Equal(t, progress{Phase: "pre-open", Step: migrate.ID{Number: 6, Name: "chat-ledger"}, Index: 2, Total: 12},
+		detail[progress](t, healths[1]))
+	assert.Equal(t, http.StatusServiceUnavailable, refusals[0].status)
+	assert.Equal(t, "daemon_migrating", refusals[0].Code)
+	assert.Equal(t, "Crowbar is upgrading its data (step 1 of 12: ledger-layout)", refusals[0].Error)
+	assert.Equal(t, "Crowbar is upgrading its data (step 2 of 12: chat-ledger)", refusals[1].Error)
+	assert.Equal(t, "Crowbar is upgrading its data (step 12 of 12: drop)", refusals[11].Error)
+}
+
+func TestBootReport_RefusalCodesAreProblemCodes(t *testing.T) {
+	assert.Equal(t, "daemon_"+string(bootgate.StateMigrating), string(problem.DaemonMigrating))
+	assert.Equal(t, "daemon_"+string(bootgate.StateHalted), string(problem.DaemonHalted))
+	assert.Equal(t, http.StatusServiceUnavailable, problem.DaemonMigrating.Status())
 }

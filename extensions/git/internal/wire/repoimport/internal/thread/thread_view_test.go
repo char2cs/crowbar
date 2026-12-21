@@ -5,17 +5,18 @@ import (
 	"reflect"
 	"testing"
 
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport"
 )
 
 type threadSource struct {
-	specs  []hostthread.Spec
+	specs  []state.Spec
 	err    error
-	listed []hostthread.Thread
+	listed []state.Thread
 }
 
-func (s *threadSource) Create(spec hostthread.Spec) (
+func (s *threadSource) Create(spec state.Spec) (
 	id string,
 	err error,
 ) {
@@ -24,7 +25,7 @@ func (s *threadSource) Create(spec hostthread.Spec) (
 }
 
 func (s *threadSource) List(folder string) (
-	listed []hostthread.Thread,
+	listed []state.Thread,
 	err error,
 ) {
 	return s.listed, s.err
@@ -40,13 +41,14 @@ func checkCreate(
 	t *testing.T,
 	tc createCase,
 ) {
+	t.Helper()
 	source := &threadSource{err: tc.err}
 	deps := wire.NewDeps(wire.Ports{Threads: source})
 	id, err := deps.Threads.Create("space-1", "repo:/work/app")
 	if id != "thread-1" || !errors.Is(err, tc.wantErr) {
 		t.Fatalf("create = (%q, %v), want (thread-1, %v)", id, err, tc.wantErr)
 	}
-	want := []hostthread.Spec{{SpaceID: "space-1", Folder: "repo:/work/app"}}
+	want := []state.Spec{{SpaceID: "space-1", Folder: "repo:/work/app"}}
 	if !reflect.DeepEqual(source.specs, want) {
 		t.Fatalf("specs = %+v, want %+v", source.specs, want)
 	}
@@ -73,9 +75,10 @@ func checkList(
 	t *testing.T,
 	tc listCase,
 ) {
+	t.Helper()
 	source := &threadSource{
 		err:    tc.err,
-		listed: []hostthread.Thread{{ID: "a"}, {ID: "b"}},
+		listed: []state.Thread{{ID: "a"}, {ID: "b"}},
 	}
 	deps := wire.NewDeps(wire.Ports{Threads: source})
 	ids, err := deps.Threads.List("repo:/work/app")

@@ -1,12 +1,12 @@
 package port
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
+	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 )
 
 type Threads interface {
 	List(owner string) (
-		threads []review.Thread,
+		threads []discussion.Thread,
 		err error,
 	)
 }

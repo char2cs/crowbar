@@ -10,30 +10,38 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
+type branchOfCase struct {
+	name  string
+	owner folderowner.Owner
+	want  string
+}
+
 func TestBranchOf(t *testing.T) {
 	spec := record.Spec{Style: record.Style{Label: "labelled"}}
-	tests := []struct {
-		name  string
-		owner folderowner.Owner
-		want  string
-	}{
+	tests := []branchOfCase{
 		{name: "placeholder", owner: folderowner.Owner{Kind: folderowner.KindPlaceholder, Branch: "feat"}, want: "feat"},
 		{name: "worktree", owner: folderowner.Owner{Kind: folderowner.KindWorktree}, want: "labelled"},
 		{name: "repo", owner: folderowner.Owner{Kind: folderowner.KindRepo}, want: ""},
 	}
+	verify := func(
+		t *testing.T,
+		tc branchOfCase,
+	) {
+		if got := plan.BranchOf(tc.owner, spec); got != tc.want {
+			t.Fatalf("BranchOf = %q, want %q", got, tc.want)
+		}
+	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := plan.BranchOf(tc.owner, spec); got != tc.want {
-				t.Fatalf("BranchOf = %q, want %q", got, tc.want)
-			}
+			verify(t, tc)
 		})
 	}
 }
 
 func TestRosterAddIndexesByKeyAndBranch(t *testing.T) {
-	roster := plan.Roster{ByBranch: map[string]string{}, ByKey: map[string]store.Stored{}}
-	roster.Add(folderowner.Owner{Kind: folderowner.KindPlaceholder, Branch: "feat"}, store.Stored{Spec: record.Spec{Key: "k1"}})
-	roster.Add(folderowner.Owner{Kind: folderowner.KindRepo}, store.Stored{Spec: record.Spec{Key: "k2"}})
+	roster := plan.Roster{ByBranch: map[string]string{}, ByKey: map[string]store.Entry{}}
+	roster.Add(folderowner.Owner{Kind: folderowner.KindPlaceholder, Branch: "feat"}, store.Entry{Spec: record.Spec{Key: "k1"}})
+	roster.Add(folderowner.Owner{Kind: folderowner.KindRepo}, store.Entry{Spec: record.Spec{Key: "k2"}})
 	if len(roster.ByKey) != 2 || roster.ByBranch["feat"] != "k1" {
 		t.Fatalf("roster = %+v", roster)
 	}

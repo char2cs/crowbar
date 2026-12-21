@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 )
 
 const missingFolder = "no folder with key "

@@ -3,7 +3,7 @@ package forge_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
+	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 )
 
 func TestSchedulePollOnView(t *testing.T) {
@@ -11,16 +11,16 @@ func TestSchedulePollOnView(t *testing.T) {
 	cases := []struct {
 		name    string
 		setup   func(r *rig)
-		want    *schedule.PullRequest
+		want    *pr.PullRequest
 		wantErr bool
 	}{
 		{"open pull request", func(r *rig) {
 			r.ok(ghPRList, `[{"number":4,"state":"OPEN","url":"u","title":"Add","baseRefName":"main","headRefOid":"abc"}]`)
-		}, &schedule.PullRequest{Status: "open", Base: "main"}, false},
+		}, &pr.PullRequest{Status: "open", Base: "main"}, false},
 		{"merged pull request", func(r *rig) {
 			r.ok(ghPRList, merged)
 			r.ok("git merge-base --is-ancestor abc feature", "")
-		}, &schedule.PullRequest{Status: "merged", Base: "main"}, false},
+		}, &pr.PullRequest{Status: "merged", Base: "main"}, false},
 		{"no pull request", func(r *rig) { r.ok(ghPRList, "[]") }, nil, false},
 		{"lookup failure is logged and reports none", func(r *rig) { r.exit(ghPRList) }, nil, false},
 		{"protected lookup failure", func(r *rig) { r.exit(ghBranches) }, nil, true},

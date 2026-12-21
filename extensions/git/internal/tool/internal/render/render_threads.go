@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 const (
@@ -30,59 +30,59 @@ const (
 		"call list_review_threads with threadId=%s for every message\n"
 )
 
-func RenderThreads(threads []thread.Thread) string {
+func Threads(threads []thread.Thread) string {
 	if len(threads) == 0 {
 		return noThreads
 	}
 	var out strings.Builder
 	out.WriteString(threadHeader)
-	for _, thread := range threads {
-		writeThread(&out, thread, cappedMessageList)
+	for _, item := range threads {
+		writeThread(&out, item, cappedMessageList)
 	}
 	return out.String()
 }
 
-func RenderThread(thread thread.Thread) string {
+func Thread(item thread.Thread) string {
 	var out strings.Builder
 	out.WriteString(threadHeader)
-	writeThread(&out, thread, allMessages)
+	writeThread(&out, item, allMessages)
 	return out.String()
 }
 
-func RenderPending(threads []thread.Thread) string {
+func Pending(threads []thread.Thread) string {
 	noun := pluralNoun
 	if len(threads) == 1 {
 		noun = singularNoun
 	}
 	var out strings.Builder
 	fmt.Fprintf(&out, pendingHead, len(threads), noun)
-	for _, thread := range threads {
-		out.WriteString(RenderThread(thread))
+	for _, item := range threads {
+		out.WriteString(Thread(item))
 	}
 	return out.String()
 }
 
 func writeThread(
 	out *strings.Builder,
-	thread thread.Thread,
+	item thread.Thread,
 	messageCap int,
 ) {
-	where, side := fmt.Sprintf("%s:%d-%d", thread.FilePath, thread.StartLine, thread.EndLine), string(thread.Side)
-	if thread.FilePath == "" {
+	where, side := fmt.Sprintf("%s:%d-%d", item.FilePath, item.StartLine, item.EndLine), string(item.Side)
+	if item.FilePath == "" {
 		where, side = generalWhere, generalSide
 	}
-	fmt.Fprintf(out, threadLine, thread.ID, where, side, stateOf(thread), len(thread.Messages))
-	shown, elided := cappedMessages(thread.Messages, messageCap)
+	fmt.Fprintf(out, threadLine, item.ID, where, side, stateOf(item), len(item.Messages))
+	shown, elided := cappedMessages(item.Messages, messageCap)
 	if elided > 0 {
-		fmt.Fprintf(out, elidedLine, elided, messageCap-1, thread.ID)
+		fmt.Fprintf(out, elidedLine, elided, messageCap-1, item.ID)
 	}
 	for _, message := range shown {
 		fmt.Fprintf(out, messageLine, authorOf(message), indentBody(truncateBody(message.Body)))
 	}
 }
 
-func stateOf(thread thread.Thread) string {
-	if thread.IsResolved {
+func stateOf(item thread.Thread) string {
+	if item.IsResolved {
 		return stateResolved
 	}
 	return stateUnresolved

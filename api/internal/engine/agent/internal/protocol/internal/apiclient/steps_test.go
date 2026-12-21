@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 const stepsDescriptorYAML = `
@@ -151,7 +151,7 @@ func capturedApidriverStep(
 	return step, ok
 }
 
-func writeApidriverStepFrames(peer *testutil.LinePeer) {
+func writeApidriverStepFrames(linePeer *peer.LinePeer) {
 	frames := []map[string]any{
 		{"method": "step/begin", "params": map[string]any{"kind": "step", "iteration": 1}},
 		{"method": "step/begin", "params": map[string]any{"kind": "other", "iteration": 9}},
@@ -159,11 +159,11 @@ func writeApidriverStepFrames(peer *testutil.LinePeer) {
 		{"method": "step/begin", "params": map[string]any{"kind": "step", "iteration": nil}},
 	}
 	for _, frame := range frames {
-		if peer.WriteJSON(frame) != nil || peer.Write([]byte(itemStartedFx)) != nil {
+		if linePeer.WriteJSON(frame) != nil || linePeer.Write([]byte(itemStartedFx)) != nil {
 			return
 		}
 	}
-	_, _ = peer.Read()
+	_, _ = linePeer.Read()
 }
 
 func TestApidriverRemember_FrameValuesRideTheFramesAfterThem(t *testing.T) {
@@ -187,7 +187,7 @@ func TestApidriverRemember_FrameValuesRideTheFramesAfterThem(t *testing.T) {
 }
 
 func TestApidriverRemember_NothingRememberedAddsNothingToAFrame(t *testing.T) {
-	stdio := fakeApidriverServer(t, func(peer *testutil.LinePeer) { writeApidriverFrames(peer, []string{turnCompletedFx}) })
+	stdio := fakeApidriverServer(t, func(linePeer *peer.LinePeer) { writeApidriverFrames(linePeer, []string{turnCompletedFx}) })
 	drv := startApidriver(t, loadApidriverCodex(t), stdio, nil)
 
 	ev := nextApidriverEvent(t, drv)
@@ -197,29 +197,29 @@ func TestApidriverRemember_NothingRememberedAddsNothingToAFrame(t *testing.T) {
 }
 
 func serveApidriverProgress(
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 	cancelParams chan<- string,
 ) {
 	for generation := 1; generation <= 3; generation++ {
 		progress := map[string]any{"method": "progress", "params": map[string]any{"generation": generation, "name": "step"}}
-		if peer.WriteJSON(progress) != nil {
+		if linePeer.WriteJSON(progress) != nil {
 			return
 		}
 	}
 	var req apidriverRequest
-	if peer.ReadJSON(&req) != nil {
+	if linePeer.ReadJSON(&req) != nil {
 		return
 	}
 	cancelParams <- string(req.Params)
-	if peer.WriteJSON(map[string]any{"id": req.ID, "result": map[string]any{}}) != nil {
+	if linePeer.WriteJSON(map[string]any{"id": req.ID, "result": map[string]any{}}) != nil {
 		return
 	}
-	_, _ = peer.Read()
+	_, _ = linePeer.Read()
 }
 
 func TestApidriverRemember_SendExpandsTheLatestFrameNumberAsANumber(t *testing.T) {
 	cancelParams := make(chan string, 1)
-	stdio := fakeApidriverServer(t, func(peer *testutil.LinePeer) { serveApidriverProgress(peer, cancelParams) })
+	stdio := fakeApidriverServer(t, func(linePeer *peer.LinePeer) { serveApidriverProgress(linePeer, cancelParams) })
 	drv := startApidriver(t, parseApidriverDescriptor(t, rememberDescriptorYAML), stdio, nil)
 	for range 3 {
 		nextApidriverEvent(t, drv)

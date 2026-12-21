@@ -31,7 +31,7 @@ func (s *Service) members(space string) (
 	for _, folder := range listed {
 		owner, found := folderowner.ParseKey(folder.Spec.Key)
 		if found {
-			members = append(members, folderowner.Member{Stored: folder, Owner: owner})
+			members = append(members, folderowner.Member{Entry: folder, Owner: owner})
 		}
 	}
 	return members, nil
@@ -39,7 +39,7 @@ func (s *Service) members(space string) (
 
 func (s *Service) apply(
 	space string,
-	current store.Stored,
+	current store.Entry,
 	next record.Spec,
 ) error {
 	if reflect.DeepEqual(current.Spec, next) {

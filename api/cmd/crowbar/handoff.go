@@ -7,6 +7,8 @@ import (
 	"io"
 	"os"
 
+	"github.com/char2cs/crowbar/api/cmd/crowbar/client"
+
 	"github.com/spf13/cobra"
 
 	"github.com/char2cs/crowbar/api/internal/core/ipc"
@@ -31,13 +33,13 @@ func newHandoffDumpCmd() (cmd *cobra.Command) {
 			_ *cobra.Command,
 			args []string,
 		) error {
-			if err := applyHomeOverride(home); err != nil {
+			if err := client.ApplyHomeOverride(home); err != nil {
 				return err
 			}
 			return runHandoffDump(args[0], space, host, os.Stdout)
 		},
 	}
-	bindScopeFlags(cmd, &space, &home, &host)
+	client.BindScopeFlags(cmd, &space, &home, &host)
 	return cmd
 }
 
@@ -47,11 +49,11 @@ func runHandoffDump(
 	host string,
 	out io.Writer,
 ) error {
-	client, err := ipc.NewClient(host)
+	daemon, err := ipc.NewClient(host)
 	if err != nil {
 		return err
 	}
-	status, body, err := client.Get(context.Background(), spaceThreadPath(space, "/"+chatID+"/handoff"))
+	status, body, err := daemon.Get(context.Background(), client.SpaceThreadPath(space, "/"+chatID+"/handoff"))
 	if err != nil {
 		return err
 	}

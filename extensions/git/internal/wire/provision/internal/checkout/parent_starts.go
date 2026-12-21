@@ -1,12 +1,12 @@
 package checkout
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 type ParentStarts interface {
 	ParentStart(
 		repo string,
-		parent worktree.Parent,
+		parent checkout.Parent,
 	) string
 }

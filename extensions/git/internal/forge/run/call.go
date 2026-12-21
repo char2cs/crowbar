@@ -1,6 +1,8 @@
 package run
 
-import "time"
+import (
+	"time"
+)
 
 type Call struct {
 	Tool    string
@@ -8,3 +10,9 @@ type Call struct {
 	Args    []string
 	Timeout time.Duration
 }
+
+const (
+	ToolGit  = "git"
+	ToolGH   = "gh"
+	ToolGlab = "glab"
+)

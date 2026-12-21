@@ -8,6 +8,11 @@ import (
 	"testing"
 	"time"
 
+	port "github.com/char2cs/crowbar/extensions/git/internal/review/port"
+	record "github.com/char2cs/crowbar/extensions/git/internal/review/record"
+	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
+	invoke "github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
@@ -33,12 +38,12 @@ type storeView struct {
 }
 
 func (s storeView) Get(key string) (
-	entry review.Entry,
+	entry record.Entry,
 	found bool,
 	err error,
 ) {
 	stored, found, err := s.storage.Get(key)
-	return review.Entry{Value: stored.Value, Revision: stored.Revision}, found, err
+	return record.Entry{Value: stored.Value, Revision: stored.Revision}, found, err
 }
 
 func (s storeView) List(prefix string) (
@@ -65,7 +70,7 @@ func (s storeView) Delete(
 }
 
 type waitView struct {
-	calls *call.Calls
+	calls *call.Fake
 }
 
 func (w waitView) List(topic string) []string {
@@ -74,7 +79,7 @@ func (w waitView) List(topic string) []string {
 
 func (w waitView) Complete(
 	waitID string,
-	value review.ToolResult,
+	value render.ToolResult,
 ) error {
 	return w.calls.Complete(waitID, turn.ToolResult{Text: value.Text})
 }
@@ -143,11 +148,11 @@ type fixedRefs struct {
 	calls []invocation.Call
 }
 
-func (f *fixedRefs) Base(call invocation.Call) (
+func (f *fixedRefs) Base(invoked invocation.Call) (
 	ref string,
 	err error,
 ) {
-	f.calls = append(f.calls, call)
+	f.calls = append(f.calls, invoked)
 	return baseCommit, f.err
 }
 
@@ -184,7 +189,7 @@ func newRig(t *testing.T) (built *rig) {
 	t.Helper()
 	host := fake.NewHost(t.TempDir())
 	waits := waitView{calls: host.Calls}
-	service := review.New(review.Deps{
+	service := review.New(port.Deps{
 		Reader:  storeView{storage: host.Storage},
 		Writer:  storeView{storage: host.Storage},
 		Events:  host.Events,
@@ -252,16 +257,16 @@ func TestToolsReproduceTheReviewFlowOverTheHost(t *testing.T) {
 	r := newRig(t)
 	r.withChangedFile()
 	steps := []flowStep{
-		{"branch out", tool.NameBranchOut, `{"name":"x"}`, `out:{"name":"x"}`},
-		{"rename", tool.NameSetBranch, `{"name":"y"}`, `name:{"name":"y"}`},
-		{"no threads", tool.NameList, `{}`, "No review threads."},
+		{"branch out", invoke.NameBranchOut, `{"name":"x"}`, `out:{"name":"x"}`},
+		{"rename", invoke.NameSetBranch, `{"name":"y"}`, `name:{"name":"y"}`},
+		{"no threads", invoke.NameList, `{}`, "No review threads."},
 		{
-			"post", tool.NamePost, `{"filePath":"a.go","startLine":2,"endLine":3,"side":"right","body":"nit"}`,
+			"post", invoke.NamePost, `{"filePath":"a.go","startLine":2,"endLine":3,"side":"right","body":"nit"}`,
 			"Posted review comment id-1 on a.go:2-3 (right side).",
 		},
-		{"reply", tool.NameReply, `{"threadId":"id-1","body":"again"}`, "Replied to review thread id-1."},
-		{"resolve", tool.NameResolve, `{"threadId":"id-1"}`, "Resolved review thread id-1."},
-		{"all resolved", tool.NameList, `{}`, "No review threads."},
+		{"reply", invoke.NameReply, `{"threadId":"id-1","body":"again"}`, "Replied to review thread id-1."},
+		{"resolve", invoke.NameResolve, `{"threadId":"id-1"}`, "Resolved review thread id-1."},
+		{"all resolved", invoke.NameList, `{}`, "No review threads."},
 	}
 	for _, step := range steps {
 		t.Run(step.name, step.run(r))
@@ -271,8 +276,8 @@ func TestToolsReproduceTheReviewFlowOverTheHost(t *testing.T) {
 func TestListShowsAgentPostsWithTheirAuthor(t *testing.T) {
 	r := newRig(t)
 	r.withChangedFile()
-	r.call(t, tool.NamePost, `{"filePath":"a.go","startLine":2,"endLine":3,"side":"right","body":"nit"}`)
-	got := r.call(t, tool.NameList, `{}`).Result.Text
+	r.call(t, invoke.NamePost, `{"filePath":"a.go","startLine":2,"endLine":3,"side":"right","body":"nit"}`)
+	got := r.call(t, invoke.NameList, `{}`).Result.Text
 	for _, want := range []string{"id-1", "a.go:2-3", "right", "unresolved", "claude"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("list %q lacks %q", got, want)
@@ -283,7 +288,7 @@ func TestListShowsAgentPostsWithTheirAuthor(t *testing.T) {
 func TestScopeReadsTheDiffOfTheWorktree(t *testing.T) {
 	r := newRig(t)
 	r.withChangedFile()
-	got := r.call(t, tool.NameScope, `{}`).Result.Text
+	got := r.call(t, invoke.NameScope, `{}`).Result.Text
 	if !strings.Contains(got, baseCommit) || !strings.Contains(got, "a.go") {
 		t.Fatalf("scope = %q", got)
 	}
@@ -294,7 +299,7 @@ func TestScopeReadsTheDiffOfTheWorktree(t *testing.T) {
 
 func TestWaitOpensAPendingWaitUnderTheOwner(t *testing.T) {
 	r := newRig(t)
-	outcome := r.call(t, tool.NameWaitComments, `{}`)
+	outcome := r.call(t, invoke.NameWaitComments, `{}`)
 	open := r.host.Calls.List(worktreeOwner)
 	if !slices.Equal(open, []string{outcome.WaitID}) {
 		t.Fatalf("wait id %q, open waits %v", outcome.WaitID, open)

@@ -5,7 +5,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -105,9 +104,6 @@ func TestMigrateCmd_NewerLayoutExitsNonZero(t *testing.T) {
 }
 
 func TestMigrateCmd_APreflightHaltExitsNonZero(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("creating a symlink on Windows needs privileges the runner may lack")
-	}
 	h := testutil.FixtureHome(t)
 	t.Setenv(home.EnvVar, h.Root())
 	testutil.WriteFile(t, h, "state/view.db", "rows")

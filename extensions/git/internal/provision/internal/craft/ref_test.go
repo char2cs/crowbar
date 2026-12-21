@@ -9,13 +9,25 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
 )
 
+type branchAtCase struct {
+	name    string
+	prepare func(r *rig.Rig)
+	want    string
+	wantErr bool
+}
+
+func (tc branchAtCase) run(t *testing.T) {
+	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	tc.prepare(r)
+	builder := craft.New(r.Git, nil, nil)
+	branch, err := builder.BranchAt(r.Repo.Dir())
+	if (err != nil) != tc.wantErr || branch != tc.want {
+		t.Fatalf("branch = %q err = %v", branch, err)
+	}
+}
+
 func TestBranchAt(t *testing.T) {
-	cases := []struct {
-		name    string
-		prepare func(r *rig.Rig)
-		want    string
-		wantErr bool
-	}{
+	cases := []branchAtCase{
 		{name: "checked-out branch", prepare: func(*rig.Rig) {}, want: rig.MainBranch},
 		{
 			name:    "detached head has no branch",
@@ -29,14 +41,6 @@ func TestBranchAt(t *testing.T) {
 		},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-			tc.prepare(r)
-			builder := craft.New(r.Git, nil, nil)
-			branch, err := builder.BranchAt(r.Repo.Dir())
-			if (err != nil) != tc.wantErr || branch != tc.want {
-				t.Fatalf("branch = %q err = %v", branch, err)
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 }

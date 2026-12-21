@@ -17,7 +17,7 @@ type worktreeState struct {
 	err      error
 }
 
-func (m leaver) snapshot(dir string) (state worktreeState) {
+func (m settler) snapshot(dir string) (state worktreeState) {
 	gitDir := m.session.GitDir(dir)
 	state.markers = map[string]bool{}
 	for _, marker := range stopMarkers() {

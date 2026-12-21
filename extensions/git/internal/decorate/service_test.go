@@ -26,7 +26,7 @@ const (
 )
 
 type decorationsAdapter struct {
-	decorations *decoration.Decorations
+	decorations *decoration.Fake
 }
 
 func (a decorationsAdapter) Set(

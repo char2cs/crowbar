@@ -2,9 +2,7 @@ package testutil
 
 import (
 	"io"
-	"net"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -42,25 +40,19 @@ type unixCase struct {
 func (c unixCase) check(
 	t *testing.T,
 ) {
-	sock := ShortSocket(t)
-	ln, err := net.Listen("unix", sock)
-	require.NoError(t, err)
-	server := httptest.NewUnstartedServer(http.HandlerFunc(func(
+	sock := ServeUnix(t, http.HandlerFunc(func(
 		w http.ResponseWriter,
 		_ *http.Request,
 	) {
 		_, _ = io.WriteString(w, c.body)
 	}))
-	server.Listener = ln
-	server.Start()
-	t.Cleanup(server.Close)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://unix/", nil)
 	require.NoError(t, err)
 
 	resp, err := UnixClient(t, sock).Do(req)
 	require.NoError(t, err)
-	defer resp.Body.Close()
 	got, err := io.ReadAll(resp.Body)
+	require.NoError(t, resp.Body.Close())
 
 	require.NoError(t, err)
 	assert.Equal(t, c.body, string(got))

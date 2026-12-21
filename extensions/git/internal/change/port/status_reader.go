@@ -1,7 +1,7 @@
 package port
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
 )
 
 type StatusReader interface {
@@ -9,14 +9,14 @@ type StatusReader interface {
 		dir string,
 		base string,
 	) (
-		snap status.Snapshot,
+		snap porcelain.Snapshot,
 		err error,
 	)
 	ForkPoint(
 		dir string,
 		base string,
 	) (
-		point status.ForkPoint,
+		point porcelain.ForkPoint,
 		err error,
 	)
 }

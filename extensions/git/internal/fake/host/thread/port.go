@@ -11,13 +11,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
 
-type (
-	idResult     = cm.Result[witthreads.ErrorShape, string, types.Error]
-	listResult   = cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error]
-	threadResult = cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error]
-	unitResult   = cm.Result[types.Error, struct{}, types.Error]
-)
-
 func NewPort(dir string) (
 	writer thread.Writer,
 	reader thread.Reader,
@@ -29,37 +22,37 @@ func NewPort(dir string) (
 	return writer, reader, mover, host
 }
 
-func tableOver(store *domainthread.Threads) thread.Imports {
+func tableOver(store *domainthread.Fake) thread.Imports {
 	return thread.Imports{
-		Create: func(spec types.ThreadSpec) idResult {
-			id, err := store.Create(domainthread.ThreadSpec{
+		Create: func(spec types.ThreadSpec) cm.Result[witthreads.ErrorShape, string, types.Error] {
+			id, err := store.Create(domainthread.Spec{
 				SpaceID:  spec.SpaceID,
 				Folder:   string(spec.Folder),
 				Prompt:   spec.Prompt.Some(),
 				Provider: spec.Provider.Some(),
 			})
 			if err != nil {
-				return cm.Err[idResult](fault.Wire(err))
+				return cm.Err[cm.Result[witthreads.ErrorShape, string, types.Error]](fault.Wire(err))
 			}
-			return cm.OK[idResult](id)
+			return cm.OK[cm.Result[witthreads.ErrorShape, string, types.Error]](id)
 		},
-		List: func(folder types.FolderKey) listResult {
+		List: func(folder types.FolderKey) cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error] {
 			listed, err := store.List(string(folder))
 			if err != nil {
-				return cm.Err[listResult](fault.Wire(err))
+				return cm.Err[cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error]](fault.Wire(err))
 			}
 			infos := make([]types.ThreadInfo, 0, len(listed))
 			for _, info := range listed {
 				infos = append(infos, toBindingInfo(info))
 			}
-			return cm.OK[listResult](cm.ToList(infos))
+			return cm.OK[cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error]](cm.ToList(infos))
 		},
 		Move: func(
 			id string,
 			folder types.FolderKey,
 			prepare cm.Option[string],
 			prepareValues cm.Option[types.JSON],
-		) unitResult {
+		) cm.Result[types.Error, struct{}, types.Error] {
 			var values *string
 			if held := prepareValues.Some(); held != nil {
 				text := string(*held)
@@ -67,33 +60,33 @@ func tableOver(store *domainthread.Threads) thread.Imports {
 			}
 			return toUnit(store.Move(id, string(folder), prepare.Some(), values))
 		},
-		Get: func(id string) threadResult {
+		Get: func(id string) cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error] {
 			info, err := store.Get(id)
 			if err != nil {
-				return cm.Err[threadResult](fault.Wire(err))
+				return cm.Err[cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error]](fault.Wire(err))
 			}
-			return cm.OK[threadResult](toBindingInfo(info))
+			return cm.OK[cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error]](toBindingInfo(info))
 		},
 		Post: func(
 			id string,
 			text string,
-		) unitResult {
+		) cm.Result[types.Error, struct{}, types.Error] {
 			return toUnit(store.Post(id, text))
 		},
-		Delete: func(id string) unitResult {
+		Delete: func(id string) cm.Result[types.Error, struct{}, types.Error] {
 			return toUnit(store.Delete(id))
 		},
 	}
 }
 
-func toUnit(err error) unitResult {
+func toUnit(err error) cm.Result[types.Error, struct{}, types.Error] {
 	if err != nil {
-		return cm.Err[unitResult](fault.Wire(err))
+		return cm.Err[cm.Result[types.Error, struct{}, types.Error]](fault.Wire(err))
 	}
-	return cm.OK[unitResult](struct{}{})
+	return cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})
 }
 
-func toBindingInfo(info domainthread.ThreadInfo) (bound types.ThreadInfo) {
+func toBindingInfo(info domainthread.Info) (bound types.ThreadInfo) {
 	bound = types.ThreadInfo{
 		ID:         info.ID,
 		SpaceID:    info.SpaceID,

@@ -19,7 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 type apidriverLink struct {
@@ -343,31 +343,31 @@ events:
 `
 
 func serveApidriverUnmapped(
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 	replies chan<- map[string]json.RawMessage,
 ) {
 	var hello apidriverRequest
-	if peer.ReadJSON(&hello) != nil {
+	if linePeer.ReadJSON(&hello) != nil {
 		return
 	}
-	if peer.WriteJSON(map[string]any{"id": hello.ID, "result": map[string]string{}}) != nil {
+	if linePeer.WriteJSON(map[string]any{"id": hello.ID, "result": map[string]string{}}) != nil {
 		return
 	}
 	note := map[string]any{"method": "unmapped/note", "params": map[string]string{}}
 	ask := map[string]any{"id": 9, "method": "unmapped/ask", "params": map[string]string{}}
-	if peer.WriteJSON(note) != nil || peer.WriteJSON(ask) != nil {
+	if linePeer.WriteJSON(note) != nil || linePeer.WriteJSON(ask) != nil {
 		return
 	}
 	var reply map[string]json.RawMessage
-	if peer.ReadJSON(&reply) == nil {
+	if linePeer.ReadJSON(&reply) == nil {
 		replies <- reply
 	}
 }
 
 func TestApidriverUnmapped_AServerRequestIsRefusedAsMethodNotFound(t *testing.T) {
-	in, out, peer := testutil.StdioPipe(t)
+	in, out, linePeer := peer.StdioPipe(t)
 	replies := make(chan map[string]json.RawMessage, 1)
-	go serveApidriverUnmapped(peer, replies)
+	go serveApidriverUnmapped(linePeer, replies)
 	startApidriver(t, parseApidriverDescriptor(t, unmappedDescriptorYAML), jsonrpcconn.Stdio{In: in, Out: out}, nil)
 
 	select {

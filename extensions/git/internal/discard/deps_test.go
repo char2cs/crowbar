@@ -15,7 +15,7 @@ type world struct {
 	folders  []discardtree.Folder
 	threads  map[string][]discardtree.Thread
 	risks    map[string]risk.Risk
-	queries  []risk.RiskQuery
+	queries  []risk.Query
 	calls    []string
 	warns    []string
 	failures map[string]error
@@ -130,7 +130,7 @@ func (w *world) Owns(path string) bool {
 	return strings.HasPrefix(path, "/crowbar/")
 }
 
-func (w *world) Assess(query risk.RiskQuery) (
+func (w *world) Assess(query risk.Query) (
 	risk risk.Risk,
 	err error,
 ) {

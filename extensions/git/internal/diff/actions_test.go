@@ -6,6 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	fault "github.com/char2cs/crowbar/extensions/git/internal/side/fault"
+	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
@@ -14,7 +17,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/side"
 )
 
 var errBase = errors.New("no base")
@@ -32,7 +34,7 @@ func (f fixedRefs) Base(invocation.Call) (
 }
 
 type fixedSides struct {
-	texts side.Texts
+	texts source.Texts
 	err   error
 	got   [3]string
 }
@@ -43,7 +45,7 @@ func (f *fixedSides) Read(
 	path string,
 	oldPath string,
 ) (
-	texts side.Texts,
+	texts source.Texts,
 	err error,
 ) {
 	f.got = [3]string{ref, path, oldPath}
@@ -179,7 +181,7 @@ func TestDiffActionRefuses(t *testing.T) {
 
 func TestSidesReceiveTheRenameAndTheResolvedRef(t *testing.T) {
 	repo := fake.NewRepo(t)
-	sides := &fixedSides{texts: side.Texts{}}
+	sides := &fixedSides{texts: source.Texts{}}
 	routes := diff.New(diff.NewExecGit(repo)).Actions(fixedRefs{ref: "base"}, sides)
 	_, err := routes[diff.ActionDiff](invocation.Call{CWD: repo.Dir()}, `{"view":"sides","path":"n.ts","oldPath":"o.ts"}`)
 	if err != nil {
@@ -219,15 +221,15 @@ func TestFailuresMapToGuestKinds(t *testing.T) {
 		{name: "patch without a path", action: diff.ActionDiff, values: `{"view":"patch"}`, kind: problem.KindInvalid},
 		{
 			name: "sides invalid", action: diff.ActionDiff, values: sidesValues, kind: problem.KindInvalid,
-			sides: &fixedSides{err: side.InvalidError{Reason: "path leaves the repository"}},
+			sides: &fixedSides{err: fault.InvalidError{Reason: "path leaves the repository"}},
 		},
 		{
 			name: "sides not regular", action: diff.ActionDiff, values: sidesValues, kind: problem.KindRefused,
-			sides: &fixedSides{err: side.NotRegularError{Path: "x"}},
+			sides: &fixedSides{err: fault.NotRegularError{Path: "x"}},
 		},
 		{
 			name: "sides too large", action: diff.ActionDiff, values: sidesValues, kind: problem.KindFailed,
-			sides: &fixedSides{err: side.TooLargeError{Path: "x"}},
+			sides: &fixedSides{err: fault.TooLargeError{Path: "x"}},
 		},
 	}
 	for _, tc := range cases {

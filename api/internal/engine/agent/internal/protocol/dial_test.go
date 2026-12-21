@@ -13,7 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 func httpEndpointDescriptor(api descriptor.APISpec) *descriptor.Descriptor {
@@ -60,8 +60,8 @@ func openRun(
 	t *testing.T,
 	d *descriptor.Descriptor,
 	ep connectref.Endpoint,
-	srv *testutil.FakeHTTP,
-) []testutil.RecordedRequest {
+	srv *peer.FakeHTTP,
+) []peer.RecordedRequest {
 	t.Helper()
 	conn, err := protocol.StartAPIEndpoint(t.Context(), d, ep, nil)
 	require.NoError(t, err)
@@ -71,9 +71,9 @@ func openRun(
 	return srv.Requests()
 }
 
-func newRunServer(t *testing.T) *testutil.FakeHTTP {
+func newRunServer(t *testing.T) *peer.FakeHTTP {
 	t.Helper()
-	srv := testutil.NewFakeHTTP(t)
+	srv := peer.NewFakeHTTP(t)
 	srv.Route("POST", "/runs", 200, `{"id":"r1"}`)
 	srv.StreamAt("/runs/r1/events")
 	return srv
@@ -186,7 +186,7 @@ func TestCallOnce_RefusesANonWebsocketDelivery(t *testing.T) {
 }
 
 func TestCallOnce_DialsTheStaticURLHandshakesAndReturnsTheResult(t *testing.T) {
-	ws := testutil.NewFakeWS(t)
+	ws := peer.NewFakeWS(t)
 	d := websocketEndpointDescriptor(descriptor.APISpec{
 		StaticURL: ws.URL(ws.NewTicket()), Handshake: descriptor.HandshakeSpec{Call: "hello"},
 	})
@@ -198,7 +198,7 @@ func TestCallOnce_DialsTheStaticURLHandshakesAndReturnsTheResult(t *testing.T) {
 	assert.JSONEq(t, `{"n":2}`, string(raw))
 }
 
-func answerListCalls(ws *testutil.FakeWS) {
+func answerListCalls(ws *peer.FakeWS) {
 	for frame := range ws.Frames {
 		var req struct {
 			ID     json.RawMessage `json:"id"`

@@ -9,9 +9,9 @@ import (
 type Kind string
 
 const (
-	KindNone   Kind = "none"
-	KindGitHub Kind = "github"
-	KindGitLab Kind = "gitlab"
+	None   Kind = "none"
+	GitHub Kind = "github"
+	GitLab Kind = "gitlab"
 )
 
 const (
@@ -19,19 +19,19 @@ const (
 	gitlabHost = "gitlab"
 )
 
-func KindOf(remote string) Kind {
+func Of(remote string) Kind {
 	lower := strings.ToLower(remote)
 	if strings.Contains(lower, githubHost) {
-		return KindGitHub
+		return GitHub
 	}
 	if strings.Contains(lower, gitlabHost) {
-		return KindGitLab
+		return GitLab
 	}
-	return KindNone
+	return None
 }
 
 func (k Kind) Tool() string {
-	if k == KindGitLab {
+	if k == GitLab {
 		return run.ToolGlab
 	}
 	return run.ToolGH

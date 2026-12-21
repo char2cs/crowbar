@@ -5,12 +5,14 @@ import (
 	"reflect"
 	"testing"
 
+	hostfolderspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/spec"
 )
 
 func failureOf(
@@ -72,7 +74,7 @@ func requireRevision(
 func requireStored(
 	t *testing.T,
 	reader folder.Reader,
-	folder spec.Folder,
+	folder hostfolderspec.Folder,
 	wantRev uint64,
 ) {
 	t.Helper()
@@ -207,12 +209,12 @@ func requireNoError(
 func repoSpec(
 	space string,
 	key string,
-) folder.Spec {
-	return folder.Spec{
+) hostfolderspec.Spec {
+	return hostfolderspec.Spec{
 		SpaceID: space,
 		Key:     key,
-		Style:   folder.Style{Font: folder.FontText, Label: key, TitleFrom: folder.TitleFromLabel},
-		State:   folder.State{Phase: folder.PhaseReady},
+		Style:   style.Style{Font: style.FontText, Label: key, TitleFrom: style.TitleFromLabel},
+		State:   hostfolderspec.State{Phase: hostfolderspec.PhaseReady},
 	}
 }
 

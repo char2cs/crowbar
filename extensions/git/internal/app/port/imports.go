@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
-	hostdecoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/random"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
-	hoststorage "github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
 
@@ -24,7 +24,7 @@ type Imports struct {
 	Call       call.Imports
 	Clock      clock.Imports
 	Constraint constraint.Imports
-	Decoration hostdecoration.Imports
+	Decoration surface.Imports
 	Event      event.Imports
 	Folder     folder.Imports
 	Fs         fs.Imports
@@ -36,6 +36,6 @@ type Imports struct {
 	Random     random.Imports
 	Setting    setting.Imports
 	Space      space.Imports
-	Storage    hoststorage.Imports
+	Storage    kv.Imports
 	Thread     thread.Imports
 }

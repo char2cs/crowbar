@@ -2,9 +2,10 @@ package run_test
 
 import (
 	"errors"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
 

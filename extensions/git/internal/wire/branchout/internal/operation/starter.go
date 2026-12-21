@@ -4,11 +4,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
 )
 
-type Starter struct {
-	Operations Operations
+type starter struct {
+	Operations Source
 }
 
-func (s Starter) Start(
+func (s starter) Start(
 	kind string,
 	label string,
 	folder *string,
@@ -22,4 +22,12 @@ func (s Starter) Start(
 		return nil, err
 	}
 	return finisher{host: host}, nil
+}
+
+func New(
+	operations Source,
+) work.Operations {
+	return starter{
+		Operations: operations,
+	}
 }

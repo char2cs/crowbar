@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 )
 
 func (r *rig) act(

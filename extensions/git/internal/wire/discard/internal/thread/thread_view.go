@@ -2,14 +2,14 @@ package thread
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
-type ThreadView struct {
-	Source Threads
+type threadView struct {
+	Source Source
 }
 
-func (t ThreadView) List(folder string) (
+func (t threadView) List(folder string) (
 	listed []tree.Thread,
 	err error,
 ) {
@@ -18,11 +18,19 @@ func (t ThreadView) List(folder string) (
 		return nil, err
 	}
 	for _, thread := range found {
-		listed = append(listed, tree.Thread{ID: thread.ID, Running: thread.State == domainthread.StateRunning})
+		listed = append(listed, tree.Thread{ID: thread.ID, Running: thread.State == state.Running})
 	}
 	return listed, nil
 }
 
-func (t ThreadView) Delete(id string) error {
+func (t threadView) Delete(id string) error {
 	return t.Source.Delete(id)
+}
+
+func New(
+	source Source,
+) tree.Threads {
+	return threadView{
+		Source: source,
+	}
 }

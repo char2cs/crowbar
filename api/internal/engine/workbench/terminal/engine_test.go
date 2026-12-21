@@ -13,12 +13,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/core/paths"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
-	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/core/paths"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	"github.com/char2cs/crowbar/api/internal/testutil/process"
 )
 
 func TestNew_StartsEmpty(t *testing.T) {
@@ -94,7 +95,7 @@ func TestEngine_CreateRunsProfileStartupCommands(t *testing.T) {
 }
 
 func TestMain(m *testing.M) {
-	testutil.RunWithoutLeaks(m)
+	process.RunWithoutLeaks(m)
 }
 
 const (

@@ -3,11 +3,12 @@ package folder
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	domainstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/exclusion"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/file"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/repo"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/refusal"
 )
 
 type Ports struct {
@@ -15,7 +16,7 @@ type Ports struct {
 	Upserter  store.Upserter
 	Remover   store.Remover
 	Pusher    exclusion.Pusher
-	Files     fs.Files
+	Files     entry.Files
 	Runner    repo.Runner
 	Lister    repo.Lister
 	Locks     repo.Checker
@@ -29,7 +30,7 @@ func NewDeps(ports Ports) folder.Deps {
 		Removals:  store.NewRemovals(ports.Remover),
 		Patterns:  exclusion.NewPatterns(ports.Pusher),
 		Git:       repo.NewGit(ports.Runner, ports.Lister),
-		Locks:     NewLocks(ports.Locks),
+		Locks:     refusal.NewLocks(ports.Locks),
 		Paths:     file.NewPaths(ports.Files),
 		Files:     file.NewFiles(ports.Files),
 		Refresher: ports.Refresher,

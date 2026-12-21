@@ -2,8 +2,9 @@ package fault_test
 
 import (
 	"errors"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/fault"
 )

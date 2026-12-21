@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/badge"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/chat"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pr"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/remote"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/row"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/remote"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 )
 
 func lockedRoot(

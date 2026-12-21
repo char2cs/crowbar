@@ -4,30 +4,32 @@ import (
 	"errors"
 	"fmt"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	domainlock "github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/remote"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
-type FolderView struct {
+type folderView struct {
 	Folders  Folders
 	Branches Lookup
 	Checker  remote.Checker
 }
 
-func (v FolderView) List(space string) (
-	folders []schedule.Folder,
+func (v folderView) List(space string) (
+	folders []row.Folder,
 	err error,
 ) {
 	listed, err := v.Folders.List(space)
 	if err != nil {
 		return nil, err
 	}
-	known := map[string][]worktree.Entry{}
-	folders = make([]schedule.Folder, 0, len(listed))
+	known := map[string][]checkout.Entry{}
+	folders = make([]row.Folder, 0, len(listed))
 	for _, entry := range listed {
 		view, viewErr := v.viewOf(entry, known)
 		if viewErr != nil {
@@ -38,7 +40,7 @@ func (v FolderView) List(space string) (
 	return folders, nil
 }
 
-func (v FolderView) Reparent(
+func (v folderView) Reparent(
 	space string,
 	key string,
 	parent string,
@@ -46,22 +48,22 @@ func (v FolderView) Reparent(
 	return v.Folders.Move(space, key, parent)
 }
 
-func (v FolderView) viewOf(
-	entry folder.Folder,
-	known map[string][]worktree.Entry,
+func (v folderView) viewOf(
+	entry spec.Folder,
+	known map[string][]checkout.Entry,
 ) (
-	view schedule.Folder,
+	view row.Folder,
 	err error,
 ) {
-	spec := entry.Spec
-	view = schedule.Folder{ID: entry.ID, Key: spec.Key, Busy: spec.State.Phase == folder.PhaseBusy}
-	if spec.Parent != nil {
-		view.Parent = *spec.Parent
+	item := entry.Spec
+	view = row.Folder{ID: entry.ID, Key: item.Key, Busy: item.State.Phase == spec.PhaseBusy}
+	if item.Parent != nil {
+		view.Parent = *item.Parent
 	}
-	if spec.Path != nil {
-		view.Path = *spec.Path
+	if item.Path != nil {
+		view.Path = *item.Path
 	}
-	owner, owned := folderowner.ParseKey(spec.Key)
+	owner, owned := folderowner.ParseKey(item.Key)
 	if !owned {
 		return view, nil
 	}
@@ -71,18 +73,18 @@ func (v FolderView) viewOf(
 		return view, err
 	}
 	if owner.Kind == folderowner.KindRepo || owner.Kind == folderowner.KindWorktree {
-		view.Kind = schedule.Kind(owner.Kind)
+		view.Kind = row.Kind(owner.Kind)
 	}
-	view.Locked, err = v.locked(spec.Key)
+	view.Locked, err = v.locked(item.Key)
 	return view, err
 }
 
-func (v FolderView) locked(key string) (
+func (v folderView) locked(key string) (
 	locked bool,
 	err error,
 ) {
-	err = v.Checker.Check(key, domainlock.Rename)
-	var refused domainlock.RefusedError
+	err = v.Checker.Check(key, scope.Rename)
+	var refused veto.RefusedError
 	if errors.As(err, &refused) {
 		return true, nil
 	}
@@ -90,4 +92,16 @@ func (v FolderView) locked(key string) (
 		return false, fmt.Errorf("schedule: check lock of %s: %w", key, err)
 	}
 	return false, nil
+}
+
+func New(
+	folders Folders,
+	branches Lookup,
+	checker remote.Checker,
+) row.Folders {
+	return folderView{
+		Folders:  folders,
+		Branches: branches,
+		Checker:  checker,
+	}
 }

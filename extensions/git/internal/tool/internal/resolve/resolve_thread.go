@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 )
 
 const (
@@ -13,7 +13,7 @@ const (
 	resolvedText  = "Resolved review thread %s."
 )
 
-func (s *Resolver) Handle(
+func (s *Resolve) Handle(
 	call invocation.Call,
 	raw string,
 ) (

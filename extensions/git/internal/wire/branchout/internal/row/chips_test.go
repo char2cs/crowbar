@@ -2,12 +2,12 @@ package row_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig/script"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/row"
 )
 
 type refreshCase struct {
@@ -21,29 +21,45 @@ type refreshCase struct {
 
 func (tc refreshCase) run() func(t *testing.T) {
 	return func(t *testing.T) {
-		r := rig.New(t)
-		r.Listing = script.Listing{Stored: refreshable(), Failure: tc.listFailure}
-		r.Refresher.Failure = tc.refreshFail
-		err := r.Deps().Chips.Refresh(rig.SpaceID, tc.key)
-		rig.RequireEqual(t, err != nil, tc.wantErr)
-		rig.RequireEqual(t, len(r.Refresher.Keys), len(tc.want))
-		requireKeys(t, r.Refresher.Keys, tc.want)
+		refresher := &scriptedRefresher{failure: tc.refreshFail}
+		chips := row.Chips{Listing: scriptedListing{stored: refreshable(), failure: tc.listFailure}, Refresher: refresher}
+		err := chips.Refresh("space-1", tc.key)
+		if (err != nil) != tc.wantErr {
+			t.Fatalf("Refresh err = %v, want error %v", err, tc.wantErr)
+		}
+		if !slices.Equal(refresher.keys, tc.want) {
+			t.Fatalf("refreshed = %v, want %v", refresher.keys, tc.want)
+		}
 	}
 }
 
-func refreshable() []store.Stored {
-	return []store.Stored{{Spec: record.Spec{Key: "a"}}, {Spec: record.Spec{Key: "b"}}}
+type scriptedListing struct {
+	stored  []store.Entry
+	failure error
 }
 
-func requireKeys(
-	t *testing.T,
-	got []string,
-	want []string,
+func (s scriptedListing) List(string) (
+	folders []store.Entry,
+	err error,
 ) {
-	t.Helper()
-	for index, key := range want {
-		rig.RequireEqual(t, got[index], key)
-	}
+	return s.stored, s.failure
+}
+
+type scriptedRefresher struct {
+	keys    []string
+	failure error
+}
+
+func (r *scriptedRefresher) Refresh(
+	_ string,
+	stored store.Entry,
+) error {
+	r.keys = append(r.keys, stored.Spec.Key)
+	return r.failure
+}
+
+func refreshable() []store.Entry {
+	return []store.Entry{{Spec: record.Spec{Key: "a"}}, {Spec: record.Spec{Key: "b"}}}
 }
 
 func TestChipsRefreshRefreshesTheNamedFolder(t *testing.T) {

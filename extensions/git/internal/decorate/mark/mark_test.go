@@ -7,12 +7,21 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 )
 
+type badgeToneFollowsTheKindCase struct {
+	name  string
+	entry mark.Entry
+	want  view.Tone
+}
+
+func (tc badgeToneFollowsTheKindCase) run(t *testing.T) {
+	badge := mark.Of([]mark.Entry{tc.entry})["f"].Badge()
+	if badge.Tone != tc.want || *badge.Text != string(tc.entry.Kind) {
+		t.Fatalf("Badge = %+v, want tone %v", badge, tc.want)
+	}
+}
+
 func TestBadgeToneFollowsTheKind(t *testing.T) {
-	tests := []struct {
-		name  string
-		entry mark.Entry
-		want  view.Tone
-	}{
+	tests := []badgeToneFollowsTheKindCase{
 		{name: "added", entry: mark.Entry{Path: "f", Kind: mark.KindAdded}, want: view.TonePositive},
 		{name: "untracked", entry: mark.Entry{Path: "f", Kind: mark.KindUntracked}, want: view.TonePositive},
 		{name: "deleted", entry: mark.Entry{Path: "f", Kind: mark.KindDeleted}, want: view.ToneNegative},
@@ -21,12 +30,7 @@ func TestBadgeToneFollowsTheKind(t *testing.T) {
 		{name: "conflicted", entry: mark.Entry{Path: "f", Kind: mark.KindModified, Conflicted: true}, want: view.ToneNegative},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			badge := mark.Of([]mark.Entry{tc.entry})["f"].Badge()
-			if badge.Tone != tc.want || *badge.Text != string(tc.entry.Kind) {
-				t.Fatalf("Badge = %+v, want tone %v", badge, tc.want)
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 }
 

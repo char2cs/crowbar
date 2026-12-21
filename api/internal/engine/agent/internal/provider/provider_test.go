@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/memory"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -24,7 +24,7 @@ func TestNewToolSwitchReadsStoredPreferences(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := provider.NewToolSwitch(testutil.NewProviderPreferences(tc.stored...)).MCPEnabled(t.Context(), "alpha")
+			got, err := provider.NewToolSwitch(memory.NewProviderPreferences(tc.stored...)).MCPEnabled(t.Context(), "alpha")
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, got)
@@ -33,7 +33,7 @@ func TestNewToolSwitchReadsStoredPreferences(t *testing.T) {
 }
 
 func TestNewLevelDefaultsToFullAuto(t *testing.T) {
-	store := testutil.NewMemoryStore(func(p permission.Default) string { return p.ID })
+	store := memory.NewStore(func(p permission.Default) string { return p.ID })
 
 	got, err := provider.NewLevel(store).Get(t.Context())
 
@@ -42,12 +42,12 @@ func TestNewLevelDefaultsToFullAuto(t *testing.T) {
 }
 
 func TestConstructorsBuild(t *testing.T) {
-	tools := provider.NewToolSwitch(testutil.NewProviderPreferences())
+	tools := provider.NewToolSwitch(memory.NewProviderPreferences())
 	tests := []struct {
 		name string
 		got  any
 	}{
-		{"choices", provider.NewChoices(testutil.NewProviderPreferences(), nil, nil, tools)},
+		{"choices", provider.NewChoices(memory.NewProviderPreferences(), nil, nil, tools)},
 		{"descriptors", provider.NewDescriptors(descriptor.New(t.TempDir()))},
 		{"offers", provider.NewOffers(nil, nil, nil, nil)},
 	}

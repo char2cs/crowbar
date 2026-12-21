@@ -31,7 +31,7 @@ type table struct {
 	next     uint32
 }
 
-func newTable(faults *fault.Faults) *table {
+func newTable(faults *fault.Fake) *table {
 	return &table{
 		exec:     domainprocess.NewExec(faults, ""),
 		children: map[uint32]*domainprocess.Child{},

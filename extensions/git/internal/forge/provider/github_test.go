@@ -1,8 +1,9 @@
 package provider_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/provider"
@@ -10,10 +11,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
 )
 
-func githubOver(exec *double.Exec, remote string) interface {
+func githubOver(
+	exec *double.Exec,
+	remote string,
+) interface {
 	ProtectedBranches(cwd string) ([]string, error)
 	OwnerAvatarURL(cwd string) (string, error)
-	PullRequestForBranch(cwd string, branch string) (*pull.PRInfo, error)
+	PullRequestForBranch(cwd, branch string) (*pull.PRInfo, error)
 	OpenPullRequests(cwd string) ([]pull.PRLink, error)
 } {
 	return provider.NewGitHub(run.NewCLIRunner(exec), remote)

@@ -1,10 +1,11 @@
 package cache_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
 )

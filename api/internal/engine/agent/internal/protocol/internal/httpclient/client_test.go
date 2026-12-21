@@ -10,11 +10,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 func TestReply_SendsTheAskIDAndPayloadThroughTheNamedRequest(t *testing.T) {
-	srv := testutil.NewFakeHTTP(t)
+	srv := peer.NewFakeHTTP(t)
 	srv.Route("POST", "/runs/r1/approval", 200, `{}`)
 	c := httpclient.New(httpwire.Config{
 		BaseURL: srv.URL,
@@ -45,7 +45,7 @@ func TestClose_CancelsStreamAndClosesFrames(t *testing.T) {
 
 func TestClose_RacingACallThatOpensTheStreamNeverPanicsOrLeaks(t *testing.T) {
 	for range 25 {
-		srv := testutil.NewFakeHTTP(t)
+		srv := peer.NewFakeHTTP(t)
 		srv.Route("POST", "/start", 200, `{}`)
 		srv.StreamAt("/events")
 		c := httpclient.New(httpwire.Config{

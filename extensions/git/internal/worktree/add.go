@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/checkout"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
 func (s *Service) AddBranch(

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/folderrule"
 )
 
@@ -99,5 +100,52 @@ func TestRunReportsSingleFileFolders(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			assertFindings(t, tt.dir, numbered(tt.count, tt.suffix), tt.want)
 		})
+	}
+}
+
+func TestRunReportsBucketFolders(t *testing.T) {
+	tests := []struct {
+		name string
+		dir  string
+		want int
+	}{
+		{name: "role folder", dir: "pkg/role", want: 1},
+		{name: "util folder", dir: "pkg/util", want: 1},
+		{name: "transcript rows", dir: "pkg/transcript/rows"},
+		{name: "testkit", dir: "pkg/testkit"},
+		{name: "testdata other is skipped", dir: "pkg/testdata/other"},
+		{name: "three internal levels", dir: "internal/a/internal/b/internal/c"},
+		{name: "four internal levels", dir: "internal/a/internal/b/internal/c/internal/d", want: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assertStructural(t, tt.dir, tt.want)
+		})
+	}
+}
+
+func structural(findings []finding.Finding) (count int) {
+	for _, found := range findings {
+		if strings.Contains(found.Message, "bucket") || strings.Contains(found.Message, "internal levels") {
+			count++
+		}
+	}
+	return count
+}
+
+func assertStructural(
+	t *testing.T,
+	dir string,
+	want int,
+) {
+	t.Helper()
+	root := t.TempDir()
+	crowd(t, root, dir, numbered(2, ".go"))
+	findings, err := folderrule.Run([]string{root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := structural(findings); got != want {
+		t.Errorf("got %d structure findings %v want %d", got, findings, want)
 	}
 }

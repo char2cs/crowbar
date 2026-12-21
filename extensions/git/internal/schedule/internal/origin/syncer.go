@@ -1,7 +1,7 @@
 package origin
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
 )
 
 type Syncer struct {

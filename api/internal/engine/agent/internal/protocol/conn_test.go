@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 type connScriptedCall struct {
@@ -34,21 +34,21 @@ func connScriptedServer(
 ) {
 	t.Helper()
 	seen := make([]string, 0, len(script))
-	in, out, peer := testutil.StdioPipe(t)
-	go connServe(t, peer, script, &seen)
+	in, out, linePeer := peer.StdioPipe(t)
+	go connServe(t, linePeer, script, &seen)
 	return jsonrpcconn.Stdio{In: in, Out: out}, &seen
 }
 
 func connServe(
 	t *testing.T,
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 	script []connScriptedCall,
 	seen *[]string,
 ) {
 	t.Helper()
 	for i := -2; i < len(script); i++ {
 		var req connRequest
-		if peer.ReadJSON(&req) != nil {
+		if linePeer.ReadJSON(&req) != nil {
 			return
 		}
 		if i == -1 {
@@ -60,7 +60,7 @@ func connServe(
 			*seen = append(*seen, string(req.Params))
 			result = json.RawMessage(script[i].result)
 		}
-		assert.NoError(t, peer.WriteJSON(map[string]any{"id": req.ID, "result": result}))
+		assert.NoError(t, linePeer.WriteJSON(map[string]any{"id": req.ID, "result": result}))
 	}
 }
 

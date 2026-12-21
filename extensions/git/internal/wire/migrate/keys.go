@@ -6,7 +6,7 @@ import (
 
 type keys struct {
 	root     func(key string) (root string, found bool)
-	worktree func(root string, path string) string
+	worktree func(root, path string) string
 }
 
 func ownerKeys() keys {
@@ -31,6 +31,6 @@ func rootOf(key string) (
 	root string,
 	found bool,
 ) {
-	owner, found := owner.ParseKey(key)
-	return owner.Root, found
+	ownerKey, found := owner.ParseKey(key)
+	return ownerKey.Root, found
 }

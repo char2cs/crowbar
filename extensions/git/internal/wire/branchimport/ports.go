@@ -14,7 +14,7 @@ type Ports struct {
 	Listing    store.Listing
 	Upserts    store.Upserts
 	Allocator  work.Allocator
-	Threads    thread.Threads
+	Threads    thread.Source
 	Operations operation.Starter
 	Checkouts  repo.Checkouts
 	Holders    repo.Holders

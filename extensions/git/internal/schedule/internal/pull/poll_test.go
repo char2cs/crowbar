@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pr"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 )
 
 func TestPollPushesNoPullWhenTheBranchHasNone(t *testing.T) {

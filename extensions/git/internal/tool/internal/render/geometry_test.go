@@ -8,12 +8,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/filescope"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 func TestScopeSilencesFilesPastTheRangeBudget(t *testing.T) {
@@ -118,19 +117,6 @@ func (r *rig) text(
 	return outcome.Result.Text
 }
 
-func (r *rig) failure(
-	t *testing.T,
-	name string,
-	args string,
-) problem.Error {
-	t.Helper()
-	_, err := r.call(name, args)
-	if err == nil {
-		t.Fatalf("%s: expected an error", name)
-	}
-	return problem.AsError(err)
-}
-
 type fakeThreads struct {
 	threads   []thread.Thread
 	listErr   error
@@ -155,7 +141,7 @@ func (f *fakeThreads) Post(
 	owner string,
 	in thread.Posting,
 ) (
-	thread thread.Thread,
+	item thread.Thread,
 	err error,
 ) {
 	f.owner = owner

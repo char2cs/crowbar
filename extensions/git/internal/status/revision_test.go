@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
-	"github.com/char2cs/crowbar/extensions/git/internal/status/internal/porcelain"
+	"github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
 )
 
 func TestMergeBase(t *testing.T) {

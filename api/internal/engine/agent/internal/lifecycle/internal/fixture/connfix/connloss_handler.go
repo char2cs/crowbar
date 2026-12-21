@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 func NewConns() live.RunnerConns {
@@ -24,19 +24,19 @@ func NewConn(
 	t *testing.T,
 ) *live.RunnerConn {
 	t.Helper()
-	return NewConnServing(t, func(*testutil.LinePeer) {})
+	return NewConnServing(t, func(*peer.LinePeer) {})
 }
 
 func NewConnServing(
 	t *testing.T,
-	serve func(peer *testutil.LinePeer),
+	serve func(linePeer *peer.LinePeer),
 ) *live.RunnerConn {
 	t.Helper()
 	d := surfacefix.ShippedDescriptor(t, "codex")
-	in, out, peer := testutil.StdioPipe(t)
+	in, out, linePeer := peer.StdioPipe(t)
 	go func() {
-		serveHandshake(peer)
-		serve(peer)
+		serveHandshake(linePeer)
+		serve(linePeer)
 	}()
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
@@ -44,18 +44,18 @@ func NewConnServing(
 }
 
 func serveHandshake(
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 ) {
 	var hello struct {
 		ID any `json:"id"`
 	}
-	if peer.ReadJSON(&hello) != nil {
+	if linePeer.ReadJSON(&hello) != nil {
 		return
 	}
-	if peer.WriteJSON(map[string]any{"id": hello.ID, "result": map[string]string{}}) != nil {
+	if linePeer.WriteJSON(map[string]any{"id": hello.ID, "result": map[string]string{}}) != nil {
 		return
 	}
-	_, _ = peer.Read()
+	_, _ = linePeer.Read()
 }
 
 func NewFailingConn(
@@ -63,10 +63,10 @@ func NewFailingConn(
 ) *live.RunnerConn {
 	t.Helper()
 	d := surfacefix.ShippedDescriptor(t, "codex")
-	in, out, peer := testutil.StdioPipe(t)
+	in, out, linePeer := peer.StdioPipe(t)
 	go func() {
-		serveHandshake(peer)
-		_ = peer.Close()
+		serveHandshake(linePeer)
+		_ = linePeer.Close()
 	}()
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)

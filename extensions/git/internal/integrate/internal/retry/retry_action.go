@@ -4,12 +4,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/refuse"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 )
 
 const retryNeedsFolder = "retry needs the folder to repair"
 
-func (s *retrier) RetryAction(
+func (s *repeater) RetryAction(
 	call invocation.Call,
 	_ string,
 ) (

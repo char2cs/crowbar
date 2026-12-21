@@ -5,20 +5,24 @@ import (
 	"slices"
 	"testing"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	audit "github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
+	"go.bytecodealliance.org/cm"
+
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
-	"go.bytecodealliance.org/cm"
 )
 
 const (
@@ -29,7 +33,7 @@ const (
 type scenario struct {
 	folders  *folderSource
 	threads  *threadSource
-	risk     merge.Risk
+	risk     audit.Risk
 	removed  []string
 	git      []string
 	service  *discard.Service
@@ -57,8 +61,8 @@ func (s *scenario) ReattachMain(
 	s.removed = append(s.removed, "reattach "+branch)
 }
 
-func (s *scenario) WorkAtRisk(req merge.RiskRequest) (
-	risk merge.Risk,
+func (s *scenario) WorkAtRisk(req audit.RiskRequest) (
+	risk audit.Risk,
 	err error,
 ) {
 	return s.risk, nil
@@ -78,14 +82,14 @@ func (s *scenario) Run(
 func newScenario() (s *scenario) {
 	s = &scenario{
 		folders:  &folderSource{folders: scenarioFolders()},
-		threads:  &threadSource{listed: map[string][]domainthread.Thread{scenarioWtKey: {{ID: "t-1", State: domainthread.StateReady}}}},
+		threads:  &threadSource{listed: map[string][]state.Thread{scenarioWtKey: {{ID: "t-1", State: state.Ready}}}},
 		recorder: &recorder{},
 	}
-	entries := []worktree.Entry{{Path: "/work/app", Branch: "main"}, {Path: "/alloc/feat", Branch: "feat"}}
+	entries := []checkout.Entry{{Path: "/work/app", Branch: "main"}, {Path: "/alloc/feat", Branch: "feat"}}
 	s.service = discard.New(wire.NewDeps(wire.Ports{
 		Folders:    s.folders,
 		Locks:      lockChecker{},
-		Worktrees:  &worktreeLister{entries: map[string][]worktree.Entry{"/work/app": entries}},
+		Worktrees:  &worktreeLister{entries: map[string][]checkout.Entry{"/work/app": entries}},
 		Threads:    s.threads,
 		Checkouts:  s,
 		Roots:      func() []string { return []string{"/alloc"} },
@@ -98,10 +102,10 @@ func newScenario() (s *scenario) {
 	return s
 }
 
-func scenarioFolders() []domainfolder.Folder {
-	return []domainfolder.Folder{
-		folderSpec(scenarioRepoKey, nil, pointerTo("/work/app"), "app", domainfolder.PhaseReady),
-		folderSpec(scenarioWtKey, pointerTo(scenarioRepoKey), pointerTo("/alloc/feat"), "feat", domainfolder.PhaseReady),
+func scenarioFolders() []spec.Folder {
+	return []spec.Folder{
+		folderSpec(scenarioRepoKey, nil, pointerTo("/work/app"), "app", spec.PhaseReady),
+		folderSpec(scenarioWtKey, pointerTo(scenarioRepoKey), pointerTo("/alloc/feat"), "feat", spec.PhaseReady),
 	}
 }
 
@@ -127,7 +131,7 @@ func TestDiscardThroughTheServiceRemovesTheSubtree(t *testing.T) {
 
 func TestDiscardThroughTheServiceRefusesWorkAtRisk(t *testing.T) {
 	s := newScenario()
-	s.risk = merge.Risk{UncommittedFiles: 2}
+	s.risk = audit.Risk{UncommittedFiles: 2}
 	err := s.service.Discard(keepRequest(scenarioWtKey))
 	var atRisk fault.WorkAtRiskError
 	if !errors.As(err, &atRisk) || atRisk.Total().UncommittedFiles != 2 {
@@ -153,8 +157,8 @@ func TestDiscardThroughTheServiceSavesTheCheckAndFinishesTheOperation(t *testing
 
 func TestRemoveRepoThroughTheServiceRemovesEveryFolder(t *testing.T) {
 	s := newScenario()
-	request := request.RepoRequest{Space: "space", Key: scenarioRepoKey, Consent: request.ConsentKeep}
-	if err := s.service.Remove(request); err != nil {
+	repoRequest := request.RepoRequest{Space: "space", Key: scenarioRepoKey, Consent: request.ConsentKeep}
+	if err := s.service.Remove(repoRequest); err != nil {
 		t.Fatalf("remove repo: %v", err)
 	}
 	for _, key := range []string{scenarioRepoKey, scenarioWtKey} {
@@ -165,30 +169,30 @@ func TestRemoveRepoThroughTheServiceRemovesEveryFolder(t *testing.T) {
 }
 
 type folderSource struct {
-	folders  []domainfolder.Folder
-	upserted []domainfolder.Spec
+	folders  []spec.Folder
+	upserted []spec.Spec
 	revs     []uint64
 	removed  []string
 	err      error
 }
 
 func (s *folderSource) List(space string) (
-	folders []domainfolder.Folder,
+	folders []spec.Folder,
 	err error,
 ) {
 	return s.folders, s.err
 }
 
 func (s *folderSource) Upsert(
-	spec domainfolder.Spec,
+	item spec.Spec,
 	expectedRev *uint64,
 ) (
-	folder domainfolder.Folder,
+	folder spec.Folder,
 	err error,
 ) {
-	s.upserted = append(s.upserted, spec)
+	s.upserted = append(s.upserted, item)
 	s.revs = append(s.revs, *expectedRev)
-	return domainfolder.Folder{Spec: spec}, s.err
+	return spec.Folder{Spec: item}, s.err
 }
 
 func (s *folderSource) Remove(
@@ -200,13 +204,13 @@ func (s *folderSource) Remove(
 }
 
 type threadSource struct {
-	listed  map[string][]domainthread.Thread
+	listed  map[string][]state.Thread
 	deleted []string
 	err     error
 }
 
 func (s *threadSource) List(folder string) (
-	listed []domainthread.Thread,
+	listed []state.Thread,
 	err error,
 ) {
 	return s.listed[folder], s.err
@@ -247,9 +251,9 @@ func (r *recorder) imports() hostoperation.Imports {
 		ID: func(handle witoperations.Operation) string { return "op-1" },
 		SaveState: func(
 			handle witoperations.Operation,
-			state types.JSON,
+			payload types.JSON,
 		) {
-			r.saved = append(r.saved, string(state))
+			r.saved = append(r.saved, string(payload))
 		},
 		Finish: func(
 			handle witoperations.Operation,
@@ -266,22 +270,22 @@ type lockChecker map[string]bool
 
 func (c lockChecker) Check(
 	owner string,
-	operation lock.Operation,
+	operation scope.Operation,
 ) error {
 	if c[owner] {
-		return lock.RefusedError{Operation: operation, Reason: "locked"}
+		return veto.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }
 
 type worktreeLister struct {
-	entries map[string][]worktree.Entry
+	entries map[string][]checkout.Entry
 	err     error
 	listed  []string
 }
 
 func (l *worktreeLister) List(repo string) (
-	entries []worktree.Entry,
+	entries []checkout.Entry,
 	err error,
 ) {
 	l.listed = append(l.listed, repo)
@@ -305,16 +309,16 @@ func folderSpec(
 	parent *string,
 	path *string,
 	label string,
-	phase domainfolder.Phase,
-) domainfolder.Folder {
-	return domainfolder.Folder{
+	phase spec.Phase,
+) spec.Folder {
+	return spec.Folder{
 		Rev: 4,
-		Spec: domainfolder.Spec{
+		Spec: spec.Spec{
 			Key:    key,
 			Parent: parent,
 			Path:   path,
-			Style:  domainfolder.Style{Label: label},
-			State:  domainfolder.State{Phase: phase},
+			Style:  style.Style{Label: label},
+			State:  spec.State{Phase: phase},
 		},
 	}
 }

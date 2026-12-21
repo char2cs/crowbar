@@ -3,25 +3,9 @@ package thread
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/codec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
-
-type Writer interface {
-	Create(spec state.Spec) (id string, err error)
-	Post(id string, text string) error
-	Delete(id string) error
-}
-
-type Reader interface {
-	List(folder string) (listed []state.Thread, err error)
-	Get(id string) (thread state.Thread, err error)
-	Running(folder string) (running bool, err error)
-}
-
-type Mover interface {
-	Move(id string, folder string, prepare *string, prepareValues *string) error
-}
 
 type port struct {
 	imports Imports

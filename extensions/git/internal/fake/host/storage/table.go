@@ -3,33 +3,27 @@ package storagefake
 import (
 	"fmt"
 
+	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+
 	"go.bytecodealliance.org/cm"
 
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 )
 
-type (
-	getResult    = cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]
-	setResult    = cm.Result[witstorage.ErrorShape, uint64, witstorage.Error]
-	deleteResult = cm.Result[witstorage.Error, struct{}, witstorage.Error]
-	listResult   = cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error]
-)
-
-func TableOf(store *domainstorage.Storage) storage.Imports {
-	return storage.Imports{
-		Get: func(key string) getResult {
+func TableOf(store *domainstorage.Storage) kv.Imports {
+	return kv.Imports{
+		Get: func(key string) cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error] {
 			entry, found, err := store.Get(key)
 			if err != nil {
-				return cm.Err[getResult](fault.Wire(err))
+				return cm.Err[cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]](fault.Wire(err))
 			}
 			if !found {
-				return cm.OK[getResult](cm.None[witstorage.Entry]())
+				return cm.OK[cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]](cm.None[witstorage.Entry]())
 			}
-			return cm.OK[getResult](
+			return cm.OK[cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]](
 				cm.Some(witstorage.Entry{Value: cm.ToList(entry.Value), Revision: entry.Revision}),
 			)
 		},
@@ -37,28 +31,28 @@ func TableOf(store *domainstorage.Storage) storage.Imports {
 			key string,
 			value cm.List[uint8],
 			ifRevision cm.Option[uint64],
-		) setResult {
+		) cm.Result[witstorage.ErrorShape, uint64, witstorage.Error] {
 			revision, err := store.Set(key, value.Slice(), ifRevision.Some())
 			if err != nil {
-				return cm.Err[setResult](fault.Wire(err))
+				return cm.Err[cm.Result[witstorage.ErrorShape, uint64, witstorage.Error]](fault.Wire(err))
 			}
-			return cm.OK[setResult](revision)
+			return cm.OK[cm.Result[witstorage.ErrorShape, uint64, witstorage.Error]](revision)
 		},
 		Delete: func(
 			key string,
 			ifRevision cm.Option[uint64],
-		) deleteResult {
+		) cm.Result[witstorage.Error, struct{}, witstorage.Error] {
 			if err := store.Delete(key, ifRevision.Some()); err != nil {
-				return cm.Err[deleteResult](fault.Wire(err))
+				return cm.Err[cm.Result[witstorage.Error, struct{}, witstorage.Error]](fault.Wire(err))
 			}
-			return cm.OK[deleteResult](struct{}{})
+			return cm.OK[cm.Result[witstorage.Error, struct{}, witstorage.Error]](struct{}{})
 		},
-		List: func(prefix string) listResult {
+		List: func(prefix string) cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error] {
 			keys, err := store.List(prefix)
 			if err != nil {
-				return cm.Err[listResult](fault.Wire(err))
+				return cm.Err[cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error]](fault.Wire(err))
 			}
-			return cm.OK[listResult](cm.ToList(keys))
+			return cm.OK[cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error]](cm.ToList(keys))
 		},
 	}
 }

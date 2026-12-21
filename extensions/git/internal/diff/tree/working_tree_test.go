@@ -2,7 +2,6 @@ package tree_test
 
 import (
 	"errors"
-	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
@@ -15,7 +14,13 @@ type statusGit struct {
 	err    error
 }
 
-func (g statusGit) Run(string, ...string) (cli.Result, error) {
+func (g statusGit) Run(
+	string,
+	...string,
+) (
+	cli.Result,
+	error,
+) {
 	return g.result, g.err
 }
 
@@ -35,20 +40,24 @@ func readTree(t *testing.T) *tree.WorkingTree {
 	return got
 }
 
+type readWorkingTreeFailuresCase struct {
+	name string
+	git  statusGit
+}
+
+func (tc readWorkingTreeFailuresCase) run(t *testing.T) {
+	if _, err := tree.ReadWorkingTree(tc.git, "/r"); err == nil {
+		t.Fatal("ReadWorkingTree succeeded")
+	}
+}
+
 func TestReadWorkingTreeFailures(t *testing.T) {
-	tests := []struct {
-		name string
-		git  statusGit
-	}{
+	tests := []readWorkingTreeFailuresCase{
 		{name: "runner error", git: statusGit{err: errors.New("spawn")}},
 		{name: "non zero exit", git: statusGit{result: cli.Result{ExitCode: 128, Stderr: "fatal"}}},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			if _, err := tree.ReadWorkingTree(tc.git, "/r"); err == nil {
-				t.Fatal("ReadWorkingTree succeeded")
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 }
 
@@ -84,20 +93,23 @@ func TestWorkingTreeMergeMarksFilesAndAppendsUntracked(t *testing.T) {
 	if !byPath["staged.go"].Staged || !byPath["staged.go"].Uncommitted {
 		t.Fatalf("staged.go = %+v", byPath["staged.go"])
 	}
-	if byPath["edited.go"].Staged || !byPath["edited.go"].Uncommitted || byPath["clean.go"].Uncommitted {
+	failed := byPath["edited.go"].Staged || !byPath["edited.go"].Uncommitted || byPath["clean.go"].Uncommitted
+	if failed {
 		t.Fatalf("edited/clean = %+v %+v", byPath["edited.go"], byPath["clean.go"])
 	}
 	untracked := byPath["new.go"]
 	if untracked.Status != summary.StatusUntracked || !untracked.Uncommitted {
 		t.Fatalf("new.go = %+v", untracked)
 	}
-	if paths := slices.Collect(func(yield func(string) bool) {
-		for _, file := range got {
-			if !yield(file.Path) {
-				return
-			}
-		}
-	}); len(paths) != 4 {
+	paths := pathsOf(got)
+	if len(paths) != 4 {
 		t.Fatalf("merged paths = %v", paths)
 	}
+}
+
+func pathsOf(files []summary.Summary) (paths []string) {
+	for _, file := range files {
+		paths = append(paths, file.Path)
+	}
+	return paths
 }

@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"slices"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
@@ -17,43 +16,31 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/exposure"
 	"github.com/char2cs/crowbar/api/internal/core/gateway"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/logring"
 	"github.com/char2cs/crowbar/api/internal/core/metadata"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
+	"github.com/char2cs/crowbar/api/internal/internal/boot"
+	stepmigrate "github.com/char2cs/crowbar/api/internal/internal/migrate"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
-
-func WithHomeDir(
-	dir string,
-) Option {
-	return func(o *rootOpts) {
-		o.homeDir = dir
-	}
-}
-
-func WithLogRing(
-	ring logring.Ring,
-) Option {
-	return func(o *rootOpts) {
-		o.logs = ring
-	}
-}
 
 func New(
 	ctx context.Context,
 	host string,
 	staticFS fs.FS,
-	options ...Option,
+	options ...option.Option,
 ) (
 	c *Container,
 	err error,
 ) {
-	cfg := rootOpts{clock: newWallClock(), budget: newWallClock()}
+	cfg := option.Config{Clock: system.NewClock(), Budget: system.NewClock()}
 	for _, o := range options {
 		o(&cfg)
 	}
-	h, err := home.ResolveDir(cfg.homeDir)
+	h, err := home.ResolveDir(cfg.HomeDir)
 	if err != nil {
 		return nil, fmt.Errorf("internal: home: %w", err)
 	}
@@ -62,8 +49,8 @@ func New(
 		return nil, fmt.Errorf("internal: metadata: %w", err)
 	}
 	version := meta.Version.Number
-	report := &bootReport{}
-	gate, err := bootgate.New(version, report.report, middleware.CORSHandler)
+	report := &boot.Report{}
+	gate, err := bootgate.New(version, report.Current, middleware.CORSHandler)
 	if err != nil {
 		return nil, fmt.Errorf("internal: gate: %w", err)
 	}
@@ -90,16 +77,16 @@ func New(
 		return nil, errors.Join(fmt.Errorf("internal: device listener: %w", err), c.release())
 	}
 
-	c.session, err = migration.Begin(ctx, h, migrate.Options{Version: version, Log: cfg.migrateLog})
+	c.session, err = migration.Begin(ctx, h, migrate.Options{Version: version, Log: cfg.MigrateLog})
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("internal: migrate: %w", err), c.release())
 	}
-	report.session.Store(c.session)
+	report.Publish(c.session)
 	if err = c.boot(ctx, cfg, staticFS); err != nil {
 		if c.session.Halt() == nil {
 			return nil, errors.Join(err, c.release())
 		}
-		warnHaltedBoot(err)
+		boot.WarnHalted(err)
 	}
 	return c, nil
 }
@@ -117,51 +104,30 @@ func newHTTPServer(
 	return &http.Server{Handler: handler, ReadHeaderTimeout: readHeaderTimeout, IdleTimeout: idleTimeout}
 }
 
-func warnHaltedBoot(
-	err error,
-) {
-	if besidesHalt(err) {
-		slog.Warn("internal: boot halted, and more failed", "err", err)
-	}
-}
-
-func besidesHalt(
-	err error,
-) bool {
-	if joined, ok := err.(interface{ Unwrap() []error }); ok {
-		return slices.ContainsFunc(joined.Unwrap(), besidesHalt)
-	}
-	if next := errors.Unwrap(err); next != nil {
-		return besidesHalt(next)
-	}
-	var halt *migrate.Halt
-	return !errors.As(err, &halt)
-}
-
 func (c *Container) boot(
 	ctx context.Context,
-	cfg rootOpts,
+	cfg option.Config,
 	staticFS fs.FS,
 ) error {
 	if halt := c.session.Halt(); halt != nil {
 		return halt
 	}
-	if err := c.session.RunPreOpen(ctx, observeSteps(cfg.commitHook, migration.PreOpenImpls())); err != nil {
+	if err := c.session.RunPreOpen(ctx, stepmigrate.Observe(cfg.CommitHook, migration.PreOpenImpls())); err != nil {
 		return fmt.Errorf("internal: migrate: %w", err)
 	}
 	crowbarBin, err := paths.SelfExecutable()
 	if err != nil {
 		return fmt.Errorf("internal: executable: %w", err)
 	}
-	s, err := openStack(ctx, env{
-		cfg: cfg, home: c.home, address: c.Address(), version: c.version, exposure: c.exposure, crowbarBin: crowbarBin,
-		clock: cfg.clock, budget: cfg.budget, logger: slog.Default(), perf: perf.New(), gate: c.gate, staticFS: staticFS, migration: c.session,
-	}, buildSteps())
+	s, err := stack.Open(ctx, stack.Env{
+		Config: cfg, Home: c.home, Address: c.Address(), Version: c.version, Exposure: c.exposure, CrowbarBin: crowbarBin,
+		Clock: cfg.Clock, Budget: cfg.Budget, Logger: slog.Default(), Perf: perf.New(), Gate: c.gate, StaticFS: staticFS, Migration: c.session,
+	}, c.buildSteps())
 	if err != nil {
 		return err
 	}
 	c.stack = s
-	if err = c.gate.Open(s.layers.api.Handler()); err != nil {
+	if err = c.gate.Open(c.api.Handler()); err != nil {
 		return fmt.Errorf("internal: open gate: %w", err)
 	}
 	return nil

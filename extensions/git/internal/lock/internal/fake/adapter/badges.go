@@ -3,16 +3,16 @@ package adapter
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 )
 
 const BadgesSurface = "row.badges"
 
 type badges struct {
-	decorations *decoration.Decorations
+	decorations *decoration.Fake
 }
 
-func NewBadges(host *decoration.Decorations) badge.Badges {
+func NewBadges(host *decoration.Fake) badge.Store {
 	return badges{decorations: host}
 }
 

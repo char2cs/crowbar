@@ -8,12 +8,12 @@ import (
 
 type Roster struct {
 	ByBranch map[string]string
-	ByKey    map[string]store.Stored
+	ByKey    map[string]store.Entry
 }
 
 func (r Roster) Add(
 	owner folderowner.Owner,
-	stored store.Stored,
+	stored store.Entry,
 ) {
 	r.ByKey[stored.Spec.Key] = stored
 	if branch := BranchOf(owner, stored.Spec); branch != "" {

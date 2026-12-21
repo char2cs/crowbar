@@ -5,8 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/lineage"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 )
 
 func TestParentAt(t *testing.T) {
