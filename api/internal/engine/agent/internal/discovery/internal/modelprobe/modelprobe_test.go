@@ -50,9 +50,8 @@ func selectNothing(
 func TestNewProber_RoutesEachCallToItsRole(t *testing.T) {
 	exec := &recordingExecutor{}
 	fetcher := &recordingFetcher{}
-	prober := modelprobe.NewProber(exec, modelshape.Paths{
-		Select: func([]any, string) []any { return nil },
-	}, fetcher)
+	paths := modelshape.Paths{Select: selectNothing}
+	prober := modelprobe.NewProber(exec, paths, fetcher)
 	d, err := descriptor.New("").Get(context.Background(), "claude", nil)
 	require.NoError(t, err)
 	d.Model.Manifest.URL = "https://example.test/manifest.json"
