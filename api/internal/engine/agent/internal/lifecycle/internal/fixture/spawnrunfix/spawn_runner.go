@@ -110,7 +110,7 @@ type spawnHarness struct {
 	Terminal  *processfix.FakeTerminal
 	Dirs      *renderfix.FakeDirs
 	Exits     *processfix.FakeExits
-	Conns     *live.RunnerConns
+	Conns     live.RunnerConns
 	Live      *live.RunnerLive
 	Wake      *fakeWake
 	Carried   *fakeCarried

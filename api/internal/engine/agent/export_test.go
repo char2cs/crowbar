@@ -117,7 +117,7 @@ type Stages struct {
 
 type Live struct {
 	Table      *live.RunnerLive
-	Conns      *live.RunnerConns
+	Conns      live.RunnerConns
 	Surfaces   *presence.Surfaces
 	Attached   *binding.Attached[*spawn.AliasDescriptor]
 	Locks      exclusion.Locks

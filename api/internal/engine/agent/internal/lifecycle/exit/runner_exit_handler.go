@@ -32,7 +32,7 @@ type runnerExitHandler struct {
 	live      *live.RunnerLive
 	locks     hookdep.Locker
 	dirs      runner.Dirs
-	conns     *live.RunnerConns
+	conns     live.RunnerConns
 }
 
 func NewRunnerExitHandler(
@@ -40,7 +40,7 @@ func NewRunnerExitHandler(
 	live *live.RunnerLive,
 	locks hookdep.Locker,
 	dirs runner.Dirs,
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 ) RunnerExitHandler {
 	return &runnerExitHandler{reconcile: reconcile, live: live, locks: locks, dirs: dirs, conns: conns}
 }

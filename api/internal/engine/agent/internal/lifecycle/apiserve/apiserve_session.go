@@ -29,12 +29,12 @@ type Session interface {
 }
 
 type session struct {
-	conns  *live.RunnerConns
+	conns  live.RunnerConns
 	losses resume.Losses
 }
 
 func NewSession(
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 	losses resume.Losses,
 ) Session {
 	return &session{conns: conns, losses: losses}

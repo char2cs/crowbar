@@ -155,7 +155,7 @@ func (n *nativeTransport) ForSurface(
 
 type nativeWorld struct {
 	Live       *live.RunnerLive
-	Conns      *live.RunnerConns
+	Conns      live.RunnerConns
 	attached   *binding.Attached[*spawn.AliasDescriptor]
 	surfaces   *presence.Surfaces
 	running    *presence.Running
@@ -207,7 +207,7 @@ func newUnturnedNativeWorld(
 	t.Cleanup(w.background.Stop)
 	w.seedSession(t)
 	w.conn = connfix.NewConn(t)
-	w.conn.Bind(surfacefix.ShippedDescriptor(t, "codex"), template.Values{Cwd: "/w"})
+	w.conn.Agent, w.conn.Template = surfacefix.ShippedDescriptor(t, "codex"), template.Values{Cwd: "/w"}
 	require.NoError(t, w.Live.Add(model.Runner{ID: nativeRunner, ProviderID: "codex", CurrentChatID: nativeThread}))
 	w.Live.MarkStarted(nativeRunner)
 	w.Conns.Set(nativeRunner, w.conn)

@@ -89,7 +89,7 @@ func (w world) bindAPIRunner(
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
 	conn := link.NewConn[protocol.Conn, *spawn.AliasDescriptor](driver, func() {}, func() {})
-	conn.Bind(d, template.Values{Cwd: folderDir, ChatID: threadID, Tmp: t.TempDir()})
+	conn.Agent, conn.Template = d, template.Values{Cwd: folderDir, ChatID: threadID, Tmp: t.TempDir()}
 	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: codex, CurrentChatID: threadID}))
 	stages.Live.Table.MarkStarted("r1")
 	stages.Live.Conns.Set("r1", conn)

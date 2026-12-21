@@ -45,7 +45,7 @@ type Start interface {
 type start struct {
 	cfg     render.SpawnConfig
 	plan    surface.SpawnSelectionPlan
-	conns   *live.RunnerConns
+	conns   live.RunnerConns
 	origins apiproc.ApiserveOrigins
 	bin     port.BinPath
 }
@@ -53,7 +53,7 @@ type start struct {
 func NewStart(
 	cfg render.SpawnConfig,
 	plan surface.SpawnSelectionPlan,
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 	origins apiproc.ApiserveOrigins,
 	bin port.BinPath,
 ) Start {

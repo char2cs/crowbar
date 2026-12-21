@@ -24,7 +24,7 @@ type StopInterrupter interface {
 }
 
 type stopInterrupter struct {
-	conns       *live.RunnerConns
+	conns       live.RunnerConns
 	descriptors spawnport.SpawnDescriptors
 	calls       invoke.CapabilitiesCalls
 	terminal    port.Terminal
@@ -32,7 +32,7 @@ type stopInterrupter struct {
 }
 
 func NewStopInterrupter(
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 	descriptors spawnport.SpawnDescriptors,
 	calls invoke.CapabilitiesCalls,
 	terminal port.Terminal,

@@ -37,7 +37,7 @@ type Attach interface {
 }
 
 type attach struct {
-	conns     *live.RunnerConns
+	conns     live.RunnerConns
 	attached  *binding.Attached[*spawn.AliasDescriptor]
 	surfaces  *presence.Surfaces
 	running   *presence.Running
@@ -51,7 +51,7 @@ type attach struct {
 }
 
 func NewAttach(
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 	attached *binding.Attached[*spawn.AliasDescriptor],
 	surfaces *presence.Surfaces,
 	running *presence.Running,

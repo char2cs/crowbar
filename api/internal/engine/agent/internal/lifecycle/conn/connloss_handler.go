@@ -19,11 +19,11 @@ type ConnlossHandler interface {
 }
 
 type connlossHandler struct {
-	conns *live.RunnerConns
+	conns live.RunnerConns
 }
 
 func NewConnlossHandler(
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 ) ConnlossHandler {
 	return &connlossHandler{conns: conns}
 }

@@ -3,6 +3,8 @@ package connfix
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 
 	"github.com/stretchr/testify/require"
@@ -14,8 +16,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func NewConns() *live.RunnerConns {
-	return link.NewConns[protocol.Conn, *spawn.AliasDescriptor]()
+func NewConns() live.RunnerConns {
+	return registry.NewConns[*live.RunnerConn]()
 }
 
 func NewConn(

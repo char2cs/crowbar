@@ -104,7 +104,7 @@ func (t *transport) apply(
 		return nil, err
 	}
 	t.injectResumeContext(ctx, conn, runnerID, tctx, resumeContext)
-	conn.Bind(d, tctx)
+	conn.Agent, conn.Template = d, tctx
 	t.pump.Run(connCtx, runnerID, d.ID, conn)
 	return t.attachArgv(d, tctx), nil
 }

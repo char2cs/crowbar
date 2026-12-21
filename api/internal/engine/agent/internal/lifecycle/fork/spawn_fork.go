@@ -31,7 +31,7 @@ type SpawnFork interface {
 
 type spawnFork struct {
 	terminal port.Terminal
-	conns    *live.RunnerConns
+	conns    live.RunnerConns
 	live     *live.RunnerLive
 	exits    live.RunnerExits
 	abandon  abandon.SpawnAbandon
@@ -43,7 +43,7 @@ type spawnFork struct {
 
 func NewSpawnFork(
 	terminal port.Terminal,
-	conns *live.RunnerConns,
+	conns live.RunnerConns,
 	live *live.RunnerLive,
 	exits live.RunnerExits,
 	abandon abandon.SpawnAbandon,

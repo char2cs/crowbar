@@ -1,67 +1,60 @@
-package link
+package registry
 
 import (
 	"log/slog"
 	"sync"
 )
 
-type Conns[D Driver, A any] struct {
+type tracking[C Conn] struct {
 	byRunner sync.Map
 }
 
-func NewConns[D Driver, A any]() *Conns[D, A] {
-	return &Conns[D, A]{}
-}
-
-func (r *Conns[D, A]) Set(
+func (r *tracking[C]) Set(
 	runnerID string,
-	conn *Conn[D, A],
+	conn C,
 ) {
 	r.byRunner.Store(runnerID, conn)
 }
 
-func (r *Conns[D, A]) Get(
+func (r *tracking[C]) Get(
 	runnerID string,
 ) (
-	conn *Conn[D, A],
+	conn C,
 	ok bool,
 ) {
 	stored, found := r.byRunner.Load(runnerID)
 	if !found {
-		return nil, false
+		return conn, false
 	}
-	conn, ok = stored.(*Conn[D, A])
+	conn, ok = stored.(C)
 	return conn, ok
 }
 
-func (r *Conns[D, A]) Drop(
+func (r *tracking[C]) Drop(
 	runnerID string,
 ) {
 	stored, found := r.byRunner.LoadAndDelete(runnerID)
 	if !found {
 		return
 	}
-	conn, ok := stored.(*Conn[D, A])
+	conn, ok := stored.(C)
 	if !ok {
 		return
 	}
-	conn.cancel()
-	if err := conn.Driver.Close(); err != nil {
+	if err := conn.Retire(); err != nil {
 		slog.Warn("thread: close the api connection", "runner_id", runnerID, "err", err)
 	}
-	conn.kill()
-	close(conn.gone)
 }
 
-func (r *Conns[D, A]) CloseAll() {
+func (r *tracking[C]) CloseAll() {
 	r.byRunner.Range(r.detachAndDrop)
 }
 
-func (r *Conns[D, A]) detachAndDrop(
+func (r *tracking[C]) detachAndDrop(
 	id any,
 	stored any,
 ) bool {
-	if conn, ok := stored.(*Conn[D, A]); ok {
+	if conn, ok := stored.(C); ok {
 		conn.Detach()
 	}
 	if runnerID, ok := id.(string); ok {
