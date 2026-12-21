@@ -4,7 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -15,10 +16,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/carrier"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const (
@@ -36,7 +36,7 @@ type calls struct {
 	displaced int
 }
 
-func (c *calls) carrier() *carrier.Carrier {
+func (c *calls) carrier() carrier.Carrier {
 	return carrier.NewCarrier(carrier.Deps{
 		BeginLaunch: func(string) func() { return func() {} },
 		ByRunner: func(runnerID string) (
@@ -147,4 +147,27 @@ func TestCarrierCommit_AReplacementOverAPIIsDelivered(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEmpty(t, got.RunnerID)
 	assert.Empty(t, got.TerminalSessionID)
+}
+
+func TestCarrierLaunch_ASpawnFailureIsClassifiedBeforeItSettlesThePrompt(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+		want error
+	}{
+		{"the provider refuses the session", submission.ErrSpawnRefused, submission.ErrSessionLost},
+		{"the command is missing", port.ErrTerminalCommandNotFound, port.ErrTerminalCommandNotFound},
+		{"an unknown failure", assert.AnError, submission.ErrOutcomeUnknown},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &calls{spawnErr: tc.err}
+
+			_, err := launch(t, c)
+
+			require.ErrorIs(t, err, tc.want)
+			require.Len(t, c.failed, 1)
+			assert.ErrorIs(t, c.failed[0], tc.want)
+		})
+	}
 }

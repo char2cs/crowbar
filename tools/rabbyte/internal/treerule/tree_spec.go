@@ -115,6 +115,8 @@ func engineDirs() []string {
 		"internal/engine/agent/internal/prompt/staged",
 		"internal/engine/agent/internal/prompt/switcher",
 		"internal/engine/agent/internal/prompt/target",
+		"internal/engine/agent/internal/prompt/termanswer",
+		"internal/engine/agent/internal/prompt/termcommand",
 		"internal/engine/agent/internal/prompt/termwait",
 		"internal/engine/agent/internal/prompt/termwait/internal/frame",
 		"internal/engine/agent/internal/prompt/termwait/source",

@@ -146,7 +146,7 @@ func newReviver(
 	deps Deps,
 	pending guard.Guard,
 	resolver delivery.Resolver,
-	carrying *carrier.Carrier,
+	carrying carrier.Carrier,
 ) reviver.Reviver {
 	return reviver.New(reviver.Deps{
 		RequireEnabled: deps.Providers.RequireEnabled,

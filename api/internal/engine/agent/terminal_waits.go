@@ -6,7 +6,7 @@ import (
 )
 
 type terminalWaits struct {
-	termwait *modeltermwait.Watcher
+	termwait modeltermwait.Watcher
 }
 
 func (t terminalWaits) TerminalWait(

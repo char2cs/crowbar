@@ -1,23 +1,130 @@
 package termwait
 
 import (
+	"cmp"
 	"context"
+	"log/slog"
+	"maps"
+	"sync"
+	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait/internal/frame"
 )
 
-func (w *Watcher) Sweep(
+const defaultInterval = 2 * time.Second
+
+type watching struct {
+	deps  Deps
+	mu    sync.RWMutex
+	state map[string]frame.State
+	wake  chan struct{}
+}
+
+func (w *watching) Wait(
+	threadID string,
+) terminal.Wait {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	return w.state[threadID].Published
+}
+
+func (w *watching) interval() time.Duration {
+	return cmp.Or(w.deps.Interval, defaultInterval)
+}
+
+func (w *watching) snapshot() map[string]frame.State {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	return maps.Clone(w.state)
+}
+
+func (w *watching) replace(
+	next map[string]frame.State,
+) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.state = next
+}
+
+func (w *watching) Run(
+	ctx context.Context,
+) {
+	go func() {
+		defer recoverWatch(ctx)
+		w.loop(ctx)
+	}()
+}
+
+func recoverWatch(
+	ctx context.Context,
+) {
+	if recovered := recover(); recovered != nil {
+		slog.ErrorContext(ctx, "agent: termwait: recovered panic", "panic", recovered)
+	}
+}
+
+func (w *watching) Wake() {
+	select {
+	case w.wake <- struct{}{}:
+	default:
+	}
+}
+
+func (w *watching) loop(
+	ctx context.Context,
+) {
+	ticker := time.NewTicker(w.interval())
+	defer ticker.Stop()
+	for w.cycle(ctx, ticker) {
+	}
+}
+
+func (w *watching) cycle(
+	ctx context.Context,
+	ticker *time.Ticker,
+) bool {
+	if w.sweep(ctx) {
+		return awaitTick(ctx, ticker)
+	}
+	return w.awaitWake(ctx, ticker)
+}
+
+func awaitTick(
+	ctx context.Context,
+	ticker *time.Ticker,
+) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-ticker.C:
+		return true
+	}
+}
+
+func (w *watching) awaitWake(
+	ctx context.Context,
+	ticker *time.Ticker,
+) bool {
+	ticker.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-w.wake:
+		ticker.Reset(w.interval())
+		return true
+	}
+}
+
+func (w *watching) Sweep(
 	ctx context.Context,
 ) {
 	w.sweep(ctx)
 }
 
-func (w *Watcher) sweep(
+func (w *watching) sweep(
 	ctx context.Context,
 ) bool {
 	runners := w.deps.Runners.Started()
@@ -31,7 +138,7 @@ func (w *Watcher) sweep(
 	return len(runners) > 0
 }
 
-func (w *Watcher) fold(
+func (w *watching) fold(
 	ctx context.Context,
 	runners []model.Runner,
 ) (
@@ -76,7 +183,7 @@ func departed(
 	return changes
 }
 
-func (w *Watcher) evaluate(
+func (w *watching) evaluate(
 	ctx context.Context,
 	runner model.Runner,
 	prev frame.Cache,
@@ -112,7 +219,7 @@ func (w *Watcher) evaluate(
 	return screen.Matched, screen, ends
 }
 
-func (w *Watcher) readScreen(
+func (w *watching) readScreen(
 	ctx context.Context,
 	runner model.Runner,
 	prev frame.Cache,
@@ -140,7 +247,7 @@ func (w *Watcher) readScreen(
 	return screen
 }
 
-func (w *Watcher) match(
+func (w *watching) match(
 	ctx context.Context,
 	runner model.Runner,
 	screen *frame.Cache,

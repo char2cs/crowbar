@@ -5,7 +5,7 @@ import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/ter
 func newTermwait(
 	ports Ports,
 	root *stages,
-) *termwait.Watcher {
+) termwait.Watcher {
 	return termwait.NewWatcher(termwait.Deps{
 		Runners:   root.live.table,
 		Ledger:    ports.Ledger,

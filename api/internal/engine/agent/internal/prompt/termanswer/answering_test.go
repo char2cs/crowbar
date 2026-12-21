@@ -1,4 +1,4 @@
-package termwait_test
+package termanswer_test
 
 import (
 	"context"
@@ -6,12 +6,18 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+)
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
+const (
+	threadID = "t1"
+	session  = "pty-9"
+	yesKeys  = "1\r"
 )
 
 var errTyping = errors.New("pty closed")
@@ -31,6 +37,16 @@ func (f *fakeTerminal) Write(
 	return f.err
 }
 
+type fakeWaits struct {
+	wait terminal.Wait
+}
+
+func (f fakeWaits) Wait(
+	string,
+) terminal.Wait {
+	return f.wait
+}
+
 type typedCase struct {
 	name      string
 	answerID  string
@@ -44,19 +60,23 @@ type typedCase struct {
 func (tc typedCase) check(
 	t *testing.T,
 ) {
-	w := newTermWorld(t)
-	w.showTrust()
-	w.sweep()
-	live := map[string]model.Runner{threadID: w.runner(termSession)}
+	waiting := terminal.Wait{Waiting: true, Kind: terminal.WaitTrust, Answers: []terminal.Answer{
+		{ID: "yes", Label: "Yes", Keys: yesKeys},
+		{ID: "no", Label: "No", Keys: "2\r"},
+	}}
+	if tc.cleared {
+		waiting = terminal.Wait{}
+	}
 	term := &fakeTerminal{}
-	answers := termwait.NewAnswerer(w.wait, func(id string) (
+	if tc.failing {
+		term.err = errTyping
+	}
+	answers := termanswer.NewAnswerer(fakeWaits{wait: waiting}, func(string) (
 		model.Runner,
 		bool,
 	) {
-		runner, ok := live[id]
-		return runner, ok
+		return model.Runner{ID: "r1", TerminalSession: session}, !tc.stopped
 	}, term)
-	tc.arrange(w, live, term)
 
 	err := answers.Answer(t.Context(), threadID, tc.answerID)
 
@@ -64,29 +84,12 @@ func (tc typedCase) check(
 	assert.Equal(t, tc.wantTyped, term.writes)
 }
 
-func (tc typedCase) arrange(
-	w *termWorld,
-	live map[string]model.Runner,
-	term *fakeTerminal,
-) {
-	if tc.cleared {
-		w.showIdle()
-		w.sweep()
-	}
-	if tc.stopped {
-		delete(live, threadID)
-	}
-	if tc.failing {
-		term.err = errTyping
-	}
-}
-
-func TestTermwaitAnswerTypesTheKeysOfTheChosenAnswer(t *testing.T) {
+func TestAnswerTypesTheKeysOfTheChosenAnswer(t *testing.T) {
 	cases := []typedCase{
 		{name: "a known answer", answerID: "yes", wantTyped: []string{yesKeys}},
-		{name: "an answer the prompt does not have", answerID: "maybe", wantErr: termwait.ErrNoSuchAnswer},
-		{name: "a prompt that cleared", answerID: "yes", cleared: true, wantErr: termwait.ErrNoPromptWaiting},
-		{name: "a provider that stopped", answerID: "yes", stopped: true, wantErr: termwait.ErrProviderGone},
+		{name: "an answer the prompt does not have", answerID: "maybe", wantErr: termanswer.ErrNoSuchAnswer},
+		{name: "a prompt that cleared", answerID: "yes", cleared: true, wantErr: termanswer.ErrNoPromptWaiting},
+		{name: "a provider that stopped", answerID: "yes", stopped: true, wantErr: termanswer.ErrProviderGone},
 		{name: "a terminal that fails", answerID: "yes", failing: true, wantErr: errTyping, wantTyped: []string{yesKeys}},
 	}
 	for _, tc := range cases {

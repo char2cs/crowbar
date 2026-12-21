@@ -43,7 +43,7 @@ type displacement struct {
 	pendingTo ledger.State
 }
 
-func (d *displacement) displacer() *carrier.Displacer {
+func (d *displacement) displacer() carrier.Displacer {
 	return carrier.NewDisplacer(carrier.DisplacerDeps{
 		Ledger: pendingLedger{state: d.pendingTo},
 		ByThread: func(string) (

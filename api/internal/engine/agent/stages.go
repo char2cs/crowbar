@@ -34,7 +34,7 @@ type stages struct {
 	capabilities capabilityStages
 	feeds        feedStages
 	ingest       ingestStages
-	termwait     *modeltermwait.Watcher
+	termwait     modeltermwait.Watcher
 	runner       runnerStages
 	stop         stopStages
 	sessions     sessionStages

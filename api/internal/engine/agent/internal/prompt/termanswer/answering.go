@@ -1,31 +1,30 @@
-package termwait
+package termanswer
 
 import (
 	"context"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 	modelterminal "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Answerer struct {
-	waits    *Watcher
+type answering struct {
+	waits    Waits
 	byThread func(threadID string) (runner model.Runner, ok bool)
 	terminal port.Terminal
 }
 
 func NewAnswerer(
-	waits *Watcher,
+	waits Waits,
 	byThread func(threadID string) (runner model.Runner, ok bool),
 	terminal port.Terminal,
-) *Answerer {
-	return &Answerer{waits: waits, byThread: byThread, terminal: terminal}
+) Answerer {
+	return &answering{waits: waits, byThread: byThread, terminal: terminal}
 }
 
-func (a *Answerer) Answer(
+func (a *answering) Answer(
 	ctx context.Context,
 	threadID string,
 	answerID string,
@@ -62,3 +61,9 @@ func answerKeys(
 	}
 	return "", false
 }
+
+var (
+	ErrNoPromptWaiting = fmt.Errorf("%w", problem.New(problem.Conflict, "the provider is no longer waiting on a prompt"))
+	ErrNoSuchAnswer    = fmt.Errorf("%w", problem.New(problem.InvalidArgument, "this prompt has no such answer"))
+	ErrProviderGone    = fmt.Errorf("%w", problem.New(problem.Conflict, "the provider is no longer running"))
+)

@@ -3,6 +3,9 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termcommand"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
 	modelstore "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
@@ -90,7 +93,7 @@ type Stages struct {
 	Windowing      conversation.Windowing
 	Handoff        handoff.Handoff
 	Hook           deadletter.IngestHook
-	Termwait       *termwait.Watcher
+	Termwait       termwait.Watcher
 	Exits          exit.RunnerExitHandler
 	Stop           halt.StopThread
 	Kill           interrupt.KillThread
@@ -108,8 +111,8 @@ type Stages struct {
 	Prompt         *prompt.Prompt
 	Revive         *revive.Launcher[modeldelivery.Plan[*mapping.AliasDescriptor]]
 	Answer         *answer.Responder
-	WaitAnswer     *termwait.Answerer
-	WaitCommands   *termwait.Commands
+	WaitAnswer     termanswer.Answerer
+	WaitCommands   termcommand.Commands
 	Snapshot       store.Threads
 	Records        modelstore.Store
 }

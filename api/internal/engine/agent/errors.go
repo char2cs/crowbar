@@ -3,9 +3,10 @@ package agent
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
@@ -22,9 +23,9 @@ var (
 	ErrRequestIDInUse    = submission.ErrRequestIDConflict
 	ErrNotWaiting        = answer.ErrNotWaiting
 	ErrNotPending        = answer.ErrNotPending
-	ErrNoPromptWaiting   = termwait.ErrNoPromptWaiting
-	ErrNoSuchAnswer      = termwait.ErrNoSuchAnswer
-	ErrProviderGone      = termwait.ErrProviderGone
+	ErrNoPromptWaiting   = termanswer.ErrNoPromptWaiting
+	ErrNoSuchAnswer      = termanswer.ErrNoSuchAnswer
+	ErrProviderGone      = termanswer.ErrProviderGone
 	ErrSessionNotLive    = submission.ErrSessionUnavailable
 	ErrSubmitUnsupported = submission.ErrUnsupported
 )

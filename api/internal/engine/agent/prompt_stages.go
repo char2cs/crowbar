@@ -7,14 +7,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	promptanswer "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/target"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termcommand"
 )
 
 type promptStages struct {
 	prompt           *prompt.Prompt
 	answer           *promptanswer.Responder
-	termwaitAnswer   *termwait.Answerer
-	termwaitCommands *termwait.Commands
+	termwaitAnswer   termanswer.Answerer
+	termwaitCommands termcommand.Commands
 	revive           *revive.Launcher[modeldelivery.Plan[*mapping.AliasDescriptor]]
 }
 
@@ -33,8 +34,8 @@ func newPromptStages(
 			Ledger:   ports.Ledger,
 			Agents:   root.agents,
 		}),
-		termwaitAnswer:   termwait.NewAnswerer(root.termwait, live.table.ByThread, ports.Terminal),
-		termwaitCommands: termwait.NewCommands(live.table.ByThread, root.agents, ports.Ledger),
+		termwaitAnswer:   termanswer.NewAnswerer(root.termwait, live.table.ByThread, ports.Terminal),
+		termwaitCommands: termcommand.NewCommands(live.table.ByThread, root.agents, ports.Ledger),
 		revive: revive.NewLauncher(
 			live.table, live.phases, root.capabilities.provider, reviveCarrier{prompt: sending},
 		),
