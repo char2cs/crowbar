@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
@@ -161,14 +160,10 @@ func TestWritesCreate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c := newContract()
-			playAll(t, c.KeyedWrites(idempotency.Key(tt.key)), tt.runs)
+			ledger := newMemoryLedger()
+			playAll(t, keyed.New(ledger, idempotency.Key(tt.key)), tt.runs)
 
-			playAll(t, c.KeyedWrites(idempotency.Key(tt.key)), tt.again)
+			playAll(t, keyed.New(ledger, idempotency.Key(tt.key)), tt.again)
 		})
 	}
-}
-
-func newContract() *contract.Contract {
-	return contract.New(fixedClock{now: epoch()}, newMemoryLedger())
 }
