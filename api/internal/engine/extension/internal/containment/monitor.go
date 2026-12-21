@@ -14,7 +14,7 @@ import (
 type monitor struct {
 	now       func() time.Time
 	mu        sync.Mutex
-	records   map[extension.ID]*crash.Record
+	records   map[extension.ID]crash.Record
 	latencies map[extension.ID]*latencyRing
 }
 
@@ -45,7 +45,7 @@ func (c *monitor) Restart(
 ) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.recordLocked(id).Restart(c.now())
+	c.recordLocked(id).Failing.Restart(c.now())
 }
 
 func (c *monitor) Status(
@@ -54,7 +54,7 @@ func (c *monitor) Status(
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	rec := c.recordLocked(id)
-	return rec.Status(c.now())
+	return rec.Reading.Status(c.now())
 }
 
 func (c *monitor) run(
@@ -79,10 +79,10 @@ func (c *monitor) run(
 
 func (c *monitor) recordLocked(
 	id extension.ID,
-) *crash.Record {
+) crash.Record {
 	rec, found := c.records[id]
 	if !found {
-		rec = &crash.Record{}
+		rec = crash.NewRecord()
 		c.records[id] = rec
 	}
 	return rec
@@ -94,14 +94,14 @@ func (c *monitor) admit(
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	rec := c.recordLocked(id)
-	state := rec.State(c.now())
+	state := rec.Reading.State(c.now())
 	if state == crash.StateCrashed {
 		return fault.Unavailable{Reason: string(id) + " crashed"}
 	}
 	if state == crash.StateBackoff {
 		return fault.Unavailable{Reason: string(id) + " is restarting"}
 	}
-	rec.Called()
+	rec.Counting.Called()
 	return nil
 }
 
@@ -120,15 +120,15 @@ func (c *monitor) settle(
 	defer c.mu.Unlock()
 	rec := c.recordLocked(id)
 	if limit := limitHit(result.err); limit != crash.LimitNone {
-		rec.Limited(limit)
+		rec.Counting.Limited(limit)
 	}
 	if isTimeout(result.err) {
-		rec.TimedOut()
+		rec.Counting.TimedOut()
 	}
 	if !isCrash(result.err, call) {
 		return nil, result.err
 	}
-	rec.Crash(c.now())
+	rec.Failing.Crash(c.now())
 	return nil, fault.Failed{Reason: result.err.Error()}
 }
 
@@ -139,7 +139,7 @@ func New(
 ) {
 	opened := &monitor{
 		now:       now,
-		records:   map[extension.ID]*crash.Record{},
+		records:   map[extension.ID]crash.Record{},
 		latencies: map[extension.ID]*latencyRing{},
 	}
 	return Containment{Runner: opened, Status: opened}

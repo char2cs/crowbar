@@ -18,7 +18,7 @@ func TestIncomingWatchSignalsAQueuedFile(t *testing.T) {
 	home := t.TempDir()
 	ctx, cancel := context.WithTimeout(t.Context(), changeDeadline)
 	defer cancel()
-	changes, err := incoming.New(home, quiet()).Watch(ctx)
+	changes, err := incoming.New(home, quiet()).Watching.Watch(ctx)
 	require.NoError(t, err)
 
 	queued(t, home, "a.crowbar-ext")
@@ -32,7 +32,7 @@ func TestIncomingWatchSignalsAQueuedFile(t *testing.T) {
 
 func TestIncomingWatchClosesWhenTheContextEnds(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
-	changes, err := incoming.New(t.TempDir(), quiet()).Watch(ctx)
+	changes, err := incoming.New(t.TempDir(), quiet()).Watching.Watch(ctx)
 	require.NoError(t, err)
 
 	cancel()
@@ -71,7 +71,7 @@ func TestIncomingWatchFailsWhereTheDirectoryCannotExist(t *testing.T) {
 	home := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(home, []byte("x"), 0o600))
 
-	_, err := incoming.New(home, quiet()).Watch(t.Context())
+	_, err := incoming.New(home, quiet()).Watching.Watch(t.Context())
 
 	require.Error(t, err)
 }
