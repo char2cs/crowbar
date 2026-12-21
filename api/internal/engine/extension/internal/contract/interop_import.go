@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witinterop "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/interop"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -35,7 +35,7 @@ func (i *InteropImport) Call(
 ) {
 	caller, found := Bound(ctx)
 	if !found {
-		return failed[string](model.Failed{Reason: noCallContext}), nil
+		return failed[string](fault.Failed{Reason: noCallContext}), nil
 	}
 	request := InteropRequest{
 		Consumer: i.owner,

@@ -2,14 +2,14 @@ package view
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 )
 
 type statuses struct {
 	status func(
 		id extension.ID,
 	) (
-		model.Status,
+		health.Status,
 		error,
 	)
 }
@@ -18,7 +18,7 @@ func NewStatuses(
 	status func(
 		id extension.ID,
 	) (
-		model.Status,
+		health.Status,
 		error,
 	),
 ) interface {

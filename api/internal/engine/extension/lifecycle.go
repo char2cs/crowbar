@@ -17,7 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -168,7 +168,7 @@ func (e *extension) staged(
 		return unpacked, err
 	}
 	if held == nil || held.Staged == nil {
-		return unpacked, model.NotFound{What: fmt.Sprintf(noStagedFmt, id)}
+		return unpacked, fault.NotFound{What: fmt.Sprintf(noStagedFmt, id)}
 	}
 	return unpack.Result{ID: id, Version: held.Staged.Version.String(), Digest: held.Staged.Digest}, nil
 }

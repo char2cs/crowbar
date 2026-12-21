@@ -5,7 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const divergedReason = "replay diverged"
@@ -24,7 +24,7 @@ func (s *Store) Replay(
 		return nil, false, err
 	}
 	if record.Digest != digest(args) {
-		return nil, false, model.Invalid{Reason: divergedReason}
+		return nil, false, fault.Invalid{Reason: divergedReason}
 	}
 	return record.Result, true, nil
 }

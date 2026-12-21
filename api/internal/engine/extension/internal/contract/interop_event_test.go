@@ -10,12 +10,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 func TestInteropAdmits(t *testing.T) {
 	broken := errors.New("store down")
-	needs := model.Denied{Denial: model.NeedsApproval{Grant: "use:" + forge}}
+	needs := verdict.Denied{Denial: verdict.NeedsApproval{Grant: "use:" + forge}}
 	tests := []struct {
 		name       string
 		directory  fakeDirectory

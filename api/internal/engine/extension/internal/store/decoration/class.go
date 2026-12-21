@@ -1,7 +1,7 @@
 package decoration
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 )
 
 type Class int
@@ -15,7 +15,7 @@ func (c Class) room(
 	used int,
 ) int {
 	if c == ClassFile {
-		return model.MaxDecorationsPerFileKind - used
+		return quota.MaxDecorationsPerFileKind - used
 	}
-	return model.MaxDecorationsPerKind - used
+	return quota.MaxDecorationsPerKind - used
 }

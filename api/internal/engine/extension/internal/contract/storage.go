@@ -5,7 +5,9 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -32,7 +34,7 @@ func checkStorageKey(
 	key string,
 ) error {
 	if key == "" {
-		return model.Invalid{Reason: emptyStorageKey}
+		return fault.Invalid{Reason: emptyStorageKey}
 	}
 	return nil
 }
@@ -48,8 +50,8 @@ func (s *Storage) admit(
 	if err != nil {
 		return fmt.Errorf(storageFullShape, "usage", err)
 	}
-	if used+uint64(growth) > uint64(model.MaxStorageBytes) {
-		return fmt.Errorf(storageFullShape, s.owner, model.ErrFull)
+	if used+uint64(growth) > uint64(quota.MaxStorageBytes) {
+		return fmt.Errorf(storageFullShape, s.owner, ceiling.ErrFull)
 	}
 	return nil
 }

@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 const rateWindow = time.Second
@@ -24,7 +24,7 @@ func (r *eventsRate) allow(
 		r.started = now
 		r.count = 0
 	}
-	if r.count >= model.EmitsPerSecond {
+	if r.count >= ceiling.EmitsPerSecond {
 		return false
 	}
 	r.count++

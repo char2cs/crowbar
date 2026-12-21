@@ -7,12 +7,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 )
 
 func TestSetRejectsInvalid(t *testing.T) {
-	oversize := `{"text":"` + strings.Repeat("x", model.MaxDecorationBytes) + `"}`
+	oversize := `{"text":"` + strings.Repeat("x", quota.MaxDecorationBytes) + `"}`
 	tests := []struct {
 		name  string
 		key   decoration.Key
@@ -32,7 +33,7 @@ func TestSetRejectsInvalid(t *testing.T) {
 
 			err := store.Set(context.Background(), tt.key, tt.items)
 
-			require.ErrorIs(t, err, model.ErrInvalid)
+			require.ErrorIs(t, err, fault.ErrInvalid)
 			require.Empty(t, backing.entries)
 			require.Empty(t, backing.signals)
 		})

@@ -19,7 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -742,7 +742,7 @@ func TestShutdown(t *testing.T) {
 	require.NoError(t, r.ext.Shutdown(t.Context()))
 
 	_, err := r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
-	require.ErrorIs(t, err, model.ErrUnavailable)
+	require.ErrorIs(t, err, fault.ErrUnavailable)
 }
 
 func TestShutdown_WritesTheCleanMarkBeforeTheDrainStarts(t *testing.T) {
@@ -762,7 +762,7 @@ func TestShutdown_WritesTheCleanMarkBeforeTheDrainStarts(t *testing.T) {
 	r.clock.awaitArmed(t, limits.Grace)
 	r.clock.advance(limits.Grace)
 	_, err = proc.Wait(t.Context())
-	require.ErrorIs(t, err, model.ErrCancelled)
+	require.ErrorIs(t, err, fault.ErrCancelled)
 	require.NoError(t, <-stopped)
 }
 

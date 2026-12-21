@@ -10,6 +10,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 const notMovable = "only the call's own thread or one this extension created"
@@ -44,7 +46,7 @@ func (t *Threads) move(
 		return fmt.Errorf(threadsFailure, "get", err)
 	}
 	if !t.movable(ctx, call, id) {
-		return model.Denied{Denial: model.Refused{Reason: notMovable}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: notMovable}}
 	}
 	if err = t.requireTarget(ctx, info.SpaceID, key, prepare); err != nil {
 		return err
@@ -65,7 +67,7 @@ func (t *Threads) requireTarget(
 		return t.requireOwned(ctx, space, key)
 	}
 	if space == "" {
-		return model.Invalid{Reason: needsSpace}
+		return fault.Invalid{Reason: needsSpace}
 	}
 	return nil
 }

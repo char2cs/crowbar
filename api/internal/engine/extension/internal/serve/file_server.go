@@ -12,7 +12,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version"
 )
@@ -43,7 +43,7 @@ func (s *fileServer) Open(
 	error,
 ) {
 	if !layout.Relative(rel) {
-		return nil, model.Invalid{Reason: fmt.Sprintf(reasonUIPath, rel)}
+		return nil, fault.Invalid{Reason: fmt.Sprintf(reasonUIPath, rel)}
 	}
 	version, err := s.versions.Catalog.Current(id)
 	if err != nil {
@@ -108,7 +108,7 @@ func notFound(
 	if cause != nil && !errors.Is(cause, os.ErrNotExist) {
 		return cause
 	}
-	return model.NotFound{What: fmt.Sprintf(whatUIFile, rel)}
+	return fault.NotFound{What: fmt.Sprintf(whatUIFile, rel)}
 }
 
 func (s *fileServer) Author(
@@ -118,7 +118,7 @@ func (s *fileServer) Author(
 	err error,
 ) {
 	version, err := s.versions.Catalog.Current(id)
-	if errors.Is(err, model.ErrNotFound) {
+	if errors.Is(err, fault.ErrNotFound) {
 		return "", nil
 	}
 	if err != nil {
@@ -130,7 +130,7 @@ func (s *fileServer) Author(
 	}
 	var parsed manifestAuthor
 	if err = yaml.Unmarshal(data, &parsed); err != nil {
-		return "", model.Invalid{Reason: err.Error()}
+		return "", fault.Invalid{Reason: err.Error()}
 	}
 	return parsed.Author, nil
 }

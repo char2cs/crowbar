@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -22,7 +22,7 @@ func TestSpacesGet(t *testing.T) {
 	}{
 		{name: "known space", id: spaceID, want: wittypes.SpaceInfo{Id: spaceID, Name: "Work", Root: spaceRoot}},
 		{name: "unknown space", id: "other", failed: wittypes.ErrorNotFound{Value: "not found: space other"}},
-		{name: "reader failure", id: spaceID, spaceE: model.Failed{Reason: "disk"}, failed: wittypes.ErrorFailed{Value: "failed: disk"}},
+		{name: "reader failure", id: spaceID, spaceE: fault.Failed{Reason: "disk"}, failed: wittypes.ErrorFailed{Value: "failed: disk"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -53,7 +53,7 @@ func TestSpacesList(t *testing.T) {
 			spaces: []space.Space{{ID: "a", Name: "A", Root: "/a"}, {ID: "b", Name: "B", Root: "/b"}},
 			want:   []wittypes.SpaceInfo{{Id: "a", Name: "A", Root: "/a"}, {Id: "b", Name: "B", Root: "/b"}},
 		},
-		{name: "reader failure", spaceE: model.Failed{Reason: "disk"}, wantErr: true},
+		{name: "reader failure", spaceE: fault.Failed{Reason: "disk"}, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

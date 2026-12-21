@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const failedDir = "failed"
@@ -119,5 +119,5 @@ func (i *Incoming) require(
 	if filepath.Dir(filepath.Clean(path)) == i.dir {
 		return nil
 	}
-	return model.Invalid{Reason: fmt.Sprintf(reasonNotIncoming, path)}
+	return fault.Invalid{Reason: fmt.Sprintf(reasonNotIncoming, path)}
 }

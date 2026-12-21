@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
@@ -55,7 +55,7 @@ func TestRecord_EnableRefusedWhenNeedsNewer(t *testing.T) {
 
 	err := got.Enable()
 
-	require.ErrorIs(t, err, model.ErrInvalid)
+	require.ErrorIs(t, err, fault.ErrInvalid)
 	assert.Equal(t, record.DesiredDisabled, got.Desired)
 }
 
@@ -128,7 +128,7 @@ func TestRecord_StageAndUpgradeRefuseWhatIsNotAnUpdate(t *testing.T) {
 		offered record.Candidate
 		wantErr error
 	}{
-		{"same release", candidate("1.0.0", "a"), model.ErrInvalid},
+		{"same release", candidate("1.0.0", "a"), fault.ErrInvalid},
 		{"downgrade", candidate("0.9.0", "a"), record.ErrDowngrade},
 		{"digest mismatch", candidate("1.0.0", "z"), record.ErrDigestMismatch},
 	}
@@ -165,12 +165,12 @@ func TestRecord_AcceptAppliesTheStagedUpdate(t *testing.T) {
 	assert.Equal(t, record.Version("1.1.0"), got.Current.Version)
 	assert.Nil(t, got.Staged)
 	assert.Equal(t, record.StateOff, got.State)
-	require.ErrorIs(t, got.Accept(), model.ErrInvalid)
+	require.ErrorIs(t, got.Accept(), fault.ErrInvalid)
 }
 
 func TestRecord_RollbackAndMigrated(t *testing.T) {
 	got := record.New(candidate("1.0.0", "a"))
-	require.ErrorIs(t, got.Rollback(), model.ErrInvalid)
+	require.ErrorIs(t, got.Rollback(), fault.ErrInvalid)
 
 	require.NoError(t, got.Upgrade(candidate("1.1.0", "b")))
 	require.NoError(t, got.Rollback())
@@ -181,7 +181,7 @@ func TestRecord_RollbackAndMigrated(t *testing.T) {
 	got.Migrated(3)
 	assert.Nil(t, got.Previous)
 	assert.Equal(t, 3, got.StorageVersion)
-	require.ErrorIs(t, got.Rollback(), model.ErrInvalid)
+	require.ErrorIs(t, got.Rollback(), fault.ErrInvalid)
 }
 
 func TestRecord_BeginUninstall(t *testing.T) {

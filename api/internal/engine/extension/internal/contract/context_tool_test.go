@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 func TestToolContext(t *testing.T) {
@@ -23,7 +23,7 @@ func TestToolContext(t *testing.T) {
 
 			require.NoError(t, err)
 			require.Equal(t, mustOrigin(t, origin.KindAgent, tt.provider), built.Origin)
-			require.Equal(t, epoch().Add(model.CallWallClock), built.Deadline)
+			require.Equal(t, epoch().Add(ceiling.CallWallClock), built.Deadline)
 		})
 	}
 }

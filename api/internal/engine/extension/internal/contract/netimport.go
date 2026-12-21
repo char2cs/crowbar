@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witnet "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/net"
@@ -65,10 +65,10 @@ func (n *Netimport) fetch(
 ) {
 	target, err := url.Parse(req.Url)
 	if err != nil {
-		return fetch.Response{}, model.Invalid{Reason: malformedURL}
+		return fetch.Response{}, fault.Invalid{Reason: malformedURL}
 	}
 	if target.Hostname() == "" {
-		return fetch.Response{}, model.Invalid{Reason: missingHost}
+		return fetch.Response{}, fault.Invalid{Reason: missingHost}
 	}
 	if _, err = n.gate.Require(ctx, registry.NetCapability(target.Hostname())); err != nil {
 		return fetch.Response{}, err

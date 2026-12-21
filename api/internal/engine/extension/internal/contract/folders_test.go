@@ -18,6 +18,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -64,7 +66,7 @@ type world struct {
 	iconErr        error
 	allocations    []allocateCall
 	allocateErr    error
-	threads        []model.ThreadInfo
+	threads        []threadview.ThreadInfo
 	moves          []moveCall
 	moveErr        error
 	spaces         []space.Space
@@ -184,7 +186,7 @@ func (w *world) Get(
 			return one, w.spaceErr
 		}
 	}
-	return space.Space{}, model.NotFound{What: "space " + id}
+	return space.Space{}, fault.NotFound{What: "space " + id}
 }
 
 func (w *world) ListSpaces(
@@ -202,7 +204,7 @@ func (w *world) ListThreads(
 	_ string,
 	_ model.FolderKey,
 ) (
-	[]model.ThreadInfo,
+	[]threadview.ThreadInfo,
 	error,
 ) {
 	return w.threads, nil
@@ -305,10 +307,10 @@ func (r threadReader) Get(
 	_ context.Context,
 	id thread.ID,
 ) (
-	model.ThreadInfo,
+	threadview.ThreadInfo,
 	error,
 ) {
-	return model.ThreadInfo{ID: id}, nil
+	return threadview.ThreadInfo{ID: id}, nil
 }
 
 func (r threadReader) List(
@@ -317,7 +319,7 @@ func (r threadReader) List(
 	space string,
 	key model.FolderKey,
 ) (
-	[]model.ThreadInfo,
+	[]threadview.ThreadInfo,
 	error,
 ) {
 	return r.world.ListThreads(ctx, owner, space, key)
@@ -425,7 +427,7 @@ func withFolders(
 }
 
 func withThreads(
-	held ...model.ThreadInfo,
+	held ...threadview.ThreadInfo,
 ) func(*world) {
 	return func(w *world) { w.threads = held }
 }

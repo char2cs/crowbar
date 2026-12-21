@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 func (t *Threads) Delete(
@@ -38,7 +38,7 @@ func (t *Threads) delete(
 		return err
 	}
 	if !listed {
-		return model.Denied{Denial: model.Refused{Reason: outOfScope}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: outOfScope}}
 	}
 	if err = t.ports.Deleter.Delete(ctx, id); err != nil {
 		return deleteFailure(err)
@@ -50,7 +50,7 @@ func deleteFailure(
 	err error,
 ) error {
 	if problem.CodeOf(err) == problem.OperationRunning {
-		return model.Denied{Denial: model.Refused{Reason: err.Error()}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: err.Error()}}
 	}
 	return fmt.Errorf(threadsFailure, "delete", err)
 }

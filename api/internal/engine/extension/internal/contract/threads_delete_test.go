@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 )
 
 type testThreadsDeleteCase struct {
@@ -60,7 +60,7 @@ func (tt testThreadsDeleteCase) run(t *testing.T) {
 	rig := newThreadsRig()
 	rig.know(rigThread)
 	if tt.listed {
-		rig.hold(rigFolderKey, model.ThreadInfo{ID: rigThread})
+		rig.hold(rigFolderKey, threadview.ThreadInfo{ID: rigThread})
 	}
 	rig.failure = tt.failure
 

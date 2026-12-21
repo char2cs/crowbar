@@ -7,6 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -19,7 +21,7 @@ func TestActivate(t *testing.T) {
 		is     error
 	}{
 		{name: "ok", result: witabi.Result[witabi.Unit, string]{}},
-		{name: "guest says no", result: witabi.Result[witabi.Unit, string]{Err: "no repo", Failed: true}, is: model.ErrFailed},
+		{name: "guest says no", result: witabi.Result[witabi.Unit, string]{Err: "no repo", Failed: true}, is: fault.ErrFailed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -45,7 +47,7 @@ func TestActivateRefusesAContextWithoutOrigin(t *testing.T) {
 
 	err := newExports(instance).Activate(context.Background(), model.Context{})
 
-	require.ErrorIs(t, err, model.ErrInvalid)
+	require.ErrorIs(t, err, fault.ErrInvalid)
 	require.Empty(t, instance.calls)
 }
 
@@ -75,7 +77,7 @@ func TestDeactivate(t *testing.T) {
 			require.Len(t, instance.calls, 1)
 			require.Equal(t, "deactivate", instance.calls[0].export)
 			require.Empty(t, instance.calls[0].args)
-			require.Equal(t, epoch().Add(model.CallWallClock), instance.calls[0].deadline)
+			require.Equal(t, epoch().Add(ceiling.CallWallClock), instance.calls[0].deadline)
 		})
 	}
 }

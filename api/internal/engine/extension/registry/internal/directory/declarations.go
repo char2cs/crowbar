@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
@@ -40,7 +40,7 @@ func (d *Declarations) Add(
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.declared[offer.ID].Available {
-		return model.Invalid{Reason: fmt.Sprintf(reasonEnabled, offer.ID)}
+		return fault.Invalid{Reason: fmt.Sprintf(reasonEnabled, offer.ID)}
 	}
 	d.declared[offer.ID] = Declaration{Offer: offer}
 	return nil

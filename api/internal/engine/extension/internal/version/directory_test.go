@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version"
 )
 
@@ -46,7 +46,7 @@ func TestDirectoryCurrent(t *testing.T) {
 			got, err := versions.Catalog.Current("demo")
 
 			if tt.missing {
-				require.ErrorIs(t, err, model.ErrNotFound)
+				require.ErrorIs(t, err, fault.ErrNotFound)
 				return
 			}
 			require.NoError(t, err)
@@ -76,7 +76,7 @@ func TestDirectoryRollback(t *testing.T) {
 			err := versions.Rotation.Rollback("demo")
 
 			if tt.wantErr {
-				require.ErrorIs(t, err, model.ErrNotFound)
+				require.ErrorIs(t, err, fault.ErrNotFound)
 				return
 			}
 			require.NoError(t, err)
@@ -97,8 +97,8 @@ func TestDirectorySettle(t *testing.T) {
 
 	assert.NoDirExists(t, versions.Extraction.VersionDir("demo", "1.0.0"))
 	assert.DirExists(t, versions.Extraction.VersionDir("demo", "2.0.0"))
-	require.ErrorIs(t, versions.Rotation.Rollback("demo"), model.ErrNotFound)
-	require.ErrorIs(t, versions.Rotation.Settle("other"), model.ErrNotFound)
+	require.ErrorIs(t, versions.Rotation.Rollback("demo"), fault.ErrNotFound)
+	require.ErrorIs(t, versions.Rotation.Settle("other"), fault.ErrNotFound)
 }
 
 func TestDirectoryExtract(t *testing.T) {
@@ -168,8 +168,8 @@ func TestDirectoryFile(t *testing.T) {
 	}{
 		{name: "manifest", file: layout.ManifestName, want: "m"},
 		{name: "nested file", file: "dir/a.txt", want: "a"},
-		{name: "missing file", file: "nope", wantErr: model.ErrNotFound},
-		{name: "escaping path", file: "../x", wantErr: model.ErrInvalid},
+		{name: "missing file", file: "nope", wantErr: fault.ErrNotFound},
+		{name: "escaping path", file: "../x", wantErr: fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -180,7 +180,7 @@ func TestDirectoryFile(t *testing.T) {
 		})
 	}
 	_, err := versions.Reader.File("other", layout.ManifestName)
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestDirectoryInstalled(t *testing.T) {

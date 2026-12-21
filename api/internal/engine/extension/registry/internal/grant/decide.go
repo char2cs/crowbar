@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 func (a *Approvals) Approve(
@@ -60,14 +60,14 @@ func (a *Approvals) Check(
 		return fmt.Errorf("grant: check %s %s: %w", extension, capability, err)
 	}
 	if book == nil {
-		return model.Denied{Denial: model.Refused{Reason: reasonNotListed}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: reasonNotListed}}
 	}
 	index := book.index(capability)
 	if index < 0 {
-		return model.Denied{Denial: model.Refused{Reason: reasonNotListed}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: reasonNotListed}}
 	}
 	if book.Grants[index].State != Approved {
-		return model.Denied{Denial: model.NeedsApproval{Grant: string(capability)}}
+		return verdict.Denied{Denial: verdict.NeedsApproval{Grant: string(capability)}}
 	}
 	return nil
 }

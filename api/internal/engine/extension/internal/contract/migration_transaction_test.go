@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
 )
 
@@ -41,8 +41,8 @@ func writeAll(
 
 func seededStorage() *memoryStorage {
 	memory := newMemoryStorage()
-	memory.entries["kept"] = model.Entry{Value: []byte("original"), Revision: 1}
-	memory.entries["gone"] = model.Entry{Value: []byte("bye"), Revision: 2}
+	memory.entries["kept"] = storageop.Entry{Value: []byte("original"), Revision: 1}
+	memory.entries["gone"] = storageop.Entry{Value: []byte("bye"), Revision: 2}
 	memory.blobs["icon"] = []byte("old icon")
 	memory.blobs["old"] = []byte("legacy")
 	return memory

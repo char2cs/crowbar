@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -59,7 +60,7 @@ func (o *spaceOwners) Remove(
 	owners := o.registry.FolderOwners()
 	index := slices.IndexFunc(owners, func(held registry.FolderOwner) bool { return held.ID == removal.Owner })
 	if index < 0 || owners[index].Remove == "" {
-		return model.NotFound{What: "remove action of " + removal.Owner.String()}
+		return fault.NotFound{What: "remove action of " + removal.Owner.String()}
 	}
 	call, err := o.host.CallIn(ctx, removal.Folder.Space)
 	if err != nil {

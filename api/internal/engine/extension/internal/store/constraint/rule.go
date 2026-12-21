@@ -1,7 +1,7 @@
 package constraint
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 type Rule struct {
@@ -14,5 +14,5 @@ type Rule struct {
 func (r Rule) Refusal(
 	extension string,
 ) error {
-	return model.Refused{Reason: extension + ": " + r.Reason}
+	return verdict.Refused{Reason: extension + ": " + r.Reason}
 }

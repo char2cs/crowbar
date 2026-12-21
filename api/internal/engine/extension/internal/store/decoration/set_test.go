@@ -9,7 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 )
 
@@ -81,8 +82,8 @@ func TestSetCaps(t *testing.T) {
 		limit   int
 		other   decoration.TargetKind
 	}{
-		{"folder and thread share a cap", decoration.TargetFolder, "row.badges", decoration.KindBadge, model.MaxDecorationsPerKind, decoration.TargetFile},
-		{"file entries have their own cap", decoration.TargetFile, "row.badges", decoration.KindBadge, model.MaxDecorationsPerFileKind, decoration.TargetThread},
+		{"folder and thread share a cap", decoration.TargetFolder, "row.badges", decoration.KindBadge, quota.MaxDecorationsPerKind, decoration.TargetFile},
+		{"file entries have their own cap", decoration.TargetFile, "row.badges", decoration.KindBadge, quota.MaxDecorationsPerFileKind, decoration.TargetThread},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -92,7 +93,7 @@ func TestSetCaps(t *testing.T) {
 			overflow := keyOf(gitOwner, spaceOne, tt.kind, "overflow", tt.surface)
 			err := store.Set(context.Background(), overflow, itemsOf(tt.item, `{}`))
 
-			require.ErrorIs(t, err, model.ErrFull)
+			require.ErrorIs(t, err, ceiling.ErrFull)
 			require.Len(t, backing.entries, tt.limit)
 			require.NotContains(t, backing.entries, overflow)
 

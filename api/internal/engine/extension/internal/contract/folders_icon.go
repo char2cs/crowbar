@@ -6,7 +6,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -35,11 +36,11 @@ func (f *Folders) putIcon(
 	reference string,
 	err error,
 ) {
-	if len(image) > model.MaxFolderIcon {
-		return "", model.Invalid{Reason: fmt.Sprintf(iconTooLarge, model.MaxFolderIcon)}
+	if len(image) > quota.MaxFolderIcon {
+		return "", fault.Invalid{Reason: fmt.Sprintf(iconTooLarge, quota.MaxFolderIcon)}
 	}
 	if !strings.HasPrefix(http.DetectContentType(image), imageType) {
-		return "", model.Invalid{Reason: iconNotImage}
+		return "", fault.Invalid{Reason: iconNotImage}
 	}
 	reference, err = f.ports.Icons.PutIcon(ctx, image)
 	if err != nil {

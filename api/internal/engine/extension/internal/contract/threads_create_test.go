@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 )
 
 type testThreadsCreateCase struct {
@@ -22,7 +22,7 @@ type testThreadsCreateCase struct {
 	failure error
 	want    wittypes.Error
 	carried int
-	made    []model.ThreadSpec
+	made    []threadview.ThreadSpec
 }
 
 func TestThreadsCreate(t *testing.T) {
@@ -35,13 +35,13 @@ func TestThreadsCreate(t *testing.T) {
 			name:   "a user action makes a ready thread with no prompt",
 			origin: userOrigin,
 			spec:   wittypes.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
-			made:   []model.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey}},
+			made:   []threadview.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey}},
 		},
 		{
 			name:   "a prompt and provider reach the Threads port",
 			origin: userOrigin,
 			spec:   wittypes.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey, Prompt: &prompt, Provider: &provider},
-			made:   []model.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey, Prompt: prompt, Provider: provider}},
+			made:   []threadview.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey, Prompt: prompt, Provider: provider}},
 		},
 		{
 			name:    "an agent call carries its chain one hop on",
@@ -50,7 +50,7 @@ func TestThreadsCreate(t *testing.T) {
 			depth:   2,
 			spec:    wittypes.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
 			carried: 3,
-			made:    []model.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey}},
+			made:    []threadview.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey}},
 		},
 		{
 			name:    "the fourth hop is the last",
@@ -59,7 +59,7 @@ func TestThreadsCreate(t *testing.T) {
 			depth:   3,
 			spec:    wittypes.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
 			carried: 4,
-			made:    []model.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey}},
+			made:    []threadview.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey}},
 		},
 		{
 			name:   "a fifth hop is a loop",
@@ -89,7 +89,7 @@ func TestThreadsCreate(t *testing.T) {
 			spec:    wittypes.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
 			failure: assertErr("runner gone"),
 			want:    wittypes.ErrorFailed{Value: "contract: threads create: runner gone"},
-			made:    []model.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey}},
+			made:    []threadview.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey}},
 		},
 	}
 	for _, tt := range tests {

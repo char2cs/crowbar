@@ -7,7 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -26,7 +27,7 @@ func (d *Decorations) admit(
 	err error,
 ) {
 	if key.Target.Kind == decoration.TargetPanel && !d.ports.Panels.Owns(d.owner, key.Target.ID) {
-		return model.Invalid{Reason: fmt.Sprintf(foreignPanel, key.Target.ID)}
+		return fault.Invalid{Reason: fmt.Sprintf(foreignPanel, key.Target.ID)}
 	}
 	for _, item := range items {
 		badge, isBadge := item.(wittypes.DecorationBadge)
@@ -64,11 +65,11 @@ func (d *Decorations) admitLead(
 	err error,
 ) {
 	if key.Target.Kind != decoration.TargetFolder {
-		return model.Invalid{Reason: leadNeedsOwn}
+		return fault.Invalid{Reason: leadNeedsOwn}
 	}
 	_, err = ownedFolder(ctx, d.ports.Folders, d.owner, key.Space, key.Target.ID)
-	if errors.Is(err, model.ErrInvalid) {
-		return model.Invalid{Reason: leadNeedsOwn}
+	if errors.Is(err, fault.ErrInvalid) {
+		return fault.Invalid{Reason: leadNeedsOwn}
 	}
 	return err
 }
@@ -95,7 +96,7 @@ func (d *Decorations) admitDim(
 			return nil
 		}
 	}
-	return model.Denied{Denial: model.Refused{Reason: dimNotCovered}}
+	return verdict.Denied{Denial: verdict.Refused{Reason: dimNotCovered}}
 }
 
 func under(

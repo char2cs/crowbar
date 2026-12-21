@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const exitReason = "exit code is out of range"
@@ -51,7 +51,7 @@ func (c processChild) Wait(
 		return brokerFailed[int32](err), nil
 	}
 	if code < math.MinInt32 || code > math.MaxInt32 {
-		return brokerFailed[int32](model.Failed{Reason: exitReason}), nil
+		return brokerFailed[int32](fault.Failed{Reason: exitReason}), nil
 	}
 	return succeeded(int32(code)), nil
 }

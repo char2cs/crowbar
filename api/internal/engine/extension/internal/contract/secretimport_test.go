@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -76,7 +76,7 @@ func TestSecretImportChecksTheGrantFirst(t *testing.T) {
 }
 
 func TestSecretImportAnswersUnavailableWithoutAKeychain(t *testing.T) {
-	h := newHarness(t, http.DefaultClient, memoryVault{err: model.ErrNoKeychain})
+	h := newHarness(t, http.DefaultClient, memoryVault{err: keychain.ErrNoKeychain})
 	secrets := h.secrets(grantBook{"secret": nil})
 
 	got, err := secrets.Get(h.ctx(), secretName)

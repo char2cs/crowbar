@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -36,7 +37,7 @@ func TestSlot(t *testing.T) {
 		is      error
 	}{
 		{name: "one list per context", results: []any{lists}, count: 2, want: lists},
-		{name: "wrong shape", results: []any{"x"}, count: 1, is: model.ErrFailed},
+		{name: "wrong shape", results: []any{"x"}, count: 1, is: fault.ErrFailed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -61,6 +62,6 @@ func TestSlotNeedsAContext(t *testing.T) {
 
 	_, err := newExports(instance).Slot(context.Background(), "new-thread.footer", nil)
 
-	require.ErrorIs(t, err, model.ErrInvalid)
+	require.ErrorIs(t, err, fault.ErrInvalid)
 	require.Empty(t, instance.calls)
 }

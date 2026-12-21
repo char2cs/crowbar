@@ -9,7 +9,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 )
 
@@ -43,8 +45,8 @@ func TestSetLimits(t *testing.T) {
 		rules   []constraint.Rule
 		wantErr error
 	}{
-		{name: "rule too large for an entry", folder: "f1", rules: bulkyRules(), wantErr: model.ErrInvalid},
-		{name: "new folder past the cap", prepare: fillFolders, folder: "extra", rules: []constraint.Rule{lockDeny()}, wantErr: model.ErrFull},
+		{name: "rule too large for an entry", folder: "f1", rules: bulkyRules(), wantErr: fault.ErrInvalid},
+		{name: "new folder past the cap", prepare: fillFolders, folder: "extra", rules: []constraint.Rule{lockDeny()}, wantErr: ceiling.ErrFull},
 		{name: "known folder at the cap", prepare: fillFolders, folder: "f0", rules: []constraint.Rule{reparent()}},
 	}
 	for _, tt := range tests {
@@ -71,7 +73,7 @@ func setAfter(
 }
 
 func bulkyRules() []constraint.Rule {
-	return []constraint.Rule{{On: constraint.FileWrite, Effect: constraint.Deny, Reason: strings.Repeat("x", model.MaxDecorationBytes)}}
+	return []constraint.Rule{{On: constraint.FileWrite, Effect: constraint.Deny, Reason: strings.Repeat("x", quota.MaxDecorationBytes)}}
 }
 
 func fillFolders(
@@ -80,7 +82,7 @@ func fillFolders(
 ) {
 	t.Helper()
 	full := map[string][]constraint.Rule{}
-	for i := range model.MaxDecorationsPerKind {
+	for i := range quota.MaxDecorationsPerKind {
 		full["f"+strconv.Itoa(i)] = []constraint.Rule{lockDeny()}
 	}
 	encoded, err := json.Marshal(full)

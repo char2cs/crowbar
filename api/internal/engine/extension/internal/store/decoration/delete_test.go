@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 )
 
@@ -114,7 +114,7 @@ func TestDeleteRejectsIncompleteInput(t *testing.T) {
 			seed(t, store)
 			before := len(backing.entries)
 
-			var invalid model.Invalid
+			var invalid fault.Invalid
 			require.ErrorAs(t, tt.call(store), &invalid)
 			require.Len(t, backing.entries, before)
 		})

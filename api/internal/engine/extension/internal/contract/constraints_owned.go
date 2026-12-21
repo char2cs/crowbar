@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 )
 
@@ -47,5 +47,5 @@ func ownedFolder(
 			return candidate, nil
 		}
 	}
-	return folder.Folder{}, model.Invalid{Reason: fmt.Sprintf(notOwned, id, owner)}
+	return folder.Folder{}, fault.Invalid{Reason: fmt.Sprintf(notOwned, id, owner)}
 }

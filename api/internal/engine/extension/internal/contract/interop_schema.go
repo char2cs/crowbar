@@ -6,7 +6,7 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -22,7 +22,7 @@ func validatePayload(
 ) error {
 	value, err := jsonschema.UnmarshalJSON(bytes.NewReader([]byte(args)))
 	if err != nil {
-		return model.Invalid{Reason: reasonArgs}
+		return fault.Invalid{Reason: reasonArgs}
 	}
 	if len(function.Input) == 0 {
 		return nil
@@ -32,7 +32,7 @@ func validatePayload(
 		return err
 	}
 	if err := schema.Validate(value); err != nil {
-		return model.Invalid{Reason: fmt.Sprintf(reasonPayload, function.Name, err.Error())}
+		return fault.Invalid{Reason: fmt.Sprintf(reasonPayload, function.Name, err.Error())}
 	}
 	return nil
 }
@@ -45,15 +45,15 @@ func compileInput(
 ) {
 	document, err := jsonschema.UnmarshalJSON(bytes.NewReader(function.Input))
 	if err != nil {
-		return nil, model.Failed{Reason: fmt.Sprintf(reasonSchemaBroken, function.Name, err.Error())}
+		return nil, fault.Failed{Reason: fmt.Sprintf(reasonSchemaBroken, function.Name, err.Error())}
 	}
 	compiler := jsonschema.NewCompiler()
 	if err = compiler.AddResource(schemaLocation, document); err != nil {
-		return nil, model.Failed{Reason: fmt.Sprintf(reasonSchemaBroken, function.Name, err.Error())}
+		return nil, fault.Failed{Reason: fmt.Sprintf(reasonSchemaBroken, function.Name, err.Error())}
 	}
 	schema, err = compiler.Compile(schemaLocation)
 	if err != nil {
-		return nil, model.Failed{Reason: fmt.Sprintf(reasonSchemaBroken, function.Name, err.Error())}
+		return nil, fault.Failed{Reason: fmt.Sprintf(reasonSchemaBroken, function.Name, err.Error())}
 	}
 	return schema, nil
 }

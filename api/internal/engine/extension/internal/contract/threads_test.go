@@ -14,6 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -39,13 +41,13 @@ type rigFolders struct{ rig *threadsRig }
 type threadsRig struct {
 	contract    *contract.Contract
 	folders     []folder.Folder
-	held        map[model.FolderKey][]model.ThreadInfo
-	infos       map[thread.ID]model.ThreadInfo
+	held        map[model.FolderKey][]threadview.ThreadInfo
+	infos       map[thread.ID]threadview.ThreadInfo
 	created     map[thread.ID]bool
 	handoffs    map[thread.ID]bool
 	depths      map[thread.ID]int
 	carried     map[thread.ID]int
-	made        []model.ThreadSpec
+	made        []threadview.ThreadSpec
 	posts       []string
 	moves       []rigMove
 	deletes     []thread.ID
@@ -59,8 +61,8 @@ func newThreadsRig() *threadsRig {
 	return &threadsRig{
 		contract: newContract(),
 		folders:  []folder.Folder{storedFolder(rigFolderKey, "/a", folder.Ready(), "")},
-		held:     map[model.FolderKey][]model.ThreadInfo{},
-		infos:    map[thread.ID]model.ThreadInfo{},
+		held:     map[model.FolderKey][]threadview.ThreadInfo{},
+		infos:    map[thread.ID]threadview.ThreadInfo{},
 		created:  map[thread.ID]bool{},
 		handoffs: map[thread.ID]bool{},
 		depths:   map[thread.ID]int{},
@@ -84,12 +86,12 @@ func (r *threadsRig) Get(
 	_ context.Context,
 	id thread.ID,
 ) (
-	model.ThreadInfo,
+	threadview.ThreadInfo,
 	error,
 ) {
 	info, found := r.infos[id]
 	if !found {
-		return model.ThreadInfo{}, model.NotFound{What: "thread " + id.String()}
+		return threadview.ThreadInfo{}, fault.NotFound{What: "thread " + id.String()}
 	}
 	return info, nil
 }
@@ -100,7 +102,7 @@ func (r *threadsRig) List(
 	_ string,
 	key model.FolderKey,
 ) (
-	[]model.ThreadInfo,
+	[]threadview.ThreadInfo,
 	error,
 ) {
 	return r.held[key], nil
@@ -109,7 +111,7 @@ func (r *threadsRig) List(
 func (r *threadsRig) Create(
 	_ context.Context,
 	_ extension.ID,
-	spec model.ThreadSpec,
+	spec threadview.ThreadSpec,
 ) (
 	thread.ID,
 	error,
@@ -209,7 +211,7 @@ func (r *threadsRig) ctx(
 
 func (r *threadsRig) hold(
 	key model.FolderKey,
-	info model.ThreadInfo,
+	info threadview.ThreadInfo,
 ) {
 	info.SpaceID = spaceID
 	r.infos[info.ID] = info
@@ -219,7 +221,7 @@ func (r *threadsRig) hold(
 func (r *threadsRig) know(
 	id thread.ID,
 ) {
-	r.infos[id] = model.ThreadInfo{ID: id, SpaceID: spaceID}
+	r.infos[id] = threadview.ThreadInfo{ID: id, SpaceID: spaceID}
 }
 
 func migrateOriginOf(

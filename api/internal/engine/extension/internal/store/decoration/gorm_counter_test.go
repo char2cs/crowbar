@@ -7,7 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 )
 
@@ -34,14 +35,14 @@ func seedFiles(
 func TestGormCountsPerOwnerAndClass(t *testing.T) {
 	g := newGormRig(t)
 	g.set(t, badge(gitOwner, "folder"), `{}`)
-	seedFiles(t, g, model.MaxDecorationsPerFileKind)
+	seedFiles(t, g, quota.MaxDecorationsPerFileKind)
 	items := itemsOf(decoration.KindBadge, `{}`)
 
 	over := g.store.Set(context.Background(), fileKey(gitOwner, "extra"), items)
 	otherOwner := g.store.Set(context.Background(), fileKey(other, "extra"), items)
 	folder := g.store.Set(context.Background(), badge(gitOwner, "second-folder"), items)
 
-	require.ErrorIs(t, over, model.ErrFull)
+	require.ErrorIs(t, over, ceiling.ErrFull)
 	require.NoError(t, otherOwner)
 	require.NoError(t, folder)
 }

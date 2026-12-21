@@ -5,7 +5,9 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -28,11 +30,11 @@ func wireImportError(
 		return wired
 	}
 	switch {
-	case errors.Is(err, model.ErrCancelled), errors.Is(err, context.Canceled):
+	case errors.Is(err, fault.ErrCancelled), errors.Is(err, context.Canceled):
 		return wittypes.ErrorCancelled{}
-	case errors.Is(err, model.ErrTimeout), errors.Is(err, context.DeadlineExceeded):
+	case errors.Is(err, fault.ErrTimeout), errors.Is(err, context.DeadlineExceeded):
 		return wittypes.ErrorTimeout{}
-	case errors.Is(err, model.ErrFull):
+	case errors.Is(err, ceiling.ErrFull):
 		return wittypes.ErrorFull{}
 	}
 	return wireCoded(err)
@@ -44,11 +46,11 @@ func wireTyped(
 	wired wittypes.Error,
 	typed bool,
 ) {
-	var denied model.Denied
-	var invalid model.Invalid
-	var unavailable model.Unavailable
-	var notFound model.NotFound
-	var failure model.Failed
+	var denied verdict.Denied
+	var invalid fault.Invalid
+	var unavailable fault.Unavailable
+	var notFound fault.NotFound
+	var failure fault.Failed
 	switch {
 	case errors.As(err, &denied):
 		return wittypes.ErrorDenied{Value: wireDenial(denied.Denial)}, true
@@ -86,14 +88,14 @@ func wireCoded(
 }
 
 func wireDenial(
-	denial model.Denial,
+	denial verdict.Denial,
 ) (
 	wired wittypes.Denial,
 ) {
 	switch value := denial.(type) {
-	case model.NeedsApproval:
+	case verdict.NeedsApproval:
 		return wittypes.DenialNeedsApproval{Value: value.Grant}
-	case model.Refused:
+	case verdict.Refused:
 		return wittypes.DenialRefused{Value: value.Reason}
 	}
 	return wittypes.DenialRefused{Value: denial.Error()}

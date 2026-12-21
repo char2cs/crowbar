@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -44,7 +44,7 @@ func TestThreadsGetScope(t *testing.T) {
 		{
 			name:    "a thread sitting in one of its folders",
 			origin:  eventOrigin,
-			arrange: func(r *threadsRig) { r.hold(rigFolderKey, model.ThreadInfo{ID: rigThread}) },
+			arrange: func(r *threadsRig) { r.hold(rigFolderKey, threadview.ThreadInfo{ID: rigThread}) },
 		},
 		{
 			name:    "a thread elsewhere",

@@ -18,7 +18,8 @@ import (
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -113,7 +114,7 @@ func TestCalls_Refusals(t *testing.T) {
 		}, func(r *rig) error {
 			_, err := r.ext.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 			return err
-		}, model.ErrUnavailable},
+		}, fault.ErrUnavailable},
 		{"a slot with no context", func(
 			t *testing.T,
 			r *rig,
@@ -123,7 +124,7 @@ func TestCalls_Refusals(t *testing.T) {
 		}, func(r *rig) error {
 			_, err := r.ext.Slot(ctx, demoID, "new-thread.footer", nil)
 			return err
-		}, model.ErrInvalid},
+		}, fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -175,13 +176,13 @@ func TestContinuations(t *testing.T) {
 			waitID string,
 		) error {
 			return r.ext.Complete("other", waitID, []byte(`{}`))
-		}, model.ErrInvalid},
+		}, fault.ErrInvalid},
 		{"refuses to fail an unknown call", func(
 			r *rig,
 			_ string,
 		) error {
 			return r.ext.Fail(demoID, "demo/w-999", "gave up")
-		}, model.ErrInvalid},
+		}, fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -210,7 +211,7 @@ func TestRepeatedCrashesNeverLeaveTheExtensionCrashed(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 
-	for range model.CrashLimit {
+	for range ceiling.CrashLimit {
 		require.NoError(t, r.ext.Crash(t.Context(), demoID))
 	}
 
@@ -348,7 +349,7 @@ func (c closeSpaceCase) check(t *testing.T) {
 	err := newRig(t).ext.CloseSpace(t.Context(), c.space)
 
 	if c.invalid {
-		require.ErrorIs(t, err, model.ErrInvalid)
+		require.ErrorIs(t, err, fault.ErrInvalid)
 		return
 	}
 	require.NoError(t, err)
@@ -378,7 +379,7 @@ func (c deleteTargetCase) check(t *testing.T) {
 	err := newRig(t).ext.DeleteTarget(t.Context(), c.space, c.kind, c.id)
 
 	if c.invalid {
-		require.ErrorIs(t, err, model.ErrInvalid)
+		require.ErrorIs(t, err, fault.ErrInvalid)
 		return
 	}
 	require.NoError(t, err)

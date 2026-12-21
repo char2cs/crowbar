@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -36,11 +36,11 @@ func TestInteropCallValidatesPayload(t *testing.T) {
 		wantErr error
 	}{
 		{name: "args matching the schema are served", input: repoSchema, args: `{"repo":"a"}`, served: 1},
-		{name: "args failing the schema are invalid", input: repoSchema, args: `{"repo":3}`, wantErr: model.ErrInvalid},
-		{name: "a missing required field is invalid", input: repoSchema, args: `{}`, wantErr: model.ErrInvalid},
+		{name: "args failing the schema are invalid", input: repoSchema, args: `{"repo":3}`, wantErr: fault.ErrInvalid},
+		{name: "a missing required field is invalid", input: repoSchema, args: `{}`, wantErr: fault.ErrInvalid},
 		{name: "a function without a schema takes any JSON", args: `{"x":1}`, served: 1},
-		{name: "args that are not JSON are invalid", input: repoSchema, args: `{`, wantErr: model.ErrInvalid},
-		{name: "a broken schema fails the call", input: `{"type":`, args: `{}`, wantErr: model.ErrFailed},
+		{name: "args that are not JSON are invalid", input: repoSchema, args: `{`, wantErr: fault.ErrInvalid},
+		{name: "a broken schema fails the call", input: `{"type":`, args: `{}`, wantErr: fault.ErrFailed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

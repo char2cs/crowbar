@@ -10,28 +10,29 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type testThreadsListCase struct {
 	name   string
 	folder string
-	held   []model.ThreadInfo
+	held   []threadview.ThreadInfo
 	want   []wittypes.ThreadInfo
 	err    wittypes.Error
 }
 
 func TestThreadsList(t *testing.T) {
-	turn := &model.TurnInfo{ID: "turn-1", Status: model.TurnDone, Text: "done"}
+	turn := &threadview.TurnInfo{ID: "turn-1", Status: threadview.TurnDone, Text: "done"}
 	tests := []testThreadsListCase{
 		{
 			name:   "the threads of an owned folder, wired",
 			folder: rigFolderKey,
-			held: []model.ThreadInfo{
-				{ID: rigThread, FolderID: "id-" + rigFolderKey, Title: "one", Provider: "claude", State: model.ThreadRunning, LastTurn: turn, PendingMove: "wt:/b", MoveFailed: "busy"},
-				{ID: rigOther, State: model.ThreadFailed},
-				{ID: rigMinted, State: model.ThreadReady},
-				{ID: "thread-p", State: model.ThreadPending},
+			held: []threadview.ThreadInfo{
+				{ID: rigThread, FolderID: "id-" + rigFolderKey, Title: "one", Provider: "claude", State: threadview.ThreadRunning, LastTurn: turn, PendingMove: "wt:/b", MoveFailed: "busy"},
+				{ID: rigOther, State: threadview.ThreadFailed},
+				{ID: rigMinted, State: threadview.ThreadReady},
+				{ID: "thread-p", State: threadview.ThreadPending},
 			},
 			want: []wittypes.ThreadInfo{
 				{

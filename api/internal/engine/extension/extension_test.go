@@ -63,6 +63,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
@@ -867,22 +871,22 @@ func TestLifecycle(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 
-	require.ErrorIs(t, r.callTimes(t, 1), model.ErrUnavailable)
+	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
 
 	require.NoError(t, r.ext.Enable(t.Context(), demoID))
 	require.NoError(t, r.callTimes(t, 1))
 	require.Equal(t, 1, r.guest.instances())
 
 	r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("trap")}
-	require.ErrorIs(t, r.callTimes(t, 1), model.ErrFailed)
+	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
 	r.guest.failure = nil
-	require.ErrorIs(t, r.callTimes(t, 1), model.ErrUnavailable)
+	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
 
 	r.ext.Restart(demoID)
 	require.NoError(t, r.callTimes(t, 1))
 
 	require.NoError(t, r.ext.Disable(t.Context(), demoID))
-	require.ErrorIs(t, r.callTimes(t, 1), model.ErrUnavailable)
+	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
 
 	require.NoError(t, r.ext.Remove(t.Context(), demoID))
 	require.NoDirExists(t, filepath.Join(r.home, string(demoID)))
@@ -1024,7 +1028,7 @@ func TestStops_DrainThenSigtermThenSigkill(t *testing.T) {
 			r.clock.advance(limits.Grace)
 
 			_, err = proc.Wait(t.Context())
-			require.ErrorIs(t, err, model.ErrCancelled)
+			require.ErrorIs(t, err, fault.ErrCancelled)
 			require.NoError(t, <-stopped)
 		})
 	}
@@ -1187,7 +1191,7 @@ func TestProviderRouter(t *testing.T) {
 		) {
 			t.Helper()
 			r.install(t)
-		}, model.ErrUnavailable, "", 0},
+		}, fault.ErrUnavailable, "", 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -1214,7 +1218,7 @@ func TestSafemodeDisabler(t *testing.T) {
 		wantCallErr error
 	}{
 		{"keeps extensions on after a clean history", "", nil, nil},
-		{"turns off every installed extension once three exits blame one", exits, []domainextension.ID{demoID}, model.ErrUnavailable},
+		{"turns off every installed extension once three exits blame one", exits, []domainextension.ID{demoID}, fault.ErrUnavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -1361,9 +1365,9 @@ func TestOn(t *testing.T) {
 	) {
 		t.Helper()
 		r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("trap")}
-		require.ErrorIs(t, r.callTimes(t, 1), model.ErrFailed)
+		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
 		r.guest.failure = nil
-		r.clock.advance(model.CrashBackoffThird)
+		r.clock.advance(ceiling.CrashBackoffThird)
 	}
 	tests := []struct {
 		name string
@@ -1405,7 +1409,7 @@ func TestOn(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			for range model.CrashLimit {
+			for range ceiling.CrashLimit {
 				crash(t, r)
 			}
 		}, false},
@@ -1415,7 +1419,7 @@ func TestOn(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			for range model.CrashLimit {
+			for range ceiling.CrashLimit {
 				crash(t, r)
 			}
 			r.ext.Restart(demoID)
@@ -1510,7 +1514,7 @@ type batchWriter struct{}
 func (batchWriter) Batch(
 	_ context.Context,
 	_ domainextension.ID,
-	_ []model.StorageOp,
+	_ []storageop.StorageOp,
 ) error {
 	return nil
 }
@@ -1891,7 +1895,7 @@ type threadCreator struct{}
 func (threadCreator) Create(
 	_ context.Context,
 	_ domainextension.ID,
-	_ model.ThreadSpec,
+	_ threadview.ThreadSpec,
 ) (
 	thread.ID,
 	error,
@@ -1937,10 +1941,10 @@ func (threadReader) Get(
 	_ context.Context,
 	_ thread.ID,
 ) (
-	model.ThreadInfo,
+	threadview.ThreadInfo,
 	error,
 ) {
-	return model.ThreadInfo{}, nil
+	return threadview.ThreadInfo{}, nil
 }
 
 func (threadReader) List(
@@ -1949,7 +1953,7 @@ func (threadReader) List(
 	_ string,
 	_ model.FolderKey,
 ) (
-	[]model.ThreadInfo,
+	[]threadview.ThreadInfo,
 	error,
 ) {
 	return nil, nil
@@ -2242,7 +2246,7 @@ func (c removeCase) check(t *testing.T) {
 
 	calls := r.guest.called("action")
 	if c.missing {
-		require.ErrorIs(t, err, model.ErrNotFound)
+		require.ErrorIs(t, err, fault.ErrNotFound)
 		assert.Empty(t, calls)
 		return
 	}

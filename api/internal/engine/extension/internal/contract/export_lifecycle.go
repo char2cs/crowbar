@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 const (
@@ -30,7 +31,7 @@ func (e *Exports) Deactivate(
 ) (
 	err error,
 ) {
-	bounded, cancel := context.WithDeadline(ctx, e.clock.Now().Add(model.CallWallClock))
+	bounded, cancel := context.WithDeadline(ctx, e.clock.Now().Add(ceiling.CallWallClock))
 	defer cancel()
 	_, err = e.instance.Call(bounded, exportDeactivate)
 	return err

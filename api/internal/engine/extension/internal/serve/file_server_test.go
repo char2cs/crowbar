@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/serve"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version"
@@ -53,9 +53,9 @@ func TestFilesOpen(t *testing.T) {
 	}{
 		{name: "an index", rel: "index.html", want: "<html>"},
 		{name: "a nested file", rel: "sub/a.js", want: "a"},
-		{name: "a missing file", rel: "gone.js", wantErr: model.ErrNotFound},
-		{name: "a directory", rel: "sub", wantErr: model.ErrNotFound},
-		{name: "an escaping path", rel: "../crowbar.extension.yaml", wantErr: model.ErrInvalid},
+		{name: "a missing file", rel: "gone.js", wantErr: fault.ErrNotFound},
+		{name: "a directory", rel: "sub", wantErr: fault.ErrNotFound},
+		{name: "an escaping path", rel: "../crowbar.extension.yaml", wantErr: fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -72,7 +72,7 @@ func TestFilesOpen(t *testing.T) {
 		})
 	}
 	_, err := files.Open("other", "index.html")
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestFilesUIDigest(t *testing.T) {
@@ -83,7 +83,7 @@ func TestFilesUIDigest(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"ui/index.html": "author: Ada\n"}, digest)
 	_, err = files.UIDigest("other")
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestFilesAuthor(t *testing.T) {
@@ -95,7 +95,7 @@ func TestFilesAuthor(t *testing.T) {
 	}{
 		{name: "a declared author", manifest: "author: Ada\n", want: "Ada"},
 		{name: "no author", manifest: "name: x\n"},
-		{name: "a malformed manifest", manifest: "author: [", wantErr: model.ErrInvalid},
+		{name: "a malformed manifest", manifest: "author: [", wantErr: fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

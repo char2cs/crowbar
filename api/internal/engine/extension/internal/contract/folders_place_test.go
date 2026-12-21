@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -22,7 +23,7 @@ func pendingThread(
 
 func TestFoldersUpsertPlacesThreads(t *testing.T) {
 	pathless := withFolders(storedFolder(repoKey, "", folder.Ready(), ""))
-	both := withThreads(model.ThreadInfo{ID: threadOne}, model.ThreadInfo{ID: threadTwo})
+	both := withThreads(threadview.ThreadInfo{ID: threadOne}, threadview.ThreadInfo{ID: threadTwo})
 	tests := []struct {
 		name    string
 		thread  thread.ID
@@ -79,7 +80,7 @@ func TestFoldersUpsertPlacesThreads(t *testing.T) {
 }
 
 func TestFoldersUpsertFailsWhenAMoveFails(t *testing.T) {
-	w := newWorld().arrange(withFolders(storedFolder(repoKey, "", folder.Ready(), "")), withThreads(model.ThreadInfo{ID: threadOne}))
+	w := newWorld().arrange(withFolders(storedFolder(repoKey, "", folder.Ready(), "")), withThreads(threadview.ThreadInfo{ID: threadOne}))
 	w.moveErr = errors.New("busy")
 
 	result, err := w.api().Upsert(w.userCtx(t), readySpec(repoKey, "/work/a"), nil)

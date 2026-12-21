@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -197,7 +197,7 @@ func TestDecorationsSurfaceStoreFailures(t *testing.T) {
 
 func TestDecorationsSetReportsTheStoreQuotaAsFull(t *testing.T) {
 	rig := newDecorationRig()
-	rig.store.failure = model.ErrFull
+	rig.store.failure = ceiling.ErrFull
 
 	result, err := rig.imports.Set(callContext(), wittypes.TargetFolder{Value: "repo-1"}, "row.subtitle", []wittypes.Decoration{subtitle("x")})
 

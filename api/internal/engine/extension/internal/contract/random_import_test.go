@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type failingReader struct{ err error }
@@ -37,7 +37,7 @@ func TestRandomImportGetRandomBytes(t *testing.T) {
 		{name: "zero bytes", source: func() io.Reader { return bytes.NewReader(nil) }, length: 0, want: []byte{}},
 		{name: "a source that runs dry", source: func() io.Reader { return bytes.NewReader([]byte{1}) }, length: 2, wantErr: io.ErrUnexpectedEOF},
 		{name: "a failing source", source: func() io.Reader { return failingReader{err: boom} }, length: 1, wantErr: boom},
-		{name: "too large a request", source: func() io.Reader { return bytes.NewReader(nil) }, length: 1<<20 + 1, wantErr: model.ErrInvalid},
+		{name: "too large a request", source: func() io.Reader { return bytes.NewReader(nil) }, length: 1<<20 + 1, wantErr: fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

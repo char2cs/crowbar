@@ -18,6 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
@@ -172,7 +173,7 @@ func (e *extension) settleTool(
 	case wittypes.ToolOutcomePending:
 		return e.awaitTool(ctx, settled.Value)
 	}
-	return result, model.Failed{Reason: unexpectedTool}
+	return result, fault.Failed{Reason: unexpectedTool}
 }
 
 func (e *extension) awaitTool(
@@ -240,7 +241,7 @@ func (e *extension) Crash(
 	id domainextension.ID,
 ) error {
 	_, err := e.standard(ctx, id, requestCrash)
-	if !errors.Is(err, model.ErrFailed) {
+	if !errors.Is(err, fault.ErrFailed) {
 		return err
 	}
 	e.containment.Runner.Restart(id)

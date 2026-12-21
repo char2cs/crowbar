@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const (
@@ -34,7 +34,7 @@ func (r *RandomImport) GetRandomBytes(
 	err error,
 ) {
 	if length > randomMaxBytes {
-		return nil, model.Invalid{Reason: randomTooLarge}
+		return nil, fault.Invalid{Reason: randomTooLarge}
 	}
 	result = make([]uint8, length)
 	if _, err = io.ReadFull(r.source, result); err != nil {

@@ -22,6 +22,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -42,7 +45,7 @@ func (b grantBook) Check(
 ) error {
 	result, listed := b[string(capability)]
 	if !listed {
-		return model.Denied{Denial: model.Refused{Reason: notListed}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: notListed}}
 	}
 	return result
 }
@@ -62,7 +65,7 @@ func (f failingGrants) Check(
 func needsApproval(
 	capability string,
 ) error {
-	return model.Denied{Denial: model.NeedsApproval{Grant: capability}}
+	return verdict.Denied{Denial: verdict.NeedsApproval{Grant: capability}}
 }
 
 type failedCalls struct {
@@ -138,7 +141,7 @@ func (m memoryVault) Get(
 	}
 	value, ok := m.items[key]
 	if !ok {
-		return "", model.ErrSecretMissing
+		return "", keychain.ErrSecretMissing
 	}
 	return value, nil
 }
@@ -287,7 +290,7 @@ func TestGateRequireKeepsTheDenialWhenLeasesFail(t *testing.T) {
 
 	_, err := h.gate(grantBook{"secret": needsApproval("secret")}).Require(h.ctx(), "secret")
 
-	require.ErrorIs(t, err, model.ErrNeedsApproval)
+	require.ErrorIs(t, err, verdict.ErrNeedsApproval)
 	require.ErrorContains(t, err, "lease store down")
 }
 
@@ -296,6 +299,6 @@ func TestGateRequireRefusesAnUnboundContext(t *testing.T) {
 
 	_, err := h.gate(grantBook{"secret": nil}).Require(context.Background(), "secret")
 
-	require.ErrorIs(t, err, model.ErrFailed)
+	require.ErrorIs(t, err, fault.ErrFailed)
 	require.Empty(t, h.leases.traces)
 }

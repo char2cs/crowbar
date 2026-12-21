@@ -6,6 +6,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -70,8 +73,8 @@ func (f *Folders) admit(
 	err error,
 ) {
 	current := findFolder(listed, spec.Key)
-	if current == nil && len(listed) >= model.MaxOwnedFolders {
-		return 0, model.ErrFull
+	if current == nil && len(listed) >= quota.MaxOwnedFolders {
+		return 0, ceiling.ErrFull
 	}
 	revision, err = checkRevision(expectedRev, current)
 	if err != nil {
@@ -106,10 +109,10 @@ func checkRevision(
 		return 0, nil
 	}
 	if current == nil {
-		return 0, model.Conflict{}
+		return 0, storageop.Conflict{}
 	}
 	if *expectedRev != current.Rev {
-		return 0, model.Conflict{Revision: current.Rev}
+		return 0, storageop.Conflict{Revision: current.Rev}
 	}
 	return *expectedRev, nil
 }

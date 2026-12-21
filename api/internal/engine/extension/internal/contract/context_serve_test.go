@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 func TestServeContext(t *testing.T) {
@@ -68,7 +68,7 @@ func TestServeContextRefusesLoops(t *testing.T) {
 
 			_, next, err := c.Serve(caller, tt.consumer, 0, chain)
 
-			require.ErrorIs(t, err, model.ErrDenied)
+			require.ErrorIs(t, err, verdict.ErrDenied)
 			require.Equal(t, chain.Depth(), next.Depth())
 		})
 	}

@@ -11,7 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestOnEvent(t *testing.T) {
@@ -24,7 +24,7 @@ func TestOnEvent(t *testing.T) {
 		{
 			name:   "denied counts as an error to the caller",
 			result: witabi.Result[witabi.Unit, wittypes.Error]{Err: wittypes.ErrorTimeout{}, Failed: true},
-			is:     model.ErrTimeout,
+			is:     fault.ErrTimeout,
 		},
 	}
 	for _, tt := range tests {

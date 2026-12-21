@@ -8,6 +8,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -48,7 +51,7 @@ func (t *Threads) authorize(
 		return model.Context{}, err
 	}
 	if !admits(call) {
-		return call, model.Denied{Denial: model.Refused{Reason: refusal}}
+		return call, verdict.Denied{Denial: verdict.Refused{Reason: refusal}}
 	}
 	_, err = t.gate.Require(ctx, registry.AgentsStartCapability)
 	return call, err
@@ -60,21 +63,21 @@ func (t *Threads) requireOwned(
 	key model.FolderKey,
 ) error {
 	if space == "" {
-		return model.Invalid{Reason: needsSpace}
+		return fault.Invalid{Reason: needsSpace}
 	}
 	listed, err := t.ports.Lister.List(ctx, t.owner, space)
 	if err != nil {
 		return fmt.Errorf(threadsFailure, "list folders", err)
 	}
 	if findFolder(listed, key) == nil {
-		return model.Invalid{Reason: notOwnedFolder}
+		return fault.Invalid{Reason: notOwnedFolder}
 	}
 	return nil
 }
 
 func (t *Threads) sits(
 	ctx context.Context,
-	info model.ThreadInfo,
+	info threadview.ThreadInfo,
 ) (
 	found bool,
 	err error,
@@ -94,7 +97,7 @@ func (t *Threads) sits(
 
 func (t *Threads) holds(
 	ctx context.Context,
-	info model.ThreadInfo,
+	info threadview.ThreadInfo,
 	key model.FolderKey,
 ) (
 	found bool,
@@ -104,7 +107,7 @@ func (t *Threads) holds(
 	if err != nil {
 		return false, fmt.Errorf(threadsFailure, "list threads", err)
 	}
-	return slices.ContainsFunc(held, func(thread model.ThreadInfo) bool { return thread.ID == info.ID }), nil
+	return slices.ContainsFunc(held, func(thread threadview.ThreadInfo) bool { return thread.ID == info.ID }), nil
 }
 
 func startsFromUserOrAgent(

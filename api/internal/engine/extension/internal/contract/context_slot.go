@@ -3,6 +3,7 @@ package contract
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 func (c *Contract) Slot(
@@ -11,5 +12,5 @@ func (c *Contract) Slot(
 	built model.Context,
 	err error,
 ) {
-	return c.named(call, origin.KindEvent, slotOrigin, model.SlotHardStop)
+	return c.named(call, origin.KindEvent, slotOrigin, ceiling.SlotHardStop)
 }

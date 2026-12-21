@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -29,7 +29,7 @@ func TestOperationHandleFinish(t *testing.T) {
 		{
 			name:      "after the lease lapsed",
 			outcome:   witoperations.OutcomeSucceeded{},
-			finishErr: model.Invalid{Reason: "stale"},
+			finishErr: fault.Invalid{Reason: "stale"},
 			want:      wittypes.ErrorInvalid{Value: "stale"},
 			succeeded: []string{""},
 		},
@@ -163,7 +163,7 @@ func (tt testOperationHandleCancelledOpsCase) run(t *testing.T) {
 	handle := rig.open(t)
 	rig.cancelled = true
 
-	require.ErrorIs(t, tt.act(handle), model.ErrCancelled)
+	require.ErrorIs(t, tt.act(handle), fault.ErrCancelled)
 	require.Empty(t, rig.renewed)
 	require.Empty(t, rig.states)
 }

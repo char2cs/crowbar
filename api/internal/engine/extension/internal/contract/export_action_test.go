@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -26,7 +26,7 @@ func TestAction(t *testing.T) {
 		{
 			name:   "error",
 			result: witabi.Result[wittypes.ActionResult, wittypes.Error]{Err: wittypes.ErrorFull{}, Failed: true},
-			is:     model.ErrFull,
+			is:     ceiling.ErrFull,
 		},
 	}
 	for _, tt := range tests {

@@ -6,6 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -34,7 +36,7 @@ func (g *ProcessGate) Require(
 ) {
 	call, found := Bound(ctx)
 	if !found {
-		return call, model.Failed{Reason: unboundReason}
+		return call, fault.Failed{Reason: unboundReason}
 	}
 	var denial error
 	for _, capability := range capabilities {
@@ -42,7 +44,7 @@ func (g *ProcessGate) Require(
 		if err == nil {
 			return call, nil
 		}
-		if !errors.Is(err, model.ErrDenied) {
+		if !errors.Is(err, verdict.ErrDenied) {
 			return call, err
 		}
 		denial = preferApproval(denial, err)
@@ -57,7 +59,7 @@ func (g *ProcessGate) settle(
 ) (
 	err error,
 ) {
-	if !errors.Is(denial, model.ErrNeedsApproval) {
+	if !errors.Is(denial, verdict.ErrNeedsApproval) {
 		return denial
 	}
 	return errors.Join(denial, g.leases.FailCall(ctx, call.TraceID, denial.Error()))
@@ -69,7 +71,7 @@ func preferApproval(
 ) (
 	kept error,
 ) {
-	if errors.Is(held, model.ErrNeedsApproval) {
+	if errors.Is(held, verdict.ErrNeedsApproval) {
 		return held
 	}
 	return next

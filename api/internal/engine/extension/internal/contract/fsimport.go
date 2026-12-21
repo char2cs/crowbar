@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -49,7 +49,7 @@ func (f *Fsimport) Read(
 		return brokerFailed[[]uint8](err), nil
 	}
 	if offset > math.MaxInt64 {
-		return brokerFailed[[]uint8](model.Invalid{Reason: offsetReason}), nil
+		return brokerFailed[[]uint8](fault.Invalid{Reason: offsetReason}), nil
 	}
 	data, err := f.broker.Reader.Read(scope, path, int64(offset), int64(length))
 	if err != nil {

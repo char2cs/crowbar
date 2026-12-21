@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const noCallContext = "the call has no context"
@@ -29,7 +30,7 @@ func (f *Folders) call(
 ) {
 	built, found := Bound(ctx)
 	if !found {
-		return model.Context{}, model.Failed{Reason: noCallContext}
+		return model.Context{}, fault.Failed{Reason: noCallContext}
 	}
 	return built, nil
 }

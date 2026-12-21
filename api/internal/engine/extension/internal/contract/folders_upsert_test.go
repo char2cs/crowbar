@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -54,7 +55,7 @@ func TestFoldersUpsertRefusals(t *testing.T) {
 			name: "style over one kibibyte",
 			spec: func() wittypes.FolderSpec {
 				spec := readySpec(repoKey, "/work/a")
-				spec.Style.Label = strings.Repeat("x", model.MaxFolderStyle+1)
+				spec.Style.Label = strings.Repeat("x", quota.MaxFolderStyle+1)
 				return spec
 			},
 			want: wittypes.ErrorInvalid{Value: "invalid: folder style exceeds 1024 bytes"},
@@ -101,9 +102,9 @@ func TestFoldersUpsertCapsTheOwnedFolders(t *testing.T) {
 		key   string
 		want  wittypes.Error
 	}{
-		{name: "a new folder under the cap", count: model.MaxOwnedFolders - 1, key: "new"},
-		{name: "a new folder at the cap", count: model.MaxOwnedFolders, key: "new", want: wittypes.ErrorFull{}},
-		{name: "an existing folder at the cap", count: model.MaxOwnedFolders, key: "folder-0"},
+		{name: "a new folder under the cap", count: quota.MaxOwnedFolders - 1, key: "new"},
+		{name: "a new folder at the cap", count: quota.MaxOwnedFolders, key: "new", want: wittypes.ErrorFull{}},
+		{name: "an existing folder at the cap", count: quota.MaxOwnedFolders, key: "folder-0"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/permission"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -85,9 +85,9 @@ func TestGrantsAreTheRegistrys(t *testing.T) {
 	require.NoError(t, e.enroll("1.0.0"))
 
 	require.NoError(t, e.registry.Grants().Check(ctx, gitID, capWrite))
-	require.ErrorIs(t, e.registry.Grants().Check(ctx, gitID, capMCP), model.ErrDenied)
+	require.ErrorIs(t, e.registry.Grants().Check(ctx, gitID, capMCP), verdict.ErrDenied)
 	require.NoError(t, e.registry.Grants().Revoke(ctx, "git:"+string(capWrite), registryDecision()))
-	require.ErrorIs(t, e.registry.Grants().Check(ctx, gitID, capWrite), model.ErrDenied)
+	require.ErrorIs(t, e.registry.Grants().Check(ctx, gitID, capWrite), verdict.ErrDenied)
 }
 
 func TestHostsAreTheApprovedNetGrants(t *testing.T) {

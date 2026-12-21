@@ -6,6 +6,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -94,11 +96,11 @@ func (c *Constraints) owned(
 ) {
 	named, isFolder := target.(wittypes.TargetFolder)
 	if !isFolder {
-		return folder.Folder{}, built, model.Invalid{Reason: folderTargetOnly}
+		return folder.Folder{}, built, fault.Invalid{Reason: folderTargetOnly}
 	}
 	built, bound := Bound(ctx)
 	if !bound {
-		return folder.Folder{}, built, model.Failed{Reason: noCallContext}
+		return folder.Folder{}, built, fault.Failed{Reason: noCallContext}
 	}
 	owned, err = ownedFolder(ctx, c.ports.Folders, c.owner, built.SpaceID, named.Value)
 	return owned, built, err
@@ -124,7 +126,7 @@ func (c *Constraints) admitWrite(
 		return err
 	}
 	if !covered {
-		return model.Denied{Denial: model.Refused{Reason: writeNotCovered}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: writeNotCovered}}
 	}
 	return nil
 }

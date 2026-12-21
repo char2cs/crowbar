@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -64,11 +65,11 @@ func (o *Operations) start(
 		return nil, err
 	}
 	if !strings.HasPrefix(args.Kind.String(), o.owner.String()+".") || len(args.Kind) == len(o.owner)+1 {
-		return nil, model.Invalid{Reason: kindNeedsPrefix}
+		return nil, fault.Invalid{Reason: kindNeedsPrefix}
 	}
 	encoded, err := json.Marshal(args)
 	if err != nil {
-		return nil, model.Failed{Reason: err.Error()}
+		return nil, fault.Failed{Reason: err.Error()}
 	}
 	id, err := o.ports.Call.Writes(ctx).Create(ctx, startImport, encoded, func(
 		ctx context.Context,
@@ -94,7 +95,7 @@ func bound(
 ) {
 	call, found := Bound(ctx)
 	if !found {
-		return model.Context{}, model.Failed{Reason: noCallContext}
+		return model.Context{}, fault.Failed{Reason: noCallContext}
 	}
 	return call, nil
 }

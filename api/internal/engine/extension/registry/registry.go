@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
@@ -71,7 +71,7 @@ func (r *Registry) Install(
 		return nil
 	}
 	if outcome != record.OutcomeInstall {
-		return model.Invalid{Reason: fmt.Sprintf(reasonOtherVer, offered.ID)}
+		return fault.Invalid{Reason: fmt.Sprintf(reasonOtherVer, offered.ID)}
 	}
 	return r.records.Put(ctx, record.New(offered))
 }
@@ -104,7 +104,7 @@ func (r *Registry) Enable(
 	defer r.writer.Unlock()
 	held, ok := r.declarations.Lookup(id)
 	if !ok {
-		return model.NotFound{What: fmt.Sprintf(whatExtension, id)}
+		return fault.NotFound{What: fmt.Sprintf(whatExtension, id)}
 	}
 	if err := r.declarations.RequireFree(held.Offer); err != nil {
 		return err

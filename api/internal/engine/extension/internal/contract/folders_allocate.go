@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -40,7 +40,7 @@ func (f *Folders) allocate(
 	}
 	args, err := json.Marshal(foldersAllocateArgs{Space: space, Hint: hint})
 	if err != nil {
-		return "", model.Failed{Reason: err.Error()}
+		return "", fault.Failed{Reason: err.Error()}
 	}
 	created, err := f.ports.Call.Writes(ctx).Create(ctx, allocateImport, args, func(
 		ctx context.Context,

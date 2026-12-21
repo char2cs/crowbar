@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestFoldersResultSeparatesGuestErrorsFromHostErrors(t *testing.T) {
@@ -15,7 +15,7 @@ func TestFoldersResultSeparatesGuestErrorsFromHostErrors(t *testing.T) {
 		failed bool
 	}{
 		{name: "success", failed: false},
-		{name: "a refusal is the guest's result, never a trap", writer: model.Invalid{Reason: "no"}, failed: true},
+		{name: "a refusal is the guest's result, never a trap", writer: fault.Invalid{Reason: "no"}, failed: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

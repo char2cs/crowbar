@@ -11,6 +11,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 )
 
 func refused(
@@ -67,13 +69,13 @@ func TestFoldersRemoveRule(t *testing.T) {
 		},
 		{
 			name:    "a folder whose path exists and that holds threads",
-			arrange: []func(*world){withFolders(ready), workAExists(), withThreads(model.ThreadInfo{ID: threadOne})},
+			arrange: []func(*world){withFolders(ready), workAExists(), withThreads(threadview.ThreadInfo{ID: threadOne})},
 			origin:  userOrigin,
 			want:    wittypes.ErrorInvalid{Value: "invalid: folder still holds threads: delete them first"},
 		},
 		{
 			name:    "a folder whose path is gone that holds threads",
-			arrange: []func(*world){withFolders(storedFolder(repoKey, "/work/gone", folder.Ready(), "")), withThreads(model.ThreadInfo{ID: threadOne})},
+			arrange: []func(*world){withFolders(storedFolder(repoKey, "/work/gone", folder.Ready(), "")), withThreads(threadview.ThreadInfo{ID: threadOne})},
 			origin:  userOrigin,
 			removed: 1,
 		},
@@ -104,7 +106,7 @@ func TestFoldersRemoveOfAMissingFolderIsForwarded(t *testing.T) {
 
 func TestFoldersRemoveReportsAStoreFailure(t *testing.T) {
 	w := newWorld()
-	w.removeErr = model.Failed{Reason: "disk"}
+	w.removeErr = fault.Failed{Reason: "disk"}
 
 	result, err := w.api().Remove(w.userCtx(t), spaceID, repoKey)
 

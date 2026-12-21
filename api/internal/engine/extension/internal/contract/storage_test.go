@@ -14,6 +14,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
 )
@@ -21,7 +22,7 @@ import (
 const owner extension.ID = "git"
 
 type memoryStorage struct {
-	entries  map[string]model.Entry
+	entries  map[string]storageop.Entry
 	blobs    map[string][]byte
 	revision uint64
 	baseline uint64
@@ -29,7 +30,7 @@ type memoryStorage struct {
 }
 
 func newMemoryStorage() *memoryStorage {
-	return &memoryStorage{entries: map[string]model.Entry{}, blobs: map[string][]byte{}}
+	return &memoryStorage{entries: map[string]storageop.Entry{}, blobs: map[string][]byte{}}
 }
 
 func (m *memoryStorage) Get(
@@ -37,7 +38,7 @@ func (m *memoryStorage) Get(
 	_ extension.ID,
 	key string,
 ) (
-	entry model.Entry,
+	entry storageop.Entry,
 	found bool,
 	err error,
 ) {
@@ -74,10 +75,10 @@ func (m *memoryStorage) Set(
 ) {
 	current := m.entries[key]
 	if ifRevision != nil && *ifRevision != current.Revision {
-		return 0, model.Conflict{Revision: current.Revision}
+		return 0, storageop.Conflict{Revision: current.Revision}
 	}
 	m.revision++
-	m.entries[key] = model.Entry{Value: value, Revision: m.revision}
+	m.entries[key] = storageop.Entry{Value: value, Revision: m.revision}
 	return m.revision, m.failure
 }
 
@@ -89,7 +90,7 @@ func (m *memoryStorage) Delete(
 ) error {
 	current := m.entries[key]
 	if ifRevision != nil && *ifRevision != current.Revision {
-		return model.Conflict{Revision: current.Revision}
+		return storageop.Conflict{Revision: current.Revision}
 	}
 	delete(m.entries, key)
 	return m.failure
@@ -98,7 +99,7 @@ func (m *memoryStorage) Delete(
 func (m *memoryStorage) Batch(
 	ctx context.Context,
 	owner extension.ID,
-	ops []model.StorageOp,
+	ops []storageop.StorageOp,
 ) error {
 	for _, op := range ops {
 		if err := m.apply(ctx, owner, op); err != nil {
@@ -111,11 +112,11 @@ func (m *memoryStorage) Batch(
 func (m *memoryStorage) apply(
 	ctx context.Context,
 	owner extension.ID,
-	op model.StorageOp,
+	op storageop.StorageOp,
 ) (
 	err error,
 ) {
-	if op.Kind == model.StorageSet {
+	if op.Kind == storageop.StorageSet {
 		_, err = m.Set(ctx, owner, op.Key, op.Value, op.IfRevision)
 		return err
 	}
@@ -236,7 +237,7 @@ func TestStorageGet(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			memory := newMemoryStorage()
-			memory.entries["a"] = model.Entry{Value: []byte("one"), Revision: 1}
+			memory.entries["a"] = storageop.Entry{Value: []byte("one"), Revision: 1}
 
 			result, err := newStorage(memory).Get(context.Background(), tt.key)
 
@@ -254,7 +255,7 @@ func memoryWithKeys(
 ) {
 	memory = newMemoryStorage()
 	for _, key := range keys {
-		memory.entries[key] = model.Entry{Value: []byte("v")}
+		memory.entries[key] = storageop.Entry{Value: []byte("v")}
 	}
 	return memory
 }

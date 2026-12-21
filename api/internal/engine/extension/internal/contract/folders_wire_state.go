@@ -2,7 +2,7 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -23,13 +23,13 @@ func modelState(
 		return folder.Ready(), nil
 	case wittypes.FolderStateBusy:
 		if operation == "" {
-			return folder.State{}, model.Invalid{Reason: busyNeedsOperation}
+			return folder.State{}, fault.Invalid{Reason: busyNeedsOperation}
 		}
 		return folder.Busy(operation), nil
 	case wittypes.FolderStateFailed:
 		return folder.Failed(value.Value), nil
 	}
-	return folder.State{}, model.Invalid{Reason: unknownState}
+	return folder.State{}, fault.Invalid{Reason: unknownState}
 }
 
 func wireState(

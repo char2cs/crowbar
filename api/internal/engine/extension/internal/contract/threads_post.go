@@ -8,7 +8,7 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 const notCreated = "only threads this extension created"
@@ -33,7 +33,7 @@ func (t *Threads) post(
 		return err
 	}
 	if !t.ports.Creations.CreatedThread(ctx, id) {
-		return model.Denied{Denial: model.Refused{Reason: notCreated}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: notCreated}}
 	}
 	if err := t.ports.Poster.Post(ctx, id, body); err != nil {
 		return fmt.Errorf(threadsFailure, "post", err)

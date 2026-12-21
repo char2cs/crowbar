@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -60,11 +61,11 @@ func first[T any](
 	err error,
 ) {
 	if len(results) != 1 {
-		return value, model.Failed{Reason: unexpectedResult}
+		return value, fault.Failed{Reason: unexpectedResult}
 	}
 	value, isExpected := results[0].(T)
 	if !isExpected {
-		return value, model.Failed{Reason: unexpectedResult}
+		return value, fault.Failed{Reason: unexpectedResult}
 	}
 	return value, nil
 }
@@ -103,7 +104,7 @@ func settledText(
 		return err
 	}
 	if result.Failed {
-		return model.Failed{Reason: result.Err}
+		return fault.Failed{Reason: result.Err}
 	}
 	return nil
 }

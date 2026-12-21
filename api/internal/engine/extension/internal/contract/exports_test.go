@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -92,7 +93,7 @@ func TestExportsRefuseAnUnexpectedGuestResult(t *testing.T) {
 
 			_, err := newExports(instance).Serve(context.Background(), "iface", "fn", "{}", userContext(t))
 
-			require.ErrorIs(t, err, model.ErrFailed)
+			require.ErrorIs(t, err, fault.ErrFailed)
 		})
 	}
 }

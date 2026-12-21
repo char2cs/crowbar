@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 func TestActionContext(t *testing.T) {
@@ -32,7 +33,7 @@ func TestActionContext(t *testing.T) {
 			built := newContract().Action(call, tt.origin)
 
 			require.Equal(t, tt.origin, built.Origin)
-			require.Equal(t, epoch().Add(model.CallWallClock), built.Deadline)
+			require.Equal(t, epoch().Add(ceiling.CallWallClock), built.Deadline)
 			require.Equal(t, call.IdempotencyKey, built.IdempotencyKey)
 			require.Equal(t, call.Params, built.Params)
 			require.Equal(t, call.PendingThreadID, built.PendingThreadID)

@@ -26,6 +26,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
@@ -55,7 +57,7 @@ type extension struct {
 	containment   containment.Containment
 	inflight      *inflight.Inflight
 	safemode      *safemode.Boot
-	bootBlame     atomic.Pointer[model.SafeMode]
+	bootBlame     atomic.Pointer[health.SafeMode]
 	continuations continuation.Table
 	timers        schedule.Timers
 	decorations   *decoration.Store
@@ -212,7 +214,7 @@ func (e *extension) host(
 	err error,
 ) {
 	if e.closed.Load() || !e.enabled(id) {
-		return nil, model.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
+		return nil, fault.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
 	}
 	return e.hosts.Ensure(id, func() (
 		*host.Host,

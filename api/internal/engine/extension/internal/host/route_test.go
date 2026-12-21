@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 )
@@ -172,7 +173,7 @@ func requireFailCallEndsRoute(
 	require.NoError(t, instances.Excluder.FailCall(context.Background(), "trace-1", "needs approval"))
 
 	err := <-errs
-	require.ErrorIs(t, err, model.ErrFailed)
+	require.ErrorIs(t, err, fault.ErrFailed)
 	require.ErrorContains(t, err, "needs approval")
 }
 

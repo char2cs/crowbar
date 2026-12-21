@@ -6,7 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -24,13 +25,13 @@ func TestStorageSet(t *testing.T) {
 		{name: "matching revision overwrites", key: "seed", value: "v", ifRevision: ptr(uint64(7)), revision: 1},
 		{name: "stale revision conflicts with the current one", key: "seed", value: "v", ifRevision: ptr(uint64(1)), want: wittypes.ErrorConflict{Value: 7}},
 		{name: "empty key is invalid", value: "v", want: wittypes.ErrorInvalid{Value: "storage key is empty"}},
-		{name: "over the quota is full", key: "a", value: "12345", baseline: uint64(model.MaxStorageBytes) - 7, want: wittypes.ErrorFull{}},
-		{name: "exactly the quota is allowed", key: "a", value: "1234", baseline: uint64(model.MaxStorageBytes) - 7, revision: 1},
+		{name: "over the quota is full", key: "a", value: "12345", baseline: uint64(quota.MaxStorageBytes) - 7, want: wittypes.ErrorFull{}},
+		{name: "exactly the quota is allowed", key: "a", value: "1234", baseline: uint64(quota.MaxStorageBytes) - 7, revision: 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			memory := newMemoryStorage()
-			memory.entries["seed"] = model.Entry{Value: []byte("old"), Revision: 7}
+			memory.entries["seed"] = storageop.Entry{Value: []byte("old"), Revision: 7}
 			memory.baseline = tt.baseline
 
 			result, err := newStorage(memory).Set(context.Background(), tt.key, []byte(tt.value), tt.ifRevision)
@@ -45,8 +46,8 @@ func TestStorageSet(t *testing.T) {
 
 func TestStorageSetCountsOnlyTheGrowthOfAnOverwrite(t *testing.T) {
 	memory := newMemoryStorage()
-	memory.entries["a"] = model.Entry{Value: []byte("12345678"), Revision: 1}
-	memory.baseline = uint64(model.MaxStorageBytes) - 8
+	memory.entries["a"] = storageop.Entry{Value: []byte("12345678"), Revision: 1}
+	memory.baseline = uint64(quota.MaxStorageBytes) - 8
 
 	result, err := newStorage(memory).Set(context.Background(), "a", []byte("abcdefgh"), nil)
 
@@ -69,7 +70,7 @@ func TestStorageDelete(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			memory := newMemoryStorage()
-			memory.entries["a"] = model.Entry{Value: []byte("v"), Revision: 1}
+			memory.entries["a"] = storageop.Entry{Value: []byte("v"), Revision: 1}
 
 			result, err := newStorage(memory).Delete(context.Background(), tt.key, tt.ifRevision)
 

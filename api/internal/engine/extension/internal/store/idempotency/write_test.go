@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
 )
 
@@ -41,7 +41,7 @@ func TestReplay(t *testing.T) {
 	}{
 		{name: "without earlier write", store: emptyStore, args: []byte("a")},
 		{name: "same arguments return first result", store: rememberedStore, args: []byte("a"), wantFound: true, wantGot: []byte("first")},
-		{name: "different arguments diverge", store: rememberedStore, args: []byte("b"), wantErr: model.ErrInvalid},
+		{name: "different arguments diverge", store: rememberedStore, args: []byte("b"), wantErr: fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

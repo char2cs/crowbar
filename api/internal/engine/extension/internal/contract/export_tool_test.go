@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -26,7 +26,7 @@ func TestMcpCall(t *testing.T) {
 		{
 			name:   "error",
 			result: witabi.Result[wittypes.ToolOutcome, wittypes.Error]{Err: wittypes.ErrorCancelled{}, Failed: true},
-			is:     model.ErrCancelled,
+			is:     fault.ErrCancelled,
 		},
 	}
 	for _, tt := range tests {

@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -25,7 +25,7 @@ func (i *Interop) Admits(
 		return false, nil
 	}
 	err = i.grants.Check(ctx, subscriber, registry.UseCapability(provision.Interface))
-	var denied model.Denied
+	var denied verdict.Denied
 	if errors.As(err, &denied) {
 		return false, nil
 	}

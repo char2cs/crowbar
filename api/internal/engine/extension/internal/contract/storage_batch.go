@@ -3,7 +3,8 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -43,7 +44,7 @@ func (s *Storage) batch(
 
 func (s *Storage) batchGrowth(
 	ctx context.Context,
-	ops []model.StorageOp,
+	ops []storageop.StorageOp,
 ) (
 	growth int,
 	err error,
@@ -62,7 +63,7 @@ func (s *Storage) batchGrowth(
 func (s *Storage) opGrowth(
 	ctx context.Context,
 	sizes map[string]int,
-	op model.StorageOp,
+	op storageop.StorageOp,
 ) (
 	delta int,
 	err error,
@@ -76,7 +77,7 @@ func (s *Storage) opGrowth(
 		size = len(prior)
 	}
 	next := 0
-	if op.Kind == model.StorageSet {
+	if op.Kind == storageop.StorageSet {
 		next = len(op.Value)
 	}
 	sizes[op.Key] = next
@@ -86,10 +87,10 @@ func (s *Storage) opGrowth(
 func convertStorageOps(
 	ops []witstorage.Op,
 ) (
-	converted []model.StorageOp,
+	converted []storageop.StorageOp,
 	err error,
 ) {
-	converted = make([]model.StorageOp, 0, len(ops))
+	converted = make([]storageop.StorageOp, 0, len(ops))
 	for _, op := range ops {
 		next, convertErr := convertStorageOp(op)
 		if convertErr != nil {
@@ -103,16 +104,16 @@ func convertStorageOps(
 func convertStorageOp(
 	op witstorage.Op,
 ) (
-	converted model.StorageOp,
+	converted storageop.StorageOp,
 	err error,
 ) {
 	switch value := op.(type) {
 	case witstorage.OpSet:
-		converted = model.StorageOp{Kind: model.StorageSet, Key: value.Value.F0, Value: value.Value.F1, IfRevision: value.Value.F2}
+		converted = storageop.StorageOp{Kind: storageop.StorageSet, Key: value.Value.F0, Value: value.Value.F1, IfRevision: value.Value.F2}
 	case witstorage.OpDelete:
-		converted = model.StorageOp{Kind: model.StorageDelete, Key: value.Value.F0, IfRevision: value.Value.F1}
+		converted = storageop.StorageOp{Kind: storageop.StorageDelete, Key: value.Value.F0, IfRevision: value.Value.F1}
 	default:
-		return converted, model.Invalid{Reason: unknownStorageOp}
+		return converted, fault.Invalid{Reason: unknownStorageOp}
 	}
 	return converted, checkStorageKey(converted.Key)
 }

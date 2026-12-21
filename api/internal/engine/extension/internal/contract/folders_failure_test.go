@@ -6,7 +6,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -17,20 +20,20 @@ func TestFoldersFailureMapping(t *testing.T) {
 		err  error
 		want wittypes.Error
 	}{
-		{name: "conflict keeps the revision", err: model.Conflict{Revision: 7}, want: wittypes.ErrorConflict{Value: 7}},
+		{name: "conflict keeps the revision", err: storageop.Conflict{Revision: 7}, want: wittypes.ErrorConflict{Value: 7}},
 		{
 			name: "needs approval keeps the grant",
-			err:  model.Denied{Denial: model.NeedsApproval{Grant: "fs:read-write"}},
+			err:  verdict.Denied{Denial: verdict.NeedsApproval{Grant: "fs:read-write"}},
 			want: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "fs:read-write"}},
 		},
 		{
 			name: "refused keeps the reason",
-			err:  model.Denied{Denial: model.Refused{Reason: "loop"}},
+			err:  verdict.Denied{Denial: verdict.Refused{Reason: "loop"}},
 			want: refused("loop"),
 		},
-		{name: "full", err: model.ErrFull, want: wittypes.ErrorFull{}},
-		{name: "timeout", err: model.ErrTimeout, want: wittypes.ErrorTimeout{}},
-		{name: "cancelled", err: model.ErrCancelled, want: wittypes.ErrorCancelled{}},
+		{name: "full", err: ceiling.ErrFull, want: wittypes.ErrorFull{}},
+		{name: "timeout", err: fault.ErrTimeout, want: wittypes.ErrorTimeout{}},
+		{name: "cancelled", err: fault.ErrCancelled, want: wittypes.ErrorCancelled{}},
 		{name: "invalid argument", err: problem.New(problem.InvalidArgument, "stale"), want: wittypes.ErrorInvalid{Value: prefix + "stale"}},
 		{name: "not found", err: problem.New(problem.NotFound, "gone"), want: wittypes.ErrorNotFound{Value: prefix + "gone"}},
 		{name: "forbidden", err: problem.New(problem.Forbidden, "no"), want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: prefix + "no"}}},

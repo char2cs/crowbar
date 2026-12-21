@@ -3,7 +3,7 @@ package event
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
@@ -40,8 +40,8 @@ func validateEntry(
 	if err != nil {
 		return refuse.Reject(refuse.Member(key, "every"), reasonEveryForm)
 	}
-	if every < model.MinScheduleInterval {
-		return refuse.Rejectf(refuse.Member(key, "every"), reasonEvery, model.MinScheduleInterval)
+	if every < ceiling.MinScheduleInterval {
+		return refuse.Rejectf(refuse.Member(key, "every"), reasonEvery, ceiling.MinScheduleInterval)
 	}
 	return nil
 }

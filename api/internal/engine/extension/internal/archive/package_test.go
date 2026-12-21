@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 )
 
 func fileOfSize(
@@ -32,8 +32,8 @@ func TestRequireSize(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "within the limit", size: 1},
-		{name: "at the limit", size: model.MaxPackageBytes},
-		{name: "over the limit", size: model.MaxPackageBytes + 1, wantErr: true},
+		{name: "at the limit", size: quota.MaxPackageBytes},
+		{name: "over the limit", size: quota.MaxPackageBytes + 1, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -59,7 +59,7 @@ func TestReadPackage(t *testing.T) {
 	assert.Equal(t, []byte("content"), raw)
 	assert.Equal(t, digestOf("content"), digest)
 
-	_, _, err = archive.ReadPackage(fileOfSize(t, model.MaxPackageBytes+1))
+	_, _, err = archive.ReadPackage(fileOfSize(t, quota.MaxPackageBytes+1))
 	require.ErrorIs(t, err, archive.ErrRejected)
 	_, _, err = archive.ReadPackage(filepath.Join(t.TempDir(), "missing"))
 	require.Error(t, err)
@@ -72,7 +72,7 @@ func TestCopyLimited(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "small", size: 4},
-		{name: "over the limit", size: model.MaxPackageBytes + 1, wantErr: true},
+		{name: "over the limit", size: quota.MaxPackageBytes + 1, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

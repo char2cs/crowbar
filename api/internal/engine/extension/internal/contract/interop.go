@@ -9,6 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
@@ -73,7 +75,7 @@ func (i *Interop) admit(
 ) {
 	ref, listed := i.usedRef(request.Consumer, request.Iface)
 	if !listed {
-		return provision, model.Denied{Denial: model.Refused{Reason: reasonNotListed}}
+		return provision, verdict.Denied{Denial: verdict.Refused{Reason: reasonNotListed}}
 	}
 	if err := i.grants.Check(ctx, request.Consumer, registry.UseCapability(request.Iface)); err != nil {
 		return provision, wrapGrant(request.Iface, err)
@@ -86,7 +88,7 @@ func (i *Interop) admit(
 		return held.Name == request.Function
 	})
 	if index < 0 {
-		return provision, model.NotFound{What: fmt.Sprintf(reasonFunction, request.Function, request.Iface)}
+		return provision, fault.NotFound{What: fmt.Sprintf(reasonFunction, request.Function, request.Iface)}
 	}
 	return provision, validatePayload(provision.Functions[index], request.Args)
 }
@@ -108,7 +110,7 @@ func providerFailure(
 ) {
 	var crash *crash.Error
 	if errors.As(err, &crash) || errors.Is(err, budget.ErrCPUBudget) {
-		return model.Failed{Reason: fmt.Sprintf(reasonProviderDown, provider)}
+		return fault.Failed{Reason: fmt.Sprintf(reasonProviderDown, provider)}
 	}
 	return err
 }

@@ -1,7 +1,10 @@
 package contract
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -16,23 +19,23 @@ func wireFailure(
 	case wittypes.ErrorDenied:
 		return wireDenied(value.Value)
 	case wittypes.ErrorUnavailable:
-		return model.Unavailable{Reason: value.Value}
+		return fault.Unavailable{Reason: value.Value}
 	case wittypes.ErrorInvalid:
-		return model.Invalid{Reason: value.Value}
+		return fault.Invalid{Reason: value.Value}
 	case wittypes.ErrorNotFound:
-		return model.NotFound{What: value.Value}
+		return fault.NotFound{What: value.Value}
 	case wittypes.ErrorConflict:
-		return model.Conflict{Revision: value.Value}
+		return storageop.Conflict{Revision: value.Value}
 	case wittypes.ErrorTimeout:
-		return model.ErrTimeout
+		return fault.ErrTimeout
 	case wittypes.ErrorCancelled:
-		return model.ErrCancelled
+		return fault.ErrCancelled
 	case wittypes.ErrorFailed:
-		return model.Failed{Reason: value.Value}
+		return fault.Failed{Reason: value.Value}
 	case wittypes.ErrorFull:
-		return model.ErrFull
+		return ceiling.ErrFull
 	}
-	return model.Failed{Reason: unknownFailure}
+	return fault.Failed{Reason: unknownFailure}
 }
 
 func wireDenied(
@@ -42,9 +45,9 @@ func wireDenied(
 ) {
 	switch value := denial.(type) {
 	case wittypes.DenialRefused:
-		return model.Denied{Denial: model.Refused{Reason: value.Value}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: value.Value}}
 	case wittypes.DenialNeedsApproval:
-		return model.Denied{Denial: model.NeedsApproval{Grant: value.Value}}
+		return verdict.Denied{Denial: verdict.NeedsApproval{Grant: value.Value}}
 	}
-	return model.Failed{Reason: unknownFailure}
+	return fault.Failed{Reason: unknownFailure}
 }

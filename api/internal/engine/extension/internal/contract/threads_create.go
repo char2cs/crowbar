@@ -8,6 +8,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -26,7 +30,7 @@ func (t *Threads) Create(
 
 func (t *Threads) create(
 	ctx context.Context,
-	spec model.ThreadSpec,
+	spec threadview.ThreadSpec,
 ) (
 	id string,
 	err error,
@@ -44,7 +48,7 @@ func (t *Threads) create(
 	}
 	args, err := json.Marshal(spec)
 	if err != nil {
-		return "", model.Failed{Reason: err.Error()}
+		return "", fault.Failed{Reason: err.Error()}
 	}
 	created, err := t.ports.Call.Writes(ctx).Create(ctx, createImport, args, func(
 		ctx context.Context,
@@ -63,7 +67,7 @@ func (t *Threads) create(
 
 func (t *Threads) make(
 	ctx context.Context,
-	spec model.ThreadSpec,
+	spec threadview.ThreadSpec,
 	depth int,
 ) (
 	made thread.ID,
@@ -91,8 +95,8 @@ func (t *Threads) hops(
 		return 0, nil
 	}
 	depth = t.ports.Chain.Depth(ctx, call.ThreadID) + 1
-	if depth > model.InteropChainDepth {
-		return 0, model.Denied{Denial: model.Refused{Reason: loopReason}}
+	if depth > ceiling.InteropChainDepth {
+		return 0, verdict.Denied{Denial: verdict.Refused{Reason: loopReason}}
 	}
 	return depth, nil
 }

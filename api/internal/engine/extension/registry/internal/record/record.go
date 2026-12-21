@@ -2,7 +2,7 @@ package record
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type Entry struct {
@@ -81,7 +81,7 @@ func (r *Entry) Move(
 	to State,
 ) error {
 	if !r.State.CanMove(to) {
-		return model.Invalid{Reason: "state " + string(r.State) + " does not lead to " + string(to)}
+		return fault.Invalid{Reason: "state " + string(r.State) + " does not lead to " + string(to)}
 	}
 	r.State = to
 	r.Reason = ""
@@ -111,7 +111,7 @@ func (r *Entry) Upgrade(
 
 func (r *Entry) Accept() error {
 	if r.Staged == nil {
-		return model.Invalid{Reason: "no staged update"}
+		return fault.Invalid{Reason: "no staged update"}
 	}
 	r.swapTo(*r.Staged)
 	return nil
@@ -119,7 +119,7 @@ func (r *Entry) Accept() error {
 
 func (r *Entry) Rollback() error {
 	if r.Previous == nil {
-		return model.Invalid{Reason: "no previous version"}
+		return fault.Invalid{Reason: "no previous version"}
 	}
 	r.Current = *r.Previous
 	r.Previous = nil
@@ -171,7 +171,7 @@ func (r *Entry) requireUpdate(
 		return err
 	}
 	if outcome != OutcomeUpdate {
-		return model.Invalid{Reason: "offered release is not an update"}
+		return fault.Invalid{Reason: "offered release is not an update"}
 	}
 	return nil
 }

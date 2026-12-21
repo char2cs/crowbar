@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -99,8 +100,8 @@ func TestFoldersAllocatePathFailures(t *testing.T) {
 		err  error
 		want wittypes.Error
 	}{
-		{name: "an invalid hint", err: model.Invalid{Reason: "hint"}, want: wittypes.ErrorInvalid{Value: `contract: folders allocate-path "feat": invalid: hint`}},
-		{name: "a store failure", err: model.Failed{Reason: "disk"}, want: wittypes.ErrorFailed{Value: `contract: folders allocate-path "feat": failed: disk`}},
+		{name: "an invalid hint", err: fault.Invalid{Reason: "hint"}, want: wittypes.ErrorInvalid{Value: `contract: folders allocate-path "feat": invalid: hint`}},
+		{name: "a store failure", err: fault.Failed{Reason: "disk"}, want: wittypes.ErrorFailed{Value: `contract: folders allocate-path "feat": failed: disk`}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

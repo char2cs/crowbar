@@ -4,7 +4,7 @@ import (
 	"context"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const (
@@ -18,11 +18,11 @@ func (f *Folders) checkPath(
 	path string,
 ) error {
 	if !filepath.IsAbs(path) {
-		return model.Invalid{Reason: pathNotAbsolute}
+		return fault.Invalid{Reason: pathNotAbsolute}
 	}
 	resolved, err := resolveExisting(f.ports.Paths, filepath.Clean(path))
 	if err != nil {
-		return model.Invalid{Reason: err.Error()}
+		return fault.Invalid{Reason: err.Error()}
 	}
 	inside, err := f.insideSpace(ctx, space, resolved)
 	if err != nil || inside {
@@ -33,7 +33,7 @@ func (f *Folders) checkPath(
 		return err
 	}
 	if !allocated {
-		return model.Invalid{Reason: pathOutside}
+		return fault.Invalid{Reason: pathOutside}
 	}
 	return nil
 }
@@ -52,7 +52,7 @@ func (f *Folders) insideSpace(
 	}
 	root, err := resolveExisting(f.ports.Paths, filepath.Clean(stored.Root))
 	if err != nil {
-		return false, model.Failed{Reason: err.Error()}
+		return false, fault.Failed{Reason: err.Error()}
 	}
 	return within(root, resolved), nil
 }

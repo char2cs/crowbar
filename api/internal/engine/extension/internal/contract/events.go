@@ -7,7 +7,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -57,17 +58,17 @@ func (e *Events) emit(
 ) {
 	built, bound := Bound(ctx)
 	if !bound {
-		return model.Failed{Reason: noCallContext}
+		return fault.Failed{Reason: noCallContext}
 	}
 	schema, declared := e.schemas.Schema(e.owner, name)
 	if !declared {
-		return model.Denied{Denial: model.Refused{Reason: fmt.Sprintf(undeclared, name)}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: fmt.Sprintf(undeclared, name)}}
 	}
 	if err = checkPayload(schema, []byte(payload)); err != nil {
 		return err
 	}
 	if !e.rate.allow(e.clock.Now()) {
-		return model.Unavailable{Reason: rateLimited}
+		return fault.Unavailable{Reason: rateLimited}
 	}
 	fact := event.Fact{
 		Name:    event.Name(name),

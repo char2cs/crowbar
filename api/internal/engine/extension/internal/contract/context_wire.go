@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const originWireFailure = "origin kind %q has no wire form"
@@ -73,7 +74,7 @@ func wireOrigin(
 	case origin.KindPage:
 		return wittypes.OriginPage{Value: source.Name()}, nil
 	}
-	return nil, model.Invalid{Reason: fmt.Sprintf(originWireFailure, source.Kind())}
+	return nil, fault.Invalid{Reason: fmt.Sprintf(originWireFailure, source.Kind())}
 }
 
 func wireParams(

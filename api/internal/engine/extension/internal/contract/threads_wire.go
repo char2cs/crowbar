@@ -2,6 +2,7 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -21,9 +22,9 @@ func importResult[O any](
 func modelThreadSpec(
 	wired wittypes.ThreadSpec,
 ) (
-	spec model.ThreadSpec,
+	spec threadview.ThreadSpec,
 ) {
-	return model.ThreadSpec{
+	return threadview.ThreadSpec{
 		SpaceID:  wired.SpaceId,
 		Folder:   model.FolderKey(wired.Folder),
 		Prompt:   text(wired.Prompt),
@@ -32,7 +33,7 @@ func modelThreadSpec(
 }
 
 func wireThread(
-	info model.ThreadInfo,
+	info threadview.ThreadInfo,
 ) (
 	wired wittypes.ThreadInfo,
 ) {
@@ -50,7 +51,7 @@ func wireThread(
 }
 
 func wireThreads(
-	infos []model.ThreadInfo,
+	infos []threadview.ThreadInfo,
 ) (
 	wired []wittypes.ThreadInfo,
 ) {
@@ -62,25 +63,25 @@ func wireThreads(
 }
 
 func wireThreadState(
-	state model.ThreadState,
+	state threadview.ThreadState,
 ) (
 	wired wittypes.ThreadState,
 ) {
 	switch state {
-	case model.ThreadPending:
+	case threadview.ThreadPending:
 		return wittypes.ThreadStatePending
-	case model.ThreadReady:
+	case threadview.ThreadReady:
 		return wittypes.ThreadStateReady
-	case model.ThreadRunning:
+	case threadview.ThreadRunning:
 		return wittypes.ThreadStateRunning
-	case model.ThreadFailed:
+	case threadview.ThreadFailed:
 		return wittypes.ThreadStateFailed
 	}
 	return wittypes.ThreadStatePending
 }
 
 func wireTurn(
-	turn *model.TurnInfo,
+	turn *threadview.TurnInfo,
 ) (
 	wired *wittypes.TurnInfo,
 ) {
@@ -91,18 +92,18 @@ func wireTurn(
 }
 
 func wireTurnStatus(
-	status model.TurnStatus,
+	status threadview.TurnStatus,
 ) (
 	wired wittypes.TurnStatus,
 ) {
 	switch status {
-	case model.TurnRunning:
+	case threadview.TurnRunning:
 		return wittypes.TurnStatusRunning
-	case model.TurnDone:
+	case threadview.TurnDone:
 		return wittypes.TurnStatusDone
-	case model.TurnFailed:
+	case threadview.TurnFailed:
 		return wittypes.TurnStatusFailed
-	case model.TurnCancelled:
+	case threadview.TurnCancelled:
 		return wittypes.TurnStatusCancelled
 	}
 	return wittypes.TurnStatusRunning

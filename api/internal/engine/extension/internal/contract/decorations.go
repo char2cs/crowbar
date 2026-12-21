@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -33,7 +33,7 @@ func (d *Decorations) key(
 ) {
 	built, bound := Bound(ctx)
 	if !bound {
-		return key, model.Failed{Reason: noCallContext}
+		return key, fault.Failed{Reason: noCallContext}
 	}
 	converted, err := decorationTarget(target, built.SpaceID)
 	if err != nil {
@@ -51,7 +51,7 @@ func (d *Decorations) Get(
 	err error,
 ) {
 	key, err := d.key(ctx, target, surface)
-	if errors.Is(err, model.ErrInvalid) {
+	if errors.Is(err, fault.ErrInvalid) {
 		return []wittypes.Decoration{}, nil
 	}
 	if err != nil {

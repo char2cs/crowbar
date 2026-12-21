@@ -18,7 +18,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/emit"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/interop"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -89,7 +90,7 @@ func (e *extension) declare(
 		return err
 	}
 	if held == nil {
-		return model.NotFound{What: fmt.Sprintf(notInstalled, id)}
+		return fault.NotFound{What: fmt.Sprintf(notInstalled, id)}
 	}
 	unpacked := unpack.Result{ID: id, Version: held.Current.Version.String(), Digest: held.Current.Digest}
 	offer, _, _, err := e.reader.Read(unpacked)
@@ -241,18 +242,18 @@ func (e *extension) Settings(
 	return e.registry.Settings(id)
 }
 
-func (e *extension) SafeMode() model.SafeMode {
+func (e *extension) SafeMode() health.SafeMode {
 	held := e.bootBlame.Load()
 	if held == nil {
-		return model.SafeMode{}
+		return health.SafeMode{}
 	}
-	return model.SafeMode{Active: held.Active, Blamed: slices.Clone(held.Blamed)}
+	return health.SafeMode{Active: held.Active, Blamed: slices.Clone(held.Blamed)}
 }
 
 func (e *extension) keepBlame(
 	blamed []domainextension.ID,
 ) {
-	e.bootBlame.Store(&model.SafeMode{Active: len(blamed) > 0, Blamed: slices.Clone(blamed)})
+	e.bootBlame.Store(&health.SafeMode{Active: len(blamed) > 0, Blamed: slices.Clone(blamed)})
 }
 
 const cacheFailure = "extension: status of %s: compile cache: %w"
@@ -260,7 +261,7 @@ const cacheFailure = "extension: status of %s: compile cache: %w"
 func (e *extension) Status(
 	id domainextension.ID,
 ) (
-	status model.Status,
+	status health.Status,
 	err error,
 ) {
 	entries, err := e.cache.CacheEntries()
@@ -268,7 +269,7 @@ func (e *extension) Status(
 		return status, fmt.Errorf(cacheFailure, id, err)
 	}
 	crash := e.containment.Status.Status(id).Counters
-	status = model.Status{
+	status = health.Status{
 		Calls:        crash.Calls,
 		Timeouts:     crash.Timeouts,
 		Crashes:      crash.Crashes,

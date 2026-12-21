@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -21,7 +22,7 @@ func (e *Exports) Slot(
 	err error,
 ) {
 	if len(builts) == 0 {
-		return nil, model.Invalid{Reason: slotNeedsContext}
+		return nil, fault.Invalid{Reason: slotNeedsContext}
 	}
 	wired := make([]wittypes.Context, 0, len(builts))
 	for _, built := range builts {

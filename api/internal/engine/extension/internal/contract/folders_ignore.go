@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -47,7 +50,7 @@ func (f *Folders) setIgnore(
 	}
 	stored := findFolder(listed, key)
 	if stored == nil {
-		return model.NotFound{What: fmt.Sprintf(ignoreNoFolder, key)}
+		return fault.NotFound{What: fmt.Sprintf(ignoreNoFolder, key)}
 	}
 	if err = f.checkIgnoreAccess(ctx, space, stored.Path); err != nil {
 		return err
@@ -64,18 +67,18 @@ func (f *Folders) checkIgnoreAccess(
 	path string,
 ) error {
 	if path == "" {
-		return model.Denied{Denial: model.Refused{Reason: ignoreNoPathYet}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: ignoreNoPathYet}}
 	}
 	resolved, err := resolveExisting(f.ports.Paths, filepath.Clean(path))
 	if err != nil {
-		return model.Failed{Reason: err.Error()}
+		return fault.Failed{Reason: err.Error()}
 	}
 	allocated, err := f.insideAllocation(ctx, space, resolved)
 	if err != nil {
 		return err
 	}
 	if !allocated && !f.ports.Grants.CoversPath(ctx, f.owner, resolved) {
-		return model.Denied{Denial: model.Refused{Reason: ignoreNoAccess}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: ignoreNoAccess}}
 	}
 	return nil
 }
@@ -83,18 +86,18 @@ func (f *Folders) checkIgnoreAccess(
 func checkIgnoreLimits(
 	patterns []string,
 ) error {
-	if len(patterns) > model.MaxIgnorePatternsPerFolder {
-		return model.Invalid{Reason: fmt.Sprintf(ignoreTooMany, model.MaxIgnorePatternsPerFolder)}
+	if len(patterns) > quota.MaxIgnorePatternsPerFolder {
+		return fault.Invalid{Reason: fmt.Sprintf(ignoreTooMany, quota.MaxIgnorePatternsPerFolder)}
 	}
 	total := 0
 	for _, pattern := range patterns {
-		if len(pattern) > model.MaxIgnorePatternBytes {
-			return model.Invalid{Reason: fmt.Sprintf(ignoreTooLong, model.MaxIgnorePatternBytes)}
+		if len(pattern) > quota.MaxIgnorePatternBytes {
+			return fault.Invalid{Reason: fmt.Sprintf(ignoreTooLong, quota.MaxIgnorePatternBytes)}
 		}
 		total += len(pattern)
 	}
-	if total > model.MaxIgnorePatternsBytes {
-		return model.Invalid{Reason: fmt.Sprintf(ignoreTooLarge, model.MaxIgnorePatternsBytes)}
+	if total > quota.MaxIgnorePatternsBytes {
+		return fault.Invalid{Reason: fmt.Sprintf(ignoreTooLarge, quota.MaxIgnorePatternsBytes)}
 	}
 	return nil
 }

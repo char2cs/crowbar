@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 func (s *Store) Set(
@@ -71,7 +71,7 @@ func admit(
 		return fmt.Errorf("decoration: count %s: %w", key.Owner, err)
 	}
 	if class.room(count) <= 0 {
-		return fmt.Errorf("decoration: set %s: %w", key, model.ErrFull)
+		return fmt.Errorf("decoration: set %s: %w", key, ceiling.ErrFull)
 	}
 	return nil
 }

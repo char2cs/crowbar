@@ -18,7 +18,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
@@ -75,7 +76,7 @@ func TestEnable(t *testing.T) {
 			r *rig,
 		) {
 			t.Helper()
-			require.ErrorIs(t, r.ext.Enable(context.Background(), "absent"), model.ErrNotFound)
+			require.ErrorIs(t, r.ext.Enable(context.Background(), "absent"), fault.ErrNotFound)
 		}},
 	}
 	for _, tt := range tests {
@@ -100,7 +101,7 @@ func TestDisable(t *testing.T) {
 
 			_, err := r.ext.Action(context.Background(), demoID, "act", origin.User(), shape.CallContext{}, "{}")
 
-			require.ErrorIs(t, err, model.ErrUnavailable)
+			require.ErrorIs(t, err, fault.ErrUnavailable)
 			require.ErrorContains(t, err, "demo is off")
 		}},
 		{"clears the ignore patterns of its folders", func(
@@ -126,7 +127,7 @@ func TestDisable(t *testing.T) {
 
 			require.NoError(t, r.ext.Disable(context.Background(), demoID))
 
-			require.ErrorIs(t, r.ext.Complete(demoID, waitID, []byte(`{}`)), model.ErrInvalid)
+			require.ErrorIs(t, r.ext.Complete(demoID, waitID, []byte(`{}`)), fault.ErrInvalid)
 		}},
 		{"drops its tools", func(
 			t *testing.T,
@@ -254,7 +255,7 @@ func TestBundlesOpenRefusesAnEscapingPath(t *testing.T) {
 
 	_, err := r.ext.Open(demoID, "../crowbar.extension.yaml")
 
-	require.ErrorIs(t, err, model.ErrInvalid)
+	require.ErrorIs(t, err, fault.ErrInvalid)
 }
 
 func TestBundlesUIDigest(t *testing.T) {
@@ -321,11 +322,11 @@ func TestSafeMode(t *testing.T) {
 		name  string
 		exits string
 		boot  func(*testing.T, *rig)
-		want  model.SafeMode
+		want  health.SafeMode
 	}{
-		{"inactive before boot", "", skipBoot, model.SafeMode{}},
-		{"inactive after a clean boot", "", bootOnce, model.SafeMode{}},
-		{"active after a blamed boot", blamedExits, bootOnce, model.SafeMode{Active: true, Blamed: []domainextension.ID{demoID}}},
+		{"inactive before boot", "", skipBoot, health.SafeMode{}},
+		{"inactive after a clean boot", "", bootOnce, health.SafeMode{}},
+		{"active after a blamed boot", blamedExits, bootOnce, health.SafeMode{Active: true, Blamed: []domainextension.ID{demoID}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -358,10 +359,10 @@ func TestStatus(t *testing.T) {
 	tests := []struct {
 		name  string
 		calls int
-		want  model.Status
+		want  health.Status
 	}{
-		{"an extension that never ran", 0, model.Status{CacheEntries: 3}},
-		{"an extension that served calls", 2, model.Status{Instances: 1, Memory: 4096, Calls: 2, CacheEntries: 3}},
+		{"an extension that never ran", 0, health.Status{CacheEntries: 3}},
+		{"an extension that served calls", 2, health.Status{Instances: 1, Memory: 4096, Calls: 2, CacheEntries: 3}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

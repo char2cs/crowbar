@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type remembered struct {
@@ -41,7 +41,7 @@ func (l *memoryLedger) Replay(
 		return nil, false, nil
 	}
 	if !bytes.Equal(entry.args, args) {
-		return nil, false, model.Invalid{Reason: "replay diverged"}
+		return nil, false, fault.Invalid{Reason: "replay diverged"}
 	}
 	return entry.result, true, nil
 }
@@ -94,7 +94,7 @@ func play(
 	case s.fail != nil:
 		require.ErrorIs(t, err, s.fail)
 	case s.diverges:
-		require.ErrorIs(t, err, model.ErrInvalid)
+		require.ErrorIs(t, err, fault.ErrInvalid)
 	default:
 		require.NoError(t, err)
 		require.Equal(t, s.want, string(got))

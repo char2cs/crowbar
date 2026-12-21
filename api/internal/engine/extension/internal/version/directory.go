@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/role"
 )
 
@@ -56,7 +56,7 @@ func (v *directory) Rollback(
 		return err
 	}
 	if previous == "" {
-		return model.NotFound{What: fmt.Sprintf(whatPrevious, id)}
+		return fault.NotFound{What: fmt.Sprintf(whatPrevious, id)}
 	}
 	if err := v.write(id, previous, ""); err != nil {
 		return err
@@ -96,7 +96,7 @@ func (v *directory) swap(
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	current, _, err := v.read(id)
-	if err != nil && !errors.Is(err, model.ErrNotFound) {
+	if err != nil && !errors.Is(err, fault.ErrNotFound) {
 		return err
 	}
 	if current == version {
@@ -114,7 +114,7 @@ func (v *directory) read(
 ) {
 	data, err := os.ReadFile(filepath.Join(v.idDir(id), pointerName))
 	if errors.Is(err, os.ErrNotExist) {
-		return "", "", model.NotFound{What: fmt.Sprintf(whatExtension, id)}
+		return "", "", fault.NotFound{What: fmt.Sprintf(whatExtension, id)}
 	}
 	if err != nil {
 		return "", "", err
@@ -231,7 +231,7 @@ func (v *directory) File(
 	err error,
 ) {
 	if !layout.Relative(name) {
-		return nil, model.Invalid{Reason: fmt.Sprintf(reasonFilePath, name)}
+		return nil, fault.Invalid{Reason: fmt.Sprintf(reasonFilePath, name)}
 	}
 	version, err := v.Current(id)
 	if err != nil {
@@ -249,7 +249,7 @@ func (v *directory) fileAt(
 	err error,
 ) {
 	if !layout.Relative(name) {
-		return nil, model.Invalid{Reason: fmt.Sprintf(reasonFilePath, name)}
+		return nil, fault.Invalid{Reason: fmt.Sprintf(reasonFilePath, name)}
 	}
 	root, err := os.OpenRoot(v.VersionDir(id, version))
 	if err != nil {
@@ -258,7 +258,7 @@ func (v *directory) fileAt(
 	data, err = root.ReadFile(filepath.FromSlash(name))
 	err = errors.Join(err, root.Close())
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, model.NotFound{What: fmt.Sprintf(whatFile, name)}
+		return nil, fault.NotFound{What: fmt.Sprintf(whatFile, name)}
 	}
 	return data, err
 }
@@ -331,7 +331,7 @@ func (v *directory) isReferenced(
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	current, previous, err := v.read(id)
-	if errors.Is(err, model.ErrNotFound) {
+	if errors.Is(err, fault.ErrNotFound) {
 		return false, nil
 	}
 	return err == nil && (current == version || previous == version), err

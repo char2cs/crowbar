@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -21,7 +21,7 @@ func TestStorageBlobPut(t *testing.T) {
 	}{
 		{name: "stores the blob", key: "icon", data: "png", stored: []byte("png")},
 		{name: "empty key is invalid", data: "png", want: wittypes.ErrorInvalid{Value: "storage key is empty"}},
-		{name: "kv and blobs share one quota", key: "icon", data: "png", baseline: uint64(model.MaxStorageBytes) - 2, want: wittypes.ErrorFull{}},
+		{name: "kv and blobs share one quota", key: "icon", data: "png", baseline: uint64(quota.MaxStorageBytes) - 2, want: wittypes.ErrorFull{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

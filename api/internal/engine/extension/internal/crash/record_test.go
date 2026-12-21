@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 func epoch() time.Time {
@@ -23,8 +23,8 @@ func TestRecord_StateFollowsTheCrashes(t *testing.T) {
 	}{
 		{name: "never crashed", want: crash.StateHealthy},
 		{name: "backing off after a crash", crashes: 1, want: crash.StateBackoff},
-		{name: "healthy once the backoff passed", crashes: 1, advance: model.CrashBackoffFirst, want: crash.StateHealthy},
-		{name: "crashed at the limit", crashes: model.CrashLimit, want: crash.StateCrashed},
+		{name: "healthy once the backoff passed", crashes: 1, advance: ceiling.CrashBackoffFirst, want: crash.StateHealthy},
+		{name: "crashed at the limit", crashes: ceiling.CrashLimit, want: crash.StateCrashed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -40,14 +40,14 @@ func TestRecord_StateFollowsTheCrashes(t *testing.T) {
 
 func TestRecord_RestartClearsTheCrashes(t *testing.T) {
 	var record crash.Record
-	for range model.CrashLimit {
+	for range ceiling.CrashLimit {
 		record.Crash(epoch())
 	}
 
 	record.Restart(epoch())
 
 	require.Equal(t, crash.StateHealthy, record.State(epoch()))
-	require.Equal(t, uint64(model.CrashLimit), record.Status(epoch()).Counters.Crashes)
+	require.Equal(t, uint64(ceiling.CrashLimit), record.Status(epoch()).Counters.Crashes)
 }
 
 func TestRecord_CountersAccumulate(t *testing.T) {

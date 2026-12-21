@@ -14,7 +14,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
@@ -220,7 +220,7 @@ func TestRepository_ChangeOfAnUnknownIDIsNotFound(t *testing.T) {
 
 	err := repo.Change(t.Context(), "ghost", (*record.Entry).Enable)
 
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestRepository_ChangeRefusedMutationWritesNothing(t *testing.T) {
@@ -231,7 +231,7 @@ func TestRepository_ChangeRefusedMutationWritesNothing(t *testing.T) {
 
 	err := repo.Change(t.Context(), "quill", (*record.Entry).Accept)
 
-	require.ErrorIs(t, err, model.ErrInvalid)
+	require.ErrorIs(t, err, fault.ErrInvalid)
 	assert.Len(t, backend.facts, before)
 }
 

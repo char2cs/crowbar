@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 func TestSlotContext(t *testing.T) {
@@ -24,7 +24,7 @@ func TestSlotContext(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, tt.origin, built.Origin)
 			require.False(t, built.Origin.IsUser())
-			require.Equal(t, epoch().Add(model.SlotHardStop), built.Deadline)
+			require.Equal(t, epoch().Add(ceiling.SlotHardStop), built.Deadline)
 			require.Equal(t, "space-1", built.SpaceID)
 			require.Equal(t, "/work", built.SpaceRoot)
 		})

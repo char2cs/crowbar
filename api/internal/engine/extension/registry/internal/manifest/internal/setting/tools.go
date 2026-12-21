@@ -3,7 +3,7 @@ package setting
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/charset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/file"
@@ -23,8 +23,8 @@ const (
 func CheckTools(parsed document.Manifest) error {
 	tools := parsed.Contributes.Tools
 	key := refuse.Member(refuse.KeyContrib, "tools")
-	if len(tools) > model.MaxToolsPerExtension {
-		return refuse.Rejectf(key, reasonToolCount, model.MaxToolsPerExtension)
+	if len(tools) > ceiling.MaxToolsPerExtension {
+		return refuse.Rejectf(key, reasonToolCount, ceiling.MaxToolsPerExtension)
 	}
 	names := make([]string, 0, len(tools))
 	for index, tool := range tools {
@@ -44,11 +44,11 @@ func validateTool(
 	if !charset.IsIdentifier(tool.Name, toolJoiner) {
 		return refuse.Reject(refuse.Member(key, "name"), reasonToolName)
 	}
-	if len(parsed.ID)+len(tool.Name) > model.MaxToolIDLength {
-		return refuse.Rejectf(refuse.Member(key, "name"), reasonToolLength, model.MaxToolIDLength)
+	if len(parsed.ID)+len(tool.Name) > ceiling.MaxToolIDLength {
+		return refuse.Rejectf(refuse.Member(key, "name"), reasonToolLength, ceiling.MaxToolIDLength)
 	}
-	if size := len(tool.Description); size == 0 || size > model.MaxToolDescription {
-		return refuse.Rejectf(refuse.Member(key, "description"), reasonToolDesc, model.MaxToolDescription)
+	if size := len(tool.Description); size == 0 || size > ceiling.MaxToolDescription {
+		return refuse.Rejectf(refuse.Member(key, "description"), reasonToolDesc, ceiling.MaxToolDescription)
 	}
 	return validateToolSchema(parsed, refuse.Member(key, "schema"), tool.Schema)
 }

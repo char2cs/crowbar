@@ -6,7 +6,8 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
@@ -62,7 +63,7 @@ func (d *Declarations) Route(
 ) {
 	name, version, ok := splitRef(requested)
 	if !ok {
-		return Provision{}, model.Invalid{Reason: fmt.Sprintf(reasonRef, requested)}
+		return Provision{}, fault.Invalid{Reason: fmt.Sprintf(reasonRef, requested)}
 	}
 	matches := slices.DeleteFunc(d.Provisions(), func(held Provision) bool {
 		return !compatible(held, name, version)
@@ -71,9 +72,9 @@ func (d *Declarations) Route(
 		return matches[index], nil
 	}
 	if len(matches) > 0 {
-		return Provision{}, model.Unavailable{Reason: fmt.Sprintf(reasonOff, matches[0].Provider)}
+		return Provision{}, fault.Unavailable{Reason: fmt.Sprintf(reasonOff, matches[0].Provider)}
 	}
-	return Provision{}, model.NotFound{What: fmt.Sprintf(whatInterface, requested)}
+	return Provision{}, fault.NotFound{What: fmt.Sprintf(whatInterface, requested)}
 }
 
 func (d *Declarations) RequireFree(
@@ -86,7 +87,7 @@ func (d *Declarations) RequireFree(
 			return held.Available && held.Provider != offer.ID && sameMajor(held, name, version)
 		})
 		if index >= 0 {
-			return model.Refused{Reason: fmt.Sprintf(reasonTaken, name, versionSeparator, major(version), taken[index].Provider)}
+			return verdict.Refused{Reason: fmt.Sprintf(reasonTaken, name, versionSeparator, major(version), taken[index].Provider)}
 		}
 	}
 	return nil

@@ -12,7 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 )
@@ -87,7 +88,7 @@ func TestMigrate(t *testing.T) {
 			swap:     traceSwap{restored: true},
 			steps:    []string{"exclusive", "begin", "rollback", "released", "swap"},
 			restored: true,
-			is:       model.ErrFailed,
+			is:       fault.ErrFailed,
 		},
 		{
 			name:    "a trap rolls back and reports no previous version",
@@ -141,5 +142,5 @@ func TestMigrateRunsUnderTheEngineContext(t *testing.T) {
 	require.Empty(t, call.bound.SpaceRoot)
 	require.Empty(t, call.bound.FolderID)
 	require.Empty(t, call.bound.ThreadID)
-	require.Equal(t, epoch().Add(model.MigrateWallClock), call.deadline)
+	require.Equal(t, epoch().Add(ceiling.MigrateWallClock), call.deadline)
 }

@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type monitor struct {
@@ -96,10 +96,10 @@ func (c *monitor) admit(
 	rec := c.recordLocked(id)
 	state := rec.State(c.now())
 	if state == crash.StateCrashed {
-		return model.Unavailable{Reason: string(id) + " crashed"}
+		return fault.Unavailable{Reason: string(id) + " crashed"}
 	}
 	if state == crash.StateBackoff {
-		return model.Unavailable{Reason: string(id) + " is restarting"}
+		return fault.Unavailable{Reason: string(id) + " is restarting"}
 	}
 	rec.Called()
 	return nil
@@ -129,7 +129,7 @@ func (c *monitor) settle(
 		return nil, result.err
 	}
 	rec.Crash(c.now())
-	return nil, model.Failed{Reason: result.err.Error()}
+	return nil, fault.Failed{Reason: result.err.Error()}
 }
 
 func New(

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -50,7 +50,7 @@ func decorationPayload(
 	case wittypes.DecorationActions:
 		return decoration.KindActions, value.Value, nil
 	}
-	return "", nil, model.Invalid{Reason: unknownDecoration}
+	return "", nil, fault.Invalid{Reason: unknownDecoration}
 }
 
 func storedDecoration(
@@ -71,7 +71,7 @@ func storedDecoration(
 	case decoration.KindActions:
 		return restore[[]wittypes.ActionState](item, func(v []wittypes.ActionState) wittypes.Decoration { return wittypes.DecorationActions{Value: v} })
 	}
-	return nil, fmt.Errorf(storedUnreadable, item.Kind, model.Invalid{Reason: unknownDecoration})
+	return nil, fmt.Errorf(storedUnreadable, item.Kind, fault.Invalid{Reason: unknownDecoration})
 }
 
 func restore[T any](

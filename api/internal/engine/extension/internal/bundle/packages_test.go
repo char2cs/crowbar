@@ -21,7 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/serve"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
@@ -119,14 +119,14 @@ func TestVersions_UpdateRollbackSettle(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "1.0.0", current)
 	require.NoDirExists(t, filepath.Join(home, "demo", "2.0.0"))
-	require.ErrorIs(t, stage.Rotation.Rollback("demo"), model.ErrNotFound)
+	require.ErrorIs(t, stage.Rotation.Rollback("demo"), fault.ErrNotFound)
 
 	_, err = stage.Install(ctx, write(t, good("3.0.0").build(t)))
 	require.NoError(t, err)
 	require.NoError(t, stage.Rotation.Settle("demo"))
 	require.NoDirExists(t, filepath.Join(home, "demo", "1.0.0"))
 	require.DirExists(t, filepath.Join(home, "demo", "3.0.0"))
-	require.ErrorIs(t, stage.Rotation.Rollback("demo"), model.ErrNotFound)
+	require.ErrorIs(t, stage.Rotation.Rollback("demo"), fault.ErrNotFound)
 }
 
 func TestVersions_UnknownExtension(t *testing.T) {
@@ -134,9 +134,9 @@ func TestVersions_UnknownExtension(t *testing.T) {
 
 	_, err := stage.Catalog.Current("absent")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
-	require.ErrorIs(t, stage.Rotation.Rollback("absent"), model.ErrNotFound)
-	require.ErrorIs(t, stage.Rotation.Settle("absent"), model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
+	require.ErrorIs(t, stage.Rotation.Rollback("absent"), fault.ErrNotFound)
+	require.ErrorIs(t, stage.Rotation.Settle("absent"), fault.ErrNotFound)
 }
 
 func TestVersions_RemoveDeletesEveryVersion(t *testing.T) {
@@ -151,7 +151,7 @@ func TestVersions_RemoveDeletesEveryVersion(t *testing.T) {
 
 	require.NoDirExists(t, filepath.Join(home, "demo"))
 	_, err = stage.Catalog.Current("demo")
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestVersions_ActivateMovesThePointerAndKeepsThePrevious(t *testing.T) {
@@ -223,10 +223,10 @@ func TestFile_Refuses(t *testing.T) {
 		file string
 		want error
 	}{
-		{name: "missing file", id: "demo", file: "tools/none.schema.json", want: model.ErrNotFound},
-		{name: "parent segment", id: "demo", file: "../x", want: model.ErrInvalid},
-		{name: "absolute", id: "demo", file: "/etc/passwd", want: model.ErrInvalid},
-		{name: "unknown extension", id: "absent", file: indexFile, want: model.ErrNotFound},
+		{name: "missing file", id: "demo", file: "tools/none.schema.json", want: fault.ErrNotFound},
+		{name: "parent segment", id: "demo", file: "../x", want: fault.ErrInvalid},
+		{name: "absolute", id: "demo", file: "/etc/passwd", want: fault.ErrInvalid},
+		{name: "unknown extension", id: "absent", file: indexFile, want: fault.ErrNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -246,7 +246,7 @@ func TestManifest(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, string(got), `"ID":"demo"`)
 	_, err = stage.Reader.Manifest("absent")
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestPinned(t *testing.T) {
@@ -263,8 +263,8 @@ func TestPinned(t *testing.T) {
 	}{
 		{"reads a file of the pinned staged version", "2.0.0", wasmFile, "wasm-2.0.0", nil},
 		{"reads a file of the current version", "1.0.0", wasmFile, "wasm-1.0.0", nil},
-		{"refuses a path that climbs out", "2.0.0", "../x", "", model.ErrInvalid},
-		{"reports a missing file", "2.0.0", "absent", "", model.ErrNotFound},
+		{"refuses a path that climbs out", "2.0.0", "../x", "", fault.ErrInvalid},
+		{"reports a missing file", "2.0.0", "absent", "", fault.ErrNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -338,14 +338,14 @@ func TestServer_OpenRefusals(t *testing.T) {
 		rel     string
 		wantErr error
 	}{
-		{name: "traversal", rel: "../extension.wasm", wantErr: model.ErrInvalid},
-		{name: "deep traversal", rel: "assets/../../extension.wasm", wantErr: model.ErrInvalid},
-		{name: "absolute", rel: "/index.html", wantErr: model.ErrInvalid},
-		{name: "backslash", rel: `assets\app.js`, wantErr: model.ErrInvalid},
-		{name: "empty", rel: "", wantErr: model.ErrInvalid},
-		{name: "dot", rel: ".", wantErr: model.ErrInvalid},
-		{name: "missing", rel: "nope.html", wantErr: model.ErrNotFound},
-		{name: "directory", rel: "assets", wantErr: model.ErrNotFound},
+		{name: "traversal", rel: "../extension.wasm", wantErr: fault.ErrInvalid},
+		{name: "deep traversal", rel: "assets/../../extension.wasm", wantErr: fault.ErrInvalid},
+		{name: "absolute", rel: "/index.html", wantErr: fault.ErrInvalid},
+		{name: "backslash", rel: `assets\app.js`, wantErr: fault.ErrInvalid},
+		{name: "empty", rel: "", wantErr: fault.ErrInvalid},
+		{name: "dot", rel: ".", wantErr: fault.ErrInvalid},
+		{name: "missing", rel: "nope.html", wantErr: fault.ErrNotFound},
+		{name: "directory", rel: "assets", wantErr: fault.ErrNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -361,7 +361,7 @@ func TestServer_OpenUnknownExtension(t *testing.T) {
 
 	_, err := server.Open("absent", "index.html")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestServer_OpenServesTheCurrentVersion(t *testing.T) {
@@ -381,7 +381,7 @@ func TestServer_OpenPackageWithoutUI(t *testing.T) {
 	_, openErr := server.Open("demo", "index.html")
 	digest, digestErr := server.UIDigest("demo")
 
-	require.ErrorIs(t, openErr, model.ErrNotFound)
+	require.ErrorIs(t, openErr, fault.ErrNotFound)
 	require.NoError(t, digestErr)
 	require.Empty(t, digest)
 }
@@ -403,7 +403,7 @@ func TestServer_UIDigestUnknownExtension(t *testing.T) {
 
 	_, err := server.UIDigest("absent")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 type authorCase struct {

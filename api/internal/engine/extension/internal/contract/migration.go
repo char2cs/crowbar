@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -32,7 +32,7 @@ func (m *Migration) Handoff(
 	err error,
 ) {
 	if _, inside := journalFor(ctx, m.owner); !inside {
-		return failed[[]witabi.Tuple2[string, []uint8]](model.Invalid{Reason: outsideMigrate}), nil
+		return failed[[]witabi.Tuple2[string, []uint8]](fault.Invalid{Reason: outsideMigrate}), nil
 	}
 	kept, readErr := m.handoff.Read(ctx, m.owner)
 	if readErr != nil {

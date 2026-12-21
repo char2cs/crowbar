@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestSwap_RestoreRefusesAnExtensionWithNothingToRollBack(t *testing.T) {
@@ -15,6 +15,6 @@ func TestSwap_RestoreRefusesAnExtensionWithNothingToRollBack(t *testing.T) {
 
 	restored, err := swap.Restore(t.Context(), "absent")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 	require.False(t, restored)
 }

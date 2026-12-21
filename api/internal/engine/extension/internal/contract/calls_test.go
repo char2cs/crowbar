@@ -13,7 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -93,7 +93,7 @@ func TestCallsFailEndsTheWaitWithTheReason(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, result.Failed)
 	_, awaitErr := table.Waiter.Await(context.Background(), id, time.Second)
-	require.ErrorIs(t, awaitErr, model.ErrFailed)
+	require.ErrorIs(t, awaitErr, fault.ErrFailed)
 }
 
 func TestCallsPendingClampsAnEnormousTimeout(t *testing.T) {

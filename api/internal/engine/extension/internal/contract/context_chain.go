@@ -4,7 +4,8 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 const loopReason = "loop"
@@ -23,10 +24,10 @@ func (c ContextChain) Descend(
 	next ContextChain,
 	err error,
 ) {
-	capped := len(c.members) >= model.InteropChainDepth
+	capped := len(c.members) >= ceiling.InteropChainDepth
 	repeated := slices.Contains(c.members, extension)
 	if capped || repeated {
-		return c, model.Denied{Denial: model.Refused{Reason: loopReason}}
+		return c, verdict.Denied{Denial: verdict.Refused{Reason: loopReason}}
 	}
 	return ContextChain{members: append(slices.Clone(c.members), extension)}, nil
 }

@@ -10,7 +10,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/seat"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/trace"
@@ -69,17 +70,17 @@ func (p *instances) canOpen(
 	slot := len(p.lanes[Slot].Members)
 	user := len(p.lanes[User].Members)
 	background := len(p.lanes[Background].Members)
-	if slot+user+background >= model.MaxInstances {
+	if slot+user+background >= ceiling.MaxInstances {
 		return false
 	}
-	shared := user+background < model.MaxUserAndBackground
+	shared := user+background < ceiling.MaxUserAndBackground
 	switch lane {
 	case Slot:
-		return slot < model.SlotLaneInstances
+		return slot < ceiling.SlotLaneInstances
 	case User:
 		return shared
 	case Background:
-		return background < model.BackgroundLaneInstances && shared
+		return background < ceiling.BackgroundLaneInstances && shared
 	}
 	return false
 }
@@ -91,13 +92,13 @@ const (
 	reasonLane   = "lane"
 )
 
-func busy() error { return model.Unavailable{Reason: reasonBusy} }
+func busy() error { return fault.Unavailable{Reason: reasonBusy} }
 
-func memory() error { return model.Unavailable{Reason: reasonMemory} }
+func memory() error { return fault.Unavailable{Reason: reasonMemory} }
 
-func closed() error { return model.Unavailable{Reason: reasonClosed} }
+func closed() error { return fault.Unavailable{Reason: reasonClosed} }
 
-func unknownLane() error { return model.Invalid{Reason: reasonLane} }
+func unknownLane() error { return fault.Invalid{Reason: reasonLane} }
 
 func (p *instances) admit(
 	lane Lane,
@@ -172,7 +173,7 @@ func (p *instances) awaitDelay(
 	select {
 	case m := <-w.Ready:
 		return seat.Admission{Member: m}, true, nil
-	case <-p.clock.After(model.UserLaneWait):
+	case <-p.clock.After(ceiling.UserLaneWait):
 		granted, settled = p.promote(lane, w)
 		return granted, settled, nil
 	case <-ctx.Done():

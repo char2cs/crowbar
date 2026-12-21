@@ -13,6 +13,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 )
@@ -35,11 +37,11 @@ func (d fakeDirectory) Route(
 			continue
 		}
 		if !provision.Available {
-			return registry.Provision{}, model.Unavailable{Reason: string(provision.Provider) + " is off"}
+			return registry.Provision{}, fault.Unavailable{Reason: string(provision.Provider) + " is off"}
 		}
 		return provision, nil
 	}
-	return registry.Provision{}, model.NotFound{What: requested}
+	return registry.Provision{}, fault.NotFound{What: requested}
 }
 
 func (d fakeDirectory) Uses(
@@ -177,11 +179,11 @@ func TestInteropCall(t *testing.T) {
 			origin:    origin.User(),
 			directory: forgeDirectory(),
 			grants: fakeGrants{verdicts: map[string]error{
-				"use:" + forge: model.Denied{Denial: model.NeedsApproval{Grant: "use:" + forge}},
+				"use:" + forge: verdict.Denied{Denial: verdict.NeedsApproval{Grant: "use:" + forge}},
 			}},
 			providers: &fakeProviders{},
 			request:   contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`},
-			wantErr:   model.ErrNeedsApproval,
+			wantErr:   verdict.ErrNeedsApproval,
 		},
 		{
 			name:      "an interface the manifest does not use is refused",
@@ -190,7 +192,7 @@ func TestInteropCall(t *testing.T) {
 			grants:    approved(),
 			providers: &fakeProviders{},
 			request:   contract.InteropRequest{Consumer: "stranger", Iface: forge, Function: "pull-request-for", Args: `{}`},
-			wantErr:   model.ErrRefused,
+			wantErr:   verdict.ErrRefused,
 		},
 		{
 			name:      "a provider that is off is unavailable",
@@ -199,7 +201,7 @@ func TestInteropCall(t *testing.T) {
 			grants:    approved(),
 			providers: &fakeProviders{},
 			request:   contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`},
-			wantErr:   model.ErrUnavailable,
+			wantErr:   fault.ErrUnavailable,
 			wantText:  "git is off",
 		},
 		{
@@ -209,7 +211,7 @@ func TestInteropCall(t *testing.T) {
 			grants:    approved(),
 			providers: &fakeProviders{},
 			request:   contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "merge", Args: `{}`},
-			wantErr:   model.ErrNotFound,
+			wantErr:   fault.ErrNotFound,
 		},
 		{
 			name:      "args that are not JSON are invalid",
@@ -218,7 +220,7 @@ func TestInteropCall(t *testing.T) {
 			grants:    approved(),
 			providers: &fakeProviders{},
 			request:   contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{`},
-			wantErr:   model.ErrInvalid,
+			wantErr:   fault.ErrInvalid,
 		},
 		{
 			name:      "a provider already in the chain is a loop",
@@ -228,7 +230,7 @@ func TestInteropCall(t *testing.T) {
 			providers: &fakeProviders{},
 			chain:     []extension.ID{"git"},
 			request:   contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`},
-			wantErr:   model.ErrRefused,
+			wantErr:   verdict.ErrRefused,
 		},
 		{
 			name:   "a consumer that provides the interface is a loop",
@@ -240,7 +242,7 @@ func TestInteropCall(t *testing.T) {
 			grants:    approved(),
 			providers: &fakeProviders{},
 			request:   contract.InteropRequest{Consumer: "git", Iface: forge, Function: "pull-request-for", Args: `{}`},
-			wantErr:   model.ErrRefused,
+			wantErr:   verdict.ErrRefused,
 		},
 		{
 			name:      "a consumer already in the chain is a loop",
@@ -250,7 +252,7 @@ func TestInteropCall(t *testing.T) {
 			providers: &fakeProviders{},
 			chain:     []extension.ID{"deploy"},
 			request:   contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`},
-			wantErr:   model.ErrRefused,
+			wantErr:   verdict.ErrRefused,
 		},
 		{
 			name:      "a crashed provider fails the call",
@@ -260,17 +262,17 @@ func TestInteropCall(t *testing.T) {
 			providers: &fakeProviders{err: budget.ErrCPUBudget},
 			request:   contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`},
 			served:    1,
-			wantErr:   model.ErrFailed,
+			wantErr:   fault.ErrFailed,
 		},
 		{
 			name:      "a provider error passes through unchanged",
 			origin:    origin.User(),
 			directory: forgeDirectory(),
 			grants:    approved(),
-			providers: &fakeProviders{err: model.Unavailable{Reason: "busy"}},
+			providers: &fakeProviders{err: fault.Unavailable{Reason: "busy"}},
 			request:   contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`},
 			served:    1,
-			wantErr:   model.ErrUnavailable,
+			wantErr:   fault.ErrUnavailable,
 			wantText:  "busy",
 		},
 	}
@@ -312,7 +314,7 @@ func TestInteropCallStopsAtTheDepthCap(t *testing.T) {
 
 	_, err := interop.Call(context.Background(), caller, chainOf(t, []extension.ID{"a", "b", "c", "d"}), request)
 
-	require.ErrorIs(t, err, model.ErrRefused)
+	require.ErrorIs(t, err, verdict.ErrRefused)
 	require.Empty(t, providers.served)
 }
 
@@ -395,9 +397,9 @@ func TestInteropCallHandsTheProviderTheDescendedChain(t *testing.T) {
 	received := providers.served[0].chain
 	require.Equal(t, 3, received.Depth())
 	_, err = received.Descend("git")
-	require.ErrorIs(t, err, model.ErrRefused)
+	require.ErrorIs(t, err, verdict.ErrRefused)
 	_, err = received.Descend("deploy")
-	require.ErrorIs(t, err, model.ErrRefused)
+	require.ErrorIs(t, err, verdict.ErrRefused)
 	_, err = received.Descend("other")
 	require.NoError(t, err)
 }

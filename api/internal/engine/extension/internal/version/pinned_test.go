@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version"
 )
 
@@ -34,7 +34,7 @@ func TestPinnedReadsItsOwnRelease(t *testing.T) {
 			got, err := pinned.File("demo", tt.file)
 
 			if tt.wantErr {
-				require.ErrorIs(t, err, model.ErrNotFound)
+				require.ErrorIs(t, err, fault.ErrNotFound)
 				return
 			}
 			require.NoError(t, err)

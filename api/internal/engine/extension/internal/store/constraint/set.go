@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 )
 
 func (s *Store) Set(
@@ -26,8 +28,8 @@ func (s *Store) Set(
 	if err != nil {
 		return err
 	}
-	if _, known := kept[folder]; !known && len(kept) >= model.MaxDecorationsPerKind {
-		return fmt.Errorf("constraint: set %s: %w", extension, model.ErrFull)
+	if _, known := kept[folder]; !known && len(kept) >= quota.MaxDecorationsPerKind {
+		return fmt.Errorf("constraint: set %s: %w", extension, ceiling.ErrFull)
 	}
 	kept[folder] = rules
 	return s.store(ctx, extension, kept)
@@ -45,8 +47,8 @@ func admit(
 	if err != nil {
 		return fmt.Errorf("constraint: encode rules: %w", err)
 	}
-	if len(encoded) > model.MaxDecorationBytes {
-		return model.Invalid{Reason: "constraints exceed the entry size"}
+	if len(encoded) > quota.MaxDecorationBytes {
+		return fault.Invalid{Reason: "constraints exceed the entry size"}
 	}
 	return nil
 }

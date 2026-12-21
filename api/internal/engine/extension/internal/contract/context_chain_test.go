@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 func descend(
@@ -58,10 +58,10 @@ func TestChainDescendRefusesLoops(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			chain, err := descend(tt.path)
 
-			var denied model.Denied
+			var denied verdict.Denied
 			require.ErrorAs(t, err, &denied)
-			require.ErrorIs(t, err, model.ErrDenied)
-			require.Equal(t, model.Refused{Reason: "loop"}, denied.Denial)
+			require.ErrorIs(t, err, verdict.ErrDenied)
+			require.Equal(t, verdict.Refused{Reason: "loop"}, denied.Denial)
 			require.Equal(t, tt.depth, chain.Depth())
 		})
 	}

@@ -6,6 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -60,12 +62,12 @@ func (f *Folders) permitRemoval(
 ) error {
 	key := model.FolderKey(stored.OwnerKey)
 	if f.leasedByOther(ctx, stored) {
-		return model.Denied{Denial: model.Refused{Reason: removeLeased}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: removeLeased}}
 	}
 	pathExists := stored.Path != "" && f.ports.Paths.Exists(stored.Path)
 	guarded := pathExists || stored.State.Kind != folder.StateReady
 	if guarded && !f.mayRemove(ctx, call, key) {
-		return model.Denied{Denial: model.Refused{Reason: removeGuarded}}
+		return verdict.Denied{Denial: verdict.Refused{Reason: removeGuarded}}
 	}
 	if !pathExists {
 		return nil
@@ -103,7 +105,7 @@ func (f *Folders) refuseHeldThreads(
 		return fmt.Errorf(removeFailure, key, err)
 	}
 	if len(held) > 0 {
-		return model.Invalid{Reason: removeHolds}
+		return fault.Invalid{Reason: removeHolds}
 	}
 	return nil
 }

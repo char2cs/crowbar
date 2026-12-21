@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func quiet() *slog.Logger {
@@ -141,7 +141,7 @@ func TestIncomingRefusesPathsOutsideTheQueue(t *testing.T) {
 	require.NoError(t, os.WriteFile(outside, []byte("x"), 0o600))
 	inbox := incoming.New(home, quiet())
 
-	require.ErrorIs(t, inbox.Discard(outside), model.ErrInvalid)
-	require.ErrorIs(t, inbox.Quarantine(outside), model.ErrInvalid)
+	require.ErrorIs(t, inbox.Discard(outside), fault.ErrInvalid)
+	require.ErrorIs(t, inbox.Quarantine(outside), fault.ErrInvalid)
 	require.FileExists(t, outside)
 }

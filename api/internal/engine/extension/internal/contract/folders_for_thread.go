@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const (
@@ -24,10 +25,10 @@ func (f *Folders) checkForThread(
 		return nil
 	}
 	if drawn != "" {
-		return model.Invalid{Reason: forThreadWriteOnce}
+		return fault.Invalid{Reason: forThreadWriteOnce}
 	}
 	if !f.mayDraw(ctx, call, spec.ForThread) {
-		return model.Invalid{Reason: forThreadForeign}
+		return fault.Invalid{Reason: forThreadForeign}
 	}
 	return nil
 }

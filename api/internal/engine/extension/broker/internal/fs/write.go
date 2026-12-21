@@ -10,7 +10,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/argument"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
 const (
@@ -132,7 +133,7 @@ func (files *jail) Remove(
 		rel string,
 	) error {
 		if rel == "." {
-			return model.ErrRootItself
+			return rejection.ErrRootItself
 		}
 		return removeAt(root, rel, depth)
 	})
@@ -151,7 +152,7 @@ func removeAt(
 	case tree.DepthTree:
 		err = root.RemoveAll(rel)
 	default:
-		return model.ErrInvalidDepth
+		return argument.ErrInvalidDepth
 	}
 	if err != nil {
 		return fmt.Errorf("fs: remove: %w", err)
@@ -175,7 +176,7 @@ func (files *jail) Rename(
 		return err
 	}
 	if source.Root != destination.Root {
-		return model.ErrCrossRoot
+		return rejection.ErrCrossRoot
 	}
 	return files.open(source, func(root *os.Root) error {
 		if renameErr := root.Rename(source.Rel, destination.Rel); renameErr != nil {

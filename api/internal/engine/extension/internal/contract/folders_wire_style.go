@@ -6,7 +6,8 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 )
 
 const (
@@ -45,8 +46,8 @@ func checkStyleSize(
 	appearance style.Style,
 ) error {
 	size := len(appearance.Icon) + len(appearance.Label) + len(appearance.Subtext) + len(appearance.View)
-	if size > model.MaxFolderStyle {
-		return model.Invalid{Reason: fmt.Sprintf(styleTooLarge, model.MaxFolderStyle)}
+	if size > quota.MaxFolderStyle {
+		return fault.Invalid{Reason: fmt.Sprintf(styleTooLarge, quota.MaxFolderStyle)}
 	}
 	return nil
 }
@@ -65,7 +66,7 @@ func modelFont(
 	case wittypes.FontText:
 		return style.FontText, nil
 	}
-	return "", model.Invalid{Reason: fmt.Sprintf(unknownEnum, fontName, wired)}
+	return "", fault.Invalid{Reason: fmt.Sprintf(unknownEnum, fontName, wired)}
 }
 
 func modelTitleFrom(
@@ -80,7 +81,7 @@ func modelTitleFrom(
 	case wittypes.TitleFromLabel:
 		return style.TitleFromLabel, nil
 	}
-	return "", model.Invalid{Reason: fmt.Sprintf(unknownEnum, titleFromName, wired)}
+	return "", fault.Invalid{Reason: fmt.Sprintf(unknownEnum, titleFromName, wired)}
 }
 
 func wireStyle(

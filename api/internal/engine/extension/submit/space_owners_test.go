@@ -19,7 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
@@ -215,7 +215,7 @@ func (c removeCase) check(t *testing.T) {
 	err := submit.NewSpaceOwners(host, ownerRegistry(t, c.remove)).Remove(t.Context(), removal)
 
 	if c.missing {
-		require.ErrorIs(t, err, model.ErrNotFound)
+		require.ErrorIs(t, err, fault.ErrNotFound)
 		assert.Empty(t, host.actions)
 		return
 	}

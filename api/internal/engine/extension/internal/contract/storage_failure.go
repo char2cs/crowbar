@@ -3,7 +3,10 @@ package contract
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -30,11 +33,11 @@ func denialFailure(
 	wired wittypes.Error,
 	matched bool,
 ) {
-	var refused model.Refused
+	var refused verdict.Refused
 	if errors.As(err, &refused) {
 		return wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: refused.Reason}}, true
 	}
-	var needs model.NeedsApproval
+	var needs verdict.NeedsApproval
 	if errors.As(err, &needs) {
 		return wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: needs.Grant}}, true
 	}
@@ -47,19 +50,19 @@ func reasonFailure(
 	wired wittypes.Error,
 	matched bool,
 ) {
-	var unavailable model.Unavailable
+	var unavailable fault.Unavailable
 	if errors.As(err, &unavailable) {
 		return wittypes.ErrorUnavailable{Value: unavailable.Reason}, true
 	}
-	var invalid model.Invalid
+	var invalid fault.Invalid
 	if errors.As(err, &invalid) {
 		return wittypes.ErrorInvalid{Value: invalid.Reason}, true
 	}
-	var missing model.NotFound
+	var missing fault.NotFound
 	if errors.As(err, &missing) {
 		return wittypes.ErrorNotFound{Value: missing.What}, true
 	}
-	var failed model.Failed
+	var failed fault.Failed
 	if errors.As(err, &failed) {
 		return wittypes.ErrorFailed{Value: failed.Reason}, true
 	}
@@ -72,15 +75,15 @@ func plainFailure(
 	wired wittypes.Error,
 	matched bool,
 ) {
-	var conflict model.Conflict
+	var conflict storageop.Conflict
 	switch {
 	case errors.As(err, &conflict):
 		return wittypes.ErrorConflict{Value: conflict.Revision}, true
-	case errors.Is(err, model.ErrTimeout):
+	case errors.Is(err, fault.ErrTimeout):
 		return wittypes.ErrorTimeout{}, true
-	case errors.Is(err, model.ErrCancelled):
+	case errors.Is(err, fault.ErrCancelled):
 		return wittypes.ErrorCancelled{}, true
-	case errors.Is(err, model.ErrFull):
+	case errors.Is(err, ceiling.ErrFull):
 		return wittypes.ErrorFull{}, true
 	}
 	return nil, false

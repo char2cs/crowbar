@@ -7,7 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -64,26 +65,26 @@ func TestFoldersSetIgnorePatterns(t *testing.T) {
 		{
 			name:     "too many patterns",
 			arrange:  []func(*world){atAllocated},
-			patterns: make([]string, model.MaxIgnorePatternsPerFolder+1),
+			patterns: make([]string, quota.MaxIgnorePatternsPerFolder+1),
 			want:     wittypes.ErrorInvalid{Value: "invalid: ignore list exceeds 1000 patterns"},
 		},
 		{
 			name:     "a pattern over one kibibyte",
 			arrange:  []func(*world){atAllocated},
-			patterns: []string{strings.Repeat("a", model.MaxIgnorePatternBytes+1)},
+			patterns: []string{strings.Repeat("a", quota.MaxIgnorePatternBytes+1)},
 			want:     wittypes.ErrorInvalid{Value: "invalid: ignore pattern exceeds 1024 bytes"},
 		},
 		{
 			name:     "a list over sixty-four kibibytes",
 			arrange:  []func(*world){atAllocated},
-			patterns: repeated(model.MaxIgnorePatternBytes, model.MaxIgnorePatternsBytes/model.MaxIgnorePatternBytes+1),
+			patterns: repeated(quota.MaxIgnorePatternBytes, quota.MaxIgnorePatternsBytes/quota.MaxIgnorePatternBytes+1),
 			want:     wittypes.ErrorInvalid{Value: "invalid: ignore list exceeds 65536 bytes"},
 		},
 		{
 			name:     "the store fails",
 			arrange:  []func(*world){atAllocated},
 			patterns: []string{"a"},
-			storeErr: model.Failed{Reason: "disk"},
+			storeErr: fault.Failed{Reason: "disk"},
 			want:     wittypes.ErrorFailed{Value: "contract: folders set-ignore-patterns repo:/work/a: failed: disk"},
 			applied:  1,
 		},

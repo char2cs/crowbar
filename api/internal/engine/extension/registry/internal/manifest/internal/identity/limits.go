@@ -4,7 +4,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
@@ -24,7 +24,7 @@ const (
 
 func CheckLimits(parsed document.Manifest) error {
 	memory := parsed.Limits.MemoryMiB
-	maxMemory := model.MaxInstanceMemory / bytesPerMiB
+	maxMemory := ceiling.MaxInstanceMemory / bytesPerMiB
 	if memory < 0 || memory > maxMemory {
 		return refuse.Rejectf(refuse.Member(refuse.KeyLimits, "memory-mib"), reasonMemoryRange, maxMemory)
 	}
@@ -45,7 +45,7 @@ func validateCPULimit(
 	if err != nil {
 		return err
 	}
-	maxMilliseconds := int(model.MaxCPUPerExport.Milliseconds())
+	maxMilliseconds := int(ceiling.MaxCPUPerExport.Milliseconds())
 	if milliseconds < 1 || milliseconds > maxMilliseconds {
 		return refuse.Rejectf(key, reasonCPURange, maxMilliseconds)
 	}

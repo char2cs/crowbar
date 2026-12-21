@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestRedirectPolicy(t *testing.T) {
@@ -19,9 +19,9 @@ func TestRedirectPolicy(t *testing.T) {
 		err  error
 	}{
 		{name: "granted host", next: "https://b.test/x"},
-		{name: "ungranted host", next: "https://c.test/x", err: model.ErrInvalid},
-		{name: "downgrade to http", next: "http://b.test/x", err: model.ErrInvalid},
-		{name: "hop limit", next: "https://b.test/x", hops: maxRedirects, err: model.ErrInvalid},
+		{name: "ungranted host", next: "https://c.test/x", err: fault.ErrInvalid},
+		{name: "downgrade to http", next: "http://b.test/x", err: fault.ErrInvalid},
+		{name: "hop limit", next: "https://b.test/x", hops: maxRedirects, err: fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

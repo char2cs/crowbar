@@ -7,6 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -41,7 +43,7 @@ func (t *Threads) get(
 		return wittypes.ThreadInfo{}, err
 	}
 	if !readable {
-		return wittypes.ThreadInfo{}, model.NotFound{What: "thread " + id.String()}
+		return wittypes.ThreadInfo{}, fault.NotFound{What: "thread " + id.String()}
 	}
 	return wireThread(info), nil
 }
@@ -49,7 +51,7 @@ func (t *Threads) get(
 func (t *Threads) readable(
 	ctx context.Context,
 	call model.Context,
-	info model.ThreadInfo,
+	info threadview.ThreadInfo,
 ) (
 	readable bool,
 	err error,
