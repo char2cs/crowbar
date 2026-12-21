@@ -35,7 +35,7 @@ type Session struct {
 	ptmx                   *os.File
 	cmd                    *exec.Cmd
 	model                  screen.Screen
-	serializer             serialize.Serializer
+	serializer             serialize.Encoder
 	renderer               renderer.Renderer
 	mu                     sync.Mutex
 	hub                    *frame.Hub

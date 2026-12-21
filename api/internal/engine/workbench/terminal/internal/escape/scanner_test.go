@@ -27,7 +27,7 @@ func TestScanner_Scan(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			state := shadow.New()
-			escape.NewScanner(&state, func() int { return 24 }).Scan([]byte(tt.input))
+			escape.NewScanner(&state, rows24).Scan([]byte(tt.input))
 			assert.Equal(t, tt.wantRegion, state.ScrollRegionSet)
 			assert.Equal(t, tt.wantTop, state.ScrollTop)
 			assert.Equal(t, tt.wantBottom, state.ScrollBottom)
@@ -39,9 +39,13 @@ func TestScanner_Scan(t *testing.T) {
 
 func TestScanner_Reset(t *testing.T) {
 	state := shadow.New()
-	scanner := escape.NewScanner(&state, func() int { return 24 })
+	scanner := escape.NewScanner(&state, rows24)
 	scanner.Scan([]byte("\x1b[2;"))
 	scanner.Reset()
 	scanner.Scan([]byte("5r"))
 	assert.False(t, state.ScrollRegionSet)
+}
+
+func rows24() int {
+	return 24
 }

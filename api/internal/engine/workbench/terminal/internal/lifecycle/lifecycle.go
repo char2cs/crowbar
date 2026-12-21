@@ -19,14 +19,14 @@ const NoExitCode = -1
 
 type Lifecycle struct {
 	reg   *registry.Registry
-	store *persist.Persister
+	store *persist.Archive
 	reaps *reap.Tracker
 	clock func() time.Time
 }
 
 func New(
 	reg *registry.Registry,
-	store *persist.Persister,
+	store *persist.Archive,
 	reaps *reap.Tracker,
 	clock func() time.Time,
 ) *Lifecycle {

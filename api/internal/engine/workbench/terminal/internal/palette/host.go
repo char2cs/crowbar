@@ -13,13 +13,13 @@ var ErrUnparseable = problem.New(
 )
 
 type Host struct {
-	source Source
+	themes source
 }
 
 func NewHost(
-	source Source,
+	themes source,
 ) *Host {
-	return &Host{source: source}
+	return &Host{themes: themes}
 }
 
 func (h *Host) Get(
@@ -28,7 +28,7 @@ func (h *Host) Get(
 	theme Theme,
 	err error,
 ) {
-	row, _, err := h.source.Get(ctx)
+	row, _, err := h.themes.Get(ctx)
 	if err != nil {
 		return Theme{}, fmt.Errorf("terminal: host theme: %w", err)
 	}
@@ -44,7 +44,7 @@ func (h *Host) Set(
 	if !parsedBackground && !parsedForeground {
 		return ErrUnparseable
 	}
-	current, _, err := h.source.Get(ctx)
+	current, _, err := h.themes.Get(ctx)
 	if err != nil {
 		return fmt.Errorf("terminal: set host theme: %w", err)
 	}
@@ -54,5 +54,5 @@ func (h *Host) Set(
 	if parsedForeground {
 		current.Foreground = theme.Foreground
 	}
-	return h.source.Set(ctx, current)
+	return h.themes.Set(ctx, current)
 }

@@ -64,7 +64,10 @@ func (s *Session) ScreenState() (
 
 func (s *Session) header() string {
 	cols, rows, alt, sb := s.model.HeaderState()
-	return spec.Header(cols, rows, alt, sb)
+	if alt {
+		return spec.AltHeader(cols, rows, sb)
+	}
+	return spec.Header(cols, rows, sb)
 }
 
 func (s *Session) InjectLocal(

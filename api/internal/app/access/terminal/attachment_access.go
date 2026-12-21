@@ -3,7 +3,7 @@ package terminal
 import (
 	"context"
 
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
 type attachmentAccess struct {
@@ -26,8 +26,8 @@ func (a attachmentAccess) Exists(
 func (a attachmentAccess) Attach(
 	ctx context.Context,
 	sessionID string,
-	reader workbench.InputReader,
-	writer workbench.OutputWriter,
+	reader wire.Reader,
+	writer wire.Writer,
 ) error {
 	return a.engine.Attach(ctx, sessionID, reader, writer)
 }

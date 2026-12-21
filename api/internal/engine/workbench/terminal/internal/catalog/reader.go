@@ -3,10 +3,10 @@ package catalog
 import (
 	"context"
 
-	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/profile"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
 )
 
-type Reader interface {
+type reader interface {
 	List(
 		ctx context.Context,
 	) (

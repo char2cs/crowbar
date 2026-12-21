@@ -8,12 +8,13 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/vtscreen"
 )
 
 func TestEmitter_ScrollbackDeltaEmittedBeforeScreenDiff(t *testing.T) {
@@ -83,7 +84,7 @@ func TestEmitter_AltScreenSkipsScrollback(t *testing.T) {
 
 func TestEmitter_RotationAnchorLostForcesKeyframe(t *testing.T) {
 	const capLines = 300
-	m := model.New(20, 5, capLines)
+	m := vtscreen.New(20, 5, capLines)
 	t.Cleanup(func() { m.Close() })
 	e := New()
 
@@ -189,7 +190,7 @@ func TestConformance_MultiBatchScrollBurst(t *testing.T) {
 
 func TestConformance_RingFullStreaming(t *testing.T) {
 	const cols, rows, cap = 20, 4, 8
-	m := model.New(cols, rows, cap)
+	m := vtscreen.New(cols, rows, cap)
 	ser := serialize.Func(serialize.VT)
 	t.Cleanup(func() { m.Close() })
 	sim := newClientSim(t, cols, rows, cap)
@@ -235,7 +236,7 @@ func TestConformance_RegionActiveScroll(t *testing.T) {
 
 func TestConformance_UnsaturatedRingBlankTailMisanchor(t *testing.T) {
 	const cols, rows, cap = 20, 4, 1000
-	m := model.New(cols, rows, cap)
+	m := vtscreen.New(cols, rows, cap)
 	ser := serialize.Func(serialize.VT)
 	t.Cleanup(func() { m.Close() })
 	sim := newClientSim(t, cols, rows, cap)
@@ -265,7 +266,7 @@ func TestConformance_UnsaturatedRingBlankTailMisanchor(t *testing.T) {
 
 func TestConformance_AltScreenRoundTripOnSaturatedRing(t *testing.T) {
 	const cols, rows, capLines = 20, 4, 8
-	m := model.New(cols, rows, capLines)
+	m := vtscreen.New(cols, rows, capLines)
 	ser := serialize.Func(serialize.VT)
 	t.Cleanup(func() { m.Close() })
 	sim := newClientSim(t, cols, rows, capLines)
@@ -327,7 +328,7 @@ func feedSplits(
 	rng *rand.Rand,
 	m screen.Screen,
 	e Emitter,
-	ser serialize.Serializer,
+	ser serialize.Encoder,
 	sim *clientSim,
 	pending []byte,
 ) []byte {

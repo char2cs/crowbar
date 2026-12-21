@@ -14,8 +14,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/reap"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
-	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/profile"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/stream"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
+	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
 )
 
 type Engine struct {
@@ -28,18 +29,9 @@ type Engine struct {
 	host    *palette.Host
 }
 
-type Options struct {
-	Sessions SessionStore
-	Home     string
-	Clock    func() time.Time
-	Ticks    <-chan time.Time
-	Limits   Limits
-}
-
 func New(
-	profileReader ProfileReader,
-	profileWriter ProfileWriter,
-	themes ThemeStore,
+	profiles *profilerow.Store,
+	themes *themerow.Store,
 	opts Options,
 ) *Engine {
 	reg := registry.New()
@@ -47,7 +39,7 @@ func New(
 	store := persist.New(opts.Sessions, opts.Home, opts.Clock)
 	life := lifecycle.New(reg, store, reaps, opts.Clock)
 	host := palette.NewHost(themes)
-	born := birth.New(reg, life, store, reaps, renderer.New(), themes, profileReader, opts.Limits.MaxSessions)
+	born := birth.New(reg, life, store, reaps, renderer.New(), themes, profiles, opts.Limits.MaxSessions)
 	ticks, release := maintenanceTicks(opts)
 	return &Engine{
 		reg:     reg,
@@ -55,7 +47,7 @@ func New(
 		birth:   born,
 		stream:  stream.New(reg, born, store, host),
 		maint:   ceiling.Start(ceiling.New(reg, life, store, opts.Limits), ticks, release),
-		catalog: catalog.New(profileReader, profileWriter),
+		catalog: catalog.New(profiles, profiles),
 		host:    host,
 	}
 }

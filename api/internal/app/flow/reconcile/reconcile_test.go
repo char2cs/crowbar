@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
@@ -21,7 +23,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 const (
@@ -248,14 +249,14 @@ func (f *fakeDecorations) CloseSpace(
 }
 
 type fakeTerminals struct {
-	held    map[string][]workbench.FolderSession
+	held    map[string][]domainterminal.FolderSession
 	killErr error
 	killed  []string
 }
 
 func (f *fakeTerminals) SessionsOfFolder(
 	folderID string,
-) []workbench.FolderSession {
+) []domainterminal.FolderSession {
 	return f.held[folderID]
 }
 
@@ -292,7 +293,7 @@ func newRig(
 		threads:     &fakeThreads{held: map[string]agent.Thread{}},
 		paths:       &fakePaths{present: map[string]bool{}},
 		decorations: &fakeDecorations{},
-		terminals:   &fakeTerminals{held: map[string][]workbench.FolderSession{}},
+		terminals:   &fakeTerminals{held: map[string][]domainterminal.FolderSession{}},
 	}
 	r.flow = reconcile.New(
 		r.bus,

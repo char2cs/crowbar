@@ -27,12 +27,12 @@ func TestCellOrEmpty(t *testing.T) {
 
 func TestSnapshotRowInto(t *testing.T) {
 	tests := []struct {
-		name    string
-		dst     []uv.Cell
-		wantCap bool
+		name     string
+		dst      []uv.Cell
+		checkCap func(t *testing.T, got []uv.Cell)
 	}{
-		{name: "allocates when the destination is too small", dst: nil},
-		{name: "reuses a large enough destination", dst: make([]uv.Cell, 0, 8), wantCap: true},
+		{name: "allocates when the destination is too small", dst: nil, checkCap: ignoreCap},
+		{name: "reuses a large enough destination", dst: make([]uv.Cell, 0, 8), checkCap: reusedCap},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -46,9 +46,20 @@ func TestSnapshotRowInto(t *testing.T) {
 			assert.Equal(t, "a", got[0].Content)
 			assert.Equal(t, "b", got[1].Content)
 			assert.Equal(t, uv.EmptyCell, got[2])
-			if tt.wantCap {
-				assert.Equal(t, 8, cap(got))
-			}
+			tt.checkCap(t, got)
 		})
 	}
+}
+
+func ignoreCap(
+	_ *testing.T,
+	_ []uv.Cell,
+) {
+}
+
+func reusedCap(
+	t *testing.T,
+	got []uv.Cell,
+) {
+	assert.Equal(t, 8, cap(got))
 }

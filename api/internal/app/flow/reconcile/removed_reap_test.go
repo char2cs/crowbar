@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -13,28 +15,28 @@ import (
 )
 
 func TestFolderDeletedKillsTheTerminalsOfDeletedThreads(t *testing.T) {
-	deleted := workbench.FolderSession{ID: "gone", ThreadID: "t-gone"}
-	alive := workbench.FolderSession{ID: "alive", ThreadID: "t-alive"}
-	chatless := workbench.FolderSession{ID: "chatless"}
+	deleted := domainterminal.FolderSession{ID: "gone", ThreadID: "t-gone"}
+	alive := domainterminal.FolderSession{ID: "alive", ThreadID: "t-alive"}
+	chatless := domainterminal.FolderSession{ID: "chatless"}
 	tests := []struct {
 		name       string
-		held       []workbench.FolderSession
+		held       []domainterminal.FolderSession
 		threadsErr error
 		killErr    error
 		wantKilled []string
 		wantErr    bool
 	}{
-		{name: "a session of a deleted thread is killed", held: []workbench.FolderSession{deleted}, wantKilled: []string{"gone"}},
-		{name: "a session of a live thread survives", held: []workbench.FolderSession{alive}},
-		{name: "a chat-less session survives", held: []workbench.FolderSession{chatless}},
+		{name: "a session of a deleted thread is killed", held: []domainterminal.FolderSession{deleted}, wantKilled: []string{"gone"}},
+		{name: "a session of a live thread survives", held: []domainterminal.FolderSession{alive}},
+		{name: "a chat-less session survives", held: []domainterminal.FolderSession{chatless}},
 		{
 			name:       "only the deleted threads' sessions are killed",
-			held:       []workbench.FolderSession{alive, deleted, chatless},
+			held:       []domainterminal.FolderSession{alive, deleted, chatless},
 			wantKilled: []string{"gone"},
 		},
-		{name: "a session already gone is not an error", held: []workbench.FolderSession{deleted}, killErr: workbench.ErrSessionNotFound, wantKilled: []string{"gone"}},
-		{name: "a failed kill is reported", held: []workbench.FolderSession{deleted}, killErr: errors.New("boom"), wantKilled: []string{"gone"}, wantErr: true},
-		{name: "a failed thread lookup spares the session", held: []workbench.FolderSession{deleted}, threadsErr: errors.New("boom"), wantErr: true},
+		{name: "a session already gone is not an error", held: []domainterminal.FolderSession{deleted}, killErr: workbench.ErrSessionNotFound, wantKilled: []string{"gone"}},
+		{name: "a failed kill is reported", held: []domainterminal.FolderSession{deleted}, killErr: errors.New("boom"), wantKilled: []string{"gone"}, wantErr: true},
+		{name: "a failed thread lookup spares the session", held: []domainterminal.FolderSession{deleted}, threadsErr: errors.New("boom"), wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -54,7 +56,7 @@ func TestFolderDeletedKillsTheTerminalsOfDeletedThreads(t *testing.T) {
 
 func TestFolderDeletedKillsTheSameWhateverTheFactOrder(t *testing.T) {
 	r := newRig(t, treeOf())
-	r.terminals.held["wt"] = []workbench.FolderSession{{ID: "gone", ThreadID: "t1"}}
+	r.terminals.held["wt"] = []domainterminal.FolderSession{{ID: "gone", ThreadID: "t1"}}
 	threadDeleted := event.Fact{Name: event.ThreadDeleted, Target: "t1", Space: spaceID}
 
 	require.NoError(t, r.deliver(t, threadDeleted))
@@ -67,7 +69,7 @@ func TestFolderDeletedKillsTheSameWhateverTheFactOrder(t *testing.T) {
 func TestFolderDeletedSparesAMovedThreadsSession(t *testing.T) {
 	r := newRig(t, treeOf())
 	r.threads.held["moved"] = agent.Thread{ID: "moved"}
-	r.terminals.held["old"] = []workbench.FolderSession{{ID: "s1", ThreadID: "moved"}}
+	r.terminals.held["old"] = []domainterminal.FolderSession{{ID: "s1", ThreadID: "moved"}}
 
 	require.NoError(t, r.deliver(t, folderDeleted("old")))
 

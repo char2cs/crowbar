@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
@@ -28,14 +30,14 @@ func TestCandidateOf(t *testing.T) {
 		{
 			name: "a command session is neither detached nor idle",
 			build: func(t *testing.T) *entry.Entry {
-				return newRig(t).spawn(t, "e", entry.Owner{SpaceID: "sp"}, true, at)
+				return newRig(t).spawnCommand(t, "e", domainterminal.Owner{SpaceID: "sp"}, at)
 			},
 			wantState: entry.Live,
 		},
 		{
 			name: "an unattended idle shell is detached and idle",
 			build: func(t *testing.T) *entry.Entry {
-				return newRig(t).spawn(t, "e", entry.Owner{SpaceID: "sp"}, false, at)
+				return newRig(t).spawnShell(t, "e", domainterminal.Owner{SpaceID: "sp"}, at)
 			},
 			wantState:    entry.Live,
 			wantDetached: true,

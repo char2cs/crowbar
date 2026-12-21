@@ -3,17 +3,22 @@ package registry
 import (
 	"testing"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
 )
 
-func fixture() (*Registry, []*entry.Entry) {
-	reg := New()
-	ents := []*entry.Entry{
-		{ID: "a", Owner: entry.Owner{SpaceID: "s1", ThreadID: "t1", FolderID: "f1"}},
-		{ID: "b", Owner: entry.Owner{SpaceID: "s1", ThreadID: "t1"}},
-		{ID: "c", Owner: entry.Owner{SpaceID: "s1"}},
+func fixture() (
+	reg *Registry,
+	ents []*entry.Entry,
+) {
+	reg = New()
+	ents = []*entry.Entry{
+		{ID: "a", Owner: domainterminal.Owner{SpaceID: "s1", ThreadID: "t1", FolderID: "f1"}},
+		{ID: "b", Owner: domainterminal.Owner{SpaceID: "s1", ThreadID: "t1"}},
+		{ID: "c", Owner: domainterminal.Owner{SpaceID: "s1"}},
 	}
 	for _, ent := range ents {
 		reg.Register(ent)
@@ -65,7 +70,7 @@ func TestRegistry_ThreadEntries(t *testing.T) {
 
 func TestRegistry_FolderSessions(t *testing.T) {
 	reg, _ := fixture()
-	assert.Equal(t, []entry.FolderSession{{ID: "a", ThreadID: "t1"}}, reg.FolderSessions("f1"))
+	assert.Equal(t, []domainterminal.FolderSession{{ID: "a", ThreadID: "t1"}}, reg.FolderSessions("f1"))
 	assert.Empty(t, reg.FolderSessions(""))
 	assert.Empty(t, reg.FolderSessions("zz"))
 }

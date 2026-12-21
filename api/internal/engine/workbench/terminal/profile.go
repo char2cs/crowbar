@@ -1,6 +1,12 @@
 package terminal
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
+)
+
+type Profile = catalog.Profile
 
 func (e *Engine) ListProfiles(
 	ctx context.Context,
@@ -46,20 +52,4 @@ func (e *Engine) DeleteProfile(
 	id string,
 ) error {
 	return e.catalog.Delete(ctx, id)
-}
-
-func (e *Engine) HostTheme(
-	ctx context.Context,
-) (
-	Theme,
-	error,
-) {
-	return e.host.Get(ctx)
-}
-
-func (e *Engine) SetHostTheme(
-	ctx context.Context,
-	theme Theme,
-) error {
-	return e.host.Set(ctx, theme)
 }

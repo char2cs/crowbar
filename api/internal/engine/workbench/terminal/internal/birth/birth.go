@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"slices"
 
+	"github.com/google/uuid"
+
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
@@ -21,8 +23,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
-	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/session"
-	"github.com/google/uuid"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 )
 
 const (
@@ -34,7 +35,7 @@ const (
 type Birth struct {
 	reg         *registry.Registry
 	life        *lifecycle.Lifecycle
-	store       *persist.Persister
+	store       *persist.Archive
 	reaps       *reap.Tracker
 	renderer    renderer.Renderer
 	themes      Themes
@@ -45,7 +46,7 @@ type Birth struct {
 func New(
 	reg *registry.Registry,
 	life *lifecycle.Lifecycle,
-	store *persist.Persister,
+	store *persist.Archive,
 	reaps *reap.Tracker,
 	renderer renderer.Renderer,
 	themes Themes,
@@ -77,7 +78,7 @@ func (b *Birth) adopt(
 
 func (b *Birth) Create(
 	ctx context.Context,
-	owner entry.Owner,
+	owner domainterminal.Owner,
 	cwd string,
 	profileID string,
 ) (
@@ -149,7 +150,7 @@ func (b *Birth) CreateCommand(
 	}
 	b.adopt(ctx, &entry.Entry{
 		ID:      sessionID,
-		Owner:   entry.Owner{SpaceID: spaceID},
+		Owner:   domainterminal.Owner{SpaceID: spaceID},
 		Command: true,
 		State:   entry.Live,
 		Shell:   s.Shell(),
@@ -168,14 +169,6 @@ func commandFailure(
 	}
 	return fmt.Errorf("terminal: create command: %w", err)
 }
-
-type outcome uint8
-
-const (
-	outcomeRestored outcome = iota + 1
-	outcomeDropped
-	outcomeEvicted
-)
 
 func (b *Birth) RestorePersisted(
 	ctx context.Context,
@@ -203,7 +196,7 @@ func (b *Birth) restoreRow(
 	ctx context.Context,
 	row sessionrow.Row,
 ) outcome {
-	owner := entry.Owner{SpaceID: row.SpaceID, ThreadID: row.ThreadID, FolderID: row.FolderID}
+	owner := domainterminal.Owner{SpaceID: row.SpaceID, ThreadID: row.ThreadID, FolderID: row.FolderID}
 	if owner.Key() == "" {
 		b.store.DeleteRow(ctx, row.ID)
 		return outcomeDropped

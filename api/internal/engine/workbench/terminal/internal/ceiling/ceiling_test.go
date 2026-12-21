@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -17,7 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
-	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/session"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 )
 
 const (
@@ -59,7 +61,7 @@ type rig struct {
 	reaps   *reap.Tracker
 	store   *memStore
 	life    *lifecycle.Lifecycle
-	persist *persist.Persister
+	persist *persist.Archive
 	home    string
 }
 
@@ -81,35 +83,68 @@ func (r *rig) ceiling(
 	return New(r.reg, r.life, r.persist, limits)
 }
 
-func (r *rig) spawn(
+func (r *rig) spawnShell(
 	t *testing.T,
 	id string,
-	owner entry.Owner,
-	command bool,
+	owner domainterminal.Owner,
 	lastActive time.Time,
-) *entry.Entry {
+) (
+	ent *entry.Entry,
+) {
 	t.Helper()
 	require.NoError(t, r.reaps.Admit())
-	var (
-		s   *session.Session
-		err error
-	)
-	if command {
-		s, err = session.NewCommand(renderer.New(), id, []string{"/bin/cat"}, t.TempDir(), env.Pty(), 80, 24, 0)
-	} else {
-		s, err = session.New(renderer.New(), id, "/bin/sh", t.TempDir(), "", env.Pty(), 80, 24, 100)
-	}
+	s, err := session.New(renderer.New(), id, "/bin/sh", t.TempDir(), "", env.Pty(), 80, 24, 100)
 	require.NoError(t, err)
+	ent = &entry.Entry{ID: id, Owner: owner, State: entry.Live, Shell: s.Shell(), CWD: s.CWD(), LastActive: lastActive}
+	r.enroll(t, ent, s)
+	require.Eventually(t, s.IsIdle, awaitTimeout, pollInterval)
+	return ent
+}
+
+func (r *rig) spawnCommand(
+	t *testing.T,
+	id string,
+	owner domainterminal.Owner,
+	lastActive time.Time,
+) (
+	ent *entry.Entry,
+) {
+	t.Helper()
+	require.NoError(t, r.reaps.Admit())
+	s, err := session.NewCommand(renderer.New(), id, []string{"/bin/cat"}, t.TempDir(), env.Pty(), 80, 24, 0)
+	require.NoError(t, err)
+	ent = &entry.Entry{ID: id, Owner: owner, Command: true, State: entry.Live, Shell: s.Shell(), CWD: s.CWD(), LastActive: lastActive}
+	r.enroll(t, ent, s)
+	return ent
+}
+
+func (r *rig) enroll(
+	t *testing.T,
+	ent *entry.Entry,
+	s *session.Session,
+) {
+	t.Helper()
 	t.Cleanup(s.Kill)
-	ent := &entry.Entry{ID: id, Owner: owner, Command: command, State: entry.Live, Shell: s.Shell(), CWD: s.CWD(), LastActive: lastActive}
 	ent.Sess.Store(s)
 	r.reg.Register(ent)
 	r.life.Watch(context.Background(), ent, s)
 	r.reaps.Settle()
-	if !command {
-		require.Eventually(t, s.IsIdle, awaitTimeout, pollInterval)
+}
+
+func (r *rig) spawnFleet(
+	t *testing.T,
+	owner domainterminal.Owner,
+	base time.Time,
+) (
+	ents map[string]*entry.Entry,
+) {
+	t.Helper()
+	ents = map[string]*entry.Entry{}
+	for i, id := range []string{"a", "b", "c", "d"} {
+		ents[id] = r.spawnShell(t, id, owner, base.Add(time.Duration(i)*time.Minute))
 	}
-	return ent
+	ents["other"] = r.spawnShell(t, "other", domainterminal.Owner{SpaceID: "sp", ThreadID: "t2"}, base)
+	return ents
 }
 
 func stateOf(
@@ -123,23 +158,20 @@ func stateOf(
 func TestCeiling_SweepFlushesLiveScreens(t *testing.T) {
 	tests := []struct {
 		name     string
-		command  bool
+		spawn    func(r *rig, t *testing.T, id string, owner domainterminal.Owner, lastActive time.Time) *entry.Entry
 		wantRows int
 	}{
-		{name: "a live shell is persisted as detached", wantRows: 1},
-		{name: "a command session is never persisted", command: true},
+		{name: "a live shell is persisted as detached", spawn: (*rig).spawnShell, wantRows: 1},
+		{name: "a command session is never persisted", spawn: (*rig).spawnCommand},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			r.spawn(t, "e", entry.Owner{SpaceID: "sp", ThreadID: "t"}, tt.command, time.Now())
+			tt.spawn(r, t, "e", domainterminal.Owner{SpaceID: "sp", ThreadID: "t"}, time.Now())
 
 			r.ceiling(DefaultLimits()).Sweep(context.Background())
 
-			assert.Len(t, r.store.rows, tt.wantRows)
-			if tt.wantRows > 0 {
-				assert.Equal(t, persist.RowDetached, r.store.rows["e"].State)
-			}
+			assertRows(t, r.store, tt.wantRows, persist.RowDetached)
 		})
 	}
 }
@@ -165,40 +197,35 @@ func TestCeiling_SweepSuspendsTheOldestIdleBeyondTheSoftLimit(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
 			base := time.Now()
-			owner := entry.Owner{SpaceID: "sp", ThreadID: "t1"}
-			ents := map[string]*entry.Entry{}
-			for i, id := range []string{"a", "b", "c", "d"} {
-				ents[id] = r.spawn(t, id, owner, false, base.Add(time.Duration(i)*time.Minute))
-			}
-			ents["other"] = r.spawn(t, "other", entry.Owner{SpaceID: "sp", ThreadID: "t2"}, false, base)
+			owner := domainterminal.Owner{SpaceID: "sp", ThreadID: "t1"}
+			ents := r.spawnFleet(t, owner, base)
 			limits := DefaultLimits()
 			limits.SoftPerOwner = tt.soft
 
 			r.ceiling(limits).Sweep(context.Background())
 
-			for id, want := range tt.want {
-				assert.Equal(t, want, stateOf(ents[id]), id)
-			}
+			assertStates(t, ents, tt.want)
 		})
 	}
 }
 
 func TestCeiling_SweepEnforcesTheSessionCeiling(t *testing.T) {
 	tests := []struct {
-		name         string
-		command      bool
-		wantRemain   int
-		wantSuspends bool
+		name       string
+		spawn      func(r *rig, t *testing.T, id string, owner domainterminal.Owner, lastActive time.Time) *entry.Entry
+		wantRemain int
+		wantOldest entry.State
+		wantNewest entry.State
 	}{
-		{name: "idle shells are parked then the oldest evicted", wantRemain: 1, wantSuspends: true},
-		{name: "command sessions are never touched", command: true, wantRemain: 2},
+		{name: "idle shells are parked then the oldest evicted", spawn: (*rig).spawnShell, wantRemain: 1, wantOldest: entry.Removed, wantNewest: entry.Suspended},
+		{name: "command sessions are never touched", spawn: (*rig).spawnCommand, wantRemain: 2, wantOldest: entry.Live, wantNewest: entry.Live},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
 			base := time.Now()
-			oldest := r.spawn(t, "old", entry.Owner{SpaceID: "sp", ThreadID: "t"}, tt.command, base)
-			newest := r.spawn(t, "new", entry.Owner{SpaceID: "sp", ThreadID: "t"}, tt.command, base.Add(time.Minute))
+			oldest := tt.spawn(r, t, "old", domainterminal.Owner{SpaceID: "sp", ThreadID: "t"}, base)
+			newest := tt.spawn(r, t, "new", domainterminal.Owner{SpaceID: "sp", ThreadID: "t"}, base.Add(time.Minute))
 			limits := DefaultLimits()
 			limits.MaxSessions = 1
 			limits.SoftPerOwner = 0
@@ -206,13 +233,8 @@ func TestCeiling_SweepEnforcesTheSessionCeiling(t *testing.T) {
 			r.ceiling(limits).Sweep(context.Background())
 
 			assert.Len(t, r.reg.IDs(), tt.wantRemain)
-			if tt.wantSuspends {
-				assert.Equal(t, entry.Removed, stateOf(oldest))
-				assert.Equal(t, entry.Suspended, stateOf(newest))
-				return
-			}
-			assert.Equal(t, entry.Live, stateOf(oldest))
-			assert.Equal(t, entry.Live, stateOf(newest))
+			assert.Equal(t, tt.wantOldest, stateOf(oldest))
+			assert.Equal(t, tt.wantNewest, stateOf(newest))
 		})
 	}
 }
@@ -229,7 +251,7 @@ func TestCeiling_SweepEvictsSuspendedSessionsOverTheModelBudget(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			r.reg.Register(&entry.Entry{ID: "s", Owner: entry.Owner{SpaceID: "sp"}, State: entry.Suspended, Blob: []byte("1234567890")})
+			r.reg.Register(&entry.Entry{ID: "s", Owner: domainterminal.Owner{SpaceID: "sp"}, State: entry.Suspended, Blob: []byte("1234567890")})
 			limits := DefaultLimits()
 			limits.MaxModelBytes = tt.maxBytes
 
@@ -237,5 +259,27 @@ func TestCeiling_SweepEvictsSuspendedSessionsOverTheModelBudget(t *testing.T) {
 
 			assert.Len(t, r.reg.IDs(), tt.wantRemain)
 		})
+	}
+}
+
+func assertRows(
+	t *testing.T,
+	store *memStore,
+	wantRows int,
+	wantState string,
+) {
+	assert.Len(t, store.rows, wantRows)
+	if wantRows > 0 {
+		assert.Equal(t, wantState, store.rows["e"].State)
+	}
+}
+
+func assertStates(
+	t *testing.T,
+	ents map[string]*entry.Entry,
+	want map[string]entry.State,
+) {
+	for id, state := range want {
+		assert.Equal(t, state, stateOf(ents[id]), id)
 	}
 }

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -41,7 +43,7 @@ func (p fakePlacement) SpaceRoot(
 }
 
 type createCall struct {
-	owner     workbench.Owner
+	owner     domainterminal.Owner
 	cwd       string
 	profileID string
 }
@@ -54,7 +56,7 @@ type fakeCreator struct {
 
 func (c *fakeCreator) Create(
 	_ context.Context,
-	owner workbench.Owner,
+	owner domainterminal.Owner,
 	cwd string,
 	profileID string,
 ) (
@@ -80,7 +82,7 @@ func TestLauncher_CreateForThread(t *testing.T) {
 			creator:   &fakeCreator{id: "session-1"},
 			wantID:    "session-1",
 			wantCalls: []createCall{{
-				owner:     workbench.Owner{SpaceID: "space-1", ThreadID: "thread-1", FolderID: "folder-1"},
+				owner:     domainterminal.Owner{SpaceID: "space-1", ThreadID: "thread-1", FolderID: "folder-1"},
 				cwd:       "/work/thread",
 				profileID: "profile-1",
 			}},
@@ -97,7 +99,7 @@ func TestLauncher_CreateForThread(t *testing.T) {
 			creator:   &fakeCreator{err: workbench.ErrProfileNotFound},
 			wantErr:   workbench.ErrProfileNotFound,
 			wantCalls: []createCall{{
-				owner:     workbench.Owner{SpaceID: "space-1", ThreadID: "thread-1"},
+				owner:     domainterminal.Owner{SpaceID: "space-1", ThreadID: "thread-1"},
 				cwd:       "/work/thread",
 				profileID: "profile-1",
 			}},
@@ -131,7 +133,7 @@ func TestLauncher_CreateForSpace(t *testing.T) {
 			creator:   &fakeCreator{id: "session-2"},
 			wantID:    "session-2",
 			wantCalls: []createCall{{
-				owner:     workbench.Owner{SpaceID: "space-1"},
+				owner:     domainterminal.Owner{SpaceID: "space-1"},
 				cwd:       "/work/space",
 				profileID: "profile-1",
 			}},

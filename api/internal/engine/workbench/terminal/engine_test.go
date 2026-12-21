@@ -13,6 +13,12 @@ import (
 	"testing"
 	"time"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
+	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/row"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
+	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
+
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -33,18 +39,18 @@ func TestNew_StartsEmpty(t *testing.T) {
 func TestEngine_CreateIndexesSessionsByOwner(t *testing.T) {
 	tests := []struct {
 		name         string
-		owner        terminal.Owner
+		owner        domainterminal.Owner
 		inThreadList bool
 		inSpaceList  bool
 	}{
 		{
 			name:         "thread session",
-			owner:        terminal.Owner{SpaceID: "space-1", ThreadID: "thread-1"},
+			owner:        domainterminal.Owner{SpaceID: "space-1", ThreadID: "thread-1"},
 			inThreadList: true,
 		},
 		{
 			name:        "space session",
-			owner:       terminal.Owner{SpaceID: "space-1"},
+			owner:       domainterminal.Owner{SpaceID: "space-1"},
 			inSpaceList: true,
 		},
 	}
@@ -68,7 +74,7 @@ func TestEngine_CreateIndexesSessionsByOwner(t *testing.T) {
 func TestEngine_CreateRejectsUnknownProfile(t *testing.T) {
 	engine := newEngine(t)
 
-	_, err := engine.Create(context.Background(), terminal.Owner{SpaceID: "space-1"}, t.TempDir(), "missing")
+	_, err := engine.Create(context.Background(), domainterminal.Owner{SpaceID: "space-1"}, t.TempDir(), "missing")
 
 	require.ErrorIs(t, err, terminal.ErrProfileNotFound)
 	assert.Empty(t, engine.ListSessions())
@@ -82,7 +88,7 @@ func TestEngine_CreateRunsProfileStartupCommands(t *testing.T) {
 		StartupCommands: []string{"echo startup-$((20+22))"},
 	})
 	require.NoError(t, err)
-	id, err := engine.Create(context.Background(), terminal.Owner{SpaceID: "space-1"}, t.TempDir(), profile.ID)
+	id, err := engine.Create(context.Background(), domainterminal.Owner{SpaceID: "space-1"}, t.TempDir(), profile.ID)
 	require.NoError(t, err)
 	conn := newFakeConn()
 	attached := make(chan error, 1)
@@ -246,7 +252,7 @@ func (c *fakeClock) advance(
 
 type rig struct {
 	engine *terminal.Engine
-	rows   *memRows[terminal.StoreSession]
+	rows   *memRows[sessionrow.Row]
 	home   string
 	ticks  chan time.Time
 	clock  *fakeClock
@@ -256,17 +262,17 @@ type rig struct {
 func newRigOn(
 	tb testing.TB,
 	home string,
-	rows *memRows[terminal.StoreSession],
+	rows *memRows[sessionrow.Row],
 	limits terminal.Limits,
 ) *rig {
 	tb.Helper()
-	profiles := terminal.NewStoreProfiles(newMemRows(profileKey))
-	themes := terminal.NewStoreThemes(newMemRows(themeKey))
+	profiles := profilerow.NewStore(newMemRows(profileKey))
+	themes := themerow.NewStore(newMemRows(themeKey))
 	start := time.Date(2026, time.December, 7, 9, 0, 0, 0, time.UTC)
 	clock := &fakeClock{now: start}
 	ticks := make(chan time.Time)
-	engine := terminal.New(profiles, profiles, themes, terminal.Options{
-		Sessions: terminal.NewStoreSessions(rows, clock.Now),
+	engine := terminal.New(profiles, themes, terminal.Options{
+		Sessions: sessionrow.NewStore(rows, clock.Now),
 		Home:     home,
 		Clock:    clock.Now,
 		Ticks:    ticks,
@@ -306,7 +312,7 @@ func (r *rig) maintain() {
 func (r *rig) row(
 	t *testing.T,
 	id string,
-) *terminal.StoreSession {
+) *sessionrow.Row {
 	t.Helper()
 	row, err := r.rows.FindByKey(context.Background(), id)
 	require.NoError(t, err)
@@ -314,7 +320,7 @@ func (r *rig) row(
 }
 
 func (r *rig) scrollbackPath(
-	owner terminal.Owner,
+	owner domainterminal.Owner,
 	id string,
 ) string {
 	dir := paths.SpaceTerminalsDir(r.home, owner.SpaceID)
@@ -325,7 +331,7 @@ func (r *rig) scrollbackPath(
 }
 
 func (r *rig) hasScrollback(
-	owner terminal.Owner,
+	owner domainterminal.Owner,
 	id string,
 ) bool {
 	_, err := os.Stat(r.scrollbackPath(owner, id))
@@ -368,7 +374,7 @@ func awaitScreen(
 func readyShell(
 	t *testing.T,
 	r *rig,
-	owner terminal.Owner,
+	owner domainterminal.Owner,
 	cwd string,
 ) string {
 	t.Helper()
@@ -382,7 +388,7 @@ func readyShell(
 func runningShell(
 	t *testing.T,
 	r *rig,
-	owner terminal.Owner,
+	owner domainterminal.Owner,
 ) string {
 	t.Helper()
 	id := readyShell(t, r, owner, t.TempDir())
@@ -523,7 +529,7 @@ func (m *memRows[T]) Delete(
 
 func (m *memRows[T]) Atomically(
 	_ context.Context,
-	fn func(tx terminal.StoreTx[T]) error,
+	fn func(tx storerow.Tx[T]) error,
 ) error {
 	return fn(m)
 }
@@ -539,19 +545,19 @@ func (m *memRows[T]) fail() {
 }
 
 func profileKey(
-	p terminal.StoreProfile,
+	p profilerow.Row,
 ) string {
 	return p.ID
 }
 
 func themeKey(
-	t terminal.StoreTheme,
+	t themerow.Row,
 ) string {
 	return t.ID
 }
 
 func sessionKey(
-	s terminal.StoreSession,
+	s sessionrow.Row,
 ) string {
 	return s.ID
 }

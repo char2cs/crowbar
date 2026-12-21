@@ -6,19 +6,19 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/profile"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
 )
 
 var ErrNotFound = problem.New(problem.NotFound, "profile not found")
 
 type Catalog struct {
-	reader Reader
-	writer Writer
+	reader reader
+	writer writer
 }
 
 func New(
-	reader Reader,
-	writer Writer,
+	reader reader,
+	writer writer,
 ) *Catalog {
 	return &Catalog{reader: reader, writer: writer}
 }

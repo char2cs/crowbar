@@ -3,7 +3,6 @@ package persist
 import (
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"log/slog"
 	"os"
@@ -15,13 +14,6 @@ const (
 	bufferSuffix             = ".buf"
 	tempInfix                = ".buf-*"
 )
-
-type tempFile interface {
-	io.Writer
-	Name() string
-	Sync() error
-	Close() error
-}
 
 type Buffer struct {
 	dir        string

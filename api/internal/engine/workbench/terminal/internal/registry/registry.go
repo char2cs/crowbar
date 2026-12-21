@@ -5,6 +5,8 @@ import (
 	"slices"
 	"sync"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
 )
@@ -100,14 +102,14 @@ func (r *Registry) ThreadEntries(
 func (r *Registry) FolderSessions(
 	folderID string,
 ) (
-	sessions []entry.FolderSession,
+	sessions []domainterminal.FolderSession,
 ) {
 	if folderID == "" {
 		return nil
 	}
 	for _, ent := range r.Snapshot() {
 		if ent.Owner.FolderID == folderID {
-			sessions = append(sessions, entry.FolderSession{ID: ent.ID, ThreadID: ent.Owner.ThreadID})
+			sessions = append(sessions, domainterminal.FolderSession{ID: ent.ID, ThreadID: ent.Owner.ThreadID})
 		}
 	}
 	return sessions

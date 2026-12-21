@@ -63,7 +63,7 @@ func injectFile(
 	wrap func(real *os.File) tempFile,
 ) {
 	t.Helper()
-	buf.createTemp = (func(
+	buf.createTemp = func(
 		dir string,
 		pattern string,
 	) (
@@ -73,7 +73,7 @@ func injectFile(
 		real, err := os.CreateTemp(dir, pattern)
 		require.NoError(t, err)
 		return wrap(real), nil
-	})
+	}
 }
 
 func occupy(
@@ -129,24 +129,38 @@ func TestBuffer_ReadMissingIsEmpty(t *testing.T) {
 	assert.Nil(t, got)
 }
 
+func removeExistingFile(
+	t *testing.T,
+	_ string,
+	buf *Buffer,
+) {
+	require.NoError(t, buf.Write("s", []byte("data")))
+}
+
+func leaveMissing(
+	_ *testing.T,
+	_ string,
+	_ *Buffer,
+) {
+}
+
+func blockWithDirectory(
+	t *testing.T,
+	dir string,
+	_ *Buffer,
+) {
+	occupy(t, filepath.Join(dir, "s.buf"))
+}
+
 func TestBuffer_Delete(t *testing.T) {
 	tests := []struct {
 		name    string
 		prepare func(t *testing.T, dir string, buf *Buffer)
 		wantErr string
 	}{
-		{
-			name: "removes the file",
-			prepare: func(t *testing.T, _ string, buf *Buffer) {
-				require.NoError(t, buf.Write("s", []byte("data")))
-			},
-		},
-		{name: "missing file is not an error", prepare: func(*testing.T, string, *Buffer) {}},
-		{
-			name:    "wraps an IO error",
-			prepare: func(t *testing.T, dir string, _ *Buffer) { occupy(t, filepath.Join(dir, "s.buf")) },
-			wantErr: "delete s",
-		},
+		{name: "removes the file", prepare: removeExistingFile},
+		{name: "missing file is not an error", prepare: leaveMissing},
+		{name: "wraps an IO error", prepare: blockWithDirectory, wantErr: "delete s"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -154,18 +168,25 @@ func TestBuffer_Delete(t *testing.T) {
 			buf := NewBuffer(dir)
 			tt.prepare(t, dir, buf)
 
-			err := buf.Delete("s")
-
-			if tt.wantErr != "" {
-				require.ErrorContains(t, err, tt.wantErr)
-				return
-			}
-			require.NoError(t, err)
-			got, readErr := buf.Read("s")
-			require.NoError(t, readErr)
-			assert.Nil(t, got)
+			assertDeleted(t, buf, buf.Delete("s"), tt.wantErr)
 		})
 	}
+}
+
+func assertDeleted(
+	t *testing.T,
+	buf *Buffer,
+	err error,
+	wantErr string,
+) {
+	if wantErr != "" {
+		require.ErrorContains(t, err, wantErr)
+		return
+	}
+	require.NoError(t, err)
+	got, readErr := buf.Read("s")
+	require.NoError(t, readErr)
+	assert.Nil(t, got)
 }
 
 func TestBuffer_ConcurrentWritesLeaveOnePayload(t *testing.T) {
@@ -211,7 +232,7 @@ func TestBuffer_WriteFailuresLeaveNothingBehind(t *testing.T) {
 
 func TestBuffer_WriteCreateTempFailure(t *testing.T) {
 	buf := NewBuffer(t.TempDir())
-	buf.createTemp = (func(
+	buf.createTemp = func(
 		string,
 		string,
 	) (
@@ -219,7 +240,7 @@ func TestBuffer_WriteCreateTempFailure(t *testing.T) {
 		error,
 	) {
 		return nil, errInjected
-	})
+	}
 
 	err := buf.Write("s", []byte("data"))
 

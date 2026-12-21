@@ -13,14 +13,14 @@ import (
 type Ceiling struct {
 	reg    *registry.Registry
 	life   *lifecycle.Lifecycle
-	store  *persist.Persister
+	store  *persist.Archive
 	limits Limits
 }
 
 func New(
 	reg *registry.Registry,
 	life *lifecycle.Lifecycle,
-	store *persist.Persister,
+	store *persist.Archive,
 	limits Limits,
 ) *Ceiling {
 	return &Ceiling{reg: reg, life: life, store: store, limits: limits}

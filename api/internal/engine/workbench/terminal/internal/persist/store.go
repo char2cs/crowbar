@@ -3,7 +3,7 @@ package persist
 import (
 	"context"
 
-	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/session"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 )
 
 type Store interface {

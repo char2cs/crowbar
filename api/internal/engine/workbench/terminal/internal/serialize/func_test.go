@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/vtscreen"
 )
 
 func TestSerializeFuncDelegates(t *testing.T) {
@@ -27,7 +27,7 @@ func assertSerializeFunc(
 ) {
 	t.Helper()
 	s := Func(func(screen.Screen) []byte { return want })
-	m := model.New(10, 3, 10)
+	m := vtscreen.New(10, 3, 10)
 	defer m.Close()
 	if got := s.Serialize(m); !bytes.Equal(got, want) {
 		t.Fatalf("Serialize = %q, want %q", got, want)

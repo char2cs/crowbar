@@ -13,7 +13,7 @@ type Renderer interface {
 		scrollbackLines int,
 	) (
 		screen.Screen,
-		serialize.Serializer,
+		serialize.Encoder,
 	)
 
 	NewEmitter() diff.Emitter
@@ -25,5 +25,5 @@ type Renderer interface {
 }
 
 func New() Renderer {
-	return vt{}
+	return vt{encoder: serialize.Func(serialize.VT)}
 }

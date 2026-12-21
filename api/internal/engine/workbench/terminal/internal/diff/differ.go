@@ -3,11 +3,11 @@ package diff
 import (
 	"bytes"
 
+	uv "github.com/charmbracelet/ultraviolet"
+
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
-	uv "github.com/charmbracelet/ultraviolet"
 )
 
 const gridCellBytes = 32
@@ -153,24 +153,4 @@ func GridBytes(
 	rows int,
 ) int64 {
 	return int64(cols) * int64(rows) * gridCellBytes
-}
-
-type view struct {
-	emu             emulator.Emulator
-	shadow          *shadow.State
-	scrollbackLines int
-}
-
-func viewOf(
-	m screen.Screen,
-) (
-	v view,
-	ok bool,
-) {
-	observed, ok := m.Input.(trait.Observed)
-	if !ok {
-		return view{}, false
-	}
-	_, _, _, scrollbackLines := m.HeaderState()
-	return view{emu: observed.Emulator(), shadow: observed.Shadow(), scrollbackLines: scrollbackLines}, true
 }

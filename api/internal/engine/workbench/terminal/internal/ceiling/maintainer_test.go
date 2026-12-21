@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/persist"
 )
 
@@ -24,21 +25,33 @@ func TestMaintainer(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			r.spawn(t, "e", entry.Owner{SpaceID: "sp", ThreadID: "t"}, false, time.Now())
+			r.spawnShell(t, "e", domainterminal.Owner{SpaceID: "sp", ThreadID: "t"}, time.Now())
 			ticks := make(chan time.Time)
-			var released atomic.Int32
-			m := Start(r.ceiling(DefaultLimits()), ticks, func() { released.Add(1) })
+			var released releaseCounter
+			maintainer := Start(r.ceiling(DefaultLimits()), ticks, released.release)
 
-			for range tt.ticks {
-				ticks <- time.Now()
-			}
-			m.Stop()
+			sendTicks(ticks, tt.ticks)
+			maintainer.Stop()
 
-			assert.Len(t, r.store.rows, tt.wantRows)
-			if tt.wantRows > 0 {
-				assert.Equal(t, tt.wantState, r.store.rows["e"].State)
-			}
-			assert.Equal(t, int32(1), released.Load())
+			assertRows(t, r.store, tt.wantRows, tt.wantState)
+			assert.Equal(t, int32(1), released.count.Load())
 		})
+	}
+}
+
+type releaseCounter struct {
+	count atomic.Int32
+}
+
+func (c *releaseCounter) release() {
+	c.count.Add(1)
+}
+
+func sendTicks(
+	ticks chan<- time.Time,
+	n int,
+) {
+	for range n {
+		ticks <- time.Now()
 	}
 }

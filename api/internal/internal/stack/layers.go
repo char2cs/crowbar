@@ -16,7 +16,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/row"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 )
 
 type Layers struct {
@@ -24,7 +25,7 @@ type Layers struct {
 	Repos     *app.Repositories
 	Bus       *bus.Bus
 	Bench     engine.Workbench
-	Sessions  terminal.StoreWriter[terminal.StoreSession]
+	Sessions  storerow.Writer[sessionrow.Row]
 	Mcp       *mcp.Engine
 	Registry  *registry.Registry
 	Toolset   *toolset.Lister

@@ -20,8 +20,10 @@ func Start(
 	ceiling *Ceiling,
 	ticks <-chan time.Time,
 	release func(),
-) *Maintainer {
-	m := &Maintainer{
+) (
+	m *Maintainer,
+) {
+	m = &Maintainer{
 		ceiling: ceiling,
 		stop:    make(chan struct{}),
 		done:    make(chan struct{}),

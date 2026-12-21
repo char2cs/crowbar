@@ -491,7 +491,7 @@ func screenOf[M interface {
 
 type fixedRenderer struct {
 	screen     screen.Screen
-	serializer serialize.Serializer
+	serializer serialize.Encoder
 }
 
 func (r fixedRenderer) NewScreen(
@@ -500,7 +500,7 @@ func (r fixedRenderer) NewScreen(
 	scrollbackLines int,
 ) (
 	screen.Screen,
-	serialize.Serializer,
+	serialize.Encoder,
 ) {
 	return r.screen, r.serializer
 }
@@ -526,7 +526,7 @@ func (r *recordingRenderer) NewScreen(
 	scrollbackLines int,
 ) (
 	screen.Screen,
-	serialize.Serializer,
+	serialize.Encoder,
 ) {
 	m := &fakeModel{cols: cols, rows: rows}
 	r.built = append(r.built, m)
@@ -662,6 +662,16 @@ func skipCSI(
 	return i + 1
 }
 
+func endsWithST(
+	b []byte,
+	i int,
+) bool {
+	if i+1 >= len(b) {
+		return false
+	}
+	return b[i] == 0x1b && b[i+1] == '\\'
+}
+
 func skipString(
 	b []byte,
 	i int,
@@ -670,7 +680,7 @@ func skipString(
 		if b[i] == 0x07 {
 			return i + 1
 		}
-		if b[i] == 0x1b && i+1 < len(b) && b[i+1] == '\\' {
+		if endsWithST(b, i) {
 			return i + 2
 		}
 	}

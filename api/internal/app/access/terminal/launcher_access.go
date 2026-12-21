@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 )
 
 type launcherAccess struct {
@@ -31,7 +31,7 @@ func (l launcherAccess) CreateForThread(
 	if err != nil {
 		return "", fmt.Errorf("access: terminal: thread place: %w", err)
 	}
-	owner := workbench.Owner{SpaceID: place.SpaceID, ThreadID: threadID, FolderID: place.FolderID}
+	owner := domainterminal.Owner{SpaceID: place.SpaceID, ThreadID: threadID, FolderID: place.FolderID}
 	return l.engine.Create(ctx, owner, place.Cwd, profileID)
 }
 
@@ -47,6 +47,6 @@ func (l launcherAccess) CreateForSpace(
 	if err != nil {
 		return "", fmt.Errorf("access: terminal: space root: %w", err)
 	}
-	owner := workbench.Owner{SpaceID: spaceID}
+	owner := domainterminal.Owner{SpaceID: spaceID}
 	return l.engine.Create(ctx, owner, root, profileID)
 }

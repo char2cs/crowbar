@@ -10,6 +10,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/gorilla/websocket"
+
 	"github.com/char2cs/crowbar/api/internal/core/safego"
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
@@ -18,8 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/wire"
-	"github.com/gorilla/websocket"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
 type Stream struct {

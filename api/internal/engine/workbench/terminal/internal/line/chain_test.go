@@ -4,11 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/vtscreen"
 )
 
 func TestPadToCols(t *testing.T) {
@@ -108,7 +109,7 @@ func TestChainEnd(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			m := model.New(20, 6, 100)
+			m := vtscreen.New(20, 6, 100)
 			t.Cleanup(m.Close)
 			m.Write([]byte(tc.bytes))
 			emu := m.Input.(trait.Observed).Emulator()

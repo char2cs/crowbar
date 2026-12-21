@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
+
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
@@ -90,8 +92,8 @@ func (f *fakeAccess) Exists(
 func (f *fakeAccess) Attach(
 	_ context.Context,
 	sessionID string,
-	_ workbench.InputReader,
-	_ workbench.OutputWriter,
+	_ wire.Reader,
+	_ wire.Writer,
 ) error {
 	if f.attached != nil {
 		f.attached <- sessionID

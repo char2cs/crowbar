@@ -4,18 +4,20 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/vtscreen"
 )
 
 func plainText(cells []uv.Cell) string {
@@ -45,12 +47,9 @@ func degraded(
 }
 
 func flagLetter(
-	wrapped bool,
+	flag string,
 ) string {
-	if wrapped {
-		return "T"
-	}
-	return "F"
+	return strings.ToUpper(flag[:1])
 }
 
 func wrapFlags(
@@ -62,11 +61,11 @@ func wrapFlags(
 	var b strings.Builder
 	b.WriteString("grid")
 	for y := 0; y < emu.Height(); y++ {
-		b.WriteString(" " + flagLetter(emu.RowWrapped(y)))
+		b.WriteString(" " + flagLetter(strconv.FormatBool(emu.RowWrapped(y))))
 	}
 	b.WriteString(" | scrollback")
 	for i := 0; i < emu.ScrollbackLen(); i++ {
-		b.WriteString(" " + flagLetter(emu.ScrollbackRowWrapped(i)))
+		b.WriteString(" " + flagLetter(strconv.FormatBool(emu.ScrollbackRowWrapped(i))))
 	}
 	return b.String()
 }
@@ -171,10 +170,10 @@ func newTestModel(
 	rows int,
 ) (
 	screen.Screen,
-	serialize.Serializer,
+	serialize.Encoder,
 ) {
 	t.Helper()
-	m := model.New(cols, rows, 200)
+	m := vtscreen.New(cols, rows, 200)
 	s := serialize.Func(serialize.VT)
 	t.Cleanup(func() { m.Close() })
 	return m, s
@@ -281,7 +280,7 @@ func TestEmitter_OriginModeChangeNeedsKeyframe(t *testing.T) {
 }
 
 func BenchmarkDiffEcho(b *testing.B) {
-	m := model.New(170, 50, 1000)
+	m := vtscreen.New(170, 50, 1000)
 	defer m.Close()
 	e := New()
 	e.Prime(m)
@@ -293,7 +292,7 @@ func BenchmarkDiffEcho(b *testing.B) {
 }
 
 func BenchmarkDiffFullRepaint(b *testing.B) {
-	m := model.New(170, 50, 1000)
+	m := vtscreen.New(170, 50, 1000)
 	defer m.Close()
 	e := New()
 	e.Prime(m)
@@ -308,7 +307,7 @@ func BenchmarkDiffFullRepaint(b *testing.B) {
 }
 
 func BenchmarkDiffScrollBurst(b *testing.B) {
-	m := model.New(170, 50, 10000)
+	m := vtscreen.New(170, 50, 10000)
 	defer m.Close()
 	e := New()
 	e.Prime(m)
@@ -363,7 +362,7 @@ func (c *clientSim) reset() {
 	if c.m.Input != nil {
 		c.m.Close()
 	}
-	m := model.New(c.cols, c.rows, c.sb)
+	m := vtscreen.New(c.cols, c.rows, c.sb)
 	c.m = m
 }
 
@@ -409,7 +408,7 @@ func conformanceStep(
 	t *testing.T,
 	m screen.Screen,
 	e Emitter,
-	ser serialize.Serializer,
+	ser serialize.Encoder,
 	sim *clientSim,
 	chunk []byte,
 ) (needKeyframe bool) {
@@ -492,7 +491,7 @@ func resizeStep(
 	t *testing.T,
 	m screen.Screen,
 	e Emitter,
-	ser serialize.Serializer,
+	ser serialize.Encoder,
 	sim *clientSim,
 	cols int,
 	rows int,
@@ -524,27 +523,36 @@ func assertSound(
 	}
 }
 
+type segment struct {
+	text    string
+	wrapped bool
+}
+
 func logicalLines(
 	t *testing.T,
 	m screen.Screen,
-) (lines []string) {
+) []string {
 	t.Helper()
 	emu := asVT(t, m).Emulator()
-	add := func(
-		text string,
-		wrapped bool,
-	) {
-		if wrapped && len(lines) > 0 {
-			lines[len(lines)-1] += text
-			return
-		}
-		lines = append(lines, text)
-	}
+	var segments []segment
 	for i := 0; i < emu.ScrollbackLen(); i++ {
-		add(padText(emu.ScrollbackLine(i), emu.Width()), emu.ScrollbackRowWrapped(i))
+		segments = append(segments, segment{text: padText(emu.ScrollbackLine(i), emu.Width()), wrapped: emu.ScrollbackRowWrapped(i)})
 	}
 	for y := 0; y < emu.Height(); y++ {
-		add(plainText(line.SnapshotRowInto(emu, nil, emu.Width(), y)), emu.RowWrapped(y))
+		segments = append(segments, segment{text: plainText(line.SnapshotRowInto(emu, nil, emu.Width(), y)), wrapped: emu.RowWrapped(y)})
+	}
+	return foldSegments(segments)
+}
+
+func foldSegments(
+	segments []segment,
+) (lines []string) {
+	for _, seg := range segments {
+		if seg.wrapped && len(lines) > 0 {
+			lines[len(lines)-1] += seg.text
+			continue
+		}
+		lines = append(lines, seg.text)
 	}
 	for i := range lines {
 		lines[i] = strings.TrimRight(lines[i], " ")
@@ -691,7 +699,7 @@ func TestConformance_XtermResizeFixture(t *testing.T) {
 	for i := range scenarios {
 		sc := &scenarios[i]
 		sc.Cols, sc.Rows, sc.Scrollback = 20, 6, 50
-		m := model.New(sc.Cols, sc.Rows, sc.Scrollback)
+		m := vtscreen.New(sc.Cols, sc.Rows, sc.Scrollback)
 		ser := serialize.Func(serialize.VT)
 		m.Write([]byte(sc.Raw))
 		sc.Before = string(ser.Serialize(m))
@@ -729,30 +737,4 @@ func screenText(
 ) string {
 	reader, _ := m.Input.(trait.ScreenReader)
 	return reader.ScreenText()
-}
-
-func TestViewOf(t *testing.T) {
-	tests := []struct {
-		name   string
-		screen func(t *testing.T) screen.Screen
-		want   bool
-	}{
-		{
-			name:   "an observable model yields a view",
-			screen: func(t *testing.T) screen.Screen { m, _ := newTestModel(t, 10, 3); return m },
-			want:   true,
-		},
-		{
-			name:   "a screen without an observable model yields none",
-			screen: func(*testing.T) screen.Screen { return screen.Screen{} },
-			want:   false,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			_, ok := viewOf(tt.screen(t))
-
-			assert.Equal(t, tt.want, ok)
-		})
-	}
 }

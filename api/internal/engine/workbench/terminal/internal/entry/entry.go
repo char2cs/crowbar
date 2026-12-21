@@ -5,6 +5,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
 )
 
@@ -16,7 +18,7 @@ const (
 
 type Entry struct {
 	ID         string
-	Owner      Owner
+	Owner      domainterminal.Owner
 	Command    bool
 	Mu         sync.Mutex
 	State      State

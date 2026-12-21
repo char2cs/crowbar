@@ -2,22 +2,24 @@ package renderer
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/diff"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/vtscreen"
 )
 
-type vt struct{}
+type vt struct {
+	encoder serialize.Encoder
+}
 
-func (vt) NewScreen(
+func (v vt) NewScreen(
 	cols int,
 	rows int,
 	scrollbackLines int,
 ) (
 	screen.Screen,
-	serialize.Serializer,
+	serialize.Encoder,
 ) {
-	return model.New(cols, rows, scrollbackLines), serialize.Func(serialize.VT)
+	return vtscreen.New(cols, rows, scrollbackLines), v.encoder
 }
 
 func (vt) NewEmitter() diff.Emitter {

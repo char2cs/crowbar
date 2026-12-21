@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
@@ -22,7 +24,7 @@ func (r *Reconcile) reapFolderTerminals(
 
 func (r *Reconcile) reapOrphanTerminal(
 	ctx context.Context,
-	held workbench.FolderSession,
+	held domainterminal.FolderSession,
 ) error {
 	if held.ThreadID == "" {
 		return nil

@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -101,14 +103,25 @@ func (c *fakeConn) awaitFrame(
 	t.Helper()
 	deadline := time.After(awaitTimeout)
 	for {
-		select {
-		case frame := <-c.frames:
-			if match(frame) {
-				return frame
-			}
-		case <-deadline:
-			require.FailNow(t, "timed out waiting for a frame")
+		frame, ok := c.receive(deadline)
+		require.True(t, ok, "timed out waiting for a frame")
+		if match(frame) {
+			return frame
 		}
+	}
+}
+
+func (c *fakeConn) receive(
+	deadline <-chan time.Time,
+) (
+	frame frameOut,
+	ok bool,
+) {
+	select {
+	case frame = <-c.frames:
+		return frame, true
+	case <-deadline:
+		return frameOut{}, false
 	}
 }
 
@@ -186,12 +199,14 @@ func newRig(
 func (r *rig) shell(
 	t *testing.T,
 	state entry.State,
-) *entry.Entry {
+) (
+	ent *entry.Entry,
+) {
 	t.Helper()
 	s, err := session.New(renderer.New(), "e", "/bin/sh", t.TempDir(), "", env.Pty(), 80, 24, 100)
 	require.NoError(t, err)
 	t.Cleanup(s.Kill)
-	ent := &entry.Entry{ID: "e", Owner: entry.Owner{SpaceID: "sp"}, State: state}
+	ent = &entry.Entry{ID: "e", Owner: domainterminal.Owner{SpaceID: "sp"}, State: state}
 	ent.Sess.Store(s)
 	r.reg.Register(ent)
 	return ent
@@ -199,8 +214,10 @@ func (r *rig) shell(
 
 func (r *rig) attach(
 	conn *fakeConn,
-) <-chan error {
-	attached := make(chan error, 1)
+) (
+	attached chan error,
+) {
+	attached = make(chan error, 1)
 	go func() { attached <- r.stream.Attach(context.Background(), "e", conn, conn) }()
 	return attached
 }
@@ -253,9 +270,7 @@ func TestStream_AttachRelaysInput(t *testing.T) {
 			conn := newFakeConn()
 			attached := r.attach(conn)
 
-			for _, message := range tt.messages {
-				conn.send(t, message)
-			}
+			conn.sendAll(t, tt.messages)
 
 			conn.awaitOutput(t, tt.want)
 			require.NoError(t, conn.Close())
@@ -311,12 +326,7 @@ func TestStream_AttachAppliesThemeMessages(t *testing.T) {
 
 			conn.send(t, tt.message)
 
-			select {
-			case got := <-r.themer.set:
-				assert.Equal(t, tt.want, got)
-			case <-time.After(awaitTimeout):
-				require.FailNow(t, "the theme never reached the themer")
-			}
+			assert.Equal(t, tt.want, awaitTheme(t, &r.themer))
 			require.NoError(t, conn.Close())
 			require.NoError(t, <-attached)
 		})
@@ -340,7 +350,7 @@ func TestStream_AttachDeliversTheExitFrame(t *testing.T) {
 
 			conn.send(t, map[string]any{"data": tt.input})
 
-			frame := conn.awaitFrame(t, func(frame frameOut) bool { return frame.kind == websocket.TextMessage })
+			frame := conn.awaitFrame(t, isTextFrame)
 			var message struct {
 				Type string `json:"type"`
 				Code int    `json:"code"`
@@ -352,4 +362,36 @@ func TestStream_AttachDeliversTheExitFrame(t *testing.T) {
 			require.NoError(t, <-attached)
 		})
 	}
+}
+
+func (c *fakeConn) sendAll(
+	t *testing.T,
+	messages []map[string]any,
+) {
+	t.Helper()
+	for _, message := range messages {
+		c.send(t, message)
+	}
+}
+
+func awaitTheme(
+	t *testing.T,
+	themer *fakeThemer,
+) (
+	got palette.Theme,
+) {
+	t.Helper()
+	select {
+	case got = <-themer.set:
+		return got
+	case <-time.After(awaitTimeout):
+		require.FailNow(t, "the theme never reached the themer")
+		return got
+	}
+}
+
+func isTextFrame(
+	frame frameOut,
+) bool {
+	return frame.kind == websocket.TextMessage
 }

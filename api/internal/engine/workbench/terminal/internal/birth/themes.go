@@ -3,7 +3,7 @@ package birth
 import (
 	"context"
 
-	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/theme"
+	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
 )
 
 type Themes interface {

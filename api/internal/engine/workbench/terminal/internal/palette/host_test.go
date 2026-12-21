@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
-	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/theme"
+	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
 )
 
 var errSource = errors.New("source down")

@@ -3,20 +3,22 @@ package serialize
 import (
 	"fmt"
 	"image/color"
+	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/vt"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/vtscreen"
 )
 
 func serialize(
@@ -52,7 +54,7 @@ func degraded(
 }
 
 func TestSerializePreambleAlwaysSoftResetsAndForcesAutowrap(t *testing.T) {
-	m := model.New(20, 5, 100)
+	m := vtscreen.New(20, 5, 100)
 	out := serialize(m)
 	want := decstr + ansi.SetMode(ansi.DECMode(7))
 	if !strings.HasPrefix(out, want) {
@@ -64,7 +66,7 @@ func TestSerializePreambleAlwaysSoftResetsAndForcesAutowrap(t *testing.T) {
 }
 
 func TestSerializeDefaultColors(t *testing.T) {
-	m := model.New(20, 5, 100)
+	m := vtscreen.New(20, 5, 100)
 	shadowOf(m).SetDefaultColor(0, color.RGBA{R: 0xff, A: 0xff})
 	shadowOf(m).SetDefaultColor(1, color.RGBA{G: 0xff, A: 0xff})
 	shadowOf(m).SetDefaultColor(2, color.RGBA{B: 0xff, A: 0xff})
@@ -81,7 +83,7 @@ func TestSerializeDefaultColors(t *testing.T) {
 }
 
 func TestSerializeAltScreenEntersAndGates(t *testing.T) {
-	m := model.New(20, 5, 100)
+	m := vtscreen.New(20, 5, 100)
 	m.Write([]byte("primary line\r\n"))
 	m.Write([]byte("\x1b[?1049h"))
 	out := serialize(m)
@@ -91,7 +93,7 @@ func TestSerializeAltScreenEntersAndGates(t *testing.T) {
 }
 
 func TestSerializeScrollbackEmittedWhenPrimary(t *testing.T) {
-	m := model.New(20, 4, 100)
+	m := vtscreen.New(20, 4, 100)
 	for i := 0; i < 12; i++ {
 		m.Write([]byte(fmt.Sprintf("row%d\r\n", i)))
 	}
@@ -105,7 +107,7 @@ func TestSerializeScrollbackEmittedWhenPrimary(t *testing.T) {
 }
 
 func TestSerializeModesAndAutowrapReset(t *testing.T) {
-	m := model.New(20, 5, 100)
+	m := vtscreen.New(20, 5, 100)
 	shadowOf(m).Modes[1000] = true
 	shadowOf(m).Modes[1006] = true
 	shadowOf(m).Modes[7] = false
@@ -122,7 +124,7 @@ func TestSerializeModesAndAutowrapReset(t *testing.T) {
 }
 
 func TestSerializeAutowrapEnabledOmitsReset(t *testing.T) {
-	m := model.New(20, 5, 100)
+	m := vtscreen.New(20, 5, 100)
 	shadowOf(m).Modes[7] = true
 	out := serialize(m)
 	if strings.Contains(out, ansi.ResetMode(ansi.DECMode(7))) {
@@ -131,7 +133,7 @@ func TestSerializeAutowrapEnabledOmitsReset(t *testing.T) {
 }
 
 func TestSerializeScrollRegion(t *testing.T) {
-	m := model.New(20, 6, 100)
+	m := vtscreen.New(20, 6, 100)
 	shadowOf(m).ScrollRegionSet = true
 	shadowOf(m).ScrollTop, shadowOf(m).ScrollBottom = 2, 4
 	out := serialize(m)
@@ -141,7 +143,7 @@ func TestSerializeScrollRegion(t *testing.T) {
 }
 
 func TestSerializeFullScreenRegionSkipped(t *testing.T) {
-	m := model.New(20, 6, 100)
+	m := vtscreen.New(20, 6, 100)
 	shadowOf(m).ScrollRegionSet = true
 	shadowOf(m).ScrollTop, shadowOf(m).ScrollBottom = 1, 6
 	out := serialize(m)
@@ -151,7 +153,7 @@ func TestSerializeFullScreenRegionSkipped(t *testing.T) {
 }
 
 func TestSerializeCursorAbsolute(t *testing.T) {
-	m := model.New(20, 6, 100)
+	m := vtscreen.New(20, 6, 100)
 	m.Write([]byte("\x1b[3;5H"))
 	out := serialize(m)
 	if !strings.Contains(out, ansi.CursorPosition(5, 3)) {
@@ -160,7 +162,7 @@ func TestSerializeCursorAbsolute(t *testing.T) {
 }
 
 func TestSerializeCursorOriginRelative(t *testing.T) {
-	m := model.New(20, 6, 100)
+	m := vtscreen.New(20, 6, 100)
 	m.Write([]byte("\x1b[4;5H"))
 	shadowOf(m).Modes[6] = true
 	shadowOf(m).ScrollRegionSet = true
@@ -176,7 +178,7 @@ func TestSerializeCursorOriginRelative(t *testing.T) {
 
 func TestSerializeOriginModeByteOrderAndDecode(t *testing.T) {
 	const cols, rows = 20, 6
-	m := model.New(cols, rows, 100)
+	m := vtscreen.New(cols, rows, 100)
 	m.Write([]byte("MARKER"))
 	m.Write([]byte("\x1b[2;6r"))
 	m.Write([]byte("\x1b[?6h"))
@@ -218,7 +220,7 @@ func TestSerializeOriginModeByteOrderAndDecode(t *testing.T) {
 }
 
 func TestSerializeCursorShapeAndVisibility(t *testing.T) {
-	m := model.New(20, 5, 100)
+	m := vtscreen.New(20, 5, 100)
 	shadowOf(m).CursorShapeSet = true
 	shadowOf(m).CursorShape = vt.CursorBar
 	shadowOf(m).CursorBlink = true
@@ -233,7 +235,7 @@ func TestSerializeCursorShapeAndVisibility(t *testing.T) {
 }
 
 func TestSerializeCursorVisibleEmitted(t *testing.T) {
-	m := model.New(20, 5, 100)
+	m := vtscreen.New(20, 5, 100)
 	out := serialize(m)
 	if !strings.Contains(out, ansi.SetMode(ansi.DECMode(25))) {
 		t.Fatal("cursor-visible DECTCEM not emitted")
@@ -241,7 +243,7 @@ func TestSerializeCursorVisibleEmitted(t *testing.T) {
 }
 
 func TestSerializeTitleAndIconSanitized(t *testing.T) {
-	m := model.New(20, 5, 100)
+	m := vtscreen.New(20, 5, 100)
 	shadowOf(m).IconName = "ic\x07on"
 	shadowOf(m).Title = "ti\x1b[31mtle"
 	out := serialize(m)
@@ -254,7 +256,7 @@ func TestSerializeTitleAndIconSanitized(t *testing.T) {
 }
 
 func TestSerializeOmitsEmptyTitle(t *testing.T) {
-	m := model.New(20, 5, 100)
+	m := vtscreen.New(20, 5, 100)
 	shadowOf(m).Title = "\x1b\x07"
 	out := serialize(m)
 	if strings.Contains(out, "\x1b]2;") {
@@ -307,7 +309,7 @@ func TestSerializeCharset(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			m := model.New(20, 5, 100)
+			m := vtscreen.New(20, 5, 100)
 			shadowOf(m).G0, shadowOf(m).G1, shadowOf(m).GlLock = tc.g0, tc.g1, tc.glLock
 			out := serialize(m)
 			assertDesignations(t, out, tc.wantDesig)
@@ -336,7 +338,7 @@ func (foreignInput) OnForegroundReset() {}
 
 func TestRoundTripThroughXVT(t *testing.T) {
 	const cols, rows = 40, 10
-	m := model.New(cols, rows, 1000)
+	m := vtscreen.New(cols, rows, 1000)
 	s := Func(VT)
 
 	var in []byte
@@ -418,7 +420,7 @@ func lineCellAt(
 }
 
 func TestSerialize_SoftWrappedURLIsUnbroken(t *testing.T) {
-	m := model.New(40, 6, 100)
+	m := vtscreen.New(40, 6, 100)
 	s := Func(VT)
 	t.Cleanup(m.Close)
 	m.Write([]byte("see " + wrapTestURL))
@@ -427,7 +429,7 @@ func TestSerialize_SoftWrappedURLIsUnbroken(t *testing.T) {
 }
 
 func TestSerialize_ProgramHardBreakStaysBroken(t *testing.T) {
-	m := model.New(40, 6, 100)
+	m := vtscreen.New(40, 6, 100)
 	s := Func(VT)
 	t.Cleanup(m.Close)
 	m.Write([]byte("see " + wrapTestURL[:36] + "\r\n" + wrapTestURL[36:]))
@@ -473,7 +475,7 @@ const (
 )
 
 func TestRegression_SerializeReassertsDECCKM(t *testing.T) {
-	m := model.New(80, 24, 100)
+	m := vtscreen.New(80, 24, 100)
 	m.Write([]byte(setDECCKM))
 	out := serialize(m)
 	if !strings.Contains(out, setDECCKM) {
@@ -482,7 +484,7 @@ func TestRegression_SerializeReassertsDECCKM(t *testing.T) {
 }
 
 func TestRegression_SerializeOmitsDECCKMWhenOff(t *testing.T) {
-	m := model.New(80, 24, 100)
+	m := vtscreen.New(80, 24, 100)
 	m.Write([]byte(setDECCKM))
 	m.Write([]byte(resetDECCKM))
 	out := serialize(m)
@@ -492,7 +494,7 @@ func TestRegression_SerializeOmitsDECCKMWhenOff(t *testing.T) {
 }
 
 func TestRegression_SerializeReassertsApplicationKeypad(t *testing.T) {
-	m := model.New(80, 24, 100)
+	m := vtscreen.New(80, 24, 100)
 	m.Write([]byte(deckpamSeq))
 	if !shadowOf(m).KeypadApplication {
 		t.Fatal("ESC = did not set keypadApplication shadow flag")
@@ -507,7 +509,7 @@ func TestRegression_SerializeReassertsApplicationKeypad(t *testing.T) {
 }
 
 func TestRegression_SerializeOmitsKeypadWhenNumeric(t *testing.T) {
-	m := model.New(80, 24, 100)
+	m := vtscreen.New(80, 24, 100)
 	m.Write([]byte(deckpamSeq))
 	m.Write([]byte("\x1b>"))
 	if shadowOf(m).KeypadApplication {
@@ -520,7 +522,7 @@ func TestRegression_SerializeOmitsKeypadWhenNumeric(t *testing.T) {
 }
 
 func TestRegression_SerializeScrollRegionAndCursorBytes(t *testing.T) {
-	m := model.New(80, 24, 100)
+	m := vtscreen.New(80, 24, 100)
 	m.Write([]byte("\x1b[2;20r"))
 	m.Write([]byte("\x1b[23;7H"))
 	out := serialize(m)
@@ -539,7 +541,7 @@ func TestRegression_SerializeScrollRegionAndCursorBytes(t *testing.T) {
 }
 
 func TestRegression_SerializeScrollRegionResetAfterResize(t *testing.T) {
-	m := model.New(80, 24, 100)
+	m := vtscreen.New(80, 24, 100)
 	m.Write([]byte("\x1b[2;20r"))
 	if !shadowOf(m).ScrollRegionSet {
 		t.Fatal("test setup: DECSTBM was not tracked")
@@ -555,7 +557,7 @@ func TestRegression_SerializeScrollRegionResetAfterResize(t *testing.T) {
 }
 
 func TestRegression_SerializeStateResetAfterRIS(t *testing.T) {
-	m := model.New(80, 24, 100)
+	m := vtscreen.New(80, 24, 100)
 	m.Write([]byte("\x1b[2;20r"))
 	m.Write([]byte("\x1b(0"))
 	m.Write([]byte(deckpamSeq))
@@ -576,7 +578,7 @@ func TestRegression_SerializeStateResetAfterRIS(t *testing.T) {
 }
 
 func TestRegression_SerializeKeepsKeypadAfterRISInSameChunk(t *testing.T) {
-	m := model.New(80, 24, 100)
+	m := vtscreen.New(80, 24, 100)
 	m.Write([]byte("\x1bc\x1b="))
 	if !shadowOf(m).KeypadApplication {
 		t.Fatal("application keypad set after a same-chunk RIS was clobbered by applyRIS")
@@ -588,7 +590,7 @@ func TestRegression_SerializeKeepsKeypadAfterRISInSameChunk(t *testing.T) {
 }
 
 func TestSerializeReconcilesAltDesyncSetsDegraded(t *testing.T) {
-	m := model.New(20, 5, 100)
+	m := vtscreen.New(20, 5, 100)
 	s := Func(VT)
 
 	shadowOf(m).AltScreen = true
@@ -622,7 +624,7 @@ func TestSerializeReconcilesAltDesyncSetsDegraded(t *testing.T) {
 
 func TestRoundTripScrollbackWithTrailingBlankRows(t *testing.T) {
 	const cols, rows = 20, 6
-	m := model.New(cols, rows, 1000)
+	m := vtscreen.New(cols, rows, 1000)
 	s := Func(VT)
 
 	var in []byte
@@ -663,11 +665,11 @@ func wrapFlags(
 	var b strings.Builder
 	b.WriteString("grid")
 	for y := 0; y < emu.Height(); y++ {
-		b.WriteString(" " + flagLetter(emu.RowWrapped(y)))
+		b.WriteString(" " + flagLetter(strconv.FormatBool(emu.RowWrapped(y))))
 	}
 	b.WriteString(" | scrollback")
 	for i := 0; i < emu.ScrollbackLen(); i++ {
-		b.WriteString(" " + flagLetter(emu.ScrollbackRowWrapped(i)))
+		b.WriteString(" " + flagLetter(strconv.FormatBool(emu.ScrollbackRowWrapped(i))))
 	}
 	return b.String()
 }
@@ -728,14 +730,14 @@ func assertRoundTripWrapFlags(
 	holds string,
 ) {
 	t.Helper()
-	m := model.New(cols, rows, 100)
+	m := vtscreen.New(cols, rows, 100)
 	s := Func(VT)
 	t.Cleanup(m.Close)
 	m.Write([]byte(bytes))
 	require.Equal(t, flags, wrapFlags(t, m), "test setup: the model's wrap bits")
 	require.Contains(t, strings.Join(logicalLines(t, m), "\n"), holds, "test setup: the model's text")
 
-	fresh := model.New(cols, rows, 100)
+	fresh := vtscreen.New(cols, rows, 100)
 	t.Cleanup(fresh.Close)
 	fresh.Write(s.Serialize(m))
 
@@ -805,27 +807,36 @@ func gridString(m screen.Screen) string {
 	return out.String()
 }
 
+type segment struct {
+	text    string
+	wrapped bool
+}
+
 func logicalLines(
 	t *testing.T,
 	m screen.Screen,
-) (lines []string) {
+) []string {
 	t.Helper()
 	emu := asVT(t, m).Emulator()
-	add := func(
-		text string,
-		wrapped bool,
-	) {
-		if wrapped && len(lines) > 0 {
-			lines[len(lines)-1] += text
-			return
-		}
-		lines = append(lines, text)
-	}
+	var segments []segment
 	for i := 0; i < emu.ScrollbackLen(); i++ {
-		add(padText(emu.ScrollbackLine(i), emu.Width()), emu.ScrollbackRowWrapped(i))
+		segments = append(segments, segment{text: padText(emu.ScrollbackLine(i), emu.Width()), wrapped: emu.ScrollbackRowWrapped(i)})
 	}
 	for y := 0; y < emu.Height(); y++ {
-		add(plainText(line.SnapshotRowInto(emu, nil, emu.Width(), y)), emu.RowWrapped(y))
+		segments = append(segments, segment{text: plainText(line.SnapshotRowInto(emu, nil, emu.Width(), y)), wrapped: emu.RowWrapped(y)})
+	}
+	return foldSegments(segments)
+}
+
+func foldSegments(
+	segments []segment,
+) (lines []string) {
+	for _, seg := range segments {
+		if seg.wrapped && len(lines) > 0 {
+			lines[len(lines)-1] += seg.text
+			continue
+		}
+		lines = append(lines, seg.text)
 	}
 	for i := range lines {
 		lines[i] = strings.TrimRight(lines[i], " ")
@@ -841,12 +852,9 @@ func padText(
 }
 
 func flagLetter(
-	wrapped bool,
+	flag string,
 ) string {
-	if wrapped {
-		return "T"
-	}
-	return "F"
+	return strings.ToUpper(flag[:1])
 }
 
 func cellText(

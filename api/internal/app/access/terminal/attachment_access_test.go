@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -28,8 +30,8 @@ func (s *fakeStream) SessionExists(
 func (s *fakeStream) Attach(
 	_ context.Context,
 	sessionID string,
-	_ workbench.InputReader,
-	_ workbench.OutputWriter,
+	_ wire.Reader,
+	_ wire.Writer,
 ) error {
 	s.attached = append(s.attached, sessionID)
 	return s.err
