@@ -5,6 +5,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
@@ -33,7 +34,7 @@ func (c *Contract) Imports(
 		Migration:   NewMigration(owner, ports.Handoff),
 		Net:         NewNetimport(owner, gate, ports.Hosts, ports.Broker),
 		Operations:  NewOperations(owner, operationPorts(ports, states)),
-		Process:     NewProcessImport(owner, gate, roots, ports.Templates, ports.Broker),
+		Process:     processhost.NewProcessImport(owner, gate, roots, ports.Templates, ports.Broker),
 		Secret:      NewSecretimport(owner, gate, ports.Broker),
 		Settings:    NewSettings(owner, ports.Settings),
 		Spaces:      NewSpaces(ports.Folders.Spaces),

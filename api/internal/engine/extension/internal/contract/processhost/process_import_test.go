@@ -1,4 +1,4 @@
-package contract_test
+package processhost_test
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processhost"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -27,9 +27,9 @@ func (h *harness) process(
 	grants grantBook,
 	allocated ...string,
 ) (
-	process *contract.ProcessImport,
+	process *processhost.ProcessImport,
 ) {
-	return contract.NewProcessImport(importOwner, h.gate(grants), h.roots(allocated...), shellTemplates(), h.broker)
+	return processhost.NewProcessImport(importOwner, h.gate(grants), h.roots(allocated...), shellTemplates(), h.broker)
 }
 
 func (h *harness) shell(

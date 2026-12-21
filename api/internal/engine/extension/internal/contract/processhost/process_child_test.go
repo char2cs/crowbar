@@ -1,4 +1,4 @@
-package contract_test
+package processhost_test
 
 import (
 	"net/http"
