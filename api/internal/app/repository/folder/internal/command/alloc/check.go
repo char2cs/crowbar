@@ -7,7 +7,7 @@ import (
 	storerecord "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 )
 
-func Allocated(
+func Held(
 	current *ledger.Aggregate,
 	extension string,
 	path string,

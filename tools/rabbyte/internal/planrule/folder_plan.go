@@ -15,7 +15,7 @@ const (
 )
 
 func folderFindings(loaded plan) (findings []finding.Finding) {
-	judged := folderrule.Judge(planRoot, sourceCounts(loaded.Folders), moduleRoots(loaded.Folders))
+	judged := folderrule.Judge(planRoot, sourceFiles(loaded.Folders), moduleRoots(loaded.Folders))
 	for _, found := range judged {
 		if _, planned := loaded.Folders[found.Path]; planned {
 			findings = append(findings, found)
@@ -24,32 +24,29 @@ func folderFindings(loaded plan) (findings []finding.Finding) {
 	return findings
 }
 
-func sourceCounts(folders map[string][]string) (counts map[string]int) {
-	counts = map[string]int{}
+func sourceFiles(folders map[string][]string) (sources map[string][]string) {
+	sources = map[string][]string{}
 	for dir, files := range folders {
 		if slices.Contains(strings.Split(dir, "/"), testdataName) {
 			continue
 		}
-		counts[dir] += countSources(dir, files)
-	}
-	for dir, count := range counts {
-		if count == 0 {
-			delete(counts, dir)
+		if found := onlySources(dir, files); len(found) > 0 {
+			sources[dir] = found
 		}
 	}
-	return counts
+	return sources
 }
 
-func countSources(
+func onlySources(
 	dir string,
 	files []string,
-) (count int) {
+) (sources []string) {
 	for _, file := range files {
 		if folderrule.IsSource(path.Join(dir, file)) {
-			count++
+			sources = append(sources, file)
 		}
 	}
-	return count
+	return sources
 }
 
 func moduleRoots(folders map[string][]string) func(dir string) bool {

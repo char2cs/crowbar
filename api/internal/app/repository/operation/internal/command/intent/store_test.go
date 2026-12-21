@@ -7,10 +7,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/dismiss"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/intent"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -43,29 +42,29 @@ type storeIntentCase struct {
 func (c storeIntentCase) check(t *testing.T) {
 	t.Parallel()
 
-	ops, _ := spy.NewOps(t)
-	clock := spy.NewClock()
-	spy.MustStart(t, ops, clock, spy.TestSpec(storeIntentID))
+	ops, _ := NewOps(t)
+	clock := NewClock()
+	MustStart(t, ops, clock, SpecOf(storeIntentID))
 	if c.cancelled {
 		_, err := dismiss.Cancel(context.Background(), ops, clock, storeIntentID)
 		require.NoError(t, err)
 	}
 	given := c.intent
 	if !c.noAction {
-		given = spy.ConfirmedDelete()
+		given = ConfirmedDelete()
 	}
 	id := storeIntentID
 	if c.missing {
-		id = spy.OtherID
+		id = OtherID
 	}
 
 	err := intent.StoreIntent(context.Background(), ops, clock, id, given)
 
-	assert.Equal(t, c.wantCode, spy.CodeOf(err))
+	assert.Equal(t, c.wantCode, CodeOf(err))
 	if err != nil {
 		return
 	}
-	stored := spy.MustFind(t, ops, id)
+	stored := MustFind(t, ops, id)
 	assert.Equal(t, given.Origin, stored.Origin)
 	assert.Equal(t, given.Action, stored.Action)
 	assert.Equal(t, given.Consent, stored.Consent)

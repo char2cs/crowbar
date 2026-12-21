@@ -18,7 +18,7 @@ func DeleteFolder(
 	id string,
 	working threadview.Working,
 ) asynxModels.Command[ledger.Aggregate] {
-	return TreeEdit{
+	return Edit{
 		Space: space,
 		Name:  "deleted",
 		Apply: func(

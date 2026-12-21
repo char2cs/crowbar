@@ -7,13 +7,8 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 
-	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	foldermigrate "github.com/char2cs/crowbar/api/internal/app/repository/folder/migrate"
-	operationimporter "github.com/char2cs/crowbar/api/internal/app/repository/operation/importer"
-	"github.com/char2cs/crowbar/api/internal/app/repository/space/importer"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/internal/migrate/internal/legacy"
 	"github.com/char2cs/crowbar/api/internal/internal/migrate/internal/writer"
 )
@@ -62,22 +57,16 @@ func importArgs(
 	args migration.ImplArgs,
 	err error,
 ) {
-	spaces, err := importer.New(in.Adapters.Store(adapter.Space))
-	if err != nil {
-		return args, err
-	}
-	operations, err := operationimporter.New(ctx, in.Adapters.Store(adapter.Operation))
-	if err != nil {
-		return args, fmt.Errorf("operation importer: %w", err)
-	}
-	folders := writer.Folders{Importer: foldermigrate.NewImporter(in.Repos.Folder), Owners: in.Agent.Importer()}
+	importFolder := in.Repos.Folder.Migration.Import
+	importOperation := in.Repos.Operation.Importer.Import
+	folders := writer.Folders{ImportFolder: importFolder, Owners: in.Agent.Importer()}
 	return migration.ImplArgs{
-		Spaces:    writer.Spaces{Importer: spaces, Folders: foldermigrate.NewImporter(in.Repos.Folder)},
+		Spaces:    writer.Spaces{ImportSpace: in.Repos.Space.Importer.Import, ImportFolder: importFolder},
 		Folders:   folders,
 		Threads:   writer.Threads{Importer: in.Agent.Importer()},
-		Pending:   writer.Pending{Folders: folders, Operations: operations},
-		Drop:      legacy.Drop{Operations: operations},
-		Handoff:   extension.NewHandoff(in.Stores, handoffOwner),
+		Pending:   writer.Pending{Folders: folders, ImportOperation: importOperation},
+		Drop:      legacy.Drop{ImportOperation: importOperation},
+		Handoff:   in.Stores.Handoff(handoffOwner),
 		Terminals: legacy.Terminals{Sessions: in.Sessions},
 		Moves:     writer.Moves{Threads: in.Agent.Threads()},
 		Clock:     e.Clock,

@@ -8,7 +8,9 @@ import (
 	"os"
 	"path/filepath"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 const (
@@ -16,8 +18,8 @@ const (
 	tempFlags       = os.O_WRONLY | os.O_CREATE | os.O_EXCL
 )
 
-func (files *Files) Write(
-	scope brokermodel.Scope,
+func (files *jail) Write(
+	scope tree.Scope,
 	path string,
 	data []byte,
 ) (
@@ -99,4 +101,86 @@ func writeTemp(
 		return fmt.Errorf("fs: write: %w", err)
 	}
 	return nil
+}
+
+func (files *jail) Mkdir(
+	scope tree.Scope,
+	path string,
+) (
+	err error,
+) {
+	return files.with(scope, path, func(
+		root *os.Root,
+		rel string,
+	) error {
+		if mkdirErr := root.MkdirAll(rel, defaultDir); mkdirErr != nil {
+			return fmt.Errorf("fs: mkdir: %w", mkdirErr)
+		}
+		return nil
+	})
+}
+
+func (files *jail) Remove(
+	scope tree.Scope,
+	path string,
+	depth tree.Depth,
+) (
+	err error,
+) {
+	return files.with(scope, path, func(
+		root *os.Root,
+		rel string,
+	) error {
+		if rel == "." {
+			return model.ErrRootItself
+		}
+		return removeAt(root, rel, depth)
+	})
+}
+
+func removeAt(
+	root *os.Root,
+	rel string,
+	depth tree.Depth,
+) (
+	err error,
+) {
+	switch depth {
+	case tree.DepthSingle:
+		err = root.Remove(rel)
+	case tree.DepthTree:
+		err = root.RemoveAll(rel)
+	default:
+		return model.ErrInvalidDepth
+	}
+	if err != nil {
+		return fmt.Errorf("fs: remove: %w", err)
+	}
+	return nil
+}
+
+func (files *jail) Rename(
+	scope tree.Scope,
+	from string,
+	to string,
+) (
+	err error,
+) {
+	source, err := files.resolve(scope, from)
+	if err != nil {
+		return err
+	}
+	destination, err := files.resolve(scope, to)
+	if err != nil {
+		return err
+	}
+	if source.Root != destination.Root {
+		return model.ErrCrossRoot
+	}
+	return files.open(source, func(root *os.Root) error {
+		if renameErr := root.Rename(source.Rel, destination.Rel); renameErr != nil {
+			return fmt.Errorf("fs: rename: %w", renameErr)
+		}
+		return nil
+	})
 }

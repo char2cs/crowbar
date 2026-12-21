@@ -12,8 +12,8 @@ import (
 )
 
 func stopShell(
-	reads read.Reads,
-	halts halt.Halts,
+	reads read.Read,
+	halts halt.Halt,
 ) (
 	handler gin.HandlerFunc,
 ) {

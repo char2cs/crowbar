@@ -90,7 +90,7 @@ type crashCase struct {
 	name    string
 	id      string
 	wantErr bool
-	running *engineextension.Extension
+	running engineextension.Extension
 }
 
 func (tc crashCase) check(t *testing.T) {
@@ -103,7 +103,7 @@ func (tc crashCase) check(t *testing.T) {
 }
 
 func boundCrash(
-	running *engineextension.Extension,
+	running engineextension.Extension,
 ) (
 	run func(ctx context.Context, id string) error,
 ) {

@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const notMovable = "only the call's own thread or one this extension created"
@@ -19,11 +21,11 @@ func (t *Threads) Move(
 	prepare *string,
 	prepareValues *string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	moved := t.move(ctx, thread.ID(id), model.FolderKey(folder), text(prepare), text(prepareValues))
-	return importResult(runtime.Unit{}, moved), nil
+	return importResult(witabi.Unit{}, moved), nil
 }
 
 func (t *Threads) move(

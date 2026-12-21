@@ -1,5 +1,3 @@
-pub(crate) mod caret;
-
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, FontWeight, Hsla, InteractiveElement as _, IntoElement as _,
@@ -10,7 +8,7 @@ use ui::{
     text_size,
 };
 
-use crate::look::chrome::toolbar::caret::Caret;
+use crate::look::chrome::caret::Caret;
 
 const SEPARATOR: char = '/';
 const PATH: &str = "breadcrumb-path";

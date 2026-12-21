@@ -7,7 +7,7 @@ import (
 
 const upsertRevision = "INSERT OR REPLACE INTO space_revs (space, rev) VALUES (?, ?)"
 
-func WriteRevision(
+func Revision(
 	ctx context.Context,
 	conn *sql.Tx,
 	space string,

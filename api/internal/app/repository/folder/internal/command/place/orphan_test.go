@@ -5,14 +5,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestRowsWithoutThread(t *testing.T) {
-	tree := spy.WithThread(t, spy.Fixture(t, spy.TestSpace), "t-b", folder.Placement{Folder: "u-b"})
+	tree := WithThread(t, Fixture(t, TestSpace), "t-b", folder.Placement{Folder: "u-b"})
 	cases := []struct {
 		name  string
 		known []domainthread.ID

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
@@ -29,9 +31,9 @@ func OpenWasm(
 	in.Wasm, err = runtime.New(ctx, runtime.Config{
 		CacheDir:       filepath.Join(e.Home.Root(), wasmCacheDir),
 		Version:        e.Version,
-		MemoryBudget:   runtime.GlobalMemoryBudget,
-		InstanceMemory: runtime.DefaultInstanceMemory,
-		Limits:         runtime.Limits{CPU: exportCPUBudget, Wall: exportWallBudget},
+		MemoryBudget:   memory.GlobalLimit,
+		InstanceMemory: memory.DefaultInstanceLimit,
+		Limits:         budget.Limits{CPU: exportCPUBudget, Wall: exportWallBudget},
 		Clock:          e.Budget,
 		Log:            io.Discard,
 	})

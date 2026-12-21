@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
-type OwnerSpec struct {
+type Spec struct {
 	Parent    string
 	Path      string
 	Style     style.Style

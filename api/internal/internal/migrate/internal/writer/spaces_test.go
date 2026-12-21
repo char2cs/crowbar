@@ -8,9 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter"
-	foldermigrate "github.com/char2cs/crowbar/api/internal/app/repository/folder/migrate"
-	"github.com/char2cs/crowbar/api/internal/app/repository/space/importer"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
@@ -56,9 +53,7 @@ func spacesOf(
 	in stack.Layers,
 ) Spaces {
 	t.Helper()
-	imported, err := importer.New(in.Adapters.Store(adapter.Space))
-	require.NoError(t, err)
-	return Spaces{Importer: imported, Folders: foldermigrate.NewImporter(in.Repos.Folder)}
+	return Spaces{ImportSpace: in.Repos.Space.Importer.Import, ImportFolder: in.Repos.Folder.Migration.Import}
 }
 
 func seedImportedFolder(
@@ -81,7 +76,7 @@ func TestSpaces_PutSpaceAndFolder(t *testing.T) {
 
 	seedImportedFolder(t, built, "spaces-folder")
 
-	got, err := built.Repos.SpaceReader.Get(t.Context(), "imported-space")
+	got, err := built.Repos.Space.Reader.Get(t.Context(), "imported-space")
 	require.NoError(t, err)
 	assert.Equal(t, "Imported", got.Name)
 	tree, err := built.Repos.Folder.Tree(t.Context(), "imported-space")

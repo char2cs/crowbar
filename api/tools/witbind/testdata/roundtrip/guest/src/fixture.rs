@@ -1,10 +1,5 @@
-pub mod action;
-pub mod constraint;
-pub mod context;
-pub mod decoration;
-pub mod error;
-pub mod folder;
-pub mod slot;
-pub mod space;
-pub mod thread;
-pub mod tool;
+mod contract;
+mod store;
+
+pub use contract::{action, constraint, decoration, error, slot, tool};
+pub use store::{context, folder, space, thread};

@@ -10,9 +10,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/app"
-	domainagent "github.com/char2cs/crowbar/api/internal/app/repository/folder/agent"
 	rootengine "github.com/char2cs/crowbar/api/internal/engine"
-	engineextension "github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
 	"github.com/char2cs/crowbar/api/internal/internal/agent"
 	"github.com/char2cs/crowbar/api/internal/internal/data"
 	"github.com/char2cs/crowbar/api/internal/internal/engine"
@@ -79,9 +78,9 @@ func (c *Container) openHub(
 		Tree:             in.App.Usecases.Folders.Reader,
 		ExtensionThreads: agents.ExtensionThreads(),
 		OperationLister:  in.App.Usecases.OperationReader,
-		OperationReader:  in.Repos.OperationReader,
-		SpaceLister:      in.Repos.SpaceReader,
-		FileRoots:        domainagent.NewRoots(in.Repos.SpaceReader),
+		OperationReader:  in.Repos.Operation.Reader,
+		SpaceLister:      in.Repos.Space.Reader,
+		FileRoots:        in.Repos.Folder.Agent.Roots,
 		DocumentAdmitter: in.App.Access.DocumentAdmitter,
 		Diagnostics:      in.Bench.LSP,
 		Threads:          threads,
@@ -106,7 +105,7 @@ func (c *Container) openAPI(
 	}
 	c.api = crowbarapi.New(apiUseCases(in.App.Usecases), apiAccess(in.App.Access), c.hub, crowbarapi.Options{
 		Exposure:           e.Exposure,
-		Catalogue:          engineextension.NewCatalogueSource(in.Extension),
+		Catalogue:          view.NewCatalogueSource(in.Registry),
 		DeadLetters:        in.Agent.Runners(),
 		Idempotency:        idempotency,
 		Logs:               e.Config.Logs,

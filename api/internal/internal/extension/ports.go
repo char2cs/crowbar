@@ -2,7 +2,8 @@ package extension
 
 import (
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
-	engineextension "github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
@@ -10,19 +11,19 @@ func extensionPorts(
 	e stack.Env,
 	in stack.Layers,
 ) (
-	ports engineextension.Ports,
+	ports wire.Ports,
 	storage *adapterextension.Storage,
 	err error,
 ) {
-	ports = engineextension.Ports{
+	ports = wire.Ports{
 		State:      in.State,
 		Broker:     in.Broker,
 		Wasm:       in.Wasm,
 		Registry:   in.Registry,
 		Logger:     e.Logger,
 		Home:       e.Home.Root(),
-		Bundled:    engineextension.BundledGit(),
-		Spaces:     in.Repos.SpaceReader,
+		Bundled:    extension.BundledGit(),
+		Spaces:     in.Repos.Space.Reader,
 		Settings:   in.Repos.SettingExt,
 		Emitter:    in.Bus,
 		Signals:    in.Bus,
@@ -41,14 +42,14 @@ func extensionPorts(
 
 func extensionThreads(
 	in stack.Layers,
-) engineextension.ThreadPorts {
+) wire.ThreadPorts {
 	threads := in.Agent.ExtensionThreads()
-	return engineextension.ThreadPorts{Reader: threads, Creator: threads, Poster: threads, Mover: threads, Deleter: threads}
+	return wire.ThreadPorts{Reader: threads, Creator: threads, Poster: threads, Mover: threads, Deleter: threads}
 }
 
 func extensionOperations(
 	in stack.Layers,
-) engineextension.OperationPorts {
-	ops := in.Repos.ExtensionOps
-	return engineextension.OperationPorts{Starter: ops, Lease: ops, Cancel: ops, Finisher: ops}
+) wire.OperationPorts {
+	ops := in.Repos.Operation.Extension
+	return wire.OperationPorts{Starter: ops, Lease: ops, Cancel: ops, Finisher: ops}
 }

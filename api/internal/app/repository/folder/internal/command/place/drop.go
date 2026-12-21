@@ -16,7 +16,7 @@ func DropThread(
 	thread domainthread.ID,
 	working threadview.Working,
 ) asynxModels.Command[ledger.Aggregate] {
-	return treepkg.TreeEdit{
+	return treepkg.Edit{
 		Space: space,
 		Name:  "dropped",
 		Apply: func(

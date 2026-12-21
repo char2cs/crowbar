@@ -16,7 +16,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/cmd/crowbar/ext/internal/output"
 	"github.com/char2cs/crowbar/api/cmd/crowbar/ext/internal/transport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -67,9 +67,9 @@ func newRig(
 	t.Helper()
 	home := t.TempDir()
 	out := &bytes.Buffer{}
-	local := extension.NewLocal(home, filepath.Join(home, extensionDatabase), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	installed := local.New(home, filepath.Join(home, extensionDatabase), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	return rig{
-		deps: session{transport: transport.New(socket, timeout), local: local, out: out, emit: output.Text(local)},
+		deps: session{transport: transport.New(socket, timeout), local: installed, out: out, emit: output.Text(installed)},
 		out:  out,
 		home: home,
 	}

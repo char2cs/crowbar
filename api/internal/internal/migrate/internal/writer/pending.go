@@ -4,14 +4,13 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/importer"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
 type Pending struct {
 	Folders
-	Operations importer.Importer
+	ImportOperation func(context.Context, domainoperation.Operation) error
 }
 
 func (m Pending) Open(
@@ -28,5 +27,5 @@ func (m Pending) PutOperation(
 	ctx context.Context,
 	op domainoperation.Operation,
 ) error {
-	return m.Operations.Import(ctx, op)
+	return m.ImportOperation(ctx, op)
 }

@@ -13,12 +13,12 @@ import (
 	"github.com/char2cs/crowbar/api/cmd/crowbar/ext/internal/transport"
 	gatewaytransport "github.com/char2cs/crowbar/api/internal/core/gateway/transport"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 )
 
 type session struct {
 	transport transport.Transport
-	local     *extension.Local
+	local     local.Local
 	out       io.Writer
 	emit      output.Emitter
 }
@@ -41,12 +41,12 @@ func newSession(
 	if err != nil {
 		return session{}, usage(err)
 	}
-	local := extension.NewLocal(resolved.Root(), filepath.Join(resolved.Store(), extensionDatabase), slog.Default())
+	installed := local.New(resolved.Root(), filepath.Join(resolved.Store(), extensionDatabase), slog.Default())
 	deps = session{
 		transport: transport.New(socket, client.Timeout),
-		local:     local,
+		local:     installed,
 		out:       cmd.OutOrStdout(),
-		emit:      output.Text(local),
+		emit:      output.Text(installed),
 	}
 	if asJSON {
 		deps.emit = output.JSON()

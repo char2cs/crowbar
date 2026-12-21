@@ -7,12 +7,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	domainprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	domainprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 func prompt(
-	reads read.Reads,
+	reads read.Read,
 	prompts domainprompt.Prompts,
 ) (
 	handler gin.HandlerFunc,

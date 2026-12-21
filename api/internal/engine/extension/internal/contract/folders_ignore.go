@@ -6,7 +6,8 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -25,10 +26,10 @@ func (f *Folders) SetIgnorePatterns(
 	key string,
 	patterns []string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return folderResult(runtime.Unit{}, f.setIgnore(ctx, space, model.FolderKey(key), patterns)), nil
+	return folderResult(witabi.Unit{}, f.setIgnore(ctx, space, model.FolderKey(key), patterns)), nil
 }
 
 func (f *Folders) setIgnore(

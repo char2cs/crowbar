@@ -10,23 +10,27 @@ import (
 
 func TestJudge(t *testing.T) {
 	tests := []struct {
-		name   string
-		counts map[string]int
-		module string
-		want   string
+		name    string
+		sources map[string][]string
+		module  string
+		want    string
 	}{
-		{name: "crowded", counts: map[string]int{"a": 7}, want: "holds 7 source files"},
-		{name: "limit", counts: map[string]int{"a": 6}},
-		{name: "single file", counts: map[string]int{"a": 1}, want: "single source file"},
-		{name: "grouping parent", counts: map[string]int{"a/b": 2}, want: "groups sub-folders"},
-		{name: "module root parent", counts: map[string]int{"a/b": 2}, module: "a"},
-		{name: "internal parent", counts: map[string]int{"internal/b": 2}},
+		{name: "crowded", sources: map[string][]string{"a": named(7)}, want: "holds 7 source files"},
+		{name: "limit", sources: map[string][]string{"a": named(6)}},
+		{name: "single file", sources: map[string][]string{"a": named(1)}, want: "single source file"},
+		{name: "grouping parent", sources: map[string][]string{"a/b": named(2)}, want: "groups sub-folders"},
+		{name: "module root parent", sources: map[string][]string{"a/b": named(2)}, module: "a"},
+		{name: "internal parent", sources: map[string][]string{"internal/b": named(2)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assertJudged(t, folderrule.Judge(".", tt.counts, moduleAt(tt.module)), tt.want)
+			assertJudged(t, folderrule.Judge(".", tt.sources, moduleAt(tt.module)), tt.want)
 		})
 	}
+}
+
+func named(count int) []string {
+	return numbered(count, ".go")
 }
 
 func moduleAt(module string) func(dir string) bool {

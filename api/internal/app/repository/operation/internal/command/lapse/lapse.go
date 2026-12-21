@@ -8,11 +8,11 @@ import (
 
 	"github.com/google/uuid"
 
-	factpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	txpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	factpkg "github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
 
 func Lapse(
@@ -81,7 +81,7 @@ func encodeLapsed(
 	fact []byte,
 	err error,
 ) {
-	payload, err := json.Marshal(leaseLapsedPayload{Reason: op.Lease.Reason})
+	payload, err := json.Marshal(lapsedPayload{Reason: op.Lease.Reason})
 	if err != nil {
 		return nil, fmt.Errorf("encode payload: %w", err)
 	}

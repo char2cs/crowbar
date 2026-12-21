@@ -11,7 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/cpu"
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -34,15 +35,15 @@ func (*tickingClock) After(
 func (*tickingClock) AfterFunc(
 	delay time.Duration,
 	fire func(),
-) runtime.Timer {
+) budget.Timer {
 	return time.AfterFunc(delay, fire)
 }
 
 func (*tickingClock) ThreadCPU() (
-	cpu runtime.ThreadCPU,
+	thread cpu.Thread,
 	err error,
 ) {
-	return runtime.NewThreadCPU()
+	return cpu.New()
 }
 
 func TestNew_ReadsTimeFromTheInjectedClock(t *testing.T) {

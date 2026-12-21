@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-type LeaseExpirer interface {
+type Expirer interface {
 	Expire(
 		ctx context.Context,
 		now time.Time,

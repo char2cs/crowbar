@@ -25,10 +25,3 @@ type Selection interface {
 		level string,
 	) error
 }
-
-func New(
-	choices Choices,
-	levels Levels,
-) Selection {
-	return &selectionService{choices: choices, levels: levels}
-}

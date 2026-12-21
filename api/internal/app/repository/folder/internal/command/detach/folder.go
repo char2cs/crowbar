@@ -7,31 +7,31 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 )
 
-type DetachFolder struct {
+type Folder struct {
 	Space string
 	ID    string
 }
 
-func (c DetachFolder) AggregateID() string {
+func (c Folder) AggregateID() string {
 	return c.Space
 }
 
-func (c DetachFolder) EventName() string {
+func (c Folder) EventName() string {
 	return "folder.detached." + c.Space
 }
 
-func (c DetachFolder) ShouldSnapshot() bool {
+func (c Folder) ShouldSnapshot() bool {
 	return true
 }
 
-func (c DetachFolder) Validate(
+func (c Folder) Validate(
 	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
-func (c DetachFolder) EmitEvent(
+func (c Folder) EmitEvent(
 	current *ledger.Aggregate,
 ) ledger.Aggregate {
 	next, err := c.next(current)
@@ -41,7 +41,7 @@ func (c DetachFolder) EmitEvent(
 	return next
 }
 
-func (c DetachFolder) next(
+func (c Folder) next(
 	current *ledger.Aggregate,
 ) (
 	next ledger.Aggregate,

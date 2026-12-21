@@ -33,16 +33,16 @@ func newRepos(
 	t *testing.T,
 ) (
 	settings *setting.Values,
-	extension *setting.ExtensionSettings,
+	extensions *setting.ExtensionSettings,
 	db *gorm.DB,
 ) {
 	t.Helper()
 	var err error
 	db, err = sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
-	settings, extension, err = setting.New(context.Background(), db)
+	settings, extensions, err = setting.New(context.Background(), db)
 	require.NoError(t, err)
-	return settings, extension, db
+	return settings, extensions, db
 }
 
 func value(

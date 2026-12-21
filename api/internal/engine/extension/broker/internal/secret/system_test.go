@@ -81,7 +81,7 @@ func TestVaultOverSystemKeychain(t *testing.T) {
 	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
 		t.Skip("keychain exists on macOS and Linux only")
 	}
-	vault := secret.New(secret.System())
+	vault, _ := secret.New(secret.System())
 	extension := "secret-real-test"
 	err := vault.Set(extension, "token", "s3cret")
 	if err != nil {

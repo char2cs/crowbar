@@ -32,7 +32,7 @@ func Open(
 
 func bindExtensionCrash(
 	bind func(run func(ctx context.Context, id string) error),
-	running *engineextension.Extension,
+	running engineextension.Extension,
 ) {
 	if bind == nil {
 		return

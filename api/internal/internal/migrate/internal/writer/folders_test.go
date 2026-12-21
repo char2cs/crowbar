@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	foldermigrate "github.com/char2cs/crowbar/api/internal/app/repository/folder/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
@@ -15,7 +14,7 @@ import (
 func foldersOf(
 	in stack.Layers,
 ) Folders {
-	return Folders{Importer: foldermigrate.NewImporter(in.Repos.Folder), Owners: in.Agent.Importer()}
+	return Folders{ImportFolder: in.Repos.Folder.Migration.Import, Owners: in.Agent.Importer()}
 }
 
 func TestFolders_PutFolderAndMintThread(t *testing.T) {

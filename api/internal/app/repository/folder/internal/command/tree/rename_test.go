@@ -6,15 +6,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	commandtree "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestRenameFolder_TrimsAndBumpsTheRev(t *testing.T) {
-	ax := spy.SeededTree(t)
+	ax := SeededTree(t)
 
-	tree, err := spy.Send(t, ax, commandtree.RenameFolder(spy.TestSpace, "u-a", "  Ideas  "))
+	tree, err := Send(t, ax, commandtree.RenameFolder(TestSpace, "u-a", "  Ideas  "))
 
 	require.NoError(t, err)
 	renamed, _ := tree.Folder("u-a")
@@ -35,9 +34,9 @@ func TestRenameFolder_Refusals(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := spy.SeededTree(t)
+			ax := SeededTree(t)
 
-			_, err := spy.Send(t, ax, commandtree.RenameFolder(spy.TestSpace, tc.id, tc.label))
+			_, err := Send(t, ax, commandtree.RenameFolder(TestSpace, tc.id, tc.label))
 
 			assert.Equal(t, tc.code, problem.CodeOf(err))
 		})

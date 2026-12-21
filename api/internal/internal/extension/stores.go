@@ -2,7 +2,8 @@ package extension
 
 import (
 	"github.com/char2cs/crowbar/api/internal/adapter"
-	engineextension "github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/internal/data"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
@@ -10,21 +11,21 @@ import (
 func extensionStores(
 	in stack.Layers,
 ) (
-	stores engineextension.Stores,
+	stores wire.Stores,
 	err error,
 ) {
 	db := in.Adapters.Store(adapter.Extension)
-	if stores.Idempotency, err = data.OpenRows[engineextension.IdempotencyRecord](db); err != nil {
+	if stores.Idempotency, err = data.OpenRows[record.Idempotency](db); err != nil {
 		return stores, err
 	}
-	if stores.Migration, err = data.OpenRows[engineextension.MigrationRecord](db); err != nil {
+	if stores.Migration, err = data.OpenRows[record.Migration](db); err != nil {
 		return stores, err
 	}
-	if stores.Constraints, err = data.OpenRows[engineextension.ConstraintRecord](db); err != nil {
+	if stores.Constraints, err = data.OpenRows[record.Constraint](db); err != nil {
 		return stores, err
 	}
-	if stores.Revisions, err = data.OpenRows[engineextension.RevisionRecord](db); err != nil {
+	if stores.Revisions, err = data.OpenRows[record.Revision](db); err != nil {
 		return stores, err
 	}
-	return stores, engineextension.MigrateDecorations(db)
+	return stores, wire.Migrate(db)
 }

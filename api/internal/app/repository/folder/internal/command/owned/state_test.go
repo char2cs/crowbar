@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
@@ -34,18 +33,18 @@ type stateCase struct {
 func (tc stateCase) run(
 	t *testing.T,
 ) {
-	got := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) { c.Spec.State = tc.given }), nil)
+	got := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) { c.Spec.State = tc.given }), nil)
 
-	stored, found := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	stored, found := TreeOf(t, got).Folder(WorktreeID)
 	require.True(t, found)
 	assert.Equal(t, tc.want, stored.State)
 }
 
 func TestOwnerState_FailedClearsTheOperationOfABusyFolder(t *testing.T) {
-	busy := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) { c.Spec.State = folder.Busy("op-1") }), nil)
+	busy := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) { c.Spec.State = folder.Busy("op-1") }), nil)
 
-	got := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) { c.Spec.State = folder.Failed("timed out") }), &busy)
+	got := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) { c.Spec.State = folder.Failed("timed out") }), &busy)
 
-	stored, _ := spy.TreeOf(t, got).Folder(spy.WorktreeID)
+	stored, _ := TreeOf(t, got).Folder(WorktreeID)
 	assert.Equal(t, folder.State{Kind: folder.StateFailed, Reason: "timed out"}, stored.State)
 }

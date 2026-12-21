@@ -10,10 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/importer"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -96,9 +94,7 @@ func TestDrop_PutOperation(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, opened.Close(context.Background())) })
 	built := opened.Layers
-	operations, err := importer.New(t.Context(), built.Adapters.Store(adapter.Operation))
-	require.NoError(t, err)
-	session, err := Drop{Operations: operations}.Open(t.Context(), h)
+	session, err := Drop{ImportOperation: built.Repos.Operation.Importer.Import}.Open(t.Context(), h)
 	require.NoError(t, err)
 	id := "1c7d2b63-9e20-4d4f-8b88-2a3e4d5c6b72"
 
@@ -109,7 +105,7 @@ func TestDrop_PutOperation(t *testing.T) {
 		Attempt: 1, CreatedAt: time.Unix(1, 0).UTC(), UpdatedAt: time.Unix(1, 0).UTC(),
 	}))
 
-	got, err := built.Repos.OperationReader.Get(t.Context(), id)
+	got, err := built.Repos.Operation.Reader.Get(t.Context(), id)
 	require.NoError(t, err)
 	require.NotNil(t, got)
 	assert.Equal(t, operation.Failed, got.State)

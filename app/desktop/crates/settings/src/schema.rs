@@ -1,27 +1,19 @@
 mod block;
-mod button_spec;
-mod condition;
+pub(crate) mod catalog;
 mod control;
-mod empty_notice;
 mod page;
-mod page_group;
-mod page_id;
 pub(crate) mod row;
-mod scope;
-mod search_entry;
 
-pub use block::{BannerBlock, Block, Heading, ListBlock, Section, WebviewSection};
-pub use button_spec::{Action, ButtonFace, ButtonSpec, Confirm};
-pub(crate) use condition::Condition;
+pub use block::{
+    Action, BannerBlock, Block, ButtonFace, ButtonSpec, Confirm, Heading, ListBlock, Section,
+    WebviewSection,
+};
 pub(crate) use control::OnLoad;
 pub use control::{ChoiceSource, Control, ControlWidth, Issue, Nudge, NumberRange, Validator};
-pub use empty_notice::EmptyNotice;
-pub use page::Page;
-pub use page_group::PageGroup;
-pub use page_id::PageId;
+pub(crate) use page::SearchEntry;
+pub use page::{EmptyNotice, Page, PageGroup, PageId};
+pub(crate) use row::{Condition, Scope};
 pub use row::{LabelStyle, Row};
-pub(crate) use scope::Scope;
-pub(crate) use search_entry::SearchEntry;
 
 use std::collections::BTreeSet;
 

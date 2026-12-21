@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/view"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
@@ -23,14 +23,14 @@ func (s *feedService) Subscribe(
 	frames <-chan model.FeedFrameView,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return nil, fmt.Errorf("thread: feed: %w", err)
 	}
 	source, err := s.pages.Subscribe(ctx, id, since, windowBytes)
 	if err != nil {
 		return nil, fmt.Errorf("thread: feed %s: %w", id, err)
 	}
-	return view.FeedFrameViews(ctx, source), nil
+	return threadmapper.FeedFrameViews(ctx, source), nil
 }
 
 func (s *feedService) Rows(
@@ -42,14 +42,14 @@ func (s *feedService) Rows(
 	page model.FeedRowsPageView,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return model.FeedRowsPageView{}, fmt.Errorf("thread: rows: %w", err)
 	}
 	source, err := s.pages.Rows(ctx, id, before, bytes)
 	if err != nil {
 		return model.FeedRowsPageView{}, fmt.Errorf("thread: rows %s: %w", id, err)
 	}
-	return view.FeedRowsPageView(source), nil
+	return threadmapper.FeedRowsPageView(source), nil
 }
 
 func (s *feedService) Row(
@@ -60,7 +60,7 @@ func (s *feedService) Row(
 	row ledger.Row,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return ledger.Row{}, fmt.Errorf("thread: row: %w", err)
 	}
 	row, err = s.pages.Row(ctx, id, seq)
@@ -68,4 +68,10 @@ func (s *feedService) Row(
 		return ledger.Row{}, fmt.Errorf("thread: row %d of %s: %w", seq, id, err)
 	}
 	return row, nil
+}
+
+func New(
+	pages Pages,
+) Feed {
+	return &feedService{pages: pages}
 }

@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/cmd/crowbar/ext/internal/transport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 const (
@@ -24,7 +24,7 @@ func ExitCode(
 	case errors.Is(err, transport.ErrUnreachable):
 		return exitUnreachable
 	default:
-		return extension.ExitOf(err.Error())
+		return registry.ExitOf(err.Error())
 	}
 }
 

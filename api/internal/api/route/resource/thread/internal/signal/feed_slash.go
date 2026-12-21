@@ -10,7 +10,7 @@ import (
 )
 
 func slashCatalog(
-	reads read.Reads,
+	reads read.Read,
 	slash providerslash.Slash,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {

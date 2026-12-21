@@ -11,7 +11,7 @@ pub(crate) use number::OnLoad;
 pub use validation::Issue;
 pub use validation::Validator;
 
-use crate::schema::button_spec::ButtonSpec;
+use crate::schema::ButtonSpec;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Control {

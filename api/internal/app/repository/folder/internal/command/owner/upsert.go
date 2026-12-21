@@ -9,36 +9,36 @@ import (
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
-type OwnerUpsert struct {
+type Upsert struct {
 	Space       string
 	Owner       folder.Owner
 	Key         string
 	ID          string
-	Spec        OwnerSpec
+	Spec        Spec
 	ExpectedRev uint64
-	Paths       owned.OwnerAllowed
+	Paths       owned.Allowed
 }
 
-func (c OwnerUpsert) AggregateID() string {
+func (c Upsert) AggregateID() string {
 	return c.Space
 }
 
-func (c OwnerUpsert) EventName() string {
+func (c Upsert) EventName() string {
 	return "folder.owner-upserted." + c.Space
 }
 
-func (c OwnerUpsert) ShouldSnapshot() bool {
+func (c Upsert) ShouldSnapshot() bool {
 	return true
 }
 
-func (c OwnerUpsert) Validate(
+func (c Upsert) Validate(
 	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
-func (c OwnerUpsert) EmitEvent(
+func (c Upsert) EmitEvent(
 	current *ledger.Aggregate,
 ) ledger.Aggregate {
 	next, err := c.next(current)
@@ -48,7 +48,7 @@ func (c OwnerUpsert) EmitEvent(
 	return next
 }
 
-func (c OwnerUpsert) next(
+func (c Upsert) next(
 	current *ledger.Aggregate,
 ) (
 	next ledger.Aggregate,
@@ -69,9 +69,9 @@ func (c OwnerUpsert) next(
 	return aggregate.WithTree(written), nil
 }
 
-func (c OwnerUpsert) write(
+func (c Upsert) write(
 	tree domaintree.Tree,
-	spec OwnerSpec,
+	spec Spec,
 ) (
 	written domaintree.Tree,
 	err error,
@@ -83,29 +83,29 @@ func (c OwnerUpsert) write(
 	return c.create(tree, spec)
 }
 
-func (c OwnerUpsert) wrap(
+func (c Upsert) wrap(
 	err error,
 ) error {
 	return fmt.Errorf("folder: upsert %s: %w", c.Key, err)
 }
 
-func (c OwnerUpsert) checked() (
-	spec OwnerSpec,
+func (c Upsert) checked() (
+	spec Spec,
 	err error,
 ) {
 	if c.Owner.IsUser() {
-		return OwnerSpec{}, owned.ErrUserOwner
+		return Spec{}, owned.ErrUserOwner
 	}
 	spec = c.Spec
 	if spec.State, err = owned.Normalized(spec.State); err != nil {
-		return OwnerSpec{}, err
+		return Spec{}, err
 	}
 	return spec, nil
 }
 
-func (c OwnerUpsert) create(
+func (c Upsert) create(
 	tree domaintree.Tree,
-	spec OwnerSpec,
+	spec Spec,
 ) (
 	created domaintree.Tree,
 	err error,
@@ -128,10 +128,10 @@ func (c OwnerUpsert) create(
 	return tree.InsertFolder(made, len(tree.Children(spec.Parent)))
 }
 
-func (c OwnerUpsert) update(
+func (c Upsert) update(
 	tree domaintree.Tree,
 	stored folder.Folder,
-	spec OwnerSpec,
+	spec Spec,
 ) (
 	updated domaintree.Tree,
 	err error,
@@ -156,7 +156,7 @@ func (c OwnerUpsert) update(
 	return tree.Update(stored.ID, update)
 }
 
-func (c OwnerUpsert) checkPath(
+func (c Upsert) checkPath(
 	path string,
 	held string,
 ) error {

@@ -6,15 +6,16 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
@@ -251,7 +252,7 @@ func (d *Due) callOf(
 	space string,
 	move DueMove,
 ) (
-	call extension.CallContext,
+	call shape.CallContext,
 	err error,
 ) {
 	held, err := d.spaces.Get(ctx, space)
@@ -273,9 +274,9 @@ func (d *Due) placed(
 	ctx context.Context,
 	space string,
 	move DueMove,
-	call extension.CallContext,
+	call shape.CallContext,
 ) (
-	placed extension.CallContext,
+	placed shape.CallContext,
 	err error,
 ) {
 	snapshot, err := d.folders.Tree(ctx, space)
@@ -293,7 +294,7 @@ func (d *Due) placed(
 	call.FolderID = held.ID
 	call.Cwd = held.Path
 	if held.Owner() == domainfolder.ExtensionOwner(move.Owner) {
-		call.FolderKey = extension.FolderKey(held.OwnerKey)
+		call.FolderKey = shape.FolderKey(held.OwnerKey)
 	}
 	call.OwnedFolder = ownedKeyOf(snapshot.Tree, held, move.Owner)
 	return call, nil
@@ -302,12 +303,12 @@ func (d *Due) placed(
 func ownedKeyOf(
 	tree tree.Tree,
 	from domainfolder.Folder,
-	owner domainextension.ID,
-) extension.FolderKey {
+	owner extension.ID,
+) shape.FolderKey {
 	current := from
 	for range len(tree.Folders()) {
 		if current.Owner() == domainfolder.ExtensionOwner(owner) {
-			return extension.FolderKey(current.OwnerKey)
+			return shape.FolderKey(current.OwnerKey)
 		}
 		parent, exists := tree.Folder(current.Parent)
 		if !exists {

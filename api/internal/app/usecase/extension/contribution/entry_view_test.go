@@ -6,12 +6,12 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/internal/spy"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 )
 
 func TestEntryViewCarriesSettingsAndTheSettingsPage(t *testing.T) {
 	t.Parallel()
-	rich := spy.NewRig(&spy.FakeLife{}).Reads.Contributions().Extensions[1]
+	rich := contribution.New(fakeSource{}).Contributions().Extensions[1]
 
 	assert.Equal(t, model.ContributionSetting{
 		Key: "rich.on", Section: "S", Title: "On", Description: "d", Type: "boolean", Default: true, Scope: "global",

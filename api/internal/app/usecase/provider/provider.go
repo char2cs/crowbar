@@ -13,8 +13,8 @@ func New(
 	choices selection.Choices,
 	levels selection.Levels,
 	manifestPort manifest.Manifest,
-	descriptors descriptor.Descriptors,
-	slashSource slash.SlashSource,
+	descriptors descriptor.Descriptor,
+	slashSource slash.Source,
 ) Usecase {
 	return Usecase{
 		Catalog:     catalog.New(offers, choices),

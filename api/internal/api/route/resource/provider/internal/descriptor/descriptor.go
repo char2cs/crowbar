@@ -10,7 +10,7 @@ const pathDescriptors = "/providers/descriptors"
 
 func Register(
 	guarded *gin.RouterGroup,
-	descriptors domaindescriptor.Descriptors,
+	descriptors domaindescriptor.Descriptor,
 ) {
 	guarded.GET(pathDescriptors, reports(descriptors))
 	guarded.POST(pathDescriptors, upload(descriptors))

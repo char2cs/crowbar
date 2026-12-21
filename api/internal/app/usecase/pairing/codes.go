@@ -7,6 +7,8 @@ import (
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
 )
 
+const CodeTTL = 5 * time.Minute
+
 type Codes interface {
 	Mint(
 		now time.Time,

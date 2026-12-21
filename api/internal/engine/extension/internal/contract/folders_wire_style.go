@@ -3,9 +3,10 @@ package contract
 import (
 	"fmt"
 
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const (
@@ -16,7 +17,7 @@ const (
 )
 
 func modelStyle(
-	wired runtime.Style,
+	wired wittypes.Style,
 ) (
 	appearance style.Style,
 	err error,
@@ -51,32 +52,32 @@ func checkStyleSize(
 }
 
 func modelFont(
-	wired runtime.Font,
+	wired wittypes.Font,
 ) (
 	font style.Font,
 	err error,
 ) {
 	switch wired {
-	case runtime.FontHeading:
+	case wittypes.FontHeading:
 		return style.FontHeading, nil
-	case runtime.FontMono:
+	case wittypes.FontMono:
 		return style.FontMono, nil
-	case runtime.FontText:
+	case wittypes.FontText:
 		return style.FontText, nil
 	}
 	return "", model.Invalid{Reason: fmt.Sprintf(unknownEnum, fontName, wired)}
 }
 
 func modelTitleFrom(
-	wired runtime.TitleFrom,
+	wired wittypes.TitleFrom,
 ) (
 	titleFrom style.TitleFrom,
 	err error,
 ) {
 	switch wired {
-	case runtime.TitleFromThread:
+	case wittypes.TitleFromThread:
 		return style.TitleFromThread, nil
-	case runtime.TitleFromLabel:
+	case wittypes.TitleFromLabel:
 		return style.TitleFromLabel, nil
 	}
 	return "", model.Invalid{Reason: fmt.Sprintf(unknownEnum, titleFromName, wired)}
@@ -85,9 +86,9 @@ func modelTitleFrom(
 func wireStyle(
 	appearance style.Style,
 ) (
-	wired runtime.Style,
+	wired wittypes.Style,
 ) {
-	return runtime.Style{
+	return wittypes.Style{
 		Icon:      appearance.Icon,
 		Font:      wireFont(appearance.Font),
 		Label:     appearance.Label,
@@ -100,26 +101,26 @@ func wireStyle(
 func wireFont(
 	font style.Font,
 ) (
-	wired runtime.Font,
+	wired wittypes.Font,
 ) {
 	if font == style.FontMono {
-		return runtime.FontMono
+		return wittypes.FontMono
 	}
 	if font == style.FontText {
-		return runtime.FontText
+		return wittypes.FontText
 	}
-	return runtime.FontHeading
+	return wittypes.FontHeading
 }
 
 func wireTitleFrom(
 	titleFrom style.TitleFrom,
 ) (
-	wired runtime.TitleFrom,
+	wired wittypes.TitleFrom,
 ) {
 	if titleFrom == style.TitleFromLabel {
-		return runtime.TitleFromLabel
+		return wittypes.TitleFromLabel
 	}
-	return runtime.TitleFromThread
+	return wittypes.TitleFromThread
 }
 
 func text(

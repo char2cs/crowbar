@@ -20,7 +20,7 @@ func OpenRepositories(
 	if err != nil {
 		return stack.Layers{}, nil, err
 	}
-	bindExpiredLeases(e.Config.BindLeases, in.Repos.OperationReader, e.Clock)
+	bindExpiredLeases(e.Config.BindLeases, in.Repos.Operation.Lease.CountExpired, e.Clock)
 	repos := in.Repos
 	return in, func(context.Context) error {
 		repos.Close()

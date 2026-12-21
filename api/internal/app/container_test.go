@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
@@ -73,6 +74,10 @@ func newRepositories(
 	return repos
 }
 
+type localHost struct{ extension.Extension }
+
+func (localHost) Local() local.Local { return nil }
+
 func newContainer(
 	t *testing.T,
 ) *app.Container {
@@ -80,7 +85,7 @@ func newContainer(
 	reg := registry.New(nil, nil, nil)
 	container, err := app.New(app.Inputs{
 		Repositories: newRepositories(t),
-		Engines:      &engine.Container{Agents: &agent.Agent{}, Extensions: &extension.Extension{}, MCP: mcp.New("test")},
+		Engines:      &engine.Container{Agents: &agent.Agent{}, Extensions: localHost{}, MCP: mcp.New("test")},
 		Registry:     reg,
 		Toolset:      toolset.New(registry.NewToolServers(reg)),
 		Clock:        wallClock{},

@@ -16,8 +16,8 @@ import (
 const defaultPageBytes = 256 << 10
 
 func rows(
-	reads read.Reads,
-	feeds feed.Feeds,
+	reads read.Read,
+	feeds feed.Feed,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !scope.InSpace(c, reads) {

@@ -4,14 +4,14 @@ package data
 
 import (
 	"context"
+	"time"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 func bindExpiredLeases(
 	bind func(count option.ExpiredLeases),
-	reader operation.Reader,
+	countExpired func(ctx context.Context, now time.Time) (int, error),
 	clock option.Clock,
 ) {
 	if bind == nil {
@@ -23,6 +23,6 @@ func bindExpiredLeases(
 		int,
 		error,
 	) {
-		return reader.CountExpired(ctx, clock.Now())
+		return countExpired(ctx, clock.Now())
 	})
 }

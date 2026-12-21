@@ -11,25 +11,25 @@ const expiryInterval = 10 * time.Second
 
 var ErrTimerRunning = errors.New("repository/operation: expiry timer already started")
 
-type LeaseTimer struct {
-	expirer LeaseExpirer
-	ticker  LeaseTicker
-	report  LeaseReporter
+type Timer struct {
+	expirer Expirer
+	ticker  Ticker
+	report  Reporter
 
 	mu   sync.Mutex
 	stop context.CancelFunc
 	done chan struct{}
 }
 
-func NewLeaseTimer(
-	expirer LeaseExpirer,
-	ticker LeaseTicker,
-	report LeaseReporter,
-) *LeaseTimer {
-	return &LeaseTimer{expirer: expirer, ticker: ticker, report: report}
+func New(
+	expirer Expirer,
+	ticker Ticker,
+	report Reporter,
+) *Timer {
+	return &Timer{expirer: expirer, ticker: ticker, report: report}
 }
 
-func (t *LeaseTimer) Start(
+func (t *Timer) Start(
 	ctx context.Context,
 ) error {
 	t.mu.Lock()
@@ -44,7 +44,7 @@ func (t *LeaseTimer) Start(
 	return nil
 }
 
-func (t *LeaseTimer) Stop() {
+func (t *Timer) Stop() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.stop == nil {
@@ -56,7 +56,7 @@ func (t *LeaseTimer) Stop() {
 	t.done = nil
 }
 
-func (t *LeaseTimer) run(
+func (t *Timer) run(
 	ctx context.Context,
 	done chan<- struct{},
 ) {
@@ -71,7 +71,7 @@ func (t *LeaseTimer) run(
 	}
 }
 
-func (t *LeaseTimer) expire(
+func (t *Timer) expire(
 	ctx context.Context,
 ) {
 	err := t.expirer.Expire(ctx, t.ticker.Now())

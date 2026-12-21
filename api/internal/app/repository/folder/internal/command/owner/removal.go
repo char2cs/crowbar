@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 )
 
-type OwnerRemoval struct {
+type Removal struct {
 	Origin           origin.Origin
 	InsidePrepare    bool
 	PathExists       bool

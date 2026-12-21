@@ -9,33 +9,33 @@ import (
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
-type IconPut struct {
+type Put struct {
 	Space string
 	Owner folder.Owner
 	ID    string
 	Image []byte
 }
 
-func (c IconPut) AggregateID() string {
+func (c Put) AggregateID() string {
 	return c.Space
 }
 
-func (c IconPut) EventName() string {
+func (c Put) EventName() string {
 	return "folder.icon-put." + c.Space
 }
 
-func (c IconPut) ShouldSnapshot() bool {
+func (c Put) ShouldSnapshot() bool {
 	return true
 }
 
-func (c IconPut) Validate(
+func (c Put) Validate(
 	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
-func (c IconPut) EmitEvent(
+func (c Put) EmitEvent(
 	current *ledger.Aggregate,
 ) ledger.Aggregate {
 	next, err := c.next(current)
@@ -45,7 +45,7 @@ func (c IconPut) EmitEvent(
 	return next
 }
 
-func (c IconPut) next(
+func (c Put) next(
 	current *ledger.Aggregate,
 ) (
 	next ledger.Aggregate,
@@ -62,20 +62,20 @@ func (c IconPut) next(
 	return aggregate.WithTree(updated), nil
 }
 
-func (c IconPut) styled(
+func (c Put) styled(
 	tree domaintree.Tree,
 ) (
 	updated domaintree.Tree,
 	err error,
 ) {
-	stored, err := owned.OwnedByID(tree, c.Owner, c.ID)
+	stored, err := owned.ByID(tree, c.Owner, c.ID)
 	if err != nil {
 		return domaintree.Tree{}, err
 	}
 	if len(c.Image) == 0 {
 		return domaintree.Tree{}, ErrEmptyImage
 	}
-	ref := IconRef(c.Image)
+	ref := Ref(c.Image)
 	if stored.Style.Icon == ref {
 		return tree, nil
 	}

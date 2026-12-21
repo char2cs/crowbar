@@ -133,7 +133,7 @@ def ts(root, only):
         print(f"{rel[0]}:1: [cycle] import cycle: {' <-> '.join(rel[:6])}{' ...' if len(rel) > 6 else ''}"); bad = 1
     return bad
 
-LAYER_LIB = ("src/lib/", "src/sdk/", "src/utils/")
+LAYER_LIB = ("src/lib/", "src/sdk/", "src/utils/", "src/core/")
 LAYER_UP = ("src/components/", "src/features/", "src/routes/")
 IMPORT_SPEC = re.compile(r"""(?:\bfrom|\bimport|\brequire)\s*\(?\s*(['"])([^'"\n]+)\1""")
 
@@ -150,7 +150,7 @@ def ts_layer(root, files):
             if spec.startswith("../../../"):
                 print(f"{rel}:{line}: [layer] deep relative import: use the @/ alias"); bad = 1
             if rel.startswith(LAYER_LIB) and target.startswith(LAYER_UP):
-                print(f"{rel}:{line}: [layer] lib/sdk never import components/features/routes"); bad = 1
+                print(f"{rel}:{line}: [layer] lib/sdk/core never import components/features/routes"); bad = 1
             if "/stores/" in rel and target.startswith("src/components/"):
                 print(f"{rel}:{line}: [layer] stores never import components/"); bad = 1
     return bad

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"testing"
 
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
@@ -18,8 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	extshape "github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
@@ -120,11 +121,11 @@ type toolCall struct {
 	name     string
 	args     string
 	provider string
-	call     extension.CallContext
+	call     extshape.CallContext
 }
 
 type fakeExtensions struct {
-	result runtime.ToolResult
+	result wittypes.ToolResult
 	err    error
 	calls  []toolCall
 }
@@ -135,9 +136,9 @@ func (f *fakeExtensions) Tool(
 	name string,
 	args string,
 	provider string,
-	call extension.CallContext,
+	call extshape.CallContext,
 ) (
-	runtime.ToolResult,
+	wittypes.ToolResult,
 	error,
 ) {
 	f.calls = append(f.calls, toolCall{id: id, name: name, args: args, provider: provider, call: call})
@@ -191,7 +192,7 @@ func newRigPlaced(
 	r = &rig{
 		runners:    &fakeRunners{caller: mcp.DispatchVerified{ThreadID: threadID, SpaceID: spaceID, ProviderID: "claude"}},
 		core:       &fakeCore{},
-		extensions: &fakeExtensions{result: runtime.ToolResult{Text: "hello"}},
+		extensions: &fakeExtensions{result: wittypes.ToolResult{Text: "hello"}},
 		bus:        &fakeBus{},
 		standing:   &mcp.ExtcallStanding{Name: "Git", Description: "Branches and reviews", Enabled: true, Granted: true},
 		servers:    &fakeServers{tools: []enginemcp.Tool{{Name: "branch_out", InputSchema: json.RawMessage(`{"type":"object"}`)}}},

@@ -15,9 +15,3 @@ type Surface interface {
 		id string,
 	) error
 }
-
-func New(
-	surfaces SurfaceSetter,
-) Surface {
-	return &surfaceService{surfaces: surfaces}
-}

@@ -3,7 +3,8 @@ package system
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/cpu"
 )
 
 type Clock struct {
@@ -27,13 +28,13 @@ func (Clock) After(
 func (Clock) AfterFunc(
 	delay time.Duration,
 	fire func(),
-) runtime.Timer {
+) budget.Timer {
 	return time.AfterFunc(delay, fire)
 }
 
 func (Clock) ThreadCPU() (
-	cpu runtime.ThreadCPU,
+	thread cpu.Thread,
 	err error,
 ) {
-	return runtime.NewThreadCPU()
+	return cpu.New()
 }

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	engineextension "github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
 )
 
 func TestExtensionStores_SaveAConstraintBesideIdempotencyRows(t *testing.T) {
@@ -17,8 +17,8 @@ func TestExtensionStores_SaveAConstraintBesideIdempotencyRows(t *testing.T) {
 
 	require.NoError(t, err)
 	ctx := context.Background()
-	require.NoError(t, stores.Idempotency.Save(ctx, engineextension.IdempotencyRecord{Key: "k"}))
-	require.NoError(t, stores.Constraints.Save(ctx, engineextension.ConstraintRecord{Extension: "git", Folders: []byte("{}")}))
+	require.NoError(t, stores.Idempotency.Save(ctx, record.Idempotency{Key: "k"}))
+	require.NoError(t, stores.Constraints.Save(ctx, record.Constraint{Extension: "git", Folders: []byte("{}")}))
 	found, err := stores.Constraints.FindByKey(ctx, "git")
 	require.NoError(t, err)
 	require.NotNil(t, found)

@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -44,9 +43,9 @@ type pruneCase struct {
 func (c pruneCase) check(t *testing.T) {
 	t.Parallel()
 
-	ops, _ := spy.NewOps(t)
-	require.NoError(t, ops.Atomically(context.Background(), func(tx store.Tx) error {
-		return seed(context.Background(), tx, c.open, c.settled)
+	ops, _ := NewOps(t)
+	require.NoError(t, ops.Atomically(context.Background(), func(session store.Tx) error {
+		return seed(context.Background(), session, c.open, c.settled)
 	}))
 
 	all, err := ops.All(context.Background())
@@ -84,7 +83,7 @@ func TestEncodeChanged(t *testing.T) {
 	t.Parallel()
 
 	op := operationAt("op-1", domainoperation.Running, baseTime())
-	op.Space = spy.TestSpace
+	op.Space = TestSpace
 
 	fact, err := tx.EncodeChanged(op)
 
@@ -93,7 +92,7 @@ func TestEncodeChanged(t *testing.T) {
 	require.NoError(t, json.Unmarshal(fact, &decoded))
 	assert.Equal(t, event.OperationChanged, decoded.Name)
 	assert.Equal(t, "op-1", decoded.Target)
-	assert.Equal(t, spy.TestSpace, decoded.Space)
+	assert.Equal(t, TestSpace, decoded.Space)
 	assert.NotEmpty(t, decoded.ID)
 	var payload domainoperation.Operation
 	require.NoError(t, json.Unmarshal(decoded.Payload, &payload))
@@ -116,7 +115,7 @@ func operationAt(
 ) domainoperation.Operation {
 	return domainoperation.Operation{
 		ID:        id,
-		Kind:      spy.TestKind,
+		Kind:      TestKind,
 		State:     state,
 		Items:     []domainoperation.Item{},
 		CreatedAt: at,
