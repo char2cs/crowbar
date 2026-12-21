@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
@@ -22,7 +23,7 @@ import (
 type SpawnFork interface {
 	Run(
 		ctx context.Context,
-		req SpawnForkRequest,
+		req spawnflow.SpawnForkRequest,
 		attachArgv []string,
 	) (
 		terminalSessionID string,
@@ -62,7 +63,7 @@ func NewSpawnFork(
 
 func (f *spawnFork) Run(
 	ctx context.Context,
-	req SpawnForkRequest,
+	req spawnflow.SpawnForkRequest,
 	attachArgv []string,
 ) (
 	terminalSessionID string,
@@ -84,7 +85,7 @@ func (f *spawnFork) Run(
 
 func (f *spawnFork) forkCLI(
 	ctx context.Context,
-	req SpawnForkRequest,
+	req spawnflow.SpawnForkRequest,
 ) (
 	string,
 	error,
@@ -103,7 +104,7 @@ func (f *spawnFork) forkCLI(
 
 func (f *spawnFork) adopt(
 	ctx context.Context,
-	req SpawnForkRequest,
+	req spawnflow.SpawnForkRequest,
 ) error {
 	if !f.watchExit(req) {
 		f.abandon.Abandon(ctx, req.RunnerID, req.Site)
@@ -117,7 +118,7 @@ func (f *spawnFork) adopt(
 }
 
 func (f *spawnFork) watchExit(
-	req SpawnForkRequest,
+	req spawnflow.SpawnForkRequest,
 ) bool {
 	onExit := f.exits.OnExit(req.Site.Home, req.RunnerID, req.Site.TmpDir, runlive.ResumeWatch{})
 	return f.watch.Exit(req.RunnerID, func(lost string) {
@@ -130,7 +131,7 @@ func (f *spawnFork) watchExit(
 
 func (f *spawnFork) carry(
 	ctx context.Context,
-	req SpawnForkRequest,
+	req spawnflow.SpawnForkRequest,
 ) error {
 	if req.PromptMessage == "" {
 		return nil

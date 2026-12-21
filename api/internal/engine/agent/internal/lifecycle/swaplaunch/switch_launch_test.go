@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -19,13 +21,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/surfacefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/swapfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
 )
 
 type fakeSwitchSpawner struct {
-	inputs []launch.SpawnInput
+	inputs []spawnstep.SpawnInput
 	Err    error
 }
 
@@ -33,7 +34,7 @@ func (s *fakeSwitchSpawner) Spawn(
 	_ context.Context,
 	_ string,
 	providerID string,
-	in launch.SpawnInput,
+	in spawnstep.SpawnInput,
 ) (
 	string,
 	error,
@@ -86,7 +87,7 @@ func (c switchLaunchCase) run(
 
 func requireFreshLaunch(
 	t *testing.T,
-	inputs []launch.SpawnInput,
+	inputs []spawnstep.SpawnInput,
 ) {
 	t.Helper()
 	for _, in := range inputs {

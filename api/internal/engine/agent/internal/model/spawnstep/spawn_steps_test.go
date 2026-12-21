@@ -1,11 +1,11 @@
-package launch_test
+package spawnstep_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -19,7 +19,7 @@ func TestBuildSteps(t *testing.T) {
 	session := []spawn.Step{{Verb: "a"}}
 	selected := []spawn.Step{{Verb: "b"}}
 	final := []spawn.Step{{Verb: "c"}}
-	got := launch.BuildSteps(session, selected, final)
+	got := spawnstep.BuildSteps(session, selected, final)
 	require.Equal(t, []spawn.Step{{Verb: "a"}, {Verb: "b"}, {Verb: "c"}}, got)
 	require.Len(t, session, 1)
 }
@@ -52,7 +52,7 @@ func TestBuildStepsWithContext(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := launch.BuildStepsWithContext(nil, nil, tc.context, tc.final)
+			got := spawnstep.BuildStepsWithContext(nil, nil, tc.context, tc.final)
 			require.Equal(t, tc.want, got)
 		})
 	}

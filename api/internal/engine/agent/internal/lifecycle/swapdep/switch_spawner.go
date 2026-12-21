@@ -3,7 +3,7 @@ package swapdep
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
 )
 
 type SwitchSpawner interface {
@@ -11,7 +11,7 @@ type SwitchSpawner interface {
 		ctx context.Context,
 		threadID string,
 		providerID string,
-		in launch.SpawnInput,
+		in spawnstep.SpawnInput,
 	) (
 		string,
 		error,

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
@@ -13,9 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/assemble"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 )
 
@@ -40,7 +40,7 @@ type SpawnRunner interface {
 		ctx context.Context,
 		threadID string,
 		providerID string,
-		in launch.SpawnInput,
+		in spawnstep.SpawnInput,
 	) (
 		string,
 		error,
@@ -116,7 +116,7 @@ func (s *spawnRunner) Spawn(
 	ctx context.Context,
 	threadID string,
 	providerID string,
-	in launch.SpawnInput,
+	in spawnstep.SpawnInput,
 ) (
 	string,
 	error,
@@ -133,7 +133,7 @@ func (s *spawnRunner) spawn(
 	threadID string,
 	providerID string,
 	runnerID string,
-	in launch.SpawnInput,
+	in spawnstep.SpawnInput,
 ) (
 	string,
 	error,
@@ -185,7 +185,7 @@ func (s *spawnRunner) openLocked(
 	if err != nil {
 		return "", err
 	}
-	if surface.ForSpawn(d, record.Surface) != model.SurfaceTerminal {
+	if spawnstep.ForSpawn(d, record.Surface) != model.SurfaceTerminal {
 		return "", nil
 	}
 	return s.startLocked(ctx, record, providerID)
@@ -200,7 +200,7 @@ func (s *spawnRunner) startLocked(
 	error,
 ) {
 	defer s.phases.Enter(ctx, record.ID, model.PhaseStarting)()
-	return s.Spawn(ctx, record.ID, providerID, launch.SpawnInput{})
+	return s.Spawn(ctx, record.ID, providerID, spawnstep.SpawnInput{})
 }
 
 func newRunnerID(

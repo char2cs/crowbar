@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -14,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/processfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 )
 
 func TestSpawnRunnerStartLaunchesATerminalRunner(t *testing.T) {
@@ -70,7 +71,7 @@ func TestSpawnRunnerOpenSkipsThreadsWithoutATerminalSurface(t *testing.T) {
 
 func TestSpawnRunnerSpawnUsesThePreallocatedRunnerID(t *testing.T) {
 	h := spawnrunfix.NewSpawnHarness(t)
-	got, err := h.Runner.Spawn(context.Background(), "t1", "codex", launch.SpawnInput{
+	got, err := h.Runner.Spawn(context.Background(), "t1", "codex", spawnstep.SpawnInput{
 		RunnerID: "r-fixed", Selection: &selection.Selection{Model: "gpt", Effort: "high"},
 	})
 	require.NoError(t, err)

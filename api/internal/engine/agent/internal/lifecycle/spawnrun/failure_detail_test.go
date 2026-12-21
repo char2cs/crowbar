@@ -1,4 +1,4 @@
-package apiproc_test
+package spawnrun_test
 
 import (
 	"errors"
@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiproc"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
 )
 
 func TestFailureDetail(t *testing.T) {
@@ -21,7 +21,7 @@ func TestFailureDetail(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.want, apiproc.FailureDetail(tc.Err))
+			require.Equal(t, tc.want, spawnrun.FailureDetail(tc.Err))
 		})
 	}
 }

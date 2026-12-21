@@ -5,15 +5,16 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 )
 
 func TestSpawnPrepareRun(t *testing.T) {
 	h := spawnrunfix.NewSpawnHarness(t)
-	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", launch.SpawnInput{
+	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", spawnstep.SpawnInput{
 		PromptMessage: "hello", MoveNote: "moved\n",
 	})
 	require.NoError(t, err)
@@ -37,7 +38,7 @@ func TestSpawnPrepareRunFailuresReleaseTheRunnerDirectory(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h := spawnrunfix.NewSpawnHarness(t)
 			h.Providers.RequireErr = tc.RequireErr
-			_, err := h.Prepare.Run(context.Background(), "t1", tc.provider, "r1", launch.SpawnInput{})
+			_, err := h.Prepare.Run(context.Background(), "t1", tc.provider, "r1", spawnstep.SpawnInput{})
 			require.Error(t, err)
 			require.Len(t, h.Dirs.Reaped, tc.Reaped)
 		})

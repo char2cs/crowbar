@@ -1,33 +1,34 @@
-package launch
+package spawnstep
 
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 )
 
 const (
+	PassArgVerb    = "pass_arg"
 	positionalKey  = "positional"
 	argKey         = "arg"
 	positionalJoin = "\n\n"
 )
 
 func BuildSteps(
-	sessionSteps []spawn.Step,
-	selectionSteps []spawn.Step,
-	finalSteps []spawn.Step,
-) []spawn.Step {
-	steps := append(append([]spawn.Step{}, sessionSteps...), selectionSteps...)
+	sessionSteps []modelspawn.Step,
+	selectionSteps []modelspawn.Step,
+	finalSteps []modelspawn.Step,
+) []modelspawn.Step {
+	steps := append(append([]modelspawn.Step{}, sessionSteps...), selectionSteps...)
 	return append(steps, finalSteps...)
 }
 
 func BuildStepsWithContext(
-	sessionSteps []spawn.Step,
-	selectionSteps []spawn.Step,
-	contextSteps []spawn.Step,
-	finalSteps []spawn.Step,
-) []spawn.Step {
-	steps := append(append([]spawn.Step{}, sessionSteps...), selectionSteps...)
+	sessionSteps []modelspawn.Step,
+	selectionSteps []modelspawn.Step,
+	contextSteps []modelspawn.Step,
+	finalSteps []modelspawn.Step,
+) []modelspawn.Step {
+	steps := append(append([]modelspawn.Step{}, sessionSteps...), selectionSteps...)
 	if merged, ok := mergeLeadingPositional(contextSteps, finalSteps); ok {
 		return append(steps, merged...)
 	}
@@ -35,10 +36,10 @@ func BuildStepsWithContext(
 }
 
 func mergeLeadingPositional(
-	context []spawn.Step,
-	final []spawn.Step,
+	context []modelspawn.Step,
+	final []modelspawn.Step,
 ) (
-	merged []spawn.Step,
+	merged []modelspawn.Step,
 	ok bool,
 ) {
 	if len(context) != 1 || !isBarePositional(context[0]) {
@@ -47,17 +48,17 @@ func mergeLeadingPositional(
 	if len(final) == 0 || !isBarePositional(final[len(final)-1]) {
 		return nil, false
 	}
-	merged = append([]spawn.Step{}, final...)
+	merged = append([]modelspawn.Step{}, final...)
 	last := merged[len(merged)-1]
 	joined := stepText(context[0].Args[positionalKey]) + positionalJoin + stepText(last.Args[positionalKey])
-	merged[len(merged)-1] = spawn.Step{Verb: last.Verb, Args: map[string]any{positionalKey: joined}}
+	merged[len(merged)-1] = modelspawn.Step{Verb: last.Verb, Args: map[string]any{positionalKey: joined}}
 	return merged, true
 }
 
 func isBarePositional(
-	step spawn.Step,
+	step modelspawn.Step,
 ) bool {
-	if step.Verb != passArgVerb {
+	if step.Verb != PassArgVerb {
 		return false
 	}
 	_, hasPositional := step.Args[positionalKey]

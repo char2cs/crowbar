@@ -6,15 +6,17 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
 	modelsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiproc"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
@@ -44,7 +46,7 @@ type transport struct {
 	start   Start
 	session Session
 	pump    Pump
-	plan    surface.SpawnSelectionPlan
+	plan    spawnstep.SpawnSelectionPlan
 	divider workdir.RunnerDivider
 }
 
@@ -52,7 +54,7 @@ func NewTransport(
 	start Start,
 	session Session,
 	pump Pump,
-	plan surface.SpawnSelectionPlan,
+	plan spawnstep.SpawnSelectionPlan,
 	divider workdir.RunnerDivider,
 ) Transport {
 	return &transport{start: start, session: session, pump: pump, plan: plan, divider: divider}
@@ -69,15 +71,15 @@ func (t *transport) ForSurface(
 	attachArgv []string,
 	err error,
 ) {
-	if !surface.APIDrivesSurface(d, surface.ForSpawn(d, storedSurface)) {
+	if !spawnstep.APIDrivesSurface(d, spawnstep.ForSpawn(d, storedSurface)) {
 		return nil, nil
 	}
 	attachArgv, err = t.apply(ctx, runnerID, d, tctx, resumeContext)
 	if err == nil || errors.Is(err, protocol.ErrApidriverSessionLost) {
 		return attachArgv, err
 	}
-	if surface.APIIsOnlyChannel(d, storedSurface) {
-		return nil, &apiproc.ApiserveFailure{Cause: err}
+	if spawnstep.APIIsOnlyChannel(d, storedSurface) {
+		return nil, &spawnflow.ApiserveFailure{Cause: err}
 	}
 	t.divider.Divide(ctx, tctx.ChatID, modelsession.MarkerWarning, fmt.Sprintf(
 		"Crowbar could not connect to %s (%v). Stop the chat and send again to retry.", d.DisplayName, err,

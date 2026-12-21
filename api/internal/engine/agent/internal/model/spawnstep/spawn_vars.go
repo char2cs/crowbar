@@ -1,16 +1,16 @@
-package launch
+package spawnstep
 
 import (
 	"maps"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
 const splitPartCount = 2
 
 func PermissionVars(
-	d *spawn.AliasDescriptor,
+	d *descriptor.Descriptor,
 	level string,
 ) map[string]string {
 	if d == nil || d.PermissionLevels == nil {
@@ -20,7 +20,7 @@ func PermissionVars(
 }
 
 func PermissionVarsAfterLeaving(
-	d *spawn.AliasDescriptor,
+	d *descriptor.Descriptor,
 	level string,
 ) map[string]string {
 	if d == nil || d.PermissionLevels == nil {
@@ -39,7 +39,7 @@ func PermissionVarsAfterLeaving(
 }
 
 func ModelParts(
-	d *spawn.AliasDescriptor,
+	d *descriptor.Descriptor,
 	id string,
 ) map[string]string {
 	if !declaresSplit(d) {
@@ -54,7 +54,7 @@ func ModelParts(
 }
 
 func declaresSplit(
-	d *spawn.AliasDescriptor,
+	d *descriptor.Descriptor,
 ) bool {
 	if d == nil || d.Model == nil {
 		return false

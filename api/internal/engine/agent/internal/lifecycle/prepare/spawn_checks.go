@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
@@ -20,7 +21,7 @@ type SpawnChecks interface {
 		providerID string,
 		staged *modelselection.Selection,
 	) (
-		pre SpawnPreflight,
+		pre spawnflow.SpawnPreflight,
 		err error,
 	)
 }
@@ -47,34 +48,34 @@ func (c *spawnChecks) Run(
 	providerID string,
 	staged *modelselection.Selection,
 ) (
-	pre SpawnPreflight,
+	pre spawnflow.SpawnPreflight,
 	err error,
 ) {
 	if err = c.providers.RequireEnabled(ctx, providerID); err != nil {
-		return SpawnPreflight{}, err
+		return spawnflow.SpawnPreflight{}, err
 	}
 	mcpOn, err := c.providers.MCPEnabled(ctx, providerID)
 	if err != nil {
-		return SpawnPreflight{}, err
+		return spawnflow.SpawnPreflight{}, err
 	}
 	threads, err := c.contexts.Context(ctx, threadID)
 	if err != nil {
-		return SpawnPreflight{}, err
+		return spawnflow.SpawnPreflight{}, err
 	}
 	record, err := c.records.Get(ctx, threadID)
 	if err != nil {
-		return SpawnPreflight{}, fmt.Errorf("lifecycle: spawn runner: thread: %w", err)
+		return spawnflow.SpawnPreflight{}, fmt.Errorf("lifecycle: spawn runner: thread: %w", err)
 	}
 	st, err := c.store.State(ctx, threadID)
 	if err != nil {
-		return SpawnPreflight{}, fmt.Errorf("lifecycle: spawn runner: thread state: %w", err)
+		return spawnflow.SpawnPreflight{}, fmt.Errorf("lifecycle: spawn runner: thread state: %w", err)
 	}
 	staged = movedPick(record, providerID, staged, st)
 	selection := modelselection.Selection{Model: record.Model, Effort: record.Effort, PermissionLevel: record.PermissionLevel}
 	if staged != nil {
 		selection.Model, selection.Effort = staged.Model, staged.Effort
 	}
-	return SpawnPreflight{
+	return spawnflow.SpawnPreflight{
 		Record: record, MCPOn: mcpOn, Threads: threads, Selection: selection, Staged: staged,
 		Left: len(st.LeftDirs()) > 0,
 	}, nil

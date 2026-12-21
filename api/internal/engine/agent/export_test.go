@@ -3,6 +3,8 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
@@ -32,7 +34,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
@@ -176,7 +177,7 @@ func NewProbeSlots() interface {
 
 func SpawnInput(
 	in modeldelivery.SpawnInput,
-) launch.SpawnInput {
+) spawnstep.SpawnInput {
 	return spawnInput(in)
 }
 

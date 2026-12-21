@@ -7,6 +7,10 @@ import (
 	"maps"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnsite"
@@ -20,9 +24,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
@@ -35,15 +37,15 @@ const levelNarrowedNote = "This chat now writes only inside its new folder: " +
 type SpawnAssemble interface {
 	Run(
 		ctx context.Context,
-		prepared prepare.SpawnPrepared,
+		prepared spawnflow.SpawnPrepared,
 	) (
-		assembled surface.SpawnAssembled,
+		assembled spawnflow.SpawnAssembled,
 		err error,
 	)
 }
 
 type spawnAssemble struct {
-	plan       surface.SpawnSelectionPlan
+	plan       spawnstep.SpawnSelectionPlan
 	render     render.SpawnRender
 	planner    launch.SpawnPlanner
 	transport  apiserve.Transport
@@ -55,7 +57,7 @@ type spawnAssemble struct {
 }
 
 func NewSpawnAssemble(
-	plan surface.SpawnSelectionPlan,
+	plan spawnstep.SpawnSelectionPlan,
 	render render.SpawnRender,
 	planner launch.SpawnPlanner,
 	transport apiserve.Transport,
@@ -73,20 +75,20 @@ func NewSpawnAssemble(
 
 func (a *spawnAssemble) Run(
 	ctx context.Context,
-	prepared prepare.SpawnPrepared,
+	prepared spawnflow.SpawnPrepared,
 ) (
-	assembled surface.SpawnAssembled,
+	assembled spawnflow.SpawnAssembled,
 	err error,
 ) {
 	d := prepared.Descriptor
 	selection := a.plan.Resolve(d, prepared.Pre.Selection)
 	tctx, inject := a.render.Render(a.contextOf(prepared, selection))
 	a.recordMove(ctx, prepared, tctx)
-	steps := launch.BuildSteps(prepared.SessionSteps, a.plan.Steps(d, selection), prepared.Input.FinalSteps)
+	steps := spawnstep.BuildSteps(prepared.SessionSteps, a.plan.Steps(d, selection), prepared.Input.FinalSteps)
 	resumeContext := ""
 	if inject {
 		a.injections.Record(prepared.RunnerID, tctx.Context, tctx.ContextPointer)
-		steps = launch.BuildStepsWithContext(
+		steps = spawnstep.BuildStepsWithContext(
 			prepared.SessionSteps, a.plan.Steps(d, selection), contextSteps(prepared), prepared.Input.FinalSteps,
 		)
 		resumeContext = injectedOnResume(prepared, tctx)
@@ -95,29 +97,29 @@ func (a *spawnAssemble) Run(
 		ID: prepared.RunnerID, ProviderID: prepared.ProviderID, CurrentChatID: prepared.ThreadID,
 	}); err != nil {
 		a.abandon.Abandon(ctx, prepared.RunnerID, prepared.Site)
-		return surface.SpawnAssembled{}, err
+		return spawnflow.SpawnAssembled{}, err
 	}
-	a.surfaces.Set(prepared.RunnerID, surface.ForSpawn(d, prepared.Pre.Record.Surface))
+	a.surfaces.Set(prepared.RunnerID, spawnstep.ForSpawn(d, prepared.Pre.Record.Surface))
 	attachArgv, err := a.transport.ForSurface(
 		ctx, prepared.RunnerID, d, tctx, resumeContext, prepared.Pre.Record.Surface,
 	)
 	if err != nil {
 		a.abandon.Abandon(ctx, prepared.RunnerID, prepared.Site)
-		return surface.SpawnAssembled{}, refusal(err)
+		return spawnflow.SpawnAssembled{}, refusal(err)
 	}
 	plan, err := a.planner.Build(ctx, d, tctx, steps, attachArgv)
 	if err != nil {
 		a.abandon.Abandon(ctx, prepared.RunnerID, prepared.Site)
-		return surface.SpawnAssembled{}, err
+		return spawnflow.SpawnAssembled{}, err
 	}
-	return surface.SpawnAssembled{
+	return spawnflow.SpawnAssembled{
 		Selection: selection, Staged: stagedSelection(prepared.Pre.Staged, selection), Template: tctx,
 		AttachArgv: attachArgv, Plan: plan,
 	}, nil
 }
 
 func (a *spawnAssemble) contextOf(
-	prepared prepare.SpawnPrepared,
+	prepared spawnflow.SpawnPrepared,
 	selection modelselection.Selection,
 ) spawnsite.SpawnContext {
 	d := prepared.Descriptor
@@ -136,23 +138,23 @@ func (a *spawnAssemble) contextOf(
 		Resuming:        prepared.Input.Resuming,
 		Selection:       selection,
 		PermissionVars:  permissionVars(prepared, selection.PermissionLevel),
-		ModelParts:      launch.ModelParts(d, selection.Model),
+		ModelParts:      spawnstep.ModelParts(d, selection.Model),
 	}
 }
 
 func permissionVars(
-	prepared prepare.SpawnPrepared,
+	prepared spawnflow.SpawnPrepared,
 	level string,
 ) map[string]string {
 	if prepared.Pre.Left {
-		return launch.PermissionVarsAfterLeaving(prepared.Descriptor, level)
+		return spawnstep.PermissionVarsAfterLeaving(prepared.Descriptor, level)
 	}
-	return launch.PermissionVars(prepared.Descriptor, level)
+	return spawnstep.PermissionVars(prepared.Descriptor, level)
 }
 
 func (a *spawnAssemble) recordMove(
 	ctx context.Context,
-	prepared prepare.SpawnPrepared,
+	prepared spawnflow.SpawnPrepared,
 	tctx template.Values,
 ) {
 	note := prepared.Input.MoveNote
@@ -160,14 +162,14 @@ func (a *spawnAssemble) recordMove(
 		return
 	}
 	a.injections.Record(prepared.RunnerID, strings.TrimSpace(note))
-	declared := launch.PermissionVars(prepared.Descriptor, tctx.PermissionLevel)
+	declared := spawnstep.PermissionVars(prepared.Descriptor, tctx.PermissionLevel)
 	if !maps.Equal(declared, tctx.PermissionVars) {
 		a.divider.Divide(ctx, prepared.ThreadID, session.MarkerWarning, levelNarrowedNote)
 	}
 }
 
 func injectedOnResume(
-	prepared prepare.SpawnPrepared,
+	prepared spawnflow.SpawnPrepared,
 	tctx template.Values,
 ) string {
 	if !prepared.Input.Resuming {
@@ -187,7 +189,7 @@ func stagedSelection(
 }
 
 func contextSteps(
-	prepared prepare.SpawnPrepared,
+	prepared spawnflow.SpawnPrepared,
 ) []spawn.Step {
 	if prepared.Input.Resuming {
 		return declaredSteps(prepared.Descriptor.ResumeContextInject)

@@ -3,6 +3,14 @@ package spawnrun
 import (
 	"context"
 	"errors"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runlive"
 
@@ -11,9 +19,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/fork"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -22,8 +28,8 @@ import (
 type SpawnLauncher interface {
 	Run(
 		ctx context.Context,
-		prepared prepare.SpawnPrepared,
-		assembled surface.SpawnAssembled,
+		prepared spawnflow.SpawnPrepared,
+		assembled spawnflow.SpawnAssembled,
 	) (
 		runnerID string,
 		err error,
@@ -39,7 +45,7 @@ type SpawnLauncher interface {
 
 type spawnLauncher struct {
 	store      port.Ledger
-	plan       surface.SpawnSelectionPlan
+	plan       spawnstep.SpawnSelectionPlan
 	fork       fork.SpawnFork
 	recorder   record.SpawnRecorder
 	abandon    abandon.SpawnAbandon
@@ -48,7 +54,7 @@ type spawnLauncher struct {
 
 func NewSpawnLauncher(
 	store port.Ledger,
-	plan surface.SpawnSelectionPlan,
+	plan spawnstep.SpawnSelectionPlan,
 	fork fork.SpawnFork,
 	recorder record.SpawnRecorder,
 	abandon abandon.SpawnAbandon,
@@ -61,8 +67,8 @@ func NewSpawnLauncher(
 
 func (l *spawnLauncher) Run(
 	ctx context.Context,
-	prepared prepare.SpawnPrepared,
-	assembled surface.SpawnAssembled,
+	prepared spawnflow.SpawnPrepared,
+	assembled spawnflow.SpawnAssembled,
 ) (
 	runnerID string,
 	err error,
@@ -90,12 +96,12 @@ func (l *spawnLauncher) Run(
 }
 
 func (l *spawnLauncher) request(
-	prepared prepare.SpawnPrepared,
-	assembled surface.SpawnAssembled,
-) fork.SpawnForkRequest {
+	prepared spawnflow.SpawnPrepared,
+	assembled spawnflow.SpawnAssembled,
+) spawnflow.SpawnForkRequest {
 	d := prepared.Descriptor
 	plan := assembled.Plan
-	return fork.SpawnForkRequest{
+	return spawnflow.SpawnForkRequest{
 		RunnerID:      prepared.RunnerID,
 		ProviderID:    prepared.ProviderID,
 		ThreadID:      prepared.ThreadID,
@@ -132,10 +138,62 @@ func (l *spawnLauncher) Carried(
 
 func (l *spawnLauncher) bind(
 	ctx context.Context,
-	prepared prepare.SpawnPrepared,
+	prepared spawnflow.SpawnPrepared,
 ) error {
 	if prepared.Input.Conversation != "" {
-		return prepared.Launch.BindHandingRecord(ctx, l.store, prepared.ThreadID)
+		return bindHandingRecord(ctx, prepared.Launch, l.store, prepared.ThreadID)
 	}
-	return prepared.Launch.Bind(ctx, l.store, prepared.ThreadID)
+	return bindLaunch(ctx, prepared.Launch, l.store, prepared.ThreadID)
+}
+
+func bindLaunch(
+	ctx context.Context,
+	l delivery.SessionLaunch,
+	store port.Ledger,
+	threadID string,
+) error {
+	return appendLaunchRows(ctx, store, threadID, assignedRows(l))
+}
+
+func bindHandingRecord(
+	ctx context.Context,
+	l delivery.SessionLaunch,
+	store port.Ledger,
+	threadID string,
+) error {
+	rows := assignedRows(l)
+	if l.AfterLoss {
+		marker, err := ledger.NewRow(ledger.KindMarker, "", "", session.Marker{Kind: session.MarkerFromRecord})
+		if err != nil {
+			return fmt.Errorf("lifecycle: spawn runner: from-record marker: %w", err)
+		}
+		rows = append(rows, marker)
+	}
+	return appendLaunchRows(ctx, store, threadID, rows)
+}
+
+func assignedRows(
+	l delivery.SessionLaunch,
+) (
+	rows []ledger.Row,
+) {
+	if l.Assign != nil {
+		rows = append(rows, *l.Assign)
+	}
+	return rows
+}
+
+func appendLaunchRows(
+	ctx context.Context,
+	store port.Ledger,
+	threadID string,
+	rows []ledger.Row,
+) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	if _, _, err := store.Append(ctx, threadID, rows...); err != nil {
+		return fmt.Errorf("lifecycle: spawn runner: bind launch: %w", err)
+	}
+	return nil
 }

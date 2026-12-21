@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
@@ -19,9 +22,9 @@ type SpawnPrepare interface {
 		threadID string,
 		providerID string,
 		runnerID string,
-		in launch.SpawnInput,
+		in spawnstep.SpawnInput,
 	) (
-		prepared SpawnPrepared,
+		prepared spawnflow.SpawnPrepared,
 		err error,
 	)
 }
@@ -56,23 +59,23 @@ func (p *spawnPrepare) Run(
 	threadID string,
 	providerID string,
 	runnerID string,
-	in launch.SpawnInput,
+	in spawnstep.SpawnInput,
 ) (
-	prepared SpawnPrepared,
+	prepared spawnflow.SpawnPrepared,
 	err error,
 ) {
 	pre, err := p.checks.Run(ctx, threadID, providerID, in.Selection)
 	if err != nil {
-		return SpawnPrepared{}, err
+		return spawnflow.SpawnPrepared{}, err
 	}
 	site, err := p.site.Resolve(pre.Record, runnerID, providerID)
 	if err != nil {
-		return SpawnPrepared{}, err
+		return spawnflow.SpawnPrepared{}, err
 	}
-	prepared = SpawnPrepared{ThreadID: threadID, ProviderID: providerID, RunnerID: runnerID, Input: in, Pre: pre, Site: site}
+	prepared = spawnflow.SpawnPrepared{ThreadID: threadID, ProviderID: providerID, RunnerID: runnerID, Input: in, Pre: pre, Site: site}
 	if err = p.resolve(ctx, &prepared); err != nil {
 		p.abandon.Abandon(ctx, runnerID, site)
-		return SpawnPrepared{}, err
+		return spawnflow.SpawnPrepared{}, err
 	}
 	p.shapeMessages(&prepared)
 	return prepared, nil
@@ -80,7 +83,7 @@ func (p *spawnPrepare) Run(
 
 func (p *spawnPrepare) resolve(
 	ctx context.Context,
-	prepared *SpawnPrepared,
+	prepared *spawnflow.SpawnPrepared,
 ) error {
 	d, err := p.descriptors.Get(ctx, prepared.ProviderID)
 	if err != nil {
@@ -90,7 +93,7 @@ func (p *spawnPrepare) resolve(
 	if err != nil {
 		return err
 	}
-	steps, err := launch.Steps(d)
+	steps, err := LaunchSteps(launch, d)
 	if err != nil {
 		return err
 	}
@@ -105,9 +108,9 @@ func (p *spawnPrepare) launch(
 	ctx context.Context,
 	threadID string,
 	d *spawn.AliasDescriptor,
-	planned *launch.SpawnLaunch,
+	planned *delivery.SessionLaunch,
 ) (
-	launchValue launch.SpawnLaunch,
+	launchValue delivery.SessionLaunch,
 	err error,
 ) {
 	if planned != nil {
@@ -115,13 +118,13 @@ func (p *spawnPrepare) launch(
 	}
 	st, err := p.store.State(ctx, threadID)
 	if err != nil {
-		return launch.SpawnLaunch{}, fmt.Errorf("lifecycle: plan launch: %w", err)
+		return delivery.SessionLaunch{}, fmt.Errorf("lifecycle: plan launch: %w", err)
 	}
-	return launch.PlanLaunch(st, d)
+	return PlanLaunch(st, d)
 }
 
 func (p *spawnPrepare) shapeMessages(
-	prepared *SpawnPrepared,
+	prepared *spawnflow.SpawnPrepared,
 ) {
 	chars, escape := leadingSigils(prepared.Descriptor)
 	in := prepared.Input

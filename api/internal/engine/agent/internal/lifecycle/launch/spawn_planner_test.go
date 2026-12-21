@@ -76,3 +76,9 @@ func envOf(
 	}
 	return strings.Join(plan.Env, "\n")
 }
+
+func positional(
+	text string,
+) spawn.Step {
+	return spawn.Step{Verb: "pass_arg", Args: map[string]any{"positional": text}}
+}

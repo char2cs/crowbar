@@ -1,17 +1,17 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
 )
 
 func spawnInput(
 	in delivery.SpawnInput,
 ) (
-	out launch.SpawnInput,
+	out spawnstep.SpawnInput,
 ) {
-	out = launch.SpawnInput{
+	out = spawnstep.SpawnInput{
 		RunnerID:      in.RunnerID,
 		FinalSteps:    in.FinalSteps,
 		Conversation:  in.Conversation,
@@ -20,7 +20,7 @@ func spawnInput(
 		MoveNote:      in.MoveNote,
 	}
 	if in.Launch != nil {
-		launch := launch.SpawnLaunch(*in.Launch)
+		launch := delivery.SessionLaunch(*in.Launch)
 		out.Launch = &launch
 	}
 	if in.Selection != nil {

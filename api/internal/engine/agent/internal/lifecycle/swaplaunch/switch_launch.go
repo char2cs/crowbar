@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnstep"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swapdep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
@@ -92,7 +94,7 @@ func (l *switchLaunch) attempt(
 	if err != nil {
 		return false, "", fmt.Errorf("lifecycle: switch provider: plan launch: %w", err)
 	}
-	launchValue, err := launch.PlanLaunch(st, d)
+	launchValue, err := prepare.PlanLaunch(st, d)
 	if err != nil {
 		return false, "", fmt.Errorf("lifecycle: switch provider: %w", err)
 	}
@@ -103,7 +105,7 @@ func (l *switchLaunch) attempt(
 	if retry, err = l.displace.Displace(ctx, hold, threadID); retry || err != nil {
 		return retry, "", err
 	}
-	runnerID, err = l.spawner.Spawn(ctx, threadID, providerID, launch.SpawnInput{
+	runnerID, err = l.spawner.Spawn(ctx, threadID, providerID, spawnstep.SpawnInput{
 		Launch: &launchValue, Conversation: handover.Conversation, GapTurns: handover.GapTurns, Resuming: handover.Resuming,
 	})
 	return false, runnerID, err

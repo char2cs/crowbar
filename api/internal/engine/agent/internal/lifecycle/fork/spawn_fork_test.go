@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnflow"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/fork"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
@@ -17,8 +18,8 @@ import (
 
 func forkRequest(
 	prompt string,
-) fork.SpawnForkRequest {
-	return fork.SpawnForkRequest{
+) spawnflow.SpawnForkRequest {
+	return spawnflow.SpawnForkRequest{
 		RunnerID: "r1", ProviderID: "codex", ThreadID: "t1", SpaceID: "sp", Argv: []string{"codex"},
 		PromptMessage: prompt, ArgvSelection: selection.Selection{Model: "argv"}, APISelection: selection.Selection{Model: "api"},
 	}

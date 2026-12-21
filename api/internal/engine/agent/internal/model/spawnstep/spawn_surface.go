@@ -1,12 +1,12 @@
-package surface
+package spawnstep
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 func ForSpawn(
-	d *spawn.AliasDescriptor,
+	d *descriptor.Descriptor,
 	stored string,
 ) string {
 	if stored == "" || !d.SurfaceStartHere(stored) {
@@ -16,22 +16,22 @@ func ForSpawn(
 }
 
 func APIDrivesSurface(
-	d *spawn.AliasDescriptor,
+	d *descriptor.Descriptor,
 	surface string,
 ) bool {
 	if surface == "" {
 		return true
 	}
-	return d.SurfaceChannel(surface) != spawn.DescriptorChannelHooks
+	return d.SurfaceChannel(surface) != descriptor.ChannelHooks
 }
 
 func APIIsOnlyChannel(
-	d *spawn.AliasDescriptor,
+	d *descriptor.Descriptor,
 	stored string,
 ) bool {
 	surface := ForSpawn(d, stored)
 	if surface == "" {
 		surface = model.SurfaceChat
 	}
-	return d.SurfaceChannel(surface) == spawn.DescriptorChannelAPI
+	return d.SurfaceChannel(surface) == descriptor.ChannelAPI
 }

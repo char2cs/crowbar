@@ -1,21 +1,22 @@
-package surface
+package spawnstep
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 )
 
 type SpawnSelectionPlan interface {
 	Steps(
-		d *spawn.AliasDescriptor,
+		d *descriptor.Descriptor,
 		selection modelselection.Selection,
-	) []spawn.Step
+	) []modelspawn.Step
 	APISteps(
-		d *spawn.AliasDescriptor,
+		d *descriptor.Descriptor,
 		selection modelselection.Selection,
-	) []spawn.Step
+	) []modelspawn.Step
 	Resolve(
-		d *spawn.AliasDescriptor,
+		d *descriptor.Descriptor,
 		selection modelselection.Selection,
 	) modelselection.Selection
 }

@@ -14,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiproc"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnport"
@@ -67,7 +66,7 @@ func (f *spawnFailure) Record(
 	if _, live := f.live.ByThread(threadID); live {
 		return
 	}
-	reason, detail := model.AgentExitSpawnFailed, apiproc.FailureDetail(spawnErr)
+	reason, detail := model.AgentExitSpawnFailed, FailureDetail(spawnErr)
 	if errors.Is(spawnErr, protocol.ErrApidriverSessionLost) {
 		reason, detail = model.AgentExitResumeFailed, ""
 	}
