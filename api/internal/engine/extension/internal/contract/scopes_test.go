@@ -30,7 +30,7 @@ func TestActionContext(t *testing.T) {
 			call.Consent = &consent
 			call.RetryOf = "repo:/old"
 
-			built := newContract().Action(call, tt.origin)
+			built := newContract().Scoping.Action(call, tt.origin)
 
 			require.Equal(t, tt.origin, built.Origin)
 			require.Equal(t, epoch().Add(ceiling.CallWallClock), built.Deadline)
@@ -57,7 +57,7 @@ func TestEventContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built, err := newContract().Event(sampleCall(), tt.event)
+			built, err := newContract().Scoping.Event(sampleCall(), tt.event)
 
 			require.NoError(t, err)
 			require.Equal(t, mustOrigin(t, origin.KindEvent, tt.event), built.Origin)
@@ -76,27 +76,9 @@ func TestEventContextRefusesAnUnnamedEvent(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := newContract().Event(sampleCall(), tt.event)
+			_, err := newContract().Scoping.Event(sampleCall(), tt.event)
 
 			require.Error(t, err)
-		})
-	}
-}
-
-func TestSignalContext(t *testing.T) {
-	tests := []struct {
-		name   string
-		signal string
-	}{
-		{name: "signal origin is the signal name", signal: "fs.changed"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			built, err := newContract().Signal(sampleCall(), tt.signal)
-
-			require.NoError(t, err)
-			require.Equal(t, mustOrigin(t, origin.KindEvent, tt.signal), built.Origin)
-			require.False(t, built.Origin.IsUser())
 		})
 	}
 }
@@ -110,7 +92,7 @@ func TestSlotContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built, err := newContract().Slot(sampleCall())
+			built, err := newContract().Scoping.Slot(sampleCall())
 
 			require.NoError(t, err)
 			require.Equal(t, tt.origin, built.Origin)
@@ -118,25 +100,6 @@ func TestSlotContext(t *testing.T) {
 			require.Equal(t, epoch().Add(ceiling.SlotHardStop), built.Deadline)
 			require.Equal(t, "space-1", built.SpaceID)
 			require.Equal(t, "/work", built.SpaceRoot)
-		})
-	}
-}
-
-func TestTimerContext(t *testing.T) {
-	tests := []struct {
-		name  string
-		timer string
-		want  string
-	}{
-		{name: "timer origin carries the timer id", timer: "forge-poll", want: "timer:forge-poll"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			built, err := newContract().Timer(sampleCall(), tt.timer)
-
-			require.NoError(t, err)
-			require.Equal(t, mustOrigin(t, origin.KindEvent, tt.want), built.Origin)
-			require.False(t, built.Origin.IsUser())
 		})
 	}
 }
@@ -150,7 +113,7 @@ func TestToolContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built, err := newContract().Tool(sampleCall(), tt.provider)
+			built, err := newContract().Calling.Tool(sampleCall(), tt.provider)
 
 			require.NoError(t, err)
 			require.Equal(t, mustOrigin(t, origin.KindAgent, tt.provider), built.Origin)
@@ -168,7 +131,7 @@ func TestToolContextRefusesAnUnnamedProvider(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := newContract().Tool(sampleCall(), tt.provider)
+			_, err := newContract().Calling.Tool(sampleCall(), tt.provider)
 
 			require.Error(t, err)
 		})

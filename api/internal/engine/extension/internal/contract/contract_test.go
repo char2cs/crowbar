@@ -1,14 +1,15 @@
 package contract_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 )
 
@@ -20,8 +21,8 @@ func epoch() time.Time {
 	return time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
 }
 
-func newContract() *contract.Contract {
-	return contract.New(fixedClock{now: epoch()}, newMemoryLedger())
+func newContract() contract.Contract {
+	return contract.New(fixedClock{now: epoch()}, &memoryLedger{results: map[keyed.Key][]byte{}})
 }
 
 func sampleCall() scope.ContextCall {
@@ -52,16 +53,35 @@ func mustOrigin(
 	return origin
 }
 
-func TestNewBuildsAContractThatKeysWrites(t *testing.T) {
-	tests := []struct {
-		name string
-		key  idempotency.Key
-	}{
-		{name: "call key", key: "key-1"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			require.NotNil(t, newContract().KeyedWrites(tt.key))
-		})
-	}
+func TestNewBuildsEveryRole(t *testing.T) {
+	built := newContract()
+
+	require.NotNil(t, built.Scoping)
+	require.NotNil(t, built.Calling)
+	require.NotNil(t, built.Importing)
+}
+
+type memoryLedger struct{ results map[keyed.Key][]byte }
+
+func (l *memoryLedger) Replay(
+	_ context.Context,
+	key keyed.Key,
+	_ []byte,
+) (
+	result []byte,
+	found bool,
+	err error,
+) {
+	result, found = l.results[key]
+	return result, found, nil
+}
+
+func (l *memoryLedger) Remember(
+	_ context.Context,
+	key keyed.Key,
+	_ []byte,
+	result []byte,
+) error {
+	l.results[key] = result
+	return nil
 }

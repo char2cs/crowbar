@@ -14,14 +14,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/binding"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
+
+const gitOwner extension.ID = "git"
 
 type countingStarter struct{ started int }
 
@@ -43,11 +45,10 @@ func (s *countingStarter) Start(
 }
 
 type importsRig struct {
-	world    *world
 	starter  *countingStarter
 	statuses *loghost.LogStatuses
 	host     wit.Imports
-	contract *contract.Contract
+	contract contract.Contract
 }
 
 func newImportsRig(
@@ -56,17 +57,11 @@ func newImportsRig(
 	rig *importsRig,
 ) {
 	t.Helper()
-	rig = &importsRig{world: newWorld(), starter: &countingStarter{}, statuses: loghost.NewLogStatuses(), contract: newContract()}
-	rig.host = rig.contract.Imports(gitOwner, binding.ImportPorts{
-		Folders: folderport.FoldersPorts{
-			Lister: rig.world, Threads: threadReader{world: rig.world}, Spaces: spaceReader{world: rig.world},
-		},
+	rig = &importsRig{starter: &countingStarter{}, statuses: loghost.NewLogStatuses(), contract: newContract()}
+	rig.host = rig.contract.Importing.Imports(gitOwner, binding.ImportPorts{
 		Operations: operationhost.OperationsPorts{Starter: rig.starter},
 		Random:     bytes.NewReader([]byte{1, 0, 0, 0, 0, 0, 0, 0}),
 		Status:     rig.statuses,
-		Directory:  forgeDirectory(),
-		Grants:     approved(),
-		Providers:  &fakeProviders{},
 	})
 	return rig
 }
@@ -93,34 +88,46 @@ func TestImportsAnswerThroughTheHost(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), word)
 
-	spaces, err := rig.host.Spaces.List(ctx)
-	require.NoError(t, err)
-	require.Len(t, spaces, 1)
-	require.Equal(t, spaceID, spaces[0].Id)
-
 	require.NoError(t, rig.host.Log.Status(ctx, []witabi.Tuple2[wittypes.Tone, string]{{F1: "Ready"}}))
 	require.Equal(t, []loghost.LogStatusLine{{Text: "Ready"}}, rig.statuses.Lines(gitOwner))
-
-	catalogue, err := rig.host.Interop.Catalogue(ctx)
-	require.NoError(t, err)
-	require.Len(t, catalogue, 1)
 }
 
 func TestImportsKeepPerCallStateAcrossRepeatedCalls(t *testing.T) {
 	rig := newImportsRig(t)
-	instance := &fakeInstance{results: []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{}}}
+	instance := &inspectingInstance{results: []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{}}}
 	instance.inspect = func(ctx context.Context) {
 		got, err := rig.host.Operations.Start(ctx, "git.merge", "Merge", nil, nil)
 		require.NoError(t, err)
 		require.False(t, got.Failed)
 	}
-	exports := rig.exporter.Exports(instance)
-	built := rig.contract.Action(sampleCall(), origin.User())
+	exports := rig.contract.Calling.Exports(instance)
+	built := rig.contract.Scoping.Action(sampleCall(), origin.User())
 
 	for range 2 {
-		_, err := exports.Action(context.Background(), "a", built, "{}")
+		_, err := exports.Actions.Action(context.Background(), "a", built, "{}")
 		require.NoError(t, err)
 	}
 
 	require.Equal(t, 1, rig.starter.started)
 }
+
+type inspectingInstance struct {
+	results []any
+	inspect func(ctx context.Context)
+}
+
+func (i *inspectingInstance) Call(
+	ctx context.Context,
+	_ string,
+	_ ...any,
+) (
+	results []any,
+	err error,
+) {
+	i.inspect(ctx)
+	return i.results, nil
+}
+
+func (i *inspectingInstance) Usage() guest.Usage { return guest.Usage{} }
+
+func (i *inspectingInstance) Close(context.Context) error { return nil }
