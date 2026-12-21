@@ -1,4 +1,4 @@
-package submit
+package footer
 
 import (
 	"context"
@@ -8,17 +8,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
 const modeParam = "mode"
 
 type slotCaller struct {
-	calls Calls
+	calls submit.Calls
 	slots Slots
 }
 
 func NewSlotCaller(
-	calls Calls,
+	calls submit.Calls,
 	slots Slots,
 ) interface {
 	Slot(

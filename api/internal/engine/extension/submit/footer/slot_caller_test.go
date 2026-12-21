@@ -1,4 +1,4 @@
-package submit_test
+package footer_test
 
 import (
 	"context"
@@ -10,18 +10,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	domainslot "github.com/char2cs/crowbar/api/internal/domain/slot"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/submit/footer"
 )
 
-var _ slot.Caller = submit.NewSlotCaller(nil, nil)
+var _ slot.Caller = footer.NewSlotCaller(nil, nil)
 
 func TestSlotCallerSlot(t *testing.T) {
-	footer := wittypes.SlotItemFooter{Value: wittypes.Footer{Submit: "demo.new-thread"}}
+	offered := wittypes.SlotItemFooter{Value: wittypes.Footer{Submit: "demo.new-thread"}}
 	tests := []struct {
 		name      string
 		call      domainslot.Call
@@ -43,11 +42,11 @@ func TestSlotCallerSlot(t *testing.T) {
 		{
 			name:      "a new call at space level returns the first batch",
 			call:      domainslot.Call{Space: "space-2", Mode: domainslot.ModeNew},
-			items:     [][]wittypes.SlotItem{{footer}},
+			items:     [][]wittypes.SlotItem{{offered}},
 			wantSpace: "space-2",
 			wantRoot:  "/spaces/two",
 			wantMode:  "new",
-			wantItems: []wittypes.SlotItem{footer},
+			wantItems: []wittypes.SlotItem{offered},
 		},
 	}
 	for _, tt := range tests {
@@ -55,7 +54,7 @@ func TestSlotCallerSlot(t *testing.T) {
 			host := newHost()
 			host.items = tt.items
 
-			got, err := submit.NewSlotCaller(host, host).Slot(t.Context(), "demo", "new-thread.footer", tt.call)
+			got, err := footer.NewSlotCaller(host, host).Slot(t.Context(), "demo", "new-thread.footer", tt.call)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantItems, got)
@@ -85,19 +84,11 @@ func TestSlotCallerSlot_Refuses(t *testing.T) {
 			host := newHost()
 			tt.edit(host)
 
-			_, err := submit.NewSlotCaller(host, host).Slot(t.Context(), "demo", "new-thread.footer", domainslot.Call{Space: "space-1"})
+			_, err := footer.NewSlotCaller(host, host).Slot(t.Context(), "demo", "new-thread.footer", domainslot.Call{Space: "space-1"})
 
 			require.ErrorIs(t, err, refused)
 		})
 	}
-}
-
-type actionCall struct {
-	id     extension.ID
-	action string
-	origin origin.Origin
-	call   scope.ContextCall
-	values string
 }
 
 type slotCall struct {
@@ -109,11 +100,8 @@ type slotCall struct {
 type fakeHost struct {
 	scopes      map[string]scope.ContextScope
 	scopeFail   error
-	value       string
-	actionFail  error
 	items       [][]wittypes.SlotItem
 	slotFail    error
-	actions     []actionCall
 	slots       []slotCall
 	scopeLookup []string
 }
@@ -131,21 +119,6 @@ func (h *fakeHost) CallIn(
 	}
 	call.ContextScope = h.scopes[spaceID]
 	return call, nil
-}
-
-func (h *fakeHost) Action(
-	_ context.Context,
-	id extension.ID,
-	action string,
-	source origin.Origin,
-	call scope.ContextCall,
-	values string,
-) (
-	result wittypes.ActionResult,
-	err error,
-) {
-	h.actions = append(h.actions, actionCall{id: id, action: action, origin: source, call: call, values: values})
-	return wittypes.ActionResult{Value: h.value}, h.actionFail
 }
 
 func (h *fakeHost) Slot(

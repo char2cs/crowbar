@@ -5,7 +5,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/submit/footer"
 )
 
 type extensionFlows struct {
@@ -28,7 +28,7 @@ func newExtensionFlows(
 	host := in.Engines.Extensions
 	bench := in.Engines.Workbench
 	events := in.Engines.Bus
-	flows.slots = submit.NewSlotCaller(host.Space, host.Dispatch)
+	flows.slots = footer.NewSlotCaller(host.Space, host.Dispatch)
 	incoming := host.Display.Local()
 	flows.life = extensionlife.New(host.Package, extensionlife.NewCanceller(incoming.Inbox, incoming.Inbox), host.Power, repos.Space.Reader, repos.Folder, repos.SettingValues, in.Storage, in.Broker.Purger)
 	flows.queue = extensionlife.NewQueue(incoming.Inbox, incoming.Inbox, flows.life, in.Registry, in.Registry, incoming.History)

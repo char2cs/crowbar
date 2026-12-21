@@ -3,9 +3,9 @@ package app
 import (
 	"sync"
 
-	extsubmit "github.com/char2cs/crowbar/api/internal/engine/extension/submit"
-
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	extsubmit "github.com/char2cs/crowbar/api/internal/engine/extension/submit"
+	extfooter "github.com/char2cs/crowbar/api/internal/engine/extension/submit/footer"
 )
 
 type newthreadFlows struct {
@@ -26,7 +26,7 @@ func newNewthread(
 	host := in.Engines.Extensions
 	fail := newthread.NewFail(threads, repos.Operation.Settler)
 	start := newthread.NewStart(repos.Folder, repos.Operation.Reader, repos.Operation.Progressor, repos.Operation.Settler, threads, fail)
-	pull := newthread.NewPull(extsubmit.NewFooters(host.Space, host.Dispatch))
+	pull := newthread.NewPull(extfooter.NewFooters(host.Space, host.Dispatch))
 	place := newthread.NewPlace(repos.Folder, threads)
 	roster := newthread.NewRoster(repos.Folder, registry)
 	submit := newthread.NewSubmit(extsubmit.NewSubmits(host.Space, host.Action), pull, place, repos.Operation.Intents, repos.Operation.Progressor, threads)

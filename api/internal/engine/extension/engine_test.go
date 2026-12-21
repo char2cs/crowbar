@@ -80,6 +80,7 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/submit/footer"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
@@ -1988,7 +1989,7 @@ var (
 
 func TestFootersFooter(t *testing.T) {
 	branch := "main"
-	footer := wittypes.SlotItemFooter{Value: wittypes.Footer{
+	offered := wittypes.SlotItemFooter{Value: wittypes.Footer{
 		Submit: "demo.new-thread",
 		Fields: []wittypes.Field{{Id: "branch", Default: &branch}, {Id: "name"}},
 	}}
@@ -1999,7 +2000,7 @@ func TestFootersFooter(t *testing.T) {
 	}{
 		{
 			name:  "a footer carries its submit action and field defaults",
-			items: []wittypes.SlotItem{footer},
+			items: []wittypes.SlotItem{offered},
 			want: pull.Answer{
 				Submit: "demo.new-thread",
 				Fields: []pull.Field{{ID: "branch", Default: &branch}, {ID: "name"}},
@@ -2013,7 +2014,7 @@ func TestFootersFooter(t *testing.T) {
 			r.turnOn(t)
 			r.guest.items = tt.items
 
-			got, err := submit.NewFooters(r.ext.Space, r.ext.Dispatch).Footer(t.Context(), pull.Input{Ext: demoID, Space: spaceOne, Folder: "folder-1"})
+			got, err := footer.NewFooters(r.ext.Space, r.ext.Dispatch).Footer(t.Context(), pull.Input{Ext: demoID, Space: spaceOne, Folder: "folder-1"})
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -2053,7 +2054,7 @@ func (c slotCallerCase) check(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 
-	items, err := submit.NewSlotCaller(r.ext.Space, r.ext.Dispatch).Slot(t.Context(), demoID, "new-thread.footer", c.call)
+	items, err := footer.NewSlotCaller(r.ext.Space, r.ext.Dispatch).Slot(t.Context(), demoID, "new-thread.footer", c.call)
 
 	require.NoError(t, err)
 	assert.Empty(t, items)

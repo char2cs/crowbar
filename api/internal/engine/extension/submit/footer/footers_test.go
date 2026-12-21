@@ -1,24 +1,23 @@
-package submit_test
+package footer_test
 
 import (
 	"testing"
-
-	"github.com/char2cs/crowbar/api/internal/domain/pull"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	"github.com/char2cs/crowbar/api/internal/domain/pull"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/submit/footer"
 )
 
-var _ newthread.PullFooters = submit.NewFooters(nil, nil)
+var _ newthread.PullFooters = footer.NewFooters(nil, nil)
 
 func TestFootersFooter(t *testing.T) {
 	branch := "main"
-	footer := wittypes.SlotItemFooter{Value: wittypes.Footer{
+	offered := wittypes.SlotItemFooter{Value: wittypes.Footer{
 		Submit: "demo.new-thread",
 		Fields: []wittypes.Field{{Id: "branch", Default: &branch}, {Id: "name"}},
 	}}
@@ -29,7 +28,7 @@ func TestFootersFooter(t *testing.T) {
 	}{
 		{
 			name:  "a footer carries its submit action and field defaults",
-			items: [][]wittypes.SlotItem{{footer}},
+			items: [][]wittypes.SlotItem{{offered}},
 			want: pull.Answer{
 				Submit: "demo.new-thread",
 				Fields: []pull.Field{{ID: "branch", Default: &branch}, {ID: "name"}},
@@ -43,7 +42,7 @@ func TestFootersFooter(t *testing.T) {
 			host := newHost()
 			host.items = tt.items
 
-			got, err := submit.NewFooters(host, host).Footer(t.Context(), pull.Input{Ext: "demo", Space: "space-1", Folder: "folder-1"})
+			got, err := footer.NewFooters(host, host).Footer(t.Context(), pull.Input{Ext: "demo", Space: "space-1", Folder: "folder-1"})
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -58,7 +57,7 @@ func TestFootersFooter_RefusesAFailingSlotCall(t *testing.T) {
 	host := newHost()
 	host.scopeFail = assert.AnError
 
-	_, err := submit.NewFooters(host, host).Footer(t.Context(), pull.Input{Ext: "demo", Space: "space-1"})
+	_, err := footer.NewFooters(host, host).Footer(t.Context(), pull.Input{Ext: "demo", Space: "space-1"})
 
 	require.ErrorIs(t, err, assert.AnError)
 }

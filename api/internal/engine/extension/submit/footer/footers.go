@@ -1,13 +1,13 @@
-package submit
+package footer
 
 import (
 	"context"
 	"fmt"
 
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
 	"github.com/char2cs/crowbar/api/internal/domain/pull"
 	"github.com/char2cs/crowbar/api/internal/domain/slot"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
 const footerSurface = "new-thread.footer"
@@ -17,7 +17,7 @@ type footers struct {
 }
 
 func NewFooters(
-	calls Calls,
+	calls submit.Calls,
 	slots Slots,
 ) interface {
 	Footer(
