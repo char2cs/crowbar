@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -15,7 +16,7 @@ func (s *Storage) BlobPut(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return settledUnit(s.putBlob(ctx, key, data)), nil
+	return outcome.SettledUnit(s.putBlob(ctx, key, data)), nil
 }
 
 func (s *Storage) putBlob(
@@ -46,16 +47,16 @@ func (s *Storage) BlobGet(
 	err error,
 ) {
 	if err = checkStorageKey(key); err != nil {
-		return failed[*[]uint8](err), nil
+		return outcome.Failed[*[]uint8](err), nil
 	}
 	data, found, err := s.ports.Blobs.GetBlob(ctx, s.owner, key)
 	if err != nil {
-		return failed[*[]uint8](err), nil
+		return outcome.Failed[*[]uint8](err), nil
 	}
 	if !found {
-		return succeeded[*[]uint8](nil), nil
+		return outcome.Succeeded[*[]uint8](nil), nil
 	}
-	return succeeded(&data), nil
+	return outcome.Succeeded(&data), nil
 }
 
 func (s *Storage) BlobDelete(
@@ -65,7 +66,7 @@ func (s *Storage) BlobDelete(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return settledUnit(s.dropBlob(ctx, key)), nil
+	return outcome.SettledUnit(s.dropBlob(ctx, key)), nil
 }
 
 func (s *Storage) dropBlob(
@@ -91,5 +92,5 @@ func (s *Storage) BlobList(
 	err error,
 ) {
 	keys, listErr := s.ports.Blobs.ListBlobs(ctx, s.owner, prefix)
-	return settled2(keys, listErr), nil
+	return outcome.Settled2(keys, listErr), nil
 }

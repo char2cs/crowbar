@@ -1,4 +1,4 @@
-package contract
+package outcome
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-func brokerFailed[O any](
+func BrokerFailed[O any](
 	err error,
 ) (
 	result witabi.Result[O, wittypes.Error],

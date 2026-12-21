@@ -6,19 +6,17 @@ import (
 	"strings"
 	"time"
 
-	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
-
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -54,9 +52,9 @@ func (p *ProcessImport) Run(
 ) {
 	proc, err := p.start(ctx, cmd)
 	if err != nil {
-		return brokerFailed[witprocess.Child](err), nil
+		return outcome.BrokerFailed[witprocess.Child](err), nil
 	}
-	return succeeded[witprocess.Child](processChild{proc: proc}), nil
+	return outcome.Succeeded[witprocess.Child](processChild{proc: proc}), nil
 }
 
 func (p *ProcessImport) Drain(

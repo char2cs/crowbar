@@ -10,10 +10,9 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -51,9 +50,9 @@ func (n *Netimport) Fetch(
 ) {
 	res, err := n.fetch(ctx, req)
 	if err != nil {
-		return brokerFailed[witnet.Response](err), nil
+		return outcome.BrokerFailed[witnet.Response](err), nil
 	}
-	return succeeded(wireResponse(res)), nil
+	return outcome.Succeeded(wireResponse(res)), nil
 }
 
 func (n *Netimport) fetch(

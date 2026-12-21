@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -27,7 +28,7 @@ func (f *Folders) Remove(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return folderResult(witabi.Unit{}, f.remove(ctx, space, model.FolderKey(key))), nil
+	return outcome.FolderResult(witabi.Unit{}, f.remove(ctx, space, model.FolderKey(key))), nil
 }
 
 func (f *Folders) remove(

@@ -7,10 +7,10 @@ import (
 	"math"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const maxPendingMs = uint64(math.MaxInt64 / int64(time.Millisecond))
@@ -56,9 +56,9 @@ func (c *Calls) Complete(
 ) {
 	encoded, err := json.Marshal(value)
 	if err != nil {
-		return failed[witabi.Unit](fmt.Errorf("calls: encode value: %w", err)), nil
+		return outcome.Failed[witabi.Unit](fmt.Errorf("calls: encode value: %w", err)), nil
 	}
-	return settledUnit(c.settler.Complete(c.owner, waitID, encoded)), nil
+	return outcome.SettledUnit(c.settler.Complete(c.owner, waitID, encoded)), nil
 }
 
 func (c *Calls) List(
@@ -79,7 +79,7 @@ func (c *Calls) Fail(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return settledUnit(c.settler.Fail(c.owner, waitID, reason)), nil
+	return outcome.SettledUnit(c.settler.Fail(c.owner, waitID, reason)), nil
 }
 
 func pendingTimeout(

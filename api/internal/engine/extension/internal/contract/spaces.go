@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -30,7 +31,7 @@ func (s *Spaces) Get(
 ) {
 	stored, err := s.reader.Get(ctx, id)
 	if err != nil {
-		return witabi.Result[wittypes.SpaceInfo, wittypes.Error]{Err: foldersFailure(err), Failed: true}, nil
+		return witabi.Result[wittypes.SpaceInfo, wittypes.Error]{Err: outcome.FoldersFailure(err), Failed: true}, nil
 	}
 	return witabi.Result[wittypes.SpaceInfo, wittypes.Error]{Ok: wireSpace(stored)}, nil
 }

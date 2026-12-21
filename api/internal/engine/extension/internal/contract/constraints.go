@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -38,7 +39,7 @@ func (c *Constraints) Set(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return settledUnit(c.set(ctx, target, rules)), nil
+	return outcome.SettledUnit(c.set(ctx, target, rules)), nil
 }
 
 func (c *Constraints) Clear(
@@ -48,7 +49,7 @@ func (c *Constraints) Clear(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return settledUnit(c.clear(ctx, target)), nil
+	return outcome.SettledUnit(c.clear(ctx, target)), nil
 }
 
 func (c *Constraints) set(

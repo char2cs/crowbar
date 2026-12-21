@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
@@ -46,7 +47,7 @@ func (e *Events) Emit(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return settledUnit(e.emit(ctx, name, payload)), nil
+	return outcome.SettledUnit(e.emit(ctx, name, payload)), nil
 }
 
 func (e *Events) emit(

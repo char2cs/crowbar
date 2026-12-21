@@ -1,17 +1,18 @@
-package contract
+package outcome
 
 import (
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-func unit(
+func FolderResult[O any](
+	ok O,
 	err error,
 ) (
-	result witabi.Result[witabi.Unit, wittypes.Error],
+	result witabi.Result[O, wittypes.Error],
 ) {
 	if err != nil {
-		return brokerFailed[witabi.Unit](err)
+		return witabi.Result[O, wittypes.Error]{Err: FoldersFailure(err), Failed: true}
 	}
-	return succeeded(witabi.Unit{})
+	return witabi.Result[O, wittypes.Error]{Ok: ok}
 }

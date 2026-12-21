@@ -6,15 +6,13 @@ import (
 	"io"
 	"math"
 
-	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
-
-	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const exitReason = "exit code is out of range"
@@ -31,13 +29,13 @@ func (c processChild) Read(
 ) {
 	chunk, err := c.proc.Read(ctx)
 	if errors.Is(err, io.EOF) {
-		return succeeded[*witprocess.Chunk](nil), nil
+		return outcome.Succeeded[*witprocess.Chunk](nil), nil
 	}
 	if err != nil {
-		return brokerFailed[*witprocess.Chunk](err), nil
+		return outcome.BrokerFailed[*witprocess.Chunk](err), nil
 	}
 	wired := wireChunk(chunk)
-	return succeeded(&wired), nil
+	return outcome.Succeeded(&wired), nil
 }
 
 func (c processChild) Wait(
@@ -48,12 +46,12 @@ func (c processChild) Wait(
 ) {
 	code, err := c.proc.Wait(ctx)
 	if err != nil {
-		return brokerFailed[int32](err), nil
+		return outcome.BrokerFailed[int32](err), nil
 	}
 	if code < math.MinInt32 || code > math.MaxInt32 {
-		return brokerFailed[int32](fault.Failed{Reason: exitReason}), nil
+		return outcome.BrokerFailed[int32](fault.Failed{Reason: exitReason}), nil
 	}
-	return succeeded(int32(code)), nil
+	return outcome.Succeeded(int32(code)), nil
 }
 
 func (c processChild) Kill(

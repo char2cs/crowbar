@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -32,16 +33,16 @@ func (s *Secretimport) Get(
 	err error,
 ) {
 	if _, err = s.gate.Require(ctx, registry.SecretCapability); err != nil {
-		return brokerFailed[*string](err), nil
+		return outcome.BrokerFailed[*string](err), nil
 	}
 	value, found, err := s.broker.Secrets.Get(s.owner.String(), name)
 	if err != nil {
-		return brokerFailed[*string](err), nil
+		return outcome.BrokerFailed[*string](err), nil
 	}
 	if !found {
-		return succeeded[*string](nil), nil
+		return outcome.Succeeded[*string](nil), nil
 	}
-	return succeeded(&value), nil
+	return outcome.Succeeded(&value), nil
 }
 
 func (s *Secretimport) Set(
@@ -53,9 +54,9 @@ func (s *Secretimport) Set(
 	err error,
 ) {
 	if _, err = s.gate.Require(ctx, registry.SecretCapability); err != nil {
-		return brokerFailed[witabi.Unit](err), nil
+		return outcome.BrokerFailed[witabi.Unit](err), nil
 	}
-	return unit(s.broker.Secrets.Set(s.owner.String(), name, value)), nil
+	return outcome.Unit(s.broker.Secrets.Set(s.owner.String(), name, value)), nil
 }
 
 func (s *Secretimport) Delete(
@@ -66,7 +67,7 @@ func (s *Secretimport) Delete(
 	err error,
 ) {
 	if _, err = s.gate.Require(ctx, registry.SecretCapability); err != nil {
-		return brokerFailed[witabi.Unit](err), nil
+		return outcome.BrokerFailed[witabi.Unit](err), nil
 	}
-	return unit(s.broker.Secrets.Delete(s.owner.String(), name)), nil
+	return outcome.Unit(s.broker.Secrets.Delete(s.owner.String(), name)), nil
 }

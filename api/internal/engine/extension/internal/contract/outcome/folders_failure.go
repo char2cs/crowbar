@@ -1,4 +1,4 @@
-package contract
+package outcome
 
 import (
 	"errors"
@@ -11,7 +11,7 @@ import (
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-func foldersFailure(
+func FoldersFailure(
 	err error,
 ) (
 	wired wittypes.Error,

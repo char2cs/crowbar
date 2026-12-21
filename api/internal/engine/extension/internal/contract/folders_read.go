@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -21,7 +22,7 @@ func (f *Folders) List(
 	result witabi.Result[[]wittypes.Folder, wittypes.Error],
 	err error,
 ) {
-	return folderResult(f.list(ctx, space)), nil
+	return outcome.FolderResult(f.list(ctx, space)), nil
 }
 
 func (f *Folders) list(

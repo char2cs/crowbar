@@ -1,4 +1,4 @@
-package contract
+package outcome
 
 import (
 	"errors"

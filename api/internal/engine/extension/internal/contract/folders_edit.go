@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/outcome"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -28,7 +29,7 @@ func (f *Folders) Upsert(
 	result witabi.Result[wittypes.Folder, wittypes.Error],
 	err error,
 ) {
-	return folderResult(f.upsert(ctx, wired, expectedRev)), nil
+	return outcome.FolderResult(f.upsert(ctx, wired, expectedRev)), nil
 }
 
 func (f *Folders) upsert(
@@ -136,7 +137,7 @@ func (f *Folders) PutIcon(
 	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
-	return folderResult(f.putIcon(ctx, image)), nil
+	return outcome.FolderResult(f.putIcon(ctx, image)), nil
 }
 
 func (f *Folders) putIcon(
@@ -178,7 +179,7 @@ func (f *Folders) SetIgnorePatterns(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return folderResult(witabi.Unit{}, f.setIgnore(ctx, space, model.FolderKey(key), patterns)), nil
+	return outcome.FolderResult(witabi.Unit{}, f.setIgnore(ctx, space, model.FolderKey(key), patterns)), nil
 }
 
 func (f *Folders) setIgnore(

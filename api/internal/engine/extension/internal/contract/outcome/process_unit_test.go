@@ -1,4 +1,4 @@
-package contract_test
+package outcome_test
 
 import (
 	"net/http"
