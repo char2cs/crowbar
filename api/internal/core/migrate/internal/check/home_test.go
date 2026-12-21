@@ -1,16 +1,15 @@
 package check
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/catalog"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/change"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/step"
+	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/catalog"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -18,8 +17,7 @@ func chainOf(
 	t *testing.T,
 ) *catalog.Catalog {
 	t.Helper()
-	plan := func(context.Context, step.Env) (change.Plan, error) { return change.Plan{}, nil }
-	cat, err := catalog.New(step.Step{Number: 1, Name: "bump", Phase: step.PreOpen, From: 0, To: 1, Plan: plan})
+	cat, err := catalog.New(step.Step{Number: 1, Name: "bump", Phase: step.PreOpen, From: 0, To: 1, Plan: planned{}.Plan})
 	require.NoError(t, err)
 	return cat
 }
@@ -39,21 +37,39 @@ func TestHome(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			h := testutil.FixtureHome(t)
-			for rel, content := range tc.files {
-				testutil.WriteFile(t, h, rel, content)
-			}
+			h := homeWith(t, tc.files)
 
 			got := Home(h, chainOf(t))
 
 			assert.Equal(t, tc.wantLayout, got.Layout)
-			if tc.wantReason == "" {
-				assert.Nil(t, got.Refusal)
-				return
-			}
-			require.NotNil(t, got.Refusal)
-			assert.Equal(t, tc.wantReason, got.Refusal.Reason)
-			assert.NotEmpty(t, got.Refusal.Message)
+			assertRefusal(t, tc.wantReason, got.Refusal)
 		})
 	}
+}
+
+func homeWith(
+	t *testing.T,
+	files map[string]string,
+) home.Home {
+	t.Helper()
+	h := testutil.FixtureHome(t)
+	for rel, content := range files {
+		testutil.WriteFile(t, h, rel, content)
+	}
+	return h
+}
+
+func assertRefusal(
+	t *testing.T,
+	want halt.Reason,
+	got *Refusal,
+) {
+	t.Helper()
+	if want == "" {
+		assert.Nil(t, got)
+		return
+	}
+	require.NotNil(t, got)
+	assert.Equal(t, want, got.Reason)
+	assert.NotEmpty(t, got.Message)
 }

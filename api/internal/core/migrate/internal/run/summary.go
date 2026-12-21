@@ -5,15 +5,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/count"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type Summary struct {
 	ID, Version, Outcome, Error string
 	Start, End                  time.Time
 	LayoutFrom, LayoutTo        int
-	Counts                      count.Counts
+	Counts                      tally.Counts
 }
 
 func (s *Summary) outcomeText() string {

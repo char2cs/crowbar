@@ -3,10 +3,10 @@ package check
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/change"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/option"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/view"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
 func Pending(
@@ -14,7 +14,7 @@ func Pending(
 	env step.Env,
 	pending []step.Step,
 	v view.View,
-	opts option.Options,
+	opts setting.Options,
 ) (
 	plans []change.Plan,
 	due Due,

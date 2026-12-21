@@ -3,8 +3,8 @@ package run
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/count"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type End struct {
@@ -16,7 +16,7 @@ type End struct {
 func (e End) Record(
 	at time.Time,
 	layout int,
-	counts count.Counts,
+	counts tally.Counts,
 ) ledger.Record {
 	return ledger.Record{
 		Kind: ledger.KindRunEnd, At: at, Run: e.Run, To: &layout, Counts: counts, Outcome: e.Outcome, Error: e.Detail,

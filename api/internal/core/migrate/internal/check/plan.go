@@ -3,10 +3,10 @@ package check
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/change"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/view"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
 func Plans(

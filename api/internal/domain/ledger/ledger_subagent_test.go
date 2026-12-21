@@ -318,15 +318,24 @@ func TestStopping(t *testing.T) {
 			rows, err := ledger.Stopping(tt.st)
 
 			require.NoError(t, err)
-			var got []string
-			for _, row := range rows {
-				body, err := ledger.DecodeBody[ledger.SubagentBody](row)
-				require.NoError(t, err)
-				assert.Equal(t, ledger.SubagentStop, body.Phase)
-				assert.Equal(t, string(ledger.SubagentInterrupted), body.Status)
-				got = append(got, body.SpawnToolID)
-			}
-			assert.Equal(t, tt.want, got)
+			assert.Equal(t, tt.want, interruptedToolIDs(t, rows))
 		})
 	}
+}
+
+func interruptedToolIDs(
+	t *testing.T,
+	rows []ledger.Row,
+) (
+	ids []string,
+) {
+	t.Helper()
+	for _, row := range rows {
+		body, err := ledger.DecodeBody[ledger.SubagentBody](row)
+		require.NoError(t, err)
+		assert.Equal(t, ledger.SubagentStop, body.Phase)
+		assert.Equal(t, string(ledger.SubagentInterrupted), body.Status)
+		ids = append(ids, body.SpawnToolID)
+	}
+	return ids
 }

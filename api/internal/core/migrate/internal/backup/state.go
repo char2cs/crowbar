@@ -83,7 +83,7 @@ func writeBackup(
 	if err := os.MkdirAll(backups, durable.PrivateDirMode); err != nil {
 		return Result{}, fmt.Errorf("migrate: backup: %w", err)
 	}
-	a, err := archive.Write(partial, func(a *archive.Archiver) error { return fillBackup(h, a, layout, extra) })
+	a, err := archive.Write(partial, func(a *archive.Writer) error { return fillBackup(h, a, layout, extra) })
 	if err == nil {
 		err = archive.Verify(partial, a.Sums())
 	}
@@ -105,7 +105,7 @@ func writeBackup(
 
 func fillBackup(
 	h home.Home,
-	a *archive.Archiver,
+	a *archive.Writer,
 	layout int,
 	extra []string,
 ) error {

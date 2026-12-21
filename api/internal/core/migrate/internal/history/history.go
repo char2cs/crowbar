@@ -2,10 +2,10 @@ package history
 
 import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/backup"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/count"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ident"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/view"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type History struct {
@@ -28,13 +28,13 @@ func (h History) CompletedAt(
 
 func (h History) Notes(
 	id ident.ID,
-) map[string]count.Note {
+) map[string]tally.Note {
 	return h.view.Notes(id.Number, id.Name)
 }
 
 func (h History) Marks(
 	id ident.ID,
-) count.Marks {
+) tally.Marks {
 	return h.view.Checkpoints(id.Number, id.Name)
 }
 

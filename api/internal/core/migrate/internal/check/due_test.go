@@ -7,19 +7,33 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/change"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/disk"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/halt"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/step"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/view"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
+
+type diskProbe struct {
+	free uint64
+	err  error
+}
+
+func (d diskProbe) freeBytes(
+	string,
+) (
+	uint64,
+	error,
+) {
+	return d.free, d.err
+}
 
 func diskOf(
 	free uint64,
 ) disk.FreeBytesFunc {
-	return func(string) (uint64, error) { return free, nil }
+	return diskProbe{free: free}.freeBytes
 }
 
 func TestDueBackup(t *testing.T) {
@@ -84,7 +98,7 @@ func TestDueBackup(t *testing.T) {
 		testutil.WriteFile(t, h, "state/a.db", "abc")
 		probe := errors.New("statfs unavailable")
 
-		_, err := DueBackup(h, view.Of(nil), func(string) (uint64, error) { return 0, probe }, pending, rewriting)
+		_, err := DueBackup(h, view.Of(nil), diskProbe{err: probe}.freeBytes, pending, rewriting)
 
 		var fault *halt.Fault
 		require.ErrorAs(t, err, &fault)

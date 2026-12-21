@@ -4,12 +4,12 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/backup"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/change"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/disk"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/step"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/view"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
 type Due struct {

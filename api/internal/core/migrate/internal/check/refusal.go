@@ -1,7 +1,7 @@
 package check
 
 import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/halt"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 )
 
 type Refusal struct {

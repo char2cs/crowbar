@@ -13,11 +13,13 @@ import (
 func entriesOf(
 	t *testing.T,
 	dir string,
-) map[string]fs.DirEntry {
+) (
+	out map[string]fs.DirEntry,
+) {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
 	require.NoError(t, err)
-	out := map[string]fs.DirEntry{}
+	out = map[string]fs.DirEntry{}
 	for _, entry := range entries {
 		out[entry.Name()] = entry
 	}

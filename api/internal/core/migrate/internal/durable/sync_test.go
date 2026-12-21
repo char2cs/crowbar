@@ -22,11 +22,20 @@ func TestSyncDir(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			err := durable.SyncDir(tc.dir(t))
 
-			if tc.wantErr == "" {
-				require.NoError(t, err)
-				return
-			}
-			require.ErrorContains(t, err, tc.wantErr)
+			assertErrorText(t, err, tc.wantErr)
 		})
 	}
+}
+
+func assertErrorText(
+	t *testing.T,
+	err error,
+	want string,
+) {
+	t.Helper()
+	if want == "" {
+		require.NoError(t, err)
+		return
+	}
+	require.ErrorContains(t, err, want)
 }

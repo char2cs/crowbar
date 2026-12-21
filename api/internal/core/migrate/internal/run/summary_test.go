@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/count"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func TestSummary_Describe(t *testing.T) {
@@ -33,14 +33,14 @@ func TestSummary_Describe(t *testing.T) {
 
 func TestSummary_Fold(t *testing.T) {
 	four := 4
-	sum := Summary{Counts: count.Counts{}}
+	sum := Summary{Counts: tally.Counts{}}
 
-	sum.Fold(ledger.Record{Kind: "step.done", Counts: count.Counts{"n": 2}})
-	sum.Fold(ledger.Record{Kind: "step.done", Counts: count.Counts{"n": 3}})
-	sum.Fold(ledger.Record{Kind: "checkpoint", Counts: count.Counts{"n": 100}})
+	sum.Fold(ledger.Record{Kind: "step.done", Counts: tally.Counts{"n": 2}})
+	sum.Fold(ledger.Record{Kind: "step.done", Counts: tally.Counts{"n": 3}})
+	sum.Fold(ledger.Record{Kind: "checkpoint", Counts: tally.Counts{"n": 100}})
 	sum.Fold(ledger.Record{Kind: "run.end", Outcome: "failed", Error: "boom", To: &four})
 
-	assert.Equal(t, count.Counts{"n": 5}, sum.Counts)
+	assert.Equal(t, tally.Counts{"n": 5}, sum.Counts)
 	assert.Equal(t, "failed", sum.Outcome)
 	assert.Equal(t, "boom", sum.Error)
 	assert.Equal(t, 4, sum.LayoutTo)

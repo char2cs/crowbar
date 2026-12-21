@@ -7,9 +7,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/count"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/run"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func TestView_DanglingRun(t *testing.T) {
@@ -47,22 +47,22 @@ func TestView_LastRun(t *testing.T) {
 	t.Run("a run that has not ended reports no outcome", func(t *testing.T) {
 		view := Of([]ledger.Record{
 			{Kind: "run.start", At: minute(0), Run: "r1", Version: "v", From: intPtr(1)},
-			{Kind: "step.done", Run: "r1", Step: 1, Name: "a", Outcome: "applied", Counts: count.Counts{"n": 1}},
+			{Kind: "step.done", Run: "r1", Step: 1, Name: "a", Outcome: "applied", Counts: tally.Counts{"n": 1}},
 		})
 
 		got, ok := view.LastRun()
 
 		require.True(t, ok)
-		assert.Equal(t, run.Summary{ID: "r1", Version: "v", Start: minute(0), LayoutFrom: 1, Counts: count.Counts{"n": 1}}, got)
+		assert.Equal(t, run.Summary{ID: "r1", Version: "v", Start: minute(0), LayoutFrom: 1, Counts: tally.Counts{"n": 1}}, got)
 	})
 
 	t.Run("the latest run wins and carries its failure", func(t *testing.T) {
 		view := Of([]ledger.Record{
 			{Kind: "run.start", At: minute(0), Run: "r1", From: intPtr(0)},
-			{Kind: "step.done", Run: "r1", Counts: count.Counts{"n": 5}},
+			{Kind: "step.done", Run: "r1", Counts: tally.Counts{"n": 5}},
 			{Kind: "run.end", At: minute(1), Run: "r1", To: intPtr(1), Outcome: "completed"},
 			{Kind: "run.start", At: minute(2), Run: "r2", From: intPtr(1)},
-			{Kind: "step.done", Run: "r2", Counts: count.Counts{"n": 2}},
+			{Kind: "step.done", Run: "r2", Counts: tally.Counts{"n": 2}},
 			{Kind: "run.end", At: minute(3), Run: "r2", To: intPtr(1), Outcome: "failed", Error: "boom"},
 		})
 
@@ -71,7 +71,7 @@ func TestView_LastRun(t *testing.T) {
 		require.True(t, ok)
 		assert.Equal(t, run.Summary{
 			ID: "r2", Outcome: "failed", Error: "boom",
-			Start: minute(2), End: minute(3), LayoutFrom: 1, LayoutTo: 1, Counts: count.Counts{"n": 2},
+			Start: minute(2), End: minute(3), LayoutFrom: 1, LayoutTo: 1, Counts: tally.Counts{"n": 2},
 		}, got)
 	})
 }
@@ -91,9 +91,9 @@ func intPtr(
 func TestView_LastRunSumsStepDoneRecordsNotTheCheckpointsTheyInclude(t *testing.T) {
 	view := Of([]ledger.Record{
 		{Kind: "run.start", At: minute(0), Run: "r1", Version: "0.9.0", From: intPtr(0)},
-		{Kind: "checkpoint", Run: "r1", Step: 2, Name: "b", Key: "k", Counts: count.Counts{"files": 2}},
-		{Kind: "step.done", Run: "r1", Step: 1, Name: "a", Outcome: "applied", Counts: count.Counts{"files": 4}},
-		{Kind: "step.done", Run: "r1", Step: 2, Name: "b", Outcome: "applied", Counts: count.Counts{"files": 3, "links": 1}},
+		{Kind: "checkpoint", Run: "r1", Step: 2, Name: "b", Key: "k", Counts: tally.Counts{"files": 2}},
+		{Kind: "step.done", Run: "r1", Step: 1, Name: "a", Outcome: "applied", Counts: tally.Counts{"files": 4}},
+		{Kind: "step.done", Run: "r1", Step: 2, Name: "b", Outcome: "applied", Counts: tally.Counts{"files": 3, "links": 1}},
 		{Kind: "run.end", At: minute(6), Run: "r1", To: intPtr(1), Outcome: "completed"},
 	})
 
@@ -102,7 +102,7 @@ func TestView_LastRunSumsStepDoneRecordsNotTheCheckpointsTheyInclude(t *testing.
 	require.True(t, ok)
 	assert.Equal(t, run.Summary{
 		ID: "r1", Version: "0.9.0", Outcome: "completed", Start: minute(0), End: minute(6),
-		LayoutFrom: 0, LayoutTo: 1, Counts: count.Counts{"files": 7, "links": 1},
+		LayoutFrom: 0, LayoutTo: 1, Counts: tally.Counts{"files": 7, "links": 1},
 	}, got)
 	assert.True(t, view.Applied(2, "b"))
 	assert.False(t, view.Applied(2, "other"), "applied is keyed by number AND name")

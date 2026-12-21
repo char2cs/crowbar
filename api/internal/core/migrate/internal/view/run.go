@@ -3,9 +3,9 @@ package view
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/count"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/run"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func endsRun(
@@ -61,7 +61,7 @@ func (v View) LastRun() (
 		Version:    start.Version,
 		Start:      start.At,
 		LayoutFrom: ledger.LayoutOf(start.From),
-		Counts:     count.Counts{},
+		Counts:     tally.Counts{},
 	}
 	for _, r := range rest {
 		if r.Run == start.Run {

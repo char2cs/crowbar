@@ -6,10 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/count"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ident"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/view"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -36,13 +36,13 @@ func TestHistory_CompletedAtSeesOnlyRunsThatEndedCompletedAtTheLayout(t *testing
 
 func TestHistory_NotesAndMarksAreTheOnesOfTheNamedStep(t *testing.T) {
 	h := New(testutil.FixtureHome(t), view.Of([]ledger.Record{
-		{Kind: ledger.KindCheckpoint, Step: 1, Name: "one", Key: "a", Counts: count.Counts{"n": 1}},
+		{Kind: ledger.KindCheckpoint, Step: 1, Name: "one", Key: "a", Counts: tally.Counts{"n": 1}},
 		{Kind: ledger.KindNote, Step: 1, Name: "one", Key: "k", Detail: "d"},
 		{Kind: ledger.KindNote, Step: 2, Name: "two", Key: "other"},
 	}))
 
-	assert.Equal(t, count.Marks{"a": {"n": 1}}, h.Marks(ident.ID{Number: 1, Name: "one"}))
-	assert.Equal(t, map[string]count.Note{"k": {Detail: "d"}}, h.Notes(ident.ID{Number: 1, Name: "one"}))
+	assert.Equal(t, tally.Marks{"a": {"n": 1}}, h.Marks(ident.ID{Number: 1, Name: "one"}))
+	assert.Equal(t, map[string]tally.Note{"k": {Detail: "d"}}, h.Notes(ident.ID{Number: 1, Name: "one"}))
 }
 
 func TestHistory_BackupIsTheNewestOnDisk(t *testing.T) {
