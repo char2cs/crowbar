@@ -16,9 +16,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 )
 
-func liveRunnerState(t *testing.T) modelledger.State {
+func liveRunnerState(
+	t *testing.T,
+) (
+	st modelledger.State,
+) {
 	t.Helper()
-	st := modelledger.State{ChatID: "t1"}
+	st = modelledger.State{ChatID: "t1"}
 	row, err := modelledger.NewRow(modelledger.KindRunnerStarted, "", "", runner.Started{RunnerID: "r1", Provider: "p1"})
 	require.NoError(t, err)
 	row.Seq, row.At = 1, time.Unix(1_000, 0).UTC()
