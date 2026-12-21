@@ -7,10 +7,10 @@ import (
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/hub"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/subscription"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -27,8 +27,8 @@ type feed struct {
 	ledger  frame.FeedLedger
 	blobs   Blobs
 	drafts  Drafts
-	opening hub.Opening
-	pushing hub.Pushing
+	opening subscription.Opening
+	pushing subscription.Pushing
 }
 
 func NewFeed(
@@ -37,11 +37,11 @@ func NewFeed(
 	blobs Blobs,
 	drafts Drafts,
 ) (
-	feedrole.Streaming,
-	feedrole.Reading,
-	feedrole.Publishing,
+	streaming access.Streaming,
+	reading access.Reading,
+	publishing access.Publishing,
 ) {
-	opening, pushing := hub.NewFeedHub(feedCapacity)
+	opening, pushing := subscription.NewFeedHub(feedCapacity)
 	impl := &feed{
 		threads: threads,
 		ledger:  ledger,
@@ -85,7 +85,7 @@ func (f *feed) Delta(
 }
 
 func (f *feed) Announce(
-	announcement state.Announcement,
+	announcement snapshot.Announcement,
 ) {
 	if announcement.Deleted {
 		return
@@ -121,7 +121,7 @@ func (f *feed) attach(
 	}
 	if !present {
 		emit(frame.Frame{Type: frame.Deleted})
-		return hub.ErrEnded
+		return subscription.ErrEnded
 	}
 	st, err := f.ledger.State(ctx, threadID)
 	if err != nil {
@@ -130,16 +130,16 @@ func (f *feed) attach(
 	head := st.Head()
 	if since > head {
 		emit(frame.Frame{Type: frame.Resync, Seq: head})
-		return hub.ErrEnded
+		return subscription.ErrEnded
 	}
 	after, from, err := f.openWindow(ctx, threadID, since, windowBytes, st)
 	if err != nil {
 		return err
 	}
 	err = f.replay(ctx, threadID, after, head, previewLimitOf(windowBytes), func(row modelledger.Row) bool {
-		frame := hub.RowFrame(row)
-		frame.From, from = from, 0
-		return emit(frame)
+		rowFrame := subscription.RowFrame(row)
+		rowFrame.From, from = from, 0
+		return emit(rowFrame)
 	})
 	if err != nil {
 		return err
@@ -180,7 +180,7 @@ func (f *feed) settle(
 		return ctx.Err()
 	}
 	for _, delta := range f.drafts.Snapshot(threadID, st) {
-		if !emit(hub.DeltaFrame(delta)) {
+		if !emit(subscription.DeltaFrame(delta)) {
 			return ctx.Err()
 		}
 	}

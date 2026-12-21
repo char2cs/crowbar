@@ -1,15 +1,15 @@
 package agent
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingest"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingestrole"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
 )
 
 type ingestStages struct {
-	exiting    ingestrole.Exiting
-	watching   ingestrole.Watching
-	committing ingestrole.Committing
+	exiting    intake.Exiting
+	watching   intake.Watching
+	committing intake.Committing
 	hook       deadletter.IngestHook
 }
 
@@ -18,7 +18,7 @@ func newIngestStages(
 	root *stages,
 	presence threadLookup,
 ) ingestStages {
-	turns, exiting, watching, committing := ingest.NewIngest(ingest.Deps{
+	turns, exiting, watching, committing := transcript.NewIngest(transcript.Deps{
 		Threads:     presence,
 		Dirs:        presence,
 		Ledger:      ports.Ledger,

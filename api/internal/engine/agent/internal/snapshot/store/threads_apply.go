@@ -9,12 +9,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
 )
 
-func (t *threads) Changed(
+func (t *liveThreads) Changed(
 	ctx context.Context,
-	change state.ThreadChange,
+	change snapshot.ThreadChange,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -34,7 +34,7 @@ func (t *threads) Changed(
 	t.emitLocked(ctx, change.ThreadID)
 }
 
-func (t *threads) Touch(
+func (t *liveThreads) Touch(
 	ctx context.Context,
 	threadID string,
 ) {
@@ -46,23 +46,23 @@ func (t *threads) Touch(
 	t.emitLocked(ctx, threadID)
 }
 
-func (t *threads) forgetLocked(
-	change state.ThreadChange,
+func (t *liveThreads) forgetLocked(
+	change snapshot.ThreadChange,
 ) {
 	st := t.stateLocked(change.ThreadID)
 	st.Version++
 	delete(t.states, change.ThreadID)
 	t.rememberDeletedLocked(change.ThreadID)
-	t.announcer.Announce(state.Announcement{
+	t.announce(snapshot.Announcement{
 		Deleted: true,
-		Thread: state.Thread{
+		Thread: snapshot.Thread{
 			Record:  modelrecord.Record{ID: change.ThreadID, SpaceID: change.Record.SpaceID},
 			Version: st.Version,
 		},
 	})
 }
 
-func (t *threads) emitLocked(
+func (t *liveThreads) emitLocked(
 	ctx context.Context,
 	threadID string,
 ) {
@@ -75,13 +75,13 @@ func (t *threads) emitLocked(
 		return
 	}
 	st.Version++
-	t.announcer.Announce(state.Announcement{Thread: t.buildLocked(threadID, st)})
+	t.announce(snapshot.Announcement{Thread: t.buildLocked(threadID, st)})
 }
 
-func (t *threads) ApplyLedger(
+func (t *liveThreads) ApplyLedger(
 	ctx context.Context,
 	threadID string,
-	change state.LedgerChange,
+	change snapshot.LedgerChange,
 ) (
 	flipped BusyFlip,
 ) {
@@ -100,7 +100,7 @@ func (t *threads) ApplyLedger(
 	return BusyFlip{Flipped: busyFlipped && st.Loaded, SpaceID: st.Record.SpaceID}
 }
 
-func (t *threads) preloadLedger(
+func (t *liveThreads) preloadLedger(
 	ctx context.Context,
 	threadID string,
 ) error {
@@ -108,12 +108,12 @@ func (t *threads) preloadLedger(
 		return nil
 	}
 	err := t.views.View(ctx, threadID, func(st ledger.State) error {
-		t.installFacts(threadID, state.FactsOf(st))
+		t.installFacts(threadID, snapshot.FactsOf(st))
 		return nil
 	})
 	if errors.Is(err, ledger.ErrUnreadableRow) {
 		slog.ErrorContext(ctx, "snapshot: ledger unreadable", "thread_id", threadID, "err", err)
-		t.installFacts(threadID, state.LedgerFacts{})
+		t.installFacts(threadID, snapshot.LedgerFacts{})
 		return nil
 	}
 	if err != nil {
@@ -122,7 +122,7 @@ func (t *threads) preloadLedger(
 	return nil
 }
 
-func (t *threads) needsFacts(
+func (t *liveThreads) needsFacts(
 	threadID string,
 ) bool {
 	t.mu.Lock()
@@ -132,9 +132,9 @@ func (t *threads) needsFacts(
 	return !gone && (st == nil || !st.HasFacts)
 }
 
-func (t *threads) installFacts(
+func (t *liveThreads) installFacts(
 	threadID string,
-	facts state.LedgerFacts,
+	facts snapshot.LedgerFacts,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()

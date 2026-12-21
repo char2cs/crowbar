@@ -16,15 +16,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type ledgerSubscriber struct {
 	threads  store.Changes
-	feed     feedrole.Publishing
+	feed     access.Publishing
 	unviewed unviewed.End
 	moves    due.Watch
 	running  presence.Running
@@ -54,8 +54,8 @@ func (s ledgerSubscriber) Changed(
 	stateValue ledger.State,
 ) {
 	ctx := context.Background()
-	flip := s.threads.ApplyLedger(ctx, threadID, state.LedgerChange{
-		Facts: state.FactsOf(stateValue),
+	flip := s.threads.ApplyLedger(ctx, threadID, snapshot.LedgerChange{
+		Facts: snapshot.FactsOf(stateValue),
 		Moved: movedTurn(rows, stateValue),
 	})
 	s.track(threadID, stateValue)

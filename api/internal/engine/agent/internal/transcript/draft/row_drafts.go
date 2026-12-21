@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 )
 
 type rowDrafts struct {
@@ -18,8 +18,8 @@ type rowDrafts struct {
 }
 
 func NewRowDrafts() (
-	Observing,
-	Retiring,
+	observing Observing,
+	retiring Retiring,
 ) {
 	impl := &rowDrafts{byChat: map[string]map[rowDraftKey]*rowDraft{}}
 	return impl, impl

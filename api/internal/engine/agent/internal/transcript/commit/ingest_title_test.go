@@ -3,13 +3,10 @@ package commit_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
-
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/ingestfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
 
 func TestIngestTitle_IsThePromptsFirstLine(
@@ -28,7 +25,7 @@ func TestIngestTitle_IsThePromptsFirstLine(
 		t.Run(name, func(
 			t *testing.T,
 		) {
-			f := ingestfix.NewIngestFixture(t)
+			f := NewIngestFixture(t)
 
 			f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: tc.Prompt})
 

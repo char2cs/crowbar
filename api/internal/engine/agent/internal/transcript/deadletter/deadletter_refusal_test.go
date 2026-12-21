@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type failingCount struct {
@@ -63,4 +64,21 @@ func TestDeadletterRefusal_AnUnmappableHookWhoseMarkCannotBeWrittenIsStillRefuse
 	require.Error(t, err)
 	assert.Empty(t, f.Turns.marked)
 	assert.Contains(t, f.reasons(), reasonUnmappable)
+}
+
+func TestDeadletterReasons_OnlyRefusalsCountAsRefusals(
+	t *testing.T,
+) {
+	f := newHookFixture()
+	for _, reason := range []string{
+		reasonUnknownRun, reasonUnknownChat, reasonUnmappable, reasonNoDescriptor, reasonWriteFailed,
+		reasonForeign, reasonNotRecorded, reasonSenderGone, "unclaimed_scope",
+	} {
+		require.NoError(t, f.letters.DeadLetter(context.Background(), port.DeadLetter{Reason: reason}))
+	}
+
+	n, err := f.hook.Refusals(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, 5, n, "a hook acknowledged is not a hook refused")
 }

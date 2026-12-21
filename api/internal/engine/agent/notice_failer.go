@@ -10,12 +10,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingestrole"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
 )
 
 type noticeFailer struct {
 	locks  exclusion.Locks
-	ingest ingestrole.Watching
+	ingest intake.Watching
 }
 
 func (n noticeFailer) FailTurn(
