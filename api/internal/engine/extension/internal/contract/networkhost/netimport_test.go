@@ -1,4 +1,4 @@
-package contract_test
+package networkhost_test
 
 import (
 	"io"
@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/networkhost"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witnet "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/net"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -19,9 +19,9 @@ func (h *harness) network(
 	grants grantBook,
 	hosts ...string,
 ) (
-	network *contract.Netimport,
+	network *networkhost.Netimport,
 ) {
-	return contract.NewNetimport(importOwner, h.gate(grants), hostList(hosts), h.broker)
+	return networkhost.NewNetimport(importOwner, h.gate(grants), hostList(hosts), h.broker)
 }
 
 func echo(

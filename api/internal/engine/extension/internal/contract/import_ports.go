@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/networkhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
@@ -33,7 +34,7 @@ type ImportPorts struct {
 	Logger      *slog.Logger
 	Status      loghost.LogStatus
 	Handoff     *migrationhost.MigrationStore
-	Hosts       NetimportHosts
+	Hosts       networkhost.NetimportHosts
 	Settings    space.SettingReader
 	Emitter     signal.Emitter
 	EmitAtomic  eventhost.EmitAtomic
