@@ -6,25 +6,23 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 )
 
 const toolOutputWindow = 64 << 10
 
 func TestRowDraftALongToolOutputKeepsATailWindow(t *testing.T) {
-	drafts := draftfix.NewDrafts()
+	drafts := NewDrafts()
 	line := strings.Repeat("é", 511) + "\n"
 	got := ""
 	for i := range 3 * toolOutputWindow / len(line) {
 		text := fmt.Sprintf("%04d", i) + line[4:]
 		deltaValue := delta.RowDraftDelta{TurnID: "T1", ID: "tool-1", Kind: delta.KindToolOutput, Text: text}
-		frame := drafts.Observe(draftfix.TestChat, draftfix.TestRunner, deltaValue)
+		frame := drafts.Observe(TestChat, TestRunner, deltaValue)
 		got = wholeOf(drafts, deltaValue)
 		require.Equal(t,
 			session.FeedDelta{ID: "tool-1", TurnID: "T1", Stream: delta.KindToolOutput, N: i + 1, Text: text}, *frame,
@@ -53,18 +51,18 @@ func benchmarkToolOutput(
 ) {
 	b.Helper()
 	for range b.N {
-		observeToolOutput(draftfix.NewDrafts(), line, deltas)
+		observeToolOutput(NewDrafts(), line, deltas)
 	}
 	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N*deltas), "ns/delta")
 }
 
 func observeToolOutput(
-	drafts draftfix.Drafts,
+	drafts Drafts,
 	line string,
 	deltas int,
 ) {
 	for range deltas {
-		drafts.Observe(draftfix.TestChat, draftfix.TestRunner, delta.RowDraftDelta{
+		drafts.Observe(TestChat, TestRunner, delta.RowDraftDelta{
 			TurnID: "T1", ID: "tool-1", Kind: delta.KindToolOutput, Text: line,
 		})
 	}

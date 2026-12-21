@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
 )
 
 func TestFeedSnapshot_ReturnsTheThreadWithItsLiveState(t *testing.T) {

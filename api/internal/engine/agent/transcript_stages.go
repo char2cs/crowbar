@@ -1,24 +1,24 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fold"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/hookdep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/payload"
 )
 
 type transcriptStages struct {
-	writer   hookdep.LockWriter
-	payloads payload.Payloads
-	turns    fold.ReadTurns
+	writer   ledgerlock.LockWriter
+	payloads payload.Store
+	turns    chatlog.ReadTurns
 }
 
 func newTranscriptStages(
 	ports Ports,
-	locks hookdep.Locker,
+	locks ledgerlock.Locker,
 ) transcriptStages {
 	return transcriptStages{
-		writer:   hookdep.NewLockWriter(ports.Ledger, locks),
-		payloads: payload.NewPayloads(ports.Blobs),
-		turns:    fold.NewReadTurns(ports.LedgerReader),
+		writer:   ledgerlock.NewLockWriter(ports.Ledger, locks),
+		payloads: payload.NewStore(ports.Blobs),
+		turns:    chatlog.NewReadTurns(ports.LedgerReader),
 	}
 }

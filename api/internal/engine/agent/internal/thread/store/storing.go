@@ -7,21 +7,12 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store/internal/row"
-
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
-	"github.com/char2cs/asynx"
 	asynxModels "github.com/char2cs/asynx/models"
 )
 
-type storing struct {
-	ax      asynx.Asynx[modelrecord.Record]
-	rows    row.Table
-	changes changes
-}
-
-func (r *storing) Apply(
+func (r *Store) Apply(
 	ctx context.Context,
 	command asynxModels.Command[modelrecord.Record],
 ) (
@@ -36,15 +27,15 @@ func (r *storing) Apply(
 	return evt.Aggregate, nil
 }
 
-func (r *storing) Subscribe(observer func(context.Context, modelrecord.Change)) {
+func (r *Store) Subscribe(observer func(context.Context, modelrecord.Change)) {
 	r.changes.subscribe(observer)
 }
 
-func (r *storing) Forget(
+func (r *Store) Forget(
 	ctx context.Context,
 	id string,
 ) error {
-	gone, err := r.rows.Find(ctx, id)
+	gone, err := r.records.Find(ctx, id)
 	if err != nil {
 		return fmt.Errorf("thread: records: forget %s: %w", id, err)
 	}
@@ -55,7 +46,7 @@ func (r *storing) Forget(
 	return nil
 }
 
-func (r *storing) Load(
+func (r *Store) Load(
 	ctx context.Context,
 	id string,
 ) (
@@ -69,46 +60,46 @@ func (r *storing) Load(
 	return record, nil
 }
 
-func (r *storing) Get(
+func (r *Store) Get(
 	ctx context.Context,
 	id string,
 ) (
 	modelrecord.Record,
 	error,
 ) {
-	return r.rows.Find(ctx, id)
+	return r.records.Find(ctx, id)
 }
 
-func (r *storing) Deleted(
+func (r *Store) Deleted(
 	ctx context.Context,
 	id string,
 ) (
 	bool,
 	error,
 ) {
-	return r.rows.Deleted(ctx, id)
+	return r.records.Deleted(ctx, id)
 }
 
-func (r *storing) List(
+func (r *Store) List(
 	ctx context.Context,
 ) (
 	[]modelrecord.Record,
 	error,
 ) {
-	return r.rows.List(ctx)
+	return r.records.List(ctx)
 }
 
-func (r *storing) ListBySpace(
+func (r *Store) ListBySpace(
 	ctx context.Context,
 	spaceID string,
 ) (
 	[]modelrecord.Record,
 	error,
 ) {
-	return r.rows.ListBySpace(ctx, spaceID)
+	return r.records.ListBySpace(ctx, spaceID)
 }
 
-func (r *storing) Shutdown(
+func (r *Store) Shutdown(
 	ctx context.Context,
 ) error {
 	return r.ax.Shutdown(ctx)
@@ -123,12 +114,12 @@ func notFound(
 	return err
 }
 
-func (r *storing) heal(
+func (r *Store) heal(
 	ctx context.Context,
 	events asynxModels.Store,
 ) error {
 	aggregates, listable := events.(lister)
-	empty, err := r.rows.Empty(ctx)
+	empty, err := r.records.Empty(ctx)
 	if err != nil {
 		return err
 	}
@@ -148,7 +139,7 @@ func (r *storing) heal(
 	return nil
 }
 
-func (r *storing) healOne(
+func (r *Store) healOne(
 	ctx context.Context,
 	key string,
 ) error {
@@ -164,5 +155,5 @@ func (r *storing) healOne(
 		slog.ErrorContext(ctx, "thread: records: heal skipped an unreplayable thread", "id", id, "err", err)
 		return nil
 	}
-	return r.rows.Put(ctx, record)
+	return r.records.Put(ctx, record)
 }

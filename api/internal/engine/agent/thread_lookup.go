@@ -6,11 +6,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/notfound"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/admission"
 )
 
 type threadLookup struct {
-	records store.Store
+	records *store.Store
 }
 
 func (t threadLookup) Present(
@@ -21,7 +21,7 @@ func (t threadLookup) Present(
 	error,
 ) {
 	_, err := t.records.Get(ctx, threadID)
-	if notfound.Is(err) {
+	if admission.NotFound(err) {
 		return false, nil
 	}
 	if err != nil {

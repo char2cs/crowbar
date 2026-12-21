@@ -3,19 +3,20 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
 )
 
 type feedStages struct {
 	telemetry  telemetry.Telemetry
-	streaming  feedrole.Streaming
-	reading    feedrole.Reading
-	publishing feedrole.Publishing
-	frames     feed.Frames
+	streaming  access.Streaming
+	reading    access.Reading
+	publishing access.Publishing
+	frames     access.Frames
 	briefing   conversation.Briefing
 	windowing  conversation.Windowing
 	handoff    handoff.Handoff
@@ -45,7 +46,7 @@ func newFeedStages(
 		streaming:  streaming,
 		reading:    reading,
 		publishing: publishing,
-		frames:     feed.NewFrames(publishing),
+		frames:     access.NewFrames(publishing),
 		briefing:   briefing,
 		windowing:  windowing,
 		handoff:    handoff.NewHandoff(briefing, ports.PlacementTree, ports.HandoffTexts.Lineage()),

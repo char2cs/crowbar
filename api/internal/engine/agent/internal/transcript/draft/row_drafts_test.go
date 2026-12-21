@@ -3,22 +3,20 @@ package draft_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 )
 
 func wholeOf(
-	drafts draftfix.Drafts,
-	delta delta.RowDraftDelta,
+	drafts Drafts,
+	rowDelta delta.RowDraftDelta,
 ) string {
-	for _, text := range drafts.Unrecorded(draftfix.TestChat, draftfix.TestRunner, delta.TurnID, delta.Kind) {
-		if text.ID == delta.ID && text.Scope == delta.Scope {
+	for _, text := range drafts.Unrecorded(TestChat, TestRunner, rowDelta.TurnID, rowDelta.Kind) {
+		if text.ID == rowDelta.ID && text.Scope == rowDelta.Scope {
 			return text.Text
 		}
 	}
@@ -26,19 +24,19 @@ func wholeOf(
 }
 
 func observed(
-	drafts draftfix.Drafts,
-	delta delta.RowDraftDelta,
+	drafts Drafts,
+	rowDelta delta.RowDraftDelta,
 ) string {
-	drafts.Observe(draftfix.TestChat, draftfix.TestRunner, delta)
-	return wholeOf(drafts, delta)
+	drafts.Observe(TestChat, TestRunner, rowDelta)
+	return wholeOf(drafts, rowDelta)
 }
 
 func framed(
-	drafts draftfix.Drafts,
+	drafts Drafts,
 	runnerID string,
-	delta delta.RowDraftDelta,
+	rowDelta delta.RowDraftDelta,
 ) *session.FeedDelta {
-	return drafts.Observe(draftfix.TestChat, runnerID, delta)
+	return drafts.Observe(TestChat, runnerID, rowDelta)
 }
 
 func mustRow(
@@ -77,13 +75,13 @@ func TestRowDraftsAnswerStreams(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, lastWhole(draftfix.NewDrafts(), tc.steps))
+			assert.Equal(t, tc.want, lastWhole(NewDrafts(), tc.steps))
 		})
 	}
 }
 
 func TestRowDraftsOtherStreamsAppendAndReplace(t *testing.T) {
-	drafts := draftfix.NewDrafts()
+	drafts := NewDrafts()
 	assert.Equal(t, "hm", observed(drafts, thought(0, "hm")))
 	assert.Equal(t, "hmm", observed(drafts, thought(0, "m")))
 	assert.Equal(t, "hmm\n\nso", observed(drafts, thought(1, "so")), "its blocks are paragraphs")
@@ -95,39 +93,39 @@ func TestRowDraftsOtherStreamsAppendAndReplace(t *testing.T) {
 }
 
 func TestRowDraftsUnrecordedIsWhatNoRowHolds(t *testing.T) {
-	drafts := draftfix.NewDrafts()
-	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "b", Text: "second"})
-	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "a", Text: "first"})
-	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "n", Numbered: true, Text: "a row"})
-	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{TurnID: "T2", ID: "c", Text: "another turn"})
-	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "e", Text: ""})
-	drafts.Observe(draftfix.TestChat, "run-2", delta.RowDraftDelta{TurnID: "T1", ID: "d", Text: "another runner"})
-	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{
+	drafts := NewDrafts()
+	drafts.Observe(TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "b", Text: "second"})
+	drafts.Observe(TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "a", Text: "first"})
+	drafts.Observe(TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "n", Numbered: true, Text: "a row"})
+	drafts.Observe(TestChat, "run-1", delta.RowDraftDelta{TurnID: "T2", ID: "c", Text: "another turn"})
+	drafts.Observe(TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "e", Text: ""})
+	drafts.Observe(TestChat, "run-2", delta.RowDraftDelta{TurnID: "T1", ID: "d", Text: "another runner"})
+	drafts.Observe(TestChat, "run-1", delta.RowDraftDelta{
 		TurnID: "T1", ID: "r", Kind: delta.KindReasoning, Text: "thought",
 	})
 
 	assert.Equal(t, []delta.RowDraftText{
 		{TurnID: "T1", ID: "b", Text: "second"}, {TurnID: "T1", ID: "a", Text: "first"},
-	}, drafts.Unrecorded(draftfix.TestChat, "run-1", "T1", delta.KindAnswer), "in the order they were said")
-	assert.Len(t, drafts.Unrecorded(draftfix.TestChat, "run-1", "", delta.KindAnswer), 3)
+	}, drafts.Unrecorded(TestChat, "run-1", "T1", delta.KindAnswer), "in the order they were said")
+	assert.Len(t, drafts.Unrecorded(TestChat, "run-1", "", delta.KindAnswer), 3)
 	assert.Equal(t,
 		[]delta.RowDraftText{{TurnID: "T1", ID: "r", Text: "thought"}},
-		drafts.Unrecorded(draftfix.TestChat, "run-1", "", delta.KindReasoning))
+		drafts.Unrecorded(TestChat, "run-1", "", delta.KindReasoning))
 }
 
 func TestRowDraftsForgetDropsWhatEnded(t *testing.T) {
-	drafts := draftfix.NewDrafts()
-	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "a", Text: "one"})
-	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{TurnID: "T2", ID: "b", Text: "two"})
+	drafts := NewDrafts()
+	drafts.Observe(TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "a", Text: "one"})
+	drafts.Observe(TestChat, "run-1", delta.RowDraftDelta{TurnID: "T2", ID: "b", Text: "two"})
 	drafts.Observe("chat-2", "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "c", Text: "elsewhere"})
 
-	drafts.Forget(draftfix.TestChat, "run-1", "T1")
+	drafts.Forget(TestChat, "run-1", "T1")
 	assert.Equal(t,
 		[]delta.RowDraftText{{TurnID: "T2", ID: "b", Text: "two"}},
-		drafts.Unrecorded(draftfix.TestChat, "run-1", "", delta.KindAnswer))
+		drafts.Unrecorded(TestChat, "run-1", "", delta.KindAnswer))
 
-	drafts.Forget(draftfix.TestChat, "run-1", "")
-	assert.Empty(t, drafts.Unrecorded(draftfix.TestChat, "run-1", "", delta.KindAnswer))
+	drafts.Forget(TestChat, "run-1", "")
+	assert.Empty(t, drafts.Unrecorded(TestChat, "run-1", "", delta.KindAnswer))
 	assert.Len(t, drafts.Snapshot("chat-2", ledger.State{}), 1)
 
 	drafts.ForgetChat("chat-2")
@@ -135,7 +133,7 @@ func TestRowDraftsForgetDropsWhatEnded(t *testing.T) {
 }
 
 func TestRowDraftsEachDeltaCarriesOnlyTheNewSuffix(t *testing.T) {
-	drafts := draftfix.NewDrafts()
+	drafts := NewDrafts()
 	var got []session.FeedDelta
 	for _, text := range []string{"a", "b", "c"} {
 		frame := framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "m1", Text: text})
@@ -163,7 +161,7 @@ func TestRowDraftsEachDeltaCarriesOnlyTheNewSuffix(t *testing.T) {
 }
 
 func TestRowDraftsRewriteThatDoesNotExtendIsAReplace(t *testing.T) {
-	drafts := draftfix.NewDrafts()
+	drafts := NewDrafts()
 	diff := func(text string) *session.FeedDelta {
 		return framed(drafts, "run-1", delta.RowDraftDelta{
 			TurnID: "T1", ID: "T1", Kind: delta.KindDiff, Replace: true, Text: text,
@@ -181,7 +179,7 @@ func TestRowDraftsRewriteThatDoesNotExtendIsAReplace(t *testing.T) {
 }
 
 func TestRowDraftsSnapshotHasOneReplacePerLiveStream(t *testing.T) {
-	drafts := draftfix.NewDrafts()
+	drafts := NewDrafts()
 	framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "m1", Text: "one"})
 	framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "m1", Text: " more"})
 	framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "tool-1", Kind: delta.KindToolOutput, Text: "$ ls"})
@@ -193,12 +191,12 @@ func TestRowDraftsSnapshotHasOneReplacePerLiveStream(t *testing.T) {
 		{ID: "m1", TurnID: "T1", Stream: delta.StreamAnswer, N: 2, Text: "one more", Replace: true},
 		{ID: "tool-1", TurnID: "T1", Stream: delta.KindToolOutput, N: 1, Text: "$ ls", Replace: true},
 		{ID: "m2", TurnID: "T1", Scope: "agent-1", Stream: delta.StreamAnswer, N: 1, Text: "two", Replace: true},
-	}, drafts.Snapshot(draftfix.TestChat, ledger.State{}), "in the order they began")
+	}, drafts.Snapshot(TestChat, ledger.State{}), "in the order they began")
 	assert.Empty(t, drafts.Snapshot("chat-3", ledger.State{}))
 }
 
 func lastWhole(
-	drafts draftfix.Drafts,
+	drafts Drafts,
 	steps []delta.RowDraftDelta,
 ) (
 	whole string,

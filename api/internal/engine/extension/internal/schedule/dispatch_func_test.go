@@ -4,14 +4,14 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule/internal/role"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule/internal/timer"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 )
 
-var _ role.Dispatcher = schedule.DispatchFunc(nil)
+var _ timer.Dispatcher = schedule.DispatchFunc(nil)
 
 type dispatchCase struct {
 	name string

@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
@@ -14,8 +14,8 @@ import (
 
 type Feed struct {
 	threads   store.Threads
-	streaming feedrole.Streaming
-	reading   feedrole.Reading
+	streaming access.Streaming
+	reading   access.Reading
 	telemetry telemetry.Telemetry
 	handoff   handoff.Handoff
 	surface   capability.CapabilitiesTelemetry
