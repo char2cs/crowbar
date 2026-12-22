@@ -9,18 +9,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 )
 
 type chatting struct {
-	holds    lease.Holds
-	phases   progress.Phases
-	live     table.Table[runnerexit.Exit]
-	provider Provider
-	switcher ProviderSwitcher
-	records  supplier.Records
+	holds          lease.Holds
+	phases         progress.Phases
+	live           table.Table[runnerexit.Exit]
+	provider       Provider
+	switchProvider func(ctx context.Context, hold lease.Hold, threadID, providerID string) (string, error)
+	records        Records
 }
 
 func NewChat(
@@ -28,10 +27,10 @@ func NewChat(
 	phases progress.Phases,
 	live table.Table[runnerexit.Exit],
 	provider Provider,
-	switcher ProviderSwitcher,
-	records supplier.Records,
+	switchProvider func(ctx context.Context, hold lease.Hold, threadID, providerID string) (string, error),
+	records Records,
 ) Chat {
-	return &chatting{holds: holds, phases: phases, live: live, provider: provider, switcher: switcher, records: records}
+	return &chatting{holds: holds, phases: phases, live: live, provider: provider, switchProvider: switchProvider, records: records}
 }
 
 func (r *chatting) Resume(
@@ -61,7 +60,7 @@ func (r *chatting) Resume(
 		return "", fmt.Errorf("lifecycle: resume thread: %w", err)
 	}
 	defer r.phases.Enter(ctx, threadID, model.PhaseStarting)()
-	return r.switcher.SwitchLocked(ctx, hold, threadID, providerID)
+	return r.switchProvider(ctx, hold, threadID, providerID)
 }
 
 func (r *chatting) requireNotFailed(

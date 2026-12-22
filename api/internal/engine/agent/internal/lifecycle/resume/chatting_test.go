@@ -49,7 +49,7 @@ func TestResumeChatResume(t *testing.T) {
 				progress.NewPhases(resume.FakeSnapshots{}),
 				resume.LiveWith(t, tc.Live),
 				resume.NewProvider(records),
-				tc.switcher,
+				tc.switcher.SwitchLocked,
 				records,
 			)
 			got, err := chat.Resume(context.Background(), "t1")
