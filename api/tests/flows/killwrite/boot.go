@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/session"
@@ -18,7 +20,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
-	"github.com/char2cs/crowbar/api/tests/migration"
 )
 
 const (
@@ -110,7 +111,7 @@ func bootRun(
 		return world.Totals{}, bootCompleted, err
 	}
 	legacy := home.Crowbar
-	if _, err = migration.GenerateCorpus(ctx, legacy, plan.Spec{Seed: bootCorpusSeed, Threads: bootCorpusThreads}); err != nil {
+	if _, err = corpus.Generate(ctx, legacy, plan.Spec{Seed: bootCorpusSeed, Threads: bootCorpusThreads}); err != nil {
 		return world.Totals{}, bootCompleted, fmt.Errorf("legacy home: %w", err)
 	}
 	spec := specFor(config, home)

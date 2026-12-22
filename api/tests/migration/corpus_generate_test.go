@@ -10,12 +10,12 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 
 	_ "github.com/glebarez/go-sqlite"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/tests/migration"
 )
 
 const (
@@ -32,7 +32,7 @@ func generated(
 ) {
 	t.Helper()
 	home = t.TempDir()
-	counts, err := migration.GenerateCorpus(t.Context(), home, spec)
+	counts, err := corpus.Generate(t.Context(), home, spec)
 	require.NoError(t, err)
 	return home, counts
 }
@@ -150,11 +150,11 @@ func TestGenerateCorpus(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			home := t.TempDir()
-			firstCounts, err := migration.GenerateCorpus(t.Context(), home, tc.first)
+			firstCounts, err := corpus.Generate(t.Context(), home, tc.first)
 			require.NoError(t, err)
 			before := digest(t, home)
 			require.NoError(t, os.RemoveAll(home))
-			againCounts, err := migration.GenerateCorpus(t.Context(), home, tc.again)
+			againCounts, err := corpus.Generate(t.Context(), home, tc.again)
 			require.NoError(t, err)
 			require.Equal(t, tc.same, equalDigest(before, digest(t, home)))
 			require.Equal(t, firstCounts, againCounts)

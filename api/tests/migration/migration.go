@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 
 	"github.com/char2cs/crowbar/api/tests/migration/destination"
@@ -39,7 +41,7 @@ func NewMigration(
 	spec plan.Spec,
 ) Migration {
 	t.Helper()
-	want, err := GenerateCorpus(t.Context(), root, spec)
+	want, err := corpus.Generate(t.Context(), root, spec)
 	require.NoError(t, err)
 	h, err := home.At(root)
 	require.NoError(t, err)

@@ -3,11 +3,11 @@ package migration_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/tests/migration"
 )
 
 func TestPopulateNeedsRoomForEveryShape(t *testing.T) {
@@ -22,8 +22,8 @@ func TestPopulateNeedsRoomForEveryShape(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := migration.GenerateCorpus(t.Context(), t.TempDir(), plan.Spec{Seed: 1, Threads: tc.threads})
-			require.ErrorIs(t, err, migration.ErrCorpusTooSmall)
+			_, err := corpus.Generate(t.Context(), t.TempDir(), plan.Spec{Seed: 1, Threads: tc.threads})
+			require.ErrorIs(t, err, corpus.ErrTooSmall)
 		})
 	}
 }
