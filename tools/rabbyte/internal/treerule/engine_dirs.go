@@ -12,6 +12,10 @@ func engineAgentDirs() []string {
 	return []string{
 		"internal/engine",
 		"internal/engine/agent",
+		"internal/engine/agent/internal/service",
+		"internal/engine/agent/internal/service/attachment",
+		"internal/engine/agent/internal/service/provider",
+		"internal/engine/agent/internal/service/runner",
 		"internal/engine/agent/graph",
 		"internal/engine/agent/graph/internal",
 		"internal/engine/agent/graph/internal/deliver",
