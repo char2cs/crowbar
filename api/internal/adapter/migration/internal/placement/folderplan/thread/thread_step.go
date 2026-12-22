@@ -61,7 +61,7 @@ func (s threadStep) plan(
 	if err != nil || !present {
 		return nil, err
 	}
-	snapshot, err := s.source.Snapshot(ctx, env.Home)
+	snap, err := s.source.Snapshot(ctx, env.Home)
 	if err != nil {
 		return nil, fmt.Errorf("migration: threads: read legacy store: %w", err)
 	}
@@ -69,7 +69,7 @@ func (s threadStep) plan(
 	if err != nil {
 		return nil, fmt.Errorf("migration: threads: read legacy chats: %w", err)
 	}
-	return Threads(env.Home, snapshot, chats)
+	return Items(env.Home, snap, chats)
 }
 
 func writeThreadItems(

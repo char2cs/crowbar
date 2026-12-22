@@ -32,8 +32,9 @@ func Read(
 	return w, nil
 }
 
-func (w World) Close() error {
-	var err error
+func (w World) Close() (
+	err error,
+) {
 	for _, closer := range w.closers {
 		err = errors.Join(err, closer())
 	}

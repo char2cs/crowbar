@@ -38,7 +38,10 @@ func Plan(
 		owed[r.Owed(chatID, n)]++
 	}
 	ranBefore := len(env.Earlier)+len(env.Notes) > 0
-	plan = owedActions(owed, ranBefore)
+	plan = owedActions(owed)
+	if !ranBefore && owed[chatimport.DutyConvert] > 0 {
+		plan = backingUp(plan)
+	}
 	changedSince := ranBefore && !seen
 	if plan.Empty() && changedSince {
 		plan.Actions = []change.Action{{Kind: change.Record, Subject: "legacy files changed since the last run", Count: 1}}
@@ -69,16 +72,11 @@ func recordedOf(
 
 func owedActions(
 	owed map[chatimport.Duty]int64,
-	ranBefore bool,
 ) (
 	plan change.Plan,
 ) {
 	if n := owed[chatimport.DutyConvert]; n > 0 {
 		plan.Actions = append(plan.Actions, change.Action{Kind: change.Convert, Subject: "legacy chats → chat ledger", Count: n})
-		plan.RewritesState = !ranBefore
-		if plan.RewritesState {
-			plan.BacksUp = []string{"chats/*/" + chatdb.PromptsDir}
-		}
 	}
 	if n := owed[chatimport.DutyCatchUp]; n > 0 {
 		plan.Actions = append(plan.Actions, change.Action{
@@ -103,4 +101,14 @@ func Settled(
 		}
 	}
 	return true
+}
+
+func backingUp(
+	plan change.Plan,
+) (
+	rewriting change.Plan,
+) {
+	plan.RewritesState = true
+	plan.BacksUp = []string{"chats/*/" + chatdb.PromptsDir}
+	return plan
 }

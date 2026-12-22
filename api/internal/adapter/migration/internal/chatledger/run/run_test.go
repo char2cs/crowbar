@@ -333,6 +333,6 @@ func testDeps() run.Deps {
 	return run.Deps{
 		Chat:    convert.Chat,
 		AtRest:  convert.AtRest,
-		Adopted: func(c chat.Chat) map[string]bool { return read.Adopted(c) },
+		Adopted: func(c chat.Chat) map[string]struct{} { return read.Adopted(c) },
 	}
 }

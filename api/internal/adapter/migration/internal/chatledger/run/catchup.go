@@ -27,11 +27,11 @@ func catchUp(
 	chatID string,
 	n int64,
 ) error {
-	chat, err := legacy.Load(ctx, chatID)
+	legacyChat, err := legacy.Load(ctx, chatID)
 	if err != nil {
 		return err
 	}
-	added, err := extend(ctx, deps, log, store, chat)
+	added, err := extend(ctx, deps, log, store, legacyChat)
 	if errors.Is(err, errNoCatchUp) || errors.Is(err, ErrUnconvertible) {
 		return recordChange(ctx, log, cp, chatID, n)
 	}
@@ -54,39 +54,39 @@ func extend(
 	deps Deps,
 	log *slog.Logger,
 	store ledgerwrite.Store,
-	chat chat.Chat,
+	legacyChat chat.Chat,
 ) (
 	int64,
 	error,
 ) {
-	res, err := convertOver(ctx, deps, log, store, chat)
+	res, err := convertOver(ctx, deps, log, store, legacyChat)
 	if err != nil {
 		return 0, err
 	}
-	held, err := store.Read(ctx, chat.ChatID, 0, 0)
+	held, err := store.Read(ctx, legacyChat.ChatID, 0, 0)
 	if err != nil {
-		return 0, fmt.Errorf("chatledger: chat %s: %w", chat.ChatID, err)
+		return 0, fmt.Errorf("chatledger: chat %s: %w", legacyChat.ChatID, err)
 	}
 	tail, ok := beyond(conversational(held), conversational(res.Rows))
 	if !ok {
-		return 0, fmt.Errorf("%w: chat %s", errNoCatchUp, chat.ChatID)
+		return 0, fmt.Errorf("%w: chat %s", errNoCatchUp, legacyChat.ChatID)
 	}
 	if len(tail) == 0 {
 		return 0, nil
 	}
-	st, err := store.State(ctx, chat.ChatID)
+	st, err := store.State(ctx, legacyChat.ChatID)
 	if err != nil {
-		return 0, fmt.Errorf("chatledger: chat %s: %w", chat.ChatID, err)
+		return 0, fmt.Errorf("chatledger: chat %s: %w", legacyChat.ChatID, err)
 	}
 	rows, err := after(deps, st, tail)
 	if err != nil {
-		return 0, fmt.Errorf("%w: chat %s: %w", errNoCatchUp, chat.ChatID, err)
+		return 0, fmt.Errorf("%w: chat %s: %w", errNoCatchUp, legacyChat.ChatID, err)
 	}
-	if err := store.ImportAfter(ctx, chat.ChatID, st.Head(), rows); err != nil {
+	if err := store.ImportAfter(ctx, legacyChat.ChatID, st.Head(), rows); err != nil {
 		if stops(ctx, err) {
 			return 0, err
 		}
-		return 0, fmt.Errorf("%w: chat %s: %w", errNoCatchUp, chat.ChatID, err)
+		return 0, fmt.Errorf("%w: chat %s: %w", errNoCatchUp, legacyChat.ChatID, err)
 	}
 	return int64(len(rows)), nil
 }
@@ -100,9 +100,9 @@ func after(
 	err error,
 ) {
 	next := st.Clone()
-	live := map[string]bool{}
+	live := map[string]struct{}{}
 	if r, ok := st.LiveRunner(); ok {
-		live[r.RunnerID] = true
+		live[r.RunnerID] = struct{}{}
 	}
 	rows = make([]row.Row, 0, len(tail))
 	for _, r := range tail {

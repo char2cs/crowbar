@@ -15,7 +15,7 @@ type Folder struct {
 
 func NewFolder(
 	parents Space,
-	snapshot snapshot.Snapshot,
+	snap snapshot.Snapshot,
 	nodes map[string]tree.Node,
 ) (
 	placed Folder,
@@ -26,7 +26,7 @@ func NewFolder(
 			placed.Chats[id] = tree.Placement{ParentID: n.ParentID, Order: n.Order}
 		}
 	}
-	for _, t := range snapshot.Trees {
+	for _, t := range snap.Trees {
 		for id, p := range t.Chats {
 			placed.Chats[id] = p
 		}

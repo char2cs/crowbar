@@ -71,12 +71,12 @@ func TestClassify_AParentCycleTerminates(t *testing.T) {
 }
 
 func treeOf(
-	snapshot snapshot.Snapshot,
+	snap snapshot.Snapshot,
 	project string,
 ) (
 	found tree.Tree,
 ) {
-	for _, candidate := range snapshot.Trees {
+	for _, candidate := range snap.Trees {
 		if candidate.ProjectID == project {
 			return candidate
 		}

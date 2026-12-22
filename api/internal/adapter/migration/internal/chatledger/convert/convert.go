@@ -160,7 +160,7 @@ func (c *conversion) ordered() (
 
 func AtRest(
 	st ledger.State,
-	adopted map[string]bool,
+	adopted map[string]struct{},
 ) error {
 	if t, ok := st.RunningTurn(); ok {
 		return fmt.Errorf("%w: turn %s runs", ErrNotAtRest, t.ID)
@@ -171,7 +171,7 @@ func AtRest(
 	if a := st.Subagents(); len(a) > 0 {
 		return fmt.Errorf("%w: subagent %s is live", ErrNotAtRest, a[0].Scope)
 	}
-	if r, ok := st.LiveRunner(); ok && !adopted[r.RunnerID] {
+	if r, ok := st.LiveRunner(); ok && !held(adopted, r.RunnerID) {
 		return fmt.Errorf("%w: runner %s is live", ErrNotAtRest, r.RunnerID)
 	}
 	return nil
@@ -185,3 +185,13 @@ func TurnID(
 }
 
 func Micros(t time.Time) time.Time { return time.UnixMicro(t.UnixMicro()).UTC() }
+
+func held(
+	set map[string]struct{},
+	id string,
+) (
+	found bool,
+) {
+	_, found = set[id]
+	return found
+}

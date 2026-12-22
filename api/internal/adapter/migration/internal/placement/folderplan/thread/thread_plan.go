@@ -23,7 +23,7 @@ type threadPlan struct {
 	kept    map[string]string
 }
 
-func Threads(
+func Items(
 	h home.Home,
 	snap snapshot.Snapshot,
 	chats []legacy.ChatRecord,

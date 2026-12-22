@@ -42,7 +42,7 @@ func (s folderStep) apply(
 	if err != nil || !present {
 		return nil, err
 	}
-	snapshot, err := s.source.Snapshot(ctx, env.Home)
+	snap, err := s.source.Snapshot(ctx, env.Home)
 	if err != nil {
 		return nil, fmt.Errorf("migration: folders: read legacy store: %w", err)
 	}
@@ -50,7 +50,7 @@ func (s folderStep) apply(
 	if err != nil {
 		return nil, fmt.Errorf("migration: folders: read legacy chats: %w", err)
 	}
-	items, err := folderplan.Folders(env.Home, snapshot, chats)
+	items, err := folderplan.Folders(env.Home, snap, chats)
 	if err != nil {
 		return nil, err
 	}

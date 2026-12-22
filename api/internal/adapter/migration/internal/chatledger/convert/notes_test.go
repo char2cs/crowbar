@@ -91,7 +91,7 @@ func TestConvertChat_ALegacyLiveRunnerIsAdopted(t *testing.T) {
 	last := res.Rows[len(res.Rows)-1]
 	assert.Equal(t, ledgerrunner.Started{RunnerID: "run-b", Provider: "codex"}, fixture.Body[ledgerrunner.Started](t, last))
 	st := fold(res)
-	require.NoError(t, convert.AtRest(st, map[string]bool{"run-b": true}))
+	require.NoError(t, convert.AtRest(st, map[string]struct{}{"run-b": {}}))
 	require.ErrorIs(t, convert.AtRest(st, nil), convert.ErrNotAtRest)
 	assert.True(t, st.HasOpenWork())
 }

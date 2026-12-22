@@ -27,14 +27,14 @@ type Folders struct {
 }
 
 func FolderItems(
-	snapshot snapshot.Snapshot,
+	snap snapshot.Snapshot,
 	outside map[string]legacy.Repository,
 	spaces []string,
 ) (
 	items []Item,
 	err error,
 ) {
-	plan, err := UserFolders(snapshot, outside, spaces)
+	plan, err := UserFolders(snap, outside, spaces)
 	if err != nil {
 		return nil, err
 	}
@@ -42,7 +42,7 @@ func FolderItems(
 }
 
 func UserFolders(
-	snapshot snapshot.Snapshot,
+	snap snapshot.Snapshot,
 	outside map[string]legacy.Repository,
 	spaces []string,
 ) (
@@ -50,7 +50,7 @@ func UserFolders(
 	err error,
 ) {
 	sf := Folders{Nodes: map[string]tree.Node{}, Folders: map[string]tree.Folder{}, Outside: outside}
-	for _, t := range snapshot.Trees {
+	for _, t := range snap.Trees {
 		for id, n := range t.Nodes {
 			sf.Nodes[id] = n
 		}
@@ -58,14 +58,14 @@ func UserFolders(
 			sf.Folders[id] = f
 		}
 	}
-	rows := sf.Selected(snapshot.Rows)
+	rows := sf.Selected(snap.Rows)
 	owner := map[string]string{}
 	for _, row := range rows {
 		if s := sf.SpaceOf(row.ID, row.ProjectID); slices.Contains(spaces, s) {
 			owner[row.ID] = s
 		}
 	}
-	parents := parent.NewSpace(snapshot.Home, sf.Nodes, outside, owner)
+	parents := parent.NewSpace(snap.Home, sf.Nodes, outside, owner)
 	var built []Folder
 	for _, row := range rows {
 		s, placed := owner[row.ID]

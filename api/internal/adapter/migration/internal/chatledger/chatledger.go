@@ -41,7 +41,7 @@ func openSource(
 }
 
 func adopted(
-	chat chat.Chat,
-) map[string]bool {
-	return read.Adopted(chat)
+	legacyChat chat.Chat,
+) map[string]struct{} {
+	return read.Adopted(legacyChat)
 }

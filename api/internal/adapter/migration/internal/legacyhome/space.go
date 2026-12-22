@@ -9,7 +9,7 @@ import (
 
 	gormdb "gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placementlog"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome/placementlog"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
@@ -121,26 +121,26 @@ func readHome(
 		Folders(ctx context.Context) ([]tree.Folder, error)
 	},
 ) (
-	home snapshot.Home,
+	legacyFacts snapshot.Home,
 	err error,
 ) {
-	if home.Projects, err = records.Projects(ctx); err != nil {
+	if legacyFacts.Projects, err = records.Projects(ctx); err != nil {
 		return snapshot.Home{}, fmt.Errorf("migration: legacy projects: %w", err)
 	}
-	if home.Workspaces, err = records.Workspaces(ctx); err != nil {
+	if legacyFacts.Workspaces, err = records.Workspaces(ctx); err != nil {
 		return snapshot.Home{}, fmt.Errorf("migration: legacy workspaces: %w", err)
 	}
-	if home.Repos, err = records.Repos(ctx); err != nil {
+	if legacyFacts.Repos, err = records.Repos(ctx); err != nil {
 		return snapshot.Home{}, fmt.Errorf("migration: legacy repos: %w", err)
 	}
-	if home.Chats, home.UnreadChats, err = events.Chats(ctx); err != nil {
+	if legacyFacts.Chats, legacyFacts.UnreadChats, err = events.Chats(ctx); err != nil {
 		return snapshot.Home{}, fmt.Errorf("migration: legacy chats: %w", err)
 	}
-	if home.Nodes, err = events.Nodes(ctx); err != nil {
+	if legacyFacts.Nodes, err = events.Nodes(ctx); err != nil {
 		return snapshot.Home{}, fmt.Errorf("migration: legacy nodes: %w", err)
 	}
-	if home.Folders, err = events.Folders(ctx); err != nil {
+	if legacyFacts.Folders, err = events.Folders(ctx); err != nil {
 		return snapshot.Home{}, fmt.Errorf("migration: legacy folders: %w", err)
 	}
-	return home, nil
+	return legacyFacts, nil
 }

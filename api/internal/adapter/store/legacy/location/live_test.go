@@ -3,6 +3,8 @@ package location
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/core/home"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -21,9 +23,7 @@ func TestLive(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			h := testutil.FixtureHome(t)
-			if tt.rel != "" {
-				testutil.WriteFile(t, h, tt.rel, "rows")
-			}
+			writeRows(t, h, tt.rel)
 
 			got, err := Live(h)
 
@@ -35,18 +35,16 @@ func TestLive(t *testing.T) {
 
 func TestPresent(t *testing.T) {
 	tests := map[string]struct {
-		write bool
-		want  bool
+		rel  string
+		want bool
 	}{
-		"absent":  {write: false, want: false},
-		"present": {write: true, want: true},
+		"absent":  {rel: "", want: false},
+		"present": {rel: "state/" + ViewFile, want: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			h := testutil.FixtureHome(t)
-			if tt.write {
-				testutil.WriteFile(t, h, "state/"+ViewFile, "rows")
-			}
+			writeRows(t, h, tt.rel)
 
 			got, err := Present(h)
 
@@ -54,4 +52,16 @@ func TestPresent(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func writeRows(
+	t *testing.T,
+	h home.Home,
+	rel string,
+) {
+	t.Helper()
+	if rel == "" {
+		return
+	}
+	testutil.WriteFile(t, h, rel, "rows")
 }

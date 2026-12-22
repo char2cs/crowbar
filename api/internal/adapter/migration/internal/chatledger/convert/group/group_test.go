@@ -15,14 +15,21 @@ import (
 
 func reply(
 	status string,
-	ended bool,
-) turn.Turn {
-	t := turn.Turn{Status: status, Effort: "high", Diff: "d"}
-	if ended {
-		now := time.Now()
-		t.EndedAt = &now
-	}
-	return t
+) (
+	running turn.Turn,
+) {
+	return turn.Turn{Status: status, Effort: "high", Diff: "d"}
+}
+
+func ended(
+	status string,
+) (
+	done turn.Turn,
+) {
+	done = reply(status)
+	now := time.Now()
+	done.EndedAt = &now
+	return done
 }
 
 func TestGroup_NeedsEnd(t *testing.T) {
@@ -33,9 +40,9 @@ func TestGroup_NeedsEnd(t *testing.T) {
 	}{
 		"nil":                 {nilGroup, false},
 		"no replies":          {&group.Group{}, true},
-		"open reply":          {&group.Group{Replies: []turn.Turn{reply("running", false)}}, true},
-		"ended reply":         {&group.Group{Replies: []turn.Turn{reply("done", true)}}, false},
-		"failed status":       {&group.Group{Replies: []turn.Turn{reply(group.StatusFailed, false)}}, false},
+		"open reply":          {&group.Group{Replies: []turn.Turn{reply("running")}}, true},
+		"ended reply":         {&group.Group{Replies: []turn.Turn{ended("done")}}, false},
+		"failed status":       {&group.Group{Replies: []turn.Turn{reply(group.StatusFailed)}}, false},
 		"notice":              {&group.Group{Notice: &turn.Turn{}}, false},
 		"inferred interrupts": {&group.Group{Inferred: &turn.Interruption{}}, false},
 	}
@@ -63,22 +70,22 @@ func TestGroup_Ending(t *testing.T) {
 			ledgerturn.Ended{Status: string(ledgerturn.StatusInterrupted), Reason: group.KindInferred, RunnerID: "r"},
 		},
 		"daemon restart": {
-			&group.Group{RunnerID: "r", Replies: []turn.Turn{reply("running", false)}},
+			&group.Group{RunnerID: "r", Replies: []turn.Turn{reply("running")}},
 			ledgerrow.KindTurnEnded,
 			ledgerturn.Ended{Status: string(ledgerturn.StatusInterrupted), Reason: ledgerprompt.ReasonDaemonRestart, RunnerID: "r"},
 		},
 		"failed": {
-			&group.Group{Replies: []turn.Turn{reply(group.StatusFailed, false)}},
+			&group.Group{Replies: []turn.Turn{reply(group.StatusFailed)}},
 			ledgerrow.KindTurnFailed,
 			ledgerturn.Failed{Reason: group.StatusFailed},
 		},
 		"abandoned": {
-			&group.Group{RunnerID: "r", Replies: []turn.Turn{reply(group.StatusAbandoned, false)}},
+			&group.Group{RunnerID: "r", Replies: []turn.Turn{reply(group.StatusAbandoned)}},
 			ledgerrow.KindTurnEnded,
 			ledgerturn.Ended{Status: string(ledgerturn.StatusInterrupted), Reason: group.StatusAbandoned, RunnerID: "r"},
 		},
 		"done": {
-			&group.Group{RunnerID: "r", Replies: []turn.Turn{reply("done", true)}},
+			&group.Group{RunnerID: "r", Replies: []turn.Turn{ended("done")}},
 			ledgerrow.KindTurnEnded,
 			ledgerturn.Ended{Status: string(ledgerturn.StatusDone), RunnerID: "r", Effort: "high", Diff: "d"},
 		},

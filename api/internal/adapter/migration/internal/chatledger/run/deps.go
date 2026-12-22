@@ -12,6 +12,6 @@ import (
 type Deps struct {
 	OpenSource func(ctx context.Context, h home.Home) (Source, error)
 	Chat       func(chat chat.Chat, owner chatimport.Owner) (chatimport.Result, error)
-	AtRest     func(st ledger.State, adopted map[string]bool) error
-	Adopted    func(chat chat.Chat) map[string]bool
+	AtRest     func(st ledger.State, adopted map[string]struct{}) error
+	Adopted    func(chat chat.Chat) map[string]struct{}
 }

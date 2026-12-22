@@ -46,7 +46,7 @@ func (s pendingStep) apply(
 	if err != nil || !present {
 		return nil, err
 	}
-	snapshot, err := s.source.Snapshot(ctx, env.Home)
+	snap, err := s.source.Snapshot(ctx, env.Home)
 	if err != nil {
 		return nil, fmt.Errorf("migration: pending: read legacy store: %w", err)
 	}
@@ -54,7 +54,7 @@ func (s pendingStep) apply(
 	if err != nil {
 		return nil, fmt.Errorf("migration: pending: read legacy chats: %w", err)
 	}
-	items, err := pendingplan.Pending(env.Home, snapshot, chats, s.clock.Now())
+	items, err := pendingplan.Pending(env.Home, snap, chats, s.clock.Now())
 	if err != nil {
 		return nil, err
 	}

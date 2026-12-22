@@ -21,6 +21,6 @@ type conversion struct {
 	byID    map[string]*group.Group
 	bySeq   []group.SeqGroup
 	agents  map[string]*group.Group
-	adopted map[string]bool
+	adopted map[string]struct{}
 	latest  time.Time
 }

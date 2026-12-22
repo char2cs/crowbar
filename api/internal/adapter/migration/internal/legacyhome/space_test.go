@@ -7,17 +7,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
-	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
-	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot/classifier"
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/core/home"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot/classifier"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -27,11 +26,11 @@ func classified(
 	snapshot.Snapshot,
 	error,
 ) {
-	home, err := readHome(context.Background(), source, source)
+	legacyFacts, err := readHome(context.Background(), source, source)
 	if err != nil {
 		return snapshot.Snapshot{}, err
 	}
-	return classifier.Classify(home), nil
+	return classifier.Classify(legacyFacts), nil
 }
 
 func classOf(
@@ -80,10 +79,10 @@ const projectsDDL = "CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT, path
 func TestLegacySpaceSource_AHomeWithoutALegacyStoreHoldsNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 
-	snapshot, err := NewSpace().Snapshot(t.Context(), h)
+	snap, err := NewSpace().Snapshot(t.Context(), h)
 
 	require.NoError(t, err)
-	assert.Empty(t, snapshot.Home.Projects)
+	assert.Empty(t, snap.Home.Projects)
 	assert.NoFileExists(t, location.ViewPath(h))
 }
 
@@ -91,10 +90,10 @@ func TestLegacySpaceSource_ReadsTheProjectsOfTheLegacyStore(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	execViewDB(t, h, projectsDDL)
 
-	snapshot, err := NewSpace().Snapshot(t.Context(), h)
+	snap, err := NewSpace().Snapshot(t.Context(), h)
 
 	require.NoError(t, err)
-	assert.Equal(t, []legacy.Project{{ID: "p1", Name: "One", Path: "/one"}}, snapshot.Home.Projects)
+	assert.Equal(t, []legacy.Project{{ID: "p1", Name: "One", Path: "/one"}}, snap.Home.Projects)
 }
 
 func TestLegacySpaceSource_KeepsWhatItReadAfterTheStoreIsGone(t *testing.T) {

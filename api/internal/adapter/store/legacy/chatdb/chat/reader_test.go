@@ -61,9 +61,9 @@ func TestReader_ConversationKeepsRowAndNotesBadTimes(t *testing.T) {
 
 			require.NoError(t, r.Conversation(firstRow(t, 5, "c1", "claude", "s1", tc.first, nil)))
 
-			chat := r.Chats["c1"]
-			require.Len(t, chat.Conversations, 1)
-			assert.Len(t, chat.Partial, tc.wantPartial)
+			legacyChat := r.Chats["c1"]
+			require.Len(t, legacyChat.Conversations, 1)
+			assert.Len(t, legacyChat.Partial, tc.wantPartial)
 		})
 	}
 }
@@ -107,12 +107,12 @@ func TestReader_JournalReadsPromptsInOrderAndFlagsBadOnes(t *testing.T) {
 
 	require.NoError(t, r.Journal(chats, "c1"))
 
-	chat := r.Chats["c1"]
-	require.Len(t, chat.Prompts, 2)
-	assert.Equal(t, "a", chat.Prompts[0].RequestID)
-	assert.Equal(t, "b", chat.Prompts[1].RequestID)
-	require.Len(t, chat.Unreadable, 1)
-	assert.Contains(t, chat.Unreadable[0], "bad.json")
+	legacyChat := r.Chats["c1"]
+	require.Len(t, legacyChat.Prompts, 2)
+	assert.Equal(t, "a", legacyChat.Prompts[0].RequestID)
+	assert.Equal(t, "b", legacyChat.Prompts[1].RequestID)
+	require.Len(t, legacyChat.Unreadable, 1)
+	assert.Contains(t, legacyChat.Unreadable[0], "bad.json")
 }
 
 func TestReader_JournalWithoutDirectoryIsEmpty(t *testing.T) {

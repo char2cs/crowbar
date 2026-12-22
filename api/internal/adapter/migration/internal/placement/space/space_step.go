@@ -41,11 +41,11 @@ func (s spaceStep) apply(
 	if err != nil || !present {
 		return nil, err
 	}
-	snapshot, err := s.source.Snapshot(ctx, env.Home)
+	snap, err := s.source.Snapshot(ctx, env.Home)
 	if err != nil {
 		return nil, fmt.Errorf("migration: spaces: read legacy store: %w", err)
 	}
-	items, err := planSpaces(snapshot)
+	items, err := planSpaces(snap)
 	if err != nil {
 		return nil, err
 	}
@@ -101,26 +101,26 @@ func putSpaceItem(
 }
 
 func planSpaces(
-	snapshot snapshot.Snapshot,
+	snap snapshot.Snapshot,
 ) (
 	items []placement.Item,
 	err error,
 ) {
-	repos := placement.OutsideRepos(snapshot)
+	repos := placement.OutsideRepos(snap)
 	outside := map[string]legacy.Repository{}
 	spaces := []string{}
-	for _, p := range snapshot.Home.Projects {
+	for _, p := range snap.Home.Projects {
 		spaces = append(spaces, p.ID)
 	}
 	for _, r := range repos {
 		outside[r.ID] = r
 		spaces = append(spaces, r.ID)
 	}
-	folders, err := placement.FolderItems(snapshot, outside, spaces)
+	folders, err := placement.FolderItems(snap, outside, spaces)
 	if err != nil {
 		return nil, err
 	}
-	return append(placement.Items(snapshot, repos), folders...), nil
+	return append(placement.Items(snap, repos), folders...), nil
 }
 
 func closeSpaceSession(

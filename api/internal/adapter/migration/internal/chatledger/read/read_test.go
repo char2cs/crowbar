@@ -248,29 +248,29 @@ func damageColumn(
 		damaged := table + "." + column + " = " + v
 		chats, err := readLegacy(t.Context(), h)
 		require.NoError(t, err, damaged)
-		for _, chat := range chats {
-			checkDamagedChat(t, chat, cleanB, damaged)
+		for _, legacyChat := range chats {
+			checkDamagedChat(t, legacyChat, cleanB, damaged)
 		}
 	}
 }
 
 func checkDamagedChat(
 	t *testing.T,
-	chat chat.Chat,
+	legacyChat chat.Chat,
 	cleanB []row.Row,
 	damaged string,
 ) {
 	t.Helper()
-	res, err := convertNoPanic(t, chat, damaged)
-	if chat.ChatID == "chat-a" {
+	res, err := convertNoPanic(t, legacyChat, damaged)
+	if legacyChat.ChatID == "chat-a" {
 		require.NoError(t, err, "%s: no single cell skips the chat", damaged)
 		shown := slices.ContainsFunc(res.Rows, func(r row.Row) bool { return isUnreadableMarker(t, r) })
-		require.True(t, shown || len(chat.Unreadable) == 0, "%s: what was left out is shown", damaged)
-		require.GreaterOrEqual(t, res.LeftOut, len(chat.Unreadable), damaged)
+		require.True(t, shown || len(legacyChat.Unreadable) == 0, "%s: what was left out is shown", damaged)
+		require.GreaterOrEqual(t, res.LeftOut, len(legacyChat.Unreadable), damaged)
 		require.Equal(t, res.LeftOut > 0, shown, "%s: the marker counts every record left out", damaged)
 		require.Len(t, res.Skipped, res.LeftOut, "%s: every record named as left out is counted", damaged)
 	}
-	if chat.ChatID == "chat-b" {
+	if legacyChat.ChatID == "chat-b" {
 		require.NoError(t, err, damaged)
 		require.Equal(t, cleanB, res.Rows, damaged)
 	}
@@ -321,7 +321,7 @@ func damage(
 
 func convertNoPanic(
 	t *testing.T,
-	chat chat.Chat,
+	legacyChat chat.Chat,
 	damaged string,
 ) (
 	chatimport.Result,
@@ -330,10 +330,10 @@ func convertNoPanic(
 	t.Helper()
 	defer func() {
 		if p := recover(); p != nil {
-			t.Fatalf("%s: chat %s: the conversion panicked: %v", damaged, chat.ChatID, p)
+			t.Fatalf("%s: chat %s: the conversion panicked: %v", damaged, legacyChat.ChatID, p)
 		}
 	}()
-	return convert.Chat(chat, fixture.Nobody)
+	return convert.Chat(legacyChat, fixture.Nobody)
 }
 
 func readLegacy(
@@ -354,11 +354,11 @@ func readLegacy(
 	}
 	slices.Sort(ids)
 	for _, id := range ids {
-		chat, err := src.Load(ctx, id)
+		legacyChat, err := src.Load(ctx, id)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, chat)
+		out = append(out, legacyChat)
 	}
 	return out, nil
 }

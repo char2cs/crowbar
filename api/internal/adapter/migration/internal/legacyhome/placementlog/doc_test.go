@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/placementsfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placementlog"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome/placementlog"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 )
 

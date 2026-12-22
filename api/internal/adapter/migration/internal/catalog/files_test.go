@@ -18,11 +18,11 @@ func TestSteps_BackUpTheFilesTheyRewrite(t *testing.T) {
 	fixture.ExecViewDB(t, h, "CREATE TABLE t (id TEXT)")
 	cases := map[string]struct {
 		contains string
-		absent   bool
+		expect   assert.ComparisonAssertionFunc
 	}{
-		"spaces":      {"shell/settings.json", false},
-		"thread-data": {"chats/*/relay", false},
-		"folders":     {"shell/settings.json", true},
+		"spaces":      {"shell/settings.json", assert.Contains},
+		"thread-data": {"chats/*/relay", assert.Contains},
+		"folders":     {"shell/settings.json", assert.NotContains},
 	}
 	byName := map[string]migratestep.Step{}
 	for _, s := range catalog.Steps(nil, nil, nil, nil) {
@@ -32,11 +32,7 @@ func TestSteps_BackUpTheFilesTheyRewrite(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			plan, err := byName[name].Plan(t.Context(), migratestep.Env{Home: h})
 			require.NoError(t, err)
-			if tc.absent {
-				assert.NotContains(t, plan.BacksUp, tc.contains)
-				return
-			}
-			assert.Contains(t, plan.BacksUp, tc.contains)
+			tc.expect(t, plan.BacksUp, tc.contains)
 		})
 	}
 }

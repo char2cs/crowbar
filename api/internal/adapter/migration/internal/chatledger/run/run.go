@@ -99,22 +99,22 @@ func importChat(
 	deps Deps,
 	log *slog.Logger,
 	store ledgerwrite.Store,
-	chat chat.Chat,
+	legacyChat chat.Chat,
 ) (
 	chatimport.Result,
 	error,
 ) {
-	res, err := convertOver(ctx, deps, log, store, chat)
+	res, err := convertOver(ctx, deps, log, store, legacyChat)
 	if err != nil {
 		return chatimport.Result{}, err
 	}
 	if len(res.Skipped) > 0 {
-		log.WarnContext(ctx, "chatledger: skipped records", "chat_id", chat.ChatID, "skipped", chatimport.Clip(strings.Join(res.Skipped, "; "), chatimport.NoteBytes))
+		log.WarnContext(ctx, "chatledger: skipped records", "chat_id", legacyChat.ChatID, "skipped", chatimport.Clip(strings.Join(res.Skipped, "; "), chatimport.NoteBytes))
 	}
-	if err := unlessCommittedBefore(ctx, store, chat.ChatID, res.Rows, importSafely(ctx, log, store, chat.ChatID, res.Rows)); err != nil {
+	if err := unlessCommittedBefore(ctx, store, legacyChat.ChatID, res.Rows, importSafely(ctx, log, store, legacyChat.ChatID, res.Rows)); err != nil {
 		return res, err
 	}
-	return res, LandedAsWritten(ctx, deps, store, chat, int64(len(res.Rows)))
+	return res, LandedAsWritten(ctx, deps, store, legacyChat, int64(len(res.Rows)))
 }
 
 func convertOver(
@@ -122,13 +122,13 @@ func convertOver(
 	deps Deps,
 	log *slog.Logger,
 	store ledgerwrite.Store,
-	chat chat.Chat,
+	legacyChat chat.Chat,
 ) (
 	chatimport.Result,
 	error,
 ) {
 	var ownerErr error
-	res, err := convertSafely(ctx, deps, log, chat, func(
+	res, err := convertSafely(ctx, deps, log, legacyChat, func(
 		provider string,
 		sessionID string,
 	) (
@@ -140,7 +140,7 @@ func convertOver(
 		return chatID, ok
 	})
 	if ownerErr != nil {
-		return chatimport.Result{}, fmt.Errorf("%w: chat %s: %w", errSessionIndex, chat.ChatID, ownerErr)
+		return chatimport.Result{}, fmt.Errorf("%w: chat %s: %w", errSessionIndex, legacyChat.ChatID, ownerErr)
 	}
 	if err != nil {
 		return chatimport.Result{}, fmt.Errorf("%w: %w", ErrUnconvertible, err)
@@ -172,19 +172,19 @@ func LandedAsWritten(
 	ctx context.Context,
 	deps Deps,
 	store ledgerwrite.Store,
-	chat chat.Chat,
+	legacyChat chat.Chat,
 	rows int64,
 ) error {
-	held, err := store.Read(ctx, chat.ChatID, 0, 0)
+	held, err := store.Read(ctx, legacyChat.ChatID, 0, 0)
 	if err != nil {
-		return fmt.Errorf("chatledger: chat %s: %w", chat.ChatID, err)
+		return fmt.Errorf("chatledger: chat %s: %w", legacyChat.ChatID, err)
 	}
-	st := ledger.Fold(chat.ChatID, held)
+	st := ledger.Fold(legacyChat.ChatID, held)
 	if st.Head() != rows {
-		return fmt.Errorf("%w: chat %s: it holds %d rows, the import wrote %d", ErrNotAsConverted, chat.ChatID, st.Head(), rows)
+		return fmt.Errorf("%w: chat %s: it holds %d rows, the import wrote %d", ErrNotAsConverted, legacyChat.ChatID, st.Head(), rows)
 	}
-	if err := deps.AtRest(st, deps.Adopted(chat)); err != nil {
-		return fmt.Errorf("%w: chat %s: %w", ErrNotAsConverted, chat.ChatID, err)
+	if err := deps.AtRest(st, deps.Adopted(legacyChat)); err != nil {
+		return fmt.Errorf("%w: chat %s: %w", ErrNotAsConverted, legacyChat.ChatID, err)
 	}
 	return nil
 }
@@ -209,7 +209,7 @@ func convertSafely(
 	ctx context.Context,
 	deps Deps,
 	log *slog.Logger,
-	chat chat.Chat,
+	legacyChat chat.Chat,
 	owner chatimport.Owner,
 ) (
 	res chatimport.Result,
@@ -217,11 +217,11 @@ func convertSafely(
 ) {
 	defer func() {
 		if p := recover(); p != nil {
-			log.ErrorContext(ctx, "chatledger: the conversion of a chat panicked", "chat_id", chat.ChatID, "panic", p, "stack", string(debug.Stack()))
-			res, err = chatimport.Result{}, fmt.Errorf("chatledger: convert %s: panic: %v", chat.ChatID, p)
+			log.ErrorContext(ctx, "chatledger: the conversion of a chat panicked", "chat_id", legacyChat.ChatID, "panic", p, "stack", string(debug.Stack()))
+			res, err = chatimport.Result{}, fmt.Errorf("chatledger: convert %s: panic: %v", legacyChat.ChatID, p)
 		}
 	}()
-	return deps.Chat(chat, owner)
+	return deps.Chat(legacyChat, owner)
 }
 
 func WithStore(

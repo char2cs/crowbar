@@ -27,19 +27,19 @@ type pendingPlan struct {
 
 func Pending(
 	h home.Home,
-	snapshot snapshot.Snapshot,
+	snap snapshot.Snapshot,
 	chats []legacy.ChatRecord,
 	now time.Time,
 ) (
 	items []Item,
 	err error,
 ) {
-	folders, err := folderplan.New(h, snapshot, chats)
+	folders, err := folderplan.New(h, snap, chats)
 	if err != nil {
 		return nil, err
 	}
 	plan := pendingPlan{folders: folders, projects: map[string]legacy.Project{}, now: now}
-	for _, p := range snapshot.Home.Projects {
+	for _, p := range snap.Home.Projects {
 		plan.projects[p.ID] = p
 	}
 	return plan.items()

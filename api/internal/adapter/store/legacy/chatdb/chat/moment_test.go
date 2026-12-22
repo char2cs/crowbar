@@ -11,10 +11,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb/chat/turn"
 )
 
-var (
-	early = time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
-	late  = time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC)
-)
+func early() time.Time {
+	return time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+}
+
+func late() time.Time {
+	return time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC)
+}
 
 func TestEarliest(t *testing.T) {
 	cases := map[string]struct {
@@ -22,7 +25,7 @@ func TestEarliest(t *testing.T) {
 		want time.Time
 	}{
 		"none":              {nil, time.Time{}},
-		"skips zero values": {[]time.Time{{}, late, early}, early},
+		"skips zero values": {[]time.Time{{}, late(), early()}, early()},
 		"only zero":         {[]time.Time{{}}, time.Time{}},
 	}
 	for name, tc := range cases {
@@ -38,7 +41,7 @@ func TestLatest(t *testing.T) {
 		want time.Time
 	}{
 		"none":     {nil, time.Time{}},
-		"the last": {[]time.Time{early, late, {}}, late},
+		"the last": {[]time.Time{early(), late(), {}}, late()},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -53,8 +56,8 @@ func TestUndatedConversation(t *testing.T) {
 		want bool
 	}{
 		"no dates":    {dialogue.Conversation{}, true},
-		"first seen":  {dialogue.Conversation{FirstSeenAt: early}, false},
-		"last active": {dialogue.Conversation{LastActiveAt: late}, false},
+		"first seen":  {dialogue.Conversation{FirstSeenAt: early()}, false},
+		"last active": {dialogue.Conversation{LastActiveAt: late()}, false},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -70,10 +73,10 @@ func TestOldest(t *testing.T) {
 	}{
 		"empty": {chat.Chat{}, time.Time{}},
 		"across kinds": {chat.Chat{
-			Conversations: []dialogue.Conversation{{FirstSeenAt: late}},
-			Turns:         []turn.Turn{{StartedAt: early.Add(time.Hour)}},
-			Prompts:       []dialogue.Prompt{{CreatedAt: early}},
-		}, early},
+			Conversations: []dialogue.Conversation{{FirstSeenAt: late()}},
+			Turns:         []turn.Turn{{StartedAt: early().Add(time.Hour)}},
+			Prompts:       []dialogue.Prompt{{CreatedAt: early()}},
+		}, early()},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

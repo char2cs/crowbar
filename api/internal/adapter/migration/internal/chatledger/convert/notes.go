@@ -181,7 +181,7 @@ func (c *conversion) prompts(prompts []dialogue.Prompt) {
 }
 
 func (c *conversion) runners(runners []dialogue.Runner) {
-	c.adopted = map[string]bool{}
+	c.adopted = map[string]struct{}{}
 	last := c.latest
 	for _, r := range runners {
 		at := chat.Latest(last, r.StartedAt)
@@ -190,6 +190,6 @@ func (c *conversion) runners(runners []dialogue.Runner) {
 		}
 		c.emit(ruleRunner, at, 0, ledgerrow.KindRunnerStarted, "", "",
 			runner.Started{RunnerID: r.ID, Provider: r.ProviderID})
-		c.adopted[r.ID] = true
+		c.adopted[r.ID] = struct{}{}
 	}
 }

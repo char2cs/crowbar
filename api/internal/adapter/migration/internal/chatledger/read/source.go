@@ -93,26 +93,26 @@ func (s *source) addTable(
 func prefixKeyed(
 	ctx context.Context,
 	db *sql.DB,
-	table string,
+	tableName string,
 ) (
 	bool,
 	error,
 ) {
 	var hasKey int
 	if err := db.QueryRowContext(ctx,
-		"SELECT count(*) FROM pragma_table_info(?) WHERE name = 'key'", table).Scan(&hasKey); err != nil {
-		return false, fmt.Errorf("chatledger: %s: %w", table, err)
+		"SELECT count(*) FROM pragma_table_info(?) WHERE name = 'key'", tableName).Scan(&hasKey); err != nil {
+		return false, fmt.Errorf("chatledger: %s: %w", tableName, err)
 	}
 	if hasKey == 0 {
 		return false, nil
 	}
 	var stray int
-	err := db.QueryRowContext(ctx, `SELECT count(*) FROM `+table+` WHERE COALESCE(chat_id, '') != ''
+	err := db.QueryRowContext(ctx, `SELECT count(*) FROM `+tableName+` WHERE COALESCE(chat_id, '') != ''
 		AND NOT (key IS NOT NULL
 			AND substr(CAST(key AS BLOB), 1, length(CAST(chat_id AS BLOB))) = CAST(chat_id AS BLOB)
 			AND substr(CAST(key AS BLOB), length(CAST(chat_id AS BLOB)) + 1, 1) = x'00')`).Scan(&stray)
 	if err != nil {
-		return false, fmt.Errorf("chatledger: %s: %w", table, err)
+		return false, fmt.Errorf("chatledger: %s: %w", tableName, err)
 	}
 	return stray == 0, nil
 }

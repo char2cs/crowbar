@@ -40,13 +40,13 @@ type Plan struct {
 
 func Folders(
 	h home.Home,
-	snapshot snapshot.Snapshot,
+	snap snapshot.Snapshot,
 	chats []legacy.ChatRecord,
 ) (
 	items []Item,
 	err error,
 ) {
-	plan, err := New(h, snapshot, chats)
+	plan, err := New(h, snap, chats)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +55,7 @@ func Folders(
 
 func New(
 	h home.Home,
-	snapshot snapshot.Snapshot,
+	snap snapshot.Snapshot,
 	chats []legacy.ChatRecord,
 ) (
 	plan Plan,
@@ -67,7 +67,7 @@ func New(
 	}
 	plan = Plan{
 		home:      h,
-		Snapshot:  snapshot,
+		Snapshot:  snap,
 		Owner:     folder.ExtensionOwner(extension),
 		Repos:     map[string]legacy.Repository{},
 		Works:     map[string]legacy.Workspace{},
@@ -112,14 +112,14 @@ func (p *Plan) assign() {
 }
 
 func treeIndex(
-	snapshot snapshot.Snapshot,
+	snap snapshot.Snapshot,
 ) (
 	nodes map[string]tree.Node,
 	folders map[string]tree.Folder,
 ) {
 	nodes = map[string]tree.Node{}
 	folders = map[string]tree.Folder{}
-	for _, t := range snapshot.Trees {
+	for _, t := range snap.Trees {
 		for id, n := range t.Nodes {
 			nodes[id] = n
 		}
@@ -303,7 +303,7 @@ func (p Plan) placement(
 	row snapshot.Row,
 	space string,
 ) (
-	parent string,
+	above string,
 	order int,
 ) {
 	if row.Class == snapshot.ClassWorkspaceUnderChat {

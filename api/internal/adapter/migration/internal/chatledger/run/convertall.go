@@ -43,14 +43,14 @@ func ConvertAll(
 		if !convert {
 			continue
 		}
-		chat, err := legacy.Load(ctx, chatID)
+		legacyChat, err := legacy.Load(ctx, chatID)
 		if err != nil {
 			return nonZero(unmarked), err
 		}
-		landed, err := attempt(ctx, deps, log, store, cp, chat, n)
+		landed, err := attempt(ctx, deps, log, store, cp, legacyChat, n)
 		switch {
 		case defers(ctx, err):
-			failed = append(failed, failedImport{chatID: chat.ChatID, n: n, err: err})
+			failed = append(failed, failedImport{chatID: legacyChat.ChatID, n: n, err: err})
 		case err != nil:
 			return nonZero(unmarked), err
 		case landed:
@@ -75,22 +75,22 @@ func attempt(
 	log *slog.Logger,
 	store ledgerwrite.Store,
 	cp ledgerwrite.Checkpoints,
-	chat chat.Chat,
+	legacyChat chat.Chat,
 	n int64,
 ) (
 	bool,
 	error,
 ) {
-	res, err := importChat(ctx, deps, log, store, chat)
+	res, err := importChat(ctx, deps, log, store, legacyChat)
 	if err != nil && stopsOrRetries(ctx, err) {
 		return false, err
 	}
 	if err != nil {
-		return false, giveUp(ctx, log, store, cp, chat.ChatID, n, err)
+		return false, giveUp(ctx, log, store, cp, legacyChat.ChatID, n, err)
 	}
 	counts := migratetally.Counts{"rows": int64(len(res.Rows)), "skipped_rows": int64(len(res.Skipped)), chatimport.LegacyRecords: n}
-	if err := cp.Mark(chat.ChatID, counts); err != nil {
-		return false, fmt.Errorf("chatledger: chat %s: %w", chat.ChatID, err)
+	if err := cp.Mark(legacyChat.ChatID, counts); err != nil {
+		return false, fmt.Errorf("chatledger: chat %s: %w", legacyChat.ChatID, err)
 	}
 	return true, nil
 }

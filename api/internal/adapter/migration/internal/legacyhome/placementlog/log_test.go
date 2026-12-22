@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placementlog"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome/placementlog"
 )
 
 func TestLegacyLog_AMissingLogReadsAsEmpty(t *testing.T) {

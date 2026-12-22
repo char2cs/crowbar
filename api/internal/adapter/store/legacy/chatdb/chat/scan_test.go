@@ -11,22 +11,36 @@ import (
 
 func TestScanCells_Width(t *testing.T) {
 	cases := map[string]struct {
-		width   int
-		wantErr bool
+		width int
+		check func(*testing.T, *chat.Row, error)
 	}{
-		"matching":   {4, false},
-		"too narrow": {2, true},
+		"matching":   {4, requireRow},
+		"too narrow": {2, requireRefused},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			c, err := chat.ScanCells(rowOf(t, "a", "b", "c", "d"), tc.width, keep)
-			if tc.wantErr {
-				require.Error(t, err)
-				assert.Nil(t, c)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, "a", c.Str())
+			tc.check(t, c, err)
 		})
 	}
+}
+
+func requireRow(
+	t *testing.T,
+	c *chat.Row,
+	err error,
+) {
+	t.Helper()
+	require.NoError(t, err)
+	assert.Equal(t, "a", c.Str())
+}
+
+func requireRefused(
+	t *testing.T,
+	c *chat.Row,
+	err error,
+) {
+	t.Helper()
+	require.Error(t, err)
+	assert.Nil(t, c)
 }
