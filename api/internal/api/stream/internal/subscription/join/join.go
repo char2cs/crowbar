@@ -17,6 +17,7 @@ type Join struct {
 	cursor topic.Cursor
 	open   bool
 	failed bool
+	gone   bool
 }
 
 func NewJoin(
@@ -33,6 +34,9 @@ func (j *Join) Offer(
 ) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
+	if j.gone {
+		return true
+	}
 	if j.failed {
 		return false
 	}
@@ -54,6 +58,9 @@ func (j *Join) Complete(
 ) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
+	if j.gone {
+		return true
+	}
 	if j.failed {
 		return false
 	}
@@ -71,6 +78,13 @@ func (j *Join) Complete(
 	}
 	j.held = nil
 	return true
+}
+
+func (j *Join) Discard() {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.gone = true
+	j.held = nil
 }
 
 func (j *Join) send(

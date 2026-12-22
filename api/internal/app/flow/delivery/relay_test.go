@@ -11,12 +11,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/bus"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	enginebus "github.com/char2cs/crowbar/api/internal/engine/bus"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -45,106 +43,11 @@ func (emptyRoster) Subscribes(
 }
 
 func TestNewRelay(t *testing.T) {
-	bus := &fakeBus{}
+	followed := &fakeBus{}
 
-	require.NoError(t, delivery.NewRelay(bus, emptyRoster{}, nil, nil, nil).Start(t.Context()))
+	require.NoError(t, delivery.NewRelay(followed, emptyRoster{}, nil, nil, nil).Start(t.Context()))
 
-	assert.NotNil(t, bus.handler)
-}
-
-type idleLog struct{}
-
-func (idleLog) Append(
-	context.Context,
-	journal.LogFact,
-) error {
-	return nil
-}
-
-func (idleLog) ReadFrom(
-	context.Context,
-	string,
-	int64,
-	int,
-) (
-	[]journal.LogFact,
-	error,
-) {
-	return nil, nil
-}
-
-func (idleLog) Advance(
-	context.Context,
-	string,
-	string,
-	int64,
-) error {
-	return nil
-}
-
-func (idleLog) Cursor(
-	context.Context,
-	string,
-	string,
-) (
-	int64,
-	error,
-) {
-	return 0, nil
-}
-
-func (idleLog) Retain(
-	context.Context,
-	time.Time,
-) error {
-	return nil
-}
-
-func (idleLog) Put(
-	context.Context,
-	event.Letter,
-) error {
-	return nil
-}
-
-func (idleLog) List(
-	context.Context,
-	string,
-) (
-	[]event.Letter,
-	error,
-) {
-	return nil, nil
-}
-
-func (idleLog) Delete(
-	context.Context,
-	string,
-	string,
-	int64,
-) error {
-	return nil
-}
-
-func (idleLog) Open(
-	context.Context,
-) (
-	[]string,
-	error,
-) {
-	return nil, nil
-}
-
-type idleClock struct{}
-
-func (idleClock) After(
-	time.Duration,
-) <-chan time.Time {
-	return nil
-}
-
-func (idleClock) Now() time.Time {
-	return time.Unix(0, 0)
+	assert.NotNil(t, followed.handler)
 }
 
 type watchingRoster struct{}
@@ -273,7 +176,7 @@ func nextCall(
 }
 
 func changed(
-	b interface{ Signal(sig event.Signal) },
+	b *enginebus.Bus,
 	folderID string,
 	revision uint64,
 ) {
@@ -281,15 +184,7 @@ func changed(
 }
 
 func TestRelayAsksAStuckExtensionToLookAgainOnce(t *testing.T) {
-	live := bus.New(
-		idleLog{},
-		idleLog{},
-		idleLog{},
-		map[string]port.Source{},
-		func(context.Context, any, []byte) error { return nil },
-		idleClock{},
-	)
-	t.Cleanup(func() { require.NoError(t, live.Close()) })
+	live := openBus(t)
 	ext := stuckExtension{calls: make(chan lookAgain, burstChanges+1), release: make(chan struct{})}
 	relayed := delivery.NewRelay(live, watchingRoster{}, ext, oneSpace{}, anyFolder{})
 	require.NoError(t, relayed.Start(t.Context()))

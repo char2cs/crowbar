@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -124,10 +125,31 @@ func joining(
 	ctx context.Context,
 	member *presence.Member,
 	key string,
-) <-chan error {
-	result := make(chan error, 1)
+) (
+	result chan error,
+) {
+	result = make(chan error, 1)
 	go func() { result <- member.Join(ctx, filesScope(key)) }()
 	return result
+}
+
+type departure func(
+	ctx context.Context,
+	member *presence.Member,
+)
+
+func leaveFiles(
+	ctx context.Context,
+	member *presence.Member,
+) {
+	member.Leave(ctx, filesScope("t1"))
+}
+
+func closeMember(
+	ctx context.Context,
+	member *presence.Member,
+) {
+	member.Close(ctx)
 }
 
 func TestPresenceMember_ASlowJoinDoesNotHoldUpAnotherScope(t *testing.T) {
@@ -145,17 +167,17 @@ func TestPresenceMember_ASlowJoinDoesNotHoldUpAnotherScope(t *testing.T) {
 func TestPresenceMember_AJoinThatWasLeftDuringItsStartHoldsNothing(t *testing.T) {
 	tests := []struct {
 		name  string
-		leave func(ctx context.Context, member *presence.Member)
+		leave departure
 		want  error
 	}{
 		{
 			name:  "left",
-			leave: func(ctx context.Context, member *presence.Member) { member.Leave(ctx, filesScope("t1")) },
+			leave: leaveFiles,
 			want:  context.Canceled,
 		},
 		{
 			name:  "closed",
-			leave: func(ctx context.Context, member *presence.Member) { member.Close(ctx) },
+			leave: closeMember,
 			want:  presence.ErrMemberClosed,
 		},
 	}
@@ -195,15 +217,19 @@ func TestPresenceMember_AJoinAfterALeaveIsItsOwnWhileTheOldOneStillStarts(t *tes
 }
 
 func TestPresenceMember_ASecondJoinOfAJoiningScopeGetsItsOwnAnswer(t *testing.T) {
-	member, watch := slowMember()
-	watch.err = errors.New("refused")
-	first := joining(t.Context(), member, "t1")
-	<-watch.entered
-	second := joining(t.Context(), member, "t1")
+	synctest.Test(t, func(t *testing.T) {
+		member, watch := slowMember()
+		watch.err = errors.New("refused")
+		first := joining(t.Context(), member, "t1")
+		<-watch.entered
+		second := joining(t.Context(), member, "t1")
+		synctest.Wait()
+		require.Empty(t, second)
 
-	close(watch.gates["t1"])
+		close(watch.gates["t1"])
 
-	require.ErrorIs(t, <-first, watch.err)
-	require.ErrorIs(t, <-second, watch.err)
-	require.Empty(t, watch.stopped)
+		require.ErrorIs(t, <-first, watch.err)
+		require.ErrorIs(t, <-second, watch.err)
+		require.Empty(t, watch.stopped)
+	})
 }

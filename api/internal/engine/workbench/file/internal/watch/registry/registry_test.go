@@ -402,10 +402,26 @@ func TestRegistry_ParentContextCancelStopsEverything(t *testing.T) {
 func watching(
 	r *registry.Registry,
 	patterns []string,
-) <-chan error {
-	result := make(chan error, 1)
+) (
+	result chan error,
+) {
+	result = make(chan error, 1)
 	go func() { result <- r.Watch("/p", "k", nil, patterns) }()
 	return result
+}
+
+func requireOutcome(
+	t *testing.T,
+	got error,
+	want error,
+	code problem.Code,
+) {
+	t.Helper()
+	require.ErrorIs(t, got, want)
+	if want == nil {
+		return
+	}
+	require.Equal(t, code, problem.CodeOf(got))
 }
 
 func TestRegistry_WatchReportsTheOutcomeOfTheStart(t *testing.T) {
@@ -431,13 +447,8 @@ func TestRegistry_WatchReportsTheOutcomeOfTheStart(t *testing.T) {
 
 			close(rig.gates["k"])
 
-			for _, result := range []<-chan error{first, second} {
-				err := <-result
-				require.ErrorIs(t, err, tt.start)
-				if tt.start != nil {
-					require.Equal(t, tt.code, problem.CodeOf(err))
-				}
-			}
+			requireOutcome(t, <-first, tt.start, tt.code)
+			requireOutcome(t, <-second, tt.start, tt.code)
 		})
 	}
 }

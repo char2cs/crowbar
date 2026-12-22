@@ -241,6 +241,9 @@ func (s *hubSession) drop(
 		cancel()
 	}
 	delete(s.follows, name)
+	if joined := s.joins[name]; joined != nil {
+		joined.Discard()
+	}
 	delete(s.joins, name)
 	s.filter.Release(name)
 	s.conn.EndSnapshot(name)
@@ -267,7 +270,7 @@ func (s *hubSession) runStart(
 		s.refuseStart(ctx, at.String(), err)
 		return
 	}
-	joined := join.NewJoin(at, newScopedPusher(ctx, &s.mu, s.conn))
+	joined := join.NewJoin(at, s.conn)
 	if !s.enlist(ctx, at.String(), joined) {
 		return
 	}

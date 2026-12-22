@@ -325,8 +325,10 @@ type slowFiles struct {
 
 func newSlowFiles(
 	gated ...string,
-) *slowFiles {
-	f := &slowFiles{
+) (
+	f *slowFiles,
+) {
+	f = &slowFiles{
 		entered: make(chan string, 16),
 		gates:   map[string]chan struct{}{},
 		stopped: make(chan string, 16),

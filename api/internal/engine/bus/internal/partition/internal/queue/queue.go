@@ -16,11 +16,6 @@ type Queue[K comparable, E any] struct {
 	ready  chan struct{}
 }
 
-type entry[E any] struct {
-	event       E
-	replaceable bool
-}
-
 func New[K comparable, E any](
 	gauge *signal.Gauge,
 ) *Queue[K, E] {
