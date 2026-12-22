@@ -244,7 +244,7 @@ func (e *engine) Crash(
 	if !errors.Is(err, fault.ErrFailed) {
 		return err
 	}
-	e.Restart(id)
+	e.restart(context.WithoutCancel(ctx), id)
 	return nil
 }
 

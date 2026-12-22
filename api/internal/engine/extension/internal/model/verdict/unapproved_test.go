@@ -1,7 +1,6 @@
 package verdict_test
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -17,7 +16,7 @@ func TestUnapprovedIsAFailureOfItsOwnType(t *testing.T) {
 	var failed fault.Failed
 
 	require.ErrorIs(t, err, fault.ErrFailed)
-	require.True(t, errors.As(err, &unapproved))
-	require.True(t, errors.As(err, &failed))
+	require.ErrorAs(t, err, &unapproved)
+	require.ErrorAs(t, err, &failed)
 	require.EqualError(t, err, "failed: needs approval: fs:read")
 }

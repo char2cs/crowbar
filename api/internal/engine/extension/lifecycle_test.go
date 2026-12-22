@@ -511,6 +511,7 @@ func (r *rig) keepMarkers(
 	t *testing.T,
 	seen *[]inflight.Marker,
 ) func(context.Context) {
+	t.Helper()
 	return func(context.Context) {
 		marker, err := inflight.ReadMarker(r.state)
 		require.NoError(t, err)

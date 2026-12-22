@@ -92,12 +92,18 @@ func (e *engine) teardown(
 func (e *engine) Restart(
 	id domainextension.ID,
 ) {
+	e.restart(context.Background(), id)
+}
+
+func (e *engine) restart(
+	ctx context.Context,
+	id domainextension.ID,
+) {
 	crashed := e.containment.Status.Status(id).State == crash.StateCrashed
 	e.containment.Runner.Restart(id)
 	if !crashed || !e.enabled(id) {
 		return
 	}
-	ctx := context.Background()
 	if err := e.register(id); err != nil {
 		e.logger.WarnContext(ctx, activateWarning, "extension", id, "error", err)
 	}
