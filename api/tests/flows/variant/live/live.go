@@ -196,8 +196,9 @@ func (l Live) connect(
 	if drop != nil {
 		drop.streams = link
 	}
-	restart := &channel.ReopenAfter{Fault: crash.NewRestart(host), Streams: link}
-	corrupt := &channel.ReopenAfter{Fault: crash.NewCorruptLedger(host, home.Crowbar), Streams: link}
+	kill9 := engineFault(job, crash.NewKill9(host, watch, domainboot.KillGroup, kill9Wait))
+	restart := engineFault(job, &channel.ReopenAfter{Fault: crash.NewRestart(host), Streams: link})
+	corrupt := engineFault(job, &channel.ReopenAfter{Fault: crash.NewCorruptLedger(host, home.Crowbar), Streams: link})
 	control := refuse.ExtensionControl{
 		Resolver: l.config.Resolver,
 		Link:     link,
@@ -217,7 +218,7 @@ func (l Live) connect(
 		Device:     device,
 		Streams:    link,
 		Commands:   cli,
-		Faults:     fault.NewInjector(crash.NewKill9(host, watch, domainboot.KillGroup, kill9Wait), restart, dropHandler(drop), corrupt, arm.NewEngineError(locateEngine(host))),
+		Faults:     fault.NewInjector(kill9, restart, dropHandler(drop), corrupt, arm.NewEngineError(locateEngine(host))),
 		Engine:     arm.NewEngineClock(locateEngine(host)),
 		Health:     boot.HostHealth{Host: host},
 		Extensions: operator.Extensions{Toggler: control, Crasher: control, Reinstaller: control, Approver: control},
@@ -337,6 +338,16 @@ func appOwnsEngine(
 	job verdict.Job,
 ) bool {
 	return drivesApp(job) && arrange.AppOwnsEngine(job.Scenario.Given)
+}
+
+func engineFault(
+	job verdict.Job,
+	handler fault.Handler,
+) fault.Handler {
+	if appOwnsEngine(job) {
+		return fault.NewRefusal(fault.ErrAppOwnedEngine)
+	}
+	return handler
 }
 
 func (l Live) keeper(

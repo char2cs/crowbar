@@ -19,6 +19,7 @@ import (
 	domainprovider "github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/fake"
+	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
@@ -341,6 +342,26 @@ func TestLiveLeavesTheEngineToTheAppThatOwnsIt(t *testing.T) {
 	require.NoError(t, session.Health.WaitHealthy(ctx))
 	require.NoError(t, session.Close(ctx))
 	require.Equal(t, 1, app.stops)
+}
+
+func TestLiveRefusesEngineFaultsOnAnAppOwnedEngine(t *testing.T) {
+	tests := []condition.Fault{
+		{Kind: condition.FaultKill9},
+		{Kind: condition.FaultRestart},
+		{Kind: condition.FaultCorruptLedger, On: "chat"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.Kind, func(t *testing.T) {
+			ctx := context.Background()
+			_, cfg, app := appRig(t)
+			session, err := live.NewLive(cfg).Open(ctx, appOwnedJob(kind.SurfaceShell))
+			require.NoError(t, err)
+			require.ErrorIs(t, session.Faults.Inject(ctx, tc), fault.ErrAppOwnedEngine)
+			require.Equal(t, 1, app.starts)
+			require.Zero(t, app.stops)
+			require.NoError(t, session.Close(ctx))
+		})
+	}
 }
 
 func TestLiveStartsItsOwnEngineOutsideTheShell(t *testing.T) {
