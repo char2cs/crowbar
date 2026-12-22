@@ -6,6 +6,7 @@ import (
 	"errors"
 	"math"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"time"
 
@@ -89,7 +90,10 @@ func commandOf(
 	cmd Command,
 ) *exec.Cmd {
 	proc := exec.CommandContext(ctx, "git")
-	proc.Path, proc.Err = exec.LookPath(cmd.Template)
+	proc.Path, proc.Err = cmd.Template, nil
+	if filepath.Base(cmd.Template) == cmd.Template {
+		proc.Path, proc.Err = exec.LookPath(cmd.Template)
+	}
 	proc.Args = append([]string{cmd.Template}, cmd.Args...)
 	return proc
 }
