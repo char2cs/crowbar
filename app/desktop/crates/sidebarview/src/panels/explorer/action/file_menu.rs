@@ -1,6 +1,7 @@
 use gpui::{ClipboardItem, SharedString};
 use sidebar::{
-    ClipMode, Command, CopyNote, FileAction, FileKind, Intent, MenuScope, NewEntry, PathText,
+    ClipMode, Command, CopyNote, FileAction, FileKind, FolderWrites, Intent, MenuScope, NewEntry,
+    PathText,
 };
 use ui::{MenuAction, MenuItem};
 
@@ -19,11 +20,13 @@ fn directory_items(
     (entry, scope): (&FileTreeEntry, &MenuScope),
 ) {
     let path = || entry.path.clone();
-    let create = |entry| Intent::StartFileCreate { dir: path(), entry };
-    lines.run("New File", create(NewEntry::File));
-    lines.run("New Folder", create(NewEntry::Folder));
-    let upload = Command::UploadFile { path: path() };
-    lines.send("Upload File", upload);
+    if scope.writes == FolderWrites::Allowed {
+        let create = |entry| Intent::StartFileCreate { dir: path(), entry };
+        lines.run("New File", create(NewEntry::File));
+        lines.run("New Folder", create(NewEntry::Folder));
+        let upload = Command::UploadFile { path: path() };
+        lines.send("Upload File", upload);
+    }
     let refresh = Command::RefreshDirectory { path: path() };
     lines.send("Refresh", refresh);
     let open_all = Command::OpenAllFiles { path: path() };
@@ -66,13 +69,14 @@ fn env_template(
 
 fn leaf_items(
     lines: &mut MenuLines,
-    entry: &FileTreeEntry,
+    (entry, scope): (&FileTreeEntry, &MenuScope),
 ) {
     let path = || entry.path.clone();
     lines.send("Open", Command::OpenFile(path()));
     let content = Command::CopyFileContent { path: path() };
     lines.send("Copy Content", content);
-    if is_env_file(PathText::new(&entry.path).base()) {
+    let is_env = is_env_file(PathText::new(&entry.path).base());
+    if is_env && scope.writes == FolderWrites::Allowed {
         env_templates(lines, &entry.path);
     }
     lines.run("Properties", Intent::ShowProperties(path()));
@@ -112,7 +116,9 @@ fn staging_items(
         mode,
     };
     lines.run("Copy", stage(ClipMode::Copy));
-    lines.run("Cut", stage(ClipMode::Cut));
+    if scope.writes == FolderWrites::Allowed {
+        lines.run("Cut", stage(ClipMode::Cut));
+    }
     let remove = Command::RemoveFolderFromWorkspace {
         path: entry.path.clone(),
     };
@@ -146,10 +152,11 @@ pub(crate) fn file_items(
     let mut lines = MenuLines::default();
     match entry.kind {
         FileKind::Directory(_) => directory_items(&mut lines, (entry, scope)),
-        FileKind::File => leaf_items(&mut lines, entry),
+        FileKind::File => leaf_items(&mut lines, (entry, scope)),
     }
     shared_items(&mut lines, (entry, scope));
-    if !entry.path.is_empty() {
+    let writable_entry = !entry.path.is_empty() && scope.writes == FolderWrites::Allowed;
+    if writable_entry {
         management_items(&mut lines, entry);
     }
     lines.retain_served(&scope.answers);
@@ -210,6 +217,7 @@ mod tests {
             root: Some("/work".into()),
             chat: None,
             local: true,
+            writes: FolderWrites::Allowed,
             can_generate_image: false,
             answers: ShellAnswers::default(),
         }
@@ -275,6 +283,46 @@ mod tests {
                 "Delete",
             ]
         );
+    }
+
+    #[test]
+    fn a_locked_folder_offers_nothing_that_writes_in_it() {
+        let cases: [(FileTreeEntry, &[&str]); 2] = [
+            (
+                directory("src"),
+                &[
+                    "Refresh",
+                    "Open All Files",
+                    "Collapse All",
+                    "Open in Terminal",
+                    "-",
+                    "Copy Path",
+                    "Copy Relative Path",
+                    "Reveal in Finder",
+                    "Copy",
+                ],
+            ),
+            (
+                entry(FileKind::File, "app/.env"),
+                &[
+                    "Open",
+                    "Copy Content",
+                    "Properties",
+                    "-",
+                    "Copy Path",
+                    "Copy Relative Path",
+                    "Reveal in Finder",
+                    "Copy",
+                ],
+            ),
+        ];
+        let locked = MenuScope {
+            writes: FolderWrites::Locked,
+            ..scope()
+        };
+        for (entry, wanted) in cases {
+            assert_eq!(labels(&entry, &locked), wanted, "{}", entry.path);
+        }
     }
 
     #[test]
