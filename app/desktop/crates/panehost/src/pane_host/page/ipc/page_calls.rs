@@ -1,7 +1,7 @@
 use layout::{Layout, PaneInstance};
 use protocol::{
-    DisplayText, ErrorCode, ExtensionId, PaneFrame, PaneId, PanelContext, Params, RequestId,
-    RpcError, RpcOutcome, RpcResponse, ShellFrame,
+    DisplayText, ErrorCode, ExtensionId, MethodName, PaneFrame, PaneId, PanelContext, Params,
+    RequestId, RpcError, RpcOutcome, RpcResponse, ShellFrame,
 };
 use serde_json::Value;
 
@@ -31,6 +31,23 @@ fn panel_context(params: Option<&Params>) -> Result<PanelContext> {
         thread_id: held(THREAD_ID)?,
         folder_id,
     })
+}
+
+fn requested(
+    (pane, extension): (&PaneId, ExtensionId),
+    request: (RequestId, MethodName, Value),
+    context: PanelContext,
+) -> HostEvent {
+    let (id, method, params) = request;
+    HostEvent::PageRequested {
+        pane: pane.clone(),
+        id,
+        extension,
+        method,
+        params,
+        thread: context.thread_id.map(|id| id.to_string()),
+        folder: context.folder_id.map(|id| id.to_string()),
+    }
 }
 
 pub(crate) fn context_change(
@@ -86,15 +103,8 @@ impl PaneHost {
             },
             PaneFrame::Request { id, method, params } => {
                 let context = self.context_in(pane, layout)?;
-                Ok(vec![HostEvent::PageRequested {
-                    pane: pane.clone(),
-                    id,
-                    extension,
-                    method,
-                    params,
-                    thread: context.thread_id.map(|id| id.to_string()),
-                    folder: context.folder_id.map(|id| id.to_string()),
-                }])
+                let request = (id, method, params);
+                Ok(vec![requested((pane, extension), request, context)])
             },
             PaneFrame::PanelContext => {
                 let context = self.context_in(pane, layout)?;
@@ -195,7 +205,7 @@ impl PaneHost {
 
 #[cfg(test)]
 mod tests {
-    use protocol::{EventName, MethodName, encode};
+    use protocol::{EventName, encode};
     use serde_json::json;
 
     use super::*;
