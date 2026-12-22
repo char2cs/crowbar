@@ -115,3 +115,23 @@ func mustOrigin(
 	require.NoError(t, err)
 	return source
 }
+
+func TestOptional(t *testing.T) {
+	present := "folder-1"
+	tests := []struct {
+		name  string
+		value string
+		want  *string
+	}{
+		{name: "empty is absent", value: "", want: nil},
+		{name: "text is present", value: present, want: &present},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := scope.Optional(tt.value)
+
+			require.Equal(t, tt.want, got)
+			require.Equal(t, tt.value, scope.Text(got))
+		})
+	}
+}

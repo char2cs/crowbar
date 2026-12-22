@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -103,7 +104,7 @@ func (h *operationHandle) finish(
 		return h.ports.Finisher.Fail(ctx, h.id, failure.Value)
 	}
 	succeeded, _ := outcome.(witoperations.OutcomeSucceeded)
-	return h.ports.Finisher.Succeed(ctx, h.id, text(succeeded.Value))
+	return h.ports.Finisher.Succeed(ctx, h.id, scope.Text(succeeded.Value))
 }
 
 func (h *operationHandle) Drop(

@@ -1,6 +1,7 @@
 package threadwire
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -13,13 +14,13 @@ func Thread(
 	return wittypes.ThreadInfo{
 		Id:          info.ID.String(),
 		SpaceId:     info.SpaceID,
-		FolderId:    optional(info.FolderID),
+		FolderId:    scope.Optional(info.FolderID),
 		Title:       info.Title,
 		Provider:    info.Provider,
 		State:       wireThreadState(info.State),
 		LastTurn:    wireTurn(info.LastTurn),
-		PendingMove: optional(info.PendingMove),
-		MoveFailed:  optional(info.MoveFailed),
+		PendingMove: scope.Optional(info.PendingMove),
+		MoveFailed:  scope.Optional(info.MoveFailed),
 	}
 }
 
@@ -61,7 +62,7 @@ func wireTurn(
 	if turn == nil {
 		return nil
 	}
-	return &wittypes.TurnInfo{Id: turn.ID, Status: wireTurnStatus(turn.Status), Text: optional(turn.Text)}
+	return &wittypes.TurnInfo{Id: turn.ID, Status: wireTurnStatus(turn.Status), Text: scope.Optional(turn.Text)}
 }
 
 func wireTurnStatus(
@@ -80,16 +81,4 @@ func wireTurnStatus(
 		return wittypes.TurnStatusCancelled
 	}
 	return wittypes.TurnStatusRunning
-}
-
-func optional[T ~string](
-	value T,
-) (
-	present *string,
-) {
-	if value == "" {
-		return nil
-	}
-	text := string(value)
-	return &text
 }

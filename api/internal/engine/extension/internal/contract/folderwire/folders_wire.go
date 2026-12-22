@@ -3,6 +3,7 @@ package folderwire
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -25,11 +26,11 @@ func ModelSpec(
 	return model.FolderSpec{
 		SpaceID:   wired.SpaceId,
 		Key:       model.FolderKey(wired.Key),
-		Parent:    model.FolderKey(text(wired.Parent)),
-		Path:      text(wired.Path),
+		Parent:    model.FolderKey(scope.Text(wired.Parent)),
+		Path:      scope.Text(wired.Path),
 		Style:     style,
 		State:     state,
-		ForThread: thread.ID(text(wired.ForThread)),
+		ForThread: thread.ID(scope.Text(wired.ForThread)),
 	}, nil
 }
 
@@ -43,26 +44,14 @@ func Folder(
 		Spec: wittypes.FolderSpec{
 			SpaceId:   stored.Space,
 			Key:       stored.OwnerKey,
-			Parent:    optional(keys[stored.Parent]),
-			Path:      optional(stored.Path),
+			Parent:    scope.Optional(keys[stored.Parent]),
+			Path:      scope.Optional(stored.Path),
 			Style:     wireStyle(stored.Style),
 			State:     wireState(stored.State),
-			ForThread: optional(stored.ForThread()),
+			ForThread: scope.Optional(stored.ForThread()),
 		},
 		Id:       stored.ID,
 		Rev:      stored.Rev,
 		Detached: stored.Detached,
 	}
-}
-
-func optional[T ~string](
-	value T,
-) (
-	present *string,
-) {
-	if value == "" {
-		return nil
-	}
-	text := string(value)
-	return &text
 }

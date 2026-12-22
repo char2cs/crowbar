@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -26,7 +27,7 @@ func (t *threads) Move(
 	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	moved := t.move(ctx, thread.ID(id), model.FolderKey(folder), text(prepare), text(prepareValues))
+	moved := t.move(ctx, thread.ID(id), model.FolderKey(folder), scope.Text(prepare), scope.Text(prepareValues))
 	return witresult.ImportResult(witabi.Unit{}, moved), nil
 }
 
@@ -93,15 +94,4 @@ func rawJSON(
 		return nil
 	}
 	return json.RawMessage(value)
-}
-
-func text(
-	present *string,
-) (
-	value string,
-) {
-	if present == nil {
-		return ""
-	}
-	return *present
 }

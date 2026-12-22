@@ -27,25 +27,25 @@ func WireContext(
 		HostId:          built.HostID,
 		SpaceId:         built.SpaceID,
 		SpaceRoot:       built.SpaceRoot,
-		FolderId:        optional(built.FolderID),
-		FolderKey:       optional(built.FolderKey),
-		ThreadId:        optional(built.ThreadID),
+		FolderId:        Optional(built.FolderID),
+		FolderKey:       Optional(built.FolderKey),
+		ThreadId:        Optional(built.ThreadID),
 		Origin:          source,
-		Caller:          optional(built.Caller),
+		Caller:          Optional(built.Caller),
 		DeadlineMs:      uint64(built.Deadline.UnixMilli()),
 		TraceId:         built.TraceID.String(),
-		IdempotencyKey:  optional(built.IdempotencyKey),
+		IdempotencyKey:  Optional(built.IdempotencyKey),
 		Params:          wireParams(built.Params),
-		PendingThreadId: optional(built.PendingThreadID),
-		RetryState:      optional(string(built.RetryState)),
+		PendingThreadId: Optional(built.PendingThreadID),
+		RetryState:      Optional(string(built.RetryState)),
 		Consent:         wireConsent(built.Consent),
-		OwnedFolder:     optional(built.OwnedFolder),
-		Cwd:             optional(built.Cwd),
-		RetryOf:         optional(built.RetryOf),
+		OwnedFolder:     Optional(built.OwnedFolder),
+		Cwd:             Optional(built.Cwd),
+		RetryOf:         Optional(built.RetryOf),
 	}, nil
 }
 
-func optional[T ~string](
+func Optional[T ~string](
 	value T,
 ) (
 	present *string,
@@ -55,6 +55,17 @@ func optional[T ~string](
 	}
 	text := string(value)
 	return &text
+}
+
+func Text(
+	present *string,
+) (
+	value string,
+) {
+	if present == nil {
+		return ""
+	}
+	return *present
 }
 
 func wireOrigin(

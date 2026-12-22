@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -49,8 +50,8 @@ func (o *operations) Start(
 	started, err := o.start(ctx, operationsStart{
 		Kind:   operation.Kind(kind),
 		Label:  label,
-		Folder: model.FolderKey(text(folder)),
-		Thread: thread.ID(text(threadRef)),
+		Folder: model.FolderKey(scope.Text(folder)),
+		Thread: thread.ID(scope.Text(threadRef)),
 	})
 	return witresult.ImportResult(started, err), nil
 }
@@ -87,15 +88,4 @@ func (o *operations) start(
 	}
 	o.ports.Call.RecordOperation(ctx, string(id))
 	return &operationHandle{id: string(id), ports: o.ports}, nil
-}
-
-func text(
-	present *string,
-) (
-	value string,
-) {
-	if present == nil {
-		return ""
-	}
-	return *present
 }

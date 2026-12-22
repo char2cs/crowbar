@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -35,8 +36,8 @@ func modelStyle(
 		TitleFrom: titleFrom,
 		Font:      font,
 		Label:     wired.Label,
-		Subtext:   text(wired.Subtext),
-		View:      text(wired.View),
+		Subtext:   scope.Text(wired.Subtext),
+		View:      scope.Text(wired.View),
 	}
 	return appearance, checkStyleSize(appearance)
 }
@@ -92,9 +93,9 @@ func wireStyle(
 		Icon:      appearance.Icon,
 		Font:      wireFont(appearance.Font),
 		Label:     appearance.Label,
-		Subtext:   optional(appearance.Subtext),
+		Subtext:   scope.Optional(appearance.Subtext),
 		TitleFrom: wireTitleFrom(appearance.TitleFrom),
-		View:      optional(appearance.View),
+		View:      scope.Optional(appearance.View),
 	}
 }
 
@@ -121,15 +122,4 @@ func wireTitleFrom(
 		return wittypes.TitleFromLabel
 	}
 	return wittypes.TitleFromThread
-}
-
-func text(
-	present *string,
-) (
-	value string,
-) {
-	if present == nil {
-		return ""
-	}
-	return *present
 }
