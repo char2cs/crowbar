@@ -26,12 +26,9 @@ import (
 	folderroute "github.com/char2cs/crowbar/api/internal/api/route/resource/folder"
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/transport"
-	"github.com/char2cs/crowbar/api/internal/app/model"
 	folderusecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
-	"github.com/char2cs/crowbar/api/internal/domain/lsp"
-	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
@@ -150,46 +147,6 @@ func (s *wireSocket) CloseWith(
 ) error {
 	close(s.closed)
 	return nil
-}
-
-type wireDiagnostics struct{ released recordingViewer }
-
-func (d *wireDiagnostics) Release(
-	_ context.Context,
-	cwd string,
-) {
-	d.released.record("release " + cwd)
-}
-
-func (d *wireDiagnostics) DiagnosticsSnapshot(
-	cwd string,
-) []lsp.Diagnostic {
-	if cwd != "/w" {
-		return nil
-	}
-	return []lsp.Diagnostic{{
-		FilePath: "/w/a.go",
-		Range:    span.Range{Start: span.Position{Line: 1, Character: 2}, End: span.Position{Line: 1, Character: 5}},
-		Severity: "error",
-		Message:  "undefined: x",
-		Source:   "compiler",
-		Code:     "UndeclaredName",
-	}}
-}
-
-type wireDecorations struct{}
-
-func (wireDecorations) Snapshot(
-	_ context.Context,
-	spaceID string,
-) (
-	view model.DecorationSnapshotView,
-	err error,
-) {
-	return model.DecorationSnapshotView{Revision: 4, Entries: []model.DecorationEntryView{{
-		Owner: "git", Space: spaceID, TargetKind: "thread", TargetID: "t-ready", Surface: "row.badges",
-		Items: []byte(`[{"kind":"badge","data":{"text":"M"}}]`),
-	}}}, nil
 }
 
 const wireDecorationChange = `{"revision":4,
