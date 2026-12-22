@@ -191,7 +191,7 @@ mod tests {
         opened.window.update(|window, cx| {
             crate::shell::shell_view::drive::events::notice::toasts::notices::show_alert(
                 words, window, cx,
-            )
+            );
         });
         let request = ui::AlertRequest {
             title: Some("Move Failed".into()),

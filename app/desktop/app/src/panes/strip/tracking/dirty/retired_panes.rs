@@ -102,7 +102,7 @@ mod tests {
             ("n1", "core.newtab", "threadId"),
             ("h1", "core.terminal", "projectId"),
             ("k1", "core.console", "unowned"),
-            ("r1", "core.review", "threadId"),
+            ("r1", "core.review", "unowned"),
         ];
         for retired in cases {
             let kept = [
