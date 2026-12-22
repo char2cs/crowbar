@@ -1,13 +1,17 @@
 package port
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
+)
 
 type ProviderScreens interface {
 	Screens(
 		ctx context.Context,
 		providerID string,
 	) (
-		TerminalScreens,
+		terminal.Screens,
 		bool,
 	)
 }

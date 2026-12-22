@@ -1,4 +1,4 @@
-import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store'
+import { freshWindowPaneStore } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
@@ -10,7 +10,7 @@ vi.mock('@/features/panes/lib/buffer/release-closed-chat', () => ({
 
 import { type WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { viewChatIds, viewHasChat, viewMembers } from '@/features/panes/lib/view/view-state'
-import { buildViewState } from '@/__tests__/__fixtures__/view-state'
+import { buildViewState } from '@/__tests__/__fixtures__/panes/view-state'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { releaseClosedChat } from '@/features/panes/lib/buffer/release-closed-chat'
 

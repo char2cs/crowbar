@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 func TestSpawnTeardownTeardown(t *testing.T) {
@@ -18,7 +18,7 @@ func TestSpawnTeardownTeardown(t *testing.T) {
 		Err  error
 	}{
 		{name: "terminates and returns the cause"},
-		{name: "terminal already gone", Err: port.ErrTerminalSessionNotFound},
+		{name: "terminal already gone", Err: terminal.ErrSessionNotFound},
 		{name: "terminate failure is only logged", Err: errors.New("x")},
 	}
 	for _, tc := range tests {

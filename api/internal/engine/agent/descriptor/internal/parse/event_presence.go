@@ -6,6 +6,10 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/api"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/event"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/payload"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/wire"
 )
 
 func eventFieldPresence(d *spec.Descriptor) (out map[string]map[string][]string) {
@@ -18,7 +22,7 @@ func eventFieldPresence(d *spec.Descriptor) (out map[string]map[string][]string)
 }
 
 func presenceOf(
-	e spec.EventSpec,
+	e event.Spec,
 	captured map[string]struct{},
 ) map[string][]string {
 	switch {
@@ -47,7 +51,7 @@ func uncapturedRefs(
 	return refs
 }
 
-func mergedChannelFields(e spec.EventSpec) (out map[string][]string) {
+func mergedChannelFields(e event.Spec) (out map[string][]string) {
 	out = map[string][]string{}
 	if e.API != nil {
 		maps.Copy(out, presence(e.API.Map))
@@ -58,7 +62,7 @@ func mergedChannelFields(e spec.EventSpec) (out map[string][]string) {
 	return out
 }
 
-func presence(fields spec.FieldMap) (out map[string][]string) {
+func presence(fields wire.FieldMap) (out map[string][]string) {
 	out = make(map[string][]string, len(fields))
 	for k, v := range fields {
 		out[k] = make([]string, len(v))
@@ -78,7 +82,7 @@ func capturedNames(d *spec.Descriptor) (out map[string]struct{}) {
 	out = map[string]struct{}{}
 	for _, remembered := range d.Runtime.API.Remember {
 		for name := range remembered.Capture {
-			out[spec.CapturedNamespace+"."+name] = struct{}{}
+			out[api.CapturedNamespace+"."+name] = struct{}{}
 		}
 	}
 	for _, e := range d.Events {
@@ -89,7 +93,7 @@ func capturedNames(d *spec.Descriptor) (out map[string]struct{}) {
 	return out
 }
 
-func stepCaptures(e spec.EventSpec) (names []string) {
+func stepCaptures(e event.Spec) (names []string) {
 	for _, step := range slices.Concat(e.Fresh, e.Resume, e.Action) {
 		for name := range step.Capture {
 			names = append(names, name)
@@ -98,7 +102,7 @@ func stepCaptures(e spec.EventSpec) (names []string) {
 	return names
 }
 
-func canonicalRefsFromSteps(stepLists ...[]spec.CallStep) (out map[string]string) {
+func canonicalRefsFromSteps(stepLists ...[]payload.CallStep) (out map[string]string) {
 	out = map[string]string{}
 	for _, steps := range stepLists {
 		for _, step := range steps {
@@ -155,6 +159,6 @@ func nextRef(text string) (
 	return strings.Cut(inside, "}")
 }
 
-func hasSteps(e spec.EventSpec) bool {
+func hasSteps(e event.Spec) bool {
 	return len(e.Fresh) > 0 || len(e.Resume) > 0 || len(e.Action) > 0
 }

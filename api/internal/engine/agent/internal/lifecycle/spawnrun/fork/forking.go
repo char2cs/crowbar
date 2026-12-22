@@ -20,11 +20,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type forking struct {
-	terminal  port.Terminal
+	terminal  terminalport.Host
 	conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	live      table.Table[runnerexit.Exit]
 	exits     runnerdep.Exits
@@ -79,8 +79,8 @@ func (f *forking) forkCLI(
 		return sessionID, nil
 	}
 	f.abandon(ctx, req.RunnerID, req.Site)
-	if errors.Is(err, port.ErrTerminalCommandNotFound) {
-		return "", fmt.Errorf("%w: %s", port.ErrTerminalCommandNotFound, req.ProviderID)
+	if errors.Is(err, terminalport.ErrCommandNotFound) {
+		return "", fmt.Errorf("%w: %s", terminalport.ErrCommandNotFound, req.ProviderID)
 	}
 	return "", fmt.Errorf("lifecycle: spawn runner: create command: %w", err)
 }

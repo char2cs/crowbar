@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mcpspec"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 const (
@@ -22,7 +22,7 @@ const (
 )
 
 type injecting struct {
-	servers      port.Servers
+	servers      env.Servers
 	mcpEnabled   func(ctx context.Context, providerID string) (bool, error)
 	listenerURL  func() (string, error)
 	relayServers func(ctx context.Context, relayID string) ([]string, error)
@@ -35,7 +35,7 @@ type injecting struct {
 }
 
 func New(
-	servers port.Servers,
+	servers env.Servers,
 	mcpEnabled func(ctx context.Context, providerID string) (bool, error),
 	listenerURL func() (string, error),
 	relayServers func(ctx context.Context, relayID string) ([]string, error),

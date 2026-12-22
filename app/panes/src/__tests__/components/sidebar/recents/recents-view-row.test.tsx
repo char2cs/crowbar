@@ -7,10 +7,10 @@ import { useSidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
-import { resetChatStore, setChatWorking, writeChat } from '@/__tests__/__fixtures__/agent-chat'
-import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetChatStore, setChatWorking, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { seedRepos, type Repo } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 vi.mock('@/features/panes/lib/buffer/release-closed-chat', () => ({
   releaseClosedChat: vi.fn(async () => {}),

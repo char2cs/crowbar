@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { useRecentsChat } from '@/components/sidebar/recents/use-recents-chat'
-import { seedChats, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { seedChats, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 describe('useRecentsChat', () => {
   it.each([

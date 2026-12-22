@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
 import { ActionChip } from '@/features/tabs/components/chip/action-chip'
-import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
+import type { SlotChip } from '@/sdk/slot/slot-chip'
 
 function chip(overrides: Partial<SlotChip>): SlotChip {
   return {

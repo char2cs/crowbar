@@ -7,19 +7,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 	modelterminal "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type answering struct {
 	waits    Waits
 	byThread func(threadID string) (runner model.Runner, ok bool)
-	terminal port.Terminal
+	terminal terminalport.Host
 }
 
 func NewAnswerer(
 	waits Waits,
 	byThread func(threadID string) (runner model.Runner, ok bool),
-	terminal port.Terminal,
+	terminal terminalport.Host,
 ) Answerer {
 	return &answering{waits: waits, byThread: byThread, terminal: terminal}
 }

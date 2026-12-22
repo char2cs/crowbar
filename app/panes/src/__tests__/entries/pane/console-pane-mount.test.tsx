@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useConsoleStore } from '@/features/console/stores/console-store'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
-import { lifecycleDriver } from '../../__fixtures__/lifecycle-client'
+import { lifecycleDriver } from '../../__fixtures__/sdk/lifecycle-client'
 
 const stream = vi.hoisted(() => ({ opened: 0, closed: 0 }))
 

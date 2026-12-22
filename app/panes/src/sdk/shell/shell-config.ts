@@ -1,4 +1,4 @@
-import { shellChannel } from './shell-channel'
+import { shellChannel } from './shell-channel.js'
 
 export interface ShellConfig {
   api: string

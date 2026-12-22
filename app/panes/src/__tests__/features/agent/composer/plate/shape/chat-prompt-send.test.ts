@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as serialization from '@/features/agent/composer/plate/shape/chat-composer-serialization'
 import { chatPromptToSend } from '@/features/agent/composer/plate/shape/chat-prompt-send'
 import { SendMemo } from '@/features/agent/composer/plate/shape/send-memo'
-import { leaf, promptCases, sameText } from '@/__tests__/__fixtures__/composer-prompts'
+import { leaf, promptCases, sameText } from '@/__tests__/__fixtures__/composer/composer-prompts'
 
 const { chatMarkdownToValue, chatValueToMarkdown } = serialization
 const p = (text: string) => ({ type: 'p', children: [{ text }] })

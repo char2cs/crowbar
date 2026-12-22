@@ -7,18 +7,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type announcing struct {
-	store  port.Ledger
-	owners port.LedgerOwners
+	store  ledgerport.Ledger
+	owners ledgerport.Owners
 	claim  Claim
 }
 
 func NewAnnounce(
-	store port.Ledger,
-	owners port.LedgerOwners,
+	store ledgerport.Ledger,
+	owners ledgerport.Owners,
 	claim Claim,
 ) Announce {
 	return &announcing{store: store, owners: owners, claim: claim}

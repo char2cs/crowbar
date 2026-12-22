@@ -15,9 +15,9 @@ import {
 import type { TerminalLinksOptions } from '@/features/terminal/lib/link/terminal-links-options'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import wrappedLinksFixture from '@/__tests__/__fixtures__/xterm-wrapped-links.json'
-import { IS_MAC } from '@/lib/bridge/platform'
-import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
+import wrappedLinksFixture from '@/__tests__/__fixtures__/terminal/xterm-wrapped-links.json'
+import { IS_MAC } from '@/lib/shell/platform'
+import { seedRepos, type Repo } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const WRAP_URL = 'https://example.com/docs/guide/getting-started?ref=crowbar'
 

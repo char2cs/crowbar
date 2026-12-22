@@ -12,15 +12,7 @@ const MAX_LINES_BASELINE = [
   'src/__tests__/features/settings/components/tabs/provider/providers-settings.test.tsx',
 ]
 
-const UNDESCRIBED_DIRECTIVE_BASELINE = []
-
-export const BASELINES = [
-  { rule: 'max-lines', files: MAX_LINES_BASELINE },
-  {
-    rule: '@eslint-community/eslint-comments/require-description',
-    files: UNDESCRIBED_DIRECTIVE_BASELINE,
-  },
-]
+export const BASELINES = [{ rule: 'max-lines', files: MAX_LINES_BASELINE }]
 
 const ENTITY = '(projects|chats|workspaces)'
 const V0_TAIL = `\\x2fv0(\\x2f(${ENTITY}\\x2f?)?)?$`

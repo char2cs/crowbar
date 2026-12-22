@@ -1,4 +1,4 @@
-import type { SlotOptionsSource } from './slot-options-source'
+import type { SlotOptionsSource } from './slot-options-source.js'
 
 export type SlotFieldKind =
   | { kind: 'text' }

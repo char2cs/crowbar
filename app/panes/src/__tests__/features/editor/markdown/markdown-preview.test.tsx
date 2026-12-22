@@ -14,7 +14,7 @@ vi.mock('@/features/editor/documents/open/open-document', async (importOriginal)
 vi.mock('@/features/file-system/controllers/platform', () => ({ exists }))
 vi.mock('@/lib/native/external-open', () => ({ openExternalUrl }))
 
-import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/editor/documents'
 import { replaceDocumentText } from '@/features/editor/documents/model/document-text'
 import { getEditorHost, loadEditorHost } from '@/features/editor/host/editor-host'
 import { MarkdownPreview } from '@/features/editor/markdown/markdown-preview'
@@ -28,7 +28,7 @@ import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
@@ -37,7 +37,7 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const MARKDOWN = Array.from({ length: 10 }, (_, i) => `# Heading ${i}\n\nBody ${i}\n`).join('\n')

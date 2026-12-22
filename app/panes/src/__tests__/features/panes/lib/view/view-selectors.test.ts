@@ -5,7 +5,7 @@ import {
   selectIsFocusedPaneEmpty,
   selectProjectViewIds,
 } from '@/features/panes/lib/view/view-selectors'
-import { buildViewState, twoViewsState } from '@/__tests__/__fixtures__/view-state'
+import { buildViewState, twoViewsState } from '@/__tests__/__fixtures__/panes/view-state'
 
 describe('chatPaneIndex', () => {
   it('maps each chat to the pane that shows it', () => {

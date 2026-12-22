@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyFeed } from '@/features/agent/stores/fold/feed-fold'
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
-import { applyRows, ledger } from '@/__tests__/__fixtures__/ledger-rows'
+import { applyRows, ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const WHY = 'Allow Git to update its read-only metadata so I can commit?'
 

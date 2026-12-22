@@ -16,7 +16,7 @@ import {
   resetEntities,
   seedHomeTree,
   seedProjects,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const chrome = vi.hoisted(() => ({
   pushed: [] as NativeFiles[],

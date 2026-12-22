@@ -12,9 +12,13 @@ import {
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
 import { useUIState } from '@/features/window/stores/ui/ui-state-store'
 import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection/connection-store'
-import { loadProjects, pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
-import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
-import { projectDTO } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  loadProjects,
+  pairRemoteHost,
+  resetHostWorld,
+} from '@/__tests__/__fixtures__/entities/remote-host'
+import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
+import { projectDTO } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { selectProjects, useSelect } from '@/core/entities/selection/select'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 

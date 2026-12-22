@@ -2,9 +2,13 @@ import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from 'vite
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import type { DocumentRef } from '@/lib/api/document/documents'
-import { MONACO_LOAD_MS, openTestDocument, WATCH_REFUSED } from '@/__tests__/__fixtures__/documents'
+import {
+  MONACO_LOAD_MS,
+  openTestDocument,
+  WATCH_REFUSED,
+} from '@/__tests__/__fixtures__/editor/documents'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 const readDiskMock = vi.fn<(wsId: string, path: string) => Promise<string | null>>()
 const readDocumentMock = vi.fn()
@@ -34,7 +38,8 @@ const { reconcileWorkspaceDocuments, syncBufferWithDisk } =
   await import('@/features/workspace/lib/external-buffer-sync')
 const { findDocumentBuffer, openDocument } =
   await import('@/features/editor/documents/open/open-document')
-const { reconnectStream, streamDaemon } = await import('@/__tests__/__fixtures__/stream-daemon')
+const { reconnectStream, streamDaemon } =
+  await import('@/__tests__/__fixtures__/daemon/stream-daemon')
 const { useFileWatcherStore } =
   await import('@/features/file-system/controllers/file-watcher-store')
 const { loadEditorHost } = await import('@/features/editor/host/editor-host')

@@ -25,7 +25,7 @@ func (m *Mover) MoveThread(
 	if _, placed := held.Tree.Placement(thread); !placed {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, problem.ErrNotFound)
 	}
-	record, err := m.threads.Get(ctx, req.ID)
+	record, err := m.records.Get(ctx, req.ID)
 	if err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}

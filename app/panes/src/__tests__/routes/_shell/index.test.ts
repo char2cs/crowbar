@@ -3,7 +3,11 @@ import { isRedirect } from '@tanstack/react-router'
 import { Route } from '@/routes/_shell/index'
 import { useProjectStore } from '@/core/entities/selection/active-project'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { projectDTO, resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  projectDTO,
+  resetEntities,
+  seedProjects,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 function runBeforeLoad(): unknown {
   try {

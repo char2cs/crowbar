@@ -9,16 +9,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/event"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	eventport "github.com/char2cs/crowbar/api/internal/engine/agent/port/event"
 )
 
 type factFinding struct {
-	emitter port.Emitter
+	emitter eventport.Emitter
 	db      *sql.DB
 }
 
 func NewFacts(
-	emitter port.Emitter,
+	emitter eventport.Emitter,
 	db *sql.DB,
 ) Facts {
 	return &factFinding{emitter: emitter, db: db}

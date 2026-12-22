@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { subscribeTo } from '@/lib/ws/channel/channel-subscriptions'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
-import { fakeChannel, fakeContext, fakePorts } from '@/__tests__/__fixtures__/ws-context'
+import { fakeChannel, fakeContext, fakePorts } from '@/__tests__/__fixtures__/daemon/ws-context'
 
 describe('subscribeTo', () => {
   it('joins an existing channel and closes its socket with the last subscriber', () => {

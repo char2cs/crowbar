@@ -16,8 +16,8 @@ import { useAgentProvidersStore } from '@/features/settings/stores/agent-provide
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { ApiError } from '@/lib/errors/problem/api-error'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
-import { reconnectStream } from '@/__tests__/__fixtures__/stream-daemon'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
+import { reconnectStream } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 
 const claude: AgentProvider = {
   id: 'claude',

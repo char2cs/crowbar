@@ -13,6 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/svgicon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/report"
 )
 
 const blockedDescriptor = "id: acme\nspawn:\n  cmd: acme\n"
@@ -26,7 +27,7 @@ type memoryCatalog struct {
 }
 
 func (c memoryCatalog) Sources() (
-	sources []conform.Source,
+	sources []report.Source,
 	err error,
 ) {
 	if c.listErr != nil {
@@ -39,7 +40,7 @@ func (c memoryCatalog) Sources() (
 	for id := range c.overrides {
 		ids[id] = struct{}{}
 	}
-	sources = make([]conform.Source, 0, len(ids))
+	sources = make([]report.Source, 0, len(ids))
 	for _, id := range slices.Sorted(maps.Keys(ids)) {
 		source, _ := c.sourceFor(id)
 		sources = append(sources, source)
@@ -50,21 +51,21 @@ func (c memoryCatalog) Sources() (
 func (c memoryCatalog) sourceFor(
 	id string,
 ) (
-	conform.Source,
+	report.Source,
 	bool,
 ) {
 	if raw, ok := c.overrides[id]; ok {
-		return conform.Source{ID: id, Path: "overrides/" + id + ".yaml", Raw: raw}, true
+		return report.Source{ID: id, Path: "overrides/" + id + ".yaml", Raw: raw}, true
 	}
 	return c.EmbeddedSource(id)
 }
 
 func (c memoryCatalog) EmbeddedSource(id string) (
-	conform.Source,
+	report.Source,
 	bool,
 ) {
 	raw, ok := c.embedded[id]
-	return conform.Source{ID: id, Raw: raw}, ok
+	return report.Source{ID: id, Raw: raw}, ok
 }
 
 func cleanDescriptor(id string) []byte {
@@ -79,13 +80,13 @@ func TestValidateAll_TheShippedDescriptorsAreCleanAndHaveNoSource(t *testing.T) 
 
 	require.NoError(t, err)
 	require.Len(t, reports, 2)
-	for _, report := range reports {
-		assert.Empty(t, report.Findings, report.ID)
-		assert.True(t, report.OK(), report.ID)
-		assert.Empty(t, report.Source)
-		encoded, marshalErr := json.Marshal(report)
+	for _, summary := range reports {
+		assert.Empty(t, summary.Findings, summary.ID)
+		assert.True(t, summary.OK(), summary.ID)
+		assert.Empty(t, summary.Source)
+		encoded, marshalErr := json.Marshal(summary)
 		require.NoError(t, marshalErr)
-		assert.Contains(t, string(encoded), `"findings":[]`, report.ID)
+		assert.Contains(t, string(encoded), `"findings":[]`, summary.ID)
 	}
 }
 

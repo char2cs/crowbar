@@ -17,7 +17,7 @@ import {
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 
 const CLOSE_ICON_SIZE = 13
 const FILES_TYPE = 'Files'

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useChatHeaderSlotElement } from '@/features/agent/hooks/pane/chat-header-slot'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
 import type { ChatHeaderModel } from '@/features/tabs/hooks/header/chat-header-model'
-import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
+import type { SlotChip } from '@/sdk/slot/slot-chip'
 
 const header = vi.hoisted(() => ({ model: null as unknown }))
 const rename = vi.hoisted(() => vi.fn())

@@ -9,7 +9,7 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 
 beforeEach(() => {
   recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })

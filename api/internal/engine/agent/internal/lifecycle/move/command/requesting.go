@@ -8,18 +8,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 const replacedMoveReason = "replaced by a newer move"
 
 type requesting struct {
-	store port.Ledger
+	store ledgerport.Ledger
 	touch progress.Snapshots
 }
 
 func NewRequest(
-	store port.Ledger,
+	store ledgerport.Ledger,
 	touch progress.Snapshots,
 ) Request {
 	return &requesting{store: store, touch: touch}

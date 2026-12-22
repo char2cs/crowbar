@@ -4,7 +4,7 @@ import { viewIntegrityViolations } from '@/features/panes/lib/view/view-integrit
 import { makePane, viewChatIds } from '@/features/panes/lib/view/view-state'
 import type { ViewState } from '@/features/panes/types/view/view-state'
 import { createLeaf, getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
-import { buildViewState, row } from '@/__tests__/__fixtures__/view-state'
+import { buildViewState, row } from '@/__tests__/__fixtures__/panes/view-state'
 
 const band = () =>
   buildViewState({

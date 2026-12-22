@@ -9,7 +9,7 @@ vi.mock('@/features/editor/documents/open/open-document', () => ({ openDocuments
 vi.mock('@/features/file-system/lib/tauri-file-drop', () => ({ useTauriFileDrop }))
 
 import { usePaneDropHandlers } from '@/features/panes/hooks/input/use-pane-drop-handlers'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 

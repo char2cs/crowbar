@@ -1,4 +1,4 @@
-import type { SlotAttachmentType } from '@/sdk/slot/composer/slot-attachment-type'
+import type { SlotAttachmentType } from '@/sdk/slot/slot-attachment-type'
 import { slotGlyphOf } from './slot-icon'
 import { useSlotFeed } from './slot-feed'
 import { ATTACHMENT_BOX_CLASS } from '@/features/agent/composer/plate/attachments/attachment-box'

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
 import { ComposerChoiceCarousel } from '@/features/agent/composer/choice/composer-choice-carousel'
-import { choice } from '@/__tests__/__fixtures__/agent-choice'
+import { choice } from '@/__tests__/__fixtures__/composer/agent-choice'
 
 const { answerChoiceFn } = vi.hoisted(() => ({ answerChoiceFn: vi.fn() }))
 

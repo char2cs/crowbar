@@ -1,7 +1,7 @@
-import type { PaneParams } from './pane-params'
-import type { OpenTarget } from '../payload/open-target'
-import type { ModalResult } from '../dialog/modal-result'
-import type { PaneToast } from '../toast/pane-toast'
+import type { PaneParams } from './pane-params.js'
+import type { OpenTarget } from '../payload/open-target.js'
+import type { ModalResult } from '../dialog/modal-result.js'
+import type { PaneToast } from '../toast/pane-toast.js'
 
 export type PaneFrame =
   | { kind: 'pane.register'; typeId: string; sdkVersion: string }

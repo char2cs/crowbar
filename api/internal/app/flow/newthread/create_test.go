@@ -438,9 +438,9 @@ func newDelivery(
 	return delivery{
 		threads:    threads,
 		operations: operations,
-		create:     newthread.New(threads, operations, operations, folders, extensions, fail),
+		create:     newthread.New(threads, threads, operations, operations, folders, extensions, fail),
 		start:      start,
-		retry:      newthread.NewRetry(operations, operations, threads, driver, start, fail),
+		retry:      newthread.NewRetry(operations, operations, threads, threads, driver, start, fail),
 	}
 }
 

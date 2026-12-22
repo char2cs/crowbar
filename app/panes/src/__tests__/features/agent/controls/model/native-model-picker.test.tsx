@@ -5,7 +5,7 @@ import type { AgentProvider } from '@/features/agent/api/provider/agent-provider
 import { NativeModelPicker } from '@/features/agent/controls/model/native-model-picker'
 import * as bridge from '@/features/window/native-chrome/native-chrome-bridge'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import { provider } from '@/__tests__/__fixtures__/agent-chat'
+import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const claude = provider('claude', 'Claude', {
   modelSelect: true,

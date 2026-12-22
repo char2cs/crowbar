@@ -9,8 +9,8 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/parse"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule/text"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/decode"
 )
 
 func TestParse_AnUnreadableIDIsReportedBesideTheGlyphError(t *testing.T) {
@@ -19,7 +19,7 @@ func TestParse_AnUnreadableIDIsReportedBesideTheGlyphError(t *testing.T) {
 
 	_, err := parse.Parse([]byte(bad))
 
-	var glyph *spec.AlternationGlyphError
+	var glyph *decode.AlternationGlyphError
 	require.ErrorAs(t, err, &glyph)
 	var typeErr *yaml.TypeError
 	assert.ErrorAs(t, err, &typeErr, "the failed id read must be reported with the glyph error")
@@ -41,7 +41,7 @@ func TestParse_RefusesWhatItCannotDecode(t *testing.T) {
 
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tc.want)
-			assert.Equal(t, tc.invalid, errors.Is(err, rule.ErrInvalidDescriptor))
+			assert.Equal(t, tc.invalid, errors.Is(err, text.ErrInvalidDescriptor))
 		})
 	}
 }

@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/deadletter"
 )
 
 func (i *hookIngester) Refusals(
@@ -33,7 +33,7 @@ func (i *hookIngester) deadLetter(
 	chatID string,
 	reason string,
 ) error {
-	err := i.deps.DeadLetters.DeadLetter(context.WithoutCancel(ctx), port.DeadLetter{
+	err := i.deps.DeadLetters.DeadLetter(context.WithoutCancel(ctx), deadletter.Letter{
 		ChatID: chatID, RunnerID: call.runnerID, Provider: call.provider, Event: call.event,
 		Reason: reason, Payload: call.Raw,
 	})

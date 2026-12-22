@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
+import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { useTranscriptFeed } from '@/features/agent/transcript/hooks/use-transcript-feed'
 

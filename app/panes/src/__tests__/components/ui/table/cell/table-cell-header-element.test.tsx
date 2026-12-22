@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { renderTable } from '@/__tests__/__fixtures__/table-editor'
+import { renderTable } from '@/__tests__/__fixtures__/plate/table-editor'
 
 describe('TableCellHeaderElement', () => {
   it('renders header cells as th and body cells as td', () => {

@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { renderTable } from '@/__tests__/__fixtures__/table-editor'
+import { renderTable } from '@/__tests__/__fixtures__/plate/table-editor'
 import { Toolbar } from '@/components/ui/toolbar/toolbar'
 import { TableCellActions } from '@/components/ui/table/action/table-cell-actions'
 

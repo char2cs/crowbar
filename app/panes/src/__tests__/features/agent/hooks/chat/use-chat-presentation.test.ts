@@ -12,8 +12,8 @@ import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-s
 const platform = vi.hoisted(() => ({ mobile: false }))
 const SIDE_BY_SIDE_MIN_PX = 780
 
-vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

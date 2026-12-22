@@ -7,17 +7,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/record"
 )
 
 const unsetLevel = "full-auto"
 
 type persisted struct {
-	store port.Store[setting.PermissionDefault, string]
+	store record.Store[setting.PermissionDefault, string]
 }
 
 func New(
-	store port.Store[setting.PermissionDefault, string],
+	store record.Store[setting.PermissionDefault, string],
 ) Store {
 	return &persisted{store: store}
 }

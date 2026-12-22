@@ -9,7 +9,7 @@ import {
 import type { ComposerFacts } from '@/features/agent/chat/draft/composer-facts'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
-import { delta, ledger } from '@/__tests__/__fixtures__/ledger-rows'
+import { delta, ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const sendingEntry = {
   requestId: 'r1',

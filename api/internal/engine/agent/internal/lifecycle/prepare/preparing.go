@@ -14,14 +14,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type preparing struct {
 	checks      Checks
 	resolveSite func(record modelrecord.Record, runnerID, providerID string) (environment.Paths, error)
 	descriptors supplier.Descriptors
-	store       port.Ledger
+	store       ledger.Ledger
 	guard       func(chars []string, escape, threadID, text string) string
 	materialize func(home, threadID, text string) string
 	abandon     func(ctx context.Context, runnerID string, site environment.Paths)
@@ -31,7 +31,7 @@ func NewPrepare(
 	checks Checks,
 	resolveSite func(record modelrecord.Record, runnerID, providerID string) (environment.Paths, error),
 	descriptors supplier.Descriptors,
-	store port.Ledger,
+	store ledger.Ledger,
 	guard func(chars []string, escape, threadID, text string) string,
 	materialize func(home, threadID, text string) string,
 	abandon func(ctx context.Context, runnerID string, site environment.Paths),

@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react'
 import { useHostResolved } from '@/lib/host/host-resolve'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { entityStore } from '@/core/entities/entity/entity-store'
-import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import type { Project } from '@/lib/project/project'
 import {
   setWorkspaceScope,

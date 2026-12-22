@@ -1,15 +1,15 @@
 package paste
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type pasting struct {
-	terminal port.TerminalScreen
+	terminal terminalport.ScreenReader
 }
 
 func NewBracketed(
-	terminal port.TerminalScreen,
+	terminal terminalport.ScreenReader,
 ) Bracketed {
 	return &pasting{terminal: terminal}
 }

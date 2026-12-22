@@ -12,7 +12,7 @@ vi.mock('@/lib/workspace/scope/workspace-scope', () => ({
   getOwningChatId: (id: string) => (id === 'w1' ? 'chat-w1' : null),
 }))
 
-import { chatEntity, putEntities } from '@/__tests__/__fixtures__/sidebar-entities'
+import { chatEntity, putEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import * as api from '@/features/agent/api/chat/agent-chat-commands'
 import * as providersApi from '@/features/agent/api/provider/agent-providers-api'
 

@@ -6,14 +6,13 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/slashprobe/slashtext"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/modelshape"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/probe"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slashrow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 const (
@@ -28,7 +27,7 @@ type details struct {
 func (a details) Probe(
 	ctx context.Context,
 	s *descriptor.SlashCatalogSpec,
-	runner port.ProbeRunner,
+	runner process.Probe,
 ) (
 	slashrow.Result,
 	error,
@@ -56,7 +55,7 @@ func (a details) Probe(
 func (a details) listRows(
 	ctx context.Context,
 	s *descriptor.SlashCatalogSpec,
-	runner port.ProbeRunner,
+	runner process.Probe,
 ) (
 	[]slashrow.InventoryRow,
 	[]string,

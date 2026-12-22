@@ -16,7 +16,7 @@ import {
   resetEntities,
   seedProjects,
   workspaceDTO,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'

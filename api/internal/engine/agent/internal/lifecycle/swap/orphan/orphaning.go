@@ -10,16 +10,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type orphaning struct {
-	store port.Ledger
+	store ledgerport.Ledger
 	live  table.Table[runnerexit.Exit]
 }
 
 func NewOrphan(
-	store port.Ledger,
+	store ledgerport.Ledger,
 	live table.Table[runnerexit.Exit],
 ) Orphan {
 	return &orphaning{store: store, live: live}

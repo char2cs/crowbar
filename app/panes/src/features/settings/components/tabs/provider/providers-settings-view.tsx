@@ -6,7 +6,7 @@ import { ProvidersListNotice } from '@/features/settings/components/tabs/provide
 import { SortableProviderList } from '@/features/settings/components/tabs/provider-order/sortable-provider-list'
 import type { AgentProvidersStatus } from '@/features/settings/stores/types/agent-providers-status'
 import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 import type { ProviderToggle } from '@/features/settings/hooks/provider/provider-toggle'
 
 interface ProvidersSettingsViewProps {

@@ -12,11 +12,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type Deps struct {
 	Runners   source.Runners
-	Ledger    port.Ledger
+	Ledger    ledger.Ledger
 	Screens   source.Screens
 	Providers port.ProviderScreens
 	Publish   func(threadID string, wait terminal.Wait)

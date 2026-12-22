@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
 import { getDB } from '@/lib/persistence/idb/idb'
-import { applyRows, ledger } from '@/__tests__/__fixtures__/ledger-rows'
+import { applyRows, ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { applyReady } from '@/features/agent/stores/fold/fold-live'
 import { emptyFeed } from '@/features/agent/stores/fold/feed-fold'
 import { shellsOf } from '@/features/agent/stores/fold/part/fold-shells'

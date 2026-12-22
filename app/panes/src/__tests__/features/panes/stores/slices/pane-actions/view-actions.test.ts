@@ -7,7 +7,7 @@ import {
 } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { subscribeWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { showingLayout, viewChatIds } from '@/features/panes/lib/view/view-state'
 import type { WindowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -18,7 +18,7 @@ import {
   makePaneOnlyStore,
   storeHolding,
   threeViewsState,
-} from '@/__tests__/__fixtures__/view-state'
+} from '@/__tests__/__fixtures__/panes/view-state'
 
 vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),

@@ -3,7 +3,7 @@ import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { workspaceRef } from '@/lib/api/document/documents'
 
 vi.mock('monaco-editor/esm/vs/editor/editor.api.js', async () => {
-  const { fakeMonacoApi } = await import('@/__tests__/__fixtures__/fake-monaco-api')
+  const { fakeMonacoApi } = await import('@/__tests__/__fixtures__/editor/fake-monaco-api')
   return fakeMonacoApi()
 })
 

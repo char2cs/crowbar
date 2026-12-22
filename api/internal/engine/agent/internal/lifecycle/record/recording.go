@@ -24,11 +24,11 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type recording struct {
-	store         port.Ledger
+	store         ledgerport.Ledger
 	live          table.Table[runnerexit.Exit]
 	records       supplier.Records
 	retirer       runnerdep.TurnRetirer

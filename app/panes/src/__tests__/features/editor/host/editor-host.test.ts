@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Monaco from 'monaco-editor'
-import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/editor/documents'
 import {
   getEditorHost,
   loadEditorHost,
@@ -12,7 +12,7 @@ import { activeEditors } from '@/features/editor/lib/active/active-editor-regist
 import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { applyActiveBuffer } from '@/features/editor/lib/pane/pane-editor-controller'
 import { applyWorkspaceEdit } from '@/features/editor/lsp/edit/workspace-edit'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import {
   destroyWorkspaceStore,
   getOrCreateWorkspaceStore,

@@ -176,7 +176,7 @@ func TestBootMovesRun(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			recovery := &fakeMoveRecovery{}
 			threads := &fakeMoveThreads{held: tc.held, ready: tc.ready}
-			moves := reconcile.NewBootMoves(recovery, fakeSpaces{ids: []string{spaceID}}, fakeMoveFolders{tree: tc.tree}, threads)
+			moves := reconcile.NewBootMoves(recovery, fakeSpaces{ids: []string{spaceID}}, fakeMoveFolders{tree: tc.tree}, threads, threads)
 
 			require.NoError(t, moves.Run(t.Context()))
 
@@ -191,7 +191,7 @@ func TestBootMovesRunSecondPassChangesNothing(t *testing.T) {
 	wt := forThreadFolder(t, "wt", "t1")
 	moved := tree.Load(spaceID, []domainfolder.Folder{wt}, placedAt("wt"))
 	threads := &fakeMoveThreads{held: map[string]agent.Thread{"t1": {ID: "t1", State: "failed"}}}
-	moves := reconcile.NewBootMoves(&fakeMoveRecovery{}, fakeSpaces{ids: []string{spaceID}}, fakeMoveFolders{tree: moved}, threads)
+	moves := reconcile.NewBootMoves(&fakeMoveRecovery{}, fakeSpaces{ids: []string{spaceID}}, fakeMoveFolders{tree: moved}, threads, threads)
 
 	require.NoError(t, moves.Run(t.Context()))
 
@@ -225,7 +225,7 @@ func TestBootMovesRunReportsFailures(t *testing.T) {
 			threads.ready = tc.wantReady
 			tree := tree.Load(spaceID, []domainfolder.Folder{wt}, nil)
 			spaces := fakeSpaces{ids: []string{spaceID}, err: tc.spaces}
-			moves := reconcile.NewBootMoves(recovery, spaces, fakeMoveFolders{tree: tree, err: tc.tree}, threads)
+			moves := reconcile.NewBootMoves(recovery, spaces, fakeMoveFolders{tree: tree, err: tc.tree}, threads, threads)
 
 			assert.ErrorIs(t, moves.Run(t.Context()), boom)
 		})

@@ -13,7 +13,7 @@ import { SEARCH_ENGINE_OPTIONS } from '@/features/browser/lib/address/search-eng
 import { SYSTEM } from '@/features/settings/lib/appearance/system-theme'
 import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
 import type { Settings } from '@/features/settings/types/state/settings'
-import { roundToTenth } from '@/lib/round-to-tenth'
+import { roundToTenth } from '@/lib/styling/round-to-tenth'
 
 type RenderWhitespaceMode = Settings['renderWhitespace']
 type ThemeId = Settings['theme']

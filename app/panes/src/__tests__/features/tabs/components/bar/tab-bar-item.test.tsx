@@ -7,7 +7,7 @@ import {
   mountBar,
   setupMultiPaneStore,
   setupSoleTabStore,
-} from '@/__tests__/__fixtures__/tab-bar-world'
+} from '@/__tests__/__fixtures__/tabs/tab-bar-world'
 import TabBarItem from '@/features/tabs/components/bar/tab-bar-item'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { bufferSession } from '@/entries/buffer/buffer-session'
@@ -18,7 +18,8 @@ vi.mock('@/components/ui/sidebar/sidebar-context', async (importOriginal) => {
 })
 
 vi.mock('@/features/tabs/components/bar/tab-context-menu', async () => ({
-  default: (await import('@/__tests__/__fixtures__/tab-context-menu-probe')).TabContextMenuProbe,
+  default: (await import('@/__tests__/__fixtures__/tabs/tab-context-menu-probe'))
+    .TabContextMenuProbe,
 }))
 
 vi.mock('@/features/file-explorer/components/file-explorer-icon', () => ({

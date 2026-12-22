@@ -10,16 +10,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type attaching struct {
-	ledger   port.Ledger
+	ledger   ledgerport.Ledger
 	handoffs Handoffs
 }
 
 func NewHandoff(
-	ledger port.Ledger,
+	ledger ledgerport.Ledger,
 	handoffs Handoffs,
 ) Handoff {
 	return &attaching{ledger: ledger, handoffs: handoffs}
