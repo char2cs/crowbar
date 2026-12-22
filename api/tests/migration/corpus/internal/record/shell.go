@@ -1,4 +1,4 @@
-package corpus
+package record
 
 import (
 	"fmt"
@@ -12,7 +12,7 @@ const (
 	corpusReviewPane    = "core.review"
 )
 
-func addShellFiles(
+func AddShellFiles(
 	b *draft.Builder,
 ) {
 	shellFile(b, "settings.json", `{"compactGitStatusBadges":true,"showGitStatusInFileTree":false,"navigation.sidebarGit":"mod+4"}`)

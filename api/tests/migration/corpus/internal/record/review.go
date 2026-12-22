@@ -1,4 +1,4 @@
-package corpus
+package record
 
 import (
 	"fmt"
@@ -18,7 +18,7 @@ const (
 	corpusReviewEvery = 7
 )
 
-func addReviews(
+func AddReviews(
 	b *draft.Builder,
 ) {
 	var viewed []string

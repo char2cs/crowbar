@@ -1,4 +1,4 @@
-package corpus_test
+package record_test
 
 import (
 	"encoding/json"

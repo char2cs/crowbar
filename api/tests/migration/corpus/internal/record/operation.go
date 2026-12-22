@@ -1,4 +1,4 @@
-package corpus
+package record
 
 import (
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-func addOperations(
+func AddOperations(
 	b *draft.Builder,
 ) {
 	if len(b.World.Workspaces) == 0 {

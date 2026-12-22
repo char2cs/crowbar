@@ -1,4 +1,4 @@
-package corpus
+package record
 
 import (
 	"fmt"
@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/agent"
 )
 
-func addSettings(
+func AddSettings(
 	b *draft.Builder,
 ) {
 	for priority, provider := range []string{"claude", "codex", "hermes"} {
