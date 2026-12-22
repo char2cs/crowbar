@@ -3,9 +3,9 @@ package journal_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
-
 	"github.com/stretchr/testify/assert"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
 func TestCursor_Covers(t *testing.T) {
