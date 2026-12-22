@@ -6,7 +6,7 @@ use tauri::{Manager as _, Runtime, State, Webview};
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::host::error::HostError;
-use crate::host::registry::{is_remote_host, Registry};
+use crate::host::registry::{is_remote_host, Hosts};
 use crate::host::token::Store;
 
 mod connection;
@@ -26,7 +26,7 @@ async fn open_remote<R: Runtime>(
 ) -> Result<(), HostError> {
     let host_id = remote_host(args.host_id.clone()).ok_or(HostError::NoLocalDaemon)?;
     let on_message = args.channel(webview)?;
-    let registry = webview.state::<Registry>();
+    let registry = webview.state::<Hosts>();
     let tokens = webview.state::<Arc<dyn Store>>();
     let paired = paired_host(&registry, &tokens, &host_id)
         .await

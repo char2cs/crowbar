@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tauri::webview::{PageLoadEvent, PageLoadPayload};
 use tauri::{Builder, Manager as _, Runtime, Webview};
 
-use crate::host::registry::Registry;
+use crate::host::registry::Hosts;
 use crate::host::token::{Keyring, Store};
 use crate::host::{command, token};
 use crate::net::api_proxy;
@@ -29,7 +29,7 @@ fn assemble<R: Runtime>() -> Builder<R> {
     base_builder()
         .manage(Manager::default())
         .manage(Arc::new(Keyring::default()) as Arc<dyn Store>)
-        .manage(Registry::default())
+        .manage(Hosts::default())
         .on_page_load(close_orphaned_connections)
         .invoke_handler(tauri::generate_handler![
             ws_bridge::ws_open,

@@ -5,7 +5,7 @@ mod host_route;
 mod hosts;
 
 pub(crate) use host_route::is_remote_host;
-pub(crate) use hosts::Registry;
+pub(crate) use hosts::Hosts;
 
 pub(crate) fn validate_host_id(host_id: &str) -> Result<(), HostError> {
     let well_formed = host_id

@@ -75,7 +75,7 @@ mod tests {
     use super::super::paired_host::paired_host;
     use super::*;
     use crate::host::registry::endpoint::parse_endpoint;
-    use crate::host::registry::Registry;
+    use crate::host::registry::Hosts;
     use crate::net::api_proxy::{HOST_IDENTITY_CHANGED, HOST_UNREACHABLE};
     use crate::net::ws_bridge::connection::manager::locked;
     use crate::net::ws_bridge::stream::frame::Frame;
@@ -162,7 +162,7 @@ mod tests {
 
     async fn open_to(
         target: Target<'_>,
-        registry: &Registry,
+        registry: &Hosts,
         manager: &Manager,
         sink: Frames,
     ) -> Result<JoinHandle<()>, HostError> {
@@ -173,7 +173,7 @@ mod tests {
     }
 
     async fn open_as_paired(
-        registry: &Registry,
+        registry: &Hosts,
         cert: &[u8],
         manager: &Manager,
         sink: Frames,
@@ -226,7 +226,7 @@ mod tests {
     }
 
     #[ignore = "real-infra: pins certificates against a loopback TLS server; the rustls verifier is the unit under test"]
-    async fn two_remote_hosts(registry: &Registry) -> (Vec<u8>, Vec<u8>) {
+    async fn two_remote_hosts(registry: &Hosts) -> (Vec<u8>, Vec<u8>) {
         let (cert, key) = identity();
         let (addr, _reported) = serve_ws_once(cert.clone(), key).await;
         registry
