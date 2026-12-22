@@ -1823,8 +1823,10 @@ func (l *operationLease) reasons() map[string]string {
 	return maps.Clone(l.lapsed)
 }
 
-func (*operationLease) Renew(
+func (*operationLease) Progress(
 	_ context.Context,
+	_ string,
+	_ *uint8,
 	_ string,
 ) error {
 	return nil

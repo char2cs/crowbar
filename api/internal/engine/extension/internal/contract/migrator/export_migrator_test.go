@@ -237,8 +237,10 @@ func (c fixedClock) Now() time.Time { return c.now }
 
 type idleLease struct{}
 
-func (idleLease) Renew(
+func (idleLease) Progress(
 	context.Context,
+	string,
+	*uint8,
 	string,
 ) error {
 	return nil

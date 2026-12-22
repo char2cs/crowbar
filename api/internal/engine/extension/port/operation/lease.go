@@ -6,9 +6,11 @@ import (
 )
 
 type Lease interface {
-	Renew(
+	Progress(
 		ctx context.Context,
 		id string,
+		percent *uint8,
+		text string,
 	) error
 
 	Hold(

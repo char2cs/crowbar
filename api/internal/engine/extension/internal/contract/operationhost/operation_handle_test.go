@@ -57,18 +57,18 @@ func (tt testOperationHandleFinishCase) run(t *testing.T) {
 }
 
 type testOperationHandleLeaseCase struct {
-	name     string
-	progress bool
-	state    string
-	failure  error
-	renewed  []string
-	states   []string
+	name       string
+	progress   bool
+	state      string
+	failure    error
+	progressed []string
+	states     []string
 }
 
 func TestOperationHandleLease(t *testing.T) {
 	tests := []testOperationHandleLeaseCase{
-		{name: "progress renews the lease", progress: true, renewed: []string{opID}},
-		{name: "a failed renewal surfaces", progress: true, failure: assertErr("gone"), renewed: []string{opID}},
+		{name: "progress forwards percent and text", progress: true, progressed: []string{opID + " 40 half"}},
+		{name: "a failed progress surfaces", progress: true, failure: assertErr("gone"), progressed: []string{opID + " 40 half"}},
 		{name: "save-state keeps what a Retry needs", state: `{"base":"abc"}`, states: []string{`{"base":"abc"}`}},
 		{name: "a failed save surfaces", state: "{}", failure: assertErr("disk"), states: []string{"{}"}},
 	}
@@ -90,13 +90,13 @@ func (tt testOperationHandleLeaseCase) act(
 func (tt testOperationHandleLeaseCase) run(t *testing.T) {
 	rig := newOpsRig()
 	handle := rig.open(t)
-	rig.renewErr = tt.failure
+	rig.progressErr = tt.failure
 	rig.stateErr = tt.failure
 
 	err := tt.act(handle)
 
 	require.Equal(t, tt.failure != nil, err != nil)
-	require.Equal(t, tt.renewed, rig.renewed)
+	require.Equal(t, tt.progressed, rig.progressed)
 	require.Equal(t, tt.states, rig.states)
 }
 
@@ -164,7 +164,7 @@ func (tt testOperationHandleCancelledOpsCase) run(t *testing.T) {
 	rig.cancelled = true
 
 	require.ErrorIs(t, tt.act(handle), fault.ErrCancelled)
-	require.Empty(t, rig.renewed)
+	require.Empty(t, rig.progressed)
 	require.Empty(t, rig.states)
 }
 
