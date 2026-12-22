@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/assert"
@@ -244,7 +245,7 @@ func createOperation(
 		Folder: "wt",
 		Thread: thread.ID(id),
 		State:  domainoperation.Lapsed,
-		Action: &domainoperation.Action{
+		Action: &call.Action{
 			ID:     domainoperation.ThreadCreate.String(),
 			Target: id,
 			Values: []byte(`{"folder":"wt","parentThreadId":"p1","prompt":"hi","provider":"claude","surface":"chat"}`),

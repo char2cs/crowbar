@@ -16,6 +16,7 @@ import (
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -253,7 +254,7 @@ func newRetryRig(
 			Origin:     event.UserOrigin(),
 			Consent:    consent.DiscardWorkAtRisk,
 			RetryState: json.RawMessage(`{"step":"added"}`),
-			Action:     &domainoperation.Action{ID: domainoperation.ThreadCreate.String(), Target: threadID, Values: values},
+			Action:     &call.Action{ID: domainoperation.ThreadCreate.String(), Target: threadID, Values: values},
 			Items:      items,
 		},
 		thread:      agent.Thread{ID: threadID, State: "failed"},

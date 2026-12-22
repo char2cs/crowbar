@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -44,7 +45,7 @@ func TestOperationViewOf(t *testing.T) {
 				Dismissed: true,
 				Version:   4,
 				Origin:    agent,
-				Action:    &operation.Action{ID: "retry"},
+				Action:    &call.Action{ID: "retry"},
 				Attempt:   2,
 				CreatedAt: now,
 				UpdatedAt: now,

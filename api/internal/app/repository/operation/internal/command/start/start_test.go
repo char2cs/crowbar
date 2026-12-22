@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -97,7 +98,7 @@ func TestStartWithAnIntentStoresItInTheSameWrite(t *testing.T) {
 	spec := SpecOf(id)
 	spec.Intent = &fact.Intent{
 		Origin:        event.UserOrigin(),
-		Action:        &domainoperation.Action{ID: "thread.create", Target: id, Values: []byte(`{"prompt":"hi"}`)},
+		Action:        &call.Action{ID: "thread.create", Target: id, Values: []byte(`{"prompt":"hi"}`)},
 		Consent:       consent.DiscardWorkAtRisk,
 		ResumeConsent: consent.DiscardWorkAtRisk,
 	}

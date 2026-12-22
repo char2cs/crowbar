@@ -14,6 +14,7 @@ type Value struct {
 	Key   Key
 	Space string
 	Raw   string
+	Reset bool
 }
 
 func (v Value) Check(

@@ -270,7 +270,7 @@ func (s *StoredRemovals) Hold(
 	}
 	intent := fact.Intent{
 		Origin:        op.Origin,
-		Action:        &domainoperation.Action{ID: req.Action, Target: req.Folder, Values: req.Values},
+		Action:        &call.Action{ID: req.Action, Target: req.Folder, Values: req.Values},
 		Consent:       req.Consent,
 		ResumeConsent: req.ResumeConsent,
 	}

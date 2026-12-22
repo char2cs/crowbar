@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
@@ -31,7 +32,7 @@ func (s *Space) Delete(
 	}
 	intent := fact.Intent{
 		Origin:        op.Origin,
-		Action:        &domainoperation.Action{ID: SpaceDeleteKind.String(), Target: space},
+		Action:        &call.Action{ID: SpaceDeleteKind.String(), Target: space},
 		Consent:       consent.KeepWorkAtRisk,
 		ResumeConsent: consent.KeepWorkAtRisk,
 	}

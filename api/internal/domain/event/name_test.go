@@ -16,6 +16,8 @@ func TestName_SignalsAreExactlyTheCoalescedOnes(t *testing.T) {
 	}{
 		{event.SpaceOpened, "space.opened", false},
 		{event.SpaceClosed, "space.closed", false},
+		{event.SpaceChanged, "space.changed", false},
+		{event.SpaceDeleted, "space.deleted", false},
 		{event.FolderCreated, "folder.created", false},
 		{event.FolderChanged, "folder.changed", false},
 		{event.FolderDeleted, "folder.deleted", false},
@@ -41,6 +43,23 @@ func TestName_SignalsAreExactlyTheCoalescedOnes(t *testing.T) {
 		t.Run(tc.spelt, func(t *testing.T) {
 			assert.Equal(t, tc.spelt, tc.name.String())
 			assert.Equal(t, tc.signal, tc.name.IsSignal())
+			assert.True(t, tc.name.IsEngine())
+		})
+	}
+}
+
+func TestName_AnExtensionsOwnNameIsNotTheEngines(t *testing.T) {
+	cases := []struct {
+		name string
+		in   event.Name
+	}{
+		{name: "an extension prefix", in: "git.pushed"},
+		{name: "an interface event", in: "crowbar:folder/row.changed"},
+		{name: "empty", in: ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.False(t, tc.in.IsEngine())
 		})
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -165,7 +166,7 @@ func heldTask(
 	task := w.task()
 	task.Operation.Kind = "git.discard"
 	task.Operation.Folder = folderID
-	task.Operation.Action = &domainoperation.Action{ID: "git.discard", Target: folderID, Values: []byte(`{"a":1}`)}
+	task.Operation.Action = &call.Action{ID: "git.discard", Target: folderID, Values: []byte(`{"a":1}`)}
 	task.Operation.RetryState = nil
 	task.State = []byte(`{"checked":true}`)
 	task.Consent = consent.DiscardWorkAtRisk

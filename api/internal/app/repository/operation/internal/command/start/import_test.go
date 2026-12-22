@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -45,7 +46,7 @@ func TestImport(t *testing.T) {
 	lapsed := carriedFailure(OtherID)
 	lapsed.State = domainoperation.Lapsed
 	lapsed.Origin = event.UserOrigin()
-	lapsed.Action = &domainoperation.Action{ID: "space.delete", Target: "s1"}
+	lapsed.Action = &call.Action{ID: "space.delete", Target: "s1"}
 	unattributed := lapsed
 	unattributed.Origin = event.Origin{}
 	actionless := lapsed

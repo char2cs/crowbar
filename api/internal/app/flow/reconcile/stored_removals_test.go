@@ -153,7 +153,7 @@ func (f *storedFake) Start(
 	op := storedOperation(domainoperation.Running, spec.Subject.Folder)
 	op.ID, op.Kind, op.Action, op.Attempt = spec.ID, spec.Kind, nil, 1
 	if f.replayed {
-		op.Action = &domainoperation.Action{ID: string(spec.Kind)}
+		op.Action = &call.Action{ID: string(spec.Kind)}
 	}
 	return op, f.startErr
 }
@@ -182,7 +182,7 @@ func storedOperation(
 		Folder:        folderID,
 		State:         state,
 		Origin:        event.UserOrigin(),
-		Action:        &domainoperation.Action{ID: "git.discard-done", Target: folderID},
+		Action:        &call.Action{ID: "git.discard-done", Target: folderID},
 		Consent:       consent.DiscardWorkAtRisk,
 		ResumeConsent: consent.KeepWorkAtRisk,
 	}
@@ -509,7 +509,7 @@ func TestStoredRemovalsHoldStoresTheOwnerActionOnTheFolder(t *testing.T) {
 	}, fake.started[0])
 	assert.Equal(t, fact.Intent{
 		Origin:        event.UserOrigin(),
-		Action:        &domainoperation.Action{ID: "git.discard", Target: "wt", Values: []byte(`{"x":1}`)},
+		Action:        &call.Action{ID: "git.discard", Target: "wt", Values: []byte(`{"x":1}`)},
 		Consent:       consent.KeepWorkAtRisk,
 		ResumeConsent: consent.DiscardWorkAtRisk,
 	}, fake.stored[0])

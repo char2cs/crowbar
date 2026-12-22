@@ -20,6 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -129,7 +130,7 @@ func attemptOf(
 
 func TestRetryRefusals(t *testing.T) {
 	removal := attemptOf("rm", domainoperation.Failed, time.Hour)
-	removal.Action = &domainoperation.Action{ID: "git.discard-done", Target: "wt"}
+	removal.Action = &call.Action{ID: "git.discard-done", Target: "wt"}
 	create := attemptOf("create", domainoperation.Failed, 0)
 	create.Kind = domainoperation.ThreadCreate
 	create.Folder = ""

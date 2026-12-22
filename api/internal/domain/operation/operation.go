@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -22,11 +23,12 @@ type Operation struct {
 	State         State                 `json:"state"`
 	Items         []Item                `json:"items"`
 	Error         *problem.Problem      `json:"error,omitempty"`
+	Progress      Progress              `json:"progress,omitzero"`
 	Lease         Lease                 `json:"lease"`
 	Dismissed     bool                  `json:"dismissed"`
 	Version       int                   `json:"version"`
 	Origin        event.Origin          `json:"origin"`
-	Action        *Action               `json:"action,omitempty"`
+	Action        *call.Action          `json:"action,omitempty"`
 	Consent       consent.DeleteConsent `json:"consent"`
 	ResumeConsent consent.DeleteConsent `json:"resumeConsent"`
 	RetryState    json.RawMessage       `json:"retryState,omitempty"`

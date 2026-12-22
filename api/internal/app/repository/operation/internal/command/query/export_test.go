@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -96,7 +97,7 @@ func MustStart(
 func ConfirmedDelete() fact.Intent {
 	return fact.Intent{
 		Origin: event.UserOrigin(),
-		Action: &domainoperation.Action{
+		Action: &call.Action{
 			ID:     "git.remove-done",
 			Target: TestFolder,
 			Values: []byte(`{"force":true}`),

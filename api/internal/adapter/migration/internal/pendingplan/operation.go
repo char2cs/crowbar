@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 )
 
 const (
@@ -34,7 +35,7 @@ func pendingOperation(
 		State:         operation.Accepted,
 		Items:         []operation.Item{},
 		Origin:        event.UserOrigin(),
-		Action:        &operation.Action{ID: kind.action, Target: subject.target()},
+		Action:        &call.Action{ID: kind.action, Target: subject.target()},
 		Consent:       kind.consent,
 		ResumeConsent: kind.consent,
 		CreatedAt:     now,

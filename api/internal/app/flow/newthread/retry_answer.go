@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
 
@@ -42,7 +43,7 @@ func (r *retryRun) store(
 	}
 	stored := fact.Intent{
 		Origin:        r.op.Origin,
-		Action:        &domainoperation.Action{ID: domainoperation.ThreadCreate.String(), Target: r.req.ID, Values: intent},
+		Action:        &call.Action{ID: domainoperation.ThreadCreate.String(), Target: r.req.ID, Values: intent},
 		Consent:       r.op.Consent,
 		ResumeConsent: r.op.ResumeConsent,
 	}

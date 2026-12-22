@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -67,7 +68,7 @@ func (f *Newthread) record(
 	if err != nil {
 		return fmt.Errorf("intent: %w", err)
 	}
-	action := &domainoperation.Action{ID: domainoperation.ThreadCreate.String(), Target: req.ID, Values: intent}
+	action := &call.Action{ID: domainoperation.ThreadCreate.String(), Target: req.ID, Values: intent}
 	spec := fact.Spec{
 		ID:      req.ID,
 		Kind:    domainoperation.ThreadCreate,
