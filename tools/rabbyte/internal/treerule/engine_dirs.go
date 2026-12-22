@@ -18,6 +18,7 @@ func engineAgentDirs() []string {
 		"internal/engine/agent/internal/service/feed",
 		"internal/engine/agent/internal/service/importer",
 		"internal/engine/agent/internal/service/provider",
+		"internal/engine/agent/internal/service/recovery",
 		"internal/engine/agent/internal/service/run",
 		"internal/engine/agent/internal/service/runner",
 		"internal/engine/agent/graph",

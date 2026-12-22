@@ -1,4 +1,4 @@
-package agent
+package recovery
 
 import (
 	"context"
@@ -7,47 +7,66 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
 
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	eventport "github.com/char2cs/crowbar/api/internal/engine/agent/port/event"
 )
 
 type ledgerSubscriber struct {
-	threads  store.Changes
-	feed     access.Publishing
-	unviewed unviewed.Unviewing
-	moves    due.Watch
-	running  presence.Running
-	emitter  eventport.Emitter
-	db       *sql.DB
+	threads interface {
+		ApplyLedger(ctx context.Context, threadID string, change snapshot.LedgerChange) store.BusyFlip
+	}
+	feed interface {
+		Appended(threadID string, rows []ledger.Row)
+	}
+	unviewed interface {
+		Changed(threadID string, st ledger.State)
+	}
+	moves interface {
+		Changed(threadID string, st ledger.State)
+	}
+	running interface {
+		Begin(threadID string) bool
+		End(threadID string) bool
+	}
+	emitter eventport.Emitter
+	db      *sql.DB
 }
 
-func newLedgerSubscriber(
-	stage *graph.Built,
+func NewLedgerSubscriber(
+	threads interface {
+		ApplyLedger(ctx context.Context, threadID string, change snapshot.LedgerChange) store.BusyFlip
+	},
+	feed interface {
+		Appended(threadID string, rows []ledger.Row)
+	},
+	unviewed interface {
+		Changed(threadID string, st ledger.State)
+	},
+	moves interface {
+		Changed(threadID string, st ledger.State)
+	},
+	running interface {
+		Begin(threadID string) bool
+		End(threadID string) bool
+	},
 	emitter eventport.Emitter,
 	db *sql.DB,
-) ledgerSubscriber {
+) func(string, []ledger.Row, ledger.State) {
 	return ledgerSubscriber{
-		threads:  stage.Snapshot.Changes,
-		feed:     stage.Feeds.Publishing,
-		unviewed: stage.Unviewed,
-		moves:    stage.Moves.Watch,
-		running:  stage.Live.Running,
+		threads:  threads,
+		feed:     feed,
+		unviewed: unviewed,
+		moves:    moves,
+		running:  running,
 		emitter:  emitter,
 		db:       db,
-	}
+	}.Changed
 }
 
 func (s ledgerSubscriber) Changed(

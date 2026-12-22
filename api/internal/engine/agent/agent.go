@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/recovery"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/importer"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
@@ -35,7 +37,7 @@ type Agent struct {
 	runners     runner.Runner
 	providers   providers.Provider
 	feed        feed.Feed
-	recovery    *Recover
+	recovery    recovery.Recover
 	extension   *ExtensionThreads
 	chats       feed.ChatReader
 	moves       due.Moves
@@ -64,7 +66,15 @@ func New(
 	records.Subscribe(stage.Snapshot.Changes.Changed)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	stage.Termwait.Run(background)
-	ports.LedgerFeed.Subscribe(newLedgerSubscriber(stage, ports.Emitter, ports.DB).Changed)
+	ports.LedgerFeed.Subscribe(recovery.NewLedgerSubscriber(
+		stage.Snapshot.Changes,
+		stage.Feeds.Publishing,
+		stage.Unviewed,
+		stage.Moves.Watch,
+		stage.Live.Running,
+		ports.Emitter,
+		ports.DB,
+	))
 	threads := newThreads(ports, stage)
 	runs := run.New(run.Deps{
 		Prompt:     stage.Prompt.Prompt,
@@ -111,7 +121,14 @@ func New(
 			Handoff:   stage.Feeds.Handoff,
 			Surface:   stage.Capabilities.Telemetry,
 		}),
-		recovery:  newRecover(stage, parked),
+		recovery: recovery.New(recovery.Deps{
+			Thread:    stage.Thread,
+			Reconcile: stage.Moves.Reconcile,
+			Moves:     stage.Moves.Watch,
+			Prompt:    stage.Prompt.Prompt,
+			Records:   stage.Records,
+			Parked:    parked,
+		}),
 		extension: newExtensionThreads(ports, threads, runs),
 		chats:     feed.NewChatReader(stage.Records, stage.Transcript.Turns),
 		moves:     due.New(due.Deps{Ledger: ports.Ledger, Records: stage.Records}),
@@ -145,7 +162,7 @@ func (a *Agent) Feed() feed.Feed {
 	return a.feed
 }
 
-func (a *Agent) Recover() *Recover {
+func (a *Agent) Recover() recovery.Recover {
 	return a.recovery
 }
 

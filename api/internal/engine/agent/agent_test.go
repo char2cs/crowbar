@@ -23,6 +23,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/core/paths"
 	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -1850,4 +1851,203 @@ func TestImporterMintOwner_StartsAReadyThreadInTheFolderAndIsIdempotent(t *testi
 	assert.Equal(t, "ready", record.State)
 	assert.Equal(t, folderDir, record.Cwd)
 	assert.Equal(t, []placed{{thread: "owner-w1", placement: folder.Placement{Folder: folderKey}}}, w.placement.placed)
+}
+
+func TestRecoverRun_LeavesAPendingThreadWithoutAnOpenCreateAlone(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	got, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "pending", got.State)
+}
+
+func TestRecoverRun_IsIdempotent(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+	first, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+	second, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+
+	assert.Equal(t, first, second)
+}
+
+func TestRecoverRun_FailsAPendingThreadWithAnOpenCreateKeepingThePrompt(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.operations.setOpen("t1")
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	got, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "failed", got.State)
+	assert.Equal(t, "hello", got.Prompt)
+	assert.NotEmpty(t, got.Reason)
+}
+
+func TestRecoverRun_NeverMintsAThreadOnlyAnOperationNames(t *testing.T) {
+	w := newWorld(t)
+	w.operations.setOpen("never-minted")
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	_, err := w.agent.Threads().Get(t.Context(), "never-minted")
+	require.Error(t, err)
+}
+
+func TestRecoverRun_ARepeatAfterAFailureChangesNothing(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.operations.setOpen("t1")
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+	first, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	second, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, first, second)
+}
+
+func TestRecoverRun_ClearsTheParkedSaveReportOfEveryThread(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.create(t, "t2")
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	assert.ElementsMatch(t, []recordedDismiss{
+		{kind: "thread.save", thread: "t1"},
+		{kind: "thread.save", thread: "t2"},
+	}, w.parked.dismisses)
+}
+
+func TestRecoverRun_DeletesALeftoverMCPConfigCarryingABearerToken(t *testing.T) {
+	w := newWorld(t)
+	leftover := filepath.Join(paths.RunnerDir(w.home, "t1", "r1", "claude"), "mcp.json")
+	require.NoError(t, os.MkdirAll(filepath.Dir(leftover), 0o700))
+	require.NoError(t, os.WriteFile(leftover, []byte(`{"Authorization":"Bearer secret"}`), 0o600))
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	require.NoFileExists(t, leftover)
+}
+
+func TestRecoverRun_AppliesAMoveThatWasLeftPending(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.requestMove(t)
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	require.Eventually(t, func() bool {
+		got, err := w.agent.Threads().Get(t.Context(), "t1")
+		return err == nil && got.Cwd == targetDir
+	}, 5*time.Second, 10*time.Millisecond)
+}
+
+func TestLedgerSubscriber_TheThreadWorksFromATurnStartUntilItEnds(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
+	require.NoError(t, err)
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+	require.NoError(t, err)
+	assert.False(t, w.agent.Threads().IsWorking("t1"))
+
+	_, _, err = w.ledger.Append(t.Context(), "t1", started)
+	require.NoError(t, err)
+	assert.True(t, w.agent.Threads().IsWorking("t1"))
+	_, _, err = w.ledger.Append(t.Context(), "t1", ended)
+	require.NoError(t, err)
+
+	assert.False(t, w.agent.Threads().IsWorking("t1"))
+}
+
+func TestLedgerSubscriber_AWorkingThreadIsNotDeletedWhileItsSubtreeWorks(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", started)
+	require.NoError(t, err)
+
+	_, err = w.agent.Threads().Delete(t.Context(), "t1")
+
+	require.Error(t, err)
+	_, getErr := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, getErr)
+}
+
+func TestLedgerSubscriber_ATurnStartAndEndEachAnnounceTheThreadChanged(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
+	require.NoError(t, err)
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+	require.NoError(t, err)
+
+	before := w.announced(t, "t1")
+	_, _, err = w.ledger.Append(t.Context(), "t1", started)
+	require.NoError(t, err)
+	afterStart := w.announced(t, "t1")
+	_, _, err = w.ledger.Append(t.Context(), "t1", ended)
+	require.NoError(t, err)
+
+	assert.Equal(t, []event.Name{event.ThreadChanged}, afterStart[len(before):])
+	assert.Equal(t, []event.Name{event.ThreadChanged, event.ThreadChanged}, w.announced(t, "t1")[len(before):])
+	var blank int
+	require.NoError(t, w.db.QueryRowContext(t.Context(), "SELECT count(*) FROM fake_outbox WHERE target = ? AND name = ? AND (id IS NULL OR id = '')", "t1", event.ThreadChanged).Scan(&blank))
+	assert.Zero(t, blank, "every announced change carries the id a subscriber keys its delivery by")
+}
+
+func TestLedgerSubscriber_AMoveRequestedWhileTheThreadWorksAppliesWhenTheTurnEnds(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
+	require.NoError(t, err)
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", started)
+	require.NoError(t, err)
+	w.requestMove(t)
+
+	_, _, err = w.ledger.Append(t.Context(), "t1", ended)
+	require.NoError(t, err)
+
+	require.Eventually(t, func() bool {
+		got, getErr := w.agent.Threads().Get(t.Context(), "t1")
+		return getErr == nil && got.Cwd == targetDir
+	}, 5*time.Second, 10*time.Millisecond)
+}
+
+func TestLedgerSubscriber_AnAnnouncedChangeAlreadyShowsTheNewWorkingState(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
+	require.NoError(t, err)
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+	require.NoError(t, err)
+	var seen []bool
+	hook := func(fact event.Fact) {
+		if fact.Name == event.ThreadChanged {
+			seen = append(seen, w.agent.Threads().IsWorking("t1"))
+		}
+	}
+	w.onEmit.Store(&hook)
+
+	_, _, err = w.ledger.Append(t.Context(), "t1", started)
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", ended)
+	require.NoError(t, err)
+
+	assert.Equal(t, []bool{true, false}, seen)
 }
