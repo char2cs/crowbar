@@ -1,67 +1,34 @@
 package newthread
 
 import (
-	"context"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/creation"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/failure"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/placement"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/provisioning"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/reprovisioning"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrial"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrieval"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/roster"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/submission"
 )
 
-type Newthread struct {
-	threads CreateThreads
-	opener  interface {
-		Create(
-			ctx context.Context,
-			spec agent.ThreadSpec,
-		) (
-			agent.Thread,
-			error,
-		)
-		Start(
-			ctx context.Context,
-			id string,
-		) (
-			agent.Thread,
-			error,
-		)
-	}
-	starter    CreateStarter
-	settler    CreateSettler
-	folders    CreateFolders
-	extensions CreateExtensions
-	failer     CreateFailer
-}
-
 func New(
-	threads CreateThreads,
-	opener interface {
-		Create(
-			ctx context.Context,
-			spec agent.ThreadSpec,
-		) (
-			agent.Thread,
-			error,
-		)
-		Start(
-			ctx context.Context,
-			id string,
-		) (
-			agent.Thread,
-			error,
-		)
-	},
-	starter CreateStarter,
-	settler CreateSettler,
-	folders CreateFolders,
-	extensions CreateExtensions,
-	failer CreateFailer,
-) *Newthread {
-	return &Newthread{
-		threads:    threads,
-		opener:     opener,
-		starter:    starter,
-		settler:    settler,
-		folders:    folders,
-		extensions: extensions,
-		failer:     failer,
+	deps Deps,
+) Flows {
+	fail := failure.New(deps.Editor, deps.Settler)
+	start := launch.New(deps.Folders, deps.Operations, deps.Progress, deps.Settler, deps.Editor, fail)
+	pull := retrieval.New(deps.Footers)
+	place := placement.New(deps.Folders, deps.Relocator)
+	lookup := roster.New(deps.Folders, deps.Footing)
+	submit := submission.New(deps.Submits, pull, place, deps.Intents, deps.Progress, deps.Editor)
+	driver := retrial.NewDriver(deps.Intents, deps.Progress, deps.Folders, deps.Retries, pull, place)
+	retrier := retrial.New(deps.Operations, deps.Intents, deps.Reader, deps.Editor, driver, start, fail)
+	return Flows{
+		Create:      creation.New(deps.Reader, deps.Editor, deps.Starter, deps.Settler, deps.Folders, deps.Footing, fail),
+		Start:       start,
+		Fail:        fail,
+		Provision:   provisioning.New(lookup, submit, start, fail),
+		Reprovision: reprovisioning.New(deps.Operations, lookup, retrier),
 	}
 }

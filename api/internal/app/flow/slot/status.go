@@ -1,10 +1,12 @@
 package slot
 
-type Status string
+import "github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/courier/collection"
+
+type Status = collection.Status
 
 const (
-	StatusReady    Status = "ready"
-	StatusPending  Status = "pending"
-	StatusTimedOut Status = "timed-out"
-	StatusFailed   Status = "failed"
+	StatusReady    = collection.StatusReady
+	StatusPending  = collection.StatusPending
+	StatusTimedOut = collection.StatusTimedOut
+	StatusFailed   = collection.StatusFailed
 )

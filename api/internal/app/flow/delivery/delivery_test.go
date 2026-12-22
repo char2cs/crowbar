@@ -159,7 +159,7 @@ func (f *fakeBus) Follow(
 type rig struct {
 	files *fakeFiles
 	bus   *fakeBus
-	flow  *delivery.Delivery
+	flow  delivery.Follower
 }
 
 func newRig(

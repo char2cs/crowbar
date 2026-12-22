@@ -9,6 +9,7 @@ import (
 
 	witevents "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/events"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -100,17 +101,37 @@ func TestEventsEmit(t *testing.T) {
 
 func TestEventsEmitStampsTheFact(t *testing.T) {
 	emitted := &recordedFacts{}
+	host := newEvents(emitted, &steppingClock{now: epoch()})
 
-	_, err := newEvents(emitted, &steppingClock{now: epoch()}).Emit(callContext(), "git.review-changed", `{"thread":"t1"}`)
+	for range 2 {
+		_, err := host.Emit(callContext(), "git.review-changed", `{"thread":"t1"}`)
+		require.NoError(t, err)
+	}
 
-	require.NoError(t, err)
-	require.Equal(t, []event.Fact{{
+	require.Len(t, emitted.facts, 2)
+	require.NoError(t, uuid.Validate(emitted.facts[0].ID))
+	require.NotEqual(t, emitted.facts[0].ID, emitted.facts[1].ID)
+	stamped := emitted.facts[0]
+	stamped.ID = ""
+	require.Equal(t, event.Fact{
 		Name:    "git.review-changed",
+		Target:  "git",
 		Space:   "space-1",
 		Payload: json.RawMessage(`{"thread":"t1"}`),
 		Trace:   "trace-1",
 		Source:  "git",
-	}}, emitted.facts)
+	}, stamped)
+}
+
+func TestEventsEmitRefusesEngineNames(t *testing.T) {
+	emitted := &recordedFacts{}
+	host := eventhost.New("folder", fakeSchemas{"folder.deleted": `{"type":"object"}`}, emitted, hostAtomic{}, &steppingClock{now: epoch()})
+
+	result, err := host.Emit(callContext(), "folder.deleted", `{}`)
+
+	require.NoError(t, err)
+	require.IsType(t, wittypes.ErrorDenied{}, result.Err)
+	require.Empty(t, emitted.facts)
 }
 
 func TestEventsEmitSurfacesBusFailure(t *testing.T) {

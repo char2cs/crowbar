@@ -1,0 +1,13 @@
+package failure
+
+import (
+	"context"
+)
+
+type Failer interface {
+	Run(
+		ctx context.Context,
+		id string,
+		cause error,
+	) error
+}

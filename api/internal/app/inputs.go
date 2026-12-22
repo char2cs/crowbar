@@ -14,7 +14,7 @@ type Inputs struct {
 	Registry     registry.Registry
 	Broker       broker.Broker
 	Storage      extension.Storage
-	Toolset      *toolset.Lister
+	Toolset      toolset.Lister
 	Clock        Clock
 	Identifiers  Identifiers
 	Files        Files
