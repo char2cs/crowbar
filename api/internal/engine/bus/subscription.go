@@ -178,6 +178,10 @@ func (s *subscription) accept(
 	if err != nil {
 		return fmt.Errorf("bus: follow %s: %w", s.name, err)
 	}
+	if live.Replaceable {
+		s.dispatcher.SubmitReplaceable(partition.Key{Subscriber: s.name, Target: fact.Target}, fact)
+		return nil
+	}
 	if live.Seq == 0 {
 		s.submit(fact)
 		return nil

@@ -9,6 +9,6 @@ type Drainer interface {
 	Open(
 		ctx context.Context,
 	) (
-		follow func() error,
+		follow func(report func(error)),
 	)
 }

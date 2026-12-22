@@ -125,9 +125,23 @@ const (
 )
 
 type fakeRunners struct {
-	caller internalcaller.Verified
-	err    error
-	relay  bool
+	caller   internalcaller.Verified
+	err      error
+	relay    bool
+	off      bool
+	toolsErr error
+	asked    []string
+}
+
+func (f *fakeRunners) ToolsEnabled(
+	_ context.Context,
+	providerID string,
+) (
+	bool,
+	error,
+) {
+	f.asked = append(f.asked, providerID)
+	return !f.off, f.toolsErr
 }
 
 func (f *fakeRunners) Verify(

@@ -96,7 +96,10 @@ impl ActiveSpace for DemoShell {
         &self,
         project: &ProjectId,
     ) -> ProjectTree {
-        let mut tree = ProjectTree::default();
+        let mut tree = ProjectTree {
+            sync: self.sync,
+            ..ProjectTree::default()
+        };
         if project == &*self.active.borrow() {
             tree.rows.clone_from(&self.rows.borrow());
         }

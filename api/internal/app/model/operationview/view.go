@@ -10,24 +10,25 @@ import (
 )
 
 type View struct {
-	ID         string       `json:"id"`
-	Kind       string       `json:"kind"`
-	Label      string       `json:"label"`
-	Space      string       `json:"spaceId"`
-	Folder     string       `json:"folderId,omitempty"`
-	Thread     string       `json:"threadId,omitempty"`
-	State      string       `json:"state"`
-	Items      []ItemView   `json:"items"`
-	Error      *ProblemView `json:"error,omitempty"`
-	LeaseUntil time.Time    `json:"leaseUntil"`
-	Dismissed  bool         `json:"dismissed"`
-	Version    int          `json:"version"`
-	OriginKind string       `json:"originKind"`
-	OriginName string       `json:"originName,omitempty"`
-	ActionID   string       `json:"actionId,omitempty"`
-	Attempt    int          `json:"attempt"`
-	CreatedAt  time.Time    `json:"createdAt"`
-	UpdatedAt  time.Time    `json:"updatedAt"`
+	ID         string        `json:"id"`
+	Kind       string        `json:"kind"`
+	Label      string        `json:"label"`
+	Space      string        `json:"spaceId"`
+	Folder     string        `json:"folderId,omitempty"`
+	Thread     string        `json:"threadId,omitempty"`
+	State      string        `json:"state"`
+	Items      []ItemView    `json:"items"`
+	Error      *ProblemView  `json:"error,omitempty"`
+	Progress   *ProgressView `json:"progress,omitempty"`
+	LeaseUntil time.Time     `json:"leaseUntil"`
+	Dismissed  bool          `json:"dismissed"`
+	Version    int           `json:"version"`
+	OriginKind string        `json:"originKind"`
+	OriginName string        `json:"originName,omitempty"`
+	ActionID   string        `json:"actionId,omitempty"`
+	Attempt    int           `json:"attempt"`
+	CreatedAt  time.Time     `json:"createdAt"`
+	UpdatedAt  time.Time     `json:"updatedAt"`
 }
 
 func ViewOf(
@@ -43,6 +44,7 @@ func ViewOf(
 		State:      string(source.State),
 		Items:      itemViews(source.Items),
 		Error:      ProblemViewOf(source.Error),
+		Progress:   ProgressViewOf(source.Progress),
 		LeaseUntil: source.Lease.Until,
 		Dismissed:  source.Dismissed,
 		Version:    source.Version,

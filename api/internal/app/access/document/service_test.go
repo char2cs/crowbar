@@ -19,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
 	folderplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
 
@@ -31,6 +32,7 @@ const (
 	encoding = "utf-8"
 	root     = "/work/tree"
 	dirMode  = 0o755
+	fileMode = 0o600
 )
 
 var errBoom = errors.New("boom")
@@ -66,6 +68,22 @@ func (f *fakeConstraints) Constraints(
 ) {
 	f.asked = append(f.asked, extension+"/"+folderKey)
 	return f.rules, f.err
+}
+
+type fakeSpaces map[string]string
+
+func (f fakeSpaces) Get(
+	_ context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	found, ok := f[id]
+	if !ok {
+		return space.Space{}, problem.ErrNotFound
+	}
+	return space.Space{ID: id, Root: found}, nil
 }
 
 type fakeStore struct {
@@ -135,7 +153,7 @@ func newRig(
 	require.NoError(t, os.Mkdir(state, dirMode))
 	store := &fakeStore{read: workbench.Content{Content: text, Encoding: encoding}}
 	constraints := &fakeConstraints{}
-	service := access.New(fakeFolders{place: place, err: folderErr}, constraints, store, store, state)
+	service := access.New(fakeFolders{place: place, err: folderErr}, constraints, store, store, fakeSpaces{}, state)
 	return rig{service: service, store: store, constraints: constraints, state: state, dir: dir}
 }
 
@@ -387,4 +405,93 @@ func TestService_Admit(
 			require.ErrorIs(t, r.service.Admit(ctx, tt.path), tt.want)
 		})
 	}
+}
+
+const spaceID = "s1"
+
+type spaceRig struct {
+	service     access.Access
+	constraints *fakeConstraints
+	root        string
+	state       string
+}
+
+func newSpaceRig(
+	t *testing.T,
+) spaceRig {
+	t.Helper()
+	dir := t.TempDir()
+	rootDir := filepath.Join(dir, "space")
+	state := filepath.Join(rootDir, "state")
+	outside := filepath.Join(dir, "outside")
+	for _, made := range []string{rootDir, state, outside, filepath.Join(rootDir, "a")} {
+		require.NoError(t, os.Mkdir(made, dirMode))
+	}
+	require.NoError(t, os.WriteFile(filepath.Join(rootDir, rel), []byte(text), fileMode))
+	require.NoError(t, os.WriteFile(filepath.Join(state, "db"), []byte(text), fileMode))
+	require.NoError(t, os.WriteFile(filepath.Join(outside, "secret"), []byte(text), fileMode))
+	require.NoError(t, os.Symlink(outside, filepath.Join(rootDir, "out")))
+	require.NoError(t, os.Symlink(filepath.Join(outside, "new"), filepath.Join(rootDir, "dangling")))
+	require.NoError(t, os.Symlink(state, filepath.Join(rootDir, "inward")))
+	require.NoError(t, os.Symlink(filepath.Join(state, "new"), filepath.Join(rootDir, "stateward")))
+	files := workbench.New(nil)
+	constraints := &fakeConstraints{rules: []ignore.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}}
+	service := access.New(fakeFolders{err: errBoom}, constraints, files, files, fakeSpaces{spaceID: rootDir}, state)
+	return spaceRig{service: service, constraints: constraints, root: rootDir, state: state}
+}
+
+func TestService_SpaceReadAndWrite(
+	t *testing.T,
+) {
+	r := newSpaceRig(t)
+	target := documentview.Ref{SpaceID: spaceID, Path: rel}
+	want := documentview.Ref{Authority: documentview.AuthorityWorkspace, SpaceID: spaceID, Path: rel}
+
+	doc, err := r.service.Read(context.Background(), target, documentview.TransportRemote)
+	require.NoError(t, err)
+	assert.Equal(t, want, doc.Ref)
+	assert.Equal(t, text, doc.Content)
+
+	ref, err := r.service.Write(context.Background(), target, "changed", "", documentview.TransportRemote)
+	require.NoError(t, err)
+	assert.Equal(t, want, ref)
+	written, err := os.ReadFile(filepath.Join(r.root, rel))
+	require.NoError(t, err)
+	assert.Equal(t, "changed", string(written))
+	assert.Empty(t, r.constraints.asked)
+}
+
+func TestService_SpaceRefusals(
+	t *testing.T,
+) {
+	r := newSpaceRig(t)
+	tests := []struct {
+		name string
+		ref  documentview.Ref
+		want error
+	}{
+		{"traversal", documentview.Ref{SpaceID: spaceID, Path: "../outside/secret"}, workbench.ErrPathEscapesWorkspace},
+		{"absolute", documentview.Ref{SpaceID: spaceID, Path: filepath.Join(r.root, rel)}, workbench.ErrPathEscapesWorkspace},
+		{"symlink escape", documentview.Ref{SpaceID: spaceID, Path: "out/secret"}, workbench.ErrPathEscapesWorkspace},
+		{"state root", documentview.Ref{SpaceID: spaceID, Path: "state/db"}, access.ErrDaemonState},
+		{"state root itself", documentview.Ref{SpaceID: spaceID, Path: "state"}, access.ErrDaemonState},
+		{"a new file in the state root", documentview.Ref{SpaceID: spaceID, Path: "state/new"}, access.ErrDaemonState},
+		{"a link into the state root", documentview.Ref{SpaceID: spaceID, Path: "inward/db"}, access.ErrDaemonState},
+		{"unknown space", documentview.Ref{SpaceID: "gone", Path: rel}, problem.ErrNotFound},
+		{"both ids", documentview.Ref{ThreadID: threadID, SpaceID: spaceID, Path: rel}, problem.ErrInvalidArgument},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := r.service.Read(context.Background(), tt.ref, documentview.TransportRemote)
+			require.ErrorIs(t, err, tt.want)
+			_, err = r.service.Write(context.Background(), tt.ref, "changed", "", documentview.TransportRemote)
+			require.ErrorIs(t, err, tt.want)
+		})
+	}
+	for _, link := range []string{"dangling", "stateward"} {
+		_, err := r.service.Write(context.Background(), documentview.Ref{SpaceID: spaceID, Path: link}, "changed", "", documentview.TransportRemote)
+
+		require.ErrorIs(t, err, workbench.ErrDanglingSymlink, link)
+	}
+	assert.NoFileExists(t, filepath.Join(r.state, "new"))
 }

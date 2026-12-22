@@ -12,9 +12,11 @@ const CONTRIBUTIONS: &str = concat!(
     r#""actions":["#,
     r#"{"id":"git.discard","surface":"row","placement":"hover","opens":{"modal":"discard","onClose":"git.discard-done","when":"work-at-risk"}},"#,
     r#"{"id":"git.discard-now","surface":"row","placement":"menu","opens":{"modal":"discard"}},"#,
+    r#"{"id":"git.delete","surface":"row","placement":"menu","opens":{"modal":"gone"}},"#,
     r#"{"id":"git.import","surface":"row","placement":"hover","opens":{"newThread":{"mode":"import"}}},"#,
     r#"{"id":"git.clone","surface":"row","placement":"hover","opens":{"newThread":{"mode":"clone"}}},"#,
-    r#"{"id":"git.plain","surface":"row","placement":"hover"}"#,
+    r#"{"id":"git.plain","surface":"row","placement":"hover"},"#,
+    r#"{"id":"git.retry","surface":"row","placement":"hover","on":"stated","label":"Retry","retry":true}"#,
     r#"]}]}"#,
 );
 

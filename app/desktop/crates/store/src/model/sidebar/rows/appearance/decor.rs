@@ -3,6 +3,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 use slotview::{Action, ActionState};
 
+use crate::model::live::FolderRecord;
+use crate::model::live::FolderStateKind;
 use crate::model::live::HostSlot;
 use crate::model::live::IconCache;
 use crate::slots::{Decoration, DecorationKind, SlotStore, Target};
@@ -16,6 +18,7 @@ pub(crate) struct Decor<'a> {
     off: BTreeSet<String>,
     names: BTreeMap<String, String>,
     declared: Vec<Action>,
+    retries: Vec<Action>,
 }
 
 impl<'a> Decor<'a> {
@@ -31,9 +34,11 @@ impl<'a> Decor<'a> {
             .map(|row| row.id.clone())
             .collect();
         let names = rows.into_iter().map(|row| (row.id, row.name)).collect();
+        let entries = slot.extensions.entries();
         Self {
             names,
-            declared: crate::extensions::declared_row_actions(&slot.extensions.entries()),
+            declared: crate::extensions::declared_row_actions(&entries),
+            retries: crate::extensions::declared_retry_actions(&entries),
             ..Self::new((space, &slot.slots, icons), off)
         }
     }
@@ -49,6 +54,7 @@ impl<'a> Decor<'a> {
             off,
             names: BTreeMap::new(),
             declared: Vec::new(),
+            retries: Vec::new(),
         }
     }
 
@@ -57,6 +63,10 @@ impl<'a> Decor<'a> {
         owner: &str,
     ) -> bool {
         self.off.contains(owner)
+    }
+
+    pub(crate) fn space(&self) -> &'a str {
+        self.space
     }
 
     pub(crate) fn owner_name(
@@ -73,17 +83,7 @@ impl<'a> Decor<'a> {
         targets: &[Target],
         owner: Option<&str>,
     ) -> Vec<Action> {
-        let states: Vec<(String, ActionState)> = targets
-            .iter()
-            .flat_map(|target| self.items(target, ACTIONS_SURFACE))
-            .filter(|decoration| decoration.kind == DecorationKind::Actions)
-            .flat_map(|decoration| {
-                let owner = decoration.owner;
-                states_of(&decoration.data)
-                    .into_iter()
-                    .map(move |state| (owner.clone(), state))
-            })
-            .collect();
+        let states = self.pushed(targets);
         self.declared
             .iter()
             .filter(|action| !self.is_off(&action.extension))
@@ -96,6 +96,53 @@ impl<'a> Decor<'a> {
                 Action::resolve_all(std::slice::from_ref(action), &own, owner)
                     .into_iter()
                     .next()
+            })
+            .collect()
+    }
+
+    pub(crate) fn offer_retry(
+        &self,
+        actions: &mut Vec<Action>,
+        (folder, targets): (&FolderRecord, &[Target]),
+    ) {
+        let failed = folder.state.kind == FolderStateKind::Failed;
+        let daemon_failed = failed && !folder.state.operation.is_empty();
+        let owner_speaks = self.is_off(&folder.owner) || self.has_pushed(targets, &folder.owner);
+        if !daemon_failed || owner_speaks {
+            return;
+        }
+        let missing = |retry: &&Action| {
+            let same =
+                |action: &Action| action.extension == retry.extension && action.id == retry.id;
+            retry.extension == folder.owner && !actions.iter().any(same)
+        };
+        let offered: Vec<Action> = self.retries.iter().filter(missing).cloned().collect();
+        actions.extend(offered);
+    }
+
+    fn has_pushed(
+        &self,
+        targets: &[Target],
+        owner: &str,
+    ) -> bool {
+        self.pushed(targets)
+            .iter()
+            .any(|(extension, _)| extension == owner)
+    }
+
+    fn pushed(
+        &self,
+        targets: &[Target],
+    ) -> Vec<(String, ActionState)> {
+        targets
+            .iter()
+            .flat_map(|target| self.items(target, ACTIONS_SURFACE))
+            .filter(|decoration| decoration.kind == DecorationKind::Actions)
+            .flat_map(|decoration| {
+                let owner = decoration.owner;
+                states_of(&decoration.data)
+                    .into_iter()
+                    .map(move |state| (owner.clone(), state))
             })
             .collect()
     }
@@ -187,6 +234,72 @@ mod tests {
         for (at, off, expected) in cases {
             assert_eq!(shown(at, &off), expected, "{at:?} off {off:?}");
         }
+    }
+
+    type Offered = (
+        &'static str,
+        &'static str,
+        Option<&'static str>,
+        &'static [&'static str],
+    );
+
+    const DAEMON_FAILED: &str = r#"{"kind":"failed","operation":"op"}"#;
+
+    const RETRIES: [Offered; 5] = [
+        ("enabled:running", DAEMON_FAILED, None, &["git.retry"]),
+        ("enabled:running", r#"{"kind":"failed"}"#, None, &[]),
+        (
+            "enabled:running",
+            r#"{"kind":"busy","operation":"op"}"#,
+            None,
+            &[],
+        ),
+        ("enabled:running", DAEMON_FAILED, Some("git.plain"), &[]),
+        ("disabled:off", DAEMON_FAILED, None, &[]),
+    ];
+
+    async fn offered(
+        status: &str,
+        state_of_folder: &str,
+        pushed: Option<&str>,
+    ) -> Vec<String> {
+        let (mut state, _) = crate::test_support::rigs::modal_rig::rig(status, None)
+            .await
+            .unwrap();
+        let store = &mut state.hosts[0].store;
+        let mut folder = store.folders.get("r").unwrap().clone();
+        folder.state = serde_json::from_str(state_of_folder).unwrap();
+        store.folders.put("r", 2, folder);
+        if let Some(action) = pushed {
+            push(&state.hosts[0].slots, action);
+        }
+        let rows = crate::model::sidebar::reads::tree(&state, &"p".into()).rows;
+        let row = rows.iter().find(|row| row.id.as_str() == "rdo").unwrap();
+        let actions = row.actions.iter().map(|action| action.id.clone());
+        actions.filter(|id| id == "git.retry").collect()
+    }
+
+    fn push(
+        slots: &SlotStore,
+        action: &str,
+    ) {
+        let snapshot = format!(
+            r#"{{"revision":1,"entries":[{{"owner":"git","targetKind":"folder","targetId":"r","surface":"row.actions","items":[{{"kind":"actions","data":[{{"id":"{action}"}}]}}]}}]}}"#
+        );
+        slots.open_space("p");
+        slots.load("p", serde_json::from_str(&snapshot).unwrap());
+    }
+
+    async fn assert_offered(cases: &[Offered]) {
+        for &(status, folder, pushed, wanted) in cases {
+            let shown = offered(status, folder, pushed).await;
+            assert_eq!(shown, wanted, "{status} {folder} {pushed:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_folder_the_daemon_failed_offers_the_owners_retry() {
+        assert_offered(&RETRIES).await;
     }
 
     #[test]

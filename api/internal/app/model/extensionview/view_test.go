@@ -1,0 +1,55 @@
+package extensionview_test
+
+import (
+	"encoding/json"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
+)
+
+const bare = `{"id":"git","desired":"","state":"","version":"","digest":"","installId":"","author":"","adds":null,"tools":null}`
+
+func TestViewJSON(t *testing.T) {
+	tests := []struct {
+		name string
+		view extensionview.View
+		want string
+	}{
+		{"nothing filled adds no field", extensionview.View{ID: "git"}, bare},
+		{
+			"every new field",
+			extensionview.View{
+				ID:            "git",
+				Status:        []extensionview.StatusLine{{Tone: "warning", Text: "offline"}},
+				HermesLeftOut: true,
+				Outcome:       "awaiting-review",
+				Staged: &extensionview.StagedView{
+					Version:   "2.0.0",
+					Adds:      []extensionview.Add{{Kind: "tool", Title: "Branches"}},
+					Tools:     []extensionview.Tool{{Name: "branch_out", Description: "new branch"}},
+					Grants:    []string{"secret"},
+					Templates: []string{"feature"},
+				},
+				RetryAt:       time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
+				NeedsKeychain: true,
+			},
+			`{"id":"git","desired":"","state":"","version":"","digest":"","installId":"","author":"","adds":null,"tools":null,
+			"status":[{"tone":"warning","text":"offline"}],"hermesLeftOut":true,"outcome":"awaiting-review",
+			"staged":{"version":"2.0.0","adds":[{"kind":"tool","title":"Branches"}],
+			"tools":[{"name":"branch_out","description":"new branch"}],"grants":["secret"],"templates":["feature"]},
+			"retryAt":"2026-01-02T03:04:05Z","needsKeychain":true}`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := json.Marshal(tc.view)
+
+			require.NoError(t, err)
+			assert.JSONEq(t, tc.want, string(got))
+		})
+	}
+}

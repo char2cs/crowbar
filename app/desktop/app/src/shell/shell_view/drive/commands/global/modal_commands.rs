@@ -200,10 +200,11 @@ mod tests {
         records: &str,
     ) {
         let shell = opened.shell.clone();
-        shell.update(&mut opened.window, |shell, _| {
+        shell.update(&mut opened.window, |shell, cx| {
             shell
                 .data
                 .list_extension_folder((SPACE, "f"), (CONTRIBUTIONS, records));
+            shell.sidebar.update(cx, sidebarview::Sidebar::data_changed);
         });
     }
 

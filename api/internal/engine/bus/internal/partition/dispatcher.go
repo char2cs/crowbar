@@ -44,6 +44,13 @@ func (d *Dispatcher[E]) Submit(
 	d.queues.Add(key, event)
 }
 
+func (d *Dispatcher[E]) SubmitReplaceable(
+	key Key,
+	event E,
+) {
+	d.queues.AddReplaceable(key, event)
+}
+
 func (d *Dispatcher[E]) Run(
 	ctx context.Context,
 ) error {

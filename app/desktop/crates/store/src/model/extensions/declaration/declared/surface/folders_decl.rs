@@ -8,8 +8,6 @@ pub struct FoldersDecl {
     #[serde(default)]
     pub owner: bool,
     #[serde(default)]
-    pub rename: Option<String>,
-    #[serde(default)]
     pub icon: Option<String>,
     #[serde(default)]
     pub icon_sources: Vec<IconSourceDecl>,

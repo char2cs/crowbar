@@ -49,9 +49,7 @@ func (l *lifecycle) Start(
 		return fmt.Errorf("app: start flows: %w", err)
 	}
 	l.running.Go(func() {
-		if watchErr := follow(); watchErr != nil {
-			slog.Warn("app: extension queue", "err", watchErr)
-		}
+		follow(func(failure error) { slog.Warn("app: extension queue", "err", failure) })
 	})
 	return nil
 }

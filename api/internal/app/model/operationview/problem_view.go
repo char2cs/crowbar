@@ -5,8 +5,9 @@ import (
 )
 
 type ProblemView struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Code      string `json:"code"`
+	Message   string `json:"message"`
+	Extension string `json:"extension,omitempty"`
 }
 
 func ProblemViewOf(
@@ -15,5 +16,5 @@ func ProblemViewOf(
 	if source == nil {
 		return nil
 	}
-	return &ProblemView{Code: string(source.Code), Message: source.Message}
+	return &ProblemView{Code: string(source.Code), Message: source.Message, Extension: source.Extension}
 }

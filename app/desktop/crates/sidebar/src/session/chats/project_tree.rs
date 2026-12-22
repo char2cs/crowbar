@@ -3,6 +3,7 @@ use crate::session::chats::entry::Row;
 use crate::session::chats::entry::RowId;
 use crate::session::chats::operation::Notice;
 use crate::session::chats::operation::SpaceOperation;
+use crate::session::switcher::ScopeSync;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ProjectTree {
@@ -10,6 +11,7 @@ pub struct ProjectTree {
     pub notice: Option<Notice>,
     pub operation: Option<SpaceOperation>,
     pub reach: Reach,
+    pub sync: ScopeSync,
 }
 
 impl ProjectTree {

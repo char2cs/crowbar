@@ -86,7 +86,7 @@ impl Store {
             signal,
             outcome,
         } = wiring;
-        let (slots, dials) = slots_for(handle, transport, &desk, hosts);
+        let (slots, dials) = slots_for(transport, &desk, hosts);
         let followed: Vec<(String, daemonapi::Client)> = slots
             .iter()
             .map(|slot| (slot.spec.id.clone(), slot.client.clone()))
@@ -164,7 +164,6 @@ type Held = (
 );
 
 fn slots_for(
-    handle: &Handle,
     transport: &Arc<dyn DaemonTransport>,
     desk: &HostDesk,
     hosts: Vec<Dialled>,
@@ -172,7 +171,6 @@ fn slots_for(
     let wiring = SlotWiring {
         transport,
         extensions: &desk.extensions,
-        handle,
     };
     hosts
         .into_iter()

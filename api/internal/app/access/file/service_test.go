@@ -121,9 +121,35 @@ func (w *fakeWatcher) Unwatch(
 	w.unwatched = append(w.unwatched, key)
 }
 
+type fakeBus struct {
+	handlers map[string]func(ctx context.Context, fact event.Fact) error
+	err      error
+}
+
+func (b *fakeBus) Subscribe(
+	_ context.Context,
+	subscriber string,
+	_ map[string]int64,
+	handler func(ctx context.Context, fact event.Fact) error,
+) error {
+	b.handlers[subscriber] = handler
+	return b.err
+}
+
+func (b *fakeBus) deliver(
+	t *testing.T,
+	fact event.Fact,
+) {
+	t.Helper()
+	for _, handler := range b.handlers {
+		require.NoError(t, handler(t.Context(), fact))
+	}
+}
+
 type rig struct {
 	engine  *workbench.Engine
 	watcher *fakeWatcher
+	bus     *fakeBus
 }
 
 func newRig(
@@ -132,7 +158,8 @@ func newRig(
 	t.Helper()
 	engine := workbench.New(nopEmitter{})
 	t.Cleanup(engine.Close)
-	return rig{engine: engine, watcher: &fakeWatcher{}}
+	bus := &fakeBus{handlers: map[string]func(context.Context, event.Fact) error{}}
+	return rig{engine: engine, watcher: &fakeWatcher{}, bus: bus}
 }
 
 func (r rig) thread(
@@ -373,4 +400,44 @@ func TestWatch_Failures(
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
+}
+
+func TestStart_ReissuesOpenViewsWithNewPatternsOnBothRoutes(
+	t *testing.T,
+) {
+	root := filepath.Join(t.TempDir(), "space")
+	folders := &fakeFolders{
+		thread: folderplace.Place{Root: root, Space: spaceID},
+		space:  folderplace.Place{Root: root, Space: spaceID},
+	}
+	r := newRig(t)
+	threads := r.thread(folders, fakeConstraints{})
+	spaces := r.space(folders, fakeConstraints{})
+	require.NoError(t, threads.Start(t.Context(), r.bus))
+	require.NoError(t, spaces.Start(t.Context(), r.bus))
+	require.NoError(t, threads.Watch(t.Context(), threadID, keyOne))
+	require.NoError(t, spaces.Watch(t.Context(), spaceID, keyTwo))
+	r.watcher.calls = nil
+	folders.sources = []ignore.Source{{Base: filepath.Join(root, "wt"), Lines: []string{"dist"}}}
+
+	r.bus.deliver(t, event.Fact{Name: event.FolderChanged, Space: spaceID})
+
+	require.Len(t, r.bus.handlers, 2)
+	var keys []string
+	for _, call := range r.watcher.calls {
+		keys = append(keys, call.key)
+		assert.Equal(t, []string{"wt/**/dist"}, call.patterns)
+	}
+	assert.ElementsMatch(t, []string{keyOne, keyTwo}, keys)
+}
+
+func TestStart_SubscribeFailure(
+	t *testing.T,
+) {
+	r := newRig(t)
+	r.bus.err = errors.New("bus closed")
+
+	err := r.thread(&fakeFolders{}, fakeConstraints{}).Start(t.Context(), r.bus)
+
+	require.ErrorIs(t, err, r.bus.err)
 }

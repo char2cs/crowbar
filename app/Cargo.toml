@@ -78,7 +78,7 @@ image = { version = "0.25", default-features = false }
 lsp-types = "0.97"
 webkit2gtk = "2.0.1"
 raw-window-handle = "0.6"
-wry = { version = "0.53", features = ["linux-body", "transparent"] }
+wry = { version = "0.57.4", features = ["linux-body"] }
 x11rb = "0.13"
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"

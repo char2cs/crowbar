@@ -42,6 +42,16 @@ impl<T> Table<T> {
         Ok(())
     }
 
+    pub(crate) fn alter(
+        &mut self,
+        id: &str,
+        change: impl FnOnce(&mut T),
+    ) {
+        if let Some((_, row)) = self.rows.get_mut(id) {
+            change(row);
+        }
+    }
+
     pub(crate) fn remove(
         &mut self,
         id: &str,
@@ -155,7 +165,16 @@ mod tests {
         ]);
     }
 
-    const CASES: [fn(); 3] = [
+    fn altering_changes_only_a_held_row() {
+        let mut table = Table::default();
+        table.put("a", 1, "one");
+        table.alter("a", |row| *row = "two");
+        table.alter("b", |row| *row = "three");
+        assert_eq!(table.values().copied().collect::<Vec<_>>(), ["two"]);
+    }
+
+    const CASES: [fn(); 4] = [
+        altering_changes_only_a_held_row,
         versions_decide_which_write_a_row_keeps,
         epochs_removal_and_retention_decide_what_a_table_holds,
         a_read_holds_what_decodes_and_reports_what_does_not,

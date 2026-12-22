@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/app/dependency"
@@ -14,6 +15,7 @@ type Container struct {
 	Flows        *flowset.Flows
 	Usecases     Usecases
 	Access       Access
+	starts       []func(ctx context.Context) error
 }
 
 func New(
@@ -27,7 +29,8 @@ func New(
 	if err != nil {
 		return nil, err
 	}
-	return &Container{Repositories: in.Repositories, Flows: flows, Usecases: cases, Access: newAccess(in, flows)}, nil
+	access, starts := newAccess(in, flows)
+	return &Container{Repositories: in.Repositories, Flows: flows, Usecases: cases, Access: access, starts: starts}, nil
 }
 
 func (c *Container) Boot(
@@ -39,7 +42,15 @@ func (c *Container) Boot(
 func (c *Container) Start(
 	ctx context.Context,
 ) error {
-	return c.Flows.Lifecycle.Start(ctx)
+	if err := c.Flows.Lifecycle.Start(ctx); err != nil {
+		return err
+	}
+	for _, start := range c.starts {
+		if err := start(ctx); err != nil {
+			return fmt.Errorf("app: start access: %w", err)
+		}
+	}
+	return nil
 }
 
 func (c *Container) Close() {

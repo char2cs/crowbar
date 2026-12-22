@@ -47,6 +47,8 @@ mod tests {
     }
 
     #[cfg(target_os = "linux")]
+    use crate::test_support::display::bundle_frames::Frames;
+    #[cfg(target_os = "linux")]
     use crate::test_support::display::framing;
     #[cfg(target_os = "linux")]
     use crate::test_support::display::stage::{Stage, TestResult};
@@ -133,15 +135,47 @@ window.crowbar.post('pressed');";
     }
 
     #[cfg(target_os = "linux")]
+    fn framed_documents_reach_nothing(
+        stage: &Stage,
+        frames: &Frames,
+    ) -> TestResult {
+        framing::assert_reached_nothing(stage, "framing")?;
+        framing::assert_reached_nothing(stage, "preview")?;
+        let block = framing::assert_reached_nothing(stage, "block")?;
+        assert!(Frames::echoed(&block), "the block text arrived: {block}");
+        assert!(Frames::kept_to_its_folder(&block), "{block}");
+        let embedding = framing::assert_reached_nothing(stage, "embedding")?;
+        for seen in [
+            "\"channel\":\"undefined undefined\"",
+            "\"ipc\":\"undefined\"",
+        ] {
+            assert_eq!(embedding.matches(seen).count(), 2, "{seen}: {embedding}");
+        }
+        assert!(embedding.contains("told by the preview"), "{embedding}");
+        assert!(frames.was_never_dialled(), "a frame opened a socket");
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    fn a_block_whose_text_streams_in_ends_with_the_newest(stage: &Stage) -> TestResult {
+        let _slot = stage.open("streamed")?;
+        let heard = stage.heard_until("streamed", "done");
+        assert_eq!(heard, ["newest shown"]);
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
     #[test]
     #[ignore = "needs display"]
     fn bootstrapped_pages_on_x11() -> TestResult {
-        let mut pages = vec![("chords", PAGE.to_owned()), ("press", PAGE.to_owned())];
+        let mut frames = Frames::listening()?;
+        let mut pages = std::mem::take(&mut frames.pages);
+        pages.extend([("chords", PAGE.to_owned()), ("press", PAGE.to_owned())]);
         pages.extend(framing::pages());
         let stage = Stage::new(pages)?;
         a_page_that_handles_a_chord_keeps_it_from_the_shell(&stage)?;
         only_a_press_on_the_page_reports_that_it_took_the_keyboard(&stage)?;
-        framing::a_framed_document_reaches_nothing(&stage, "framing")?;
-        framing::a_framed_document_reaches_nothing(&stage, "preview")
+        a_block_whose_text_streams_in_ends_with_the_newest(&stage)?;
+        framed_documents_reach_nothing(&stage, &frames)
     }
 }

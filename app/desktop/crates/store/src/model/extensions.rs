@@ -1,8 +1,6 @@
 pub(crate) mod declaration;
 pub(crate) mod invocation;
 pub(crate) mod runtime;
-#[cfg(test)]
-pub(crate) mod test_support;
 
 pub use declaration::declared::command::action_decl::ActionDecl;
 pub use declaration::declared::command::command_decl::CommandDecl;
@@ -32,13 +30,15 @@ pub use invocation::actions::request::action_origin::ActionOrigin;
 pub use invocation::actions::request::action_target::ActionTarget;
 pub use invocation::actions::request::directory_input::DirectoryInput;
 pub(crate) use invocation::actions::row_actions::declared as declared_row_actions;
+pub(crate) use invocation::actions::row_actions::retries as declared_retry_actions;
 pub use invocation::actions::row_opening::RowOpening;
 pub use invocation::commands::dispatch::command::Command;
 pub use invocation::commands::slot::slot_action::SlotAction;
 pub use invocation::commands::slot::thread_slots::ThreadSlots;
 pub use runtime::follow::change_feed::change::Change;
 pub use runtime::follow::change_feed::changed::Changed;
-pub use runtime::host::host_extension_set::{Dials, HostExtensionSet};
+pub(crate) use runtime::follow::handshake::announcement::Announcement;
+pub use runtime::host::host_extension_set::HostExtensionSet;
 pub use runtime::host::host_extensions::HostExtensions;
 pub use runtime::host::view_target::ViewTarget;
 pub use runtime::lifecycle::state::desired::Desired;

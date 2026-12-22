@@ -42,7 +42,7 @@ impl GtkState {
         done: Revealed,
     ) -> Result<()> {
         let shown = self.set_visibility(id, Visibility::Shown);
-        let settled = shown.and_then(|()| Ok(self.page_shape().settle()?));
+        let settled = shown.and_then(|()| Ok(self.shape.settle()?));
         done();
         settled
     }
@@ -66,9 +66,7 @@ impl GtkState {
         if now == was {
             return Ok(());
         }
-        Ok(self
-            .page_shape()
-            .cut((live.page_window, live.parent), now)?)
+        Ok(self.shape.cut((live.page_window, live.parent), now)?)
     }
 }
 

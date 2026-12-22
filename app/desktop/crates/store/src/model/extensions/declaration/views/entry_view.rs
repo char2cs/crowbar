@@ -168,16 +168,8 @@ mod tests {
         let folders = &entry.folders;
         assert!(folders.owner);
         assert_eq!(
-            (
-                folders.rename.as_deref(),
-                folders.icon.as_deref(),
-                folders.remove.as_deref()
-            ),
-            (
-                Some("git.rename"),
-                Some("git.change-icon"),
-                Some("git.remove")
-            )
+            (folders.icon.as_deref(), folders.remove.as_deref()),
+            (Some("git.change-icon"), Some("git.remove"))
         );
         assert_eq!(folders.icon_sources.len(), 1);
         assert_eq!(folders.icon_sources[0].label, "GitHub");

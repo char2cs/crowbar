@@ -7,13 +7,22 @@ use crate::test_support::{BOX_PROVIDERS_PATH, FakeDaemon};
 pub(crate) struct SlowDaemon {
     inner: Arc<FakeDaemon>,
     waiting: Mutex<Vec<(DaemonRequest, Responder)>>,
+    slow: String,
 }
 
 impl SlowDaemon {
     pub(crate) fn over(inner: Arc<FakeDaemon>) -> Arc<Self> {
+        Self::holding(inner, BOX_PROVIDERS_PATH)
+    }
+
+    pub(crate) fn holding(
+        inner: Arc<FakeDaemon>,
+        path: &str,
+    ) -> Arc<Self> {
         Arc::new(Self {
             inner,
             waiting: Mutex::default(),
+            slow: path.to_owned(),
         })
     }
 
@@ -45,7 +54,7 @@ impl DaemonTransport for SlowDaemon {
         request: DaemonRequest,
         respond: Responder,
     ) {
-        if request.target().as_str() == BOX_PROVIDERS_PATH {
+        if request.target().as_str() == self.slow {
             return self.held().push((request, respond));
         }
         self.inner.request(request, respond);
