@@ -1,8 +1,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
-    RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
+    AnyElement, App, ClickEvent, Div, ElementId, InteractiveElement, IntoElement, ParentElement,
+    Pixels, RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div,
+    px,
 };
 use sidebar::{Command, Intent, OperationId, OperationPhase, Row};
 use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme};
@@ -103,8 +104,8 @@ fn failure(
 ) -> Div {
     let id = format!("dismiss-{}", row.id.as_str());
     let command = Command::Dismiss(row.id.clone());
-    let dismiss =
-        glyph_button((id, IconName::XBold), palette).on_click(report(handler, sending(command)));
+    let click = report(handler, sending(command));
+    let dismiss = glyph_button((id, IconName::XBold), click, palette);
     div()
         .flex()
         .flex_none()
@@ -141,8 +142,8 @@ fn retry_button(
 ) -> AnyElement {
     let id = format!("retry-{}", row.id.as_str());
     let command = Command::RetryOperation(operation);
-    glyph_button((id, IconName::ArrowClockwiseBold), palette)
-        .on_click(report(handler, sending(command)))
+    let click = report(handler, sending(command));
+    glyph_button((id, IconName::ArrowClockwiseBold), click, palette)
         .debug_selector(|| "operation-retry".into())
         .into_any_element()
 }
@@ -169,6 +170,7 @@ fn own_retry(
 
 pub(super) fn glyph_button(
     (id, icon): (String, IconName),
+    click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     palette: &Palette,
 ) -> Stateful<Div> {
     let strong = palette.foreground();
@@ -179,6 +181,7 @@ pub(super) fn glyph_button(
         .hover(move |style| style.text_color(strong))
         .child(Icon::new(icon).size(ICON_SMALL))
         .click_target()
+        .on_click(click)
 }
 
 pub(super) fn sending(command: Command) -> RowAction {

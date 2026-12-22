@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClickEvent, Div, InteractiveElement, IntoElement, ParentElement, RenderOnce,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    Styled, Window, div, px,
 };
 use sidebar::{Command, Intent, OperationId, OperationPhase, RowId, SpaceOperation};
 use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, Surface, Theme};
@@ -66,8 +66,8 @@ fn dismiss_button(
 ) -> AnyElement {
     let id = format!("space-operation-dismiss-{}", operation.as_str());
     let command = Command::Dismiss(RowId::from(operation.as_str()));
-    let button =
-        glyph_button((id, IconName::XBold), palette).on_click(report(handler, sending(command)));
+    let click = report(handler, sending(command));
+    let button = glyph_button((id, IconName::XBold), click, palette);
     div()
         .debug_selector(|| "space-operation-dismiss".into())
         .flex()
