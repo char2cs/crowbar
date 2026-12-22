@@ -1,6 +1,6 @@
 import { Asterisk, CaretDown, CaretUp, TextAa, X } from '@phosphor-icons/react'
-import { Button } from '@/review/control/basic/button'
-import type { SearchStep } from '@/review/search/model/search-step'
+import { Button } from '@/review/control/button'
+import type { SearchStep } from '@/review/search/search-step'
 
 const GHOST = 'ghost'
 

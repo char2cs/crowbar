@@ -1,12 +1,14 @@
 import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useReviewThreadActions } from '@/review/thread/input/use-review-thread-actions'
+import { useReviewThreadActions } from '@/review/thread/action/use-review-thread-actions'
 import { useReviewThreads } from '@/review/thread/feed/use-review-threads'
 import { useReviewAnnotations } from '@/review/annotation/use-review-annotations'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 
 vi.mock('@/review/thread/feed/use-review-threads', () => ({ useReviewThreads: vi.fn() }))
-vi.mock('@/review/thread/input/use-review-thread-actions', () => ({ useReviewThreadActions: vi.fn() }))
+vi.mock('@/review/thread/action/use-review-thread-actions', () => ({
+  useReviewThreadActions: vi.fn(),
+}))
 
 const THREAD: ReviewThread = {
   id: 't1',

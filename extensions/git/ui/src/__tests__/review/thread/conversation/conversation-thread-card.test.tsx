@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ConversationThreadCard } from '@/review/thread/conversation/conversation-thread-card'
-import type { ThreadActions } from '@/review/thread/input/thread-actions'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ThreadActions } from '@/review/thread/action/thread-actions'
+import type { ReviewThread } from '@/review/thread/review-thread'
 
 vi.mock('@/review/thread/conversation/review-thread-snippet', () => ({
   ReviewThreadSnippet: () => <div>snippet</div>,

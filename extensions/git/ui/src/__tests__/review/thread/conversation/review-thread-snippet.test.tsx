@@ -2,7 +2,7 @@ import { request } from '@crowbar/pane-sdk'
 import { render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReviewThreadSnippet } from '@/review/thread/conversation/review-thread-snippet'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 vi.mock('@pierre/diffs/react', async () => {

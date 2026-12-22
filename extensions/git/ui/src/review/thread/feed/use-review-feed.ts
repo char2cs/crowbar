@@ -1,7 +1,7 @@
 import { events } from '@crowbar/pane-sdk'
 import { useCallback, useEffect, useState } from 'react'
 import { deliverRead } from '@/review/read/deliver-read'
-import { REVIEW_CHANGED_EVENT } from '@/review/read/review-changed-event'
+import { REVIEW_CHANGED_EVENT } from '@/frame/review-changed-event'
 import { loadedSink } from '@/review/read/loaded-sink'
 import type { ReadSink } from '@/review/read/read-sink'
 import type { ReviewFeed } from './review-feed'

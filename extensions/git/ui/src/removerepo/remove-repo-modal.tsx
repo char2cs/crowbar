@@ -1,12 +1,7 @@
 import { modal } from '@crowbar/pane-sdk'
 import { useEffect } from 'react'
 import { CANCEL_LABEL, CONFIRM_LABEL, DISCARD_LEAD, FAILED_LABEL } from '@/discard/discard-copy'
-import {
-  CASCADE_LEAD,
-  DELETE_LABEL,
-  removeAtRiskTitle,
-  removeTitle,
-} from './remove-repo-copy'
+import { CASCADE_LEAD, DELETE_LABEL, removeAtRiskTitle, removeTitle } from './remove-repo-copy'
 import { useRemoveRepo } from './use-remove-repo'
 
 export function RemoveRepoModal() {

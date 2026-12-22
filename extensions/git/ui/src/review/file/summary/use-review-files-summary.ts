@@ -1,4 +1,4 @@
-import { getReviewFiles } from '@/review/api/review-api'
+import { getReviewFiles } from '@/review/gitcall/review-api'
 import { reviewFilesSummaryToChangedFiles } from './review-file-summary-to-git-diff'
 import type { DiffScope } from '@/review/file/diff-scope'
 import type { GitDiff } from '@/review/file/git-diff'

@@ -27,12 +27,12 @@ func (r *compacting) End(
 ) error {
 	threads, err := r.sweep.CompactingChats(ctx)
 	if err != nil {
-		return fmt.Errorf("lifecycle: boot reconcile compacting: %w", err)
+		return fmt.Errorf("lifecycle: boot reconcile compactions: %w", err)
 	}
 	var errs []error
 	for _, threadID := range threads {
 		if _, _, err := r.store.Do(ctx, threadID, prompt.EndCompaction); err != nil {
-			errs = append(errs, fmt.Errorf("lifecycle: boot reconcile compacting: %s: %w", threadID, err))
+			errs = append(errs, fmt.Errorf("lifecycle: boot reconcile compactions: %s: %w", threadID, err))
 		}
 	}
 	return errors.Join(errs...)

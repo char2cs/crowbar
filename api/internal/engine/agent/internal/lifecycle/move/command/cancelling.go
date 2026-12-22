@@ -37,7 +37,7 @@ func (c *cancelling) Cancel(
 		return c.CancelPending(st, reason)
 	})
 	if err != nil {
-		return fmt.Errorf("lifecycle: cancelling move: %w", err)
+		return fmt.Errorf("lifecycle: cancel move: %w", err)
 	}
 	c.touch.Touch(ctx, threadID)
 	return nil
@@ -56,7 +56,7 @@ func (c *cancelling) CancelPending(
 	}
 	row, err := ledger.NewRow(ledger.KindMove, "", "", closedMove(move, runner.MoveCancelled, reason))
 	if err != nil {
-		return nil, fmt.Errorf("lifecycle: cancelling move: %w", err)
+		return nil, fmt.Errorf("lifecycle: cancel move: %w", err)
 	}
 	return []ledger.Row{row}, nil
 }

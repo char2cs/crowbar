@@ -1,4 +1,4 @@
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 import { DiffCodeView } from './diff-code-view'
 import { HighlightWorkerPool } from './highlight-worker-pool'
 import { ReviewBinaryFiles } from '@/review/image/review-binary-files'

@@ -1,5 +1,5 @@
 import { ChatCircle } from '@phosphor-icons/react'
-import { Button } from '@/review/control/basic/button'
+import { Button } from '@/review/control/button'
 
 interface FileThreadCountProps {
   path: string

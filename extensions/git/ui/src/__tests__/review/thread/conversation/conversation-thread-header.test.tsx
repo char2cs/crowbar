@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ConversationThreadHeader } from '@/review/thread/conversation/conversation-thread-header'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 
 function thread(overrides: Partial<ReviewThread>): ReviewThread {
   return {

@@ -1,5 +1,5 @@
 import type { AnnotationSide } from '@pierre/diffs'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 import type { ReviewAnnotation } from './review-annotation'
 
 export function isGeneralThread(thread: ReviewThread): boolean {

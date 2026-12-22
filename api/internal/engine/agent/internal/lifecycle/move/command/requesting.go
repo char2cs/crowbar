@@ -44,7 +44,7 @@ func (r *requesting) Request(
 		return rows, err
 	})
 	if err != nil {
-		return false, fmt.Errorf("lifecycle: requesting move: %w", err)
+		return false, fmt.Errorf("lifecycle: request move: %w", err)
 	}
 	r.touch.Touch(ctx, threadID)
 	return ready, nil

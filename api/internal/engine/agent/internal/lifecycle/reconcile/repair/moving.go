@@ -27,14 +27,14 @@ func (r *moving) Repair(
 ) error {
 	st, err := r.store.State(ctx, threadID)
 	if err != nil {
-		return fmt.Errorf("lifecycle: boot reconcile moving: thread %s: %w", threadID, err)
+		return fmt.Errorf("lifecycle: boot reconcile moves: thread %s: %w", threadID, err)
 	}
 	move, ok := st.PendingMove()
 	if !ok || move.Phase != runner.MoveApplying {
 		return nil
 	}
 	if err = r.applier.ApplyMove(ctx, threadID, move.RequestID, move.Note); err != nil {
-		return fmt.Errorf("lifecycle: boot reconcile moving: thread %s: %w", threadID, err)
+		return fmt.Errorf("lifecycle: boot reconcile moves: thread %s: %w", threadID, err)
 	}
 	return nil
 }
