@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
@@ -36,6 +37,7 @@ const (
 
 	encodeResultError = "extension: encode tool result: %w"
 	keySeparator      = "/"
+	hermesProvider    = "hermes"
 )
 
 func (e *engine) Action(
@@ -122,7 +124,7 @@ func (e *engine) Tool(
 		if err != nil {
 			return wittypes.ToolResult{}, err
 		}
-		return e.settleTool(ctx, outcome)
+		return e.settleTool(ctx, outcome, provider)
 	}
 	if call.IdempotencyKey == "" {
 		return run(ctx)
@@ -204,6 +206,7 @@ func (e *engine) deliver(
 func (e *engine) settleTool(
 	ctx context.Context,
 	outcome wittypes.ToolOutcome,
+	provider string,
 ) (
 	result wittypes.ToolResult,
 	err error,
@@ -212,7 +215,11 @@ func (e *engine) settleTool(
 	case wittypes.ToolOutcomeDone:
 		return settled.Value, nil
 	case wittypes.ToolOutcomePending:
-		return e.awaitTool(ctx, settled.Value)
+		limit := maxWait
+		if provider == hermesProvider {
+			limit = ceiling.HermesWait
+		}
+		return e.awaitTool(ctx, settled.Value, limit)
 	}
 	return result, fault.Failed{Reason: unexpectedTool}
 }
@@ -220,11 +227,12 @@ func (e *engine) settleTool(
 func (e *engine) awaitTool(
 	ctx context.Context,
 	waitID string,
+	limit time.Duration,
 ) (
 	result wittypes.ToolResult,
 	err error,
 ) {
-	encoded, err := e.continuations.Waiter.Await(ctx, waitID, maxWait)
+	encoded, err := e.continuations.Waiter.Await(ctx, waitID, limit)
 	if err != nil {
 		return result, err
 	}

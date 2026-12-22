@@ -798,3 +798,30 @@ func TestAParkedToolCallStillEnds(t *testing.T) {
 		})
 	}
 }
+
+func TestAWaitIsCappedForHermes(t *testing.T) {
+	tests := []struct {
+		provider string
+		armed    time.Duration
+	}{
+		{provider: "hermes", armed: 25 * time.Second},
+		{provider: "claude", armed: 50 * time.Second},
+	}
+	for _, tt := range tests {
+		t.Run(tt.provider, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			clock := newFakeClock()
+			extension.UseContinuationClock(t, r.ext, clock)
+			r.guest.outcome = wittypes.ToolOutcomePending{Value: r.ext.Wait.Pending(demoID, 50*time.Second, []byte(`{"Text":"late"}`), "review")}
+			answered := callTool(t.Context(), r, demoID, tt.provider, "")
+
+			require.Equal(t, tt.armed, clock.nextArmed(t))
+			clock.advance(tt.armed)
+
+			held := <-answered
+			require.NoError(t, held.err)
+			require.Equal(t, "late", held.result.Text)
+		})
+	}
+}
