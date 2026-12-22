@@ -1,5 +1,5 @@
-pub(crate) mod adapters;
 mod clock;
+pub(crate) mod tokio_clock;
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -88,7 +88,7 @@ mod tests {
     use crate::host::hosts::Endpoint;
     use crate::host::hosts::HostRegistry;
     use crate::relay::grants::ExactOrigins;
-    use crate::relay::state::adapters::tokio_clock::tokio_now;
+    use crate::relay::state::tokio_clock::tokio_now;
     use crate::transport::MemoryTokenStore;
 
     fn state_with(registry: HostRegistry) -> State {

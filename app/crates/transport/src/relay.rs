@@ -25,7 +25,7 @@ use crate::relay::accept::accept_loop::accept_loop;
 use crate::relay::connections::book::Book;
 use crate::relay::grants::token_book::TokenBook;
 use crate::relay::state::State;
-use crate::relay::state::adapters::tokio_clock::tokio_now;
+use crate::relay::state::tokio_clock::tokio_now;
 use crate::transport::StreamAccess;
 use crate::transport::Transport;
 

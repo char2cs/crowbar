@@ -174,7 +174,7 @@ mod tests {
     use crate::relay::grants::ExactOrigins;
     use crate::relay::grants::TokenBook;
     use crate::relay::relay_config::RelayConfig;
-    use crate::relay::state::adapters::tokio_clock::tokio_now;
+    use crate::relay::state::tokio_clock::tokio_now;
     use crate::transport::MemoryTokenStore;
     use crate::transport::Transport;
     use std::sync::Arc;
