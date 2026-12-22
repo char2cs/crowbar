@@ -11,7 +11,7 @@ import (
 
 var ErrChatProviderUnknown = fmt.Errorf("%w", problem.New(
 	problem.NotFound,
-	"lifecycle: this thread no longer records which providing it ran",
+	"lifecycle: this thread no longer records which provider it ran",
 ))
 
 type providing struct {

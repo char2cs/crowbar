@@ -45,12 +45,12 @@ func (s *sessioning) Establish(
 	if err == nil {
 		return established["session_id"], nil
 	}
-	slog.WarnContext(ctx, "lifecycle: api transport: establish sessioning", "err", err, "runner_id", runnerID)
+	slog.WarnContext(ctx, "lifecycle: api transport: establish session", "err", err, "runner_id", runnerID)
 	if errors.Is(err, protocol.ErrApidriverSessionLost) {
 		s.losses.LoseRefused(ctx, tctx.ChatID, providerID, tctx.Session, err.Error(), runnerID)
 	}
 	s.conns.Drop(runnerID)
-	return "", fmt.Errorf("lifecycle: api transport: establish sessioning: %w", err)
+	return "", fmt.Errorf("lifecycle: api transport: establish session: %w", err)
 }
 
 func sessionValues(
