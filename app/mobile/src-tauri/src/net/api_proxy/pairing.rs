@@ -78,7 +78,7 @@ async fn undo_unkept(
 async fn revoke(redeemed: &mut Redeemed) -> Result<(), HostError> {
     let request = http::Request::builder()
         .method(http::Method::DELETE)
-        .uri(format!("/v0/clients/{}", redeemed.client_id))
+        .uri(format!("/v1/clients/{}", redeemed.client_id))
         .header(
             http::header::AUTHORIZATION,
             bearer(&redeemed.credential.token)?,
@@ -101,7 +101,7 @@ fn redeem_request(
     let body = serde_json::json!({ "code": code, "name": name }).to_string();
     http::Request::builder()
         .method(http::Method::POST)
-        .uri("/v0/pair")
+        .uri("/v1/pair")
         .header(http::header::CONTENT_TYPE, "application/json")
         .body(body.into_bytes())
         .map_err(HostError::BadRequest)
@@ -249,7 +249,7 @@ mod tests {
             .await
             .unwrap()
             .expect("handshake with the pinned host");
-        assert!(sent.starts_with("POST /v0/pair HTTP/1.1\r\n"), "{sent}");
+        assert!(sent.starts_with("POST /v1/pair HTTP/1.1\r\n"), "{sent}");
         assert_eq!(header(&sent, "content-type"), Some("application/json"));
         assert_eq!(header(&sent, "authorization"), None);
         let body: Value = serde_json::from_str(sent.split_once("\r\n\r\n").unwrap().1).unwrap();
@@ -271,7 +271,7 @@ mod tests {
 
         assert_eq!(registered(&registry), Some(endpoint));
         let sent = reported.await.unwrap().expect("handshake by name");
-        assert!(sent.starts_with("POST /v0/pair "), "{sent}");
+        assert!(sent.starts_with("POST /v1/pair "), "{sent}");
     }
 
     #[tokio::test]
@@ -357,10 +357,10 @@ mod tests {
         assert!(err.to_string().ends_with("the host revoked it"), "{err}");
         assert!(registry.get(HOST_ID).is_none());
         let redeem = reported.recv().await.expect("the code was redeemed");
-        assert!(redeem.starts_with("POST /v0/pair "), "{redeem}");
+        assert!(redeem.starts_with("POST /v1/pair "), "{redeem}");
         let revoke = reported.recv().await.expect("the client was revoked");
         assert!(
-            revoke.starts_with("DELETE /v0/clients/c1 HTTP/1.1\r\n"),
+            revoke.starts_with("DELETE /v1/clients/c1 HTTP/1.1\r\n"),
             "{revoke}"
         );
         assert_eq!(
