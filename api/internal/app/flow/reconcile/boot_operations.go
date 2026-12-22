@@ -87,11 +87,12 @@ func NewBootOperations(
 		attempts:   attempts,
 		settler:    settler,
 		deletions:  deletions,
-		threads:    threads, minter: minter,
-		folders:  folders,
-		owners:   owners,
-		resumer:  resumer,
-		recovery: recovery,
+		threads:    threads,
+		minter:     minter,
+		folders:    folders,
+		owners:     owners,
+		resumer:    resumer,
+		recovery:   recovery,
 	}
 }
 

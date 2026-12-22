@@ -67,11 +67,12 @@ func New(
 	r *Reconcile,
 ) {
 	r = &Reconcile{
-		bus:             bus,
-		spaces:          spaces,
-		lapseOperations: lapseOperations,
-		lapseFolders:    lapseFolders,
-		lapseThreads:    lapseThreads, lapseFailer: lapseFailer,
+		bus:              bus,
+		spaces:           spaces,
+		lapseOperations:  lapseOperations,
+		lapseFolders:     lapseFolders,
+		lapseThreads:     lapseThreads,
+		lapseFailer:      lapseFailer,
 		pathFolders:      pathFolders,
 		paths:            paths,
 		threadOperations: threadOperations,

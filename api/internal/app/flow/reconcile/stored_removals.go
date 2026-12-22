@@ -68,10 +68,11 @@ func NewStoredRemovals(
 		attempts:   attempts,
 		settler:    settler,
 		folders:    folders,
-		threads:    threads, remover: remover,
-		runner:  runner,
-		starter: starter,
-		intents: intents,
+		threads:    threads,
+		remover:    remover,
+		runner:     runner,
+		starter:    starter,
+		intents:    intents,
 	}
 }
 

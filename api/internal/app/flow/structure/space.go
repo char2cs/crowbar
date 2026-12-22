@@ -48,11 +48,12 @@ func NewSpace(
 	records SpaceRecords,
 ) *Space {
 	return &Space{
-		starter: starter,
-		settler: settler,
-		intents: intents,
-		folders: folders,
-		threads: threads, closer: closer,
+		starter:    starter,
+		settler:    settler,
+		intents:    intents,
+		folders:    folders,
+		threads:    threads,
+		closer:     closer,
 		extensions: extensions,
 		records:    records,
 	}

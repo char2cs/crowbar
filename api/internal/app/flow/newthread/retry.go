@@ -54,10 +54,11 @@ func NewRetry(
 	return &Retry{
 		reader:   reader,
 		attempts: attempts,
-		threads:  threads, retrier: retrier,
-		driver:  driver,
-		starter: starter,
-		failer:  failer,
+		threads:  threads,
+		retrier:  retrier,
+		driver:   driver,
+		starter:  starter,
+		failer:   failer,
 	}
 }
 

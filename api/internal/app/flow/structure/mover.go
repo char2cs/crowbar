@@ -47,9 +47,10 @@ func NewMover(
 	working threadview.Working,
 ) *Mover {
 	return &Mover{
-		folders: folders,
-		places:  places,
-		threads: threads, records: records,
+		folders:    folders,
+		places:     places,
+		threads:    threads,
+		records:    records,
 		spaces:     spaces,
 		extensions: extensions,
 		owners:     owners,

@@ -54,7 +54,8 @@ func New(
 	extensions CreateExtensions,
 ) *Newthread {
 	return &Newthread{
-		threads: threads, opener: opener,
+		threads:    threads,
+		opener:     opener,
 		starter:    starter,
 		settler:    settler,
 		folders:    folders,
