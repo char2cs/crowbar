@@ -1,4 +1,4 @@
-package read
+package thread
 
 import (
 	"github.com/gin-gonic/gin"
@@ -7,7 +7,7 @@ import (
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
 
-func Register(
+func registerReads(
 	guarded *gin.RouterGroup,
 	threads usecase.Usecase,
 ) {

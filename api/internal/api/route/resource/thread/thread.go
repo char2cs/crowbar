@@ -11,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/placement"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/run"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/signal"
 	domainslash "github.com/char2cs/crowbar/api/internal/app/usecase/provider/slash"
@@ -28,7 +27,7 @@ func Register(
 	feed.Register(guarded, threads)
 	signal.Register(guarded, threads, slash)
 	lifecycle.Register(guarded, threads)
-	read.Register(guarded, threads)
+	registerReads(guarded, threads)
 	edit.Register(guarded, threads)
 	placement.Register(guarded, threads)
 	prompt.Register(guarded, threads)

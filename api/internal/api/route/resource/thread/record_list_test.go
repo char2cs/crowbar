@@ -1,4 +1,4 @@
-package read_test
+package thread_test
 
 import (
 	"net/http"
