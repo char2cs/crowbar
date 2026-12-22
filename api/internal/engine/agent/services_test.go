@@ -35,9 +35,9 @@ import (
 )
 
 func TestThreadsSetSurface_HandsTheAPIProcessOverToTheNativeView(t *testing.T) {
-	w := newWorld(t)
+	w := newAssembledWorld(t)
 	conn := w.liveAPIRunner(t, "t1")
-	live := agent.StagesOf(w.agent).Live
+	live := w.built.Live
 
 	got, err := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
 
@@ -58,7 +58,7 @@ func TestThreadsSetSurface_HandsTheAPIProcessOverToTheNativeView(t *testing.T) {
 }
 
 func TestThreadsSetSurface_KeepsTheAPIProcessWhenTheConversationHasNotTurned(t *testing.T) {
-	w := newWorld(t)
+	w := newAssembledWorld(t)
 	conn := w.liveUnturnedAPIRunner(t, "t1")
 
 	got, err := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
@@ -70,9 +70,9 @@ func TestThreadsSetSurface_KeepsTheAPIProcessWhenTheConversationHasNotTurned(t *
 }
 
 func TestThreadsSetSurface_RefusesTheNativeViewWhileATurnRuns(t *testing.T) {
-	w := newWorld(t)
+	w := newAssembledWorld(t)
 	conn := w.liveAPIRunner(t, "t1")
-	agent.StagesOf(w.agent).Live.Running.Begin("t1")
+	w.built.Live.Running.Begin("t1")
 
 	_, err := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
 
@@ -293,9 +293,9 @@ func TestRunsMethods_RefuseAThreadThatDoesNotExist(t *testing.T) {
 }
 
 func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T) {
-	w := newWorld(t)
+	w := newAssembledWorld(t)
 	w.create(t, "t1")
-	require.NoError(t, agent.StagesOf(w.agent).Live.Table.Add(model.Runner{
+	require.NoError(t, w.built.Live.Table.Add(model.Runner{
 		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
 		LaunchPermissionLevel: setting.PermissionLevels()[2],
 	}))
@@ -922,7 +922,7 @@ func TestThreadsSetSurface_AnswersTheLiveTerminalSession(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := newWorld(t)
+			w := newAssembledWorld(t)
 			w.create(t, "t1")
 			w.liveTerminalRunner(t, tc.attached)
 

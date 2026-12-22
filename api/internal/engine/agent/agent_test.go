@@ -17,6 +17,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+
 	extensionservice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
 	extthread "github.com/char2cs/crowbar/api/internal/engine/extension/port/thread"
 
@@ -404,6 +410,7 @@ type world struct {
 	threadsAt   *fakeThreadFolders
 	owned       *fakeOwnedFolders
 	onEmit      *atomic.Pointer[func(fact event.Fact)]
+	built       *graph.Built
 }
 
 func newWorld(
@@ -418,6 +425,22 @@ func newWorldWith(
 	bin env.BinPath,
 ) (
 	w world,
+) {
+	t.Helper()
+	w, ports := newPorts(t, bin)
+	var err error
+	w.agent, err = agent.New(t.Context(), ports)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = w.agent.Lifecycle.Shutdown(context.WithoutCancel(t.Context())) })
+	return w
+}
+
+func newPorts(
+	t *testing.T,
+	bin env.BinPath,
+) (
+	w world,
+	ports agent.Ports,
 ) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "agent.db")
@@ -451,7 +474,7 @@ func newWorldWith(
 		defaults:    &fakeDefaults{rows: map[string]setting.PermissionDefault{}},
 		onEmit:      &atomic.Pointer[func(fact event.Fact)]{},
 	}
-	w.agent, err = agent.New(t.Context(), agent.Ports{
+	return w, agent.Ports{
 		Home:                home,
 		DB:                  db,
 		Events:              events,
@@ -493,10 +516,51 @@ func newWorldWith(
 		ManifestFetch:       &memoryManifest{},
 		PermissionDefaults:  w.defaults,
 		Now:                 createdAt,
-	})
+	}
+}
+
+func newAssembledWorld(
+	t *testing.T,
+) world {
+	t.Helper()
+	w, ports := newPorts(t, fakeBin{})
+	parked := due.NewParkedReports(ports.ParkedOperations)
+	records, err := store.New(t.Context(), ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked)
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = w.agent.Lifecycle.Shutdown(context.WithoutCancel(t.Context())) })
+	built, err := graph.Build(t.Context(), ports, records)
+	require.NoError(t, err)
+	records.Subscribe(built.Snapshot.Changes.Changed)
+	t.Cleanup(func() {
+		built.Live.Table.ExitAll(model.AgentExitDaemonRestart)
+		built.Live.Background.Stop()
+		built.Live.Conns.CloseAll()
+		built.Discovery.Live.Close()
+		_ = records.Shutdown(context.WithoutCancel(t.Context()))
+	})
+	w.built = built
+	w.agent = assembled(ports, built)
 	return w
+}
+
+func assembled(
+	ports agent.Ports,
+	built *graph.Built,
+) *agent.Agent {
+	return &agent.Agent{
+		ThreadReader: threadservice.New(threadservice.Deps{
+			Thread: built.Thread, Records: built.Records, Running: built.Live.Running, Offset: ports.ThreadOffset,
+		}),
+		ThreadEditor: edit.New(edit.Deps{
+			Thread: built.Thread, Stop: built.Stop.Thread, Selection: built.Prompt.Prompt,
+			Native: built.Native, Table: built.Live.Table, Attached: built.Live.Attached,
+		}),
+		Runs: run.New(run.Deps{
+			Prompt: built.Prompt.Prompt, Answer: built.Prompt.Answer, WaitAnswer: built.Prompt.TermwaitAnswer,
+			Stop: built.Stop.Thread, Kill: built.Stop.Kill, ShellStop: built.Compact.Shellstop,
+			Resume: built.Switching.Resume, Switching: built.Switching.Provider, Compact: built.Compact.Compact,
+			Unviewed: built.Unviewed, Ingest: built.Ingest.Committing,
+		}),
+	}
 }
 
 func (w world) create(
@@ -1204,7 +1268,7 @@ func TestFollowingRecords_SendLaunchesUnderTheFollowedLevel(t *testing.T) {
 			_, err := w.agent.Runs.Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
 
 			require.NoError(t, err)
-			runner, found := agent.StagesOf(w.agent).Live.Table.ByThread("t1")
+			runner, found := w.built.Live.Table.ByThread("t1")
 			require.True(t, found)
 			assert.Equal(t, tt.want, runner.LaunchPermissionLevel)
 			require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
@@ -1217,14 +1281,14 @@ func followingWorld(
 	explicit string,
 ) world {
 	t.Helper()
-	w := newWorld(t)
-	stages := agent.StagesOf(w.agent)
-	require.NoError(t, stages.Defaults.Set(t.Context(), "guarded"))
+	w := newAssembledWorld(t)
+	stages := w.built
+	require.NoError(t, stages.Provider.Defaults.Set(t.Context(), "guarded"))
 	w.create(t, "t1")
 	if explicit != "" {
 		require.NoError(t, w.agent.ThreadEditor.SetPermissionLevel(t.Context(), "t1", explicit))
 	}
-	require.NoError(t, stages.Defaults.Set(t.Context(), "full-auto"))
+	require.NoError(t, stages.Provider.Defaults.Set(t.Context(), "full-auto"))
 	return w
 }
 
@@ -1287,7 +1351,7 @@ func (w world) bindAPIRunner(
 	threadID string,
 ) *link.Conn[protocol.Conn, *spawn.AliasDescriptor] {
 	t.Helper()
-	stages := agent.StagesOf(w.agent)
+	stages := w.built
 	d, err := stages.Descriptors.Get(t.Context(), codex, nil)
 	require.NoError(t, err)
 	in, out, linePeer := peer.StdioPipe(t)
@@ -1319,44 +1383,44 @@ func serveHandshake(
 }
 
 func TestSpawnLifecycle_SpawningForAThreadThatDoesNotExistFails(t *testing.T) {
-	w := newWorld(t)
+	w := newAssembledWorld(t)
 
-	_, err := agent.StagesOf(w.agent).Spawner.Spawn(t.Context(), "gone", claude, step.Input{})
+	_, err := w.built.Lifecycle.Runner.Spawn(t.Context(), "gone", claude, step.Input{})
 
 	require.Error(t, err)
 	assert.Empty(t, w.terminal.created)
 }
 
 func TestPromptStages_PromptSentRightAfterConstructionReachesTheTerminal(t *testing.T) {
-	w := newWorld(t)
+	w := newAssembledWorld(t)
 	w.create(t, "t1")
-	stages := agent.StagesOf(w.agent)
+	stages := w.built
 	require.NoError(t, stages.Live.Table.Add(model.Runner{
 		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
 		LaunchPermissionLevel: setting.PermissionLevels()[2],
 	}))
 
-	_, err := stages.Prompt.Send(t.Context(), "t1", "second", promptRequestID)
+	_, err := stages.Prompt.Prompt.Send(t.Context(), "t1", "second", promptRequestID)
 
 	require.NoError(t, err)
 	assert.Contains(t, w.terminal.wrote("s1"), "second")
 }
 
 func TestPromptStages_WithoutALiveRunnerThePromptIsRefused(t *testing.T) {
-	w := newWorld(t)
+	w := newAssembledWorld(t)
 	w.create(t, "t1")
 
-	_, err := agent.StagesOf(w.agent).Prompt.Send(t.Context(), "t1", "second", promptRequestID)
+	_, err := w.built.Prompt.Prompt.Send(t.Context(), "t1", "second", promptRequestID)
 
 	require.Error(t, err)
 }
 
 func TestReviveLauncher_ADormantThreadRevivesItsLastProvider(t *testing.T) {
-	w := newWorld(t)
+	w := newAssembledWorld(t)
 	w.create(t, "t1")
 	record := modelrecord.Record{ID: "t1", ProviderID: claude}
 
-	providerID, launch, err := agent.StagesOf(w.agent).Revive.Target(t.Context(), record, "")
+	providerID, launch, err := w.built.Prompt.Revive.Target(t.Context(), record, "")
 
 	require.NoError(t, err)
 	assert.True(t, launch)
@@ -1364,28 +1428,28 @@ func TestReviveLauncher_ADormantThreadRevivesItsLastProvider(t *testing.T) {
 }
 
 func TestReviveLauncher_ALiveThreadWithNoStagedProviderLaunchesNothing(t *testing.T) {
-	w := newWorld(t)
+	w := newAssembledWorld(t)
 	w.create(t, "t1")
-	stages := agent.StagesOf(w.agent)
+	stages := w.built
 	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
 
-	_, launch, err := stages.Revive.Target(t.Context(), modelrecord.Record{ID: "t1", ProviderID: claude}, "")
+	_, launch, err := stages.Prompt.Revive.Target(t.Context(), modelrecord.Record{ID: "t1", ProviderID: claude}, "")
 
 	require.NoError(t, err)
 	assert.False(t, launch)
 }
 
 func TestReviveLauncher_LaunchingADormantThreadSpawnsItsProviderWithTheChosenSelection(t *testing.T) {
-	w := newWorld(t)
+	w := newAssembledWorld(t)
 	w.create(t, "t1")
-	stages := agent.StagesOf(w.agent)
+	stages := w.built
 	record, err := stages.Records.Get(t.Context(), "t1")
 	require.NoError(t, err)
 	hold, ctx, err := stages.Live.Holds.Acquire(t.Context(), "t1")
 	require.NoError(t, err)
 	defer hold.Release()
 
-	submission, err := stages.Revive.Launch(ctx, hold, record, claude, revive.Request{
+	submission, err := stages.Prompt.Revive.Launch(ctx, hold, record, claude, revive.Request{
 		RequestID: promptRequestID, Text: "carry on", Selection: &selection.Selection{Model: "sonnet", Effort: "high"},
 	})
 
@@ -1551,7 +1615,7 @@ func (w world) liveTerminalRunner(
 	attached string,
 ) {
 	t.Helper()
-	live := agent.StagesOf(w.agent).Live
+	live := w.built.Live
 	require.NoError(t, live.Table.Add(model.Runner{
 		ID: "r1", ProviderID: claude, CurrentChatID: "t1", TerminalSession: "term-runner",
 	}))
