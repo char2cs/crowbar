@@ -84,7 +84,6 @@ func requireEqual[T any](
 
 type rig struct {
 	t       *testing.T
-	id      string
 	host    *fake.Host
 	avatars *scriptedAvatars
 	service review.Service
@@ -105,16 +104,6 @@ func (r *rig) act(
 	return handler(invocation.Call{}, values)
 }
 
-func (r *rig) actValue(
-	id string,
-	values string,
-) (value string) {
-	r.t.Helper()
-	result, err := r.act(id, values)
-	requireNoError(r.t, err)
-	return result.Value
-}
-
 func (r *rig) post(
 	t *testing.T,
 	owner string,
@@ -124,16 +113,6 @@ func (r *rig) post(
 	thread, err := r.service.Post(owner, in)
 	requireNoError(t, err)
 	return thread
-}
-
-func (r *rig) openWaits(
-	owner string,
-	count int,
-) (waits []string) {
-	for range count {
-		waits = append(waits, r.host.Calls.Pending(50000, turn.ToolResult{Text: "timeout"}, owner))
-	}
-	return waits
 }
 
 type scriptedAvatars struct {

@@ -11,7 +11,6 @@ import (
 	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	hostfolderspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 )
@@ -49,10 +48,10 @@ type upsertCase struct {
 func (c upsertCase) run(t *testing.T) {
 	reader, writer, _, _ := folderfake.NewPort(t.TempDir())
 	if c.seed {
-		_, err := writer.Upsert(repoSpec("s1", "repo:/a"), nil)
+		_, err := writer.Upsert(repoSpec("repo:/a"), nil)
 		requireNoError(t, err)
 	}
-	listed, err := writer.Upsert(repoSpec("s1", "repo:/a"), c.expected)
+	listed, err := writer.Upsert(repoSpec("repo:/a"), c.expected)
 	if c.conflict != 0 {
 		requireRevision(t, err, c.conflict)
 		return
@@ -112,8 +111,9 @@ func seededPort(t *testing.T) (
 	reviser folder.Reviser,
 	host *fake.Host,
 ) {
+	t.Helper()
 	reader, writer, reviser, host = folderfake.NewPort(t.TempDir())
-	_, err := writer.Upsert(repoSpec("s1", "repo:/a"), nil)
+	_, err := writer.Upsert(repoSpec("repo:/a"), nil)
 	requireNoError(t, err)
 	return reader, writer, reviser, host
 }
@@ -208,11 +208,10 @@ func requireNoError(
 }
 
 func repoSpec(
-	space string,
 	key string,
 ) hostfolderspec.Spec {
 	return hostfolderspec.Spec{
-		SpaceID: space,
+		SpaceID: "s1",
 		Key:     key,
 		Style:   style.Style{Font: style.FontText, Label: key, TitleFrom: style.TitleFromLabel},
 		State:   hostfolderspec.State{Phase: hostfolderspec.PhaseReady},
@@ -265,7 +264,7 @@ func TestWritesReachTheObserverOnce(t *testing.T) {
 			writer folder.Writer,
 			_ folder.Reviser,
 		) error {
-			_, err := writer.Upsert(repoSpec("s1", "repo:/a"), nil)
+			_, err := writer.Upsert(repoSpec("repo:/a"), nil)
 			return err
 		}},
 		{name: "set state", write: func(
@@ -284,7 +283,7 @@ func TestWritesReachTheObserverOnce(t *testing.T) {
 			writer folder.Writer,
 			_ folder.Reviser,
 		) error {
-			_, err := writer.Upsert(repoSpec("s1", "repo:/a"), revision(7))
+			_, err := writer.Upsert(repoSpec("repo:/a"), revision(7))
 			return err
 		}},
 	}
@@ -295,9 +294,9 @@ func TestWritesReachTheObserverOnce(t *testing.T) {
 
 func TestSetStateRewritesOnlyTheState(t *testing.T) {
 	_, writer, reviser, host := folderfake.NewPort(t.TempDir())
-	_, err := writer.Upsert(repoSpec("s1", "wt:/b"), nil)
+	_, err := writer.Upsert(repoSpec("wt:/b"), nil)
 	requireNoError(t, err)
-	requireNoError(t, reviser.SetState("s1", "wt:/b", spec.State{Phase: spec.PhaseBusy, Detail: "Merging"}))
+	requireNoError(t, reviser.SetState("s1", "wt:/b", hostfolderspec.State{Phase: hostfolderspec.PhaseBusy, Detail: "Merging"}))
 	stored, _ := host.Folders.Find("s1", "wt:/b")
 	want := domainfolder.State{Phase: domainfolder.PhaseBusy, Detail: "Merging"}
 	if stored.Spec.State != want || stored.Rev != 2 {
@@ -310,7 +309,7 @@ func TestSetStateRewritesOnlyTheState(t *testing.T) {
 
 func TestMoveRewritesOnlyTheParent(t *testing.T) {
 	_, writer, reviser, host := folderfake.NewPort(t.TempDir())
-	_, err := writer.Upsert(repoSpec("s1", "wt:/b"), nil)
+	_, err := writer.Upsert(repoSpec("wt:/b"), nil)
 	requireNoError(t, err)
 	requireNoError(t, reviser.Move("s1", "wt:/b", "repo:/a"))
 	stored, _ := host.Folders.Find("s1", "wt:/b")
@@ -355,7 +354,7 @@ func (c reviseCase) runListFailure(t *testing.T) {
 func TestRevisionsRefuseWithoutRetrying(t *testing.T) {
 	cases := []reviseCase{
 		{name: "set state", revise: func(reviser folder.Reviser) error {
-			return reviser.SetState("s1", "wt:/b", spec.State{Phase: spec.PhaseReady})
+			return reviser.SetState("s1", "wt:/b", hostfolderspec.State{Phase: hostfolderspec.PhaseReady})
 		}},
 		{name: "move", revise: func(reviser folder.Reviser) error {
 			return reviser.Move("s1", "wt:/b", "repo:/a")

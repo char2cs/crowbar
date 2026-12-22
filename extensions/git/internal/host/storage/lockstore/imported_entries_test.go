@@ -108,16 +108,6 @@ func requireEqual[T any](
 	}
 }
 
-func requireError(
-	t *testing.T,
-	err error,
-) {
-	t.Helper()
-	if err == nil {
-		t.Fatal("expected an error")
-	}
-}
-
 func requireNoError(
 	t *testing.T,
 	err error,

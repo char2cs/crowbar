@@ -148,6 +148,7 @@ func requireIdle(
 	t *testing.T,
 	w *World,
 ) {
+	t.Helper()
 	if w.DidWork() {
 		t.Fatalf("a no-op move did work: ops=%d moves=%v reparents=%v", w.Started(), w.Moves(), w.Reparents())
 	}
@@ -158,6 +159,7 @@ func requireReplayed(
 	w *World,
 	tc reparentCase,
 ) {
+	t.Helper()
 	if w.Operation().Kind() != "git.reparent" || w.Operation().Folder() != tc.key {
 		t.Fatalf("operation = %+v", w.Operation())
 	}

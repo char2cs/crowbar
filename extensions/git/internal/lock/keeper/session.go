@@ -106,6 +106,7 @@ func (s *session) SetStrategy(
 
 func refuseUnlockable(folder site.Folder) error {
 	switch folder.Kind {
+	case scope.KindWorktree:
 	case scope.KindRepo:
 		return veto.RefusedError{Reason: homeRefusal}
 	case scope.KindPlaceholder:

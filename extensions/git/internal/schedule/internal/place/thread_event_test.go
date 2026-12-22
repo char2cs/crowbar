@@ -33,7 +33,7 @@ func samePlace(
 
 func TestThreadCreatedAndMovedSetChipsOfTheOwningFolder(t *testing.T) {
 	for name, event := range threadEvents() {
-		w := newWorld(worktree("a", "feat-a"))
+		w := newWorld(worktree())
 		w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: "a"}
 		if err := event(w.service(), space, "t1"); err != nil {
 			t.Fatalf("%s = %v", name, err)
@@ -46,7 +46,7 @@ func TestThreadCreatedAndMovedSetChipsOfTheOwningFolder(t *testing.T) {
 
 func TestThreadCreatedAndMovedClearChipsOutsideGitsFolders(t *testing.T) {
 	for name, event := range threadEvents() {
-		w := newWorld(worktree("a", "feat-a"))
+		w := newWorld(worktree())
 		w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: "user-folder"}
 		if err := event(w.service(), space, "t1"); err != nil {
 			t.Fatalf("%s = %v", name, err)
@@ -64,7 +64,7 @@ type eventFailureCase struct {
 }
 
 func (tc eventFailureCase) run(t *testing.T) {
-	w := newWorld(worktree("a", "feat-a"))
+	w := newWorld(worktree())
 	w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: tc.owned}
 	tc.setup(w)
 	if err := w.service().ThreadCreated(space, "t1"); !errors.Is(err, errFault) {
@@ -85,7 +85,7 @@ func TestThreadEventsReportFailures(t *testing.T) {
 }
 
 func TestThreadOpenedPollsTheBranchOfAWorktreeThread(t *testing.T) {
-	w := newWorld(worktree("a", "feat-a"))
+	w := newWorld(worktree())
 	w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: "a"}
 	w.forge.pulls["feat-a"] = &pr.PullRequest{Status: "open"}
 	if err := w.service().ThreadOpened(space, "t1"); err != nil {
@@ -103,7 +103,7 @@ type skippedOpenCase struct {
 
 func (tc skippedOpenCase) run(t *testing.T) {
 	repo := row.Folder{Key: "repo:/repo", Kind: row.KindRepo, Path: "/repo", Branch: "main"}
-	w := newWorld(repo, worktree("a", "feat-a"))
+	w := newWorld(repo, worktree())
 	w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: tc.owned}
 	if err := w.service().ThreadOpened(space, "t1"); err != nil {
 		t.Fatalf("opened = %v", err)
@@ -124,7 +124,7 @@ func TestThreadOpenedSkipsThreadsOutsideWorktrees(t *testing.T) {
 }
 
 func TestThreadOpenedReportsAThreadLookupFailure(t *testing.T) {
-	w := newWorld(worktree("a", "feat-a"))
+	w := newWorld(worktree())
 	w.threads.err = errFault
 	if err := w.service().ThreadOpened(space, "t1"); !errors.Is(err, errFault) {
 		t.Fatalf("err = %v", err)
@@ -150,17 +150,14 @@ func newWorld(listed ...row.Folder) *world {
 	}
 }
 
-func worktree(
-	key string,
-	branch string,
-) row.Folder {
+func worktree() row.Folder {
 	return row.Folder{
-		ID:     "id-" + key,
-		Key:    key,
+		ID:     "id-a",
+		Key:    "a",
 		Kind:   row.KindWorktree,
 		Root:   "/repo",
-		Path:   "/wt/" + key,
-		Branch: branch,
+		Path:   "/wt/a",
+		Branch: "feat-a",
 	}
 }
 

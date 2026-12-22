@@ -25,6 +25,7 @@ func TestSessionGitDirResolvesPerCheckout(t *testing.T) {
 		t *testing.T,
 		tc sessionGitDirResolvesPerCheckoutCase,
 	) {
+		t.Helper()
 		got := runner.New(f.Git(), f.Files()).GitDir(tc.dir)
 		if tc.want == "" {
 			tc.want = filepath.Join(tc.dir, ".git")

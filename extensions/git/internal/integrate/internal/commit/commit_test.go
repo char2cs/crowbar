@@ -54,6 +54,7 @@ func requireNoCommit(
 	t *testing.T,
 	w *World,
 ) {
+	t.Helper()
 	if len(w.Commits()) != 0 {
 		t.Fatalf("commits = %+v, want none", w.Commits())
 	}
@@ -64,6 +65,7 @@ func requireCommitted(
 	w *World,
 	err error,
 ) {
+	t.Helper()
 	if err != nil {
 		t.Fatalf("commit: %v", err)
 	}

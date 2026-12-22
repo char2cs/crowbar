@@ -31,6 +31,7 @@ func TestServiceSlotOfAPlaceholderIsEmpty(t *testing.T) {
 		t *testing.T,
 		tc serviceSlotOfAPlaceholderIsEmptyCase,
 	) {
+		t.Helper()
 		items, err := r.Slot(invocation.Call{FolderKey: tc.key})
 		if err != nil {
 			t.Fatalf("slot: %v", err)

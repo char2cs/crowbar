@@ -44,7 +44,7 @@ func pullOf(request *pr.PullRequest) pr.Pull {
 		return pr.PullNone
 	}
 	switch pull := pr.Pull(request.Status); pull {
-	case pr.PullOpen, pr.PullMerged, pr.PullClosed:
+	case pr.PullNone, pr.PullOpen, pr.PullMerged, pr.PullClosed:
 		return pull
 	default:
 		return pr.PullNone

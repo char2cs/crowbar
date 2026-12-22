@@ -12,8 +12,6 @@ import (
 	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
@@ -32,8 +30,8 @@ func TestPendingRenderingOfSeveralThreads(t *testing.T) {
 		EndLine:    4,
 		Side:       discussion.SideLeft,
 	}
-	r.post(t, ownerOne, rangeComment)
-	general := r.post(t, ownerOne, discussion.PostInput{Comment: discussion.Comment{IsAgent: true, Body: "agent note"}})
+	r.post(t, rangeComment)
+	general := r.post(t, discussion.PostInput{Comment: discussion.Comment{IsAgent: true, Body: "agent note"}})
 	r.openWaits(ownerOne, 1)
 	_, err := r.service.Reply(ownerOne, general.ID, discussion.Comment{Body: strings.Repeat("é", 250)})
 	requireNoError(t, err)
@@ -53,7 +51,7 @@ func TestPendingRenderingOfSeveralThreads(t *testing.T) {
 func TestPendingRenderingOfOneThread(t *testing.T) {
 	r := newRig(t)
 	r.openWaits(ownerOne, 1)
-	r.post(t, ownerOne, lineComment("hello"))
+	r.post(t, lineComment("hello"))
 	want := "1 review thread needs your attention. Reply to or resolve each one.\n" +
 		"id  file:lines  side  state  messages\n" +
 		"id-1  a.go:3-3  right  unresolved  1\n" +
@@ -67,7 +65,7 @@ func TestShortMultibyteBodiesAreNotTruncated(t *testing.T) {
 	r := newRig(t)
 	r.openWaits(ownerOne, 1)
 	body := strings.Repeat("é", 150)
-	r.post(t, ownerOne, lineComment(body))
+	r.post(t, lineComment(body))
 	completions := r.host.Calls.Completions()
 	requireEqual(t, len(completions), 1)
 	requireEqual(t, strings.Contains(completions[0].Result.Text, body+"\n"), true)
@@ -127,44 +125,17 @@ func lineComment(body string) discussion.PostInput {
 
 type rig struct {
 	t       *testing.T
-	id      string
 	host    *fake.Host
 	avatars *scriptedAvatars
 	service review.Service
 }
 
-func (r *rig) act(
-	id string,
-	values string,
-) (
-	result answer.ActionResult,
-	err error,
-) {
-	r.t.Helper()
-	handler, found := r.service.Actions()[id]
-	if !found {
-		r.t.Fatalf("no action %s", id)
-	}
-	return handler(invocation.Call{}, values)
-}
-
-func (r *rig) actValue(
-	id string,
-	values string,
-) (value string) {
-	r.t.Helper()
-	result, err := r.act(id, values)
-	requireNoError(r.t, err)
-	return result.Value
-}
-
 func (r *rig) post(
 	t *testing.T,
-	owner string,
 	in discussion.PostInput,
 ) discussion.Thread {
 	t.Helper()
-	thread, err := r.service.Post(owner, in)
+	thread, err := r.service.Post(ownerOne, in)
 	requireNoError(t, err)
 	return thread
 }
@@ -172,11 +143,10 @@ func (r *rig) post(
 func (r *rig) openWaits(
 	owner string,
 	count int,
-) (waits []string) {
+) {
 	for range count {
-		waits = append(waits, r.host.Calls.Pending(50000, turn.ToolResult{Text: "timeout"}, owner))
+		r.host.Calls.Pending(50000, turn.ToolResult{Text: "timeout"}, owner)
 	}
-	return waits
 }
 
 type scriptedAvatars struct {

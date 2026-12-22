@@ -36,10 +36,10 @@ func encodeFault(err error) types.Error {
 	if !errors.As(err, &fault) {
 		return types.ErrorFailed(err.Error())
 	}
-	switch fault.Kind {
-	case domainfault.KindNotFound:
+	if fault.Kind == domainfault.KindNotFound {
 		return types.ErrorNotFound(fault.Message)
-	case domainfault.KindUnavailable:
+	}
+	if fault.Kind == domainfault.KindUnavailable {
 		return types.ErrorUnavailable(fault.Message)
 	}
 	return types.ErrorFailed(fault.Message)

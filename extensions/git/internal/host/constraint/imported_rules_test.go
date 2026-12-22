@@ -38,10 +38,10 @@ func encodeFault(err error) types.Error {
 	if !errors.As(err, &fault) {
 		return types.ErrorFailed(err.Error())
 	}
-	switch fault.Kind {
-	case domainfault.KindDeniedRefused:
+	if fault.Kind == domainfault.KindDeniedRefused {
 		return types.ErrorDenied(types.DenialRefused(fault.Message))
-	case domainfault.KindFull:
+	}
+	if fault.Kind == domainfault.KindFull {
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(fault.Message)

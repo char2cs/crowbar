@@ -139,11 +139,10 @@ func newRig(t *testing.T) *rig {
 
 func (r *rig) post(
 	t *testing.T,
-	owner string,
 	in discussion.PostInput,
 ) discussion.Thread {
 	t.Helper()
-	thread, err := r.service.Post(owner, in)
+	thread, err := r.service.Post(ownerOne, in)
 	requireNoError(t, err)
 	return thread
 }
@@ -269,7 +268,7 @@ func TestOperationsWithoutAnOwnerKeyAreInvalid(t *testing.T) {
 
 func TestPostStoresAnOpenThreadWithItsRootMessage(t *testing.T) {
 	r := newRig(t)
-	posted := r.post(t, ownerOne, discussion.PostInput{
+	posted := r.post(t, discussion.PostInput{
 		Comment:    agentComment("finding"),
 		FilePath:   "a.go",
 		LineNumber: 5,
@@ -289,23 +288,11 @@ func TestPostStoresAnOpenThreadWithItsRootMessage(t *testing.T) {
 
 func TestDeleteThread(t *testing.T) {
 	r := newRig(t)
-	first := r.post(t, ownerOne, lineComment("one"))
-	second := r.post(t, ownerOne, lineComment("two"))
+	first := r.post(t, lineComment("one"))
+	second := r.post(t, lineComment("two"))
 	requireNoError(t, r.service.DeleteThread(ownerOne, first.ID))
 	listed, err := r.service.List(ownerOne)
 	requireNoError(t, err)
 	requireEqual(t, listed, []discussion.Thread{second})
 	requireKind[fault.NotFoundError](t, r.service.DeleteThread(ownerOne, first.ID))
-}
-
-type outcome struct {
-	thread discussion.Thread
-	err    error
-}
-
-func outcomeOf(
-	thread discussion.Thread,
-	err error,
-) outcome {
-	return outcome{thread: thread, err: err}
 }

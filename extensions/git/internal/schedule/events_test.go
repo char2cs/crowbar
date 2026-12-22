@@ -32,7 +32,7 @@ func TestTimerEventsRunTheirJobInTheCallsSpace(t *testing.T) {
 		"timer:pr-sweep":    {},
 	}
 	for name, tc := range cases {
-		w := newWorld(worktree("a", "feat-a"))
+		w := newWorld(worktree())
 		err := w.service().Events()[name](invocation.Call{SpaceID: space}, invocation.Event{Name: name})
 		if err != nil {
 			t.Fatalf("%s = %v", name, err)
@@ -45,7 +45,7 @@ func TestTimerEventsRunTheirJobInTheCallsSpace(t *testing.T) {
 
 func TestThreadEventsPlaceChipsOfTheCallsThread(t *testing.T) {
 	for _, name := range []string{"thread.created", "thread.moved"} {
-		w := newWorld(worktree("a", "feat-a"))
+		w := newWorld(worktree())
 		w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: "a"}
 		call := invocation.Call{SpaceID: space, ThreadID: "t1"}
 		if err := w.service().Events()[name](call, invocation.Event{Name: name}); err != nil {
@@ -58,7 +58,7 @@ func TestThreadEventsPlaceChipsOfTheCallsThread(t *testing.T) {
 }
 
 func TestThreadOpenedEventPollsTheThreadsBranch(t *testing.T) {
-	w := newWorld(worktree("a", "feat-a"))
+	w := newWorld(worktree())
 	w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: "a"}
 	w.forge.pulls["feat-a"] = &pr.PullRequest{Status: "open"}
 	call := invocation.Call{SpaceID: space, ThreadID: "t1"}

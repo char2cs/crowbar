@@ -33,6 +33,7 @@ func refusalFor(operation scope.Operation) string {
 		return writeRefusal
 	case scope.MergeInto:
 		return mergeRefusal
+	case scope.Reparent, scope.Rename, scope.Remove:
 	}
 	return changeRefusal
 }

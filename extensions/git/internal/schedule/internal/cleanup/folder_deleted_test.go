@@ -73,9 +73,9 @@ func TestFolderDeletedReportsFailures(t *testing.T) {
 	}
 }
 
-func newWorld(listed ...row.Folder) *world {
+func newWorld() *world {
 	return &world{
-		folders:     &folders{listed: listed},
+		folders:     &folders{},
 		threads:     &threads{inFolder: map[string][]string{}, known: map[string]chat.Thread{}},
 		forge:       &forge{pulls: map[string]*pr.PullRequest{}},
 		vcs:         &vcs{},

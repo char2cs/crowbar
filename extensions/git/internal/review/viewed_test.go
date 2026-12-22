@@ -51,7 +51,7 @@ func TestViewedMarksSurviveAThreadWrite(t *testing.T) {
 	r := newRig(t)
 	_, err := r.service.MarkViewed(ownerOne, []change.ViewedMark{{Path: "a.go", Signature: "1"}})
 	requireNoError(t, err)
-	r.post(t, ownerOne, lineComment("hello"))
+	r.post(t, lineComment("hello"))
 	marks, err := r.service.Viewed(ownerOne)
 	requireNoError(t, err)
 	requireEqual(t, marks, map[string]string{"a.go": "1"})

@@ -22,6 +22,7 @@ type mergeCase struct {
 }
 
 func (tc mergeCase) Run(t *testing.T) {
+	t.Helper()
 	f := NewFixture(t, fake.NewRepo(t))
 	if tc.setup != nil {
 		tc.setup(f)

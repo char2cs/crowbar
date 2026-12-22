@@ -36,6 +36,7 @@ func encodeFont(font style.Font) types.Font {
 		return types.FontHeading
 	case style.FontMono:
 		return types.FontMono
+	case style.FontText:
 	}
 	return types.FontText
 }
@@ -49,6 +50,7 @@ func encodeTitleFrom(source style.TitleFrom) types.TitleFrom {
 
 func encodeState(state spec.State) types.FolderState {
 	switch state.Phase {
+	case spec.PhaseReady:
 	case spec.PhaseBusy:
 		return types.FolderStateBusy(state.Detail)
 	case spec.PhaseFailed:

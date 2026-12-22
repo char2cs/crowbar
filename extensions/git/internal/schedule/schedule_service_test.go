@@ -1,7 +1,6 @@
 package schedule_test
 
 import (
-	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -15,8 +14,6 @@ import (
 )
 
 const space = "space-1"
-
-var errFault = errors.New("fault")
 
 type reparent struct {
 	key    string
@@ -265,43 +262,19 @@ func (w *world) service() schedule.Service {
 	})
 }
 
-func worktree(
-	key string,
-	branch string,
-) row.Folder {
+func worktree() row.Folder {
 	return row.Folder{
-		ID:     "id-" + key,
-		Key:    key,
+		ID:     "id-a",
+		Key:    "a",
 		Kind:   row.KindWorktree,
 		Root:   "/repo",
-		Path:   "/wt/" + key,
-		Branch: branch,
+		Path:   "/wt/a",
+		Branch: "feat-a",
 	}
 }
 
-func under(
-	folder row.Folder,
-	parent string,
-) row.Folder {
-	folder.Parent = parent
-	return folder
-}
-
-func chipShowing(icon string) []badge.Decoration {
-	action := "git.openReview"
-	return []badge.Decoration{{Chip: &pr.Chip{Icon: &icon, Action: &action}}}
-}
-
-func openPullChip() []badge.Decoration {
-	return chipShowing("git-pull-request")
-}
-
-func mergedPullChip() []badge.Decoration {
-	return chipShowing("git-merge")
-}
-
 func TestNewServesTimersOverTheGivenDeps(t *testing.T) {
-	w := newWorld(worktree("a", "feat-a"))
+	w := newWorld(worktree())
 	if err := w.service().Timer(space, schedule.TimerForgePoll); err != nil {
 		t.Fatalf("timer = %v", err)
 	}
