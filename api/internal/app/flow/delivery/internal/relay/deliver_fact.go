@@ -55,7 +55,7 @@ func (r *deliverRelay) deliver(
 	if !mine {
 		return nil
 	}
-	if fact.Name == event.PermissionGranted {
+	if announced(fact) {
 		return r.announce(ctx, id, fact)
 	}
 	fact, err = r.located(ctx, fact)
@@ -73,6 +73,13 @@ func (r *deliverRelay) deliver(
 		return fmt.Errorf("delivery: deliver %s to %s: %w", fact.Name, id, err)
 	}
 	return nil
+}
+
+func announced(
+	fact event.Fact,
+) bool {
+	everywhere := fact.Name == event.SettingChanged && fact.Space == ""
+	return everywhere || fact.Name == event.PermissionGranted
 }
 
 func (r *deliverRelay) announce(

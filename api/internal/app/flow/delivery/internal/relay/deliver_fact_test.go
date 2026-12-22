@@ -145,8 +145,8 @@ func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 			},
 		},
 		{
-			name: "the folder a thread left cannot be read",
-			fact: event.Fact{ID: "t1", Name: event.ThreadMoved, Target: "t1", Space: testSpace, Payload: []byte(`{"from":"repo"}`)},
+			name:  "the folder a thread left cannot be read",
+			fact:  event.Fact{ID: "t1", Name: event.ThreadMoved, Target: "t1", Space: testSpace, Payload: []byte(`{"from":"repo"}`)},
 			spoil: func(rig deliverRig) { rig.folders.err = boom },
 		},
 		{
@@ -216,6 +216,47 @@ func TestDeliverRelayAcksAFactOfAGoneSpace(t *testing.T) {
 			require.NoError(t, rig.bus.subscriptions[gitName].handler(t.Context(), tc.fact))
 
 			assert.Empty(t, rig.extensions.sent)
+		})
+	}
+}
+
+func TestDeliverRelayAnnouncesAGlobalSetting(t *testing.T) {
+	payload := []byte(`{"key":"git.compactGitStatusBadges"}`)
+	global := event.Fact{ID: "s1", Name: event.SettingChanged, Target: "git.compactGitStatusBadges", Payload: payload}
+	spaced := global
+	spaced.Space, spaced.Trace = testSpace, "tr1"
+	tests := []struct {
+		name       string
+		subscriber string
+		fact       event.Fact
+		announced  []announcement
+		sent       []sentCall
+	}{
+		{
+			name:       "a global setting goes once to every open space of its extension",
+			subscriber: gitName,
+			fact:       global,
+			announced:  []announcement{{id: gitID, eventID: "s1", name: "setting.changed", payload: string(payload)}},
+		},
+		{name: "a global setting of another is not announced", subscriber: otherName, fact: global},
+		{
+			name:       "a space setting is one event",
+			subscriber: gitName,
+			fact:       spaced,
+			sent:       []sentCall{{id: gitID, eventID: "s1", name: "setting.changed", payload: string(payload), call: scoped("s1", "", "")}},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newDeliverRig()
+			rig.roster.ids = []domainextension.ID{gitID, otherID}
+			rig.roster.subs[otherID] = []event.Name{event.SettingChanged}
+			require.NoError(t, rig.relay.Start(t.Context()))
+
+			require.NoError(t, rig.bus.subscriptions[tc.subscriber].handler(t.Context(), tc.fact))
+
+			assert.Equal(t, tc.announced, rig.extensions.announced)
+			assert.Equal(t, tc.sent, rig.extensions.sent)
 		})
 	}
 }
