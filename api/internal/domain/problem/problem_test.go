@@ -9,9 +9,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	asynxmodels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	asynxmodels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )

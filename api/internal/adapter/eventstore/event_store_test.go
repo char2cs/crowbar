@@ -9,12 +9,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/asynx"
 	"github.com/char2cs/asynx/models"
 	asynxstore "github.com/char2cs/asynx/store"
 	"github.com/char2cs/asynx/store/storetest"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	_ "github.com/glebarez/go-sqlite"
 )

@@ -8,10 +8,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/char2cs/asynx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
+
+	"github.com/char2cs/asynx"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
@@ -42,7 +43,7 @@ func (idleThreads) IsWorking(
 type writing struct {
 	writer *command.Writer
 	rows   store.Store
-	blobs  *blob.Store
+	blobs  blob.Store
 }
 
 func openWriter(

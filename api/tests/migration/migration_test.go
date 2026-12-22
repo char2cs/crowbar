@@ -15,14 +15,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
+
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal"
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/legacyworld"
-	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
@@ -30,6 +30,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 	"github.com/char2cs/crowbar/api/tests/migration"
+	"github.com/char2cs/crowbar/api/tests/migration/world"
 )
 
 const (
@@ -63,7 +64,7 @@ func expected(
 }
 
 func talliesOf(
-	c legacyworld.ReportCounts,
+	c world.ReportCounts,
 ) tallies {
 	return tallies{c.Threads, c.Folders, c.Placements, c.Rehung, c.Skipped, c.Flattened}
 }
@@ -369,7 +370,7 @@ func shapesOf(
 	tables map[string][]string,
 ) {
 	t.Helper()
-	db, err := sql.Open(sqlite.DriverName, storesqlite.ReadOnlyDSN(file))
+	db, err := sql.Open(sqlite.DriverName, dbfile.ReadOnlyDSN(file))
 	require.NoError(t, err)
 	defer func() { require.NoError(t, db.Close()) }()
 	rows, err := db.QueryContext(t.Context(), "SELECT m.name, c.name FROM sqlite_master m JOIN pragma_table_info(m.name) c WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%'")
@@ -440,7 +441,7 @@ func TestMigration_BootCarriesEveryTerminalSessionToItsThread(t *testing.T) {
 
 	boot(t, u)
 
-	db, err := sql.Open(sqlite.DriverName, storesqlite.ReadOnlyDSN(filepath.Join(u.Home.Store(), "terminal.db")))
+	db, err := sql.Open(sqlite.DriverName, dbfile.ReadOnlyDSN(filepath.Join(u.Home.Store(), "terminal.db")))
 	require.NoError(t, err)
 	defer func() { require.NoError(t, db.Close()) }()
 	var rows int

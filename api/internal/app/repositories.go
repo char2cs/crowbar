@@ -25,7 +25,7 @@ type Repositories struct {
 
 func NewRepositories(
 	ctx context.Context,
-	adapters *adapter.Container,
+	adapters adapter.Container,
 	clock Clock,
 ) (
 	repos *Repositories,
@@ -54,7 +54,7 @@ func (r *Repositories) Close() {
 }
 
 func (r *Repositories) openSpaces(
-	adapters *adapter.Container,
+	adapters adapter.Container,
 ) (
 	err error,
 ) {
@@ -67,7 +67,7 @@ func (r *Repositories) openSpaces(
 
 func (r *Repositories) openFolders(
 	ctx context.Context,
-	adapters *adapter.Container,
+	adapters adapter.Container,
 ) (
 	err error,
 ) {
@@ -84,7 +84,7 @@ func (r *Repositories) openFolders(
 
 func (r *Repositories) openSmall(
 	ctx context.Context,
-	adapters *adapter.Container,
+	adapters adapter.Container,
 ) (
 	err error,
 ) {
@@ -99,7 +99,7 @@ func (r *Repositories) openSmall(
 
 func (r *Repositories) openOperations(
 	ctx context.Context,
-	adapters *adapter.Container,
+	adapters adapter.Container,
 	clock Clock,
 ) (
 	err error,

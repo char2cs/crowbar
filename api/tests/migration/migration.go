@@ -10,10 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/legacyworld"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	"github.com/char2cs/crowbar/api/tests/migration/world"
 
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
@@ -22,7 +22,7 @@ type Migration struct {
 	Home     home.Home
 	Want     CorpusCounts
 	Recorder *Recorder
-	world    legacyworld.World
+	world    world.World
 }
 
 const (
@@ -63,7 +63,7 @@ func (u Migration) Run(
 func (u Migration) Reported(
 	t *testing.T,
 ) (
-	counts legacyworld.ReportCounts,
+	counts world.ReportCounts,
 ) {
 	t.Helper()
 	total := tally.Counts{}
@@ -91,10 +91,10 @@ func ReadWorld(
 	t *testing.T,
 	h home.Home,
 ) (
-	w legacyworld.World,
+	w world.World,
 ) {
 	t.Helper()
-	w, err := legacyworld.Read(t.Context(), h)
+	w, err := world.Read(t.Context(), h)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, w.Close()) })
 	return w
@@ -102,15 +102,16 @@ func ReadWorld(
 
 func sessionsOf(
 	r *Recorder,
-) legacyworld.Sessions {
-	return legacyworld.Sessions{
-		Space:   spaceSession{r},
-		Folder:  r,
-		Pending: r,
-		Thread:  r,
-		Drop:    r,
-		Handoff: r,
-		Moves:   r,
-		Clock:   fixedClock{at: time.Date(2026, time.December, 8, 9, 0, 0, 0, time.UTC)},
+) world.Sessions {
+	return world.Sessions{
+		Space:     spaceSession{r},
+		Folder:    r,
+		Pending:   r,
+		Thread:    r,
+		Drop:      r,
+		Terminals: r,
+		Handoff:   r,
+		Moves:     r,
+		Clock:     fixedClock{at: time.Date(2026, time.December, 8, 9, 0, 0, 0, time.UTC)},
 	}
 }

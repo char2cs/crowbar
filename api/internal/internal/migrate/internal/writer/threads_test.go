@@ -4,10 +4,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/folder/intake"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -20,8 +22,8 @@ func TestThreads_PutThread(t *testing.T) {
 	require.NoError(t, err)
 	created := time.Date(2026, time.December, 1, 2, 3, 4, 0, time.UTC)
 
-	require.NoError(t, threads.PutThread(t.Context(), migration.ThreadWrite{
-		Record: migration.ThreadRecord{
+	require.NoError(t, threads.PutThread(t.Context(), intake.ThreadWrite{
+		Record: domainthread.Record{
 			ID: "imported-thread", Space: "imported-space", Title: "Old chat", CreatedAt: created, Cwd: root,
 			ProviderID: "claude", Surface: string(agent.SurfaceChat),
 		},

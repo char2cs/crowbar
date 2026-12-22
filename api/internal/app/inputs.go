@@ -13,7 +13,7 @@ type Inputs struct {
 	Engines      *engine.Container
 	Registry     registry.Registry
 	Broker       broker.Broker
-	Storage      *extension.Storage
+	Storage      extension.Storage
 	Toolset      *toolset.Lister
 	Clock        Clock
 	Identifiers  Identifiers

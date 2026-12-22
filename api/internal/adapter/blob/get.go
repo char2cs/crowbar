@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-func (s *Store) Get(
+func (s *blob) Get(
 	ref string,
 ) (
 	[]byte,

@@ -5,22 +5,36 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sync"
 )
 
 const shardWidth = 2
 
-type Store struct {
-	root string
-	refs sync.RWMutex
+type Store interface {
+	Get(
+		ref string,
+	) (
+		[]byte,
+		error,
+	)
+	Put(
+		data []byte,
+	) (
+		string,
+		error,
+	)
+	Naming() func()
+	Collect(
+		ref string,
+		inUse func(string) (bool, error),
+	) error
 }
 
-func (s *Store) Naming() func() {
+func (s *blob) Naming() func() {
 	s.refs.RLock()
 	return s.refs.RUnlock
 }
 
-func (s *Store) Collect(
+func (s *blob) Collect(
 	ref string,
 	inUse func(string) (bool, error),
 ) error {
@@ -36,7 +50,7 @@ func (s *Store) Collect(
 	return s.remove(ref)
 }
 
-func (s *Store) remove(
+func (s *blob) remove(
 	ref string,
 ) error {
 	path, dir := s.pathFor(ref)
@@ -52,7 +66,7 @@ func (s *Store) remove(
 	return nil
 }
 
-func (s *Store) pruneShard(
+func (s *blob) pruneShard(
 	dir string,
 ) {
 	for _, d := range []string{dir, filepath.Dir(dir)} {
@@ -62,7 +76,7 @@ func (s *Store) pruneShard(
 	}
 }
 
-func (s *Store) pathFor(
+func (s *blob) pathFor(
 	ref string,
 ) (
 	string,

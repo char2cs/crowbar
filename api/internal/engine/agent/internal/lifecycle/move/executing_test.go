@@ -17,8 +17,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 
-	asynxmodels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/require"
+
+	asynxmodels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due/notice"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"

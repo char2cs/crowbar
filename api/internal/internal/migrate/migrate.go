@@ -4,14 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/internal/stack"
-
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/internal/migrate/internal/legacy"
 	"github.com/char2cs/crowbar/api/internal/internal/migrate/internal/writer"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
 const handoffOwner = domainextension.ID("git")
