@@ -1,4 +1,4 @@
-package corpus
+package scenario
 
 import (
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/space"
@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
 )
 
-func addDeletingSpace(
+func AddDeletingSpace(
 	b *draft.Builder,
 ) {
 	project, home := space.AddProject(b, legacy.Project{Name: "retiring", Deleting: true})
@@ -21,14 +21,14 @@ func addDeletingSpace(
 	space.AddBranch(b, space.Provisioned(project, repo, "feature/retiring"))
 }
 
-func addScratchSpace(
+func AddScratchSpace(
 	b *draft.Builder,
 ) {
 	_, home := space.AddProject(b, legacy.Project{Name: "scratch", AvatarHasIcon: true, AvatarVersion: 1})
 	history.AddChat(b, history.ChatSpec{Workspace: home})
 }
 
-func addUnplaced(
+func AddUnplaced(
 	b *draft.Builder,
 ) {
 	stray := legacy.Workspace{ID: b.ID("workspace"), Provisioning: legacy.Provisioned}

@@ -1,4 +1,4 @@
-package corpus
+package scenario
 
 import (
 	"path/filepath"
@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 )
 
-func addMainSpace(
+func AddMainSpace(
 	b *draft.Builder,
 ) {
 	project, home := space.AddProject(b, legacy.Project{Name: "main", AvatarEmoji: "rocket"})

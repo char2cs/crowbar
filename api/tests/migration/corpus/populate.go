@@ -3,6 +3,8 @@ package corpus
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/scenario"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
@@ -16,10 +18,10 @@ func populate(
 	b *draft.Builder,
 ) error {
 	history.AddTerminalProfiles(b)
-	addMainSpace(b)
-	addDeletingSpace(b)
-	addScratchSpace(b)
-	addUnplaced(b)
+	scenario.AddMainSpace(b)
+	scenario.AddDeletingSpace(b)
+	scenario.AddScratchSpace(b)
+	scenario.AddUnplaced(b)
 	addOperations(b)
 	addReviews(b)
 	addSettings(b)
@@ -28,7 +30,7 @@ func populate(
 		return fmt.Errorf("corpus: %d threads requested, the shapes need %d: %w",
 			b.Spec.Threads, b.Spec.Threads-remaining, ErrTooSmall)
 	}
-	addBulk(b, remaining)
+	scenario.AddBulk(b, remaining)
 	addShellFiles(b)
 	return nil
 }

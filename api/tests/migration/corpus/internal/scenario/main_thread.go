@@ -1,4 +1,4 @@
-package corpus
+package scenario
 
 import (
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/space"

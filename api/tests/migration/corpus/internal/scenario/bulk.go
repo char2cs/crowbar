@@ -1,4 +1,4 @@
-package corpus
+package scenario
 
 import (
 	"strconv"
@@ -17,7 +17,7 @@ const (
 	corpusNestEvery           = 4
 )
 
-func addBulk(
+func AddBulk(
 	b *draft.Builder,
 	count int,
 ) {

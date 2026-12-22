@@ -1,4 +1,4 @@
-package corpus_test
+package scenario_test
 
 import (
 	"testing"
