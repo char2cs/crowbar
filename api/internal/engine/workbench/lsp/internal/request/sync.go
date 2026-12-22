@@ -9,7 +9,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 )
 
@@ -67,49 +67,49 @@ func docKey(
 	return cwd + docKeySeparator + uri
 }
 
-func (d *Sync[S]) openVersion(
+func (s *Sync[S]) openVersion(
 	key string,
 ) int {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.versions[key] = firstVersion
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.versions[key] = firstVersion
 	return firstVersion
 }
 
-func (d *Sync[S]) nextVersion(
+func (s *Sync[S]) nextVersion(
 	key string,
 ) int {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.versions[key]++
-	if d.versions[key] < changedVersion {
-		d.versions[key] = changedVersion
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.versions[key]++
+	if s.versions[key] < changedVersion {
+		s.versions[key] = changedVersion
 	}
-	return d.versions[key]
+	return s.versions[key]
 }
 
-func (d *Sync[S]) forgetVersion(
+func (s *Sync[S]) forgetVersion(
 	key string,
 ) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	delete(d.versions, key)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.versions, key)
 }
 
-func (d *Sync[S]) Evict(
+func (s *Sync[S]) Evict(
 	cwd string,
 ) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	prefix := cwd + docKeySeparator
-	for key := range d.versions {
+	for key := range s.versions {
 		if strings.HasPrefix(key, prefix) {
-			delete(d.versions, key)
+			delete(s.versions, key)
 		}
 	}
 }
 
-func (d *Sync[S]) DidOpen(
+func (s *Sync[S]) DidOpen(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -117,46 +117,46 @@ func (d *Sync[S]) DidOpen(
 	languageID string,
 	text string,
 ) error {
-	abs := inbound.AbsPath(worktreePath, filePath)
+	abs := fileuri.AbsPath(worktreePath, filePath)
 	if rel, err := filepath.Rel(worktreePath, abs); err != nil || !filepath.IsLocal(rel) {
 		return fmt.Errorf("lsp: %s: %w: %q is outside the workspace",
 			methodDidOpen, problem.ErrInvalidArgument, filePath)
 	}
-	uri := inbound.URIFromPath(abs)
+	uri := fileuri.URIFromPath(abs)
 	params := map[string]any{
 		"textDocument": map[string]any{
 			"uri":        uri,
 			"languageId": languageID,
-			"version":    d.openVersion(docKey(cwd, uri)),
+			"version":    s.openVersion(docKey(cwd, uri)),
 			"text":       text,
 		},
 	}
-	srv, found, err := d.served.Acquire(ctx, cwd, worktreePath, filePath)
+	srv, found, err := s.served.Acquire(ctx, cwd, worktreePath, filePath)
 	if err != nil {
 		return fmt.Errorf("lsp: %s: %w", methodDidOpen, err)
 	}
 	if !found {
 		return nil
 	}
-	return d.send(ctx, srv, methodDidOpen, params)
+	return s.send(ctx, srv, methodDidOpen, params)
 }
 
-func (d *Sync[S]) DidChange(
+func (s *Sync[S]) DidChange(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
 	filePath string,
 	text string,
 ) error {
-	uri := inbound.URIFromPath(inbound.AbsPath(worktreePath, filePath))
+	uri := fileuri.URIFromPath(fileuri.AbsPath(worktreePath, filePath))
 	params := map[string]any{
 		"textDocument": map[string]any{
 			"uri":     uri,
-			"version": d.nextVersion(docKey(cwd, uri)),
+			"version": s.nextVersion(docKey(cwd, uri)),
 		},
 		"contentChanges": []any{map[string]any{"text": text}},
 	}
-	_, err := d.served.Serve(ctx, cwd, worktreePath, filePath, func(
+	_, err := s.served.Serve(ctx, cwd, worktreePath, filePath, func(
 		reqCtx context.Context,
 		srv S,
 	) error {
@@ -168,29 +168,29 @@ func (d *Sync[S]) DidChange(
 	return nil
 }
 
-func (d *Sync[S]) DidClose(
+func (s *Sync[S]) DidClose(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
 	filePath string,
 ) error {
-	uri := inbound.URIFromPath(inbound.AbsPath(worktreePath, filePath))
+	uri := fileuri.URIFromPath(fileuri.AbsPath(worktreePath, filePath))
 	params := map[string]any{
 		"textDocument": map[string]any{"uri": uri},
 	}
-	d.forgetVersion(docKey(cwd, uri))
-	srv, found, err := d.served.Running(cwd, filePath)
+	s.forgetVersion(docKey(cwd, uri))
+	srv, found, err := s.served.Running(cwd, filePath)
 	if err != nil {
 		return fmt.Errorf("lsp: %s: %w", methodDidClose, err)
 	}
 	if !found {
 		return nil
 	}
-	defer d.served.ReleaseFile(ctx, cwd, filePath)
-	return d.send(ctx, srv, methodDidClose, params)
+	defer s.served.ReleaseFile(ctx, cwd, filePath)
+	return s.send(ctx, srv, methodDidClose, params)
 }
 
-func (d *Sync[S]) DidSave(
+func (s *Sync[S]) DidSave(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -198,26 +198,26 @@ func (d *Sync[S]) DidSave(
 ) error {
 	params := map[string]any{
 		"textDocument": map[string]any{
-			"uri": inbound.URIFromPath(inbound.AbsPath(worktreePath, filePath)),
+			"uri": fileuri.URIFromPath(fileuri.AbsPath(worktreePath, filePath)),
 		},
 	}
-	srv, found, err := d.served.Running(cwd, filePath)
+	srv, found, err := s.served.Running(cwd, filePath)
 	if err != nil {
 		return fmt.Errorf("lsp: %s: %w", methodDidSave, err)
 	}
 	if !found {
 		return nil
 	}
-	return d.send(ctx, srv, methodDidSave, params)
+	return s.send(ctx, srv, methodDidSave, params)
 }
 
-func (d *Sync[S]) send(
+func (s *Sync[S]) send(
 	ctx context.Context,
 	srv S,
 	method string,
 	params any,
 ) error {
-	notifyCtx, cancel := context.WithTimeout(ctx, d.served.Timeout())
+	notifyCtx, cancel := context.WithTimeout(ctx, s.served.Timeout())
 	defer cancel()
 	if err := srv.Notify(notifyCtx, method, params); err != nil {
 		return fmt.Errorf("lsp: %s: %w", method, err)

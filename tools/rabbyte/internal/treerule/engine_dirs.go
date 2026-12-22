@@ -352,6 +352,7 @@ func engineWorkbenchLspDirs() []string {
 		"internal/engine/workbench/lsp",
 		"internal/engine/workbench/lsp/internal/convert",
 		"internal/engine/workbench/lsp/internal/convert/client",
+		"internal/engine/workbench/lsp/internal/convert/fileuri",
 		"internal/engine/workbench/lsp/internal/convert/inbound",
 		"internal/engine/workbench/lsp/internal/convert/wire",
 		"internal/engine/workbench/lsp/internal/diagnostic",

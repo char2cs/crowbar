@@ -12,6 +12,11 @@ import (
 
 const rotationScanLimit = 256
 
+const (
+	fnvOffset64 = 14695981039346656037
+	fnvPrime64  = 1099511628211
+)
+
 func (e *differ) scrollbackNewStart(
 	vm view,
 	sbLen int,
@@ -103,4 +108,23 @@ func (e *differ) writeScrollbackRow(
 		next = line.ScrollbackChainNext(emu, i+1)
 	}
 	b.Write(line.AppendChainRow(b.AvailableBuffer(), emu.ScrollbackLine(i), cols, line.RowWrap(wrapped), next, ""))
+}
+
+func scrollbackLineHash(
+	emu emulator.Emulator,
+	idx int,
+) uint64 {
+	cells := emu.ScrollbackLine(idx)
+	return fnv64a([]byte(line.EncodeTrimmed(cells, len(cells))))
+}
+
+func fnv64a(
+	data []byte,
+) uint64 {
+	hash := uint64(fnvOffset64)
+	for _, b := range data {
+		hash ^= uint64(b)
+		hash *= fnvPrime64
+	}
+	return hash
 }

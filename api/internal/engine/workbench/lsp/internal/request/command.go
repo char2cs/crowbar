@@ -5,12 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
+
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/client"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 )
 
@@ -105,7 +106,7 @@ func (c *Command[S]) CodeAction(
 	out json.RawMessage,
 	err error,
 ) {
-	params := convert.CodeActionParams(inbound.AbsPath(worktreePath, filePath), rng, diagnostics)
+	params := convert.CodeActionParams(fileuri.AbsPath(worktreePath, filePath), rng, diagnostics)
 	return c.commandRequest(ctx, cwd, worktreePath, filePath, methodCodeAction, params,
 		func(
 			raw json.RawMessage,
@@ -124,7 +125,7 @@ func (c *Command[S]) CodeLens(
 	out json.RawMessage,
 	err error,
 ) {
-	params := convert.DocumentSymbolParams(inbound.AbsPath(worktreePath, filePath))
+	params := convert.DocumentSymbolParams(fileuri.AbsPath(worktreePath, filePath))
 	return c.commandRequest(ctx, cwd, worktreePath, filePath, methodCodeLens, params,
 		client.Lenses)
 }

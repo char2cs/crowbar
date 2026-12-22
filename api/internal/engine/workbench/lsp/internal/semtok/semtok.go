@@ -19,8 +19,8 @@ func FromCapabilities(
 		full:   full,
 		delta:  delta,
 		rng:    enabled(provider.Range),
-		types:  TypeTable(provider.Legend.TokenTypes),
-		modMap: ModifierTable(provider.Legend.TokenModifiers),
+		types:  typeTable(provider.Legend.TokenTypes),
+		modMap: modifierTable(provider.Legend.TokenModifiers),
 	}
 }
 

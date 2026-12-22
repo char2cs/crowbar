@@ -124,7 +124,7 @@ func (s Support) mapType(
 	if int(serverType) < len(s.types) {
 		return s.types[serverType]
 	}
-	return Unstyled
+	return unstyled
 }
 
 func (s Support) mapModifiers(

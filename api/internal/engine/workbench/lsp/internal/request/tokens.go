@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok"
 )
@@ -55,7 +55,7 @@ func (t *Tokens[S]) SemanticTokens(
 	out json.RawMessage,
 	err error,
 ) {
-	path := inbound.AbsPath(worktreePath, filePath)
+	path := fileuri.AbsPath(worktreePath, filePath)
 	_, err = t.served.Serve(ctx, cwd, worktreePath, filePath, func(
 		reqCtx context.Context,
 		srv S,
@@ -83,7 +83,7 @@ func (t *Tokens[S]) SemanticTokensRange(
 	out json.RawMessage,
 	err error,
 ) {
-	params := convert.SemanticTokensRangeParams(inbound.AbsPath(worktreePath, filePath), rng)
+	params := convert.SemanticTokensRangeParams(fileuri.AbsPath(worktreePath, filePath), rng)
 	_, err = t.served.Serve(ctx, cwd, worktreePath, filePath, func(
 		reqCtx context.Context,
 		srv S,

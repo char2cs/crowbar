@@ -1,6 +1,6 @@
 package semtok
 
-const Unstyled = 26
+const unstyled = 26
 
 func TokenTypes() []string {
 	return []string{
@@ -47,7 +47,7 @@ func modifierAliases() map[string]string {
 	}
 }
 
-func TypeTable(
+func typeTable(
 	serverTypes []string,
 ) (table []uint32) {
 	canonical := typeIndexes()
@@ -59,7 +59,7 @@ func TypeTable(
 		}
 		index, ok := canonical[name]
 		if !ok {
-			index = Unstyled
+			index = unstyled
 		}
 		table[i] = index
 	}
@@ -76,7 +76,7 @@ func typeIndexes() (indexes map[string]uint32) {
 	return indexes
 }
 
-func ModifierTable(
+func modifierTable(
 	serverModifiers []string,
 ) (table []uint32) {
 	canonical := modifierBits()

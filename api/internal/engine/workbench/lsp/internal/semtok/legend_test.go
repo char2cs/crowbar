@@ -1,12 +1,16 @@
 package semtok_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok"
 )
+
+const unstyledIndex = 26
 
 func canonicalTypes() []string {
 	return []string{
@@ -24,11 +28,41 @@ func canonicalModifiers() []string {
 	}
 }
 
+func remapToken(
+	t *testing.T,
+	types []string,
+	modifiers []string,
+	tokenType uint32,
+	set uint32,
+) (
+	mappedType uint32,
+	mappedSet uint32,
+) {
+	t.Helper()
+	capabilities, err := json.Marshal(map[string]any{
+		"semanticTokensProvider": map[string]any{
+			"full":   true,
+			"legend": map[string]any{"tokenTypes": types, "tokenModifiers": modifiers},
+		},
+	})
+	require.NoError(t, err)
+	tokens, err := json.Marshal(map[string]any{"data": []uint32{0, 0, 1, tokenType, set}})
+	require.NoError(t, err)
+	remapped, err := semtok.FromCapabilities(capabilities).Remap(tokens)
+	require.NoError(t, err)
+	var result struct {
+		Data []uint32 `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(remapped, &result))
+	require.Len(t, result.Data, 5)
+	return result.Data[3], result.Data[4]
+}
+
 func TestLegendMapsEachCanonicalTypeToItsIndex(t *testing.T) {
-	table := semtok.TypeTable(canonicalTypes())
 	for index, name := range canonicalTypes() {
 		t.Run(name, func(t *testing.T) {
-			assert.Equal(t, uint32(index), table[index])
+			got, _ := remapToken(t, canonicalTypes(), nil, uint32(index), 0)
+			assert.Equal(t, uint32(index), got)
 		})
 	}
 }
@@ -41,20 +75,21 @@ func TestLegendFoldsServerAliasesIntoCanonicalTypes(t *testing.T) {
 		{serverType: "builtinType", want: 1},
 		{serverType: "boolean", want: 15},
 		{serverType: "lifetime", want: 6},
-		{serverType: "unknownThing", want: semtok.Unstyled},
+		{serverType: "unknownThing", want: unstyledIndex},
 	}
 	for _, tc := range cases {
 		t.Run(tc.serverType, func(t *testing.T) {
-			assert.Equal(t, []uint32{tc.want}, semtok.TypeTable([]string{tc.serverType}))
+			got, _ := remapToken(t, []string{tc.serverType}, nil, 0, 0)
+			assert.Equal(t, tc.want, got)
 		})
 	}
 }
 
 func TestLegendMapsEachCanonicalModifierToItsBit(t *testing.T) {
-	table := semtok.ModifierTable(canonicalModifiers())
 	for index, name := range canonicalModifiers() {
 		t.Run(name, func(t *testing.T) {
-			assert.Equal(t, uint32(1)<<index, table[index])
+			_, got := remapToken(t, nil, canonicalModifiers(), 0, uint32(1)<<index)
+			assert.Equal(t, uint32(1)<<index, got)
 		})
 	}
 }
@@ -69,7 +104,8 @@ func TestLegendFoldsModifierAliases(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.serverModifier, func(t *testing.T) {
-			assert.Equal(t, []uint32{tc.want}, semtok.ModifierTable([]string{tc.serverModifier}))
+			_, got := remapToken(t, nil, []string{tc.serverModifier}, 0, 1)
+			assert.Equal(t, tc.want, got)
 		})
 	}
 }

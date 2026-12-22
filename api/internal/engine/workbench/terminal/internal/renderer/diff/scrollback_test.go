@@ -2,6 +2,7 @@ package diff
 
 import (
 	"fmt"
+	"hash/fnv"
 	"math/rand"
 	"runtime"
 	"strings"
@@ -342,4 +343,32 @@ func feedSplits(
 		}
 	}
 	return pending
+}
+
+func TestFnv64aMatchesStandardFNV1a(t *testing.T) {
+	tests := []struct {
+		name string
+		data []byte
+	}{
+		{name: "empty", data: nil},
+		{name: "ascii", data: []byte("hello world")},
+		{name: "binary", data: []byte{0x00, 0xff, 0x1b, 0x7f}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { assertFnvMatches(t, tt.data) })
+	}
+}
+
+func assertFnvMatches(
+	t *testing.T,
+	data []byte,
+) {
+	t.Helper()
+	std := fnv.New64a()
+	if _, err := std.Write(data); err != nil {
+		t.Fatalf("std fnv write: %v", err)
+	}
+	if got, want := fnv64a(data), std.Sum64(); got != want {
+		t.Fatalf("fnv64a = %d, want %d", got, want)
+	}
 }

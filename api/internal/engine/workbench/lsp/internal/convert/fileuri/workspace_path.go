@@ -1,25 +1,20 @@
-package inbound
+package fileuri
 
 import (
 	"path/filepath"
 	"strings"
 )
 
-const (
-	fileURIScheme   = "file://"
-	parentDirectory = ".."
-)
+const parentDirectory = ".."
 
-func PathFromURI(
-	uri string,
+func AbsPath(
+	worktreePath string,
+	filePath string,
 ) string {
-	return strings.TrimPrefix(uri, fileURIScheme)
-}
-
-func URIFromPath(
-	path string,
-) string {
-	return fileURIScheme + path
+	if filepath.IsAbs(filePath) {
+		return filePath
+	}
+	return filepath.Join(worktreePath, filePath)
 }
 
 func WorkspaceRelPath(
@@ -37,14 +32,4 @@ func WorkspaceRelPath(
 		return path
 	}
 	return rel
-}
-
-func AbsPath(
-	worktreePath string,
-	filePath string,
-) string {
-	if filepath.IsAbs(filePath) {
-		return filePath
-	}
-	return filepath.Join(worktreePath, filePath)
 }

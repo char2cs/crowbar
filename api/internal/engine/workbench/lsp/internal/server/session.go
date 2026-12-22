@@ -12,7 +12,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server/internal/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server/internal/protocol"
@@ -86,10 +86,6 @@ func newSession(
 	}
 }
 
-func (s *Session) OpenDocs() []string {
-	return s.docs.List()
-}
-
 func (s *Session) Initialize(
 	ctx context.Context,
 	rootDir string,
@@ -104,7 +100,7 @@ func (s *Session) handshake(
 	ctx context.Context,
 	rootDir string,
 ) error {
-	rootURI := inbound.URIFromPath(rootDir)
+	rootURI := fileuri.URIFromPath(rootDir)
 	params := map[string]any{
 		"processId":        os.Getpid(),
 		"rootUri":          rootURI,

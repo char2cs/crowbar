@@ -5,12 +5,13 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
+
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 	domainedit "github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/client"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
@@ -67,7 +68,7 @@ func (r *Forwarder[S]) Completion(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := convert.TextDocumentPositionParams(inbound.AbsPath(worktreePath, filePath), pos)
+	params := convert.TextDocumentPositionParams(fileuri.AbsPath(worktreePath, filePath), pos)
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodCompletion, params)
 }
 
@@ -81,7 +82,7 @@ func (r *Forwarder[S]) Hover(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := convert.TextDocumentPositionParams(inbound.AbsPath(worktreePath, filePath), pos)
+	params := convert.TextDocumentPositionParams(fileuri.AbsPath(worktreePath, filePath), pos)
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodHover, params)
 }
 
@@ -95,7 +96,7 @@ func (r *Forwarder[S]) Definition(
 	locs []span.Location,
 	err error,
 ) {
-	params := convert.TextDocumentPositionParams(inbound.AbsPath(worktreePath, filePath), pos)
+	params := convert.TextDocumentPositionParams(fileuri.AbsPath(worktreePath, filePath), pos)
 	return r.locations(ctx, cwd, worktreePath, filePath, methodDefinition, params)
 }
 
@@ -109,7 +110,7 @@ func (r *Forwarder[S]) References(
 	locs []span.Location,
 	err error,
 ) {
-	params := convert.ReferenceParams(inbound.AbsPath(worktreePath, filePath), pos)
+	params := convert.ReferenceParams(fileuri.AbsPath(worktreePath, filePath), pos)
 	return r.locations(ctx, cwd, worktreePath, filePath, methodReferences, params)
 }
 
@@ -124,7 +125,7 @@ func (r *Forwarder[S]) Rename(
 	edit domainedit.WorkspaceEdit,
 	err error,
 ) {
-	params := convert.RenameParams(inbound.AbsPath(worktreePath, filePath), pos, newName)
+	params := convert.RenameParams(fileuri.AbsPath(worktreePath, filePath), pos, newName)
 	raw, ok, err := r.request(ctx, cwd, worktreePath, filePath, methodRename, params)
 	if err != nil || !ok {
 		return domainedit.WorkspaceEdit{}, err
@@ -146,7 +147,7 @@ func (r *Forwarder[S]) SignatureHelp(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := convert.TextDocumentPositionParams(inbound.AbsPath(worktreePath, filePath), pos)
+	params := convert.TextDocumentPositionParams(fileuri.AbsPath(worktreePath, filePath), pos)
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodSignatureHelp, params)
 }
 
@@ -160,7 +161,7 @@ func (r *Forwarder[S]) Formatting(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := convert.FormattingParams(inbound.AbsPath(worktreePath, filePath), options)
+	params := convert.FormattingParams(fileuri.AbsPath(worktreePath, filePath), options)
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodFormatting, params)
 }
 
@@ -173,7 +174,7 @@ func (r *Forwarder[S]) DocumentSymbol(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := convert.DocumentSymbolParams(inbound.AbsPath(worktreePath, filePath))
+	params := convert.DocumentSymbolParams(fileuri.AbsPath(worktreePath, filePath))
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodDocumentSymbol, params)
 }
 
@@ -204,7 +205,7 @@ func relLocations(
 	locations []span.Location,
 ) []span.Location {
 	for i := range locations {
-		locations[i].FilePath = inbound.WorkspaceRelPath(worktreePath, locations[i].FilePath)
+		locations[i].FilePath = fileuri.WorkspaceRelPath(worktreePath, locations[i].FilePath)
 	}
 	return locations
 }
@@ -218,7 +219,7 @@ func relWorkspaceEdit(
 	}
 	changes := make(map[string][]domainedit.TextEdit, len(edit.Changes))
 	for path, edits := range edit.Changes {
-		changes[inbound.WorkspaceRelPath(worktreePath, path)] = edits
+		changes[fileuri.WorkspaceRelPath(worktreePath, path)] = edits
 	}
 	return domainedit.WorkspaceEdit{Changes: changes}
 }

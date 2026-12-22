@@ -32,16 +32,16 @@ func New(
 	return &Archive{store: store, home: home, clock: clock}
 }
 
-func (p *Archive) Buffer(
+func (a *Archive) Buffer(
 	owner domainterminal.Owner,
 ) *Buffer {
 	if owner.ThreadID != "" {
-		return NewBuffer(paths.TerminalDir(p.home, owner.ThreadID))
+		return NewBuffer(paths.TerminalDir(a.home, owner.ThreadID))
 	}
-	return NewBuffer(paths.SpaceTerminalsDir(p.home, owner.SpaceID))
+	return NewBuffer(paths.SpaceTerminalsDir(a.home, owner.SpaceID))
 }
 
-func (p *Archive) SaveMeta(
+func (a *Archive) SaveMeta(
 	ctx context.Context,
 	ent *entry.Entry,
 	state string,
@@ -50,7 +50,7 @@ func (p *Archive) SaveMeta(
 	if s := ent.Live(); s != nil {
 		cwd = s.CWD()
 	}
-	err := p.store.Save(ctx, sessionrow.Row{
+	err := a.store.Save(ctx, sessionrow.Row{
 		ID:           ent.ID,
 		ThreadID:     ent.Owner.ThreadID,
 		SpaceID:      ent.Owner.SpaceID,
@@ -66,35 +66,35 @@ func (p *Archive) SaveMeta(
 	}
 }
 
-func (p *Archive) WriteBuf(
+func (a *Archive) WriteBuf(
 	ent *entry.Entry,
 	blob []byte,
 ) error {
-	return p.Buffer(ent.Owner).Write(ent.ID, blob)
+	return a.Buffer(ent.Owner).Write(ent.ID, blob)
 }
 
-func (p *Archive) Discard(
+func (a *Archive) Discard(
 	ctx context.Context,
 	ent *entry.Entry,
 ) {
-	if err := p.Buffer(ent.Owner).Delete(ent.ID); err != nil {
+	if err := a.Buffer(ent.Owner).Delete(ent.ID); err != nil {
 		slog.Warn("terminal: delete scrollback", "session", ent.ID, "err", err)
 	}
-	if err := p.store.Delete(ctx, ent.ID); err != nil {
+	if err := a.store.Delete(ctx, ent.ID); err != nil {
 		slog.Warn("terminal: delete session meta", "session", ent.ID, "err", err)
 	}
 }
 
-func (p *Archive) List(
+func (a *Archive) List(
 	ctx context.Context,
 ) (
 	[]sessionrow.Row,
 	error,
 ) {
-	return p.store.List(ctx)
+	return a.store.List(ctx)
 }
 
-func (p *Archive) OnDetach(
+func (a *Archive) OnDetach(
 	ctx context.Context,
 	ent *entry.Entry,
 	s *session.Session,
@@ -106,15 +106,15 @@ func (p *Archive) OnDetach(
 	if superseded || inUse {
 		return
 	}
-	ent.LastActive = p.clock()
+	ent.LastActive = a.clock()
 	blob, _ := s.Snapshot()
-	if err := p.WriteBuf(ent, blob); err != nil {
+	if err := a.WriteBuf(ent, blob); err != nil {
 		slog.Warn("terminal: detach: persist scrollback", "session", ent.ID, "err", err)
 	}
-	p.SaveMeta(ctx, ent, RowDetached)
+	a.SaveMeta(ctx, ent, RowDetached)
 }
 
-func (p *Archive) Flush(
+func (a *Archive) Flush(
 	ctx context.Context,
 	ent *entry.Entry,
 ) {
@@ -127,36 +127,36 @@ func (p *Archive) Flush(
 	if !changed {
 		return
 	}
-	if err := p.WriteBuf(ent, blob); err != nil {
+	if err := a.WriteBuf(ent, blob); err != nil {
 		slog.Warn("terminal: maintenance: flush scrollback", "session", ent.ID, "err", err)
 		return
 	}
-	p.SaveMeta(ctx, ent, ent.StateNameLocked())
+	a.SaveMeta(ctx, ent, ent.StateNameLocked())
 }
 
-func (p *Archive) DeleteRow(
+func (a *Archive) DeleteRow(
 	ctx context.Context,
 	sessionID string,
 ) {
-	if err := p.store.Delete(ctx, sessionID); err != nil {
+	if err := a.store.Delete(ctx, sessionID); err != nil {
 		slog.WarnContext(ctx, "terminal: restore: delete row", "session", sessionID, "err", err)
 	}
 }
 
-func (p *Archive) DeleteScrollback(
+func (a *Archive) DeleteScrollback(
 	owner domainterminal.Owner,
 	sessionID string,
 ) {
-	if err := p.Buffer(owner).Delete(sessionID); err != nil {
+	if err := a.Buffer(owner).Delete(sessionID); err != nil {
 		slog.Warn("terminal: restore: remove scrollback", "session", sessionID, "err", err)
 	}
 }
 
-func (p *Archive) ReadScrollback(
+func (a *Archive) ReadScrollback(
 	owner domainterminal.Owner,
 	sessionID string,
 ) []byte {
-	data, err := p.Buffer(owner).Read(sessionID)
+	data, err := a.Buffer(owner).Read(sessionID)
 	if err != nil {
 		slog.Warn("terminal: restore: read scrollback", "session", sessionID, "err", err)
 		return nil

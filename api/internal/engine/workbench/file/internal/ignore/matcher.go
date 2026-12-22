@@ -73,8 +73,8 @@ func (m *Matcher) ignored(
 	kind entryKind,
 ) bool {
 	ignored := IsExcluded(filepath.Base(prefix))
-	for _, held := range m.layers {
-		if p, found := held.lastMatch(prefix, kind); found {
+	for _, ignoreRules := range m.layers {
+		if p, found := ignoreRules.lastMatch(prefix, kind); found {
 			ignored = !p.negate
 		}
 	}

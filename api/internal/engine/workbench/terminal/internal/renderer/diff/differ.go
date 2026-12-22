@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/decmode"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/emulator"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/line"
 )
 
 const gridCellBytes = 32
@@ -146,6 +147,36 @@ func (e *differ) commit(
 	}
 	e.lastCursor = vm.emu.CursorPosition()
 	e.chrome = e.recaptureChrome(vm.shadow)
+}
+
+func snapshotGrid(
+	emu emulator.Emulator,
+	cols int,
+	rows int,
+) (grid [][]uv.Cell) {
+	grid = make([][]uv.Cell, rows)
+	for y := range rows {
+		grid[y] = line.SnapshotRowInto(emu, nil, cols, y)
+	}
+	return grid
+}
+
+func rowEqualsGrid(
+	emu emulator.Emulator,
+	lastRow []uv.Cell,
+	cols int,
+	y int,
+) bool {
+	if lastRow == nil || len(lastRow) != cols {
+		return false
+	}
+	for x := range cols {
+		live := line.CellOrEmpty(emu.CellAt(x, y))
+		if !live.Equal(&lastRow[x]) {
+			return false
+		}
+	}
+	return true
 }
 
 func GridBytes(

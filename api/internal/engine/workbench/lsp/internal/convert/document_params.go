@@ -2,7 +2,7 @@ package convert
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 )
 
 func TextDocumentPositionParams(
@@ -49,7 +49,7 @@ func DocumentSymbolParams(
 func textDocument(
 	path string,
 ) map[string]any {
-	return map[string]any{"uri": inbound.URIFromPath(path)}
+	return map[string]any{"uri": fileuri.URIFromPath(path)}
 }
 
 func position(
