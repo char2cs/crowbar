@@ -357,10 +357,11 @@ func TestAnswerDeskReleaseRunnerFreesOnlyThatRunnersPrompts(t *testing.T) {
 }
 
 type withdrawCase struct {
-	name     string
-	earlier  bool
-	released bool
-	wantHeld bool
+	name            string
+	earlier         bool
+	released        bool
+	releasedEarlier bool
+	wantHeld        bool
 }
 
 func (tc withdrawCase) check(
@@ -373,6 +374,9 @@ func (tc withdrawCase) check(
 	_, withdraw := w.desk.Hold(port.AnswerPrompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerTwo})
 	if tc.released {
 		w.desk.ReleaseRunner(runnerTwo)
+	}
+	if tc.releasedEarlier {
+		w.desk.ReleaseRunner(runnerOne)
 	}
 
 	withdraw()
@@ -387,27 +391,50 @@ func TestAnswerDeskWithdrawingAHoldLeavesThePromptAsItWas(t *testing.T) {
 		{name: "a first hold leaves nothing"},
 		{name: "a replaced hold comes back", earlier: true, wantHeld: true},
 		{name: "a hold released meanwhile stays released", earlier: true, released: true},
+		{name: "a replaced hold released meanwhile stays released", earlier: true, releasedEarlier: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.check)
 	}
 }
 
-func TestAnswerDeskWithdrawingAHoldKeepsTheEarlierRelayWaiting(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		w := newDeskWorld(t)
-		w.hold(threadID, choiceOne, runnerOne)
-		waiting := w.await(t.Context())
-		synctest.Wait()
-		_, withdraw := w.desk.Hold(port.AnswerPrompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne})
+type earlierRelayCase struct {
+	name           string
+	answeredWithin bool
+}
 
-		withdraw()
+func (tc earlierRelayCase) check(
+	t *testing.T,
+) {
+	w := newDeskWorld(t)
+	w.hold(threadID, choiceOne, runnerOne)
+	waiting := w.await(t.Context())
+	synctest.Wait()
+	_, withdraw := w.desk.Hold(port.AnswerPrompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne})
+	if tc.answeredWithin {
 		require.NoError(t, w.answerOne())
+	}
 
-		got := <-waiting
-		require.NoError(t, got.err)
-		assert.Equal(t, answered, string(got.stdout))
-	})
+	withdraw()
+	if !tc.answeredWithin {
+		require.NoError(t, w.answerOne())
+	}
+
+	got := <-waiting
+	require.NoError(t, got.err)
+	assert.Equal(t, answered, string(got.stdout))
+}
+
+func TestAnswerDeskWithdrawingAHoldKeepsTheEarlierRelayWaiting(t *testing.T) {
+	cases := []earlierRelayCase{
+		{name: "an answer after the withdrawal"},
+		{name: "an answer before the withdrawal", answeredWithin: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, tc.check)
+		})
+	}
 }
 
 type abandonCase struct {

@@ -41,12 +41,14 @@ func (d *Desk) Hold(
 	stale := d.slots[asked.ChoiceID]
 	if stale != nil {
 		handOverClaim(stale, fresh)
+		fresh.displaced = stale
 	}
 	d.slots[asked.ChoiceID] = fresh
-	return func() { d.retire(stale) }, func() { d.withdraw(fresh, stale) }
+	return func() { d.retire(fresh, stale) }, func() { d.withdraw(fresh, stale) }
 }
 
 func (d *Desk) retire(
+	fresh *slot,
 	stale *slot,
 ) {
 	if stale == nil {
@@ -55,6 +57,7 @@ func (d *Desk) retire(
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.releaseLocked(stale)
+	fresh.displaced = nil
 }
 
 func (d *Desk) withdraw(
@@ -65,6 +68,7 @@ func (d *Desk) withdraw(
 	defer d.mu.Unlock()
 	current := d.slots[fresh.prompt.ChoiceID] == fresh
 	d.releaseLocked(fresh)
+	fresh.displaced = nil
 	if stale == nil {
 		return
 	}
@@ -75,6 +79,7 @@ func (d *Desk) withdraw(
 	}
 	handOverClaim(fresh, stale)
 	d.slots[stale.prompt.ChoiceID] = stale
+	handOverDecision(fresh, stale)
 }
 
 func (d *Desk) releaseLocked(
@@ -117,10 +122,18 @@ func (d *Desk) ReleaseRunner(
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	for _, held := range d.slots {
-		if held.prompt.RunnerID != runnerID {
-			continue
+		d.releaseRunnerLocked(held, runnerID)
+	}
+}
+
+func (d *Desk) releaseRunnerLocked(
+	held *slot,
+	runnerID string,
+) {
+	for ; held != nil; held = held.displaced {
+		if held.prompt.RunnerID == runnerID {
+			d.releaseLocked(held)
 		}
-		d.releaseLocked(held)
 	}
 }
 
@@ -221,6 +234,17 @@ func handOverClaim(
 		return
 	}
 	stale.answering, fresh.answering, pending.slot = nil, pending, fresh
+}
+
+func handOverDecision(
+	fresh *slot,
+	stale *slot,
+) {
+	if fresh.decidedAt.IsZero() {
+		return
+	}
+	stale.decidedAt = fresh.decidedAt
+	settle(stale, fresh.stdout)
 }
 
 func (d *Desk) forgetLocked(
