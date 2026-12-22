@@ -1,4 +1,4 @@
-package agent
+package serve
 
 import (
 	"fmt"
@@ -7,11 +7,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
-type conformVersions struct {
+type versions struct {
 	descriptor *descriptor.Descriptor
 }
 
-func (v conformVersions) CheckVersion(actual string) error {
+func NewVersions(
+	d *descriptor.Descriptor,
+) descriptor.VersionChecker {
+	return versions{descriptor: d}
+}
+
+func (v versions) CheckVersion(actual string) error {
 	if err := protocol.CheckVersion(v.descriptor, actual); err != nil {
 		return fmt.Errorf("agent: conform version: %w", err)
 	}

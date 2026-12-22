@@ -264,10 +264,6 @@ func NewPromptAttached(a *Agent) promptAttached {
 	return promptAttached{attached: a.stages.live.attached}
 }
 
-func NewTerminalAttached(a *Agent) terminalAttached {
-	return terminalAttached{attached: a.stages.live.attached}
-}
-
 func NewPromptDisplacer(a *Agent) promptDisplacer {
 	return promptDisplacer{ender: a.stages.runner.displacing}
 }
@@ -296,10 +292,6 @@ func NewPromptSubmitter(a *Agent) promptSubmitter {
 	return promptSubmitter{root: a.stages}
 }
 
-func NewProviderScreens(a *Agent) providerScreens {
-	return providerScreens{descriptors: a.stages.lookup}
-}
-
 func NewResumeSettler(l ledger.Ledger) resumeSettler {
 	return resumeSettler{ledger: l}
 }
@@ -326,10 +318,6 @@ func NewSnapshotTouch(a *Agent) snapshotTouch {
 
 func NewSpawnTokens(a *Agent) spawnTokens {
 	return spawnTokens{injector: a.stages.spawn.injector}
-}
-
-func NewTerminalScreens(d *descriptor.Descriptor) terminalScreens {
-	return terminalScreens{descriptor: d}
 }
 
 func NewTerminalWaits(a *Agent) terminalWaits {

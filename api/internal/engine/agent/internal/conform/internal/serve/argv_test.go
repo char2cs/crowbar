@@ -1,4 +1,4 @@
-package agent_test
+package serve_test
 
 import (
 	"testing"
@@ -8,10 +8,23 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/conform/internal/serve"
 )
 
-func TestConformArgv(t *testing.T) {
+const claude = "claude"
+
+func shippedDescriptor(
+	t *testing.T,
+	id string,
+) *descriptor.Descriptor {
+	t.Helper()
+	d, err := descriptor.New("").Get(t.Context(), id, nil)
+	require.NoError(t, err)
+	return d
+}
+
+func TestNewArgv(t *testing.T) {
 	tests := []struct {
 		name      string
 		provider  string
@@ -25,12 +38,11 @@ func TestConformArgv(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			runtime, err := agent.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, tc.provider))
-			require.NoError(t, err)
+			probe := serve.NewArgv(shippedDescriptor(t, tc.provider))
 
-			argv, served := runtime.Argv.APIServeArgv(template.Values{Cwd: t.TempDir(), Tmp: t.TempDir()})
+			argv, served := probe.APIServeArgv(template.Values{Cwd: t.TempDir(), Tmp: t.TempDir()})
 
-			assert.Equal(t, tc.dialed, runtime.Argv.APIDialed())
+			assert.Equal(t, tc.dialed, probe.APIDialed())
 			assert.Equal(t, tc.served, served)
 			assert.Equal(t, tc.firstWord, firstOf(argv))
 		})

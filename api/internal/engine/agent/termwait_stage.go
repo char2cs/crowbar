@@ -1,6 +1,9 @@
 package agent
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/screen"
+)
 
 func newTermwait(
 	ports Ports,
@@ -10,7 +13,7 @@ func newTermwait(
 		Runners:   root.live.table,
 		Ledger:    ports.Ledger,
 		Screens:   ports.TerminalScreen,
-		Providers: providerScreens{descriptors: root.lookup},
+		Providers: screen.NewProviderScreens(root.lookup.Get),
 		Publish:   snapshotTouch{root: root}.Publish,
 		OnNotice:  noticeFailer{locks: root.live.locks, ingest: root.ingest.watching}.FailTurn,
 	})

@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/providerport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/report"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/serve"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/api"
@@ -183,6 +184,20 @@ const (
 )
 
 type RateLimitSpec = event.RateLimitSpec
+
+type SpawnPlanner = providerport.SpawnPlanner
+
+type ScreenMatcher = providerport.ScreenMatcher
+
+type HookParser = providerport.HookParser
+
+type Resumer = serve.Resumer
+
+type Argver = serve.Argver
+
+type ServeOpener = serve.Opener
+
+type VersionChecker = serve.VersionChecker
 
 type Report = report.Summary
 

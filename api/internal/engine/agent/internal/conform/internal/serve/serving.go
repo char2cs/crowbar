@@ -1,4 +1,4 @@
-package agent
+package serve
 
 import (
 	"context"
@@ -19,11 +19,17 @@ const connectOutputLimit = 64 << 10
 
 var errNoConnectCommand = errors.New("agent: conform connect: no command")
 
-type conformServing struct {
+type serving struct {
 	descriptor *descriptor.Descriptor
 }
 
-func (s conformServing) OpenServe(
+func NewServing(
+	d *descriptor.Descriptor,
+) descriptor.ServeOpener {
+	return serving{descriptor: d}
+}
+
+func (s serving) OpenServe(
 	ctx context.Context,
 	command *exec.Cmd,
 ) (
@@ -41,7 +47,7 @@ func (s conformServing) OpenServe(
 	return conn, nil
 }
 
-func (s conformServing) OpenEndpoint(
+func (s serving) OpenEndpoint(
 	ctx context.Context,
 	templates template.Values,
 ) (

@@ -1,4 +1,4 @@
-package agent
+package conform
 
 import (
 	"fmt"
@@ -12,19 +12,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
-type conformHooks struct {
+type hooks struct {
 	inbound   mapping.Inbound
 	telemetry mapping.TelemetryParser
 }
 
-func newConformHooks(d *descriptor.Descriptor) conformHooks {
-	return conformHooks{
+func newHooks(d *descriptor.Descriptor) hooks {
+	return hooks{
 		inbound:   mapping.NewInbound(d, injection.NewOrigin(d)),
 		telemetry: mapping.NewTelemetryParser(d),
 	}
 }
 
-func (h conformHooks) ParseHook(
+func (h hooks) ParseHook(
 	canonical string,
 	payload []byte,
 ) error {
@@ -34,7 +34,7 @@ func (h conformHooks) ParseHook(
 	return nil
 }
 
-func (h conformHooks) ParseTelemetry(
+func (h hooks) ParseTelemetry(
 	payload []byte,
 	now time.Time,
 ) error {

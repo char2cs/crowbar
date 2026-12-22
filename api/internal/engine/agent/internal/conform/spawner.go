@@ -1,4 +1,4 @@
-package agent
+package conform
 
 import (
 	"fmt"
@@ -11,11 +11,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
-type conformSpawner struct {
+type spawner struct {
 	descriptor *descriptor.Descriptor
 }
 
-func (s conformSpawner) SpawnPlan(
+func (s spawner) SpawnPlan(
 	templates template.Values,
 	baseEnv []string,
 	extra []descriptor.InjectStep,

@@ -1,19 +1,17 @@
-package agent_test
+package serve_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/conform/internal/serve"
 )
 
-func TestConformResumes(t *testing.T) {
-	runtime, err := agent.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, claude))
-	require.NoError(t, err)
+func TestResumes(t *testing.T) {
+	resumes := serve.NewResumes(shippedDescriptor(t, claude))
 
-	arg, declared := runtime.Resumes.ResumeArg()
+	arg, declared := resumes.ResumeArg()
 	assert.True(t, declared)
 	assert.Equal(t, "--resume {id}", arg)
 
@@ -29,7 +27,7 @@ func TestConformResumes(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, refused := runtime.Resumes.RefusedResume(tc.code, tc.screen)
+			_, refused := resumes.RefusedResume(tc.code, tc.screen)
 			assert.Equal(t, tc.want, refused)
 		})
 	}

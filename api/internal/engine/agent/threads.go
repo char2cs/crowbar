@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/screen"
+
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
@@ -225,7 +227,7 @@ func (t *Threads) terminalSession(
 	if !ok {
 		return ""
 	}
-	attached, _ := terminalAttached{attached: t.live.attached}.TerminalSession(runner.ID)
+	attached, _ := screen.NewTerminalAttached(t.live.attached).TerminalSession(runner.ID)
 	return cmp.Or(attached, runner.TerminalSession)
 }
 

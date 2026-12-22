@@ -1,4 +1,4 @@
-package agent_test
+package conform_test
 
 import (
 	"testing"
@@ -8,12 +8,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/conform"
 )
 
-func TestConformSpawner_PlansTheDescriptorSpawn(t *testing.T) {
-	runtime, err := agent.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, claude))
+func TestSpawner_PlansTheDescriptorSpawn(t *testing.T) {
+	runtime, err := conform.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, claude))
 	require.NoError(t, err)
 	templates := template.Values{Cwd: t.TempDir(), Tmp: t.TempDir(), ID: "abc"}
 	extra := []descriptor.InjectStep{{Verb: "pass_arg", Args: map[string]any{"positional": "--probe-flag"}}}
@@ -26,8 +26,8 @@ func TestConformSpawner_PlansTheDescriptorSpawn(t *testing.T) {
 	assert.Equal(t, templates.Cwd, plan.Cwd)
 }
 
-func TestConformSpawner_RefusesAnUnknownVerb(t *testing.T) {
-	runtime, err := agent.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, claude))
+func TestSpawner_RefusesAnUnknownVerb(t *testing.T) {
+	runtime, err := conform.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, claude))
 	require.NoError(t, err)
 	extra := []descriptor.InjectStep{{Verb: "no_such_verb"}}
 

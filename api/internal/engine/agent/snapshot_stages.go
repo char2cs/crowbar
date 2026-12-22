@@ -1,6 +1,8 @@
 package agent
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/screen"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store/runstate"
 )
@@ -17,7 +19,7 @@ func newSnapshot(
 			Phases:    root.live.phases,
 			Waits:     terminalWaits{termwait: root.termwait},
 			Runners:   root.live.table,
-			Terminals: terminalAttached{attached: root.live.attached},
+			Terminals: screen.NewTerminalAttached(root.live.attached),
 		},
 		root.feeds.publishing.Announce,
 	)

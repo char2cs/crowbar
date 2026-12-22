@@ -1,4 +1,4 @@
-package agent
+package serve
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
@@ -6,16 +6,22 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
-type conformArgv struct {
+type argv struct {
 	descriptor *descriptor.Descriptor
 }
 
-func (a conformArgv) APIDialed() bool {
+func NewArgv(
+	d *descriptor.Descriptor,
+) descriptor.Argver {
+	return argv{descriptor: d}
+}
+
+func (a argv) APIDialed() bool {
 	delivery := a.descriptor.Runtime.API.Delivery
 	return delivery == descriptor.APIDeliveryWebsocket || delivery == descriptor.APIDeliveryHTTP
 }
 
-func (a conformArgv) APIServeArgv(templates template.Values) (
+func (a argv) APIServeArgv(templates template.Values) (
 	[]string,
 	bool,
 ) {

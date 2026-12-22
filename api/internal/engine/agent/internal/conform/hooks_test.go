@@ -1,4 +1,4 @@
-package agent_test
+package conform_test
 
 import (
 	"testing"
@@ -6,11 +6,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/conform"
 )
 
-func TestConformHooks(t *testing.T) {
-	runtime, err := agent.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, claude))
+func TestHooks(t *testing.T) {
+	runtime, err := conform.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, claude))
 	require.NoError(t, err)
 	tests := []struct {
 		name      string
@@ -28,8 +28,8 @@ func TestConformHooks(t *testing.T) {
 	}
 }
 
-func TestConformHooks_TelemetryWithoutACallbackIsRefused(t *testing.T) {
-	runtime, err := agent.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, "hermes"))
+func TestHooks_TelemetryWithoutACallbackIsRefused(t *testing.T) {
+	runtime, err := conform.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, "hermes"))
 	require.NoError(t, err)
 
 	require.Error(t, runtime.Hooks.ParseTelemetry([]byte(`{}`), time.Time{}))
