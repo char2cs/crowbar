@@ -4,21 +4,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-func (b *corpusBuilder) addOperations() {
+func addOperations(
+	b *corpusBuilder,
+) {
 	if len(b.world.workspaces) == 0 {
 		return
 	}
 	ws := b.world.workspaces[len(b.world.workspaces)-1]
 	failed := []string{legacyOpGitPush, legacyOpBranchImport, "workspace.retry_provision"}
 	for _, kind := range failed {
-		b.addOperation(ws, kind, legacyOpFailed)
+		addOperation(b, ws, kind, legacyOpFailed)
 	}
-	b.addOperation(ws, legacyOpGitFetch, legacyOpSucceeded)
-	b.addOperation(ws, legacyOpWorkspaceSync, legacyOpRunning)
-	b.addOperation(ws, legacyOpGitPull, legacyOpAccepted)
+	addOperation(b, ws, legacyOpGitFetch, legacyOpSucceeded)
+	addOperation(b, ws, legacyOpWorkspaceSync, legacyOpRunning)
+	addOperation(b, ws, legacyOpGitPull, legacyOpAccepted)
 }
 
-func (b *corpusBuilder) addOperation(
+func addOperation(
+	b *corpusBuilder,
 	ws legacyWorkspace,
 	kind string,
 	state string,

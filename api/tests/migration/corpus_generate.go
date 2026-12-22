@@ -15,7 +15,7 @@ func GenerateCorpus(
 	err error,
 ) {
 	builder := newCorpusBuilder(spec, home)
-	if err = builder.populate(); err != nil {
+	if err = populate(builder); err != nil {
 		return CorpusCounts{}, err
 	}
 	if err = writeCorpus(ctx, home, builder.world); err != nil {

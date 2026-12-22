@@ -10,25 +10,30 @@ const (
 	corpusReviewPane    = "core.review"
 )
 
-func (b *corpusBuilder) addShellFiles() {
-	b.shellFile("settings.json", `{"compactGitStatusBadges":true,"showGitStatusInFileTree":false,"navigation.sidebarGit":"mod+4"}`)
-	b.shellFile("layout.json", b.layoutJSON())
-	b.shellFile("sidebar.json", `{"folded":[],"width":280,"side":"left","mode":"threads"}`)
-	b.shellFile("chosen-spaces.json", "{}")
-	b.shellFile("editor-drafts.json", "{}")
-	b.shellFile("window.json", `{"width":1280,"height":800}`)
-	b.shellFile("hosts.json", `[]`)
-	b.shellFile("host-notes.json", "{}")
+func addShellFiles(
+	b *corpusBuilder,
+) {
+	shellFile(b, "settings.json", `{"compactGitStatusBadges":true,"showGitStatusInFileTree":false,"navigation.sidebarGit":"mod+4"}`)
+	shellFile(b, "layout.json", layoutJSON(b))
+	shellFile(b, "sidebar.json", `{"folded":[],"width":280,"side":"left","mode":"threads"}`)
+	shellFile(b, "chosen-spaces.json", "{}")
+	shellFile(b, "editor-drafts.json", "{}")
+	shellFile(b, "window.json", `{"width":1280,"height":800}`)
+	shellFile(b, "hosts.json", `[]`)
+	shellFile(b, "host-notes.json", "{}")
 }
 
-func (b *corpusBuilder) shellFile(
+func shellFile(
+	b *corpusBuilder,
 	name string,
 	data string,
 ) {
 	b.file(filepath.Join("shell", name), data)
 }
 
-func (b *corpusBuilder) layoutJSON() string {
+func layoutJSON(
+	b *corpusBuilder,
+) string {
 	chat := ""
 	if len(b.world.chats) > 0 {
 		chat = b.world.chats[0].ID

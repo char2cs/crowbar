@@ -1,13 +1,14 @@
 package migration
 
-func (b *corpusBuilder) addBranch(
+func addBranch(
+	b *corpusBuilder,
 	spec corpusWorkspaceSpec,
 ) (
 	ws legacyWorkspace,
 	owner legacyChatRecord,
 ) {
-	ws = b.addWorkspace(spec)
-	owner = b.addChat(corpusChatSpec{
+	ws = addWorkspace(b, spec)
+	owner = addChat(b, corpusChatSpec{
 		Workspace:     ws,
 		ParentID:      ws.ID,
 		Type:          legacyChatTypeBranch,
@@ -16,7 +17,7 @@ func (b *corpusBuilder) addBranch(
 	return ws, owner
 }
 
-func (b *corpusBuilder) addProvisioned(
+func addProvisioned(
 	project legacyProject,
 	repo legacyRepository,
 	branch string,

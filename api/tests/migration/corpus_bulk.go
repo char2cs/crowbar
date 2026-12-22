@@ -9,19 +9,20 @@ const (
 	corpusNestEvery           = 4
 )
 
-func (b *corpusBuilder) addBulk(
+func addBulk(
+	b *corpusBuilder,
 	count int,
 ) {
 	if count == 0 {
 		return
 	}
-	project, _ := b.addProject(legacyProject{Name: "bulk"})
-	repo, checkout := b.addRepo(corpusRepoSpec{Project: project, Name: "bulk-repo"})
+	project, _ := addProject(b, legacyProject{Name: "bulk"})
+	repo, checkout := addRepo(b, corpusRepoSpec{Project: project, Name: "bulk-repo"})
 	targets := []legacyWorkspace{checkout}
 	parents := map[string]string{checkout.ID: repo.ID}
 	worktrees := count / corpusThreadsPerWorkspace
 	for index := range worktrees {
-		ws, _ := b.addBranch(b.addProvisioned(project, repo, "bulk/"+strconv.Itoa(index)))
+		ws, _ := addBranch(b, addProvisioned(project, repo, "bulk/"+strconv.Itoa(index)))
 		targets = append(targets, ws)
 		parents[ws.ID] = ws.ID
 	}
@@ -32,6 +33,6 @@ func (b *corpusBuilder) addBulk(
 		if index%corpusNestEvery == 0 && last[target.ID] != "" {
 			parent = last[target.ID]
 		}
-		last[target.ID] = b.addChat(corpusChatSpec{Workspace: target, ParentID: parent}).ID
+		last[target.ID] = addChat(b, corpusChatSpec{Workspace: target, ParentID: parent}).ID
 	}
 }

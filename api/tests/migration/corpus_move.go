@@ -7,7 +7,8 @@ import (
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
-func (b *corpusBuilder) requestBranchOut(
+func requestBranchOut(
+	b *corpusBuilder,
 	chat legacyChatRecord,
 	from legacyWorkspace,
 	branch string,
@@ -19,7 +20,8 @@ func (b *corpusBuilder) requestBranchOut(
 	b.row(chat.ID, ledgerrow.KindMove, "", body)
 }
 
-func (b *corpusBuilder) requestMove(
+func requestMove(
+	b *corpusBuilder,
 	chat legacyChatRecord,
 	from legacyWorkspace,
 	to legacyWorkspace,
@@ -31,7 +33,8 @@ func (b *corpusBuilder) requestMove(
 	b.row(chat.ID, ledgerrow.KindMove, "", body)
 }
 
-func (b *corpusBuilder) completeMove(
+func completeMove(
+	b *corpusBuilder,
 	chat legacyChatRecord,
 	from legacyWorkspace,
 	to legacyWorkspace,

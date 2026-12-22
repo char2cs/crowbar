@@ -4,7 +4,8 @@ import (
 	"path/filepath"
 )
 
-func (b *corpusBuilder) addProject(
+func addProject(
+	b *corpusBuilder,
 	seed legacyProject,
 ) (
 	project legacyProject,
@@ -31,25 +32,28 @@ func (b *corpusBuilder) addProject(
 	return project, home
 }
 
-func (b *corpusBuilder) addSpaceFolder(
+func addSpaceFolder(
+	b *corpusBuilder,
 	project legacyProject,
 	home legacyWorkspace,
 	name string,
 	parent string,
 ) string {
-	return b.putFolder(project.ID, legacyTreeFolder{Name: name, HomeID: home.ID}, parent)
+	return putFolder(b, project.ID, legacyTreeFolder{Name: name, HomeID: home.ID}, parent)
 }
 
-func (b *corpusBuilder) addRepoFolder(
+func addRepoFolder(
+	b *corpusBuilder,
 	project legacyProject,
 	repo legacyRepository,
 	name string,
 	parent string,
 ) string {
-	return b.putFolder(project.ID, legacyTreeFolder{Name: name, RepositoryID: repo.ID}, parent)
+	return putFolder(b, project.ID, legacyTreeFolder{Name: name, RepositoryID: repo.ID}, parent)
 }
 
-func (b *corpusBuilder) putFolder(
+func putFolder(
+	b *corpusBuilder,
 	treeKey string,
 	folder legacyTreeFolder,
 	parent string,

@@ -4,7 +4,9 @@ import (
 	"fmt"
 )
 
-func (b *corpusBuilder) addSettings() {
+func addSettings(
+	b *corpusBuilder,
+) {
 	for priority, provider := range []string{"claude", "codex", "hermes"} {
 		b.world.preferences = append(b.world.preferences, legacyAgentProviderPreference{
 			ProviderID:  provider,
@@ -13,7 +15,7 @@ func (b *corpusBuilder) addSettings() {
 			MCPDisabled: provider == "hermes",
 		})
 	}
-	b.addClients()
+	addClients(b)
 	if len(b.world.chats) == 0 {
 		return
 	}
@@ -25,7 +27,9 @@ func (b *corpusBuilder) addSettings() {
 	})
 }
 
-func (b *corpusBuilder) addClients() {
+func addClients(
+	b *corpusBuilder,
+) {
 	revoked := b.clock()
 	b.world.clients = append(b.world.clients,
 		legacyClient{

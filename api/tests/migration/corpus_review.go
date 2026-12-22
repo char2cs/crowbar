@@ -13,20 +13,23 @@ const (
 	corpusReviewEvery = 7
 )
 
-func (b *corpusBuilder) addReviews() {
+func addReviews(
+	b *corpusBuilder,
+) {
 	var viewed []string
 	for index, ws := range b.world.workspaces {
 		if ws.Provisioning != legacyProvisioned || index%corpusReviewEvery != 0 {
 			continue
 		}
-		b.addReviewThread(ws)
+		addReviewThread(b, ws)
 		marks := fmt.Sprintf(`%q:{"README.md":%q,"src/main.go":%q}`, ws.ID, corpusViewedMark, corpusViewedMark)
 		viewed = append(viewed, marks)
 	}
 	b.file(filepath.Join("shell", corpusViewedFile), "{"+strings.Join(viewed, ",")+"}")
 }
 
-func (b *corpusBuilder) addReviewThread(
+func addReviewThread(
+	b *corpusBuilder,
 	ws legacyWorkspace,
 ) {
 	created := b.clock()

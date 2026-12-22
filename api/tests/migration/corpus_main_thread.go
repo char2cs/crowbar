@@ -1,43 +1,45 @@
 package migration
 
-func (b *corpusBuilder) addCheckoutThreads(
+func addCheckoutThreads(
+	b *corpusBuilder,
 	project legacyProject,
 	repo legacyRepository,
 	checkout legacyWorkspace,
 ) {
-	first := b.addChat(corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
-	b.addChat(corpusChatSpec{Workspace: checkout, ParentID: first.ID})
-	b.addChat(corpusChatSpec{Workspace: checkout, ParentID: repo.ID, Attachment: true})
-	b.addChat(corpusChatSpec{Workspace: checkout, ParentID: repo.ID, Relay: true, Provider: "hermes"})
-	b.addTerminalThread(project, repo, checkout)
+	first := addChat(b, corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
+	addChat(b, corpusChatSpec{Workspace: checkout, ParentID: first.ID})
+	addChat(b, corpusChatSpec{Workspace: checkout, ParentID: repo.ID, Attachment: true})
+	addChat(b, corpusChatSpec{Workspace: checkout, ParentID: repo.ID, Relay: true, Provider: "hermes"})
+	addTerminalThread(b, project, repo, checkout)
 
-	folder := b.addRepoFolder(project, repo, "Scratch", repo.ID)
-	b.addChat(corpusChatSpec{Workspace: checkout, ParentID: folder})
+	folder := addRepoFolder(b, project, repo, "Scratch", repo.ID)
+	addChat(b, corpusChatSpec{Workspace: checkout, ParentID: folder})
 
-	target, _ := b.addBranch(b.addProvisioned(project, repo, "feature/target"))
-	branching := b.addChat(corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
-	b.requestBranchOut(branching, checkout, "feature/cut")
-	moving := b.addChat(corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
-	b.requestMove(moving, checkout, target)
-	moved := b.addChat(corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
-	b.completeMove(moved, checkout, target)
+	target, _ := addBranch(b, addProvisioned(project, repo, "feature/target"))
+	branching := addChat(b, corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
+	requestBranchOut(b, branching, checkout, "feature/cut")
+	moving := addChat(b, corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
+	requestMove(b, moving, checkout, target)
+	moved := addChat(b, corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
+	completeMove(b, moved, checkout, target)
 
-	host := b.addChat(corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
-	spec := b.addProvisioned(project, repo, "feature/under-chat")
+	host := addChat(b, corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
+	spec := addProvisioned(project, repo, "feature/under-chat")
 	spec.NodeParent = host.ID
-	b.addBranch(spec)
+	addBranch(b, spec)
 }
 
-func (b *corpusBuilder) addOrphans(
+func addOrphans(
+	b *corpusBuilder,
 	project legacyProject,
 	repo legacyRepository,
 	checkout legacyWorkspace,
 ) {
 	missingNode := b.id("missing")
-	spec := b.addProvisioned(project, repo, "feature/orphan")
+	spec := addProvisioned(project, repo, "feature/orphan")
 	spec.NodeParent = missingNode
-	b.addBranch(spec)
-	b.addChat(corpusChatSpec{Workspace: checkout, ParentID: missingNode})
+	addBranch(b, spec)
+	addChat(b, corpusChatSpec{Workspace: checkout, ParentID: missingNode})
 	unknown := b.id("unknown")
 	b.treeFor(project.ID).Nodes[unknown] = legacyNode{ID: unknown, Kind: legacyNodeKind("widget"), Order: b.order("")}
 }

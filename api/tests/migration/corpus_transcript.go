@@ -16,7 +16,8 @@ const (
 	corpusPromptName     = "system.md"
 )
 
-func (b *corpusBuilder) addTranscript(
+func addTranscript(
+	b *corpusBuilder,
 	chat legacyChatRecord,
 	spec corpusChatSpec,
 ) {
@@ -24,7 +25,7 @@ func (b *corpusBuilder) addTranscript(
 	relay := ""
 	if spec.Relay {
 		relay = b.id("relay")
-		b.addRelayFiles(chat.ID)
+		addRelayFiles(b, chat.ID)
 	}
 	bound := fmt.Sprintf(`{"provider":%q,"sessionId":%q,"cause":"fresh","relayId":%q}`, chat.ProviderID, session, relay)
 	b.row(chat.ID, ledgerrow.KindSessionBound, "", bound)
@@ -32,7 +33,7 @@ func (b *corpusBuilder) addTranscript(
 	request := b.id("request")
 	text := "please look at the workspace"
 	if spec.Attachment {
-		text = "see " + b.addAttachment(chat.ID)
+		text = "see " + addAttachment(b, chat.ID)
 	}
 	b.row(chat.ID, ledgerrow.KindUserMessage, turn,
 		fmt.Sprintf(`{"requestId":%q,"text":%q,"origin":%q,"delivery":%q}`, request, text, prompt.OriginCrowbar, prompt.DeliveryAPI))
@@ -43,13 +44,19 @@ func (b *corpusBuilder) addTranscript(
 	b.row(chat.ID, ledgerrow.KindTurnEnded, turn, `{"status":"done"}`)
 }
 
-func (b *corpusBuilder) addAttachment(chatID string) string {
+func addAttachment(
+	b *corpusBuilder,
+	chatID string,
+) string {
 	ref := path.Join("chats", chatID, "attachments", corpusAttachmentName)
 	b.file(ref, "attachment of "+chatID)
 	return ref
 }
 
-func (b *corpusBuilder) addRelayFiles(chatID string) {
+func addRelayFiles(
+	b *corpusBuilder,
+	chatID string,
+) {
 	b.file(path.Join("chats", chatID, "relay", corpusRelayName), "relay of "+chatID)
 	b.file(path.Join("chats", chatID, "prompt-requests", corpusPromptName), "prompt of "+chatID)
 }

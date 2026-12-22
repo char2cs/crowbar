@@ -4,65 +4,69 @@ import (
 	"path/filepath"
 )
 
-func (b *corpusBuilder) addMainSpace() {
-	project, home := b.addProject(legacyProject{Name: "main", AvatarEmoji: "rocket"})
-	first := b.addChat(corpusChatSpec{Workspace: home})
-	b.addChat(corpusChatSpec{Workspace: home, ParentID: first.ID})
-	notes := b.addSpaceFolder(project, home, "Notes", "")
-	b.addChat(corpusChatSpec{Workspace: home, ParentID: notes})
-	b.addTerminalThread(project, legacyRepository{}, home)
+func addMainSpace(
+	b *corpusBuilder,
+) {
+	project, home := addProject(b, legacyProject{Name: "main", AvatarEmoji: "rocket"})
+	first := addChat(b, corpusChatSpec{Workspace: home})
+	addChat(b, corpusChatSpec{Workspace: home, ParentID: first.ID})
+	notes := addSpaceFolder(b, project, home, "Notes", "")
+	addChat(b, corpusChatSpec{Workspace: home, ParentID: notes})
+	addTerminalThread(b, project, legacyRepository{}, home)
 
-	alpha, checkout := b.addRepo(corpusRepoSpec{
+	alpha, checkout := addRepo(b, corpusRepoSpec{
 		Project: project,
 		Name:    "alpha",
 		Label:   "AL",
 		Color:   "#4f46e5",
 		Emoji:   "star",
 	})
-	b.addCheckoutThreads(project, alpha, checkout)
-	b.addBranchShapes(project, alpha)
-	b.addOrphans(project, alpha, checkout)
-	b.addNestedRepos(project, home)
-	b.addOutsideRepo(project)
+	addCheckoutThreads(b, project, alpha, checkout)
+	addBranchShapes(b, project, alpha)
+	addOrphans(b, project, alpha, checkout)
+	addNestedRepos(b, project, home)
+	addOutsideRepo(b, project)
 }
 
-func (b *corpusBuilder) addNestedRepos(
+func addNestedRepos(
+	b *corpusBuilder,
 	project legacyProject,
 	home legacyWorkspace,
 ) {
-	folder := b.addSpaceFolder(project, home, "Repos", "")
-	beta, betaCheckout := b.addRepo(corpusRepoSpec{
+	folder := addSpaceFolder(b, project, home, "Repos", "")
+	beta, betaCheckout := addRepo(b, corpusRepoSpec{
 		Project:    project,
 		Name:       "beta",
 		NodeParent: folder,
 		HasIcon:    true,
 	})
-	b.addChat(corpusChatSpec{Workspace: betaCheckout, ParentID: beta.ID})
-	gamma, gammaCheckout := b.addRepo(corpusRepoSpec{
+	addChat(b, corpusChatSpec{Workspace: betaCheckout, ParentID: beta.ID})
+	gamma, gammaCheckout := addRepo(b, corpusRepoSpec{
 		Project: project,
 		Name:    "gamma",
 		HasIcon: true,
 		Label:   "GA",
 	})
-	b.addChat(corpusChatSpec{Workspace: gammaCheckout, ParentID: gamma.ID})
+	addChat(b, corpusChatSpec{Workspace: gammaCheckout, ParentID: gamma.ID})
 
-	doomed, doomedCheckout := b.addRepo(corpusRepoSpec{
+	doomed, doomedCheckout := addRepo(b, corpusRepoSpec{
 		Project:  project,
 		Name:     "delta",
 		Deleting: true,
 	})
-	b.addChat(corpusChatSpec{Workspace: doomedCheckout, ParentID: doomed.ID})
-	b.addBranch(b.addProvisioned(project, doomed, "feature/doomed"))
+	addChat(b, corpusChatSpec{Workspace: doomedCheckout, ParentID: doomed.ID})
+	addBranch(b, addProvisioned(project, doomed, "feature/doomed"))
 }
 
-func (b *corpusBuilder) addOutsideRepo(
+func addOutsideRepo(
+	b *corpusBuilder,
 	project legacyProject,
 ) {
-	outside, checkout := b.addRepo(corpusRepoSpec{
+	outside, checkout := addRepo(b, corpusRepoSpec{
 		Project: project,
 		Name:    "epsilon",
 		Path:    filepath.Join(b.home, "elsewhere", "epsilon"),
 	})
-	b.addChat(corpusChatSpec{Workspace: checkout, ParentID: outside.ID})
-	b.addBranch(b.addProvisioned(project, outside, "feature/outside"))
+	addChat(b, corpusChatSpec{Workspace: checkout, ParentID: outside.ID})
+	addBranch(b, addProvisioned(project, outside, "feature/outside"))
 }

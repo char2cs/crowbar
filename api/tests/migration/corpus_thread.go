@@ -12,7 +12,8 @@ const (
 	corpusProvider   = "claude"
 )
 
-func (b *corpusBuilder) addChat(
+func addChat(
+	b *corpusBuilder,
 	spec corpusChatSpec,
 ) (
 	chat legacyChatRecord,
@@ -41,6 +42,6 @@ func (b *corpusBuilder) addChat(
 		ParentID: spec.ParentID,
 		Order:    order,
 	}
-	b.addTranscript(chat, spec)
+	addTranscript(b, chat, spec)
 	return chat
 }

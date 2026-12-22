@@ -11,7 +11,8 @@ const (
 	corpusIconBytes     = "\x89PNG\r\n\x1a\ncorpus-icon"
 )
 
-func (b *corpusBuilder) addRepo(
+func addRepo(
+	b *corpusBuilder,
 	spec corpusRepoSpec,
 ) (
 	repo legacyRepository,

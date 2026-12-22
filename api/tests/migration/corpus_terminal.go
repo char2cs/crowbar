@@ -6,7 +6,9 @@ import (
 
 const corpusTerminalState = "running"
 
-func (b *corpusBuilder) addTerminalProfiles() {
+func addTerminalProfiles(
+	b *corpusBuilder,
+) {
 	b.world.profiles = append(b.world.profiles,
 		legacyTerminalProfile{
 			ID:              b.id("profile"),
@@ -25,12 +27,13 @@ func (b *corpusBuilder) addTerminalProfiles() {
 	)
 }
 
-func (b *corpusBuilder) addTerminalThread(
+func addTerminalThread(
+	b *corpusBuilder,
 	project legacyProject,
 	repo legacyRepository,
 	workspace legacyWorkspace,
 ) {
-	chat := b.addChat(corpusChatSpec{
+	chat := addChat(b, corpusChatSpec{
 		Workspace: workspace,
 		ParentID:  repo.ID,
 		Surface:   legacySurfaceTerminal,

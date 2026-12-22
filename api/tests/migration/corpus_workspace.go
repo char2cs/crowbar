@@ -5,7 +5,8 @@ import (
 	"path/filepath"
 )
 
-func (b *corpusBuilder) addWorkspace(
+func addWorkspace(
+	b *corpusBuilder,
 	spec corpusWorkspaceSpec,
 ) (
 	ws legacyWorkspace,
@@ -27,7 +28,7 @@ func (b *corpusBuilder) addWorkspace(
 		LastActivity:  b.clock(),
 	}
 	if spec.Provisioning == legacyProvisioned {
-		ws.WorktreePath = b.worktreePath(spec, ws.ID)
+		ws.WorktreePath = worktreePath(b, spec, ws.ID)
 	}
 	b.world.workspaces = append(b.world.workspaces, ws)
 	parent := cmp.Or(spec.NodeParent, spec.Repo.ID)
@@ -40,7 +41,8 @@ func (b *corpusBuilder) addWorkspace(
 	return ws
 }
 
-func (b *corpusBuilder) worktreePath(
+func worktreePath(
+	b *corpusBuilder,
 	spec corpusWorkspaceSpec,
 	workspaceID string,
 ) string {
