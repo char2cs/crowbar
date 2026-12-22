@@ -1,4 +1,4 @@
-package agent
+package record
 
 import (
 	"context"
@@ -6,11 +6,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 )
 
 type permissionSettings struct {
-	defaults    provider.Level
+	defaults interface {
+		Get(ctx context.Context) (string, error)
+	}
 	descriptors descriptor.Registry
 	levels      permission.Levels
 }

@@ -263,18 +263,10 @@ func NewThreadContexts(a *Agent) threadContexts {
 	return threadContexts{handoff: a.stages.feeds.Handoff}
 }
 
-func NewThreadStopper(a *Agent) threadStopper {
-	return threadStopper{root: a.stages}
-}
-
 func NewThreadTitles(a *Agent) threadTitles {
 	return threadTitles{thread: a.stages.thread}
 }
 
 func NewTurnRetirer(a *Agent) turnRetirer {
 	return turnRetirer{ingest: a.stages.ingest.exiting}
-}
-
-func FollowingRecordsOf(a *Agent) followingRecords {
-	return a.stages.following
 }

@@ -1,10 +1,10 @@
-package agent
+package record
 
 import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
@@ -14,8 +14,15 @@ import (
 )
 
 type followingRecords struct {
-	records  *store.Store
+	records  supplier.Records
 	defaults provider.Level
+}
+
+func NewFollowingRecords(
+	records supplier.Records,
+	defaults provider.Level,
+) supplier.Records {
+	return followingRecords{records: records, defaults: defaults}
 }
 
 func (f followingRecords) Get(

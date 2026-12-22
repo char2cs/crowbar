@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -1181,4 +1182,44 @@ func (f fakeOffset) Offset(
 	error,
 ) {
 	return int64(f), nil
+}
+
+func TestFollowingRecords_SendLaunchesUnderTheFollowedLevel(t *testing.T) {
+	tests := []struct {
+		name     string
+		explicit string
+		want     string
+	}{
+		{name: "inherited", want: "full-auto"},
+		{name: "explicit", explicit: "trusted", want: "trusted"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := followingWorld(t, tt.explicit)
+
+			_, err := w.agent.Runs().Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
+
+			require.NoError(t, err)
+			runner, found := agent.StagesOf(w.agent).Live.Table.ByThread("t1")
+			require.True(t, found)
+			assert.Equal(t, tt.want, runner.LaunchPermissionLevel)
+			require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+		})
+	}
+}
+
+func followingWorld(
+	t *testing.T,
+	explicit string,
+) world {
+	t.Helper()
+	w := newWorld(t)
+	stages := agent.StagesOf(w.agent)
+	require.NoError(t, stages.Defaults.Set(t.Context(), "guarded"))
+	w.create(t, "t1")
+	if explicit != "" {
+		require.NoError(t, w.agent.Threads().SetPermissionLevel(t.Context(), "t1", explicit))
+	}
+	require.NoError(t, stages.Defaults.Set(t.Context(), "full-auto"))
+	return w
 }

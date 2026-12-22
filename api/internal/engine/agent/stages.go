@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/watch"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/stream"
@@ -37,7 +40,8 @@ import (
 
 type stages struct {
 	records      *store.Store
-	following    followingRecords
+	following    supplier.Records
+	stopper      late.Late[halt.Thread]
 	descriptors  descriptor.Registry
 	lookup       supplier.Descriptors
 	agents       port.HookAgents
@@ -102,9 +106,14 @@ func newStages(
 	)
 	root.transcript = substrate.NewTranscriptStages(ports.Ledger, ports.LedgerReader, ports.Blobs, root.live.locks)
 	root.terminal = newTerminalStages(ports)
-	root.following = followingRecords{records: records, defaults: root.provider.Defaults}
+	root.following = record.NewFollowingRecords(records, root.provider.Defaults)
 	root.promptBasics = newPromptBasics(ports)
-	root.thread = newThread(ports, root)
+	root.thread = record.NewThreadStage(
+		root.records, root.live.running, ports.Placement, ports.PlacementOwner, ports.Ledger, ports.FooterDeclarer,
+		ports.PlacementFolders, root.provider.Defaults, root.descriptors, root.levels, root.provider.Choices,
+		relay.NewPrompts(&root.send), ports.PlacementTree, record.NewThreadStopper(&root.stopper), ports.Operations,
+		root.live.table, ports.Now,
+	)
 	root.capabilities = newCapabilityStages(root)
 	presence := lookup.NewPresence(records.Get)
 	root.feeds = stream.NewFeedStages(
@@ -119,6 +128,7 @@ func newStages(
 	)
 	root.runner = newRunnerStages(ports, root)
 	root.stop = newStopStages(ports, root)
+	root.stopper.Bind(root.stop.thread)
 	root.sessions = newSessionStages(ports, root)
 	root.spawnRunner, err = newSpawnLifecycle(ports, root)
 	if err != nil {
