@@ -457,10 +457,10 @@ type failedCalls struct {
 func (f *failedCalls) FailCall(
 	_ context.Context,
 	traceID trace.ID,
-	reason string,
+	cause error,
 ) error {
 	f.traces = append(f.traces, traceID)
-	f.reasons = append(f.reasons, reason)
+	f.reasons = append(f.reasons, cause.Error())
 	return f.err
 }
 

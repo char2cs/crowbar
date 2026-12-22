@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 )
 
 type monitor struct {
@@ -168,7 +169,7 @@ func (c *monitor) failed(
 	if limit := limitHit(cause); limit != crash.LimitNone {
 		rec.Limited(limit)
 	}
-	if isTimeout(cause) {
+	if budget.Expired(cause) {
 		rec.TimedOut()
 	}
 	if !isCrash(cause, call) {
@@ -178,7 +179,7 @@ func (c *monitor) failed(
 	before := rec.State(now)
 	rec.Crash(now)
 	state = rec.State(now)
-	return state, state != before, fault.Failed{Reason: cause.Error()}
+	return state, state != before, fault.Failed{Reason: cause.Error(), Cause: typedCause(cause)}
 }
 
 func New(

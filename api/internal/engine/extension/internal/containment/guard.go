@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 const (
@@ -32,12 +33,6 @@ func guarded(
 	done <- crashOutcome{results: results, err: err}
 }
 
-func isTimeout(
-	err error,
-) bool {
-	return errors.Is(err, budget.ErrWallClock) || errors.Is(err, context.DeadlineExceeded)
-}
-
 func isCrash(
 	err error,
 	call crashCall,
@@ -46,8 +41,21 @@ func isCrash(
 	if !errors.As(err, &trap) {
 		return false
 	}
-	pulledTimeout := call == callPulled && isTimeout(err)
+	pulledTimeout := call == callPulled && budget.Expired(err)
 	return !pulledTimeout
+}
+
+func typedCause(
+	err error,
+) error {
+	var unapproved verdict.Unapproved
+	if errors.As(err, &unapproved) {
+		return unapproved
+	}
+	if budget.Expired(err) {
+		return budget.ErrWallClock
+	}
+	return nil
 }
 
 func limitHit(
@@ -56,7 +64,7 @@ func limitHit(
 	switch {
 	case errors.Is(err, budget.ErrCPUBudget):
 		return crash.LimitCPU
-	case isTimeout(err):
+	case budget.Expired(err):
 		return crash.LimitWallClock
 	default:
 		return crash.LimitNone

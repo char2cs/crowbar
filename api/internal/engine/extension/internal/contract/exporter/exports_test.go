@@ -28,7 +28,7 @@ func (statelessSource) PrepareState(
 
 func TestNewServesEveryRoleFromOneInstance(t *testing.T) {
 	instance := &fakeInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
-	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{})
+	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, idleLease{}, "Demo")
 
 	require.NoError(t, exports.Activate(context.Background(), userContext(t)))
 	require.NoError(t, exports.Deactivate(context.Background()))

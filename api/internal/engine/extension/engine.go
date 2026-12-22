@@ -122,7 +122,7 @@ func New(
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
-		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer)),
+		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer), ports.Operations.Lease),
 		containment:   containment.New(timer.Now, announceCrashState(ports.Signals)),
 		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(timer),

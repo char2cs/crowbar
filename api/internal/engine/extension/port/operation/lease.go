@@ -11,6 +11,12 @@ type Lease interface {
 		id string,
 	) error
 
+	Lapse(
+		ctx context.Context,
+		id string,
+		reason string,
+	) error
+
 	SaveState(
 		ctx context.Context,
 		id string,

@@ -618,7 +618,7 @@ func TestCancelsFailEveryCallOfOneTrace(t *testing.T) {
 	second := r.callTraced(traceOne, pool.User)
 	<-r.opener.started
 
-	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, "denied"))
+	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, fault.Failed{Reason: "denied"}))
 
 	require.ErrorIs(t, (<-first).err, fault.ErrFailed)
 	require.ErrorIs(t, (<-second).err, fault.ErrFailed)
@@ -632,7 +632,7 @@ func TestCancelsForgetFinishedCalls(t *testing.T) {
 	secondRec := <-r.opener.started
 	finish(t, firstRec, first)
 
-	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, "denied"))
+	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, fault.Failed{Reason: "denied"}))
 
 	require.ErrorIs(t, (<-second).err, fault.ErrFailed)
 	secondRec.finish <- nil
@@ -642,7 +642,7 @@ func TestCancelsLeaveUntracedCallsUnfailable(t *testing.T) {
 	r := newRig()
 	rec, done := r.hold(pool.Slot)
 
-	err := r.pool.Excluder.FailCall(context.Background(), traceOne, "denied")
+	err := r.pool.Excluder.FailCall(context.Background(), traceOne, fault.Failed{Reason: "denied"})
 
 	require.ErrorIs(t, err, fault.ErrNotFound)
 	finish(t, rec, done)

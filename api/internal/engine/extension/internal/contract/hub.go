@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
 )
 
 const (
@@ -21,6 +22,7 @@ const (
 type hub struct {
 	clock  scope.ContextClock
 	ledger keyed.Ledger
+	leases operation.Lease
 }
 
 func (h *hub) build(

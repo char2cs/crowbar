@@ -206,7 +206,7 @@ func (e *engine) exports(
 	if err != nil {
 		return nil, err
 	}
-	return e.contract.Exports(host.NewInstance(id, started.Pool, delivery, run)), nil
+	return e.contract.Exports(host.NewInstance(id, started.Pool, delivery, run), e.displayName(id)), nil
 }
 
 func (e *engine) Pending(

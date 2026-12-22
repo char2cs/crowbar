@@ -3,6 +3,7 @@ package extension_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +19,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
@@ -487,4 +490,29 @@ func TestAdvance_CountsRevisionsPerSpace(t *testing.T) {
 	other := r.ext.Target.Advance(spaceTwo)
 
 	assert.Equal(t, []uint64{1, 2, 1}, []uint64{first, second, other})
+}
+
+func TestADeadActionLapsesItsOperation(t *testing.T) {
+	tests := []struct {
+		name    string
+		failure error
+		want    string
+	}{
+		{"a wall clock trap", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, "timed out"},
+		{"a plain trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, "failed: action crashed: unreachable"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.guest.failure = tt.failure
+			call := inSpaceOne()
+			call.Operation = "op-1"
+
+			_, err := r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), call, "{}")
+
+			require.ErrorIs(t, err, fault.ErrFailed)
+			require.Equal(t, map[string]string{"op-1": tt.want}, r.lease.reasons())
+		})
+	}
 }

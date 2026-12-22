@@ -204,7 +204,7 @@ func TestFailCallEndsTheTracedCallWithTheReason(t *testing.T) {
 	done := r.callTraced(traceOne, pool.Slot)
 	<-r.opener.started
 
-	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, "needs approval"))
+	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, fault.Failed{Reason: "needs approval"}))
 
 	got := <-done
 	require.ErrorIs(t, got.err, fault.ErrFailed)
@@ -218,7 +218,7 @@ func TestFailCallLeavesOtherTracesRunning(t *testing.T) {
 	done := r.callTraced(traceOne, pool.Slot)
 	<-r.opener.started
 
-	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, "denied"))
+	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, fault.Failed{Reason: "denied"}))
 
 	require.ErrorIs(t, (<-done).err, fault.ErrFailed)
 	finish(t, otherRec, other)
@@ -227,7 +227,7 @@ func TestFailCallLeavesOtherTracesRunning(t *testing.T) {
 func TestFailCallNeverCalledTrace(t *testing.T) {
 	r := newRig()
 
-	err := r.pool.Excluder.FailCall(context.Background(), traceOne, "late")
+	err := r.pool.Excluder.FailCall(context.Background(), traceOne, fault.Failed{Reason: "late"})
 
 	require.ErrorIs(t, err, fault.ErrNotFound)
 }
@@ -236,7 +236,7 @@ func TestFailCallFinishedTrace(t *testing.T) {
 	r := newRig()
 	r.finishedTrace(t)
 
-	err := r.pool.Excluder.FailCall(context.Background(), traceOne, "late")
+	err := r.pool.Excluder.FailCall(context.Background(), traceOne, fault.Failed{Reason: "late"})
 
 	require.ErrorIs(t, err, fault.ErrNotFound)
 }
@@ -251,9 +251,9 @@ func TestWithTraceNamesTheCallItCarries(t *testing.T) {
 	}()
 	<-r.opener.started
 
-	wrong := r.pool.Excluder.FailCall(context.Background(), "other", "denied")
+	wrong := r.pool.Excluder.FailCall(context.Background(), "other", fault.Failed{Reason: "denied"})
 	require.ErrorIs(t, wrong, fault.ErrNotFound)
-	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), "named", "denied"))
+	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), "named", fault.Failed{Reason: "denied"}))
 
 	require.ErrorIs(t, (<-done).err, fault.ErrFailed)
 }

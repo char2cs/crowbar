@@ -2,6 +2,7 @@ package contract_test
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -22,7 +23,7 @@ func epoch() time.Time {
 }
 
 func newContract() contract.Contract {
-	return contract.New(fixedClock{now: epoch()}, &memoryLedger{results: map[keyed.Key][]byte{}})
+	return contract.New(fixedClock{now: epoch()}, &memoryLedger{results: map[keyed.Key][]byte{}}, idleLease{})
 }
 
 func sampleCall() scope.ContextCall {
@@ -83,5 +84,30 @@ func (l *memoryLedger) Remember(
 	result []byte,
 ) error {
 	l.results[key] = result
+	return nil
+}
+
+type idleLease struct{}
+
+func (idleLease) Renew(
+	context.Context,
+	string,
+) error {
+	return nil
+}
+
+func (idleLease) SaveState(
+	context.Context,
+	string,
+	json.RawMessage,
+) error {
+	return nil
+}
+
+func (idleLease) Lapse(
+	context.Context,
+	string,
+	string,
+) error {
 	return nil
 }
