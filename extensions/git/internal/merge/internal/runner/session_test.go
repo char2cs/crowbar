@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/runner"
+	"github.com/char2cs/crowbar/extensions/git/tests/mergedisk"
 )
 
 type sessionGitDirResolvesPerCheckoutCase struct {
@@ -16,7 +16,7 @@ type sessionGitDirResolvesPerCheckoutCase struct {
 }
 
 func TestSessionGitDirResolvesPerCheckout(t *testing.T) {
-	f := NewFixture(t, fake.NewRepo(t))
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
 	cases := []sessionGitDirResolvesPerCheckoutCase{
 		{name: "main checkout", dir: f.Parent(), want: filepath.Join(f.Parent(), ".git")},
 		{name: "plain directory", dir: t.TempDir(), want: ""},

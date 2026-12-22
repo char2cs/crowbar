@@ -1,4 +1,4 @@
-package merge_test
+package mergescript
 
 import (
 	"io/fs"
@@ -7,27 +7,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 )
-
-type buffer struct {
-	messages []string
-}
-
-func (l *buffer) Warn(message string) {
-	l.messages = append(l.messages, message)
-}
-
-func (l *buffer) Messages() []string {
-	return l.messages
-}
-
-func NewRecorder() Recorder {
-	return &buffer{}
-}
-
-type Recorder interface {
-	Warn(message string)
-	Messages() []string
-}
 
 const (
 	Dir       = "/repo"
@@ -50,6 +29,13 @@ type Git interface {
 	Calls() []string
 }
 
+type scriptedGit struct {
+	script   Script
+	present  map[string]bool
+	unmerged bool
+	calls    []string
+}
+
 func NewScript(sc Script) (git Git) {
 	scripted := &scriptedGit{script: sc, present: map[string]bool{}, unmerged: sc.UnmergedBefore}
 	for _, name := range sc.Existing {
@@ -57,23 +43,6 @@ func NewScript(sc Script) (git Git) {
 	}
 	git = scripted
 	return git
-}
-
-type Script struct {
-	Merge          cli.Result
-	Abort          cli.Result
-	Marker         string
-	Unmerged       bool
-	UnmergedBefore bool
-	Existing       []string
-	Failures       map[string]error
-}
-
-type scriptedGit struct {
-	script   Script
-	present  map[string]bool
-	unmerged bool
-	calls    []string
 }
 
 func (g *scriptedGit) Calls() []string {

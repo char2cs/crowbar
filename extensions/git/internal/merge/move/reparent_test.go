@@ -4,8 +4,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/move"
+	"github.com/char2cs/crowbar/extensions/git/tests/mergedisk"
+	"github.com/char2cs/crowbar/extensions/git/tests/mergescript"
 )
 
 type reparentCase struct {
@@ -16,7 +17,7 @@ type reparentCase struct {
 }
 
 func (tc reparentCase) Run(t *testing.T) {
-	f := NewFixture(t, fake.NewRepo(t))
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
 	base := f.In(f.Parent(), "rev-parse", "HEAD")
 	f.Commit(f.Child(), tc.edit, "child\n")
 	f.In(f.Parent(), "checkout", "-q", "-b", "other")
@@ -26,7 +27,7 @@ func (tc reparentCase) Run(t *testing.T) {
 		Dir:    f.Child(),
 		NewTip: tip,
 		Base:   base,
-		Branch: FeatBranch,
+		Branch: mergescript.FeatBranch,
 	})
 	if err != nil {
 		t.Fatalf("reparent: %v", err)
@@ -35,11 +36,11 @@ func (tc reparentCase) Run(t *testing.T) {
 		t.Fatalf("conflicts pending = %v, want %v", outcome.ConflictsPending, tc.pending)
 	}
 	f.RequireClean(f.Child())
-	if branch := f.In(f.Child(), "symbolic-ref", "--short", "HEAD"); branch != FeatBranch {
+	if branch := f.In(f.Child(), "symbolic-ref", "--short", "HEAD"); branch != mergescript.FeatBranch {
 		t.Fatalf("child on %q", branch)
 	}
 	if tc.moved {
-		f.In(f.Child(), "merge-base", "--is-ancestor", tip, FeatBranch)
+		f.In(f.Child(), "merge-base", "--is-ancestor", tip, mergescript.FeatBranch)
 	}
 }
 

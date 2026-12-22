@@ -5,28 +5,29 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
+	"github.com/char2cs/crowbar/extensions/git/tests/mergedisk"
+	"github.com/char2cs/crowbar/extensions/git/tests/mergescript"
 )
 
 type refusalCase struct {
 	Name    string
-	setup   func(f Fixture)
+	setup   func(f mergedisk.Fixture)
 	message string
 }
 
 func (tc refusalCase) Run(t *testing.T) {
-	f := NewFixture(t, fake.NewRepo(t))
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
 	tc.setup(f)
 	_, err := f.Service().Merge(plan.Request{
 		Strategy:    plan.StrategySquash,
 		ParentPath:  f.Parent(),
 		ChildPath:   f.Child(),
-		ChildBranch: FeatBranch,
-		Subject:     SquashSubject,
+		ChildBranch: mergescript.FeatBranch,
+		Subject:     mergescript.SquashSubject,
 	})
-	if !SameError(err, fault.ErrDirtyTree) {
+	if !mergescript.SameError(err, fault.ErrDirtyTree) {
 		t.Fatalf("err = %v, want %v", err, fault.ErrDirtyTree)
 	}
 	if !strings.Contains(err.Error(), tc.message) {
@@ -37,19 +38,19 @@ func (tc refusalCase) Run(t *testing.T) {
 	}
 }
 
-func stageInParent(f Fixture) {
-	ChildWork(f)
+func stageInParent(f mergedisk.Fixture) {
+	mergedisk.ChildWork(f)
 	f.Write(f.Parent(), "a.txt", "staged\n")
 	f.In(f.Parent(), "add", "a.txt")
 }
 
-func leavePendingSquash(f Fixture) {
-	ChildWork(f)
+func leavePendingSquash(f mergedisk.Fixture) {
+	mergedisk.ChildWork(f)
 	f.Write(f.Parent(), ".git/SQUASH_MSG", "pending\n")
 }
 
-func unbornParent(f Fixture) {
-	ChildWork(f)
+func unbornParent(f mergedisk.Fixture) {
+	mergedisk.ChildWork(f)
 	f.In(f.Parent(), "checkout", "-q", "--orphan", "unborn")
 	f.In(f.Parent(), "rm", "-rfq", ".")
 }
