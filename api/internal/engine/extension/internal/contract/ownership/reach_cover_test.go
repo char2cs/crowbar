@@ -201,3 +201,65 @@ func TestFolderCoverSurfacesAListFailure(t *testing.T) {
 		})
 	}
 }
+
+type linkedHome struct {
+	real   string
+	linked string
+	parent string
+}
+
+func linkedHomeIn(
+	t *testing.T,
+) (
+	made linkedHome,
+) {
+	t.Helper()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	made = linkedHome{
+		real:   filepath.Join(root, "real", "crowbar"),
+		linked: filepath.Join(root, "link"),
+		parent: filepath.Join(root, "parent", "crowbar"),
+	}
+	require.NoError(t, os.MkdirAll(filepath.Join(made.real, "spaces"), 0o700))
+	require.NoError(t, os.Mkdir(filepath.Join(root, "outside"), 0o700))
+	require.NoError(t, os.Symlink(made.real, made.linked))
+	require.NoError(t, os.Symlink(filepath.Join(root, "real"), filepath.Join(root, "parent")))
+	require.NoError(t, os.Symlink(filepath.Join(root, "outside"), filepath.Join(made.real, "spaces", "swapped")))
+	return made
+}
+
+func TestCoverOfAnAllocationUnderTheCrowbarHome(t *testing.T) {
+	made := linkedHomeIn(t)
+	tests := []struct {
+		name      string
+		home      string
+		allocated string
+		path      string
+		want      bool
+	}{
+		{name: "plain home", home: made.real, allocated: made.real + "/spaces/wt", path: made.real + "/spaces/wt/a", want: true},
+		{name: "home is a link", home: made.linked, allocated: made.linked + "/spaces/wt", path: made.linked + "/spaces/wt/a", want: true},
+		{name: "asked by the resolved path", home: made.linked, allocated: made.linked + "/spaces/wt", path: made.real + "/spaces/wt", want: true},
+		{name: "parent of the home is a link", home: made.parent, allocated: made.parent + "/spaces/wt", path: made.parent + "/spaces/wt/a", want: true},
+		{name: "allocation swapped for a link outside", home: made.linked, allocated: made.linked + "/spaces/swapped", path: made.linked + "/spaces/swapped/a"},
+		{name: "sibling of the home sharing its name prefix", home: made.linked, allocated: made.linked + "-other/wt", path: made.real + "-other/wt"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cover := ownership.NewCover(ownership.CoverPorts{
+				Paths:       ownership.NewPaths(),
+				Allocations: allocatedPaths{paths: []string{tt.allocated}},
+				Grants:      heldGrants{},
+				Spaces:      rootedSpaces{},
+				Home:        userHome,
+				CrowbarHome: tt.home,
+			})
+
+			got, err := cover.Covers(context.Background(), coverOwner, coverSpace, tt.path)
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
+		})
+	}
+}

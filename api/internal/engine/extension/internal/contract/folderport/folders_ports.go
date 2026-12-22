@@ -18,6 +18,7 @@ type FoldersPorts struct {
 	Spaces      space.Reader
 	Paths       FoldersPaths
 	Allocations FoldersAllocations
+	CrowbarHome string
 	Cover       constraintport.ConstraintsCover
 	Call        FoldersCall
 	Creations   FoldersCreations

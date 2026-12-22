@@ -11,4 +11,5 @@ type CoverPorts struct {
 	Grants      CoverGrants
 	Spaces      portspace.Reader
 	Home        string
+	CrowbarHome string
 }

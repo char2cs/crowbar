@@ -81,7 +81,15 @@ func (f *folders) checkPath(
 	if err != nil || inside {
 		return err
 	}
-	allocated, err := ownership.Allocated(ctx, f.ports.Allocations, f.owner, space, resolved)
+	allocated, err := ownership.Allocated(
+		ctx,
+		f.ports.Paths,
+		f.ports.Allocations,
+		f.ports.CrowbarHome,
+		f.owner,
+		space,
+		resolved,
+	)
 	if err != nil {
 		return err
 	}

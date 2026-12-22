@@ -312,6 +312,7 @@ func coverOf(
 		Grants:      ports.Registry.Approvals.Grants(),
 		Spaces:      ports.Spaces,
 		Home:        ports.UserHome,
+		CrowbarHome: ports.CrowbarHome,
 	})
 }
 
@@ -365,6 +366,7 @@ func folderImports(
 		Spaces:      ports.Spaces,
 		Paths:       ownership.NewPaths(),
 		Allocations: ports.Folders.Allocations,
+		CrowbarHome: ports.CrowbarHome,
 		Cover:       cover,
 	}
 }

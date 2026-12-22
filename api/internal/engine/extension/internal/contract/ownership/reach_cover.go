@@ -39,7 +39,7 @@ func (c *reachCover) Covers(
 	if err != nil {
 		return false, err
 	}
-	allocated, err := Allocated(ctx, c.ports.Allocations, owner, spaceID, resolved)
+	allocated, err := Allocated(ctx, c.ports.Paths, c.ports.Allocations, c.ports.CrowbarHome, owner, spaceID, resolved)
 	if err != nil {
 		return false, fmt.Errorf(coverFailure, "allocations", err)
 	}
@@ -115,7 +115,9 @@ func (c *reachCover) insideSpace(
 
 func Allocated(
 	ctx context.Context,
+	paths folderport.FoldersPaths,
 	allocations folderport.FoldersAllocations,
+	crowbarHome string,
 	owner extension.ID,
 	spaceID string,
 	resolved string,
@@ -123,7 +125,11 @@ func Allocated(
 	allocated bool,
 	err error,
 ) {
-	for dir := resolved; ; dir = filepath.Dir(dir) {
+	written, err := underHome(paths, crowbarHome, resolved)
+	if err != nil {
+		return false, err
+	}
+	for dir := written; ; dir = filepath.Dir(dir) {
 		allocated, err = allocations.Allocated(ctx, owner, spaceID, dir)
 		if err != nil || allocated {
 			return allocated, err
@@ -132,4 +138,26 @@ func Allocated(
 			return false, nil
 		}
 	}
+}
+
+func underHome(
+	paths folderport.FoldersPaths,
+	home string,
+	resolved string,
+) (
+	written string,
+	err error,
+) {
+	real, err := ResolveExisting(paths, filepath.Clean(home))
+	if err != nil {
+		return "", fault.Failed{Reason: err.Error()}
+	}
+	if !Within(real, resolved) {
+		return resolved, nil
+	}
+	below, err := filepath.Rel(real, resolved)
+	if err != nil {
+		return "", fault.Failed{Reason: err.Error()}
+	}
+	return filepath.Join(home, below), nil
 }

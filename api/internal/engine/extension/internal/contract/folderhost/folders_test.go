@@ -35,7 +35,8 @@ const (
 	gitOwner    extension.ID    = "git"
 	spaceID                     = "space-1"
 	spaceRoot                   = "/work"
-	allocated                   = "/home/u/.crowbar/spaces/space-1/git/feat.1"
+	crowbarHome                 = "/home/u/.crowbar"
+	allocated                   = crowbarHome + "/spaces/space-1/git/feat.1"
 	callKey     idempotency.Key = "call-1"
 	openedOp                    = "op-1"
 	repoKey                     = "repo:/work/a"
@@ -270,7 +271,7 @@ func (w *world) Covers(
 	bool,
 	error,
 ) {
-	allocated, err := ownership.Allocated(ctx, w, owner, spaceID, path)
+	allocated, err := ownership.Allocated(ctx, w, w, crowbarHome, owner, spaceID, path)
 	return allocated || w.granted[path], err
 }
 
@@ -368,7 +369,7 @@ func (w *world) apiWithPaths(
 	return folderhost.New(gitOwner, folderport.FoldersPorts{
 		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
 		Threads: threadReader{world: w}, Mover: w, Spaces: spaceReader{world: w},
-		Paths: paths, Allocations: w, Cover: w, Call: w, Creations: w,
+		Paths: paths, Allocations: w, CrowbarHome: crowbarHome, Cover: w, Call: w, Creations: w,
 	})
 }
 
@@ -448,6 +449,12 @@ func withResolves(
 	resolves map[string]string,
 ) func(*world) {
 	return func(w *world) { maps.Copy(w.resolves, resolves) }
+}
+
+func withAllocated(
+	path string,
+) func(*world) {
+	return func(w *world) { w.allocatedDirs[path] = true }
 }
 
 func withGranted(
