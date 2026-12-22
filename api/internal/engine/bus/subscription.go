@@ -178,7 +178,7 @@ func (s *subscription) accept(
 	if err != nil {
 		return fmt.Errorf("bus: follow %s: %w", s.name, err)
 	}
-	if fact.Name.IsSignal() {
+	if live.Seq == 0 {
 		s.submit(fact)
 		return nil
 	}
@@ -209,11 +209,17 @@ func outcomeOf(
 		fact event.Fact,
 	) partition.Outcome {
 		err := handler(ctx, fact)
-		if err == nil || fact.Name.IsSignal() {
+		if err == nil || signalled(fact) {
 			return partition.Acknowledged
 		}
 		return partition.Failed
 	}
+}
+
+func signalled(
+	fact event.Fact,
+) bool {
+	return fact.Seq == 0 && fact.Name != event.Resync
 }
 
 func (s *subscription) settle(
