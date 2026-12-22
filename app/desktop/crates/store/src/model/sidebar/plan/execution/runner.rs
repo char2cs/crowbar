@@ -22,6 +22,8 @@ pub(crate) async fn run(
 ) {
     if let Some(id) = plan.dropping.as_deref() {
         hub.edit(|state| state.drop_local(id));
+    }
+    if plan.calls.is_empty() && plan.dropping.is_some() {
         return;
     }
     if let Some(row) = plan.pending.clone() {
@@ -306,6 +308,18 @@ mod tests {
         assert!(hub.read(|state| state.local_rows.is_empty()));
     }
 
+    async fn a_plan_that_drops_a_row_and_has_a_call_does_both() {
+        let (mut state, daemon) = state();
+        state.add_local(pending("x"));
+        daemon.ok("DELETE", "/v1/operations/op", "{}");
+        let hub = Hub::new(state, Arc::new(|| {}));
+        let mut plan = Plan::of("local", vec![Call::delete("/v1/operations/op")]);
+        plan.dropping = Some("x".into());
+        run(&hub, plan, &sink().0).await;
+        assert!(hub.read(|state| state.local_rows.is_empty()));
+        assert_eq!(daemon.seen().len(), 1);
+    }
+
     async fn selecting_a_created_space_makes_it_active() {
         let (state, daemon) = state();
         daemon.ok("POST", "/v1/spaces", "{}");
@@ -405,7 +419,8 @@ mod tests {
 
     type Case = fn() -> std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
-    const CASES: [Case; 10] = [
+    const CASES: [Case; 11] = [
+        || Box::pin(a_plan_that_drops_a_row_and_has_a_call_does_both()),
         || {
             Box::pin(
                 compose_thread_creates_a_home_thread_on_its_terminal_and_answers_compose_chat(),

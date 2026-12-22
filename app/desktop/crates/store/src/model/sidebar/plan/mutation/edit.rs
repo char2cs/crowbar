@@ -154,10 +154,15 @@ fn dismissal(
         .into_iter()
         .find(|held| held.id == row)
         .and_then(|held| held.operation)?;
-    Some(Plan::of(
+    let mut plan = Plan::of(
         &slot.spec.id,
         vec![Call::delete(format!("/v1/operations/{operation}"))],
-    ))
+    );
+    plan.dropping = local
+        .iter()
+        .any(|held| held.id == row)
+        .then(|| row.to_owned());
+    Some(plan)
 }
 
 #[cfg(test)]
@@ -234,6 +239,26 @@ mod tests {
         let plan = cancel_move(&state, "bo").unwrap();
         assert_eq!(sent(&plan), ("POST", "/v1/spaces/p/threads/bo/move/cancel"));
         assert!(cancel_move(&state, "f").is_err());
+    }
+
+    #[test]
+    fn one_dismiss_removes_a_create_both_the_shell_and_the_daemon_refused() {
+        let (mut state, _) = state();
+        state.add_local(PendingRow {
+            id: "x".into(),
+            label: "New".into(),
+            project: "p".into(),
+            parent: String::new(),
+            failure: Some("refused".into()),
+            operation: None,
+        });
+        let failed = json!({"id": "op", "kind": "thread.create", "state": "failed",
+            "spaceId": "p", "threadId": "x", "label": "New"});
+        let failed = serde_json::from_value(failed).unwrap();
+        state.hosts[0].store.operations.put("op", 1, failed);
+        let plan = dismiss(&state, "x").unwrap();
+        assert_eq!(sent(&plan), ("DELETE", "/v1/operations/op"));
+        assert_eq!(plan.dropping.as_deref(), Some("x"));
     }
 
     #[test]
