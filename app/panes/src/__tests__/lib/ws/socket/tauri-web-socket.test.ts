@@ -405,6 +405,7 @@ describe('the stream over the desktop transport', () => {
   const SUBS = [
     { op: 'sub', scope: 'projects' },
     { op: 'sub', scope: 'ws:w1' },
+    { op: 'sub', scope: 'operations' },
   ]
 
   const operationEntity = JSON.stringify({
@@ -413,7 +414,7 @@ describe('the stream over the desktop transport', () => {
     kind: 'operation',
     id: 'op1',
     v: 1,
-    data: { id: 'op1', kind: 'repo.add', subject: { kind: 'project', id: 'p1' }, items: [] },
+    data: { id: 'op1', kind: 'repo.add', spaceId: 's1', items: [] },
   })
 
   function restartDaemon() {
@@ -457,7 +458,7 @@ describe('the stream over the desktop transport', () => {
     releases.push(stream.startStream())
     channels[0].onmessage?.('{"t":"ready","epoch":"e1"}')
     first.resolve()
-    await vi.waitFor(() => expect(sent()).toHaveLength(2))
+    await vi.waitFor(() => expect(sent()).toHaveLength(3))
     expect(sent()).toEqual(SUBS)
 
     channels[0].onmessage?.(operationEntity)
@@ -466,7 +467,7 @@ describe('the stream over the desktop transport', () => {
     expect(synced).toHaveBeenCalledTimes(1)
 
     restartDaemon()
-    await vi.waitFor(() => expect(sent()).toHaveLength(2))
+    await vi.waitFor(() => expect(sent()).toHaveLength(3))
     expect(sent()).toEqual(SUBS)
     releases.reverse().forEach((release) => release())
   })

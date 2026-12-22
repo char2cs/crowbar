@@ -12,6 +12,8 @@ import { UserFacingError } from '@/lib/errors/user-facing-error'
 type SignalFrame = Extract<Frame, { t: 'signal' }>
 
 const PROJECTS = 'projects'
+const OPERATIONS = 'operations'
+const HOST_SCOPES = [PROJECTS, OPERATIONS]
 const SUB = 'sub'
 const UNSUB = 'unsub'
 
@@ -61,9 +63,9 @@ export class HostStream {
       for (const scope of [...this.awaiting]) this.snapshotFailed(scope)
     })
     const stop = wsManager.subscribe(this.endpoint, (raw) => this.onMessage(raw))
-    const letGoOfProjects = this.hold(PROJECTS)
+    const letGo = HOST_SCOPES.map((scope) => this.hold(scope))
     this.stopSocket = () => {
-      letGoOfProjects()
+      for (const release of letGo) release()
       this.ready = false
       stopDrops()
       stop()
@@ -210,7 +212,7 @@ export class HostStream {
     const scope = err instanceof FrameError ? err.scope : undefined
     if (!scope) return reportBackground(err, { action: 'Stream' })
     if (!this.holds.has(scope)) return
-    if (scope === PROJECTS) return this.askAgain(scope, err)
+    if (HOST_SCOPES.includes(scope)) return this.askAgain(scope, err)
     this.dropScope(scope, err)
   }
 

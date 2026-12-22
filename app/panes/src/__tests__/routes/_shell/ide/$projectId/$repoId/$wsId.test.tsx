@@ -8,8 +8,6 @@ import {
 } from '@tanstack/react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Route } from '@/routes/_shell/ide/$projectId/$repoId/$wsId'
-import { putLocalOperation } from '@/core/entities/operation/list/operations'
-import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
 import {
   markProjectsSynced,
   resetEntities,
@@ -39,25 +37,9 @@ function renderAt(path: string) {
   return router
 }
 
-const mergeInto = (state: 'accepted' | 'running' | 'succeeded') =>
-  putLocalOperation({
-    id: 'merge1',
-    kind: 'workspace.merge_into_parent',
-    subject: { kind: 'workspace', id: 'w1' },
-    projectId: 'p1',
-    label: 'Merge',
-    state,
-    items: [],
-    dismissed: false,
-    version: 1,
-    createdAt: '2026-10-31T12:00:00Z',
-    updatedAt: '2026-10-31T12:00:00Z',
-  })
-
 describe('the workspace route guard', () => {
   beforeEach(() => {
     resetEntities()
-    resetOperations()
   })
 
   it('sends an unknown workspace home once the projects have synced', async () => {
@@ -73,13 +55,6 @@ describe('the workspace route guard', () => {
       () => {
         markProjectsSynced()
         putEntities('workspace', [workspaceDTO({ id: 'w1' })])
-      },
-    ],
-    [
-      'a merge into the parent is running on it',
-      () => {
-        markProjectsSynced()
-        mergeInto('running')
       },
     ],
   ])('stays on the workspace while %s', async (_name, arrange) => {

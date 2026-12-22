@@ -56,8 +56,8 @@ function operation(id: string, state: Operation['state'] = 'running'): Operation
   return {
     id,
     kind: 'git.push',
-    subject: { kind: 'workspace', id: 'w1' },
-    projectId: 'p1',
+    spaceId: 'p1',
+    threadId: 'w1',
     label: 'Push',
     state,
     items: [],
@@ -69,8 +69,9 @@ function operation(id: string, state: Operation['state'] = 'running'): Operation
 }
 
 const entity = (id: string, v: number, data: unknown = operation(id)) =>
-  socket.deliver({ t: 'entity', scope: 'projects', kind: 'operation', id, v, data })
-const synced = () => socket.deliver({ t: 'synced', scope: 'projects' })
+  socket.deliver({ t: 'entity', scope: 'operations', kind: 'operation', id, v, data })
+const synced = () => socket.deliver({ t: 'synced', scope: 'operations' })
+const projectsSynced = () => socket.deliver({ t: 'synced', scope: 'projects' })
 const held = (id: string) => entityStore.getState().byKind.operation[id]
 
 let epochs = 0
@@ -89,6 +90,7 @@ beforeEach(() => {
   useLocalOperationsStore.setState({ ops: {} })
   release = holdScope('local', 'projects')
   reconnect(`e${epochs}`)
+  projectsSynced()
   synced()
 })
 afterEach(() => release())
@@ -114,7 +116,7 @@ describe('entity store', () => {
     const state = (sent: Operation['state']) =>
       socket.deliver({
         t: 'entity',
-        scope: 'projects',
+        scope: 'operations',
         kind: 'operation',
         id: 'op1',
         data: operation('op1', sent),
@@ -147,7 +149,7 @@ describe('entity store', () => {
     entity('op1', 3)
     socket.deliver({
       t: 'entity',
-      scope: 'projects',
+      scope: 'operations',
       kind: 'operation',
       id: 'op1',
       v: 4,
@@ -378,7 +380,7 @@ describe('a projects snapshot that could not read a repo', () => {
     expect(chatStore.getState().outbox['c-r1']).toBe(waiting)
 
     reconnect(`e${epochs}`)
-    synced()
+    projectsSynced()
     expect(chatStore.getState().outbox['c-r1']).toBeUndefined()
   })
 })

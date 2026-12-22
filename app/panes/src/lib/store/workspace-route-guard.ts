@@ -1,4 +1,3 @@
-import type { Operation } from '@/core/entities/operation/operation'
 import type { WorkspaceRouteKnowledge } from '@/lib/store/workspace-route-knowledge'
 
 export function shouldRedirectUnknownWorkspace(
@@ -6,16 +5,7 @@ export function shouldRedirectUnknownWorkspace(
   known: WorkspaceRouteKnowledge,
 ): boolean {
   const { wsId } = route
-  if (!wsId || known.merging) return false
+  if (!wsId) return false
   if (known.workspaceIds.includes(wsId)) return false
   return known.synced
-}
-
-export function mergeRunsOn(ops: Readonly<Record<string, Operation>>, wsId: string): boolean {
-  return Object.values(ops).some(
-    (op) =>
-      op.kind === 'workspace.merge_into_parent' &&
-      op.subject.id === wsId &&
-      (op.state === 'accepted' || op.state === 'running'),
-  )
 }

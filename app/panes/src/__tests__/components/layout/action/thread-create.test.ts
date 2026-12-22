@@ -18,6 +18,7 @@ const presetChatLandingPresentation = vi
   .mockImplementation(() => {})
 
 import { createThread } from '@/__tests__/__fixtures__/chat/draft-thread'
+import { operationsState } from '@/core/entities/operation/list/operations'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useSettingsStore } from '@/features/settings/store'
 import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
@@ -109,6 +110,23 @@ describe('starting a thread on a real workspace', () => {
       provider: 'claude',
       parentId: 'ws-a',
       surface: 'chat',
+    })
+  })
+
+  it('draws the operation the Engine will send: kind thread.create under the thread id', async () => {
+    seedRepos([repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }] })])
+    useAgentProvidersStore.setState({
+      status: 'ready',
+      providers: [{ id: 'claude', enabled: true }] as never,
+    })
+
+    await createThread('ws-a', vi.fn())
+
+    const chatId = mintedChatId()
+    expect(operationsState().ops[chatId]).toMatchObject({
+      kind: 'thread.create',
+      threadId: chatId,
+      spaceId: ANY,
     })
   })
 

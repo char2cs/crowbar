@@ -31,7 +31,8 @@ vi.mock('@/core/stream/ws-manager', () => ({ wsManager: wire.wsManager }))
 let stream: HostStream
 const frames: Frame[] = []
 const handler: ScopeKindHandler = { frame: (_hostId, f) => void frames.push(f) }
-const sentOps = () => wire.sent.filter((m) => (m as { scope?: string }).scope !== 'projects')
+const HOST_SCOPES = ['projects', 'operations']
+const sentOps = () => wire.sent.filter((m) => !HOST_SCOPES.includes((m as { scope: string }).scope))
 
 beforeEach(() => {
   wire.sent.length = 0

@@ -257,8 +257,16 @@ registerScopeKind('projects', {
   forget: forgetHost,
   frame(hostId, f) {
     if (f.t === FRAME_ENTITY) return heardEntity(hostId, f)
+    if (f.t === FRAME_SYNCED) applySynced(hostId, f.scope, f.unread)
+  },
+})
+
+registerScopeKind('operations', {
+  subscribed: beginSnapshot,
+  frame(hostId, f) {
+    if (f.t === FRAME_ENTITY) return heardEntity(hostId, f)
     if (f.t !== FRAME_SYNCED) return
-    applySynced(hostId, f.scope, f.unread)
+    applySynced(hostId, f.scope)
     forgetStreamedReplies()
   },
 })

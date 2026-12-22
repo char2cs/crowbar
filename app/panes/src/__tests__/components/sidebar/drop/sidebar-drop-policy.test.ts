@@ -38,8 +38,8 @@ describe('SIDEBAR_DROP_POLICY', () => {
     runOperation(
       {
         kind: 'workspace.reparent',
-        subject: { kind: 'workspace', id: 'ws-1' },
-        projectId: 'p1',
+        spaceId: 'p1',
+        threadId: 'ws-1',
         label: 'Move',
       },
       () => new Promise<OperationReply>(() => reply),

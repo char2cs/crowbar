@@ -1,12 +1,10 @@
 import { expect, test } from 'vitest'
-import type { Operation } from '@/core/entities/operation/operation'
 import type { WorkspaceRouteKnowledge } from '@/lib/store/workspace-route-knowledge'
-import { mergeRunsOn, shouldRedirectUnknownWorkspace } from '@/lib/store/workspace-route-guard'
+import { shouldRedirectUnknownWorkspace } from '@/lib/store/workspace-route-guard'
 
 const READ: WorkspaceRouteKnowledge = {
   workspaceIds: ['ws-base', 'ws-child', 'ws-default'],
   synced: true,
-  merging: false,
 }
 
 const route = (wsId: string | undefined, repoId = 'repo-1') => ({ projectId: 'p1', repoId, wsId })
@@ -32,28 +30,8 @@ const REDIRECTS: Array<[string, ReturnType<typeof route>, WorkspaceRouteKnowledg
   ['redirects an unknown id in an unknown repo', route('ghost', 'repo-gone'), READ, true],
   ['has nothing to guard without an id', route(undefined), READ, false],
   ['does not redirect for a default workspace id', route('ws-default'), READ, false],
-  [
-    'does not redirect while a merge folds the workspace',
-    route('ghost'),
-    { ...READ, merging: true },
-    false,
-  ],
 ]
 
 test.each(REDIRECTS)('%s', (_name, target, knowledge, expected) => {
   expect(shouldRedirectUnknownWorkspace(target, knowledge)).toBe(expected)
-})
-
-const op = (kind: string, state: Operation['state']): Operation => ({
-  ...{ id: kind, kind, subject: { kind: 'workspace', id: 'ws-child' }, projectId: 'p1' },
-  ...{ label: kind, state, items: [], dismissed: false, version: 1, createdAt: '', updatedAt: '' },
-})
-
-test('only a running merge into the parent holds the guard, not other work on the workspace', () => {
-  const push = op('git.push', 'running')
-  const merge = op('workspace.merge_into_parent', 'running')
-  expect(mergeRunsOn({ [push.id]: push }, 'ws-child')).toBe(false)
-  expect(mergeRunsOn({ [merge.id]: merge }, 'ws-child')).toBe(true)
-  expect(mergeRunsOn({ [merge.id]: { ...merge, state: 'succeeded' } }, 'ws-child')).toBe(false)
-  expect(mergeRunsOn({ [merge.id]: merge }, 'ws-base')).toBe(false)
 })
