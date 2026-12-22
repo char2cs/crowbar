@@ -2,6 +2,8 @@ package extension_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"os"
@@ -238,6 +240,91 @@ func TestGrants(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.run(t, newRig(t))
+		})
+	}
+}
+
+const (
+	hostingRef = "crowbar:forge/hosting@1.0.0"
+	absentRef  = "crowbar:review/threads@1.0.0"
+	hostingUse = "use:crowbar:forge/hosting"
+	absentUse  = "use:crowbar:review/threads"
+)
+
+func providerPackage(
+	t *testing.T,
+) (
+	path string,
+) {
+	t.Helper()
+	const document = "interfaces/hosting.json"
+	body := []byte(`{"functions":[{"name":"pull-request-for"}],"events":[{"name":"forge.pr-changed","schema":{}}]}`)
+	digest := sha256.Sum256(body)
+	files := releaseFiles(demoVersion, identity)
+	manifest := string(files["crowbar.extension.yaml"])
+	manifest = strings.ReplaceAll(manifest, "demo", "forge")
+	manifest = strings.Replace(manifest, "files:\n", "files:\n  "+document+": "+hex.EncodeToString(digest[:])+"\n", 1)
+	manifest = strings.Replace(manifest, "storage-version: 1", "storage-version: 1\nprovides: ["+hostingRef+"]", 1)
+	files["crowbar.extension.yaml"] = []byte(manifest)
+	files[document] = body
+	return zipped(t, "forge.crowbar-ext", files)
+}
+
+func using(
+	manifest string,
+) string {
+	uses := "uses: [{ iface: " + hostingRef + " }, { iface: " + absentRef + " }]\n"
+	return strings.Replace(manifest, "grants:\n", uses+"grants:\n", 1)
+}
+
+func states(
+	t *testing.T,
+	r *rig,
+) (
+	held map[registry.Capability]string,
+) {
+	t.Helper()
+	listed, err := r.ext.Grant.Grants(t.Context(), demoID)
+	require.NoError(t, err)
+	held = map[registry.Capability]string{}
+	for _, item := range listed {
+		held[item.Capability] = string(item.State)
+	}
+	return held
+}
+
+func TestEnableApprovesWhatWasListed(t *testing.T) {
+	tests := []struct {
+		name   string
+		revoke string
+		want   map[registry.Capability]string
+	}{
+		{name: "listed grants and a provided use", want: map[registry.Capability]string{
+			"net:example.org": "approved",
+			hostingUse:        "approved",
+			absentUse:         "needs-approval",
+		}},
+		{name: "a revoked grant stays revoked", revoke: "demo:net:example.org", want: map[registry.Capability]string{
+			"net:example.org": "revoked",
+			hostingUse:        "approved",
+			absentUse:         "needs-approval",
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			_, err := r.ext.Package.Install(t.Context(), providerPackage(t))
+			require.NoError(t, err)
+			require.NoError(t, r.ext.Power.Enable(t.Context(), "forge"))
+			_, err = r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, using))
+			require.NoError(t, err)
+			if tt.revoke != "" {
+				require.NoError(t, r.ext.Grant.Revoke(t.Context(), tt.revoke, decision()))
+			}
+
+			require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+
+			require.Equal(t, tt.want, states(t, r))
 		})
 	}
 }

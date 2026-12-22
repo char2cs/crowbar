@@ -48,6 +48,9 @@ func (e *engine) Enable(
 	if err := e.declare(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
+	if err := e.approveListed(ctx, id); err != nil {
+		return fmt.Errorf(enableFailure, id, err)
+	}
 	if err := e.registry.Powering.Enable(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
@@ -101,6 +104,31 @@ func (e *engine) declare(
 		return err
 	}
 	return e.registry.Installing.Declare(offer)
+}
+
+func (e *engine) approveListed(
+	ctx context.Context,
+	id domainextension.ID,
+) error {
+	return e.registry.Approvals.Grants().TurnOn(ctx, registry.Turn{
+		Extension: id,
+		Decision:  registry.Decision{At: e.clock.Now()},
+		Providers: e.providers(id),
+	})
+}
+
+func (e *engine) providers(
+	id domainextension.ID,
+) (
+	ready []string,
+) {
+	for _, ref := range e.registry.Routing.Uses(id) {
+		provision, err := e.registry.Routing.Route(ref)
+		if err == nil {
+			ready = append(ready, provision.Interface)
+		}
+	}
+	return ready
 }
 
 func (e *engine) register(
