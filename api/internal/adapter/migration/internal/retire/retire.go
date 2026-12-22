@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
@@ -164,7 +166,7 @@ func retireFiles(
 	err error,
 ) {
 	paths := logPaths(h)
-	trees, err := filepath.Glob(filepath.Join(h.Root(), chatsDir, "*", chatledger.PromptsDir))
+	trees, err := filepath.Glob(filepath.Join(h.Root(), chatsDir, "*", chatdb.PromptsDir))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", retireScope, err)
 	}
@@ -325,7 +327,7 @@ func pruneEmptyDirs(
 ) (
 	err error,
 ) {
-	journals, err := filepath.Glob(filepath.Join(h.Root(), chatsDir, "*", chatledger.PromptsDir))
+	journals, err := filepath.Glob(filepath.Join(h.Root(), chatsDir, "*", chatdb.PromptsDir))
 	if err != nil {
 		return fmt.Errorf("%s: %w", retireScope, err)
 	}

@@ -8,7 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger"
+	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/core/home"
@@ -73,7 +74,7 @@ func tablesOf(
 	tables []string,
 	err error,
 ) {
-	db, ok, err := chatledger.OpenLegacy(path)
+	db, ok, err := storesqlite.OpenReadOnly(path)
 	if err != nil || !ok {
 		return nil, err
 	}

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -46,7 +48,7 @@ func legacyPaths() []string {
 		"state/events/node.db",
 		"state/events/agent_activity_snapshots.db",
 		"state/upgrades/chat-types-done-long-ago",
-		"chats/c1/" + chatledger.PromptsDir + "/req-1.json",
+		"chats/c1/" + chatdb.PromptsDir + "/req-1.json",
 		"bin/crowbar",
 	}
 }
@@ -66,7 +68,7 @@ func legacyHome(
 	}
 	testutil.WriteFile(t, h, "state/store/"+legacyActivityDB, "")
 	testutil.WriteFile(t, h, "state/store/"+legacyRunnerDB, "")
-	testutil.WriteFile(t, h, "chats/c1/"+chatledger.PromptsDir+"/req-1.json", string(prompt))
+	testutil.WriteFile(t, h, "chats/c1/"+chatdb.PromptsDir+"/req-1.json", string(prompt))
 	return h
 }
 

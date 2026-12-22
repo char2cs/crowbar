@@ -9,7 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb"
+
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 )
@@ -70,7 +71,7 @@ func collectChatSources(
 		thread := filepath.Base(dir)
 		candidates := []dataSource{
 			{from: filepath.Join(dir, relayName), to: paths.RelayDir(h.Root(), thread)},
-			{from: filepath.Join(dir, chatledger.PromptsDir), to: filepath.Join(paths.ThreadDir(h.Root(), thread), chatledger.PromptsDir)},
+			{from: filepath.Join(dir, chatdb.PromptsDir), to: filepath.Join(paths.ThreadDir(h.Root(), thread), chatdb.PromptsDir)},
 			{from: filepath.Join(dir, attachmentsName), to: paths.AttachmentsDir(h.Root(), thread), kept: true},
 		}
 		present, err := presentDirs(candidates)
