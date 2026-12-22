@@ -50,7 +50,7 @@ func TestStarter(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			held := &startingLog{}
 
-			id, err := gated.NewStarter(gateFor("demo"), held).Start(t.Context(), tt.owner, "space", "demo.job", "job", "", "", event.UserOrigin())
+			id, err := gated.NewStarter(gateForDemo(), held).Start(t.Context(), tt.owner, "space", "demo.job", "job", "", "", event.UserOrigin())
 
 			require.ErrorIs(t, err, tt.want)
 			require.Equal(t, tt.id, id)

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -960,41 +961,35 @@ type lateWrites struct {
 
 func writeEverything(
 	ctx context.Context,
-	t *testing.T,
 	hosts wit.Imports,
 ) (
 	refused lateWrites,
+	broken error,
 ) {
-	ignored, err := hosts.Folders.SetIgnorePatterns(ctx, spaceOne, "worktree-a", []string{"late"})
-	assert.NoError(t, err)
-	assert.True(t, ignored.Failed)
-	refused.ignored = unavailableText(t, ignored.Err)
-	constrained, err := hosts.Constraints.Set(ctx, wittypes.TargetFolder{Value: "f1"}, []wittypes.Constraint{
+	ignored, first := hosts.Folders.SetIgnorePatterns(ctx, spaceOne, "worktree-a", []string{"late"})
+	refused.ignored = unavailableText(ignored.Failed, ignored.Err)
+	constrained, second := hosts.Constraints.Set(ctx, wittypes.TargetFolder{Value: "f1"}, []wittypes.Constraint{
 		{On: wittypes.ConstrainedOpMove, Effect: wittypes.EffectDeny, Reason: "late"},
 	})
-	assert.NoError(t, err)
-	assert.True(t, constrained.Failed)
-	refused.constrained = unavailableText(t, constrained.Err)
-	decorated, err := hosts.Decorations.Set(ctx, wittypes.TargetFile{Value: witabi.Tuple2[string, string]{F0: spaceOne, F1: "/spaces/one/wt/a"}}, "row.badges", []wittypes.Decoration{
+	refused.constrained = unavailableText(constrained.Failed, constrained.Err)
+	decorated, third := hosts.Decorations.Set(ctx, wittypes.TargetFile{Value: witabi.Tuple2[string, string]{F0: spaceOne, F1: "/spaces/one/wt/a"}}, "row.badges", []wittypes.Decoration{
 		wittypes.DecorationBadge{Value: wittypes.Badge{Tone: wittypes.ToneMuted}},
 	})
-	assert.NoError(t, err)
-	assert.True(t, decorated.Failed)
-	refused.decorated = unavailableText(t, decorated.Err)
-	started, err := hosts.Operations.Start(ctx, "demo.job", "late", nil, nil)
-	assert.NoError(t, err)
-	assert.True(t, started.Failed)
-	refused.started = unavailableText(t, started.Err)
+	refused.decorated = unavailableText(decorated.Failed, decorated.Err)
+	started, fourth := hosts.Operations.Start(ctx, "demo.job", "late", nil, nil)
+	refused.started = unavailableText(started.Failed, started.Err)
 	refused.statused = hosts.Log.Status(ctx, []witabi.Tuple2[wittypes.Tone, string]{{F0: wittypes.ToneWarning, F1: "late"}})
-	return refused
+	return refused, errors.Join(first, second, third, fourth)
 }
 
 func unavailableText(
-	t *testing.T,
+	failed bool,
 	wired wittypes.Error,
 ) string {
 	unavailable, ok := wired.(wittypes.ErrorUnavailable)
-	assert.True(t, ok, "%#v", wired)
+	if !failed || !ok {
+		return fmt.Sprintf("not refused as unavailable: %#v", wired)
+	}
 	return unavailable.Value
 }
 
@@ -1003,6 +998,7 @@ func disableDemo(
 	r *rig,
 	_ *time.Time,
 ) {
+	t.Helper()
 	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
 }
 
@@ -1011,6 +1007,7 @@ func crashDemo(
 	r *rig,
 	now *time.Time,
 ) {
+	t.Helper()
 	r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("unreachable")}
 	for range ceiling.CrashLimit {
 		*now = now.Add(ceiling.CrashBackoffSecond)
@@ -1040,11 +1037,11 @@ type parkedWriter struct {
 	release chan struct{}
 	once    sync.Once
 	refused lateWrites
+	broken  error
 }
 
 func (p *parkedWriter) park(
 	ctx context.Context,
-	t *testing.T,
 	g *guest,
 ) {
 	first := false
@@ -1055,7 +1052,7 @@ func (p *parkedWriter) park(
 	hosts := g.hosts[0]
 	close(p.parked)
 	<-p.release
-	p.refused = writeEverything(ctx, t, hosts)
+	p.refused, p.broken = writeEverything(ctx, hosts)
 }
 
 func (tt lateWriteCase) check(t *testing.T) {
@@ -1068,7 +1065,7 @@ func (tt lateWriteCase) check(t *testing.T) {
 	now := time.Unix(1_000, 0)
 	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
 	writer := &parkedWriter{parked: make(chan struct{}), release: make(chan struct{})}
-	r.guest.within = func(ctx context.Context) { writer.park(ctx, t, r.guest) }
+	r.guest.within = func(ctx context.Context) { writer.park(ctx, r.guest) }
 	done := make(chan error, 1)
 	go func() { done <- r.callTimes(t, 1) }()
 	<-writer.parked
@@ -1077,6 +1074,7 @@ func (tt lateWriteCase) check(t *testing.T) {
 	r.ignore.calls = nil
 	close(writer.release)
 	require.NoError(t, <-done)
+	require.NoError(t, writer.broken)
 
 	refused := writer.refused
 	require.ErrorContains(t, errors.New(refused.ignored), tt.want)
@@ -1186,6 +1184,7 @@ func readSecretTwice(
 	t *testing.T,
 	g *guest,
 ) {
+	t.Helper()
 	for range 2 {
 		_, err := g.hosts[0].Secret.Get(ctx, "token")
 		assert.NoError(t, err)

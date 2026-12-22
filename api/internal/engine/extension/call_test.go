@@ -800,6 +800,7 @@ func turnDemoOff(
 	t *testing.T,
 	r *rig,
 ) {
+	t.Helper()
 	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
 }
 
@@ -807,6 +808,7 @@ func shutEngineDown(
 	t *testing.T,
 	r *rig,
 ) {
+	t.Helper()
 	require.NoError(t, r.ext.Process.Shutdown(t.Context()))
 }
 

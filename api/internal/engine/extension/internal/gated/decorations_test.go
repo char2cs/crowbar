@@ -16,11 +16,9 @@ import (
 
 var errOff = errors.New("off")
 
-func gateFor(
-	on extension.ID,
-) gate.Gate {
+func gateForDemo() gate.Gate {
 	return gate.New(
-		func(id extension.ID) bool { return id == on },
+		func(id extension.ID) bool { return id == "demo" },
 		func(extension.ID) error { return errOff },
 	)
 }
@@ -69,7 +67,7 @@ func TestDecorations(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			held := &decorationStore{}
-			through := gated.NewDecorations(gateFor("demo"), held)
+			through := gated.NewDecorations(gateForDemo(), held)
 
 			require.ErrorIs(t, through.Set(t.Context(), tt.key, nil), tt.want)
 			require.ErrorIs(t, through.Clear(t.Context(), tt.key), tt.want)

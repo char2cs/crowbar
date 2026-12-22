@@ -38,7 +38,7 @@ func TestStatuses(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			held := &statusBook{}
 
-			err := gated.NewStatuses(gateFor("demo"), held).Replace(t.Context(), tt.owner, nil)
+			err := gated.NewStatuses(gateForDemo(), held).Replace(t.Context(), tt.owner, nil)
 
 			require.ErrorIs(t, err, tt.want)
 			require.Equal(t, tt.made, held.writes)

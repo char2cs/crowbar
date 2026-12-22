@@ -18,6 +18,7 @@ func toneName(
 	tone wittypes.Tone,
 ) string {
 	switch tone {
+	case wittypes.ToneNeutral:
 	case wittypes.ToneMuted:
 		return "muted"
 	case wittypes.TonePositive:

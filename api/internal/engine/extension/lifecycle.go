@@ -63,6 +63,7 @@ func (e *engine) settleInstall(
 		return domainextension.Installed, e.first(ctx, unpacked)
 	case registry.OutcomeUpdate:
 		return e.update(ctx, unpacked)
+	case registry.OutcomeAlreadyInstalled:
 	}
 	return domainextension.AlreadyInstalled, nil
 }

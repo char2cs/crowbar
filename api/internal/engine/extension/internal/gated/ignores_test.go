@@ -40,7 +40,7 @@ func TestIgnores(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			held := &ignoreSetter{}
 
-			err := gated.NewIgnores(gateFor("demo"), held).SetIgnorePatterns(t.Context(), tt.owner, "space", "key", nil)
+			err := gated.NewIgnores(gateForDemo(), held).SetIgnorePatterns(t.Context(), tt.owner, "space", "key", nil)
 
 			require.ErrorIs(t, err, tt.want)
 			require.Equal(t, tt.made, held.writes)

@@ -19,13 +19,13 @@ import (
 )
 
 const (
-	settingsMessage      = "%s needs approval in Settings › Extensions"
-	foreignPage          = "page of %s may not call actions of %s"
-	unknownCaller        = "caller kind %q is not page or direct"
-	spaceFailure         = "extui: space %s: %w"
-	folderFailure        = "extui: folder %s: %w"
-	actionFailure        = "extui: action %s of %s: %w"
-	heldNeedsFolder      = "action %s is stored: folderId and spaceId are required"
+	settingsMessage = "%s needs approval in Settings › Extensions"
+	foreignPage     = "page of %s may not call actions of %s"
+	unknownCaller   = "caller kind %q is not page or direct"
+	spaceFailure    = "extui: space %s: %w"
+	folderFailure   = "extui: folder %s: %w"
+	actionFailure   = "extui: action %s of %s: %w"
+	heldNeedsFolder = "action %s is stored: folderId and spaceId are required"
 )
 
 func (a *service) Action(

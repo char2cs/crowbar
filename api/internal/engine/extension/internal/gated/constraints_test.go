@@ -46,7 +46,7 @@ func TestConstraints(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			held := &constraintStore{}
-			through := gated.NewConstraints(gateFor("demo"), held)
+			through := gated.NewConstraints(gateForDemo(), held)
 
 			require.ErrorIs(t, through.Set(t.Context(), tt.owner, "f1", nil), tt.want)
 			require.ErrorIs(t, through.Clear(t.Context(), tt.owner, "f1"), tt.want)
