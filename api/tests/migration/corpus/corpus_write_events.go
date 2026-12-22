@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
 
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
@@ -29,9 +31,9 @@ func writeCorpusEvents(
 	ctx context.Context,
 	eventsDir string,
 	storeDir string,
-	world corpusWorld,
+	world draft.World,
 ) error {
-	steps := []func(context.Context, string, string, corpusWorld) error{
+	steps := []func(context.Context, string, string, draft.World) error{
 		writeWorkspaceStreams,
 		writeChatStreams,
 		writeTreeStreams,
@@ -119,13 +121,13 @@ func writeWorkspaceStreams(
 	ctx context.Context,
 	eventsDir string,
 	storeDir string,
-	world corpusWorld,
+	world draft.World,
 ) error {
-	read, err := jsonRows(world.workspaces, func(ws legacy.Workspace) []any { return []any{ws.ID} })
+	read, err := jsonRows(world.Workspaces, func(ws legacy.Workspace) []any { return []any{ws.ID} })
 	if err != nil {
 		return err
 	}
-	events, err := eventRows(world.workspaces, workspaceEvents)
+	events, err := eventRows(world.Workspaces, workspaceEvents)
 	if err != nil {
 		return err
 	}
@@ -156,7 +158,7 @@ func workspaceEvents(
 }
 
 func chatEvents(
-	chat corpusChat,
+	chat draft.Chat,
 ) (
 	rows [][]any,
 	err error,
@@ -171,7 +173,7 @@ func treeEvents(
 	rows [][]any,
 	err error,
 ) {
-	row, err := createdRow(t.ProjectID, "tree.seeded."+t.ProjectID, treeSchema, corpusEpoch(), t)
+	row, err := createdRow(t.ProjectID, "tree.seeded."+t.ProjectID, treeSchema, draft.Epoch(), t)
 	return [][]any{row}, err
 }
 
@@ -189,13 +191,13 @@ func writeChatStreams(
 	ctx context.Context,
 	eventsDir string,
 	storeDir string,
-	world corpusWorld,
+	world draft.World,
 ) error {
-	read, err := jsonRows(world.chats, func(chat corpusChat) []any { return []any{chat.ID, chat.WorkspaceID} })
+	read, err := jsonRows(world.Chats, func(chat draft.Chat) []any { return []any{chat.ID, chat.WorkspaceID} })
 	if err != nil {
 		return err
 	}
-	events, err := eventRows(world.chats, chatEvents)
+	events, err := eventRows(world.Chats, chatEvents)
 	if err != nil {
 		return err
 	}
@@ -210,12 +212,12 @@ func writeTreeStreams(
 	ctx context.Context,
 	eventsDir string,
 	_ string,
-	world corpusWorld,
+	world draft.World,
 ) error {
-	keys := slices.Sorted(maps.Keys(world.trees))
+	keys := slices.Sorted(maps.Keys(world.Trees))
 	trees := make([]tree.Tree, 0, len(keys))
 	for _, key := range keys {
-		trees = append(trees, world.trees[key])
+		trees = append(trees, world.Trees[key])
 	}
 	events, err := eventRows(trees, treeEvents)
 	if err != nil {
@@ -231,13 +233,13 @@ func writeReviewStreams(
 	ctx context.Context,
 	eventsDir string,
 	storeDir string,
-	world corpusWorld,
+	world draft.World,
 ) error {
-	read, err := jsonRows(world.reviews, func(review thread.ReviewThread) []any { return []any{review.ID} })
+	read, err := jsonRows(world.Reviews, func(review thread.ReviewThread) []any { return []any{review.ID} })
 	if err != nil {
 		return err
 	}
-	events, err := eventRows(world.reviews, reviewEvents)
+	events, err := eventRows(world.Reviews, reviewEvents)
 	if err != nil {
 		return err
 	}

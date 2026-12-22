@@ -4,18 +4,20 @@ import (
 	"cmp"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
 )
 
 func addWorkspace(
-	b *corpusBuilder,
+	b *draft.Builder,
 	spec corpusWorkspaceSpec,
 ) (
 	ws legacy.Workspace,
 ) {
 	ws = legacy.Workspace{
-		ID:            b.id("workspace"),
+		ID:            b.ID("workspace"),
 		RepoID:        spec.Repo.ID,
 		ProjectID:     spec.Project.ID,
 		Branch:        spec.Branch,
@@ -27,33 +29,33 @@ func addWorkspace(
 		CreatedBranch: spec.CreatedBranch,
 		Provisioning:  spec.Provisioning,
 		Kind:          legacy.KindGit,
-		CreatedAt:     b.clock(),
-		LastActivity:  b.clock(),
+		CreatedAt:     b.Clock(),
+		LastActivity:  b.Clock(),
 	}
 	if spec.Provisioning == legacy.Provisioned {
 		ws.WorktreePath = worktreePath(b, spec, ws.ID)
 	}
-	b.world.workspaces = append(b.world.workspaces, ws)
+	b.World.Workspaces = append(b.World.Workspaces, ws)
 	parent := cmp.Or(spec.NodeParent, spec.Repo.ID)
-	b.treeFor(spec.Project.ID).Nodes[ws.ID] = tree.Node{
+	b.TreeFor(spec.Project.ID).Nodes[ws.ID] = tree.Node{
 		ID:       ws.ID,
 		Kind:     tree.KindWorkspace,
 		ParentID: parent,
-		Order:    b.order(parent),
+		Order:    b.Order(parent),
 	}
 	return ws
 }
 
 func worktreePath(
-	b *corpusBuilder,
+	b *draft.Builder,
 	spec corpusWorkspaceSpec,
 	workspaceID string,
 ) string {
-	path := filepath.Join(b.home, "projects", spec.Project.ID, spec.Repo.ID, "branches", workspaceID, "worktree")
+	path := filepath.Join(b.Home, "projects", spec.Project.ID, spec.Repo.ID, "branches", workspaceID, "worktree")
 	if spec.PathMissing {
-		b.world.absent[workspaceID] = true
+		b.World.Absent[workspaceID] = true
 		return path
 	}
-	b.mkdir(path)
+	b.Mkdir(path)
 	return path
 }

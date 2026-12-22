@@ -1,11 +1,13 @@
 package corpus
 
 import (
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 )
 
 func addBranchShapes(
-	b *corpusBuilder,
+	b *draft.Builder,
 	project legacy.Project,
 	repo legacy.Repository,
 ) {
@@ -29,7 +31,7 @@ func addBranchShapes(
 }
 
 func addLockShapes(
-	b *corpusBuilder,
+	b *draft.Builder,
 	project legacy.Project,
 	repo legacy.Repository,
 ) {
@@ -55,7 +57,7 @@ func addLockShapes(
 }
 
 func addPlaceholderShapes(
-	b *corpusBuilder,
+	b *draft.Builder,
 	project legacy.Project,
 	repo legacy.Repository,
 ) {
@@ -82,7 +84,7 @@ func addPlaceholderShapes(
 }
 
 func addTombstoneShapes(
-	b *corpusBuilder,
+	b *draft.Builder,
 	project legacy.Project,
 	repo legacy.Repository,
 ) {

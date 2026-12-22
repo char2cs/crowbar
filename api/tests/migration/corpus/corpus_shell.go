@@ -3,6 +3,8 @@ package corpus
 import (
 	"fmt"
 	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 )
 
 const (
@@ -11,7 +13,7 @@ const (
 )
 
 func addShellFiles(
-	b *corpusBuilder,
+	b *draft.Builder,
 ) {
 	shellFile(b, "settings.json", `{"compactGitStatusBadges":true,"showGitStatusInFileTree":false,"navigation.sidebarGit":"mod+4"}`)
 	shellFile(b, "layout.json", layoutJSON(b))
@@ -24,19 +26,19 @@ func addShellFiles(
 }
 
 func shellFile(
-	b *corpusBuilder,
+	b *draft.Builder,
 	name string,
 	data string,
 ) {
-	b.file(filepath.Join("shell", name), data)
+	b.File(filepath.Join("shell", name), data)
 }
 
 func layoutJSON(
-	b *corpusBuilder,
+	b *draft.Builder,
 ) string {
 	chat := ""
-	if len(b.world.chats) > 0 {
-		chat = b.world.chats[0].ID
+	if len(b.World.Chats) > 0 {
+		chat = b.World.Chats[0].ID
 	}
 	pane := fmt.Sprintf(`{"paneId":"review","type":%q,"params":{"chatId":%q},"state":null}`, corpusReviewPane, chat)
 	tree := `{"node":"leaf","chat":"review","tabs":["review"],"active":"review","pinned":0,"editorOpen":true,"chatSelected":false}`

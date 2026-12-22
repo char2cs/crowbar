@@ -3,6 +3,8 @@ package corpus
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 
@@ -11,42 +13,42 @@ import (
 )
 
 func requestBranchOut(
-	b *corpusBuilder,
+	b *draft.Builder,
 	chat thread.ChatRecord,
 	from legacy.Workspace,
 	branch string,
 ) {
 	body := fmt.Sprintf(
 		`{"phase":%q,"requestId":%q,"branchOut":true,"branch":%q,"base":%q,"from":%q,"fromDir":%q,"repo":%q}`,
-		ledgermove.Requested, b.id("request"), branch, b.id("commit"), from.ID, from.WorktreePath, from.RepoID,
+		ledgermove.Requested, b.ID("request"), branch, b.ID("commit"), from.ID, from.WorktreePath, from.RepoID,
 	)
-	b.row(chat.ID, ledgerrow.KindMove, "", body)
+	b.Row(chat.ID, ledgerrow.KindMove, "", body)
 }
 
 func requestMove(
-	b *corpusBuilder,
+	b *draft.Builder,
 	chat thread.ChatRecord,
 	from legacy.Workspace,
 	to legacy.Workspace,
 ) {
 	body := fmt.Sprintf(
 		`{"phase":%q,"requestId":%q,"to":%q,"from":%q,"fromDir":%q,"by":"user"}`,
-		ledgermove.Requested, b.id("request"), to.ID, from.ID, from.WorktreePath,
+		ledgermove.Requested, b.ID("request"), to.ID, from.ID, from.WorktreePath,
 	)
-	b.row(chat.ID, ledgerrow.KindMove, "", body)
+	b.Row(chat.ID, ledgerrow.KindMove, "", body)
 }
 
 func completeMove(
-	b *corpusBuilder,
+	b *draft.Builder,
 	chat thread.ChatRecord,
 	from legacy.Workspace,
 	to legacy.Workspace,
 ) {
-	request := b.id("request")
+	request := b.ID("request")
 	requested := fmt.Sprintf(`{"phase":%q,"requestId":%q,"to":%q,"from":%q,"fromDir":%q}`,
 		ledgermove.Requested, request, to.ID, from.ID, from.WorktreePath)
 	done := fmt.Sprintf(`{"phase":%q,"requestId":%q,"to":%q,"from":%q,"fromDir":%q,"toDir":%q}`,
 		ledgermove.Done, request, to.ID, from.ID, from.WorktreePath, to.WorktreePath)
-	b.row(chat.ID, ledgerrow.KindMove, "", requested)
-	b.row(chat.ID, ledgerrow.KindMove, "", done)
+	b.Row(chat.ID, ledgerrow.KindMove, "", requested)
+	b.Row(chat.ID, ledgerrow.KindMove, "", done)
 }

@@ -1,6 +1,8 @@
 package corpus
 
 import (
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/operation"
 
@@ -8,12 +10,12 @@ import (
 )
 
 func addOperations(
-	b *corpusBuilder,
+	b *draft.Builder,
 ) {
-	if len(b.world.workspaces) == 0 {
+	if len(b.World.Workspaces) == 0 {
 		return
 	}
-	ws := b.world.workspaces[len(b.world.workspaces)-1]
+	ws := b.World.Workspaces[len(b.World.Workspaces)-1]
 	failed := []string{operation.GitPush, operation.BranchImport, "workspace.retry_provision"}
 	for _, kind := range failed {
 		addOperation(b, ws, kind, operation.Failed)
@@ -24,15 +26,15 @@ func addOperations(
 }
 
 func addOperation(
-	b *corpusBuilder,
+	b *draft.Builder,
 	ws legacy.Workspace,
 	kind string,
 	state string,
 ) {
 	ref := operation.EntityRef{Kind: operation.EntityWorkspace, ID: ws.ID}
-	created := b.clock()
+	created := b.Clock()
 	op := operation.Operation{
-		ID:        b.id("operation"),
+		ID:        b.ID("operation"),
 		Kind:      kind,
 		Subject:   ref,
 		ProjectID: ws.ProjectID,
@@ -41,11 +43,11 @@ func addOperation(
 		Items:     []operation.Item{{Ref: ref, Label: ws.Branch, State: state}},
 		Version:   1,
 		CreatedAt: created,
-		UpdatedAt: b.clock(),
+		UpdatedAt: b.Clock(),
 	}
 	if state == operation.Failed {
 		op.Error = &problem.Problem{Code: problem.Conflict, Message: kind + " failed"}
 		op.Items[0].Error = op.Error
 	}
-	b.world.operations = append(b.world.operations, op)
+	b.World.Operations = append(b.World.Operations, op)
 }

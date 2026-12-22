@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
 
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
@@ -20,7 +22,7 @@ const corpusBatch = 200
 func writeCorpusView(
 	ctx context.Context,
 	path string,
-	world corpusWorld,
+	world draft.World,
 ) error {
 	return database.Write(ctx, path, func(db *gorm.DB) error {
 		models := []any{
@@ -32,15 +34,15 @@ func writeCorpusView(
 			return fmt.Errorf("corpus: migrate view: %w", err)
 		}
 		return errors.Join(
-			createRows(db, world.projects),
-			createRows(db, world.repos),
-			createRows(db, world.clients),
-			createRows(db, world.profiles),
-			createRows(db, world.sessions),
-			createRows(db, world.preferences),
-			createRows(db, world.telemetry),
-			createRows(db, world.operations),
-			createRows(db, []agent.PermissionDefault{{ID: agent.DefaultKey, Level: corpusPermission}}),
+			createRows(db, world.Projects),
+			createRows(db, world.Repos),
+			createRows(db, world.Clients),
+			createRows(db, world.Profiles),
+			createRows(db, world.Sessions),
+			createRows(db, world.Preferences),
+			createRows(db, world.Telemetry),
+			createRows(db, world.Operations),
+			createRows(db, []agent.PermissionDefault{{ID: agent.DefaultKey, Level: draft.Permission}}),
 			createRows(db, []agent.ModelManifestFetch{{ID: agent.DefaultKey, Enabled: true}}),
 		)
 	})

@@ -3,6 +3,8 @@ package corpus
 import (
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/terminal"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
@@ -11,19 +13,19 @@ import (
 const corpusTerminalState = "running"
 
 func addTerminalProfiles(
-	b *corpusBuilder,
+	b *draft.Builder,
 ) {
-	b.world.profiles = append(b.world.profiles,
+	b.World.Profiles = append(b.World.Profiles,
 		terminal.Profile{
-			ID:              b.id("profile"),
+			ID:              b.ID("profile"),
 			Name:            "Default",
 			StartupCommands: []string{},
 		},
 		terminal.Profile{
-			ID:               b.id("profile"),
+			ID:               b.ID("profile"),
 			Name:             "Tools",
 			Shell:            "/bin/zsh",
-			StartupDirectory: b.home,
+			StartupDirectory: b.Home,
 			StartupCommands:  []string{"clear", "git status"},
 			Icon:             "wrench",
 			Color:            "#22c55e",
@@ -32,7 +34,7 @@ func addTerminalProfiles(
 }
 
 func addTerminalThread(
-	b *corpusBuilder,
+	b *draft.Builder,
 	project legacy.Project,
 	repo legacy.Repository,
 	workspace legacy.Workspace,
@@ -43,18 +45,18 @@ func addTerminalThread(
 		Surface:   thread.SurfaceTerminal,
 	})
 	session := terminal.Session{
-		SessionID:    b.id("terminal"),
+		SessionID:    b.ID("terminal"),
 		ChatID:       chat.ID,
 		ProjectID:    project.ID,
 		RepoID:       repo.ID,
 		CWD:          workspace.WorktreePath,
 		Shell:        "/bin/bash",
-		ProfileID:    b.world.profiles[0].ID,
+		ProfileID:    b.World.Profiles[0].ID,
 		State:        corpusTerminalState,
-		CreatedAt:    b.clock(),
-		LastActiveAt: b.clock(),
+		CreatedAt:    b.Clock(),
+		LastActiveAt: b.Clock(),
 	}
-	b.world.sessions = append(b.world.sessions, session)
+	b.World.Sessions = append(b.World.Sessions, session)
 	storage := filepath.Join("projects", project.ID, repo.ID, "workspaces", chat.ID, "storages", session.SessionID+".buf")
-	b.file(storage, "$ echo corpus\ncorpus\n")
+	b.File(storage, "$ echo corpus\ncorpus\n")
 }

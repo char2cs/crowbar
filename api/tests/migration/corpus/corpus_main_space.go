@@ -3,11 +3,13 @@ package corpus
 import (
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 )
 
 func addMainSpace(
-	b *corpusBuilder,
+	b *draft.Builder,
 ) {
 	project, home := addProject(b, legacy.Project{Name: "main", AvatarEmoji: "rocket"})
 	first := addChat(b, corpusChatSpec{Workspace: home})
@@ -31,7 +33,7 @@ func addMainSpace(
 }
 
 func addNestedRepos(
-	b *corpusBuilder,
+	b *draft.Builder,
 	project legacy.Project,
 	home legacy.Workspace,
 ) {
@@ -61,13 +63,13 @@ func addNestedRepos(
 }
 
 func addOutsideRepo(
-	b *corpusBuilder,
+	b *draft.Builder,
 	project legacy.Project,
 ) {
 	outside, checkout := addRepo(b, corpusRepoSpec{
 		Project: project,
 		Name:    "epsilon",
-		Path:    filepath.Join(b.home, "elsewhere", "epsilon"),
+		Path:    filepath.Join(b.Home, "elsewhere", "epsilon"),
 	})
 	addChat(b, corpusChatSpec{Workspace: checkout, ParentID: outside.ID})
 	addBranch(b, addProvisioned(project, outside, "feature/outside"))

@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
@@ -12,7 +14,7 @@ import (
 const marksPerViewedWorkspace = 2
 
 func tallyCorpus(
-	world corpusWorld,
+	world draft.World,
 ) (
 	counts plan.Counts,
 ) {
@@ -23,8 +25,8 @@ func tallyCorpus(
 	tallyMoves(&counts, world)
 	tallyFiles(&counts, world)
 	tallyOperations(&counts, world)
-	counts.ReviewThreads = len(world.reviews)
-	counts.ViewedMarks = len(world.reviews) * marksPerViewedWorkspace
+	counts.ReviewThreads = len(world.Reviews)
+	counts.ViewedMarks = len(world.Reviews) * marksPerViewedWorkspace
 	counts.Folders = counts.Repos + counts.Worktrees + counts.HeldPlaceholders +
 		counts.UnheldPlaceholders + counts.HiddenTombstones
 	return counts
@@ -32,16 +34,16 @@ func tallyCorpus(
 
 func tallySpaces(
 	counts *plan.Counts,
-	world corpusWorld,
+	world draft.World,
 ) {
 	paths := map[string]string{}
-	for _, project := range world.projects {
+	for _, project := range world.Projects {
 		paths[project.ID] = project.Path
 		if project.Deleting {
 			counts.DeletingSpaces++
 		}
 	}
-	for _, repo := range world.repos {
+	for _, repo := range world.Repos {
 		counts.Repos++
 		inside := strings.HasPrefix(repo.Path, paths[repo.ProjectID]+string(filepath.Separator))
 		if !inside {
@@ -54,14 +56,14 @@ func tallySpaces(
 			counts.IconedRepos++
 		}
 	}
-	counts.Spaces = len(world.projects) + counts.OutsidePathRepos
+	counts.Spaces = len(world.Projects) + counts.OutsidePathRepos
 }
 
 func tallyWorkspaces(
 	counts *plan.Counts,
-	world corpusWorld,
+	world draft.World,
 ) {
-	for _, ws := range world.workspaces {
+	for _, ws := range world.Workspaces {
 		switch {
 		case ws.Kind == legacy.KindHome:
 		case ws.IsDefault:
@@ -86,7 +88,7 @@ func tallyTombstone(
 
 func tallyLive(
 	counts *plan.Counts,
-	world corpusWorld,
+	world draft.World,
 	ws legacy.Workspace,
 ) {
 	locked := ws.Status == legacy.StatusLocked
@@ -103,7 +105,7 @@ func tallyLive(
 	if locked && ws.LockOverride == nil {
 		counts.ImportLocked++
 	}
-	if world.absent[ws.ID] {
+	if world.Absent[ws.ID] {
 		counts.Detached++
 	}
 }

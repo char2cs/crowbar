@@ -1,10 +1,10 @@
-package corpus
+package draft
 
 import (
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 )
 
-type corpusChat struct {
+type Chat struct {
 	thread.ChatRecord
 	ParentID string `json:"parentId,omitempty"`
 	Order    int    `json:"order"`

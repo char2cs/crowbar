@@ -3,6 +3,8 @@ package corpus
 import (
 	"strconv"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 )
 
@@ -12,7 +14,7 @@ const (
 )
 
 func addBulk(
-	b *corpusBuilder,
+	b *draft.Builder,
 	count int,
 ) {
 	if count == 0 {

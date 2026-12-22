@@ -1,12 +1,14 @@
 package corpus
 
 import (
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 )
 
 func addBranch(
-	b *corpusBuilder,
+	b *draft.Builder,
 	spec corpusWorkspaceSpec,
 ) (
 	ws legacy.Workspace,

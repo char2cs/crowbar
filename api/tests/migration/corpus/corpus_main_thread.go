@@ -1,12 +1,14 @@
 package corpus
 
 import (
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
 )
 
 func addCheckoutThreads(
-	b *corpusBuilder,
+	b *draft.Builder,
 	project legacy.Project,
 	repo legacy.Repository,
 	checkout legacy.Workspace,
@@ -35,16 +37,16 @@ func addCheckoutThreads(
 }
 
 func addOrphans(
-	b *corpusBuilder,
+	b *draft.Builder,
 	project legacy.Project,
 	repo legacy.Repository,
 	checkout legacy.Workspace,
 ) {
-	missingNode := b.id("missing")
+	missingNode := b.ID("missing")
 	spec := addProvisioned(project, repo, "feature/orphan")
 	spec.NodeParent = missingNode
 	addBranch(b, spec)
 	addChat(b, corpusChatSpec{Workspace: checkout, ParentID: missingNode})
-	unknown := b.id("unknown")
-	b.treeFor(project.ID).Nodes[unknown] = tree.Node{ID: unknown, Kind: tree.NodeKind("widget"), Order: b.order("")}
+	unknown := b.ID("unknown")
+	b.TreeFor(project.ID).Nodes[unknown] = tree.Node{ID: unknown, Kind: tree.NodeKind("widget"), Order: b.Order("")}
 }

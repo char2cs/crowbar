@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 )
 
@@ -16,20 +18,20 @@ func Generate(
 	counts plan.Counts,
 	err error,
 ) {
-	builder := newCorpusBuilder(spec, home)
+	builder := draft.NewBuilder(spec, home)
 	if err = populate(builder); err != nil {
 		return plan.Counts{}, err
 	}
-	if err = writeCorpus(ctx, home, builder.world); err != nil {
+	if err = writeCorpus(ctx, home, builder.World); err != nil {
 		return plan.Counts{}, fmt.Errorf("corpus: write %s: %w", home, err)
 	}
-	return tallyCorpus(builder.world), nil
+	return tallyCorpus(builder.World), nil
 }
 
 func writeCorpus(
 	ctx context.Context,
 	home string,
-	world corpusWorld,
+	world draft.World,
 ) error {
 	state := filepath.Join(home, "state")
 	if err := writeCorpusFiles(home, world); err != nil {

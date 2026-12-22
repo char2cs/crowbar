@@ -1,12 +1,14 @@
 package corpus
 
 import (
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
 )
 
 func addDeletingSpace(
-	b *corpusBuilder,
+	b *draft.Builder,
 ) {
 	project, home := addProject(b, legacy.Project{Name: "retiring", Deleting: true})
 	addChat(b, corpusChatSpec{Workspace: home})
@@ -16,17 +18,17 @@ func addDeletingSpace(
 }
 
 func addScratchSpace(
-	b *corpusBuilder,
+	b *draft.Builder,
 ) {
 	_, home := addProject(b, legacy.Project{Name: "scratch", AvatarHasIcon: true, AvatarVersion: 1})
 	addChat(b, corpusChatSpec{Workspace: home})
 }
 
 func addUnplaced(
-	b *corpusBuilder,
+	b *draft.Builder,
 ) {
-	stray := legacy.Workspace{ID: b.id("workspace"), Provisioning: legacy.Provisioned}
+	stray := legacy.Workspace{ID: b.ID("workspace"), Provisioning: legacy.Provisioned}
 	addChat(b, corpusChatSpec{Workspace: stray, Tree: tree.Unplaced})
-	dropped := b.id("dropped")
-	b.treeFor(tree.Unplaced).Nodes[dropped] = tree.Node{ID: dropped, Kind: tree.KindWorkspace, Order: b.order("")}
+	dropped := b.ID("dropped")
+	b.TreeFor(tree.Unplaced).Nodes[dropped] = tree.Node{ID: dropped, Kind: tree.KindWorkspace, Order: b.Order("")}
 }

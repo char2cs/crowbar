@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
@@ -17,10 +19,10 @@ import (
 
 func tallyTrees(
 	counts *plan.Counts,
-	world corpusWorld,
+	world draft.World,
 ) {
 	known := []tree.NodeKind{tree.KindFolder, tree.KindRepo, tree.KindWorkspace, tree.KindChat}
-	for key, t := range world.trees {
+	for key, t := range world.Trees {
 		counts.UserFolders += len(t.Folders)
 		if key == tree.Unplaced {
 			counts.DroppedOrphans += len(t.Nodes)
@@ -74,17 +76,17 @@ func hangsOffNothing(
 
 func tallyThreads(
 	counts *plan.Counts,
-	world corpusWorld,
+	world draft.World,
 ) {
 	status := map[string]string{}
-	for _, ws := range world.workspaces {
+	for _, ws := range world.Workspaces {
 		status[ws.ID] = ws.Status
 	}
 	chatIDs := map[string]bool{}
-	for _, chat := range world.chats {
+	for _, chat := range world.Chats {
 		chatIDs[chat.ID] = true
 	}
-	for _, chat := range world.chats {
+	for _, chat := range world.Chats {
 		if chatIDs[chat.ParentID] {
 			counts.NestedChats++
 		}
@@ -103,9 +105,9 @@ func tallyThreads(
 
 func tallyMoves(
 	counts *plan.Counts,
-	world corpusWorld,
+	world draft.World,
 ) {
-	for _, rows := range world.ledger {
+	for _, rows := range world.Ledger {
 		pending := pendingMove(rows)
 		if pending == nil {
 			continue
@@ -151,17 +153,17 @@ func nextPending(
 
 func tallyFiles(
 	counts *plan.Counts,
-	world corpusWorld,
+	world draft.World,
 ) {
-	for _, file := range world.files {
+	for _, file := range world.Files {
 		switch {
-		case strings.Contains(file.path, "/attachments/"):
+		case strings.Contains(file.Path, "/attachments/"):
 			counts.Attachments++
-		case strings.Contains(file.path, "/relay/"):
+		case strings.Contains(file.Path, "/relay/"):
 			counts.RelayFiles++
-		case strings.Contains(file.path, "/prompt-requests/"):
+		case strings.Contains(file.Path, "/prompt-requests/"):
 			counts.PromptFiles++
-		case strings.HasSuffix(file.path, ".buf"):
+		case strings.HasSuffix(file.Path, ".buf"):
 			counts.TerminalBuffers++
 		}
 	}
@@ -169,9 +171,9 @@ func tallyFiles(
 
 func tallyOperations(
 	counts *plan.Counts,
-	world corpusWorld,
+	world draft.World,
 ) {
-	for _, op := range world.operations {
+	for _, op := range world.Operations {
 		if op.State == operation.Failed && !op.Dismissed {
 			counts.FailedOperations++
 			continue

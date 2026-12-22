@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
 )
@@ -15,14 +17,14 @@ const (
 )
 
 func addRepo(
-	b *corpusBuilder,
+	b *draft.Builder,
 	spec corpusRepoSpec,
 ) (
 	repo legacy.Repository,
 	checkout legacy.Workspace,
 ) {
 	repo = legacy.Repository{
-		ID:            b.id("repo"),
+		ID:            b.ID("repo"),
 		ProjectID:     spec.Project.ID,
 		Name:          spec.Name,
 		Path:          cmp.Or(spec.Path, filepath.Join(spec.Project.Path, spec.Name)),
@@ -37,18 +39,18 @@ func addRepo(
 	if spec.HasIcon {
 		repo.AvatarHasIcon = true
 		repo.AvatarVersion = corpusIconVersion
-		b.file(filepath.Join("projects", spec.Project.ID, repo.ID, "icon"), corpusIconBytes)
+		b.File(filepath.Join("projects", spec.Project.ID, repo.ID, "icon"), corpusIconBytes)
 	}
-	b.world.repos = append(b.world.repos, repo)
-	b.mkdir(repo.Path)
-	b.treeFor(spec.Project.ID).Nodes[repo.ID] = tree.Node{
+	b.World.Repos = append(b.World.Repos, repo)
+	b.Mkdir(repo.Path)
+	b.TreeFor(spec.Project.ID).Nodes[repo.ID] = tree.Node{
 		ID:       repo.ID,
 		Kind:     tree.KindRepo,
 		ParentID: spec.NodeParent,
-		Order:    b.order(spec.NodeParent),
+		Order:    b.Order(spec.NodeParent),
 	}
 	checkout = legacy.Workspace{
-		ID:           b.id("workspace"),
+		ID:           b.ID("workspace"),
 		RepoID:       repo.ID,
 		ProjectID:    spec.Project.ID,
 		Branch:       repo.DefaultBranch,
@@ -56,9 +58,9 @@ func addRepo(
 		Provisioning: legacy.Shared,
 		IsDefault:    true,
 		Kind:         legacy.KindGit,
-		CreatedAt:    b.clock(),
-		LastActivity: b.clock(),
+		CreatedAt:    b.Clock(),
+		LastActivity: b.Clock(),
 	}
-	b.world.workspaces = append(b.world.workspaces, checkout)
+	b.World.Workspaces = append(b.World.Workspaces, checkout)
 	return repo, checkout
 }

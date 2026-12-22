@@ -6,6 +6,8 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
 
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
@@ -41,7 +43,7 @@ func ledgerTables() []string {
 func writeCorpusLedger(
 	ctx context.Context,
 	path string,
-	world corpusWorld,
+	world draft.World,
 ) error {
 	loaded, err := ledgerRowsOf(world)
 	if err != nil {
@@ -51,13 +53,13 @@ func writeCorpusLedger(
 }
 
 func ledgerRowsOf(
-	world corpusWorld,
+	world draft.World,
 ) (
 	loaded corpusLedgerRows,
 	err error,
 ) {
-	for _, chatID := range slices.Sorted(maps.Keys(world.ledger)) {
-		if err = loaded.addChat(chatID, world.ledger[chatID]); err != nil {
+	for _, chatID := range slices.Sorted(maps.Keys(world.Ledger)) {
+		if err = loaded.addChat(chatID, world.Ledger[chatID]); err != nil {
 			return corpusLedgerRows{}, err
 		}
 	}

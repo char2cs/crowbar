@@ -1,4 +1,4 @@
-package corpus_test
+package draft_test
 
 import (
 	"testing"

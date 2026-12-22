@@ -3,40 +3,42 @@ package corpus
 import (
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
 )
 
 func addProject(
-	b *corpusBuilder,
+	b *draft.Builder,
 	seed legacy.Project,
 ) (
 	project legacy.Project,
 	home legacy.Workspace,
 ) {
 	project = seed
-	project.ID = b.id("project")
-	project.Path = filepath.Join(b.home, "work", project.Name)
-	project.LastActivity = b.clock()
-	project.Order = b.order("projects")
-	b.world.projects = append(b.world.projects, project)
-	b.mkdir(project.Path)
+	project.ID = b.ID("project")
+	project.Path = filepath.Join(b.Home, "work", project.Name)
+	project.LastActivity = b.Clock()
+	project.Order = b.Order("projects")
+	b.World.Projects = append(b.World.Projects, project)
+	b.Mkdir(project.Path)
 	home = legacy.Workspace{
-		ID:           b.id("workspace"),
+		ID:           b.ID("workspace"),
 		ProjectID:    project.ID,
 		WorktreePath: project.Path,
 		Kind:         legacy.KindHome,
 		Provisioning: legacy.Shared,
 		IsDefault:    true,
-		CreatedAt:    b.clock(),
-		LastActivity: b.clock(),
+		CreatedAt:    b.Clock(),
+		LastActivity: b.Clock(),
 	}
-	b.world.workspaces = append(b.world.workspaces, home)
+	b.World.Workspaces = append(b.World.Workspaces, home)
 	return project, home
 }
 
 func addSpaceFolder(
-	b *corpusBuilder,
+	b *draft.Builder,
 	project legacy.Project,
 	home legacy.Workspace,
 	name string,
@@ -46,7 +48,7 @@ func addSpaceFolder(
 }
 
 func addRepoFolder(
-	b *corpusBuilder,
+	b *draft.Builder,
 	project legacy.Project,
 	repo legacy.Repository,
 	name string,
@@ -56,19 +58,19 @@ func addRepoFolder(
 }
 
 func putFolder(
-	b *corpusBuilder,
+	b *draft.Builder,
 	treeKey string,
 	folder tree.TreeFolder,
 	parent string,
 ) string {
-	folder.ID = b.id("folder")
-	t := b.treeFor(treeKey)
+	folder.ID = b.ID("folder")
+	t := b.TreeFor(treeKey)
 	t.Folders[folder.ID] = folder
 	t.Nodes[folder.ID] = tree.Node{
 		ID:       folder.ID,
 		Kind:     tree.KindFolder,
 		ParentID: parent,
-		Order:    b.order(parent),
+		Order:    b.Order(parent),
 		Name:     folder.Name,
 	}
 	return folder.ID

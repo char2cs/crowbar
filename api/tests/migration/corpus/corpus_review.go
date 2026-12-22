@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 )
@@ -17,10 +19,10 @@ const (
 )
 
 func addReviews(
-	b *corpusBuilder,
+	b *draft.Builder,
 ) {
 	var viewed []string
-	for index, ws := range b.world.workspaces {
+	for index, ws := range b.World.Workspaces {
 		if ws.Provisioning != legacy.Provisioned || index%corpusReviewEvery != 0 {
 			continue
 		}
@@ -28,16 +30,16 @@ func addReviews(
 		marks := fmt.Sprintf(`%q:{"README.md":%q,"src/main.go":%q}`, ws.ID, corpusViewedMark, corpusViewedMark)
 		viewed = append(viewed, marks)
 	}
-	b.file(filepath.Join("shell", corpusViewedFile), "{"+strings.Join(viewed, ",")+"}")
+	b.File(filepath.Join("shell", corpusViewedFile), "{"+strings.Join(viewed, ",")+"}")
 }
 
 func addReviewThread(
-	b *corpusBuilder,
+	b *draft.Builder,
 	ws legacy.Workspace,
 ) {
-	created := b.clock()
-	b.world.reviews = append(b.world.reviews, thread.ReviewThread{
-		ID:         b.id("review"),
+	created := b.Clock()
+	b.World.Reviews = append(b.World.Reviews, thread.ReviewThread{
+		ID:         b.ID("review"),
 		WsID:       ws.ID,
 		FilePath:   "src/main.go",
 		LineNumber: corpusReviewLine,
@@ -46,7 +48,7 @@ func addReviewThread(
 		Side:       thread.ReviewSideRight,
 		Status:     thread.ReviewOpen,
 		Messages: []thread.ReviewMessage{
-			{ID: b.id("message"), Author: "reviewer", Body: "please check this", CreatedAt: created},
+			{ID: b.ID("message"), Author: "reviewer", Body: "please check this", CreatedAt: created},
 		},
 		CreatedAt: created,
 	})
