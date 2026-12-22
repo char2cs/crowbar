@@ -1,4 +1,4 @@
-package agent
+package launch
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/reference"

@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/ingest"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/live"
@@ -160,7 +163,21 @@ func newStages(
 		root.agents, relay.NewSnapshotTouch(&root.changes),
 	)
 	root.resuming.Bind(root.sessions)
-	root.spawnRunner, err = newSpawnLifecycle(ports, root)
+	root.spawnRunner, err = launch.NewSpawnLifecycle(
+		environment.Config{
+			Home:           ports.Home,
+			DaemonHost:     ports.DaemonHost,
+			CrowbarBin:     ports.CrowbarBin,
+			NoAPITransport: ports.NoAPITransport,
+		},
+		ports.BinPath, ports.Ledger, ports.Paths, ports.Terminal, ports.HookURL, ports.PromptTexts, root.agents,
+		root.live.Conns, root.live.Table, root.live.Surfaces, root.live.Holds, root.live.Phases,
+		relay.NewSnapshotTouch(&root.changes), root.records, root.following, root.provider.Choices, root.lookup,
+		root.feeds.Handoff, relay.NewInjectionRecords(root.promptBasics.injections), root.levels, root.spawn.Injector,
+		root.runner.Dirs, root.runner.Losses, root.runner.Exits, root.runner.Retirer, root.sessions.Origin,
+		root.ingest.Hook, root.promptBasics.desk.Await, root.promptBasics.sigils.Guard, root.runner.Closing.ClaimEnd,
+		root.termwait.Wake, root.thread.SetSelection,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("agent: spawn lifecycle: %w", err)
 	}

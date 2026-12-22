@@ -3,7 +3,6 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
@@ -66,7 +65,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
@@ -183,14 +181,6 @@ func NewDescriptorPlans() descriptorPlans {
 	return newDescriptorPlans()
 }
 
-func NewAPITurnHooks(a *Agent) apiTurnHooks {
-	return apiTurnHooks{hook: a.stages.ingest.Hook}
-}
-
-func NewAttachmentText(paths env.Paths) attachmentText {
-	return attachmentText{paths: paths}
-}
-
 func NewPromptAPI(a *Agent) promptAPI {
 	return promptAPI{conns: a.stages.live.Conns}
 }
@@ -221,16 +211,4 @@ func NewPromptLosses(a *Agent) promptLosses {
 
 func NewPromptSpawner(a *Agent) promptSpawner {
 	return promptSpawner{runner: a.stages.spawnRunner.Runner}
-}
-
-func NewSelectionPlan(a *Agent) selectionPlan {
-	return selectionPlan{resolver: permission.NewSelectionResolver(lookup.NewSelectionCatalog(), a.stages.levels)}
-}
-
-func NewSpawnTokens(a *Agent) spawnTokens {
-	return spawnTokens{injector: a.stages.spawn.Injector}
-}
-
-func NewThreadContexts(a *Agent) threadContexts {
-	return threadContexts{handoff: a.stages.feeds.Handoff}
 }

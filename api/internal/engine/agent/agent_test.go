@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -1366,4 +1368,13 @@ func TestThreadsSetSurface_RefusesTheNativeViewWhileATurnRuns(t *testing.T) {
 
 	require.ErrorIs(t, err, record.ErrBusy)
 	assert.False(t, conn.Detached())
+}
+
+func TestSpawnLifecycle_SpawningForAThreadThatDoesNotExistFails(t *testing.T) {
+	w := newWorld(t)
+
+	_, err := agent.StagesOf(w.agent).Spawner.Spawn(t.Context(), "gone", claude, agent.SpawnInput(delivery.SpawnInput{}))
+
+	require.Error(t, err)
+	assert.Empty(t, w.terminal.created)
 }
