@@ -36,5 +36,5 @@ func (r runnerTurns) HandleSessionStart(
 	runner model.Runner,
 	event canonical.Event,
 ) error {
-	return r.root.sessions.sessions.HandleSessionStart(ctx, runner, event)
+	return r.root.sessions.HandleSessionStart(ctx, runner, event)
 }

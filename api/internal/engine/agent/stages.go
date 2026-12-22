@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/session"
+	resumesession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 
@@ -61,7 +64,7 @@ type stages struct {
 	termwait     modeltermwait.Watcher
 	runner       runnerStages
 	stop         stopStages
-	sessions     sessionStages
+	sessions     resumesession.ResumeSessions
 	spawnRunner  lifecycle.Spawn
 	switching    switchStages
 	native       native.View
@@ -129,7 +132,10 @@ func newStages(
 	root.runner = newRunnerStages(ports, root)
 	root.stop = newStopStages(ports, root)
 	root.stopper.Bind(root.stop.thread)
-	root.sessions = newSessionStages(ports, root)
+	root.sessions = session.NewResumeSessions(
+		ports.Ledger, ports.LedgerOwners, root.live.table, root.live.background, root.runner.ending, root.runner.retirer,
+		root.agents, relay.NewSnapshotTouch(&root.changes),
+	)
 	root.spawnRunner, err = newSpawnLifecycle(ports, root)
 	if err != nil {
 		return nil, fmt.Errorf("agent: spawn lifecycle: %w", err)

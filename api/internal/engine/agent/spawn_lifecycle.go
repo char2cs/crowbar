@@ -49,7 +49,7 @@ func newSpawnLifecycle(
 		Losses:        root.runner.losses,
 		Exits:         root.runner.exits,
 		Retirer:       root.runner.retirer,
-		Origin:        root.sessions.sessions.Origin,
+		Origin:        root.sessions.Origin,
 		Hook:          apiTurnHooks{hook: root.ingest.hook}.Hook,
 		Await:         root.promptBasics.desk.Await,
 		Guard:         root.promptBasics.sigils.Guard,

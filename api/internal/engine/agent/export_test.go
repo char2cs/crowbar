@@ -67,7 +67,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/payload"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
@@ -159,7 +158,7 @@ func StagesOf(
 		Feed: s.feeds.Streaming, Frames: s.feeds.Frames, Briefing: s.feeds.Briefing, Windowing: s.feeds.Windowing,
 		Handoff: s.feeds.Handoff, Hook: s.ingest.hook, Termwait: s.termwait,
 		Exits: s.runner.exits, Stop: s.stop.thread, Kill: s.stop.kill,
-		Sessions: s.sessions.sessions, Spawner: s.spawnRunner.Runner, Switching: s.switching.provider,
+		Sessions: s.sessions, Spawner: s.spawnRunner.Runner, Switching: s.switching.provider,
 		Resume: s.switching.resume, Compact: s.compact.compact, Shellstop: s.compact.shellstop,
 		MoveRequest: s.moves.request, MoveCancel: s.moves.cancel, DueWatch: s.moves.watch,
 		Reconcile: s.moves.reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Revive: s.prompt.revive, Answer: s.prompt.answer,
@@ -178,10 +177,6 @@ func SpawnInput(
 	in modeldelivery.SpawnInput,
 ) step.Input {
 	return spawnInput(in)
-}
-
-func NewOffLockEnder(a *Agent) offLockEnder {
-	return offLockEnder{ender: a.stages.runner.ending, background: a.stages.live.background}
 }
 
 func NewAttachmentRefs(
@@ -237,10 +232,6 @@ func NewPromptLosses(a *Agent) promptLosses {
 
 func NewPromptSpawner(a *Agent) promptSpawner {
 	return promptSpawner{runner: a.stages.spawnRunner.Runner}
-}
-
-func NewResumeSettler(l ledger.Ledger) resumeSettler {
-	return resumeSettler{ledger: l}
 }
 
 func NewRunnerSurface(a *Agent) runnerSurface {
