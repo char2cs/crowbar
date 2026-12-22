@@ -21,8 +21,11 @@ func (s *ExtensionSettings) Get(
 	err error,
 ) {
 	row, err := s.rows.ByKey(ctx, key, spaceID)
-	if err != nil || row == nil || row.Reset {
+	if err != nil {
 		return domainsetting.Value{}, false, err
+	}
+	if row == nil || row.Reset {
+		return domainsetting.Value{}, false, nil
 	}
 	return *row, true, nil
 }

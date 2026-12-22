@@ -48,10 +48,9 @@ func (f *fakeStore) ListByPrefix(
 	_ context.Context,
 	id domainextension.ID,
 ) (
-	[]domainsetting.Value,
-	error,
+	held []domainsetting.Value,
+	err error,
 ) {
-	var held []domainsetting.Value
 	for _, value := range f.values {
 		if value.Key.OwnedBy(id) {
 			held = append(held, value)

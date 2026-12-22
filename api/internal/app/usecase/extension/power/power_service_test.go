@@ -137,11 +137,11 @@ func TestEnableRecordsTheApprovingClient(t *testing.T) {
 	tests := []struct {
 		name   string
 		client string
-		code   problem.Code
+		fail   error
 		want   []registry.Decision
 	}{
 		{name: "named", client: "phone", want: []registry.Decision{{Client: "phone", At: fixedClock{}.Now()}}},
-		{name: "unnamed", code: problem.InvalidArgument},
+		{name: "unnamed", fail: power.ErrClientRequired},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -151,12 +151,7 @@ func TestEnableRecordsTheApprovingClient(t *testing.T) {
 			err := power.New(switcher, fixedClock{}).Enable(context.Background(), "demo", tc.client)
 
 			assert.Equal(t, tc.want, switcher.decisions)
-			if tc.code == "" {
-				require.NoError(t, err)
-				return
-			}
-			assert.Equal(t, tc.code, problem.CodeOf(err))
-			assert.ErrorContains(t, err, "approving client is required")
+			assert.ErrorIs(t, err, tc.fail)
 		})
 	}
 }

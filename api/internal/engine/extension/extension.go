@@ -24,12 +24,3 @@ type Extension struct {
 	Process      admin.Process
 	Power        admin.Power
 }
-
-type (
-	Decision = admin.Decision
-	Dispatch = call.Dispatch
-	Grant    = read.Grant
-	Package  = admin.Package
-	Registry = read.Registry
-	Space    = call.Space
-)

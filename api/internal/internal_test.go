@@ -883,12 +883,14 @@ func samplePackage(
 	t *testing.T,
 	version string,
 	declares string,
-) string {
+) (
+	path string,
+) {
 	t.Helper()
 	wasm := []byte("\x00asm\x0d\x00\x01\x00")
 	sum := sha256.Sum256(wasm)
 	manifest := fmt.Sprintf(sampleManifest, version, hex.EncodeToString(sum[:]), declares)
-	path := filepath.Join(t.TempDir(), "sample-"+version+".crowbar-ext")
+	path = filepath.Join(t.TempDir(), "sample-"+version+".crowbar-ext")
 	var buffer bytes.Buffer
 	writer := zip.NewWriter(&buffer)
 	for name, content := range map[string][]byte{"extension.wasm": wasm, "crowbar.extension.yaml": []byte(manifest)} {
@@ -911,7 +913,9 @@ func (d daemonClient) call(
 	method string,
 	path string,
 	body string,
-) map[string]any {
+) (
+	decoded map[string]any,
+) {
 	t.Helper()
 	request, err := http.NewRequestWithContext(t.Context(), method, d.base+path, strings.NewReader(body))
 	require.NoError(t, err)
@@ -919,7 +923,6 @@ func (d daemonClient) call(
 	response, err := http.DefaultClient.Do(request)
 	require.NoError(t, err)
 	defer func() { require.NoError(t, response.Body.Close()) }()
-	var decoded map[string]any
 	require.NoError(t, json.NewDecoder(response.Body).Decode(&decoded))
 	require.Less(t, response.StatusCode, http.StatusBadRequest, decoded)
 	return decoded

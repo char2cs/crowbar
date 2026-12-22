@@ -36,7 +36,7 @@ func (s *installService) List(
 	}
 	views = make([]extensionview.View, 0, len(held))
 	for _, record := range held {
-		listed, err := s.listed(ctx, record, keychain)
+		listed, err := s.listed(ctx, record, view.Activity{KeychainAvailable: keychain})
 		if err != nil {
 			return nil, fmt.Errorf(listFailure, err)
 		}
@@ -48,7 +48,7 @@ func (s *installService) List(
 func (s *installService) listed(
 	ctx context.Context,
 	record *registry.Record,
-	keychain bool,
+	activity view.Activity,
 ) (
 	listed extensionview.View,
 	err error,
@@ -63,13 +63,11 @@ func (s *installService) listed(
 	}
 	entry, _ := s.records.Entry(record.ID)
 	listed = view.Of(record, entry)
-	view.Apply(&listed, view.Activity{
-		Status:            s.reads.StatusLines(record.ID),
-		HermesLeftOut:     left,
-		Health:            s.reads.Health(record.ID),
-		Grants:            grants,
-		KeychainAvailable: keychain,
-	})
+	activity.Status = s.reads.StatusLines(record.ID)
+	activity.HermesLeftOut = left
+	activity.Health = s.reads.Health(record.ID)
+	activity.Grants = grants
+	view.Apply(&listed, activity)
 	if record.Staged == nil {
 		return listed, nil
 	}
