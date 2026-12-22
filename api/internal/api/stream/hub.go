@@ -20,6 +20,7 @@ import (
 	streamthread "github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/thread"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/transport/keepalive"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/transport/upgrade"
+	"github.com/char2cs/crowbar/api/internal/domain/document"
 )
 
 type Hub = hub.Hub
@@ -32,26 +33,38 @@ func NewHub(
 	error,
 ) {
 	sessions := hub.NewSessions()
+	locator := roster.NewResolver(cfg.ThreadDirs, cfg.SpaceRoots)
 	holder := refcount.New(map[subscription.Kind][]refcount.Resource{
-		subscription.Chat: {viewer.New(cfg.Runs, cfg.Bus)},
+		subscription.Chat:  {viewer.New(cfg.Runs, cfg.Bus)},
+		subscription.Files: {file.NewWatches(locator, cfg.ThreadFiles, cfg.SpaceFiles)},
+		subscription.Doc:   {doc.NewWatches(cfg.DocumentWatcher)},
+		subscription.Lsp:   {lsp.NewReleases(locator, cfg.Diagnostics)},
 	})
 	members := presence.New(holder, cfg.Bus, sessions)
 	tree := space.NewSource(cfg.Tree, cfg.ExtensionThreads)
 	operations := operation.NewSource(cfg.OperationLister, cfg.Bus)
 	listed := roster.NewSource(cfg.SpaceLister, cfg.Bus)
+	files := file.New(locator)
+	documents := doc.New(cfg.DocumentAdmitter)
 	gates := map[subscription.Kind]subscription.Gate{
-		subscription.Files: file.New(cfg.FileRoots),
-		subscription.Doc:   doc.New(cfg.DocumentAdmitter),
+		subscription.Files: files,
+		subscription.Doc:   documents,
 	}
 	reads := map[subscription.Kind]topic.Source{
 		subscription.Spaces:     listed,
 		subscription.Space:      tree,
 		subscription.Operations: operations,
-		subscription.Lsp:        lsp.New(cfg.Diagnostics),
+		subscription.Lsp:        lsp.New(locator, cfg.Diagnostics),
+		subscription.Files:      files,
+		subscription.Doc:        documents,
 	}
 	deltas := map[subscription.Kind]join.Deltas{
+		subscription.Spaces:     roster.NewDeltas(listed),
 		subscription.Space:      space.NewDeltas(tree, cfg.Tree),
 		subscription.Operations: operation.NewDeltas(operations, cfg.OperationReader),
+		subscription.Files:      file.NewDeltas(document.AuthorityWorkspace),
+		subscription.Doc:        file.NewDeltas(document.AuthorityHost),
+		subscription.Lsp:        lsp.NewDeltas(locator, cfg.Diagnostics),
 	}
 	return hub.New(ctx, cfg.Bus, cfg.Bus, filter.NewAdmission(gates), members, sessions, reads, deltas,
 		streamthread.NewSource(cfg.Threads.Feeds, cfg.Threads.Artifacts, cfg.Threads.Reads))

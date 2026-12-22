@@ -29,13 +29,14 @@ const (
 	DecorationsChanged Name = "decorations.changed"
 	SlotChanged        Name = "slot.changed"
 	Timer              Name = "timer"
+	Diagnostics        Name = "diagnostics"
 	Resync             Name = "resync"
 )
 
 func (n Name) String() string { return string(n) }
 
 func (n Name) IsSignal() bool {
-	return slices.Contains([]Name{FsChanged, DecorationsChanged, SlotChanged, Timer}, n)
+	return slices.Contains([]Name{FsChanged, DecorationsChanged, SlotChanged, Timer, Diagnostics}, n)
 }
 
 func (n Name) IsInternal() bool {
@@ -52,6 +53,6 @@ func engineNames() []Name {
 		FolderCreated, FolderChanged, FolderDeleted,
 		ThreadCreated, ThreadChanged, ThreadMoved, ThreadPlaced, ThreadOpened, ThreadDeleted, ThreadMoveDue,
 		FsChanged, SettingChanged, ExtensionChanged, ExtensionActivated, PermissionGranted,
-		OperationChanged, OperationLapsed, DecorationsChanged, SlotChanged, Timer, Resync,
+		OperationChanged, OperationLapsed, DecorationsChanged, SlotChanged, Timer, Diagnostics, Resync,
 	}
 }

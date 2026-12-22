@@ -5,16 +5,17 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
 )
 
 type Source struct {
-	roots Roots
+	locator Locator
 }
 
 func New(
-	roots Roots,
+	locator Locator,
 ) *Source {
-	return &Source{roots: roots}
+	return &Source{locator: locator}
 }
 
 func (s *Source) Admit(
@@ -23,8 +24,18 @@ func (s *Source) Admit(
 ) (
 	err error,
 ) {
-	if _, err := s.roots.Root(ctx, scope.Key); err != nil {
+	if _, err := s.locator.Locate(ctx, scope.Key); err != nil {
 		return fmt.Errorf("stream: files %s: %w", scope.Key, err)
 	}
 	return nil
+}
+
+func (s *Source) Read(
+	context.Context,
+	string,
+) (
+	snap topic.Snapshot,
+	err error,
+) {
+	return topic.Snapshot{}, nil
 }

@@ -44,6 +44,9 @@ func (r *DeliverRelay) deliver(
 	if err != nil {
 		return err
 	}
+	if fact.Name == event.FsChanged && fact.Space == "" {
+		return nil
+	}
 	call, err := r.callOf(ctx, id, fact)
 	if err != nil {
 		return err

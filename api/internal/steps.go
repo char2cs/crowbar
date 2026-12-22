@@ -81,8 +81,12 @@ func (c *Container) openHub(
 		OperationLister:  in.App.Usecases.OperationReader,
 		OperationReader:  in.Repos.Operation.Reader,
 		SpaceLister:      in.Repos.Space.Reader,
-		FileRoots:        in.Repos.Folder.Agent.Roots,
+		ThreadDirs:       agents.ThreadReader,
+		SpaceRoots:       in.Repos.Folder.Agent.Roots,
+		ThreadFiles:      in.App.Access.FileViewer,
+		SpaceFiles:       in.App.Access.SpaceFileViewer,
 		DocumentAdmitter: in.App.Access.DocumentAdmitter,
+		DocumentWatcher:  in.Bench.File,
 		Diagnostics:      in.Bench.LSP,
 		Threads:          threads,
 	})
