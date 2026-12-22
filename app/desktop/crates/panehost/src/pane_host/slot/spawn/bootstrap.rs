@@ -136,13 +136,12 @@ window.crowbar.post('pressed');";
     #[test]
     #[ignore = "needs display"]
     fn bootstrapped_pages_on_x11() -> TestResult {
-        let stage = Stage::new(&[
-            ("chords", PAGE),
-            ("press", PAGE),
-            ("framing", framing::PAGE),
-        ])?;
+        let mut pages = vec![("chords", PAGE.to_owned()), ("press", PAGE.to_owned())];
+        pages.extend(framing::pages());
+        let stage = Stage::new(pages)?;
         a_page_that_handles_a_chord_keeps_it_from_the_shell(&stage)?;
         only_a_press_on_the_page_reports_that_it_took_the_keyboard(&stage)?;
-        framing::a_framed_document_reaches_nothing(&stage, "framing")
+        framing::a_framed_document_reaches_nothing(&stage, "framing")?;
+        framing::a_framed_document_reaches_nothing(&stage, "preview")
     }
 }

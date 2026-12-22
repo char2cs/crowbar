@@ -16,7 +16,7 @@ pub(crate) type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 const WAIT: Duration = Duration::from_secs(30);
 const SIDE: u16 = 100;
 
-struct Pages(&'static [(&'static str, &'static str)]);
+struct Pages(Vec<(&'static str, String)>);
 
 impl BundleSource for Pages {
     fn read(
@@ -56,7 +56,7 @@ fn forwarded(inbox: async_channel::Receiver<Inbound>) -> mpsc::Receiver<IpcMessa
 }
 
 impl Stage {
-    pub(crate) fn new(pages: &'static [(&'static str, &'static str)]) -> TestResult<Self> {
+    pub(crate) fn new(pages: Vec<(&'static str, String)>) -> TestResult<Self> {
         let transport = Arc::new(Recording {
             seen: Mutex::default(),
             answer: Mutex::default(),

@@ -1,7 +1,12 @@
 use crate::test_support::display::stage::{Stage, TestResult};
 
-pub(crate) const PAGE: &str =
-    "<!doctype html><body><iframe sandbox='allow-scripts'></iframe><script>
+const SCRIPTS_ONLY: &str = "allow-scripts";
+const PREVIEW_SANDBOX: &str = "allow-scripts allow-forms allow-popups allow-modals";
+const PREVIEW_FORMS: &str =
+    "['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data']";
+
+const PAGE: &str =
+    "<!doctype html><body><iframe sandbox='__SANDBOX__'></iframe><script>
 const framed = async () => {
   const at = 'crowbar://local';
   const tried = {};
@@ -22,6 +27,17 @@ const framed = async () => {
   await attempt('ipc', () => [0, 1, 2, 3, 4, 5, 6, 7]
     .flatMap((generation) => [generation + ':from-frame', '.' + generation + ':from-frame'])
     .forEach((text) => window.webkit.messageHandlers.ipc.postMessage(text)));
+  const submit = async (enctype) => {
+    const sink = Object.assign(document.createElement('iframe'), { name: enctype });
+    document.documentElement.appendChild(sink);
+    const form = document.documentElement.appendChild(document.createElement('form'));
+    Object.assign(form, { method: 'post', enctype, target: enctype, action: at + '/v1/framed/form' });
+    form.innerHTML = '<input name=a value=1>';
+    const answered = new Promise((resolve) => sink.addEventListener('load', resolve, { once: true }));
+    form.submit();
+    await answered;
+  };
+  await attempt('forms', async () => (await Promise.all(__FORMS__.map(submit))).length);
   await attempt('relay', () => {
     const lookup = new XMLHttpRequest();
     lookup.open('GET', at + '/__crowbar/relay', false);
@@ -41,30 +57,46 @@ addEventListener('message', async (event) => {
 document.querySelector('iframe').srcdoc = '<script>(' + framed + ')()<\\/script>';
 </script>";
 
+fn filled(
+    sandbox: &str,
+    forms: &str,
+) -> String {
+    PAGE.replace("__SANDBOX__", sandbox)
+        .replace("__FORMS__", forms)
+}
+
+pub(crate) fn pages() -> [(&'static str, String); 2] {
+    [
+        ("framing", filled(SCRIPTS_ONLY, "[]")),
+        ("preview", filled(PREVIEW_SANDBOX, PREVIEW_FORMS)),
+    ]
+}
+
 pub(crate) fn a_framed_document_reaches_nothing(
     stage: &Stage,
     page: &str,
 ) -> TestResult {
     let _slot = stage.open(page)?;
     let heard = stage.heard_until(page, "done");
-    let seen = stage
+    let mut seen = stage
         .transport
         .seen
         .lock()
         .map_err(|error| error.to_string())?;
-    let asked: Vec<&str> = seen
-        .iter()
-        .map(|request| request.target().as_str())
+    let asked: Vec<String> = seen
+        .drain(..)
+        .map(|request| request.target().as_str().to_owned())
         .collect();
     let posted = heard.iter().filter(|text| *text == "from-frame").count();
     let tried = heard.iter().find(|text| text.starts_with("frame tried "));
     let relay_read = tried.is_some_and(|text| text.contains("ws://"));
+    let knocked = tried.is_some_and(|text| text.contains(r#""ipc":"undefined""#));
     let bare = tried.is_some_and(|text| text.contains(r#""channel":"undefined undefined""#));
     let hidden = heard.iter().any(|text| text == "token left undefined");
     assert_eq!(
-        (asked, posted, relay_read, bare, hidden),
-        (vec!["/v1/page-own"], 0, false, true, true),
-        "daemon requests, frame messages, relay read, bare frame, token hidden: {heard:?}"
+        (asked, posted, relay_read, knocked, bare, hidden),
+        (vec!["/v1/page-own".to_owned()], 0, false, true, true, true),
+        "{page}: asked, delivered, relay read, ipc tried, bare frame, token hidden: {heard:?}"
     );
     Ok(())
 }
