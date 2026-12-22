@@ -343,7 +343,7 @@ func TestDeniedGrantsAreCounted(t *testing.T) {
 func TestARefusedLateWriteIsNotACrash(t *testing.T) {
 	c, _ := newFixture()
 	refused := &wasmcrash.Error{Action: "call", Cause: fmt.Errorf("status: %w (recovered by wazero)", verdict.Off{Reason: "git is off"})}
-	trap := trapping(refused)
+	trap := trapped{failure: refused}.call
 
 	for range ceiling.CrashLimit + 2 {
 		_, err := c.Runner.Run(context.Background(), git, trap)
@@ -356,10 +356,15 @@ func TestARefusedLateWriteIsNotACrash(t *testing.T) {
 	require.Zero(t, held.Counters.Crashes)
 }
 
-func trapping(
-	failure error,
-) func(ctx context.Context) ([]any, error) {
-	return func(context.Context) ([]any, error) {
-		return nil, failure
-	}
+type trapped struct {
+	failure error
+}
+
+func (tr trapped) call(
+	context.Context,
+) (
+	[]any,
+	error,
+) {
+	return nil, tr.failure
 }
