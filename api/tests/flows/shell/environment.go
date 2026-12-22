@@ -19,13 +19,11 @@ const (
 	envStateHome   = "XDG_STATE_HOME"
 	envRuntimeDir  = "XDG_RUNTIME_DIR"
 	envTempDir     = "TMPDIR"
-	envShell       = "SHELL"
 	envLang        = "LANG"
 	envGitNoSystem = "GIT_CONFIG_NOSYSTEM"
 	envPageConsole = "CROWBAR_PAGE_CONSOLE"
 	envEmulatedGPU = "ZED_ALLOW_EMULATED_GPU"
 
-	posixShell  = "/bin/sh"
 	appLocale   = "C.UTF-8"
 	enabled     = "1"
 	runtimeName = "run"
@@ -70,7 +68,6 @@ func isolation(
 		envStateHome:            filepath.Join(home.Root, ".local", "state"),
 		envRuntimeDir:           runtimeDir(home),
 		envTempDir:              tempDir(home),
-		envShell:                posixShell,
 		envLang:                 appLocale,
 		envGitNoSystem:          enabled,
 		sandbox.EnvClaudeConfig: filepath.Join(home.Root, ".claude"),

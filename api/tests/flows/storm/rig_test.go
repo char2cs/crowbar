@@ -3,6 +3,7 @@ package storm_test
 import (
 	"context"
 	"net/http"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
@@ -43,8 +44,11 @@ func TestRigPinsTheLoginPathToTheConfiguredPath(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			rig := double.StartRig(t, storm.Config{Path: path})
 			profile := filepath.Join(rig.Home(), ".profile")
+			require.NoError(t, os.WriteFile(profile, []byte("export PATH=/host/bin:$PATH\n"), 0o600))
+			login := exec.CommandContext(t.Context(), filepath.Join(filepath.Dir(rig.Home()), "shell", "sh"), "-l", "-c", `printf %s "$PATH"`)
+			login.Env = []string{"HOME=" + rig.Home(), "PATH=" + path}
 
-			printed, err := exec.CommandContext(t.Context(), "sh", "-c", `. "$1" && printf %s "$PATH"`, "sh", profile).Output()
+			printed, err := login.Output()
 
 			require.NoError(t, err)
 			require.Equal(t, path, string(printed))

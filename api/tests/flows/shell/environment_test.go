@@ -35,7 +35,7 @@ func TestLauncherIsolatesTheAppFromTheHost(t *testing.T) {
 		"XDG_STATE_HOME=" + filepath.Join(home.Root, ".local", "state"),
 		"XDG_RUNTIME_DIR=" + filepath.Join(box, "run"),
 		"TMPDIR=" + filepath.Join(box, "tmp"),
-		"SHELL=/bin/sh",
+		"SHELL=" + filepath.Join(box, "shell", "sh"),
 		"LANG=C.UTF-8",
 		"GIT_CONFIG_NOSYSTEM=1",
 		"CLAUDE_CONFIG_DIR=" + filepath.Join(home.Root, ".claude"),
