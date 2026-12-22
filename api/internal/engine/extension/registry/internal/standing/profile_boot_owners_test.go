@@ -84,18 +84,6 @@ func declared(
 	}
 }
 
-func declaredUnavailable(
-	name string,
-) directory.Declaration {
-	held := declared(name, "")
-	held.Available = false
-	return held
-}
-
-func approved(state grant.State) []grant.Grant {
-	return []grant.Grant{{Capability: grant.MCP, State: grant.Approved}, {Capability: grant.Secret, State: state}}
-}
-
 func TestBootOwnersStanding(t *testing.T) {
 	records := fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}}
 	tests := []struct {
