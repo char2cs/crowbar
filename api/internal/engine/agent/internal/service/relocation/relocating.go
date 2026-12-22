@@ -9,8 +9,10 @@ import (
 
 type relocating struct {
 	request command.Request
-	cancel  command.Cancel
-	thread  interface {
+	cancel  interface {
+		Cancel(ctx context.Context, threadID, reason string) error
+	}
+	thread interface {
 		ApplyMove(ctx context.Context, id, requestID, note string) error
 		FailMove(ctx context.Context, id, requestID, reason string) error
 	}

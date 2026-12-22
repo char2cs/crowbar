@@ -8,8 +8,10 @@ import (
 
 type Deps struct {
 	Request command.Request
-	Cancel  command.Cancel
-	Thread  interface {
+	Cancel  interface {
+		Cancel(ctx context.Context, threadID, reason string) error
+	}
+	Thread interface {
 		ApplyMove(ctx context.Context, id, requestID, note string) error
 		FailMove(ctx context.Context, id, requestID, reason string) error
 	}
