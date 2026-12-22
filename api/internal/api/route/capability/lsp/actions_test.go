@@ -1,4 +1,4 @@
-package structure_test
+package lsp_test
 
 import (
 	"encoding/json"

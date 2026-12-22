@@ -3,6 +3,7 @@ package lsp_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -22,6 +23,8 @@ const (
 	threadURL = "/v1/threads/t1/lsp"
 	threadID  = "t1"
 )
+
+var errBoom = errors.New("boom")
 
 type fakeAccess struct {
 	threadID string
@@ -328,6 +331,45 @@ func send(
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, req)
 	return rec
+}
+
+type routeCase struct {
+	name   string
+	method string
+	path   string
+	body   string
+	fake   fakeAccess
+	status int
+	data   string
+}
+
+func runRoutes(
+	t *testing.T,
+	cases []routeCase,
+) {
+	t.Helper()
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			runRoute(t, tc)
+		})
+	}
+}
+
+func runRoute(
+	t *testing.T,
+	tc routeCase,
+) {
+	t.Helper()
+	fake := tc.fake
+	rec := send(newEngine(&fake), tc.method, threadURL+tc.path, tc.body)
+	require.Equal(t, tc.status, rec.Code, rec.Body.String())
+	if tc.status != http.StatusOK {
+		require.Contains(t, rec.Body.String(), `"success":false`)
+		return
+	}
+	require.JSONEq(t, `{"success":true,"data":`+tc.data+`}`, rec.Body.String())
+	require.Equal(t, threadID, fake.threadID)
 }
 
 func TestRegisterMountsEveryLSPRoute(t *testing.T) {

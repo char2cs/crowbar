@@ -1,4 +1,4 @@
-package structure
+package lsp
 
 import (
 	"github.com/gin-gonic/gin"
@@ -13,7 +13,7 @@ const (
 	documentSymbolPath = "/documentSymbol"
 )
 
-func MountOutline(
+func mountOutline(
 	rg *gin.RouterGroup,
 	outline lspaccess.Outline,
 ) {

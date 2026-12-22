@@ -1,4 +1,4 @@
-package structure
+package lsp
 
 import (
 	"github.com/gin-gonic/gin"
@@ -13,7 +13,7 @@ const (
 	codeLensResolvePath = "/codeLensResolve"
 )
 
-func MountActions(
+func mountActions(
 	rg *gin.RouterGroup,
 	actions lspaccess.Actions,
 ) {

@@ -1,4 +1,4 @@
-package structure
+package lsp
 
 import "encoding/json"
 
