@@ -1,7 +1,7 @@
 use std::future::Future;
 
 use crate::error::Error;
-use crate::peer::link::port::peer_stream::PeerStream;
+use crate::peer::link::connection::peer_stream::PeerStream;
 
 pub trait PeerConnector: Send + Sync + 'static {
     type Stream: PeerStream;
