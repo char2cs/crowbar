@@ -69,7 +69,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port/window"
 )
 
 type Stages struct {
@@ -156,9 +155,9 @@ func StagesOf(
 			Phases: s.live.phases, Background: s.live.background, Running: s.live.running,
 		},
 		Desk: s.promptBasics.desk, Sigils: s.promptBasics.sigils, Injections: s.promptBasics.injections,
-		Thread: s.thread, Capabilities: s.capabilities.context, Telemetry: s.feeds.telemetry,
-		Feed: s.feeds.streaming, Frames: s.feeds.frames, Briefing: s.feeds.briefing, Windowing: s.feeds.windowing,
-		Handoff: s.feeds.handoff, Hook: s.ingest.hook, Termwait: s.termwait,
+		Thread: s.thread, Capabilities: s.capabilities.context, Telemetry: s.feeds.Telemetry,
+		Feed: s.feeds.Streaming, Frames: s.feeds.Frames, Briefing: s.feeds.Briefing, Windowing: s.feeds.Windowing,
+		Handoff: s.feeds.Handoff, Hook: s.ingest.hook, Termwait: s.termwait,
 		Exits: s.runner.exits, Stop: s.stop.thread, Kill: s.stop.kill,
 		Sessions: s.sessions.sessions, Spawner: s.spawnRunner.Runner, Switching: s.switching.provider,
 		Resume: s.switching.resume, Compact: s.compact.compact, Shellstop: s.compact.shellstop,
@@ -196,14 +195,6 @@ func NewAttachmentRefs(
 	return attachmentRefs{paths: paths, home: home}
 }
 
-func NewFeedLedger(
-	l ledger.Ledger,
-	r ledger.Reader,
-	w window.Trimmer,
-) feedLedger {
-	return feedLedger{ledger: l, reader: r, window: w}
-}
-
 func NewDescriptorPlans() descriptorPlans {
 	return newDescriptorPlans()
 }
@@ -214,10 +205,6 @@ func NewAPITurnHooks(a *Agent) apiTurnHooks {
 
 func NewAttachmentText(paths env.Paths) attachmentText {
 	return attachmentText{paths: paths}
-}
-
-func NewFeedDrafts(a *Agent) feedDrafts {
-	return feedDrafts{root: a.stages}
 }
 
 func NewMovePrepares() movePrepares {
@@ -281,7 +268,7 @@ func NewTerminalWaits(a *Agent) terminalWaits {
 }
 
 func NewThreadContexts(a *Agent) threadContexts {
-	return threadContexts{handoff: a.stages.feeds.handoff}
+	return threadContexts{handoff: a.stages.feeds.Handoff}
 }
 
 func NewThreadStopper(a *Agent) threadStopper {

@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/stream"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/probe"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/substrate"
@@ -46,7 +49,8 @@ type stages struct {
 	promptBasics promptBasics
 	thread       *thread.Thread
 	capabilities capabilityStages
-	feeds        feedStages
+	feeds        stream.FeedStages
+	watching     late.Late[intake.Watching]
 	ingest       ingestStages
 	termwait     modeltermwait.Watcher
 	runner       runnerStages
@@ -101,8 +105,12 @@ func newStages(
 	root.thread = newThread(ports, root)
 	root.capabilities = newCapabilityStages(root)
 	presence := lookup.NewPresence(records.Get)
-	root.feeds = newFeedStages(ctx, ports, root, presence)
+	root.feeds = stream.NewFeedStages(
+		ctx, ports.ChatTelemetry, ports.Ledger, ports.LedgerReader, ports.LedgerWindow, ports.Blobs,
+		ports.PlacementTree, ports.HandoffTexts, root.transcript.Turns, presence, &root.watching,
+	)
 	root.ingest = newIngestStages(ports, root, presence, lookup.NewDirs(records.Get))
+	root.watching.Bind(root.ingest.watching)
 	root.termwait = newTermwait(ports, root)
 	root.runner = newRunnerStages(ports, root)
 	root.stop = newStopStages(ports, root)

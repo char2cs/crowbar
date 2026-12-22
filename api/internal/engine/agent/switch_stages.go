@@ -29,7 +29,7 @@ func newSwitchStages(
 		Descriptors: root.lookup,
 		Store:       ports.Ledger,
 		Clear:       gate.Clear,
-		HandoffOf:   handoff.NewHandoff(root.feeds.windowing).Of,
+		HandoffOf:   handoff.NewHandoff(root.feeds.Windowing).Of,
 		Displace:    displace.NewDisplace(live.table, orphans.Settle, root.runner.displacing).Displace,
 		Start:       root.spawnRunner.Runner.Spawn,
 		PlanLaunch:  prepare.PlanLaunch,

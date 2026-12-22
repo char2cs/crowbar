@@ -21,7 +21,7 @@ func newSnapshot(
 			Runners:   root.live.table,
 			Terminals: screen.NewTerminalAttached(root.live.attached),
 		},
-		root.feeds.publishing.Announce,
+		root.feeds.Publishing.Announce,
 	)
 	return snapshotStages{threads: threads, changes: changes}
 }

@@ -41,7 +41,7 @@ func newSpawnLifecycle(
 		Following:     root.following,
 		Providers:     root.provider.Choices,
 		Descriptors:   root.lookup,
-		Contexts:      threadContexts{handoff: root.feeds.handoff},
+		Contexts:      threadContexts{handoff: root.feeds.Handoff},
 		Injections:    relay.NewInjectionRecords(root.promptBasics.injections),
 		Plan:          plan,
 		Tokens:        spawnTokens{injector: root.spawn.Injector},

@@ -1,4 +1,4 @@
-package agent_test
+package stream_test
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/stream"
 )
 
 type fixedWindow struct {
@@ -30,11 +30,11 @@ func (f fixedWindow) Window(
 }
 
 func TestFeedLedger_ReadsAndWindowsThroughItsThreePorts(t *testing.T) {
-	w := newWorld(t)
-	feed := agent.NewFeedLedger(w.ledger, w.ledger, fixedWindow{after: 7})
-	row, err := modelledger.NewRow(modelledger.KindMove, "", "", runner.Move{Phase: runner.MoveRequested, RequestID: requestID})
+	ledgers := newLedger()
+	feed := stream.NewFeedLedger(ledgers, ledgers, fixedWindow{after: 7})
+	row, err := modelledger.NewRow(modelledger.KindMove, "", "", runner.Move{Phase: runner.MoveRequested, RequestID: "6f1c2f6e-3f0a-4c3e-8d0b-1a2b3c4d5e6f"})
 	require.NoError(t, err)
-	_, _, err = w.ledger.Append(t.Context(), "t1", row)
+	_, _, err = ledgers.Append(t.Context(), "t1", row)
 	require.NoError(t, err)
 
 	page, err := feed.Read(t.Context(), "t1", 0, 10)

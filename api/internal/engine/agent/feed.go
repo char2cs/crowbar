@@ -26,10 +26,10 @@ func newFeed(
 ) *Feed {
 	return &Feed{
 		threads:   stage.snapshot.threads,
-		streaming: stage.feeds.streaming,
-		reading:   stage.feeds.reading,
-		telemetry: stage.feeds.telemetry,
-		handoff:   stage.feeds.handoff,
+		streaming: stage.feeds.Streaming,
+		reading:   stage.feeds.Reading,
+		telemetry: stage.feeds.Telemetry,
+		handoff:   stage.feeds.Handoff,
 		surface:   stage.capabilities.telemetry,
 	}
 }

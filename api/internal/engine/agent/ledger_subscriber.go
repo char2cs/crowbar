@@ -39,7 +39,7 @@ func newLedgerSubscriber(
 ) ledgerSubscriber {
 	return ledgerSubscriber{
 		threads:  stage.snapshot.changes,
-		feed:     stage.feeds.publishing,
+		feed:     stage.feeds.Publishing,
 		unviewed: stage.unviewed,
 		moves:    stage.moves.watch,
 		running:  stage.live.running,

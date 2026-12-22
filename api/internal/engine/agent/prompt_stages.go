@@ -74,7 +74,7 @@ func newPromptDeps(
 		Attached:     promptAttached{attached: live.attached},
 		Sigils:       root.promptBasics.sigils,
 		Offers:       lookup.NewSelectionCatalog(),
-		Handoffs:     root.feeds.briefing,
+		Handoffs:     root.feeds.Briefing,
 		Selections:   root.thread,
 		Providers:    root.provider.Choices,
 		Phases:       live.phases,
