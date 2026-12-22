@@ -1,4 +1,5 @@
-description: repeats every prompt back, and loses its session when asked to forget
+description: repeats every prompt back, loses its session when asked to forget, and refuses it once its dialog is answered
+refusal_dialog: "Do you trust the files in this folder?\n ❯ 1. Yes, I trust this folder\n   2. No, exit"
 steps:
   - do: lose-session
     on: forget

@@ -37,6 +37,9 @@ func Run(
 	}
 	launch, err := OpenLaunch(env, invocation, screen)
 	if errors.Is(err, ErrNoConversation) {
+		if launch.Dialog != "" {
+			awaitDismissal(ctx, env, launch.Dialog, screen)
+		}
 		screen.Line(refusedNotice + invocation.Resume)
 		return exitRefused
 	}
@@ -45,6 +48,16 @@ func Run(
 		return exitFailure
 	}
 	return converse(ctx, launch, screen)
+}
+
+func awaitDismissal(
+	ctx context.Context,
+	env host.Environment,
+	dialog string,
+	screen *terminal.Screen,
+) {
+	screen.Line(dialog)
+	terminal.NewInput(env.Stdin).Next(ctx)
 }
 
 func converse(

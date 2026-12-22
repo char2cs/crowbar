@@ -132,6 +132,20 @@ when:
         text: two
         clientRequestId: 7a110000-0000-4000-8000-c00000000091
       expect: {status: 200}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000091}
+      expect: {/terminalWait/kind: workspace_trust}
+      deadline: 30s
+  - capture: {answerA: /terminalWait/answers/0/id}
+    get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000091}
+      expect: {status: 200}
+  - post:
+      action: home.thread.terminal-wait-answer
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000091, answerId: "${answerA}"}
+      expect: {status: 200}
   - post:
       action: home.thread.create
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092, provider: claude}
@@ -170,6 +184,20 @@ when:
   - post:
       action: home.thread.resume
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092}
+      expect: {status: 200}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092}
+      expect: {/terminalWait/kind: workspace_trust}
+      deadline: 30s
+  - capture: {answerB: /terminalWait/answers/0/id}
+    get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092}
+      expect: {status: 200}
+  - post:
+      action: home.thread.terminal-wait-answer
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092, answerId: "${answerB}"}
       expect: {status: 200}
   - get-until:
       action: thread.row.list
