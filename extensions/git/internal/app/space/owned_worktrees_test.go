@@ -47,15 +47,16 @@ func TestOwnedWorktreesAreThePathsOfTheWorktreeFolders(t *testing.T) {
 	cases := []ownedWorktreesCase{
 		{name: "no folders"},
 		{
-			name: "only worktree folders with a path",
+			name: "every worktree and branch folder with a path",
 			source: listedFolders{folders: []spec.Folder{
 				folderAt("repo:/r", "/r"),
 				folderAt("repo:/r/wt:/w", "/w"),
 				folderAt("repo:/r/branch:dev", "/d"),
 				folderAt("notes", "/n"),
 				{Spec: spec.Spec{Key: "repo:/r/wt:/gone"}},
+				{Spec: spec.Spec{Key: "repo:/r/branch:held"}},
 			}},
-			want: []string{"/w"},
+			want: []string{"/w", "/d"},
 		},
 		{name: "unreadable folders", source: listedFolders{failure: unreadable}, wantErr: unreadable},
 	}
