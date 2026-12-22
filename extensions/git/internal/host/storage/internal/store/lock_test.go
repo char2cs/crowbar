@@ -29,7 +29,7 @@ func TestLockStoreGet(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			locks := store.Lock{Store: kv.Client{Imports: storagefake.TableOf(domainstorage.NewStorage(domainfault.NewFaults()))}}
+			locks := store.Lock{Store: kv.New(storagefake.TableOf(domainstorage.NewStorage(domainfault.NewFaults())))}
 			requireNoError(t, locks.Set("locks/a", []byte("one"), 0))
 			entry, found, err := locks.Get(tc.key)
 			requireNoError(t, err)
@@ -64,7 +64,7 @@ func TestLockStoreSetGuardsByRevision(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			locks := store.Lock{Store: kv.Client{Imports: storagefake.TableOf(seeded(t, tc.seed...))}}
+			locks := store.Lock{Store: kv.New(storagefake.TableOf(seeded(t, tc.seed...)))}
 			err := locks.Set("locks/a", []byte("two"), tc.Revision)
 			revision, conflicted := lockConflictOf(err)
 			requireEqual(t, conflicted, tc.wantConflict)
@@ -94,7 +94,7 @@ func TestLockStorePropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := domainfault.NewFaults()
 			faults.Inject(tc.call, domainfault.NewError(tc.kind, "fault"), 1)
-			locks := store.Lock{Store: kv.Client{Imports: storagefake.TableOf(domainstorage.NewStorage(faults))}}
+			locks := store.Lock{Store: kv.New(storagefake.TableOf(domainstorage.NewStorage(faults)))}
 			requireKind(t, tc.run(locks), tc.want)
 		})
 	}

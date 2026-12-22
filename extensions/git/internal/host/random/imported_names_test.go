@@ -12,8 +12,8 @@ import (
 )
 
 var (
-	_ port.Names = (*random.Names)(nil)
-	_ work.Names = (*random.Names)(nil)
+	_ port.Names = random.Names(nil)
+	_ work.Names = random.Names(nil)
 )
 
 func TestShortEncodesTheRequestedRandomBytes(t *testing.T) {

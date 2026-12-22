@@ -10,5 +10,5 @@ type MigrateStore interface {
 }
 
 func NewMigrateStore(imports kv.Imports) MigrateStore {
-	return store.Migrate{Store: kv.Client{Imports: imports}}
+	return store.Migrate{Store: kv.New(imports)}
 }

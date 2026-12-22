@@ -141,7 +141,7 @@ type (
 	unitResult  = cm.Result[types.Error, struct{}, types.Error]
 )
 
-func operationPort(host *fake.Host) *hostoperation.Port {
+func operationPort(host *fake.Host) hostoperation.Port {
 	return hostoperation.New(hostoperation.Imports{
 		Start: func(
 			kind string,

@@ -190,7 +190,7 @@ func (h hostThreads) Create(spec state.Spec) (
 	return h.host.Threads.Create(domainthread.Spec{SpaceID: spec.SpaceID, Folder: spec.Folder})
 }
 
-func operationPort(host *fake.Host) *hostoperation.Port {
+func operationPort(host *fake.Host) hostoperation.Port {
 	return hostoperation.New(hostoperation.Imports{
 		Start: func(
 			kind string,

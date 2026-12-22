@@ -12,5 +12,5 @@ type Actions interface {
 }
 
 func NewActions(imports surface.Imports) Actions {
-	return adapter.Actions{Store: surface.Client{Imports: imports}}
+	return adapter.Actions{Store: surface.New(imports)}
 }

@@ -12,5 +12,5 @@ type Badges interface {
 }
 
 func NewBadges(imports surface.Imports) Badges {
-	return adapter.Badges{Store: surface.Client{Imports: imports}}
+	return adapter.Badges{Store: surface.New(imports)}
 }

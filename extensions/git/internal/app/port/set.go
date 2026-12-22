@@ -35,12 +35,12 @@ type Set struct {
 	FolderReader    folder.Reader
 	FolderWriter    folder.Writer
 	FolderReviser   folder.Reviser
-	Spaces          *space.Port
+	Spaces          space.Port
 	ThreadEditor    ThreadEditor
 	ThreadRelocator ThreadRelocator
 	ThreadWriter    thread.Writer
 	ThreadReader    thread.Reader
-	Operations      *operation.Port
+	Operations      operation.Port
 	Decorations     decoration.Decorate
 	Badges          decoration.Badges
 	Actions         decoration.Actions
@@ -60,8 +60,8 @@ type Set struct {
 	Waits           call.Waits
 	Constraints     constraint.Rules
 	Fetcher         net.Fetcher
-	Names           *random.Names
-	Handoff         *migration.Source
+	Names           random.Names
+	Handoff         migration.Source
 }
 
 func New(host Imports) Set {

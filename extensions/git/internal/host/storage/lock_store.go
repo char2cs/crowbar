@@ -12,5 +12,5 @@ type LockStore interface {
 }
 
 func NewLockStore(imports kv.Imports) LockStore {
-	return store.Lock{Store: kv.Client{Imports: imports}}
+	return store.Lock{Store: kv.New(imports)}
 }

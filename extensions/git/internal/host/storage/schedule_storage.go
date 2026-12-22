@@ -11,5 +11,5 @@ type ScheduleStorage interface {
 }
 
 func NewScheduleStorage(imports kv.Imports) ScheduleStorage {
-	return store.Schedule{Store: kv.Client{Imports: imports}}
+	return store.Schedule{Store: kv.New(imports)}
 }

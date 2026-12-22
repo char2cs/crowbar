@@ -13,7 +13,7 @@ import (
 )
 
 func TestMarkedRecordsAndClearsBadgedPaths(t *testing.T) {
-	marked := store.Marked{Store: kv.Client{Imports: storagefake.TableOf(domainstorage.NewStorage(domainfault.NewFaults()))}}
+	marked := store.Marked{Store: kv.New(storagefake.TableOf(domainstorage.NewStorage(domainfault.NewFaults())))}
 	cases := []struct {
 		name   string
 		record []string
@@ -38,7 +38,7 @@ func TestMarkedReportsCorruptRecords(t *testing.T) {
 	backing := domainstorage.NewStorage(domainfault.NewFaults())
 	_, err := backing.Set("badged/folder-1", []byte("{"), nil)
 	requireNoError(t, err)
-	_, err = store.Marked{Store: kv.Client{Imports: storagefake.TableOf(backing)}}.Badged("folder-1")
+	_, err = store.Marked{Store: kv.New(storagefake.TableOf(backing))}.Badged("folder-1")
 	requireError(t, err)
 }
 
@@ -65,7 +65,7 @@ func TestMarkedPropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := domainfault.NewFaults()
 			faults.Inject(tc.call, domainfault.NewError(tc.kind, "fault"), 1)
-			marked := store.Marked{Store: kv.Client{Imports: storagefake.TableOf(domainstorage.NewStorage(faults))}}
+			marked := store.Marked{Store: kv.New(storagefake.TableOf(domainstorage.NewStorage(faults)))}
 			requireKind(t, tc.run(marked), tc.want)
 		})
 	}

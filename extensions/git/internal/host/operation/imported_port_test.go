@@ -24,7 +24,7 @@ type (
 type harness struct {
 	host  *fake.Host
 	drops map[witoperations.Operation]int
-	port  *operation.Port
+	port  operation.Port
 }
 
 func newHarness(t *testing.T) (h *harness) {
@@ -178,7 +178,7 @@ func (c startCase) run(t *testing.T) {
 	operation, err := h.port.Start("git.merge", "Merging", c.folder, c.thread)
 	requireNoError(t, err)
 	started := h.host.Operations.Started()
-	if len(started) != 1 || operation.ID() != started[0].ID() {
+	if len(started) != 1 || operation.Identifier() != started[0].ID() {
 		t.Fatalf("started = %+v", started)
 	}
 	got := []any{started[0].Kind(), started[0].Label(), started[0].Folder(), started[0].Thread()}

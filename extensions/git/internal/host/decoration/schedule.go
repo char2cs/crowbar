@@ -13,5 +13,5 @@ type Schedule interface {
 }
 
 func NewSchedule(imports surface.Imports) Schedule {
-	return adapter.Schedule{Store: surface.Client{Imports: imports}}
+	return adapter.Schedule{Store: surface.New(imports)}
 }

@@ -36,7 +36,7 @@ func TestMigrateStoreOverwritesWithoutARevision(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			backing := domainstorage.NewStorage(domainfault.NewFaults())
-			migrated := store.Migrate{Store: kv.Client{Imports: storagefake.TableOf(backing)}}
+			migrated := store.Migrate{Store: kv.New(storagefake.TableOf(backing))}
 			writeAll(t, migrated, tc.writes)
 			entry, found, err := backing.Get("locks/a")
 			requireNoError(t, err)
@@ -60,7 +60,7 @@ func TestMigrateStorePropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := domainfault.NewFaults()
 			faults.Inject(domainfault.CallStorageSet, domainfault.NewError(tc.kind, "fault"), 1)
-			migrated := store.Migrate{Store: kv.Client{Imports: storagefake.TableOf(domainstorage.NewStorage(faults))}}
+			migrated := store.Migrate{Store: kv.New(storagefake.TableOf(domainstorage.NewStorage(faults)))}
 			requireKind(t, migrated.Set("locks/a", nil), tc.want)
 		})
 	}

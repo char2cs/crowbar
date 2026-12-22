@@ -11,5 +11,5 @@ type Marked interface {
 }
 
 func NewMarked(imports kv.Imports) Marked {
-	return store.Marked{Store: kv.Client{Imports: imports}}
+	return store.Marked{Store: kv.New(imports)}
 }

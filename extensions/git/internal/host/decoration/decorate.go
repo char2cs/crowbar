@@ -14,5 +14,5 @@ type Decorate interface {
 }
 
 func NewDecorate(imports hostdecorationsurface.Imports) Decorate {
-	return adapter.Decorator{Store: hostdecorationsurface.Client{Imports: imports}}
+	return adapter.Decorator{Store: hostdecorationsurface.New(imports)}
 }

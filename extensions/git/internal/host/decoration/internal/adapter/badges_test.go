@@ -15,7 +15,7 @@ import (
 
 func TestBadgesSetPushesLeadBadgesOnTheFolderRow(t *testing.T) {
 	source := domaindecoration.NewDecorations(fault.NewFaults())
-	badges := adapter.Badges{Store: surface.Client{Imports: decorationfake.TableOf(source)}}
+	badges := adapter.Badges{Store: surface.New(decorationfake.TableOf(source))}
 	folder := view.Target{Kind: view.TargetFolder, ID: "f1"}
 	icon := "lock-fill"
 	requireEqual(t, badges.Set("f1", []badge.Badge{{Icon: icon, Lead: true}, {}}), nil)
@@ -27,7 +27,7 @@ func TestBadgesSetPushesLeadBadgesOnTheFolderRow(t *testing.T) {
 
 func TestBadgesClearRemovesTheRowBadges(t *testing.T) {
 	source := domaindecoration.NewDecorations(fault.NewFaults())
-	badges := adapter.Badges{Store: surface.Client{Imports: decorationfake.TableOf(source)}}
+	badges := adapter.Badges{Store: surface.New(decorationfake.TableOf(source))}
 	folder := view.Target{Kind: view.TargetFolder, ID: "f1"}
 	requireEqual(t, badges.Set("f1", []badge.Badge{{Lead: true}}), nil)
 	requireEqual(t, badges.Clear("f1"), nil)

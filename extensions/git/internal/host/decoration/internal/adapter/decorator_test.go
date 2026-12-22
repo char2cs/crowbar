@@ -17,7 +17,7 @@ import (
 
 func TestDecorateSetExpressesSubtitleBadgeAndChip(t *testing.T) {
 	source := domaindecoration.NewDecorations(fault.NewFaults())
-	decorations := adapter.Decorator{Store: surface.Client{Imports: decorationfake.TableOf(source)}}
+	decorations := adapter.Decorator{Store: surface.New(decorationfake.TableOf(source))}
 	text := "M"
 	icon := "git-pull-request"
 	action := "git.openReview"
@@ -38,7 +38,7 @@ func TestDecorateSetExpressesSubtitleBadgeAndChip(t *testing.T) {
 func TestDecorateFullResultMapsToFullError(t *testing.T) {
 	faults := fault.NewFaults()
 	faults.Inject(fault.CallDecorationsSet, fault.NewError(fault.KindFull, "cap"), 1)
-	decorations := adapter.Decorator{Store: surface.Client{Imports: decorationfake.TableOf(domaindecoration.NewDecorations(faults))}}
+	decorations := adapter.Decorator{Store: surface.New(decorationfake.TableOf(domaindecoration.NewDecorations(faults)))}
 	target := domaintarget.Target{Kind: domaintarget.File, ID: "space-1", Path: "a.go"}
 	err := decorations.Set(target, "row.badges", nil)
 	var full decorate.FullError

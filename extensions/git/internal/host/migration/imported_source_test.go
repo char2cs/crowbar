@@ -17,7 +17,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 )
 
-var _ record.Handoff = (*migration.Source)(nil)
+var _ record.Handoff = migration.Source(nil)
 
 type result = cm.Result[binding.ErrorShape, cm.List[cm.Tuple[string, cm.List[uint8]]], binding.Error]
 

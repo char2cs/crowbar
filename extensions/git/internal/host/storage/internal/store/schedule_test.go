@@ -25,7 +25,7 @@ func TestScheduleStorageListsAndDeletesWithoutARevision(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			schedule := store.Schedule{Store: kv.Client{Imports: storagefake.TableOf(seeded(t, "schedule/a", "schedule/b", "other/c"))}}
+			schedule := store.Schedule{Store: kv.New(storagefake.TableOf(seeded(t, "schedule/a", "schedule/b", "other/c")))}
 			requireNoError(t, schedule.Delete(tc.Delete))
 			keys, err := schedule.List(tc.prefix)
 			requireNoError(t, err)
@@ -52,7 +52,7 @@ func TestScheduleStoragePropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := fault.NewFaults()
 			faults.Inject(tc.call, fault.NewError(fault.KindUnavailable, "down"), 1)
-			schedule := store.Schedule{Store: kv.Client{Imports: storagefake.TableOf(domainstorage.NewStorage(faults))}}
+			schedule := store.Schedule{Store: kv.New(storagefake.TableOf(domainstorage.NewStorage(faults)))}
 			requireKind(t, tc.run(schedule), problem.KindUnavailable)
 		})
 	}

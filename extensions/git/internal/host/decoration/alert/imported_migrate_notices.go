@@ -18,5 +18,5 @@ func (n importedMigrateNotices) Set(
 }
 
 func NewMigrateNotices(imports surface.Imports) MigrateNotices {
-	return importedMigrateNotices{store: surface.Client{Imports: imports}}
+	return importedMigrateNotices{store: surface.New(imports)}
 }

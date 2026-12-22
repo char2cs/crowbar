@@ -34,11 +34,11 @@ func TestCancelledFollowsTheHost(t *testing.T) {
 	h := newHarness(t)
 	operation, err := h.port.Start("git.merge", "Merging", nil, nil)
 	requireNoError(t, err)
-	if operation.Cancelled() {
+	if operation.IsCancelled() {
 		t.Fatal("cancelled before the host asked")
 	}
 	h.host.Operations.Started()[0].Cancel()
-	if !operation.Cancelled() {
+	if !operation.IsCancelled() {
 		t.Fatal("host cancel not seen")
 	}
 }
@@ -62,7 +62,7 @@ func (c finishCase) run(t *testing.T) {
 	requireDrops(t, h, 1)
 }
 
-func (c finishCase) finish(operation *operation.Operation) error {
+func (c finishCase) finish(operation operation.Operation) error {
 	if c.want.Succeeded {
 		return operation.Succeed(c.want.Text)
 	}
@@ -113,7 +113,7 @@ func TestFinishedOperationsIgnoreFurtherWork(t *testing.T) {
 	if saved || len(started.Updates()) != 0 {
 		t.Fatal("work reached a finished operation")
 	}
-	if operation.Cancelled() {
+	if operation.IsCancelled() {
 		t.Fatal("finished operation reports a cancel")
 	}
 }

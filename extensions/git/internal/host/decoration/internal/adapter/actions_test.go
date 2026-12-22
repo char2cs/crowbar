@@ -16,7 +16,7 @@ import (
 
 func TestActionsSetThenGetRoundTripsTheStates(t *testing.T) {
 	source := domaindecoration.NewDecorations(fault.NewFaults())
-	actions := adapter.Actions{Store: surface.Client{Imports: decorationfake.TableOf(source)}}
+	actions := adapter.Actions{Store: surface.New(decorationfake.TableOf(source))}
 	states := []action.State{{ID: "git.lock", Enabled: true}, {ID: "git.unlock"}}
 	requireEqual(t, actions.Set("f1", states), nil)
 	requireEqual(t, actions.Get("f1"), states)
@@ -26,7 +26,7 @@ func TestActionsSetThenGetRoundTripsTheStates(t *testing.T) {
 }
 
 func TestActionsGetIsEmptyBeforeAnyPush(t *testing.T) {
-	actions := adapter.Actions{Store: surface.Client{Imports: decorationfake.TableOf(domaindecoration.NewDecorations(fault.NewFaults()))}}
+	actions := adapter.Actions{Store: surface.New(decorationfake.TableOf(domaindecoration.NewDecorations(fault.NewFaults())))}
 	requireEqual(t, len(actions.Get("f1")), 0)
 }
 
