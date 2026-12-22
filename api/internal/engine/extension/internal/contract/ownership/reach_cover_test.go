@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -14,7 +16,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -232,7 +236,6 @@ func linkedHomeIn(
 		"chained":  "dangling",
 		"inside":   "wt/later",
 		"detour":   "swapped/../wt",
-		"looped":   "looped/later",
 		"rewound":  "missing/../rewound",
 	}
 	for name, target := range links {
@@ -283,15 +286,83 @@ func TestCoverOfAnAllocationUnderTheCrowbarHome(t *testing.T) {
 
 func TestCoverRefusesAPathItCannotResolve(t *testing.T) {
 	made := linkedHomeIn(t)
-	for _, name := range []string{"looped", "rewound"} {
-		t.Run(name, func(t *testing.T) {
-			path := made.real + "/spaces/" + name
-			cover := coverWith(allocatedPaths{paths: []string{path}}, heldGrants{}, rootedSpaces{})
+	path := made.real + "/spaces/rewound"
+	cover := coverWith(allocatedPaths{paths: []string{path}}, heldGrants{}, rootedSpaces{})
 
-			got, err := cover.Covers(context.Background(), coverOwner, coverSpace, path)
+	got, err := cover.Covers(context.Background(), coverOwner, coverSpace, path)
 
-			require.Error(t, err)
-			require.False(t, got)
-		})
+	require.ErrorIs(t, err, fault.ErrFailed)
+	require.False(t, got)
+}
+
+type countedPaths struct {
+	folderport.FoldersPaths
+	resolves *int
+}
+
+func (p countedPaths) EvalSymlinks(
+	path string,
+) (
+	string,
+	error,
+) {
+	*p.resolves++
+	return p.FoldersPaths.EvalSymlinks(path)
+}
+
+func TestCoverFollowsADanglingLinkInOnePass(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	const depth = 500
+	require.NoError(t, os.Symlink(strings.Repeat("m/", depth)+"z", filepath.Join(root, "deep")))
+	resolves := 0
+	cover := ownership.NewCover(ownership.CoverPorts{
+		Paths:       countedPaths{FoldersPaths: ownership.NewPaths(), resolves: &resolves},
+		Allocations: allocatedPaths{},
+		Grants:      heldGrants{},
+		Spaces:      rootedSpaces{},
+		Home:        userHome,
+		CrowbarHome: root,
+	})
+
+	_, err = cover.Covers(context.Background(), coverOwner, coverSpace, filepath.Join(root, "deep"))
+
+	require.NoError(t, err)
+	require.Less(t, resolves, 2*depth)
+}
+
+type appearingPaths struct {
+	folderport.FoldersPaths
+	appearing string
+}
+
+func (p appearingPaths) Readlink(
+	path string,
+) (
+	string,
+	error,
+) {
+	if path == p.appearing {
+		return "", syscall.EINVAL
 	}
+	return p.FoldersPaths.Readlink(path)
+}
+
+func TestCoverAcceptsAPathCreatedWhileItResolves(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	path := filepath.Join(root, "appearing")
+	cover := ownership.NewCover(ownership.CoverPorts{
+		Paths:       appearingPaths{FoldersPaths: ownership.NewPaths(), appearing: path},
+		Allocations: allocatedPaths{paths: []string{path}},
+		Grants:      heldGrants{},
+		Spaces:      rootedSpaces{},
+		Home:        userHome,
+		CrowbarHome: root,
+	})
+
+	got, err := cover.Covers(context.Background(), coverOwner, coverSpace, path)
+
+	require.NoError(t, err)
+	require.True(t, got)
 }

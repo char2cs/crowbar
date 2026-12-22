@@ -1,6 +1,7 @@
 package ownership
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -47,15 +48,32 @@ func resolveWithin(
 	if err != nil {
 		return "", err
 	}
-	entry := filepath.Join(base, filepath.Base(path))
+	return resolveEntry(paths, filepath.Join(base, filepath.Base(path)), hops)
+}
+
+func resolveEntry(
+	paths folderport.FoldersPaths,
+	entry string,
+	hops *int,
+) (
+	resolved string,
+	err error,
+) {
+	resolved, err = paths.EvalSymlinks(entry)
+	if err == nil {
+		return resolved, nil
+	}
+	if !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
 	target, err := paths.Readlink(entry)
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.EINVAL) {
 		return entry, nil
 	}
 	if err != nil {
 		return "", err
 	}
-	return followDangling(paths, base, target, hops)
+	return followDangling(paths, filepath.Dir(entry), target, hops)
 }
 
 func followDangling(
@@ -72,12 +90,13 @@ func followDangling(
 	}
 	*hops--
 	volume := filepath.VolumeName(target)
-	if filepath.IsAbs(target) {
-		base = volume + string(filepath.Separator)
+	rest := target[len(volume):]
+	if strings.HasPrefix(rest, string(filepath.Separator)) {
+		base = cmp.Or(volume, filepath.VolumeName(base)) + string(filepath.Separator)
 	}
 	resolved = base
-	for name := range strings.SplitSeq(target[len(volume):], string(filepath.Separator)) {
-		resolved, err = resolveWithin(paths, filepath.Join(resolved, name), hops)
+	for name := range strings.SplitSeq(rest, string(filepath.Separator)) {
+		resolved, err = resolveEntry(paths, filepath.Join(resolved, name), hops)
 		if err != nil {
 			return "", err
 		}
