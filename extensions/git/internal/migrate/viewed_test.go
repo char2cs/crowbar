@@ -3,8 +3,6 @@ package migrate_test
 import (
 	"strings"
 	"testing"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/migrate/internal/assert"
 )
 
 func TestRunCarriesViewedMarksUnderTheReviewNamespace(t *testing.T) {
@@ -17,7 +15,7 @@ func TestRunCarriesViewedMarksUnderTheReviewNamespace(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 	got, found := r.stored("review/" + worktreeKey + "/viewed")
-	assert.RequireEqual(t, found, true)
-	assert.RequireEqual(t, got, `{"a.go":"sig-a","b.go":"sig-b"}`)
-	assert.RequireEqual(t, strings.Join(r.keys(), ","), "review/"+worktreeKey+"/viewed")
+	RequireEqual(t, found, true)
+	RequireEqual(t, got, `{"a.go":"sig-a","b.go":"sig-b"}`)
+	RequireEqual(t, strings.Join(r.keys(), ","), "review/"+worktreeKey+"/viewed")
 }

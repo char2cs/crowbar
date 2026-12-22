@@ -14,7 +14,7 @@ import (
 	domainturn "github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/migrate/internal/assert"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/thread"
@@ -222,10 +222,10 @@ func TestRunIsIdempotent(t *testing.T) {
 			t.Fatalf("run: %v", err)
 		}
 	}
-	assert.RequireEqual(t, len(r.host.Threads.Moves()), 1)
-	assert.RequireEqual(t, len(r.host.Folders.Allocations()), 1)
+	RequireEqual(t, len(r.host.Threads.Moves()), 1)
+	RequireEqual(t, len(r.host.Folders.Allocations()), 1)
 	got, _ := r.stored("locks/" + worktreeKey)
-	assert.RequireEqual(t, got, `{"lockOverride":true}`)
+	RequireEqual(t, got, `{"lockOverride":true}`)
 }
 
 func TestRunRejectsMalformedRecords(t *testing.T) {
@@ -256,8 +256,8 @@ func requireRecordError(
 	r.provide(handed)
 	var recordErr record.Error
 	err := r.service.Run()
-	assert.RequireEqual(t, errors.As(err, &recordErr), true)
-	assert.RequireEqual(t, recordErr.Key, handed.Name)
+	RequireEqual(t, errors.As(err, &recordErr), true)
+	RequireEqual(t, recordErr.Key, handed.Name)
 }
 
 func TestRunReportsHostFailuresAndLeavesTheRecords(t *testing.T) {
@@ -291,6 +291,6 @@ func requireRetryable(
 	)
 	failure := fault.NewError(fault.KindUnavailable, "down")
 	r.host.Faults.Inject(call, failure, 1)
-	assert.RequireEqual(t, errors.Is(r.service.Run(), failure), true)
-	assert.RequireEqual(t, r.service.Run(), nil)
+	RequireEqual(t, errors.Is(r.service.Run(), failure), true)
+	RequireEqual(t, r.service.Run(), nil)
 }

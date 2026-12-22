@@ -1,4 +1,4 @@
-package assert
+package record_test
 
 type Reporter interface {
 	Helper()
