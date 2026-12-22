@@ -39,14 +39,14 @@ func runWithCasesScript(
 	if err != nil {
 		return 1
 	}
-	defer func() { _ = os.RemoveAll(dir) }()
+	defer func() { logFailure(os.RemoveAll(dir)) }()
 	self, err := os.Executable()
 	if err != nil {
 		return 1
 	}
 	script := filepath.Join(dir, "crowbar")
 	body := fmt.Sprintf("#!/bin/sh\nGOCOVERDIR=%q %s=1 %s=\"$(cat \"$CROWBAR_HOME/%s\")\" exec %q -test.run='^TestFakeCases$' \"$@\"\n", flag.Lookup("test.gocoverdir").Value.String(), casesEnv, casesModeEnv, casesModeFile, self)
-	if os.WriteFile(script, []byte(body), 0o700) != nil || os.Setenv(casesScriptEnv, script) != nil {
+	if os.WriteFile(script, []byte(body), scriptMode) != nil || os.Setenv(casesScriptEnv, script) != nil {
 		return 1
 	}
 	return m.Run()

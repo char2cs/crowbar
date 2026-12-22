@@ -24,6 +24,10 @@ const (
 	StuckWindow = 20 * time.Second
 )
 
+const (
+	migratedStorage = 2
+)
+
 func SamplePackage(
 	t *testing.T,
 	version string,
@@ -51,9 +55,9 @@ func IdentifiedPackage(
 	dir := t.TempDir()
 	source := filepath.Join(dir, "crowbar.extension.yaml")
 	spec := "id: " + id + "\nversion: " + version + "\nstorage-version: " + strconv.Itoa(storage) + "\ncontributes:\n  folders:\n    remove: sample.remove\n  actions:\n    - id: sample.make\n    - id: sample.noop\n    - id: sample.retry\n      retry: true\n    - id: sample.import\n      opens: { new-thread: { mode: import } }\n    - id: sample.panel\n      opens: { sidebar: panel }\nevents:\n  subscribe: [space.opened, thread.created]\n"
-	require.NoError(t, os.WriteFile(source, []byte(spec), 0o600))
+	require.NoError(t, os.WriteFile(source, []byte(spec), config.FileMode))
 	stage := filepath.Join(dir, "stage")
-	require.NoError(t, os.MkdirAll(stage, 0o700))
+	require.NoError(t, os.MkdirAll(stage, config.DirMode))
 	path, err := build.Pack(source, stage, filepath.Join(dir, "out"))
 	require.NoError(t, err)
 	return path
@@ -71,14 +75,14 @@ func Subject(
 	ctx, cancel := context.WithTimeout(context.Background(), CaseWindow)
 	t.Cleanup(cancel)
 	current := SamplePackage(t, "1.0.0")
-	config := config.Config{Binary: world.EngineBinary(t, bug), Package: current, HomeEnv: crowbar.HomeEnvName}
-	sess, err := session.Open(ctx, config, crowbar.ShortDir(t))
+	cfg := config.Config{Binary: world.EngineBinary(t, bug), Package: current, HomeEnv: crowbar.HomeEnvName}
+	sess, err := session.Open(ctx, cfg, crowbar.ShortDir(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close(context.WithoutCancel(ctx))) })
 	subj, err = manifest.LoadSubject(current)
 	require.NoError(t, err)
 	subj.Update = SamplePackage(t, "2.0.0")
-	subj.Migrate = StoragePackage(t, "3.0.0", 2)
+	subj.Migrate = StoragePackage(t, "3.0.0", migratedStorage)
 	subj.Seed = []session.Action{{ID: "sample.make", Values: json.RawMessage(`{"name":"seed"}`), Origin: session.OriginUser}}
 	return ctx, sess, subj
 }

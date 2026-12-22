@@ -26,9 +26,9 @@ func TestPackage(t *testing.T) {
 	if path == "" {
 		t.Skip("no -extension: the delivery gate runs only against a built package")
 	}
-	config, err := config.LoadConfig(os.Args[1:], os.Getenv, crowbar.HomeEnvName)
+	cfg, err := config.LoadConfig(os.Args[1:], os.Getenv, crowbar.HomeEnvName)
 	require.NoError(t, err)
-	subj, err := manifest.LoadSubject(config.Package)
+	subj, err := manifest.LoadSubject(cfg.Package)
 	require.NoError(t, err)
 	if file := flag.Lookup(crowbar.FlagSubject).Value.String(); file != "" {
 		subj, err = manifest.ApplySubjectFile(subj, file)
@@ -36,7 +36,7 @@ func TestPackage(t *testing.T) {
 	}
 	openCtx, cancel := context.WithTimeout(context.Background(), fake.CaseWindow)
 	defer cancel()
-	sess, err := session.Open(openCtx, config, crowbar.ShortDir(t))
+	sess, err := session.Open(openCtx, cfg, crowbar.ShortDir(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close(context.Background())) })
 	var record report.Report

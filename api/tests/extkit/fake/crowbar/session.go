@@ -39,7 +39,7 @@ func Config(
 	require.NoError(t, err)
 	binary := filepath.Join(ShortDir(t), "crowbar")
 	body := fmt.Sprintf("#!/bin/sh\nGOCOVERDIR=%q exec %q \"$@\"\n", flag.Lookup("test.gocoverdir").Value.String(), self)
-	require.NoError(t, os.WriteFile(binary, []byte(body), 0o700))
+	require.NoError(t, os.WriteFile(binary, []byte(body), scriptMode))
 	return config.Config{Binary: binary, Package: "sample-1.0.0.crowbar-ext", HomeEnv: HomeEnvName}
 }
 

@@ -3,20 +3,21 @@ package world
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 )
 
 func runFakeCLI(
 	args []string,
-) int {
-	homeDir := os.Getenv("CROWBAR_HOME")
-	socket, err := os.ReadFile(filepath.Join(homeDir, addressFile))
+) (
+	code int,
+) {
+	socket, err := readAddress(os.Getenv("CROWBAR_HOME"))
 	if err != nil || len(args) == 0 {
 		return 1
 	}
@@ -36,12 +37,18 @@ func runFakeCLI(
 	if err != nil {
 		return 1
 	}
-	defer func() { _ = response.Body.Close() }()
+	defer func() {
+		if response.Body.Close() != nil {
+			code = 1
+		}
+	}()
 	var env struct{ Data json.RawMessage }
 	if json.NewDecoder(response.Body).Decode(&env) != nil || response.StatusCode >= http.StatusBadRequest {
 		return 1
 	}
-	_, _ = fmt.Fprintln(os.Stdout, string(cliData(args[0], env.Data)))
+	if _, err := fmt.Fprintln(os.Stdout, string(cliData(args[0], env.Data))); err != nil {
+		return 1
+	}
 	return 0
 }
 
@@ -69,4 +76,18 @@ func dialer(
 	) {
 		return (&net.Dialer{}).DialContext(ctx, "unix", socket)
 	}
+}
+
+func readAddress(
+	homeDir string,
+) (
+	socket []byte,
+	err error,
+) {
+	root, err := os.OpenRoot(homeDir)
+	if err != nil {
+		return nil, fmt.Errorf("read address: %w", err)
+	}
+	defer func() { err = errors.Join(err, root.Close()) }()
+	return root.ReadFile(addressFile)
 }

@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -18,6 +19,7 @@ const (
 	ownerID       = "sample"
 	envelopeOK    = `{"success":true,"data":`
 	envelopeClose = `}`
+	stateMode     = 0o600
 )
 
 type fake struct {
@@ -31,7 +33,7 @@ type fake struct {
 func (e *fake) load() {
 	raw, err := os.ReadFile(filepath.Join(e.home, model.StateFile))
 	if err == nil {
-		_ = json.Unmarshal(raw, &e.world)
+		logFailure(json.Unmarshal(raw, &e.world))
 	}
 	if e.world.Keys == nil {
 		e.world.Keys = map[string]string{}
@@ -70,10 +72,11 @@ func (e *fake) listedID() string {
 func (e *fake) commit(
 	fact string,
 ) {
-	raw, _ := json.Marshal(e.world)
+	raw, err := json.Marshal(e.world)
+	logFailure(err)
 	tmp := filepath.Join(e.home, model.StateFile+".tmp")
-	_ = os.WriteFile(tmp, raw, 0o600)
-	_ = os.Rename(tmp, filepath.Join(e.home, model.StateFile))
+	logFailure(os.WriteFile(tmp, raw, stateMode))
+	logFailure(os.Rename(tmp, filepath.Join(e.home, model.StateFile)))
 	if fact != "" && e.armed == fact {
 		os.Exit(engine.KillExitCode)
 	}
@@ -219,7 +222,7 @@ func (e *fake) reply(
 		w http.ResponseWriter,
 		_ *http.Request,
 	) {
-		_, _ = w.Write([]byte(envelopeOK + data + envelopeClose))
+		write(w, []byte(envelopeOK+data+envelopeClose))
 	}
 }
 
@@ -240,7 +243,8 @@ func (e *fake) send(
 	w http.ResponseWriter,
 	value any,
 ) {
-	raw, _ := json.Marshal(value)
+	raw, err := json.Marshal(value)
+	logFailure(err)
 	e.reply(string(raw))(w, nil)
 }
 
@@ -249,7 +253,7 @@ func (e *fake) refuse(
 	status int,
 ) {
 	w.WriteHeader(status)
-	_, _ = w.Write([]byte(`{"success":false,"code":"refused","error":"refused"}`))
+	write(w, []byte(`{"success":false,"code":"refused","error":"refused"}`))
 }
 
 func (e *fake) arm(
@@ -321,4 +325,20 @@ func (e *fake) Shutdown() {
 	}
 	e.mu.Lock()
 	e.commit(e.armed)
+}
+
+func write(
+	w http.ResponseWriter,
+	raw []byte,
+) {
+	_, err := w.Write(raw)
+	logFailure(err)
+}
+
+func logFailure(
+	err error,
+) {
+	if err != nil {
+		slog.Error("fake engine", "error", err)
+	}
 }

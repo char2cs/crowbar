@@ -29,15 +29,24 @@ func TestCasesSession(t *testing.T) {
 			ctx, sess := crowbar.CasesSession(t, tt.mode)
 			value, err := sess.Act(ctx, crowbar.CasesSubject("sample").ID, session.Action{ID: tt.action, Origin: session.OriginUser})
 			require.Equal(t, tt.wantValue, value)
-			if tt.wantStatus == 0 {
-				require.NoError(t, err)
-				return
-			}
-			var refused *client.CallError
-			require.ErrorAs(t, err, &refused)
-			require.Equal(t, tt.wantStatus, refused.Status)
+			requireStatus(t, err, tt.wantStatus)
 		})
 	}
+}
+
+func requireStatus(
+	t *testing.T,
+	err error,
+	status int,
+) {
+	t.Helper()
+	if status == 0 {
+		require.NoError(t, err)
+		return
+	}
+	var refused *client.CallError
+	require.ErrorAs(t, err, &refused)
+	require.Equal(t, status, refused.Status)
 }
 
 func TestMain(m *testing.M) {

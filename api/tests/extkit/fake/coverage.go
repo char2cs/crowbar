@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
 )
 
 const FullManifest = `id: full
@@ -61,9 +63,9 @@ func WriteWit(
 ) string {
 	t.Helper()
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "world.wit"), []byte(state), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "world.wit"), []byte(state), config.FileMode))
 	for name, body := range interfaces {
-		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(body), config.FileMode))
 	}
 	return dir
 }
@@ -76,11 +78,11 @@ func WriteSample(
 ) string {
 	t.Helper()
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "crowbar.extension.yaml"), []byte(spec), 0o600))
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, "src"), 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "src", "lib.rs"), []byte(guest), 0o600))
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, "ui"), 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "ui", "page.js"), []byte(page), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "crowbar.extension.yaml"), []byte(spec), config.FileMode))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "src"), config.DirMode))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "src", "lib.rs"), []byte(guest), config.FileMode))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "ui"), config.DirMode))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "ui", "page.js"), []byte(page), config.FileMode))
 	return dir
 }
 

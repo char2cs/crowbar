@@ -33,6 +33,7 @@ const (
 	casesHold      = 600 * time.Millisecond
 	casesOffDelay  = 1200 * time.Millisecond
 	casesUserLane  = 2
+	casesSluggish  = 2 * casesHold / 3
 )
 
 type cases struct {
@@ -64,8 +65,8 @@ func runCases(
 
 func serveCases() int {
 	daemon := newCases(os.Getenv(casesModeEnv))
-	socket := filepath.Join(os.Getenv("CROWBAR_HOME"), "crowbar.sock")
-	if os.RemoveAll(socket) != nil {
+	socket, err := freeSocket(os.Getenv("CROWBAR_HOME"))
+	if err != nil {
 		return 1
 	}
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket)
@@ -75,10 +76,18 @@ func serveCases() int {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM)
 	server := &http.Server{Handler: daemon.routes(), ReadHeaderTimeout: TestWindow}
-	go func() { _ = server.Serve(listener) }()
-	_, _ = fmt.Fprintln(os.Stdout, "crowbar: ready address=unix://"+socket)
-	<-stop
-	return 0
+	served := make(chan error, 1)
+	go func() { served <- server.Serve(listener) }()
+	if _, err := fmt.Fprintln(os.Stdout, "crowbar: ready address=unix://"+socket); err != nil {
+		return 1
+	}
+	select {
+	case <-stop:
+		return 0
+	case err := <-served:
+		logFailure(err)
+		return 1
+	}
 }
 
 func newCases(
@@ -137,8 +146,9 @@ func (e *cases) send(
 		w http.ResponseWriter,
 		_ *http.Request,
 	) {
-		raw, _ := json.Marshal(map[string]any{"success": true, "data": data})
-		_, _ = w.Write(raw)
+		raw, err := json.Marshal(map[string]any{"success": true, "data": data})
+		logFailure(err)
+		write(w, raw)
 	}
 }
 
@@ -148,9 +158,10 @@ func (e *cases) fail(
 	code string,
 	message string,
 ) {
-	raw, _ := json.Marshal(map[string]any{"success": false, "code": code, "error": message})
+	raw, err := json.Marshal(map[string]any{"success": false, "code": code, "error": message})
+	logFailure(err)
 	w.WriteHeader(status)
-	_, _ = w.Write(raw)
+	write(w, raw)
 }
 
 func (e *cases) power(
@@ -205,7 +216,7 @@ func (e *cases) approve(
 	r *http.Request,
 ) {
 	var body struct{ Extension, Grant string }
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	logFailure(json.NewDecoder(r.Body).Decode(&body))
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.mode != "unrestoring" {
@@ -264,7 +275,7 @@ func (e *cases) action(
 		ID     string
 		Values json.RawMessage
 	}
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	logFailure(json.NewDecoder(r.Body).Decode(&body))
 	extension := r.PathValue("id")
 	switch body.ID {
 	case "guarded":
@@ -309,7 +320,7 @@ func (e *cases) quick(
 ) {
 	span := time.Duration(0)
 	if e.mode == "sluggish" {
-		span = 2 * casesHold / 3
+		span = casesSluggish
 	}
 	e.hold(span)
 	e.send(map[string]string{"value": "quick"})(w, r)
@@ -397,8 +408,8 @@ func CasesSession(
 ) {
 	t.Helper()
 	dir := ShortDir(t)
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, "home"), 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "home", casesModeFile), []byte(mode), 0o600))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "home"), config.DirMode))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "home", casesModeFile), []byte(mode), config.FileMode))
 	ctx, cancel := context.WithTimeout(context.Background(), TestWindow)
 	t.Cleanup(cancel)
 	sess, err := session.Open(ctx, config.Config{Binary: os.Getenv(casesScriptEnv), HomeEnv: HomeEnvName}, dir)
@@ -419,23 +430,23 @@ func (e *cases) stored(
 	id string,
 	values json.RawMessage,
 ) {
-	var write struct {
+	var request struct {
 		IfRevision uint64 `json:"if-revision"`
 	}
-	_ = json.Unmarshal(values, &write)
+	logFailure(json.Unmarshal(values, &request))
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	switch {
 	case id == "stored.revision":
 		e.send(map[string]string{"value": strconv.FormatUint(e.revision, 10)})(w, r)
 	case e.mode == "lost-update":
-		e.revision = write.IfRevision + 1
+		e.revision = request.IfRevision + 1
 		e.send(map[string]string{"value": "written"})(w, r)
 	case e.mode == "both-refused":
 		e.fail(w, http.StatusConflict, "conflict", "conflict: current revision")
-	case write.IfRevision != e.revision && e.mode == "mislabelled":
+	case request.IfRevision != e.revision && e.mode == "mislabelled":
 		e.fail(w, http.StatusInternalServerError, "failed", "boom")
-	case write.IfRevision != e.revision:
+	case request.IfRevision != e.revision:
 		e.fail(w, http.StatusConflict, "conflict", "conflict: current revision")
 	default:
 		e.revision++

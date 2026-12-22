@@ -15,4 +15,5 @@ const (
 	FlagSubject    = "subject"
 
 	packageTestPattern = "^TestPackage$"
+	scriptMode         = 0o700
 )

@@ -155,7 +155,7 @@ func (e *fake) openStream(
 	if err != nil {
 		return
 	}
-	defer func() { _ = conn.Close() }()
+	defer func() { logFailure(conn.Close()) }()
 	var sub map[string]string
 	if conn.ReadJSON(&sub) != nil {
 		return
@@ -169,14 +169,14 @@ func (e *fake) openStream(
 	if e.bug == model.RefuseBug {
 		frame = `{"t":"closed"}`
 	}
-	_ = conn.WriteMessage(websocket.TextMessage, []byte(frame))
+	logFailure(conn.WriteMessage(websocket.TextMessage, []byte(frame)))
 }
 
 func (e *fake) streamOperations(
 	conn *websocket.Conn,
 ) {
 	if e.bug == model.CloseOpsBug {
-		_ = conn.WriteMessage(websocket.TextMessage, []byte(`{"t":"closed"}`))
+		logFailure(conn.WriteMessage(websocket.TextMessage, []byte(`{"t":"closed"}`)))
 		return
 	}
 	for _, frame := range e.operationFrames() {

@@ -26,7 +26,9 @@ func AwaitReleased(
 	closed := make(chan struct{})
 	go func() {
 		defer close(closed)
-		_, _ = conn.Read(make([]byte, 1))
+		if _, err := conn.Read(make([]byte, 1)); err != nil {
+			return
+		}
 	}()
 	select {
 	case <-closed:

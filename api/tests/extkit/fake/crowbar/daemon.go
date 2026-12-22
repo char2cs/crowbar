@@ -3,7 +3,9 @@ package crowbar
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -18,8 +20,8 @@ import (
 )
 
 func serve() int {
-	socket := filepath.Join(os.Getenv("CROWBAR_HOME"), fakeSocketName)
-	if err := os.RemoveAll(socket); err != nil {
+	socket, err := freeSocket(os.Getenv("CROWBAR_HOME"))
+	if err != nil {
 		return 1
 	}
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket)
@@ -29,10 +31,35 @@ func serve() int {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM)
 	server := &http.Server{Handler: newDaemon(), ReadHeaderTimeout: TestWindow}
-	go func() { _ = server.Serve(listener) }()
-	_, _ = fmt.Fprintln(os.Stdout, "crowbar: ready address=unix://"+socket)
-	<-stop
-	return 0
+	served := make(chan error, 1)
+	go func() { served <- server.Serve(listener) }()
+	if _, err := fmt.Fprintln(os.Stdout, "crowbar: ready address=unix://"+socket); err != nil {
+		return 1
+	}
+	select {
+	case <-stop:
+		return 0
+	case err := <-served:
+		logFailure(err)
+		return 1
+	}
+}
+
+func freeSocket(
+	homeDir string,
+) (
+	socket string,
+	err error,
+) {
+	root, err := os.OpenRoot(homeDir)
+	if err != nil {
+		return "", fmt.Errorf("free socket: %w", err)
+	}
+	defer func() { err = errors.Join(err, root.Close()) }()
+	if err = root.RemoveAll(fakeSocketName); err != nil {
+		return "", fmt.Errorf("free socket: %w", err)
+	}
+	return filepath.Join(homeDir, fakeSocketName), nil
 }
 
 type daemon struct {
@@ -60,7 +87,7 @@ func (f *daemon) reply(
 		w http.ResponseWriter,
 		_ *http.Request,
 	) {
-		_, _ = w.Write([]byte(`{"success":true,"data":` + data + `}`))
+		write(w, []byte(`{"success":true,"data":`+data+`}`))
 	}
 }
 
@@ -95,7 +122,7 @@ func (f *daemon) action(
 	var body struct{ ID string }
 	if json.NewDecoder(r.Body).Decode(&body) != nil || body.ID == "refused" {
 		w.WriteHeader(http.StatusConflict)
-		_, _ = w.Write([]byte(`{"success":false,"code":"conflict","error":"refused"}`))
+		write(w, []byte(`{"success":false,"code":"conflict","error":"refused"}`))
 		return
 	}
 	f.reply(`{"value":"did-`+body.ID+`"}`)(w, r)
@@ -106,7 +133,7 @@ func (f *daemon) relay(
 	r *http.Request,
 ) {
 	var body struct{ RPC json.RawMessage }
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	logFailure(json.NewDecoder(r.Body).Decode(&body))
 	f.reply(`{"rpc":`+string(body.RPC)+`}`)(w, r)
 }
 
@@ -118,7 +145,7 @@ func (f *daemon) stream(
 	if err != nil {
 		return
 	}
-	defer func() { _ = conn.Close() }()
+	defer func() { logFailure(conn.Close()) }()
 	var sub map[string]string
 	if conn.ReadJSON(&sub) != nil {
 		return
@@ -132,5 +159,21 @@ func (f *daemon) stream(
 		if _, _, err := conn.ReadMessage(); err != nil {
 			return
 		}
+	}
+}
+
+func write(
+	w http.ResponseWriter,
+	raw []byte,
+) {
+	_, err := w.Write(raw)
+	logFailure(err)
+}
+
+func logFailure(
+	err error,
+) {
+	if err != nil {
+		slog.Error("fake engine", "error", err)
 	}
 }

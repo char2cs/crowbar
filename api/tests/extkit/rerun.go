@@ -115,7 +115,7 @@ func afterPartial(
 		return err
 	}
 	if _, err = space.FireKeyed(ctx, s, subj, action, space.NewKey()); !client.SameOutcome(err, outcome) {
-		return errors.Join(client.ErrCall, fmt.Errorf("re-run: outcome %v differs from the clean run's %v", err, outcome))
+		return errors.Join(client.ErrCall, fmt.Errorf("re-run: outcome %s differs from the clean run's %s", fmt.Sprint(err), fmt.Sprint(outcome)))
 	}
 	after, err := tree.Settled(ctx, s, spaceID)
 	if err != nil {

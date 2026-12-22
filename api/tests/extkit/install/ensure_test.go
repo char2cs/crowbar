@@ -28,14 +28,22 @@ func TestEnsureOn(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := install.EnsureOn(ctx, sess, tt.subject)
-			if tt.wantCode == 0 {
-				require.NoError(t, err)
-				return
-			}
-			var exit *cli.ExitError
-			require.ErrorAs(t, err, &exit)
-			require.Equal(t, tt.wantCode, exit.Code)
+			requireExitCode(t, install.EnsureOn(ctx, sess, tt.subject), tt.wantCode)
 		})
 	}
+}
+
+func requireExitCode(
+	t *testing.T,
+	err error,
+	code int,
+) {
+	t.Helper()
+	if code == 0 {
+		require.NoError(t, err)
+		return
+	}
+	var exit *cli.ExitError
+	require.ErrorAs(t, err, &exit)
+	require.Equal(t, code, exit.Code)
 }

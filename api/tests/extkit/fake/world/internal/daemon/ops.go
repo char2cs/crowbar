@@ -23,7 +23,7 @@ func (e *fake) install(
 	r *http.Request,
 ) {
 	var body struct{ Path string }
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	logFailure(json.NewDecoder(r.Body).Decode(&body))
 	version, digest, readable := readPackage(body.Path)
 	if !readable || e.listedID() != ownerID {
 		e.refuse(w, http.StatusBadRequest)
@@ -168,7 +168,7 @@ func (e *fake) createThread(
 			Values struct{ Name string }
 		}
 	}
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	logFailure(json.NewDecoder(r.Body).Decode(&body))
 	if body.ID != "" && e.holds(body.ID) {
 		e.send(w, map[string]string{"id": body.ID})
 		return
@@ -235,7 +235,7 @@ func (e *fake) action(
 		SpaceID  string
 		FolderID string
 	}
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	logFailure(json.NewDecoder(r.Body).Decode(&body))
 	if body.ID == "sample.remove" {
 		e.removeOwned(w, body.SpaceID, body.FolderID)
 		return

@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
 )
 
 type RecordedRun struct {
@@ -30,10 +32,10 @@ func WriteRustOutput(
 	args []string,
 ) error {
 	target := filepath.Join(args[len(args)-1], "wasm32-wasip2", "release")
-	if err := os.MkdirAll(target, 0o700); err != nil {
+	if err := os.MkdirAll(target, config.DirMode); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(target, "guest.wasm"), []byte("rust"), 0o600)
+	return os.WriteFile(filepath.Join(target, "guest.wasm"), []byte("rust"), config.FileMode)
 }
 
 func WriteManifest(
@@ -43,7 +45,7 @@ func WriteManifest(
 ) string {
 	t.Helper()
 	path := filepath.Join(dir, "crowbar.extension.yaml")
-	require.NoError(t, os.WriteFile(path, []byte(body), 0o600))
+	require.NoError(t, os.WriteFile(path, []byte(body), config.FileMode))
 	return path
 }
 

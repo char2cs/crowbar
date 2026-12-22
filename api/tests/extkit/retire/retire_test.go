@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
 	"github.com/char2cs/crowbar/api/tests/extkit/redeliver"
 	"github.com/char2cs/crowbar/api/tests/extkit/retire"
+	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
 	"github.com/char2cs/crowbar/api/tests/extkit/stream"
 )
@@ -72,15 +73,23 @@ func TestRetiring(t *testing.T) {
 			ctx, sess, _ := fake.Subject(t, "")
 			kept, err := space.CreateSpace(ctx, sess)
 			require.NoError(t, err)
-			err = retire.Retiring(ctx, sess, func() error {
-				_, createErr := space.CreateSpace(ctx, sess)
-				return errors.Join(createErr, tt.runErr)
-			})
+			err = retire.Retiring(ctx, sess, opening(ctx, sess, tt.runErr))
 			require.ErrorIs(t, err, tt.runErr)
 			held, err := retire.SpaceIDs(ctx, sess)
 			require.NoError(t, err)
 			require.Equal(t, []string{kept}, held)
 		})
+	}
+}
+
+func opening(
+	ctx context.Context,
+	sess *session.Session,
+	runErr error,
+) func() error {
+	return func() error {
+		_, err := space.CreateSpace(ctx, sess)
+		return errors.Join(err, runErr)
 	}
 }
 

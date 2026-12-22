@@ -7,7 +7,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/install"
-	"github.com/char2cs/crowbar/api/tests/extkit/session/cli"
 )
 
 func TestInstall(t *testing.T) {
@@ -45,14 +44,10 @@ func requireInstallOutcome(
 	wantCode int,
 ) {
 	t.Helper()
+	requireExitCode(t, err, wantCode)
 	if wantCode == 0 {
-		require.NoError(t, err)
 		require.Equal(t, "sample", installed.ID)
-		return
 	}
-	var exit *cli.ExitError
-	require.ErrorAs(t, err, &exit)
-	require.Equal(t, wantCode, exit.Code)
 }
 
 func TestMain(m *testing.M) {

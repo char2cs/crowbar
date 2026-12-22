@@ -12,7 +12,10 @@ type recorder struct {
 	failed bool
 }
 
-func (r *recorder) Errorf(string, ...any) {
+func (r *recorder) Errorf(
+	string,
+	...any,
+) {
 	r.failed = true
 }
 

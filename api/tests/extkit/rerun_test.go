@@ -80,6 +80,7 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 				t *testing.T,
 				state model.State,
 			) {
+				t.Helper()
 				require.Contains(t, model.OwnerKeys(state), "board-prepared")
 			},
 		},
@@ -97,6 +98,7 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 				t *testing.T,
 				state model.State,
 			) {
+				t.Helper()
 				require.NotContains(t, model.OwnerKeys(state), "board-prepared")
 			},
 		},
@@ -114,6 +116,7 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 				t *testing.T,
 				state model.State,
 			) {
+				t.Helper()
 				require.True(t, slices.ContainsFunc(model.OwnerKeys(state), func(key string) bool {
 					number, found := strings.CutPrefix(key, "board-s")
 					_, numbered := strconv.Atoi(number)
@@ -134,6 +137,7 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 				t *testing.T,
 				state model.State,
 			) {
+				t.Helper()
 				require.NotContains(t, model.OwnerKeys(state), "board-ran")
 			},
 		},
@@ -150,6 +154,7 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 				t *testing.T,
 				state model.State,
 			) {
+				t.Helper()
 				require.Contains(t, model.OwnerKeys(state), "board-ran")
 			},
 		},
@@ -166,6 +171,7 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 				t *testing.T,
 				state model.State,
 			) {
+				t.Helper()
 				require.NotEmpty(t, state.Retried)
 			},
 		},

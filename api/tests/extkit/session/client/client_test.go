@@ -53,15 +53,24 @@ func TestCallKeyed(t *testing.T) {
 			var result struct{ Value string }
 			err := sess.Client().CallKeyed(ctx, "/v1/ext/x/action", "key", []byte(tt.payload), &result)
 			require.Equal(t, tt.wantValue, result.Value)
-			if tt.wantStatus == 0 {
-				require.NoError(t, err)
-				return
-			}
-			var refused *client.CallError
-			require.ErrorAs(t, err, &refused)
-			require.Equal(t, tt.wantStatus, refused.Status)
+			requireStatus(t, err, tt.wantStatus)
 		})
 	}
+}
+
+func requireStatus(
+	t *testing.T,
+	err error,
+	status int,
+) {
+	t.Helper()
+	if status == 0 {
+		require.NoError(t, err)
+		return
+	}
+	var refused *client.CallError
+	require.ErrorAs(t, err, &refused)
+	require.Equal(t, status, refused.Status)
 }
 
 func TestSameOutcome(t *testing.T) {

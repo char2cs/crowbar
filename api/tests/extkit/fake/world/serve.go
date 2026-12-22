@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -42,26 +43,46 @@ func runEngine(
 	return 0
 }
 
-func serveFake() int {
+func serveFake() (
+	code int,
+) {
 	homeDir := os.Getenv("CROWBAR_HOME")
 	served := daemon.New(homeDir, os.Getenv(bugEnv))
 	served.Boot()
-	socket := filepath.Join(homeDir, "crowbar.sock")
-	if os.RemoveAll(socket) != nil {
+	root, err := os.OpenRoot(homeDir)
+	if err != nil {
+		slog.Error("fake engine", "error", err)
+		return 1
+	}
+	defer func() {
+		if root.Close() != nil {
+			code = 1
+		}
+	}()
+	socket := filepath.Join(homeDir, socketName)
+	if root.RemoveAll(socketName) != nil {
 		return 1
 	}
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket)
-	if err != nil || os.WriteFile(filepath.Join(homeDir, addressFile), []byte(socket), 0o600) != nil {
+	if err != nil || root.WriteFile(addressFile, []byte(socket), addressMode) != nil {
 		return 1
 	}
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM)
 	server := &http.Server{Handler: served.Routes(), ReadHeaderTimeout: crowbar.TestWindow}
-	go func() { _ = server.Serve(listener) }()
-	_, _ = fmt.Fprintln(os.Stdout, "crowbar: ready address=unix://"+socket)
-	<-stop
-	served.Shutdown()
-	return 0
+	failed := make(chan error, 1)
+	go func() { failed <- server.Serve(listener) }()
+	if _, err := fmt.Fprintln(os.Stdout, "crowbar: ready address=unix://"+socket); err != nil {
+		return 1
+	}
+	select {
+	case <-stop:
+		served.Shutdown()
+		return 0
+	case err := <-failed:
+		slog.Error("fake engine", "error", err)
+		return 1
+	}
 }
 
 func EngineBinary(
@@ -74,7 +95,7 @@ func EngineBinary(
 	require.NoError(t, err)
 	script := filepath.Join(crowbar.ShortDir(t), "crowbar")
 	body := fmt.Sprintf("#!/bin/sh\n%s=1 %s=%s exec %q -test.run='^TestFakeEngine$' \"$@\"\n", engineEnv, bugEnv, bug, self)
-	require.NoError(t, os.WriteFile(script, []byte(body), 0o700))
+	require.NoError(t, os.WriteFile(script, []byte(body), scriptMode))
 	return script
 }
 
