@@ -12,7 +12,9 @@ import (
 
 type Folders struct {
 	ImportFolder func(context.Context, folder.Imported) error
-	Owners       *agent.Importer
+	Owners       interface {
+		MintOwner(ctx context.Context, owner agent.ImportedOwner) error
+	}
 }
 
 func (m Folders) Open(

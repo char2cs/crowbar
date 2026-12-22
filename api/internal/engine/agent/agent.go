@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/importer"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
@@ -37,7 +39,7 @@ type Agent struct {
 	extension   *ExtensionThreads
 	chats       feed.ChatReader
 	moves       due.Moves
-	importer    *Importer
+	importer    importer.Importer
 	warm        sync.WaitGroup
 	warmStop    context.CancelFunc
 	stop        context.CancelFunc
@@ -113,7 +115,7 @@ func New(
 		extension: newExtensionThreads(ports, threads, runs),
 		chats:     feed.NewChatReader(stage.Records, stage.Transcript.Turns),
 		moves:     due.New(due.Deps{Ledger: ports.Ledger, Records: stage.Records}),
-		importer:  newImporter(stage),
+		importer:  importer.New(importer.Deps{Thread: stage.Thread}),
 		warmStop:  func() {},
 		stop:      stop,
 	}, nil
@@ -159,7 +161,7 @@ func (a *Agent) DueMoves() due.Moves {
 	return a.moves
 }
 
-func (a *Agent) Importer() *Importer {
+func (a *Agent) Importer() importer.Importer {
 	return a.importer
 }
 

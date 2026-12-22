@@ -1,29 +1,22 @@
-package agent
+package importer
 
 import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/creator"
-
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/creation"
-
-	threadthread "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/creator"
 )
 
-type Importer struct {
-	thread *threadthread.Thread
+type importing struct {
+	thread interface {
+		Import(ctx context.Context, spec creation.ImportSpec) (record.Record, error)
+		Mint(ctx context.Context, spec creator.Spec) (record.Record, error)
+	}
 }
 
-func newImporter(
-	stage *graph.Built,
-) *Importer {
-	return &Importer{thread: stage.Thread}
-}
-
-func (i *Importer) Put(
+func (i importing) Put(
 	ctx context.Context,
 	imported ImportedThread,
 ) error {
@@ -50,7 +43,7 @@ func (i *Importer) Put(
 	return nil
 }
 
-func (i *Importer) MintOwner(
+func (i importing) MintOwner(
 	ctx context.Context,
 	owner ImportedOwner,
 ) error {
