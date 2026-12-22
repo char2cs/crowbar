@@ -107,8 +107,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Validate branch naming convention
+        env:
+          BRANCH: ${{ github.head_ref }}
         run: |
-          BRANCH="${{ github.head_ref }}"
           if echo "$BRANCH" | grep -qE '^release-please'; then
             echo "✅ Release Please branch, skipping validation"
             exit 0
