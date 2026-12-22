@@ -3,12 +3,15 @@ package request
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 )
+
+const bodyLimit = 2000
 
 type attempt struct {
 	Link     endpoint.Link
@@ -27,9 +30,13 @@ func (a attempt) run(
 	if response, err = a.Link.Do(ctx, a.Request); err != nil {
 		return client.Response{}, err
 	}
-	return response, errors.Join(
+	failed := errors.Join(
 		ledger.ExpectResponse(response, a.expect),
 		ledger.ExpectContains(response, a.contains),
 		ledger.ExpectOrdered(response, a.ordered),
 	)
+	if failed == nil {
+		return response, nil
+	}
+	return response, fmt.Errorf("%w: response body %s", failed, response.Body[:min(len(response.Body), bodyLimit)])
 }
