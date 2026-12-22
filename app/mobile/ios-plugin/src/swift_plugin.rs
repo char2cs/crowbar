@@ -1,9 +1,5 @@
 use std::error::Error;
 
-mod registration;
-
-pub(crate) use registration::Registration;
-
 pub(crate) trait SwiftPlugin {
     fn register(
         &self,

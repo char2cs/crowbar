@@ -1,5 +1,3 @@
-pub(crate) mod unanswered;
-
 use serde::{Deserialize, Serialize};
 
 use crate::control::payload::Unanswered;

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tauri::http::HeaderValue;
 
 use crate::host::error::HostError;
-use crate::host::registry::Registry;
+use crate::host::registry::Hosts;
 use crate::host::token::Store;
 use crate::net::api_proxy::remote::{bearer, stored_credential, Host};
 
@@ -14,7 +14,7 @@ pub(in crate::net::ws_bridge) struct PairedHost {
 }
 
 pub(in crate::net::ws_bridge) async fn paired_host(
-    registry: &Registry,
+    registry: &Hosts,
     tokens: &Arc<dyn Store>,
     host_id: &str,
 ) -> Result<PairedHost, HostError> {

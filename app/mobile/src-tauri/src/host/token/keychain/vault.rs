@@ -1,10 +1,11 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard};
 
-use super::read_error::{ReadError, ReadFailure};
+use super::read_error::ReadError;
+use super::read_failure::ReadFailure;
 use super::Keychain;
-use crate::host::error::TokenError;
 use crate::host::token::store::Store;
+use crate::host::token_error::TokenError;
 
 type Cache = HashMap<String, Result<Option<String>, TokenError>>;
 

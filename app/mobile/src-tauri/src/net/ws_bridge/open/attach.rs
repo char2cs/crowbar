@@ -5,9 +5,9 @@ use tokio::task::JoinHandle;
 use tokio_tungstenite::WebSocketStream;
 
 use super::request::Request;
+use crate::net::ws_bridge::connection::entry::Entry;
 use crate::net::ws_bridge::connection::manager::Manager;
 use crate::net::ws_bridge::connection::session::Session;
-use crate::net::ws_bridge::connection::Entry;
 use crate::net::ws_bridge::stream::frame_sink::FrameSink;
 use crate::net::ws_bridge::stream::writer::write_frames;
 

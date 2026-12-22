@@ -1,5 +1,6 @@
 use crate::frontend::{Asset as FrontendAsset, Source};
-use crate::swift_plugin::{Registration, SwiftPlugin as _};
+use crate::registration::Registration;
+use crate::swift_plugin::SwiftPlugin as _;
 use std::error::Error;
 use std::sync::Arc;
 use tauri::plugin::{Builder, PluginApi, TauriPlugin};
