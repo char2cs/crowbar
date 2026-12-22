@@ -7,22 +7,25 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/budget/internal/limit"
 	"github.com/char2cs/crowbar/api/tests/flows/budget/internal/session"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
 const (
 	installed          = 20
+	idleBoots          = 7
 	cleanDir           = "n"
 	loadedDir          = "l"
 	copiesDir          = "k"
 	extensionsPath     = "/v1/extensions"
 	disableGitPath     = "/v1/extensions/git/disable"
 	extensionStatusFmt = "/v1/ext/%s/status"
-	detailFmt          = "%d extensions, engine %s with them, %s clean with git off"
+	detailFmt          = "%d extensions, engine %s running and %s restarted with them, %s clean with git off, restarts are medians of %d"
 	unloadDeadline     = 5 * time.Minute
 	enabledState       = "enabled"
 )
@@ -43,7 +46,7 @@ func (p *probe) idle(
 	err error,
 ) {
 	verdict = limit.Verdict{Row: limit.IdleExtensions()}
-	clean, err := p.resident(ctx, cleanDir, unloadGit)
+	_, clean, err := p.resident(ctx, cleanDir, unloadGit)
 	if err != nil {
 		return verdict, fmt.Errorf("idle extensions: clean engine: %w", err)
 	}
@@ -51,13 +54,13 @@ func (p *probe) idle(
 	if err != nil {
 		return verdict, fmt.Errorf("idle extensions: %w", err)
 	}
-	loaded, err := p.resident(ctx, loadedDir, install(copies))
+	running, restarted, err := p.resident(ctx, loadedDir, install(copies))
 	if err != nil {
 		return verdict, fmt.Errorf("idle extensions: loaded engine: %w", err)
 	}
 	row := limit.IdleExtensions()
-	detail := fmt.Sprintf(detailFmt, installed, row.Format(loaded), row.Format(clean))
-	return limit.Sized(row, loaded-clean, detail), nil
+	detail := fmt.Sprintf(detailFmt, installed, row.Format(running), row.Format(restarted), row.Format(clean), idleBoots)
+	return limit.Sized(row, max(running, restarted)-clean, detail), nil
 }
 
 func (p *probe) resident(
@@ -65,13 +68,43 @@ func (p *probe) resident(
 	dir string,
 	arrange func(context.Context, session.Session) error,
 ) (
-	bytes int64,
+	running int64,
+	restarted int64,
 	err error,
 ) {
 	spec, _, err := session.NewSpec(ctx, p.config.Binary, p.config.Fakes, filepath.Join(p.root, dir))
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
+	if running, err = idleSize(ctx, spec, arrange); err != nil {
+		return 0, 0, err
+	}
+	sizes := make([]int64, 0, idleBoots)
+	for range idleBoots {
+		size, sizeErr := idleSize(ctx, spec, asItIs)
+		if sizeErr != nil {
+			return 0, 0, sizeErr
+		}
+		sizes = append(sizes, size)
+	}
+	return running, median(sizes), nil
+}
+
+func median(
+	sizes []int64,
+) int64 {
+	ordered := slices.Sorted(slices.Values(sizes))
+	return ordered[len(ordered)/2]
+}
+
+func idleSize(
+	ctx context.Context,
+	spec engine.Spec,
+	arrange func(context.Context, session.Session) error,
+) (
+	bytes int64,
+	err error,
+) {
 	open, err := session.OpenSession(ctx, spec)
 	if err != nil {
 		return 0, err
@@ -84,6 +117,13 @@ func (p *probe) resident(
 		return 0, err
 	}
 	return open.Resident()
+}
+
+func asItIs(
+	context.Context,
+	session.Session,
+) error {
+	return nil
 }
 
 func unloadGit(
@@ -102,6 +142,9 @@ func install(
 		open session.Session,
 	) error {
 		if err := installAll(ctx, open, packages); err != nil {
+			return err
+		}
+		if err := enableAll(ctx, open); err != nil {
 			return err
 		}
 		return requireEnabled(ctx, open, len(packages)+1)

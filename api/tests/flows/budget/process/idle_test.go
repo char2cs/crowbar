@@ -17,6 +17,9 @@ func extensions(
 	return func(
 		request binding.Request,
 	) string {
+		if request.Path == permissionsPath {
+			return `[]`
+		}
 		if request.Path == extensionsPath {
 			return `{"extensions":[{"id":"git","desired":"` + desired + `"}]}`
 		}
@@ -64,4 +67,8 @@ func TestIdleNeedsAnEngine(t *testing.T) {
 	verdict, err := p.idle(context.Background())
 	require.ErrorContains(t, err, "clean engine")
 	require.Error(t, verdict.Err())
+}
+
+func TestMedianIgnoresTheOutliers(t *testing.T) {
+	require.Equal(t, int64(5), median([]int64{9, 1, 5, 4, 100}))
 }
