@@ -24,7 +24,8 @@ func (w ownedWorktrees) Worktrees(spaceID string) (
 	}
 	for _, entry := range listed {
 		owner, owned := folderowner.ParseKey(entry.Spec.Key)
-		if owned && owner.Kind == folderowner.KindWorktree && entry.Spec.Path != nil {
+		isWorktree := owned && owner.Kind == folderowner.KindWorktree
+		if isWorktree && entry.Spec.Path != nil {
 			paths = append(paths, *entry.Spec.Path)
 		}
 	}

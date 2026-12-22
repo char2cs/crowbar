@@ -77,11 +77,24 @@ func TestProtectedCacheIsSharedByRemote(t *testing.T) {
 	expect.Equal(t, r.Exec.Count(double.GhBranches), 1)
 }
 
+type disabledForgeCase struct {
+	name  string
+	setup func(r *double.Rig)
+}
+
+func (tc disabledForgeCase) run(t *testing.T) {
+	protected := map[string]bool{"main": true, "develop": true, "master": true, "feature": false}
+	for branch, want := range protected {
+		r := double.NewRig()
+		tc.setup(r)
+		state, err := r.Forge.PollOnView(double.Repo, branch)
+		expect.Equal(t, err, nil)
+		expect.Equal(t, state, pull.State{Protected: want})
+	}
+}
+
 func TestPollOnViewWithoutAForgeProtectsTheDefaultBranches(t *testing.T) {
-	disabled := []struct {
-		name  string
-		setup func(r *double.Rig)
-	}{
+	cases := []disabledForgeCase{
 		{"no remote", func(r *double.Rig) { r.Exec.Exit(double.RemoteCall, "") }},
 		{"unknown remote", func(r *double.Rig) { r.Exec.Ok(double.RemoteCall, "https://bitbucket.org/a/b") }},
 		{"signed out", func(r *double.Rig) {
@@ -89,19 +102,7 @@ func TestPollOnViewWithoutAForgeProtectsTheDefaultBranches(t *testing.T) {
 			r.Exec.Exit(double.GhAuthCall, "")
 		}},
 	}
-	branches := []struct {
-		name      string
-		protected bool
-	}{{"main", true}, {"develop", true}, {"master", true}, {"feature", false}}
-	for _, forge := range disabled {
-		for _, branch := range branches {
-			t.Run(forge.name+" "+branch.name, func(t *testing.T) {
-				r := double.NewRig()
-				forge.setup(r)
-				state, err := r.Forge.PollOnView(double.Repo, branch.name)
-				expect.Equal(t, err, nil)
-				expect.Equal(t, state, pull.State{Protected: branch.protected})
-			})
-		}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
 	}
 }

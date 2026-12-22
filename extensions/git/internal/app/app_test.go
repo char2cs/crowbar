@@ -331,7 +331,8 @@ func TestLockAndUnlockRefreshTheRowAtOnce(t *testing.T) {
 			t.Fatalf("%s: %v", step.action, err)
 		}
 		shown, found := w.Host.Folders.Find(world.Space, key)
-		if !found || shown.Spec.Style.Font != step.font || shown.Spec.Style.Label != "feat" {
+		styled := shown.Spec.Style.Font == step.font && shown.Spec.Style.Label == "feat"
+		if !found || !styled {
 			t.Fatalf("%s: style = %+v", step.action, shown.Spec.Style)
 		}
 	}
@@ -351,20 +352,26 @@ func TestARefusedLockRefreshesNothing(t *testing.T) {
 	}
 }
 
+type toolsCase struct {
+	event string
+}
+
+func (tc toolsCase) run(t *testing.T) {
+	w := world.New(t)
+	w.SeedRepo(t)
+	call := invocation.Call{SpaceID: world.Space, SpaceRoot: filepath.Dir(w.Repo.Dir())}
+	if err := w.Router.Event(call, invocation.Event{Name: tc.event}); err != nil {
+		t.Fatalf("%s: %v", tc.event, err)
+	}
+	lines := w.Host.Log.CurrentStatus()
+	if len(lines) != 3 || lines[0].Tone != "positive" {
+		t.Fatalf("status = %+v", lines)
+	}
+}
+
 func TestOpeningEventsReportTheToolsOfTheSpace(t *testing.T) {
 	for _, name := range []string{"space.opened", "extension.activated", "permission.granted"} {
-		t.Run(name, func(t *testing.T) {
-			w := world.New(t)
-			w.SeedRepo(t)
-			call := invocation.Call{SpaceID: world.Space, SpaceRoot: filepath.Dir(w.Repo.Dir())}
-			if err := w.Router.Event(call, invocation.Event{Name: name}); err != nil {
-				t.Fatalf("%s: %v", name, err)
-			}
-			lines := w.Host.Log.CurrentStatus()
-			if len(lines) != 3 || lines[0].Tone != "positive" {
-				t.Fatalf("status = %+v", lines)
-			}
-		})
+		t.Run(name, toolsCase{event: name}.run)
 	}
 }
 

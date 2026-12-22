@@ -88,16 +88,23 @@ type rig struct {
 	owned   []string
 }
 
-func newRig(t *testing.T) *rig {
+func newRig(t *testing.T) (
+	r *rig,
+) {
 	t.Helper()
 	repo := fake.NewRepo(t)
 	log := &recorder{}
 	root := t.TempDir()
-	r := &rig{t: t, repo: repo, root: root, log: log}
-	r.service = worktree.New(processRunner{exec: repo.Process()}, log, rootsOf(root), func() ([]string, error) {
-		return r.owned, nil
-	})
+	r = &rig{t: t, repo: repo, root: root, log: log}
+	r.service = worktree.New(processRunner{exec: repo.Process()}, log, rootsOf(root), r.ownedWorktrees)
 	return r
+}
+
+func (r *rig) ownedWorktrees() (
+	paths []string,
+	err error,
+) {
+	return r.owned, nil
 }
 
 func newRigWithOrigin(t *testing.T) *rig {

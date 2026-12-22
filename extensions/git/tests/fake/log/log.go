@@ -6,7 +6,6 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	hostlog "github.com/char2cs/crowbar/extensions/git/internal/host/log"
 )
 
@@ -52,18 +51,6 @@ func levelOf(level witlog.Level) Level {
 	return LevelInfo
 }
 
-func toneNameOf(tone witlog.Tone) string {
-	switch tone {
-	case types.TonePositive:
-		return "positive"
-	case types.ToneWarning:
-		return "warning"
-	case types.ToneNegative:
-		return "negative"
-	}
-	return "neutral"
-}
-
 func Table(sink *Log) hostlog.Imports {
 	return hostlog.Imports{
 		Write: func(
@@ -75,7 +62,7 @@ func Table(sink *Log) hostlog.Imports {
 		Status: func(lines cm.List[cm.Tuple[witlog.Tone, string]]) {
 			var mapped []StatusLine
 			for _, line := range lines.Slice() {
-				mapped = append(mapped, StatusLine{Tone: toneNameOf(line.F0), Text: line.F1})
+				mapped = append(mapped, StatusLine{Tone: line.F0.String(), Text: line.F1})
 			}
 			sink.Status(mapped)
 		},

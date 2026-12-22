@@ -7,7 +7,6 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
 	fakelog "github.com/char2cs/crowbar/extensions/git/tests/fake/log"
 )
@@ -26,18 +25,6 @@ func levelOf(level witlog.Level) fakelog.Level {
 	return fakelog.LevelInfo
 }
 
-func toneNameOf(tone witlog.Tone) string {
-	switch tone {
-	case types.TonePositive:
-		return "positive"
-	case types.ToneWarning:
-		return "warning"
-	case types.ToneNegative:
-		return "negative"
-	}
-	return "neutral"
-}
-
 func tableOf(sink *fakelog.Log) log.Imports {
 	return log.Imports{
 		Write: func(
@@ -49,7 +36,7 @@ func tableOf(sink *fakelog.Log) log.Imports {
 		Status: func(lines cm.List[cm.Tuple[witlog.Tone, string]]) {
 			var mapped []fakelog.StatusLine
 			for _, line := range lines.Slice() {
-				mapped = append(mapped, fakelog.StatusLine{Tone: toneNameOf(line.F0), Text: line.F1})
+				mapped = append(mapped, fakelog.StatusLine{Tone: line.F0.String(), Text: line.F1})
 			}
 			sink.Status(mapped)
 		},

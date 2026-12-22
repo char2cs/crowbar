@@ -199,7 +199,8 @@ func TestOfferListedReadsTheHolderFromTheGivenListing(t *testing.T) {
 	w.rows().OfferListed(rowaction.Facts{ID: "f1", Key: branchKey, Branch: "feat", Phase: record.PhaseFailed}, entries)
 	sameListing := reflect.DeepEqual(w.listed, [][]checkout.Entry{entries})
 	want := [][]rowaction.State{detaching("/work/app", "git.discard")}
-	if !sameListing || len(w.asked) != 0 || !reflect.DeepEqual(w.sets, want) {
+	fromListing := sameListing && len(w.asked) == 0
+	if !fromListing || !reflect.DeepEqual(w.sets, want) {
 		t.Fatalf("listed = %v asked = %v sets = %+v", w.listed, w.asked, w.sets)
 	}
 }

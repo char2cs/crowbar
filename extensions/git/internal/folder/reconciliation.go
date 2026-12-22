@@ -54,7 +54,7 @@ func (s *reconciliation) reconcileRepo(
 	var denied failure.DeniedError
 	if errors.As(verified, &denied) {
 		s.offerUnlisted(space, member, tree)
-		return nil
+		return unlessDenied(verified)
 	}
 	var missing failure.NotRepositoryError
 	if verified != nil && !errors.As(verified, &missing) {

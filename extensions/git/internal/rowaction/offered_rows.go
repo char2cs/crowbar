@@ -41,14 +41,6 @@ func New(
 	return &offeredRows{store: store, locks: locks, holders: holders, spaces: spaces, logger: logger}
 }
 
-type resolve func(
-	repo string,
-	branch string,
-) (
-	holder checkout.Holder,
-	err error,
-)
-
 func (r *offeredRows) Offer(facts Facts) {
 	r.offer(facts, r.holders.ResolveHolder)
 }
@@ -70,7 +62,7 @@ func (r *offeredRows) OfferListed(
 
 func (r *offeredRows) offer(
 	facts Facts,
-	holderOf resolve,
+	holderOf port.Resolve,
 ) {
 	owned, found := owner.ParseKey(facts.Key)
 	if !found {
@@ -88,7 +80,7 @@ func (r *offeredRows) offer(
 func (r *offeredRows) items(
 	facts Facts,
 	owned owner.Owner,
-	holderOf resolve,
+	holderOf port.Resolve,
 ) (
 	items []State,
 	err error,
@@ -143,7 +135,7 @@ func (r *offeredRows) locked(key string) (
 func (r *offeredRows) held(
 	facts Facts,
 	repo string,
-	holderOf resolve,
+	holderOf port.Resolve,
 ) holding {
 	failed := facts.Phase == record.PhaseFailed
 	unplacedReady := facts.Path == "" && facts.Phase == record.PhaseReady

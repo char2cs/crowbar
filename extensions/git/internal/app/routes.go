@@ -35,7 +35,10 @@ func opened(
 
 func refreshing(
 	change route.ActionFunc,
-	refresh func(space string, key string) error,
+	refresh func(
+		space string,
+		key string,
+	) error,
 ) route.ActionFunc {
 	return func(
 		call invocation.Call,
