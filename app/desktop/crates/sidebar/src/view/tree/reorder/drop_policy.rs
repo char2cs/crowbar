@@ -11,7 +11,7 @@ impl DropModes {
             return DropModes::NONE;
         };
         let blocked = subject == target || is_busy(dragged) || is_busy(over);
-        let stays = is_inside(rows, subject, target) || dragged.is_folder_of_off_extension();
+        let stays = is_inside(rows, subject, target) || dragged.is_folder_under_off_extension();
         if blocked || stays {
             return DropModes::NONE;
         }
@@ -130,10 +130,10 @@ mod tests {
         ("a thread row leaves it", off_folder, (1, 2), DropModes::ALL),
         ("into an off thread", off_thread, (1, 2), DropModes::BESIDE),
         (
-            "a user folder leaves it",
+            "a user folder stays in it",
             user_folder_in_off,
             (3, 1),
-            DropModes::ALL,
+            DropModes::NONE,
         ),
     ];
 

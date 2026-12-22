@@ -83,9 +83,12 @@ impl Row {
         operation.cancellable()
     }
 
+    pub fn is_folder_under_off_extension(&self) -> bool {
+        self.is_container() && self.owner_off.is_some()
+    }
+
     pub fn is_folder_of_off_extension(&self) -> bool {
-        let owned_folder = self.is_container() && self.owner.is_some();
-        owned_folder && self.owner_off.is_some()
+        self.owner.is_some() && self.is_folder_under_off_extension()
     }
 }
 
@@ -128,6 +131,8 @@ mod tests {
             row.owner = owner.map(str::to_owned);
             row.owner_off = off.then(|| "Git".to_owned());
             assert_eq!(row.is_folder_of_off_extension(), expected, "{name}");
+            let under = off && kind == RowKind::Folder;
+            assert_eq!(row.is_folder_under_off_extension(), under, "{name}");
         }
     }
 

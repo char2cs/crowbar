@@ -4,6 +4,7 @@ use slotview::{Item, Subtitle};
 use crate::model::live::Entities;
 use crate::model::live::FolderRecord;
 use crate::model::live::FolderStateKind;
+use crate::model::live::OperationState;
 use crate::model::live::PendingRow;
 use crate::model::live::ThreadRecord;
 use crate::model::sidebar::reads::owner_of::{is_owned, nearest};
@@ -148,7 +149,7 @@ fn operation_of(
     let (phase, id, detail) = match folder.state.kind {
         FolderStateKind::Busy => {
             let detail = progress_of(store, &folder.state.operation);
-            (OperationPhase::Running, busy_with(folder), detail)
+            (OperationPhase::Running, busy_with(store, folder), detail)
         },
         FolderStateKind::Failed => {
             let reason = folder.state.reason.clone();
@@ -164,9 +165,22 @@ fn operation_of(
     })
 }
 
-fn busy_with(folder: &FolderRecord) -> Option<OperationId> {
+fn busy_with(
+    store: &Entities,
+    folder: &FolderRecord,
+) -> Option<OperationId> {
     let operation = Some(folder.state.operation.as_str());
-    operation.filter(|id| !id.is_empty()).map(OperationId::from)
+    operation
+        .filter(|id| !id.is_empty() && !is_cancelled(store, id))
+        .map(OperationId::from)
+}
+
+fn is_cancelled(
+    store: &Entities,
+    operation: &str,
+) -> bool {
+    let held = store.operations.get(operation);
+    held.is_some_and(|held| held.state == OperationState::Cancelled)
 }
 
 #[cfg(test)]
@@ -174,6 +188,7 @@ mod tests {
     use sidebar::OperationId;
 
     use super::*;
+    use crate::model::live::OperationRecord;
 
     fn folder(label: &str) -> FolderRecord {
         let mut folder = FolderRecord::default();
@@ -208,6 +223,21 @@ mod tests {
             Some(("New thread".to_owned(), failed))
         );
         assert_eq!(phase(&folder("feat"), None), None);
+    }
+
+    #[test]
+    fn a_cancelled_operation_is_no_longer_offered_for_cancel() {
+        let mut busy = folder("feat");
+        busy.state.kind = FolderStateKind::Busy;
+        busy.state.operation = "op".into();
+        let mut store = Entities::default();
+        let record = OperationRecord {
+            state: OperationState::Cancelled,
+            ..OperationRecord::default()
+        };
+        store.operations.put("op", 1, record);
+        let id = operation_of(&store, &busy, None).and_then(|shown| shown.id);
+        assert_eq!(id, None);
     }
 
     #[test]

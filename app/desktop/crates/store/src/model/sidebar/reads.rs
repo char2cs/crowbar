@@ -118,7 +118,7 @@ pub(crate) fn move_targets(
     };
     if rows
         .get(at)
-        .is_some_and(sidebar::Row::is_folder_of_off_extension)
+        .is_some_and(sidebar::Row::is_folder_under_off_extension)
     {
         return Vec::new();
     }
@@ -246,7 +246,11 @@ mod tests {
         let inside = targets_while_git_is_off("bo").await;
         assert_eq!(inside, ["g"], "a thread row inside one still moves");
         let users = targets_while_git_is_off("f").await;
-        assert_eq!(users, ["g"], "a user's folder inside one still moves");
+        assert_eq!(
+            users,
+            Vec::<String>::new(),
+            "a user's folder inside one stays"
+        );
     }
 
     fn an_unsynced_store_is_pending(state: &mut State) {
