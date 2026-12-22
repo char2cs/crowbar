@@ -317,6 +317,15 @@ func accessDirs() []string {
 		"internal/app/access/hook",
 		"internal/app/access/extui",
 		"internal/app/access/decoration",
+		"internal/app/access/search/internal/matcher",
+		"internal/app/access/search/internal/port",
+		"internal/app/access/document/internal/port",
+		"internal/app/access/terminal/attachment",
+		"internal/app/access/terminal/launcher",
+		"internal/app/access/terminal/profile",
+		"internal/app/access/terminal/reaper",
+		"internal/app/access/terminal/roster",
+		"internal/app/access/terminal/theme",
 	}
 }
 

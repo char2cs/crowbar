@@ -5,22 +5,29 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/internal/app/access/document/internal/port"
 	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
 	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
+	folderplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
 
+const (
+	ruleOnFileWrite = "file-write"
+	effectDeny      = "deny"
+)
+
 func New(
-	folders Folders,
-	constraints Constraints,
-	contents Contents,
-	host HostContents,
+	folders port.Folders,
+	constraints port.Constraints,
+	contents port.Contents,
+	host port.HostContents,
 	stateRoot string,
 ) (
-	access *Service,
+	access Access,
 ) {
-	return &Service{
+	return &service{
 		folders:     folders,
 		constraints: constraints,
 		contents:    contents,
@@ -29,15 +36,15 @@ func New(
 	}
 }
 
-type Service struct {
-	folders     Folders
-	constraints Constraints
-	contents    Contents
-	host        HostContents
+type service struct {
+	folders     port.Folders
+	constraints port.Constraints
+	contents    port.Contents
+	host        port.HostContents
 	stateRoot   string
 }
 
-func (s *Service) Read(
+func (s *service) Read(
 	ctx context.Context,
 	target documentview.Ref,
 	transport documentview.Transport,
@@ -56,7 +63,7 @@ func (s *Service) Read(
 	return documentview.Document{Ref: ref, Content: content.Content, Encoding: content.Encoding}, nil
 }
 
-func (s *Service) Write(
+func (s *service) Write(
 	ctx context.Context,
 	target documentview.Ref,
 	text string,
@@ -76,7 +83,7 @@ func (s *Service) Write(
 	return ref, nil
 }
 
-func (s *Service) Host(
+func (s *service) Host(
 	path string,
 	transport documentview.Transport,
 ) (
@@ -96,7 +103,7 @@ func (s *Service) Host(
 	return ref, nil
 }
 
-func (s *Service) resolve(
+func (s *service) resolve(
 	target documentview.Ref,
 	transport documentview.Transport,
 ) (
@@ -119,7 +126,7 @@ func (s *Service) resolve(
 	return documentview.Ref{Authority: documentview.AuthorityHost, Path: canon}, nil
 }
 
-func (s *Service) read(
+func (s *service) read(
 	ctx context.Context,
 	ref documentview.Ref,
 ) (
@@ -136,7 +143,7 @@ func (s *Service) read(
 	return s.contents.ReadContent(place.Root, ref.Path)
 }
 
-func (s *Service) write(
+func (s *service) write(
 	ctx context.Context,
 	ref documentview.Ref,
 	text string,
@@ -155,9 +162,9 @@ func (s *Service) write(
 	return s.contents.WriteContent(place.Root, ref.Path, text, encoding)
 }
 
-func (s *Service) checkWritable(
+func (s *service) checkWritable(
 	ctx context.Context,
-	place Place,
+	place folderplace.Document,
 ) error {
 	if place.Owner == "" {
 		return nil
@@ -172,4 +179,12 @@ func (s *Service) checkWritable(
 		}
 	}
 	return nil
+}
+
+func (s *service) Admit(
+	ctx context.Context,
+	path string,
+) error {
+	_, err := s.Host(path, documentview.TransportOf(ctx))
+	return err
 }

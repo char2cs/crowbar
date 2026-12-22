@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware/origin"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	terminalattachment "github.com/char2cs/crowbar/api/internal/app/access/terminal/attachment"
 )
 
 const (
@@ -24,7 +24,7 @@ const (
 	sessionNotFound = "session not found"
 )
 
-func attachSession(attachment terminalaccess.Attachment) gin.HandlerFunc {
+func attachSession(attachment terminalattachment.Attachment) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ctx := c.Request.Context()
 		sid := c.Param(sessionIDParam)
@@ -68,7 +68,7 @@ func checkOrigin(r *http.Request) bool {
 
 func serveSocket(
 	ctx context.Context,
-	attachment terminalaccess.Attachment,
+	attachment terminalattachment.Attachment,
 	sid string,
 	conn *websocket.Conn,
 ) {

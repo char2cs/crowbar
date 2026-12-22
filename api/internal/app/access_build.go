@@ -50,13 +50,10 @@ func (a *Access) addWorkbench(
 ) {
 	bench := in.Engines.Workbench
 	placement := in.Repositories.Folder.Access.Terminal
-	a.TerminalLauncher = terminalaccess.NewLauncher(bench.Terminal, placement)
-	a.TerminalRoster = terminalaccess.NewRoster(bench.Terminal)
-	a.TerminalReaper = terminalaccess.NewReaper(bench.Terminal)
-	a.TerminalAttachment = terminalaccess.NewAttachment(bench.Terminal)
-	a.TerminalTheme = terminalaccess.NewTheme(bench.Terminal)
-	a.TerminalProfiles = terminalaccess.NewProfiles(bench.Terminal)
-	a.TerminalEditor = terminalaccess.NewProfileEditor(bench.Terminal)
+	terminal := terminalaccess.New(bench.Terminal, placement)
+	a.TerminalLauncher, a.TerminalRoster, a.TerminalReaper = terminal.Launcher, terminal.Roster, terminal.Reaper
+	a.TerminalAttachment, a.TerminalTheme = terminal.Attachment, terminal.Theme
+	a.TerminalProfiles, a.TerminalEditor = terminal.Profiles, terminal.Editor
 	a.Browser = browseraccess.New(bench.Browser)
 	threads := in.Engines.Agents.ThreadReader
 	a.LSPAssistant = lspaccess.NewAssistant(bench.LSP, threads)

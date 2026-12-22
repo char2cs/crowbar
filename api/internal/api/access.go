@@ -11,7 +11,12 @@ import (
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
 	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/attachment"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/launcher"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/profile"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/reaper"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/roster"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/theme"
 )
 
 type Access struct {
@@ -22,13 +27,13 @@ type Access struct {
 	SpaceFileMaker     fileaccess.Maker
 	SpaceFileChanger   fileaccess.Changer
 	Search             searchaccess.Access
-	TerminalLauncher   terminalaccess.Launcher
-	TerminalRoster     terminalaccess.Roster
-	TerminalReaper     terminalaccess.Reaper
-	TerminalAttachment terminalaccess.Attachment
-	TerminalTheme      terminalaccess.Theme
-	TerminalProfiles   terminalaccess.Profiles
-	TerminalEditor     terminalaccess.ProfileEditor
+	TerminalLauncher   launcher.Launcher
+	TerminalRoster     roster.Roster
+	TerminalReaper     reaper.Reaper
+	TerminalAttachment attachment.Attachment
+	TerminalTheme      theme.Theme
+	TerminalProfiles   profile.Profiles
+	TerminalEditor     profile.Editor
 	Browser            browseraccess.Access
 	LSPAssistant       lspaccess.Assistant
 	LSPNavigator       lspaccess.Navigator

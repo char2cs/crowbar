@@ -10,7 +10,12 @@ import (
 	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
 	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/attachment"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/launcher"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/profile"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/reaper"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/roster"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/theme"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
@@ -22,13 +27,13 @@ type Access struct {
 	SpaceFileMaker     fileaccess.Maker
 	SpaceFileChanger   fileaccess.Changer
 	Search             searchaccess.Access
-	TerminalLauncher   terminalaccess.Launcher
-	TerminalRoster     terminalaccess.Roster
-	TerminalReaper     terminalaccess.Reaper
-	TerminalAttachment terminalaccess.Attachment
-	TerminalTheme      terminalaccess.Theme
-	TerminalProfiles   terminalaccess.Profiles
-	TerminalEditor     terminalaccess.ProfileEditor
+	TerminalLauncher   launcher.Launcher
+	TerminalRoster     roster.Roster
+	TerminalReaper     reaper.Reaper
+	TerminalAttachment attachment.Attachment
+	TerminalTheme      theme.Theme
+	TerminalProfiles   profile.Profiles
+	TerminalEditor     profile.Editor
 	Browser            browseraccess.Access
 	LSPAssistant       lspaccess.Assistant
 	LSPNavigator       lspaccess.Navigator
@@ -38,11 +43,11 @@ type Access struct {
 	LSPOpener          lspaccess.Opener
 	LSPObserver        lspaccess.Observer
 	LSPLifecycle       lspaccess.Lifecycle
-	DocumentReader     *documentaccess.Service
-	DocumentWriter     *documentaccess.Service
+	DocumentReader     documentaccess.Access
+	DocumentWriter     documentaccess.Access
 	RunnerMCP          *mcpaccess.Dispatch
-	RunnerHooks        *hookaccess.Access
-	RunnerAnswers      *hookaccess.Access
+	RunnerHooks        hookaccess.Access
+	RunnerAnswers      hookaccess.Access
 	Relay              *mcpaccess.Dispatch
 	ExtensionFiles     *extuiaccess.Access
 	ExtensionActions   *extuiaccess.Access
@@ -54,6 +59,6 @@ type Access struct {
 			error,
 		)
 	}
-	Decorations      *decorationaccess.Access
-	DocumentAdmitter *documentaccess.Service
+	Decorations      decorationaccess.Access
+	DocumentAdmitter documentaccess.Access
 }

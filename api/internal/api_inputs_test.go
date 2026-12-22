@@ -42,7 +42,7 @@ func TestAPIInputs_CarryEveryFieldTheAPIDeclares(t *testing.T) {
 }
 
 func TestAPIAccess_HandsOverTheSuppliers(t *testing.T) {
-	documents := &documentaccess.Service{}
+	documents := documentaccess.New(nil, nil, nil, nil, "")
 	dispatch := &mcpaccess.Dispatch{}
 
 	got := apiAccess(app.Access{DocumentReader: documents, DocumentAdmitter: documents, RunnerMCP: dispatch, Relay: dispatch})

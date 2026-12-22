@@ -13,6 +13,8 @@ import (
 	access "github.com/char2cs/crowbar/api/internal/app/access/search"
 	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 	"github.com/char2cs/crowbar/api/internal/app/model/searchview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
+	folderplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 )
 
@@ -26,8 +28,8 @@ const (
 )
 
 type fakeFolders struct {
-	place   access.Place
-	sources []access.Source
+	place   folderplace.Place
+	sources []ignore.Source
 	err     error
 }
 
@@ -35,7 +37,7 @@ func (f fakeFolders) Place(
 	_ context.Context,
 	_ string,
 ) (
-	place access.Place,
+	place folderplace.Place,
 	err error,
 ) {
 	return f.place, f.err
@@ -45,14 +47,14 @@ func (f fakeFolders) IgnoreSources(
 	_ context.Context,
 	_ string,
 ) (
-	sources []access.Source,
+	sources []ignore.Source,
 	err error,
 ) {
 	return f.sources, nil
 }
 
 type fakeConstraints struct {
-	rules []access.Rule
+	rules []ignore.Rule
 	err   error
 }
 
@@ -61,7 +63,7 @@ func (f fakeConstraints) Constraints(
 	extension string,
 	folderKey string,
 ) (
-	rules []access.Rule,
+	rules []ignore.Rule,
 	err error,
 ) {
 	if extension != owner || folderKey != folder {
@@ -103,8 +105,8 @@ type recordingMatchers struct {
 }
 
 func (m recordingMatchers) Build(
-	sources []access.Source,
-) access.Matcher {
+	sources []ignore.Source,
+) ignore.Matcher {
 	for _, source := range sources {
 		*m.bases = append(*m.bases, source.Base)
 	}
@@ -174,7 +176,7 @@ func TestSearch_SkipsMatcherExclusions(
 		t.Run(tc.name, func(t *testing.T) {
 			root := tree(t)
 			var bases []string
-			acc := newAccess(fakeFolders{place: access.Place{Root: root, Space: space}}, fakeConstraints{}, tc.names, &bases)
+			acc := newAccess(fakeFolders{place: folderplace.Place{Root: root, Space: space}}, fakeConstraints{}, tc.names, &bases)
 
 			result, err := acc.Search(context.Background(), threadID, searchview.RequestView{Query: "needle"})
 
@@ -189,14 +191,14 @@ func TestSearch_PassesOnlyRelatedOwnedFolderPatterns(
 ) {
 	root := filepath.Join(t.TempDir(), "project")
 	require.NoError(t, os.MkdirAll(root, dirMode))
-	sources := []access.Source{
+	sources := []ignore.Source{
 		{Base: root, Lines: []string{"x"}},
 		{Base: filepath.Join(root, "sub"), Lines: []string{"y"}},
 		{Base: filepath.Dir(root), Lines: []string{"z"}},
 		{Base: root + "-other", Lines: []string{"w"}},
 	}
 	var bases []string
-	acc := newAccess(fakeFolders{place: access.Place{Root: root, Space: space}, sources: sources}, fakeConstraints{}, nil, &bases)
+	acc := newAccess(fakeFolders{place: folderplace.Place{Root: root, Space: space}, sources: sources}, fakeConstraints{}, nil, &bases)
 
 	_, err := acc.Search(context.Background(), threadID, searchview.RequestView{Query: "needle"})
 
@@ -215,7 +217,7 @@ func TestSearch_Failures(
 		wantErr error
 	}{
 		{"thread cannot be placed", fakeFolders{err: placeErr}, searchview.RequestView{Query: "x"}, placeErr},
-		{"bad pattern", fakeFolders{place: access.Place{Root: t.TempDir()}}, searchview.RequestView{Query: "(", Regex: true}, workbench.ErrBadPattern},
+		{"bad pattern", fakeFolders{place: folderplace.Place{Root: t.TempDir()}}, searchview.RequestView{Query: "(", Regex: true}, workbench.ErrBadPattern},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -231,7 +233,7 @@ func TestSearch_Failures(
 
 type replaceCase struct {
 	name        string
-	place       access.Place
+	place       folderplace.Place
 	constraints fakeConstraints
 	wantErr     error
 	wantContent string
@@ -261,15 +263,15 @@ func (c replaceCase) run(
 func TestReplace(
 	t *testing.T,
 ) {
-	denyWrite := access.Rule{On: "file-write", Effect: "deny", Reason: "Read-only: this branch is locked"}
-	denyMove := access.Rule{On: "move", Effect: "deny", Reason: "pinned"}
+	denyWrite := ignore.Rule{On: "file-write", Effect: "deny", Reason: "Read-only: this branch is locked"}
+	denyMove := ignore.Rule{On: "move", Effect: "deny", Reason: "pinned"}
 	constraintErr := errors.New("store down")
-	owned := access.Place{Space: space, Owner: owner, FolderKey: folder}
+	owned := folderplace.Place{Space: space, Owner: owner, FolderKey: folder}
 	tests := []replaceCase{
-		{"unowned thread replaces", access.Place{Space: space}, fakeConstraints{rules: []access.Rule{denyWrite}}, nil, "done\n", ""},
+		{"unowned thread replaces", folderplace.Place{Space: space}, fakeConstraints{rules: []ignore.Rule{denyWrite}}, nil, "done\n", ""},
 		{"owned without rules replaces", owned, fakeConstraints{}, nil, "done\n", ""},
-		{"move constraint does not refuse", owned, fakeConstraints{rules: []access.Rule{denyMove}}, nil, "done\n", ""},
-		{"file-write deny refuses naming the extension", owned, fakeConstraints{rules: []access.Rule{denyMove, denyWrite}}, fileview.ErrRefused, "needle\n", "refused: git: Read-only: this branch is locked"},
+		{"move constraint does not refuse", owned, fakeConstraints{rules: []ignore.Rule{denyMove}}, nil, "done\n", ""},
+		{"file-write deny refuses naming the extension", owned, fakeConstraints{rules: []ignore.Rule{denyMove, denyWrite}}, fileview.ErrRefused, "needle\n", "refused: git: Read-only: this branch is locked"},
 		{"constraint lookup failure", owned, fakeConstraints{err: constraintErr}, constraintErr, "needle\n", "store down"},
 	}
 	for _, tc := range tests {
@@ -282,7 +284,7 @@ func TestReplace_SkipsExcludedFilesInWholeScope(
 ) {
 	root := tree(t)
 	var bases []string
-	acc := newAccess(fakeFolders{place: access.Place{Root: root, Space: space}}, fakeConstraints{}, []string{"skip", ".git"}, &bases)
+	acc := newAccess(fakeFolders{place: folderplace.Place{Root: root, Space: space}}, fakeConstraints{}, []string{"skip", ".git"}, &bases)
 
 	err := acc.Replace(context.Background(), threadID, searchview.ReplaceRequestView{Query: "needle", Replacement: "done"})
 

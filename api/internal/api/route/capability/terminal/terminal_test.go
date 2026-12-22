@@ -13,16 +13,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	terminalroute "github.com/char2cs/crowbar/api/internal/api/route/capability/terminal"
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/attachment"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/roster"
 	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
-	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
 var errBoom = errors.New("boom")
 
 type fakeAccess struct {
-	roster     []terminalaccess.Session
+	roster     []roster.Session
 	created    string
 	createErr  error
 	killErr    error
@@ -65,11 +65,11 @@ func (f *fakeAccess) CreateForSpace(
 	return f.created, f.createErr
 }
 
-func (f *fakeAccess) ForThread(string) []terminalaccess.Session {
+func (f *fakeAccess) ForThread(string) []roster.Session {
 	return f.roster
 }
 
-func (f *fakeAccess) ForSpace(string) []terminalaccess.Session {
+func (f *fakeAccess) ForSpace(string) []roster.Session {
 	return f.roster
 }
 
@@ -91,8 +91,8 @@ func (f *fakeAccess) Exists(
 func (f *fakeAccess) Attach(
 	_ context.Context,
 	sessionID string,
-	_ wire.Reader,
-	_ wire.Writer,
+	_ attachment.Reader,
+	_ attachment.Writer,
 ) error {
 	if f.attached != nil {
 		f.attached <- sessionID

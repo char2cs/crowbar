@@ -35,7 +35,12 @@ import (
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
 	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	terminalattachment "github.com/char2cs/crowbar/api/internal/app/access/terminal/attachment"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/launcher"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/profile"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/reaper"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/roster"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/theme"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
@@ -149,13 +154,13 @@ type (
 	stubspaceusecaseIcons           struct{ icon.Icon }
 	stubspaceusecaseReader          struct{ spaceread.Reader }
 	stubspaceusecaseRemover         struct{ removal.Remover }
-	stubterminalaccessAttachment    struct{ terminalaccess.Attachment }
-	stubterminalaccessLauncher      struct{ terminalaccess.Launcher }
-	stubterminalaccessProfileEditor struct{ terminalaccess.ProfileEditor }
-	stubterminalaccessProfiles      struct{ terminalaccess.Profiles }
-	stubterminalaccessReaper        struct{ terminalaccess.Reaper }
-	stubterminalaccessRoster        struct{ terminalaccess.Roster }
-	stubterminalaccessTheme         struct{ terminalaccess.Theme }
+	stubterminalaccessAttachment    struct{ terminalattachment.Attachment }
+	stubterminalaccessLauncher      struct{ launcher.Launcher }
+	stubterminalaccessProfileEditor struct{ profile.Editor }
+	stubterminalaccessProfiles      struct{ profile.Profiles }
+	stubterminalaccessReaper        struct{ reaper.Reaper }
+	stubterminalaccessRoster        struct{ roster.Roster }
+	stubterminalaccessTheme         struct{ theme.Theme }
 	stubthreadusecaseAnswers        struct{ reply.Answers }
 	stubthreadusecaseArtifacts      struct{ artifact.Artifact }
 	stubthreadusecaseAttachments    struct{ attachment.Attachment }

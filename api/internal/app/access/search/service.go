@@ -4,16 +4,24 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/access/search/internal/matcher"
+	"github.com/char2cs/crowbar/api/internal/app/access/search/internal/port"
 	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 	"github.com/char2cs/crowbar/api/internal/app/model/searchview"
+	folderplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 )
 
+const (
+	ruleOnFileWrite = "file-write"
+	effectDeny      = "deny"
+)
+
 func New(
-	folders Folders,
-	constraints Constraints,
-	matchers Matchers,
-	engine Engine,
+	folders port.Folders,
+	constraints port.Constraints,
+	matchers matcher.Matchers,
+	engine port.Engine,
 ) (
 	access Access,
 ) {
@@ -21,10 +29,10 @@ func New(
 }
 
 type service struct {
-	folders     Folders
-	constraints Constraints
-	matchers    Matchers
-	engine      Engine
+	folders     port.Folders
+	constraints port.Constraints
+	matchers    matcher.Matchers
+	engine      port.Engine
 }
 
 func (s *service) Search(
@@ -65,24 +73,24 @@ func (s *service) scope(
 	ctx context.Context,
 	threadID string,
 ) (
-	place Place,
+	place folderplace.Place,
 	skip workbench.Skipper,
 	err error,
 ) {
 	place, err = s.folders.Place(ctx, threadID)
 	if err != nil {
-		return Place{}, nil, fmt.Errorf("search access: place of thread %s: %w", threadID, err)
+		return folderplace.Place{}, nil, fmt.Errorf("search access: place of thread %s: %w", threadID, err)
 	}
 	sources, err := s.folders.IgnoreSources(ctx, place.Space)
 	if err != nil {
-		return Place{}, nil, fmt.Errorf("search access: ignore patterns of space %s: %w", place.Space, err)
+		return folderplace.Place{}, nil, fmt.Errorf("search access: ignore patterns of space %s: %w", place.Space, err)
 	}
-	return place, skipper{matcher: s.matchers.Build(relevant(place.Root, sources))}, nil
+	return place, matcher.New(s.matchers, place.Root, sources), nil
 }
 
 func (s *service) checkWritable(
 	ctx context.Context,
-	place Place,
+	place folderplace.Place,
 ) error {
 	if place.Owner == "" {
 		return nil

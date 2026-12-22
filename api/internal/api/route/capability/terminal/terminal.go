@@ -4,7 +4,12 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/terminal/internal/profile"
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	terminalattachment "github.com/char2cs/crowbar/api/internal/app/access/terminal/attachment"
+	terminallauncher "github.com/char2cs/crowbar/api/internal/app/access/terminal/launcher"
+	terminalprofile "github.com/char2cs/crowbar/api/internal/app/access/terminal/profile"
+	terminalreaper "github.com/char2cs/crowbar/api/internal/app/access/terminal/reaper"
+	terminalroster "github.com/char2cs/crowbar/api/internal/app/access/terminal/roster"
+	terminaltheme "github.com/char2cs/crowbar/api/internal/app/access/terminal/theme"
 )
 
 const (
@@ -18,13 +23,13 @@ func Register(
 	threads *gin.RouterGroup,
 	spaces *gin.RouterGroup,
 	host *gin.RouterGroup,
-	launcher terminalaccess.Launcher,
-	roster terminalaccess.Roster,
-	reaper terminalaccess.Reaper,
-	attachment terminalaccess.Attachment,
-	theme terminalaccess.Theme,
-	profiles terminalaccess.Profiles,
-	editor terminalaccess.ProfileEditor,
+	launcher terminallauncher.Launcher,
+	roster terminalroster.Roster,
+	reaper terminalreaper.Reaper,
+	attachment terminalattachment.Attachment,
+	theme terminaltheme.Theme,
+	profiles terminalprofile.Profiles,
+	editor terminalprofile.Editor,
 ) {
 	profile.Register(host, theme, profiles, editor)
 	mountScope(threads, threadScope(launcher, roster), reaper, attachment)
@@ -34,8 +39,8 @@ func Register(
 func mountScope(
 	rg *gin.RouterGroup,
 	s scope,
-	reaper terminalaccess.Reaper,
-	attachment terminalaccess.Attachment,
+	reaper terminalreaper.Reaper,
+	attachment terminalattachment.Attachment,
 ) {
 	rg.GET(sessionsPath, listSessions(s))
 	rg.POST(sessionsPath, createSession(s))

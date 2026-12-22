@@ -3,6 +3,8 @@ package document_test
 import (
 	"context"
 	"errors"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -10,9 +12,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/api/stream"
 	access "github.com/char2cs/crowbar/api/internal/app/access/document"
 	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
 	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
+	folderplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
@@ -31,7 +36,7 @@ const (
 var errBoom = errors.New("boom")
 
 type fakeFolders struct {
-	place access.Place
+	place folderplace.Document
 	err   error
 }
 
@@ -39,14 +44,14 @@ func (f fakeFolders) Place(
 	_ context.Context,
 	_ string,
 ) (
-	place access.Place,
+	place folderplace.Document,
 	err error,
 ) {
 	return f.place, f.err
 }
 
 type fakeConstraints struct {
-	rules []access.Rule
+	rules []ignore.Rule
 	err   error
 	asked []string
 }
@@ -56,7 +61,7 @@ func (f *fakeConstraints) Constraints(
 	extension string,
 	folderKey string,
 ) (
-	rules []access.Rule,
+	rules []ignore.Rule,
 	err error,
 ) {
 	f.asked = append(f.asked, extension+"/"+folderKey)
@@ -112,7 +117,7 @@ func (f *fakeStore) WriteHostContent(
 }
 
 type rig struct {
-	service     *access.Service
+	service     access.Access
 	store       *fakeStore
 	constraints *fakeConstraints
 	state       string
@@ -121,7 +126,7 @@ type rig struct {
 
 func newRig(
 	t *testing.T,
-	place access.Place,
+	place folderplace.Document,
 	folderErr error,
 ) rig {
 	t.Helper()
@@ -134,8 +139,8 @@ func newRig(
 	return rig{service: service, store: store, constraints: constraints, state: state, dir: dir}
 }
 
-func ownedPlace() access.Place {
-	return access.Place{Root: root, Owner: owner, FolderKey: folder}
+func ownedPlace() folderplace.Document {
+	return folderplace.Document{Root: root, Owner: owner, FolderKey: folder}
 }
 
 func TestService_ReadWorkspace(
@@ -158,7 +163,7 @@ func TestService_ReadFailures(
 	t *testing.T,
 ) {
 	t.Run("place error", func(t *testing.T) {
-		r := newRig(t, access.Place{}, errBoom)
+		r := newRig(t, folderplace.Document{}, errBoom)
 		_, err := r.service.Read(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, documentview.TransportRemote)
 		require.ErrorIs(t, err, errBoom)
 	})
@@ -223,12 +228,12 @@ func TestService_WriteWorkspace(
 ) {
 	tests := []struct {
 		name  string
-		place access.Place
-		rules []access.Rule
+		place folderplace.Document
+		rules []ignore.Rule
 	}{
-		{name: "unowned folder", place: access.Place{Root: root}},
+		{name: "unowned folder", place: folderplace.Document{Root: root}},
 		{name: "owned without rules", place: ownedPlace()},
-		{name: "owned with unrelated rules", place: ownedPlace(), rules: []access.Rule{
+		{name: "owned with unrelated rules", place: ownedPlace(), rules: []ignore.Rule{
 			{On: "move", Effect: "deny", Reason: "no"},
 			{On: "file-write", Effect: "run", Reason: "no"},
 		}},
@@ -252,13 +257,13 @@ func TestService_WriteWorkspaceFailures(
 ) {
 	tests := []struct {
 		name     string
-		rules    []access.Rule
+		rules    []ignore.Rule
 		ruleErr  error
 		writeErr error
 		want     error
 		written  int
 	}{
-		{name: "file-write deny", rules: []access.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}, want: fileview.ErrRefused},
+		{name: "file-write deny", rules: []ignore.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}, want: fileview.ErrRefused},
 		{name: "constraints error", ruleErr: errBoom, want: errBoom},
 		{name: "store error", writeErr: errBoom, want: errBoom, written: 1},
 	}
@@ -281,7 +286,7 @@ func TestService_WriteWorkspaceFailures(
 func TestService_WritePlaceError(
 	t *testing.T,
 ) {
-	r := newRig(t, access.Place{}, errBoom)
+	r := newRig(t, folderplace.Document{}, errBoom)
 
 	_, err := r.service.Write(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, text, encoding, documentview.TransportRemote)
 
@@ -293,7 +298,7 @@ func TestService_WriteHostIgnoresConstraints(
 	t *testing.T,
 ) {
 	r := newRig(t, ownedPlace(), nil)
-	r.constraints.rules = []access.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}
+	r.constraints.rules = []ignore.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}
 	path := filepath.Join(r.dir, "f.txt")
 
 	ref, err := r.service.Write(context.Background(), documentview.Ref{Path: path}, text, encoding, documentview.TransportLocal)
@@ -348,6 +353,38 @@ func TestService_HostRefusals(
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := r.service.Host(tt.path, tt.transport)
 			require.ErrorIs(t, err, tt.want)
+		})
+	}
+}
+
+var _ stream.DocAdmitter = access.Access(nil)
+
+func TestService_Admit(
+	t *testing.T,
+) {
+	r := newRig(t, ownedPlace(), nil)
+	target := filepath.Join(r.dir, "real")
+	require.NoError(t, os.Mkdir(target, dirMode))
+	canon, err := filepath.EvalSymlinks(target)
+	require.NoError(t, err)
+	local := &net.UnixAddr{Name: "s", Net: "unix"}
+	remote := &net.TCPAddr{}
+	tests := []struct {
+		name string
+		addr net.Addr
+		path string
+		want error
+	}{
+		{"a canonical host path over the local socket", local, canon, nil},
+		{"a remote caller", remote, canon, access.ErrHostNeedsLocalTransport},
+		{"the daemon's own state", local, filepath.Join(r.state, "x"), access.ErrDaemonState},
+		{"a relative path", local, rel, problem.ErrInvalidArgument},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := context.WithValue(t.Context(), http.LocalAddrContextKey, tt.addr)
+
+			require.ErrorIs(t, r.service.Admit(ctx, tt.path), tt.want)
 		})
 	}
 }

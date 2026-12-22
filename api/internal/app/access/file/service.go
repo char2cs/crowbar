@@ -9,6 +9,11 @@ import (
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
 
+const (
+	ruleOnFileWrite = "file-write"
+	effectDeny      = "deny"
+)
+
 func New(
 	folders Folders,
 	constraints Constraints,
