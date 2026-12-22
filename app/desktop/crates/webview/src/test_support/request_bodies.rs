@@ -20,6 +20,7 @@ const send = async (who, file, tell) => {
   const fields = new FormData();
   fields.append('name', 'a');
   const cases = [
+    ['empty', ''],
     ['string', 'payload \\u2603'],
     ['bytes', bytes],
     ['params', new URLSearchParams({ a: '1', b: 'x y' })],
@@ -46,7 +47,9 @@ const post = (text) => window.ipc.postMessage(text);
 addEventListener('message', (event) => post(event.data));
 pick.onchange = async () => {
   await send('page', pick.files[0], post);
-  document.querySelector('iframe').srcdoc = '<script>(' + send + ')(\"frame\", null, (text) => parent.postMessage(text, \"*\"))<\\/script>';
+  const frame = document.querySelector('iframe');
+  frame.onload = () => frame.contentWindow.postMessage(pick.files[0], '*');
+  frame.srcdoc = '<script>addEventListener(\"message\", (event) => (' + send + ')(\"frame\", event.data, (text) => parent.postMessage(text, \"*\")))<\\/script>';
 };
 addEventListener('load', () => post('ready'));
 </script>";
@@ -92,6 +95,7 @@ fn expected(
 ) -> Option<Vec<u8>> {
     let named: (&str, &[u8]) = ("name=\"name\"", b"a");
     match request.uri.rsplit('/').next()? {
+        "empty" => Some(Vec::new()),
         "string" => Some("payload \u{2603}".as_bytes().to_vec()),
         "bytes" => Some(large()),
         "params" => Some(b"a=1&b=x+y".to_vec()),
@@ -215,16 +219,19 @@ pub(crate) fn every_kind_of_body_arrives_byte_for_byte() {
     assert_eq!(
         heard_until(&messages, "frame done"),
         [
+            "page empty 200",
             "page string 200",
             "page bytes 200",
             "page params 200",
             "page fields 200",
             "page file 200",
             "page done",
+            "frame empty 200",
             "frame string 200",
             "frame bytes 200",
             "frame params 200",
             "frame fields 200",
+            "frame file 200",
             "frame done",
         ]
     );
