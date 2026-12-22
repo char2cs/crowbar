@@ -4,7 +4,7 @@ import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
 import { useTabDrag } from '@/features/tabs/hooks/tab/use-tab-drag'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
 

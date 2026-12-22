@@ -135,7 +135,7 @@ jobs:
         run: bash tools/scripts/check-test-names.sh
       - name: Dead code (deadcode; baseline may only shrink)
         run: |
-          go install golang.org/x/tools/cmd/deadcode@v0.50.0
+          go install golang.org/x/tools/cmd/deadcode@v0.54.0
           cd api && scripts/deadcode-check.sh
       - name: Integration-tagged tests (route audit)
         run: |

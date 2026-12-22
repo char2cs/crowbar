@@ -9,7 +9,7 @@ import {
   refusal,
   UNWORDED,
   watchToasts,
-} from '@/__tests__/__fixtures__/reports'
+} from '@/__tests__/__fixtures__/daemon/reports'
 
 vi.mock('@/features/agent/composer/attach/upload/attachment-upload', () => ({
   uploadAttachmentMarkdown: vi.fn(),

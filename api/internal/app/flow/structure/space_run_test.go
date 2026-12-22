@@ -284,7 +284,7 @@ func TestSpaceRun_AHeldDiscardResumesAtBootAsTheOwnerActionNeverASpaceDelete(t *
 	held.State = domainoperation.Lapsed
 	held.ResumeConsent = consent.KeepWorkAtRisk
 	boot := resumeWorld{spaceWorld: w, unfinished: []domainoperation.Operation{held}}
-	removals := reconcile.NewStoredRemovals(boot, boot, spaceOperations{world: w}, boot, boot, w.space(), spaceOperations{world: w}, boot)
+	removals := reconcile.NewStoredRemovals(boot, boot, spaceOperations{world: w}, boot, boot, boot, w.space(), spaceOperations{world: w}, boot)
 
 	err := removals.Resume(context.Background())
 	if err != nil {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyRows, delta, ledger } from '@/__tests__/__fixtures__/ledger-rows'
+import { applyRows, delta, ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { applyDelta } from '@/features/agent/stores/fold/fold-live'
 import { emptyFeed } from '@/features/agent/stores/fold/feed-fold'
 import {

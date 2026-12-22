@@ -11,7 +11,7 @@ vi.mock('@/features/editor/markdown/plate/view/markdown-editor-pane', () => ({
   },
 }))
 
-import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/editor/documents'
 import { EditorPane } from '@/features/panes/components/editor/editor-pane'
 import { getEditorHost, loadEditorHost } from '@/features/editor/host/editor-host'
 import { documentText, replaceDocumentText } from '@/features/editor/documents/model/document-text'
@@ -24,7 +24,7 @@ vi.mock('@/lib/api/document/documents', async (importOriginal) => {
 })
 
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
@@ -33,7 +33,7 @@ import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { putDrafts } from '@/features/editor/documents/registry/draft-store'
 import { setDocumentUnavailable } from '@/features/editor/documents/open/open-document'
 import * as openDocumentModule from '@/features/editor/documents/open/open-document'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import { ApiError } from '@/lib/errors/problem/api-error'
 
 const open = (path: string, opts: { isPreview?: boolean } = {}) =>

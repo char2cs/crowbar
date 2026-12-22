@@ -11,11 +11,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type Deps struct {
-	Terminal        port.Terminal
+	Terminal        terminalport.Host
 	Parks           exclusion.Parks
 	Unending        func(runnerID string) (runner model.Runner, ok bool)
 	InTurnOrder     func(threadID string, run func())

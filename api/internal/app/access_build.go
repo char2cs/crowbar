@@ -58,7 +58,7 @@ func (a *Access) addWorkbench(
 	a.TerminalProfiles = terminalaccess.NewProfiles(bench.Terminal)
 	a.TerminalEditor = terminalaccess.NewProfileEditor(bench.Terminal)
 	a.Browser = browseraccess.New(bench.Browser)
-	threads := in.Engines.Agents.Threads()
+	threads := in.Engines.Agents.ThreadReader
 	a.LSPAssistant = lspaccess.NewAssistant(bench.LSP, threads)
 	a.LSPNavigator = lspaccess.NewNavigator(bench.LSP, threads)
 	a.LSPActions = lspaccess.NewActions(bench.LSP, threads)
@@ -76,12 +76,12 @@ func (a *Access) addRunner(
 	repos := in.Repositories
 	core := mcpaccess.NewCoreTools(
 		mcpaccess.NewBrowserTools(in.Engines.Workbench.Browser),
-		mcpaccess.NewCore(agents.Threads(), agents.ChatReader(), agents.ChatReader(), repos.Folder, mcpaccess.NewCoreMetrics()),
+		mcpaccess.NewCore(agents.ThreadEditor, agents.ChatReader, agents.ChatReader, repos.Folder, mcpaccess.NewCoreMetrics()),
 	)
-	dispatch := mcpaccess.New(in.Engines.MCP, agents.Runners(), repos.Folder, repos.Space.Reader, in.Toolset, core,
+	dispatch := mcpaccess.New(in.Engines.MCP, agents.Runners, repos.Folder, repos.Space.Reader, in.Toolset, core,
 		registry.NewCallDirectory(in.Registry), in.Engines.Extensions.Tool, in.Identifiers, in.Engines.Bus)
 	a.RunnerMCP, a.Relay = dispatch, dispatch
-	hooks := hookaccess.New(agents.Runners(), agents.Runners())
+	hooks := hookaccess.New(agents.Runners, agents.Runners)
 	a.RunnerHooks, a.RunnerAnswers = hooks, hooks
 }
 

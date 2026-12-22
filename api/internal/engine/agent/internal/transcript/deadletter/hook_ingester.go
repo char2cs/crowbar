@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
 )
 
 type hookIngester struct {
@@ -132,7 +133,7 @@ func (i *hookIngester) classify(
 		return nil
 	case errors.Is(err, ErrForeignConversation):
 		return i.deadLetter(ctx, call, chatID, ReasonForeign)
-	case errors.Is(err, port.ErrHookNotRecorded):
+	case errors.Is(err, hook.ErrNotRecorded):
 		return i.deadLetter(ctx, call, chatID, ReasonNotRecorded)
 	case errors.Is(err, problem.ErrUnprocessable):
 		return i.refuse(ctx, call, chatID, reasonUnmappable, fmt.Errorf("%w: %s: %w", ErrUnmappable, call.event, err))

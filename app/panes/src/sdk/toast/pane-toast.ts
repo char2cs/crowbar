@@ -1,4 +1,4 @@
-import type { ToastTone } from './toast-tone'
+import type { ToastTone } from './toast-tone.js'
 
 export interface PaneToast {
   key: string

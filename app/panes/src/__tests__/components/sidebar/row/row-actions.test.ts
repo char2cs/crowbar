@@ -10,13 +10,17 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import type * as api from '@/lib/project/api'
 import * as agentApi from '@/features/agent/api/chat/agent-chat-commands'
-import { expectReported, watchToasts } from '@/__tests__/__fixtures__/reports'
-import { resetEntities, seedHome, seedHomeTree } from '@/__tests__/__fixtures__/sidebar-entities'
+import { expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
+import {
+  resetEntities,
+  seedHome,
+  seedHomeTree,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 vi.mock('@/features/agent/api/chat/agent-chat-commands', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/agent/api/chat/agent-chat-commands')>()),

@@ -31,7 +31,7 @@ func OpenBus(
 }
 
 func buildBus(
-	adapters *adapter.Container,
+	adapters adapter.Container,
 	opener port.Spaces,
 	clock option.Clock,
 ) *bus.Bus {
@@ -40,7 +40,7 @@ func buildBus(
 }
 
 func outboxSources(
-	adapters *adapter.Container,
+	adapters adapter.Container,
 ) map[string]port.Source {
 	return map[string]port.Source{
 		"space":     adapters.Outbox(adapter.Space),

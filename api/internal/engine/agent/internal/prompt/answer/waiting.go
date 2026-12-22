@@ -3,7 +3,7 @@ package answer
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 )
 
 type Waiting interface {
@@ -11,7 +11,7 @@ type Waiting interface {
 		choiceID string,
 		threadID string,
 	) (
-		prompt port.AnswerPrompt,
+		prompt answer.Prompt,
 		waiting bool,
 	)
 	Answer(

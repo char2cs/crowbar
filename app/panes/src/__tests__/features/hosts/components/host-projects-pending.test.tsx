@@ -3,9 +3,13 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { HostProjectsPending } from '@/features/hosts/components/host-projects-pending'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { useProjectStore } from '@/core/entities/selection/active-project'
-import { projectDTO, resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
-import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
+import {
+  projectDTO,
+  resetEntities,
+  seedProjects,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
+import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
 
 beforeEach(() => {

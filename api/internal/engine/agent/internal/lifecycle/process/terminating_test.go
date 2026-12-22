@@ -16,7 +16,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 func newEnder(
@@ -44,7 +44,7 @@ func TestProcessEnderEndProcesses(t *testing.T) {
 		wantCall []string
 	}{
 		{name: "terminates its terminal", Terminal: "s1", wantPty: true, wantCall: []string{"s1"}},
-		{name: "terminal already gone", Terminal: "s1", Err: port.ErrTerminalSessionNotFound, wantCall: []string{"s1"}},
+		{name: "terminal already gone", Terminal: "s1", Err: terminal.ErrSessionNotFound, wantCall: []string{"s1"}},
 		{name: "terminate fails", Terminal: "s1", Err: errors.New("x"), wantErr: true, wantCall: []string{"s1"}},
 		{name: "no terminal"},
 	}

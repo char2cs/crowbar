@@ -5,12 +5,12 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type booting struct {
 	leftovers      func(ctx context.Context) error
-	sweep          port.LedgerSweep
+	sweep          ledger.Sweep
 	runners        Settle
 	repairMove     func(ctx context.Context, threadID string) error
 	endCompactions func(ctx context.Context) error
@@ -18,7 +18,7 @@ type booting struct {
 
 func NewBoot(
 	leftovers func(ctx context.Context) error,
-	sweep port.LedgerSweep,
+	sweep ledger.Sweep,
 	runners Settle,
 	repairMove func(ctx context.Context, threadID string) error,
 	endCompactions func(ctx context.Context) error,

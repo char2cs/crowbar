@@ -6,15 +6,21 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/log/internal/table"
 )
 
-func (l *Log) Advance(
+type cursor struct {
+	db *gorm.DB
+}
+
+func (l *cursor) Advance(
 	ctx context.Context,
 	subscriber string,
 	source string,
 	seq int64,
 ) error {
-	row := logCursor{Subscriber: subscriber, Source: source, Seq: seq}
+	row := table.Cursor{Subscriber: subscriber, Source: source, Seq: seq}
 	err := l.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "subscriber"}, {Name: "source"}},
 		DoUpdates: clause.Assignments(map[string]any{
@@ -27,7 +33,7 @@ func (l *Log) Advance(
 	return nil
 }
 
-func (l *Log) Cursor(
+func (l *cursor) Cursor(
 	ctx context.Context,
 	subscriber string,
 	source string,
@@ -35,7 +41,7 @@ func (l *Log) Cursor(
 	seq int64,
 	err error,
 ) {
-	var rows []logCursor
+	var rows []table.Cursor
 	err = l.db.WithContext(ctx).
 		Where("subscriber = ? AND source = ?", subscriber, source).
 		Find(&rows).Error

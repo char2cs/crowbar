@@ -11,17 +11,17 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type stopping struct {
-	store  port.Ledger
+	store  ledgerport.Ledger
 	text   Text
 	submit func(ctx context.Context, threadID, text, requestID string) error
 }
 
 func NewStopper(
-	store port.Ledger,
+	store ledgerport.Ledger,
 	text Text,
 	submit func(ctx context.Context, threadID, text, requestID string) error,
 ) Stopper {

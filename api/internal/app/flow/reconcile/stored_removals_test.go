@@ -168,7 +168,7 @@ func (f *storedFake) Store(
 }
 
 func (f *storedFake) removals() *reconcile.StoredRemovals {
-	return reconcile.NewStoredRemovals(f, f, f, f, f, f, f, f)
+	return reconcile.NewStoredRemovals(f, f, f, f, f, f, f, f, f)
 }
 
 func storedOperation(
@@ -410,7 +410,7 @@ func TestStoredRemovalsRunOneAttemptAtATime(t *testing.T) {
 		tree: treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())),
 	}
 	gate := &gatedStored{StoredRunner: fake, entered: make(chan struct{}, 2), release: make(chan struct{})}
-	removals := reconcile.NewStoredRemovals(fake, fake, fake, fake, fake, gate, fake, fake)
+	removals := reconcile.NewStoredRemovals(fake, fake, fake, fake, fake, fake, gate, fake, fake)
 	var group sync.WaitGroup
 	group.Go(func() { assert.NoError(t, removals.Run(t.Context())) })
 	<-gate.entered

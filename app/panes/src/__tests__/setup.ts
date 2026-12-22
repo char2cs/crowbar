@@ -209,7 +209,7 @@ if (typeof navigator !== 'undefined' && !navigator.clipboard) {
 const setupManager = vi.hoisted(() => ({ current: null as unknown }))
 vi.mock('@/core/stream/ws-manager', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/core/stream/ws-manager')>()
-  const { streamDaemonFor } = await import('@/__tests__/__fixtures__/stream-daemon')
+  const { streamDaemonFor } = await import('@/__tests__/__fixtures__/daemon/stream-daemon')
   const { splitHostPath } = await import('@/lib/host/host-path')
   const real = actual.wsManager
   const daemonOf = (endpoint: string) => {
@@ -254,6 +254,6 @@ vi.mock('@/core/stream/stream', async (importOriginal) => {
 })
 
 afterEach(async () => {
-  const { resetStreamDaemon } = await import('@/__tests__/__fixtures__/stream-daemon')
+  const { resetStreamDaemon } = await import('@/__tests__/__fixtures__/daemon/stream-daemon')
   resetStreamDaemon()
 })

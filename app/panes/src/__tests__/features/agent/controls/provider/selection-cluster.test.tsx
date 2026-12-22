@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

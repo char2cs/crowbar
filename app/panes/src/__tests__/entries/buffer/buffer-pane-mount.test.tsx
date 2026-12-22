@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
-import { lifecycleDriver } from '../../__fixtures__/lifecycle-client'
+import { lifecycleDriver } from '../../__fixtures__/sdk/lifecycle-client'
 import { bufferSession } from '@/entries/buffer/buffer-session'
 import { useSettingsStore } from '@/features/settings/store'
 import { getUiFontScale } from '@/features/settings/lib/appearance/ui-font-size'

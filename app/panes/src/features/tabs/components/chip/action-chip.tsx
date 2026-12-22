@@ -7,7 +7,7 @@ import {
   type Icon,
 } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button/button'
-import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
+import type { SlotChip } from '@/sdk/slot/slot-chip'
 import { renderSegments } from '@/features/tabs/components/chip/chip-segments'
 
 const CHIP_ICONS: Record<string, Icon> = {

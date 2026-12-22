@@ -20,11 +20,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type launching struct {
-	store      port.Ledger
+	store      ledgerport.Ledger
 	plan       step.SelectionPlan
 	fork       func(ctx context.Context, req flow.ForkRequest, attachArgv []string) (terminalSessionID string, carried modelselection.Selection, err error)
 	record     func(ctx context.Context, runner model.Runner, resumeID string, staged *modelselection.Selection) error
@@ -33,7 +33,7 @@ type launching struct {
 }
 
 func NewLaunch(
-	store port.Ledger,
+	store ledgerport.Ledger,
 	plan step.SelectionPlan,
 	fork func(ctx context.Context, req flow.ForkRequest, attachArgv []string) (terminalSessionID string, carried modelselection.Selection, err error),
 	record func(ctx context.Context, runner model.Runner, resumeID string, staged *modelselection.Selection) error,
@@ -129,7 +129,7 @@ func (l *launching) bind(
 func bindLaunch(
 	ctx context.Context,
 	l delivery.SessionLaunch,
-	store port.Ledger,
+	store ledgerport.Ledger,
 	threadID string,
 ) error {
 	return appendLaunchRows(ctx, store, threadID, assignedRows(l))
@@ -138,7 +138,7 @@ func bindLaunch(
 func bindHandingRecord(
 	ctx context.Context,
 	l delivery.SessionLaunch,
-	store port.Ledger,
+	store ledgerport.Ledger,
 	threadID string,
 ) error {
 	rows := assignedRows(l)
@@ -165,7 +165,7 @@ func assignedRows(
 
 func appendLaunchRows(
 	ctx context.Context,
-	store port.Ledger,
+	store ledgerport.Ledger,
 	threadID string,
 	rows []ledger.Row,
 ) error {

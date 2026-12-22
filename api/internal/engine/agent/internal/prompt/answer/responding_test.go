@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 )
 
 const (
@@ -38,7 +39,7 @@ const (
 var errRender = errors.New("cannot render")
 
 type renderer struct {
-	port.AnswerRenderer
+	answerport.Renderer
 	err      error
 	rendered []modelanswer.Decision
 }
@@ -202,7 +203,7 @@ func (w *choiceWorld) askPermission() {
 	require.NoError(w.t, err)
 	_, _, err = w.ledger.Append(w.t.Context(), threadID, row)
 	require.NoError(w.t, err)
-	w.desk.Hold(port.AnswerPrompt{
+	w.desk.Hold(answerport.Prompt{
 		ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne, Event: canonical.HookPermission,
 		Keys: modelanswer.Capability{Keys: []string{modelchoice.OptionAllow}},
 	})

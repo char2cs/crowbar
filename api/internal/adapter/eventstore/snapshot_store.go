@@ -5,13 +5,14 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/asynx/models"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
+
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"gorm.io/gorm/logger"
 
-	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/asynx/models"
 )
 
 const (
@@ -29,10 +30,10 @@ func NewSnapshotStore(
 	store models.SnapshotStore,
 	err error,
 ) {
-	if err = storesqlite.OwnerOnly(path); err != nil {
+	if err = dbfile.OwnerOnly(path); err != nil {
 		return nil, fmt.Errorf("snapshotstore: %w", err)
 	}
-	db, err := gorm.Open(sqlite.Open(storesqlite.DSN(path)), &gorm.Config{
+	db, err := gorm.Open(sqlite.Open(dbfile.DSN(path)), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),
 	})
 	if err != nil {

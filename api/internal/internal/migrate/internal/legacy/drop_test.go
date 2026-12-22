@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -55,7 +54,7 @@ func openDropSession(
 	t *testing.T,
 ) (
 	h home.Home,
-	session migration.DropSession,
+	session dropSession,
 ) {
 	t.Helper()
 	h, err := home.At(t.TempDir())

@@ -8,16 +8,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/record"
 )
 
 const manifestSettingKey = "default"
 
 type fetching struct {
-	prefs port.Store[selection.ManifestSetting, string]
+	prefs record.Store[selection.ManifestSetting, string]
 }
 
-func NewFetch(prefs port.Store[selection.ManifestSetting, string]) Fetch {
+func NewFetch(prefs record.Store[selection.ManifestSetting, string]) Fetch {
 	f := &fetching{prefs: prefs}
 	return Fetch{Toggle: f, Policies: f}
 }

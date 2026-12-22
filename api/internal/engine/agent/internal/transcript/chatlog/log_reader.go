@@ -4,16 +4,16 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/thread"
 )
 
 type logReader struct {
-	threads port.ThreadPresence
+	threads thread.Presence
 	reads   ReadTurns
 }
 
 func NewRead(
-	threads port.ThreadPresence,
+	threads thread.Presence,
 	reads ReadTurns,
 ) Read {
 	return &logReader{threads: threads, reads: reads}

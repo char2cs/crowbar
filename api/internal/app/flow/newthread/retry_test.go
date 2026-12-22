@@ -219,7 +219,7 @@ func (t retryThreads) Retry(
 
 func (r *retryRig) flow() *newthread.Retry {
 	driver := newthread.NewRetryDriver(r, r, r, r, r, r)
-	return newthread.NewRetry(r, r, retryThreads{rig: r}, driver, r, retryFailer{rig: r})
+	return newthread.NewRetry(r, r, retryThreads{rig: r}, retryThreads{rig: r}, driver, r, retryFailer{rig: r})
 }
 
 func (r *retryRig) retry(

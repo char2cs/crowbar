@@ -299,6 +299,7 @@ func newRig(
 		r.operations,
 		r.folders,
 		r.threads,
+		r.threads,
 		r.folders,
 		r.paths,
 		r.operations,
@@ -354,7 +355,7 @@ func TestStart(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			bus := &fakeBus{err: tc.busErr}
-			flow := reconcile.New(bus, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+			flow := reconcile.New(bus, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 
 			err := flow.Start(t.Context())
 

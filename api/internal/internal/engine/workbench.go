@@ -42,7 +42,7 @@ func OpenWorkbench(
 }
 
 func buildWorkbench(
-	adapters *adapter.Container,
+	adapters adapter.Container,
 	events *bus.Bus,
 	clock option.Clock,
 ) (

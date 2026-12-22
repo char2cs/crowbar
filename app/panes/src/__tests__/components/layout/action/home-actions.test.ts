@@ -29,25 +29,25 @@ const listGlobalProviders = vi
 
 import { handleCreateHomeThread as openHomeDraft } from '@/components/layout/action/home-actions'
 import { startThread } from '@/components/layout/action/thread-create'
-import { draftPaneId } from '@/__tests__/__fixtures__/draft-thread'
+import { draftPaneId } from '@/__tests__/__fixtures__/chat/draft-thread'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
 import { proxyMarkerError } from '@/lib/api/errors'
 import { useSettingsStore } from '@/features/settings/store'
-import { resetOperations } from '@/__tests__/__fixtures__/operations'
-import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
+import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
+import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 
 const HOME_OF: Record<string, string> = {
   p1: 'home-ws-1',

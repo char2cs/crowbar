@@ -9,7 +9,7 @@ import {
 } from '@/features/workspace/stores/hooks/use-pane-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useUIState } from '@/features/window/stores/ui/ui-state-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 const activePaneId = () => windowPaneStore.getState().activePaneId
 

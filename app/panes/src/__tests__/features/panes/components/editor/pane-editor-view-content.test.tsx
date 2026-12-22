@@ -5,7 +5,7 @@ import { useStore } from 'zustand'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { PaneEditorViewContent } from '@/features/panes/components/editor/pane-editor-view-content'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 vi.mock('@/features/panes/components/content/terminal-pane', () => ({
   TerminalPane: () => <textarea aria-label="terminal input" />,

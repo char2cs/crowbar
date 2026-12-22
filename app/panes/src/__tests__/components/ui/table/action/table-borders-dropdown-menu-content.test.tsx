@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { renderTable } from '@/__tests__/__fixtures__/table-editor'
+import { renderTable } from '@/__tests__/__fixtures__/plate/table-editor'
 import { DropdownMenu } from '@/components/ui/dropdown/dropdown-menu'
 import { TableBordersDropdownMenuContent } from '@/components/ui/table/action/table-borders-dropdown-menu-content'
 

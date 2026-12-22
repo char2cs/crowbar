@@ -8,11 +8,11 @@ vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
   readDocument,
 }))
 
-import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/editor/documents'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { HtmlPreview } from '@/features/editor/components/html/html-preview'
 
 async function previewOf(doc: DocumentRef, text: string) {

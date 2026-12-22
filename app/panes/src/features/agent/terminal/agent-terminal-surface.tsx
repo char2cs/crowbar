@@ -12,7 +12,7 @@ import { LazyXtermTerminal } from '@/features/terminal/components/view/lazy-xter
 import type { TerminalFocusHandle } from '@/features/terminal/components/connection/terminal-focus-handle'
 import { TerminalKeyBar } from '@/features/terminal/components/view/terminal-key-bar'
 import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 
 interface AgentTerminalSurfaceProps {
   wsId: string

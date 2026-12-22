@@ -19,18 +19,20 @@ import (
 	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/deadletter"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/window"
 )
 
 var (
-	_ port.Ledger            = (*ledgerstore.Store)(nil)
-	_ port.LedgerReader      = (*ledgerstore.Store)(nil)
-	_ port.LedgerSweep       = (*ledgerstore.Store)(nil)
-	_ port.LedgerOwners      = (*ledgerstore.Store)(nil)
-	_ port.LedgerRefs        = (*ledgerstore.Store)(nil)
-	_ port.LedgerWindow      = (*ledgerstore.Store)(nil)
-	_ port.LedgerDeadLetters = (*ledgerstore.Store)(nil)
-	_ port.LedgerFeed        = (*ledgerstore.Store)(nil)
+	_ ledgerport.Ledger = (*ledgerstore.Store)(nil)
+	_ ledgerport.Reader = (*ledgerstore.Store)(nil)
+	_ ledgerport.Sweep  = (*ledgerstore.Store)(nil)
+	_ ledgerport.Owners = (*ledgerstore.Store)(nil)
+	_ ledgerport.Refs   = (*ledgerstore.Store)(nil)
+	_ window.Trimmer    = (*ledgerstore.Store)(nil)
+	_ deadletter.Store  = (*ledgerstore.Store)(nil)
+	_ ledgerport.Feed   = (*ledgerstore.Store)(nil)
 )
 
 func fixedNow() time.Time {

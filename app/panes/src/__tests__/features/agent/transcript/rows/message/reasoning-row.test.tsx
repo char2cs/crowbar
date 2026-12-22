@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import type { ReasoningItem } from '@/features/agent/stores/item/kind/reasoning-item'
 import { ReasoningRow } from '@/features/agent/transcript/rows/message/reasoning-row'
 

@@ -13,8 +13,12 @@ import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import '@/features/agent/stores/outbox/chat-outbox'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
-import { chatEntity, projectDTO, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
-import { pairRemoteHost } from '@/__tests__/__fixtures__/remote-host'
+import {
+  chatEntity,
+  projectDTO,
+  workspaceDTO,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { pairRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 
 interface FakeSocket {

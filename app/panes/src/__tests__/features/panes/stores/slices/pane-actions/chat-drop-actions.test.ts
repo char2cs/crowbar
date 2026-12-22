@@ -7,7 +7,7 @@ import {
   makePaneOnlyStore,
   storeHolding,
   twoViewsState,
-} from '@/__tests__/__fixtures__/view-state'
+} from '@/__tests__/__fixtures__/panes/view-state'
 
 const twoViews = () => storeHolding(twoViewsState())
 

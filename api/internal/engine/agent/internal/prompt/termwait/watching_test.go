@@ -20,7 +20,7 @@ import (
 	modelprovider "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 const (
@@ -228,7 +228,7 @@ func (p providerScreens) Screens(
 	_ context.Context,
 	providerID string,
 ) (
-	port.TerminalScreens,
+	terminalport.Screens,
 	bool,
 ) {
 	return needles{}, p.known[providerID]

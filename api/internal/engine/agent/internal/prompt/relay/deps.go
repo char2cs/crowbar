@@ -8,11 +8,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type Deps struct {
-	Ledger          port.Ledger
+	Ledger          ledgerport.Ledger
 	Connected       func(runnerID string) bool
 	Push            func(ctx context.Context, runnerID string, values map[string]string) error
 	LoseAPISession  func(ctx context.Context, threadID string, live model.Runner, sessionID string, cause error)

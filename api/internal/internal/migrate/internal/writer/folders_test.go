@@ -3,10 +3,11 @@ package writer
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/folder/intake"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
@@ -14,7 +15,7 @@ import (
 func foldersOf(
 	in stack.Layers,
 ) Folders {
-	return Folders{ImportFolder: in.Repos.Folder.Migration.Import, Owners: in.Agent.Importer()}
+	return Folders{ImportFolder: in.Repos.Folder.Migration.Import, Owners: in.Agent.Importer}
 }
 
 func TestFolders_PutFolderAndMintThread(t *testing.T) {
@@ -26,8 +27,8 @@ func TestFolders_PutFolderAndMintThread(t *testing.T) {
 	require.NoError(t, err)
 	owned.Style.Label = "Owned"
 
-	require.NoError(t, session.PutFolder(t.Context(), migration.FolderWrite{Folder: owned}))
-	require.NoError(t, session.MintThread(t.Context(), migration.FolderThread{
+	require.NoError(t, session.PutFolder(t.Context(), intake.Write{Folder: owned}))
+	require.NoError(t, session.MintThread(t.Context(), intake.Minted{
 		ID: "folders-thread", Space: "imported-space", Folder: "folders-owned",
 	}))
 
@@ -35,7 +36,7 @@ func TestFolders_PutFolderAndMintThread(t *testing.T) {
 	require.NoError(t, err)
 	_, found := tree.Tree.Folder("folders-owned")
 	assert.True(t, found)
-	thread, err := built.Agent.Threads().Get(t.Context(), "folders-thread")
+	thread, err := built.Agent.ThreadReader.Get(t.Context(), "folders-thread")
 	require.NoError(t, err)
 	assert.Equal(t, "ready", thread.State)
 	assert.NoError(t, session.Close())

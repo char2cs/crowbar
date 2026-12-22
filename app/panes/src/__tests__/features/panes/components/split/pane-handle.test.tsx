@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { PaneHandle } from '@/features/panes/components/split/pane-handle'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 vi.mock('@/features/panes/lib/buffer/release-closed-chat', () => ({
   releaseClosedChat: vi.fn(async () => {}),

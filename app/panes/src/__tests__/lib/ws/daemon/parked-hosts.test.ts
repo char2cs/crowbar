@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createParkedHosts } from '@/lib/ws/daemon/parked-hosts'
-import { fakeChannel, fakePorts } from '@/__tests__/__fixtures__/ws-context'
+import { fakeChannel, fakePorts } from '@/__tests__/__fixtures__/daemon/ws-context'
 
 function setup() {
   const parkedCh = fakeChannel({ socket: null, endpoint: '/p', hostId: 'h1' })

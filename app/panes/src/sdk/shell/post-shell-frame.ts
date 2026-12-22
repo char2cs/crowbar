@@ -1,6 +1,6 @@
-import type { PaneFrame } from '../pane/pane-frame'
-import { SDK_MAJOR } from '../sdk-limits'
-import { shellChannel } from './shell-channel'
+import type { PaneFrame } from '../pane/pane-frame.js'
+import { SDK_MAJOR } from '../sdk-limits.js'
+import { shellChannel } from './shell-channel.js'
 
 export function postShellFrame(frame: PaneFrame): boolean {
   const channel = shellChannel()

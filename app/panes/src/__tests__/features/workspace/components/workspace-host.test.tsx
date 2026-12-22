@@ -2,20 +2,27 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, act, cleanup } from '@testing-library/react'
 
 vi.mock('@/features/workspace/components/workspace-view', async () => ({
-  WorkspaceView: (await import('@/__tests__/__fixtures__/fake-workspace-view')).FakeWorkspaceView,
+  WorkspaceView: (await import('@/__tests__/__fixtures__/workspace/fake-workspace-view'))
+    .FakeWorkspaceView,
 }))
 vi.mock(
   '@/features/workspace/stores/registry/workspace-store-registry',
-  async () => (await import('@/__tests__/__fixtures__/workspace-host-world')).fakeRegistryModule,
+  async () =>
+    (await import('@/__tests__/__fixtures__/workspace/workspace-host-world')).fakeRegistryModule,
 )
 vi.mock('@/features/workspace/components/workspace-layout-root', async () => ({
-  WorkspaceLayoutRoot: (await import('@/__tests__/__fixtures__/fake-workspace-layout-root'))
-    .FakeWorkspaceLayoutRoot,
+  WorkspaceLayoutRoot: (
+    await import('@/__tests__/__fixtures__/workspace/fake-workspace-layout-root')
+  ).FakeWorkspaceLayoutRoot,
 }))
 
 import { WorkspaceHost } from '@/features/workspace/components/workspace-host'
 import { requestWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
-import { resetEntities, seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  resetEntities,
+  seedRepos,
+  type Repo,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import * as perf from '@/lib/perf/instrumentation'
 import {
   ambientSeen,
@@ -26,7 +33,7 @@ import {
   registry,
   rendering,
   resetWorkspaceHostWorld,
-} from '@/__tests__/__fixtures__/workspace-host-world'
+} from '@/__tests__/__fixtures__/workspace/workspace-host-world'
 
 function seedSidebar(ids: string[], opts: { defaultWorkspaceId?: string } = {}) {
   const repo: Repo = {

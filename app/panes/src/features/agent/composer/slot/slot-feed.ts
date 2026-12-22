@@ -1,9 +1,9 @@
 import { create } from 'zustand'
 import type { PaneClient } from '@/sdk/pane/pane-client'
-import type { SlotAttachmentType } from '@/sdk/slot/composer/slot-attachment-type'
+import type { SlotAttachmentType } from '@/sdk/slot/slot-attachment-type'
 import type { SlotBlockRenderer } from '@/sdk/slot/feed/slot-block-renderer'
-import type { SlotComposerAction } from '@/sdk/slot/composer/slot-composer-action'
-import type { SlotComposerAttach } from '@/sdk/slot/composer/slot-composer-attach'
+import type { SlotComposerAction } from '@/sdk/slot/slot-composer-action'
+import type { SlotComposerAttach } from '@/sdk/slot/slot-composer-attach'
 
 type SlotSource = Pick<
   PaneClient,

@@ -21,7 +21,7 @@ import { useEditorRef, useEditorSelection, useFormInputProps, usePluginOption } 
 
 import { buttonVariants } from '@/components/ui/button/button-variants'
 import { Separator } from '@/components/ui/decoration/separator'
-import { handleMarkdownAnchorClick, useLinkWorkspace } from '@/lib/file/markdown-link'
+import { handleMarkdownAnchorClick, useLinkWorkspace } from '@/lib/markdown/markdown-link'
 
 const GHOST = 'ghost'
 const ICON_SIZE = 18

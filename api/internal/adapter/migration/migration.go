@@ -6,20 +6,17 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chain"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/data"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/drop"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folder"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/narrow"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/pending"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/retire"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/source"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/split"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/owneronly"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/folder"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/pendingplan/pending"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/thread"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/space"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/retirelegacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/splitviewdb"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/terminal"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/threaddata"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
@@ -51,11 +48,11 @@ func PreOpenImpls() (
 	impls migrateapply.Routines,
 ) {
 	return migrateapply.Routines{
-		step.LedgerLayout: {Apply: catalog.RecordLayout},
-		step.ChatLedger:   chatledger.Impl(),
-		step.RetireLegacy: retire.Impl(),
-		step.OwnerOnly:    {Apply: narrow.Apply},
-		step.Layout:       {Apply: catalog.RecordLayout},
+		catalog.LedgerLayout: {Apply: catalog.RecordLayout},
+		catalog.ChatLedger:   chatledger.Impl(),
+		catalog.RetireLegacy: retirelegacy.Impl(retireLedger()),
+		catalog.OwnerOnly:    {Apply: owneronly.Apply},
+		catalog.Layout:       {Apply: catalog.RecordLayout},
 	}
 }
 
@@ -64,18 +61,27 @@ func Impls(
 ) (
 	impls migrateapply.Routines,
 ) {
-	snapshots, chats := source.NewSpace(), source.NewFolderChats()
+	return ImplsOver(args, NewLegacySources())
+}
+
+func ImplsOver(
+	args ImplArgs,
+	legacy LegacySources,
+) (
+	impls migrateapply.Routines,
+) {
+	snapshots, chats := legacy.Snapshots, legacy.Chats
 	impls = PreOpenImpls()
-	impls[step.Spaces] = space.Impl(snapshots, args.Spaces)
-	impls[step.Folders] = chain.Of(
+	impls[catalog.Spaces] = space.Impl(snapshots, args.Spaces)
+	impls[catalog.Folders] = chained(
 		folder.Impl(snapshots, chats, args.Folders),
 		pending.Impl(snapshots, chats, args.Pending, args.Clock),
 	)
-	impls[step.Threads] = thread.Impl(snapshots, chats, args.Threads)
-	impls[step.SplitViewDB] = chain.Of(split.Impl(), terminal.Impl(args.Terminals))
-	impls[step.ThreadData] = data.Impl()
-	impls[step.HandOff] = handoffStep(snapshots, chats, args)
-	impls[step.Drop] = drop.Impl(source.NewDrop(), args.Drop)
+	impls[catalog.Threads] = thread.Impl(snapshots, chats, args.Threads)
+	impls[catalog.SplitViewDB] = chained(splitviewdb.Impl(), terminal.Impl(args.Terminals))
+	impls[catalog.ThreadData] = threaddata.Impl()
+	impls[catalog.HandOff] = handoffStep(legacy, args)
+	impls[catalog.Drop] = drop.Impl(legacy.Operations, args.Drop)
 	return impls
 }
 

@@ -9,7 +9,7 @@ import {
   type Chat,
   type Repo,
   type Workspace,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const workspace = (id: string): Workspace => ({ id, branch: id, age: '1m' })
 

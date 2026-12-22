@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { observeInputEvents, recordInputTape } from '@/features/terminal/lib/tape/input-tape'
-import { clearInputTape, dumpInputTape } from '@/__tests__/__fixtures__/input-tape'
+import { clearInputTape, dumpInputTape } from '@/__tests__/__fixtures__/terminal/input-tape'
 
 describe('input tape', () => {
   beforeEach(() => {

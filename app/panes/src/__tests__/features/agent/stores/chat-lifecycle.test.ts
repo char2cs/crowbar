@@ -5,13 +5,13 @@ import { chatStore, expand } from '@/features/agent/stores/chat-store'
 import { openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 import {
   forgetEntities,
   markProjectsSynced,
   resetEntities,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const panes = () => windowPaneStore.getState().panes
 const actions = () => windowPaneStore.getState().paneActions

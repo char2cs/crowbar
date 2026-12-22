@@ -8,10 +8,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
-var _ agentport.BinPath = (*Resolver)(nil)
+var _ env.BinPath = (*Resolver)(nil)
 
 func developerDirWith(
 	t *testing.T,

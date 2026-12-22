@@ -1,5 +1,5 @@
-import { shellConfig } from './shell-config'
-import type { ShellMenuEntry } from './shell-menu-entry'
+import { shellConfig } from './shell-config.js'
+import type { ShellMenuEntry } from './shell-menu-entry.js'
 
 const MENU_PATH = '/__crowbar/menu'
 

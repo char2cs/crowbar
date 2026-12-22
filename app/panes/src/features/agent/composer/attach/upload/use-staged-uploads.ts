@@ -4,7 +4,7 @@ import type { UploadChatAttachmentInput } from '@/features/agent/api/upload/uplo
 import { uploadAttachmentMarkdown } from '@/features/agent/composer/attach/upload/attachment-upload'
 import { LIMIT_MB } from '@/features/agent/composer/attach/staged/attach-staged'
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
-import { fileNameOf } from '@/lib/bridge/desktop-file-upload'
+import { fileNameOf } from '@/lib/shell/desktop-file-upload'
 import { UNREACHED, userWords } from '@/lib/errors/report'
 
 const BYTES_PER_MB = 1024 * 1024

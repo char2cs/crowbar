@@ -1,8 +1,8 @@
 import type { ReactNode, RefObject } from 'react'
 import { cn } from '@/lib/styling/class-names'
 import { EdgeDissolve } from '@/components/ui/decoration/edge-dissolve'
-import { IS_MAC } from '@/lib/bridge/platform'
-import { CHROME_ROW_HEIGHT_PX } from '@/lib/bridge/chrome-metrics'
+import { IS_MAC } from '@/lib/shell/platform'
+import { CHROME_ROW_HEIGHT_PX } from '@/lib/shell/chrome-metrics'
 
 const ROW_HEIGHT_PX = CHROME_ROW_HEIGHT_PX
 const CHAT_BLUR_EXTRA_PX = 56

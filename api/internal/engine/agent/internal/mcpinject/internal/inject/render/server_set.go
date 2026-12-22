@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 const CoreServer = "crw"
 
 func ServerNames(
 	ctx context.Context,
-	servers port.Servers,
+	servers env.Servers,
 	mcpEnabled func(ctx context.Context, providerID string) (bool, error),
 	runnerID string,
 	providerID string,

@@ -7,17 +7,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type pendingAwaiting struct {
 	orphans Orphan
-	reader  port.LedgerReader
+	reader  ledger.Reader
 }
 
 func NewPending(
 	orphans Orphan,
-	reader port.LedgerReader,
+	reader ledger.Reader,
 ) Pending {
 	return &pendingAwaiting{orphans: orphans, reader: reader}
 }

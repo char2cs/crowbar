@@ -8,10 +8,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 const (
@@ -23,7 +24,7 @@ const (
 var errTyping = errors.New("pty closed")
 
 type fakeTerminal struct {
-	port.Terminal
+	terminalport.Host
 	writes []string
 	err    error
 }

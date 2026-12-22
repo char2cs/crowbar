@@ -3,7 +3,7 @@ import { applyRow, emptyFeed, FeedFold } from '@/features/agent/stores/fold/feed
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
 import type { TextItem } from '@/features/agent/stores/item/kind/text-item'
 import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
-import { applyRows, ledger } from '@/__tests__/__fixtures__/ledger-rows'
+import { applyRows, ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 describe('applyRow', () => {
   it('orders items by the seq of their first row and never re-sorts', () => {

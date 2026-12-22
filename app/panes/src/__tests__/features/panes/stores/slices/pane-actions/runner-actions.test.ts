@@ -7,7 +7,7 @@ import {
   editorTab,
   makePaneOnlyStore,
   storeHolding,
-} from '@/__tests__/__fixtures__/view-state'
+} from '@/__tests__/__fixtures__/panes/view-state'
 
 function orphanFree(state: ReturnType<ReturnType<typeof makePaneOnlyStore>['getState']>) {
   const leaves = getAllLeafIds(showingLayout(state))

@@ -9,17 +9,17 @@ import (
 
 	asynxModels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/event"
 )
 
 type projecting struct {
 	rows    Writer
-	emitter port.Emitter
+	emitter event.Emitter
 }
 
 func New(
 	rows Writer,
-	emitter port.Emitter,
+	emitter event.Emitter,
 ) Projection {
 	return projecting{rows: rows, emitter: emitter}
 }
