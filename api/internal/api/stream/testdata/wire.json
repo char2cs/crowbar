@@ -588,6 +588,38 @@
         "kind": "decorations.changed",
         "id": "s1",
         "data": {
+          "changed": [
+            {
+              "key": {
+                "owner": "git",
+                "space": "s1",
+                "target": {
+                  "kind": "thread",
+                  "id": "t-ready"
+                },
+                "surface": "row.badges"
+              },
+              "items": [
+                {
+                  "kind": "badge",
+                  "data": {
+                    "text": "M"
+                  }
+                }
+              ]
+            }
+          ],
+          "removed": [
+            {
+              "owner": "git",
+              "space": "s1",
+              "target": {
+                "kind": "folder",
+                "id": "f-owned"
+              },
+              "surface": "row.subtitle"
+            }
+          ],
           "revision": 4
         }
       }

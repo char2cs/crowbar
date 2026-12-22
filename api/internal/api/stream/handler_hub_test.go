@@ -185,6 +185,11 @@ func (wireDecorations) Snapshot(
 	}}}, nil
 }
 
+const wireDecorationChange = `{"revision":4,
+	"changed":[{"key":{"owner":"git","space":"s1","target":{"kind":"thread","id":"t-ready"},"surface":"row.badges"},
+		"items":[{"kind":"badge","data":{"text":"M"}}]}],
+	"removed":[{"owner":"git","space":"s1","target":{"kind":"folder","id":"f-owned"},"surface":"row.subtitle"}]}`
+
 type wireExample struct {
 	Name string          `json:"name"`
 	Wire json.RawMessage `json:"wire"`
@@ -335,7 +340,7 @@ func (r *wireRig) spaceFrames() {
 	c.record("folder gone")
 	require.NoError(r.t, r.bus.Append(ctx, event.Fact{ID: "e2", Name: event.ThreadDeleted, Target: "t-ready", Space: "s1"}))
 	c.record("thread gone")
-	r.bus.Signal(event.Signal{Name: event.DecorationsChanged, Target: "s1", Revision: 4})
+	r.bus.Signal(event.Signal{Name: event.DecorationsChanged, Target: "s1", Revision: 4, Payload: []byte(wireDecorationChange)})
 	c.record("signal decorations.changed")
 	r.bus.Signal(event.Signal{Name: event.SlotChanged, Target: "s1", Revision: 5})
 	c.record("signal slot.changed")
