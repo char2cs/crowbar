@@ -8,7 +8,7 @@ mod view;
 pub use error::Error;
 pub use explorer::{
     CopyNote, DropSpot, FileAction, FileClipboard, FileDialog, FileDrop, FileKey, FileMove,
-    FileProperties, MenuScope, ShellAnswers,
+    FileProperties, FolderWrites, MenuScope, ShellAnswers,
 };
 pub use session::{
     ActiveSpace, Activity, AvatarTint, ClipMode, Command, CurrentChat, ExtensionPanels,

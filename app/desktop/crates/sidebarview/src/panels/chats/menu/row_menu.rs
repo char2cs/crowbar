@@ -1,4 +1,4 @@
-use sidebar::{Command, Intent, MenuContext, MoveTarget, Question, Row};
+use sidebar::{Command, Intent, MenuContext, MoveTarget, OperationId, Question, Row};
 
 use crate::chrome::MenuEntry;
 use crate::panels::chats::menu::extension_items;
@@ -9,19 +9,27 @@ pub(crate) fn row_menu(
     row: &Row,
     context: &MenuContext,
 ) -> Vec<MenuEntry> {
+    if let Some(operation) = row.cancellable_operation() {
+        return vec![cancel_entry(operation)];
+    }
     let core = rename_entry(row)
         .into_iter()
-        .chain(std::iter::once(folder_entry(row)))
+        .chain(folder_entry(row))
         .chain(move_entries(row, context))
         .collect();
     extension_items::compose(core, row)
+}
+
+fn cancel_entry(operation: OperationId) -> MenuEntry {
+    let command = Command::CancelOperation(operation);
+    MenuEntry::action("Cancel", Intent::Send(command))
 }
 
 fn rename_entry(row: &Row) -> Option<MenuEntry> {
     if has_lead_badge(row) {
         return None;
     }
-    if row.owner_off.is_some() {
+    if row.is_folder_of_off_extension() {
         return Some(unavailable_rename());
     }
     Some(MenuEntry::action(
@@ -38,9 +46,10 @@ fn has_lead_badge(row: &Row) -> bool {
     row.badges.iter().any(|badge| badge.lead)
 }
 
-fn folder_entry(row: &Row) -> MenuEntry {
+fn folder_entry(row: &Row) -> Option<MenuEntry> {
     let folder = Command::CreateFolder(Some(row.id.clone()));
-    MenuEntry::action("New folder", Intent::Send(folder))
+    let entry = MenuEntry::action("New folder", Intent::Send(folder));
+    row.owner_off.is_none().then_some(entry)
 }
 
 fn move_entries(
@@ -200,6 +209,30 @@ mod tests {
         (row, MenuContext::default())
     }
 
+    fn off_worktree() -> (Row, MenuContext) {
+        let mut row = Row::new("w", RowKind::Chat, 1, "feat");
+        row.owner = Some("git".into());
+        row.owner_off = Some("Git".into());
+        (row, MenuContext::default())
+    }
+
+    fn user_folder_of_off() -> (Row, MenuContext) {
+        let mut row = Row::new("u", RowKind::Folder, 1, "notes");
+        row.owner_off = Some("Git".into());
+        (row, MenuContext::default())
+    }
+
+    fn busy_folder() -> (Row, MenuContext) {
+        let (mut row, context) = owned_folder();
+        row.operation = Some(sidebar::Operation {
+            label: "Release".into(),
+            phase: sidebar::OperationPhase::Running,
+            id: Some(OperationId::from("op")),
+            detail: None,
+        });
+        (row, context)
+    }
+
     fn owned_folder() -> (Row, MenuContext) {
         let mut row = Row::new("f", RowKind::Folder, 0, "Release");
         row.owner = Some("flows".into());
@@ -237,6 +270,7 @@ mod tests {
     }
 
     const CASES: &[Case] = &[
+        ("a busy folder offers only cancel", busy_folder, &["Cancel"]),
         (
             "extension items follow core after a separator",
             extension_items,
@@ -277,9 +311,19 @@ mod tests {
         ),
         ("a lead badge removes rename", lead_badged, &["New folder"]),
         (
-            "rename is disabled while the owner is off",
+            "an off extension's folder offers no new folder",
             owner_off,
-            &["Rename", "New folder"],
+            &["Rename"],
+        ),
+        (
+            "a thread row of an off extension offers no new folder",
+            off_worktree,
+            &["Rename"],
+        ),
+        (
+            "a user folder inside an off one offers no new folder",
+            user_folder_of_off,
+            &["Rename"],
         ),
         (
             "core never offers delete on an owned folder",
@@ -300,9 +344,17 @@ mod tests {
     fn rename_is_unavailable_only_while_the_owner_is_off() {
         let (off, context) = owner_off();
         let (on, _) = owned_folder();
+        let (thread, _) = off_worktree();
+        let (own, _) = user_folder_of_off();
         let first = |row: &Row| row_menu(row, &context).remove(0);
         assert!(matches!(first(&off), MenuEntry::Unavailable { .. }));
-        assert!(matches!(first(&on), MenuEntry::Action { .. }));
+        for row in [on, thread, own] {
+            assert!(
+                matches!(first(&row), MenuEntry::Action { .. }),
+                "{}",
+                row.label
+            );
+        }
     }
 
     type ItemCase = (&'static str, &'static str, &'static str, usize);
@@ -398,6 +450,12 @@ mod tests {
             assert_eq!(&recorder.sent()[sent_before..], [wanted], "{action}");
             assert_eq!(asked.borrow().len() - asked_before, *confirms, "{action}");
         }
+    }
+
+    #[test]
+    fn cancel_stops_the_operation_the_folder_is_busy_with() {
+        let cancel = Command::CancelOperation(OperationId::from("op"));
+        assert_eq!(chosen(&busy_folder(), "Cancel"), Intent::Send(cancel));
     }
 
     #[test]

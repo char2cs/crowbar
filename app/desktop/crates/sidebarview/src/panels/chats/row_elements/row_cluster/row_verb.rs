@@ -125,6 +125,8 @@ mod tests {
         row.operation = Some(Operation {
             label: "feature".into(),
             phase: refused(),
+            id: None,
+            detail: None,
         });
         row
     }

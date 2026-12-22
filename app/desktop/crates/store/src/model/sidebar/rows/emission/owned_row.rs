@@ -1,8 +1,10 @@
-use sidebar::{Font, Operation, OperationPhase, Row, RowKind, Titling};
+use sidebar::{Font, Operation, OperationId, OperationPhase, Row, RowKind, Titling};
 use slotview::{Item, Subtitle};
 
+use crate::model::live::Entities;
 use crate::model::live::FolderRecord;
 use crate::model::live::FolderStateKind;
+use crate::model::live::OperationState;
 use crate::model::live::PendingRow;
 use crate::model::live::ThreadRecord;
 use crate::model::sidebar::reads::owner_of::{is_owned, nearest};
@@ -14,7 +16,7 @@ use crate::model::sidebar::rows::appearance::look::{
 };
 use crate::model::sidebar::rows::emission::emitter::Emitter;
 use crate::model::sidebar::rows::emission::folder_mark;
-use crate::model::sidebar::rows::spaces::pending::operation_shown;
+use crate::model::sidebar::rows::spaces::pending::{operation_shown, progress_of};
 use crate::slots::{Target, TargetKind};
 
 const TITLE_FROM_LABEL: &str = "label";
@@ -39,7 +41,7 @@ impl Emitter<'_> {
         row.titling = titling;
         row.activity = activity_of(chat);
         row.pending_move = chat.and_then(|chat| move_label(self.store, chat));
-        row.operation = operation_of(folder, pending);
+        row.operation = operation_of(self.store, folder, pending);
         self.dress(&mut row, (folder, thread.filter(|_| keyed)), self.decor);
         row
     }
@@ -139,23 +141,54 @@ fn headline(
 }
 
 fn operation_of(
+    store: &Entities,
     folder: &FolderRecord,
     pending: Option<&PendingRow>,
 ) -> Option<Operation> {
     let label = label_of(folder);
-    let phase = match folder.state.kind {
-        FolderStateKind::Busy => OperationPhase::Running,
-        FolderStateKind::Failed => OperationPhase::Failed {
-            reason: folder.state.reason.clone(),
+    let (phase, id, detail) = match folder.state.kind {
+        FolderStateKind::Busy => {
+            let detail = progress_of(store, &folder.state.operation);
+            (OperationPhase::Running, busy_with(store, folder), detail)
         },
-        FolderStateKind::Ready => return pending.map(operation_shown),
+        FolderStateKind::Failed => {
+            let reason = folder.state.reason.clone();
+            (OperationPhase::Failed { reason }, None, None)
+        },
+        FolderStateKind::Ready => return pending.map(|row| operation_shown(store, row)),
     };
-    Some(Operation { label, phase })
+    Some(Operation {
+        label,
+        phase,
+        id,
+        detail,
+    })
+}
+
+fn busy_with(
+    store: &Entities,
+    folder: &FolderRecord,
+) -> Option<OperationId> {
+    let operation = Some(folder.state.operation.as_str());
+    operation
+        .filter(|id| !id.is_empty() && !is_cancelled(store, id))
+        .map(OperationId::from)
+}
+
+fn is_cancelled(
+    store: &Entities,
+    operation: &str,
+) -> bool {
+    let held = store.operations.get(operation);
+    held.is_some_and(|held| held.state == OperationState::Cancelled)
 }
 
 #[cfg(test)]
 mod tests {
+    use sidebar::OperationId;
+
     use super::*;
+    use crate::model::live::OperationRecord;
 
     fn folder(label: &str) -> FolderRecord {
         let mut folder = FolderRecord::default();
@@ -176,7 +209,7 @@ mod tests {
         let mut busy = folder("feat");
         busy.state.kind = FolderStateKind::Busy;
         let phase = |folder: &FolderRecord, pending: Option<&PendingRow>| {
-            operation_of(folder, pending).map(|op| (op.label, op.phase))
+            operation_of(&Entities::default(), folder, pending).map(|op| (op.label, op.phase))
         };
         assert_eq!(
             phase(&busy, Some(&pending)),
@@ -190,5 +223,36 @@ mod tests {
             Some(("New thread".to_owned(), failed))
         );
         assert_eq!(phase(&folder("feat"), None), None);
+    }
+
+    #[test]
+    fn a_cancelled_operation_is_no_longer_offered_for_cancel() {
+        let mut busy = folder("feat");
+        busy.state.kind = FolderStateKind::Busy;
+        busy.state.operation = "op".into();
+        let mut store = Entities::default();
+        let record = OperationRecord {
+            state: OperationState::Cancelled,
+            ..OperationRecord::default()
+        };
+        store.operations.put("op", 1, record);
+        let id = operation_of(&store, &busy, None).and_then(|shown| shown.id);
+        assert_eq!(id, None);
+    }
+
+    #[test]
+    fn only_a_busy_folder_names_the_operation_it_is_busy_with() {
+        let cases = [
+            (FolderStateKind::Busy, "op", Some(OperationId::from("op"))),
+            (FolderStateKind::Busy, "", None),
+            (FolderStateKind::Failed, "op", None),
+        ];
+        for (kind, operation, expected) in cases {
+            let mut held = folder("feat");
+            held.state.kind = kind;
+            held.state.operation = operation.into();
+            let id = operation_of(&Entities::default(), &held, None).and_then(|shown| shown.id);
+            assert_eq!(id, expected, "{operation}");
+        }
     }
 }
