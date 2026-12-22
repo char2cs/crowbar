@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
@@ -83,7 +85,7 @@ func TestAddExistingKeepsAnEmptyForkPointWhenTheTipIsUnreadable(t *testing.T) {
 		return okReply("")
 	}}
 	log := &recorder{}
-	added, err := worktree.New(runner, log, noRoots).AddExisting("/repo", "/wt", "dev")
+	added, err := worktree.New(runner, log, noRoots, fake.OwnedWorktrees()).AddExisting("/repo", "/wt", "dev")
 	requireNoError(t, err)
 	requireEqual(t, added, checkout.Added{})
 	requireEqual(t, log.mentions("the fork point stays empty"), true)
@@ -168,7 +170,7 @@ func (c fetchFailureCase) run(t *testing.T) {
 		return okReply("")
 	}}
 	log := &recorder{}
-	_, err := worktree.New(runner, log, noRoots).AddTracking("/repo", "/wt", featBranch)
+	_, err := worktree.New(runner, log, noRoots, fake.OwnedWorktrees()).AddTracking("/repo", "/wt", featBranch)
 	requireEqual(t, err != nil, c.wantError)
 	requireEqual(t, log.mentions("could not fetch origin branch"), c.wantWarn)
 	if c.wantError {
@@ -284,6 +286,6 @@ func TestCreateReportsAFailingRemoteLookup(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return failReply("fatal: broken")
 	}}
-	_, err := worktree.New(runner, &recorder{}, noRoots).Create("/repo", "/wt", "x", checkout.Parent{Branch: "main"})
+	_, err := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees()).Create("/repo", "/wt", "x", checkout.Parent{Branch: "main"})
 	requireErrorContains(t, err, "worktree: create:")
 }

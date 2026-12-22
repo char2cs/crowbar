@@ -83,7 +83,8 @@ func (tc protectCase) run(t *testing.T) {
 func TestProtectSyncsThenOffersTheRowItLocked(t *testing.T) {
 	cases := []protectCase{
 		{name: "locked by protection", lock: protectingLock{locked: true}, want: true, offered: []string{"f1"}},
-		{name: "locked before", lock: protectingLock{locked: true}, already: true, want: true},
+		{name: "locked before is offered again", lock: protectingLock{locked: true}, already: true, want: true, offered: []string{"f1"}},
+		{name: "locked though the decoration failed", lock: protectingLock{locked: true, failure: errProtect}, want: true, offered: []string{"f1"}},
 		{name: "unlock override kept", lock: protectingLock{}},
 		{name: "sync fault", lock: protectingLock{failure: errProtect}},
 		{name: "listing fault", lock: protectingLock{locked: true}, listing: errProtect, want: true},

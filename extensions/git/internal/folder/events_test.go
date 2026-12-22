@@ -4,18 +4,19 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	folderrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func TestEventsKeysAreTheRoutedNames(t *testing.T) {
-	got := make([]string, 0, 4)
+	got := make([]string, 0, 5)
 	for name := range newWorld().service().Events() {
 		got = append(got, name)
 	}
 	slices.Sort(got)
-	want := []string{"extension.activated", "fs.changed", "permission.granted", "space.opened"}
+	want := []string{"extension.activated", "fs.changed", "permission.granted", "setting.changed", "space.opened"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("events = %v, want %v", got, want)
 	}
@@ -62,11 +63,28 @@ func TestEventsWithoutContextAreInvalid(t *testing.T) {
 		"extension.activated": {},
 		"permission.granted":  {},
 		"fs.changed":          {SpaceID: space},
+		"setting.changed":     {},
 	}
 	for name, call := range cases {
 		err := newWorld().service().Events()[name](call, invocation.Event{Name: name})
 		if problem.AsError(err).Kind != problem.KindInvalid {
 			t.Fatalf("%s = %v, want invalid", name, err)
 		}
+	}
+}
+
+func TestSettingChangedRefreshesEveryRepoTreeWithoutReconciling(t *testing.T) {
+	w := newWorld()
+	w.addRepo()
+	w.addWorktree("/gone", "gone")
+	w.present["/gone"] = false
+	call := invocation.Call{SpaceID: space}
+	requireNoError(t, w.service().Events()["setting.changed"](call, invocation.Event{Name: "setting.changed"}))
+	want := []string{owner.RepoKey(repoRoot), owner.WorktreeKey(repoRoot, "/gone")}
+	slices.Sort(want)
+	got := slices.Clone(w.refreshed)
+	slices.Sort(got)
+	if !slices.Equal(got, want) || len(w.removed) != 0 {
+		t.Fatalf("refreshed = %v removed = %v", got, w.removed)
 	}
 }

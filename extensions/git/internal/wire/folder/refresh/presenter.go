@@ -5,5 +5,6 @@ import (
 )
 
 type Presenter interface {
+	SyncProtected(folder site.Folder) error
 	SyncUnprotected(folder site.Folder) error
 }

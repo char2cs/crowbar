@@ -55,7 +55,7 @@ func (f *remote) PollOnView(
 ) {
 	found, forgeClient, ok := f.enabled(cwd)
 	if !ok {
-		return forgepull.State{}, nil
+		return forgepull.State{Protected: slices.Contains(defaultProtected(), branch)}, nil
 	}
 	protected, err := f.isProtected(found, forgeClient.repo, cwd, branch)
 	if err != nil {

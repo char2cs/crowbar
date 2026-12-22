@@ -43,11 +43,11 @@ func (s toggler) switched(
 	if stored.Spec.Path != nil {
 		target.Kind = scope.KindWorktree
 	}
-	if err = change(target); err != nil || !listed {
-		return err
+	err = change(target)
+	if listed {
+		s.rows.Offer(call.SpaceID, stored)
 	}
-	s.rows.Offer(call.SpaceID, stored)
-	return nil
+	return err
 }
 
 func (s toggler) listed(call invocation.Call) (
