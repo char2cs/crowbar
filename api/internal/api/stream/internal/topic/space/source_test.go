@@ -145,12 +145,13 @@ func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	require.NoError(t, err)
 	changed, err := src.FolderUpserted(6, model.FolderView{ID: "f1", Owner: "user", Order: 2})
 	require.NoError(t, err)
-	placed, err := src.ThreadPlaced(t.Context(), 9, model.TreeThreadView{Thread: "t2", Folder: "f2"})
+	agents := func(seq int64, id string) event.Fact { return event.Fact{Source: "agents", Seq: seq, Target: id} }
+	placed, err := src.ThreadPlaced(t.Context(), agents(9, "t2"), model.TreeThreadView{Thread: "t2", Folder: "f2"})
 	require.NoError(t, err)
-	coveredThread, err := src.ThreadPlaced(t.Context(), 8, model.TreeThreadView{Thread: "t1"})
+	coveredThread, err := src.ThreadPlaced(t.Context(), agents(8, "t1"), model.TreeThreadView{Thread: "t1"})
 	require.NoError(t, err)
 	decorated := src.Signalled(event.Fact{Name: event.DecorationsChanged, Target: "s1", Payload: json.RawMessage(`{"revision":3}`)})
-	for _, d := range []topic.Delta{covered, changed, placed, coveredThread, src.FolderRemoved(7, "f2"), src.ThreadRemoved(10, "t2"), decorated} {
+	for _, d := range []topic.Delta{covered, changed, placed, coveredThread, src.FolderRemoved(7, "f2"), src.ThreadRemoved(agents(10, "t2")), decorated} {
 		require.True(t, joined.Offer(d))
 	}
 
@@ -166,6 +167,41 @@ func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 		ID:    "s1",
 		Data:  json.RawMessage(`{"revision":3}`),
 	}, out.live[4])
+}
+
+func TestSourceSpace_FolderThreadFactsPassTheAgentsCursor(t *testing.T) {
+	tree := &fakeSpaceTree{snapshot: spaceTree()}
+	tree.snapshot.Offsets = structure.ReadOffsets{Folders: 5, Threads: 100}
+	src := space.NewSource(tree, &fakeThreadInfos{})
+	deltas := space.NewDeltas(src, tree)
+	scope := subscription.Scope{Kind: subscription.Space, Key: "s1"}
+	tests := []struct {
+		name string
+		fact event.Fact
+		gone bool
+	}{
+		{name: "a moved thread", fact: event.Fact{Name: event.ThreadMoved, Target: "t1", Source: "folder", Seq: 6}},
+		{name: "a placed thread", fact: event.Fact{Name: event.ThreadPlaced, Target: "t1", Source: "folder", Seq: 6}},
+		{name: "a placed thread that left", fact: event.Fact{Name: event.ThreadPlaced, Target: "t9", Source: "folder", Seq: 6}, gone: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := &recordingPusher{}
+			joined := join.NewJoin(scope, out)
+			snap, err := src.Read(t.Context(), "s1")
+			require.NoError(t, err)
+			require.True(t, joined.Complete(snap))
+			held, err := deltas.Deltas(t.Context(), scope, tt.fact)
+			require.NoError(t, err)
+
+			for _, d := range held {
+				require.True(t, joined.Offer(d))
+			}
+
+			require.Equal(t, []string{"entity:" + tt.fact.Target}, wantedIDs(out.live))
+			assert.Equal(t, tt.gone, out.live[0].Gone)
+		})
+	}
 }
 
 func TestSourceSpace_SignalledNamesTheFact(t *testing.T) {
