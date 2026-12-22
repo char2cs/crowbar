@@ -122,6 +122,7 @@ type hubClient struct {
 func newHubRig(
 	tb testing.TB,
 	chat follow.Attacher,
+	files ...refcount.Resource,
 ) (
 	rig *hubRig,
 ) {
@@ -140,7 +141,8 @@ func newHubRig(
 	}
 	sessions := hub.NewSessions()
 	holder := refcount.New(map[subscription.Kind][]refcount.Resource{
-		subscription.Chat: {viewer.New(rig.runs, rig.emitter)},
+		subscription.Chat:  {viewer.New(rig.runs, rig.emitter)},
+		subscription.Files: files,
 	})
 	members := presence.New(holder, rig.emitter, sessions)
 	streamHub, err := hub.New(
@@ -150,13 +152,26 @@ func newHubRig(
 		filter.NewAdmission(nil),
 		members,
 		sessions,
-		map[subscription.Kind]topic.Source{subscription.Space: rig.reader, subscription.Spaces: rig.spaces},
+		readersOf(rig, files),
 		map[subscription.Kind]join.Deltas{subscription.Space: rig.deltas},
 		chat,
 	)
 	require.NoError(tb, err)
 	rig.hub = streamHub
 	return rig
+}
+
+func readersOf(
+	rig *hubRig,
+	files []refcount.Resource,
+) (
+	readers map[subscription.Kind]topic.Source,
+) {
+	readers = map[subscription.Kind]topic.Source{subscription.Space: rig.reader, subscription.Spaces: rig.spaces}
+	if len(files) > 0 {
+		readers[subscription.Files] = &fakeReader{}
+	}
+	return readers
 }
 
 func (r *hubRig) connect(

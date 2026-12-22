@@ -188,6 +188,27 @@ func gated() (
 	return refcount.New(map[subscription.Kind][]refcount.Resource{subscription.Chat: {res}}), res
 }
 
+type observed struct {
+	context.Context
+	once    sync.Once
+	waiting chan struct{}
+}
+
+func (o *observed) Done() <-chan struct{} {
+	o.once.Do(func() { close(o.waiting) })
+	return o.Context.Done()
+}
+
+func waitingFor(
+	ctx context.Context,
+	rc *refcount.Holder,
+) <-chan error {
+	watched := &observed{Context: ctx, waiting: make(chan struct{})}
+	result := holding(watched, rc)
+	<-watched.waiting
+	return result
+}
+
 func holding(
 	ctx context.Context,
 	rc *refcount.Holder,
@@ -202,7 +223,7 @@ func TestRefcount_AHolderThatLeavesDuringTheStartDoesNotEndItForTheOthers(t *tes
 	ctx, leave := context.WithCancel(t.Context())
 	first := holding(ctx, rc)
 	startCtx := <-res.entered
-	second := holding(t.Context(), rc)
+	second := waitingFor(t.Context(), rc)
 
 	leave()
 	require.ErrorIs(t, <-first, context.Canceled)
@@ -238,7 +259,7 @@ func TestRefcount_AHolderThatComesBackDuringTheStartJoinsIt(t *testing.T) {
 	leave()
 	require.ErrorIs(t, <-first, context.Canceled)
 
-	again := holding(t.Context(), rc)
+	again := waitingFor(t.Context(), rc)
 	close(res.gate)
 
 	require.NoError(t, <-again)

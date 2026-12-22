@@ -18,6 +18,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
+const startTask = "stream.start-scope"
+
 type hubSession struct {
 	hub    *streamHub
 	conn   *connection.Link
@@ -61,6 +63,10 @@ func (s *hubSession) Sub(
 	if !s.conn.ClaimSnapshot(name) {
 		return
 	}
+	if at.Kind == subscription.Files && !s.filter.Holds(name) {
+		s.start(ctx, at)
+		return
+	}
 	if err := s.member.Join(ctx, at); err != nil {
 		s.conn.EndSnapshot(name)
 		s.conn.Push(subscription.Refusal(name, err))
@@ -86,12 +92,12 @@ func (s *hubSession) Unsub(
 
 func (s *hubSession) Close() {
 	s.hub.sessions.remove(s)
-	s.member.Close(context.Background())
 	s.mu.Lock()
 	for _, cancel := range s.follows {
 		cancel()
 	}
 	s.mu.Unlock()
+	s.member.Close(context.Background())
 	s.tasks.Wait()
 }
 
@@ -101,15 +107,8 @@ func (s *hubSession) release(
 ) {
 	name := at.String()
 	s.mu.Lock()
-	cancel := s.follows[name]
-	delete(s.follows, name)
-	delete(s.joins, name)
+	s.drop(name)
 	s.mu.Unlock()
-	if cancel != nil {
-		cancel()
-	}
-	s.filter.Release(name)
-	s.conn.EndSnapshot(name)
 	s.member.Leave(ctx, at)
 }
 
@@ -234,6 +233,79 @@ func (s *hubSession) trackFollow(
 }
 
 const closeReasonResync = "resync"
+
+func (s *hubSession) drop(
+	name string,
+) {
+	if cancel := s.follows[name]; cancel != nil {
+		cancel()
+	}
+	delete(s.follows, name)
+	delete(s.joins, name)
+	s.filter.Release(name)
+	s.conn.EndSnapshot(name)
+}
+
+func (s *hubSession) start(
+	ctx context.Context,
+	at subscription.Scope,
+) {
+	startCtx, cancel := context.WithCancel(ctx)
+	s.trackFollow(at.String(), cancel)
+	s.filter.Hold(at)
+	s.tasks.Go(func() {
+		defer safego.Recover(startTask)
+		s.runStart(startCtx, at)
+	})
+}
+
+func (s *hubSession) runStart(
+	ctx context.Context,
+	at subscription.Scope,
+) {
+	if err := s.member.Join(ctx, at); err != nil {
+		s.refuseStart(ctx, at.String(), err)
+		return
+	}
+	joined := join.NewJoin(at, newScopedPusher(ctx, &s.mu, s.conn))
+	if !s.enlist(ctx, at.String(), joined) {
+		return
+	}
+	err := s.hub.read.Start(ctx, at, s.hub.reads[at.Kind], joined)
+	if err != nil && ctx.Err() == nil {
+		s.conn.Close(wire.CloseResync, closeReasonResync)
+	}
+}
+
+func (s *hubSession) refuseStart(
+	ctx context.Context,
+	name string,
+	err error,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if ctx.Err() != nil {
+		return
+	}
+	s.drop(name)
+	s.conn.Push(subscription.Refusal(name, err))
+}
+
+func (s *hubSession) enlist(
+	ctx context.Context,
+	name string,
+	joined *join.Join,
+) (
+	current bool,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if ctx.Err() != nil {
+		return false
+	}
+	s.joins[name] = joined
+	return true
+}
 
 func (s *hubSession) read(
 	ctx context.Context,
