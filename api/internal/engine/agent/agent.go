@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/attachment"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -16,7 +18,7 @@ type Agent struct {
 	stages      *graph.Built
 	threads     *Threads
 	runs        *Runs
-	attachments *Attachments
+	attachments attachment.Attachment
 	runners     *Runners
 	providers   *Providers
 	feed        *Feed
@@ -56,7 +58,7 @@ func New(
 		stages:      stage,
 		threads:     threads,
 		runs:        runs,
-		attachments: newAttachments(stage),
+		attachments: attachment.New(attachment.Deps{Files: stage.Spawn.Attachments}),
 		runners:     newRunners(ports, stage),
 		providers:   newProviders(stage),
 		feed:        newFeed(stage),
@@ -78,7 +80,7 @@ func (a *Agent) Runs() *Runs {
 	return a.runs
 }
 
-func (a *Agent) Attachments() *Attachments {
+func (a *Agent) Attachments() attachment.Attachment {
 	return a.attachments
 }
 
