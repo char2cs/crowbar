@@ -112,9 +112,7 @@ impl ShellView {
             DataOutcome::RemovalRefused { row, reason } => {
                 self.removal_refused(&row, reason, (window, cx));
             },
-            DataOutcome::AlsoRemoved { titles } => self
-                .sidebar
-                .update(cx, |sidebar, cx| sidebar.also_removed(&titles, cx)),
+            DataOutcome::AlsoRemoved { titles } => self.tell_also_removed(&titles, cx),
             followed @ (DataOutcome::OpenIdeTab { .. }
             | DataOutcome::ShowPanel(_)
             | DataOutcome::EnterFolder(_)
@@ -129,6 +127,15 @@ impl ShellView {
                 contributors,
             } => self.relay_footer((&pane, &space), &contributors),
         }
+    }
+
+    fn tell_also_removed(
+        &self,
+        titles: &[String],
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.sidebar
+            .update(cx, |sidebar, cx| sidebar.also_removed(titles, cx));
     }
 
     fn name_new_row(

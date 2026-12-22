@@ -87,6 +87,14 @@ impl ShellView {
             .update(cx, |sidebar, cx| sidebar.hold_then(row, &held, cx));
     }
 
+    pub(crate) fn ask_approval(
+        &mut self,
+        message: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.show_refusal("Needs approval".to_owned(), message, cx);
+    }
+
     pub(crate) fn row_kept(
         &mut self,
         row: &RowId,
