@@ -998,6 +998,7 @@ type fakeTerminal struct {
 	exits    map[string]func(code int, screen string)
 	sessions int
 	refusal  string
+	broken   error
 }
 
 func (t *fakeTerminal) CreateCommand(
@@ -1012,6 +1013,10 @@ func (t *fakeTerminal) CreateCommand(
 	error,
 ) {
 	t.mu.Lock()
+	if broken := t.broken; broken != nil {
+		t.mu.Unlock()
+		return "", broken
+	}
 	t.sessions++
 	id := fmt.Sprintf("session-%d", t.sessions)
 	t.created = append(t.created, argv)
