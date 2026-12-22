@@ -1,6 +1,7 @@
 use sidebar::{FileAccess, FileRow, FileTreeViewSource, FilesSource, FolderPhase, FolderSource};
 
 use crate::model::live::State;
+use crate::model::sidebar::reads::chat::read_only;
 use crate::model::sidebar::reads::{self, file::files as files_reads};
 use crate::model::sidebar::sidebar_view::SidebarView;
 
@@ -38,6 +39,11 @@ impl FolderSource for SidebarView {
 }
 
 impl FileAccess for SidebarView {
+    fn files_locked(&self) -> bool {
+        self.hub
+            .read(|state| read_only::of(state, files_reads::followed_thread(state)).is_some())
+    }
+
     fn files_are_local(&self) -> bool {
         self.hub.read(files_reads::local)
     }
@@ -59,6 +65,25 @@ mod tests {
         let view = SidebarView::new(Arc::clone(&hub), SettingsSlot::default());
         hub.edit_view(|state| state.panels.follow(Some(chat.into())));
         (view, hub)
+    }
+
+    fn locked_on(chat: &str) -> bool {
+        let (view, hub) = followed(chat);
+        hub.edit(|state| {
+            let folder = serde_json::json!({"id": "w", "owner": "git", "path": "/w",
+                "writeDeny": {"denied": true, "reason": "locked"}});
+            let held = serde_json::from_value(folder).unwrap();
+            state.hosts[0].store.folders.put("w", 1, held);
+            let thread = serde_json::json!({"thread": "in", "folderId": "w"});
+            let held = serde_json::from_value(thread).unwrap();
+            state.hosts[0].store.threads.put("in", 1, held);
+        });
+        view.files_locked()
+    }
+
+    #[test]
+    fn the_files_are_locked_while_the_followed_thread_is_read_only() {
+        assert_eq!(["in", "hc"].map(locked_on), [true, false]);
     }
 
     fn stamp(view: &SidebarView) -> Option<u64> {
