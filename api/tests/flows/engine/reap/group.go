@@ -11,6 +11,7 @@ import (
 )
 
 const (
+	psBinary    = "/bin/ps"
 	psColumns   = "pid=,pgid=,stat=,command="
 	psMinFields = 4
 	psPIDField  = 0
@@ -27,7 +28,7 @@ func GroupMembers(
 	members []Member,
 	err error,
 ) {
-	output, err := exec.CommandContext(ctx, "ps", "-axo", psColumns).Output()
+	output, err := exec.CommandContext(ctx, psBinary, "-axo", psColumns).Output()
 	if err != nil {
 		return nil, fmt.Errorf("group members %d: ps: %w", pgid, err)
 	}

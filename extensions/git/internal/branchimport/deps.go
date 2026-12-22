@@ -21,6 +21,6 @@ type Deps struct {
 	Forge      repo.Forge
 	Defaults   env.Defaults
 	Locks      work.Locks
-	Actions    env.Actions
+	Rows       env.Rows
 	Logger     env.Logger
 }

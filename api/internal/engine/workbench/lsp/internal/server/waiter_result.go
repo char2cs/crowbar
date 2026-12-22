@@ -1,7 +1,7 @@
 package server
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server/internal/protocol"
 )
 
 type waiterResult struct {

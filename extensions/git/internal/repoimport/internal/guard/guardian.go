@@ -80,6 +80,7 @@ func (s *guardian) place(
 	if err != nil {
 		return fmt.Errorf("repoimport: lock %s: %w", spec.Key, err)
 	}
+	s.rows.Offer(space, stored)
 	_, err = s.creator.Mint(space, stored)
 	return err
 }
@@ -103,6 +104,7 @@ type guardian struct {
 	listing  domainstore.Listing
 	logger   store.Logger
 	locks    store.Locks
+	rows     store.Rows
 	selector Selector
 	specs    Specs
 	creator  mint.Creator
@@ -112,6 +114,7 @@ func New(
 	listing domainstore.Listing,
 	logger store.Logger,
 	locks store.Locks,
+	rows store.Rows,
 	selector Selector,
 	specs Specs,
 	creator mint.Creator,
@@ -120,6 +123,7 @@ func New(
 		listing:  listing,
 		logger:   logger,
 		locks:    locks,
+		rows:     rows,
 		selector: selector,
 		specs:    specs,
 		creator:  creator,

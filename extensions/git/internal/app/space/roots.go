@@ -5,7 +5,7 @@ import (
 )
 
 type Roots struct {
-	Spaces *space.Port
+	Spaces space.Port
 }
 
 func (r Roots) Roots(spaceID string) (

@@ -3,7 +3,7 @@ package setup_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/tests/importworld"
 )
 
 type logoCase struct {
@@ -14,11 +14,11 @@ type logoCase struct {
 }
 
 func (c logoCase) run(t *testing.T) {
-	w := rig.NewWorld()
+	w := importworld.NewWorld()
 	w.Files = c.Files
 	w.Owner = c.Owner
 	w.Repo(t, "")
-	if got := w.Get(rig.RepoKey).Spec.Style.Icon; got != c.want {
+	if got := w.Get(importworld.RepoKey).Spec.Style.Icon; got != c.want {
 		t.Fatalf("icon = %q, want %q", got, c.want)
 	}
 	if c.want == "" {

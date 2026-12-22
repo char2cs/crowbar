@@ -182,7 +182,7 @@ func (c leaseCase) run(
 	case "lapse":
 		_, err = keeper.Lapse(ctx, FirstID, "timed out")
 	default:
-		err = keeper.LapseAllHeld(ctx, "Crowbar restarted")
+		err = keeper.LapseAllOpen(ctx, "Crowbar restarted")
 	}
 	return err
 }
@@ -223,4 +223,33 @@ func TestNewRefusesAClosedDatabase(t *testing.T) {
 	_, err = operation.New(context.Background(), db, TickClock{}, func(error) {})
 
 	require.Error(t, err)
+}
+
+func stateOf(
+	t *testing.T,
+	repo *Repository,
+) domainoperation.Operation {
+	t.Helper()
+	got, err := repo.Get(context.Background(), FirstID)
+	require.NoError(t, err)
+	require.NotNil(t, got)
+	return *got
+}
+
+func TestRepository_TheExpiryTimerKeepsAHeldLeaseAlive(t *testing.T) {
+	t.Parallel()
+
+	repo, _, db := StartedLease(t)
+	later := TickClock{At: LeaseEpoch().Add(domainoperation.DefaultLeaseTerm), Ticks: make(chan time.Time)}
+	reports := make(chan error, 1)
+	expiring, err := operation.New(context.Background(), db, later, func(err error) { reports <- err })
+	require.NoError(t, err)
+	defer expiring.Lease.Hold(FirstID)()
+
+	later.Ticks <- later.At
+	later.Ticks <- later.At
+	expiring.Close()
+
+	assert.Equal(t, domainoperation.Running, stateOf(t, repo).State)
+	assert.Empty(t, reports)
 }

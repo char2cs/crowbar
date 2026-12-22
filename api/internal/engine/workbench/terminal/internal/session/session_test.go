@@ -17,11 +17,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/diff"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer/diff"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer/serialize"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
 	"github.com/char2cs/crowbar/api/internal/testutil/process"
 )
@@ -491,7 +491,7 @@ func screenOf[M interface {
 
 type fixedRenderer struct {
 	screen     screen.Screen
-	serializer serialize.Serializer
+	serializer serialize.Encoder
 }
 
 func (r fixedRenderer) NewScreen(
@@ -500,7 +500,7 @@ func (r fixedRenderer) NewScreen(
 	scrollbackLines int,
 ) (
 	screen.Screen,
-	serialize.Serializer,
+	serialize.Encoder,
 ) {
 	return r.screen, r.serializer
 }
@@ -526,7 +526,7 @@ func (r *recordingRenderer) NewScreen(
 	scrollbackLines int,
 ) (
 	screen.Screen,
-	serialize.Serializer,
+	serialize.Encoder,
 ) {
 	m := &fakeModel{cols: cols, rows: rows}
 	r.built = append(r.built, m)
@@ -591,11 +591,11 @@ func newLiveBareSession(
 func newFakeBareSession(
 	t *testing.T,
 	id string,
-	screen screen.Screen,
+	display screen.Screen,
 ) (s *Session) {
 	t.Helper()
-	s = newBareSession(fixedRenderer{screen: screen, serializer: fakeSerializer{text: "REDRAW"}}, id, "/bin/sh", t.TempDir(), "")
-	s.model = screen
+	s = newBareSession(fixedRenderer{screen: display, serializer: fakeSerializer{text: "REDRAW"}}, id, "/bin/sh", t.TempDir(), "")
+	s.model = display
 	return s
 }
 
@@ -662,6 +662,16 @@ func skipCSI(
 	return i + 1
 }
 
+func endsWithST(
+	b []byte,
+	i int,
+) bool {
+	if i+1 >= len(b) {
+		return false
+	}
+	return b[i] == 0x1b && b[i+1] == '\\'
+}
+
 func skipString(
 	b []byte,
 	i int,
@@ -670,7 +680,7 @@ func skipString(
 		if b[i] == 0x07 {
 			return i + 1
 		}
-		if b[i] == 0x1b && i+1 < len(b) && b[i+1] == '\\' {
+		if endsWithST(b, i) {
 			return i + 2
 		}
 	}
@@ -752,11 +762,11 @@ func runShell(
 }
 
 func promptAfter(
-	screen string,
+	output string,
 	token string,
 ) bool {
-	i := strings.LastIndex(screen, token)
-	return i >= 0 && strings.Contains(screen[i+len(token):], shellPrompt)
+	i := strings.LastIndex(output, token)
+	return i >= 0 && strings.Contains(output[i+len(token):], shellPrompt)
 }
 
 func startForeground(

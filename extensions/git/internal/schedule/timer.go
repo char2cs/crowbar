@@ -6,7 +6,7 @@ const (
 	TimerOriginSync = "origin-sync"
 )
 
-func (s *Service) Timer(
+func (s *scheduleService) Timer(
 	space string,
 	id string,
 ) error {
@@ -16,7 +16,7 @@ func (s *Service) Timer(
 	case TimerPRSweep:
 		return s.pulls.SweepPulls(space)
 	case TimerOriginSync:
-		return s.FetchOrigin(space)
+		return s.origin.FetchOrigin(space)
 	default:
 		return UnknownTimerError{ID: id}
 	}

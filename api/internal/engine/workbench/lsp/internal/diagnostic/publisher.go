@@ -10,12 +10,6 @@ import (
 
 const signalName = event.Name(wire.SignalDiagnostics)
 
-type Emitter interface {
-	Signal(
-		sig event.Signal,
-	)
-}
-
 type Publisher struct {
 	emitter  Emitter
 	revision atomic.Uint64

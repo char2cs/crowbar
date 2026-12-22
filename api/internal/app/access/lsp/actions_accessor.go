@@ -5,11 +5,10 @@ import (
 	"encoding/json"
 
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 )
 
 type actionsAccessor struct {
-	engine  workbench.Actions
+	engine  actionsEngine
 	threads Threads
 }
 

@@ -11,6 +11,7 @@ import (
 	txpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	factpkg "github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
@@ -85,11 +86,11 @@ func encodeLapsed(
 	if err != nil {
 		return nil, fmt.Errorf("encode payload: %w", err)
 	}
-	fact, err = json.Marshal(txpkg.ChangedFact{
+	fact, err = json.Marshal(journal.Envelope{
 		ID:      uuid.NewString(),
 		Name:    event.OperationLapsed,
 		Target:  op.ID,
-		Space:   op.Space,
+		Space:   journal.SpaceUnlessEmpty(op.Space),
 		Payload: payload,
 	})
 	if err != nil {

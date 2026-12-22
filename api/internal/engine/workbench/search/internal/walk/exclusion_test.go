@@ -20,7 +20,10 @@ func (e entry) Name() string {
 
 type next bool
 
-func (n next) Skip(string, fs.DirEntry) bool {
+func (n next) Skip(
+	_ string,
+	_ fs.DirEntry,
+) bool {
 	return bool(n)
 }
 

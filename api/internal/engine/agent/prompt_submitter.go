@@ -25,5 +25,6 @@ func (p promptSubmitter) Deliver(
 	threadID string,
 	text string,
 ) error {
-	return p.Submit(ctx, threadID, text, uuid.NewString())
+	_, err := p.root.prompt.prompt.SendWithSwitch(ctx, threadID, text, uuid.NewString(), "", nil)
+	return err
 }

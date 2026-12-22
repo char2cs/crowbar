@@ -22,7 +22,7 @@ func fieldsSlot(call invocation.Call) (
 	err error,
 ) {
 	if call.Params["mode"] == "denied" {
-		return nil, problem.NeedsApproval("process:git")
+		return nil, problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}
 	}
 	return []slot.Item{{Footer: form.Footer{Submit: "Create", Fields: footerFields()}}}, nil
 }

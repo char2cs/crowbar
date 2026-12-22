@@ -30,3 +30,21 @@ func TestEveryChangeNeedsAThread(t *testing.T) {
 		})
 	}
 }
+
+func TestOnlyAFailedThreadIsRefused(t *testing.T) {
+	tests := []struct {
+		state   string
+		wantErr error
+	}{
+		{"", nil},
+		{record.StatePending, nil},
+		{record.StateReady, nil},
+		{record.StateRunning, nil},
+		{record.StateFailed, record.ErrFailed},
+	}
+	for _, tc := range tests {
+		t.Run(tc.state, func(t *testing.T) {
+			require.ErrorIs(t, record.RequireNotFailed(record.Record{State: tc.state}), tc.wantErr)
+		})
+	}
+}

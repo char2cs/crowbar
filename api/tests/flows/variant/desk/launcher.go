@@ -11,7 +11,7 @@ var ErrNoShell = errors.New("variant: no shell is available to drive")
 
 type Launcher func(
 	ctx context.Context,
-	address string,
+	env map[string]string,
 	home sandbox.Home,
 ) (
 	shell Shell,

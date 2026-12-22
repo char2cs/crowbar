@@ -23,7 +23,7 @@ func TestTableOfRoundTripsEachTargetKind(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			source := decoration.NewDecorations(fault.NewFaults())
-			client := surface.Client{Imports: decorationfake.TableOf(source)}
+			client := surface.New(decorationfake.TableOf(source))
 			badge := types.DecorationBadge(types.Badge{Tone: types.ToneNeutral})
 			expect.NoError(t, client.Set(tc.target, "s", []types.Decoration{badge}))
 			expect.Equal(t, len(client.Get(tc.target, "s")), 1)

@@ -91,7 +91,7 @@ func TestRunningShellScreenshotIsNotUniform(t *testing.T) {
 	defer cancel()
 	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
-	driven, stop, err := shell.NewLauncher(config)(ctx, "unix:///engine", home)
+	driven, stop, err := shell.NewLauncher(config)(ctx, nil, home)
 	require.NoError(t, err)
 	defer func() { require.NoError(t, stop(context.WithoutCancel(ctx))) }()
 	require.Eventually(t, func() bool {

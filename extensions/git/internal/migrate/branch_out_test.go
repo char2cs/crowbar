@@ -6,7 +6,6 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/migrate/internal/assert"
 )
 
 func TestRunReissuesEachPendingBranchOut(t *testing.T) {
@@ -16,19 +15,19 @@ func TestRunReissuesEachPendingBranchOut(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 	allocations := r.host.Folders.Allocations()
-	assert.RequireEqual(t, len(allocations), 1)
-	assert.RequireEqual(t, allocations[0].SpaceID, spaceID)
-	assert.RequireEqual(t, allocations[0].Hint, "feat-x")
+	RequireEqual(t, len(allocations), 1)
+	RequireEqual(t, allocations[0].SpaceID, spaceID)
+	RequireEqual(t, allocations[0].Hint, "feat-x")
 	moves := r.host.Threads.Moves()
-	assert.RequireEqual(t, len(moves), 1)
-	assert.RequireEqual(t, moves[0].ID, threadID)
-	assert.RequireEqual(t, moves[0].Folder, "repo:/work/app/wt:"+allocations[0].Path)
-	assert.RequireEqual(t, *moves[0].Prepare, cutAction)
-	assert.RequireEqual(t, *moves[0].PrepareValues, `{"branch":"feat/x"}`)
+	RequireEqual(t, len(moves), 1)
+	RequireEqual(t, moves[0].ID, threadID)
+	RequireEqual(t, moves[0].Folder, "repo:/work/app/wt:"+allocations[0].Path)
+	RequireEqual(t, *moves[0].Prepare, cutAction)
+	RequireEqual(t, *moves[0].PrepareValues, `{"branch":"feat/x"}`)
 	notice := r.host.Decorations.Get(view.Target{Kind: view.TargetThread, ID: threadID}, noticeLabel)[0].Notice
-	assert.RequireEqual(t, notice.Text, becoming)
-	assert.RequireEqual(t, *notice.TurnID, turnID)
-	assert.RequireEqual(t, notice.Params[0].Value, "feat/x")
+	RequireEqual(t, notice.Text, becoming)
+	RequireEqual(t, *notice.TurnID, turnID)
+	RequireEqual(t, notice.Params[0].Value, "feat/x")
 }
 
 func TestRunAcceptsABranchOutFromAWorktree(t *testing.T) {
@@ -37,7 +36,7 @@ func TestRunAcceptsABranchOutFromAWorktree(t *testing.T) {
 	if err := r.service.Run(); err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	assert.RequireEqual(t, strings.HasPrefix(r.host.Threads.Moves()[0].Folder, "repo:/work/app/wt:"), true)
+	RequireEqual(t, strings.HasPrefix(r.host.Threads.Moves()[0].Folder, "repo:/work/app/wt:"), true)
 }
 
 func TestRunSkipsWhatCannotBeApplied(t *testing.T) {
@@ -63,7 +62,7 @@ func requireSkipped(
 	t.Helper()
 	r := newRig(t)
 	r.provide(handed)
-	assert.RequireEqual(t, r.service.Run(), nil)
-	assert.RequireEqual(t, len(r.host.Threads.Moves()), 0)
-	assert.RequireEqual(t, len(r.keys()), 0)
+	RequireEqual(t, r.service.Run(), nil)
+	RequireEqual(t, len(r.host.Threads.Moves()), 0)
+	RequireEqual(t, len(r.keys()), 0)
 }

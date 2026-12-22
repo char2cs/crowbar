@@ -17,6 +17,7 @@ func TestRowRoundTrip(t *testing.T) {
 	}{
 		{"global", domainsetting.Value{Key: "git.a", Raw: "1"}},
 		{"space scoped", domainsetting.Value{Key: "git.a", Space: "s1", Raw: "2"}},
+		{"reset marker", domainsetting.Value{Key: "git.a", Space: "s1", Reset: true}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

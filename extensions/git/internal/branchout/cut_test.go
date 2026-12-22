@@ -54,7 +54,7 @@ func takeBranch(r *rig) {
 }
 
 func denyProcess(r *rig) {
-	r.worktrees.failure = problem.NeedsApproval("process:git")
+	r.worktrees.failure = problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}
 }
 
 func requireClean(

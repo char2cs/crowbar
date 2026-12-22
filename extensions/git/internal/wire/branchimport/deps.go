@@ -22,7 +22,7 @@ func NewDeps(ports Ports) branchimport.Deps {
 		Forge:      ports.Forge,
 		Defaults:   defaults{git: ports.Git},
 		Locks:      ports.Locks,
-		Actions:    ports.Actions,
+		Rows:       ports.Rows,
 		Logger:     ports.Logger,
 	}
 }

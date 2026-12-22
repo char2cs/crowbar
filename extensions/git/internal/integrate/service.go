@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/strategy"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/reparent"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 )
 
 type service struct {
@@ -18,7 +19,7 @@ type service struct {
 }
 
 func New(deps lifecycle.Deps) Integrator {
-	session := lifecycle.NewSession(deps)
+	session := run.New(deps)
 	return &service{
 		committer:  commit.New(session),
 		merger:     combine.New(session),

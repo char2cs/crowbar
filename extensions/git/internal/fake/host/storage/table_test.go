@@ -23,7 +23,7 @@ func TestTableOfServesSeededKeysThroughTheKVClient(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			store, err := storagefake.Seeded(tc.keys...)
 			expect.NoError(t, err)
-			client := kv.Client{Imports: storagefake.TableOf(store)}
+			client := kv.New(storagefake.TableOf(store))
 			entry, found, err := client.Get(tc.lookup)
 			expect.NoError(t, err)
 			expect.Equal(t, found, tc.wantFind)

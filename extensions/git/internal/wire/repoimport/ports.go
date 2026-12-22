@@ -26,6 +26,7 @@ type Ports struct {
 	Avatars    port.Avatars
 	Files      entry.Files
 	Locks      repoimportstore.Locks
+	Rows       repoimportstore.Rows
 	Reconciler repoimportstore.Reconciler
 	Logger     repoimportstore.Logger
 }

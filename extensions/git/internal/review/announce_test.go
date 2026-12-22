@@ -15,7 +15,7 @@ func TestWaitsOfTheOwnerAreAnsweredByAnUnresolvedUserMessage(t *testing.T) {
 	r := newRig(t)
 	waits := r.openWaits(ownerOne, 2)
 	other := r.openWaits(ownerTwo, 1)
-	r.post(t, ownerOne, lineComment("hello"))
+	r.post(t, lineComment("hello"))
 	completions := r.host.Calls.Completions()
 	requireEqual(t, len(completions), 2)
 	requireEqual(t, []string{completions[0].WaitID, completions[1].WaitID}, waits)
@@ -33,7 +33,7 @@ type wakeCase struct {
 
 func (c wakeCase) run(t *testing.T) {
 	r := newRig(t)
-	posted := r.post(t, ownerOne, lineComment("root"))
+	posted := r.post(t, lineComment("root"))
 	r.id = posted.ID
 	c.setup(r)
 	r.openWaits(ownerOne, 1)
@@ -88,7 +88,7 @@ func TestWakeRules(t *testing.T) {
 func TestAnAnswerIsDeliveredOnlyOnce(t *testing.T) {
 	r := newRig(t)
 	r.openWaits(ownerOne, 1)
-	posted := r.post(t, ownerOne, lineComment("root"))
+	posted := r.post(t, lineComment("root"))
 	requireNoError(t, errOnly(r.service.Reply(ownerOne, posted.ID, userComment("again"))))
 	requireEqual(t, len(r.host.Calls.Completions()), 1)
 }
@@ -112,7 +112,7 @@ type announceCase struct {
 
 func (c announceCase) run(t *testing.T) {
 	r := newRig(t)
-	posted := r.post(t, ownerOne, lineComment("root"))
+	posted := r.post(t, lineComment("root"))
 	r.host.Faults.Inject(domainfault.CallEventsEmit, domainfault.NewError(domainfault.KindFailed, "boom"), 1)
 	r.id = posted.ID
 	requireKind[fault.AnnounceError](t, c.call(r))
@@ -146,14 +146,14 @@ func TestReviewChangedEventCarriesTheViewedMarks(t *testing.T) {
 	r := newRig(t)
 	_, err := r.service.MarkViewed(ownerOne, []change.ViewedMark{{Path: "a.go", Signature: "M||1|0"}})
 	requireNoError(t, err)
-	r.post(t, ownerOne, lineComment("hello"))
+	r.post(t, lineComment("hello"))
 	want := event.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{"a.go":"M||1|0"}}`}
 	requireEqual(t, r.host.Events.Emitted(), []event.Event{want, want})
 }
 
 func TestReviewChangedEventWithoutMarksCarriesAnEmptyObject(t *testing.T) {
 	r := newRig(t)
-	r.post(t, ownerOne, lineComment("hello"))
+	r.post(t, lineComment("hello"))
 	want := event.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{}}`}
 	requireEqual(t, r.host.Events.Emitted(), []event.Event{want})
 }
@@ -171,7 +171,7 @@ func TestAvatarsAreAttachedToPeopleOnly(t *testing.T) {
 	r := newRig(t)
 	r.avatars.urls["ana"] = anaAvatar
 	r.avatars.failing["bob"] = true
-	posted := r.post(t, ownerOne, lineComment("root"))
+	posted := r.post(t, lineComment("root"))
 	requireEqual(t, avatarsOf(posted), []string{anaAvatar})
 	_, err := r.service.Reply(ownerOne, posted.ID, agentComment("agent"))
 	requireNoError(t, err)
@@ -189,7 +189,7 @@ func TestAvatarsAreAttachedToPeopleOnly(t *testing.T) {
 func TestAvatarsAreNeverStored(t *testing.T) {
 	r := newRig(t)
 	r.avatars.urls["ana"] = anaAvatar
-	posted := r.post(t, ownerOne, lineComment("root"))
+	posted := r.post(t, lineComment("root"))
 	stored, found, err := r.host.Storage.Get("review/o1/" + posted.ID)
 	requireNoError(t, err)
 	requireEqual(t, found, true)

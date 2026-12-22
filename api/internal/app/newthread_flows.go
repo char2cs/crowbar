@@ -33,7 +33,7 @@ func newNewthread(
 	driver := newthread.NewRetryDriver(repos.Operation.Intents, repos.Operation.Progressor, repos.Folder, extsubmit.NewRetries(host.Space, host.Action), pull, place)
 	retry := newthread.NewRetry(repos.Operation.Reader, repos.Operation.Intents, threads, driver, start, fail)
 	return newthreadFlows{
-		create:      newthread.New(threads, repos.Operation.Starter, repos.Operation.Settler, repos.Folder, registry.Footing),
+		create:      newthread.New(threads, repos.Operation.Starter, repos.Operation.Settler, repos.Folder, registry.Footing, fail),
 		start:       start,
 		fail:        fail,
 		provision:   &provisionAsync{flow: newthread.NewProvision(roster, submit, start, fail), running: running},

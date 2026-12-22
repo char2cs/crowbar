@@ -27,7 +27,7 @@ func (w importedReviewWriter) Delete(
 }
 
 func NewReviewWriter(imports kv.Imports) ReviewWriter {
-	return importedReviewWriter{store: kv.Client{Imports: imports}}
+	return importedReviewWriter{store: kv.New(imports)}
 }
 
 func reviewFailure(err error) error {

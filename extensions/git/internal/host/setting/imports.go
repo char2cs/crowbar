@@ -1,8 +1,9 @@
 package setting
 
 import (
-	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
 	"go.bytecodealliance.org/cm"
+
+	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
 )
 
 type Imports struct {

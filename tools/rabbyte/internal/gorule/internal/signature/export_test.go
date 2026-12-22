@@ -14,7 +14,7 @@ func NamedReturn(file *source.File) []finding.Finding {
 }
 
 func BoolParam(file *source.File) []finding.Finding {
-	return boolParamCheck(file)
+	return boolParamCheck(file, nil)
 }
 
 func Context(file *source.File) []finding.Finding {

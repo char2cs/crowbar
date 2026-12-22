@@ -14,19 +14,19 @@ const (
 	timerEventPrefix   = "timer:"
 )
 
-func (s *Service) Events() map[string]route.EventFunc {
+func (s *scheduleService) Events() map[string]route.EventFunc {
 	return map[string]route.EventFunc{
 		eventFolderDeleted:                 s.folderDeleted,
-		eventThreadCreated:                 s.onThread(s.ThreadCreated),
-		eventThreadOpened:                  s.onThread(s.ThreadOpened),
-		eventThreadMoved:                   s.onThread(s.ThreadMoved),
+		eventThreadCreated:                 s.onThread(s.placement.ThreadCreated),
+		eventThreadOpened:                  s.onThread(s.placement.ThreadOpened),
+		eventThreadMoved:                   s.onThread(s.placement.ThreadMoved),
 		timerEventPrefix + TimerForgePoll:  s.onTimer(TimerForgePoll),
 		timerEventPrefix + TimerPRSweep:    s.onTimer(TimerPRSweep),
 		timerEventPrefix + TimerOriginSync: s.onTimer(TimerOriginSync),
 	}
 }
 
-func (s *Service) folderDeleted(
+func (s *scheduleService) folderDeleted(
 	call invocation.Call,
 	_ invocation.Event,
 ) error {
@@ -36,10 +36,10 @@ func (s *Service) folderDeleted(
 	if call.FolderKey == "" {
 		return nil
 	}
-	return s.FolderDeleted(call.SpaceID, call.FolderID, call.FolderKey)
+	return s.cleaner.FolderDeleted(call.SpaceID, call.FolderID, call.FolderKey)
 }
 
-func (s *Service) onThread(handle func(string, string) error) route.EventFunc {
+func (s *scheduleService) onThread(handle func(string, string) error) route.EventFunc {
 	return func(
 		call invocation.Call,
 		_ invocation.Event,
@@ -51,7 +51,7 @@ func (s *Service) onThread(handle func(string, string) error) route.EventFunc {
 	}
 }
 
-func (s *Service) onTimer(id string) route.EventFunc {
+func (s *scheduleService) onTimer(id string) route.EventFunc {
 	return func(
 		call invocation.Call,
 		_ invocation.Event,

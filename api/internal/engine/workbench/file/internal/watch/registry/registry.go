@@ -15,16 +15,32 @@ import (
 const lingerDuration = 10 * time.Second
 
 type Registry struct {
-	build    ProcFactory
-	newTimer TimerFactory
-	owner    *owner.Owner[map[string]*handle]
-	live     sync.WaitGroup
+	build func(
+		spec Spec,
+	) (
+		Proc,
+		error,
+	)
+	newTimer func(
+		d time.Duration,
+		fn func(),
+	) Timer
+	owner *owner.Owner[map[string]*handle]
+	live  sync.WaitGroup
 }
 
 func NewRegistry(
 	ctx context.Context,
-	build ProcFactory,
-	newTimer TimerFactory,
+	build func(
+		spec Spec,
+	) (
+		Proc,
+		error,
+	),
+	newTimer func(
+		d time.Duration,
+		fn func(),
+	) Timer,
 ) (
 	r *Registry,
 ) {

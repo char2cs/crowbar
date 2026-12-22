@@ -55,6 +55,7 @@ func fullOperation(
 	require.NoError(t, err)
 	at := time.Date(2026, 12, 7, 9, 30, 0, 0, time.UTC)
 	failure := problem.Problem{Code: problem.Timeout, Message: "timed out"}
+	percent := uint8(40)
 	return domainoperation.Operation{
 		ID:            "op-1",
 		Kind:          "git.merge",
@@ -65,6 +66,7 @@ func fullOperation(
 		State:         domainoperation.Lapsed,
 		Items:         []domainoperation.Item{{ID: "a", Label: "A", State: domainoperation.Failed, Error: &failure}},
 		Error:         &failure,
+		Progress:      domainoperation.Progress{Percent: &percent, Text: "cloning"},
 		Lease:         domainoperation.Lease{Until: at.Add(time.Minute), Reason: "timed out"},
 		Dismissed:     true,
 		Version:       7,

@@ -5,8 +5,8 @@ import (
 
 	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 )
 
 const (
@@ -39,6 +39,6 @@ func (s *committer) Commit(req Request) error {
 	return nil
 }
 
-func New(session *lifecycle.Session) Runner {
+func New(session run.Session) Runner {
 	return &committer{session: session}
 }

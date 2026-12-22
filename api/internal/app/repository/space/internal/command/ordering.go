@@ -2,8 +2,6 @@ package command
 
 import (
 	"cmp"
-	"context"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -42,28 +40,4 @@ func changedAmong(
 	return slices.DeleteFunc(slices.Clone(after), func(s space.Space) bool {
 		return slices.Contains(before, s)
 	})
-}
-
-func writeAll(
-	ctx context.Context,
-	tx Tx,
-	spaces []space.Space,
-) error {
-	for _, s := range spaces {
-		if err := write(ctx, tx, s); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func write(
-	ctx context.Context,
-	tx Tx,
-	s space.Space,
-) error {
-	if err := tx.Save(ctx, s); err != nil {
-		return fmt.Errorf("space: write %s: %w", s.ID, err)
-	}
-	return nil
 }

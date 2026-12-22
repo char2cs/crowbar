@@ -3,16 +3,17 @@ package scope_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/lockhost"
 )
 
 func TestStrategyDefaultsToMerge(t *testing.T) {
-	r := rig.New(t)
-	got, err := r.Service().Strategy(rig.OwnerKey)
-	rig.RequireNoError(t, err)
-	rig.RequireEqual(t, got, scope.StrategyMerge)
+	r := lockhost.New(t)
+	got, err := r.Service().Strategy(lockhost.OwnerKey)
+	assertion.RequireNoError(t, err)
+	assertion.RequireEqual(t, got, scope.StrategyMerge)
 }
 
 func TestSetStrategyKeepsOnlyNonDefaultValues(t *testing.T) {
@@ -27,27 +28,27 @@ func TestSetStrategyKeepsOnlyNonDefaultValues(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			r := rig.New(t)
-			rig.RequireNoError(t, r.Service().SetStrategy(rig.OwnerKey, tc.Strategy))
-			rig.RequireEqual(t, r.Stored(), tc.wantStored)
-			got, err := r.Service().Strategy(rig.OwnerKey)
-			rig.RequireNoError(t, err)
-			rig.RequireEqual(t, got, tc.Strategy)
+			r := lockhost.New(t)
+			assertion.RequireNoError(t, r.Service().SetStrategy(lockhost.OwnerKey, tc.Strategy))
+			assertion.RequireEqual(t, r.Stored(), tc.wantStored)
+			got, err := r.Service().Strategy(lockhost.OwnerKey)
+			assertion.RequireNoError(t, err)
+			assertion.RequireEqual(t, got, tc.Strategy)
 		})
 	}
 }
 
 func TestSetStrategyRejectsUnknownValues(t *testing.T) {
-	r := rig.New(t)
-	invalid := rig.RequireAs[veto.InvalidStrategyError](t, r.Service().SetStrategy(rig.OwnerKey, "ff-only"))
-	rig.RequireEqual(t, invalid.Error(), "lock: unknown merge strategy: ff-only")
-	rig.RequireEqual(t, r.Stored(), "")
+	r := lockhost.New(t)
+	invalid := assertion.RequireAs[veto.InvalidStrategyError](t, r.Service().SetStrategy(lockhost.OwnerKey, "ff-only"))
+	assertion.RequireEqual(t, invalid.Error(), "lock: unknown merge strategy: ff-only")
+	assertion.RequireEqual(t, r.Stored(), "")
 }
 
 func TestStrategyAndLockOverrideDoNotDisturbEachOther(t *testing.T) {
-	r := rig.New(t)
-	rig.RequireNoError(t, r.Service().Lock(rig.Worktree()))
-	rig.RequireNoError(t, r.Service().SetStrategy(rig.OwnerKey, scope.StrategySquash))
-	rig.RequireNoError(t, r.Service().Unlock(rig.Worktree()))
-	rig.RequireEqual(t, r.Stored(), `{"lockOverride":false,"mergeStrategy":"squash"}`)
+	r := lockhost.New(t)
+	assertion.RequireNoError(t, r.Service().Lock(lockhost.Worktree()))
+	assertion.RequireNoError(t, r.Service().SetStrategy(lockhost.OwnerKey, scope.StrategySquash))
+	assertion.RequireNoError(t, r.Service().Unlock(lockhost.Worktree()))
+	assertion.RequireEqual(t, r.Stored(), `{"lockOverride":false,"mergeStrategy":"squash"}`)
 }

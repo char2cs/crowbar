@@ -17,10 +17,10 @@ import (
 )
 
 type RecordFlows struct {
-	Review     *review.Service
+	Review     review.Service
 	Discard    *discard.Service
 	Repoimport repoimport.Service
-	Schedule   *schedule.Service
+	Schedule   schedule.Service
 	Migrate    migrate.Migrator
 }
 
@@ -67,6 +67,7 @@ func NewRecordFlows(
 			Avatars:    c.forge.RepoAvatars(),
 			Files:      p.Files,
 			Locks:      s.Lock,
+			Rows:       s.Rows,
 			Reconciler: s.Folder,
 			Logger:     p.Logger,
 		})),
@@ -74,6 +75,7 @@ func NewRecordFlows(
 			Folders:     p.FolderMover,
 			Lister:      c.Worktrees,
 			Locks:       s.Lock,
+			Rows:        s.Rows,
 			Threads:     p.ThreadReader,
 			Forge:       c.forge.Schedule(),
 			Runner:      c.runner,

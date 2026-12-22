@@ -17,7 +17,7 @@ type ownerCase struct {
 func (tc ownerCase) run(t *testing.T) {
 	repo := row.Folder{Key: "repo:/repo", Kind: row.KindRepo}
 	other := row.Folder{Key: "elsewhere", Kind: row.Kind("user")}
-	w := newWorld(repo, other, worktree("a", "feat-a"))
+	w := newWorld(repo, other, worktree())
 	w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: tc.owned}
 	if err := w.service().ThreadCreated(space, "t1"); err != nil {
 		t.Fatalf("created = %v", err)

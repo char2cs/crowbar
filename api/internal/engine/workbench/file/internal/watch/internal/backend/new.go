@@ -5,7 +5,7 @@ package backend
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/backend/internal/notify"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/backend/notify"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/stream"
 )
 

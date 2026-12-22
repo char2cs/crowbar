@@ -4,65 +4,66 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig/vcs"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/style"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/provisiongit"
+	"github.com/char2cs/crowbar/extensions/git/tests/provisionrig"
 )
 
 type refusalCase struct {
 	name     string
-	retryOf  func(f rig.RetryFixture) string
-	State    func(f rig.RetryFixture) string
+	retryOf  func(f provisionrig.RetryFixture) string
+	State    func(f provisionrig.RetryFixture) string
 	wantKind problem.ErrorKind
 }
 
 func (tc refusalCase) run(t *testing.T) {
-	f := rig.FailedFolder(t, fake.NewRepo(t), t.TempDir())
+	f := provisionrig.FailedFolder(t, fake.NewRepo(t), t.TempDir())
 	call := f.Call(tc.State(f))
 	call.RetryOf = tc.retryOf(f)
 	_, err := f.R.Service.Retry(call, "")
-	rig.RequireKind(t, err, tc.wantKind)
-	rig.RequireEqual(t, len(f.R.Host.Operations.Started()), 0)
+	provisionrig.RequireKind(t, err, tc.wantKind)
+	assertion.RequireEqual(t, len(f.R.Host.Operations.Started()), 0)
 }
 
 func TestRetryRefusals(t *testing.T) {
-	ownKey := func(f rig.RetryFixture) string { return f.Key }
-	noState := func(rig.RetryFixture) string { return "" }
+	ownKey := func(f provisionrig.RetryFixture) string { return f.Key }
+	noState := func(provisionrig.RetryFixture) string { return "" }
 	cases := []refusalCase{
 		{
 			name:     "no folder to repair",
-			retryOf:  func(rig.RetryFixture) string { return "" },
+			retryOf:  func(provisionrig.RetryFixture) string { return "" },
 			State:    noState,
 			wantKind: problem.KindInvalid,
 		},
 		{
 			name: "unknown folder",
-			retryOf: func(rig.RetryFixture) string {
-				return vcs.RepoPrefix + "/nowhere" + vcs.WorktreeMark + "/x"
+			retryOf: func(provisionrig.RetryFixture) string {
+				return provisiongit.RepoPrefix + "/nowhere" + provisiongit.WorktreeMark + "/x"
 			},
 			State:    noState,
 			wantKind: problem.KindNotFound,
 		},
-		{name: "no recorded branch", retryOf: ownKey, State: noState, wantKind: problem.KindInvalid},
 		{
 			name:     "state of another owner",
 			retryOf:  ownKey,
-			State:    func(rig.RetryFixture) string { return `{"kind":"integrate","folders":["a"]}` },
+			State:    func(provisionrig.RetryFixture) string { return `{"kind":"integrate","folders":["a"]}` },
 			wantKind: problem.KindInvalid,
 		},
 		{
 			name:     "state without a kind",
 			retryOf:  ownKey,
-			State:    func(rig.RetryFixture) string { return `{"branch":"feat/x","sha":"abc"}` },
+			State:    func(provisionrig.RetryFixture) string { return `{"branch":"feat/x","sha":"abc"}` },
 			wantKind: problem.KindInvalid,
 		},
 		{
 			name:     "malformed state",
 			retryOf:  ownKey,
-			State:    func(rig.RetryFixture) string { return "{" },
+			State:    func(provisionrig.RetryFixture) string { return "{" },
 			wantKind: problem.KindInvalid,
 		},
 	}
@@ -72,9 +73,9 @@ func TestRetryRefusals(t *testing.T) {
 }
 
 func TestRetryPlaceholderAddsTheExistingBranch(t *testing.T) {
-	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Repo.Git("branch", "feature")
-	key := vcs.RepoPrefix + r.Repo.Dir() + vcs.BranchMark + "feature"
+	key := provisiongit.RepoPrefix + r.Repo.Dir() + provisiongit.BranchMark + "feature"
 	parent := r.RepoKey()
 	r.Seed(spec.Spec{
 		Key:    key,
@@ -88,18 +89,68 @@ func TestRetryPlaceholderAddsTheExistingBranch(t *testing.T) {
 		t.Fatalf("retry: %v", err)
 	}
 	folder := r.Folder(key)
-	rig.RequireEqual(t, folder.Spec.State.Phase, "ready")
-	rig.RequireEqual(t, r.Repo.Git("-C", *folder.Spec.Path, "symbolic-ref", "--short", "HEAD"), "feature")
+	assertion.RequireEqual(t, folder.Spec.State.Phase, "ready")
+	assertion.RequireEqual(t, r.Repo.Git("-C", *folder.Spec.Path, "symbolic-ref", "--short", "HEAD"), "feature")
 	if !slices.Equal(r.Worktrees.Calls, []string{"add-existing feature"}) {
 		t.Fatalf("calls = %v", r.Worktrees.Calls)
 	}
 }
 
 func TestRetryOfARepoRowIsInvalid(t *testing.T) {
-	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Seed(spec.Spec{Key: r.RepoKey(), State: spec.State{Phase: spec.PhaseFailed}})
 	call := r.Call()
 	call.RetryOf = r.RepoKey()
 	_, err := r.Service.Retry(call, "")
-	rig.RequireKind(t, err, problem.KindInvalid)
+	provisionrig.RequireKind(t, err, problem.KindInvalid)
+}
+
+type savedlessCase struct {
+	name   string
+	holder checkout.Holder
+	reason string
+}
+
+func (tc savedlessCase) run(t *testing.T) {
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	r.Repo.Git("branch", "feature")
+	r.Worktrees.Holder = tc.holder
+	key := provisiongit.RepoPrefix + r.Repo.Dir() + provisiongit.WorktreeMark + "/gone"
+	r.Seed(spec.Spec{Key: key, Style: style.Style{Label: "feature"}, State: spec.State{Phase: spec.PhaseFailed, Detail: "boom"}})
+	call := r.Call()
+	call.PendingThreadID = ""
+	call.SpaceRoot = "/work"
+	call.RetryOf = key
+	_, err := r.Service.Retry(call, "")
+	if tc.reason != "" {
+		provisionrig.RequireKind(t, err, problem.KindFailed)
+		assertion.RequireEqual(t, problem.AsError(err).Message, tc.reason)
+		assertion.RequireEqual(t, len(r.Worktrees.Calls), 0)
+		return
+	}
+	if err != nil || !slices.Equal(r.Worktrees.Calls, []string{"add-existing feature"}) {
+		t.Fatalf("err = %v, calls = %v", err, r.Worktrees.Calls)
+	}
+}
+
+func TestRetryWithoutSavedStateAddsTheBranchOfTheRow(t *testing.T) {
+	cases := []savedlessCase{
+		{name: "branch from the label"},
+		{name: "held inside the Space", holder: checkout.Holder{Kind: checkout.HeldByExternal, Path: "/work/app"}, reason: "branch feature is checked out at /work/app"},
+		{name: "held outside the Space", holder: checkout.Holder{Kind: checkout.HeldByExternal, Path: "/elsewhere"}, reason: "held outside this Space"},
+		{name: "held by Crowbar", holder: checkout.Holder{Kind: checkout.HeldByManaged, Path: "/crowbar/wt"}, reason: "branch is checked out in another Crowbar workspace"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestRetryWithoutSavedStateNeedsABranch(t *testing.T) {
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	key := provisiongit.RepoPrefix + r.Repo.Dir() + provisiongit.WorktreeMark + "/gone"
+	r.Seed(spec.Spec{Key: key, State: spec.State{Phase: spec.PhaseFailed}})
+	call := r.Call()
+	call.RetryOf = key
+	_, err := r.Service.Retry(call, "")
+	provisionrig.RequireKind(t, err, problem.KindInvalid)
 }

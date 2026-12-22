@@ -9,19 +9,19 @@ import (
 func TestHeader(t *testing.T) {
 	tests := []struct {
 		name string
-		alt  bool
+		call func() string
 		want string
 	}{
-		{name: "primary screen", alt: false, want: "CRWB1 80 24 0 500\n"},
-		{name: "alternate screen", alt: true, want: "CRWB1 80 24 1 500\n"},
+		{name: "primary screen", call: func() string { return Header(80, 24, 500) }, want: "CRWB1 80 24 0 500\n"},
+		{name: "alternate screen", call: func() string { return AltHeader(80, 24, 500) }, want: "CRWB1 80 24 1 500\n"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) { assert.Equal(t, tt.want, Header(80, 24, tt.alt, 500)) })
+		t.Run(tt.name, func(t *testing.T) { assert.Equal(t, tt.want, tt.call()) })
 	}
 }
 
 func TestParseBlob_RoundTripsTheHeader(t *testing.T) {
-	blob := []byte(Header(120, 33, true, 777) + "payload")
+	blob := []byte(AltHeader(120, 33, 777) + "payload")
 	header, body := ParseBlob(blob)
 	assert.Equal(t, Size{Cols: 120, Rows: 33, ScrollbackLines: 777}, header)
 	assert.Equal(t, "payload", string(body))

@@ -27,6 +27,8 @@ type ThreadView struct {
 	Phase             string                  `json:"phase"`
 	Conversation      *ThreadConversationView `json:"conversation,omitempty"`
 	PendingMove       *ThreadPendingMoveView  `json:"pendingMove,omitempty"`
+	State             string                  `json:"state,omitempty"`
+	Reason            string                  `json:"reason,omitempty"`
 }
 
 func ThreadViewOf(

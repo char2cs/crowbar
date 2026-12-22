@@ -30,7 +30,7 @@ func (s *provisionService) Retry(
 func New(deps setup.Deps) Service {
 	builder := craft.New(deps.Git, deps.Worktrees, deps.ParentStarts)
 	executor := perform.New(deps.Operations, deps.Upserts, deps.Logger, builder)
-	retrier := retry.New(deps.Keys, deps.Allocator, deps.Listing, executor, builder)
+	retrier := retry.New(deps.Keys, deps.Allocator, deps.Listing, executor, builder, deps.Worktrees)
 	brancher := spawn.NewBrancher(
 		deps.Keys,
 		setup.NewNamer(deps.Git, deps.Names),

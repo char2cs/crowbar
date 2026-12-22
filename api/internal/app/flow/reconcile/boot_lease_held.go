@@ -3,7 +3,7 @@ package reconcile
 import "context"
 
 type BootLeaseHeld interface {
-	LapseAllHeld(
+	LapseAllOpen(
 		ctx context.Context,
 		reason string,
 	) error

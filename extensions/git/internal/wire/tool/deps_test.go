@@ -182,7 +182,7 @@ type rig struct {
 	host   *fake.Host
 	diff   *scriptedDiff
 	refs   *fixedRefs
-	router *guest.Router
+	router guest.Router
 }
 
 func newRig(t *testing.T) (built *rig) {

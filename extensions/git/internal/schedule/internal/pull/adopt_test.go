@@ -2,8 +2,11 @@ package pull_test
 
 import (
 	"errors"
+	"reflect"
 	"slices"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/badge"
@@ -23,7 +26,7 @@ func (tc adoptCase) run(t *testing.T) {
 	w := newWorld(tc.folders...)
 	w.forge.pulls[tc.folders[0].Branch] = tc.pull
 	w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: tc.folders[0].Key}
-	if err := w.service().ThreadOpened(space, "t1"); err != nil {
+	if err := w.service().Events()["thread.opened"](invocation.Call{SpaceID: space, ThreadID: "t1"}, invocation.Event{Name: "thread.opened"}); err != nil {
 		t.Fatalf("opened = %v", err)
 	}
 	if !slices.Equal(w.folders.reparented, tc.want) {
@@ -120,6 +123,7 @@ func newWorld(listed ...row.Folder) *world {
 		decorations: &decorations{shown: map[string][]badge.Decoration{}},
 		marked:      &marked{recorded: map[string][]string{}},
 		storage:     &storage{},
+		protector:   &protector{},
 		logger:      &logger{},
 	}
 }
@@ -149,3 +153,40 @@ func under(
 }
 
 var errFault = errors.New("fault")
+
+type protectionCase struct {
+	name      string
+	protected bool
+	guard     protector
+	want      []reparent
+	asked     []string
+	wantErr   error
+}
+
+func (tc protectionCase) run(t *testing.T) {
+	w := newWorld(worktree("a", "feat-a"), worktree("base", "base"))
+	w.protector = &tc.guard
+	w.forge.pulls["feat-a"] = &pr.PullRequest{Status: "open", Base: "base"}
+	w.forge.protected = map[string]bool{"feat-a": tc.protected}
+	err := w.service().Timer(space, schedule.TimerForgePoll)
+	if !errors.Is(err, tc.wantErr) {
+		t.Fatalf("err = %v, want %v", err, tc.wantErr)
+	}
+	got := []any{w.folders.reparented, w.protector.protected}
+	if !reflect.DeepEqual(got, []any{tc.want, tc.asked}) {
+		t.Fatalf("reparented and locked = %v, want %v and %v", got, tc.want, tc.asked)
+	}
+}
+
+func TestPollLocksAProtectedBranchBeforeAdopting(t *testing.T) {
+	moved := []reparent{{key: "a", parent: "base"}}
+	cases := []protectionCase{
+		{name: "protected and locked", protected: true, asked: []string{"a"}},
+		{name: "protected with an unlock override", protected: true, guard: protector{unlocked: true}, want: moved, asked: []string{"a"}},
+		{name: "unprotected", want: moved},
+		{name: "lock fault", protected: true, guard: protector{failure: errFault}, asked: []string{"a"}, wantErr: errFault},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}

@@ -32,6 +32,7 @@ func TestAttemptWithState(t *testing.T) {
 		t *testing.T,
 		tc attemptWithStateCase,
 	) {
+		t.Helper()
 		attempt := trial.Attempt{Spec: spec.Spec{Key: "k", Path: &path}}
 		next := attempt.WithState(tc.phase, tc.detail)
 		if next.State != (spec.State{Phase: tc.phase, Detail: tc.detail}) {

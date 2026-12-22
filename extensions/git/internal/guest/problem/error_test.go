@@ -20,7 +20,7 @@ func TestErrorConstructors(t *testing.T) {
 		{"failed", problem.Failed("exit 128"), problem.Error{Kind: problem.KindFailed, Message: "exit 128"}},
 		{"refused", problem.Refused("path rule"), problem.Error{Kind: problem.KindRefused, Message: "path rule"}},
 		{"conflict", problem.Conflict("workspace locked"), problem.Error{Kind: problem.KindConflict, Message: "workspace locked"}},
-		{"needs approval", problem.NeedsApproval("process:git"), problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}},
+		{"needs approval", problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}, problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {
@@ -36,7 +36,7 @@ func TestErrorText(t *testing.T) {
 		want string
 	}{
 		{"failed", problem.Failed("exit 1"), "failed: exit 1"},
-		{"needs approval", problem.NeedsApproval("net"), "needs-approval: net"},
+		{"needs approval", problem.Error{Kind: problem.KindNeedsApproval, Message: "net"}, "needs-approval: net"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {
@@ -70,7 +70,7 @@ func TestAsError(t *testing.T) {
 		want problem.Error
 	}{
 		{"guest error", problem.Invalid("x"), problem.Invalid("x")},
-		{"wrapped guest error", fmt.Errorf("op: %w", problem.NeedsApproval("net")), problem.NeedsApproval("net")},
+		{"wrapped guest error", fmt.Errorf("op: %w", problem.Error{Kind: problem.KindNeedsApproval, Message: "net"}), problem.Error{Kind: problem.KindNeedsApproval, Message: "net"}},
 		{"plain error", errors.New("boom"), problem.Failed("boom")},
 	}
 	for _, tc := range cases {

@@ -27,6 +27,7 @@ func New(deps setup.Deps) Service {
 		deps.Listing,
 		deps.Logger,
 		deps.Locks,
+		deps.Rows,
 		guard.NewSelector(deps.Forge, deps.Repos, deps.Branches),
 		guard.NewSpecs(deps.Allocator, deps.Checkouts),
 		creator,

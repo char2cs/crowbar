@@ -14,7 +14,7 @@ import (
 
 func TestBusReportsTheAddressTheDaemonPrinted(t *testing.T) {
 	t.Setenv(double.StubEnv, double.StubBus)
-	bus, err := desktop.StartBus(context.Background(), os.Args[0])
+	bus, err := desktop.StartBus(context.Background(), os.Args[0], os.Environ())
 	require.NoError(t, err)
 	require.Equal(t, double.StubBusAddress, bus.Address())
 	require.NoError(t, bus.Stop())
@@ -26,7 +26,7 @@ func checkBusRefusal(
 	want error,
 ) {
 	t.Helper()
-	_, err := desktop.StartBus(context.Background(), binary)
+	_, err := desktop.StartBus(context.Background(), binary, os.Environ())
 	require.Error(t, err)
 	if want != nil {
 		require.ErrorIs(t, err, want)
@@ -53,7 +53,7 @@ func TestBusGivesUpWhenItsContextEnds(t *testing.T) {
 	t.Setenv(double.StubEnv, double.StubHang)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := desktop.StartBus(ctx, os.Args[0])
+	_, err := desktop.StartBus(ctx, os.Args[0], os.Environ())
 	require.ErrorIs(t, err, context.Canceled)
 }
 
