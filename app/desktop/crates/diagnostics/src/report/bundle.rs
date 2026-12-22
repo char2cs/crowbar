@@ -7,8 +7,8 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
 use crate::error::Error;
+use crate::report::adapters::DiskFiles;
 use crate::report::entry::Entry;
-use crate::report::file_store::DiskFiles;
 use crate::report::file_store::FileStore;
 
 const META_NAME: &str = "meta.txt";
