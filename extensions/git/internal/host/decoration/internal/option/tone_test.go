@@ -5,7 +5,6 @@ import (
 
 	domaintarget "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	domainview "github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
-	decorationfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
@@ -21,7 +20,7 @@ func (c toneCase) run(t *testing.T) {
 	source := domaindecoration.NewDecorations(fault.NewFaults())
 	target := domaintarget.Target{Kind: domaintarget.Folder, ID: "f"}
 	badge := []domainview.Decoration{{Badge: &domainview.Badge{Tone: c.tone}}}
-	requireEqual(t, decoration.NewDecorate(decorationfake.TableOf(source)).Set(target, "row.badges", badge), nil)
+	requireEqual(t, decoration.NewDecorate(domaindecoration.Table(source)).Set(target, "row.badges", badge), nil)
 	requireEqual(t, source.Get(domainviewx.Target{Kind: domainviewx.TargetFolder, ID: "f"}, "row.badges")[0].Badge.Tone, c.want)
 }
 

@@ -3,7 +3,6 @@ package storage_test
 import (
 	"testing"
 
-	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
@@ -23,7 +22,7 @@ func TestScheduleStorageListsAndDeletesWithoutARevision(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			schedule := storage.NewScheduleStorage(storagefake.TableOf(seeded(t, "schedule/a", "schedule/b", "other/c")))
+			schedule := storage.NewScheduleStorage(domainstorage.Table(seeded(t, "schedule/a", "schedule/b", "other/c")))
 			requireNoError(t, schedule.Delete(tc.Delete))
 			keys, err := schedule.List(tc.prefix)
 			requireNoError(t, err)
@@ -50,16 +49,16 @@ func TestScheduleStoragePropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := fault.NewFaults()
 			faults.Inject(tc.call, fault.NewError(fault.KindUnavailable, "down"), 1)
-			schedule := storage.NewScheduleStorage(storagefake.TableOf(domainstorage.NewStorage(faults)))
+			schedule := storage.NewScheduleStorage(domainstorage.Table(domainstorage.NewStorage(faults)))
 			requireKind(t, tc.run(schedule), problem.KindUnavailable)
 		})
 	}
 }
 
 func TestNewScheduleStorageListsSeededKeysByPrefix(t *testing.T) {
-	backing, err := storagefake.Seeded("schedule/a", "other/b")
+	backing, err := domainstorage.Seeded("schedule/a", "other/b")
 	requireNoError(t, err)
-	keys, err := storage.NewScheduleStorage(storagefake.TableOf(backing)).List("schedule/")
+	keys, err := storage.NewScheduleStorage(domainstorage.Table(backing)).List("schedule/")
 	requireNoError(t, err)
 	requireEqual(t, keys, []string{"schedule/a"})
 }
@@ -69,7 +68,7 @@ func seeded(
 	keys ...string,
 ) *domainstorage.Storage {
 	t.Helper()
-	backing, err := storagefake.Seeded(keys...)
+	backing, err := domainstorage.Seeded(keys...)
 	requireNoError(t, err)
 	return backing
 }

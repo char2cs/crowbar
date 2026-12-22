@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
 	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
@@ -16,7 +15,7 @@ type wireMapsEveryFaultKindToItsWireErrorCase struct {
 }
 
 func (tc wireMapsEveryFaultKindToItsWireErrorCase) run(t *testing.T) {
-	if wire := fault.Wire(tc.err); !tc.is(wire) {
+	if wire := domainfault.Wire(tc.err); !tc.is(wire) {
 		t.Fatalf("unexpected wire error %v", wire)
 	}
 }

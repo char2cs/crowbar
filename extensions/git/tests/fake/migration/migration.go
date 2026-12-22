@@ -7,7 +7,6 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	binding "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/migration"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	hostmigration "github.com/char2cs/crowbar/extensions/git/internal/host/migration"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
@@ -35,37 +34,13 @@ func (m *Migration) Handoff() (
 	return slices.Clone(m.entries), nil
 }
 
-func tmigrationEncodeError(failure fault.Error) types.Error {
-	switch failure.Kind {
-	case fault.KindDeniedRefused:
-		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fault.KindDeniedNeedsApproval:
-		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fault.KindUnavailable:
-		return types.ErrorUnavailable(failure.Message)
-	case fault.KindInvalid:
-		return types.ErrorInvalid(failure.Message)
-	case fault.KindNotFound:
-		return types.ErrorNotFound(failure.Message)
-	case fault.KindConflict:
-		return types.ErrorConflict(failure.Revision)
-	case fault.KindTimeout:
-		return types.ErrorTimeout()
-	case fault.KindCancelled:
-		return types.ErrorCancelled()
-	case fault.KindFull:
-		return types.ErrorFull()
-	}
-	return types.ErrorFailed(failure.Message)
-}
-
 func Table(source *Migration) hostmigration.Imports {
 	return hostmigration.Imports{Handoff: func() cm.Result[binding.ErrorShape, cm.List[cm.Tuple[string, cm.List[uint8]]], binding.Error] {
 		entries, err := source.Handoff()
 		if err != nil {
 			var failure fault.Error
 			errors.As(err, &failure)
-			return cm.Err[cm.Result[binding.ErrorShape, cm.List[cm.Tuple[string, cm.List[uint8]]], binding.Error]](tmigrationEncodeError(failure))
+			return cm.Err[cm.Result[binding.ErrorShape, cm.List[cm.Tuple[string, cm.List[uint8]]], binding.Error]](fault.Wire(failure))
 		}
 		records := make([]cm.Tuple[string, cm.List[uint8]], 0, len(entries))
 		for _, entry := range entries {

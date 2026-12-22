@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	domainnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
-	decorationfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
@@ -33,7 +32,7 @@ func TestBranchOutNoticesSetThenGetRoundTripsTheNotice(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			source := decoration.NewDecorations(fault.NewFaults())
-			notices := alert.NewBranchOutNotices(decorationfake.TableOf(source))
+			notices := alert.NewBranchOutNotices(decoration.Table(source))
 			requireEqual(t, notices.Set("t1", tc.notice), nil)
 			stored := source.Get(view.Target{Kind: view.TargetThread, ID: "t1"}, "thread.notices")
 			requireEqual(t, len(stored), 1)
@@ -51,7 +50,7 @@ func TestBranchOutNoticesSetThenGetRoundTripsTheNotice(t *testing.T) {
 }
 
 func TestBranchOutNoticesGetReportsNotFoundBeforeAnyPush(t *testing.T) {
-	notices := alert.NewBranchOutNotices(decorationfake.TableOf(decoration.NewDecorations(fault.NewFaults())))
+	notices := alert.NewBranchOutNotices(decoration.Table(decoration.NewDecorations(fault.NewFaults())))
 	_, found, err := notices.Get("t1")
 	requireEqual(t, err, nil)
 	requireEqual(t, found, false)

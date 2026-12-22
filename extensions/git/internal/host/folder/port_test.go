@@ -5,7 +5,11 @@ import (
 	"reflect"
 	"testing"
 
-	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
+	"go.bytecodealliance.org/cm"
+
+	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostfolderspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
@@ -46,7 +50,7 @@ type upsertCase struct {
 }
 
 func (c upsertCase) run(t *testing.T) {
-	reader, writer, _, _ := folderfake.NewPort(t.TempDir())
+	reader, writer, _, _ := fake.NewFolderPort(t.TempDir())
 	if c.seed {
 		_, err := writer.Upsert(repoSpec("repo:/a"), nil)
 		requireNoError(t, err)
@@ -112,7 +116,7 @@ func seededPort(t *testing.T) (
 	host *fake.Host,
 ) {
 	t.Helper()
-	reader, writer, reviser, host = folderfake.NewPort(t.TempDir())
+	reader, writer, reviser, host = fake.NewFolderPort(t.TempDir())
 	_, err := writer.Upsert(repoSpec("repo:/a"), nil)
 	requireNoError(t, err)
 	return reader, writer, reviser, host
@@ -167,7 +171,7 @@ func TestSetIgnorePatterns(t *testing.T) {
 }
 
 func TestAllocatePathRecordsTheHint(t *testing.T) {
-	reader, _, _, host := folderfake.NewPort(t.TempDir())
+	reader, _, _, host := fake.NewFolderPort(t.TempDir())
 	first, err := reader.AllocatePath("s1", "repo")
 	requireNoError(t, err)
 	second, err := reader.AllocatePath("s1", "repo")
@@ -183,7 +187,7 @@ func TestAllocatePathRecordsTheHint(t *testing.T) {
 }
 
 func TestPutIconStoresTheImage(t *testing.T) {
-	_, writer, _, host := folderfake.NewPort(t.TempDir())
+	_, writer, _, host := fake.NewFolderPort(t.TempDir())
 	image := []byte{1, 2, 3}
 	reference, err := writer.PutIcon(image)
 	requireNoError(t, err)
@@ -241,7 +245,7 @@ func (c observeCase) run(t *testing.T) {
 	_, err := host.Folders.Upsert(domainfolder.Spec{SpaceID: "s1", Key: "repo:/a"}, nil)
 	requireNoError(t, err)
 	seen := &observed{}
-	_, writer, reviser := folder.New(folderfake.TableOver(host.Folders), seen)
+	_, writer, reviser := folder.New(domainfolder.Table(host.Folders), seen)
 	err = c.write(writer, reviser)
 	if c.refused {
 		refusedSilently := err != nil && len(seen.folders) == 0
@@ -293,7 +297,7 @@ func TestWritesReachTheObserverOnce(t *testing.T) {
 }
 
 func TestSetStateRewritesOnlyTheState(t *testing.T) {
-	_, writer, reviser, host := folderfake.NewPort(t.TempDir())
+	_, writer, reviser, host := fake.NewFolderPort(t.TempDir())
 	_, err := writer.Upsert(repoSpec("wt:/b"), nil)
 	requireNoError(t, err)
 	requireNoError(t, reviser.SetState("s1", "wt:/b", hostfolderspec.State{Phase: hostfolderspec.PhaseBusy, Detail: "Merging"}))
@@ -308,7 +312,7 @@ func TestSetStateRewritesOnlyTheState(t *testing.T) {
 }
 
 func TestMoveRewritesOnlyTheParent(t *testing.T) {
-	_, writer, reviser, host := folderfake.NewPort(t.TempDir())
+	_, writer, reviser, host := fake.NewFolderPort(t.TempDir())
 	_, err := writer.Upsert(repoSpec("wt:/b"), nil)
 	requireNoError(t, err)
 	requireNoError(t, reviser.Move("s1", "wt:/b", "repo:/a"))
@@ -325,9 +329,9 @@ type reviseCase struct {
 
 func (c reviseCase) runConflict(t *testing.T) {
 	host := fake.NewHost(t.TempDir())
-	imports := folderfake.TableOver(host.Folders)
+	imports := domainfolder.Table(host.Folders)
 	list := imports.List
-	imports.List = func(spaceID string) folderfake.ListResult {
+	imports.List = func(spaceID string) cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error] {
 		listed := list(spaceID)
 		other := domainfolder.Spec{SpaceID: spaceID, Key: "wt:/b", Style: domainfolder.Style{Label: "other"}}
 		_, err := host.Folders.Upsert(other, nil)
@@ -341,12 +345,12 @@ func (c reviseCase) runConflict(t *testing.T) {
 }
 
 func (c reviseCase) runUnknownKey(t *testing.T) {
-	_, _, reviser, _ := folderfake.NewPort(t.TempDir())
+	_, _, reviser, _ := fake.NewFolderPort(t.TempDir())
 	requireKind(t, c.revise(reviser), problem.KindNotFound)
 }
 
 func (c reviseCase) runListFailure(t *testing.T) {
-	_, _, reviser, host := folderfake.NewPort(t.TempDir())
+	_, _, reviser, host := fake.NewFolderPort(t.TempDir())
 	host.Faults.Inject(fault.CallFoldersList, fault.NewError(fault.KindUnavailable, "down"), 1)
 	requireKind(t, c.revise(reviser), problem.KindUnavailable)
 }

@@ -50,3 +50,25 @@ func TestClearRemovesTheSurface(t *testing.T) {
 	expect.NoError(t, client.Clear(types.TargetFolder("f1"), "badges"))
 	expect.Equal(t, len(client.Get(types.TargetFolder("f1"), "badges")), 0)
 }
+
+func TestTableOfRoundTripsEachTargetKind(t *testing.T) {
+	cases := []struct {
+		name   string
+		target types.Target
+	}{
+		{name: "folder", target: types.TargetFolder("a")},
+		{name: "thread", target: types.TargetThread("a")},
+		{name: "space", target: types.TargetSpace("a")},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			source := decoration.NewDecorations(fault.NewFaults())
+			client := surface.New(decoration.Table(source))
+			badge := types.DecorationBadge(types.Badge{Tone: types.ToneNeutral})
+			expect.NoError(t, client.Set(tc.target, "s", []types.Decoration{badge}))
+			expect.Equal(t, len(client.Get(tc.target, "s")), 1)
+			expect.NoError(t, client.Clear(tc.target, "s"))
+			expect.Equal(t, len(client.Get(tc.target, "s")), 0)
+		})
+	}
+}

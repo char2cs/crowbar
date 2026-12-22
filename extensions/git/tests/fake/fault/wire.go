@@ -4,32 +4,31 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
 func Wire(err error) types.Error {
-	var failure domainfault.Error
+	var failure Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case domainfault.KindDeniedRefused:
+	case KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case domainfault.KindDeniedNeedsApproval:
+	case KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case domainfault.KindUnavailable:
+	case KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case domainfault.KindInvalid:
+	case KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case domainfault.KindNotFound:
+	case KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case domainfault.KindConflict:
+	case KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case domainfault.KindTimeout:
+	case KindTimeout:
 		return types.ErrorTimeout()
-	case domainfault.KindCancelled:
+	case KindCancelled:
 		return types.ErrorCancelled()
-	case domainfault.KindFull:
+	case KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)

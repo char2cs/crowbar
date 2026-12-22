@@ -1,10 +1,10 @@
-package threadfake_test
+package fake_test
 
 import (
 	"testing"
 
-	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 )
 
@@ -20,7 +20,7 @@ func TestNewPortCreatesAndListsThreadsOfAFolder(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			writer, reader, _, _ := threadfake.NewPort(t.TempDir())
+			writer, reader, _, _ := fake.NewThreadPort(t.TempDir())
 			_, err := writer.Create(state.Spec{SpaceID: "s", Folder: tc.folder})
 			expect.NoError(t, err)
 			listed, err := reader.List(tc.listing)

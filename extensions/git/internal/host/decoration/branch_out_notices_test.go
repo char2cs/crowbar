@@ -6,7 +6,6 @@ import (
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
-	decorationfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
 	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
@@ -38,7 +37,7 @@ func TestNoticesPushOnTheThreadSurface(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			source := domaindecoration.NewDecorations(fault.NewFaults())
-			requireEqual(t, tc.push(decorationfake.TableOf(source)), nil)
+			requireEqual(t, tc.push(domaindecoration.Table(source)), nil)
 			stored := source.Get(view.Target{Kind: view.TargetThread, ID: "t1"}, "thread.notices")
 			requireEqual(t, len(stored), 1)
 			requireEqual(t, *stored[0].Notice, tc.want)

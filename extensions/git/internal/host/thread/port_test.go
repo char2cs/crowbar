@@ -5,7 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	domainthread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
@@ -41,7 +42,7 @@ type createCase struct {
 }
 
 func (c createCase) run(t *testing.T) {
-	writer, reader, _, _ := threadfake.NewPort(t.TempDir())
+	writer, reader, _, _ := fake.NewThreadPort(t.TempDir())
 	id, err := writer.Create(c.spec)
 	requireNoError(t, err)
 	found, err := reader.Get(id)
@@ -64,7 +65,7 @@ func TestCreateThenGet(t *testing.T) {
 }
 
 func TestGetRefusesUnknownThreads(t *testing.T) {
-	_, reader, _, _ := threadfake.NewPort(t.TempDir())
+	_, reader, _, _ := fake.NewThreadPort(t.TempDir())
 	_, err := reader.Get("thread-9")
 	requireKind(t, err, problem.KindNotFound)
 }
@@ -76,7 +77,7 @@ type listCase struct {
 }
 
 func (c listCase) run(t *testing.T) {
-	_, reader, _, host := threadfake.NewPort(t.TempDir())
+	_, reader, _, host := fake.NewThreadPort(t.TempDir())
 	host.Threads.Seed(domainthread.Info{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
 	host.Threads.Seed(domainthread.Info{ID: "t2", SpaceID: "s1", State: "ready"}, "wt:/b")
 	listed, err := reader.List(c.folder)
@@ -109,7 +110,7 @@ type moveCase struct {
 }
 
 func (c moveCase) run(t *testing.T) {
-	_, _, mover, host := threadfake.NewPort(t.TempDir())
+	_, _, mover, host := fake.NewThreadPort(t.TempDir())
 	host.Threads.Seed(domainthread.Info{ID: "t1", SpaceID: "s1"}, "wt:/a")
 	err := mover.Move(c.id, "wt:/b", c.prepare, c.prepareValues)
 	if c.want != "" {
@@ -135,7 +136,7 @@ func TestMove(t *testing.T) {
 }
 
 func TestPostAndDelete(t *testing.T) {
-	writer, reader, _, host := threadfake.NewPort(t.TempDir())
+	writer, reader, _, host := fake.NewThreadPort(t.TempDir())
 	host.Threads.Seed(domainthread.Info{ID: "t1", SpaceID: "s1"}, "wt:/a")
 	requireNoError(t, writer.Post("t1", "continue"))
 	want := []domainthread.Post{{ID: "t1", Text: "continue"}}

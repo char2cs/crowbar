@@ -3,12 +3,13 @@ package storage_test
 import (
 	"testing"
 
-	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
+	storagefake "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 )
 
 func TestReviewStoresShareTheKeyValueTable(t *testing.T) {
-	imports := storagefake.TableOf(seeded(t))
+	imports := storagefake.Table(seeded(t))
 	requireNoError(t, storage.NewReviewWriter(imports).Set("review/a/1", []byte("one"), 0))
 	reader := storage.NewReviewReader(imports)
 	entry, found, err := reader.Get("review/a/1")

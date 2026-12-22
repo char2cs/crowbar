@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	domaintarget "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	domainview "github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
-	decorationfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
@@ -17,7 +16,7 @@ import (
 
 func TestDecorateSetExpressesSubtitleBadgeAndChip(t *testing.T) {
 	source := domaindecoration.NewDecorations(fault.NewFaults())
-	decorations := decoration.NewDecorate(decorationfake.TableOf(source))
+	decorations := decoration.NewDecorate(domaindecoration.Table(source))
 	text := "M"
 	icon := "git-pull-request"
 	action := "git.openReview"
@@ -38,7 +37,7 @@ func TestDecorateSetExpressesSubtitleBadgeAndChip(t *testing.T) {
 func TestDecorateFullResultMapsToFullError(t *testing.T) {
 	faults := fault.NewFaults()
 	faults.Inject(fault.CallDecorationsSet, fault.NewError(fault.KindFull, "cap"), 1)
-	decorations := decoration.NewDecorate(decorationfake.TableOf(domaindecoration.NewDecorations(faults)))
+	decorations := decoration.NewDecorate(domaindecoration.Table(domaindecoration.NewDecorations(faults)))
 	target := domaintarget.Target{Kind: domaintarget.File, ID: "space-1", Path: "a.go"}
 	err := decorations.Set(target, "row.badges", nil)
 	var full decorate.FullError
@@ -47,7 +46,7 @@ func TestDecorateFullResultMapsToFullError(t *testing.T) {
 }
 
 func TestNewDecorateClearsASurface(t *testing.T) {
-	decorations := decoration.NewDecorate(decorationfake.TableOf(domaindecoration.NewDecorations(fault.NewFaults())))
+	decorations := decoration.NewDecorate(domaindecoration.Table(domaindecoration.NewDecorations(fault.NewFaults())))
 	requireEqual(t, decorations.Clear(domaintarget.Target{Kind: domaintarget.Thread, ID: "t1"}, "s"), nil)
 }
 

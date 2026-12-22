@@ -7,7 +7,6 @@ import (
 	reviewstore "github.com/char2cs/crowbar/extensions/git/internal/host/storage/reviewstore"
 	reviewfault "github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 
-	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
@@ -55,7 +54,7 @@ func TestReviewWriterGuardsWritesByRevision(t *testing.T) {
 			store := domainstorage.NewStorage(fault.NewFaults())
 			current, err := store.Set("review/a/1", []byte("old"), nil)
 			requireNoError(t, err)
-			err = tc.write(storage.NewReviewWriter(storagefake.TableOf(store)), current+tc.stale)
+			err = tc.write(storage.NewReviewWriter(domainstorage.Table(store)), current+tc.stale)
 			_, conflicted := conflictOf(err)
 			requireEqual(t, conflicted, tc.stale != 0)
 			requireEqual(t, err == nil, tc.stale == 0)
@@ -67,7 +66,7 @@ func TestReviewWriterReportsTheRevisionItLostTo(t *testing.T) {
 	store := domainstorage.NewStorage(fault.NewFaults())
 	current, err := store.Set("review/a/1", []byte("old"), nil)
 	requireNoError(t, err)
-	err = storage.NewReviewWriter(storagefake.TableOf(store)).Set("review/a/1", nil, current+1)
+	err = storage.NewReviewWriter(domainstorage.Table(store)).Set("review/a/1", nil, current+1)
 	revision, _ := conflictOf(err)
 	requireEqual(t, revision, current)
 }
@@ -75,7 +74,7 @@ func TestReviewWriterReportsTheRevisionItLostTo(t *testing.T) {
 func TestReviewWriterLeavesOtherFailuresUntouched(t *testing.T) {
 	faults := fault.NewFaults()
 	faults.Inject(fault.CallStorageSet, fault.NewError(fault.KindFull, "quota"), 1)
-	err := storage.NewReviewWriter(storagefake.TableOf(domainstorage.NewStorage(faults))).Set("review/a/1", nil, 0)
+	err := storage.NewReviewWriter(domainstorage.Table(domainstorage.NewStorage(faults))).Set("review/a/1", nil, 0)
 	requireKind(t, err, problem.KindFull)
 	_, conflicted := conflictOf(err)
 	requireEqual(t, conflicted, false)

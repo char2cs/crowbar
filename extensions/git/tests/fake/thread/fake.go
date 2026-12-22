@@ -1,7 +1,6 @@
 package thread
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 
@@ -174,14 +173,14 @@ func Table(store *Fake) hostthread.Imports {
 				Provider: spec.Provider.Some(),
 			})
 			if err != nil {
-				return cm.Err[cm.Result[witthreads.ErrorShape, string, types.Error]](tthreadToBindingError(err))
+				return cm.Err[cm.Result[witthreads.ErrorShape, string, types.Error]](fault.Wire(err))
 			}
 			return cm.OK[cm.Result[witthreads.ErrorShape, string, types.Error]](id)
 		},
 		List: func(placement types.FolderKey) cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error] {
 			listed, err := store.List(string(placement))
 			if err != nil {
-				return cm.Err[cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error]](tthreadToBindingError(err))
+				return cm.Err[cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error]](fault.Wire(err))
 			}
 			infos := make([]types.ThreadInfo, 0, len(listed))
 			for _, info := range listed {
@@ -205,7 +204,7 @@ func Table(store *Fake) hostthread.Imports {
 		Get: func(id string) cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error] {
 			info, err := store.Get(id)
 			if err != nil {
-				return cm.Err[cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error]](tthreadToBindingError(err))
+				return cm.Err[cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error]](fault.Wire(err))
 			}
 			return cm.OK[cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error]](tthreadToBindingInfo(info))
 		},
@@ -223,37 +222,9 @@ func Table(store *Fake) hostthread.Imports {
 
 func tthreadToUnit(err error) cm.Result[types.Error, struct{}, types.Error] {
 	if err != nil {
-		return cm.Err[cm.Result[types.Error, struct{}, types.Error]](tthreadToBindingError(err))
+		return cm.Err[cm.Result[types.Error, struct{}, types.Error]](fault.Wire(err))
 	}
 	return cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})
-}
-
-func tthreadToBindingError(err error) types.Error {
-	var failure fault.Error
-	if !errors.As(err, &failure) {
-		return types.ErrorFailed(err.Error())
-	}
-	switch failure.Kind {
-	case fault.KindDeniedRefused:
-		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fault.KindDeniedNeedsApproval:
-		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fault.KindUnavailable:
-		return types.ErrorUnavailable(failure.Message)
-	case fault.KindInvalid:
-		return types.ErrorInvalid(failure.Message)
-	case fault.KindNotFound:
-		return types.ErrorNotFound(failure.Message)
-	case fault.KindConflict:
-		return types.ErrorConflict(failure.Revision)
-	case fault.KindTimeout:
-		return types.ErrorTimeout()
-	case fault.KindCancelled:
-		return types.ErrorCancelled()
-	case fault.KindFull:
-		return types.ErrorFull()
-	}
-	return types.ErrorFailed(failure.Message)
 }
 
 func tthreadToBindingInfo(info Info) (bound types.ThreadInfo) {

@@ -4,7 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
@@ -56,7 +57,7 @@ func TestUpsertEncodesEverySpecField(t *testing.T) {
 }
 
 func (c encodeCase) run(t *testing.T) {
-	_, writer, _, host := folderfake.NewPort(t.TempDir())
+	_, writer, _, host := fake.NewFolderPort(t.TempDir())
 	_, err := writer.Upsert(c.spec, nil)
 	requireNoError(t, err)
 	stored, found := host.Folders.Find(c.spec.SpaceID, c.spec.Key)

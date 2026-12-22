@@ -3,7 +3,8 @@ package codec_test
 import (
 	"testing"
 
-	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 )
@@ -14,7 +15,7 @@ type encodeCase struct {
 }
 
 func (c encodeCase) run(t *testing.T) {
-	writer, _, _, host := threadfake.NewPort(t.TempDir())
+	writer, _, _, host := fake.NewThreadPort(t.TempDir())
 	id, err := writer.Create(c.spec)
 	requireNoError(t, err)
 	listed, err := host.Threads.List(c.spec.Folder)

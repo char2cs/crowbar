@@ -1,8 +1,6 @@
 package fake
 
 import (
-	"errors"
-
 	"go.bytecodealliance.org/cm"
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
@@ -32,7 +30,7 @@ func (h *toperationHarness) imports() operation.Imports {
 			}
 			_, err := h.host.Operations.Start(kind, label, folderKey, thread.Some())
 			if err != nil {
-				return cm.Err[cm.Result[witoperations.ErrorShape, witoperations.Operation, types.Error]](toperationToBindingError(err))
+				return cm.Err[cm.Result[witoperations.ErrorShape, witoperations.Operation, types.Error]](fakefault.Wire(err))
 			}
 			return cm.OK[cm.Result[witoperations.ErrorShape, witoperations.Operation, types.Error]](witoperations.Operation(len(h.host.Operations.Started())))
 		},
@@ -61,7 +59,7 @@ func (h *toperationHarness) imports() operation.Imports {
 		) cm.Result[types.Error, struct{}, types.Error] {
 			err := h.operation(handle).Finish(toperationToFakeOutcome(outcome))
 			if err != nil {
-				return cm.Err[cm.Result[types.Error, struct{}, types.Error]](toperationToBindingError(err))
+				return cm.Err[cm.Result[types.Error, struct{}, types.Error]](fakefault.Wire(err))
 			}
 			return cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})
 		},
@@ -84,34 +82,6 @@ func toperationToFakeOutcome(outcome witoperations.Outcome) fakeoperation.Outcom
 		return fakeoperation.Outcome{Succeeded: true}
 	}
 	return fakeoperation.Outcome{Succeeded: true, Text: *note}
-}
-
-func toperationToBindingError(err error) types.Error {
-	var failure fakefault.Error
-	if !errors.As(err, &failure) {
-		return types.ErrorFailed(err.Error())
-	}
-	switch failure.Kind {
-	case fakefault.KindDeniedRefused:
-		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fakefault.KindDeniedNeedsApproval:
-		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fakefault.KindUnavailable:
-		return types.ErrorUnavailable(failure.Message)
-	case fakefault.KindInvalid:
-		return types.ErrorInvalid(failure.Message)
-	case fakefault.KindNotFound:
-		return types.ErrorNotFound(failure.Message)
-	case fakefault.KindConflict:
-		return types.ErrorConflict(failure.Revision)
-	case fakefault.KindTimeout:
-		return types.ErrorTimeout()
-	case fakefault.KindCancelled:
-		return types.ErrorCancelled()
-	case fakefault.KindFull:
-		return types.ErrorFull()
-	}
-	return types.ErrorFailed(failure.Message)
 }
 
 func OperationTable(host *Host) operation.Imports {

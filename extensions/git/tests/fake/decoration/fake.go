@@ -1,7 +1,6 @@
 package decoration
 
 import (
-	"errors"
 	"slices"
 
 	"go.bytecodealliance.org/cm"
@@ -49,19 +48,11 @@ func (d *Fake) Clear(
 	return nil
 }
 
-func tdecorationEncodeFault(err error) types.Error {
-	var failure fault.Error
-	if errors.As(err, &failure) && failure.Kind == fault.KindFull {
-		return types.ErrorFull()
-	}
-	return types.ErrorFailed(err.Error())
-}
-
 func tdecorationSettled(err error) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
 	if err == nil {
 		return cm.OK[cm.Result[witdecorations.Error, struct{}, witdecorations.Error]](struct{}{})
 	}
-	return cm.Err[cm.Result[witdecorations.Error, struct{}, witdecorations.Error]](tdecorationEncodeFault(err))
+	return cm.Err[cm.Result[witdecorations.Error, struct{}, witdecorations.Error]](fault.Wire(err))
 }
 
 func tdecorationTargetOf(target witdecorations.Target) view.Target {

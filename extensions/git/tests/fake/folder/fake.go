@@ -3,7 +3,6 @@ package folder
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -203,7 +202,7 @@ func Table(store *Fake) hostfolder.Imports {
 		) cm.Result[witfolders.FolderShape, types.Folder, types.Error] {
 			stored, err := store.Upsert(tfolderToFakeSpec(spec), expectedRev.Some())
 			if err != nil {
-				return cm.Err[cm.Result[witfolders.FolderShape, types.Folder, types.Error]](tfolderToBindingError(err))
+				return cm.Err[cm.Result[witfolders.FolderShape, types.Folder, types.Error]](fault.Wire(err))
 			}
 			return cm.OK[cm.Result[witfolders.FolderShape, types.Folder, types.Error]](tfolderToBindingFolder(stored))
 		},
@@ -216,7 +215,7 @@ func Table(store *Fake) hostfolder.Imports {
 		List: func(spaceID string) cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error] {
 			listed, err := store.List(spaceID)
 			if err != nil {
-				return cm.Err[cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error]](tfolderToBindingError(err))
+				return cm.Err[cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error]](fault.Wire(err))
 			}
 			bound := make([]types.Folder, 0, len(listed))
 			for _, folder := range listed {
@@ -245,7 +244,7 @@ func Table(store *Fake) hostfolder.Imports {
 
 func tfolderToUnit(err error) cm.Result[types.Error, struct{}, types.Error] {
 	if err != nil {
-		return cm.Err[cm.Result[types.Error, struct{}, types.Error]](tfolderToBindingError(err))
+		return cm.Err[cm.Result[types.Error, struct{}, types.Error]](fault.Wire(err))
 	}
 	return cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})
 }
@@ -255,37 +254,9 @@ func tfolderToText(
 	err error,
 ) cm.Result[witfolders.ErrorShape, string, types.Error] {
 	if err != nil {
-		return cm.Err[cm.Result[witfolders.ErrorShape, string, types.Error]](tfolderToBindingError(err))
+		return cm.Err[cm.Result[witfolders.ErrorShape, string, types.Error]](fault.Wire(err))
 	}
 	return cm.OK[cm.Result[witfolders.ErrorShape, string, types.Error]](text)
-}
-
-func tfolderToBindingError(err error) types.Error {
-	var failure fault.Error
-	if !errors.As(err, &failure) {
-		return types.ErrorFailed(err.Error())
-	}
-	switch failure.Kind {
-	case fault.KindDeniedRefused:
-		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fault.KindDeniedNeedsApproval:
-		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fault.KindUnavailable:
-		return types.ErrorUnavailable(failure.Message)
-	case fault.KindInvalid:
-		return types.ErrorInvalid(failure.Message)
-	case fault.KindNotFound:
-		return types.ErrorNotFound(failure.Message)
-	case fault.KindConflict:
-		return types.ErrorConflict(failure.Revision)
-	case fault.KindTimeout:
-		return types.ErrorTimeout()
-	case fault.KindCancelled:
-		return types.ErrorCancelled()
-	case fault.KindFull:
-		return types.ErrorFull()
-	}
-	return types.ErrorFailed(failure.Message)
 }
 
 func tfolderToFakeSpec(spec types.FolderSpec) Spec {

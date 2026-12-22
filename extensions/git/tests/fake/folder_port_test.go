@@ -1,9 +1,9 @@
-package folderfake_test
+package fake_test
 
 import (
 	"testing"
 
-	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 )
 
@@ -18,7 +18,7 @@ func TestNewPortAllocatesPathsAndStoresIcons(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			reader, writer, _, host := folderfake.NewPort(t.TempDir())
+			reader, writer, _, host := fake.NewFolderPort(t.TempDir())
 			path, err := reader.AllocatePath(tc.space, tc.hint)
 			expect.NoError(t, err)
 			expect.Equal(t, len(host.Folders.Allocations()), 1)

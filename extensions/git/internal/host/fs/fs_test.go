@@ -4,11 +4,12 @@ import (
 	"errors"
 	"testing"
 
+	fsfake "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
+
 	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
 
 	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
-	fsfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 

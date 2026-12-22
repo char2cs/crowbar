@@ -1,7 +1,6 @@
 package fs
 
 import (
-	"errors"
 	"maps"
 	"path"
 	"slices"
@@ -10,7 +9,6 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
@@ -199,7 +197,7 @@ func tfsReadOver(source *Fs) func(string, uint64, uint32) cm.Result[witfs.ErrorS
 	) cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error] {
 		data, err := source.Read(location, offset, length)
 		if err != nil {
-			return cm.Err[cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error]](tfsWitError(err))
+			return cm.Err[cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error]](fault.Wire(err))
 		}
 		return cm.OK[cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error]](cm.ToList(data))
 	}
@@ -209,7 +207,7 @@ func tfsListOver(source *Fs) func(string) cm.Result[witfs.ErrorShape, cm.List[wi
 	return func(location string) cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error] {
 		entries, err := source.List(location)
 		if err != nil {
-			return cm.Err[cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error]](tfsWitError(err))
+			return cm.Err[cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error]](fault.Wire(err))
 		}
 		listed := make([]witfs.Entry, 0, len(entries))
 		for _, entry := range entries {
@@ -223,7 +221,7 @@ func tfsStatOver(source *Fs) func(string) cm.Result[witfs.EntryShape, witfs.Entr
 	return func(location string) cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error] {
 		entry, err := source.Stat(location)
 		if err != nil {
-			return cm.Err[cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error]](tfsWitError(err))
+			return cm.Err[cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error]](fault.Wire(err))
 		}
 		return cm.OK[cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error]](tfsWitEntry(entry))
 	}
@@ -235,7 +233,7 @@ func tfsRemoveOver(source *Fs) func(string, witfs.Depth) cm.Result[witfs.Error, 
 		depth witfs.Depth,
 	) cm.Result[witfs.Error, struct{}, witfs.Error] {
 		if err := source.Remove(location, Depth(depth)); err != nil {
-			return cm.Err[cm.Result[witfs.Error, struct{}, witfs.Error]](tfsWitError(err))
+			return cm.Err[cm.Result[witfs.Error, struct{}, witfs.Error]](fault.Wire(err))
 		}
 		return cm.OK[cm.Result[witfs.Error, struct{}, witfs.Error]](struct{}{})
 	}
@@ -243,32 +241,4 @@ func tfsRemoveOver(source *Fs) func(string, witfs.Depth) cm.Result[witfs.Error, 
 
 func tfsWitEntry(entry Entry) witfs.Entry {
 	return witfs.Entry{Name: entry.Name, Dir: entry.Dir, Size: entry.Size, ModifiedMs: entry.ModifiedMs}
-}
-
-func tfsWitError(err error) types.Error {
-	var failure fault.Error
-	if !errors.As(err, &failure) {
-		return types.ErrorFailed(err.Error())
-	}
-	switch failure.Kind {
-	case fault.KindDeniedRefused:
-		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fault.KindDeniedNeedsApproval:
-		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fault.KindUnavailable:
-		return types.ErrorUnavailable(failure.Message)
-	case fault.KindInvalid:
-		return types.ErrorInvalid(failure.Message)
-	case fault.KindNotFound:
-		return types.ErrorNotFound(failure.Message)
-	case fault.KindConflict:
-		return types.ErrorConflict(failure.Revision)
-	case fault.KindTimeout:
-		return types.ErrorTimeout()
-	case fault.KindCancelled:
-		return types.ErrorCancelled()
-	case fault.KindFull:
-		return types.ErrorFull()
-	}
-	return types.ErrorFailed(failure.Message)
 }
