@@ -1,6 +1,6 @@
 import { CaretDown, CaretRight, Folder } from '@phosphor-icons/react'
 import { ICON_CARET, ICON_ROW } from '@/changes/tree/status/icon-size'
-import type { ChangedFolderRow } from '@/changes/tree/row/changed-folder-row'
+import type { ChangedFolderRow } from '@/changes/tree/node/changed-folder-row'
 
 interface ChangedFolderLineProps {
   row: ChangedFolderRow

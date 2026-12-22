@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { clearViewed, markViewed } from '@/changes/changes-api'
 import { withMarks, withoutMarks } from './apply-viewed'
 import type { ChangesFeed } from '@/changes/feed/changes-feed'
-import type { FolderMark } from '@/changes/tree/row/folder-mark'
+import type { FolderMark } from '@/changes/tree/node/folder-mark'
 import type { ViewedMarks } from './viewed-marks'
 import type { ViewedToggle } from './viewed-toggle'
 

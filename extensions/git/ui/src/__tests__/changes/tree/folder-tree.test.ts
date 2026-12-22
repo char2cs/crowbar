@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildFolderTree } from '@/changes/tree/folder-tree'
-import type { ChangedFile } from '@/changes/tree/row/changed-file'
-import type { FolderNode } from '@/changes/tree/row/folder-node'
+import type { ChangedFile } from '@/changes/tree/node/changed-file'
+import type { FolderNode } from '@/changes/tree/node/folder-node'
 
 function file(path: string): ChangedFile {
   return { path, status: 'modified', added: 1, deleted: 0, signature: 's' }

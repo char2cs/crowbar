@@ -14,8 +14,8 @@ describe('callGit', () => {
   it('sends the action with its args through the page SDK and returns the answer', async () => {
     requestMock.mockResolvedValueOnce({ ok: 1 })
 
-    await expect(callGit(GIT_ACTION.identity, { workspace: 'ws' })).resolves.toEqual({ ok: 1 })
-    expect(requestMock).toHaveBeenCalledWith('git.identity', { workspace: 'ws' })
+    await expect(callGit(GIT_ACTION.log, { workspace: 'ws' })).resolves.toEqual({ ok: 1 })
+    expect(requestMock).toHaveBeenCalledWith('git.log', { workspace: 'ws' })
   })
 
   it('lets a refusal reject to the caller', async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { changedRows } from '@/changes/tree/changed-rows'
-import type { ChangeRow } from '@/changes/tree/row/change-row'
-import type { ChangedFile } from '@/changes/tree/row/changed-file'
+import type { ChangeRow } from '@/changes/tree/node/change-row'
+import type { ChangedFile } from '@/changes/tree/node/changed-file'
 
 function file(path: string): ChangedFile {
   return { path, status: 'modified', added: 1, deleted: 0, signature: 's' }

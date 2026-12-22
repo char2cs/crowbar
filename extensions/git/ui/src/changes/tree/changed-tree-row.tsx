@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
-import type { ChangeRow } from '@/changes/tree/row/change-row'
+import type { ChangeRow } from '@/changes/tree/node/change-row'
 import type { ViewedToggle } from '@/changes/viewed/viewed-toggle'
-import { ChangedFileLine } from './line/changed-file-line'
-import { ChangedFolderLine } from './line/changed-folder-line'
+import { ChangedFileLine } from './row/changed-file-line'
+import { ChangedFolderLine } from './row/changed-folder-line'
 import { ViewedBox } from '@/changes/viewed/viewed-box'
 
 const INDENT_STEP_PX = 14

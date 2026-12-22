@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { RowCounts } from '@/changes/tree/line/row-counts'
+import { RowCounts } from '@/changes/tree/row/row-counts'
 
 describe('RowCounts', () => {
   it.each([

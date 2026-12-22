@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ViewedBox } from '@/changes/viewed/viewed-box'
-import type { ChangeRow } from '@/changes/tree/row/change-row'
+import type { ChangeRow } from '@/changes/tree/node/change-row'
 
 const FILE: ChangeRow = {
   kind: 'file',

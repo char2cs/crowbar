@@ -1,5 +1,5 @@
-import type { ChangeRow } from '@/changes/tree/row/change-row'
-import type { FolderMark } from '@/changes/tree/row/folder-mark'
+import type { ChangeRow } from '@/changes/tree/node/change-row'
+import type { FolderMark } from '@/changes/tree/node/folder-mark'
 
 interface ViewedPose {
   checked: boolean

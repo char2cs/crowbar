@@ -1,4 +1,4 @@
-import type { FolderMark } from '@/changes/tree/row/folder-mark'
+import type { FolderMark } from '@/changes/tree/node/folder-mark'
 
 export interface ViewedToggle {
   mark(marks: readonly FolderMark[]): void

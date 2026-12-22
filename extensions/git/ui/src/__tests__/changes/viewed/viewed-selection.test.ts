@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { rowMarks, rowPath, viewedPose } from '@/changes/viewed/viewed-selection'
-import type { ChangeRow } from '@/changes/tree/row/change-row'
+import type { ChangeRow } from '@/changes/tree/node/change-row'
 
 const FILE: ChangeRow = {
   kind: 'file',
