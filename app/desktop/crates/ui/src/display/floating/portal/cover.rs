@@ -1,16 +1,16 @@
-pub(crate) mod covering;
-mod covers;
-mod entry;
-mod escape;
-pub(crate) mod opening;
-pub(crate) mod painting;
-
 use std::collections::BTreeMap;
 
 use gpui::{App, Bounds, Context, Entity, EntityId, Pixels, Window};
 
 use crate::display::floating::portal::float::Float;
 use crate::foundation::opaque_debug;
+
+pub(crate) mod covering;
+mod covers;
+mod entry;
+mod escape;
+pub(crate) mod opening;
+pub(crate) mod painting;
 
 pub(crate) use entry::{Away, Entry};
 
@@ -151,6 +151,7 @@ mod tests {
 
     use super::*;
     use crate::Portal;
+    use crate::display::floating::anchored::popup::click_away;
     use crate::testing::test_support::floats::{covered, floated};
     use crate::testing::test_support::probe::{open, settle};
 
@@ -177,9 +178,7 @@ mod tests {
 
     fn counting_away(count: &Rc<Cell<usize>>) -> impl gpui::IntoElement {
         let count = Rc::clone(count);
-        crate::display::floating::anchored::popup::click_away("away", move |_, _| {
-            count.set(count.get() + 1)
-        })
+        click_away("away", move |_, _| count.set(count.get() + 1))
     }
 
     fn popover(float: Float) -> Portal {
