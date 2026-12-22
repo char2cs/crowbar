@@ -1,5 +1,3 @@
-mod farewell_event;
-
 use std::fmt::Debug;
 use std::future::Future;
 use std::time::Duration;
@@ -8,7 +6,7 @@ use futures_util::{Sink, SinkExt};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 
-use farewell_event::FarewellEvent;
+use crate::relay::session::bridge::close::farewell_event::FarewellEvent;
 
 use crate::proxy::journal_sink::emit;
 use crate::relay::session::bridge::close::close_message::close_message;

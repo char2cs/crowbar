@@ -1,8 +1,6 @@
-pub(crate) mod status_kind;
-
 use serde::{Deserialize, Serialize};
 
-use crate::control::payload::extension::extension_status::status_kind::StatusKind;
+use crate::control::payload::extension::status_kind::StatusKind;
 use crate::control::payload::text::display_text::DisplayText;
 use crate::identity::ExtensionId;
 

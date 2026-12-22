@@ -8,12 +8,10 @@ use tokio_rustls::client::TlsStream;
 use tokio_rustls::TlsConnector;
 
 use super::remote::server_name;
+use super::unpinned::Unpinned;
 use crate::host::error::HostError;
 use crate::host::registry::endpoint::{parse_endpoint, Endpoint};
 use crate::net::tls_pin::fingerprint_of;
-use unpinned::Unpinned;
-
-mod unpinned;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 

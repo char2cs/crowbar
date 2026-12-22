@@ -1,4 +1,5 @@
 pub(crate) mod open_mode;
+pub(crate) mod params;
 
 use serde::{Deserialize, Serialize};
 
