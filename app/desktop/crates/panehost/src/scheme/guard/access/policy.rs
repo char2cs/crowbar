@@ -6,12 +6,23 @@ use crate::scheme::protocol::route::Route;
 
 const ASK_TYPE: &str = "application/json";
 
+pub(crate) fn frame_loads(
+    assignment: &Assignment,
+    route: &Route,
+) -> bool {
+    matches!(assignment.origin, PaneOrigin::Core)
+        && matches!(route, Route::ExtensionBundle { .. })
+        && allows(assignment, route)
+}
+
 pub(crate) fn allows(
     assignment: &Assignment,
     route: &Route,
 ) -> bool {
     match (&assignment.origin, route) {
-        (PaneOrigin::Core, Route::ExtensionBundle { .. }) => false,
+        (PaneOrigin::Core, Route::ExtensionBundle { host, path, .. }) => {
+            *host == assignment.host && is_plain(path)
+        },
         (PaneOrigin::Core, _) => true,
         (PaneOrigin::Extension(own), route) => extension_allows(own, &assignment.host, route),
     }
@@ -156,9 +167,21 @@ mod tests {
                 true,
             ),
             (
-                "core cannot read an extension bundle",
+                "core reads an extension bundle of its host for a block renderer",
                 core(),
                 bundle("git"),
+                true,
+            ),
+            (
+                "core cannot read an extension bundle of another host",
+                core(),
+                bundle_on("build-box", ("git", "a")),
+                false,
+            ),
+            (
+                "core cannot climb out of an extension bundle",
+                core(),
+                bundle_on("local", ("git", "../draw/a")),
                 false,
             ),
             (
@@ -356,6 +379,25 @@ mod tests {
             host_cases(),
         ]
         .concat()
+    }
+
+    #[test]
+    fn a_sandboxed_frame_of_the_core_page_reads_only_an_extension_bundle() {
+        let cases = [
+            ("its block renderer", core(), bundle("git"), true),
+            ("the daemon", core(), daemon("/v1/projects"), false),
+            ("the core bundle", core(), core_bundle(), false),
+            ("the relay", core(), relay_on("local"), false),
+            (
+                "an extension page's frame",
+                extension("git"),
+                bundle("git"),
+                false,
+            ),
+        ];
+        for (name, assignment, route, expected) in cases {
+            assert_eq!(frame_loads(&assignment, &route), expected, "{name}");
+        }
     }
 
     #[test]
