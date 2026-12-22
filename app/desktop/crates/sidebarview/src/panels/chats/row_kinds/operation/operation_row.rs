@@ -292,12 +292,14 @@ mod tests {
         row
     }
 
+    type Menus = (fn() -> Row, usize);
+
     #[gpui::test]
     fn only_a_busy_folder_row_answers_a_right_click(cx: &mut TestAppContext) {
         let folder = || busy(RowKind::Folder);
         let thread = || busy(RowKind::Chat);
         let unnamed = || row_with(OperationPhase::Running);
-        let cases: [(fn() -> Row, usize); 3] = [(folder, 1), (thread, 0), (unnamed, 0)];
+        let cases: [Menus; 3] = [(folder, 1), (thread, 0), (unnamed, 0)];
         for (build, menus) in cases {
             let (seen, cx) = drawn(&mut *cx, build());
             context_press(cx, "row-label");
@@ -331,10 +333,12 @@ mod tests {
         }
     }
 
+    type Offer = (fn() -> Row, bool, bool);
+
     #[gpui::test]
     fn each_failed_row_offers_one_way_to_retry(cx: &mut TestAppContext) {
         let running = || row_with(OperationPhase::Running);
-        let cases: [(fn() -> Row, bool, bool); 3] = [
+        let cases: [Offer; 3] = [
             (named, true, false),
             (unnamed, false, true),
             (running, false, false),

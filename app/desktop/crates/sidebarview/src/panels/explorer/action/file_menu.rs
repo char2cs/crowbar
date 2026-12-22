@@ -1,6 +1,7 @@
 use gpui::{ClipboardItem, SharedString};
 use sidebar::{
-    ClipMode, Command, CopyNote, FileAction, FileKind, Intent, MenuScope, NewEntry, PathText,
+    ClipMode, Command, CopyNote, FileAction, FileKind, FolderWrites, Intent, MenuScope, NewEntry,
+    PathText,
 };
 use ui::{MenuAction, MenuItem};
 
@@ -19,7 +20,7 @@ fn directory_items(
     (entry, scope): (&FileTreeEntry, &MenuScope),
 ) {
     let path = || entry.path.clone();
-    if !scope.locked {
+    if scope.writes == FolderWrites::Allowed {
         let create = |entry| Intent::StartFileCreate { dir: path(), entry };
         lines.run("New File", create(NewEntry::File));
         lines.run("New Folder", create(NewEntry::Folder));
@@ -75,7 +76,7 @@ fn leaf_items(
     let content = Command::CopyFileContent { path: path() };
     lines.send("Copy Content", content);
     let is_env = is_env_file(PathText::new(&entry.path).base());
-    if is_env && !scope.locked {
+    if is_env && scope.writes == FolderWrites::Allowed {
         env_templates(lines, &entry.path);
     }
     lines.run("Properties", Intent::ShowProperties(path()));
@@ -115,7 +116,7 @@ fn staging_items(
         mode,
     };
     lines.run("Copy", stage(ClipMode::Copy));
-    if !scope.locked {
+    if scope.writes == FolderWrites::Allowed {
         lines.run("Cut", stage(ClipMode::Cut));
     }
     let remove = Command::RemoveFolderFromWorkspace {
@@ -154,7 +155,7 @@ pub(crate) fn file_items(
         FileKind::File => leaf_items(&mut lines, (entry, scope)),
     }
     shared_items(&mut lines, (entry, scope));
-    let writable_entry = !entry.path.is_empty() && !scope.locked;
+    let writable_entry = !entry.path.is_empty() && scope.writes == FolderWrites::Allowed;
     if writable_entry {
         management_items(&mut lines, entry);
     }
@@ -216,7 +217,7 @@ mod tests {
             root: Some("/work".into()),
             chat: None,
             local: true,
-            locked: false,
+            writes: FolderWrites::Allowed,
             can_generate_image: false,
             answers: ShellAnswers::default(),
         }
@@ -316,7 +317,7 @@ mod tests {
             ),
         ];
         let locked = MenuScope {
-            locked: true,
+            writes: FolderWrites::Locked,
             ..scope()
         };
         for (entry, wanted) in cases {

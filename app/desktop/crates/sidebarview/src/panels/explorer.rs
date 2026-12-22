@@ -13,7 +13,7 @@ pub(crate) use tree::FileList;
 use gpui::{
     AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div,
 };
-use sidebar::{ClipMode, MenuScope, ShellAnswers};
+use sidebar::{ClipMode, FolderWrites, MenuScope, ShellAnswers};
 
 use crate::panels::chats::RowInput;
 use crate::panels::chats::Trailing;
@@ -25,10 +25,17 @@ impl Sidebar {
             root: self.data.workspace_root(),
             chat: self.data.files_chat(),
             local: self.data.files_are_local(),
-            locked: self.data.files_locked(),
+            writes: self.writes(),
             can_generate_image: self.data.can_generate_image(),
             answers: ShellAnswers::of(&self.data),
         }
+    }
+
+    fn writes(&self) -> FolderWrites {
+        if self.data.files_locked() {
+            return FolderWrites::Locked;
+        }
+        FolderWrites::Allowed
     }
 
     pub fn set_active_file(
@@ -91,7 +98,7 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::ClipMode;
+    use sidebar::{ClipMode, FolderWrites};
 
     use crate::sidebar::Sidebar;
     use crate::test_support::prelude::*;
@@ -170,12 +177,12 @@ mod tests {
     #[gpui::test]
     fn the_menu_scope_is_locked_while_the_files_are(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
-        let locked = |cx: &mut gpui::VisualTestContext| {
-            sidebar.read_with(cx, |this, _| this.menu_scope().locked)
+        let writes = |cx: &mut gpui::VisualTestContext| {
+            sidebar.read_with(cx, |this, _| this.menu_scope().writes)
         };
-        assert!(!locked(cx));
+        assert_eq!(writes(cx), FolderWrites::Allowed);
         recorder.lock_files();
-        assert!(locked(cx));
+        assert_eq!(writes(cx), FolderWrites::Locked);
     }
 
     const FAR_BELOW_THE_ROWS: f32 = 700.0;

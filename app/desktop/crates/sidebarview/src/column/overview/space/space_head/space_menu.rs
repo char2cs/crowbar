@@ -202,7 +202,7 @@ mod tests {
     type Stated = (&'static str, &'static str, &'static [(&'static str, bool)]);
 
     const STATES: &[Stated] = &[
-        (GIT, r#"[]"#, &[]),
+        (GIT, r"[]", &[]),
         (GIT, r#"[{"id":"git.prune"}]"#, &[("Prune", true)]),
         (
             GIT,
