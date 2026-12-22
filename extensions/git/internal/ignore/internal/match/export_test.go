@@ -1,17 +1,39 @@
-package world
+package match_test
 
 import (
-	"fmt"
 	"io/fs"
 	"slices"
 	"strings"
 
-	push "github.com/char2cs/crowbar/extensions/git/internal/ignore/push"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+	push "github.com/char2cs/crowbar/extensions/git/internal/ignore/push"
 )
+
+type PatternCase struct {
+	Name     string
+	Checkout listing.Checkout
+	Files    map[string]string
+	Want     []string
+}
+
+func (c PatternCase) Run(t Reporter) {
+	w := New()
+	w.Files = c.Files
+	RequireNoError(t, w.Syncer().Sync(Space, c.Checkout))
+	if got := w.Patterns[c.Checkout.Key]; !slices.Equal(got, c.Want) {
+		t.Fatalf("patterns = %q, want %q", got, c.Want)
+	}
+}
+
+type Reporter interface {
+	Helper()
+	Fatalf(
+		format string,
+		args ...any,
+	)
+}
 
 const (
 	Space    = "space"
@@ -132,10 +154,6 @@ func Repo() listing.Checkout {
 	return listing.Checkout{Key: RepoKey, Root: RepoRoot, Kind: listing.KindRepo, BadgeKey: RepoKey}
 }
 
-func Tree() listing.Checkout {
-	return listing.Checkout{Key: TreeKey, Root: TreeRoot, Kind: listing.KindWorktree, BadgeKey: RepoKey}
-}
-
 func RequireNoError(
 	t Reporter,
 	err error,
@@ -144,12 +162,4 @@ func RequireNoError(
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-}
-
-func ManyLines(count int) string {
-	lines := make([]string, 0, count)
-	for index := range count {
-		lines = append(lines, fmt.Sprintf("pattern-%d", index))
-	}
-	return strings.Join(lines, "\n")
 }
