@@ -1006,3 +1006,55 @@ func TestInstallSaysWhatItDid(t *testing.T) {
 		})
 	}
 }
+
+func asksForMore(
+	manifest string,
+) string {
+	manifest = strings.Replace(manifest, "net: [example.org]", "net: [example.org, other.org]\n  - process: { tidy: { program: git, env: [] } }\n  - mcp", 1)
+	return strings.Replace(manifest, "contributes:\n", "contributes:\n  tools:\n    - { name: tidy_up, description: \"Tidies.\", schema: tools/tidy_up.schema.json }\n", 1)
+}
+
+func TestWaitingListsOnlyWhatIsNew(t *testing.T) {
+	tests := []struct {
+		name string
+		on   bool
+	}{
+		{name: "for an extension that is off"},
+		{name: "for one that is on", on: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.install(t)
+			if tt.on {
+				require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+			}
+			none, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+			require.NoError(t, err)
+			require.False(t, found)
+			require.Empty(t, none)
+			_, err = r.installAt(t, nextVersion, func(manifest string) string {
+				return renamed(asksForMore(manifest))
+			})
+			require.NoError(t, err)
+
+			waiting, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+			require.NoError(t, err)
+			require.True(t, found)
+			require.Equal(t, nextVersion, waiting.Version)
+			require.Equal(t, demoID.String(), waiting.Entry.ID)
+			require.Equal(t, "Demo Two", waiting.Entry.Name)
+			require.ElementsMatch(t, []string{"net:other.org", "process:tidy", "mcp"}, waiting.Grants)
+			require.Equal(t, []string{"tidy"}, waiting.Commands)
+			require.Equal(t, []string{"tidy_up"}, waiting.Tools)
+
+			require.NoError(t, r.ext.Decision.Accept(t.Context(), demoID, decision()))
+
+			_, found, err = r.ext.Decision.Waiting(t.Context(), demoID)
+			require.NoError(t, err)
+			require.False(t, found)
+			require.Equal(t, tt.on, r.ext.Registry.On(demoID))
+		})
+	}
+}

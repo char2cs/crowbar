@@ -26,6 +26,7 @@ const (
 	scheduleFailure = "extension: schedule of %s: %w"
 	activateWarning = "extension: activation failed"
 	notInstalled    = "extension %s"
+	waitingFailure  = "extension: waiting update of %s: %w"
 )
 
 func (e *engine) Enable(
@@ -264,6 +265,38 @@ func (e *engine) Grants(
 	return e.registry.Approvals.Grants().List(ctx, id)
 }
 
+func (e *engine) Waiting(
+	ctx context.Context,
+	id domainextension.ID,
+) (
+	review domainextension.Review[registry.Entry],
+	found bool,
+	err error,
+) {
+	staged, err := e.staged(ctx, id)
+	var missing fault.NotFound
+	if errors.As(err, &missing) {
+		return review, false, nil
+	}
+	if err != nil {
+		return review, false, fmt.Errorf(waitingFailure, id, err)
+	}
+	offer, ask, _, err := e.offerOf(staged)
+	if err != nil {
+		return review, false, fmt.Errorf(waitingFailure, id, err)
+	}
+	change, err := e.registry.Approvals.Grants().Pending(ctx, id, ask)
+	if err != nil {
+		return review, false, fmt.Errorf(waitingFailure, id, err)
+	}
+	review = domainextension.Review[registry.Entry]{Version: staged.Version, Entry: offer.Entry, Commands: change.Templates, Tools: change.Tools}
+	review.Entry.ID = id.String()
+	for _, capability := range change.Grants {
+		review.Grants = append(review.Grants, string(capability))
+	}
+	return review, true, nil
+}
+
 func (e *engine) Admits(
 	ctx context.Context,
 	subscriber domainextension.ID,
@@ -288,7 +321,7 @@ func (e *engine) Revoke(
 	grantID string,
 	decision registry.Decision,
 ) error {
-	id, err := e.registry.Approvals.Grants().Owner(grantID)
+	id, _, err := registry.ParseGrantID(grantID)
 	if err != nil {
 		return err
 	}

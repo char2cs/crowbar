@@ -15,6 +15,14 @@ type Decision interface {
 		id extension.ID,
 		decision registry.Decision,
 	) error
+	Waiting(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		review extension.Review[registry.Entry],
+		found bool,
+		err error,
+	)
 	Open(
 		id extension.ID,
 		rel string,

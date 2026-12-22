@@ -302,6 +302,16 @@ func NetCapability(
 	return grant.Net(host)
 }
 
+func ParseGrantID(
+	id string,
+) (
+	owner extension.ID,
+	granted Capability,
+	err error,
+) {
+	return grant.ParseID(id)
+}
+
 func UseCapability(
 	iface string,
 ) Capability {

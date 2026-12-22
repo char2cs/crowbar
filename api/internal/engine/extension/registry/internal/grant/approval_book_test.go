@@ -227,15 +227,22 @@ func TestRemove(t *testing.T) {
 	require.Contains(t, stored.items, workflowsID)
 }
 
-func TestOwner(t *testing.T) {
+func TestPending(t *testing.T) {
 	grants, _ := newGrants()
 
-	owner, err := grants.Owner("git:process:git")
-	require.NoError(t, err)
-	require.Equal(t, gitID, owner)
-
-	_, err = grants.Owner("nothing")
+	_, err := grants.Pending(context.Background(), gitID, gitAsk())
 	require.ErrorIs(t, err, grant.ErrUnknown)
+
+	require.NoError(t, grants.Register(context.Background(), gitID, gitAsk()))
+	same, err := grants.Pending(context.Background(), gitID, gitAsk())
+	require.NoError(t, err)
+	require.True(t, same.Empty())
+
+	wider := gitAsk()
+	wider.Capabilities = append(wider.Capabilities, grant.Net("new.example"))
+	more, err := grants.Pending(context.Background(), gitID, wider)
+	require.NoError(t, err)
+	require.Equal(t, []grant.Capability{grant.Net("new.example")}, more.Grants)
 }
 
 func TestList(t *testing.T) {

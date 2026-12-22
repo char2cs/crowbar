@@ -779,6 +779,7 @@ func releaseFiles(
 		demoWasmName:                 []byte("wasm-" + version),
 		"ui/index.html":              []byte("<html></html>"),
 		"events/changed.schema.json": []byte(`{"type":"object"}`),
+		"tools/tidy_up.schema.json":  []byte(`{"type":"object"}`),
 	}
 	var listed []string
 	for name, content := range files {

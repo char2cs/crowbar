@@ -30,6 +30,7 @@ type (
 	Ask            = grant.Ask
 	Book           = grant.Book
 	Capability     = grant.Capability
+	Change         = grant.Change
 	Decision       = grant.Decision
 	Grant          = grant.Grant
 	Grants         = grant.Approvals
