@@ -260,7 +260,7 @@ mod tests {
         });
         assert_eq!(
             navigated.as_deref(),
-            Some("crowbar://local/panes/ext/git/ui/changes.html?g=1")
+            Some("crowbar://local/panes/ext/git/ui/changes.html?t=ext.git.changes&g=1")
         );
         register(&mut f, PANE, TYPE);
         assert_eq!(last_lifecycle(&f.mock).unwrap().0, Lifecycle::Mount);
