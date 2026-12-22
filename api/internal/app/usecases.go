@@ -79,7 +79,7 @@ func newUsecases(
 	if cases.SettingReader, cases.SettingWriter, err = settingusecase.New(repos.SettingValues, host.Registry, host.Contribution, nil); err != nil {
 		return cases, fmt.Errorf("app: setting usecase: %w", err)
 	}
-	operations := operationusecase.New(repos.Operation.Reader, repos.Operation.Settler, repos.Operation.Dismisser, flows.Reconcile.retry)
+	operations := operationusecase.New(repos.Operation.Reader, repos.Operation.Settler, repos.Operation.Dismisser, flows.Reconcile.Resume)
 	cases.OperationReader, cases.OperationController, cases.OperationDismisser = operations.Reader, operations.Controller, operations.Dismisser
 	return cases, nil
 }

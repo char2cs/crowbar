@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 )
 
 const newthreadSubscriber = "newthread-start"
@@ -14,7 +16,7 @@ type Flows struct {
 	Structure structureFlows
 	Newthread newthreadFlows
 	Extension extensionFlows
-	Reconcile reconcileFlows
+	Reconcile reconcile.Flows
 
 	stop    context.CancelFunc
 	running sync.WaitGroup
@@ -44,7 +46,7 @@ func (f *Flows) start(
 		f.Extension.delivery.Start(ctx),
 		f.Extension.relay.Start(ctx),
 		f.Extension.presence.Start(ctx),
-		f.Reconcile.watch.Start(ctx),
+		f.Reconcile.Follow.Start(ctx),
 		f.Structure.due.Start(ctx),
 		in.Engines.Bus.Follow(ctx, newthreadSubscriber, f.Newthread.flows.Start.Heard),
 	)
