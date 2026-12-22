@@ -7,13 +7,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	corehome "github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 )
 
 const (
+	envHome        = "CROWBAR_HOME"
 	envConfigHome  = "XDG_CONFIG_HOME"
 	envDataHome    = "XDG_DATA_HOME"
 	envCacheHome   = "XDG_CACHE_HOME"
@@ -65,7 +65,7 @@ func isolation(
 ) map[string]string {
 	return map[string]string{
 		sandbox.EnvPath:         appPath(provider.FakesDir()),
-		corehome.EnvVar:         home.Crowbar,
+		envHome:                 home.Crowbar,
 		envConfigHome:           filepath.Join(home.Root, ".config"),
 		envDataHome:             filepath.Join(home.Root, ".local", "share"),
 		envCacheHome:            filepath.Join(home.Root, ".cache"),
