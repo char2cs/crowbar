@@ -47,7 +47,7 @@ func (v *viewing) Show(
 ) error {
 	hold, _, err := v.holds.Acquire(ctx, threadID)
 	if err != nil {
-		return fmt.Errorf("lifecycle: show native viewing: %w", err)
+		return fmt.Errorf("lifecycle: show native view: %w", err)
 	}
 	defer hold.Release()
 	runner, settled := v.live.Settled(threadID)
@@ -66,7 +66,7 @@ func (v *viewing) Hide(
 ) error {
 	hold, _, err := v.holds.Acquire(ctx, threadID)
 	if err != nil {
-		return fmt.Errorf("lifecycle: hide native viewing: %w", err)
+		return fmt.Errorf("lifecycle: hide native view: %w", err)
 	}
 	defer hold.Release()
 	runner, settled := v.live.Settled(threadID)
@@ -104,14 +104,14 @@ func (v *viewing) exited(
 ) {
 	if _, showing := v.attached.Get(runnerID); showing {
 		if err := v.Hide(ctx, threadID); err != nil {
-			slog.ErrorContext(ctx, "lifecycle: native viewing exited: switch back to api transport (best-effort)",
+			slog.ErrorContext(ctx, "lifecycle: native view exited: switch back to api transport (best-effort)",
 				"thread_id", threadID, "runner_id", runnerID, "err", err)
 		}
 		return
 	}
 	hold, _, err := v.holds.Acquire(ctx, threadID)
 	if err != nil {
-		slog.ErrorContext(ctx, "lifecycle: native viewing exited: hold the thread", "thread_id", threadID, "err", err)
+		slog.ErrorContext(ctx, "lifecycle: native view exited: hold the thread", "thread_id", threadID, "err", err)
 		return
 	}
 	defer hold.Release()
