@@ -36,6 +36,9 @@ func Project(
 		func() error {
 			return ledger.AppendThreadMoves(ctx, tx, space, evt.Version, ledger.DiffThreads(before, after))
 		},
+		func() error {
+			return ledger.AppendThreadPlacements(ctx, tx, space, evt.Version, ledger.DiffPlacements(before, after))
+		},
 	}
 	for _, step := range steps {
 		if err := step(); err != nil {
