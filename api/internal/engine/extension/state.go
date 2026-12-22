@@ -2,7 +2,6 @@ package extension
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"os"
@@ -11,24 +10,13 @@ import (
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
 const (
@@ -83,13 +71,14 @@ func (e *engine) teardown(
 	e.timers.Registrar.Unregister(id)
 	stopped := stop(ctx, id)
 	e.continuations.Closer.Disable(id, name)
-	return errors.Join(
-		stopped,
-		e.operations.End(ctx, id, name),
-		e.decorations.DeleteExtension(ctx, id),
-		e.constraints.DropExtension(ctx, id.String()),
-		e.ignores.Clear(ctx, id),
-	)
+	return errors.Join(stopped, e.gate.Clear(func() error {
+		return errors.Join(
+			e.operations.End(ctx, id, name),
+			e.decorations.DeleteExtension(ctx, id),
+			e.constraints.DropExtension(ctx, id.String()),
+			e.ignores.Clear(ctx, id),
+		)
+	}))
 }
 
 func (e *engine) Restart(
@@ -391,95 +380,4 @@ func (e *engine) Status(
 	status.P50, status.P95 = e.containment.Status.Latency(id)
 	status.Instances, status.Memory = e.hosts.Usage(id)
 	return status, nil
-}
-
-func coverOf(
-	ports wire.Ports,
-) constraintport.ConstraintsCover {
-	return ownership.NewCover(ownership.CoverPorts{
-		Paths:       ownership.NewPaths(),
-		Allocations: ports.Folders.Allocations,
-		Grants:      ports.Registry.Approvals.Grants(),
-		Spaces:      ports.Spaces,
-		Home:        ports.UserHome,
-		CrowbarHome: ports.CrowbarHome,
-	})
-}
-
-func (e *engine) importPorts(
-	ports wire.Ports,
-	cover constraintport.ConstraintsCover,
-) (
-	wired contract.ImportPorts,
-) {
-	declared := declaration.New(ports.Registry.Declared)
-	return contract.ImportPorts{
-		Folders:     folderImports(ports, cover),
-		Threads:     threadImports(ports),
-		Operations:  operationImports(ports, e.operations),
-		Storage:     ports.Storage,
-		Constraints: constraintport.ConstraintsPorts{Store: e.constraints, Cover: cover, Declared: declared},
-		Decorations: decorationhost.DecorationsPorts{Store: e.decorations, Cover: cover, Declared: declared},
-		Broker:      ports.Broker,
-		Random:      rand.Reader,
-		Logger:      ports.Logger,
-		Status:      loghost.NewLogStatuses(),
-		Handoff:     e.handoff,
-		Hosts:       ports.Registry.Contributing,
-		Settings:    ports.Settings,
-		Emitter:     ports.Emitter,
-		EmitAtomic:  supplier.NewAtomic(ports.Stores.Revisions),
-		Schemas:     declared,
-		Opener:      e.continuations.Waiter,
-		Settler:     e.continuations.Settler,
-		Grants:      ports.Registry.Approvals.Grants(),
-		Leases:      e.hosts,
-		Allocations: ports.Folders.Allocated,
-		Templates:   ports.Registry.Contributing,
-		Directory:   ports.Registry.Routing,
-		Providers:   supplier.Router(e.serve),
-	}
-}
-
-func folderImports(
-	ports wire.Ports,
-	cover constraintport.ConstraintsCover,
-) folderport.FoldersPorts {
-	return folderport.FoldersPorts{
-		Lister:      ports.Folders.Lister,
-		Writer:      ports.Folders.Writer,
-		Ignore:      ports.Folders.Ignore,
-		Icons:       ports.Folders.Icons,
-		Allocator:   ports.Folders.Allocator,
-		Threads:     ports.Threads.Reader,
-		Mover:       ports.Threads.Mover,
-		Spaces:      ports.Spaces,
-		Paths:       ownership.NewPaths(),
-		Allocations: ports.Folders.Allocations,
-		CrowbarHome: ports.CrowbarHome,
-		Cover:       cover,
-	}
-}
-
-func threadImports(
-	ports wire.Ports,
-) threadport.ThreadsPorts {
-	return threadport.ThreadsPorts{
-		Creator: ports.Threads.Creator,
-		Poster:  ports.Threads.Poster,
-		Deleter: ports.Threads.Deleter,
-		Chain:   threadport.NewThreadDepths(),
-	}
-}
-
-func operationImports(
-	ports wire.Ports,
-	ledger supplier.Ledger,
-) operationport.OperationsPorts {
-	return operationport.OperationsPorts{
-		Starter:  ledger,
-		Lease:    ports.Operations.Lease,
-		Cancel:   ports.Operations.Cancel,
-		Finisher: ledger,
-	}
 }

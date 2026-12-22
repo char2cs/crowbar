@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
@@ -944,4 +946,131 @@ func TestTheThirdCrashStopsItsProcesses(t *testing.T) {
 	_, err := proc.Wait(t.Context())
 	require.ErrorIs(t, err, fault.ErrCancelled)
 	require.ErrorIs(t, <-third, fault.ErrFailed)
+}
+
+type lateWrites struct {
+	ignored     string
+	constrained string
+	decorated   string
+	started     string
+	statused    error
+}
+
+func writeEverything(
+	ctx context.Context,
+	t *testing.T,
+	hosts wit.Imports,
+) (
+	refused lateWrites,
+) {
+	ignored, err := hosts.Folders.SetIgnorePatterns(ctx, spaceOne, "worktree-a", []string{"late"})
+	assert.NoError(t, err)
+	refused.ignored = unavailableText(t, ignored.Failed, ignored.Err)
+	constrained, err := hosts.Constraints.Set(ctx, wittypes.TargetFolder{Value: "f1"}, []wittypes.Constraint{
+		{On: wittypes.ConstrainedOpMove, Effect: wittypes.EffectDeny, Reason: "late"},
+	})
+	assert.NoError(t, err)
+	refused.constrained = unavailableText(t, constrained.Failed, constrained.Err)
+	decorated, err := hosts.Decorations.Set(ctx, wittypes.TargetFile{Value: witabi.Tuple2[string, string]{F0: spaceOne, F1: "/spaces/one/wt/a"}}, "row.badges", []wittypes.Decoration{
+		wittypes.DecorationBadge{Value: wittypes.Badge{Tone: wittypes.ToneMuted}},
+	})
+	assert.NoError(t, err)
+	refused.decorated = unavailableText(t, decorated.Failed, decorated.Err)
+	started, err := hosts.Operations.Start(ctx, "demo.job", "late", nil, nil)
+	assert.NoError(t, err)
+	refused.started = unavailableText(t, started.Failed, started.Err)
+	refused.statused = hosts.Log.Status(ctx, []witabi.Tuple2[wittypes.Tone, string]{{F0: wittypes.ToneWarning, F1: "late"}})
+	return refused
+}
+
+func unavailableText(
+	t *testing.T,
+	failed bool,
+	wired wittypes.Error,
+) string {
+	assert.True(t, failed)
+	unavailable, ok := wired.(wittypes.ErrorUnavailable)
+	assert.True(t, ok, "%#v", wired)
+	return unavailable.Value
+}
+
+func disableDemo(
+	t *testing.T,
+	r *rig,
+	_ *time.Time,
+) {
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+}
+
+func crashDemo(
+	t *testing.T,
+	r *rig,
+	now *time.Time,
+) {
+	r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("unreachable")}
+	for range ceiling.CrashLimit {
+		*now = now.Add(ceiling.CrashBackoffSecond)
+		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
+	}
+	r.guest.failure = nil
+}
+
+func TestAnExtensionThatIsNotOnCannotWrite(t *testing.T) {
+	tests := []struct {
+		name string
+		stop func(t *testing.T, r *rig, now *time.Time)
+		want string
+	}{
+		{"off", disableDemo, "demo is off"},
+		{"crashed", crashDemo, "Demo is off"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.ports.Folders.Lister = ownedFolders{folders: []folder.Folder{{ID: "f1", OwnerKey: "worktree-a", Path: "/spaces/one/wt"}}}
+			r.restart(t, nil)
+			r.turnOnEdited(t, func(manifest string) string {
+				manifest = strings.Replace(manifest, "grants:\n", "grants:\n  - fs: read\n", 1)
+				return strings.Replace(manifest, "contributes:\n", "contributes:\n  constraints: [move]\n", 1)
+			})
+			approveAll(t, r)
+			r.ext.Space.SpaceOpened(spaceOne)
+			now := time.Unix(1_000, 0)
+			extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
+			parked, release := make(chan struct{}), make(chan struct{})
+			var refused lateWrites
+			var park sync.Once
+			r.guest.within = func(ctx context.Context) {
+				first := false
+				park.Do(func() { first = true })
+				if !first {
+					return
+				}
+				hosts := r.guest.hosts[0]
+				close(parked)
+				<-release
+				refused = writeEverything(ctx, t, hosts)
+			}
+			done := make(chan error, 1)
+			go func() { done <- r.callTimes(t, 1) }()
+			<-parked
+
+			tt.stop(t, r, &now)
+			r.ignore.calls = nil
+			close(release)
+			require.NoError(t, <-done)
+
+			require.ErrorContains(t, errors.New(refused.ignored), tt.want)
+			refused.ignored = tt.want
+			require.Equal(t, lateWrites{ignored: tt.want, constrained: tt.want, decorated: tt.want, started: tt.want, statused: refused.statused}, refused)
+			require.ErrorIs(t, refused.statused, fault.ErrUnavailable)
+			require.Empty(t, r.ignore.calls)
+			rules, err := r.ext.View.Constraints(t.Context(), demoID, "f1")
+			require.NoError(t, err)
+			require.Empty(t, rules)
+			snapshot, err := r.ext.View.Decorations(t.Context(), spaceOne)
+			require.NoError(t, err)
+			require.Empty(t, snapshot.Entries)
+		})
+	}
 }
