@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { searchReviewDiff } from '@/review/api/review-window-api'
+import { searchReviewDiff } from '@/review/gitcall/review-window-api'
 import { ReviewSearchBar } from '@/review/search/bar/review-search-bar'
 import { SEARCH_DEBOUNCE_MS } from '@/review/search/run/schedule-search'
 
-vi.mock('@/review/api/review-window-api', () => ({ searchReviewDiff: vi.fn() }))
+vi.mock('@/review/gitcall/review-window-api', () => ({ searchReviewDiff: vi.fn() }))
 
 const searchMock = vi.mocked(searchReviewDiff)
 

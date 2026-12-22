@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { LifecycleMessage } from '@/review/entry/lifecycle-message'
-import type { ReviewClient } from '@/review/entry/review-client'
-import { useReviewSession } from '@/review/entry/use-review-session'
+import type { LifecycleMessage } from '@/review/session/lifecycle-message'
+import type { ReviewClient } from '@/review/review-client'
+import { useReviewSession } from '@/review/session/use-review-session'
 
 function fakeClient() {
   const listeners: ((message: LifecycleMessage) => void)[] = []

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { DiffLayout } from '@/review/tab/diff-layout'
 import type { ReviewView } from '@/review/pane/review-view'
 import { INITIAL_SESSION, reduceSession } from './reduce-session'
-import type { ReviewClient } from './review-client'
+import type { ReviewClient } from '../review-client'
 import type { ReviewSession } from './review-session'
 
 export function useReviewSession(client: ReviewClient) {

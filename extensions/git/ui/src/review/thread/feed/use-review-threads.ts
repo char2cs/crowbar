@@ -1,4 +1,4 @@
-import { listThreads } from '@/review/api/review-api'
+import { listThreads } from '@/review/gitcall/review-api'
 import type { ReviewThread } from '@/review/thread/model/review-thread'
 import { useReviewFeed } from './use-review-feed'
 

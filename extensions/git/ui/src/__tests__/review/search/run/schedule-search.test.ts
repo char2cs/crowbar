@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { searchReviewDiff } from '@/review/api/review-window-api'
+import { searchReviewDiff } from '@/review/gitcall/review-window-api'
 import {
   IDLE_SEARCH,
   SEARCH_DEBOUNCE_MS,
@@ -7,7 +7,7 @@ import {
 } from '@/review/search/run/schedule-search'
 import type { SearchState } from '@/review/search/model/search-state'
 
-vi.mock('@/review/api/review-window-api', () => ({ searchReviewDiff: vi.fn() }))
+vi.mock('@/review/gitcall/review-window-api', () => ({ searchReviewDiff: vi.fn() }))
 
 const searchMock = vi.mocked(searchReviewDiff)
 const REQUEST = { scope: { wsId: 'ws-1' }, query: 'needle', options: { regex: true } }

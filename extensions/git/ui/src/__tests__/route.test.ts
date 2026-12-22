@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ChangesEntry } from '@/changes/changes-entry'
 import { DiscardModal } from '@/discard/discard-modal'
 import { RemoveRepoModal } from '@/removerepo/remove-repo-modal'
-import { ReviewEntry } from '@/review/entry/review-entry'
+import { ReviewEntry } from '@/review/review-entry'
 import { pageFromHash, routeFromHash } from '@/route'
 
 const client = vi.hoisted(() => ({ onTheme: () => () => undefined }))

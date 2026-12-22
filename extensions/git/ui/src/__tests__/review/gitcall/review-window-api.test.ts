@@ -5,7 +5,7 @@ import {
   getReviewOutline,
   getReviewPatch,
   searchReviewDiff,
-} from '@/review/api/review-window-api'
+} from '@/review/gitcall/review-window-api'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 

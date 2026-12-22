@@ -6,7 +6,7 @@ import {
   reopenThread,
   replyToThread,
   resolveThread,
-} from '@/review/api/review-api'
+} from '@/review/gitcall/review-api'
 import type { NewThreadInput } from './new-thread-input'
 import type { ReviewThreadError } from '@/review/thread/model/review-thread-error'
 import type { ThreadActionContext } from '@/review/thread/model/thread-action-context'

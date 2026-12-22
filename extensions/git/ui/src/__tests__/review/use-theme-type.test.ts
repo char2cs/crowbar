@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { useThemeType } from '@/review/theme/use-theme-type'
+import { useThemeType } from '@/review/use-theme-type'
 
 afterEach(() => {
   document.documentElement.style.removeProperty('--theme-type')

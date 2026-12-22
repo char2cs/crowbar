@@ -1,6 +1,6 @@
 import type { ViewedChange } from '@/frame/viewed-change'
 import { useCallback } from 'react'
-import { getViewed, setViewed } from '@/review/api/review-viewed-api'
+import { getViewed, setViewed } from '@/review/gitcall/review-viewed-api'
 import { applyViewedChange, clearChange, markChange } from './review-viewed'
 import type { GitDiff } from '@/review/file/git-diff'
 import type { ReviewViewed } from '@/review/viewed/model/review-viewed'

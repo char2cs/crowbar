@@ -3,7 +3,7 @@ import { createElement, type ReactElement } from 'react'
 import { ChangesEntry } from '@/changes/changes-entry'
 import { DiscardModal } from '@/discard/discard-modal'
 import { RemoveRepoModal } from '@/removerepo/remove-repo-modal'
-import { ReviewEntry } from '@/review/entry/review-entry'
+import { ReviewEntry } from '@/review/review-entry'
 
 const ROUTES = ['changes', 'review', 'discard', 'remove-repo'] as const
 

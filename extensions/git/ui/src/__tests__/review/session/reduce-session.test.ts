@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { LifecycleMessage } from '@/review/entry/lifecycle-message'
-import { INITIAL_SESSION, reduceSession } from '@/review/entry/reduce-session'
-import type { ReviewSession } from '@/review/entry/review-session'
+import type { LifecycleMessage } from '@/review/session/lifecycle-message'
+import { INITIAL_SESSION, reduceSession } from '@/review/session/reduce-session'
+import type { ReviewSession } from '@/review/session/review-session'
 
 function message(overrides: Partial<LifecycleMessage>): LifecycleMessage {
   return { paneId: 'p1', event: 'mount', params: {}, state: undefined, ...overrides }

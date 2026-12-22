@@ -1,6 +1,6 @@
 import { request } from '@crowbar/pane-sdk'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getViewed, setViewed } from '@/review/api/review-viewed-api'
+import { getViewed, setViewed } from '@/review/gitcall/review-viewed-api'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 

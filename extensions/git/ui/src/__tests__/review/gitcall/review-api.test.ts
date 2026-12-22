@@ -10,7 +10,7 @@ import {
   reopenThread,
   replyToThread,
   resolveThread,
-} from '@/review/api/review-api'
+} from '@/review/gitcall/review-api'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 

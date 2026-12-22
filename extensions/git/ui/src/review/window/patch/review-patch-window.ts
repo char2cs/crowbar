@@ -1,6 +1,6 @@
 import type { FileDiffMetadata } from '@pierre/diffs'
 import type { CodeViewHandle } from '@pierre/diffs/react'
-import { getReviewPatch } from '@/review/api/review-window-api'
+import { getReviewPatch } from '@/review/gitcall/review-window-api'
 import { planWindow } from '@/review/window/plan/patch-window'
 import { parseSingleFilePatch, patchCacheKey } from './review-placeholder'
 import type { ReviewThread } from '@/review/thread/model/review-thread'

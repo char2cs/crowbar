@@ -2,12 +2,12 @@ import { events } from '@crowbar/pane-sdk'
 import { act, renderHook } from '@testing-library/react'
 import { createRef, type Ref } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getReviewPatch } from '@/review/api/review-window-api'
+import { getReviewPatch } from '@/review/gitcall/review-window-api'
 import type { ReviewCodeViewHandle } from '@/review/code/review-code-view-handle'
 import { useReviewPatchWindow } from '@/review/window/patch/use-review-patch-window'
 
 vi.mock('@crowbar/pane-sdk', () => ({ events: { on: vi.fn() } }))
-vi.mock('@/review/api/review-window-api', () => ({ getReviewPatch: vi.fn() }))
+vi.mock('@/review/gitcall/review-window-api', () => ({ getReviewPatch: vi.fn() }))
 
 const patchMock = vi.mocked(getReviewPatch)
 const onMock = vi.mocked(events.on)

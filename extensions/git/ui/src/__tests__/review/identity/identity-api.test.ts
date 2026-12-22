@@ -1,6 +1,6 @@
 import { request } from '@crowbar/pane-sdk'
 import { expect, it, vi } from 'vitest'
-import { getIdentity } from '@/review/api/identity-api'
+import { getIdentity } from '@/review/identity/identity-api'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 

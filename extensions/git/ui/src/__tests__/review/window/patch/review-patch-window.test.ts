@@ -1,11 +1,11 @@
 import type { FileDiffMetadata } from '@pierre/diffs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getReviewPatch } from '@/review/api/review-window-api'
+import { getReviewPatch } from '@/review/gitcall/review-window-api'
 import type { PatchWindowInputs } from '@/review/window/plan/patch-window-inputs'
 import type { PatchState } from '@/review/window/plan/patch-state'
 import { ReviewPatchWindow } from '@/review/window/patch/review-patch-window'
 
-vi.mock('@/review/api/review-window-api', () => ({ getReviewPatch: vi.fn() }))
+vi.mock('@/review/gitcall/review-window-api', () => ({ getReviewPatch: vi.fn() }))
 
 const patchMock = vi.mocked(getReviewPatch)
 

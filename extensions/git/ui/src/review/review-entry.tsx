@@ -1,9 +1,9 @@
 import { followTheme } from '@crowbar/pane-sdk'
 import { useEffect } from 'react'
 import { BranchReviewPane } from '@/review/pane/branch-review-pane'
-import '@/review/style/review.css'
+import '@/review/review.css'
 import type { ReviewClient } from './review-client'
-import { useReviewSession } from './use-review-session'
+import { useReviewSession } from './session/use-review-session'
 
 export function ReviewEntry({ client }: { client: ReviewClient }) {
   useEffect(() => followTheme(client), [client])

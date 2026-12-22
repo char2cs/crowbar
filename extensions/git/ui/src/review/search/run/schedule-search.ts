@@ -1,4 +1,4 @@
-import { searchReviewDiff } from '@/review/api/review-window-api'
+import { searchReviewDiff } from '@/review/gitcall/review-window-api'
 import type { DiffScope } from '@/review/file/diff-scope'
 import type { SearchDiffOptions } from '@/review/search/model/search-diff-options'
 import type { SearchState } from '@/review/search/model/search-state'

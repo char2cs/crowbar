@@ -1,6 +1,6 @@
 import { request } from '@crowbar/pane-sdk'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { callGit, GIT_ACTION } from '@/review/api/git-call'
+import { callGit, GIT_ACTION } from '@/review/gitcall/git-call'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 

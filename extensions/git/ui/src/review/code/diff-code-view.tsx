@@ -2,7 +2,7 @@ import { CodeView } from '@pierre/diffs/react'
 import type { CodeViewHandle, CodeViewProps } from '@pierre/diffs/react'
 import { useMemo } from 'react'
 import type { Ref } from 'react'
-import { useThemeType } from '@/review/theme/use-theme-type'
+import { useThemeType } from '@/review/use-theme-type'
 
 type DiffCodeViewProps<Annotation> = CodeViewProps<Annotation, undefined> & {
   viewKey?: string

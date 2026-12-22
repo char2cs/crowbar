@@ -1,9 +1,9 @@
 import { followTheme } from '@crowbar/pane-sdk'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LifecycleMessage } from '@/review/entry/lifecycle-message'
-import { ReviewEntry } from '@/review/entry/review-entry'
-import type { ReviewClient } from '@/review/entry/review-client'
+import type { LifecycleMessage } from '@/review/session/lifecycle-message'
+import { ReviewEntry } from '@/review/review-entry'
+import type { ReviewClient } from '@/review/review-client'
 
 vi.mock('@crowbar/pane-sdk', () => ({ followTheme: vi.fn() }))
 vi.mock('@/review/pane/branch-review-pane', () => ({
