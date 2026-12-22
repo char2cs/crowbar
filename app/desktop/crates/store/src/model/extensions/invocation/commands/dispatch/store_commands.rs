@@ -3,7 +3,6 @@ use std::sync::Arc;
 use keymap::ExtensionCommand;
 
 use crate::extensions::invocation::actions::action_call::ActionCall;
-use crate::extensions::invocation::actions::request::action_origin::ActionOrigin;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
 use crate::extensions::invocation::commands::dispatch::keymap_commands;
 use crate::model::live::thread_folder::owned_folder;
@@ -83,7 +82,6 @@ fn plan_of(
         extension: extension.to_owned(),
         action: command.to_owned(),
         values: None,
-        origin: ActionOrigin::User,
         target: target_of(state, &decl.when)?,
         operation: None,
         consent: None,

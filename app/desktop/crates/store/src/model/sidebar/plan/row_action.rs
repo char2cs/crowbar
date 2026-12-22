@@ -1,6 +1,6 @@
 use sidebar::{Command, ModalClose, RowId};
 
-use crate::extensions::{ActionCall, ActionOrigin, ActionTarget, ModalOpening, RowOpening};
+use crate::extensions::{ActionCall, ActionTarget, ModalOpening, RowOpening};
 use crate::footer::Mode;
 use crate::model::live::{DraftThread, Intent, PlanError, State};
 use crate::model::sidebar::plan::Plan;
@@ -74,7 +74,6 @@ fn call_of(
         extension: extension.to_owned(),
         action: action.to_owned(),
         values,
-        origin: ActionOrigin::User,
         target: ActionTarget::default(),
         operation: None,
         consent: None,

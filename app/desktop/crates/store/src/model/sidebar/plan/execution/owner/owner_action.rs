@@ -1,7 +1,7 @@
 use serde_json::Value;
 use sidebar::{Command, IconTarget, OwnerValues, RowId};
 
-use crate::extensions::{ActionCall, ActionOrigin, ActionTarget};
+use crate::extensions::{ActionCall, ActionTarget};
 use crate::model::live::State;
 use crate::model::live::{Files, PlanError};
 use crate::model::sidebar::plan::Plan;
@@ -33,7 +33,6 @@ pub(crate) fn run(
         extension: extension.clone(),
         action: action.clone(),
         values: Some(sent).filter(|values| !values.is_null()),
-        origin: ActionOrigin::User,
         target: target_on(state, space.as_str(), folder.as_ref())?,
         operation: None,
         consent: None,

@@ -4,7 +4,6 @@ use std::sync::Arc;
 use serde_json::json;
 
 use crate::extensions::invocation::actions::action_call::ActionCall;
-use crate::extensions::invocation::actions::request::action_origin::ActionOrigin;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
 use crate::model::live::State;
 use crate::model::sidebar::plan::execution::outcome::after::After;
@@ -54,7 +53,6 @@ fn plan_of(
         extension: action.extension.clone(),
         action: action.action.clone(),
         values,
-        origin: ActionOrigin::Page,
         target: ActionTarget {
             space: Some(space),
             folder: None,
@@ -85,13 +83,13 @@ mod tests {
     }
 
     #[test]
-    fn a_slot_action_posts_as_the_page_for_the_thread_in_its_space() {
+    fn a_slot_action_posts_as_the_users_click_for_the_thread_in_its_space() {
         let (state, _) = state();
         let base = json!({
-            "id": "git.branch-out-retry", "origin": "page", "spaceId": "p", "threadId": "hc"
+            "id": "git.branch-out-retry", "origin": "user", "spaceId": "p", "threadId": "hc"
         });
         let with_values = json!({
-            "id": "git.branch-out-retry", "origin": "page", "spaceId": "p", "threadId": "hc",
+            "id": "git.branch-out-retry", "origin": "user", "spaceId": "p", "threadId": "hc",
             "values": {"branch": "feat/x"}
         });
         let cases = [

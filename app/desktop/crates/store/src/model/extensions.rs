@@ -26,7 +26,6 @@ pub use declaration::views::placement::sidebar_panel_view::SidebarPanelView;
 pub use declaration::views::row::Row;
 pub use invocation::actions::action_call::ActionCall;
 pub use invocation::actions::request::action_input::ActionInput;
-pub use invocation::actions::request::action_origin::ActionOrigin;
 pub use invocation::actions::request::action_target::ActionTarget;
 pub use invocation::actions::request::directory_input::DirectoryInput;
 pub(crate) use invocation::actions::row_actions::declared as declared_row_actions;
