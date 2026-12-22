@@ -18,6 +18,10 @@ function isStatusOf(payload: unknown, folderId: string): boolean {
   return payload instanceof Object && Reflect.get(payload, 'folderId') === folderId
 }
 
+function followStatus(folderId: string, refresh: () => void): () => void {
+  return events.on(STATUS_CHANGED_EVENT, (payload) => isStatusOf(payload, folderId) && refresh())
+}
+
 function load(folderId: string, set: (update: (previous: FeedState) => FeedState) => void) {
   const watch = { cancelled: false }
   Promise.all([getChanges(folderId), getViewed(folderId)]).then(
@@ -46,12 +50,10 @@ export function useChanges(folderId: string | null): ChangesFeed {
 
   useEffect(() => events.on(REVIEW_CHANGED_EVENT, refresh), [refresh])
 
-  useEffect(() => {
-    if (folderId === null) return
-    return events.on(STATUS_CHANGED_EVENT, (payload) => {
-      if (isStatusOf(payload, folderId)) refresh()
-    })
-  }, [folderId, refresh])
+  useEffect(
+    () => (folderId === null ? undefined : followStatus(folderId, refresh)),
+    [folderId, refresh],
+  )
 
   const shown = state.folderId === folderId ? state : EMPTY
   return {

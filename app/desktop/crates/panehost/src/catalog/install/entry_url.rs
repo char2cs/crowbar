@@ -32,8 +32,10 @@ fn with_param(
     name: &str,
     value: impl Display,
 ) -> String {
-    let separator = if page.contains('?') { '&' } else { '?' };
-    format!("{page}{separator}{name}={value}")
+    if page.contains('?') {
+        return format!("{page}&{name}={value}");
+    }
+    format!("{page}?{name}={value}")
 }
 
 pub(crate) fn tagged(
@@ -93,42 +95,46 @@ mod tests {
         );
     }
 
-    #[test]
-    fn urls_are_tagged_with_the_page_generation() {
-        let core = PaneTypeId::new("core.x").unwrap();
-        assert_eq!(
-            tagged("crowbar://local/panes/core/x.html", &core, 4),
+    type Case = (&'static str, &'static str, &'static str, &'static str);
+
+    const TAGGED: [Case; 5] = [
+        (
+            "plain",
+            "core.x",
+            "crowbar://local/panes/core/x.html",
             "crowbar://local/panes/core/x.html?g=4",
-            "plain"
-        );
-        assert_eq!(
-            tagged("crowbar://local/x.html?a=1", &core, 4),
+        ),
+        (
+            "with a query",
+            "core.x",
+            "crowbar://local/x.html?a=1",
             "crowbar://local/x.html?a=1&g=4",
-            "with a query"
-        );
-        assert_eq!(
-            tagged("crowbar://local/panes/core/x.html#review", &core, 4),
+        ),
+        (
+            "with a fragment",
+            "core.x",
+            "crowbar://local/panes/core/x.html#review",
             "crowbar://local/panes/core/x.html?g=4#review",
-            "with a fragment"
-        );
-    }
+        ),
+        (
+            "extension with a fragment",
+            "ext.git.discard",
+            "crowbar://local/panes/ext/git/ui/index.html#discard",
+            "crowbar://local/panes/ext/git/ui/index.html?t=ext.git.discard&g=4#discard",
+        ),
+        (
+            "extension with a query",
+            "ext.git.discard",
+            "crowbar://local/x.html?a=1",
+            "crowbar://local/x.html?a=1&t=ext.git.discard&g=4",
+        ),
+    ];
 
     #[test]
-    fn an_extension_page_url_names_its_type_before_the_generation() {
-        let discard = PaneTypeId::new("ext.git.discard").unwrap();
-        assert_eq!(
-            tagged(
-                "crowbar://local/panes/ext/git/ui/index.html#discard",
-                &discard,
-                3
-            ),
-            "crowbar://local/panes/ext/git/ui/index.html?t=ext.git.discard&g=3#discard",
-            "with a fragment"
-        );
-        assert_eq!(
-            tagged("crowbar://local/x.html?a=1", &discard, 3),
-            "crowbar://local/x.html?a=1&t=ext.git.discard&g=3",
-            "with a query"
-        );
+    fn urls_are_tagged_with_an_extension_type_and_the_page_generation() {
+        for (name, type_id, url, expected) in TAGGED {
+            let type_id = PaneTypeId::new(type_id).unwrap();
+            assert_eq!(tagged(url, &type_id, 4), expected, "{name}");
+        }
     }
 }

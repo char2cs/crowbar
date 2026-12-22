@@ -4,7 +4,7 @@ import { ChangesEntry } from '@/changes/changes-entry'
 import { DiscardModal } from '@/discard/discard-modal'
 import { RemoveRepoModal } from '@/removerepo/remove-repo-modal'
 import { ReviewEntry } from '@/review/review-entry'
-import { RegisteredPage, type RegisteredPageProps } from './registered-page'
+import { RegisteredPage } from './registered-page'
 
 const ROUTES = ['changes', 'review', 'discard', 'remove-repo'] as const
 
@@ -17,7 +17,7 @@ export function routeFromHash(hash: string): Route {
   return isRoute(name) ? name : DEFAULT_ROUTE
 }
 
-export function pageFromHash(hash: string): ReactElement<RegisteredPageProps> {
+export function pageFromHash(hash: string): ReactElement {
   const route = routeFromHash(hash)
   const client = page()
   const awaitsMount = route === 'discard' || route === 'remove-repo'

@@ -1,7 +1,7 @@
 import type { PaneClient } from '@crowbar/pane-sdk'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-export interface RegisteredPageProps {
+interface RegisteredPageProps {
   client: Pick<PaneClient, 'register' | 'onLifecycle'>
   awaitsMount: boolean
   children: ReactNode

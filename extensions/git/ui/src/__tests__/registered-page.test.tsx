@@ -70,6 +70,17 @@ describe('a git page', () => {
     )
   })
 
+  it.each([['#discard'], ['#remove-repo']])(
+    'does not miss a mount that answers %s registering at once',
+    (hash) => {
+      channel.onRegister = () => mountFrame({ folder: 'f-1' })
+
+      open(hash)
+
+      expect(screen.getByText('Cancel')).toBeTruthy()
+    },
+  )
+
   it('restores the saved review without first saving the default over it', () => {
     channel.onRegister = () => mountFrame({ threadId: 'ws-1' }, { view: 'files' })
 
