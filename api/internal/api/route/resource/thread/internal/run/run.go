@@ -3,6 +3,9 @@ package run
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/run/halt"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/run/prompt"
+
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
@@ -20,4 +23,6 @@ func Register(
 	guarded.POST(pathSwitch, switchProvider(threads.Reads, threads.Sessions))
 	guarded.POST(pathResume, resume(threads.Reads, threads.Sessions))
 	guarded.POST(pathCompact, compact(threads.Reads, threads.Sessions))
+	prompt.Register(guarded, threads)
+	halt.Register(guarded, threads)
 }
