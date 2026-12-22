@@ -89,7 +89,10 @@ func announceCrashState(
 ) (
 	changed func(id domainextension.ID, state crash.State),
 ) {
-	return func(id domainextension.ID, _ crash.State) {
+	return func(
+		id domainextension.ID,
+		_ crash.State,
+	) {
 		signals.Signal(event.Signal{Name: event.ExtensionChanged, Target: id.String()})
 	}
 }

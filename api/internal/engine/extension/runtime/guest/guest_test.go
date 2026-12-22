@@ -166,11 +166,17 @@ func (clock *spinClock) Now() (now time.Time) {
 	return time.Unix(0, 0)
 }
 
-func (clock *spinClock) Used() (used time.Duration, err error) {
+func (clock *spinClock) Used() (
+	used time.Duration,
+	err error,
+) {
 	return clock.used, nil
 }
 
-func (clock *spinClock) ThreadCPU() (thread cpu.Thread, err error) {
+func (clock *spinClock) ThreadCPU() (
+	thread cpu.Thread,
+	err error,
+) {
 	return clock, nil
 }
 

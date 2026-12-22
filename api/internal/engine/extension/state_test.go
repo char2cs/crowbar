@@ -457,7 +457,12 @@ func (tt sweepCase) run(
 
 	require.NoError(t, r.ext.Grant.Revoke(t.Context(), demoID.String()+":"+string(tt.revoke), decision()))
 
-	requireSwept(t, r, tt.kept)
+	require.Equal(t, !tt.kept, unignored(r))
+	if tt.kept {
+		requireLeft(t, r, 2, 2)
+		return
+	}
+	requireLeft(t, r, 1, 1)
 }
 
 func approveAll(
@@ -520,22 +525,17 @@ func decorate(
 	r.guest.within = nil
 }
 
-func requireSwept(
+func requireLeft(
 	t *testing.T,
 	r *rig,
-	kept bool,
+	rules int,
+	badges int,
 ) {
 	t.Helper()
-	left := 2
-	badges := 2
-	cleared := false
-	if !kept {
-		left, badges, cleared = 1, 1, true
-	}
 	for _, id := range []string{"f1", "f2"} {
-		rules, err := r.ext.View.Constraints(t.Context(), demoID, id)
+		held, err := r.ext.View.Constraints(t.Context(), demoID, id)
 		require.NoError(t, err)
-		require.Len(t, rules, left, id)
+		require.Len(t, held, rules, id)
 	}
 	snapshot, err := r.ext.View.Decorations(t.Context(), spaceOne)
 	require.NoError(t, err)
@@ -543,7 +543,12 @@ func requireSwept(
 	var items []json.RawMessage
 	require.NoError(t, json.Unmarshal(snapshot.Entries[0].Items, &items))
 	require.Len(t, items, badges)
-	require.Equal(t, cleared, slices.ContainsFunc(r.ignore.calls, func(call ignoreCall) bool {
+}
+
+func unignored(
+	r *rig,
+) bool {
+	return slices.ContainsFunc(r.ignore.calls, func(call ignoreCall) bool {
 		return call.key == "worktree-a" && call.patterns == nil
-	}))
+	})
 }

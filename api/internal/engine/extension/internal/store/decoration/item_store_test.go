@@ -637,7 +637,10 @@ func TestDeleteItems(t *testing.T) {
 	require.NoError(t, store.Set(context.Background(), untouched, []stored.Item{other}))
 	before := len(backing.signals)
 
-	err := store.DeleteItems(context.Background(), gitOwner, func(_ subject.Key, item stored.Item) bool {
+	err := store.DeleteItems(context.Background(), gitOwner, func(
+		_ subject.Key,
+		item stored.Item,
+	) bool {
 		return string(item.Data) == string(doomed.Data)
 	})
 
@@ -655,7 +658,12 @@ func TestDeleteItems(t *testing.T) {
 func TestDeleteItemsRefusesAnEmptyOwner(t *testing.T) {
 	store, _ := newStore()
 
-	err := store.DeleteItems(context.Background(), "", func(subject.Key, stored.Item) bool { return true })
+	err := store.DeleteItems(context.Background(), "", func(
+		subject.Key,
+		stored.Item,
+	) bool {
+		return true
+	})
 
 	require.ErrorIs(t, err, fault.ErrInvalid)
 }

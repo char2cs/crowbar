@@ -89,6 +89,18 @@ func encodedBadge(
 	return string(data)
 }
 
+type pruneCase struct {
+	name        string
+	reach       reachFake
+	spaces      spaces
+	folders     folders
+	data        string
+	wantIgnored []ignoreCall
+	wantRules   []string
+	wantBadges  []string
+	wantErr     bool
+}
+
 func TestPruner_Prune(t *testing.T) {
 	muted := encodedBadge(t, wittypes.Badge{Tone: wittypes.ToneMuted})
 	owned := []folder.Folder{
@@ -96,18 +108,7 @@ func TestPruner_Prune(t *testing.T) {
 		{ID: "f2", OwnerKey: "b", Path: "/space/b"},
 		{ID: "f3", OwnerKey: "c"},
 	}
-	files := []string{"/space/a/x", "/space/b/x"}
-	tests := []struct {
-		name        string
-		reach       reachFake
-		spaces      spaces
-		folders     folders
-		data        string
-		wantIgnored []ignoreCall
-		wantRules   []string
-		wantBadges  []string
-		wantErr     bool
-	}{
+	tests := []pruneCase{
 		{
 			name:        "everything that no longer reaches is swept",
 			reach:       reachFake{reached: []string{"/space/a"}},
@@ -125,21 +126,23 @@ func TestPruner_Prune(t *testing.T) {
 		{name: "an unreadable badge is reported", folders: folders{}, data: `{`, wantErr: true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if tt.spaces.err == nil {
-				tt.spaces.held = []domainspace.Space{{ID: "one", Root: "/space"}}
-			}
-			ignore := &recordingIgnore{}
-			rules := &rulesFake{candidates: []string{"f1", "f2", "f3"}}
-			badges := &badgesFake{files: files, data: tt.data}
-			pruner := space.NewPruner(tt.spaces, tt.folders, ignore, tt.reach, rules, badges)
-
-			err := pruner.Prune(t.Context(), "demo")
-
-			require.Equal(t, tt.wantErr, err != nil, err)
-			require.Equal(t, tt.wantIgnored, ignore.calls)
-			require.Equal(t, tt.wantRules, rules.dropped)
-			require.Equal(t, tt.wantBadges, badges.removed)
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+func (c pruneCase) check(t *testing.T) {
+	if c.spaces.err == nil {
+		c.spaces.held = []domainspace.Space{{ID: "one", Root: "/space"}}
+	}
+	ignore := &recordingIgnore{}
+	rules := &rulesFake{candidates: []string{"f1", "f2", "f3"}}
+	badges := &badgesFake{files: []string{"/space/a/x", "/space/b/x"}, data: c.data}
+	pruner := space.NewPruner(c.spaces, c.folders, ignore, c.reach, rules, badges)
+
+	err := pruner.Prune(t.Context(), "demo")
+
+	require.Equal(t, c.wantErr, err != nil, err)
+	require.Equal(t, c.wantIgnored, ignore.calls)
+	require.Equal(t, c.wantRules, rules.dropped)
+	require.Equal(t, c.wantBadges, badges.removed)
 }

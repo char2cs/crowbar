@@ -56,7 +56,11 @@ func newFixture() (
 	clock *fakeClock,
 ) {
 	clock = &fakeClock{now: time.Unix(1_000, 0)}
-	return containment.New(clock.Now, func(extension.ID, crash.State) {}), clock
+	return containment.New(clock.Now, func(
+		extension.ID,
+		crash.State,
+	) {
+	}), clock
 }
 
 func succeed(
@@ -256,7 +260,10 @@ func verifyChanges(
 	clock := &fakeClock{now: time.Unix(1_000, 0)}
 	var c containment.Containment
 	var told []change
-	c = containment.New(clock.Now, func(id extension.ID, state crash.State) {
+	c = containment.New(clock.Now, func(
+		id extension.ID,
+		state crash.State,
+	) {
 		require.Equal(t, state, c.Status.Status(id).State)
 		told = append(told, change{id: id, state: state})
 	})

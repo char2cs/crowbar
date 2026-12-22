@@ -117,7 +117,8 @@ func (d *decorations) Admit(
 	if key.Target.Kind == subject.TargetPanel && !d.ports.Declared.Owns(d.owner, key.Target.ID) {
 		return fault.Invalid{Reason: fmt.Sprintf(foreignPanel, key.Target.ID)}
 	}
-	if len(items) > 0 && needsEntry(key.Surface) && !d.ports.Declared.Draws(d.owner, key.Surface) {
+	drawsGated := len(items) > 0 && needsEntry(key.Surface)
+	if drawsGated && !d.ports.Declared.Draws(d.owner, key.Surface) {
 		return verdict.Denied{Denial: verdict.Refuse(fmt.Sprintf(undeclared, key.Surface))}
 	}
 	for _, item := range items {

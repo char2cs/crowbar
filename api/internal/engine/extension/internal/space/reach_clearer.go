@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
@@ -57,7 +58,7 @@ func (c reachClearer) Prune(
 	if err != nil {
 		return fmt.Errorf(pruneFailure, owner, err)
 	}
-	lost := map[string]bool{}
+	lost := map[string]struct{}{}
 	reaching := map[string][]string{}
 	var failures []error
 	for _, held := range spaces {
@@ -66,27 +67,47 @@ func (c reachClearer) Prune(
 			failures = append(failures, fmt.Errorf(pruneFailure, owner, listErr))
 			continue
 		}
-		reaching[held.ID] = []string{}
-		for _, owned := range folders {
-			covered, coverErr := c.cover.Covers(ctx, owner, held.ID, cmp.Or(owned.Path, held.Root))
-			switch {
-			case coverErr != nil:
-				failures = append(failures, fmt.Errorf(pruneFailure, owner, coverErr))
-				reaching[held.ID] = append(reaching[held.ID], owned.Path)
-			case covered:
-				reaching[held.ID] = append(reaching[held.ID], owned.Path)
-			default:
-				lost[owned.ID] = true
-				failures = append(failures, c.unignore(ctx, owner, held, model.FolderKey(owned.OwnerKey)))
-			}
-		}
+		roots, spaceFailures := c.pruneSpace(ctx, owner, held, folders, lost)
+		reaching[held.ID] = roots
+		failures = append(failures, spaceFailures...)
 	}
 	failures = append(
 		failures,
-		c.rules.DropFileWrite(ctx, owner.String(), func(folder string) bool { return lost[folder] }),
+		c.rules.DropFileWrite(ctx, owner.String(), func(
+			folderID string,
+		) bool {
+			_, found := lost[folderID]
+			return found
+		}),
 		c.undim(ctx, owner, reaching),
 	)
 	return errors.Join(failures...)
+}
+
+func (c reachClearer) pruneSpace(
+	ctx context.Context,
+	owner extension.ID,
+	held space.Space,
+	folders []folder.Folder,
+	lost map[string]struct{},
+) (
+	roots []string,
+	failures []error,
+) {
+	for _, owned := range folders {
+		covered, err := c.cover.Covers(ctx, owner, held.ID, cmp.Or(owned.Path, held.Root))
+		switch {
+		case err != nil:
+			failures = append(failures, fmt.Errorf(pruneFailure, owner, err))
+			roots = append(roots, owned.Path)
+		case covered:
+			roots = append(roots, owned.Path)
+		default:
+			lost[owned.ID] = struct{}{}
+			failures = append(failures, c.unignore(ctx, owner, held, model.FolderKey(owned.OwnerKey)))
+		}
+	}
+	return roots, failures
 }
 
 func (c reachClearer) unignore(
@@ -107,7 +128,10 @@ func (c reachClearer) undim(
 	reaching map[string][]string,
 ) error {
 	var failures []error
-	err := c.decorations.DeleteItems(ctx, owner, func(key subject.Key, item stored.Item) bool {
+	err := c.decorations.DeleteItems(ctx, owner, func(
+		key subject.Key,
+		item stored.Item,
+	) bool {
 		roots, known := reaching[key.Space]
 		if !known {
 			return false

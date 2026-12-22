@@ -141,14 +141,23 @@ func (s *itemStore) DeleteItems(
 		if err != nil {
 			return fmt.Errorf("decoration: scan %s: %w", owner, err)
 		}
-		bySpace := groupBySpace(entries)
-		for _, space := range slices.Sorted(maps.Keys(bySpace)) {
-			if err = pruneSpace(ctx, session, announced, space, bySpace[space], drop); err != nil {
-				return err
-			}
-		}
-		return nil
+		return pruneBySpace(ctx, session, announced, groupBySpace(entries), drop)
 	})
+}
+
+func pruneBySpace(
+	ctx context.Context,
+	session persistport.Session,
+	announced *announcements,
+	bySpace map[string][]stored.Entry,
+	drop func(key subject.Key, item stored.Item) bool,
+) error {
+	for _, space := range slices.Sorted(maps.Keys(bySpace)) {
+		if err := pruneSpace(ctx, session, announced, space, bySpace[space], drop); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func pruneSpace(
@@ -165,7 +174,11 @@ func pruneSpace(
 		if err := json.Unmarshal(entry.Items, &items); err != nil {
 			return fmt.Errorf("decoration: decode %s: %w", entry.Key, err)
 		}
-		kept := slices.DeleteFunc(slices.Clone(items), func(item stored.Item) bool { return drop(entry.Key, item) })
+		kept := slices.DeleteFunc(slices.Clone(items), func(
+			item stored.Item,
+		) bool {
+			return drop(entry.Key, item)
+		})
 		if len(kept) < len(items) {
 			remaining[entry.Key] = kept
 		}

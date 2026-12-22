@@ -367,10 +367,7 @@ func TestBrokerSecrets(t *testing.T) {
 }
 
 func TestBrokerReportsEveryExitOnce(t *testing.T) {
-	tests := []struct {
-		name string
-		run  func(t *testing.T, fx fixture, spec launch.Spec)
-	}{
+	tests := []exitCase{
 		{name: "normal exit", run: exitNormally},
 		{name: "drop", run: dropRunning},
 		{name: "drain", run: drainRunning},
@@ -379,23 +376,39 @@ func TestBrokerReportsEveryExitOnce(t *testing.T) {
 		{name: "no slot", run: failToGetASlot},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			fx := newFixture(t, http.DefaultClient)
-			exits := make(chan struct{}, 4)
-			spec := fx.shell(`exec sleep 30`)
-			spec.OnExit = func() { exits <- struct{}{} }
-
-			tt.run(t, fx, spec)
-
-			select {
-			case <-exits:
-			case <-time.After(exitWait):
-				require.FailNow(t, "the exit was not reported")
-			}
-			fx.broker.Runner.Drain(context.Background(), launch.StopScope{})
-			require.Empty(t, exits)
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+type exitCase struct {
+	name string
+	run  func(t *testing.T, fx fixture, spec launch.Spec)
+}
+
+func (c exitCase) check(t *testing.T) {
+	fx := newFixture(t, http.DefaultClient)
+	exits := make(chan struct{}, 4)
+	spec := fx.shell(`exec sleep 30`)
+	spec.OnExit = func() { exits <- struct{}{} }
+
+	c.run(t, fx, spec)
+
+	requireOneExit(t, fx, exits)
+}
+
+func requireOneExit(
+	t *testing.T,
+	fx fixture,
+	exits chan struct{},
+) {
+	t.Helper()
+	select {
+	case <-exits:
+	case <-time.After(exitWait):
+		require.FailNow(t, "the exit was not reported")
+	}
+	fx.broker.Runner.Drain(context.Background(), launch.StopScope{})
+	require.Empty(t, exits)
 }
 
 func exitNormally(

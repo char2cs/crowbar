@@ -32,7 +32,11 @@ func UseContainmentClock(
 	now func() time.Time,
 ) {
 	t.Helper()
-	engineOf(t, ext).containment = containment.New(now, func(domainextension.ID, crash.State) {})
+	engineOf(t, ext).containment = containment.New(now, func(
+		domainextension.ID,
+		crash.State,
+	) {
+	})
 }
 
 func NewDispatcher(

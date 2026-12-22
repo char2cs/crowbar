@@ -118,20 +118,30 @@ func TestDeclaredMemoryLimitAppliesToTheInstance(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := context.Background()
-			engine := defaultEngine(ctx, t)
-			module := compileFixture(ctx, t, engine, benchFixture)
-			instance, err := engine.Instantiate(ctx, module, benchHost(), guest.Limits{Memory: tc.memory})
-			require.NoError(t, err)
-			t.Cleanup(func() { require.NoError(t, instance.Close(ctx)) })
-
-			_, err = act(ctx, instance, "grow", "")
-
-			requireCrash(t, err)
-			require.GreaterOrEqual(t, instance.Usage().Memory, tc.atLeast)
-			require.LessOrEqual(t, instance.Usage().Memory, tc.atMost)
+			requireGrowthWithin(t, tc.memory, tc.atLeast, tc.atMost)
 		})
 	}
+}
+
+func requireGrowthWithin(
+	t *testing.T,
+	declared uint64,
+	atLeast uint64,
+	atMost uint64,
+) {
+	t.Helper()
+	ctx := context.Background()
+	engine := defaultEngine(ctx, t)
+	module := compileFixture(ctx, t, engine, benchFixture)
+	instance, err := engine.Instantiate(ctx, module, benchHost(), guest.Limits{Memory: declared})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, instance.Close(ctx)) })
+
+	_, err = act(ctx, instance, "grow", "")
+
+	requireCrash(t, err)
+	require.GreaterOrEqual(t, instance.Usage().Memory, atLeast)
+	require.LessOrEqual(t, instance.Usage().Memory, atMost)
 }
 
 func TestCheck8InstancesShareStorage(t *testing.T) {
