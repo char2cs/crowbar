@@ -77,6 +77,7 @@ func assertClosed(
 	t *testing.T,
 	c *Client,
 ) {
+	t.Helper()
 	_, open := <-c.Frames()
 	require.False(t, open)
 }

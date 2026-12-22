@@ -18,8 +18,14 @@ func TestReap(t *testing.T) {
 		want int
 	}{
 		{name: "nil command", cmd: func(*testing.T) *exec.Cmd { return nil }, want: -1},
-		{name: "clean exit", cmd: func(t *testing.T) *exec.Cmd { return started(t, "exit 0") }, want: 0},
-		{name: "non-zero exit", cmd: func(t *testing.T) *exec.Cmd { return started(t, "exit 7") }, want: 7},
+		{name: "clean exit", cmd: func(t *testing.T) *exec.Cmd {
+			t.Helper()
+			return started(t, "exit 0")
+		}, want: 0},
+		{name: "non-zero exit", cmd: func(t *testing.T) *exec.Cmd {
+			t.Helper()
+			return started(t, "exit 7")
+		}, want: 7},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { assert.Equal(t, tt.want, Reap(tt.cmd(t))) })

@@ -10,8 +10,6 @@ import (
 	"testing"
 	"time"
 
-	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -199,17 +197,14 @@ func newRig(
 func (r *rig) shell(
 	t *testing.T,
 	state entry.State,
-) (
-	ent *entry.Entry,
 ) {
 	t.Helper()
 	s, err := session.New(renderer.New(), "e", "/bin/sh", t.TempDir(), "", spec.Pty(), 80, 24, 100)
 	require.NoError(t, err)
 	t.Cleanup(s.Kill)
-	ent = &entry.Entry{ID: "e", Owner: domainterminal.Owner{SpaceID: "sp"}, State: state}
+	ent := &entry.Entry{ID: "e", Owner: terminal.Owner{SpaceID: "sp"}, State: state}
 	ent.Sess.Store(s)
 	r.reg.Register(ent)
-	return ent
 }
 
 func (r *rig) attach(

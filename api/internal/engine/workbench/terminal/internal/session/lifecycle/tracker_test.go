@@ -18,6 +18,7 @@ func drainWaitsForBirths(
 	t *testing.T,
 	tracker *Tracker,
 ) {
+	t.Helper()
 	require.NoError(t, tracker.Admit())
 	tracker.Settle()
 	idle := tracker.Drain()
@@ -34,6 +35,7 @@ func refusesBirthsWhileDraining(
 	t *testing.T,
 	tracker *Tracker,
 ) {
+	t.Helper()
 	<-tracker.Drain()
 	assert.ErrorIs(t, tracker.Admit(), ErrShuttingDown)
 }
@@ -42,6 +44,7 @@ func abandonReleasesBirth(
 	t *testing.T,
 	tracker *Tracker,
 ) {
+	t.Helper()
 	require.NoError(t, tracker.Admit())
 	tracker.Abandon()
 	<-tracker.Drain()

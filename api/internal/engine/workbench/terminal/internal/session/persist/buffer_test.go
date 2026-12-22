@@ -134,6 +134,7 @@ func removeExistingFile(
 	_ string,
 	buf *Buffer,
 ) {
+	t.Helper()
 	require.NoError(t, buf.Write("s", []byte("data")))
 }
 
@@ -149,6 +150,7 @@ func blockWithDirectory(
 	dir string,
 	_ *Buffer,
 ) {
+	t.Helper()
 	occupy(t, filepath.Join(dir, "s.buf"))
 }
 
@@ -179,6 +181,7 @@ func assertDeleted(
 	err error,
 	wantErr string,
 ) {
+	t.Helper()
 	if wantErr != "" {
 		require.ErrorContains(t, err, wantErr)
 		return

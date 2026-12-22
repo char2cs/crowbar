@@ -2,7 +2,6 @@ package vtscreen
 
 import (
 	"image/color"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -93,7 +92,7 @@ func TestVtModel_SetDefaultColors_NotReEmittedInSerialize(t *testing.T) {
 
 			out := string(serialize.VT(screenOf(m)))
 
-			assert.False(t, strings.Contains(out, tt.notWant), "serialize re-emitted a default-colour set: %q", out)
+			assert.NotContains(t, out, tt.notWant, "serialize re-emitted a default-colour set: %q", out)
 		})
 	}
 }

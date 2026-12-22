@@ -30,6 +30,7 @@ func TestCandidateOf(t *testing.T) {
 		{
 			name: "a command session is neither detached nor idle",
 			build: func(t *testing.T) *entry.Entry {
+				t.Helper()
 				return newRig(t).spawnCommand(t, "e", domainterminal.Owner{SpaceID: "sp"}, at)
 			},
 			wantState: entry.Live,
@@ -37,6 +38,7 @@ func TestCandidateOf(t *testing.T) {
 		{
 			name: "an unattended idle shell is detached and idle",
 			build: func(t *testing.T) *entry.Entry {
+				t.Helper()
 				return newRig(t).spawnShell(t, "e", domainterminal.Owner{SpaceID: "sp"}, at)
 			},
 			wantState:    entry.Live,

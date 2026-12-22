@@ -283,6 +283,7 @@ func assertRows(
 	wantRows int,
 	wantState string,
 ) {
+	t.Helper()
 	row, count := store.row("e")
 	assert.Equal(t, wantRows, count)
 	if wantRows > 0 {
@@ -295,6 +296,7 @@ func assertStates(
 	ents map[string]*entry.Entry,
 	want map[string]entry.State,
 ) {
+	t.Helper()
 	for id, state := range want {
 		assert.Equal(t, state, stateOf(ents[id]), id)
 	}

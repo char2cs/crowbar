@@ -61,5 +61,6 @@ func reusedCap(
 	t *testing.T,
 	got []uv.Cell,
 ) {
+	t.Helper()
 	assert.Equal(t, 8, cap(got))
 }

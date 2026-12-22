@@ -11,7 +11,8 @@ import (
 )
 
 func TestClient_DeclaresEditorCapabilities(t *testing.T) {
-	declared := capability.Client()["textDocument"].(map[string]any)
+	declared, ok := capability.Client()["textDocument"].(map[string]any)
+	require.True(t, ok)
 
 	for _, feature := range []string{
 		"hover", "completion", "signatureHelp", "documentSymbol", "codeAction", "codeLens",

@@ -158,7 +158,11 @@ func writing(
 func shadowOf(
 	m screen.Screen,
 ) *decmode.State {
-	return m.Input.(capability.Observed).Shadow()
+	observed, ok := m.Input.(capability.Observed)
+	if !ok {
+		return nil
+	}
+	return observed.Shadow()
 }
 
 func assertContainsAll(
@@ -166,6 +170,7 @@ func assertContainsAll(
 	data string,
 	wants []string,
 ) {
+	t.Helper()
 	for _, want := range wants {
 		assert.Contains(t, data, want)
 	}
@@ -176,6 +181,7 @@ func assertContainsNone(
 	data string,
 	notWants []string,
 ) {
+	t.Helper()
 	for _, notWant := range notWants {
 		assert.NotContains(t, data, notWant)
 	}

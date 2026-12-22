@@ -112,8 +112,9 @@ func TestChainEnd(t *testing.T) {
 			m := vtscreen.New(20, 6, 100)
 			t.Cleanup(m.Close)
 			m.Write([]byte(tc.bytes))
-			emu := m.Input.(capability.Observed).Emulator()
-			require.Equal(t, tc.want, ChainEnd(emu, tc.y, 6))
+			observed, ok := m.Input.(capability.Observed)
+			require.True(t, ok)
+			require.Equal(t, tc.want, ChainEnd(observed.Emulator(), tc.y, 6))
 		})
 	}
 }

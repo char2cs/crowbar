@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/backend"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/stream"
@@ -44,7 +45,7 @@ func TestAbort(t *testing.T) {
 
 			err := backend.Abort(errReason, be)
 
-			assert.ErrorIs(t, err, errReason)
+			require.ErrorIs(t, err, errReason)
 			assert.Equal(t, tt.wantBoth, errors.Is(err, errClose))
 			assert.Equal(t, 1, be.closed)
 		})

@@ -26,6 +26,7 @@ func assertDeliveredInOrder(
 	t *testing.T,
 	frames []Output,
 ) {
+	t.Helper()
 	c := NewClient()
 	for _, f := range frames {
 		c.Queue(f)

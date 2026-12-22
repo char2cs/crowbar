@@ -37,6 +37,7 @@ func TestViewOf(t *testing.T) {
 func observableScreen(
 	t *testing.T,
 ) screen.Screen {
+	t.Helper()
 	m, _ := newTestModel(t, 10, 3)
 	return m
 }

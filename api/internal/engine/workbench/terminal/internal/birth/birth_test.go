@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -113,7 +111,6 @@ type rig struct {
 func newRig(
 	t *testing.T,
 	profiles fakeProfiles,
-	themes fakeThemes,
 	maxSessions int,
 ) *rig {
 	t.Helper()
@@ -125,7 +122,7 @@ func newRig(
 	life := lifecycle.New(reg, persister, reaps, time.Now)
 	t.Cleanup(shutdownOf(life))
 	return &rig{
-		birth:     birth.New(reg, life, persister, reaps, renderer.New(), themes, profiles, maxSessions),
+		birth:     birth.New(reg, life, persister, reaps, renderer.New(), fakeThemes{}, profiles, maxSessions),
 		reg:       reg,
 		reaps:     reaps,
 		life:      life,
@@ -145,7 +142,7 @@ func defaultRig(
 	t *testing.T,
 ) *rig {
 	t.Helper()
-	return newRig(t, fakeProfiles{}, fakeThemes{}, 100)
+	return newRig(t, fakeProfiles{}, 100)
 }
 
 func drain(
@@ -182,6 +179,7 @@ func verifyShell(
 	t *testing.T,
 	ent *entry.Entry,
 ) {
+	t.Helper()
 	assert.Equal(t, entry.Live, ent.State)
 	assert.Equal(t, "t", ent.Owner.ThreadID)
 }
@@ -190,6 +188,7 @@ func verifyCommand(
 	t *testing.T,
 	ent *entry.Entry,
 ) {
+	t.Helper()
 	assert.True(t, ent.Command)
 	assert.Equal(t, "sp", ent.Owner.SpaceID)
 }
@@ -221,10 +220,10 @@ func TestBirth_Create(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t, tt.profiles, fakeThemes{}, 100)
+			r := newRig(t, tt.profiles, 100)
 			tt.prepare(r)
 
-			id, err := r.birth.Create(context.Background(), domainterminal.Owner{SpaceID: "sp", ThreadID: "t"}, t.TempDir(), tt.profileID)
+			id, err := r.birth.Create(context.Background(), terminal.Owner{SpaceID: "sp", ThreadID: "t"}, t.TempDir(), tt.profileID)
 
 			assertBirth(t, r, id, err, tt.wantErr, verifyShell)
 		})
@@ -254,9 +253,9 @@ func TestBirth_CreateRunsProfileStartupCommands(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			profiles := fakeProfiles{rows: map[string]profilerow.Row{"p": {ID: "p", Shell: "/bin/sh", StartupCommands: tt.commands}}}
-			r := newRig(t, profiles, fakeThemes{}, 100)
+			r := newRig(t, profiles, 100)
 
-			id, err := r.birth.Create(context.Background(), domainterminal.Owner{SpaceID: "sp"}, t.TempDir(), "p")
+			id, err := r.birth.Create(context.Background(), terminal.Owner{SpaceID: "sp"}, t.TempDir(), "p")
 
 			require.NoError(t, err)
 			s := r.reg.LiveSession(id)
@@ -342,6 +341,7 @@ func (r *rig) assertSuspended(
 	t *testing.T,
 	ids []string,
 ) {
+	t.Helper()
 	for _, id := range ids {
 		ent, _ := r.reg.Lookup(id)
 		assert.Equal(t, entry.Suspended, ent.State)
@@ -385,7 +385,7 @@ func TestBirth_RestorePersisted(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t, fakeProfiles{}, fakeThemes{}, tt.maxSessions)
+			r := newRig(t, fakeProfiles{}, tt.maxSessions)
 			r.seed(tt.rows)
 			r.store.listErr = tt.listErr
 
@@ -413,24 +413,33 @@ func TestBirth_Restore(t *testing.T) {
 		wantErr      error
 	}{
 		{
-			name:         "a suspended shell respawns in its directory",
-			cwd:          func(t *testing.T) string { return t.TempDir() },
+			name: "a suspended shell respawns in its directory",
+			cwd: func(t *testing.T) string {
+				t.Helper()
+				return t.TempDir()
+			},
 			prepare:      untouched,
 			wantCWD:      func(cwd string) string { return cwd },
 			wantState:    entry.Live,
 			wantRowState: persist.RowDetached,
 		},
 		{
-			name:         "a vanished directory falls back to home",
-			cwd:          func(t *testing.T) string { return filepath.Join(t.TempDir(), "gone") },
+			name: "a vanished directory falls back to home",
+			cwd: func(t *testing.T) string {
+				t.Helper()
+				return filepath.Join(t.TempDir(), "gone")
+			},
 			prepare:      untouched,
 			wantCWD:      func(string) string { return home },
 			wantState:    entry.Live,
 			wantRowState: persist.RowDetached,
 		},
 		{
-			name:      "restores are refused once draining",
-			cwd:       func(t *testing.T) string { return t.TempDir() },
+			name: "restores are refused once draining",
+			cwd: func(t *testing.T) string {
+				t.Helper()
+				return t.TempDir()
+			},
 			prepare:   drain,
 			wantCWD:   func(cwd string) string { return cwd },
 			wantState: entry.Suspended,
@@ -442,7 +451,7 @@ func TestBirth_Restore(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := defaultRig(t)
 			cwd := tt.cwd(t)
-			ent := &entry.Entry{ID: "e", Owner: domainterminal.Owner{SpaceID: "sp"}, State: entry.Suspended, Shell: "/bin/sh", CWD: cwd, Blob: []byte("old")}
+			ent := &entry.Entry{ID: "e", Owner: terminal.Owner{SpaceID: "sp"}, State: entry.Suspended, Shell: "/bin/sh", CWD: cwd, Blob: []byte("old")}
 			r.reg.Register(ent)
 			tt.prepare(r)
 

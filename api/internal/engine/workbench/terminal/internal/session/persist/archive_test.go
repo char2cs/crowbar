@@ -292,6 +292,7 @@ func assertSavedRow(
 	wantLen int,
 	wantRow sessionrow.Row,
 ) {
+	t.Helper()
 	assert.Len(t, store.rows, wantLen)
 	if wantLen > 0 {
 		assert.Equal(t, wantRow, store.rows["e"])
@@ -303,6 +304,7 @@ func assertDetachedRows(
 	store *fakeStore,
 	wantRows int,
 ) {
+	t.Helper()
 	assert.Len(t, store.rows, wantRows)
 	if wantRows > 0 {
 		assert.Equal(t, RowDetached, store.rows["e"].State)
@@ -315,6 +317,7 @@ func assertScrollbackKept(
 	ent *entry.Entry,
 	wantRows int,
 ) {
+	t.Helper()
 	if wantRows > 0 {
 		assert.NotEmpty(t, a.ReadScrollback(ent.Owner, "e"))
 	}
@@ -325,6 +328,7 @@ func assertLastActive(
 	ent *entry.Entry,
 	wantRows int,
 ) {
+	t.Helper()
 	if wantRows > 0 {
 		assert.Equal(t, time.Date(2026, time.December, 7, 9, 0, 0, 0, time.UTC), ent.LastActive)
 	}

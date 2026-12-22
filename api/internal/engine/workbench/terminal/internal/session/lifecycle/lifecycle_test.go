@@ -6,8 +6,6 @@ import (
 	"testing"
 	"time"
 
-	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -73,22 +71,21 @@ func newRig(
 	return &rig{reg: reg, reaps: reaps, store: store, life: lifecycle.New(reg, persister, reaps, time.Now)}
 }
 
-func spaceOwner() domainterminal.Owner {
-	return domainterminal.Owner{SpaceID: "sp"}
+func spaceOwner() terminal.Owner {
+	return terminal.Owner{SpaceID: "sp"}
 }
 
 func (r *rig) spawnShell(
 	t *testing.T,
-	id string,
-	owner domainterminal.Owner,
+	owner terminal.Owner,
 ) (
 	ent *entry.Entry,
 ) {
 	t.Helper()
 	require.NoError(t, r.reaps.Admit())
-	s, err := session.New(renderer.New(), id, "/bin/sh", t.TempDir(), "", spec.Pty(), 80, 24, 100)
+	s, err := session.New(renderer.New(), "e", "/bin/sh", t.TempDir(), "", spec.Pty(), 80, 24, 100)
 	require.NoError(t, err)
-	ent = &entry.Entry{ID: id, Owner: owner, State: entry.Live, Shell: s.Shell(), CWD: s.CWD()}
+	ent = &entry.Entry{ID: "e", Owner: owner, State: entry.Live, Shell: s.Shell(), CWD: s.CWD()}
 	r.enroll(t, ent, s)
 	return ent
 }
@@ -96,7 +93,7 @@ func (r *rig) spawnShell(
 func (r *rig) spawnCommand(
 	t *testing.T,
 	id string,
-	owner domainterminal.Owner,
+	owner terminal.Owner,
 ) (
 	ent *entry.Entry,
 ) {
@@ -124,7 +121,7 @@ func (r *rig) enroll(
 
 func (r *rig) suspended(
 	id string,
-	owner domainterminal.Owner,
+	owner terminal.Owner,
 ) (
 	ent *entry.Entry,
 ) {
@@ -172,13 +169,15 @@ func liveShell(
 	t *testing.T,
 	r *rig,
 ) *entry.Entry {
-	return r.spawnShell(t, "e", spaceOwner())
+	t.Helper()
+	return r.spawnShell(t, spaceOwner())
 }
 
 func liveCommand(
 	t *testing.T,
 	r *rig,
 ) *entry.Entry {
+	t.Helper()
 	return r.spawnCommand(t, "e", spaceOwner())
 }
 
@@ -254,7 +253,7 @@ func TestLifecycle_TerminateGraceful(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			ent := r.spawnShell(t, "e", spaceOwner())
+			ent := r.spawnShell(t, spaceOwner())
 
 			err := r.life.TerminateGraceful(context.Background(), tt.id)
 
@@ -278,9 +277,9 @@ func TestLifecycle_KillThread(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
 			ents := map[string]*entry.Entry{
-				"a": r.suspended("a", domainterminal.Owner{SpaceID: "sp", ThreadID: "t1"}),
-				"b": r.suspended("b", domainterminal.Owner{SpaceID: "sp", ThreadID: "t1"}),
-				"c": r.suspended("c", domainterminal.Owner{SpaceID: "sp", ThreadID: "t2"}),
+				"a": r.suspended("a", terminal.Owner{SpaceID: "sp", ThreadID: "t1"}),
+				"b": r.suspended("b", terminal.Owner{SpaceID: "sp", ThreadID: "t1"}),
+				"c": r.suspended("c", terminal.Owner{SpaceID: "sp", ThreadID: "t2"}),
 			}
 
 			r.life.KillThread(context.Background(), tt.thread)
@@ -297,6 +296,7 @@ func assertAll(
 	ids []string,
 	want entry.State,
 ) {
+	t.Helper()
 	for _, id := range ids {
 		assert.Equal(t, want, stateOf(ents[id]), id)
 	}
@@ -325,7 +325,7 @@ func TestLifecycle_Evict(t *testing.T) {
 
 func TestLifecycle_SuspendParksAnIdleShell(t *testing.T) {
 	r := newRig(t)
-	ent := r.spawnShell(t, "e", spaceOwner())
+	ent := r.spawnShell(t, spaceOwner())
 
 	r.suspendUntilParked(t, ent, func(ctx context.Context) { r.life.Suspend(ctx, "e") })
 
@@ -365,7 +365,7 @@ func TestLifecycle_SuspendEntry(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			ent := r.spawnShell(t, "e", spaceOwner())
+			ent := r.spawnShell(t, spaceOwner())
 
 			r.suspendUntilParked(t, ent, r.suspendEntryWith(ent, tt.mode))
 
@@ -408,7 +408,7 @@ func TestLifecycle_WatchEndsAnEntryWhenItsSessionExits(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			ent := r.spawnShell(t, "e", spaceOwner())
+			ent := r.spawnShell(t, spaceOwner())
 
 			require.NoError(t, ent.Live().Write([]byte(tt.input)))
 

@@ -44,20 +44,6 @@ func (f *fakeTools) Call(
 	return "titled", nil
 }
 
-type imageTools struct{ fakeTools }
-
-func (imageTools) CallWithImages(
-	context.Context,
-	string,
-	json.RawMessage,
-) (
-	string,
-	[]mcp.Image,
-	error,
-) {
-	return "shot", []mcp.Image{{MIMEType: "image/png", Data: "iVBOR"}}, nil
-}
-
 func serve(
 	t *testing.T,
 	tools mcp.ToolSet,
