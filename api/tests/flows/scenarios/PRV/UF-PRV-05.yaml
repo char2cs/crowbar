@@ -113,6 +113,12 @@ when:
         choiceId: "${mcpAgain}"
         optionIds: [allow]
       expect: {status: 200}
+  - only-in: [engine-kill9-answer]
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000005, before: 1000}
+      deadline: 30s
+      ordered: {/rows: [{kind: user_message, body: {requestId: 7a120000-0000-4000-8000-b00000000005}}, {kind: ask_resolved, body: {askId: "${again}"}}, {kind: ask_resolved, body: {askId: "${mcpAgain}"}}, {kind: turn_ended}]}
 then:
   - get:
       action: thread.row.list

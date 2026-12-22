@@ -77,6 +77,12 @@ when:
       contains: {/rows: [{kind: runner_exited, body: {reason: daemon_restart}}]}
   - only-in: [engine-kill9-branch]
     get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+      contains: {/folders: [{forThread: 7a130000-0000-4000-8000-000000000003, state: {kind: ready}}]}
+  - only-in: [engine-kill9-branch]
+    get:
       action: git.action
       args:
         actionId: git.status

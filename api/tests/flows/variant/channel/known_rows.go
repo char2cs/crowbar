@@ -43,6 +43,10 @@ type knownRows struct {
 	relisted map[string]map[rowKey]bool
 }
 
+func ownedKinds() []string {
+	return []string{"workspace", "chat", "folder"}
+}
+
 func NewKnownRows() KnownRows {
 	return &knownRows{held: map[string]map[rowKey]string{}, relisted: map[string]map[rowKey]bool{}}
 }
@@ -110,7 +114,8 @@ func (r *knownRows) settle(
 	}
 	delete(r.relisted, heard.Scope)
 	for _, key := range slices.SortedFunc(maps.Keys(r.held[heard.Scope]), compareRows) {
-		if relisted[key] || slices.Contains(heard.Unread, r.held[heard.Scope][key]) {
+		unread := slices.Contains(ownedKinds(), key.kind) && slices.Contains(heard.Unread, r.held[heard.Scope][key])
+		if relisted[key] || unread {
 			continue
 		}
 		delete(r.held[heard.Scope], key)

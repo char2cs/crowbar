@@ -105,7 +105,7 @@ func TestRunAnswersTheCliQueries(t *testing.T) {
 }
 
 func TestRunRefusesAPromptOnlyOnceItsSessionStartWasAnswered(t *testing.T) {
-	r := newRig(t, "steps:\n  - {do: refuse-launch, on: no CLI}\n", []string{"--", "no CLI will see this"}, strings.NewReader(""))
+	r := newRig(t, "composer: {ghost: hint}\nsteps:\n  - {do: refuse-launch, on: no CLI}\n", []string{"--", "no CLI will see this"}, strings.NewReader(""))
 
 	require.Equal(t, 2, Run(context.Background(), r.env))
 

@@ -4,13 +4,14 @@ import (
 	"context"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
 )
@@ -42,16 +43,33 @@ func TestRigPinsTheLoginPathToTheConfiguredPath(t *testing.T) {
 		"/storm/$x`y`'z:/usr/bin",
 	} {
 		t.Run(path, func(t *testing.T) {
-			rig := double.StartRig(t, storm.Config{Path: path})
-			profile := filepath.Join(rig.Home(), ".profile")
-			require.NoError(t, os.WriteFile(profile, []byte("export PATH=/host/bin:$PATH\n"), 0o600))
-			login := exec.CommandContext(t.Context(), filepath.Join(filepath.Dir(rig.Home()), "shell", "sh"), "-l", "-c", `printf %s "$PATH"`)
-			login.Env = []string{"HOME=" + rig.Home(), "PATH=" + path}
-
-			printed, err := login.Output()
-
-			require.NoError(t, err)
-			require.Equal(t, path, string(printed))
+			require.Equal(t, path, bootPathOf(t, path))
 		})
 	}
+}
+
+func bootPathOf(
+	t *testing.T,
+	path string,
+) string {
+	t.Helper()
+	workdir := t.TempDir()
+	home := filepath.Join(workdir, "home")
+	require.NoError(t, os.MkdirAll(home, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(home, ".profile"), []byte("export PATH=/host/bin:$PATH\n"), 0o600))
+	binary := filepath.Join(t.TempDir(), "crowbar")
+	body := "#!/bin/sh\n" + testkit.PathsBranch + "\"$SHELL\" -l -c 'printf %s \"$PATH\"' > \"$HOME/boot-path\"\nexit 1\n"
+	require.NoError(t, os.WriteFile(binary, []byte(body), 0o700))
+
+	_, err := storm.Start(t.Context(), storm.Config{
+		Binary:  daemon.Binary{Path: binary},
+		Tables:  double.Tables(),
+		Workdir: workdir,
+		Path:    path,
+	})
+
+	require.ErrorIs(t, err, engine.ErrExitedEarly)
+	printed, err := os.ReadFile(filepath.Join(home, "boot-path"))
+	require.NoError(t, err)
+	return string(printed)
 }
