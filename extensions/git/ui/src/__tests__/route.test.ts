@@ -31,10 +31,10 @@ describe('pageFromHash', () => {
     ['#review', ReviewEntry],
     ['', ChangesEntry],
   ])('mounts the page of %s', (hash, page) => {
-    expect(pageFromHash(hash)?.type).toBe(page)
+    expect(pageFromHash(hash).props).toMatchObject({ children: { type: page } })
   })
 
   it.each([['#changes'], ['#review']])('hands the shared page client to %s', (hash) => {
-    expect(pageFromHash(hash)?.props).toEqual({ client })
+    expect(pageFromHash(hash).props).toMatchObject({ client, children: { props: { client } } })
   })
 })

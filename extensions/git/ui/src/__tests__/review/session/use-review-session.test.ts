@@ -39,9 +39,21 @@ describe('useReviewSession', () => {
     expect(result.current.session).toMatchObject({ wsId: 'ws-1', view: 'files', active })
   })
 
+  it('saves nothing before the shell has sent the saved state', () => {
+    const { client, send } = fakeClient()
+    renderHook(() => useReviewSession(client))
+    expect(client.setState).not.toHaveBeenCalled()
+
+    send({ params: { threadId: 'ws-1' }, state: { view: 'files' } })
+
+    expect(client.setState).toHaveBeenCalledTimes(1)
+    expect(client.setState).toHaveBeenCalledWith({ view: 'files', diffStyle: 'split' })
+  })
+
   it('saves the view and layout so the pane comes back the same', () => {
-    const { client } = fakeClient()
+    const { client, send } = fakeClient()
     const { result } = renderHook(() => useReviewSession(client))
+    send({ params: { threadId: 'ws-1' } })
     expect(client.setState).toHaveBeenLastCalledWith({ view: 'conversation', diffStyle: 'split' })
 
     act(() => result.current.setView('files'))
