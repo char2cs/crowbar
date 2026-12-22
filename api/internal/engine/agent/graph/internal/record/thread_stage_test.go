@@ -118,7 +118,12 @@ func newThreads(
 	require.NoError(t, err)
 	snapshots, err := eventstore.NewSnapshotStore(path)
 	require.NoError(t, err)
-	records, err := store.New(t.Context(), db, events, snapshots, silentOutbox{}, func(context.Context, string, error) {})
+	records, err := store.New(t.Context(), db, events, snapshots, silentOutbox{}, func(
+		context.Context,
+		string,
+		error,
+	) {
+	})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = records.Shutdown(context.WithoutCancel(t.Context())) })
 	var prompts starter.Prompts

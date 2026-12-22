@@ -29,16 +29,16 @@ func (s slashCatalogs) Of(
 	catalog slash.Catalog,
 	err error,
 ) {
-	record, err := s.records.Get(ctx, threadID)
+	found, err := s.records.Get(ctx, threadID)
 	if err != nil {
 		return slash.Catalog{}, fmt.Errorf("agent: slash catalog: thread: %w", err)
 	}
-	descriptor, err := s.lookup.Get(ctx, record.ProviderID)
+	descriptor, err := s.lookup.Get(ctx, found.ProviderID)
 	if err != nil {
 		return slash.Catalog{}, fmt.Errorf("agent: slash catalog: resolve descriptor: %w", err)
 	}
-	catalog, err = s.prober.Probe(ctx, descriptor, modelspawn.ProbeOptions{Cwd: record.Cwd, Env: os.Environ()})
-	if s.superseded(ctx, threadID, record.ProviderID) {
+	catalog, err = s.prober.Probe(ctx, descriptor, modelspawn.ProbeOptions{Cwd: found.Cwd, Env: os.Environ()})
+	if s.superseded(ctx, threadID, found.ProviderID) {
 		return slash.Catalog{}, ErrSlashSuperseded
 	}
 	if err != nil {

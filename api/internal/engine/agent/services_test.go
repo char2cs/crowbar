@@ -25,7 +25,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
@@ -119,7 +118,7 @@ func TestFeedSubscribe_ReceivesARowFrameAfterATranscriptWrite(t *testing.T) {
 			break
 		}
 	}
-	row, err := ledger.NewRow(ledger.KindMove, "", "", runner.Move{Phase: runner.MoveRequested, RequestID: requestID})
+	row, err := modelledger.NewRow(modelledger.KindMove, "", "", runner.Move{Phase: runner.MoveRequested, RequestID: requestID})
 	require.NoError(t, err)
 
 	_, _, err = w.ledger.Append(ctx, "t1", row)
@@ -131,7 +130,7 @@ func TestFeedSubscribe_ReceivesARowFrameAfterATranscriptWrite(t *testing.T) {
 	}
 	assert.Equal(t, frame.Row, frameValue.Type)
 	require.NotNil(t, frameValue.Row)
-	assert.Equal(t, ledger.KindMove, frameValue.Row.Kind)
+	assert.Equal(t, modelledger.KindMove, frameValue.Row.Kind)
 }
 
 func TestFeedTelemetryOnSurface(t *testing.T) {
@@ -349,7 +348,7 @@ func TestImporterPut_StoresTheRecordAndItsPlacement(t *testing.T) {
 	err := w.agent.Importer.Put(t.Context(), imported)
 
 	require.NoError(t, err)
-	record, err := w.agent.ThreadReader.Get(t.Context(), "old")
+	found, err := w.agent.ThreadReader.Get(t.Context(), "old")
 	require.NoError(t, err)
 	assert.Equal(t, agent.Thread{
 		ID:                      "old",
@@ -365,7 +364,7 @@ func TestImporterPut_StoresTheRecordAndItsPlacement(t *testing.T) {
 		PermissionLevelExplicit: true,
 		Surface:                 agent.SurfaceChat,
 		State:                   "ready",
-	}, record)
+	}, found)
 	assert.Equal(t, []placed{{thread: "old", placement: imported.Placement}}, w.placement.placed)
 }
 
@@ -396,10 +395,10 @@ func TestImporterMintOwner_StartsAReadyThreadInTheFolderAndIsIdempotent(t *testi
 	require.NoError(t, w.agent.Importer.MintOwner(t.Context(), owner))
 	require.NoError(t, w.agent.Importer.MintOwner(t.Context(), owner))
 
-	record, err := w.agent.ThreadReader.Get(t.Context(), "owner-w1")
+	found, err := w.agent.ThreadReader.Get(t.Context(), "owner-w1")
 	require.NoError(t, err)
-	assert.Equal(t, "ready", record.State)
-	assert.Equal(t, folderDir, record.Cwd)
+	assert.Equal(t, "ready", found.State)
+	assert.Equal(t, folderDir, found.Cwd)
 	assert.Equal(t, []placed{{thread: "owner-w1", placement: folder.Placement{Folder: folderKey}}}, w.placement.placed)
 }
 
@@ -605,10 +604,10 @@ func TestLedgerSubscriber_AnAnnouncedChangeAlreadyShowsTheNewWorkingState(t *tes
 func TestThreadsCreate_StoresAPendingThreadWhereItsFolderIs(t *testing.T) {
 	w := newWorld(t)
 
-	record := w.create(t, "t1")
+	found := w.create(t, "t1")
 
-	assert.Equal(t, "pending", record.State)
-	assert.Equal(t, folderDir, record.Cwd)
+	assert.Equal(t, "pending", found.State)
+	assert.Equal(t, folderDir, found.Cwd)
 	assert.Equal(t, []placed{{thread: "t1", placement: folder.Placement{Folder: folderKey}}}, w.placement.placed)
 }
 
@@ -994,11 +993,11 @@ func TestThreadsState_ReadsThePhaseOfAThreadAndRefusesOneThatIsGone(t *testing.T
 func TestThreadsState_ReportsAThreadWithARunningTurnAsRunning(t *testing.T) {
 	w := newWorld(t)
 	w.ownedFolders()
-	record, err := w.agent.ExtensionThreads.Create(t.Context(), owner, threadview.Spec{SpaceID: spaceID, Folder: ownedKey})
+	found, err := w.agent.ExtensionThreads.Create(t.Context(), owner, threadview.Spec{SpaceID: spaceID, Folder: ownedKey})
 	require.NoError(t, err)
-	w.busy(t, record.String())
+	w.busy(t, found.String())
 
-	state, err := w.agent.ThreadReader.State(t.Context(), record.String())
+	state, err := w.agent.ThreadReader.State(t.Context(), found.String())
 
 	require.NoError(t, err)
 	assert.Equal(t, "running", state)
@@ -1041,11 +1040,11 @@ func TestExtensionThreadsCreate_StartsAReadyThreadInTheOwnedFolder(t *testing.T)
 	id, err := w.agent.ExtensionThreads.Create(t.Context(), owner, spec)
 
 	require.NoError(t, err)
-	record, err := w.agent.ThreadReader.Get(t.Context(), id.String())
+	found, err := w.agent.ThreadReader.Get(t.Context(), id.String())
 	require.NoError(t, err)
-	assert.Equal(t, "ready", record.State)
-	assert.Equal(t, claude, record.ProviderID)
-	assert.Equal(t, folderDir, record.Cwd)
+	assert.Equal(t, "ready", found.State)
+	assert.Equal(t, claude, found.ProviderID)
+	assert.Equal(t, folderDir, found.Cwd)
 	assert.Equal(t, []placed{{thread: id, placement: folder.Placement{Folder: folderKey}}}, w.placement.placed)
 }
 
@@ -1090,11 +1089,11 @@ func TestExtensionThreadsGet_ReadsTheThreadTheLedgerAndItsMove(t *testing.T) {
 func TestExtensionThreadsGet_ReportsAWorkingThreadAsRunning(t *testing.T) {
 	w := newWorld(t)
 	w.ownedFolders()
-	record, err := w.agent.ExtensionThreads.Create(t.Context(), owner, threadview.Spec{SpaceID: spaceID, Folder: ownedKey})
+	found, err := w.agent.ExtensionThreads.Create(t.Context(), owner, threadview.Spec{SpaceID: spaceID, Folder: ownedKey})
 	require.NoError(t, err)
-	w.busy(t, record.String())
+	w.busy(t, found.String())
 
-	info, err := w.agent.ExtensionThreads.Get(t.Context(), record)
+	info, err := w.agent.ExtensionThreads.Get(t.Context(), found)
 
 	require.NoError(t, err)
 	assert.Equal(t, threadview.Running, info.State)
@@ -1146,9 +1145,9 @@ func TestExtensionThreadsMove_TheMoveAppliesWhenTheThreadIsQuiet(t *testing.T) {
 	err := w.agent.ExtensionThreads.Move(t.Context(), owner, "t1", branchKey, "", nil)
 
 	require.NoError(t, err)
-	record, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+	found, err := w.agent.ThreadReader.Get(t.Context(), "t1")
 	require.NoError(t, err)
-	assert.Equal(t, targetDir, record.Cwd)
+	assert.Equal(t, targetDir, found.Cwd)
 	state, err := w.ledger.State(t.Context(), "t1")
 	require.NoError(t, err)
 	_, pending := state.PendingMove()

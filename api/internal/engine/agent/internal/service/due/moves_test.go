@@ -61,7 +61,12 @@ func (l heldLedger) requestPreparedMove(
 		PrepareValues: `{"a":1}`, Owner: "git",
 	})
 	require.NoError(t, err)
-	_, _, err = l.Do(t.Context(), chatID, func(ledger.State) ([]ledger.Row, error) {
+	_, _, err = l.Do(t.Context(), chatID, func(
+		ledger.State,
+	) (
+		[]ledger.Row,
+		error,
+	) {
 		return []ledger.Row{row}, nil
 	})
 	require.NoError(t, err)
@@ -83,10 +88,10 @@ func (twoThreads) ListBySpace(
 }
 
 func newMoves() (
-	due.Moves,
-	heldLedger,
+	moves due.Moves,
+	held heldLedger,
 ) {
-	held := heldLedger{}
+	held = heldLedger{}
 	return due.New(due.Deps{Ledger: held, Records: twoThreads{}}), held
 }
 
@@ -100,8 +105,8 @@ func (c findCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	moves, ledger := newMoves()
-	ledger.requestPreparedMove(t, "t1")
+	moves, held := newMoves()
+	held.requestPreparedMove(t, "t1")
 
 	move, open, err := moves.Find(t.Context(), "t1", c.request)
 
@@ -127,9 +132,9 @@ func TestDueMovesFind(t *testing.T) {
 }
 
 func TestDueMovesPark_KeepsThePreparedNoteUntilTheFolderIsReady(t *testing.T) {
-	moves, ledger := newMoves()
-	ledger.requestPreparedMove(t, "t1")
-	ledger.requestPreparedMove(t, "t2")
+	moves, held := newMoves()
+	held.requestPreparedMove(t, "t1")
+	held.requestPreparedMove(t, "t2")
 
 	before, beforeErr := moves.Waiting(t.Context(), "s1", "f2")
 	require.NoError(t, beforeErr)

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/internal/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/late"
@@ -29,20 +30,28 @@ func TestThreadStopper_StopsTheThreadThroughTheStopStage(t *testing.T) {
 		want    stoppedThreads
 	}{
 		{name: "bound", bound: true, want: stoppedThreads{"t1"}},
-		{name: "not yet bound", wantErr: late.Unbound{}},
+		{name: "not yet bound", wantErr: late.ErrUnbound},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var stopped stoppedThreads
-			var stop late.Late[halt.Thread]
-			if tc.bound {
-				stop.Bind(&stopped)
-			}
+			err := record.NewThreadStopper(stopBinding(&stopped, tc.bound)).Stop(t.Context(), "t1")
 
-			err := record.NewThreadStopper(&stop).Stop(t.Context(), "t1")
-
-			assert.ErrorIs(t, err, tc.wantErr)
+			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.want, stopped)
 		})
 	}
+}
+
+func stopBinding(
+	stopped *stoppedThreads,
+	bound bool,
+) (
+	stop *late.Late[halt.Thread],
+) {
+	stop = &late.Late[halt.Thread]{}
+	if bound {
+		stop.Bind(stopped)
+	}
+	return stop
 }

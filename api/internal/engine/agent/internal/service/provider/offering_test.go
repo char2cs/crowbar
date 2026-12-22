@@ -38,10 +38,10 @@ type choices struct {
 func (c *choices) List(
 	context.Context,
 ) (
-	[]agent.Provider,
-	error,
+	listed []agent.Provider,
+	err error,
 ) {
-	listed := []agent.Provider{}
+	listed = []agent.Provider{}
 	for _, pref := range c.prefs {
 		listed = append(listed, agent.Provider{ID: pref.ProviderID, Enabled: !pref.Disabled})
 	}

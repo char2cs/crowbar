@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/internal/record"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
@@ -68,7 +69,7 @@ func TestFollowingRecordsGet(t *testing.T) {
 
 			got, err := following.Get(t.Context(), "t1")
 
-			assert.ErrorIs(t, err, tt.wantErr)
+			require.ErrorIs(t, err, tt.wantErr)
 			assert.Equal(t, tt.want, got.PermissionLevel)
 		})
 	}

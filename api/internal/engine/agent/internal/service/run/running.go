@@ -42,12 +42,12 @@ func (r running) Send(
 	text string,
 	requestID string,
 	providerID string,
-	selection *selection.Chat,
+	chosen *selection.Chat,
 ) (
 	submission.Submission,
 	error,
 ) {
-	return r.prompt.SendWithSwitch(ctx, threadID, text, requestID, providerID, selection)
+	return r.prompt.SendWithSwitch(ctx, threadID, text, requestID, providerID, chosen)
 }
 
 func (r running) Retract(

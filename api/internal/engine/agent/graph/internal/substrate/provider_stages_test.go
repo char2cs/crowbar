@@ -131,10 +131,12 @@ func newDiscovery(
 
 func newProviderWorld(
 	t *testing.T,
-) providerWorld {
+) (
+	w providerWorld,
+) {
 	t.Helper()
 	registry := descriptor.New(t.TempDir())
-	w := providerWorld{
+	w = providerWorld{
 		defaults:    newMemory(func(d setting.PermissionDefault) string { return d.ID }),
 		preferences: newMemory(func(p domainagent.ProviderPreference) string { return p.ProviderID }),
 	}

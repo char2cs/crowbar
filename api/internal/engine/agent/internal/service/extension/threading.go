@@ -55,11 +55,11 @@ func (e threading) Get(
 	threadview.Info,
 	error,
 ) {
-	record, err := e.reader.Get(ctx, id.String())
+	found, err := e.reader.Get(ctx, id.String())
 	if err != nil {
 		return threadview.Info{}, fmt.Errorf("agent: extension threads: get %s: %w", id, err)
 	}
-	return e.info(ctx, record)
+	return e.info(ctx, found)
 }
 
 func (e threading) List(
@@ -147,11 +147,11 @@ func (e threading) Move(
 	prepare string,
 	prepareValues json.RawMessage,
 ) error {
-	record, err := e.reader.Get(ctx, id.String())
+	found, err := e.reader.Get(ctx, id.String())
 	if err != nil {
 		return fmt.Errorf("agent: extension threads: move %s: %w", id, err)
 	}
-	target, err := e.moveTarget(ctx, owner, record.SpaceID, key, prepare)
+	target, err := e.moveTarget(ctx, owner, found.SpaceID, key, prepare)
 	if err != nil {
 		return fmt.Errorf("agent: extension threads: move %s: %w", id, err)
 	}
@@ -188,34 +188,34 @@ func (e threading) Delete(
 
 func (e threading) info(
 	ctx context.Context,
-	record record.Record,
+	found record.Record,
 ) (
 	threadview.Info,
 	error,
 ) {
-	state, err := e.reader.State(ctx, record.ID)
+	state, err := e.reader.State(ctx, found.ID)
 	if err != nil {
-		return threadview.Info{}, fmt.Errorf("agent: extension threads: state of %s: %w", record.ID, err)
+		return threadview.Info{}, fmt.Errorf("agent: extension threads: state of %s: %w", found.ID, err)
 	}
-	folderID, err := e.folders.FolderOf(ctx, domainthread.ID(record.ID))
+	folderID, err := e.folders.FolderOf(ctx, domainthread.ID(found.ID))
 	if err != nil {
-		return threadview.Info{}, fmt.Errorf("agent: extension threads: folder of %s: %w", record.ID, err)
+		return threadview.Info{}, fmt.Errorf("agent: extension threads: folder of %s: %w", found.ID, err)
 	}
-	held, err := e.ledger.State(ctx, record.ID)
+	held, err := e.ledger.State(ctx, found.ID)
 	if err != nil {
-		return threadview.Info{}, fmt.Errorf("agent: extension threads: ledger of %s: %w", record.ID, err)
+		return threadview.Info{}, fmt.Errorf("agent: extension threads: ledger of %s: %w", found.ID, err)
 	}
 	pending, err := e.pendingKey(ctx, held)
 	if err != nil {
-		return threadview.Info{}, fmt.Errorf("agent: extension threads: pending move of %s: %w", record.ID, err)
+		return threadview.Info{}, fmt.Errorf("agent: extension threads: pending move of %s: %w", found.ID, err)
 	}
 	failed, _ := held.FailedMove()
 	return threadview.Info{
-		ID:          domainthread.ID(record.ID),
-		SpaceID:     record.SpaceID,
+		ID:          domainthread.ID(found.ID),
+		SpaceID:     found.SpaceID,
 		FolderID:    folderID,
-		Title:       record.Title,
-		Provider:    record.ProviderID,
+		Title:       found.Title,
+		Provider:    found.ProviderID,
 		State:       threadview.State(state),
 		LastTurn:    lastTurn(held),
 		PendingMove: pending,

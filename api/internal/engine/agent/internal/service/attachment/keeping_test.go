@@ -25,14 +25,14 @@ func newAttachments(
 func TestAttachmentsUpload_StoresTheFileForGet(t *testing.T) {
 	files := newAttachments(t)
 
-	stored, err := files.Upload("t1", "u1", "note.txt", []byte("hello"))
+	kept, err := files.Upload("t1", "u1", "note.txt", []byte("hello"))
 	require.NoError(t, err)
-	data, detected, err := files.Get("t1", stored.FileName)
+	data, detected, err := files.Get("t1", kept.FileName)
 
 	require.NoError(t, err)
 	assert.Equal(t, "hello", string(data))
 	assert.Contains(t, detected, "text/plain")
-	assert.Equal(t, 5, stored.Size)
+	assert.Equal(t, 5, kept.Size)
 }
 
 func TestAttachmentsChunkedUpload_AssemblesTheChunksOnComplete(t *testing.T) {
@@ -44,9 +44,9 @@ func TestAttachmentsChunkedUpload_AssemblesTheChunksOnComplete(t *testing.T) {
 	received, err = files.Append("t1", "u1", 0, strings.NewReader("abcd"))
 	require.NoError(t, err)
 	assert.EqualValues(t, 4, received)
-	stored, err := files.Complete("t1", "u1", "note.txt", 4)
+	kept, err := files.Complete("t1", "u1", "note.txt", 4)
 	require.NoError(t, err)
-	data, _, err := files.Get("t1", stored.FileName)
+	data, _, err := files.Get("t1", kept.FileName)
 
 	require.NoError(t, err)
 	assert.Equal(t, "abcd", string(data))

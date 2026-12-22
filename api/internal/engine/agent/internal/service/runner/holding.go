@@ -101,11 +101,11 @@ func (h holding) caller(
 	agentdomain.Caller,
 	error,
 ) {
-	record, err := h.records.Get(ctx, threadID)
+	found, err := h.records.Get(ctx, threadID)
 	if err != nil {
 		return agentdomain.Caller{}, fmt.Errorf("agent: caller %s: %w", threadID, err)
 	}
-	return agentdomain.Caller{ThreadID: record.ID, SpaceID: record.SpaceID, ProviderID: record.ProviderID}, nil
+	return agentdomain.Caller{ThreadID: found.ID, SpaceID: found.SpaceID, ProviderID: found.ProviderID}, nil
 }
 
 func (h holding) DeadLetterCount(

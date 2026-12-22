@@ -106,10 +106,10 @@ func (w writing) Rename(
 func (w writing) SetSelection(
 	ctx context.Context,
 	id string,
-	model string,
+	chosen string,
 	effort string,
 ) error {
-	return w.selection.SetSelection(ctx, id, model, effort)
+	return w.selection.SetSelection(ctx, id, chosen, effort)
 }
 
 func (w writing) SetSurface(

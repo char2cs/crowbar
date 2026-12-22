@@ -34,27 +34,14 @@ func TestPromptSubmitter_SubmitAndDeliverNeedALiveRunner(t *testing.T) {
 		want  error
 	}{
 		{name: "the prompt refuses", bound: true, want: dead},
-		{name: "not yet bound", want: late.Unbound{}},
+		{name: "not yet bound", want: late.ErrUnbound},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			var send late.Late[sendFunc]
-			if tc.bound {
-				send.Bind(func(
-					context.Context,
-					string,
-					string,
-					string,
-				) (
-					submission.Submission,
-					error,
-				) {
-					return submission.Submission{}, dead
-				})
-			}
+			send := refusingSend(dead, tc.bound)
 
-			require.ErrorIs(t, relay.NewSubmit(&send)(t.Context(), "t1", "hi", promptRequestID), tc.want)
-			require.ErrorIs(t, relay.NewPrompts(&send).Deliver(t.Context(), "t1", "hi"), tc.want)
+			require.ErrorIs(t, relay.NewSubmit(send)(t.Context(), "t1", "hi", promptRequestID), tc.want)
+			require.ErrorIs(t, relay.NewPrompts(send).Deliver(t.Context(), "t1", "hi"), tc.want)
 		})
 	}
 }
@@ -82,4 +69,27 @@ func TestPromptSubmitter_SubmitReachesTheRunnersTerminal(t *testing.T) {
 	assert.Equal(t, []string{"t1", "ship it", promptRequestID}, sent[0])
 	assert.Equal(t, "and test it", sent[1][1])
 	assert.NoError(t, uuid.Validate(sent[1][2]))
+}
+
+func refusingSend(
+	refusal error,
+	bound bool,
+) (
+	send *late.Late[sendFunc],
+) {
+	send = &late.Late[sendFunc]{}
+	if bound {
+		send.Bind(func(
+			context.Context,
+			string,
+			string,
+			string,
+		) (
+			submission.Submission,
+			error,
+		) {
+			return submission.Submission{}, refusal
+		})
+	}
+	return send
 }

@@ -16,10 +16,10 @@ func Build(
 	ports port.Set,
 	records *store.Store,
 ) (
-	*Built,
-	error,
+	built *Built,
+	err error,
 ) {
-	built := &Built{
+	built = &Built{
 		Records:    records,
 		Desk:       answer.NewDesk(ports.Ledger, ports.Now, ports.AnswerAfter),
 		Sigils:     typed.NewMarks(),

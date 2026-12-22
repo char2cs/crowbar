@@ -33,14 +33,21 @@ func TestFeedDrafts_ASnapshotOfAnIdleThreadHasNoDeltas(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			var watching late.Late[intake.Watching]
-			if tc.bound {
-				watching.Bind(idleDrafts{})
-			}
-
-			deltas := stream.NewFeedDrafts(&watching).Snapshot("t1", ledger.State{})
+			deltas := stream.NewFeedDrafts(draftsBinding(tc.bound)).Snapshot("t1", ledger.State{})
 
 			assert.Empty(t, deltas)
 		})
 	}
+}
+
+func draftsBinding(
+	bound bool,
+) (
+	watching *late.Late[intake.Watching],
+) {
+	watching = &late.Late[intake.Watching]{}
+	if bound {
+		watching.Bind(idleDrafts{})
+	}
+	return watching
 }

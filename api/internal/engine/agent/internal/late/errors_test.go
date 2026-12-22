@@ -9,5 +9,5 @@ import (
 )
 
 func TestUnbound_NamesTheMissingBind(t *testing.T) {
-	assert.EqualError(t, late.Unbound{}, "late: value is not bound")
+	assert.EqualError(t, late.ErrUnbound, "late: value is not bound")
 }

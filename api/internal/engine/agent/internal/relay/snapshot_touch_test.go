@@ -36,15 +36,25 @@ func TestSnapshotTouch_TouchingAThreadRepublishesItsSnapshot(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			touched := &touchedThreads{}
-			var changes late.Late[store.Changes]
-			if tc.bound {
-				changes.Bind(touched)
-			}
+			changes := changesBinding(touched, tc.bound)
 
-			relay.NewSnapshotTouch(&changes).Touch(t.Context(), "t1")
-			relay.NewWaitPublisher(&changes)("t1", terminal.Wait{})
+			relay.NewSnapshotTouch(changes).Touch(t.Context(), "t1")
+			relay.NewWaitPublisher(changes)("t1", terminal.Wait{})
 
 			assert.Equal(t, tc.want, touched.ids)
 		})
 	}
+}
+
+func changesBinding(
+	touched *touchedThreads,
+	bound bool,
+) (
+	changes *late.Late[store.Changes],
+) {
+	changes = &late.Late[store.Changes]{}
+	if bound {
+		changes.Bind(touched)
+	}
+	return changes
 }

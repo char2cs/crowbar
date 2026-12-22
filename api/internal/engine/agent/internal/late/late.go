@@ -18,7 +18,7 @@ func (l *Late[T]) Get() (
 ) {
 	bound := l.value.Load()
 	if bound == nil {
-		return value, Unbound{}
+		return value, ErrUnbound
 	}
 	return *bound, nil
 }

@@ -43,10 +43,10 @@ func (s stored) ListBySpace(
 	_ context.Context,
 	spaceID string,
 ) (
-	[]record.Record,
-	error,
+	listed []record.Record,
+	err error,
 ) {
-	listed := []record.Record{}
+	listed = []record.Record{}
 	for _, found := range s {
 		if found.SpaceID == spaceID {
 			listed = append(listed, found)

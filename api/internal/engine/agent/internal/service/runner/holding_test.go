@@ -204,18 +204,19 @@ func TestRunnersHolds_FollowsTheAnswerDesk(t *testing.T) {
 func TestRunnersAwait(t *testing.T) {
 	cancelled, cancel := context.WithCancel(t.Context())
 	cancel()
+	waits := map[bool]context.Context{false: t.Context(), true: cancelled}
 	tests := []struct {
 		name    string
-		ctx     context.Context
+		cancel  bool
 		ask     string
 		wantErr error
 	}{
-		{"an ask nobody holds answers nothing", t.Context(), "ask-2", nil},
-		{"a cancelled wait is reported", cancelled, "ask-1", context.Canceled},
+		{"an ask nobody holds answers nothing", false, "ask-2", nil},
+		{"a cancelled wait is reported", true, "ask-1", context.Canceled},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			stdout, err := newRunners(heldDesk()).Await(tc.ctx, tc.ask)
+			stdout, err := newRunners(heldDesk()).Await(waits[tc.cancel], tc.ask)
 
 			require.ErrorIs(t, err, tc.wantErr)
 			assert.Empty(t, stdout)

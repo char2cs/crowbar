@@ -48,7 +48,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
@@ -568,20 +567,20 @@ func (w world) create(
 	id string,
 ) agent.Thread {
 	t.Helper()
-	record, err := w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
+	found, err := w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
 		ID: id, SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: claude, Surface: agent.SurfaceChat,
 	})
 	require.NoError(t, err)
-	return record
+	return found
 }
 
 func TestNew_BuildsTheThreadsRoleOverItsPorts(t *testing.T) {
 	w := newWorld(t)
 
-	record := w.create(t, "t1")
+	found := w.create(t, "t1")
 
-	assert.Equal(t, folderDir, record.Cwd)
-	assert.Equal(t, setting.PermissionLevels()[2], record.PermissionLevel)
+	assert.Equal(t, folderDir, found.Cwd)
+	assert.Equal(t, setting.PermissionLevels()[2], found.PermissionLevel)
 }
 
 func TestStages_NeverImportTheRoot(t *testing.T) {
@@ -1418,9 +1417,9 @@ func TestPromptStages_WithoutALiveRunnerThePromptIsRefused(t *testing.T) {
 func TestReviveLauncher_ADormantThreadRevivesItsLastProvider(t *testing.T) {
 	w := newAssembledWorld(t)
 	w.create(t, "t1")
-	record := modelrecord.Record{ID: "t1", ProviderID: claude}
+	found := modelrecord.Record{ID: "t1", ProviderID: claude}
 
-	providerID, launch, err := w.built.Prompt.Revive.Target(t.Context(), record, "")
+	providerID, launch, err := w.built.Prompt.Revive.Target(t.Context(), found, "")
 
 	require.NoError(t, err)
 	assert.True(t, launch)
@@ -1443,13 +1442,13 @@ func TestReviveLauncher_LaunchingADormantThreadSpawnsItsProviderWithTheChosenSel
 	w := newAssembledWorld(t)
 	w.create(t, "t1")
 	stages := w.built
-	record, err := stages.Records.Get(t.Context(), "t1")
+	found, err := stages.Records.Get(t.Context(), "t1")
 	require.NoError(t, err)
 	hold, ctx, err := stages.Live.Holds.Acquire(t.Context(), "t1")
 	require.NoError(t, err)
 	defer hold.Release()
 
-	submission, err := stages.Prompt.Revive.Launch(ctx, hold, record, claude, revive.Request{
+	submission, err := stages.Prompt.Revive.Launch(ctx, hold, found, claude, revive.Request{
 		RequestID: promptRequestID, Text: "carry on", Selection: &selection.Selection{Model: "sonnet", Effort: "high"},
 	})
 
@@ -1466,7 +1465,7 @@ func (w world) requestPreparedMove(
 	id string,
 ) {
 	t.Helper()
-	row, err := ledger.NewRow(ledger.KindMove, "", "", runner.Move{
+	row, err := modelledger.NewRow(modelledger.KindMove, "", "", runner.Move{
 		Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, Prepare: "git.cut",
 		PrepareValues: `{"a":1}`, Owner: "git",
 	})

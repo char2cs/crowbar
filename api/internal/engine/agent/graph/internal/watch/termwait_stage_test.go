@@ -46,7 +46,11 @@ func idleWatcher(
 		) {
 			return descriptor.New(t.TempDir()).Get(ctx, providerID, nil)
 		},
-		func(string, terminal.Wait) {},
+		func(
+			string,
+			terminal.Wait,
+		) {
+		},
 		exclusion.NewLocks(), nil,
 	)
 }

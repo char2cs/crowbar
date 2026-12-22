@@ -18,7 +18,7 @@ import (
 
 func NewNativeView(
 	running Live,
-	handover handover.Handover,
+	handing handover.Handover,
 	exits runnerdep.Exits,
 	terminal terminalport.Host,
 	bin env.BinPath,
@@ -63,8 +63,8 @@ func NewNativeView(
 		Ledger:            history,
 		GetRecord:         getRecord,
 		AttachArgv:        attachArgv,
-		HandOver:          handover.HandOver,
-		ExitUnlessAnother: handover.ExitUnlessAnother,
+		HandOver:          handing.HandOver,
+		ExitUnlessAnother: handing.ExitUnlessAnother,
 		Touch:             touch,
 	})
 	detach := attachment.NewDetach(attachment.DetachDeps{
@@ -76,8 +76,8 @@ func NewNativeView(
 		Terminal:          terminal,
 		ForSurface:        forSurface,
 		WatchExit:         watchExit,
-		ExitUnlessAnother: handover.ExitUnlessAnother,
+		ExitUnlessAnother: handing.ExitUnlessAnother,
 		Exits:             exits,
 	})
-	return native.NewView(running.Holds, running.Table, running.Attached, running.Background, handover.ExitUnlessAnother, attach.Attach, detach.Detach)
+	return native.NewView(running.Holds, running.Table, running.Attached, running.Background, handing.ExitUnlessAnother, attach.Attach, detach.Detach)
 }
