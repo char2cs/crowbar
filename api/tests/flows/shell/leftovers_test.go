@@ -8,6 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/shell"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/double"
 )
 
@@ -50,4 +53,16 @@ func TestLauncherKillsAndReportsWhatOutlivesTheApp(t *testing.T) {
 			tc.check(t, stop(ctx))
 		})
 	}
+}
+
+func TestLauncherKillsAndReportsWhatAFailedLaunchLeaves(t *testing.T) {
+	ctx := context.Background()
+	home, err := sandbox.NewHome(ctx, t.TempDir(), testkit.PathsBinary(t))
+	require.NoError(t, err)
+	config := double.StubConfig()
+	config.Env[double.OrphanEnv] = double.OrphanAbort
+	config.Timeouts.Stop = time.Second
+	_, _, err = shell.NewLauncher(config)(ctx, nil, home)
+	require.ErrorIs(t, err, shell.ErrExitedEarly)
+	requireOutlived(t, err)
 }

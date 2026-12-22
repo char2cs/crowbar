@@ -9,6 +9,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/shell"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/double"
 )
 
@@ -57,18 +61,61 @@ func TestLauncherPathNeedsNoFakeProviders(t *testing.T) {
 	require.Contains(t, env, "PATH=/usr/bin:/bin")
 }
 
+func script(
+	t *testing.T,
+	body string,
+) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "script")
+	require.NoError(t, os.WriteFile(path, []byte("#!/bin/sh\n"+body), 0o700))
+	return path
+}
+
+func dumpedEnvironment(
+	t *testing.T,
+	path string,
+) []string {
+	t.Helper()
+	written, err := os.ReadFile(filepath.Clean(path))
+	require.NoError(t, err)
+	return strings.Split(strings.TrimSpace(string(written)), "\n")
+}
+
 func TestLauncherKeepsTheSessionBusOutOfTheHostsSession(t *testing.T) {
 	ctx := context.Background()
-	dump := filepath.Join(t.TempDir(), "bus.env")
-	t.Setenv(double.BusEnvEnv, dump)
-	t.Setenv("XDG_RUNTIME_DIR", "/run/user/host")
-	_, home, stop := double.LaunchStub(ctx, t, double.StubConfig())
-	require.NoError(t, stop(ctx))
-	written, err := os.ReadFile(filepath.Clean(dump))
+	for name, value := range map[string]string{
+		"DISPLAY":                  ":host",
+		"WAYLAND_DISPLAY":          "wayland-host",
+		"DBUS_SESSION_BUS_ADDRESS": "unix:path=/host-bus",
+		"HOST_ONLY":                "leaked",
+		"XDG_RUNTIME_DIR":          "/run/user/host",
+		double.StubEnv:             double.StubXvfb,
+	} {
+		t.Setenv(name, value)
+	}
+	home, err := sandbox.NewHome(ctx, t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
-	require.Subset(t, strings.Split(string(written), "\n"), []string{
-		"HOME=" + home.Root,
-		"XDG_RUNTIME_DIR=" + filepath.Join(filepath.Dir(home.Root), "run"),
-		"XDG_CONFIG_HOME=" + filepath.Join(home.Root, ".config"),
-	})
+	busDump, managerDump := filepath.Join(home.Root, "bus.env"), filepath.Join(home.Root, "wm.env")
+	config := double.StubConfig()
+	config.Xvfb = os.Args[0]
+	config.DBus = script(t, "env > \"$HOME/bus.env\"\necho "+double.StubBusAddress+" >&3\nexec sleep 600\n")
+	config.WM = script(t, "env > \"$HOME/wm.tmp\"\nmv \"$HOME/wm.tmp\" \"$HOME/wm.env\"\nexec sleep 600\n")
+	config.Xprop = script(t, "[ -s '"+managerDump+"' ] && echo 'window id #'\n")
+	_, stop, err := shell.NewLauncher(config)(ctx, nil, home)
+	require.NoError(t, err)
+	require.NoError(t, stop(ctx))
+	bus, manager := dumpedEnvironment(t, busDump), dumpedEnvironment(t, managerDump)
+	for _, env := range [][]string{bus, manager} {
+		require.Subset(t, env, []string{
+			"HOME=" + home.Root,
+			"XDG_RUNTIME_DIR=" + filepath.Join(filepath.Dir(home.Root), "run"),
+			"XDG_CONFIG_HOME=" + filepath.Join(home.Root, ".config"),
+		})
+		for _, leaked := range []string{"DISPLAY=:host", "WAYLAND_DISPLAY=wayland-host", "DBUS_SESSION_BUS_ADDRESS=unix:path=/host-bus", "HOST_ONLY=leaked"} {
+			require.NotContains(t, env, leaked)
+		}
+		require.Contains(t, strings.Join(env, "\n"), reap.EnvReapTag+"=")
+	}
+	require.Contains(t, manager, "DISPLAY=:"+double.StubDisplay)
+	require.Contains(t, manager, "DBUS_SESSION_BUS_ADDRESS="+double.StubBusAddress)
 }

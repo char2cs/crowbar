@@ -24,6 +24,15 @@ func leavingNothing(
 	}
 }
 
+func abandoned(
+	ctx context.Context,
+	tag string,
+	wait time.Duration,
+	cause error,
+) error {
+	return errors.Join(cause, outlivedBy(context.WithoutCancel(ctx), tag, wait))
+}
+
 func outlivedBy(
 	ctx context.Context,
 	tag string,

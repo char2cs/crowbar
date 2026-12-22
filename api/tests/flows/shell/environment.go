@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 )
 
@@ -92,8 +93,11 @@ func appPath(
 
 func helperEnvironment(
 	home sandbox.Home,
+	tag string,
 ) []string {
-	return append(os.Environ(), home.Env(isolation(home))...)
+	extra := isolation(home)
+	extra[reap.EnvReapTag] = tag
+	return home.Env(extra)
 }
 
 func environment(

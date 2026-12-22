@@ -58,21 +58,21 @@ func NewLauncher(
 		if err = makePrivateDirs(home); err != nil {
 			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
-		helpers := helperEnvironment(home)
+		tag := reap.NewReapTag()
+		helpers := helperEnvironment(home, tag)
 		bus, releaseBus, err := openBus(ctx, config, helpers)
 		if err != nil {
 			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
 		display, release, err := openDisplay(ctx, config, bus, helpers)
 		if err != nil {
-			return desk.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus())
+			return desk.Shell{}, nil, abandoned(ctx, tag, config.Timeouts.Stop, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus()))
 		}
-		tag := reap.NewReapTag()
 		env := environment(config, home, map[string]string{reap.EnvReapTag: tag, envDisplay: display, envBusAddress: bus}, launchEnv)
 		log := filepath.Join(home.Logs, logFileName)
 		instance, err := desktop.OpenInstance(ctx, startShell(config, home, env), config.Timeouts.Stop, func() error { return errors.Join(releaseBus(), release()) })
 		if err != nil {
-			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
+			return desk.Shell{}, nil, abandoned(ctx, tag, config.Timeouts.Stop, fmt.Errorf("launch shell: %w", err))
 		}
 		return desk.Shell{
 			Keys:        input.NewKeys(instance, config.Timeouts.Poll, config.Timeouts.Ready),

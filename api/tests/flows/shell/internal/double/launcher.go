@@ -21,6 +21,7 @@ const (
 	StubEnv      = "CROWBAR_SHELL_TEST_STUB"
 	OrphanEnv    = "CROWBAR_SHELL_TEST_ORPHAN"
 	OrphanBinary = "/bin/sleep"
+	OrphanAbort  = "abort"
 	StubShell    = "shell"
 	StubXvfb     = "xvfb"
 	StubHang     = "hang"
@@ -28,7 +29,6 @@ const (
 	StubOwner    = "owner"
 
 	BusPIDEnv = "CROWBAR_SHELL_TEST_BUS_PID"
-	BusEnvEnv = "CROWBAR_SHELL_TEST_BUS_ENV"
 
 	StubBusAddress = "unix:path=/stub-bus"
 	OpsFile        = "ops.log"

@@ -12,7 +12,10 @@ tool_path() {
 require_every_case_ran() {
 	local report=$1
 	[[ -s $report ]] || die "no report: $report"
-	grep -q 'name="shell/' "$report" || die "no shell case ran"
+	local id
+	for id in ${journeys//,/ }; do
+		grep -q "classname=\"$id\" name=\"shell/" "$report" || die "no shell case ran for $id"
+	done
 	if grep -B1 '<skipped ' "$report" >&2; then
 		die "a selected case was skipped"
 	fi
