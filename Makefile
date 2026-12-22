@@ -2,9 +2,9 @@ export PATH := $(HOME)/.bun/bin:$(HOME)/.cargo/bin:$(HOME)/.rustup/toolchains/st
 export RUSTUP_HOME := $(HOME)/.rustup
 export CARGO_HOME := $(HOME)/.cargo
 
-.PHONY: e2e meter dev dev-api dev-web dev-desktop seed seed-chat web-install build artifacts test test-coverage lint pr-checks ci docker-up docker-down ios-device ios-sim ios-doctor
+.PHONY: e2e meter dev dev-api dev-web dev-desktop web-install build artifacts test test-coverage lint pr-checks ci docker-up docker-down ios-device ios-sim ios-doctor
 
-dev dev-api dev-web dev-desktop seed seed-chat: export CROWBAR_HOME ?= $(CURDIR)/.crowbar
+dev dev-api dev-web dev-desktop: export CROWBAR_HOME ?= $(CURDIR)/.crowbar
 
 crowbar_root := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 dev-web: export CROWBAR_DEV_PORT ?= $(shell printf '%s' '$(crowbar_root)' | cksum | awk '{print 5300 + ($$1 % 600)}')
@@ -20,18 +20,6 @@ dev-web:
 
 dev-desktop: web-install
 	cd app && cargo run -p crowbar
-
-HOST ?= unix://
-seed:
-	@cd api && go run -tags noEmbed ./cmd/crowbar-seed --host $(HOST)
-
-WORKSPACE_ID ?=
-TURNS ?= 20
-TOOL_CALLS ?= 5
-
-seed-chat:
-	@test -n "$(WORKSPACE_ID)" || (echo "usage: make seed-chat WORKSPACE_ID=<id> [TURNS=20] [TOOL_CALLS=5]" && exit 1)
-	@cd api && go run -tags noEmbed ./cmd/crowbar-seed-chat --workspace-id $(WORKSPACE_ID) --turns $(TURNS) --tool-calls $(TOOL_CALLS)
 
 ARGS ?=
 e2e:
