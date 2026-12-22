@@ -77,7 +77,7 @@ func (e *unviewingEnding) ending(
 		return
 	}
 	if err := e.ender.EndMarked(ctx, runner); err != nil {
-		slog.WarnContext(ctx, "lifecycle: ending an unviewed agent",
+		slog.WarnContext(ctx, "lifecycle: end an unviewed agent",
 			"thread_id", threadID, "runner_id", runner.ID, "err", err)
 	}
 }
@@ -91,7 +91,7 @@ func (e *unviewingEnding) decide(
 ) {
 	unlock, err := e.locks.Lock(ctx, threadID)
 	if err != nil {
-		slog.WarnContext(ctx, "lifecycle: ending an unviewed agent: hold the thread", "thread_id", threadID, "err", err)
+		slog.WarnContext(ctx, "lifecycle: end an unviewed agent: hold the thread", "thread_id", threadID, "err", err)
 		return model.Runner{}, false
 	}
 	defer unlock()
@@ -105,7 +105,7 @@ func (e *unviewingEnding) decide(
 	}
 	rest, err := e.atRest(ctx, threadID)
 	if err != nil {
-		slog.WarnContext(ctx, "lifecycle: ending an unviewed agent", "thread_id", threadID, "err", err)
+		slog.WarnContext(ctx, "lifecycle: end an unviewed agent", "thread_id", threadID, "err", err)
 		return model.Runner{}, false
 	}
 	if !rest {

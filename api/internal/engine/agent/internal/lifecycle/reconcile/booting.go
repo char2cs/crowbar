@@ -32,7 +32,7 @@ func (b *booting) Run(
 	threads, err := b.sweep.OpenChats(ctx)
 	errs := []error{b.leftovers(ctx)}
 	if err != nil {
-		errs = append(errs, fmt.Errorf("lifecycle: booting reconcile: open threads: %w", err))
+		errs = append(errs, fmt.Errorf("lifecycle: boot reconcile: open threads: %w", err))
 	}
 	for _, threadID := range threads {
 		errs = append(errs, b.runners.Settle(ctx, threadID), b.repairMove(ctx, threadID))

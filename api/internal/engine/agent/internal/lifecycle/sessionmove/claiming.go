@@ -43,7 +43,7 @@ func (m *claiming) Claim(
 	}
 	st, err := m.store.State(ctx, threadID)
 	if err != nil {
-		return nil, fmt.Errorf("lifecycle: claiming session: %w", err)
+		return nil, fmt.Errorf("lifecycle: claim session: %w", err)
 	}
 	held, err := m.heldRelayID(ctx, owner, providerID, sessionID)
 	if err != nil {

@@ -110,7 +110,7 @@ func (t *transporting) injectResumeContext(
 		"context":    resumeContext,
 	})
 	if err != nil {
-		slog.WarnContext(ctx, "lifecycle: api transporting: inject resume context", "err", err, "runner_id", runnerID)
+		slog.WarnContext(ctx, "lifecycle: api transport: inject resume context", "err", err, "runner_id", runnerID)
 	}
 }
 
