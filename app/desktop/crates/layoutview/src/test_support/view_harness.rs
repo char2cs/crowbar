@@ -9,8 +9,8 @@ use gpui::{
 use layout::{Command, Layout};
 use ui::{DragGhost, DraggedRow, Motion, Theme};
 
-use crate::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
+use crate::layout_view::input::layout_event::LayoutEvent;
 use crate::test_support::fake_source::FakeSource;
 use ideshell::PaneStrip;
 use protocol::PaneId;

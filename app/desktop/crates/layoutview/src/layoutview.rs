@@ -2,12 +2,12 @@ use layout::{PaneGroup, Rect, Tab};
 use ui::stroke;
 
 use crate::geometry::beside_edges::beside_edges;
-use crate::geometry::chrome_context::ChromeContext;
+use crate::geometry::chrome::chrome_context::ChromeContext;
 use crate::geometry::corners::Corners;
 use crate::geometry::pane_frame::PaneFrame;
 use crate::host::pane_hole::PaneHole;
 use crate::host::pane_source::PaneSource;
-use crate::layout_view::pane::pane_ground::within;
+use crate::layout_view::pane::cell::pane_ground::within;
 use crate::layout_view::swipe::laid_group::LaidGroup;
 
 type Laying<'a> = &'a dyn Fn(&PaneGroup, &PaneFrame) -> LaidGroup;
@@ -199,7 +199,7 @@ mod tests {
     use layout::{Edge, Rect};
 
     use super::*;
-    use crate::geometry::sidebar_edge::SidebarEdge;
+    use crate::geometry::chrome::sidebar_edge::SidebarEdge;
     use crate::test_support::{FakeSource, layout_of, pane_id, resting_holes};
 
     const CONTENT: Rect = Rect {

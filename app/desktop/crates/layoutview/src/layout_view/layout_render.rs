@@ -9,12 +9,12 @@ use protocol::PaneId;
 use ui::{Button, ClickTarget as _, DraggedRow, Motion, Portal, Sash, SashDrag, Surface, Theme};
 
 use crate::geometry::pane_frame::PaneFrame;
-use crate::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
-use crate::layout_view::drag::drop_preview::drop_preview;
-use crate::layout_view::hover_source::HoverSource;
-use crate::layout_view::pane::pane_cell::pane_box;
-use crate::layout_view::pane::pane_handle::PaneHandle;
+use crate::layout_view::drag::drop::drop_preview::drop_preview;
+use crate::layout_view::input::layout_event::LayoutEvent;
+use crate::layout_view::pane::cell::pane_cell::pane_box;
+use crate::layout_view::pane::handle::pane_handle::PaneHandle;
+use crate::layout_view::pane::hover::hover_source::HoverSource;
 
 impl Render for LayoutView {
     fn render(

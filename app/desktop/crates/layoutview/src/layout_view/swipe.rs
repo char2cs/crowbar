@@ -1,9 +1,4 @@
-mod ide_geometry;
-mod ide_ghost;
-mod ide_glide;
-mod ide_rest;
-mod ide_stage;
-pub(crate) mod ide_stages;
+pub(crate) mod ide;
 pub(crate) mod laid_group;
 mod swipe_target;
 
@@ -17,11 +12,11 @@ use ui::Motion;
 use crate::geometry::pane_frame::PaneFrame;
 use crate::host::pane_hole::PaneHole;
 use crate::layout_view::LayoutView;
-use crate::layout_view::swipe::ide_geometry::IdeGeometry;
+use crate::layout_view::swipe::ide::ide_geometry::IdeGeometry;
 use crate::layout_view::swipe::laid_group::LaidGroup;
 use crate::layoutview::holes_in;
 
-pub use crate::layout_view::swipe::ide_rest::IdeRest;
+pub use crate::layout_view::swipe::ide::ide_rest::IdeRest;
 pub use crate::layout_view::swipe::swipe_target::SwipeTarget;
 
 impl LayoutView {
@@ -184,7 +179,7 @@ mod tests {
     use ui::Motion;
 
     use super::*;
-    use crate::layout_event::LayoutEvent;
+    use crate::layout_view::input::layout_event::LayoutEvent;
     use crate::test_support::{
         FakeSource, Harness, layout_of, open_tab, open_with, pane_id, settings_layout,
     };

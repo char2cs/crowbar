@@ -4,10 +4,10 @@ use gpui::{App, Context, Entity};
 use layout::{Command, PaneGroup};
 use protocol::PaneId;
 
-use crate::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
+use crate::layout_view::input::layout_event::LayoutEvent;
+use crate::layout_view::strip::key::strip_keyboard::StripKeyboard;
 use crate::layout_view::strip::strip_input::state_in;
-use crate::layout_view::strip::strip_keyboard::StripKeyboard;
 use ideshell::OverflowEntry;
 use ideshell::{StripKeys, TabAction, TabMove, TabOverflow};
 

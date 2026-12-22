@@ -1,9 +1,9 @@
 use layout::Rect;
 
-use crate::geometry::chrome_context::ChromeContext;
+use crate::geometry::chrome::chrome_context::ChromeContext;
+use crate::geometry::chrome::insets::Insets;
 use crate::geometry::corners::Corners;
 use crate::geometry::edge_contact::{EdgeContact, near};
-use crate::geometry::insets::Insets;
 use crate::host::pane_hole::PaneHole;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -195,7 +195,7 @@ mod tests {
     use layout::Rect;
 
     use super::*;
-    use crate::geometry::sidebar_edge::SidebarEdge;
+    use crate::geometry::chrome::sidebar_edge::SidebarEdge;
 
     const CONTENT: Rect = Rect {
         x: 296.0,
