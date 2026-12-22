@@ -26,7 +26,9 @@ type Extension struct {
 }
 
 type (
+	Decision = admin.Decision
 	Dispatch = call.Dispatch
 	Grant    = read.Grant
+	Package  = admin.Package
 	Space    = call.Space
 )

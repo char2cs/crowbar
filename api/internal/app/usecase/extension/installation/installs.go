@@ -8,7 +8,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 )
 
-var ErrPathNotAbsolute = problem.New(problem.InvalidArgument, "extension package path must be absolute")
+var (
+	ErrPathNotAbsolute = problem.New(problem.InvalidArgument, "extension package path must be absolute")
+	ErrClientRequired  = problem.New(problem.InvalidArgument, "approving client is required")
+)
 
 type Installs interface {
 	List(
@@ -20,6 +23,14 @@ type Installs interface {
 	Install(
 		ctx context.Context,
 		path string,
+	) (
+		view extensionview.View,
+		err error,
+	)
+	Accept(
+		ctx context.Context,
+		id string,
+		client string,
 	) (
 		view extensionview.View,
 		err error,

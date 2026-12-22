@@ -24,7 +24,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-var _ extensionlife.CommandPackages = extension.Extension{}.Package
+var _ extensionlife.CommandPackages = struct {
+	extension.Package
+	extension.Decision
+}{}
 
 func TestInstall(t *testing.T) {
 	tests := []struct {

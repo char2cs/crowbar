@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -22,6 +23,7 @@ type fakeLife struct {
 	Result   extension.InstallResult
 	Declared *registry.Entry
 	Fail     error
+	FindFail error
 }
 
 func (f *fakeLife) Install(
@@ -34,6 +36,29 @@ func (f *fakeLife) Install(
 ) {
 	f.Steps = append(f.Steps, "install "+path)
 	return f.Record, f.Result, f.Fail
+}
+
+func (f *fakeLife) Accept(
+	_ context.Context,
+	id extension.ID,
+	decision registry.Decision,
+) error {
+	f.Steps = append(f.Steps, "accept "+id.String()+" by "+decision.Client+" at "+decision.At.UTC().Format(time.RFC3339))
+	return f.Fail
+}
+
+func (f *fakeLife) Find(
+	context.Context,
+	extension.ID,
+) (
+	*registry.Record,
+	error,
+) {
+	return f.Record, f.FindFail
+}
+
+func (f *fakeLife) Now() time.Time {
+	return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 }
 
 func (f *fakeLife) Uninstall(
@@ -68,7 +93,7 @@ func (f *fakeLife) Entry(
 func newInstalls(
 	life *fakeLife,
 ) installation.Installs {
-	return installation.New(life, life)
+	return installation.New(life, life, life)
 }
 
 func TestInstallRequiresAnAbsolutePath(t *testing.T) {
@@ -132,6 +157,40 @@ func TestInstallAnswersItsOutcome(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, string(result), view.Outcome)
+		})
+	}
+}
+
+func TestAccept(t *testing.T) {
+	t.Parallel()
+	const accepted = "accept demo by phone at 2026-01-02T03:04:05Z"
+	tests := []struct {
+		name     string
+		id       string
+		client   string
+		fail     error
+		findFail error
+		steps    []string
+		wantErr  error
+		wantCode problem.Code
+	}{
+		{name: "applies", id: "demo", client: "phone", steps: []string{accepted}},
+		{name: "bad id", id: "Bad Id", client: "phone", wantCode: problem.InvalidArgument},
+		{name: "unnamed client", id: "demo", wantCode: problem.InvalidArgument},
+		{name: "flow refusal", id: "demo", client: "phone", fail: errBoom, steps: []string{accepted}, wantErr: errBoom},
+		{name: "unreadable record", id: "demo", client: "phone", findFail: errBoom, steps: []string{accepted}, wantErr: errBoom},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			life := &fakeLife{Fail: tc.fail, FindFail: tc.findFail, Record: &registry.Record{ID: "demo"}}
+
+			view, err := newInstalls(life).Accept(context.Background(), tc.id, tc.client)
+
+			assert.Equal(t, tc.wantErr != nil, errors.Is(err, errBoom))
+			assert.Equal(t, tc.wantCode, codeOf(err))
+			assert.Equal(t, tc.steps, life.Steps)
+			assert.Equal(t, err == nil, view.ID == "demo")
 		})
 	}
 }

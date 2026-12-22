@@ -30,6 +30,24 @@ func (f *fakeLife) Install(
 	return &registry.Record{ID: "demo"}, domainextension.Installed, nil
 }
 
+func (f *fakeLife) Accept(
+	context.Context,
+	domainextension.ID,
+	registry.Decision,
+) error {
+	return nil
+}
+
+func (f *fakeLife) Find(
+	context.Context,
+	domainextension.ID,
+) (
+	*registry.Record,
+	error,
+) {
+	return nil, nil
+}
+
 func (f *fakeLife) Uninstall(
 	context.Context,
 	domainextension.ID,

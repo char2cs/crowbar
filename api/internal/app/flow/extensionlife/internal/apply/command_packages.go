@@ -16,6 +16,11 @@ type CommandPackages interface {
 		extension.InstallResult,
 		error,
 	)
+	Accept(
+		ctx context.Context,
+		id extension.ID,
+		decision registry.Decision,
+	) error
 	BeginRemoval(
 		ctx context.Context,
 		id extension.ID,

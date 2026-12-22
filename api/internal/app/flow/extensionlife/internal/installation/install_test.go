@@ -62,6 +62,15 @@ func (f *fakePackages) Install(
 	return f.record, f.result, f.fail
 }
 
+func (f *fakePackages) Accept(
+	_ context.Context,
+	id extension.ID,
+	decision registry.Decision,
+) error {
+	f.journal.add("accept " + id.String() + " by " + decision.Client)
+	return f.fail
+}
+
 func (f *fakePackages) BeginRemoval(
 	_ context.Context,
 	id extension.ID,

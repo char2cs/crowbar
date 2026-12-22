@@ -15,7 +15,7 @@ func New(
 	clock power.Clock,
 ) Usecase {
 	return Usecase{
-		Installs: installation.New(installer, records),
+		Installs: installation.New(installer, records, clock),
 		Power:    power.New(switcher, clock),
 		Reads:    contribution.New(source, catalogues),
 	}
