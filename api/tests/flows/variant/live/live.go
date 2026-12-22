@@ -63,11 +63,11 @@ func (l Live) Open(
 	err error,
 ) {
 	var stack Cleanups
-	session, arm, err := l.assemble(ctx, job, &stack)
+	session, slowDown, err := l.assemble(ctx, job, &stack)
 	if err != nil {
 		return stage.Session{}, errors.Join(err, stack.Run(ctx))
 	}
-	arm()
+	slowDown()
 	session.Close = stack.Run
 	return session, nil
 }
@@ -78,10 +78,10 @@ func (l Live) assemble(
 	stack *Cleanups,
 ) (
 	session stage.Session,
-	arm func(),
+	slowDown func(),
 	err error,
 ) {
-	workdir, arm, err := l.prepareWorkdir(ctx, job, stack)
+	workdir, slowDown, err := l.prepareWorkdir(ctx, job, stack)
 	if err != nil {
 		return stage.Session{}, nil, err
 	}
@@ -132,7 +132,7 @@ func (l Live) assemble(
 		return stage.Session{}, nil, err
 	}
 	session, err = l.attachShell(ctx, job, session, home, appBoot, stack)
-	return session, arm, err
+	return session, slowDown, err
 }
 
 func (l Live) attachShell(
@@ -248,12 +248,12 @@ func (l Live) prepareWorkdir(
 	if mounter == nil {
 		return created, func() {}, nil
 	}
-	release, arm, err := mounter.Mount(ctx, created)
+	release, slowDown, err := mounter.Mount(ctx, created)
 	if err != nil {
 		return "", nil, fmt.Errorf("prepare workdir: %w", err)
 	}
 	stack.Add(release)
-	return created, arm, nil
+	return created, slowDown, nil
 }
 
 func (l Live) mounterFor(

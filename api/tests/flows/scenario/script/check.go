@@ -8,6 +8,7 @@ import (
 )
 
 type Check struct {
+	Host   string              `yaml:"host"`
 	Get    *invoke.Call        `yaml:"get"`
 	Stream string              `yaml:"stream"`
 	File   *invoke.FileCheck   `yaml:"file"`
@@ -31,4 +32,12 @@ func (c Check) members() []kind.Member {
 		{Name: "pane.check", Set: c.PaneAt != nil, Surface: kind.SurfacePane, Validate: c.PaneAt.Validate},
 		{Name: "shell", Set: c.Shell != nil, Surface: kind.SurfaceShell, Validate: c.Shell.Validate},
 	}
+}
+
+func (c Check) AppliesTo(
+	surface kind.Surface,
+) bool {
+	headless := surface == kind.SurfaceAPI || surface == kind.SurfaceCLI
+	needsUI := c.Shell != nil || c.Pane != nil || c.PaneAt != nil
+	return !headless || !needsUI
 }

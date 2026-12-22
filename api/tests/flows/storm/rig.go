@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"sync"
 	"time"
 
@@ -189,10 +188,4 @@ func (r *Rig) Endpoint() (
 		return endpoint, fmt.Errorf("rig endpoint: %w", err)
 	}
 	return endpoint, nil
-}
-
-func shellQuote(
-	value string,
-) string {
-	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }

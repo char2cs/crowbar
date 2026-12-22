@@ -53,18 +53,6 @@ func readsPane(
 	return step.PaneCheck != nil || step.PaneQuery != nil
 }
 
-func observesShell(
-	check script.Check,
-) bool {
-	return check.Shell != nil || observesPane(check)
-}
-
-func observesPane(
-	check script.Check,
-) bool {
-	return check.Pane != nil || check.PaneAt != nil
-}
-
 func headless(
 	surface kind.Surface,
 ) bool {
@@ -94,11 +82,8 @@ func ChecksFor(
 ) (
 	kept []script.Check,
 ) {
-	if !headless(surface) {
-		return checks
-	}
 	for _, check := range checks {
-		if !observesShell(check) {
+		if check.AppliesTo(surface) {
 			kept = append(kept, check)
 		}
 	}

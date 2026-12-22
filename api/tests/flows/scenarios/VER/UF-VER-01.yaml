@@ -8,3 +8,5 @@ when:
     get: {action: hello.get, args: {client-revision: 1}, expect: {status: 200}}
 then:
   - shell: {id: overview-host-note, text: Update Crowbar on this host, deadline: 30s}
+  - host: old
+    get: {action: hello.get, args: {client-revision: 1}, expect: {status: 200}}

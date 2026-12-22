@@ -38,25 +38,43 @@ func TestKnownRowsReportsARowTheNextSnapshotLeavesOut(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			rows := channel.NewKnownRows()
-			var got []client.Frame
-			for _, raw := range tc.frames {
-				if raw == resubscribe {
-					rows.Resubscribed()
-					continue
-				}
-				frame, err := client.ParseFrame([]byte(raw))
-				require.NoError(t, err)
-				observed, err := rows.Observe(frame)
-				require.NoError(t, err)
-				got = append(got, observed...)
-			}
-			require.Len(t, got, len(tc.want))
-			for index, want := range tc.want {
-				require.JSONEq(t, want, string(got[index].Raw), "frame %d", index)
-			}
+			requireFrames(t, tc.want, replayed(t, tc.frames))
 		})
 	}
+}
+
+func requireFrames(
+	t *testing.T,
+	want []string,
+	got []client.Frame,
+) {
+	t.Helper()
+	require.Len(t, got, len(want))
+	for index, raw := range want {
+		require.JSONEq(t, raw, string(got[index].Raw), "frame %d", index)
+	}
+}
+
+func replayed(
+	t *testing.T,
+	frames []string,
+) (
+	got []client.Frame,
+) {
+	t.Helper()
+	rows := channel.NewKnownRows()
+	for _, raw := range frames {
+		if raw == resubscribe {
+			rows.Resubscribed()
+			continue
+		}
+		frame, err := client.ParseFrame([]byte(raw))
+		require.NoError(t, err)
+		observed, err := rows.Observe(frame)
+		require.NoError(t, err)
+		got = append(got, observed...)
+	}
+	return got
 }
 
 func TestKnownRowsRefusesAFrameItCannotRead(t *testing.T) {

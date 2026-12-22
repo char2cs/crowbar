@@ -39,7 +39,7 @@ func runCheck(
 ) error {
 	switch {
 	case check.Get != nil:
-		return request.CallAPI(ctx, session, request.Destination{}, *check.Get)
+		return request.CallAPI(ctx, session, request.Destination{Host: check.Host}, *check.Get)
 	case check.CLI != nil:
 		return request.CallCLI(ctx, session, request.Destination{}, *check.CLI)
 	case check.File != nil:

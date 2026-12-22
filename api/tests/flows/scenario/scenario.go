@@ -127,6 +127,12 @@ func (s Scenario) validateOnlyIn(
 	return nil
 }
 
+func (s Scenario) ChecksOn(
+	surface kind.Surface,
+) bool {
+	return slices.ContainsFunc(s.Then, func(check script.Check) bool { return check.AppliesTo(surface) })
+}
+
 func (s Scenario) Real() bool {
 	return slices.Contains(s.Tags, kind.TagReal)
 }
