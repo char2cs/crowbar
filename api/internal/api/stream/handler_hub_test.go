@@ -327,6 +327,23 @@ func (r *wireRig) listFrames() {
 	c.record("lsp diagnostics delta")
 }
 
+func (r *wireRig) rosterFrames() {
+	c := r.connect()
+	c.next()
+	c.send(wire.OpSub, "spaces")
+	c.next()
+	c.next()
+	c.next()
+	r.inject(event.Fact{Name: event.SpaceChanged, Target: "s1", Space: "s1", Source: "space", Seq: 30})
+	c.record("spaces upsert after subscribe")
+	r.inject(event.Fact{Name: event.SpaceDeleted, Target: "s2", Space: "s2", Source: "space", Seq: 31})
+	c.record("spaces space gone")
+	r.inject(event.Fact{Name: event.ExtensionChanged, Target: "git", Source: "extension", Seq: 32, Payload: []byte(
+		`{"id":"git","state":"enabled","version":"1.2.0"}`,
+	)})
+	c.record("spaces extension.changed")
+}
+
 func (r *wireRig) diskFrames() {
 	c := r.connect()
 	c.next()
@@ -381,6 +398,8 @@ func (r *wireRig) spaceFrames() {
 	c.record("signal decorations.changed")
 	r.bus.Signal(event.Signal{Name: event.SlotChanged, Target: "s1", Revision: 5})
 	c.record("signal slot.changed")
+	r.inject(event.Fact{Name: event.ThreadPlaced, Target: "t-pending", Space: "s1", Source: "folder", Seq: 20})
+	c.record("thread upsert from thread.placed")
 	r.inject(event.Fact{Name: event.Resync, Space: "s1"})
 	c.record("space closed resync")
 }
@@ -487,6 +506,7 @@ func TestWireExamples(t *testing.T) {
 	rig.chatFrames()
 	rig.spaceFrames()
 	rig.diskFrames()
+	rig.rosterFrames()
 	requireEveryKindHasACase(rig)
 
 	got, err := json.MarshalIndent(wireGolden{

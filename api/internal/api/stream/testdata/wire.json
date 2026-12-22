@@ -667,6 +667,26 @@
       }
     },
     {
+      "name": "thread upsert from thread.placed",
+      "wire": {
+        "t": "entity",
+        "scope": "space:s1",
+        "kind": "thread",
+        "id": "t-pending",
+        "data": {
+          "thread": "t-pending",
+          "parentThreadId": "t-ready",
+          "order": 2,
+          "spaceId": "s1",
+          "title": "count to ten",
+          "provider": "claude",
+          "state": "pending",
+          "createdAt": "2026-12-22T12:00:01Z",
+          "pendingMove": "wt-1"
+        }
+      }
+    },
+    {
       "name": "space closed resync",
       "wire": {
         "t": "closed",
@@ -714,6 +734,46 @@
           "authority": "host",
           "path": "/h/notes.md",
           "wsId": ""
+        }
+      }
+    },
+    {
+      "name": "spaces upsert after subscribe",
+      "wire": {
+        "t": "entity",
+        "scope": "spaces",
+        "kind": "space",
+        "id": "s1",
+        "data": {
+          "id": "s1",
+          "name": "Alpha",
+          "root": "/h/alpha",
+          "order": 1,
+          "avatarEmoji": "A"
+        }
+      }
+    },
+    {
+      "name": "spaces space gone",
+      "wire": {
+        "t": "entity",
+        "scope": "spaces",
+        "kind": "space",
+        "id": "s2",
+        "gone": true
+      }
+    },
+    {
+      "name": "spaces extension.changed",
+      "wire": {
+        "t": "signal",
+        "scope": "spaces",
+        "kind": "extension.changed",
+        "id": "git",
+        "data": {
+          "id": "git",
+          "state": "enabled",
+          "version": "1.2.0"
         }
       }
     }
