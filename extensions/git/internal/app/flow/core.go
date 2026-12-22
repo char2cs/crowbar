@@ -42,12 +42,13 @@ func NewCore(
 	roots := wiregit.NewRoots(calls.Current, space.NewRoots(p.Spaces))
 	removable := wiregit.NewRoots(calls.Current, space.NewOwnedRoots(space.NewRoots(p.Spaces), p.FolderReader))
 	checkouts := wiregit.NewWorktree(runner)
+	owned := wiregit.NewOwnership(calls.Current, space.NewOwnedWorktrees(p.FolderReader))
 	return Core{
 		runner:    runner,
 		removable: removable,
-		removals:  worktree.New(checkouts, p.Logger, removable),
+		removals:  worktree.New(checkouts, p.Logger, removable, owned),
 		Git:       git,
-		Worktrees: worktree.New(checkouts, p.Logger, roots),
+		Worktrees: worktree.New(checkouts, p.Logger, roots, owned),
 		merge:     merge.New(git, files, p.Logger),
 		forge:     wireforge.New(wireforge.Deps{Exec: runner, Clock: p.Clock, Debug: p.Logger, Fetcher: p.Fetcher}),
 		Status:    status.New(git),

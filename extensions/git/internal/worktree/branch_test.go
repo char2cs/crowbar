@@ -3,6 +3,8 @@ package worktree_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
@@ -88,7 +90,7 @@ func TestBranchExistsPropagatesGitFailures(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return failReply("fatal: broken")
 	}}
-	service := worktree.New(runner, &recorder{}, noRoots)
+	service := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees())
 	_, localErr := service.HasLocalBranch("/repo", "x")
 	_, onRemoteErr := service.OnRemote("/repo", "x")
 	requireKind[*fault.GitError](t, localErr)
@@ -124,7 +126,7 @@ func (c listCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return c.reply
 	}}
-	service := worktree.New(runner, &recorder{}, noRoots)
+	service := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees())
 	got, err := service.List("/repo")
 	if c.wantIs != "" {
 		requireErrorContains(t, err, c.wantIs)
@@ -197,7 +199,7 @@ func (c remoteBranchesCase) run(t *testing.T) {
 		return okReply("")
 	}}
 	log := &recorder{}
-	got, err := worktree.New(runner, log, noRoots).RemoteBranches("/repo", c.protected, c.imported)
+	got, err := worktree.New(runner, log, noRoots, fake.OwnedWorktrees()).RemoteBranches("/repo", c.protected, c.imported)
 	requireEqual(t, log.mentions("could not refresh origin"), c.wantWarn)
 	requireEqual(t, runner.subcommands()[:2], []string{
 		"fetch --prune origin",

@@ -85,6 +85,7 @@ type rig struct {
 	root    string
 	log     *recorder
 	service *worktree.Service
+	owned   []string
 }
 
 func newRig(t *testing.T) *rig {
@@ -92,13 +93,11 @@ func newRig(t *testing.T) *rig {
 	repo := fake.NewRepo(t)
 	log := &recorder{}
 	root := t.TempDir()
-	return &rig{
-		t:       t,
-		repo:    repo,
-		root:    root,
-		log:     log,
-		service: worktree.New(processRunner{exec: repo.Process()}, log, rootsOf(root)),
-	}
+	r := &rig{t: t, repo: repo, root: root, log: log}
+	r.service = worktree.New(processRunner{exec: repo.Process()}, log, rootsOf(root), func() ([]string, error) {
+		return r.owned, nil
+	})
+	return r
 }
 
 func newRigWithOrigin(t *testing.T) *rig {
@@ -208,7 +207,7 @@ func failReply(stderr string) port.Result {
 func TestRunnerFailureIsWrappedWithTheOperation(t *testing.T) {
 	boom := errors.New("host down")
 	runner := &scriptedRunner{failure: boom}
-	service := worktree.New(runner, &recorder{}, noRoots)
+	service := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees())
 	err := service.Prune("/repo")
 	requireEqual(t, errors.Is(err, boom), true)
 	requireErrorContains(t, err, "worktree: worktree prune")
@@ -252,7 +251,7 @@ func (c rootsCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return okReply("")
 	}}
-	worktree.New(runner, &recorder{}, rootsOf(c.roots...)).Remove("/repo", c.path)
+	worktree.New(runner, &recorder{}, rootsOf(c.roots...), fake.OwnedWorktrees()).Remove("/repo", c.path)
 	requireEqual(t, len(runner.requests) == 1, c.wantOwned)
 }
 

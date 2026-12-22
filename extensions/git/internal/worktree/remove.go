@@ -1,6 +1,7 @@
 package worktree
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
@@ -70,20 +71,27 @@ func (s *Service) HolderIn(
 	if index < 0 {
 		return checkout.Holder{Kind: checkout.Free}, nil
 	}
-	return s.holderAt(repo, entries[index].Path), nil
+	return s.holderAt(repo, entries[index].Path)
 }
 
 func (s *Service) holderAt(
 	repo string,
 	path string,
-) checkout.Holder {
+) (
+	holder checkout.Holder,
+	err error,
+) {
 	if samePath(path, repo) {
-		return checkout.Holder{Kind: checkout.HeldByHome, Path: path}
+		return checkout.Holder{Kind: checkout.HeldByHome, Path: path}, nil
 	}
-	if s.owns(path) {
-		return checkout.Holder{Kind: checkout.HeldByManaged, Path: path}
+	owned, err := s.owned()
+	if err != nil {
+		return checkout.Holder{}, fmt.Errorf("worktree: owned worktrees: %w", err)
 	}
-	return checkout.Holder{Kind: checkout.HeldByExternal, Path: path}
+	if slices.ContainsFunc(owned, func(created string) bool { return samePath(created, path) }) {
+		return checkout.Holder{Kind: checkout.HeldByManaged, Path: path}, nil
+	}
+	return checkout.Holder{Kind: checkout.HeldByExternal, Path: path}, nil
 }
 
 const headRev = "HEAD"
