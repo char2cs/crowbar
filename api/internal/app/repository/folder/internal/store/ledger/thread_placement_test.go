@@ -1,9 +1,11 @@
 package ledger_test
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -40,6 +42,33 @@ func TestDiffPlacements(t *testing.T) {
 			assert.Equal(t, tc.want, ledger.DiffPlacements(tc.before, tc.after))
 		})
 	}
+}
+
+func TestAppendThreadPlacements(t *testing.T) {
+	tests := []placementBytesCase{
+		{name: "in a space", space: TestSpace, want: `{"id":"space-1/7/t1","name":"thread.placed","target":"t1","space":"space-1","payload":{"thread":"t1","folder":"a","parent":"t2","order":1}}`},
+		{name: "an empty space is still written", want: `{"id":"/7/t1","name":"thread.placed","target":"t1","space":"","payload":{"thread":"t1","folder":"a","parent":"t2","order":1}}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+type placementBytesCase struct {
+	name  string
+	space string
+	want  string
+}
+
+func (c placementBytesCase) check(t *testing.T) {
+	f := Open(t)
+	ctx := context.Background()
+
+	require.NoError(t, f.Events.Atomically(ctx, func(tx models.Tx) error {
+		return ledger.AppendThreadPlacements(ctx, tx, c.space, 7, []record.PlacementRecord{placed("t1", "a", "t2", 1)})
+	}))
+
+	assert.Equal(t, []string{c.want}, f.Facts(t))
 }
 
 func TestProject_ASwapWritesOnePlacementFactPerThreadAndNoMove(t *testing.T) {

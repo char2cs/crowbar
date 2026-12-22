@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -82,8 +83,33 @@ func seed(
 func TestEncodeChanged(t *testing.T) {
 	t.Parallel()
 
+	tests := []encodeCase{
+		{
+			name:  "scoped to a space",
+			space: TestSpace,
+			want:  `{"id":"ID","name":"operation.changed","target":"op-1","space":"space-1","payload":{"id":"op-1","kind":"git.worktree-add","label":"","space":"space-1","state":"running","items":[],"lease":{"until":"0001-01-01T00:00:00Z"},"dismissed":false,"version":0,"origin":{},"consent":false,"resumeConsent":false,"attempt":0,"createdAt":"2026-12-07T00:00:00Z","updatedAt":"2026-12-07T00:00:00Z"}}`,
+		},
+		{
+			name: "no space",
+			want: `{"id":"ID","name":"operation.changed","target":"op-1","payload":{"id":"op-1","kind":"git.worktree-add","label":"","space":"","state":"running","items":[],"lease":{"until":"0001-01-01T00:00:00Z"},"dismissed":false,"version":0,"origin":{},"consent":false,"resumeConsent":false,"attempt":0,"createdAt":"2026-12-07T00:00:00Z","updatedAt":"2026-12-07T00:00:00Z"}}`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+type encodeCase struct {
+	name  string
+	space string
+	want  string
+}
+
+func (c encodeCase) check(t *testing.T) {
+	t.Parallel()
+
 	op := operationAt("op-1", domainoperation.Running, baseTime())
-	op.Space = TestSpace
+	op.Space = c.space
 
 	fact, err := tx.EncodeChanged(op)
 
@@ -92,8 +118,9 @@ func TestEncodeChanged(t *testing.T) {
 	require.NoError(t, json.Unmarshal(fact, &decoded))
 	assert.Equal(t, event.OperationChanged, decoded.Name)
 	assert.Equal(t, "op-1", decoded.Target)
-	assert.Equal(t, TestSpace, decoded.Space)
+	assert.Equal(t, c.space, decoded.Space)
 	assert.NotEmpty(t, decoded.ID)
+	assert.Equal(t, c.want, strings.Replace(string(fact), decoded.ID, "ID", 1))
 	var payload domainoperation.Operation
 	require.NoError(t, json.Unmarshal(decoded.Payload, &payload))
 	assert.Equal(t, domainoperation.Running, payload.State)

@@ -2,12 +2,14 @@ package lapse_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/dismiss"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lapse"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
@@ -99,4 +101,51 @@ func (c lapseCase) check(t *testing.T) {
 	assert.Equal(t, domainoperation.Lapsed, op.State)
 	assert.Equal(t, "Crowbar restarted", MustFind(t, ops, LeaseID).Lease.Reason)
 	assert.Contains(t, string(FactsOf(t, db)[2].Payload), "Crowbar restarted")
+}
+
+func TestLapse_TheLapsedFactBytes(t *testing.T) {
+	t.Parallel()
+
+	tests := []lapsedBytesCase{
+		{
+			name:  "scoped to a space",
+			space: TestSpace,
+			want:  `{"id":"ID","name":"operation.lapsed","target":"0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d101","space":"space-1","payload":{"reason":"timed out"}}`,
+		},
+		{
+			name: "no space",
+			want: `{"id":"ID","name":"operation.lapsed","target":"0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d101","payload":{"reason":"timed out"}}`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+type lapsedBytesCase struct {
+	name  string
+	space string
+	want  string
+}
+
+func (c lapsedBytesCase) check(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	ops, db := NewOps(t)
+	clock := NewClock()
+	spec := SpecOf(LeaseID)
+	spec.Subject.Space = c.space
+	MustStart(t, ops, clock, spec)
+
+	_, err := lapse.Lapse(ctx, ops, clock, LeaseID, "timed out")
+
+	require.NoError(t, err)
+	box, err := outbox.New(ctx, db)
+	require.NoError(t, err)
+	entries, err := box.ReadFrom(ctx, 0, 10)
+	require.NoError(t, err)
+	require.Len(t, entries, 3)
+	last := entries[2].Fact
+	assert.Equal(t, c.want, strings.Replace(string(last), FactsOf(t, db)[2].ID, "ID", 1))
 }

@@ -2,6 +2,7 @@ package command
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -17,9 +18,18 @@ func TestEncodeChanged(t *testing.T) {
 	tests := []struct {
 		name  string
 		value domainsetting.Value
+		want  string
 	}{
-		{"global", domainsetting.Value{Key: "git.a", Raw: "1"}},
-		{"space scoped", domainsetting.Value{Key: "git.a", Space: "s1", Raw: "x"}},
+		{
+			name:  "global",
+			value: domainsetting.Value{Key: "git.a", Raw: "1"},
+			want:  `{"id":"ID","name":"setting.changed","target":"git.a","payload":{"key":"git.a","value":"1"}}`,
+		},
+		{
+			name:  "space scoped",
+			value: domainsetting.Value{Key: "git.a", Space: "s1", Raw: "x"},
+			want:  `{"id":"ID","name":"setting.changed","target":"git.a","space":"s1","payload":{"key":"git.a","space":"s1","value":"x"}}`,
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -31,6 +41,7 @@ func TestEncodeChanged(t *testing.T) {
 			var fact changedFact
 			require.NoError(t, json.Unmarshal(raw, &fact))
 			assert.NotEmpty(t, fact.ID)
+			assert.Equal(t, tc.want, strings.Replace(string(raw), fact.ID, "ID", 1))
 			assert.Equal(t, event.SettingChanged, fact.Name)
 			assert.Equal(t, tc.value.Key.String(), fact.Target)
 			assert.Equal(t, tc.value.Space, fact.Space)

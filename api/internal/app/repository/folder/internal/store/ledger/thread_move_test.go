@@ -1,9 +1,11 @@
 package ledger_test
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -55,6 +57,33 @@ func TestDiffThreads(t *testing.T) {
 			assert.Equal(t, tc.want, ledger.DiffThreads(tc.before, tc.after))
 		})
 	}
+}
+
+func TestAppendThreadMoves(t *testing.T) {
+	tests := []moveBytesCase{
+		{name: "in a space", space: TestSpace, want: `{"id":"space-1/7/t1","name":"thread.moved","target":"t1","space":"space-1","payload":{"thread":"t1","from":"a","to":"b"}}`},
+		{name: "an empty space is still written", want: `{"id":"/7/t1","name":"thread.moved","target":"t1","space":"","payload":{"thread":"t1","from":"a","to":"b"}}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+type moveBytesCase struct {
+	name  string
+	space string
+	want  string
+}
+
+func (c moveBytesCase) check(t *testing.T) {
+	f := Open(t)
+	ctx := context.Background()
+
+	require.NoError(t, f.Events.Atomically(ctx, func(tx models.Tx) error {
+		return ledger.AppendThreadMoves(ctx, tx, c.space, 7, []ledger.ThreadMove{{Thread: "t1", From: "a", To: "b"}})
+	}))
+
+	assert.Equal(t, []string{c.want}, f.Facts(t))
 }
 
 func TestProject_AMovedThreadWritesItsFact(t *testing.T) {
