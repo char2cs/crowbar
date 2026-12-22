@@ -97,7 +97,7 @@ func (f *Newthread) begin(
 	}
 	started, err := f.threads.Start(ctx, req.ID)
 	if err != nil && started.State == failedThread {
-		return f.failed(ctx, started, err)
+		return f.failUndelivered(ctx, started, err)
 	}
 	if err != nil {
 		return agent.Thread{}, fmt.Errorf("newthread: create %s: start: %w", req.ID, err)
@@ -108,7 +108,7 @@ func (f *Newthread) begin(
 	return started, nil
 }
 
-func (f *Newthread) failed(
+func (f *Newthread) failUndelivered(
 	ctx context.Context,
 	thread agent.Thread,
 	cause error,
