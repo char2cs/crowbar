@@ -1,5 +1,3 @@
-mod entry;
-
 use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -9,8 +7,8 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
 use crate::error::Error;
-use crate::report::bundle::entry::Entry;
-use crate::report::file_store::DiskFiles;
+use crate::report::disk_files::DiskFiles;
+use crate::report::entry::Entry;
 use crate::report::file_store::FileStore;
 
 const META_NAME: &str = "meta.txt";
