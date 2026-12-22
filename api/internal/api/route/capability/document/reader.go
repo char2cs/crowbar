@@ -3,16 +3,16 @@ package document
 import (
 	"context"
 
-	access "github.com/char2cs/crowbar/api/internal/app/access/document"
+	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
 )
 
 type Reader interface {
 	Read(
 		ctx context.Context,
-		target access.Ref,
-		transport access.Transport,
+		target documentview.Ref,
+		transport documentview.Transport,
 	) (
-		doc access.Document,
+		doc documentview.Document,
 		err error,
 	)
 }

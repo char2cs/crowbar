@@ -11,13 +11,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/extension/internal/installation"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 	extensioninstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 )
 
 type fakeInstalls struct {
-	views        []model.ExtensionView
-	installed    model.ExtensionView
+	views        []extensionview.View
+	installed    extensionview.View
 	err          error
 	installPaths []string
 	uninstalled  []string
@@ -26,7 +26,7 @@ type fakeInstalls struct {
 func (f *fakeInstalls) List(
 	_ context.Context,
 ) (
-	[]model.ExtensionView,
+	[]extensionview.View,
 	error,
 ) {
 	return f.views, f.err
@@ -36,7 +36,7 @@ func (f *fakeInstalls) Install(
 	_ context.Context,
 	path string,
 ) (
-	model.ExtensionView,
+	extensionview.View,
 	error,
 ) {
 	f.installPaths = append(f.installPaths, path)
@@ -110,7 +110,7 @@ func TestInstallAnswers(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig()
-			r.installs.installed = model.ExtensionView{ID: "quiver", Desired: "off", State: "off"}
+			r.installs.installed = extensionview.View{ID: "quiver", Desired: "off", State: "off"}
 			r.installs.err = tt.err
 
 			rec := r.serve(t, http.MethodPost, "/extensions", tt.body)

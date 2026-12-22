@@ -2,7 +2,9 @@ package app_test
 
 import (
 	"context"
+	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"reflect"
 	"slices"
@@ -13,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
+	adapterdocument "github.com/char2cs/crowbar/api/internal/adapter/extension/document"
 	"github.com/char2cs/crowbar/api/internal/app"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -21,6 +24,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
@@ -169,4 +173,50 @@ func TestContainer_CloseBeforeStartIsSafe(t *testing.T) {
 	container := newContainer(t)
 
 	assert.NotPanics(t, container.Close)
+}
+
+func TestEnableCancelsAQueuedUninstall(t *testing.T) {
+	home := t.TempDir()
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	adapters, err := adapter.New(adapter.WithHomeDir(t.TempDir()))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = adapters.Close() })
+	repos, err := app.NewRepositories(t.Context(), adapters, wallClock{})
+	require.NoError(t, err)
+	t.Cleanup(repos.Close)
+	db := adapters.Store(adapter.Extension)
+	records, err := adapterdocument.New(db, "registry_records", func(r registry.Record) domainextension.ID { return r.ID })
+	require.NoError(t, err)
+	books, err := adapterdocument.New(db, "registry_books", func(b registry.Book) domainextension.ID { return b.Extension })
+	require.NoError(t, err)
+	reg := registry.New(records, books, nil)
+	state, err := os.OpenRoot(t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = state.Close() })
+	host := extension.New(t.Context(), wire.Ports{Registry: reg, Logger: logger, Home: home, State: state})
+	t.Cleanup(func() { _ = host.Process.Shutdown(t.Context()) })
+	container, err := app.New(app.Inputs{
+		Repositories: repos,
+		Engines:      &engine.Container{Agents: &agent.Agent{}, Extensions: host, MCP: mcp.New("test")},
+		Registry:     reg,
+		Toolset:      toolset.New(registry.NewToolServers(reg)),
+		Clock:        wallClock{},
+		Identifiers:  fixedIDs{},
+		Files:        osFiles{},
+		Home:         t.TempDir(),
+		StateRoot:    t.TempDir(),
+	})
+	require.NoError(t, err)
+	requests := local.New(home, "", logger)
+	require.NoError(t, requests.RequestUninstall("alpha", "1.0.0", "d"))
+	incoming := host.Display.Local()
+	queued, err := incoming.Pending(t.Context())
+	require.NoError(t, err)
+	require.Len(t, queued, 1)
+
+	require.Error(t, container.Usecases.ExtensionPower.Enable(t.Context(), "alpha"))
+
+	left, err := incoming.Pending(t.Context())
+	require.NoError(t, err)
+	assert.Empty(t, left)
 }

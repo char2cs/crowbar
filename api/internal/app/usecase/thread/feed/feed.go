@@ -3,7 +3,7 @@ package feed
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/feedview"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
@@ -14,7 +14,7 @@ type Feed interface {
 		since int64,
 		windowBytes int64,
 	) (
-		frames <-chan model.FeedFrameView,
+		frames <-chan feedview.Frame,
 		err error,
 	)
 	Rows(
@@ -23,7 +23,7 @@ type Feed interface {
 		before int64,
 		bytes int64,
 	) (
-		page model.FeedRowsPageView,
+		page feedview.RowsPage,
 		err error,
 	)
 	Row(

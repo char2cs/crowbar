@@ -5,18 +5,21 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/domain/trace"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
+	"github.com/char2cs/crowbar/api/internal/app/model/followupview"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -28,7 +31,7 @@ func needsApprovalError() error {
 
 type actionCase struct {
 	name       string
-	req        extui.ActionRequest
+	req        extuiview.ActionRequest
 	off        []domainextension.ID
 	actionErr  error
 	wantErr    string
@@ -38,49 +41,49 @@ type actionCase struct {
 }
 
 func TestAction(t *testing.T) {
-	pageOfGit := extui.Caller{Kind: extui.CallerPage, Page: gitID}
-	direct := extui.Caller{Kind: extui.CallerDirect}
+	pageOfGit := extuiview.Caller{Kind: extuiview.CallerPage, Page: gitID}
+	direct := extuiview.Caller{Kind: extuiview.CallerDirect}
 	cases := []actionCase{
 		{
 			name:       "page call runs with page origin",
-			req:        extui.ActionRequest{Extension: gitID, Action: "git.status", Values: "{}", Caller: pageOfGit},
+			req:        extuiview.ActionRequest{Extension: gitID, Action: "git.status", Values: "{}", Caller: pageOfGit},
 			wantOrigin: mustOrigin(t, event.OriginKindPage, "git"),
 			wantCalls:  1,
 		},
 		{
 			name:       "direct call runs as the user",
-			req:        extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: direct},
+			req:        extuiview.ActionRequest{Extension: gitID, Action: "git.status", Caller: direct},
 			wantOrigin: event.UserOrigin(),
 			wantCalls:  1,
 		},
 		{
 			name:       "direct call reaches any extension",
-			req:        extui.ActionRequest{Extension: otherID, Action: "notes.open", Caller: direct},
+			req:        extuiview.ActionRequest{Extension: otherID, Action: "notes.open", Caller: direct},
 			wantOrigin: event.UserOrigin(),
 			wantCalls:  1,
 		},
 		{
 			name:     "page may not call another extension",
-			req:      extui.ActionRequest{Extension: otherID, Action: "notes.open", Caller: pageOfGit},
+			req:      extuiview.ActionRequest{Extension: otherID, Action: "notes.open", Caller: pageOfGit},
 			wantErr:  "may not call",
 			wantCode: problem.Forbidden,
 		},
 		{
 			name:     "unknown caller kind",
-			req:      extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: extui.Caller{Kind: "agent"}},
+			req:      extuiview.ActionRequest{Extension: gitID, Action: "git.status", Caller: extuiview.Caller{Kind: "agent"}},
 			wantErr:  "not page or direct",
 			wantCode: problem.InvalidArgument,
 		},
 		{
 			name:     "refused when off",
-			req:      extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
+			req:      extuiview.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
 			off:      []domainextension.ID{gitID},
 			wantErr:  "Git is off",
 			wantCode: problem.Unavailable,
 		},
 		{
 			name:      "needs approval maps to the Settings message",
-			req:       extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
+			req:       extuiview.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
 			actionErr: needsApprovalError(),
 			wantErr:   "Git needs approval in Settings › Extensions",
 			wantCode:  problem.Forbidden,
@@ -88,7 +91,7 @@ func TestAction(t *testing.T) {
 		},
 		{
 			name:      "other failures are wrapped",
-			req:       extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
+			req:       extuiview.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
 			actionErr: errBoom,
 			wantErr:   "action git.status of git: boom",
 			wantCode:  problem.Internal,
@@ -122,29 +125,29 @@ func runActionCase(
 
 func TestActionResolvesTheSpace(t *testing.T) {
 	r := newRig(t)
-	req := extui.ActionRequest{
+	req := extuiview.ActionRequest{
 		Extension: gitID,
 		Action:    "git.status",
-		Caller:    extui.Caller{Kind: extui.CallerDirect},
+		Caller:    extuiview.Caller{Kind: extuiview.CallerDirect},
 		SpaceID:   "s1",
 		FolderID:  "f1",
 		ThreadID:  "t1",
 	}
 	_, err := r.access.Action(t.Context(), req)
 	require.NoError(t, err)
-	call := r.actions.calls[0].call
-	assert.Equal(t, "s1", call.SpaceID)
-	assert.Equal(t, "/work/s1", call.SpaceRoot)
-	assert.Equal(t, "f1", call.FolderID)
-	assert.Equal(t, thread.ID("t1"), call.ThreadID)
+	sent := r.actions.calls[0].call
+	assert.Equal(t, "s1", sent.SpaceID)
+	assert.Equal(t, "/work/s1", sent.SpaceRoot)
+	assert.Equal(t, "f1", sent.FolderID)
+	assert.Equal(t, thread.ID("t1"), sent.ThreadID)
 }
 
 func TestActionCarriesTheRequestTraceToTheCall(t *testing.T) {
 	r := newRig(t)
-	req := extui.ActionRequest{
+	req := extuiview.ActionRequest{
 		Extension: gitID,
 		Action:    "git.status",
-		Caller:    extui.Caller{Kind: extui.CallerDirect},
+		Caller:    extuiview.Caller{Kind: extuiview.CallerDirect},
 	}
 	ctx := trace.WithID(t.Context(), "trace-9")
 
@@ -169,7 +172,7 @@ func TestActionKeysTheCallByTheFolderTheExtensionOwns(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			req := extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: extui.Caller{Kind: extui.CallerDirect}, SpaceID: "s1", FolderID: tt.folder}
+			req := extuiview.ActionRequest{Extension: gitID, Action: "git.status", Caller: extuiview.Caller{Kind: extuiview.CallerDirect}, SpaceID: "s1", FolderID: tt.folder}
 			_, err := r.access.Action(t.Context(), req)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, r.actions.calls[0].call.FolderKey)
@@ -192,7 +195,7 @@ func TestActionRunsInTheCheckoutOfTheFolder(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			req := extui.ActionRequest{Extension: gitID, Action: "git.diff", Caller: extui.Caller{Kind: extui.CallerDirect}, SpaceID: "s1", FolderID: tt.folder}
+			req := extuiview.ActionRequest{Extension: gitID, Action: "git.diff", Caller: extuiview.Caller{Kind: extuiview.CallerDirect}, SpaceID: "s1", FolderID: tt.folder}
 			_, err := r.access.Action(t.Context(), req)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, r.actions.calls[0].call.Cwd)
@@ -203,7 +206,7 @@ func TestActionRunsInTheCheckoutOfTheFolder(t *testing.T) {
 func TestActionFolderFailure(t *testing.T) {
 	r := newRig(t)
 	failing := extui.New(r.bundles, r.actions, fakePresence{}, fakeSpaces{}, fakeFolders{err: errBoom}, r.holds)
-	req := extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: extui.Caller{Kind: extui.CallerDirect}, SpaceID: "s1", FolderID: "owned"}
+	req := extuiview.ActionRequest{Extension: gitID, Action: "git.status", Caller: extuiview.Caller{Kind: extuiview.CallerDirect}, SpaceID: "s1", FolderID: "owned"}
 	_, err := failing.Action(t.Context(), req)
 	require.ErrorIs(t, err, errBoom)
 	assert.Empty(t, r.actions.calls)
@@ -221,7 +224,7 @@ func TestActionHandsTheConsentToTheCall(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			req := extui.ActionRequest{Extension: gitID, Action: "git.discard-done", Caller: extui.Caller{Kind: extui.CallerDirect}, Consent: tt.consent}
+			req := extuiview.ActionRequest{Extension: gitID, Action: "git.discard-done", Caller: extuiview.Caller{Kind: extuiview.CallerDirect}, Consent: tt.consent}
 			_, err := r.access.Action(t.Context(), req)
 			require.NoError(t, err)
 			assert.Equal(t, tt.consent, r.actions.calls[0].call.Consent)
@@ -232,10 +235,10 @@ func TestActionHandsTheConsentToTheCall(t *testing.T) {
 func TestActionSpaceFailure(t *testing.T) {
 	r := newRig(t)
 	failing := extui.New(r.bundles, r.actions, fakePresence{}, fakeSpaces{err: errBoom}, fakeFolders{}, r.holds)
-	req := extui.ActionRequest{
+	req := extuiview.ActionRequest{
 		Extension: gitID,
 		Action:    "git.status",
-		Caller:    extui.Caller{Kind: extui.CallerDirect},
+		Caller:    extuiview.Caller{Kind: extuiview.CallerDirect},
 		SpaceID:   "s1",
 	}
 	_, err := failing.Action(t.Context(), req)
@@ -256,8 +259,8 @@ func mustOrigin(
 
 func TestActionStoresAHeldActionOfADirectCaller(t *testing.T) {
 	keep, discard := consent.KeepWorkAtRisk, consent.DiscardWorkAtRisk
-	direct := extui.Caller{Kind: extui.CallerDirect}
-	base := extui.ActionRequest{Extension: gitID, Action: "git.discard", Values: `{"a":1}`, Caller: direct, SpaceID: "s1", FolderID: "f1", OperationID: "op-1"}
+	direct := extuiview.Caller{Kind: extuiview.CallerDirect}
+	base := extuiview.ActionRequest{Extension: gitID, Action: "git.discard", Values: `{"a":1}`, Caller: direct, SpaceID: "s1", FolderID: "f1", OperationID: "op-1"}
 	tests := []heldCase{
 		{
 			name: "consent absent means keep and resume follows it",
@@ -265,20 +268,22 @@ func TestActionStoresAHeldActionOfADirectCaller(t *testing.T) {
 		},
 		{
 			name: "resume consent is stored apart",
-			edit: func(req *extui.ActionRequest) { req.Consent, req.ResumeConsent = &discard, &keep },
+			edit: func(req *extuiview.ActionRequest) { req.Consent, req.ResumeConsent = &discard, &keep },
 			want: []call.HoldRequest{{ID: "op-1", Action: "git.discard", Space: "s1", Folder: "f1", Values: []byte(`{"a":1}`), Consent: discard, ResumeConsent: keep}},
 		},
 		{
-			name: "a page caller runs it as an ordinary action", edit: func(req *extui.ActionRequest) { req.Caller = extui.Caller{Kind: extui.CallerPage, Page: gitID} },
+			name: "a page caller runs it as an ordinary action", edit: func(req *extuiview.ActionRequest) {
+				req.Caller = extuiview.Caller{Kind: extuiview.CallerPage, Page: gitID}
+			},
 			wantRuns: 1,
 		},
-		{name: "an undeclared action runs as an ordinary action", edit: func(req *extui.ActionRequest) { req.Action = "git.status" }, wantRuns: 1},
+		{name: "an undeclared action runs as an ordinary action", edit: func(req *extuiview.ActionRequest) { req.Action = "git.status" }, wantRuns: 1},
 		{
-			name: "no folder", edit: func(req *extui.ActionRequest) { req.FolderID = "" },
+			name: "no folder", edit: func(req *extuiview.ActionRequest) { req.FolderID = "" },
 			wantErr: "folderId and spaceId are required", wantCode: problem.InvalidArgument,
 		},
 		{
-			name: "no space", edit: func(req *extui.ActionRequest) { req.SpaceID = "" },
+			name: "no space", edit: func(req *extuiview.ActionRequest) { req.SpaceID = "" },
 			wantErr: "folderId and spaceId are required", wantCode: problem.InvalidArgument,
 		},
 		{
@@ -294,7 +299,7 @@ func TestActionStoresAHeldActionOfADirectCaller(t *testing.T) {
 
 type heldCase struct {
 	name     string
-	edit     func(req *extui.ActionRequest)
+	edit     func(req *extuiview.ActionRequest)
 	holdErr  error
 	wantErr  string
 	wantCode problem.Code
@@ -304,7 +309,7 @@ type heldCase struct {
 
 func (c heldCase) check(
 	t *testing.T,
-	base extui.ActionRequest,
+	base extuiview.ActionRequest,
 ) {
 	t.Helper()
 	r := newRig(t)
@@ -323,4 +328,50 @@ func (c heldCase) check(
 		return
 	}
 	require.NoError(t, err)
+}
+
+func followUp(
+	f wittypes.FollowUp,
+) *wittypes.FollowUp {
+	return &f
+}
+
+func TestActionCarriesTheFollowUp(t *testing.T) {
+	tests := []struct {
+		name string
+		then *wittypes.FollowUp
+		want *followupview.View
+	}{
+		{name: "none", want: nil},
+		{
+			name: "open-ide-tab",
+			then: followUp(wittypes.FollowUpOpenIdeTab{Value: witabi.Tuple2[string, []witabi.Tuple2[string, string]]{F0: "git.review", F1: []witabi.Tuple2[string, string]{{F0: "branch", F1: "main"}}}}),
+			want: &followupview.View{Kind: "open-ide-tab", Tab: "git.review", Params: []followupview.ParamView{{ID: "branch", Value: "main"}}},
+		},
+		{name: "open-thread", then: followUp(wittypes.FollowUpOpenThread{Value: "t1"}), want: &followupview.View{Kind: "open-thread", Thread: "t1"}},
+		{name: "enter-folder", then: followUp(wittypes.FollowUpEnterFolder{Value: "f1"}), want: &followupview.View{Kind: "enter-folder", Folder: "f1"}},
+		{name: "reveal-folder", then: followUp(wittypes.FollowUpRevealFolder{Value: "f2"}), want: &followupview.View{Kind: "reveal-folder", Folder: "f2"}},
+		{name: "show-panel", then: followUp(wittypes.FollowUpShowPanel{Value: "git.changes"}), want: &followupview.View{Kind: "show-panel", Panel: "git.changes"}},
+		{
+			name: "open-new-thread",
+			then: followUp(wittypes.FollowUpOpenNewThread{Value: wittypes.NewThreadOpen{Parent: "repo:/r", Mode: "worktree"}}),
+			want: &followupview.View{Kind: "open-new-thread", Parent: "repo:/r", Mode: "worktree"},
+		},
+		{
+			name: "attach",
+			then: followUp(wittypes.FollowUpAttach{Value: witabi.Tuple2[string, string]{F0: "git.diff", F1: "blob-1"}}),
+			want: &followupview.View{Kind: "attach", AttachmentType: "git.diff", Blob: "blob-1"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.actions.result = wittypes.ActionResult{Value: `{"ok":true}`, Then: tt.then}
+			req := extuiview.ActionRequest{Extension: gitID, Action: "git.status", Caller: extuiview.Caller{Kind: extuiview.CallerDirect}}
+			got, err := r.access.Action(t.Context(), req)
+			require.NoError(t, err)
+			assert.Equal(t, `{"ok":true}`, got.Value)
+			assert.Equal(t, tt.want, got.Then)
+		})
+	}
 }

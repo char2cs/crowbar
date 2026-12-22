@@ -4,7 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/operationview"
 )
 
 const (
@@ -30,6 +30,6 @@ func handler(
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, model.OperationViewOf(op))
+		response.WriteQueryOK(c, operationview.ViewOf(op))
 	}
 }

@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceview"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
@@ -38,7 +38,7 @@ func (s *Source) Read(
 	if err != nil {
 		return topic.Snapshot{}, fmt.Errorf("stream: list spaces: %w", err)
 	}
-	for _, view := range model.SpaceViewsOf(listed) {
+	for _, view := range spaceview.ViewsOf(listed) {
 		frame, err := spaceFrame(view)
 		if err != nil {
 			return topic.Snapshot{}, err
@@ -55,7 +55,7 @@ func (s *Source) Upserted(
 	delta topic.Delta,
 	err error,
 ) {
-	frame, err := spaceFrame(model.SpaceViewOf(held))
+	frame, err := spaceFrame(spaceview.ViewOf(held))
 	if err != nil {
 		return topic.Delta{}, err
 	}
@@ -71,7 +71,7 @@ func (s *Source) Removed(
 }
 
 func spaceFrame(
-	view model.SpaceView,
+	view spaceview.View,
 ) (
 	frame wire.Frame,
 	err error,

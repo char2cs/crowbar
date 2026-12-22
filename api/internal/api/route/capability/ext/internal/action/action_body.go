@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
-	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -34,7 +34,7 @@ type actionBody struct {
 func (b actionBody) request(
 	extensionID extension.ID,
 ) (
-	req extui.ActionRequest,
+	req extuiview.ActionRequest,
 	err error,
 ) {
 	if b.ID == "" {
@@ -52,7 +52,7 @@ func (b actionBody) request(
 	if err != nil {
 		return req, err
 	}
-	return extui.ActionRequest{
+	return extuiview.ActionRequest{
 		Extension:     extensionID,
 		Action:        b.ID,
 		Values:        string(b.Values),
@@ -68,20 +68,20 @@ func (b actionBody) request(
 func (b actionBody) caller(
 	extensionID extension.ID,
 ) (
-	caller extui.Caller,
+	caller extuiview.Caller,
 	err error,
 ) {
 	switch b.Origin {
 	case originPage:
-		return extui.Caller{Kind: extui.CallerPage, Page: extensionID}, nil
+		return extuiview.Caller{Kind: extuiview.CallerPage, Page: extensionID}, nil
 	case originUser:
-		return extui.Caller{Kind: extui.CallerDirect}, nil
+		return extuiview.Caller{Kind: extuiview.CallerDirect}, nil
 	}
 	return caller, problem.New(problem.InvalidArgument, fmt.Sprintf(badOrigin, b.Origin))
 }
 
 func (b actionBody) view(
-	result extui.ActionResult,
+	result extuiview.ActionResult,
 ) (
 	view actionView,
 ) {

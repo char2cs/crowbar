@@ -7,20 +7,20 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/settingsview"
 )
 
 func TestListAnswersGrants(t *testing.T) {
 	tests := []struct {
 		name       string
-		views      []model.GrantView
+		views      []settingsview.GrantView
 		err        error
 		wantStatus int
 		wantBody   string
 	}{
 		{
 			name: "grants granted and needing approval",
-			views: []model.GrantView{
+			views: []settingsview.GrantView{
 				{Extension: "git", Capability: "process:git", State: "approved"},
 				{Extension: "git", Capability: "net:github.com", State: "needs-approval"},
 			},

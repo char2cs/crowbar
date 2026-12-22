@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 )
 
 func TestCreateRoute(t *testing.T) {
@@ -49,7 +49,7 @@ func TestCreateRoute(t *testing.T) {
 			name:   "refusal names the extension",
 			target: threadURL,
 			body:   `{"path":"a.txt"}`,
-			access: fakeAccess{err: fileaccess.Refused{Extension: "lint", Reason: "locked"}},
+			access: fakeAccess{err: fileview.Refused{Extension: "lint", Reason: "locked"}},
 			status: http.StatusForbidden,
 			want:   refusedBody,
 			calls:  []string{"file t1 a.txt"},

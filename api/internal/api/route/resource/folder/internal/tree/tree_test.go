@@ -13,7 +13,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/tree"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceview"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrangement"
 	domainread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
@@ -79,12 +80,12 @@ func (f *fakeEngine) Create(
 	_ context.Context,
 	in writing.CreateInput,
 ) (
-	created model.FolderView,
+	created folderview.View,
 	err error,
 ) {
 	f.creates++
 	f.created = in
-	return model.FolderView{ID: "made", Space: in.Space, Parent: in.Parent}, f.createErr
+	return folderview.View{ID: "made", Space: in.Space, Parent: in.Parent}, f.createErr
 }
 
 func (f *fakeEngine) Rename(
@@ -155,12 +156,12 @@ func TestTreeAnswers(t *testing.T) {
 	snapshot := domainread.Snapshot{
 		Rev:     7,
 		Offsets: structure.ReadOffsets{Folders: 41, Threads: 42},
-		Tree: model.TreeView{
+		Tree: spaceview.Tree{
 			Space: "s1",
-			Folders: []model.FolderView{
-				{ID: "repo", Space: "s1", Owner: "git", Enabled: true, State: model.FolderStateView{Kind: "ready"}},
+			Folders: []folderview.View{
+				{ID: "repo", Space: "s1", Owner: "git", Enabled: true, State: folderview.StateView{Kind: "ready"}},
 			},
-			Threads: []model.TreeThreadView{{Thread: "t1", Folder: "repo"}},
+			Threads: []folderview.ThreadView{{Thread: "t1", Folder: "repo"}},
 		},
 	}
 	tests := []struct {

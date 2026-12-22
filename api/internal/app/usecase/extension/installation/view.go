@@ -1,7 +1,7 @@
 package installation
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -9,9 +9,9 @@ func viewOf(
 	record *registry.Record,
 	entry registry.Entry,
 ) (
-	view model.ExtensionView,
+	view extensionview.View,
 ) {
-	view = model.ExtensionView{
+	view = extensionview.View{
 		ID:        record.ID.String(),
 		Desired:   string(record.Desired),
 		State:     string(record.State),
@@ -49,44 +49,44 @@ const (
 func addsOf(
 	declared registry.Set,
 ) (
-	adds []model.ExtensionAdd,
+	adds []extensionview.Add,
 ) {
-	adds = make([]model.ExtensionAdd, 0, declaredAddCapacity)
+	adds = make([]extensionview.Add, 0, declaredAddCapacity)
 	if declared.Folders.Owner {
-		adds = append(adds, model.ExtensionAdd{Kind: kindFolder, Title: folderOwnerTitle})
+		adds = append(adds, extensionview.Add{Kind: kindFolder, Title: folderOwnerTitle})
 	}
 	for _, name := range declared.Decorations {
-		adds = append(adds, model.ExtensionAdd{Kind: kindDecoration, Title: name})
+		adds = append(adds, extensionview.Add{Kind: kindDecoration, Title: name})
 	}
 	for _, item := range declared.Actions {
-		adds = append(adds, model.ExtensionAdd{Kind: kindAction, Title: item.Label})
+		adds = append(adds, extensionview.Add{Kind: kindAction, Title: item.Label})
 	}
 	for _, item := range declared.IDETabs {
-		adds = append(adds, model.ExtensionAdd{Kind: kindIDETab, Title: item.Title})
+		adds = append(adds, extensionview.Add{Kind: kindIDETab, Title: item.Title})
 	}
 	for _, item := range declared.Views {
-		adds = append(adds, model.ExtensionAdd{Kind: kindView, Title: item.ID})
+		adds = append(adds, extensionview.Add{Kind: kindView, Title: item.ID})
 	}
 	for _, item := range declared.Sidebars {
-		adds = append(adds, model.ExtensionAdd{Kind: kindSidebar, Title: item.Title})
+		adds = append(adds, extensionview.Add{Kind: kindSidebar, Title: item.Title})
 	}
 	for _, item := range declared.Modals {
-		adds = append(adds, model.ExtensionAdd{Kind: kindModal, Title: item.Title})
+		adds = append(adds, extensionview.Add{Kind: kindModal, Title: item.Title})
 	}
 	for _, item := range declared.Commands {
-		adds = append(adds, model.ExtensionAdd{Kind: kindCommand, Title: item.Title})
+		adds = append(adds, extensionview.Add{Kind: kindCommand, Title: item.Title})
 	}
 	for _, item := range declared.AttachmentTypes {
-		adds = append(adds, model.ExtensionAdd{Kind: kindAttachmentType, Title: item.Title})
+		adds = append(adds, extensionview.Add{Kind: kindAttachmentType, Title: item.Title})
 	}
 	for _, item := range declared.BlockRenderers {
-		adds = append(adds, model.ExtensionAdd{Kind: kindBlockRenderer, Title: item.Lang})
+		adds = append(adds, extensionview.Add{Kind: kindBlockRenderer, Title: item.Lang})
 	}
 	for _, item := range declared.Settings {
-		adds = append(adds, model.ExtensionAdd{Kind: kindSetting, Title: item.Title})
+		adds = append(adds, extensionview.Add{Kind: kindSetting, Title: item.Title})
 	}
 	if declared.SettingsPage != "" {
-		adds = append(adds, model.ExtensionAdd{Kind: kindSettingPage, Title: declared.SettingsPage})
+		adds = append(adds, extensionview.Add{Kind: kindSettingPage, Title: declared.SettingsPage})
 	}
 	return adds
 }
@@ -94,11 +94,11 @@ func addsOf(
 func toolsOf(
 	declared []registry.Tool,
 ) (
-	tools []model.ExtensionTool,
+	tools []extensionview.Tool,
 ) {
-	tools = make([]model.ExtensionTool, 0, len(declared))
+	tools = make([]extensionview.Tool, 0, len(declared))
 	for _, item := range declared {
-		tools = append(tools, model.ExtensionTool{Name: item.Name, Description: item.Description})
+		tools = append(tools, extensionview.Tool{Name: item.Name, Description: item.Description})
 	}
 	return tools
 }

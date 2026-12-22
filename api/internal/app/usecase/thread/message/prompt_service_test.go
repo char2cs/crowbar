@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/promptview"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
 	"github.com/char2cs/crowbar/api/internal/domain/prompt"
@@ -68,7 +68,7 @@ func TestSendMapsSelectionAndSubmission(t *testing.T) {
 	})
 
 	require.NoError(t, err)
-	assert.Equal(t, model.ThreadPromptSubmissionView{RunnerID: "runner", TerminalSessionID: "term1"}, submission)
+	assert.Equal(t, promptview.SubmissionView{RunnerID: "runner", TerminalSessionID: "term1"}, submission)
 	assert.Equal(t, &agent.ChatSelection{Model: "opus", Effort: "high"}, fake.Selection)
 }
 
@@ -93,7 +93,7 @@ func TestRetractReturnsTheView(t *testing.T) {
 	result, err := usecase.Retract(t.Context(), "t1", "r1")
 
 	require.NoError(t, err)
-	assert.Equal(t, model.ThreadRetractView{State: "retracted", Text: "hi"}, result)
+	assert.Equal(t, promptview.RetractView{State: "retracted", Text: "hi"}, result)
 }
 
 var errEngine = errors.New("engine failed")

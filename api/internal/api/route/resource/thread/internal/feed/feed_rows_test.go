@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/feedview"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
@@ -15,7 +15,7 @@ func TestRows(t *testing.T) {
 	tests := []struct {
 		name       string
 		query      string
-		page       model.FeedRowsPageView
+		page       feedview.RowsPage
 		err        error
 		wantStatus int
 		wantAsked  [2]int64
@@ -23,15 +23,15 @@ func TestRows(t *testing.T) {
 	}{
 		{
 			"answers the turns before a row and whether more remain", "?before=9&bytes=100",
-			model.FeedRowsPageView{Rows: []ledgerrow.Row{{Seq: 5}}, From: 5},
+			feedview.RowsPage{Rows: []ledgerrow.Row{{Seq: 5}}, From: 5},
 			nil, http.StatusOK,
 			[2]int64{9, 100},
 			`"more":true`,
 		},
-		{"defaults before and bytes", "", model.FeedRowsPageView{From: 0}, nil, http.StatusOK, [2]int64{0, 256 << 10}, `"more":false`},
-		{"refuses a non numeric before", "?before=x", model.FeedRowsPageView{}, nil, http.StatusBadRequest, [2]int64{}, "invalid_argument"},
-		{"refuses a non numeric bytes", "?bytes=x", model.FeedRowsPageView{}, nil, http.StatusBadRequest, [2]int64{}, "invalid_argument"},
-		{"reports a usecase failure", "", model.FeedRowsPageView{}, errors.New("ledger"), http.StatusInternalServerError, [2]int64{0, 256 << 10}, "internal"},
+		{"defaults before and bytes", "", feedview.RowsPage{From: 0}, nil, http.StatusOK, [2]int64{0, 256 << 10}, `"more":false`},
+		{"refuses a non numeric before", "?before=x", feedview.RowsPage{}, nil, http.StatusBadRequest, [2]int64{}, "invalid_argument"},
+		{"refuses a non numeric bytes", "?bytes=x", feedview.RowsPage{}, nil, http.StatusBadRequest, [2]int64{}, "invalid_argument"},
+		{"reports a usecase failure", "", feedview.RowsPage{}, errors.New("ledger"), http.StatusInternalServerError, [2]int64{0, 256 << 10}, "internal"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -1,0 +1,7 @@
+package caller
+
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+)
+
+type Verified = agent.Caller

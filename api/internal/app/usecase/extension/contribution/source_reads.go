@@ -1,7 +1,8 @@
 package contribution
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/contributioncatalog"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -11,12 +12,12 @@ type sourceReads struct {
 }
 
 func (r sourceReads) Contributions() (
-	view model.ContributionsView,
+	view contributioncatalog.Catalog,
 ) {
 	snapshot := r.source.Contributions()
-	view = model.ContributionsView{
+	view = contributioncatalog.Catalog{
 		Cursor:     snapshot.Revision,
-		Extensions: make([]model.ExtensionContributionsView, 0, len(snapshot.Entries)),
+		Extensions: make([]contributioncatalog.Extension, 0, len(snapshot.Entries)),
 	}
 	for _, entry := range snapshot.Entries {
 		view.Extensions = append(view.Extensions, entryViewOf(entry))
@@ -29,10 +30,10 @@ func (r sourceReads) Catalogue() registry.Catalogue {
 }
 
 func (r sourceReads) SafeMode() (
-	view model.SafeModeView,
+	view extensionview.SafeModeView,
 ) {
 	held := r.source.SafeMode()
-	view = model.SafeModeView{Active: held.Active, Blamed: make([]string, 0, len(held.Blamed))}
+	view = extensionview.SafeModeView{Active: held.Active, Blamed: make([]string, 0, len(held.Blamed))}
 	for _, id := range held.Blamed {
 		view.Blamed = append(view.Blamed, id.String())
 	}

@@ -2,50 +2,60 @@ package file
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/access/file/internal/disk"
+	"github.com/char2cs/crowbar/api/internal/app/access/file/internal/port"
+	"github.com/char2cs/crowbar/api/internal/app/access/file/internal/watching"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
+	folderplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
 
+const (
+	globAnyDepth    = "**/"
+	ruleOnFileWrite = "file-write"
+	effectDeny      = "deny"
+)
+
 func New(
-	folders Folders,
-	constraints Constraints,
-	lister Lister,
-	creator Creator,
-	mover Mover,
-	watcher Watcher,
+	folders port.Folders,
+	constraints port.Constraints,
+	lister disk.Lister,
+	creator disk.Creator,
+	mover disk.Mover,
+	watcher disk.Watcher,
 ) (
-	access *Service,
+	access Access,
 ) {
 	return newService(folders, folders.Place, constraints, lister, creator, mover, watcher)
 }
 
 func NewSpace(
-	folders Folders,
-	constraints Constraints,
-	lister Lister,
-	creator Creator,
-	mover Mover,
-	watcher Watcher,
+	folders port.Folders,
+	constraints port.Constraints,
+	lister disk.Lister,
+	creator disk.Creator,
+	mover disk.Mover,
+	watcher disk.Watcher,
 ) (
-	access *Service,
+	access Access,
 ) {
 	return newService(folders, folders.SpacePlace, constraints, lister, creator, mover, watcher)
 }
 
 func newService(
-	folders Folders,
+	folders port.Folders,
 	resolve resolver,
-	constraints Constraints,
-	lister Lister,
-	creator Creator,
-	mover Mover,
-	watcher Watcher,
+	constraints port.Constraints,
+	lister disk.Lister,
+	creator disk.Creator,
+	mover disk.Mover,
+	watcher disk.Watcher,
 ) (
-	access *Service,
+	access Access,
 ) {
-	return &Service{
+	return &service{
 		folders:     folders,
 		resolve:     resolve,
 		constraints: constraints,
@@ -53,27 +63,27 @@ func newService(
 		creator:     creator,
 		mover:       mover,
 		watcher:     watcher,
-		open:        newWatches(),
+		open:        watching.NewWatches(),
 	}
 }
 
-type Service struct {
-	folders     Folders
+type service struct {
+	folders     port.Folders
 	resolve     resolver
-	constraints Constraints
-	lister      Lister
-	creator     Creator
-	mover       Mover
-	watcher     Watcher
-	open        *watches
+	constraints port.Constraints
+	lister      disk.Lister
+	creator     disk.Creator
+	mover       disk.Mover
+	watcher     disk.Watcher
+	open        watching.Watches
 }
 
-func (s *Service) Tree(
+func (s *service) Tree(
 	ctx context.Context,
 	id string,
 	dir string,
 ) (
-	nodes []Node,
+	nodes []fileview.Node,
 	err error,
 ) {
 	place, err := s.place(ctx, id)
@@ -87,7 +97,7 @@ func (s *Service) Tree(
 	return nodesOf(found), nil
 }
 
-func (s *Service) CreateFile(
+func (s *service) CreateFile(
 	ctx context.Context,
 	id string,
 	path string,
@@ -97,7 +107,7 @@ func (s *Service) CreateFile(
 	})
 }
 
-func (s *Service) CreateDir(
+func (s *service) CreateDir(
 	ctx context.Context,
 	id string,
 	path string,
@@ -107,7 +117,7 @@ func (s *Service) CreateDir(
 	})
 }
 
-func (s *Service) Copy(
+func (s *service) Copy(
 	ctx context.Context,
 	id string,
 	source string,
@@ -118,7 +128,7 @@ func (s *Service) Copy(
 	})
 }
 
-func (s *Service) Rename(
+func (s *service) Rename(
 	ctx context.Context,
 	id string,
 	oldPath string,
@@ -129,7 +139,7 @@ func (s *Service) Rename(
 	})
 }
 
-func (s *Service) Delete(
+func (s *service) Delete(
 	ctx context.Context,
 	id string,
 	path string,
@@ -139,7 +149,7 @@ func (s *Service) Delete(
 	})
 }
 
-func (s *Service) Watch(
+func (s *service) Watch(
 	ctx context.Context,
 	id string,
 	key string,
@@ -148,57 +158,46 @@ func (s *Service) Watch(
 	if err != nil {
 		return err
 	}
-	return s.issue(ctx, watch{key: key, root: place.Root, space: place.Space})
+	return s.issue(ctx, watching.Watch{Key: key, Root: place.Root, Space: place.Space})
 }
 
-func (s *Service) Unwatch(
+func (s *service) Unwatch(
 	key string,
 ) {
 	s.watcher.Unwatch(key)
-	s.open.remove(key)
+	s.open.Remove(key)
 }
 
-func (s *Service) Reissue(
+func (s *service) issue(
 	ctx context.Context,
-	space string,
+	entry watching.Watch,
 ) error {
-	var failures []error
-	for _, entry := range s.open.inSpace(space) {
-		failures = append(failures, s.issue(ctx, entry))
-	}
-	return errors.Join(failures...)
-}
-
-func (s *Service) issue(
-	ctx context.Context,
-	entry watch,
-) error {
-	sources, err := s.folders.IgnoreSources(ctx, entry.space)
+	sources, err := s.folders.IgnoreSources(ctx, entry.Space)
 	if err != nil {
-		return fmt.Errorf("file access: ignore patterns of space %s: %w", entry.space, err)
+		return fmt.Errorf("file access: ignore patterns of space %s: %w", entry.Space, err)
 	}
-	if err := s.watcher.Watch(entry.root, entry.key, excludeGlobs(), watchPatterns(entry.root, sources)); err != nil {
-		return fmt.Errorf("file access: watch %s: %w", entry.key, err)
+	if err := s.watcher.Watch(entry.Root, entry.Key, excludeGlobs(), watching.Patterns(entry.Root, sources)); err != nil {
+		return fmt.Errorf("file access: watch %s: %w", entry.Key, err)
 	}
-	s.open.add(entry)
+	s.open.Add(entry)
 	return nil
 }
 
-func (s *Service) place(
+func (s *service) place(
 	ctx context.Context,
 	id string,
 ) (
-	place Place,
+	place folderplace.Place,
 	err error,
 ) {
 	place, err = s.resolve(ctx, id)
 	if err != nil {
-		return Place{}, fmt.Errorf("file access: place of %s: %w", id, err)
+		return folderplace.Place{}, fmt.Errorf("file access: place of %s: %w", id, err)
 	}
 	return place, nil
 }
 
-func (s *Service) write(
+func (s *service) write(
 	ctx context.Context,
 	id string,
 	op string,
@@ -217,9 +216,9 @@ func (s *Service) write(
 	return nil
 }
 
-func (s *Service) checkWritable(
+func (s *service) checkWritable(
 	ctx context.Context,
-	place Place,
+	place folderplace.Place,
 ) error {
 	if place.Owner == "" {
 		return nil
@@ -230,7 +229,7 @@ func (s *Service) checkWritable(
 	}
 	for _, rule := range rules {
 		if rule.On == ruleOnFileWrite && rule.Effect == effectDeny {
-			return Refused{Extension: place.Owner, Reason: rule.Reason}
+			return fileview.Refused{Extension: place.Owner, Reason: rule.Reason}
 		}
 	}
 	return nil
@@ -248,10 +247,10 @@ func excludeGlobs() (
 func nodesOf(
 	found []workbench.Node,
 ) (
-	nodes []Node,
+	nodes []fileview.Node,
 ) {
 	for _, n := range found {
-		nodes = append(nodes, Node{
+		nodes = append(nodes, fileview.Node{
 			Name:     n.Name,
 			Path:     n.Path,
 			Type:     string(n.Type),

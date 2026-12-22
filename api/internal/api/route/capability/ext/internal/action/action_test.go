@@ -12,23 +12,23 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/ext/internal/action"
-	"github.com/char2cs/crowbar/api/internal/app/access/extui"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
+	"github.com/char2cs/crowbar/api/internal/app/model/followupview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type fakeActions struct {
-	result extui.ActionResult
+	result extuiview.ActionResult
 	err    error
-	got    extui.ActionRequest
+	got    extuiview.ActionRequest
 	calls  int
 }
 
 func (f *fakeActions) Action(
 	_ context.Context,
-	req extui.ActionRequest,
+	req extuiview.ActionRequest,
 ) (
-	extui.ActionResult,
+	extuiview.ActionResult,
 	error,
 ) {
 	f.got = req
@@ -68,18 +68,18 @@ func (h harness) send(
 
 func TestActionRunsAndAnswersOnTheSameResponse(t *testing.T) {
 	h := newHarness(t)
-	h.actions.result = extui.ActionResult{Value: `{"ok":true}`}
+	h.actions.result = extuiview.ActionResult{Value: `{"ok":true}`}
 	body := `{"id":"git.diff","values":{"path":"a.go"},"origin":"user","spaceId":"s1","folderId":"f1","threadId":"t1"}`
 	rec := h.send(t, "/ext/git/action", body)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Contains(t, rec.Body.String(), `"value":"{\"ok\":true}"`)
 	require.NotEmpty(t, h.actions.got.OperationID)
 	h.actions.got.OperationID = ""
-	require.Equal(t, extui.ActionRequest{
+	require.Equal(t, extuiview.ActionRequest{
 		Extension: "git",
 		Action:    "git.diff",
 		Values:    `{"path":"a.go"}`,
-		Caller:    extui.Caller{Kind: extui.CallerDirect},
+		Caller:    extuiview.Caller{Kind: extuiview.CallerDirect},
 		SpaceID:   "s1",
 		FolderID:  "f1",
 		ThreadID:  "t1",
@@ -147,7 +147,7 @@ func TestActionReturnsTheFollowUpOnlyToAUserOrigin(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := newHarness(t)
-			h.actions.result = extui.ActionResult{Value: `{}`, Then: &model.ActionFollowUp{Kind: "open-thread", Thread: "t9"}}
+			h.actions.result = extuiview.ActionResult{Value: `{}`, Then: &followupview.View{Kind: "open-thread", Thread: "t9"}}
 			rec := h.send(t, "/ext/git/action", `{"id":"git.diff","origin":"`+tt.origin+`"}`)
 			require.Equal(t, tt.wantCode, rec.Code)
 			requireThen(t, rec, tt.wantThen)

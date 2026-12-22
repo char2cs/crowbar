@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/promptview"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -17,5 +17,5 @@ func TestAttachmentViewMapsTheStoredAttachment(t *testing.T) {
 
 	got := threadmapper.AttachmentView(stored)
 
-	assert.Equal(t, model.ThreadAttachmentView{Ref: "r", FileName: "a.txt", Size: 3, ContentType: "text/plain"}, got)
+	assert.Equal(t, promptview.AttachmentView{Ref: "r", FileName: "a.txt", Size: 3, ContentType: "text/plain"}, got)
 }

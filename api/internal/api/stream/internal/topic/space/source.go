@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
@@ -59,7 +59,7 @@ func (s *Source) Read(
 
 func (s *Source) FolderUpserted(
 	seq int64,
-	view model.FolderView,
+	view folderview.View,
 ) (
 	delta topic.Delta,
 	err error,
@@ -83,7 +83,7 @@ func (s *Source) FolderRemoved(
 func (s *Source) ThreadPlaced(
 	ctx context.Context,
 	fact event.Fact,
-	view model.TreeThreadView,
+	view folderview.ThreadView,
 ) (
 	delta topic.Delta,
 	err error,

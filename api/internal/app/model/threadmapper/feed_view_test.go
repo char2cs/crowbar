@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/feedview"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
@@ -39,12 +39,12 @@ func TestFeedFrameViewsMapsEveryFrame(t *testing.T) {
 		agent.Frame{Type: "ready", Seq: 4},
 	)
 
-	var got []model.FeedFrameView
+	var got []feedview.Frame
 	for frame := range threadmapper.FeedFrameViews(t.Context(), feed) {
 		got = append(got, frame)
 	}
 
-	assert.Equal(t, []model.FeedFrameView{
+	assert.Equal(t, []feedview.Frame{
 		{Type: "row", Row: &row, From: 2},
 		{Type: "delta", Delta: &delta},
 		{Type: "ready", Seq: 4},
@@ -83,5 +83,5 @@ func TestFeedRowsPageViewMapsThePage(t *testing.T) {
 
 	page := threadmapper.FeedRowsPageView(agent.RowsPage{Rows: rows, From: 3})
 
-	assert.Equal(t, model.FeedRowsPageView{Rows: rows, From: 3}, page)
+	assert.Equal(t, feedview.RowsPage{Rows: rows, From: 3}, page)
 }

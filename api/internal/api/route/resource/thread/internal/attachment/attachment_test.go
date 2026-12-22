@@ -12,7 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/attachment"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/promptview"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	domainattachment "github.com/char2cs/crowbar/api/internal/app/usecase/thread/attachment"
 )
@@ -25,18 +26,18 @@ const (
 )
 
 type fakeThreads struct {
-	created   map[string]model.ThreadView
-	records   map[string]model.ThreadView
-	snapshots map[string]model.ThreadView
+	created   map[string]threadview.View
+	records   map[string]threadview.View
+	snapshots map[string]threadview.View
 	err       error
 }
 
 func newFake() *fakeThreads {
-	view := model.ThreadView{ID: threadID, Space: spaceID, Title: "Fix"}
+	view := threadview.View{ID: threadID, Space: spaceID, Title: "Fix"}
 	return &fakeThreads{
-		created:   map[string]model.ThreadView{},
-		records:   map[string]model.ThreadView{threadID: view},
-		snapshots: map[string]model.ThreadView{threadID: view},
+		created:   map[string]threadview.View{},
+		records:   map[string]threadview.View{threadID: view},
+		snapshots: map[string]threadview.View{threadID: view},
 	}
 }
 
@@ -44,11 +45,11 @@ func (f *fakeThreads) Get(
 	_ context.Context,
 	id string,
 ) (
-	view model.ThreadView,
+	view threadview.View,
 	err error,
 ) {
 	if f.err != nil {
-		return model.ThreadView{}, f.err
+		return threadview.View{}, f.err
 	}
 	return f.records[id], nil
 }
@@ -57,7 +58,7 @@ func (f *fakeThreads) List(
 	_ context.Context,
 	_ string,
 ) (
-	views []model.ThreadView,
+	views []threadview.View,
 	err error,
 ) {
 	if f.err != nil {
@@ -73,11 +74,11 @@ func (f *fakeThreads) Snapshot(
 	_ context.Context,
 	id string,
 ) (
-	snapshot model.ThreadView,
+	snapshot threadview.View,
 	err error,
 ) {
 	if f.err != nil {
-		return model.ThreadView{}, f.err
+		return threadview.View{}, f.err
 	}
 	return f.snapshots[id], nil
 }
@@ -93,11 +94,11 @@ type fakeAttachments struct {
 func (f *fakeAttachments) Upload(
 	req domainattachment.UploadRequest,
 ) (
-	stored model.ThreadAttachmentView,
+	stored promptview.AttachmentView,
 	err error,
 ) {
 	f.uploaded = req
-	return model.ThreadAttachmentView{Ref: req.ID, FileName: req.Name, Size: len(req.Data)}, f.err
+	return promptview.AttachmentView{Ref: req.ID, FileName: req.Name, Size: len(req.Data)}, f.err
 }
 
 func (f *fakeAttachments) Get(
@@ -168,12 +169,12 @@ func (f *fakeUploads) Complete(
 	fileName string,
 	size int64,
 ) (
-	stored model.ThreadAttachmentView,
+	stored promptview.AttachmentView,
 	err error,
 ) {
 	f.completed = [3]string{id, uploadID, fileName}
 	f.size = size
-	return model.ThreadAttachmentView{Ref: uploadID, FileName: fileName, Size: int(size)}, f.err
+	return promptview.AttachmentView{Ref: uploadID, FileName: fileName, Size: int(size)}, f.err
 }
 
 func mount(
@@ -253,7 +254,7 @@ func TestAttachmentRoutesRefuseThreadOfAnotherSpace(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			reads := newFake()
-			reads.records[threadID] = model.ThreadView{ID: threadID, Space: "other"}
+			reads.records[threadID] = threadview.View{ID: threadID, Space: "other"}
 			attachments := &fakeAttachments{}
 			uploads := &fakeUploads{}
 			engine := mount(t, usecase.Usecase{Reads: reads, Attachments: attachments, Uploads: uploads})

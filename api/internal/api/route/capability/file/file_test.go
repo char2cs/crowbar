@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	fileroute "github.com/char2cs/crowbar/api/internal/api/route/capability/file"
-	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 )
 
 const (
@@ -23,7 +23,7 @@ const (
 )
 
 type fakeAccess struct {
-	nodes []fileaccess.Node
+	nodes []fileview.Node
 	err   error
 	calls []string
 }
@@ -33,7 +33,7 @@ func (f *fakeAccess) Tree(
 	id string,
 	dir string,
 ) (
-	[]fileaccess.Node,
+	[]fileview.Node,
 	error,
 ) {
 	f.calls = append(f.calls, "tree "+id+" "+dir)

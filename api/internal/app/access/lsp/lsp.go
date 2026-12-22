@@ -1,57 +1,32 @@
 package lsp
 
-func NewAssistant(
-	engine assistantEngine,
-	threads Threads,
-) Assistant {
-	return assistantAccessor{engine: engine, threads: threads}
-}
+import (
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/assistance"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/navigation"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/server"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/tracking"
+)
 
-func NewNavigator(
-	engine navigatorEngine,
+func New(
+	assisting assistance.Engine,
+	navigating navigation.Engine,
+	serving server.Engine,
+	tracked tracking.Engine,
 	threads Threads,
-) Navigator {
-	return navigatorAccessor{engine: engine, threads: threads}
-}
-
-func NewActions(
-	engine actionsEngine,
-	threads Threads,
-) Actions {
-	return actionsAccessor{engine: engine, threads: threads}
-}
-
-func NewOutline(
-	engine outlineEngine,
-	threads Threads,
-) Outline {
-	return outlineAccessor{engine: engine, threads: threads}
-}
-
-func NewCommander(
-	engine commanderEngine,
-	threads Threads,
-) Commander {
-	return commanderAccessor{engine: engine, threads: threads}
-}
-
-func NewOpener(
-	engine openerEngine,
-	threads Threads,
-) Opener {
-	return openerAccessor{engine: engine, threads: threads}
-}
-
-func NewObserver(
-	engine observerEngine,
-	threads Threads,
-) Observer {
-	return observerAccessor{engine: engine, threads: threads}
-}
-
-func NewLifecycle(
-	engine lifecycleEngine,
-	threads Threads,
-) Lifecycle {
-	return lifecycleAccessor{engine: engine, threads: threads}
+) Access {
+	lookup := cwd{threads: threads}.of
+	assistant, actions := assistance.New(assisting, lookup)
+	navigator, outline := navigation.New(navigating, lookup)
+	commander, lifecycle := server.New(serving, lookup)
+	opener, observer := tracking.New(tracked, lookup)
+	return Access{
+		Assistant: assistant,
+		Actions:   actions,
+		Navigator: navigator,
+		Outline:   outline,
+		Commander: commander,
+		Lifecycle: lifecycle,
+		Opener:    opener,
+		Observer:  observer,
+	}
 }

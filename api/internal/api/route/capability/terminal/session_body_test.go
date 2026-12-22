@@ -6,16 +6,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/roster"
 )
 
 func TestListSessionsBody(t *testing.T) {
 	t.Parallel()
-	running := []terminalaccess.Session{{ID: "s1", State: "running"}}
+	running := []roster.Session{{ID: "s1", State: "running"}}
 	cases := []struct {
 		name   string
 		path   string
-		roster []terminalaccess.Session
+		roster []roster.Session
 		want   []sessionView
 	}{
 		{

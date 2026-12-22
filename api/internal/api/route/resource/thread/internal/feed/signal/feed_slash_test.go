@@ -7,21 +7,21 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/providerview"
 )
 
 func TestSlashCatalog(t *testing.T) {
-	full := model.ProviderSlashCatalogView{
+	full := providerview.SlashCatalogView{
 		ProviderID:   "claude",
 		Completeness: "complete",
-		Items: []model.ProviderSlashItemView{
+		Items: []providerview.SlashItemView{
 			{ID: "compact", Kind: "builtin", Label: "/compact", InsertText: "/compact ", Source: "builtin", Terminal: true},
 		},
 		Warnings: []string{"slow"},
 	}
 	tests := []struct {
 		name       string
-		catalog    model.ProviderSlashCatalogView
+		catalog    providerview.SlashCatalogView
 		err        error
 		wantStatus int
 		wantBody   []string
@@ -30,7 +30,7 @@ func TestSlashCatalog(t *testing.T) {
 			"answers the provider catalogue", full, nil, http.StatusOK,
 			[]string{`"providerId":"claude"`, `"insertText":"/compact "`, `"terminal":true`, `"warnings":["slow"]`},
 		},
-		{"reports a usecase failure", model.ProviderSlashCatalogView{}, errors.New("probe"), http.StatusInternalServerError, []string{"internal"}},
+		{"reports a usecase failure", providerview.SlashCatalogView{}, errors.New("probe"), http.StatusInternalServerError, []string{"internal"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

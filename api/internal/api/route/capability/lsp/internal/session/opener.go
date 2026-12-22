@@ -4,7 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/request"
-	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/tracking"
 )
 
 const (
@@ -15,14 +15,14 @@ const (
 
 func MountOpener(
 	rg *gin.RouterGroup,
-	opener lspaccess.Opener,
+	opener tracking.Opener,
 ) {
 	rg.POST(didOpenPath, didOpen(opener))
 	rg.POST(didChangePath, didChange(opener))
 	rg.POST(didSavePath, didSave(opener))
 }
 
-func didOpen(opener lspaccess.Opener) gin.HandlerFunc {
+func didOpen(opener tracking.Opener) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[didOpenRequest](c)
 		if !ok {
@@ -33,7 +33,7 @@ func didOpen(opener lspaccess.Opener) gin.HandlerFunc {
 	}
 }
 
-func didChange(opener lspaccess.Opener) gin.HandlerFunc {
+func didChange(opener tracking.Opener) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[didChangeRequest](c)
 		if !ok {
@@ -44,7 +44,7 @@ func didChange(opener lspaccess.Opener) gin.HandlerFunc {
 	}
 }
 
-func didSave(opener lspaccess.Opener) gin.HandlerFunc {
+func didSave(opener tracking.Opener) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[request.Path](c)
 		if !ok {

@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/assistance"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/navigation"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/server"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/tracking"
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
-	"github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
@@ -25,15 +27,18 @@ type session struct {
 	worktreePath string
 }
 
+type (
+	assistanceEngine = assistance.Engine
+	navigationEngine = navigation.Engine
+	serverEngine     = server.Engine
+	trackingEngine   = tracking.Engine
+)
+
 type fakeEngine struct {
-	lsp.AssistantEngine
-	lsp.NavigatorEngine
-	lsp.ActionsEngine
-	lsp.OutlineEngine
-	lsp.CommanderEngine
-	lsp.OpenerEngine
-	lsp.ObserverEngine
-	lsp.LifecycleEngine
+	assistanceEngine
+	navigationEngine
+	serverEngine
+	trackingEngine
 	seen []session
 }
 
@@ -56,62 +61,6 @@ func (f *fakeEngine) Completion(
 ) {
 	f.record(cwd, worktreePath)
 	return json.RawMessage(`[]`), nil
-}
-
-func (f *fakeEngine) Rename(
-	_ context.Context,
-	cwd string,
-	worktreePath string,
-	_ string,
-	_ span.Position,
-	_ string,
-) (
-	applied edit.WorkspaceEdit,
-	err error,
-) {
-	f.record(cwd, worktreePath)
-	return edit.WorkspaceEdit{}, nil
-}
-
-func (f *fakeEngine) CodeLens(
-	_ context.Context,
-	cwd string,
-	worktreePath string,
-	_ string,
-) (
-	raw json.RawMessage,
-	err error,
-) {
-	f.record(cwd, worktreePath)
-	return json.RawMessage(`[]`), nil
-}
-
-func (f *fakeEngine) DocumentSymbol(
-	_ context.Context,
-	cwd string,
-	worktreePath string,
-	_ string,
-) (
-	raw json.RawMessage,
-	err error,
-) {
-	f.record(cwd, worktreePath)
-	return json.RawMessage(`[]`), nil
-}
-
-func (f *fakeEngine) ExecuteCommand(
-	_ context.Context,
-	cwd string,
-	worktreePath string,
-	_ string,
-	_ string,
-	_ json.RawMessage,
-) (
-	result domlsp.CommandResult,
-	err error,
-) {
-	f.record(cwd, worktreePath)
-	return domlsp.CommandResult{}, nil
 }
 
 func (f *fakeEngine) DidOpen(

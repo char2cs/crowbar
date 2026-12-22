@@ -5,24 +5,33 @@ import (
 	"encoding/json"
 	"errors"
 
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/browser"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/caller"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/chat"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/usage"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/port"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
-type CoreTools struct {
-	browser *BrowserTools
-	core    *Core
+type coreTools struct {
+	browser port.Core
+	core    port.Core
 }
 
 func NewCoreTools(
-	browser *BrowserTools,
-	core *Core,
-) *CoreTools {
-	return &CoreTools{browser: browser, core: core}
+	tabs browser.Access,
+	titles chat.Titles,
+	threads chat.Threads,
+	logs chat.Logs,
+	folders caller.Folders,
+) port.Core {
+	return &coreTools{browser: browser.New(tabs), core: core.New(titles, threads, logs, folders, usage.New())}
 }
 
-func (t *CoreTools) Call(
+func (t *coreTools) Call(
 	ctx context.Context,
-	caller DispatchCaller,
+	who caller.Caller,
 	name string,
 	args json.RawMessage,
 ) (
@@ -30,9 +39,9 @@ func (t *CoreTools) Call(
 	images []enginemcp.Image,
 	err error,
 ) {
-	text, images, err = t.browser.Call(ctx, caller, name, args)
-	if !errors.Is(err, ErrNotBrowserTool) {
+	text, images, err = t.browser.Call(ctx, who, name, args)
+	if !errors.Is(err, browser.ErrNotBrowserTool) {
 		return text, images, err
 	}
-	return t.core.Call(ctx, caller, name, args)
+	return t.core.Call(ctx, who, name, args)
 }

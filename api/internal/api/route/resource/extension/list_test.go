@@ -7,36 +7,36 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 )
 
 func TestListAnswers(t *testing.T) {
 	tests := []struct {
 		name       string
-		views      []model.ExtensionView
-		safeMode   model.SafeModeView
+		views      []extensionview.View
+		safeMode   extensionview.SafeModeView
 		err        error
 		wantStatus int
 		wantBody   string
 	}{
 		{
 			name:       "rows carry state and reason",
-			views:      []model.ExtensionView{{ID: "git", Desired: "on", State: "crashed", Reason: "trap", Version: "1.0.0", Digest: "d"}},
+			views:      []extensionview.View{{ID: "git", Desired: "on", State: "crashed", Reason: "trap", Version: "1.0.0", Digest: "d"}},
 			wantStatus: http.StatusOK,
 			wantBody:   `"extensions":[{"id":"git","desired":"on","state":"crashed","reason":"trap"`,
 		},
 		{
 			name:       "rows carry the install id",
-			views:      []model.ExtensionView{{ID: "git", InstallID: "install-1"}},
+			views:      []extensionview.View{{ID: "git", InstallID: "install-1"}},
 			wantStatus: http.StatusOK,
 			wantBody:   `"installId":"install-1"`,
 		},
 		{
 			name: "rows carry author, adds and tools",
-			views: []model.ExtensionView{{
+			views: []extensionview.View{{
 				ID:     "git",
 				Author: "Crowbar",
-				Adds: []model.ExtensionAdd{
+				Adds: []extensionview.Add{
 					{Kind: "ide-tab", Title: "Review"},
 					{Kind: "view", Title: "graph"},
 					{Kind: "command", Title: "Commit"},
@@ -45,7 +45,7 @@ func TestListAnswers(t *testing.T) {
 					{Kind: "folder", Title: "owner"},
 					{Kind: "decoration", Title: "badge"},
 				},
-				Tools: []model.ExtensionTool{{Name: "crw_git/status", Description: "Shows status"}},
+				Tools: []extensionview.Tool{{Name: "crw_git/status", Description: "Shows status"}},
 			}},
 			wantStatus: http.StatusOK,
 			wantBody: `"author":"Crowbar","adds":[{"kind":"ide-tab","title":"Review"},{"kind":"view","title":"graph"},` +
@@ -55,14 +55,14 @@ func TestListAnswers(t *testing.T) {
 		},
 		{
 			name:       "safe mode names the blamed ids beside the list",
-			views:      []model.ExtensionView{},
-			safeMode:   model.SafeModeView{Active: true, Blamed: []string{"git"}},
+			views:      []extensionview.View{},
+			safeMode:   extensionview.SafeModeView{Active: true, Blamed: []string{"git"}},
 			wantStatus: http.StatusOK,
 			wantBody:   `"safeMode":{"active":true,"blamed":["git"]}`,
 		},
 		{
 			name:       "no extensions is an empty list",
-			views:      []model.ExtensionView{},
+			views:      []extensionview.View{},
 			wantStatus: http.StatusOK,
 			wantBody:   `"extensions":[]`,
 		},

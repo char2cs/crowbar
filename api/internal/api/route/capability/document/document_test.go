@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	documentroute "github.com/char2cs/crowbar/api/internal/api/route/capability/document"
-	access "github.com/char2cs/crowbar/api/internal/app/access/document"
+	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
 )
 
 const (
@@ -20,18 +20,18 @@ const (
 )
 
 type fakeAccess struct {
-	doc   access.Document
-	ref   access.Ref
+	doc   documentview.Document
+	ref   documentview.Ref
 	err   error
 	calls []string
 }
 
 func (f *fakeAccess) Read(
 	_ context.Context,
-	target access.Ref,
-	_ access.Transport,
+	target documentview.Ref,
+	_ documentview.Transport,
 ) (
-	access.Document,
+	documentview.Document,
 	error,
 ) {
 	f.calls = append(f.calls, "read "+string(target.Authority)+" "+target.ThreadID+" "+target.Path)
@@ -40,12 +40,12 @@ func (f *fakeAccess) Read(
 
 func (f *fakeAccess) Write(
 	_ context.Context,
-	target access.Ref,
+	target documentview.Ref,
 	text string,
 	encoding string,
-	_ access.Transport,
+	_ documentview.Transport,
 ) (
-	access.Ref,
+	documentview.Ref,
 	error,
 ) {
 	f.calls = append(f.calls, "write "+string(target.Authority)+" "+target.ThreadID+" "+target.Path+" "+text+" "+encoding)

@@ -7,7 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/contributionview"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -91,8 +92,8 @@ func TestContributionsViewMapsEverySurface(t *testing.T) {
 	view := contribution.New(fakeSource{}, fakeSource{}).Contributions()
 
 	rich := view.Extensions[1]
-	assert.Equal(t, model.ContributionIDETab{ID: "t", Title: "T", Entry: "e"}, rich.IDETabs[0])
-	assert.Equal(t, model.ContributionView{ID: "v", Entry: "e", For: "f"}, rich.Views[0])
+	assert.Equal(t, contributionview.IDETab{ID: "t", Title: "T", Entry: "e"}, rich.IDETabs[0])
+	assert.Equal(t, contributionview.View{ID: "v", Entry: "e", For: "f"}, rich.Views[0])
 	assert.Equal(t, []string{"p"}, rich.Modals[0].Params)
 	assert.Equal(t, "m", rich.Commands[0].Opens.Modal)
 	assert.Equal(t, "fresh", rich.Actions[0].Opens.NewThread.Mode)
@@ -115,10 +116,10 @@ func TestSafeModeView(t *testing.T) {
 	tests := []struct {
 		name string
 		safe shape.SafeMode
-		want model.SafeModeView
+		want extensionview.SafeModeView
 	}{
-		{name: "normal boot", want: model.SafeModeView{Blamed: []string{}}},
-		{name: "blamed ids", safe: shape.SafeMode{Active: true, Blamed: []domainextension.ID{"git", "demo"}}, want: model.SafeModeView{Active: true, Blamed: []string{"git", "demo"}}},
+		{name: "normal boot", want: extensionview.SafeModeView{Blamed: []string{}}},
+		{name: "blamed ids", safe: shape.SafeMode{Active: true, Blamed: []domainextension.ID{"git", "demo"}}, want: extensionview.SafeModeView{Active: true, Blamed: []string{"git", "demo"}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

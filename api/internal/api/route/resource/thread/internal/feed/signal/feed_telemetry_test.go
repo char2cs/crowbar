@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/telemetryview"
 )
 
 func TestTelemetry(t *testing.T) {
@@ -15,20 +15,20 @@ func TestTelemetry(t *testing.T) {
 	tests := []struct {
 		name       string
 		found      bool
-		report     model.ThreadTelemetryView
+		report     telemetryview.View
 		wantStatus int
 		wantBody   string
 	}{
-		{"answers the provider report", true, model.ThreadTelemetryView{
+		{"answers the provider report", true, telemetryview.View{
 			ObservedAt: time.Unix(0, 0).UTC(),
 			Source:     "statusline",
-			Context:    &model.ThreadContextUsageView{UsedPercent: &used},
+			Context:    &telemetryview.ContextUsageView{UsedPercent: &used},
 		}, http.StatusOK, `"usedPercent":42.5`},
-		{"carries cost when reported", true, model.ThreadTelemetryView{
+		{"carries cost when reported", true, telemetryview.View{
 			Source: "statusline",
-			Cost:   &model.ThreadSessionCostView{TotalUSD: &used},
+			Cost:   &telemetryview.SessionCostView{TotalUSD: &used},
 		}, http.StatusOK, `"totalUsd":42.5`},
-		{"no report is no content", false, model.ThreadTelemetryView{}, http.StatusNoContent, ""},
+		{"no report is no content", false, telemetryview.View{}, http.StatusNoContent, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -14,32 +14,33 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/relay"
 	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
+	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const target = "/relays/r1/mcp/crw_git"
 
 type fakeAccess struct {
-	resp mcpaccess.DispatchResponse
+	resp mcpview.Response
 	err  error
-	got  *[]mcpaccess.DispatchRequest
+	got  *[]mcpview.Request
 }
 
 type relayCase struct {
 	name   string
 	body   string
-	resp   mcpaccess.DispatchResponse
+	resp   mcpview.Response
 	err    error
 	status int
 	want   string
-	calls  []mcpaccess.DispatchRequest
+	calls  []mcpview.Request
 }
 
 func (f fakeAccess) Relay(
 	_ context.Context,
-	req mcpaccess.DispatchRequest,
+	req mcpview.Request,
 ) (
-	mcpaccess.DispatchResponse,
+	mcpview.Response,
 	error,
 ) {
 	*f.got = append(*f.got, req)
@@ -49,8 +50,8 @@ func (f fakeAccess) Relay(
 func call(
 	token string,
 	rpc string,
-) []mcpaccess.DispatchRequest {
-	return []mcpaccess.DispatchRequest{{Token: token, Server: "crw_git", Body: []byte(rpc)}}
+) []mcpview.Request {
+	return []mcpview.Request{{Token: token, Server: "crw_git", Body: []byte(rpc)}}
 }
 
 func runRelayCase(
@@ -59,7 +60,7 @@ func runRelayCase(
 ) {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	var got []mcpaccess.DispatchRequest
+	var got []mcpview.Request
 	router := gin.New()
 	relay.Register(&router.RouterGroup, fakeAccess{resp: tc.resp, err: tc.err, got: &got})
 	rec := httptest.NewRecorder()
@@ -79,7 +80,7 @@ func TestRelayRoute(t *testing.T) {
 		{
 			name:   "reply is wrapped in the envelope",
 			body:   `{"token":"tok","rpc":{"id":1}}`,
-			resp:   mcpaccess.DispatchResponse{Body: []byte(`{"id":1,"result":{}}`), Send: true},
+			resp:   mcpview.Response{Body: []byte(`{"id":1,"result":{}}`), Send: true},
 			status: http.StatusOK,
 			want:   `{"success":true,"data":{"rpc":{"id":1,"result":{}}}}`,
 			calls:  call("tok", `{"id":1}`),

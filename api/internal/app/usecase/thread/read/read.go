@@ -3,7 +3,7 @@ package read
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 )
 
 type Read interface {
@@ -11,21 +11,21 @@ type Read interface {
 		ctx context.Context,
 		id string,
 	) (
-		view model.ThreadView,
+		view threadview.View,
 		err error,
 	)
 	List(
 		ctx context.Context,
 		spaceID string,
 	) (
-		views []model.ThreadView,
+		views []threadview.View,
 		err error,
 	)
 	Snapshot(
 		ctx context.Context,
 		id string,
 	) (
-		view model.ThreadView,
+		view threadview.View,
 		err error,
 	)
 }
