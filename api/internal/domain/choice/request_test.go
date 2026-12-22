@@ -1,42 +1,42 @@
-package activity_test
+package choice_test
 
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/activity"
+	"github.com/char2cs/crowbar/api/internal/domain/choice"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func threeQuestions() activity.Choice {
-	return activity.Choice{
-		ID: "c1", Kind: activity.ChoiceKindQuestion,
-		Questions: []activity.ChoiceQuestion{
-			{ID: "q0", Text: "Which language?", Options: []activity.ChoiceOption{
-				{ID: "q0-answer-0", Kind: activity.ChoiceOptionAnswer, Label: "Go"},
-				{ID: "q0-answer-1", Kind: activity.ChoiceOptionAnswer, Label: "TypeScript"},
+func threeQuestions() choice.Request {
+	return choice.Request{
+		ID: "c1", Kind: choice.KindQuestion,
+		Questions: []choice.Question{
+			{ID: "q0", Text: "Which language?", Options: []choice.Option{
+				{ID: "q0-answer-0", Kind: choice.OptionAnswer, Label: "Go"},
+				{ID: "q0-answer-1", Kind: choice.OptionAnswer, Label: "TypeScript"},
 			}},
 			{
 				ID: "q1", Text: "Which databases?", Multi: true,
-				Options: []activity.ChoiceOption{
-					{ID: "q1-answer-0", Kind: activity.ChoiceOptionAnswer, Label: "SQLite"},
-					{ID: "q1-answer-1", Kind: activity.ChoiceOptionAnswer, Label: "Redis"},
+				Options: []choice.Option{
+					{ID: "q1-answer-0", Kind: choice.OptionAnswer, Label: "SQLite"},
+					{ID: "q1-answer-1", Kind: choice.OptionAnswer, Label: "Redis"},
 				},
 			},
-			{ID: "q2", Text: "Deploy where?", Options: []activity.ChoiceOption{
-				{ID: "q2-answer-0", Kind: activity.ChoiceOptionAnswer, Label: "Local"},
+			{ID: "q2", Text: "Deploy where?", Options: []choice.Option{
+				{ID: "q2-answer-0", Kind: choice.OptionAnswer, Label: "Local"},
 			}},
 		},
 	}
 }
 
-func permission() activity.Choice {
-	return activity.Choice{
-		ID: "c1", Kind: activity.ChoiceKindPermission, Title: "Bash",
-		Options: []activity.ChoiceOption{
-			{ID: "allow", Kind: activity.ChoiceOptionAllow, Label: "Allow"},
-			{ID: "deny", Kind: activity.ChoiceOptionDeny, Label: "Deny"},
+func permission() choice.Request {
+	return choice.Request{
+		ID: "c1", Kind: choice.KindPermission, Title: "Bash",
+		Options: []choice.Option{
+			{ID: "allow", Kind: choice.OptionAllow, Label: "Allow"},
+			{ID: "deny", Kind: choice.OptionDeny, Label: "Deny"},
 		},
 	}
 }
@@ -93,7 +93,7 @@ func TestResolvePicks_TreatsAPermissionAsOneQuestion(t *testing.T) {
 	answers, err := permission().ResolvePicks([]string{"allow"})
 	require.NoError(t, err)
 	require.Len(t, answers, 1)
-	assert.Equal(t, activity.ChoiceOptionAllow, answers[0].Picked[0].Kind)
+	assert.Equal(t, choice.OptionAllow, answers[0].Picked[0].Kind)
 
 	_, err = permission().ResolvePicks([]string{"allow", "deny"})
 	require.Error(t, err)
@@ -102,11 +102,11 @@ func TestResolvePicks_TreatsAPermissionAsOneQuestion(t *testing.T) {
 }
 
 func TestResolvePicks_ReadsAPromptRecordedBeforeQuestionsExisted(t *testing.T) {
-	legacy := activity.Choice{
-		Kind: activity.ChoiceKindQuestion, Question: "Which do you want?", Multi: true,
-		Options: []activity.ChoiceOption{
-			{ID: "answer-0", Kind: activity.ChoiceOptionAnswer, Label: "A"},
-			{ID: "answer-1", Kind: activity.ChoiceOptionAnswer, Label: "B"},
+	legacy := choice.Request{
+		Kind: choice.KindQuestion, Question: "Which do you want?", Multi: true,
+		Options: []choice.Option{
+			{ID: "answer-0", Kind: choice.OptionAnswer, Label: "A"},
+			{ID: "answer-1", Kind: choice.OptionAnswer, Label: "B"},
 		},
 	}
 
@@ -119,7 +119,7 @@ func TestResolvePicks_ReadsAPromptRecordedBeforeQuestionsExisted(t *testing.T) {
 }
 
 func TestResolvePicks_HasNothingToSayAboutAPromptWithNoOptions(t *testing.T) {
-	elicitation := activity.Choice{Kind: activity.ChoiceKindElicitation, Question: "details?"}
+	elicitation := choice.Request{Kind: choice.KindElicitation, Question: "details?"}
 
 	answers, err := elicitation.ResolvePicks([]string{"accept"})
 
@@ -129,13 +129,13 @@ func TestResolvePicks_HasNothingToSayAboutAPromptWithNoOptions(t *testing.T) {
 }
 
 func TestResolvePicks_NamesAnUntitledQuestionAsThePromptItself(t *testing.T) {
-	nameless := activity.Choice{
-		Kind: activity.ChoiceKindQuestion,
-		Questions: []activity.ChoiceQuestion{
-			{ID: "q0", Options: []activity.ChoiceOption{{ID: "a", Kind: "answer"}}},
+	nameless := choice.Request{
+		Kind: choice.KindQuestion,
+		Questions: []choice.Question{
+			{ID: "q0", Options: []choice.Option{{ID: "a", Kind: "answer"}}},
 			{
 				ID: "q1", Title: "Storage",
-				Options: []activity.ChoiceOption{{ID: "b", Kind: "answer"}},
+				Options: []choice.Option{{ID: "b", Kind: "answer"}},
 			},
 		},
 	}
@@ -153,7 +153,7 @@ func TestResolvePicks_NamesAnUntitledQuestionAsThePromptItself(t *testing.T) {
 	assert.Contains(t, err.Error(), `"Storage" has no answer`)
 }
 
-func labelsOf(options []activity.ChoiceOption) (labels []string) {
+func labelsOf(options []choice.Option) (labels []string) {
 	labels = make([]string, 0, len(options))
 	for _, option := range options {
 		labels = append(labels, option.Label)

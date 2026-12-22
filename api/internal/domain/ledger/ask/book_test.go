@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/activity"
+	"github.com/char2cs/crowbar/api/internal/domain/choice"
 	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
@@ -123,12 +123,12 @@ func TestAskBook_ChoicesListsAsksWithNoResolution(t *testing.T) {
 	options := []byte(`[{"id":"allow","kind":"allow_once","label":"Allow"}]`)
 	b := book(t,
 		ledgerask.Ask{
-			AskID: "choice-1", Kind: activity.ChoiceKindPermission, ToolID: "tool-1", ToolName: "Bash",
+			AskID: "choice-1", Kind: choice.KindPermission, ToolID: "tool-1", ToolName: "Bash",
 			Question: "Run it?", Options: options,
 		},
 		ledgerask.Ask{AskID: "note", Event: "notification"},
-		ledgerask.Ask{AskID: "choice-2", Kind: activity.ChoiceKindPermission, Options: []byte(`{"not":"a list"}`)},
-		ledgerask.Ask{AskID: "choice-3", Kind: activity.ChoiceKindPermission},
+		ledgerask.Ask{AskID: "choice-2", Kind: choice.KindPermission, Options: []byte(`{"not":"a list"}`)},
+		ledgerask.Ask{AskID: "choice-3", Kind: choice.KindPermission},
 	)
 	b.Resolve(resolution(t, "choice-3"))
 
@@ -142,7 +142,7 @@ func TestAskBook_ChoicesListsAsksWithNoResolution(t *testing.T) {
 	assert.Equal(t, "tool-1", got[0].ToolID)
 	assert.Equal(t, "Bash", got[0].ToolName)
 	assert.Equal(t, "Run it?", got[0].Question)
-	assert.Equal(t, []activity.ChoiceOption{{ID: "allow", Kind: "allow_once", Label: "Allow"}}, got[0].Options)
+	assert.Equal(t, []choice.Option{{ID: "allow", Kind: "allow_once", Label: "Allow"}}, got[0].Options)
 	assert.Equal(t, "choice-2", got[1].ID)
 	assert.Empty(t, got[1].Options, "options that do not decode leave the question without them")
 }

@@ -3,7 +3,7 @@ package ledger
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/activity"
+	"github.com/char2cs/crowbar/api/internal/domain/choice"
 	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
 	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
@@ -87,7 +87,7 @@ func (s State) Conversations() []conversation.Conversation { return s.conversati
 
 func (s State) PendingAsks() []ledgerask.Pending { return s.asks.Pending() }
 
-func (s State) OpenAsks() []activity.Choice { return s.asks.Choices(s.ChatID) }
+func (s State) OpenAsks() []choice.Request { return s.asks.Choices(s.ChatID) }
 
 func (s State) SameAsk(
 	scope string,

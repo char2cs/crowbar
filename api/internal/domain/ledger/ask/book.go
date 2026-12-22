@@ -6,7 +6,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain/activity"
+	"github.com/char2cs/crowbar/api/internal/domain/choice"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
@@ -66,18 +66,18 @@ func (b Book) Pending() (out []Pending) {
 	return out
 }
 
-func (b Book) Choices(chatID string) (out []activity.Choice) {
+func (b Book) Choices(chatID string) (out []choice.Request) {
 	for _, p := range b.Pending() {
 		if p.Kind == "" {
 			continue
 		}
-		c := activity.Choice{
+		c := choice.Request{
 			ID: p.AskID, TurnID: p.TurnID, ChatID: chatID, Seq: p.Seq, Kind: p.Kind,
 			PromptID: p.PromptID, ToolID: p.ToolID, ToolName: p.ToolName, Title: p.Title,
 			ToolTarget: p.ToolTarget, MCPServer: p.MCPServer,
 			Question: p.Question, Mode: p.Mode, Multi: p.Multi, At: p.At,
-			Options:   decoded[[]activity.ChoiceOption](p.Options),
-			Questions: decoded[[]activity.ChoiceQuestion](p.Questions),
+			Options:   decoded[[]choice.Option](p.Options),
+			Questions: decoded[[]choice.Question](p.Questions),
 		}
 		if len(p.Schema) > 0 {
 			c.Schema = string(p.Schema)

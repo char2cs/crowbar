@@ -1,4 +1,4 @@
-package activity
+package choice
 
 import (
 	"fmt"
@@ -7,24 +7,24 @@ import (
 )
 
 const (
-	ChoiceKindPermission  = "tool_permission"
-	ChoiceKindQuestion    = "question"
-	ChoiceKindElicitation = "elicitation"
+	KindPermission  = "tool_permission"
+	KindQuestion    = "question"
+	KindElicitation = "elicitation"
 )
 
 const (
-	ChoiceOptionAnswer     = "answer"
-	ChoiceOptionAllow      = "allow"
-	ChoiceOptionDeny       = "deny"
-	ChoiceOptionSuggestion = "suggestion"
+	OptionAnswer     = "answer"
+	OptionAllow      = "allow"
+	OptionDeny       = "deny"
+	OptionSuggestion = "suggestion"
 )
 
 const (
-	ChoiceResolutionProceeded = "proceeded"
-	ChoiceResolutionRefused   = "refused"
+	ResolutionProceeded = "proceeded"
+	ResolutionRefused   = "refused"
 )
 
-type Choice struct {
+type Request struct {
 	ID     string `json:"id"`
 	TurnID string `json:"turnId"`
 	ChatID string `json:"chatId"`
@@ -39,35 +39,35 @@ type Choice struct {
 	ToolTarget string `json:"toolTarget,omitempty"`
 	MCPServer  string `json:"mcpServer,omitempty"`
 
-	Title    string         `json:"title,omitempty"`
-	Question string         `json:"question,omitempty"`
-	Mode     string         `json:"mode,omitempty"`
-	Multi    bool           `json:"multi,omitempty"`
-	Options  []ChoiceOption `json:"options,omitempty"`
+	Title    string   `json:"title,omitempty"`
+	Question string   `json:"question,omitempty"`
+	Mode     string   `json:"mode,omitempty"`
+	Multi    bool     `json:"multi,omitempty"`
+	Options  []Option `json:"options,omitempty"`
 
-	Questions []ChoiceQuestion `json:"questions,omitempty"`
+	Questions []Question `json:"questions,omitempty"`
 
 	Schema string `json:"schema,omitempty"`
 
 	At time.Time `json:"at"`
 }
 
-func (c Choice) AskedQuestions() []ChoiceQuestion {
+func (c Request) AskedQuestions() []Question {
 	if len(c.Questions) > 0 {
 		return c.Questions
 	}
 	if len(c.Options) == 0 {
 		return nil
 	}
-	question := ChoiceQuestion{ID: "q0", Multi: c.Multi, Options: c.Options}
-	if c.Kind == ChoiceKindQuestion {
+	question := Question{ID: "q0", Multi: c.Multi, Options: c.Options}
+	if c.Kind == KindQuestion {
 		question.Title, question.Text = c.Title, c.Question
 	}
-	return []ChoiceQuestion{question}
+	return []Question{question}
 }
 
-func (c Choice) ResolvePicks(optionIDs []string) (
-	answers []ChoiceAnswer,
+func (c Request) ResolvePicks(optionIDs []string) (
+	answers []Answer,
 	err error,
 ) {
 	questions := c.AskedQuestions()
@@ -75,9 +75,9 @@ func (c Choice) ResolvePicks(optionIDs []string) (
 		return nil, nil
 	}
 
-	answers = make([]ChoiceAnswer, len(questions))
+	answers = make([]Answer, len(questions))
 	for i, question := range questions {
-		answers[i] = ChoiceAnswer{Question: question}
+		answers[i] = Answer{Question: question}
 	}
 	if err = recordPicks(answers, optionIDs); err != nil {
 		return nil, err
@@ -91,10 +91,10 @@ func (c Choice) ResolvePicks(optionIDs []string) (
 }
 
 func recordPicks(
-	answers []ChoiceAnswer,
+	answers []Answer,
 	optionIDs []string,
 ) error {
-	questions := make([]ChoiceQuestion, len(answers))
+	questions := make([]Question, len(answers))
 	for i, answer := range answers {
 		questions[i] = answer.Question
 	}
@@ -114,25 +114,25 @@ func recordPicks(
 }
 
 func findOption(
-	questions []ChoiceQuestion,
+	questions []Question,
 	id string,
 ) (
 	int,
-	ChoiceOption,
+	Option,
 	bool,
 ) {
 	for i, question := range questions {
-		at := slices.IndexFunc(question.Options, func(option ChoiceOption) bool {
+		at := slices.IndexFunc(question.Options, func(option Option) bool {
 			return option.ID == id
 		})
 		if at >= 0 {
 			return i, question.Options[at], true
 		}
 	}
-	return 0, ChoiceOption{}, false
+	return 0, Option{}, false
 }
 
-func validateAnswer(a ChoiceAnswer) error {
+func validateAnswer(a Answer) error {
 	switch {
 	case len(a.Picked) == 0:
 		return fmt.Errorf("%s has no answer, and every question must be answered",
@@ -144,7 +144,7 @@ func validateAnswer(a ChoiceAnswer) error {
 	return nil
 }
 
-func questionName(q ChoiceQuestion) string {
+func questionName(q Question) string {
 	switch {
 	case q.Text != "":
 		return fmt.Sprintf("%q", q.Text)
@@ -155,7 +155,7 @@ func questionName(q ChoiceQuestion) string {
 	}
 }
 
-func (q ChoiceQuestion) AnswerKey() string {
+func (q Question) AnswerKey() string {
 	if q.Text != "" {
 		return q.Text
 	}

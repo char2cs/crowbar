@@ -1,6 +1,6 @@
-package activity
+package choice
 
-type ChoiceOption struct {
+type Option struct {
 	ID          string `json:"id"`
 	Kind        string `json:"kind"`
 	Label       string `json:"label,omitempty"`
