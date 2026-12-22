@@ -16,7 +16,6 @@ import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
@@ -152,7 +151,7 @@ func user(
 
 func newWorld(
 	folders []domainfolder.Folder,
-	placements map[thread.ID]domainfolder.Placement,
+	placements map[domainthread.ID]domainfolder.Placement,
 	records ...agent.Thread,
 ) world {
 	return world{
