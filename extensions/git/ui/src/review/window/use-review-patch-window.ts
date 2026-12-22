@@ -2,6 +2,7 @@ import { events } from '@crowbar/pane-sdk'
 import type { CodeViewHandle } from '@pierre/diffs/react'
 import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from 'react'
 import { REVIEW_CHANGED_EVENT } from '@/frame/review-changed-event'
+import { STATUS_CHANGED_EVENT } from '@/frame/status-changed-event'
 import type { ReviewThread } from '@/review/thread/review-thread'
 import type { PatchState } from '@/review/window/plan/patch-state'
 import type { PatchWindowInputs } from '@/review/window/plan/patch-window-inputs'
@@ -34,7 +35,10 @@ function usePatchWindowEffects(
   useEffect(() => patchWindow.runWindow(), [patchWindow, items, inputs.active])
   useEffect(() => {
     if (commit) return
-    return events.on(REVIEW_CHANGED_EVENT, () => patchWindow.refreshReady())
+    const stops = [REVIEW_CHANGED_EVENT, STATUS_CHANGED_EVENT].map((name) =>
+      events.on(name, () => patchWindow.refreshReady()),
+    )
+    return () => stops.forEach((stop) => stop())
   }, [patchWindow, commit])
 }
 
