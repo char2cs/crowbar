@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/app/dependency"
@@ -39,7 +40,13 @@ func (c *Container) Boot(
 func (c *Container) Start(
 	ctx context.Context,
 ) error {
-	return c.Flows.Lifecycle.Start(ctx)
+	if err := c.Flows.Lifecycle.Start(ctx); err != nil {
+		return err
+	}
+	if err := c.Access.RunnerMCP.Start(ctx); err != nil {
+		return fmt.Errorf("app: start tool notices: %w", err)
+	}
+	return nil
 }
 
 func (c *Container) Close() {
