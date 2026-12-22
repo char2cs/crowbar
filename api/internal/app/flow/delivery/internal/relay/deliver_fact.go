@@ -44,7 +44,14 @@ func (r *deliverRelay) deliver(
 	if err != nil {
 		return fmt.Errorf("delivery: %s admission to %s: %w", id, fact.Name, err)
 	}
-	if !admitted || !addressed(id, fact) {
+	if !admitted {
+		return nil
+	}
+	fact, mine, err := r.addressed(ctx, id, fact)
+	if err != nil {
+		return fmt.Errorf("delivery: %s address of %s: %w", id, fact.Name, err)
+	}
+	if !mine {
 		return nil
 	}
 	if fact.Name == event.PermissionGranted {
@@ -232,18 +239,10 @@ func targetOf(
 	threadID thread.ID,
 ) {
 	folderFacts := []event.Name{event.FolderCreated, event.FolderChanged, event.FolderDeleted, event.FsChanged}
-	threadFacts := []event.Name{
-		event.ThreadCreated,
-		event.ThreadChanged,
-		event.ThreadMoved,
-		event.ThreadOpened,
-		event.ThreadDeleted,
-		event.ThreadMoveDue,
-	}
 	if slices.Contains(folderFacts, fact.Name) {
 		return fact.Target, ""
 	}
-	if slices.Contains(threadFacts, fact.Name) {
+	if slices.Contains(threadFacts(), fact.Name) {
 		return "", thread.ID(fact.Target)
 	}
 	return "", ""

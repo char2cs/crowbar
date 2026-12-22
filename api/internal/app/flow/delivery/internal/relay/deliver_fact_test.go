@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
@@ -32,9 +33,14 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 			want: []sentCall{{id: gitID, eventID: "f2", name: "thread.moved", payload: "{}", call: scoped("f2", "", "t1")}},
 		},
 		{
+			name: "an opened thread is delivered in the space of the thread",
+			fact: event.Fact{ID: "o1", Name: event.ThreadOpened, Target: "t1", Trace: "tr1"},
+			want: []sentCall{{id: gitID, eventID: "o1", name: "thread.opened", payload: "{}", call: scoped("o1", "", "t1")}},
+		},
+		{
 			name: "a fact without a space carries no space",
-			fact: event.Fact{ID: "f3", Name: event.SettingChanged, Target: "git.key"},
-			want: []sentCall{{id: gitID, eventID: "f3", name: "setting.changed", payload: "{}", call: shape.CallContext{IdempotencyKey: "f3"}}},
+			fact: event.Fact{ID: "f3", Name: event.ExtensionChanged, Target: "git"},
+			want: []sentCall{{id: gitID, eventID: "f3", name: "extension.changed", payload: "{}", call: shape.CallContext{IdempotencyKey: "f3"}}},
 		},
 		{
 			name: "a signal is coalesced per target and has no event id",
@@ -68,6 +74,8 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			rig := newDeliverRig()
+			rig.roster.subs[gitID] = append(rig.roster.subs[gitID], event.ThreadOpened, event.ExtensionChanged)
+			rig.threads.held["t1"] = threadview.Info{ID: "t1", SpaceID: testSpace, CreatedBy: gitID}
 			require.NoError(t, rig.relay.Start(t.Context()))
 
 			require.NoError(t, rig.bus.subscriptions[gitName].handler(t.Context(), tc.fact))
@@ -121,6 +129,24 @@ func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 			spoil: func(rig deliverRig) { rig.roster.subs[gitID] = []event.Name{event.SpaceDeleted} },
 		},
 		{name: "the folder cannot be read", fact: fact, spoil: func(rig deliverRig) { rig.folders.err = boom }},
+		{
+			name:  "the thread cannot be read",
+			fact:  event.Fact{ID: "t1", Name: event.ThreadMoved, Target: "t1", Space: testSpace},
+			spoil: func(rig deliverRig) { rig.threads.err = boom },
+		},
+		{
+			name: "the folder of a thread cannot be read",
+			fact: event.Fact{ID: "t1", Name: event.ThreadMoved, Target: "t1", Space: testSpace},
+			spoil: func(rig deliverRig) {
+				rig.threads.held["t1"] = threadview.Info{ID: "t1", SpaceID: testSpace, FolderID: "repo"}
+				rig.folders.err = boom
+			},
+		},
+		{
+			name: "the folder a thread left cannot be read",
+			fact: event.Fact{ID: "t1", Name: event.ThreadMoved, Target: "t1", Space: testSpace, Payload: []byte(`{"from":"repo"}`)},
+			spoil: func(rig deliverRig) { rig.folders.err = boom },
+		},
 		{
 			name:  "the fact has no id to key the call",
 			fact:  event.Fact{Name: event.FolderChanged, Target: "repo", Payload: []byte(`{"owner":"git"}`)},
