@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -94,7 +95,7 @@ func spawnFailure(
 	switch {
 	case errors.Is(err, port.ErrTerminalCommandNotFound):
 		return fmt.Errorf("prompt: send: replacement spawn: %w", err)
-	case errors.Is(err, submission.ErrSpawnRefused):
+	case errors.Is(err, supplier.ErrSessionRefused):
 		return submission.ErrSessionLost
 	}
 	return submission.Uncertain(ctx, "replacement spawn", err)
