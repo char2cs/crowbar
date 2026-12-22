@@ -507,8 +507,12 @@ type heldAnswers struct {
 
 func (h *heldAnswers) Hold(
 	prompt port.AnswerPrompt,
+) (
+	keep func(),
+	withdraw func(),
 ) {
 	h.Prompts = append(h.Prompts, prompt)
+	return func() {}, func() {}
 }
 
 type memoryTelemetry struct {

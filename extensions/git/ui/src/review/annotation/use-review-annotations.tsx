@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react'
-import { useReviewThreadActions } from '@/review/thread/input/use-review-thread-actions'
+import { useReviewThreadActions } from '@/review/thread/action/use-review-thread-actions'
 import { useReviewThreads } from '@/review/thread/feed/use-review-threads'
 import { AnnotationView } from './annotation-view'
 import { GutterCommentButton } from '@/review/header/gutter-comment-button'

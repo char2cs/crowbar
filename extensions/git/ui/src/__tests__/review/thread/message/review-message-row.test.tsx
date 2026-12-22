@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ReviewMessageRow } from '@/review/thread/message/review-message-row'
-import type { ReviewMessage } from '@/review/thread/model/review-message'
+import type { ReviewMessage } from '@/review/thread/review-message'
 
 const MESSAGE: ReviewMessage = {
   id: 'm1',

@@ -1,6 +1,6 @@
 import type { CodeViewItem, CodeViewLineSelection } from '@pierre/diffs'
 import type { ReactNode } from 'react'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 import type { ReviewAnnotation } from './review-annotation'
 
 interface HoveredLineReader {

@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { IDLE_SEARCH } from '@/review/search/run/schedule-search'
+import { IDLE_SEARCH } from '@/review/search/query/schedule-search'
 import { SearchStatus } from '@/review/search/bar/search-status'
-import type { SearchHit } from '@/review/search/model/search-hit'
+import type { SearchHit } from '@/review/search/search-hit'
 
 function hits(count: number): SearchHit[] {
   return Array.from({ length: count }, (_, index) => ({

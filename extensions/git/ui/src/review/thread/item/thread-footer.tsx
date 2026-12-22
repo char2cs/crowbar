@@ -1,7 +1,7 @@
 import { ArrowCounterClockwise, CheckCircle } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { CommentComposer } from '@/review/thread/composer/comment-composer'
-import { Button } from '@/review/control/basic/button'
+import { Button } from '@/review/control/button'
 import { useGuardedRun } from '@/review/thread/composer/use-guarded-run'
 
 interface ThreadFooterProps {

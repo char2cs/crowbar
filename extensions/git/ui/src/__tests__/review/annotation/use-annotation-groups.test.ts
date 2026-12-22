@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { useAnnotationGroups } from '@/review/annotation/use-annotation-groups'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 
 function thread(id: string, filePath: string, lineNumber: number): ReviewThread {
   return {

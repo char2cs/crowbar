@@ -1,5 +1,5 @@
 import type { MergeStrategy } from '@/changes/merge/strategy/merge-strategy'
-import type { MergeWork } from '@/changes/merge/run/merge-work'
+import type { MergeWork } from '@/changes/merge/merge-work'
 
 export interface MergeBox {
   parent: string | null

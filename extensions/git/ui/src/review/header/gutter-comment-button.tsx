@@ -1,6 +1,6 @@
 import type { GetHoveredLineResult, SelectedLineRange } from '@pierre/diffs'
 import { Plus } from '@phosphor-icons/react'
-import { Button } from '@/review/control/basic/button'
+import { Button } from '@/review/control/button'
 
 interface GutterCommentButtonProps {
   path: string

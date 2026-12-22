@@ -1,7 +1,7 @@
 import type { CodeViewItem, FileDiffMetadata } from '@pierre/diffs'
 import { useMemo } from 'react'
-import { signatureOf } from '@/review/window/patch/review-placeholder'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import { signatureOf } from '@/review/window/review-placeholder'
+import type { ReviewThread } from '@/review/thread/review-thread'
 import type { ReviewAnnotation } from '@/review/annotation/review-annotation'
 
 export function useReviewItems(

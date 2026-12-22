@@ -1,10 +1,10 @@
 import type { FileDiffMetadata } from '@pierre/diffs'
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getReviewFileSides } from '@/review/api/review-window-api'
+import { getReviewFileSides } from '@/review/gitcall/review-window-api'
 import { useLoadDiffFiles } from '@/review/surface/use-load-diff-files'
 
-vi.mock('@/review/api/review-window-api', () => ({ getReviewFileSides: vi.fn() }))
+vi.mock('@/review/gitcall/review-window-api', () => ({ getReviewFileSides: vi.fn() }))
 
 const sidesMock = vi.mocked(getReviewFileSides)
 
