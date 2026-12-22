@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/carrier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
@@ -155,7 +156,7 @@ func TestCarrierLaunch_ASpawnFailureIsClassifiedBeforeItSettlesThePrompt(t *test
 		err  error
 		want error
 	}{
-		{"the provider refuses the session", submission.ErrSpawnRefused, submission.ErrSessionLost},
+		{"the provider refuses the session", supplier.ErrSessionRefused, submission.ErrSessionLost},
 		{"the command is missing", port.ErrTerminalCommandNotFound, port.ErrTerminalCommandNotFound},
 		{"an unknown failure", assert.AnError, submission.ErrOutcomeUnknown},
 	}

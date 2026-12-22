@@ -29,7 +29,7 @@ func putRow(
 	if err != nil {
 		return fmt.Errorf("repository/setting: put: find: %w", err)
 	}
-	if found != nil && found.Raw == value.Raw {
+	if found != nil && found.toValue() == value {
 		return nil
 	}
 	if err := tx.Save(ctx, fromValue(value)); err != nil {

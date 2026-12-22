@@ -28,6 +28,7 @@ type Bus struct {
 func StartBus(
 	ctx context.Context,
 	binary string,
+	env []string,
 ) (
 	bus *Bus,
 	err error,
@@ -40,6 +41,7 @@ func StartBus(
 	cmd := &exec.Cmd{
 		Path:        binary,
 		Args:        []string{binary, "--session", "--nofork", "--print-address=" + strconv.Itoa(busFD)},
+		Env:         env,
 		ExtraFiles:  []*os.File{writer},
 		SysProcAttr: dieWithShell(),
 	}

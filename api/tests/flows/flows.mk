@@ -12,7 +12,7 @@ FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_DIR)/release/crowbar
 export CROWBAR_FLOWS_DEVELOP_DEV := $(FLOWS_DEVELOP_DEV)
 export CROWBAR_FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_RELEASE)
 
-.PHONY: flows-killwrite flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets flows-chaos flows-soak flows-soak-nightly flows-soak-weekly
+.PHONY: flows-app flows-killwrite flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets flows-chaos flows-soak flows-soak-nightly flows-soak-weekly
 
 flows-develop: $(FLOWS_DEVELOP_DEV) $(FLOWS_DEVELOP_RELEASE)
 
@@ -38,6 +38,9 @@ flows-baseline:
 
 flows-pr: flows-develop
 	@$(FLOWS_RUN)/pr.sh $(FLOWS_SHARDS) "$(FLOWS_SMOKE)"
+
+flows-app:
+	@$(FLOWS_RUN)/app.sh
 
 flows-full: flows-develop
 	@$(FLOWS_RUN)/full.sh $(FLOWS_SHARDS)

@@ -15,7 +15,6 @@ var (
 	ErrOutcomeUnknown     = fmt.Errorf("%w", problem.New(problem.RequestOutcomeUncertain, "prompt: prior prompt delivery outcome is uncertain; inspect the chat before retrying with a new request id"))
 	ErrWithProvider       = fmt.Errorf("%w", problem.New(problem.PromptWithProvider, "the prompt is already with its provider"))
 	ErrSessionLost        = fmt.Errorf("%w", problem.New(problem.SessionLost, "prompt: the provider no longer has this chat's session"))
-	ErrSpawnRefused       = fmt.Errorf("%w", problem.New(problem.SessionLost, "prompt: the provider refused the session this chat resumes"))
 	ErrUnsupported        = fmt.Errorf("%w", problem.New(problem.PromptSubmitUnsupported, "prompt: provider does not support prompt submission"))
 	ErrSessionUnavailable = fmt.Errorf("%w", problem.New(problem.LiveTUIRequired, "prompt: thread has no live provider TUI for prompt submission"))
 	ErrProviderUnknown    = fmt.Errorf("%w", problem.New(problem.NotFound, "prompt: this thread no longer records which provider it ran"))

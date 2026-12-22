@@ -3,6 +3,7 @@ package trigger
 import (
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
@@ -11,6 +12,7 @@ const (
 	eventsDir      = "events/"
 	reasonEmitName = "must be %q followed by the event name"
 	reasonEventRef = "must not be empty"
+	reasonInternal = "%q is internal to Crowbar"
 )
 
 type Events struct {
@@ -36,7 +38,22 @@ func CheckEvents(
 			return err
 		}
 	}
+	if err := validateSubscriptions(key("subscribe"), events.Subscribe); err != nil {
+		return err
+	}
 	return validateEmits(extensionID, listing, key("emit"), events.Emit)
+}
+
+func validateSubscriptions(
+	key string,
+	subscribed []string,
+) error {
+	for _, name := range subscribed {
+		if event.Name(name).IsInternal() {
+			return refuse.Rejectf(key, reasonInternal, name)
+		}
+	}
+	return nil
 }
 
 func validateEntries(
@@ -59,11 +76,11 @@ func validateEmits(
 ) error {
 	prefix := extensionID + "."
 	for _, name := range emitted {
-		event, owned := strings.CutPrefix(name, prefix)
-		if !owned || !check.IsToken(event) {
+		local, owned := strings.CutPrefix(name, prefix)
+		if !owned || !check.IsToken(local) {
 			return refuse.Rejectf(key, reasonEmitName, prefix)
 		}
-		if err := check.RequireFile(listing, key, eventsDir+event+check.SchemaSuffix); err != nil {
+		if err := check.RequireFile(listing, key, eventsDir+local+check.SchemaSuffix); err != nil {
 			return err
 		}
 	}

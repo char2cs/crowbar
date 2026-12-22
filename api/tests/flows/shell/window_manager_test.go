@@ -15,7 +15,7 @@ import (
 
 func TestWindowManagerIsReadyOnceTheProbeSeesItOwnTheRoot(t *testing.T) {
 	t.Setenv(double.StubEnv, double.StubXvfb)
-	manager, err := shell.StartWindowManager(context.Background(), os.Args[0], os.Args[0], ":"+double.StubDisplay, double.StubBusAddress)
+	manager, err := shell.StartWindowManager(context.Background(), os.Args[0], os.Args[0], ":"+double.StubDisplay, double.StubBusAddress, os.Environ())
 	require.NoError(t, err)
 	require.NoError(t, manager.Stop())
 }
@@ -31,7 +31,7 @@ func TestWindowManagerRefusals(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := shell.StartWindowManager(context.Background(), tc.binary, "/bin/false", ":"+double.StubDisplay, double.StubBusAddress)
+			_, err := shell.StartWindowManager(context.Background(), tc.binary, "/bin/false", ":"+double.StubDisplay, double.StubBusAddress, os.Environ())
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -41,7 +41,7 @@ func TestWindowManagerGivesUpWhenItsContextEnds(t *testing.T) {
 	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()
 	t.Setenv(double.StubEnv, double.StubHang)
-	_, err := shell.StartWindowManager(cancelled, os.Args[0], "/bin/false", ":"+double.StubDisplay, double.StubBusAddress)
+	_, err := shell.StartWindowManager(cancelled, os.Args[0], "/bin/false", ":"+double.StubDisplay, double.StubBusAddress, os.Environ())
 	require.ErrorIs(t, err, context.Canceled)
 }
 
@@ -52,7 +52,7 @@ func TestWindowManagerRunsOnTheSessionBusItIsGiven(t *testing.T) {
 	probe := filepath.Join(dir, "probe")
 	require.NoError(t, os.WriteFile(manager, []byte("#!/bin/sh\necho \"$DBUS_SESSION_BUS_ADDRESS\" > "+seen+".tmp\nmv "+seen+".tmp "+seen+"\nexec sleep 60\n"), 0o700))
 	require.NoError(t, os.WriteFile(probe, []byte("#!/bin/sh\n[ -s "+seen+" ] && echo 'window id #'\n"), 0o700))
-	started, err := shell.StartWindowManager(context.Background(), manager, probe, ":"+double.StubDisplay, double.StubBusAddress)
+	started, err := shell.StartWindowManager(context.Background(), manager, probe, ":"+double.StubDisplay, double.StubBusAddress, os.Environ())
 	require.NoError(t, err)
 	require.NoError(t, started.Stop())
 	got, err := os.ReadFile(seen)

@@ -132,6 +132,20 @@ when:
         text: two
         clientRequestId: 7a110000-0000-4000-8000-c00000000091
       expect: {status: 200}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000091}
+      expect: {/terminalWait/kind: workspace_trust}
+      deadline: 30s
+  - capture: {answerA: /terminalWait/answers/0/id}
+    get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000091}
+      expect: {status: 200}
+  - post:
+      action: home.thread.terminal-wait-answer
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000091, answerId: "${answerA}"}
+      expect: {status: 200}
   - post:
       action: home.thread.create
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092, provider: claude}
@@ -170,6 +184,20 @@ when:
   - post:
       action: home.thread.resume
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092}
+      expect: {status: 200}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092}
+      expect: {/terminalWait/kind: workspace_trust}
+      deadline: 30s
+  - capture: {answerB: /terminalWait/answers/0/id}
+    get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092}
+      expect: {status: 200}
+  - post:
+      action: home.thread.terminal-wait-answer
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092, answerId: "${answerB}"}
       expect: {status: 200}
   - get-until:
       action: thread.row.list
@@ -361,6 +389,40 @@ when:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092}
     capture: {sessionB2: /conversation/sessionId}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000096, provider: codex}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000096
+        text: forget this
+        clientRequestId: 7a110000-0000-4000-8000-a00000000096
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000096, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: assistant_text, body: {text: "you said: forget this"}}, {kind: turn_ended}]}
+      deadline: 30s
+  - post:
+      action: thread.kill
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000096}
+      expect: {status: 204}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000096}
+      expect: {liveRunnerId: ""}
+      deadline: 30s
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000096
+        text: two
+        clientRequestId: 7a110000-0000-4000-8000-c00000000096
+      expect: {status: 409, /error: "prompt: the provider no longer has this chat's session"}
 then:
   - get:
       action: home.thread.get

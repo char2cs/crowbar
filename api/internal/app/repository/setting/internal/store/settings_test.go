@@ -61,3 +61,25 @@ func TestByKeyMissingIsNil(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, got)
 }
+
+func TestNewAddsTheResetColumnAndKeepsStoredValues(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	db, err := sqlite.OpenDB(":memory:")
+	require.NoError(t, err)
+	require.NoError(t, db.Exec(
+		"CREATE TABLE settings (id text PRIMARY KEY, key text, prefix text, space text, raw text)",
+	).Error)
+	require.NoError(t, db.Exec(
+		"INSERT INTO settings VALUES (char(0) || 'git.a', 'git.a', 'git', '', 'kept')",
+	).Error)
+
+	settings, err := store.New(ctx, db)
+	require.NoError(t, err)
+	got, err := settings.ByKey(ctx, "git.a", "")
+
+	require.NoError(t, err)
+	require.NotNil(t, got)
+	assert.Equal(t, domainsetting.Value{Key: "git.a", Raw: "kept"}, *got)
+}
