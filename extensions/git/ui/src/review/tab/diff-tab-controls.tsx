@@ -1,5 +1,5 @@
 import { MagnifyingGlass } from '@phosphor-icons/react'
-import { Button } from '@/review/control/basic/button'
+import { Button } from '@/review/control/button'
 import type { DiffLayout } from './diff-layout'
 import { DiffLayoutToggle } from './diff-layout-toggle'
 

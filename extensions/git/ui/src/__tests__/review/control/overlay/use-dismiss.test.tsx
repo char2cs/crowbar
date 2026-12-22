@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { useDismiss } from '@/review/control/overlay/use-dismiss'
+import { useDismiss } from '@/review/overlay/use-dismiss'
 
 function Harness({ active, onDismiss }: { active: boolean; onDismiss(): void }) {
   const rootRef = useRef<HTMLDivElement>(null)

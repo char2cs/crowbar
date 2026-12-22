@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 import type { LineRequest } from './line-request'
 import type { ReviewView } from '@/review/pane/review-view'
 

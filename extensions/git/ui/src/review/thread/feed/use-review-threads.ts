@@ -1,5 +1,5 @@
 import { listThreads } from '@/review/gitcall/review-api'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 import { useReviewFeed } from './use-review-feed'
 
 const NO_THREADS: ReviewThread[] = []

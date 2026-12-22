@@ -2,8 +2,8 @@ import { PatchDiff } from '@pierre/diffs/react'
 import type { FileDiffOptions } from '@pierre/diffs/react'
 import { useEffect, useMemo, useState } from 'react'
 import { getReviewPatch } from '@/review/gitcall/review-window-api'
-import { sliceThreadPatch } from '@/review/thread/model/review-thread-snippet'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import { sliceThreadPatch } from '@/review/thread/review-thread-snippet'
+import type { ReviewThread } from '@/review/thread/review-thread'
 import { useThemeType } from '@/review/use-theme-type'
 
 const OPTIONS: FileDiffOptions<undefined, undefined> = {

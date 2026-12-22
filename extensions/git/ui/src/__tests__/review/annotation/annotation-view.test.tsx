@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AnnotationView } from '@/review/annotation/annotation-view'
 import type { ReviewAnnotation } from '@/review/annotation/review-annotation'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 
 const DRAFT_ID = '__crowbar-draft-thread__'
 

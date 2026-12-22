@@ -1,8 +1,8 @@
 import type { IdentityDto } from '@/review/identity/identity-dto'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 import { CommentComposer } from '@/review/thread/composer/comment-composer'
 import { ReviewThreadItem } from '@/review/thread/item/review-thread-item'
-import type { ThreadActions } from '@/review/thread/input/thread-actions'
+import type { ThreadActions } from '@/review/thread/action/thread-actions'
 import type { ReviewAnnotation } from './review-annotation'
 import { isDraftThread } from '@/review/thread/composer/use-thread-draft'
 

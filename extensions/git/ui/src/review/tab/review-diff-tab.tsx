@@ -3,9 +3,9 @@ import { lazy, Suspense, useState, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { useReviewFilesSummary } from '@/review/file/summary/use-review-files-summary'
 import { useReviewOutline } from '@/review/file/summary/use-review-outline'
-import type { SearchHit } from '@/review/search/model/search-hit'
+import type { SearchHit } from '@/review/search/search-hit'
 import { CenteredState } from '@/review/pane/centered-state'
-import { LoadingSpinner } from '@/review/control/basic/loading-spinner'
+import { LoadingSpinner } from '@/review/control/loading-spinner'
 import type { DiffLayout } from './diff-layout'
 import { DiffTabControls } from './diff-tab-controls'
 import type { ReviewCodeViewHandle } from '@/review/code/review-code-view-handle'
@@ -20,7 +20,9 @@ const ReviewCodeViewLazy = lazy(() =>
 )
 
 const ReviewSearchBarLazy = lazy(() =>
-  import('@/review/search/bar/review-search-bar').then((module) => ({ default: module.ReviewSearchBar })),
+  import('@/review/search/bar/review-search-bar').then((module) => ({
+    default: module.ReviewSearchBar,
+  })),
 )
 
 interface ReviewDiffTabProps {

@@ -1,5 +1,5 @@
 import type { ViewedChange } from '@/frame/viewed-change'
-import type { ViewedMap } from '@/review/viewed/model/viewed-map'
+import type { ViewedMap } from '@/review/viewed/viewed-map'
 import { callGit, GIT_ACTION } from './git-call'
 
 export async function getViewed(wsId: string): Promise<ViewedMap> {

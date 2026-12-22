@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { getFileStatus } from '@/review/file/summary/file-change-status'
 import { getImgSrc } from './image-source'
 import type { GitDiff } from '@/review/file/git-diff'
-import { Button } from '@/review/control/basic/button'
+import { Button } from '@/review/control/button'
 
 const ZOOM_STEP = 0.25
 

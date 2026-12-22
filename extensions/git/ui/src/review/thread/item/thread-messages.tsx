@@ -1,6 +1,6 @@
 import type { IdentityDto } from '@/review/identity/identity-dto'
-import type { ReviewMessage } from '@/review/thread/model/review-message'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewMessage } from '@/review/thread/review-message'
+import type { ReviewThread } from '@/review/thread/review-thread'
 import type { PendingDelete } from './pending-delete'
 import { ReviewMessageRow } from '@/review/thread/message/review-message-row'
 
