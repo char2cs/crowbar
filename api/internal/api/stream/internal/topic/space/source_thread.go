@@ -21,5 +21,5 @@ func (s *Source) threadFrame(
 	if err != nil {
 		return wire.Frame{}, fmt.Errorf("stream: thread %s info: %w", view.Thread, err)
 	}
-	return EntityFrame(ThreadKind, view.Thread, thread.Of(view, info))
+	return EntityFrame(string(wire.KindThread), view.Thread, thread.Of(view, info))
 }

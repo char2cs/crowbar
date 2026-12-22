@@ -11,8 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
-const EntityKind = "space"
-
 type Source struct {
 	spaces Lister
 	head   topic.Head
@@ -69,7 +67,7 @@ func (s *Source) Removed(
 ) (
 	delta topic.Delta,
 ) {
-	return topic.Delta{Frame: wire.Frame{T: wire.FrameEntity, Kind: EntityKind, ID: id, Gone: true}}
+	return topic.Delta{Frame: wire.Frame{T: wire.FrameEntity, Kind: string(wire.KindSpace), ID: id, Gone: true}}
 }
 
 func spaceFrame(
@@ -82,5 +80,5 @@ func spaceFrame(
 	if err != nil {
 		return wire.Frame{}, fmt.Errorf("stream: encode space %s: %w", view.ID, err)
 	}
-	return wire.Frame{T: wire.FrameEntity, Kind: EntityKind, ID: view.ID, Data: data}, nil
+	return wire.Frame{T: wire.FrameEntity, Kind: string(wire.KindSpace), ID: view.ID, Data: data}, nil
 }

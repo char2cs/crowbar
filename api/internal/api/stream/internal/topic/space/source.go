@@ -12,8 +12,6 @@ import (
 )
 
 const (
-	ThreadKind = "thread"
-
 	folderSource = "folder"
 	threadSource = "agents"
 )
@@ -103,7 +101,7 @@ func (s *Source) ThreadRemoved(
 ) (
 	delta topic.Delta,
 ) {
-	return topic.Delta{Source: threadSource, Seq: seq, Frame: goneFrame(ThreadKind, id)}
+	return topic.Delta{Source: threadSource, Seq: seq, Frame: goneFrame(string(wire.KindThread), id)}
 }
 
 func (s *Source) Signalled(

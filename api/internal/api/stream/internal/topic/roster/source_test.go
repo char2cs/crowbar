@@ -112,7 +112,7 @@ func TestSourceSpaces_ReadSnapshotsEverySpaceWithTheCursor(t *testing.T) {
 		`{"id":"a","name":"Alpha","root":"/r/a","order":1,"avatarUrl":"/v1/spaces/a/icon?v=3"}`,
 		string(snap.Frames[0].Data),
 	)
-	assert.Equal(t, roster.EntityKind, snap.Frames[0].Kind)
+	assert.Equal(t, string(wire.KindSpace), snap.Frames[0].Kind)
 }
 
 func TestSourceSpaces_ReadFailures(t *testing.T) {
@@ -172,5 +172,5 @@ func TestSourceSpaces_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	assert.Equal(t, []string{"entity:a", "synced:"}, wantedIDs(out.frames))
 	assert.Equal(t, []string{"entity:b", "entity:a", "entity:a", "entity:b"}, wantedIDs(out.live))
 	assert.JSONEq(t, `{"id":"a","name":"Renamed","root":"","order":0,"avatarEmoji":"x"}`, string(out.live[2].Data))
-	assert.Equal(t, wire.Frame{T: wire.FrameEntity, Scope: "spaces", Kind: roster.EntityKind, ID: "b", Gone: true}, out.live[3])
+	assert.Equal(t, wire.Frame{T: wire.FrameEntity, Scope: "spaces", Kind: string(wire.KindSpace), ID: "b", Gone: true}, out.live[3])
 }
