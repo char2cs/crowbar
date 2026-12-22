@@ -1,4 +1,4 @@
-package wit
+package host
 
 import "go.bytecodealliance.org/cm"
 

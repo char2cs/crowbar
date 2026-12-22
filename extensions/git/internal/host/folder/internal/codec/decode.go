@@ -4,9 +4,9 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 func DecodeFolder(folder types.Folder) spec.Folder {
@@ -30,11 +30,11 @@ func decodeSpec(specValue types.FolderSpec) spec.Spec {
 	return spec.Spec{
 		SpaceID:   specValue.SpaceID,
 		Key:       string(specValue.Key),
-		Parent:    wit.TextPointer(specValue.Parent),
-		Path:      wit.Pointer(specValue.Path),
+		Parent:    host.TextPointer(specValue.Parent),
+		Path:      host.Pointer(specValue.Path),
 		Style:     decodeStyle(specValue.Style),
 		State:     decodeState(specValue.State),
-		ForThread: wit.Pointer(specValue.ForThread),
+		ForThread: host.Pointer(specValue.ForThread),
 	}
 }
 
@@ -43,9 +43,9 @@ func decodeStyle(styleValue types.Style) style.Style {
 		Icon:      styleValue.Icon,
 		Font:      style.Font(styleValue.Font.String()),
 		Label:     styleValue.Label,
-		Subtext:   wit.Pointer(styleValue.Subtext),
+		Subtext:   host.Pointer(styleValue.Subtext),
 		TitleFrom: style.TitleFrom(styleValue.TitleFrom.String()),
-		View:      wit.Pointer(styleValue.View),
+		View:      host.Pointer(styleValue.View),
 	}
 }
 

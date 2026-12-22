@@ -1,4 +1,4 @@
-package panel
+package preview
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/choice"

@@ -6,7 +6,7 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 )
 
 type Client struct {
@@ -20,7 +20,7 @@ func (c Client) Get(key string) (
 ) {
 	result := c.Imports.Get(key)
 	if problem := result.Err(); problem != nil {
-		return record{}, false, wit.Error(*problem)
+		return record{}, false, host.Error(*problem)
 	}
 	entry := result.OK().Some()
 	if entry == nil {
@@ -36,7 +36,7 @@ func (c Client) Set(
 ) error {
 	result := c.Imports.Set(key, cm.ToList(value), ifRevision)
 	if problem := result.Err(); problem != nil {
-		return wit.Error(*problem)
+		return host.Error(*problem)
 	}
 	return nil
 }
@@ -47,7 +47,7 @@ func (c Client) Delete(
 ) error {
 	result := c.Imports.Delete(key, ifRevision)
 	if problem := result.Err(); problem != nil {
-		return wit.Error(*problem)
+		return host.Error(*problem)
 	}
 	return nil
 }
@@ -58,7 +58,7 @@ func (c Client) List(prefix string) (
 ) {
 	result := c.Imports.List(prefix)
 	if problem := result.Err(); problem != nil {
-		return nil, wit.Error(*problem)
+		return nil, host.Error(*problem)
 	}
 	return result.OK().Slice(), nil
 }

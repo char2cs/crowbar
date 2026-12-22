@@ -1,4 +1,4 @@
-package tree
+package lifecycle
 
 import (
 	"fmt"
@@ -9,7 +9,7 @@ import (
 
 type Tree []kind.Folder
 
-func Load(
+func LoadTree(
 	folders port.Folders,
 	space string,
 ) (

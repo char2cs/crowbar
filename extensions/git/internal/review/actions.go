@@ -3,7 +3,6 @@ package review
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/action"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/draft"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/value"
 )
@@ -21,14 +20,14 @@ const (
 
 func (s *Service) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
-		ActionList:          action.Handle(s.list),
-		ActionPost:          action.Handle(s.post),
-		ActionReply:         action.Handle(s.reply),
-		ActionResolve:       action.Handle(s.resolve),
-		ActionDeleteThread:  action.Handle(s.deleteThread),
-		ActionDeleteMessage: action.Handle(s.deleteMessage),
-		ActionEditMessage:   action.Handle(s.editMessage),
-		ActionViewed:        action.Handle(s.touchViewed),
+		ActionList:          handle(s.list),
+		ActionPost:          handle(s.post),
+		ActionReply:         handle(s.reply),
+		ActionResolve:       handle(s.resolve),
+		ActionDeleteThread:  handle(s.deleteThread),
+		ActionDeleteMessage: handle(s.deleteMessage),
+		ActionEditMessage:   handle(s.editMessage),
+		ActionViewed:        handle(s.touchViewed),
 	}
 }
 

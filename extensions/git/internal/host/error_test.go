@@ -1,4 +1,4 @@
-package wit_test
+package host_test
 
 import (
 	"errors"
@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 )
 
 func TestErrorMapsEveryHostFailureToAGuestError(t *testing.T) {
@@ -37,16 +37,16 @@ type failureCase struct {
 
 func (tc failureCase) check(t *testing.T) {
 	var got problem.Error
-	if !errors.As(wit.Error(tc.failure), &got) || got != tc.want {
+	if !errors.As(host.Error(tc.failure), &got) || got != tc.want {
 		t.Fatalf("error = %+v, want %+v", got, tc.want)
 	}
 }
 
 func TestUnitReturnsNilOnSuccessAndTheMappedFailureOtherwise(t *testing.T) {
-	if err := wit.Unit(cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})); err != nil {
+	if err := host.Unit(cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})); err != nil {
 		t.Fatalf("success = %v", err)
 	}
-	failed := wit.Unit(cm.Err[cm.Result[types.Error, struct{}, types.Error]](types.ErrorFull()))
+	failed := host.Unit(cm.Err[cm.Result[types.Error, struct{}, types.Error]](types.ErrorFull()))
 	var got problem.Error
 	if !errors.As(failed, &got) || got.Kind != problem.KindFull {
 		t.Fatalf("failure = %v", failed)

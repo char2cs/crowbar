@@ -4,7 +4,7 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 )
 
 type Client struct {
@@ -35,7 +35,7 @@ func (c Client) Clear(
 
 func settle(settled outcome) error {
 	if failure := settled.Err(); failure != nil {
-		return wit.Error(*failure)
+		return host.Error(*failure)
 	}
 	return nil
 }

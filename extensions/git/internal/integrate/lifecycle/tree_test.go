@@ -1,15 +1,15 @@
-package tree_test
+package lifecycle_test
 
 import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 )
 
-func sample() tree.Tree {
-	return tree.Tree{
+func sample() lifecycle.Tree {
+	return lifecycle.Tree{
 		{Key: "repo", Kind: kind.Repo},
 		{Key: "a", Parent: "repo", Kind: kind.Worktree},
 		{Key: "u", Parent: "a", Kind: kind.User},
@@ -135,7 +135,7 @@ type loadCase struct {
 }
 
 func (tc loadCase) run(t *testing.T) {
-	loaded, err := tree.Load(tc.source, "space")
+	loaded, err := lifecycle.LoadTree(tc.source, "space")
 	if !errors.Is(err, tc.failure) || len(loaded) != tc.length {
 		t.Fatalf("Load = %d folders, %v", len(loaded), err)
 	}

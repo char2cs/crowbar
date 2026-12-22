@@ -6,7 +6,6 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/collect"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 )
@@ -49,7 +48,7 @@ func (s *pusher) push(
 		return s.unflag(space, checkout)
 	}
 	err := s.deps.Patterns.SetIgnorePatterns(space, checkout.Key, patterns)
-	var refused fault.RefusedError
+	var refused RefusedError
 	if errors.As(err, &refused) {
 		return nil
 	}

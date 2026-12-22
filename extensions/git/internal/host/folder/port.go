@@ -4,9 +4,9 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 type port struct {
@@ -28,7 +28,7 @@ func (p *port) List(space string) (
 ) {
 	result := p.imports.List(space)
 	if failure := result.Err(); failure != nil {
-		return nil, wit.Error(*failure)
+		return nil, host.Error(*failure)
 	}
 	return codec.DecodeFolders(*result.OK()), nil
 }
@@ -40,9 +40,9 @@ func (p *port) Upsert(
 	folder spec.Folder,
 	err error,
 ) {
-	result := p.imports.Upsert(codec.EncodeSpec(specValue), wit.Some(expectedRev))
+	result := p.imports.Upsert(codec.EncodeSpec(specValue), host.Some(expectedRev))
 	if failure := result.Err(); failure != nil {
-		return spec.Folder{}, wit.Error(*failure)
+		return spec.Folder{}, host.Error(*failure)
 	}
 	return codec.DecodeFolder(*result.OK()), nil
 }
@@ -51,7 +51,7 @@ func (p *port) Remove(
 	space string,
 	key string,
 ) error {
-	return wit.Unit(p.imports.Remove(space, types.FolderKey(key)))
+	return host.Unit(p.imports.Remove(space, types.FolderKey(key)))
 }
 
 func (p *port) AllocatePath(
@@ -63,7 +63,7 @@ func (p *port) AllocatePath(
 ) {
 	result := p.imports.AllocatePath(space, hint)
 	if failure := result.Err(); failure != nil {
-		return "", wit.Error(*failure)
+		return "", host.Error(*failure)
 	}
 	return *result.OK(), nil
 }
@@ -74,7 +74,7 @@ func (p *port) PutIcon(image []byte) (
 ) {
 	result := p.imports.PutIcon(cm.ToList(image))
 	if failure := result.Err(); failure != nil {
-		return "", wit.Error(*failure)
+		return "", host.Error(*failure)
 	}
 	return *result.OK(), nil
 }
@@ -84,5 +84,5 @@ func (p *port) SetIgnorePatterns(
 	key string,
 	patterns []string,
 ) error {
-	return wit.Unit(p.imports.SetIgnorePatterns(space, types.FolderKey(key), cm.ToList(patterns)))
+	return host.Unit(p.imports.SetIgnorePatterns(space, types.FolderKey(key), cm.ToList(patterns)))
 }

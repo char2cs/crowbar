@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig/vcs"
 
-	panel "github.com/char2cs/crowbar/extensions/git/internal/provision/panel"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/preview"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
@@ -122,7 +122,7 @@ func (r *Rig) NewThread(
 	result answer.ActionResult,
 	err error,
 ) {
-	return r.Service.Actions()[panel.SubmitAction](call, raw)
+	return r.Service.Actions()[preview.SubmitAction](call, raw)
 }
 
 func (r *Rig) Slot(call invocation.Call) (

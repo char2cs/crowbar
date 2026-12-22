@@ -9,7 +9,7 @@ import (
 
 	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 )
 
 const (
@@ -31,7 +31,7 @@ func (f Fetcher) Fetch(req avatar.FetchRequest) (
 ) {
 	response, failure := f.imports.Fetch(requestOf(req))
 	if failure != nil {
-		return avatar.FetchResponse{}, wit.Error(*failure)
+		return avatar.FetchResponse{}, host.Error(*failure)
 	}
 	return responseOf(response), nil
 }

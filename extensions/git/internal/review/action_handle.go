@@ -1,4 +1,4 @@
-package action
+package review
 
 import (
 	"fmt"
@@ -14,7 +14,7 @@ import (
 
 const emptyValues = "{}"
 
-func Handle[V any](apply func(values V) (any, error)) route.ActionFunc {
+func handle[V any](apply func(values V) (any, error)) route.ActionFunc {
 	return func(
 		_ invocation.Call,
 		raw string,

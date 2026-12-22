@@ -1,9 +1,5 @@
 package lifecycle
 
-import (
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
-)
-
 type Session struct {
 	deps Deps
 }
@@ -17,8 +13,8 @@ func (s *Session) Deps() Deps {
 }
 
 func (s *Session) Tree(space string) (
-	folders tree.Tree,
+	folders Tree,
 	err error,
 ) {
-	return tree.Load(s.deps.Folders, space)
+	return LoadTree(s.deps.Folders, space)
 }

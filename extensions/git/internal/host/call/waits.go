@@ -9,7 +9,7 @@ import (
 
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 )
 
 type Waits struct {
@@ -42,7 +42,7 @@ func (c Waits) Complete(
 ) error {
 	result := c.imports.Complete(waitID, encodeResult(answer.ToolResult{Text: value.Text}))
 	if problem := result.Err(); problem != nil {
-		return fmt.Errorf("call: complete %s: %w", waitID, wit.Error(*problem))
+		return fmt.Errorf("call: complete %s: %w", waitID, host.Error(*problem))
 	}
 	return nil
 }

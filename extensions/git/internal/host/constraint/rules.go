@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 )
 
 type Rules struct {
@@ -42,7 +42,7 @@ func (c Rules) settle(outcome outcome) error {
 	if failure == nil {
 		return nil
 	}
-	decoded := wit.Error(*failure)
+	decoded := host.Error(*failure)
 	var refused problem.Error
 	if errors.As(decoded, &refused) && refused.Kind == problem.KindRefused {
 		return veto.ConstraintRefusedError{Reason: refused.Message}

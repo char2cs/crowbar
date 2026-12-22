@@ -1,15 +1,15 @@
-package fault_test
+package push_test
 
 import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/push"
 )
 
 func TestRefusedErrorMessage(t *testing.T) {
-	var err error = fault.RefusedError{Reason: "no grant"}
-	var refused fault.RefusedError
+	var err error = push.RefusedError{Reason: "no grant"}
+	var refused push.RefusedError
 	if !errors.As(err, &refused) || err.Error() != "ignore: refused: no grant" {
 		t.Fatalf("err = %v", err)
 	}

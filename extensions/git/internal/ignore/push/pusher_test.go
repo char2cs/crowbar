@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	fault "github.com/char2cs/crowbar/extensions/git/internal/ignore/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/push"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/fake/world"
 )
@@ -30,7 +30,7 @@ func TestSyncPushesOnlyWhenPatternsChanged(t *testing.T) {
 
 func TestSyncRefusedPushIsTolerated(t *testing.T) {
 	w := world.New()
-	w.PushErr = fault.RefusedError{Reason: "no grant"}
+	w.PushErr = push.RefusedError{Reason: "no grant"}
 	syncer := w.Syncer()
 	world.RequireNoError(t, syncer.Sync(world.Space, world.Repo()))
 	w.PushErr = nil

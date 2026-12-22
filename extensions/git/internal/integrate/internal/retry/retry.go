@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/retrystate"
 )
@@ -31,7 +30,7 @@ func (s *repeater) Retry(req Request) error {
 }
 
 func (s *repeater) restore(
-	all tree.Tree,
+	all lifecycle.Tree,
 	keys []string,
 ) error {
 	var failures []error

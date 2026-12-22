@@ -5,7 +5,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/panel"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
 )
@@ -22,7 +21,7 @@ func (s *previewer) Slot(call invocation.Call) (
 	if err != nil {
 		s.logger.Warn(err.Error())
 	}
-	return []slot.Item{{Footer: panel.FooterFor(branch, call.Params[panel.ModeParam])}}, nil
+	return []slot.Item{{Footer: FooterFor(branch, call.Params[ModeParam])}}, nil
 }
 
 type previewer struct {

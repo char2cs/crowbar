@@ -2,20 +2,20 @@ package codec
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 func EncodeSpec(spec spec.Spec) types.FolderSpec {
 	return types.FolderSpec{
 		SpaceID:   spec.SpaceID,
 		Key:       types.FolderKey(spec.Key),
-		Parent:    wit.SomeText[types.FolderKey](spec.Parent),
-		Path:      wit.Some(spec.Path),
+		Parent:    host.SomeText[types.FolderKey](spec.Parent),
+		Path:      host.Some(spec.Path),
 		Style:     encodeStyle(spec.Style),
 		State:     encodeState(spec.State),
-		ForThread: wit.Some(spec.ForThread),
+		ForThread: host.Some(spec.ForThread),
 	}
 }
 
@@ -24,9 +24,9 @@ func encodeStyle(style style.Style) types.Style {
 		Icon:      style.Icon,
 		Font:      encodeFont(style.Font),
 		Label:     style.Label,
-		Subtext:   wit.Some(style.Subtext),
+		Subtext:   host.Some(style.Subtext),
 		TitleFrom: encodeTitleFrom(style.TitleFrom),
-		View:      wit.Some(style.View),
+		View:      host.Some(style.View),
 	}
 }
 

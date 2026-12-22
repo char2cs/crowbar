@@ -7,7 +7,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
@@ -87,7 +86,7 @@ func (s *reparenter) runReparent(
 }
 
 func (s *reparenter) refuseMove(
-	all tree.Tree,
+	all lifecycle.Tree,
 	child kind.Folder,
 	target kind.Folder,
 ) error {
