@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/creation"
@@ -60,7 +62,7 @@ func openStore(
 	require.NoError(t, err)
 	snapshots, err := eventstore.NewSnapshotStore(path)
 	require.NoError(t, err)
-	records, err := store.New(t.Context(), db, events, snapshots, outbox{}, ignoreParked)
+	records, err := store.New(t.Context(), db, events, snapshots, outbox{}, ignoreParked, unplaced{})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = records.Shutdown(context.WithoutCancel(t.Context())) })
 	return records
@@ -91,4 +93,16 @@ func TestThreadGetAndState_OfAMissingThread(t *testing.T) {
 
 	require.ErrorIs(t, getErr, record.ErrNotFound)
 	require.ErrorIs(t, stateErr, record.ErrNotFound)
+}
+
+type unplaced struct{}
+
+func (unplaced) FolderOf(
+	context.Context,
+	domainthread.ID,
+) (
+	string,
+	error,
+) {
+	return "", nil
 }

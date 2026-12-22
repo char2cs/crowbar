@@ -18,7 +18,7 @@ func Normalized(
 	case folder.StateBusy:
 		return busyState(state)
 	case folder.StateFailed:
-		return folder.Failed(state.Reason), nil
+		return state, nil
 	default:
 		return folder.State{}, fmt.Errorf("%w: %q", ErrUnknownState, state.Kind)
 	}

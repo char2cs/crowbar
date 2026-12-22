@@ -88,12 +88,12 @@ func TestRecordCreate(t *testing.T) {
 	h := open(t)
 
 	got, err := h.Records.Apply(t.Context(), creation.Create{
-		ID: "new", SpaceID: spaceID, Cwd: "/w", Surface: "terminal", ProviderID: "codex", Now: createdAt(),
+		ID: "new", SpaceID: spaceID, Cwd: "/w", Surface: "terminal", ProviderID: "codex", CreatedBy: "git", Now: createdAt(),
 	})
 
 	require.NoError(t, err)
 	assert.Equal(t, record.Record{
-		ID: "new", SpaceID: spaceID, Cwd: "/w", Surface: "terminal", ProviderID: "codex", CreatedAt: createdAt(),
+		ID: "new", SpaceID: spaceID, Cwd: "/w", Surface: "terminal", ProviderID: "codex", CreatedBy: "git", CreatedAt: createdAt(),
 	}, got)
 }
 

@@ -141,6 +141,8 @@ func failedUpsert(
 	held domainfolder.Folder,
 	reason string,
 ) folder.Upsert {
+	state := domainfolder.Failed(reason)
+	state.Operation = held.State.Operation
 	return folder.Upsert{
 		Space:       held.Space,
 		Owner:       held.Owner(),
@@ -151,7 +153,7 @@ func failedUpsert(
 			Parent: held.Parent,
 			Path:   held.Path,
 			Style:  held.Style,
-			State:  domainfolder.Failed(reason),
+			State:  state,
 		},
 	}
 }

@@ -19,6 +19,7 @@ type Create struct {
 	ProviderID string
 	State      string
 	Prompt     string
+	CreatedBy  string
 	Now        time.Time
 }
 
@@ -49,6 +50,7 @@ func (c Create) EmitEvent(
 		ProviderID: c.ProviderID,
 		State:      c.State,
 		Prompt:     c.Prompt,
+		CreatedBy:  c.CreatedBy,
 		CreatedAt:  c.Now,
 	}
 }
