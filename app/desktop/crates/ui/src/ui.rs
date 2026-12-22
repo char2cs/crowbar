@@ -1,4 +1,5 @@
 pub(crate) mod error;
+mod key_bindings;
 
 use gpui::App;
 
@@ -17,9 +18,7 @@ pub fn init(cx: &mut App) -> Result<(), Error> {
     cx.set_global(Motion::default());
     crate::foundation::Modality::install(cx);
     cx.set_global(ShimmerClock::starting_now());
-    cx.bind_keys(crate::display::floating::dialog_bindings());
-    cx.bind_keys(crate::control::text_input_bindings());
-    cx.bind_keys(crate::control::text_area_bindings());
+    key_bindings::bind_keys(cx);
     Ok(())
 }
 
