@@ -21,6 +21,7 @@ func TestLauncherIsolatesTheAppFromTheHost(t *testing.T) {
 	t.Setenv("PATH", "/host/bin")
 	t.Setenv("CROWBAR_FLOWS_FAKES", "/fakes")
 	t.Setenv("HOST_ONLY", "leaked")
+	t.Setenv("CROWBAR_HOME", "/host/crowbar")
 	_, home, stop := double.LaunchStub(ctx, t, double.StubConfig())
 	env := double.LinesOf(t, home, double.EnvFile)
 	require.NoError(t, stop(ctx))
@@ -28,7 +29,6 @@ func TestLauncherIsolatesTheAppFromTheHost(t *testing.T) {
 	want := []string{
 		"HOME=" + home.Root,
 		"PATH=/fakes:/usr/bin:/bin",
-		"CROWBAR_HOME=" + home.Crowbar,
 		"XDG_CONFIG_HOME=" + filepath.Join(home.Root, ".config"),
 		"XDG_DATA_HOME=" + filepath.Join(home.Root, ".local", "share"),
 		"XDG_CACHE_HOME=" + filepath.Join(home.Root, ".cache"),
@@ -44,6 +44,9 @@ func TestLauncherIsolatesTheAppFromTheHost(t *testing.T) {
 	}
 	require.Subset(t, env, want)
 	require.NotContains(t, env, "HOST_ONLY=leaked")
+	for _, pair := range env {
+		require.False(t, strings.HasPrefix(pair, "CROWBAR_HOME="), pair)
+	}
 	for _, dir := range []string{"run", "tmp"} {
 		info, err := os.Stat(filepath.Join(box, dir))
 		require.NoError(t, err)

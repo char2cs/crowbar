@@ -39,6 +39,9 @@ func PlaySteps(
 		if ctx.Err() != nil {
 			return fmt.Errorf("play steps: %w", context.Cause(ctx))
 		}
+		if !step.AppliesTo(t.Cue) {
+			continue
+		}
 		if err := playStep(ctx, t, step); err != nil {
 			return err
 		}
