@@ -3,6 +3,7 @@ package agent_test
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"testing"
@@ -622,6 +623,46 @@ func TestThreadsSetSelection_StoresTheModelAndEffort(t *testing.T) {
 	assert.Equal(t, "opus", got.Model)
 	assert.Equal(t, "high", got.Effort)
 	require.Error(t, w.agent.ThreadEditor.SetSelection(t.Context(), "nope", "opus", "high"))
+}
+
+func TestPermissionSettings_DefaultSeedsNewThreadsFromTheStoredLevel(t *testing.T) {
+	tests := []struct {
+		name   string
+		stored map[string]setting.PermissionDefault
+		want   string
+	}{
+		{name: "nothing stored", want: "full-auto"},
+		{
+			name: "a stored default",
+			stored: map[string]setting.PermissionDefault{
+				setting.PermissionDefaultLevelKey: {ID: setting.PermissionDefaultLevelKey, Level: "trusted"},
+			},
+			want: "trusted",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(t)
+			maps.Copy(w.defaults.rows, tc.stored)
+
+			assert.Equal(t, tc.want, w.create(t, "t1").PermissionLevel)
+		})
+	}
+}
+
+func TestThreadSettings_CommitStoresTheSelectionAndMoveSwitchesTheSurface(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.ThreadEditor.SetSelection(t.Context(), "t1", "sonnet", "high"))
+	_, err := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
+	require.NoError(t, err)
+
+	found, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "sonnet", found.Model)
+	assert.Equal(t, "high", found.Effort)
+	assert.Equal(t, agent.SurfaceTerminal, found.Surface)
 }
 
 func TestThreadsSetSelection_RecordsAMarkerForEachHalfThatChangedAfterATurn(t *testing.T) {
