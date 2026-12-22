@@ -5,4 +5,5 @@ type Signal struct {
 	Space    string
 	Target   string
 	Revision int64
+	Payload  []byte
 }

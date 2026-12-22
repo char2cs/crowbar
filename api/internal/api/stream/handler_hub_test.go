@@ -26,12 +26,9 @@ import (
 	folderroute "github.com/char2cs/crowbar/api/internal/api/route/resource/folder"
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/transport"
-	"github.com/char2cs/crowbar/api/internal/app/model"
 	folderusecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
-	"github.com/char2cs/crowbar/api/internal/domain/lsp"
-	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
@@ -152,38 +149,10 @@ func (s *wireSocket) CloseWith(
 	return nil
 }
 
-type wireDiagnostics struct{}
-
-func (wireDiagnostics) DiagnosticsSnapshot(
-	cwd string,
-) []lsp.Diagnostic {
-	if cwd != "/w" {
-		return nil
-	}
-	return []lsp.Diagnostic{{
-		FilePath: "/w/a.go",
-		Range:    span.Range{Start: span.Position{Line: 1, Character: 2}, End: span.Position{Line: 1, Character: 5}},
-		Severity: "error",
-		Message:  "undefined: x",
-		Source:   "compiler",
-		Code:     "UndeclaredName",
-	}}
-}
-
-type wireDecorations struct{}
-
-func (wireDecorations) Snapshot(
-	_ context.Context,
-	spaceID string,
-) (
-	view model.DecorationSnapshotView,
-	err error,
-) {
-	return model.DecorationSnapshotView{Revision: 4, Entries: []model.DecorationEntryView{{
-		Owner: "git", Space: spaceID, TargetKind: "thread", TargetID: "t-ready", Surface: "row.badges",
-		Items: []byte(`[{"kind":"badge","data":{"text":"M"}}]`),
-	}}}, nil
-}
+const wireDecorationChange = `{"revision":4,
+	"changed":[{"key":{"owner":"git","space":"s1","target":{"kind":"thread","id":"t-ready"},"surface":"row.badges"},
+		"items":[{"kind":"badge","data":{"text":"M"}}]}],
+	"removed":[{"owner":"git","space":"s1","target":{"kind":"folder","id":"f-owned"},"surface":"row.subtitle"}]}`
 
 type wireExample struct {
 	Name string          `json:"name"`
@@ -196,11 +165,15 @@ type wireGolden struct {
 }
 
 type wireRig struct {
-	t      *testing.T
-	bus    *wireBus
-	hub    stream.Hub
-	frames []wireExample
-	done   <-chan struct{}
+	t           *testing.T
+	bus         *wireBus
+	hub         stream.Hub
+	frames      []wireExample
+	threads     *recordingViewer
+	spaces      *recordingViewer
+	docs        *recordingDocs
+	diagnostics *wireDiagnostics
+	done        <-chan struct{}
 }
 
 func newWireRig(
@@ -208,6 +181,9 @@ func newWireRig(
 ) *wireRig {
 	t.Helper()
 	held := newWireBus(t)
+	threads, spaces := &recordingViewer{}, &recordingViewer{}
+	docs := &recordingDocs{}
+	diagnostics := &wireDiagnostics{}
 	hub, err := stream.NewHub(t.Context(), stream.Config{
 		Bus:              held,
 		Runs:             fakeRuns{},
@@ -216,15 +192,19 @@ func newWireRig(
 		OperationLister:  wireOperations{},
 		OperationReader:  fakeOperations{},
 		SpaceLister:      wireSpaces{},
-		FileRoots:        fakeRoots{},
+		ThreadDirs:       fakeDirs{"t1": "/w"},
+		SpaceRoots:       fakeRoots{},
+		ThreadFiles:      threads,
+		SpaceFiles:       spaces,
 		DocumentAdmitter: fakeAdmitter{},
-		Diagnostics:      wireDiagnostics{},
+		DocumentWatcher:  docs,
+		Diagnostics:      diagnostics,
 		Threads:          wireThreads(),
 	})
 	require.NoError(t, err)
 	deadline, cancel := context.WithTimeout(t.Context(), wireDeadline)
 	t.Cleanup(cancel)
-	return &wireRig{t: t, bus: held, hub: hub, done: deadline.Done()}
+	return &wireRig{t: t, bus: held, hub: hub, threads: threads, spaces: spaces, docs: docs, diagnostics: diagnostics, done: deadline.Done()}
 }
 
 type wireClient struct {
@@ -298,8 +278,44 @@ func (r *wireRig) listFrames() {
 	c.next()
 	c.send(wire.OpSub, "operations")
 	c.record("operation thread.create failed", "operation space.delete failed", "operation git running", "operations synced")
-	c.send(wire.OpSub, "lsp:/w")
+	c.send(wire.OpSub, "lsp:t1")
 	c.record("lsp signal diagnostics", "lsp synced")
+	r.bus.Signal(event.Signal{Name: event.Diagnostics, Target: "/w", Revision: 2})
+	c.record("lsp diagnostics delta")
+}
+
+func (r *wireRig) rosterFrames() {
+	c := r.connect()
+	c.next()
+	c.send(wire.OpSub, "spaces")
+	c.next()
+	c.next()
+	c.next()
+	r.inject(event.Fact{Name: event.SpaceChanged, Target: "s1", Space: "s1", Source: "space", Seq: 30})
+	c.record("spaces upsert after subscribe")
+	r.inject(event.Fact{Name: event.SpaceDeleted, Target: "s2", Space: "s2", Source: "space", Seq: 31})
+	c.record("spaces space gone")
+	r.inject(event.Fact{Name: event.ExtensionChanged, Target: "git", Source: "extension", Seq: 32, Payload: []byte(
+		`{"id":"git","state":"enabled","version":"1.2.0"}`,
+	)})
+	c.record("spaces extension.changed")
+}
+
+func (r *wireRig) diskFrames() {
+	c := r.connect()
+	c.next()
+	c.send(wire.OpSub, "files:t1")
+	c.record("files synced")
+	r.bus.Signal(event.Signal{Name: event.FsChanged, Target: "t1", Revision: 6, Payload: []byte(
+		`{"type":"renamed","authority":"workspace","path":"a.go","newPath":"b.go","wsId":"t1"}`,
+	)})
+	c.record("files file_change")
+	c.send(wire.OpSub, "doc:/h/notes.md")
+	c.record("doc synced")
+	r.bus.Signal(event.Signal{Name: event.FsChanged, Target: "/h/notes.md", Revision: 7, Payload: []byte(
+		`{"type":"modified","authority":"host","path":"/h/notes.md","wsId":""}`,
+	)})
+	c.record("doc file_change")
 }
 
 func (r *wireRig) chatFrames() {
@@ -335,12 +351,12 @@ func (r *wireRig) spaceFrames() {
 	c.record("folder gone")
 	require.NoError(r.t, r.bus.Append(ctx, event.Fact{ID: "e2", Name: event.ThreadDeleted, Target: "t-ready", Space: "s1"}))
 	c.record("thread gone")
-	r.bus.Signal(event.Signal{Name: event.DecorationsChanged, Target: "s1", Revision: 4})
+	r.bus.Signal(event.Signal{Name: event.DecorationsChanged, Target: "s1", Revision: 4, Payload: []byte(wireDecorationChange)})
 	c.record("signal decorations.changed")
 	r.bus.Signal(event.Signal{Name: event.SlotChanged, Target: "s1", Revision: 5})
 	c.record("signal slot.changed")
-	r.inject(event.Fact{Name: event.FsChanged, Target: "/w", Space: "s1", Payload: []byte(`{"revision":6}`)})
-	c.record("signal fs.changed")
+	r.inject(event.Fact{Name: event.ThreadPlaced, Target: "t-pending", Space: "s1", Source: "folder", Seq: 20})
+	c.record("thread upsert from thread.placed")
 	r.inject(event.Fact{Name: event.Resync, Space: "s1"})
 	c.record("space closed resync")
 }
@@ -446,6 +462,8 @@ func TestWireExamples(t *testing.T) {
 	rig.listFrames()
 	rig.chatFrames()
 	rig.spaceFrames()
+	rig.diskFrames()
+	rig.rosterFrames()
 	requireEveryKindHasACase(rig)
 
 	got, err := json.MarshalIndent(wireGolden{
