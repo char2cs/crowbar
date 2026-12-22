@@ -1,5 +1,3 @@
-mod aloft;
-
 use gpui::{Context, Pixels, Point};
 use layout::Command;
 use ui::Motion;
