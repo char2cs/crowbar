@@ -54,19 +54,16 @@ func (s *reconciliation) reconcileRepo(
 	var denied failure.DeniedError
 	if errors.As(verified, &denied) {
 		s.offerUnlisted(space, member, tree)
-		return unlessDenied(verified)
+		return nil
 	}
 	var missing failure.NotRepositoryError
 	if verified != nil && !errors.As(verified, &missing) {
 		return fmt.Errorf("folder: verify %s: %w", root, verified)
 	}
 	marked, err := s.markRepo(space, member, verified)
-	if err != nil {
-		return err
-	}
-	if verified != nil {
+	if err != nil || verified != nil {
 		s.offerUnlisted(space, folderowner.Member{Entry: marked, Owner: member.Owner}, tree)
-		return nil
+		return err
 	}
 	worktrees, err := s.deps.Git.Worktrees(root)
 	if err != nil {
