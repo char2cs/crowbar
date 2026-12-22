@@ -567,6 +567,7 @@ type rig struct {
 	home    string
 	emits   *txEmitter
 	signals *signaler
+	grants  portsignal.Emitter
 }
 
 func newRig(
@@ -645,7 +646,7 @@ func newRig(
 		Emitter:  emits,
 		Signals:  signals,
 	}
-	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals}
+	r = &rig{grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals}
 	r.restart(t, nil)
 	return r
 }
@@ -655,7 +656,7 @@ func (r *rig) restart(
 	bundled []byte,
 ) {
 	t.Helper()
-	r.reg = registry.New(r.records, r.books, emitter{})
+	r.reg = registry.New(r.records, r.books, r.grants)
 	ports := r.ports
 	ports.Registry = r.reg
 	ports.Bundled = bundled

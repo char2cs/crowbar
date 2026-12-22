@@ -25,6 +25,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
@@ -339,6 +340,98 @@ func (c turnOnCase) revokeFirst(
 	if c.revoke != "" {
 		require.NoError(t, r.ext.Grant.Revoke(t.Context(), c.revoke, decision()))
 	}
+}
+
+type factLog struct {
+	facts []event.Fact
+}
+
+func (l *factLog) Emit(
+	_ context.Context,
+	_ any,
+	fact event.Fact,
+) error {
+	l.facts = append(l.facts, fact)
+	return nil
+}
+
+func (l *factLog) named(
+	name event.Name,
+) (
+	held []event.Fact,
+) {
+	for _, fact := range l.facts {
+		if fact.Name == name {
+			held = append(held, fact)
+		}
+	}
+	return held
+}
+
+type followers map[string]func(ctx context.Context, fact event.Fact) error
+
+func (f followers) Follow(
+	_ context.Context,
+	subscriber string,
+	handler func(ctx context.Context, fact event.Fact) error,
+) error {
+	f[subscriber] = handler
+	return nil
+}
+
+type noFolders struct{}
+
+func (noFolders) Folder(
+	context.Context,
+	string,
+	string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	return folder.Folder{}, false, nil
+}
+
+func (noFolders) FolderByPath(
+	context.Context,
+	string,
+	string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	return folder.Folder{}, false, nil
+}
+
+func TestAnApprovalReachesEveryOpenSpace(t *testing.T) {
+	r := newRig(t)
+	log := &factLog{}
+	r.grants = log
+	r.restart(t, nil)
+	r.turnOn(t)
+	r.ext.Space.SpaceOpened(spaceOne)
+	r.ext.Space.SpaceOpened(spaceTwo)
+	bus := followers{}
+	relayed := struct {
+		extension.Dispatch
+		extension.Space
+		extension.Grant
+	}{r.ext.Dispatch, r.ext.Space, r.ext.Grant}
+	require.NoError(t, delivery.NewRelay(bus, r.reg.Subscriptions, relayed, r.ports.Spaces, noFolders{}).Start(t.Context()))
+	grantID := firstGrant(t, r)
+	require.NoError(t, r.ext.Grant.Revoke(t.Context(), grantID, decision()))
+
+	require.NoError(t, r.ext.Grant.Approve(t.Context(), grantID, decision()))
+	granted := log.named(event.PermissionGranted)
+	require.Len(t, granted, 1)
+	require.NoError(t, bus["delivery/demo"](t.Context(), granted[0]))
+
+	require.Equal(t, []announced{
+		{event: granted[0].ID, name: grantedEvent, space: spaceOne, key: granted[0].ID + "/" + spaceOne},
+		{event: granted[0].ID, name: grantedEvent, space: spaceTwo, key: granted[0].ID + "/" + spaceTwo},
+	}, announcements(t, r.guest.called("on-event")))
 }
 
 func TestAdmits(t *testing.T) {
