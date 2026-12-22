@@ -3,6 +3,7 @@ package agent_test
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"go/build"
@@ -17,18 +18,25 @@ import (
 	"testing"
 	"time"
 
+	extensionservice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
+	extthread "github.com/char2cs/crowbar/api/internal/engine/extension/port/thread"
+
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -52,7 +60,9 @@ import (
 	modelterminal "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
+	threadservice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
@@ -491,7 +501,7 @@ func newWorldWith(
 		Now:                 createdAt,
 	})
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = w.agent.Shutdown(context.WithoutCancel(t.Context())) })
+	t.Cleanup(func() { _ = w.agent.Lifecycle.Shutdown(context.WithoutCancel(t.Context())) })
 	return w
 }
 
@@ -500,7 +510,7 @@ func (w world) create(
 	id string,
 ) agent.Thread {
 	t.Helper()
-	record, err := w.agent.Threads().Create(t.Context(), agent.ThreadSpec{
+	record, err := w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
 		ID: id, SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: claude, Surface: agent.SurfaceChat,
 	})
 	require.NoError(t, err)
@@ -519,7 +529,7 @@ func TestNew_BuildsTheThreadsRoleOverItsPorts(t *testing.T) {
 func TestShutdown_ClosesTheThreadRecords(t *testing.T) {
 	w := newWorld(t)
 
-	require.NoError(t, w.agent.Shutdown(t.Context()))
+	require.NoError(t, w.agent.Lifecycle.Shutdown(t.Context()))
 }
 
 func TestStages_NeverImportTheRoot(t *testing.T) {
@@ -613,11 +623,11 @@ func TestAgentWarmCatalog_ReturnsAtOnceAndShutdownWaitsForIt(t *testing.T) {
 	gate := gatedBin{entered: make(chan struct{}), release: make(chan struct{}), finished: &atomic.Bool{}, once: &sync.Once{}}
 	w := newWorldWith(t, gate)
 
-	w.agent.WarmCatalog(t.Context())
+	w.agent.Lifecycle.WarmCatalog(t.Context())
 	<-gate.entered
 	assert.False(t, gate.finished.Load())
 	done := make(chan error, 1)
-	go func() { done <- w.agent.Shutdown(context.WithoutCancel(t.Context())) }()
+	go func() { done <- w.agent.Lifecycle.Shutdown(context.WithoutCancel(t.Context())) }()
 	close(gate.release)
 
 	require.NoError(t, <-done)
@@ -1218,13 +1228,13 @@ func TestFollowingRecords_SendLaunchesUnderTheFollowedLevel(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			w := followingWorld(t, tt.explicit)
 
-			_, err := w.agent.Runs().Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
+			_, err := w.agent.Runs.Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
 
 			require.NoError(t, err)
 			runner, found := agent.StagesOf(w.agent).Live.Table.ByThread("t1")
 			require.True(t, found)
 			assert.Equal(t, tt.want, runner.LaunchPermissionLevel)
-			require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+			require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
 		})
 	}
 }
@@ -1239,7 +1249,7 @@ func followingWorld(
 	require.NoError(t, stages.Defaults.Set(t.Context(), "guarded"))
 	w.create(t, "t1")
 	if explicit != "" {
-		require.NoError(t, w.agent.Threads().SetPermissionLevel(t.Context(), "t1", explicit))
+		require.NoError(t, w.agent.ThreadEditor.SetPermissionLevel(t.Context(), "t1", explicit))
 	}
 	require.NoError(t, stages.Defaults.Set(t.Context(), "full-auto"))
 	return w
@@ -1273,7 +1283,7 @@ func (w world) seedSession(
 	threadID string,
 ) {
 	t.Helper()
-	_, err := w.agent.Threads().Create(t.Context(), agent.ThreadSpec{
+	_, err := w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
 		ID: threadID, SpaceID: spaceID, Folder: folderKey, ProviderID: codex, Surface: agent.SurfaceChat,
 	})
 	require.NoError(t, err)
@@ -1340,7 +1350,7 @@ func TestThreadsSetSurface_HandsTheAPIProcessOverToTheNativeView(t *testing.T) {
 	conn := w.liveAPIRunner(t, "t1")
 	live := agent.StagesOf(w.agent).Live
 
-	got, err := w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
+	got, err := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
 
 	require.NoError(t, err)
 	assert.Equal(t, "session-1", got)
@@ -1362,7 +1372,7 @@ func TestThreadsSetSurface_KeepsTheAPIProcessWhenTheConversationHasNotTurned(t *
 	w := newWorld(t)
 	conn := w.liveUnturnedAPIRunner(t, "t1")
 
-	got, err := w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
+	got, err := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
 
 	require.NoError(t, err)
 	assert.Empty(t, got)
@@ -1375,7 +1385,7 @@ func TestThreadsSetSurface_RefusesTheNativeViewWhileATurnRuns(t *testing.T) {
 	conn := w.liveAPIRunner(t, "t1")
 	agent.StagesOf(w.agent).Live.Running.Begin("t1")
 
-	_, err := w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
+	_, err := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
 
 	require.ErrorIs(t, err, record.ErrBusy)
 	assert.False(t, conn.Detached())
@@ -1463,12 +1473,12 @@ func TestReviveLauncher_LaunchingADormantThreadSpawnsItsProviderWithTheChosenSel
 func TestFeedSnapshot_FollowsTheRecordAfterItIsEdited(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
-	_, err := w.agent.Feed().Snapshot(t.Context(), "t1")
+	_, err := w.agent.Feed.Snapshot(t.Context(), "t1")
 	require.NoError(t, err)
 
-	require.NoError(t, w.agent.Threads().SetPermissionLevel(t.Context(), "t1", "trusted"))
+	require.NoError(t, w.agent.ThreadEditor.SetPermissionLevel(t.Context(), "t1", "trusted"))
 
-	snap, err := w.agent.Feed().Snapshot(t.Context(), "t1")
+	snap, err := w.agent.Feed.Snapshot(t.Context(), "t1")
 	require.NoError(t, err)
 	assert.Equal(t, "trusted", snap.Record.PermissionLevel)
 	assert.True(t, snap.Record.PermissionLevelExplicit)
@@ -1477,13 +1487,13 @@ func TestFeedSnapshot_FollowsTheRecordAfterItIsEdited(t *testing.T) {
 func TestFeedSnapshot_RefusesAThreadAfterItIsDeleted(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
-	_, err := w.agent.Feed().Snapshot(t.Context(), "t1")
+	_, err := w.agent.Feed.Snapshot(t.Context(), "t1")
 	require.NoError(t, err)
 
-	_, err = w.agent.Threads().Delete(t.Context(), "t1")
+	_, err = w.agent.ThreadEditor.Delete(t.Context(), "t1")
 	require.NoError(t, err)
 
-	_, err = w.agent.Feed().Snapshot(t.Context(), "t1")
+	_, err = w.agent.Feed.Snapshot(t.Context(), "t1")
 	require.Error(t, err)
 }
 
@@ -1492,7 +1502,7 @@ func TestFeedSubscribe_ReceivesARowFrameAfterATranscriptWrite(t *testing.T) {
 	w.create(t, "t1")
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
-	frames, err := w.agent.Feed().Subscribe(ctx, "t1", 0, 1000)
+	frames, err := w.agent.Feed.Subscribe(ctx, "t1", 0, 1000)
 	require.NoError(t, err)
 	for frameValue := range frames {
 		if frameValue.Type == frame.Ready {
@@ -1526,12 +1536,12 @@ func TestFeedTelemetryOnSurface(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newWorld(t)
-			_, err := w.agent.Threads().Create(t.Context(), agent.ThreadSpec{
+			_, err := w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
 				ID: "t1", SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: "codex", Surface: tt.surface,
 			})
 			require.NoError(t, err)
 
-			assert.Equal(t, tt.want, w.agent.Feed().TelemetryOnSurface(t.Context(), "t1"))
+			assert.Equal(t, tt.want, w.agent.Feed.TelemetryOnSurface(t.Context(), "t1"))
 		})
 	}
 }
@@ -1540,7 +1550,7 @@ func TestRunsSend_RefusesARequestIDThatIsNotAUUID(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	_, err := w.agent.Runs().Send(t.Context(), "t1", "hi", "r1", "", nil)
+	_, err := w.agent.Runs.Send(t.Context(), "t1", "hi", "r1", "", nil)
 
 	require.Error(t, err)
 }
@@ -1549,18 +1559,18 @@ func TestRunsSend_LaunchesARunnerForAThreadWithoutOne(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	submission, err := w.agent.Runs().Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
+	submission, err := w.agent.Runs.Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
 
 	require.NoError(t, err)
 	assert.NotEmpty(t, submission.RunnerID)
-	require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
 }
 
 func TestRunsRetract_RefusesAPromptThatWasNeverSent(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	_, err := w.agent.Runs().Retract(t.Context(), "t1", "r1")
+	_, err := w.agent.Runs.Retract(t.Context(), "t1", "r1")
 
 	require.Error(t, err)
 }
@@ -1569,8 +1579,8 @@ func TestRunsAnswer_RefusesWhenNothingIsWaiting(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	choice := w.agent.Runs().Answer(t.Context(), "t1", "c1", []string{"yes"}, "", nil)
-	wait := w.agent.Runs().AnswerTerminalWait(t.Context(), "t1", "a1")
+	choice := w.agent.Runs.Answer(t.Context(), "t1", "c1", []string{"yes"}, "", nil)
+	wait := w.agent.Runs.AnswerTerminalWait(t.Context(), "t1", "a1")
 
 	require.ErrorIs(t, choice, agent.ErrNotWaiting)
 	assert.ErrorIs(t, wait, agent.ErrNoPromptWaiting)
@@ -1580,15 +1590,15 @@ func TestRunsStopAndKill_LeaveAnIdleThreadAlone(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
-	require.NoError(t, w.agent.Runs().Kill(t.Context(), "t1"))
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+	require.NoError(t, w.agent.Runs.Kill(t.Context(), "t1"))
 }
 
 func TestRunsStopShell_RefusesAShellThatIsNotRunning(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	err := w.agent.Runs().StopShell(t.Context(), "t1", "sh1")
+	err := w.agent.Runs.StopShell(t.Context(), "t1", "sh1")
 
 	require.Error(t, err)
 }
@@ -1597,18 +1607,18 @@ func TestRunsResume_LaunchesARunnerThatStopEnds(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	runnerID, err := w.agent.Runs().Resume(t.Context(), "t1")
+	runnerID, err := w.agent.Runs.Resume(t.Context(), "t1")
 
 	require.NoError(t, err)
 	assert.NotEmpty(t, runnerID)
-	require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
 }
 
 func TestRunsSwitch_RefusesAnUnknownProvider(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	_, err := w.agent.Runs().Switch(t.Context(), "t1", "nope", agent.SurfaceChat)
+	_, err := w.agent.Runs.Switch(t.Context(), "t1", "nope", agent.SurfaceChat)
 
 	require.Error(t, err)
 }
@@ -1617,7 +1627,7 @@ func TestRunsCompact_RefusesWithoutALiveProviderSession(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	err := w.agent.Runs().Compact(t.Context(), "t1")
+	err := w.agent.Runs.Compact(t.Context(), "t1")
 
 	require.Error(t, err)
 }
@@ -1626,10 +1636,10 @@ func TestRunsViewedAndUnviewed_TrackAThreadsViewers(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	w.agent.Runs().Viewed("t1")
-	w.agent.Runs().Unviewed(t.Context(), "t1")
+	w.agent.Runs.Viewed("t1")
+	w.agent.Runs.Unviewed(t.Context(), "t1")
 
-	require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
 }
 
 func TestRunsSend_ARepeatedRequestIDReturnsTheFirstSubmission(t *testing.T) {
@@ -1637,13 +1647,13 @@ func TestRunsSend_ARepeatedRequestIDReturnsTheFirstSubmission(t *testing.T) {
 	w.create(t, "t1")
 	key := uuid.NewString()
 
-	first, err := w.agent.Runs().Send(t.Context(), "t1", "hi", key, "", nil)
+	first, err := w.agent.Runs.Send(t.Context(), "t1", "hi", key, "", nil)
 	require.NoError(t, err)
-	again, againErr := w.agent.Runs().Send(t.Context(), "t1", "hi", key, "", nil)
+	again, againErr := w.agent.Runs.Send(t.Context(), "t1", "hi", key, "", nil)
 
 	require.NoError(t, againErr)
 	assert.Equal(t, first, again)
-	require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
 }
 
 func TestRunsMethods_RefuseAThreadThatDoesNotExist(t *testing.T) {
@@ -1667,7 +1677,7 @@ func TestRunsMethods_RefuseAThreadThatDoesNotExist(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
 
-			require.Error(t, tc.call(w.agent.Runs()))
+			require.Error(t, tc.call(w.agent.Runs))
 		})
 	}
 }
@@ -1683,12 +1693,12 @@ func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T)
 
 	requestID := uuid.NewString()
 
-	submission, err := w.agent.Runs().Send(t.Context(), "t1", "then say hi", requestID, "", nil)
+	submission, err := w.agent.Runs.Send(t.Context(), "t1", "then say hi", requestID, "", nil)
 
 	require.NoError(t, err)
 	assert.Equal(t, "r1", submission.RunnerID)
 	assert.Contains(t, w.terminal.wrote("s1"), "then say hi")
-	_, retractErr := w.agent.Runs().Retract(t.Context(), "t1", requestID)
+	_, retractErr := w.agent.Runs.Retract(t.Context(), "t1", requestID)
 	var refusal *problem.Error
 	require.ErrorAs(t, retractErr, &refusal)
 	assert.Equal(t, problem.PromptWithProvider, refusal.Code)
@@ -1698,10 +1708,10 @@ func TestRunsRetract_TakesBackAPromptBeforeTheCLIReceivesIt(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	requestID := uuid.NewString()
-	_, err := w.agent.Runs().Send(t.Context(), "t1", "one", requestID, "", nil)
+	_, err := w.agent.Runs.Send(t.Context(), "t1", "one", requestID, "", nil)
 	require.NoError(t, err)
 
-	got, err := w.agent.Runs().Retract(t.Context(), "t1", requestID)
+	got, err := w.agent.Runs.Retract(t.Context(), "t1", requestID)
 
 	require.NoError(t, err)
 	assert.Equal(t, agent.RetractResult{State: "retracted", Text: "one"}, got)
@@ -1725,9 +1735,9 @@ func TestDueMovesPark_AppliesWithTheNoteOnceTheFolderIsReady(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	w.requestPreparedMove(t, "t1")
-	require.NoError(t, w.agent.DueMoves().Park(t.Context(), "t1", requestID, "kept"))
+	require.NoError(t, w.agent.DueMoves.Park(t.Context(), "t1", requestID, "kept"))
 
-	require.NoError(t, w.agent.Threads().ApplyMove(t.Context(), "t1", requestID, "kept"))
+	require.NoError(t, w.agent.ThreadRelocator.ApplyMove(t.Context(), "t1", requestID, "kept"))
 
 	state, err := w.ledger.State(t.Context(), "t1")
 	require.NoError(t, err)
@@ -1796,10 +1806,10 @@ func TestImporterPut_StoresTheRecordAndItsPlacement(t *testing.T) {
 	w := newWorld(t)
 	imported := importedThread()
 
-	err := w.agent.Importer().Put(t.Context(), imported)
+	err := w.agent.Importer.Put(t.Context(), imported)
 
 	require.NoError(t, err)
-	record, err := w.agent.Threads().Get(t.Context(), "old")
+	record, err := w.agent.ThreadReader.Get(t.Context(), "old")
 	require.NoError(t, err)
 	assert.Equal(t, agent.Thread{
 		ID:                      "old",
@@ -1821,9 +1831,9 @@ func TestImporterPut_StoresTheRecordAndItsPlacement(t *testing.T) {
 
 func TestImporterPut_IsIdempotent(t *testing.T) {
 	w := newWorld(t)
-	require.NoError(t, w.agent.Importer().Put(t.Context(), importedThread()))
+	require.NoError(t, w.agent.Importer.Put(t.Context(), importedThread()))
 
-	err := w.agent.Importer().Put(t.Context(), importedThread())
+	err := w.agent.Importer.Put(t.Context(), importedThread())
 
 	require.NoError(t, err)
 	assert.Len(t, w.placement.placed, 1)
@@ -1834,7 +1844,7 @@ func TestImporterPut_RefusesAnUnknownSurface(t *testing.T) {
 	imported := importedThread()
 	imported.Surface = "voice"
 
-	err := w.agent.Importer().Put(t.Context(), imported)
+	err := w.agent.Importer.Put(t.Context(), imported)
 
 	require.ErrorContains(t, err, "unknown surface")
 }
@@ -1843,10 +1853,10 @@ func TestImporterMintOwner_StartsAReadyThreadInTheFolderAndIsIdempotent(t *testi
 	w := newWorld(t)
 	owner := agent.ImportedOwner{ID: "owner-w1", Space: spaceID, Folder: folderKey}
 
-	require.NoError(t, w.agent.Importer().MintOwner(t.Context(), owner))
-	require.NoError(t, w.agent.Importer().MintOwner(t.Context(), owner))
+	require.NoError(t, w.agent.Importer.MintOwner(t.Context(), owner))
+	require.NoError(t, w.agent.Importer.MintOwner(t.Context(), owner))
 
-	record, err := w.agent.Threads().Get(t.Context(), "owner-w1")
+	record, err := w.agent.ThreadReader.Get(t.Context(), "owner-w1")
 	require.NoError(t, err)
 	assert.Equal(t, "ready", record.State)
 	assert.Equal(t, folderDir, record.Cwd)
@@ -1857,9 +1867,9 @@ func TestRecoverRun_LeavesAPendingThreadWithoutAnOpenCreateAlone(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	require.NoError(t, w.agent.Recover().Run(t.Context()))
+	require.NoError(t, w.agent.Recover.Run(t.Context()))
 
-	got, err := w.agent.Threads().Get(t.Context(), "t1")
+	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
 	require.NoError(t, err)
 	assert.Equal(t, "pending", got.State)
 }
@@ -1868,11 +1878,11 @@ func TestRecoverRun_IsIdempotent(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	require.NoError(t, w.agent.Recover().Run(t.Context()))
-	first, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, w.agent.Recover.Run(t.Context()))
+	first, err := w.agent.ThreadReader.Get(t.Context(), "t1")
 	require.NoError(t, err)
-	require.NoError(t, w.agent.Recover().Run(t.Context()))
-	second, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, w.agent.Recover.Run(t.Context()))
+	second, err := w.agent.ThreadReader.Get(t.Context(), "t1")
 	require.NoError(t, err)
 
 	assert.Equal(t, first, second)
@@ -1883,9 +1893,9 @@ func TestRecoverRun_FailsAPendingThreadWithAnOpenCreateKeepingThePrompt(t *testi
 	w.create(t, "t1")
 	w.operations.setOpen("t1")
 
-	require.NoError(t, w.agent.Recover().Run(t.Context()))
+	require.NoError(t, w.agent.Recover.Run(t.Context()))
 
-	got, err := w.agent.Threads().Get(t.Context(), "t1")
+	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
 	require.NoError(t, err)
 	assert.Equal(t, "failed", got.State)
 	assert.Equal(t, "hello", got.Prompt)
@@ -1896,9 +1906,9 @@ func TestRecoverRun_NeverMintsAThreadOnlyAnOperationNames(t *testing.T) {
 	w := newWorld(t)
 	w.operations.setOpen("never-minted")
 
-	require.NoError(t, w.agent.Recover().Run(t.Context()))
+	require.NoError(t, w.agent.Recover.Run(t.Context()))
 
-	_, err := w.agent.Threads().Get(t.Context(), "never-minted")
+	_, err := w.agent.ThreadReader.Get(t.Context(), "never-minted")
 	require.Error(t, err)
 }
 
@@ -1906,13 +1916,13 @@ func TestRecoverRun_ARepeatAfterAFailureChangesNothing(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	w.operations.setOpen("t1")
-	require.NoError(t, w.agent.Recover().Run(t.Context()))
-	first, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, w.agent.Recover.Run(t.Context()))
+	first, err := w.agent.ThreadReader.Get(t.Context(), "t1")
 	require.NoError(t, err)
 
-	require.NoError(t, w.agent.Recover().Run(t.Context()))
+	require.NoError(t, w.agent.Recover.Run(t.Context()))
 
-	second, err := w.agent.Threads().Get(t.Context(), "t1")
+	second, err := w.agent.ThreadReader.Get(t.Context(), "t1")
 	require.NoError(t, err)
 	assert.Equal(t, first, second)
 }
@@ -1922,7 +1932,7 @@ func TestRecoverRun_ClearsTheParkedSaveReportOfEveryThread(t *testing.T) {
 	w.create(t, "t1")
 	w.create(t, "t2")
 
-	require.NoError(t, w.agent.Recover().Run(t.Context()))
+	require.NoError(t, w.agent.Recover.Run(t.Context()))
 
 	assert.ElementsMatch(t, []recordedDismiss{
 		{kind: "thread.save", thread: "t1"},
@@ -1936,7 +1946,7 @@ func TestRecoverRun_DeletesALeftoverMCPConfigCarryingABearerToken(t *testing.T) 
 	require.NoError(t, os.MkdirAll(filepath.Dir(leftover), 0o700))
 	require.NoError(t, os.WriteFile(leftover, []byte(`{"Authorization":"Bearer secret"}`), 0o600))
 
-	require.NoError(t, w.agent.Recover().Run(t.Context()))
+	require.NoError(t, w.agent.Recover.Run(t.Context()))
 
 	require.NoFileExists(t, leftover)
 }
@@ -1946,10 +1956,10 @@ func TestRecoverRun_AppliesAMoveThatWasLeftPending(t *testing.T) {
 	w.create(t, "t1")
 	w.requestMove(t)
 
-	require.NoError(t, w.agent.Recover().Run(t.Context()))
+	require.NoError(t, w.agent.Recover.Run(t.Context()))
 
 	require.Eventually(t, func() bool {
-		got, err := w.agent.Threads().Get(t.Context(), "t1")
+		got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
 		return err == nil && got.Cwd == targetDir
 	}, 5*time.Second, 10*time.Millisecond)
 }
@@ -1961,15 +1971,15 @@ func TestLedgerSubscriber_TheThreadWorksFromATurnStartUntilItEnds(t *testing.T) 
 	require.NoError(t, err)
 	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
 	require.NoError(t, err)
-	assert.False(t, w.agent.Threads().IsWorking("t1"))
+	assert.False(t, w.agent.ThreadReader.IsWorking("t1"))
 
 	_, _, err = w.ledger.Append(t.Context(), "t1", started)
 	require.NoError(t, err)
-	assert.True(t, w.agent.Threads().IsWorking("t1"))
+	assert.True(t, w.agent.ThreadReader.IsWorking("t1"))
 	_, _, err = w.ledger.Append(t.Context(), "t1", ended)
 	require.NoError(t, err)
 
-	assert.False(t, w.agent.Threads().IsWorking("t1"))
+	assert.False(t, w.agent.ThreadReader.IsWorking("t1"))
 }
 
 func TestLedgerSubscriber_AWorkingThreadIsNotDeletedWhileItsSubtreeWorks(t *testing.T) {
@@ -1980,10 +1990,10 @@ func TestLedgerSubscriber_AWorkingThreadIsNotDeletedWhileItsSubtreeWorks(t *test
 	_, _, err = w.ledger.Append(t.Context(), "t1", started)
 	require.NoError(t, err)
 
-	_, err = w.agent.Threads().Delete(t.Context(), "t1")
+	_, err = w.agent.ThreadEditor.Delete(t.Context(), "t1")
 
 	require.Error(t, err)
-	_, getErr := w.agent.Threads().Get(t.Context(), "t1")
+	_, getErr := w.agent.ThreadReader.Get(t.Context(), "t1")
 	require.NoError(t, getErr)
 }
 
@@ -2024,7 +2034,7 @@ func TestLedgerSubscriber_AMoveRequestedWhileTheThreadWorksAppliesWhenTheTurnEnd
 	require.NoError(t, err)
 
 	require.Eventually(t, func() bool {
-		got, getErr := w.agent.Threads().Get(t.Context(), "t1")
+		got, getErr := w.agent.ThreadReader.Get(t.Context(), "t1")
 		return getErr == nil && got.Cwd == targetDir
 	}, 5*time.Second, 10*time.Millisecond)
 }
@@ -2039,7 +2049,7 @@ func TestLedgerSubscriber_AnAnnouncedChangeAlreadyShowsTheNewWorkingState(t *tes
 	var seen []bool
 	hook := func(fact event.Fact) {
 		if fact.Name == event.ThreadChanged {
-			seen = append(seen, w.agent.Threads().IsWorking("t1"))
+			seen = append(seen, w.agent.ThreadReader.IsWorking("t1"))
 		}
 	}
 	w.onEmit.Store(&hook)
@@ -2050,4 +2060,756 @@ func TestLedgerSubscriber_AnAnnouncedChangeAlreadyShowsTheNewWorkingState(t *tes
 	require.NoError(t, err)
 
 	assert.Equal(t, []bool{true, false}, seen)
+}
+
+var (
+	_ threadview.Working    = threadservice.Reader(nil)
+	_ structure.ReadThreads = threadservice.Reader(nil)
+	_ lsp.Threads           = threadservice.Reader(nil)
+
+	_ structure.DeleteThreads   = threadservice.Reader(nil)
+	_ structure.SpaceThreads    = threadservice.Reader(nil)
+	_ reconcile.BootOpDeletions = threadservice.Reader(nil)
+)
+
+func (w world) requestMove(
+	t *testing.T,
+) {
+	t.Helper()
+	order := 3
+	row, err := modelledger.NewRow(modelledger.KindMove, "", "", runner.Move{
+		Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: targetDir,
+	})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", row)
+	require.NoError(t, err)
+}
+
+func TestThreadsCreate_StoresAPendingThreadWhereItsFolderIs(t *testing.T) {
+	w := newWorld(t)
+
+	record := w.create(t, "t1")
+
+	assert.Equal(t, "pending", record.State)
+	assert.Equal(t, folderDir, record.Cwd)
+	assert.Equal(t, []placed{{thread: "t1", placement: folder.Placement{Folder: folderKey}}}, w.placement.placed)
+}
+
+func TestThreadsSetSelection_StoresTheModelAndEffort(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.ThreadEditor.SetSelection(t.Context(), "t1", "opus", "high"))
+
+	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "opus", got.Model)
+	assert.Equal(t, "high", got.Effort)
+	require.Error(t, w.agent.ThreadEditor.SetSelection(t.Context(), "nope", "opus", "high"))
+}
+
+func (w world) afterATurn(
+	t *testing.T,
+	id string,
+) {
+	t.Helper()
+	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
+	require.NoError(t, err)
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), id, started, ended)
+	require.NoError(t, err)
+}
+
+func (w world) markers(
+	t *testing.T,
+	id string,
+) (
+	got []session.Marker,
+) {
+	t.Helper()
+	rows, err := w.ledger.Read(t.Context(), id, 0, 100)
+	require.NoError(t, err)
+	for _, row := range rows {
+		if row.Kind != modelledger.KindMarker {
+			continue
+		}
+		body, err := modelledger.DecodeBody[session.Marker](row)
+		require.NoError(t, err)
+		got = append(got, body)
+	}
+	return got
+}
+
+func TestThreadsSetSelection_RecordsAMarkerForEachHalfThatChangedAfterATurn(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.afterATurn(t, "t1")
+
+	require.NoError(t, w.agent.ThreadEditor.SetSelection(t.Context(), "t1", "opus", "high"))
+	require.NoError(t, w.agent.ThreadEditor.SetSelection(t.Context(), "t1", "opus", "low"))
+	require.NoError(t, w.agent.ThreadEditor.SetSelection(t.Context(), "t1", "opus", "low"))
+
+	assert.Equal(t, []session.Marker{
+		{Kind: session.MarkerModelChanged, Detail: "opus"},
+		{Kind: session.MarkerEffortChanged, Detail: "high"},
+		{Kind: session.MarkerEffortChanged, Detail: "low"},
+	}, w.markers(t, "t1"))
+}
+
+func TestThreadsSetSelection_RecordsNoMarkerBeforeTheFirstTurn(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.ThreadEditor.SetSelection(t.Context(), "t1", "opus", "high"))
+
+	assert.Empty(t, w.markers(t, "t1"))
+}
+
+func TestThreadsGet_ReturnsTheStoredThread(t *testing.T) {
+	w := newWorld(t)
+	created := w.create(t, "t1")
+
+	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.Equal(t, created.ID, got.ID)
+	_, missing := w.agent.ThreadReader.Get(t.Context(), "nope")
+	require.Error(t, missing)
+}
+
+func TestThreadsList_ReturnsTheThreadsOfOneSpace(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.create(t, "t2")
+
+	listed, err := w.agent.ThreadReader.List(t.Context(), spaceID)
+	other, otherErr := w.agent.ThreadReader.List(t.Context(), "other")
+
+	require.NoError(t, err)
+	require.NoError(t, otherErr)
+	assert.Len(t, listed, 2)
+	assert.Empty(t, other)
+}
+
+func TestThreadsRename_SetsTheTitle(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.ThreadEditor.Rename(t.Context(), "t1", "New title", "user"))
+
+	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "New title", got.Title)
+}
+
+func TestThreadsDelete_RemovesTheSubtreeAndRefusesNothingIdle(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "root")
+	w.create(t, "child")
+	w.subtrees["root"] = []string{"root", "child"}
+
+	ids, err := w.agent.ThreadEditor.Delete(t.Context(), "root")
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"root", "child"}, ids)
+	_, rootErr := w.agent.ThreadReader.Get(t.Context(), "root")
+	_, childErr := w.agent.ThreadReader.Get(t.Context(), "child")
+	require.Error(t, rootErr)
+	require.Error(t, childErr)
+}
+
+func TestThreadsApplyMove_PlacesTheThreadAndSetsItsCwd(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.requestMove(t)
+
+	require.NoError(t, w.agent.ThreadRelocator.ApplyMove(t.Context(), "t1", requestID, "note"))
+
+	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, targetDir, got.Cwd)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	_, open := state.PendingMove()
+	assert.False(t, open)
+}
+
+func TestThreadsApplyMove_AParentThatIsTheFolderPlacesItInThatFolder(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	order := 0
+	move := runner.Move{Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: targetKey, Order: &order, ToDir: targetDir}
+	_, err := w.agent.ThreadRelocator.Move(t.Context(), "t1", move)
+	require.NoError(t, err)
+
+	require.NoError(t, w.agent.ThreadRelocator.ApplyMove(t.Context(), "t1", requestID, ""))
+
+	assert.Equal(t, folder.Placement{Folder: targetKey}, w.placement.placed[len(w.placement.placed)-1].placement)
+}
+
+func TestThreadsFailMove_ClosesTheRequestAndKeepsTheThreadWhereItIs(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.requestMove(t)
+
+	require.NoError(t, w.agent.ThreadRelocator.FailMove(t.Context(), "t1", requestID, "boom"))
+
+	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, folderDir, got.Cwd)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	_, open := state.PendingMove()
+	assert.False(t, open)
+}
+
+func TestThreadsFailAndRetry_MoveAThreadThroughFailedAndBackToPending(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	failed, err := w.agent.ThreadEditor.Fail(t.Context(), "t1", "boom")
+	require.NoError(t, err)
+	retried, retryErr := w.agent.ThreadEditor.Retry(t.Context(), "t1")
+
+	require.NoError(t, retryErr)
+	assert.Equal(t, "failed", failed.State)
+	assert.Equal(t, "boom", failed.Reason)
+	assert.Equal(t, "pending", retried.State)
+}
+
+func TestThreadsCreate_RefusesAProviderTheUserDisabled(t *testing.T) {
+	w := newWorld(t)
+	require.NoError(t, w.preferences.Save(t.Context(), domainagent.ProviderPreference{ProviderID: claude, Disabled: true}))
+
+	_, err := w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
+		ID: "t1", SpaceID: spaceID, Folder: folderKey, ProviderID: claude, Surface: agent.SurfaceChat,
+	})
+
+	assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
+	_, getErr := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.Error(t, getErr)
+}
+
+func TestThreadsSetPermissionLevel(t *testing.T) {
+	tests := []struct {
+		name    string
+		level   string
+		wantErr bool
+	}{
+		{"a level the provider declares", "guarded", false},
+		{"a level it does not", "nope", true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.create(t, "t1")
+
+			err := w.agent.ThreadEditor.SetPermissionLevel(t.Context(), "t1", tc.level)
+
+			assert.Equal(t, tc.wantErr, err != nil)
+			got, getErr := w.agent.ThreadReader.Get(t.Context(), "t1")
+			require.NoError(t, getErr)
+			assert.Equal(t, tc.wantErr, got.PermissionLevel != tc.level)
+			assert.Equal(t, !tc.wantErr, got.PermissionLevelExplicit)
+		})
+	}
+}
+
+func TestThreadsSetPermissionLevel_TheLatestChoiceWins(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.ThreadEditor.SetPermissionLevel(t.Context(), "t1", "guarded"))
+	require.NoError(t, w.agent.ThreadEditor.SetPermissionLevel(t.Context(), "t1", "trusted"))
+
+	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "trusted", got.PermissionLevel)
+	assert.True(t, got.PermissionLevelExplicit)
+}
+
+func TestThreadsSetSurface_SwitchesBetweenChatAndTerminal(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	_, err := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", "terminal")
+	require.NoError(t, err)
+
+	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "terminal", got.Surface)
+	_, bogusErr := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", "bogus")
+	require.Error(t, bogusErr)
+}
+
+func TestThreadsStart_MakesAThreadWithoutAQueuedPromptReady(t *testing.T) {
+	w := newWorld(t)
+	_, err := w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
+		ID: "t1", SpaceID: spaceID, Folder: folderKey, ProviderID: claude, Surface: agent.SurfaceChat,
+	})
+	require.NoError(t, err)
+
+	started, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.Equal(t, "ready", started.State)
+}
+
+func TestThreadsMove_RequestsAMoveThatCancelMoveWithdraws(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	order := 3
+	move := runner.Move{Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: targetDir}
+
+	quiet, err := w.agent.ThreadRelocator.Move(t.Context(), "t1", move)
+	require.NoError(t, err)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	_, requested := state.PendingMove()
+	require.NoError(t, w.agent.ThreadRelocator.CancelMove(t.Context(), "t1", "withdrawn"))
+	state, err = w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	_, stillOpen := state.PendingMove()
+
+	assert.True(t, quiet)
+	assert.True(t, requested)
+	assert.False(t, stillOpen)
+}
+
+type creatingStarter interface {
+	Create(ctx context.Context, spec agent.ThreadSpec) (agent.Thread, error)
+	Start(ctx context.Context, id string) (agent.Thread, error)
+	Fail(ctx context.Context, id, reason string) (agent.Thread, error)
+}
+
+type retrier interface {
+	Retry(ctx context.Context, id string) (agent.Thread, error)
+}
+
+type deleter interface {
+	Delete(ctx context.Context, id string) ([]string, error)
+}
+
+type mover interface {
+	Move(ctx context.Context, id string, move runner.Move) (bool, error)
+}
+
+type moveEnder interface {
+	ApplyMove(ctx context.Context, id, requestID, note string) error
+	FailMove(ctx context.Context, id, requestID, reason string) error
+}
+
+func TestThreads_SatisfyTheConsumerSideInterfacesOfTheFlows(t *testing.T) {
+	w := newWorld(t)
+
+	var (
+		_ creatingStarter = w.agent.ThreadEditor
+		_ retrier         = w.agent.ThreadEditor
+		_ deleter         = w.agent.ThreadEditor
+		_ mover           = w.agent.ThreadRelocator
+		_ moveEnder       = w.agent.ThreadRelocator
+	)
+}
+
+func TestThreadsSetSurface_GoesToTerminalAndBackToChat(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	_, err := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
+	require.NoError(t, err)
+	mid, midErr := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, midErr)
+	_, chatErr := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", agent.SurfaceChat)
+	require.NoError(t, chatErr)
+	end, endErr := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, endErr)
+
+	assert.Equal(t, agent.SurfaceTerminal, mid.Surface)
+	assert.Equal(t, agent.SurfaceChat, end.Surface)
+}
+
+func TestThreadsCreate_AnExistingIDIsNotStoredTwice(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	w.create(t, "t1")
+
+	listed, err := w.agent.ThreadReader.List(t.Context(), spaceID)
+	require.NoError(t, err)
+	assert.Len(t, listed, 1)
+}
+
+func TestThreadsRename_RefusesAMissingThread(t *testing.T) {
+	w := newWorld(t)
+
+	err := w.agent.ThreadEditor.Rename(t.Context(), "nope", "title", "user")
+
+	require.Error(t, err)
+}
+
+func TestThreadsSetSurface_AnswersTheLiveTerminalSession(t *testing.T) {
+	tests := []struct {
+		name     string
+		surface  string
+		attached string
+		want     string
+	}{
+		{name: "runner terminal", surface: agent.SurfaceTerminal, want: "term-runner"},
+		{name: "attached view wins", surface: agent.SurfaceTerminal, attached: "term-attached", want: "term-attached"},
+		{name: "chat has none", surface: agent.SurfaceChat},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.create(t, "t1")
+			w.liveTerminalRunner(t, tc.attached)
+
+			got, err := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", tc.surface)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func (w world) liveTerminalRunner(
+	t *testing.T,
+	attached string,
+) {
+	t.Helper()
+	live := agent.StagesOf(w.agent).Live
+	require.NoError(t, live.Table.Add(model.Runner{
+		ID: "r1", ProviderID: claude, CurrentChatID: "t1", TerminalSession: "term-runner",
+	}))
+	if attached == "" {
+		return
+	}
+	live.Attached.Set("r1", binding.AttachedView[*spawn.AliasDescriptor]{TerminalSessionID: attached})
+}
+
+func TestThreadsSetSurface_WithoutALiveRunnerAnswersNoSession(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	got, err := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
+
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}
+
+func TestThreadsIsWorking_IsFalseForAThreadNoTurnRuns(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	assert.False(t, w.agent.ThreadReader.IsWorking("t1"))
+	assert.False(t, w.agent.ThreadReader.IsWorking("unknown"))
+}
+
+func TestThreadsCwd_IsTheDirectoryTheThreadWorksIn(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	cwd, err := w.agent.ThreadReader.Cwd(t.Context(), "t1")
+	_, missing := w.agent.ThreadReader.Cwd(t.Context(), "nope")
+
+	require.NoError(t, err)
+	assert.Equal(t, folderDir, cwd)
+	require.Error(t, missing)
+}
+
+func TestThreadsSnapshot_ListsTheThreadsOfOneSpaceWithTheOffsetOfTheirStream(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.create(t, "t2")
+
+	threads, offset, err := w.agent.ThreadReader.Snapshot(t.Context(), spaceID)
+	other, _, otherErr := w.agent.ThreadReader.Snapshot(t.Context(), "other")
+
+	require.NoError(t, err)
+	require.NoError(t, otherErr)
+	assert.Len(t, threads, 2)
+	assert.Equal(t, int64(offsetSeq), offset)
+	assert.Empty(t, other)
+}
+
+func TestThreadsState_ReadsThePhaseOfAThreadAndRefusesOneThatIsGone(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	state, err := w.agent.ThreadReader.State(t.Context(), "t1")
+	_, missing := w.agent.ThreadReader.State(t.Context(), "nope")
+
+	require.NoError(t, err)
+	require.Error(t, missing)
+	assert.Equal(t, "pending", state)
+}
+
+func TestThreadsState_ReportsAThreadWithARunningTurnAsRunning(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	record, err := w.agent.ExtensionThreads.Create(t.Context(), owner, threadview.Spec{SpaceID: spaceID, Folder: ownedKey})
+	require.NoError(t, err)
+	w.busy(t, record.String())
+
+	state, err := w.agent.ThreadReader.State(t.Context(), record.String())
+
+	require.NoError(t, err)
+	assert.Equal(t, "running", state)
+}
+
+func TestThreadsDeleted_TellsAThreadThatWasDeletedFromOneThatNeverExisted(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	live, liveErr := w.agent.ThreadReader.Deleted(t.Context(), "t1")
+	require.NoError(t, liveErr)
+	_, deleteErr := w.agent.ThreadEditor.Delete(t.Context(), "t1")
+	require.NoError(t, deleteErr)
+
+	gone, goneErr := w.agent.ThreadReader.Deleted(t.Context(), "t1")
+	never, neverErr := w.agent.ThreadReader.Deleted(t.Context(), "nope")
+
+	require.NoError(t, goneErr)
+	require.NoError(t, neverErr)
+	assert.False(t, live)
+	assert.True(t, gone)
+	assert.False(t, never)
+}
+
+func TestThreadsStop_StopsTheRunOfAThread(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	_, err := w.agent.Runs.Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
+	require.NoError(t, err)
+
+	require.NoError(t, w.agent.ThreadEditor.Stop(t.Context(), "t1"))
+
+	assert.False(t, w.agent.ThreadReader.IsWorking("t1"))
+}
+
+const (
+	owner      = extension.ID("owner")
+	ownedKey   = folder.Key("repo")
+	branchKey  = folder.Key("branch")
+	prepareFor = "cut"
+)
+
+var (
+	_ extthread.Reader  = extensionservice.Threads(nil)
+	_ extthread.Creator = extensionservice.Threads(nil)
+	_ extthread.Poster  = extensionservice.Threads(nil)
+	_ extthread.Mover   = extensionservice.Threads(nil)
+	_ extthread.Deleter = extensionservice.Threads(nil)
+)
+
+func (w world) ownedFolders() {
+	w.owned.ids = map[folder.Key]string{ownedKey: folderKey, branchKey: targetKey}
+	w.owned.keys = map[string]folder.Key{targetKey: branchKey}
+}
+
+func (w world) busy(
+	t *testing.T,
+	id string,
+) {
+	t.Helper()
+	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), id, started)
+	require.NoError(t, err)
+}
+
+func TestExtensionThreadsCreate_StartsAReadyThreadInTheOwnedFolder(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	spec := threadview.Spec{SpaceID: spaceID, Folder: ownedKey, Provider: claude}
+
+	id, err := w.agent.ExtensionThreads.Create(t.Context(), owner, spec)
+
+	require.NoError(t, err)
+	record, err := w.agent.ThreadReader.Get(t.Context(), id.String())
+	require.NoError(t, err)
+	assert.Equal(t, "ready", record.State)
+	assert.Equal(t, claude, record.ProviderID)
+	assert.Equal(t, folderDir, record.Cwd)
+	assert.Equal(t, []placed{{thread: id, placement: folder.Placement{Folder: folderKey}}}, w.placement.placed)
+}
+
+func TestExtensionThreadsCreate_RefusesAFolderTheExtensionDoesNotOwn(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+
+	_, err := w.agent.ExtensionThreads.Create(t.Context(), owner, threadview.Spec{SpaceID: spaceID, Folder: "elsewhere"})
+
+	require.ErrorIs(t, err, errNotOwned)
+	listed, listErr := w.agent.ThreadReader.List(t.Context(), spaceID)
+	require.NoError(t, listErr)
+	assert.Empty(t, listed)
+}
+
+func TestExtensionThreadsGet_ReadsTheThreadTheLedgerAndItsMove(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+	w.threadsAt.at = map[thread.ID]string{"t1": folderKey}
+	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
+	require.NoError(t, err)
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", started, ended)
+	require.NoError(t, err)
+	w.requestMove(t)
+
+	info, err := w.agent.ExtensionThreads.Get(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.Equal(t, thread.ID("t1"), info.ID)
+	assert.Equal(t, spaceID, info.SpaceID)
+	assert.Equal(t, folderKey, info.FolderID)
+	assert.Equal(t, claude, info.Provider)
+	assert.Equal(t, threadview.Pending, info.State)
+	assert.Equal(t, branchKey, info.PendingMove)
+	require.NotNil(t, info.LastTurn)
+	assert.Equal(t, threadview.Turn{ID: "T-1", Status: threadview.TurnDone}, *info.LastTurn)
+}
+
+func TestExtensionThreadsGet_ReportsAWorkingThreadAsRunning(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	record, err := w.agent.ExtensionThreads.Create(t.Context(), owner, threadview.Spec{SpaceID: spaceID, Folder: ownedKey})
+	require.NoError(t, err)
+	w.busy(t, record.String())
+
+	info, err := w.agent.ExtensionThreads.Get(t.Context(), record)
+
+	require.NoError(t, err)
+	assert.Equal(t, threadview.Running, info.State)
+	require.NotNil(t, info.LastTurn)
+	assert.Equal(t, threadview.TurnRunning, info.LastTurn.Status)
+}
+
+func TestExtensionThreadsGet_ReportsWhyAMoveFailed(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+	w.requestMove(t)
+	require.NoError(t, w.agent.ThreadRelocator.FailMove(t.Context(), "t1", requestID, "boom"))
+
+	info, err := w.agent.ExtensionThreads.Get(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.Equal(t, "boom", info.MoveFailed)
+	assert.Empty(t, info.PendingMove)
+}
+
+func TestExtensionThreadsGet_RefusesAThreadThatDoesNotExist(t *testing.T) {
+	w := newWorld(t)
+
+	_, err := w.agent.ExtensionThreads.Get(t.Context(), "nope")
+
+	require.Error(t, err)
+}
+
+func TestExtensionThreadsList_ReadsTheThreadsOfTheFolderAndSkipsGoneOnes(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.create(t, "t2")
+	w.threadsAt.in = map[folder.Key][]thread.ID{ownedKey: {"t1", "gone", "t2"}}
+
+	infos, err := w.agent.ExtensionThreads.List(t.Context(), owner, spaceID, ownedKey)
+
+	require.NoError(t, err)
+	require.Len(t, infos, 2)
+	assert.Equal(t, thread.ID("t1"), infos[0].ID)
+	assert.Equal(t, thread.ID("t2"), infos[1].ID)
+}
+
+func TestExtensionThreadsMove_TheMoveAppliesWhenTheThreadIsQuiet(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+
+	err := w.agent.ExtensionThreads.Move(t.Context(), owner, "t1", branchKey, "", nil)
+
+	require.NoError(t, err)
+	record, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, targetDir, record.Cwd)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	_, pending := state.PendingMove()
+	assert.False(t, pending)
+}
+
+func TestExtensionThreadsMove_AMoveWithAnActionWaitsWithItsOwnerAndValues(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+	w.busy(t, "t1")
+	values := json.RawMessage(`{"branch":"b"}`)
+
+	err := w.agent.ExtensionThreads.Move(t.Context(), owner, "t1", branchKey, prepareFor, values)
+
+	require.NoError(t, err)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	pending, open := state.PendingMove()
+	require.True(t, open)
+	assert.Equal(t, targetKey, pending.To)
+	assert.Equal(t, prepareFor, pending.Prepare)
+	assert.Equal(t, string(values), pending.PrepareValues)
+	assert.Equal(t, owner.String(), pending.Owner)
+}
+
+func TestExtensionThreadsMove_AMoveWithAnActionMayNameAKeyItsOwnerWillCreate(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+	w.busy(t, "t1")
+
+	err := w.agent.ExtensionThreads.Move(t.Context(), owner, "t1", "fresh", prepareFor, nil)
+
+	require.NoError(t, err)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	pending, open := state.PendingMove()
+	require.True(t, open)
+	assert.Equal(t, owned.ReservedID(folder.ExtensionOwner(owner), spaceID, "fresh"), pending.To)
+	info, err := w.agent.ExtensionThreads.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, folder.Key("fresh"), info.PendingMove)
+}
+
+func TestExtensionThreadsMove_RefusesAFolderTheExtensionDoesNotOwn(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+
+	err := w.agent.ExtensionThreads.Move(t.Context(), owner, "t1", "elsewhere", "", nil)
+
+	require.ErrorIs(t, err, errNotOwned)
+}
+
+func TestExtensionThreadsPost_RefusesAThreadThatDoesNotExist(t *testing.T) {
+	w := newWorld(t)
+
+	err := w.agent.ExtensionThreads.Post(t.Context(), "nope", "hello")
+
+	require.Error(t, err)
+}
+
+func TestExtensionThreadsDelete_RemovesAnIdleThreadAndRefusesAWorkingOne(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "idle")
+	w.create(t, "working")
+	w.busy(t, "working")
+
+	idleErr := w.agent.ExtensionThreads.Delete(t.Context(), "idle")
+	workingErr := w.agent.ExtensionThreads.Delete(t.Context(), "working")
+
+	require.NoError(t, idleErr)
+	require.Error(t, workingErr)
+	_, gone := w.agent.ThreadReader.Get(t.Context(), "idle")
+	require.Error(t, gone)
+	_, kept := w.agent.ThreadReader.Get(t.Context(), "working")
+	require.NoError(t, kept)
 }

@@ -1,69 +1,68 @@
-package agent
+package extension
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
-
 	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
-	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
-
-	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/google/uuid"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
-
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/creator"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/admission"
-	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
 )
 
-type ExtensionThreads struct {
-	threads *Threads
-	runs    run.Run
-	ledger  ledgerport.Ledger
+type threading struct {
+	reader interface {
+		Get(ctx context.Context, id string) (record.Record, error)
+		State(ctx context.Context, id string) (string, error)
+	}
+	writer interface {
+		Create(ctx context.Context, spec creator.Spec) (record.Record, error)
+		Start(ctx context.Context, id string) (record.Record, error)
+		Delete(ctx context.Context, id string) ([]string, error)
+	}
+	relocator interface {
+		Move(ctx context.Context, id string, move runner.Move) (bool, error)
+		ApplyMove(ctx context.Context, id, requestID, note string) error
+	}
+	runs interface {
+		Send(ctx context.Context, threadID, text, requestID, providerID string, chosen *selection.Chat) (submission.Submission, error)
+	}
+	ledger interface {
+		State(ctx context.Context, chatID string) (modelledger.State, error)
+	}
 	folders placement.Threads
 	owned   placement.Owned
 }
 
-func newExtensionThreads(
-	ports Ports,
-	threads *Threads,
-	runs run.Run,
-) *ExtensionThreads {
-	return &ExtensionThreads{
-		threads: threads,
-		runs:    runs,
-		ledger:  ports.Ledger,
-		folders: ports.ThreadFolders,
-		owned:   ports.OwnedFolders,
-	}
-}
-
-func (e *ExtensionThreads) Get(
+func (e threading) Get(
 	ctx context.Context,
 	id domainthread.ID,
 ) (
 	threadview.Info,
 	error,
 ) {
-	record, err := e.threads.Get(ctx, id.String())
+	record, err := e.reader.Get(ctx, id.String())
 	if err != nil {
 		return threadview.Info{}, fmt.Errorf("agent: extension threads: get %s: %w", id, err)
 	}
 	return e.info(ctx, record)
 }
 
-func (e *ExtensionThreads) List(
+func (e threading) List(
 	ctx context.Context,
 	owner extension.ID,
 	space string,
@@ -90,7 +89,7 @@ func (e *ExtensionThreads) List(
 	return infos, nil
 }
 
-func (e *ExtensionThreads) Create(
+func (e threading) Create(
 	ctx context.Context,
 	owner extension.ID,
 	spec threadview.Spec,
@@ -103,17 +102,17 @@ func (e *ExtensionThreads) Create(
 		return "", fmt.Errorf("agent: extension threads: create for %s: %w", owner, err)
 	}
 	id := uuid.NewString()
-	created := ThreadSpec{ID: id, SpaceID: spec.SpaceID, Folder: target, Prompt: spec.Prompt, ProviderID: spec.Provider}
-	if _, err = e.threads.Create(ctx, created); err != nil {
+	created := creator.Spec{ID: id, SpaceID: spec.SpaceID, Folder: target, Prompt: spec.Prompt, ProviderID: spec.Provider}
+	if _, err = e.writer.Create(ctx, created); err != nil {
 		return "", fmt.Errorf("agent: extension threads: create for %s: %w", owner, err)
 	}
-	if _, err = e.threads.Start(ctx, id); err != nil {
+	if _, err = e.writer.Start(ctx, id); err != nil {
 		return "", fmt.Errorf("agent: extension threads: start %s: %w", id, err)
 	}
 	return domainthread.ID(id), nil
 }
 
-func (e *ExtensionThreads) Post(
+func (e threading) Post(
 	ctx context.Context,
 	id domainthread.ID,
 	text string,
@@ -124,7 +123,7 @@ func (e *ExtensionThreads) Post(
 	return nil
 }
 
-func (e *ExtensionThreads) moveTarget(
+func (e threading) moveTarget(
 	ctx context.Context,
 	owner extension.ID,
 	spaceID string,
@@ -140,7 +139,7 @@ func (e *ExtensionThreads) moveTarget(
 	return e.owned.FolderID(ctx, owner, spaceID, key)
 }
 
-func (e *ExtensionThreads) Move(
+func (e threading) Move(
 	ctx context.Context,
 	owner extension.ID,
 	id domainthread.ID,
@@ -148,7 +147,7 @@ func (e *ExtensionThreads) Move(
 	prepare string,
 	prepareValues json.RawMessage,
 ) error {
-	record, err := e.threads.Get(ctx, id.String())
+	record, err := e.reader.Get(ctx, id.String())
 	if err != nil {
 		return fmt.Errorf("agent: extension threads: move %s: %w", id, err)
 	}
@@ -164,37 +163,37 @@ func (e *ExtensionThreads) Move(
 		PrepareValues: string(prepareValues),
 		Owner:         owner.String(),
 	}
-	ready, err := e.threads.Move(ctx, id.String(), move)
+	ready, err := e.relocator.Move(ctx, id.String(), move)
 	if err != nil {
 		return fmt.Errorf("agent: extension threads: move %s: %w", id, err)
 	}
 	if !ready || prepare != "" {
 		return nil
 	}
-	if err = e.threads.ApplyMove(ctx, id.String(), move.RequestID, ""); err != nil {
+	if err = e.relocator.ApplyMove(ctx, id.String(), move.RequestID, ""); err != nil {
 		return fmt.Errorf("agent: extension threads: apply move of %s: %w", id, err)
 	}
 	return nil
 }
 
-func (e *ExtensionThreads) Delete(
+func (e threading) Delete(
 	ctx context.Context,
 	id domainthread.ID,
 ) error {
-	if _, err := e.threads.Delete(ctx, id.String()); err != nil {
+	if _, err := e.writer.Delete(ctx, id.String()); err != nil {
 		return fmt.Errorf("agent: extension threads: delete %s: %w", id, err)
 	}
 	return nil
 }
 
-func (e *ExtensionThreads) info(
+func (e threading) info(
 	ctx context.Context,
-	record modelrecord.Record,
+	record record.Record,
 ) (
 	threadview.Info,
 	error,
 ) {
-	state, err := e.threads.thread.State(ctx, record.ID)
+	state, err := e.reader.State(ctx, record.ID)
 	if err != nil {
 		return threadview.Info{}, fmt.Errorf("agent: extension threads: state of %s: %w", record.ID, err)
 	}
@@ -224,7 +223,7 @@ func (e *ExtensionThreads) info(
 	}, nil
 }
 
-func (e *ExtensionThreads) pendingKey(
+func (e threading) pendingKey(
 	ctx context.Context,
 	held modelledger.State,
 ) (

@@ -18,9 +18,18 @@ type Retry struct {
 	reader   RetryReader
 	attempts RetryAttempts
 	threads  RetryThreads
-	driver   *RetryDriver
-	starter  RetryStarter
-	failer   RetryFailer
+	retrier  interface {
+		Retry(
+			ctx context.Context,
+			id string,
+		) (
+			agent.Thread,
+			error,
+		)
+	}
+	driver  *RetryDriver
+	starter RetryStarter
+	failer  RetryFailer
 
 	mu sync.Mutex
 }
@@ -29,6 +38,15 @@ func NewRetry(
 	reader RetryReader,
 	attempts RetryAttempts,
 	threads RetryThreads,
+	retrier interface {
+		Retry(
+			ctx context.Context,
+			id string,
+		) (
+			agent.Thread,
+			error,
+		)
+	},
 	driver *RetryDriver,
 	starter RetryStarter,
 	failer RetryFailer,
@@ -36,10 +54,10 @@ func NewRetry(
 	return &Retry{
 		reader:   reader,
 		attempts: attempts,
-		threads:  threads,
-		driver:   driver,
-		starter:  starter,
-		failer:   failer,
+		threads:  threads, retrier: retrier,
+		driver:  driver,
+		starter: starter,
+		failer:  failer,
 	}
 }
 
@@ -123,7 +141,7 @@ func (r *Retry) revive(
 	if held.State != failedThread {
 		return nil
 	}
-	if _, err := r.threads.Retry(ctx, id); err != nil {
+	if _, err := r.retrier.Retry(ctx, id); err != nil {
 		return fmt.Errorf("newthread: retry %s: reopen thread: %w", id, err)
 	}
 	return nil

@@ -44,7 +44,7 @@ func extensionPorts(
 func extensionThreads(
 	in stack.Layers,
 ) port.ThreadPorts {
-	threads := in.Agent.ExtensionThreads()
+	threads := in.Agent.ExtensionThreads
 	return port.ThreadPorts{Reader: threads, Creator: threads, Poster: threads, Mover: threads, Deleter: threads}
 }
 

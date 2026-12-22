@@ -16,7 +16,7 @@ func TestThreads_PutThread(t *testing.T) {
 	built := openLayers(t)
 	seedImportedFolder(t, built, "threads-folder")
 	root := t.TempDir()
-	threads, err := Threads{Importer: built.Agent.Importer()}.Open(t.Context(), built.Adapters.Home())
+	threads, err := Threads{Importer: built.Agent.Importer}.Open(t.Context(), built.Adapters.Home())
 	require.NoError(t, err)
 	created := time.Date(2026, time.December, 1, 2, 3, 4, 0, time.UTC)
 
@@ -28,7 +28,7 @@ func TestThreads_PutThread(t *testing.T) {
 		Placement: folder.Placement{Folder: "threads-folder"},
 	}))
 
-	thread, err := built.Agent.Threads().Get(t.Context(), "imported-thread")
+	thread, err := built.Agent.ThreadReader.Get(t.Context(), "imported-thread")
 	require.NoError(t, err)
 	assert.Equal(t, "Old chat", thread.Title)
 	assert.Equal(t, root, thread.Cwd)

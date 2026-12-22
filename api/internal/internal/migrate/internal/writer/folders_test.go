@@ -14,7 +14,7 @@ import (
 func foldersOf(
 	in stack.Layers,
 ) Folders {
-	return Folders{ImportFolder: in.Repos.Folder.Migration.Import, Owners: in.Agent.Importer()}
+	return Folders{ImportFolder: in.Repos.Folder.Migration.Import, Owners: in.Agent.Importer}
 }
 
 func TestFolders_PutFolderAndMintThread(t *testing.T) {
@@ -35,7 +35,7 @@ func TestFolders_PutFolderAndMintThread(t *testing.T) {
 	require.NoError(t, err)
 	_, found := tree.Tree.Folder("folders-owned")
 	assert.True(t, found)
-	thread, err := built.Agent.Threads().Get(t.Context(), "folders-thread")
+	thread, err := built.Agent.ThreadReader.Get(t.Context(), "folders-thread")
 	require.NoError(t, err)
 	assert.Equal(t, "ready", thread.State)
 	assert.NoError(t, session.Close())

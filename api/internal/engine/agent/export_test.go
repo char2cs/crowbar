@@ -135,7 +135,7 @@ type Live struct {
 func StagesOf(
 	a *Agent,
 ) Stages {
-	s := a.stages
+	s := a.Lifecycle.(*lifecycle).stage
 	return Stages{
 		Descriptors: s.Descriptors, Levels: s.Levels, Defaults: s.Provider.Defaults, Gate: s.Provider.Gate,
 		Offers: s.Provider.Offers, Choices: s.Provider.Choices, Inventory: s.Discovery.Inventory,

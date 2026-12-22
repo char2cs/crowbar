@@ -12,15 +12,15 @@ import (
 func enginePorts(
 	agents *agent.Agent,
 ) thread.Ports {
-	threads := agents.Threads()
-	runs := agents.Runs()
-	files := agents.Attachments()
-	feed := agents.Feed()
+	reader, editor := agents.ThreadReader, agents.ThreadEditor
+	runs := agents.Runs
+	files := agents.Attachments
+	feed := agents.Feed
 	return thread.Ports{
-		Registry:      threads,
-		Settings:      threads,
-		SurfaceSetter: threads,
-		MoveCanceller: threads,
+		Registry:      reader,
+		Settings:      editor,
+		SurfaceSetter: editor,
+		MoveCanceller: agents.ThreadRelocator,
 		Prompter:      runs,
 		Answerer:      runs,
 		Stopper:       runs,

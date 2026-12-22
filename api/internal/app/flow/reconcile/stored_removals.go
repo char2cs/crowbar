@@ -26,9 +26,18 @@ type StoredRemovals struct {
 	settler    StoredSettler
 	folders    StoredFolders
 	threads    StoredThreads
-	runner     StoredRunner
-	starter    StoredStarter
-	intents    StoredIntents
+	remover    interface {
+		Delete(
+			ctx context.Context,
+			id string,
+		) (
+			[]string,
+			error,
+		)
+	}
+	runner  StoredRunner
+	starter StoredStarter
+	intents StoredIntents
 
 	mu sync.Mutex
 }
@@ -39,6 +48,15 @@ func NewStoredRemovals(
 	settler StoredSettler,
 	folders StoredFolders,
 	threads StoredThreads,
+	remover interface {
+		Delete(
+			ctx context.Context,
+			id string,
+		) (
+			[]string,
+			error,
+		)
+	},
 	runner StoredRunner,
 	starter StoredStarter,
 	intents StoredIntents,
@@ -50,10 +68,10 @@ func NewStoredRemovals(
 		attempts:   attempts,
 		settler:    settler,
 		folders:    folders,
-		threads:    threads,
-		runner:     runner,
-		starter:    starter,
-		intents:    intents,
+		threads:    threads, remover: remover,
+		runner:  runner,
+		starter: starter,
+		intents: intents,
 	}
 }
 
@@ -204,7 +222,7 @@ func (s *StoredRemovals) cancelSetup(
 	if waiting.State != pendingState {
 		return nil
 	}
-	_, err = s.threads.Delete(ctx, id)
+	_, err = s.remover.Delete(ctx, id)
 	if err != nil && problem.CodeOf(err) != problem.NotFound {
 		return fmt.Errorf("reconcile: stored: delete pending thread %s: %w", id, err)
 	}
