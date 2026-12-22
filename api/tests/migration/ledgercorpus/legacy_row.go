@@ -13,6 +13,8 @@ import (
 
 	glebarez "github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb/chat"
@@ -125,18 +127,17 @@ func legacyRows(in chat.Chat) (
 	return out
 }
 
-func cellValue(v any) (
-	value any,
-	present bool,
+func present(cols map[string]any) (
+	written map[string]any,
 ) {
-	p, ok := v.(*time.Time)
-	if !ok {
-		return v, true
+	written = make(map[string]any, len(cols))
+	for name, value := range cols {
+		if at, isTime := value.(*time.Time); isTime && at == nil {
+			continue
+		}
+		written[name] = value
 	}
-	if p == nil {
-		return nil, false
-	}
-	return *p, true
+	return written
 }
 
 func insert(
@@ -146,19 +147,17 @@ func insert(
 	cols map[string]any,
 ) {
 	t.Helper()
-	names := make([]string, 0, len(cols))
-	args := make([]any, 0, len(cols))
-	for name, v := range cols {
-		v, present := cellValue(v)
-		if !present {
-			continue
-		}
-		names, args = append(names, name), append(args, v)
-	}
-	marks := strings.TrimSuffix(strings.Repeat("?, ", len(names)), ", ")
-	_, err := db.ExecContext(t.Context(),
-		strings.Join([]string{"INSERT INTO ", table, " (", strings.Join(names, ", "), ") VALUES (", marks, ")"}, ""), args...)
+	require.NoError(t, records(t, db).Table(table).Create(present(cols)).Error)
+}
+
+func records(
+	t *testing.T,
+	db *sql.DB,
+) *gorm.DB {
+	t.Helper()
+	opened, err := gorm.Open(glebarez.Dialector{Conn: db}, &gorm.Config{Logger: logger.Discard})
 	require.NoError(t, err)
+	return opened
 }
 
 func Files(
@@ -198,12 +197,9 @@ func Spoil(
 ) {
 	t.Helper()
 	conn := Writable(t, filepath.Join(h.Store(), db))
-	statement := []string{
-		"UPDATE ", table, " SET ", column, " = ? WHERE rowid = ",
-		"(SELECT min(rowid) FROM ", table, " WHERE chat_id = ?)",
-	}
-	_, err := conn.ExecContext(t.Context(), strings.Join(statement, ""), value, chatID)
-	require.NoError(t, err)
+	rows := records(t, conn)
+	first := rows.Table(table).Select("min(rowid)").Where("chat_id = ?", chatID)
+	require.NoError(t, rows.Table(table).Where("rowid = (?)", first).Update(column, value).Error)
 	require.NoError(t, conn.Close())
 }
 
