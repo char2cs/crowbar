@@ -87,7 +87,7 @@ func (localDisplay) Display(
 	return "", false
 }
 
-func (localDisplay) Local() local.Local { return local.Local{} }
+func (localDisplay) Local() local.Local { return nil }
 
 type idleProcess struct{}
 

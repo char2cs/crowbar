@@ -19,7 +19,7 @@ func newInteropImport(
 	providers *fakeProviders,
 	directory fakeDirectory,
 ) witinterop.Host {
-	return interop.New("deploy", directory, approved(), providers, callstate.NewCallStates().Ordinals)
+	return interop.New("deploy", directory, approved(), providers, callstate.NewCallStates())
 }
 
 func BoundCall(

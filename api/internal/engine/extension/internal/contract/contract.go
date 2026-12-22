@@ -1,21 +1,66 @@
 package contract
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/surface"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
-type Contract struct {
-	Scoping   surface.Scoping
-	Calling   surface.Calling
-	Importing surface.Importing
+type Contract interface {
+	Action(
+		call scope.ContextCall,
+		origin origin.Origin,
+	) (
+		built model.Context,
+	)
+	Event(
+		call scope.ContextCall,
+		name string,
+	) (
+		built model.Context,
+		err error,
+	)
+	Slot(
+		call scope.ContextCall,
+	) (
+		built model.Context,
+		err error,
+	)
+
+	Tool(
+		call scope.ContextCall,
+		provider string,
+	) (
+		built model.Context,
+		err error,
+	)
+	Exports(
+		instance guest.Instance,
+	) exporter.Exports
+	Migrator(
+		pool migratorport.ExportMigratePool,
+		storage migratorport.ExportMigrateStorage,
+		swap migratorport.ExportMigrateSwap,
+	) migrator.Run
+
+	Imports(
+		owner extension.ID,
+		ports ImportPorts,
+	) (
+		host wit.Imports,
+	)
 }
 
 func New(
 	clock scope.ContextClock,
 	ledger keyed.Ledger,
 ) Contract {
-	assembled := &hub{clock: clock, ledger: ledger}
-	return Contract{Scoping: assembled, Calling: assembled, Importing: assembled}
+	return &hub{clock: clock, ledger: ledger}
 }

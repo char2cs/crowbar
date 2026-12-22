@@ -20,7 +20,7 @@ func TestEventContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built, err := newContract().Scoping.Event(sampleCall(), tt.event)
+			built, err := newContract().Event(sampleCall(), tt.event)
 
 			require.NoError(t, err)
 			require.Equal(t, mustOrigin(t, origin.KindEvent, tt.event), built.Origin)
@@ -39,7 +39,7 @@ func TestEventContextRefusesAnUnnamedEvent(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := newContract().Scoping.Event(sampleCall(), tt.event)
+			_, err := newContract().Event(sampleCall(), tt.event)
 
 			require.Error(t, err)
 		})
@@ -54,11 +54,11 @@ func TestHubKeepsPerCallStateAcrossRepeatedCalls(t *testing.T) {
 		require.NoError(t, err)
 		require.False(t, got.Failed)
 	}
-	exports := rig.contract.Calling.Exports(instance)
-	built := rig.contract.Scoping.Action(sampleCall(), origin.User())
+	exports := rig.contract.Exports(instance)
+	built := rig.contract.Action(sampleCall(), origin.User())
 
 	for range 2 {
-		_, err := exports.Actions.Action(context.Background(), "a", built, "{}")
+		_, err := exports.Action(context.Background(), "a", built, "{}")
 		require.NoError(t, err)
 	}
 

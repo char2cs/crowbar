@@ -30,8 +30,8 @@ func TestNewServesEveryRoleFromOneInstance(t *testing.T) {
 	instance := &fakeInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
 	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{})
 
-	require.NoError(t, exports.Lifecycle.Activate(context.Background(), userContext(t)))
-	require.NoError(t, exports.Lifecycle.Deactivate(context.Background()))
+	require.NoError(t, exports.Activate(context.Background(), userContext(t)))
+	require.NoError(t, exports.Deactivate(context.Background()))
 
 	require.Equal(t, []string{"activate", "deactivate"}, []string{instance.calls[0].export, instance.calls[1].export})
 }

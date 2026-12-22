@@ -18,7 +18,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
@@ -70,7 +69,7 @@ type engine struct {
 	migrations    migratorport.ExportMigrateStorage
 	operations    supplier.Ledger
 	opened        space.Set
-	imports       surface.ImportPorts
+	imports       contract.ImportPorts
 	clock         clock.Clock
 	reporter      report.Sink
 	logger        *slog.Logger
@@ -177,7 +176,7 @@ func (e *engine) serve(
 	if err != nil {
 		return "", err
 	}
-	return exports.Calls.Serve(bound.BindChain(ctx, chain), iface, function, args, built)
+	return exports.Serve(bound.BindChain(ctx, chain), iface, function, args, built)
 }
 
 func (e *engine) disableAll(
@@ -263,7 +262,7 @@ func (e *engine) opener(
 	if err != nil {
 		return nil, fmt.Errorf(startFailure, id, err)
 	}
-	return instance.NewRuntimeOpener(e.wasm, module, e.contract.Importing.Imports(id, e.imports)), nil
+	return instance.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports)), nil
 }
 
 func (e *engine) start(

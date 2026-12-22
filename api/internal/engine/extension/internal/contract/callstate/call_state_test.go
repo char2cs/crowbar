@@ -85,7 +85,7 @@ func (tt testCallStateReplaysKeyedWritesOnARepeatedCallCase) run(
 
 	for range 2 {
 		ctx := callstate.WithState(context.Background(), stateFor(ledger, tt.key, ""))
-		_, err := states.Call.Writes(ctx).Create(ctx, "threads.create", []byte("args"), run)
+		_, err := states.Writes(ctx).Create(ctx, "threads.create", []byte("args"), run)
 		require.NoError(t, err)
 	}
 
@@ -115,8 +115,8 @@ func TestCallStateKeepsTheOpenOperationAndPrepareMark(t *testing.T) {
 			states := callstate.NewCallStates()
 			ctx := callstate.WithState(context.Background(), tt.build(&memoryLedger{entries: map[keyed.Key]rememberedWrite{}}))
 
-			require.Equal(t, "op-9", states.Call.OpenOperation(ctx))
-			require.Equal(t, tt.wantPrepare, states.Call.InPrepare(ctx))
+			require.Equal(t, "op-9", states.OpenOperation(ctx))
+			require.Equal(t, tt.wantPrepare, states.InPrepare(ctx))
 		})
 	}
 }
@@ -125,19 +125,19 @@ func TestCallStateOpenOperationFollowsTheOperationTheCallStarts(t *testing.T) {
 	states := callstate.NewCallStates()
 	ctx := callstate.WithState(context.Background(), stateFor(&memoryLedger{entries: map[keyed.Key]rememberedWrite{}}, "key-1", ""))
 
-	states.Operation.RecordOperation(ctx, "op-started")
+	states.RecordOperation(ctx, "op-started")
 
-	require.Equal(t, "op-started", states.Call.OpenOperation(ctx))
+	require.Equal(t, "op-started", states.OpenOperation(ctx))
 }
 
 func TestCallStateRemembersWhatTheCallCreated(t *testing.T) {
 	states := callstate.NewCallStates()
 	ctx := callstate.WithState(context.Background(), stateFor(&memoryLedger{entries: map[keyed.Key]rememberedWrite{}}, "key-1", ""))
-	before := []bool{states.Creations.CreatedThread(ctx, "t-1"), states.Creations.CreatedFolder(ctx, "wt:/a")}
+	before := []bool{states.CreatedThread(ctx, "t-1"), states.CreatedFolder(ctx, "wt:/a")}
 
-	states.ThreadCreations.RecordThread(ctx, "t-1")
-	states.Creations.RecordFolder(ctx, "wt:/a")
-	after := []bool{states.Creations.CreatedThread(ctx, "t-1"), states.Creations.CreatedFolder(ctx, "wt:/a"), states.Creations.CreatedThread(ctx, "t-2")}
+	states.RecordThread(ctx, "t-1")
+	states.RecordFolder(ctx, "wt:/a")
+	after := []bool{states.CreatedThread(ctx, "t-1"), states.CreatedFolder(ctx, "wt:/a"), states.CreatedThread(ctx, "t-2")}
 
 	require.Equal(t, []bool{false, false}, before)
 	require.Equal(t, []bool{true, true, false}, after)
@@ -150,7 +150,7 @@ func TestCallStateCountsInteropCallsPerCall(t *testing.T) {
 
 	for range 2 {
 		ctx := callstate.WithState(context.Background(), stateFor(ledger, "key-1", ""))
-		taken = append(taken, []int{states.Ordinals.NextOrdinal(ctx), states.Ordinals.NextOrdinal(ctx)})
+		taken = append(taken, []int{states.NextOrdinal(ctx), states.NextOrdinal(ctx)})
 	}
 
 	require.Equal(t, [][]int{{0, 1}, {0, 1}}, taken)

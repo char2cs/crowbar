@@ -10,6 +10,7 @@ import (
 	"time"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
@@ -17,7 +18,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -71,7 +71,7 @@ func (e *engine) Disable(
 	e.continuations.Closer.Disable(id, name)
 	return errors.Join(
 		drained,
-		e.operations.Ending.End(ctx, id, name),
+		e.operations.End(ctx, id, name),
 		e.decorations.DeleteExtension(ctx, id),
 		e.constraints.DropExtension(ctx, id.String()),
 		e.ignores.Clear(ctx, id),
@@ -287,11 +287,11 @@ func (e *engine) Status(
 func (e *engine) importPorts(
 	ports wire.Ports,
 ) (
-	wired surface.ImportPorts,
+	wired contract.ImportPorts,
 ) {
 	declared := declaration.New(ports.Registry.Declared)
 	cover := ownership.NewCover(ports.Folders.Lister)
-	return surface.ImportPorts{
+	return contract.ImportPorts{
 		Folders:     folderImports(ports),
 		Threads:     threadImports(ports),
 		Operations:  operationImports(ports, e.operations),
@@ -353,9 +353,9 @@ func operationImports(
 	ledger supplier.Ledger,
 ) operationhost.OperationsPorts {
 	return operationhost.OperationsPorts{
-		Starter:  ledger.Starter,
+		Starter:  ledger,
 		Lease:    ports.Operations.Lease,
 		Cancel:   ports.Operations.Cancel,
-		Finisher: ledger.Finisher,
+		Finisher: ledger,
 	}
 }

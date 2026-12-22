@@ -245,7 +245,6 @@ func engineExtensionContractDirs() []string {
 		"internal/engine/extension/internal/archive",
 		"internal/engine/extension/internal/call",
 		"internal/engine/extension/internal/clock",
-		"internal/engine/extension/internal/contract/surface",
 		"internal/engine/extension/internal/contract/bound",
 		"internal/engine/extension/internal/contract/callhost",
 		"internal/engine/extension/internal/contract/callstate",

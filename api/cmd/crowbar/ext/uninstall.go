@@ -85,7 +85,7 @@ func queueUninstall(
 	if err != nil {
 		return err
 	}
-	if err = deps.local.Queueing.RequestUninstall(found.ID, found.Version, found.Digest); err != nil {
+	if err = deps.local.RequestUninstall(found.ID, found.Version, found.Digest); err != nil {
 		return err
 	}
 	return deps.report(id, found.Version, stateQueued)

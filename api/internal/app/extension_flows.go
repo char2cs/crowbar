@@ -30,8 +30,8 @@ func newExtensionFlows(
 	events := in.Engines.Bus
 	flows.slots = footer.NewSlotCaller(host.Space, host.Dispatch)
 	incoming := host.Display.Local()
-	flows.life = extensionlife.New(host.Package, extensionlife.NewCanceller(incoming.Inbox, incoming.Inbox), host.Power, repos.Space.Reader, repos.Folder, repos.SettingValues, in.Storage, in.Broker.Purger)
-	flows.queue = extensionlife.NewQueue(incoming.Inbox, incoming.Inbox, flows.life, in.Registry.Records, in.Registry.Accepting, incoming.History)
+	flows.life = extensionlife.New(host.Package, extensionlife.NewCanceller(incoming, incoming), host.Power, repos.Space.Reader, repos.Folder, repos.SettingValues, in.Storage, in.Broker.Purger)
+	flows.queue = extensionlife.NewQueue(incoming, incoming, flows.life, in.Registry.Records, in.Registry.Accepting, incoming)
 	flows.reconcil = extensionlife.NewReconciler(in.Broker.Sweeper, events, registry.NewRecordList(in.Registry), host.Power, flows.life)
 	flows.delivery = delivery.New(events, bench.File, repos.Space.Reader, repos.Folder, in.Registry.Subscriptions)
 	flows.relay = delivery.NewDeliverRelay(events, in.Registry.Subscriptions, host.Dispatch, repos.Space.Reader, repos.Folder)

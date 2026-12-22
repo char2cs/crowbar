@@ -13,15 +13,15 @@ func TestCallStatesWithoutACallAreInert(t *testing.T) {
 	ctx := context.Background()
 	states := callstate.NewCallStates()
 
-	states.ThreadCreations.RecordThread(ctx, "t-1")
-	states.Creations.RecordFolder(ctx, "wt:/a")
-	states.Operation.RecordOperation(ctx, "op-1")
+	states.RecordThread(ctx, "t-1")
+	states.RecordFolder(ctx, "wt:/a")
+	states.RecordOperation(ctx, "op-1")
 
-	require.False(t, states.Creations.CreatedThread(ctx, "t-1"))
-	require.False(t, states.Creations.CreatedFolder(ctx, "wt:/a"))
-	require.False(t, states.Call.InPrepare(ctx))
-	require.Empty(t, states.Call.OpenOperation(ctx))
-	require.Zero(t, states.Ordinals.NextOrdinal(ctx))
+	require.False(t, states.CreatedThread(ctx, "t-1"))
+	require.False(t, states.CreatedFolder(ctx, "wt:/a"))
+	require.False(t, states.InPrepare(ctx))
+	require.Empty(t, states.OpenOperation(ctx))
+	require.Zero(t, states.NextOrdinal(ctx))
 }
 
 func TestCallStatesWithoutACallRunUnkeyedWrites(t *testing.T) {
@@ -30,7 +30,7 @@ func TestCallStatesWithoutACallRunUnkeyedWrites(t *testing.T) {
 	ran := 0
 
 	for range 2 {
-		_, err := states.Call.Writes(ctx).Create(ctx, "threads.create", nil, func(context.Context) (
+		_, err := states.Writes(ctx).Create(ctx, "threads.create", nil, func(context.Context) (
 			[]byte,
 			error,
 		) {

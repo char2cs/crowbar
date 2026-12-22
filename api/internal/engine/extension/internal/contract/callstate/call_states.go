@@ -8,13 +8,61 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
+type States interface {
+	Writes(
+		ctx context.Context,
+	) (
+		writes keyed.Writer,
+	)
+
+	OpenOperation(
+		ctx context.Context,
+	) (
+		id string,
+	)
+
+	RecordOperation(
+		ctx context.Context,
+		id string,
+	)
+
+	InPrepare(
+		ctx context.Context,
+	) bool
+
+	CreatedThread(
+		ctx context.Context,
+		id thread.ID,
+	) bool
+
+	RecordThread(
+		ctx context.Context,
+		id thread.ID,
+	)
+
+	CreatedFolder(
+		ctx context.Context,
+		key model.FolderKey,
+	) bool
+
+	RecordFolder(
+		ctx context.Context,
+		key model.FolderKey,
+	)
+
+	NextOrdinal(
+		ctx context.Context,
+	) (
+		ordinal int,
+	)
+}
+
 type callStates struct {
 	unkeyed keyed.Writer
 }
 
 func NewCallStates() States {
-	states := &callStates{unkeyed: keyed.New(nil, "")}
-	return States{Call: states, Creations: states, ThreadCreations: states, Operation: states, Ordinals: states}
+	return &callStates{unkeyed: keyed.New(nil, "")}
 }
 
 func (c *callStates) Writes(

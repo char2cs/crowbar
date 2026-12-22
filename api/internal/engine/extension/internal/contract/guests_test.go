@@ -47,9 +47,9 @@ func (keptSwap) Restore(
 
 func TestCallingExportsRunTheGuestUnderTheCallContext(t *testing.T) {
 	instance := &namedInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
-	built := newContract().Scoping.Action(sampleCall(), origin.User())
+	built := newContract().Action(sampleCall(), origin.User())
 
-	err := newContract().Calling.Exports(instance).Lifecycle.Activate(context.Background(), built)
+	err := newContract().Exports(instance).Activate(context.Background(), built)
 
 	require.NoError(t, err)
 	require.Equal(t, []string{"activate"}, instance.exports)
@@ -57,7 +57,7 @@ func TestCallingExportsRunTheGuestUnderTheCallContext(t *testing.T) {
 
 func TestCallingMigratorMigratesTheInstance(t *testing.T) {
 	instance := &namedInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
-	migrating := newContract().Calling.Migrator(runningPool{}, runningStorage{}, keptSwap{})
+	migrating := newContract().Migrator(runningPool{}, runningStorage{}, keptSwap{})
 
 	restored, err := migrating.Migrate(context.Background(), migrator.ExportMigrateRequest{Extension: "git", From: 3, Instance: instance})
 

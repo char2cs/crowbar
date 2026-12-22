@@ -30,7 +30,7 @@ func TestActionContext(t *testing.T) {
 			call.Consent = &approval
 			call.RetryOf = "repo:/old"
 
-			built := newContract().Scoping.Action(call, tt.origin)
+			built := newContract().Action(call, tt.origin)
 
 			require.Equal(t, tt.origin, built.Origin)
 			require.Equal(t, epoch().Add(ceiling.CallWallClock), built.Deadline)
@@ -57,7 +57,7 @@ func TestSlotContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built, err := newContract().Scoping.Slot(sampleCall())
+			built, err := newContract().Slot(sampleCall())
 
 			require.NoError(t, err)
 			require.Equal(t, tt.origin, built.Origin)
@@ -78,7 +78,7 @@ func TestToolContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built, err := newContract().Calling.Tool(sampleCall(), tt.provider)
+			built, err := newContract().Tool(sampleCall(), tt.provider)
 
 			require.NoError(t, err)
 			require.Equal(t, mustOrigin(t, origin.KindAgent, tt.provider), built.Origin)
@@ -96,7 +96,7 @@ func TestToolContextRefusesAnUnnamedProvider(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := newContract().Calling.Tool(sampleCall(), tt.provider)
+			_, err := newContract().Tool(sampleCall(), tt.provider)
 
 			require.Error(t, err)
 		})

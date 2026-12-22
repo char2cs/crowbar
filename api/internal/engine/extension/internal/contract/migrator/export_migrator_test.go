@@ -114,7 +114,7 @@ func TestMigrate(t *testing.T) {
 			trace := &migrateTrace{}
 			tt.swap.trace = trace
 			instance := &fakeInstance{results: []any{tt.result}, err: tt.callErr}
-			running := newContract().Calling.Migrator(tracePool{trace}, traceStorage{trace}, tt.swap)
+			running := newContract().Migrator(tracePool{trace}, traceStorage{trace}, tt.swap)
 
 			restored, err := running.Migrate(context.Background(), migrator.ExportMigrateRequest{
 				Extension: "git",
@@ -132,7 +132,7 @@ func TestMigrate(t *testing.T) {
 func TestMigrateRunsUnderTheEngineContext(t *testing.T) {
 	trace := &migrateTrace{}
 	instance := &fakeInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
-	running := newContract().Calling.Migrator(tracePool{trace}, traceStorage{trace}, traceSwap{trace: trace})
+	running := newContract().Migrator(tracePool{trace}, traceStorage{trace}, traceSwap{trace: trace})
 
 	_, err := running.Migrate(context.Background(), migrator.ExportMigrateRequest{Extension: "git", From: 3, Instance: instance})
 

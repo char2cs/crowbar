@@ -56,9 +56,9 @@ func mustOrigin(
 func TestNewBuildsEveryRole(t *testing.T) {
 	built := newContract()
 
-	require.NotNil(t, built.Scoping)
-	require.NotNil(t, built.Calling)
-	require.NotNil(t, built.Importing)
+	require.NotNil(t, built)
+	require.NotNil(t, built)
+	require.NotNil(t, built)
 }
 
 type memoryLedger struct{ results map[keyed.Key][]byte }

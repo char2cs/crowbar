@@ -63,15 +63,15 @@ func TestEnableCancelsAQueuedUninstall(t *testing.T) {
 	})
 	require.NoError(t, err)
 	local := local.New(home, "", logger)
-	require.NoError(t, local.Queueing.RequestUninstall("alpha", "1.0.0", "d"))
+	require.NoError(t, local.RequestUninstall("alpha", "1.0.0", "d"))
 	incoming := host.Display.Local()
-	queued, err := incoming.Inbox.Pending(t.Context())
+	queued, err := incoming.Pending(t.Context())
 	require.NoError(t, err)
 	require.Len(t, queued, 1)
 
 	require.Error(t, container.Usecases.ExtensionPower.Enable(t.Context(), "alpha"))
 
-	left, err := incoming.Inbox.Pending(t.Context())
+	left, err := incoming.Pending(t.Context())
 	require.NoError(t, err)
 	assert.Empty(t, left)
 }

@@ -312,7 +312,7 @@ func (e *engine) migrate(
 	defer func() {
 		err = errors.Join(err, instance.Close(ctx), instances.Lifecycle.Close(ctx))
 	}()
-	migrating := e.contract.Calling.Migrator(
+	migrating := e.contract.Migrator(
 		migration.NewPool(instances),
 		e.migrations,
 		migration.NewSwap(e.unpacker, e.registry.Staging),

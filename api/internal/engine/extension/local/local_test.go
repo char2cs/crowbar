@@ -13,7 +13,7 @@ import (
 func TestNew(t *testing.T) {
 	opened := local.New(t.TempDir(), "", slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	assert.NotNil(t, opened.Queueing)
-	assert.NotNil(t, opened.Inbox)
-	assert.NotNil(t, opened.History)
+	assert.NotNil(t, opened)
+	assert.NotNil(t, opened)
+	assert.NotNil(t, opened)
 }

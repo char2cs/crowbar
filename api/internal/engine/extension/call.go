@@ -47,7 +47,7 @@ func (e *engine) Action(
 	if err != nil {
 		return result, err
 	}
-	return exports.Actions.Action(ctx, action, e.contract.Scoping.Action(call, source), values)
+	return exports.Action(ctx, action, e.contract.Action(call, source), values)
 }
 
 func (e *engine) Prepare(
@@ -65,7 +65,7 @@ func (e *engine) Prepare(
 	if err != nil {
 		return result, err
 	}
-	return exports.Actions.Prepare(ctx, action, e.contract.Scoping.Action(call, source), values)
+	return exports.Prepare(ctx, action, e.contract.Action(call, source), values)
 }
 
 func (e *engine) Slot(
@@ -83,13 +83,13 @@ func (e *engine) Slot(
 	}
 	builts := make([]model.Context, 0, len(calls))
 	for _, call := range calls {
-		built, slotErr := e.contract.Scoping.Slot(call)
+		built, slotErr := e.contract.Slot(call)
 		if slotErr != nil {
 			return nil, slotErr
 		}
 		builts = append(builts, built)
 	}
-	return exports.Calls.Slot(ctx, surface, builts)
+	return exports.Slot(ctx, surface, builts)
 }
 
 func (e *engine) Tool(
@@ -107,11 +107,11 @@ func (e *engine) Tool(
 	if err != nil {
 		return result, err
 	}
-	built, err := e.contract.Calling.Tool(call, provider)
+	built, err := e.contract.Tool(call, provider)
 	if err != nil {
 		return result, err
 	}
-	outcome, err := exports.Calls.McpCall(ctx, name, args, built)
+	outcome, err := exports.McpCall(ctx, name, args, built)
 	if err != nil {
 		return result, err
 	}
@@ -153,11 +153,11 @@ func (e *engine) deliver(
 	if err != nil {
 		return err
 	}
-	built, err := e.contract.Scoping.Event(call, name)
+	built, err := e.contract.Event(call, name)
 	if err != nil {
 		return err
 	}
-	return exports.Actions.OnEvent(ctx, eventID, name, payload, built)
+	return exports.OnEvent(ctx, eventID, name, payload, built)
 }
 
 func (e *engine) settleTool(
@@ -204,9 +204,9 @@ func (e *engine) exports(
 ) {
 	started, err := e.host(ctx, id)
 	if err != nil {
-		return exporter.Exports{}, err
+		return nil, err
 	}
-	return e.contract.Calling.Exports(host.NewInstance(id, started.Pool, delivery, run)), nil
+	return e.contract.Exports(host.NewInstance(id, started.Pool, delivery, run)), nil
 }
 
 func (e *engine) Pending(

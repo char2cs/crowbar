@@ -20,7 +20,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/spacehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/wasihost"
@@ -29,7 +28,7 @@ import (
 
 func (h *hub) Imports(
 	owner extension.ID,
-	ports surface.ImportPorts,
+	ports ImportPorts,
 ) (
 	host wit.Imports,
 ) {
@@ -45,7 +44,7 @@ func (h *hub) Imports(
 		Events:      eventhost.New(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, h.clock),
 		Folders:     folderhost.New(owner, folderPorts(ports, states)),
 		Fs:          filesystemhost.New(gate, roots, ports.Broker),
-		Interop:     interop.New(owner, ports.Directory, ports.Grants, ports.Providers, states.Ordinals),
+		Interop:     interop.New(owner, ports.Directory, ports.Grants, ports.Providers, states),
 		Log:         loghost.New(owner, ports.Logger, h.clock, ports.Status),
 		Migration:   migrationhost.New(owner, ports.Handoff),
 		Net:         networkhost.New(owner, gate, ports.Hosts, ports.Broker),
@@ -60,7 +59,7 @@ func (h *hub) Imports(
 }
 
 func constraintPorts(
-	ports surface.ImportPorts,
+	ports ImportPorts,
 ) (
 	wired constrainthost.ConstraintsPorts,
 ) {
@@ -70,7 +69,7 @@ func constraintPorts(
 }
 
 func decorationPorts(
-	ports surface.ImportPorts,
+	ports ImportPorts,
 ) (
 	wired decorationhost.DecorationsPorts,
 ) {
@@ -80,30 +79,30 @@ func decorationPorts(
 }
 
 func folderPorts(
-	ports surface.ImportPorts,
+	ports ImportPorts,
 	states callstate.States,
 ) (
 	wired folderport.FoldersPorts,
 ) {
 	wired = ports.Folders
-	wired.Call = states.Call
-	wired.Creations = states.Creations
+	wired.Call = states
+	wired.Creations = states
 	return wired
 }
 
 func operationPorts(
-	ports surface.ImportPorts,
+	ports ImportPorts,
 	states callstate.States,
 ) (
 	wired operationhost.OperationsPorts,
 ) {
 	wired = ports.Operations
-	wired.Call = states.Operation
+	wired.Call = states
 	return wired
 }
 
 func threadPorts(
-	ports surface.ImportPorts,
+	ports ImportPorts,
 	states callstate.States,
 ) (
 	wired threadport.ThreadsPorts,
@@ -112,8 +111,8 @@ func threadPorts(
 	wired.Lister = ports.Folders.Lister
 	wired.Reader = ports.Folders.Threads
 	wired.Mover = ports.Folders.Mover
-	wired.Call = states.Call
-	wired.Creations = states.ThreadCreations
+	wired.Call = states
+	wired.Creations = states
 	wired.Handoffs = migrationhost.NewNames(ports.Handoff)
 	return wired
 }
