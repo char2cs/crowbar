@@ -12,9 +12,6 @@ import (
 
 const (
 	NeedsApprovalReason = "needs approval"
-	ReasonHeldOutside   = "held outside this Space"
-	ReasonHeldManaged   = "branch is checked out in another Crowbar workspace"
-	ReasonHeldAt        = "branch %s is checked out at %s"
 	reasonExists        = "branch %s already exists"
 	RetryAction         = "git.retry"
 	DetachAction        = "git.detach"

@@ -13,11 +13,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
 )
 
-const (
-	reasonHeldOutside = "held outside this Space"
-	reasonHeldManaged = "branch is checked out in another Crowbar workspace"
-)
-
 func (s *table) Spec(
 	space locale.Space,
 	top string,
@@ -70,11 +65,12 @@ func heldState(
 	space locale.Space,
 	holder checkout.Holder,
 ) record.State {
-	switch {
-	case holder.Kind == checkout.HeldByManaged:
-		return record.State{Phase: record.PhaseFailed, Detail: reasonHeldManaged}
-	case !owner.Inside(space.Root, holder.Path):
-		return record.State{Phase: record.PhaseFailed, Detail: reasonHeldOutside}
+	switch holder.Repair(owner.Inside(space.Root, holder.Path)) {
+	case checkout.RepairRetry:
+		return record.State{Phase: record.PhaseFailed, Detail: checkout.ReasonHeldManaged}
+	case checkout.RepairNone:
+		return record.State{Phase: record.PhaseFailed, Detail: checkout.ReasonHeldOutside}
+	case checkout.RepairDetach:
 	}
 	return record.State{Phase: record.PhaseReady}
 }

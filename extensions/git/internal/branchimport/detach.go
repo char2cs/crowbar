@@ -59,13 +59,15 @@ func (s *Service) release(
 	if err != nil {
 		return fmt.Errorf("branchimport: resolve holder of %s: %w", branch, err)
 	}
-	switch {
-	case holder.Kind == checkout.Free:
+	if holder.Kind == checkout.Free {
 		return nil
-	case holder.Kind == checkout.HeldByManaged:
-		return problem.Failed(plan.ReasonHeldManaged)
-	case !owner.Inside(call.SpaceRoot, holder.Path):
-		return problem.Failed(plan.ReasonHeldOutside)
+	}
+	switch holder.Repair(owner.Inside(call.SpaceRoot, holder.Path)) {
+	case checkout.RepairRetry:
+		return problem.Failed(checkout.ReasonHeldManaged)
+	case checkout.RepairNone:
+		return problem.Failed(checkout.ReasonHeldOutside)
+	case checkout.RepairDetach:
 	}
 	if err = s.deps.Detacher.Detach(holder.Path); err != nil {
 		return fmt.Errorf("branchimport: detach %s: %w", holder.Path, err)
@@ -162,15 +164,17 @@ func (s *Service) heldFailure(a plan.Attempt) (
 		s.warn(err)
 		return plan.Failure{}, false
 	}
-	switch {
-	case holder.Kind == checkout.Free:
+	if holder.Kind == checkout.Free {
 		return plan.Failure{}, false
-	case holder.Kind == checkout.HeldByManaged:
-		return plan.Refusal(plan.ReasonHeldManaged, plan.RetryAction), true
-	case !owner.Inside(a.SpaceRoot, holder.Path):
-		return plan.Refusal(plan.ReasonHeldOutside), true
 	}
-	return plan.Refusal(fmt.Sprintf(plan.ReasonHeldAt, a.Branch, holder.Path), plan.DetachAction), true
+	switch holder.Repair(owner.Inside(a.SpaceRoot, holder.Path)) {
+	case checkout.RepairRetry:
+		return plan.Refusal(checkout.ReasonHeldManaged, plan.RetryAction), true
+	case checkout.RepairNone:
+		return plan.Refusal(checkout.ReasonHeldOutside), true
+	case checkout.RepairDetach:
+	}
+	return plan.Refusal(fmt.Sprintf(checkout.ReasonHeldAt, a.Branch, holder.Path), plan.DetachAction), true
 }
 
 func (s *Service) offer(
