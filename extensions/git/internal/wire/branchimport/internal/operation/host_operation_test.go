@@ -11,7 +11,7 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
@@ -30,7 +30,7 @@ import (
 
 type finishCase struct {
 	name string
-	run  func(operation work.Operation) error
+	run  func(operation operation.Operation) error
 	want domainoperation.Outcome
 }
 
@@ -57,8 +57,8 @@ func (c finishCase) check(t *testing.T) {
 
 func TestHostOperationFinishesWithTheOutcome(t *testing.T) {
 	cases := []finishCase{
-		{name: "succeed", run: func(o work.Operation) error { return o.Succeed() }, want: domainoperation.Outcome{Succeeded: true}},
-		{name: "fail", run: func(o work.Operation) error { return o.Fail("no space") }, want: domainoperation.Outcome{Text: "no space"}},
+		{name: "succeed", run: func(o operation.Operation) error { return o.Succeed() }, want: domainoperation.Outcome{Succeeded: true}},
+		{name: "fail", run: func(o operation.Operation) error { return o.Fail("no space") }, want: domainoperation.Outcome{Text: "no space"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.check)

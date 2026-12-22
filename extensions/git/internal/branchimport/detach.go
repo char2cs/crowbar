@@ -6,8 +6,8 @@ import (
 
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -112,7 +112,7 @@ func (s *importer) readd(
 }
 
 func (s *importer) abandon(
-	operation work.Operation,
+	operation operation.Operation,
 	a plan.Attempt,
 	stored store.Entry,
 	cause error,

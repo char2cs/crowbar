@@ -1,4 +1,4 @@
-package work
+package naming
 
 type Names interface {
 	Short() string

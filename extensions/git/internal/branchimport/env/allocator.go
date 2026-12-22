@@ -1,4 +1,4 @@
-package work
+package env
 
 type Allocator interface {
 	AllocatePath(

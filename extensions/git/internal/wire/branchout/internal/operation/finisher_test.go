@@ -3,7 +3,7 @@ package operation_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
+	branchop "github.com/char2cs/crowbar/extensions/git/internal/branchout/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/operation"
 )
@@ -14,7 +14,7 @@ type finishCase struct {
 	wantSucceeded bool
 }
 
-func (tc finishCase) finish(started work.Operation) error {
+func (tc finishCase) finish(started branchop.Operation) error {
 	if tc.failure != "" {
 		return started.Fail(tc.failure)
 	}

@@ -1,4 +1,4 @@
-package value
+package submission
 
 type FolderValues struct {
 	Folder     string `json:"folder"`

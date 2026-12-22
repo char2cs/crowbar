@@ -7,8 +7,8 @@ import (
 	discardplan "github.com/char2cs/crowbar/extensions/git/internal/discard/plan"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
 	discardrisk "github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/submission"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
-	discardvalue "github.com/char2cs/crowbar/extensions/git/internal/discard/value"
 	domainanswer "github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
@@ -162,7 +162,7 @@ func (s *discarding) workAtRiskAction(
 	result domainanswer.ActionResult,
 	err error,
 ) {
-	values, err := discardvalue.DecodeValues[discardvalue.FolderValues](raw)
+	values, err := submission.DecodeValues[submission.FolderValues](raw)
 	if err != nil {
 		return domainanswer.ActionResult{}, err
 	}
@@ -184,7 +184,7 @@ func (s *discarding) folderLabelAction(
 	result domainanswer.ActionResult,
 	err error,
 ) {
-	values, err := discardvalue.DecodeValues[discardvalue.FolderValues](raw)
+	values, err := submission.DecodeValues[submission.FolderValues](raw)
 	if err != nil {
 		return domainanswer.ActionResult{}, err
 	}
@@ -199,7 +199,7 @@ func encoded(value any) (
 	result domainanswer.ActionResult,
 	err error,
 ) {
-	reply, err := discardvalue.EncodeValue(value)
+	reply, err := submission.EncodeValue(value)
 	if err != nil {
 		return domainanswer.ActionResult{}, err
 	}

@@ -8,8 +8,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
 	discardplan "github.com/char2cs/crowbar/extensions/git/internal/discard/plan"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/submission"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
-	"github.com/char2cs/crowbar/extensions/git/internal/discard/value"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -136,7 +136,7 @@ func (s *discarding) discardAction(
 	result answer.ActionResult,
 	err error,
 ) {
-	values, err := value.DecodeValues[value.DiscardValues](raw)
+	values, err := submission.DecodeValues[submission.DiscardValues](raw)
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
@@ -165,7 +165,7 @@ func (s *discarding) Retry(
 	if call.RetryOf == "" {
 		return answer.ActionResult{}, problem.Invalid(retryNeedsFolder)
 	}
-	values, err := value.DecodeValues[value.DiscardValues](raw)
+	values, err := submission.DecodeValues[submission.DiscardValues](raw)
 	if err != nil {
 		return answer.ActionResult{}, err
 	}

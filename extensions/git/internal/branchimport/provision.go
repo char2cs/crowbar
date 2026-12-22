@@ -6,8 +6,8 @@ import (
 	trial "github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 
@@ -41,7 +41,7 @@ func (s *importer) provisionBranch(a plan.Attempt) (
 }
 
 func (s *importer) settled(
-	operation work.Operation,
+	operation operation.Operation,
 	a plan.Attempt,
 	busy store.Entry,
 ) (
@@ -57,7 +57,7 @@ func (s *importer) settled(
 }
 
 func (s *importer) save(
-	operation work.Operation,
+	operation operation.Operation,
 	a plan.Attempt,
 ) error {
 	sha, err := s.deps.Tips.LocalTip(a.Repo, a.Branch)

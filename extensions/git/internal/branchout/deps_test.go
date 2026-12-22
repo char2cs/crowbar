@@ -4,10 +4,10 @@ import (
 	"strings"
 
 	branchoutnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
+	branchop "github.com/char2cs/crowbar/extensions/git/internal/branchout/operation"
 	branchoutowner "github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
 	branchoutthread "github.com/char2cs/crowbar/extensions/git/internal/branchout/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
@@ -303,7 +303,7 @@ func (o hostOperations) Start(
 	folder *string,
 	thread *string,
 ) (
-	operation work.Operation,
+	operation branchop.Operation,
 	err error,
 ) {
 	started, err := o.host.Operations.Start(kind, label, folder, thread)

@@ -1,4 +1,4 @@
-package work
+package env
 
 import (
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"

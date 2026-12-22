@@ -1,4 +1,4 @@
-package work
+package operation
 
 type Operation interface {
 	Succeed() error

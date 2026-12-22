@@ -1,4 +1,4 @@
-package port
+package naming
 
 type Allocator interface {
 	AllocatePath(

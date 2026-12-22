@@ -7,13 +7,13 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/naming"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/random"
 )
 
 var (
-	_ port.Names = random.Names(nil)
-	_ work.Names = random.Names(nil)
+	_ port.Names   = random.Names(nil)
+	_ naming.Names = random.Names(nil)
 )
 
 func TestShortEncodesTheRequestedRandomBytes(t *testing.T) {

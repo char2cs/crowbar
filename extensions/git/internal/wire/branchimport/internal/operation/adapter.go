@@ -1,7 +1,7 @@
 package operation
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/operation"
 )
 
 type adapter struct {
@@ -14,7 +14,7 @@ func (o adapter) Start(
 	folder *string,
 	thread *string,
 ) (
-	operation work.Operation,
+	operation operation.Operation,
 	err error,
 ) {
 	started, err := o.Starter.Start(kind, label, folder, thread)
@@ -26,7 +26,7 @@ func (o adapter) Start(
 
 func New(
 	starter Starter,
-) work.Operations {
+) operation.Operations {
 	return adapter{
 		Starter: starter,
 	}
