@@ -6,8 +6,8 @@ use crate::model::live::{DraftThread, PlanError, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
+use crate::model::sidebar::plan::execution::owner::owner_target::{ids_of, target_of};
 use crate::model::sidebar::plan::mutation::edit::locate;
-use crate::model::sidebar::rows::spaces::kind::Kind;
 use crate::model::sidebar::rows::spaces::target::Target;
 
 const KEEP: &str = "keep-work-at-risk";
@@ -104,7 +104,8 @@ pub(crate) fn opening(
     if let Some(mode) = RowOpening::new_thread_mode(&entries, (extension, action)) {
         return draft(&target, mode);
     }
-    let opening = ModalOpening::declared(&entries, (extension, action), &ids_of(&target))?;
+    let ids = ids_of(state, &target).map_err(sidebar::Error::from)?;
+    let opening = ModalOpening::declared(&entries, (extension, action), &ids)?;
     Ok(opening.map_or(RowOpening::Call, |opening| {
         RowOpening::Modal(Box::new(opening.on(&slot.spec)))
     }))
@@ -126,26 +127,6 @@ fn draft(
     }))
 }
 
-pub(crate) fn target_of(
-    state: &State,
-    row: &RowId,
-) -> Result<(ActionTarget, String), PlanError> {
-    let (target, host) = locate(state, row.as_str())?;
-    Ok((ids_of(&target), host))
-}
-
-fn ids_of(target: &Target) -> ActionTarget {
-    let (folder, thread) = match &target.kind {
-        Kind::Folder => (Some(target.id.clone()), None),
-        Kind::Chat => (None, target.chat().ok().map(str::to_owned)),
-    };
-    ActionTarget {
-        space: Some(target.project.clone()),
-        folder,
-        thread,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -154,10 +135,21 @@ mod tests {
     use super::*;
     use crate::test_support::state;
 
-    fn run_on(row: &str) -> Result<Plan, PlanError> {
-        let (state, _) = state();
+    fn with_detached_owner() -> State {
+        let (mut state, _) = state();
+        let folder = json!({"id": "old", "spaceId": "p", "owner": "git", "forThread": "hc",
+            "detached": true});
+        let folder = serde_json::from_value(folder).unwrap();
+        state.hosts[0].store.folders.put("old", 1, folder);
+        state
+    }
+
+    fn run_in(
+        state: &State,
+        row: &str,
+    ) -> Result<Plan, PlanError> {
         run(
-            &state,
+            state,
             &Command::RunRowAction {
                 row: RowId::from(row),
                 extension: "git".into(),
@@ -166,26 +158,35 @@ mod tests {
         )
     }
 
+    fn run_on(row: &str) -> Result<Plan, PlanError> {
+        run_in(&state().0, row)
+    }
+
+    const CASES: [(&str, &str, Option<&str>, Option<&str>); 5] = [
+        ("a plain folder row", "f", Some("f"), None),
+        ("a labelled owned folder row", "rdo", Some("r"), None),
+        ("a thread-keyed owned row", "bo", Some("b"), Some("bo")),
+        ("a thread of its own", "t", None, Some("t")),
+        ("a thread whose folder is detached", "hc", None, Some("hc")),
+    ];
+
     #[test]
-    fn a_row_runs_the_owners_action_on_its_folder_or_thread() {
-        let cases = [
-            ("f", json!({"spaceId": "p", "folderId": "f"})),
-            ("t", json!({"spaceId": "p", "threadId": "t"})),
-        ];
-        for (row, target) in cases {
-            let plan = run_on(row).unwrap();
+    fn a_row_runs_the_owners_action_on_its_space_folder_and_thread() {
+        let state = with_detached_owner();
+        for (name, row, folder, thread) in CASES {
+            let plan = run_in(&state, row).unwrap();
             let call = &plan.calls[0];
             assert_eq!(
                 (plan.host.as_str(), call.method, call.path.as_str()),
                 ("local", "POST", "/v1/ext/git/action"),
-                "{row}"
+                "{name}"
             );
-            let mut wanted = json!({"id": "git.detach", "origin": "user"});
-            wanted
-                .as_object_mut()
-                .unwrap()
-                .extend(target.as_object().unwrap().clone());
-            assert_eq!(call.body, Some(wanted), "{row}");
+            let mut wanted = json!({"id": "git.detach", "origin": "user", "spaceId": "p"});
+            let named = [("folderId", folder), ("threadId", thread)];
+            for (key, id) in named.into_iter().filter(|(_, id)| id.is_some()) {
+                wanted[key] = json!(id);
+            }
+            assert_eq!(call.body, Some(wanted), "{name}");
         }
         let after = After::FollowUp(Followed::new("git", Some("p")));
         assert_eq!(run_on("f").unwrap().after, after);
@@ -302,6 +303,24 @@ mod tests {
         assert_eq!(modal.params, [("folderId".to_owned(), "f".to_owned())]);
         assert_eq!(modal.on_close.as_deref(), Some("git.discard-done"));
         assert_eq!(modal.when.as_deref(), Some("work-at-risk"));
+    }
+
+    #[tokio::test]
+    async fn a_thread_keyed_rows_modal_is_given_the_folder_of_the_row() {
+        let cases = [("f", "f"), ("bo", "b"), ("rdo", "r")];
+        for (row, folder) in cases {
+            let modal = modal_of(opened(row, "git.discard", None).await.unwrap()).unwrap();
+            let wanted = [("folderId".to_owned(), folder.to_owned())];
+            assert_eq!(modal.params, wanted, "{row}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_menu_item_that_opens_a_modal_never_sends_its_action_itself() {
+        let opened_now = opened("f", "git.discard-now", None).await.unwrap();
+        assert!(modal_of(opened_now).is_some());
+        let refused = opened("f", "git.delete", None).await.unwrap_err();
+        assert!(refused.to_string().contains("gone"), "{refused}");
     }
 
     #[tokio::test]

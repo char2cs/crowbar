@@ -47,9 +47,8 @@ impl ModalOpening {
         let Some(opens) = opens else {
             return Ok(None);
         };
-        let Some(modal) = entry.modals.iter().find(|modal| modal.id == opens.modal) else {
-            return Ok(None);
-        };
+        let modal = entry.modals.iter().find(|modal| modal.id == opens.modal);
+        let modal = modal.ok_or_else(|| ModalParamsRefused::Undeclared(opens.modal.clone()))?;
         Ok(Some(Self {
             host_id: String::new(),
             host: None,
@@ -121,7 +120,6 @@ mod tests {
     fn only_a_row_item_whose_opens_names_a_declared_modal_opens_it() {
         let cases = [
             (GIT, DISCARD, true),
-            (GIT, "git.remove", false),
             (GIT, "git.import", false),
             (GIT, "git.space", false),
             (GIT, "git.plain", false),
@@ -131,6 +129,17 @@ mod tests {
         for (extension, action, opens) in cases {
             assert_eq!(found(extension, action).is_some(), opens, "{action}");
         }
+    }
+
+    #[test]
+    fn an_item_whose_modal_is_not_declared_is_refused_and_never_sent() {
+        let entries: Vec<EntryView> = serde_json::from_str(ENTRIES).unwrap();
+        let refused =
+            ModalOpening::declared(&entries, (GIT, "git.remove"), &ActionTarget::default());
+        assert_eq!(
+            refused,
+            Err(ModalParamsRefused::Undeclared("missing".into()))
+        );
     }
 
     #[test]
