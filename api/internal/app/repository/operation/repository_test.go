@@ -224,3 +224,67 @@ func TestNewRefusesAClosedDatabase(t *testing.T) {
 
 	require.Error(t, err)
 }
+
+func stateOf(
+	t *testing.T,
+	repo *Repository,
+) domainoperation.Operation {
+	t.Helper()
+	got, err := repo.Get(context.Background(), FirstID)
+	require.NoError(t, err)
+	require.NotNil(t, got)
+	return *got
+}
+
+func TestLease_AHeldOperationIsRenewedInsteadOfLapsing(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	repo, keeper, _ := StartedLease(t)
+	first := keeper.Hold(FirstID)
+	second := keeper.Hold(FirstID)
+	past := LeaseEpoch().Add(domainoperation.DefaultLeaseTerm + time.Minute)
+
+	require.NoError(t, keeper.Expire(ctx, past))
+	renewed := stateOf(t, repo)
+	first()
+	first()
+	require.NoError(t, keeper.Expire(ctx, renewed.Lease.Until))
+	stillHeld := stateOf(t, repo)
+	second()
+	require.NoError(t, keeper.Expire(ctx, stillHeld.Lease.Until))
+
+	assert.Equal(t, domainoperation.Running, renewed.State)
+	assert.Equal(t, past.Add(domainoperation.DefaultLeaseTerm), renewed.Lease.Until.UTC())
+	assert.Equal(t, domainoperation.Running, stillHeld.State)
+	assert.Equal(t, domainoperation.Lapsed, stateOf(t, repo).State)
+}
+
+func TestLease_AHoldDoesNotSurviveARestartSweep(t *testing.T) {
+	t.Parallel()
+
+	repo, keeper, _ := StartedLease(t)
+	defer keeper.Hold(FirstID)()
+
+	require.NoError(t, keeper.LapseAllHeld(context.Background(), "Crowbar restarted"))
+
+	assert.Equal(t, domainoperation.Lapsed, stateOf(t, repo).State)
+}
+
+func TestRepository_TheExpiryTimerKeepsAHeldLeaseAlive(t *testing.T) {
+	t.Parallel()
+
+	repo, _, db := StartedLease(t)
+	later := TickClock{At: LeaseEpoch().Add(domainoperation.DefaultLeaseTerm), Ticks: make(chan time.Time)}
+	reports := make(chan error, 1)
+	expiring, err := operation.New(context.Background(), db, later, func(err error) { reports <- err })
+	require.NoError(t, err)
+	defer expiring.Lease.Hold(FirstID)()
+
+	later.Ticks <- later.At
+	later.Ticks <- later.At
+	expiring.Close()
+
+	assert.Equal(t, domainoperation.Running, stateOf(t, repo).State)
+	assert.Empty(t, reports)
+}

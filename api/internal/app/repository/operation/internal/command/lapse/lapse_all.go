@@ -16,7 +16,7 @@ func AllHeld(
 	clock fact.Clock,
 	reason string,
 ) error {
-	return Where(ctx, ops, clock.Now(), reason, IsHeld)
+	return Where(ctx, ops, clock.Now(), reason, IsOpen)
 }
 
 func Where(
@@ -60,7 +60,7 @@ func lapseMatching(
 	return nil
 }
 
-func IsHeld(
+func IsOpen(
 	op domainoperation.Operation,
 ) bool {
 	return op.State.Open()

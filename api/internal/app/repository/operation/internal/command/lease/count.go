@@ -33,6 +33,6 @@ func holdsExpiredLease(
 	op domainoperation.Operation,
 	now time.Time,
 ) bool {
-	leased := lapse.IsHeld(op) || op.State == domainoperation.Lapsed
+	leased := lapse.IsOpen(op) || op.State == domainoperation.Lapsed
 	return leased && op.Lease.Expired(now)
 }

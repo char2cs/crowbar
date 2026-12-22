@@ -40,8 +40,9 @@ func (c expireCase) check(t *testing.T) {
 	started := MustStart(t, ops, NewClock(), SpecOf(LeaseID))
 	now := started.CreatedAt.Add(c.after)
 
-	require.NoError(t, lease.Expire(context.Background(), ops, now))
-	require.NoError(t, lease.Expire(context.Background(), ops, now))
+	keeper := lease.New(ops, NewClock())
+	require.NoError(t, keeper.Expire(context.Background(), now))
+	require.NoError(t, keeper.Expire(context.Background(), now))
 
 	found := MustFind(t, ops, LeaseID)
 	assert.Equal(t, c.wantState, found.State)
