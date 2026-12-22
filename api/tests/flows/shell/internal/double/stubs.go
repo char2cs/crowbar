@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"slices"
@@ -111,6 +112,11 @@ func runStubShell() {
 	}
 	if err := appendLine(EnvFile, strings.Join(os.Environ(), "\n")); err != nil {
 		os.Exit(1)
+	}
+	if os.Getenv(OrphanEnv) != "" {
+		if err := exec.CommandContext(context.Background(), OrphanBinary, "600").Start(); err != nil {
+			os.Exit(1)
+		}
 	}
 	if err := removeFile(socket); err != nil && !errors.Is(err, os.ErrNotExist) {
 		os.Exit(1)

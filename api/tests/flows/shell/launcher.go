@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/desktop"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/input"
@@ -44,7 +45,7 @@ func NewLauncher(
 ) desk.Launcher {
 	return func(
 		ctx context.Context,
-		_ string,
+		launchEnv map[string]string,
 		home sandbox.Home,
 	) (
 		shell desk.Shell,
@@ -65,7 +66,8 @@ func NewLauncher(
 		if err != nil {
 			return desk.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus())
 		}
-		env := environment(config, home, display, bus)
+		tag := reap.NewReapTag()
+		env := environment(config, home, map[string]string{reap.EnvReapTag: tag, envDisplay: display, envBusAddress: bus}, launchEnv)
 		log := filepath.Join(home.Logs, logFileName)
 		instance, err := desktop.OpenInstance(ctx, startShell(config, home, env), config.Timeouts.Stop, func() error { return errors.Join(releaseBus(), release()) })
 		if err != nil {
@@ -84,7 +86,7 @@ func NewLauncher(
 			Snapshots:   view.NewSnapshots(instance),
 			Supervision: proc.NewSupervision(log, config.Timeouts.Poll, config.Timeouts.Health),
 			Log:         log,
-		}, instance.Stop, nil
+		}, leavingNothing(instance.Stop, tag, config.Timeouts.Stop), nil
 	}
 }
 

@@ -93,16 +93,20 @@ func appPath(
 func environment(
 	config Config,
 	home sandbox.Home,
-	display string,
-	bus string,
+	session map[string]string,
+	launch map[string]string,
 ) []string {
 	extra := isolation(home)
+	maps.Copy(extra, launch)
 	extra[envSocket] = socketPath(home)
+	for key, value := range session {
+		if value != "" {
+			extra[key] = value
+		}
+	}
 	for key, value := range map[string]string{
-		envDisplay:    display,
-		envBusAddress: bus,
-		envAPIBinary:  config.APIBinary,
-		envPanesDir:   config.PanesDir,
+		envAPIBinary: config.APIBinary,
+		envPanesDir:  config.PanesDir,
 	} {
 		if value != "" {
 			extra[key] = value

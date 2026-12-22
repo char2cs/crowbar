@@ -84,6 +84,21 @@ func (h Health) attempt(
 	return settled, outcome, nil
 }
 
+func (h Health) DaemonPID(
+	ctx context.Context,
+) (
+	pid int,
+	err error,
+) {
+	client := h.client()
+	defer client.CloseIdleConnections()
+	report, err := h.probe(ctx, client)
+	if err != nil {
+		return 0, fmt.Errorf("daemon pid: %w", err)
+	}
+	return report.Data.PID, nil
+}
+
 func (h Health) client() *http.Client {
 	dialer := &net.Dialer{}
 	return &http.Client{Transport: &http.Transport{

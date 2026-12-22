@@ -3,11 +3,14 @@ package live_test
 import (
 	"context"
 	"errors"
+	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -209,7 +212,7 @@ func TestLiveKeepPreservesTheShellLog(t *testing.T) {
 	cfg := rig.Config()
 	cfg.Launch = func(
 		_ context.Context,
-		_ string,
+		_ map[string]string,
 		home sandbox.Home,
 	) (
 		desk.Shell,
@@ -227,6 +230,151 @@ func TestLiveKeepPreservesTheShellLog(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "shell log", string(log))
 	require.NoError(t, session.Close(context.Background()))
+}
+
+const (
+	appPaths = "#!/bin/sh\n" +
+		"if [ \"$1\" = paths ]; then\n" +
+		"  printf '{\"home\":\"%s/.crowbar\",\"socket\":\"%s/.crowbar/crowbar.sock\"}' \"$HOME\" \"$HOME\"\n" +
+		"  exit 0\n" +
+		"fi\n"
+	appHealth = `{"data":{"status":"ok","pid":4242}}`
+)
+
+type fakeApp struct {
+	daemon  http.Handler
+	silent  bool
+	err     error
+	env     map[string]string
+	seen    func() []string
+	atStart []string
+	starts  int
+	stops   int
+}
+
+func (a *fakeApp) launch(
+	ctx context.Context,
+	env map[string]string,
+	home sandbox.Home,
+) (
+	desk.Shell,
+	func(context.Context) error,
+	error,
+) {
+	a.starts++
+	a.env, a.atStart = env, a.seen()
+	if a.err != nil {
+		return desk.Shell{}, nil, a.err
+	}
+	socket := filepath.Join(home.Crowbar, "crowbar.sock")
+	if err := os.MkdirAll(home.Crowbar, 0o700); err != nil {
+		return desk.Shell{}, nil, err
+	}
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "unix", socket)
+	if err != nil {
+		return desk.Shell{}, nil, err
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/", a.daemon)
+	mux.HandleFunc("GET /v1/health", func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
+		if !a.silent {
+			_, _ = w.Write([]byte(appHealth))
+		}
+	})
+	server := &http.Server{Handler: mux, ReadHeaderTimeout: time.Second}
+	go func() { _ = server.Serve(listener) }()
+	stop := func(context.Context) error {
+		a.stops++
+		return server.Close()
+	}
+	return desk.Shell{Restarter: fakerig.New()}, stop, nil
+}
+
+func appRig(
+	t *testing.T,
+) (
+	rig *liverig.LiveRig,
+	cfg live.Config,
+	app *fakeApp,
+) {
+	t.Helper()
+	rig = liverig.NewLiveRig(t)
+	short, err := os.MkdirTemp("", "a")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, os.RemoveAll(short)) })
+	rig.Scratch = short
+	cfg = rig.Config()
+	require.NoError(t, os.WriteFile(cfg.Binary.Path, []byte(appPaths+liverig.CliScript[len("#!/bin/sh\n"):]), 0o700))
+	app = &fakeApp{daemon: rig.Serve(), seen: rig.Seen}
+	cfg.Launch = app.launch
+	return rig, cfg, app
+}
+
+func appOwnedJob(
+	surface kind.Surface,
+) verdict.Job {
+	return liverig.LiveJob(
+		surface,
+		condition.VariantSteady,
+		arrange.Fixture{Engine: &arrange.EngineFixture{Owner: arrange.OwnerApp}},
+		arrange.Fixture{Provider: "scripted"},
+		arrange.Fixture{Space: "main"},
+	)
+}
+
+func TestLiveLeavesTheEngineToTheAppThatOwnsIt(t *testing.T) {
+	ctx := context.Background()
+	rig, cfg, app := appRig(t)
+	session, err := live.NewLive(cfg).Open(ctx, appOwnedJob(kind.SurfaceShell))
+	require.NoError(t, err)
+	require.Empty(t, rig.Engines)
+	require.Equal(t, 1, app.starts)
+	require.NotContains(t, strings.Join(app.atStart, " "), "space:main=")
+	require.Contains(t, strings.Join(rig.Seen(), " "), "space:main=")
+	require.NotEmpty(t, app.env[fake.EnvScript])
+	require.NotEmpty(t, app.env[sandbox.EnvClaudeConfig])
+	require.NotContains(t, app.env, sandbox.EnvPath)
+	require.NotNil(t, session.Shell.Restarter)
+	require.NoError(t, session.Health.WaitHealthy(ctx))
+	require.NoError(t, session.Close(ctx))
+	require.Equal(t, 1, app.stops)
+}
+
+func TestLiveStartsItsOwnEngineOutsideTheShell(t *testing.T) {
+	ctx := context.Background()
+	rig, cfg, app := appRig(t)
+	session, err := live.NewLive(cfg).Open(ctx, appOwnedJob(kind.SurfaceAPI))
+	require.NoError(t, err)
+	require.Len(t, rig.Engines, 1)
+	require.Zero(t, app.starts)
+	require.NoError(t, session.Close(ctx))
+}
+
+func TestLiveReportsAnAppOwnedEngineThatNeverComesUp(t *testing.T) {
+	errLaunch := errors.New("no window")
+	tests := []struct {
+		name    string
+		spoil   func(app *fakeApp)
+		wantErr error
+		stops   int
+	}{
+		{name: "the app does not launch", spoil: func(app *fakeApp) { app.err = errLaunch }, wantErr: errLaunch},
+		{name: "the daemon never answers", spoil: func(app *fakeApp) { app.silent = true }, wantErr: context.DeadlineExceeded, stops: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig, cfg, app := appRig(t)
+			cfg.Timeouts.Health = 200 * time.Millisecond
+			tc.spoil(app)
+			_, err := live.NewLive(cfg).Open(context.Background(), appOwnedJob(kind.SurfaceShell))
+			require.ErrorIs(t, err, tc.wantErr)
+			require.Equal(t, tc.stops, app.stops)
+			require.Empty(t, rig.Leftovers())
+		})
+	}
 }
 
 type openFailure struct {
@@ -349,20 +497,20 @@ func TestLiveUnavailableVolumeSkipsTheCase(t *testing.T) {
 }
 
 type shellRecorder struct {
-	addresses []string
-	stops     int
+	envs  []map[string]string
+	stops int
 }
 
 func (s *shellRecorder) launch(
 	_ context.Context,
-	address string,
+	env map[string]string,
 	_ sandbox.Home,
 ) (
 	desk.Shell,
 	func(context.Context) error,
 	error,
 ) {
-	s.addresses = append(s.addresses, address)
+	s.envs = append(s.envs, env)
 	return desk.Shell{Restarter: fakerig.New()}, s.stop, nil
 }
 
@@ -393,9 +541,11 @@ func checkLaunch(
 	require.NoError(t, err)
 	require.Equal(t, tc.launch != 0, session.Shell.Restarter != nil)
 	require.NoError(t, session.Close(ctx))
-	require.Len(t, recorder.addresses, tc.launch)
+	require.Len(t, recorder.envs, tc.launch)
 	require.Equal(t, tc.launch, recorder.stops)
-	require.Equal(t, tc.launch != 0, len(recorder.addresses) > 0 && recorder.addresses[0] == rig.Address)
+	for _, env := range recorder.envs {
+		require.Empty(t, env)
+	}
 }
 
 func TestLiveLaunchesTheShellOnShellSurfaces(t *testing.T) {
@@ -418,7 +568,7 @@ func TestLiveRegistersTheGivenSpacesBeforeTheShellLaunches(t *testing.T) {
 	cfg := rig.Config()
 	cfg.Launch = func(
 		context.Context,
-		string,
+		map[string]string,
 		sandbox.Home,
 	) (
 		desk.Shell,

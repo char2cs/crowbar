@@ -135,3 +135,24 @@ func TestHealthWaitNoServer(t *testing.T) {
 	err := waitHealth(t, "unix://"+filepath.Join(t.TempDir(), "none"), daemon.V0)
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 }
+
+func TestHealthDaemonPID(t *testing.T) {
+	tests := []struct {
+		name    string
+		body    string
+		want    int
+		wantErr bool
+	}{
+		{name: "reported", body: `{"data":{"status":"ok","pid":42}}`, want: 42},
+		{name: "not json", body: `<html>`, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			monitor, err := health.NewHealth(serveHealth(t, "/v1/health", tc.body), daemon.V1, time.Millisecond)
+			require.NoError(t, err)
+			pid, err := monitor.DaemonPID(context.Background())
+			require.Equal(t, tc.wantErr, err != nil)
+			require.Equal(t, tc.want, pid)
+		})
+	}
+}
