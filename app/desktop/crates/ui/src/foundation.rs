@@ -14,6 +14,7 @@ pub use design::theme::{
 };
 pub use design::tokens::shadow;
 pub use design::tokens::space::{layer, radius, spacing, stroke};
+pub use design::tokens::text::error::Error;
 pub use design::tokens::text::{font, text_size, tracking};
 pub use design::tokens::timing;
 pub use file_chooser::{ChoiceKind, ChooseFiles, FileChoice, FileChooser, FileFilter};

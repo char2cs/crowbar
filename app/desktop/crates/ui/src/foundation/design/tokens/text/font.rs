@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use gpui::App;
 
-use crate::ui::error::Error;
+use crate::foundation::design::tokens::text::error::Error;
 
 pub const UI_FAMILY: &str = "Cal Sans UI";
 pub const HEADING_FAMILY: &str = "Instrument Serif";
