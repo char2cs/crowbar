@@ -343,7 +343,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 		Locks:   service,
 		Threads: run,
 		Pulls:   run,
-	})
+	}, run)
 	deps := wire.NewDeps(wire.Ports{
 		Index:     source,
 		Upserter:  source,

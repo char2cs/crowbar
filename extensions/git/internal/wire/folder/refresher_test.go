@@ -45,6 +45,15 @@ type recorder struct {
 	failures map[string]error
 	state    pull.State
 	polled   []string
+	emitted  []string
+}
+
+func (r *recorder) Emit(
+	name string,
+	payload string,
+) error {
+	r.emitted = append(r.emitted, name+" "+payload)
+	return r.failures["emit"]
 }
 
 func (r *recorder) SyncProtected(folder site.Folder) error {
@@ -120,7 +129,7 @@ func (r *recorder) refresher(
 		Locks:       r,
 		Threads:     r,
 		Pulls:       r,
-	})
+	}, r)
 }
 
 func hostFolder(
@@ -434,6 +443,34 @@ func TestRefresherLocksABranchTheForgeProtects(t *testing.T) {
 		{name: "detached", state: protected, synced: "lock"},
 		{name: "poll failure", branch: "feat", state: protected, failures: map[string]error{"pull": errBoom}, synced: "lock", polls: []string{"feat"}},
 		{name: "protecting fails", branch: "feat", state: protected, failures: map[string]error{"protect": errBoom}, synced: "protect", polls: []string{"feat"}, want: errBoom},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+type announceCase struct {
+	name     string
+	failures map[string]error
+	emitted  []string
+	want     error
+}
+
+func (tc announceCase) run(t *testing.T) {
+	run := &recorder{failures: tc.failures}
+	err := run.refresher(&folders{}, nil).Refresh(spaceID, storedTree())
+	if !errors.Is(err, tc.want) || !reflect.DeepEqual(run.emitted, tc.emitted) {
+		t.Fatalf("err = %v emitted = %v", err, run.emitted)
+	}
+}
+
+func TestRefresherAnnouncesTheStatusItPushed(t *testing.T) {
+	changed := []string{`git.status-changed {"folderKey":"repo:/r/wt:/w","folderId":"f2"}`}
+	cases := []announceCase{
+		{name: "pushed", emitted: changed},
+		{name: "status unread", failures: map[string]error{"status": errBoom}, want: errBoom},
+		{name: "decorations refused", failures: map[string]error{"decorate": errBoom}, want: errBoom},
+		{name: "announcing fails", failures: map[string]error{"emit": errBoom}, emitted: changed, want: errBoom},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

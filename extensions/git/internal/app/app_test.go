@@ -367,3 +367,24 @@ func TestOpeningEventsReportTheToolsOfTheSpace(t *testing.T) {
 		})
 	}
 }
+
+func TestAChangedWorktreeAnnouncesItsStatusOnce(t *testing.T) {
+	w := world.New(t)
+	w.SeedRepo(t)
+	key, id := w.SeedWorktree(t, "feat")
+	w.SeedWorktree(t, "other")
+	call := invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: id}
+	if err := w.Router.Event(call, invocation.Event{Name: "fs.changed"}); err != nil {
+		t.Fatalf("fs.changed: %v", err)
+	}
+	var announced []string
+	for _, emitted := range w.Host.Events.Emitted() {
+		if emitted.Name == "git.status-changed" {
+			announced = append(announced, emitted.Payload)
+		}
+	}
+	want := []string{`{"folderKey":"` + key + `","folderId":"` + id + `"}`}
+	if !slices.Equal(announced, want) {
+		t.Fatalf("announced = %v, want %v", announced, want)
+	}
+}

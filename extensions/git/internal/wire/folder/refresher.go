@@ -16,15 +16,22 @@ import (
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/refresh"
 )
 
+const statusChangedEvent = "git.status-changed"
+
 type Refresher struct {
 	refreshing refresh.Refresh
+	events     Events
 }
 
-func NewRefresher(refreshing refresh.Refresh) Refresher {
-	return Refresher{refreshing: refreshing}
+func NewRefresher(
+	refreshing refresh.Refresh,
+	events Events,
+) Refresher {
+	return Refresher{refreshing: refreshing, events: events}
 }
 
 func (r Refresher) Refresh(
@@ -73,7 +80,18 @@ func (r Refresher) decorate(at refresh.Target) (
 	if err = r.refreshing.Decorations.Refresh(checkout, threads); err != nil {
 		return polled, fmt.Errorf("folder: decorate %s: %w", at.Stored.Spec.Key, err)
 	}
-	return polled, nil
+	return polled, r.announce(at)
+}
+
+func (r Refresher) announce(at refresh.Target) error {
+	payload, err := codec.EncodeJSON(statusChanged{FolderKey: at.Stored.Spec.Key, FolderID: at.Stored.ID})
+	if err != nil {
+		return fmt.Errorf("folder: encode %s: %w", statusChangedEvent, err)
+	}
+	if err = r.events.Emit(statusChangedEvent, string(payload)); err != nil {
+		return fmt.Errorf("folder: emit %s: %w", statusChangedEvent, err)
+	}
+	return nil
 }
 
 func (r Refresher) sync(at refresh.Target) error {
