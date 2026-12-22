@@ -1,10 +1,11 @@
+mod menu;
 mod reorder;
 mod row_elements;
 mod row_kinds;
-mod row_menu;
 mod tree;
 mod visible;
 
+pub(crate) use menu::row_menu::row_menu;
 pub(crate) use reorder::DragState;
 pub(crate) use reorder::{GhostBuild, RowGhost};
 pub(crate) use row_elements::{
@@ -13,7 +14,6 @@ pub(crate) use row_elements::{
 };
 pub(crate) use row_kinds::skeleton_rows::skeleton_rows;
 pub(crate) use row_kinds::{OperationRow, TreeRow, removing_element};
-pub(crate) use row_menu::row_menu;
 pub(crate) use tree::Folds;
 pub(crate) use visible::ShownCache;
 pub(crate) use visible::{Listed, Listing};
