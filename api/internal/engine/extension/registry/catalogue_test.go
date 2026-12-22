@@ -120,6 +120,46 @@ func TestToolsFollowEnablement(t *testing.T) {
 	assert.Empty(t, e.registry.Cataloguing.Tools(gitID))
 }
 
+func (e *enrolment) hermes(
+	t *testing.T,
+) (
+	included bool,
+	left bool,
+) {
+	t.Helper()
+	servers := registry.NewToolServers(e.registry)
+	listed, err := servers.Extensions(context.Background())
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	left, err = servers.LeftOut(context.Background(), gitID)
+	require.NoError(t, err)
+	return listed[0].Hermes, left
+}
+
+func TestCatalogueHermes(t *testing.T) {
+	ctx := context.Background()
+	e := newEnrolment(t)
+	require.NoError(t, e.enroll("1.1.0"))
+	on, _ := e.hermes(t)
+
+	require.NoError(t, e.registry.Powering.Disable(ctx, gitID))
+	off, leftOff := e.hermes(t)
+
+	assert.True(t, on)
+	assert.False(t, off)
+	assert.False(t, leftOff)
+}
+
+func TestHermesLeavesWhatDoesNotFit(t *testing.T) {
+	e := newEnrolment(t)
+	require.NoError(t, e.enroll("1.1.0"))
+
+	included, left := e.hermes(t)
+
+	assert.True(t, included)
+	assert.False(t, left)
+}
+
 func registryDecision() registry.Decision {
 	return registry.Decision{Client: "test", At: stamp()}
 }

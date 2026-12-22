@@ -245,6 +245,15 @@ func TestPending(t *testing.T) {
 	require.Equal(t, []grant.Capability{grant.Net("new.example")}, more.Grants)
 }
 
+func TestOwner(t *testing.T) {
+	owner, _, err := grant.ParseID("git:process:git")
+	require.NoError(t, err)
+	require.Equal(t, gitID, owner)
+
+	_, _, err = grant.ParseID("nothing")
+	require.ErrorIs(t, err, grant.ErrUnknown)
+}
+
 func TestList(t *testing.T) {
 	grants, _ := newGrants()
 
