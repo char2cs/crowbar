@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
-import { CHUNK_BYTES } from '@/features/agent/api/upload/upload-chunked'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 
 const BASE = '/v1/spaces/p1/threads/c1/attachments'
+const CHUNK_BYTES = 1024 * 1024
 
 function envelope(data: unknown, status = 200) {
   return new Response(JSON.stringify({ success: true, data }), { status })
@@ -94,20 +94,22 @@ describe('uploadChatAttachment in chunks', () => {
     },
   )
 
-  it('sends a file of one chunk or less in a single request, as before', async () => {
+  it('sends a file of one chunk or less in chunks too', async () => {
     const daemon = fakeDaemon()
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => envelope({ ref: 'r', fileName: 'f', size: 1, contentType: 't' }, 201)),
-    )
+    vi.stubGlobal('fetch', daemon.handler)
+
     await uploadChatAttachment({
       wsId: 'ws1',
       chatId: 'c1',
       input: { file: new File([new Uint8Array(CHUNK_BYTES)], 'a') },
       id: 'x',
     })
-    expect(fetch).toHaveBeenCalledTimes(1)
-    expect(daemon.calls).toEqual([])
+
+    expect(daemon.calls).toEqual([
+      'POST /uploads',
+      'PUT /uploads/x?offset=0',
+      'POST /uploads/x/complete',
+    ])
   })
 
   it('resumes from the bytes the daemon already holds when the same id is sent again', async () => {

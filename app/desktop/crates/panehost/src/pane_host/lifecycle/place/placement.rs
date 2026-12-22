@@ -170,7 +170,9 @@ impl PaneHost {
             host: self.config.host.clone(),
         };
         self.origins.set(slot.handle.id(), assignment);
-        Ok(slot.handle.navigate(&tagged(&url, generation))?)
+        Ok(slot
+            .handle
+            .navigate(&tagged(&url, &pane_type.id, generation))?)
     }
 
     pub(crate) fn new_slot(

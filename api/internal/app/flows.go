@@ -8,12 +8,13 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 )
 
 const newthreadSubscriber = "newthread-start"
 
 type Flows struct {
-	Structure structureFlows
+	Structure structure.Flows
 	Newthread newthreadFlows
 	Extension extensionFlows
 	Reconcile reconcile.Flows
@@ -31,7 +32,7 @@ func newFlows(
 	flows.Extension = newExtensionFlows(in)
 	flows.Structure = newStructure(in)
 	flows.Newthread = newNewthread(in, &flows.running)
-	flows.Reconcile = newReconcile(in, flows.Structure.space, flows.Structure.folderRe)
+	flows.Reconcile = newReconcile(in, flows.Structure)
 	return flows
 }
 
@@ -47,7 +48,7 @@ func (f *Flows) start(
 		f.Extension.relay.Start(ctx),
 		f.Extension.presence.Start(ctx),
 		f.Reconcile.Follow.Start(ctx),
-		f.Structure.due.Start(ctx),
+		f.Structure.Due.Start(ctx),
 		in.Engines.Bus.Follow(ctx, newthreadSubscriber, f.Newthread.flows.Start.Heard),
 	)
 	if err != nil {

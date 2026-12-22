@@ -63,11 +63,11 @@ func newUsecases(
 	host := in.Engines.Extensions
 	cases.SpaceDeletions = repos.Operation.Reader
 	spaces := spaceusecase.New(
-		repos.Space.Reader, repos.Space.Creator, repos.Space.Editor, repos.Space.Icons, flows.Structure.space, repos.Operation.Reader, in.Files,
+		repos.Space.Reader, repos.Space.Creator, repos.Space.Editor, repos.Space.Icons, flows.Structure.Space, repos.Operation.Reader, in.Files,
 	)
 	cases.SpaceReader, cases.SpaceCreator, cases.SpaceEditor, cases.SpaceIcons, cases.SpaceRemover = spaces.Reader, spaces.Creator, spaces.Editor, spaces.Icons, spaces.Remover
-	cases.Folders = folderusecase.New(flows.Structure.read, flows.Structure.creator, flows.Structure.renamer, flows.Structure.mover,
-		flows.Structure.deleter, repos.Folder)
+	cases.Folders = folderusecase.New(flows.Structure.Read, flows.Structure.Create, flows.Structure.Rename, flows.Structure.Move,
+		flows.Structure.Delete, repos.Folder)
 	cases.Threads = threadusecase.New(threadPorts(in, flows))
 	cases.Providers = providerusecase.New(in.Engines.Agents.Providers, in.Engines.Agents.Providers, in.Engines.Agents.Providers,
 		in.Engines.Agents.Providers, in.Engines.Agents.Providers, in.Engines.Agents.Providers)
@@ -91,7 +91,7 @@ func threadPorts(
 	agents := in.Engines.Agents
 	reader, editor, runs, files, feed := agents.ThreadReader, agents.ThreadEditor, agents.Runs, agents.Attachments, agents.Feed
 	return threadusecase.Ports{
-		Creator: flows.Newthread.flows.Create, Submitter: flows.Newthread.provision, Retrier: flows.Newthread.reprovision, Mover: flows.Structure.mover, Deleter: flows.Structure.deleter,
+		Creator: flows.Newthread.flows.Create, Submitter: flows.Newthread.provision, Retrier: flows.Newthread.reprovision, Mover: flows.Structure.Move, Deleter: flows.Structure.Delete,
 		Registry: reader, Settings: editor, SurfaceSetter: editor, MoveCanceller: agents.ThreadRelocator,
 		Prompter: runs, Answerer: runs, Stopper: runs, Resumer: runs,
 		Storage: files, Chunker: files,

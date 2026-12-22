@@ -7,14 +7,16 @@ import type { ReviewSession } from './review-session'
 
 export function useReviewSession(client: ReviewClient) {
   const [session, setSession] = useState<ReviewSession>(INITIAL_SESSION)
-  const { view, diffStyle } = session
+  const { wsId, view, diffStyle } = session
 
   useEffect(
     () => client.onLifecycle((message) => setSession((current) => reduceSession(current, message))),
     [client],
   )
 
-  useEffect(() => client.setState({ view, diffStyle }), [client, view, diffStyle])
+  useEffect(() => {
+    if (wsId !== null) client.setState({ view, diffStyle })
+  }, [client, wsId, view, diffStyle])
 
   const setView = useCallback((next: ReviewView) => setSession((s) => ({ ...s, view: next })), [])
   const setDiffStyle = useCallback(

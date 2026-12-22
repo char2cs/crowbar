@@ -3,7 +3,7 @@ import { apiFetchRaw } from '@/lib/api/fetch'
 
 const OCTET_HEADERS = { [CONTENT_TYPE]: 'application/octet-stream' }
 
-export const CHUNK_BYTES = 1024 * 1024
+const CHUNK_BYTES = 1024 * 1024
 
 interface ChunkedOptions {
   onProgress?: (loaded: number, total: number) => void

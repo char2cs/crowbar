@@ -9,8 +9,7 @@ import (
 
 func newReconcile(
 	in Inputs,
-	space *structure.Space,
-	folderRetry *structure.FolderRetry,
+	flows structure.Flows,
 ) reconcile.Flows {
 	repos := in.Repositories
 	agents := in.Engines.Agents
@@ -47,8 +46,8 @@ func newReconcile(
 		Owners:           registry.NewBootOwners(in.Registry),
 		Starter:          repos.Operation.Starter,
 		Intents:          repos.Operation.Intents,
-		Runner:           space,
-		Retrier:          folderRetry,
+		Runner:           flows.Space,
+		Retrier:          flows.Retry,
 		Extensions:       view.Boot(host.Process),
 		Outbox:           events.Drain,
 	})
