@@ -54,13 +54,14 @@ func TestOpenReportsTheFirstDrainFailureFromFollow(t *testing.T) {
 func TestWatchReturnsTheDrainFailuresWhenTheChannelCloses(t *testing.T) {
 	t.Parallel()
 	setup := newQueueRig()
-	setup.installer.installs["a1"] = errBoom
 	setup.files.entries = []entry.QueueEntry{packageEntry("a1", "alpha", releaseOne())}
 	setup.changes.signals = make(chan struct{}, 1)
 	setup.changes.signals <- struct{}{}
 	close(setup.changes.signals)
+	follow := setup.queue().Open(context.Background())
+	setup.installer.installs["a1"] = errBoom
 
-	require.ErrorIs(t, setup.queue().Open(context.Background())(), errBoom)
+	require.ErrorIs(t, follow(), errBoom)
 }
 
 func TestWatchStopsWhenCancelled(t *testing.T) {

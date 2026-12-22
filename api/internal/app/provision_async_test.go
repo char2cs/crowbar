@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"testing"
 
@@ -19,6 +20,7 @@ import (
 
 type flowPorts struct {
 	layout   tree.Tree
+	spaces   []string
 	started  []string
 	finished []string
 }
@@ -37,11 +39,12 @@ func newFlowPorts(
 
 func (p *flowPorts) Tree(
 	_ context.Context,
-	_ string,
+	space string,
 ) (
 	folder.Snapshot,
 	error,
 ) {
+	p.spaces = append(p.spaces, space)
 	return folder.Snapshot{Tree: p.layout}, nil
 }
 
@@ -178,4 +181,5 @@ func TestProvisionAsync_SubmitReturnsBeforeTheFlowRuns(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"thread-1"}, ports.started)
 	assert.Equal(t, []string{"thread-1"}, ports.finished)
+	assert.Equal(t, []string{"space-1"}, slices.Compact(ports.spaces))
 }
