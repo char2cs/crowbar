@@ -1,8 +1,6 @@
 package slot
 
 import (
-	"net/http"
-
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
