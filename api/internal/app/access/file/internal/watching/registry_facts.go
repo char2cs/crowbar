@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/access/file/internal/port"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
 )
 
 func (r *registry) Start(
@@ -50,9 +51,9 @@ func (r *registry) reissue(
 	ctx context.Context,
 	chosen func(space string) bool,
 ) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	spaces := r.bySpace()
+	r.reissuing.Lock()
+	defer r.reissuing.Unlock()
+	spaces := r.keysBySpace()
 	var failures []error
 	for _, space := range slices.Sorted(maps.Keys(spaces)) {
 		if chosen(space) {
@@ -62,13 +63,15 @@ func (r *registry) reissue(
 	return errors.Join(failures...)
 }
 
-func (r *registry) bySpace() (
-	spaces map[string][]Watch,
+func (r *registry) keysBySpace() (
+	spaces map[string][]string,
 ) {
-	spaces = make(map[string][]Watch)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	spaces = make(map[string][]string)
 	for _, key := range slices.Sorted(maps.Keys(r.open)) {
-		entry := r.open[key]
-		spaces[entry.Space] = append(spaces[entry.Space], entry)
+		space := r.open[key].Space
+		spaces[space] = append(spaces[space], key)
 	}
 	return spaces
 }
@@ -76,20 +79,46 @@ func (r *registry) bySpace() (
 func (r *registry) reissueSpace(
 	ctx context.Context,
 	space string,
-	held []Watch,
+	keys []string,
 ) error {
 	sources, err := r.folders.IgnoreSources(ctx, space)
 	if err != nil {
 		return fmt.Errorf("file access: ignore patterns of space %s: %w", space, err)
 	}
 	var failures []error
-	for _, entry := range held {
-		patterns := Patterns(entry.Root, sources)
-		if slices.Equal(entry.Patterns, patterns) {
-			continue
-		}
-		entry.Patterns = patterns
-		failures = append(failures, r.issue(entry))
+	for _, key := range keys {
+		failures = append(failures, r.refresh(key, space, sources))
 	}
 	return errors.Join(failures...)
+}
+
+func (r *registry) refresh(
+	key string,
+	space string,
+	sources []ignore.Source,
+) error {
+	r.turns.take(key)
+	defer r.turns.give(key)
+	entry, open := r.held(key)
+	if !open || entry.Space != space {
+		return nil
+	}
+	patterns := Patterns(entry.Root, sources)
+	if slices.Equal(entry.Patterns, patterns) {
+		return nil
+	}
+	entry.Patterns = patterns
+	return r.issue(entry)
+}
+
+func (r *registry) held(
+	key string,
+) (
+	entry Watch,
+	open bool,
+) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	entry, open = r.open[key]
+	return entry, open
 }

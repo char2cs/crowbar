@@ -3,7 +3,6 @@ package watching_test
 import (
 	"context"
 	"errors"
-	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -82,6 +81,7 @@ type fakeWatcher struct {
 	calls     []watched
 	unwatched []string
 	failures  map[string]error
+	starting  func(key string)
 }
 
 func (w *fakeWatcher) Watch(
@@ -92,6 +92,9 @@ func (w *fakeWatcher) Watch(
 ) error {
 	w.ops = append(w.ops, "watch "+key)
 	w.calls = append(w.calls, watched{key: key, patterns: patterns})
+	if w.starting != nil {
+		w.starting(key)
+	}
 	return w.failures[key]
 }
 
@@ -215,24 +218,83 @@ func TestRegistry_Close(t *testing.T) {
 	assert.Empty(t, r.folders.reads)
 }
 
-func TestRegistry_ACloseDuringAReissueStaysClosed(t *testing.T) {
-	r := started(t)
-	r.watch(t, "k1", spaceOne)
-	r.folders.ignore(spaceOne, "dist")
-	closed := make(chan struct{})
-	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
-	r.folders.reading = func() {
-		go func() {
-			defer close(closed)
-			r.open.Close("k1")
-		}()
-		runtime.Gosched()
+func (r rig) duringStartOf(
+	key string,
+	act func(),
+) {
+	r.watcher.starting = func(started string) {
+		if started == key {
+			r.watcher.starting = nil
+			act()
+		}
 	}
+}
 
-	require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
-	<-closed
+func TestRegistry_ASlowStartHoldsUpNoOtherView(t *testing.T) {
+	r := started(t)
+	r.watch(t, "k2", spaceTwo)
+	r.duringStartOf("k1", func() {
+		r.watch(t, "k3", spaceTwo)
+		r.open.Close("k2")
+	})
 
-	assert.Equal(t, "unwatch k1", r.watcher.ops[len(r.watcher.ops)-1])
+	r.watch(t, "k1", spaceOne)
+
+	assert.Equal(t, []string{"watch k2", "watch k1", "watch k3", "unwatch k2"}, r.watcher.ops)
+}
+
+func TestRegistry_ACloseDuringAStartStaysClosed(t *testing.T) {
+	tests := []struct {
+		name  string
+		start func(t *testing.T, r rig)
+	}{
+		{"first start", func(t *testing.T, r rig) {
+			r.duringStartOf("k1", func() { r.open.Close("k1") })
+			r.watch(t, "k1", spaceOne)
+		}},
+		{"reissue", func(t *testing.T, r rig) {
+			r.watch(t, "k1", spaceOne)
+			r.duringStartOf("k1", func() { r.open.Close("k1") })
+			r.folders.ignore(spaceOne, "dist")
+			require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
+		}},
+		{"reissue while its patterns are read", func(t *testing.T, r rig) {
+			r.watch(t, "k1", spaceOne)
+			r.folders.ignore(spaceOne, "dist")
+			r.folders.reading = func() { r.open.Close("k1") }
+			require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := started(t)
+
+			tc.start(t, r)
+
+			assert.Equal(t, "unwatch k1", r.watcher.ops[len(r.watcher.ops)-1])
+			r.forget()
+			r.folders.reading = nil
+			r.folders.ignore(spaceOne, "out")
+			require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
+			assert.Empty(t, r.watcher.calls)
+		})
+	}
+}
+
+func TestRegistry_PatternsChangedDuringAStartReachTheView(t *testing.T) {
+	r := started(t)
+	delivered := make(chan error, 1)
+	r.duringStartOf("k1", func() {
+		r.folders.ignore(spaceOne, "dist")
+		go func() {
+			delivered <- r.bus.handler(context.Background(), event.Fact{Name: event.FolderChanged, Space: spaceOne})
+		}()
+	})
+
+	r.watch(t, "k1", spaceOne)
+
+	require.NoError(t, <-delivered)
+	assert.Equal(t, []watched{{key: "k1"}, {key: "k1", patterns: []string{"dist"}}}, r.watcher.calls)
 }
 
 func TestRegistry_StartFailure(t *testing.T) {
