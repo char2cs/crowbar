@@ -6,14 +6,46 @@ use crate::scheme::protocol::route::Route;
 
 const ASK_TYPE: &str = "application/json";
 const SENDING_METHOD: &str = "POST";
+const READING_METHOD: &str = "GET";
 const ACCEPTED_TYPES: [&str; 2] = [ASK_TYPE, "application/yaml"];
 
-pub(crate) fn allows(
+pub(crate) fn admits(
+    assignment: &Assignment,
+    request: &ProtocolRequest,
+    route: &Route,
+) -> bool {
+    allows(assignment, route)
+        && names_a_body_type(request, route)
+        && (!is_framed_bundle(assignment, route) || is_read(&request.method))
+}
+
+pub(crate) fn frame_loads(
+    assignment: &Assignment,
+    method: &str,
+    route: &Route,
+) -> bool {
+    is_framed_bundle(assignment, route) && is_read(method) && allows(assignment, route)
+}
+
+fn is_framed_bundle(
+    assignment: &Assignment,
+    route: &Route,
+) -> bool {
+    matches!(assignment.origin, PaneOrigin::Core) && matches!(route, Route::ExtensionBundle { .. })
+}
+
+fn is_read(method: &str) -> bool {
+    method.eq_ignore_ascii_case(READING_METHOD)
+}
+
+fn allows(
     assignment: &Assignment,
     route: &Route,
 ) -> bool {
     match (&assignment.origin, route) {
-        (PaneOrigin::Core, Route::ExtensionBundle { .. }) => false,
+        (PaneOrigin::Core, Route::ExtensionBundle { host, path, .. }) => {
+            *host == assignment.host && is_plain(path)
+        },
         (PaneOrigin::Core, _) => true,
         (PaneOrigin::Extension(own), route) => extension_allows(own, &assignment.host, route),
     }
@@ -47,7 +79,7 @@ fn is_own_call(
     is_plain(path_and_query) && path_and_query.starts_with(&format!("/v1/ext/{own}/"))
 }
 
-pub(crate) fn names_a_body_type(
+fn names_a_body_type(
     request: &ProtocolRequest,
     route: &Route,
 ) -> bool {
@@ -173,12 +205,6 @@ mod tests {
                 true,
             ),
             (
-                "core cannot read an extension bundle",
-                core(),
-                bundle("git"),
-                false,
-            ),
-            (
                 "core may ask for its relay",
                 core(),
                 relay_on("local"),
@@ -190,6 +216,29 @@ mod tests {
                 core(),
                 Route::DroppedFile,
                 true,
+            ),
+        ]
+    }
+
+    fn block_renderer_cases() -> Vec<Case> {
+        vec![
+            (
+                "core reads an extension bundle of its host for a block renderer",
+                core(),
+                bundle("git"),
+                true,
+            ),
+            (
+                "core cannot read an extension bundle of another host",
+                core(),
+                bundle_on("build-box", ("git", "a")),
+                false,
+            ),
+            (
+                "core cannot climb out of an extension bundle",
+                core(),
+                bundle_on("local", ("git", "../draw/a")),
+                false,
             ),
         ]
     }
@@ -366,6 +415,7 @@ mod tests {
     fn cases() -> Vec<Case> {
         [
             core_cases(),
+            block_renderer_cases(),
             extension_bundle_cases(),
             extension_route_cases(),
             extension_refused_cases(),
