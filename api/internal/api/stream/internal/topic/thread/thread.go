@@ -1,19 +1,23 @@
 package thread
 
 import (
+	"time"
+
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 )
 
 type Thread struct {
 	model.TreeThreadView
-	SpaceID     string `json:"spaceId"`
-	Title       string `json:"title"`
-	Provider    string `json:"provider,omitempty"`
-	State       string `json:"state"`
-	LastTurn    *Turn  `json:"lastTurn,omitempty"`
-	PendingMove string `json:"pendingMove,omitempty"`
-	MoveFailed  string `json:"moveFailed,omitempty"`
+	SpaceID      string    `json:"spaceId"`
+	Title        string    `json:"title"`
+	Provider     string    `json:"provider,omitempty"`
+	State        string    `json:"state"`
+	LiveRunnerID string    `json:"liveRunnerId,omitempty"`
+	CreatedAt    time.Time `json:"createdAt"`
+	LastTurn     *Turn     `json:"lastTurn,omitempty"`
+	PendingMove  string    `json:"pendingMove,omitempty"`
+	MoveFailed   string    `json:"moveFailed,omitempty"`
 }
 
 func Of(
@@ -28,6 +32,8 @@ func Of(
 		Title:          info.Title,
 		Provider:       info.Provider,
 		State:          string(info.State),
+		LiveRunnerID:   info.LiveRunnerID,
+		CreatedAt:      info.CreatedAt,
 		PendingMove:    string(info.PendingMove),
 		MoveFailed:     info.MoveFailed,
 	}

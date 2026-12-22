@@ -48,5 +48,5 @@ func TestSourceSpace_ReadCarriesEachThreadsInfo(t *testing.T) {
 	snap, err := space.NewSource(&fakeSpaceTree{snapshot: spaceTree()}, infos).Read(t.Context(), "s1")
 
 	require.NoError(t, err)
-	assert.JSONEq(t, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"running"}`, string(snap.Frames[2].Data))
+	assert.JSONEq(t, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"running","createdAt":"0001-01-01T00:00:00Z"}`, string(snap.Frames[2].Data))
 }

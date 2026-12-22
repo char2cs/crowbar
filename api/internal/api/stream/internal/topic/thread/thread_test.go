@@ -3,6 +3,7 @@ package thread_test
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -14,13 +15,14 @@ import (
 
 func TestSpaceThreadOf(t *testing.T) {
 	view := model.TreeThreadView{Thread: "t1", Folder: "f1"}
+	created := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name string
 		info threadview.Info
 		want string
 	}{
-		{"the turn starts", threadview.Info{SpaceID: "s1", Title: "count to ten", State: threadview.Running, LastTurn: &threadview.Turn{ID: "T-1", Status: threadview.TurnRunning}}, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"running","lastTurn":{"id":"T-1","status":"running"}}`},
-		{"the turn ends", threadview.Info{SpaceID: "s1", Title: "count to ten", State: threadview.Ready, LastTurn: &threadview.Turn{ID: "T-1", Status: threadview.TurnDone, Text: "done"}}, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"ready","lastTurn":{"id":"T-1","status":"done","text":"done"}}`},
+		{"the turn starts", threadview.Info{SpaceID: "s1", Title: "count to ten", State: threadview.Running, CreatedAt: created, LiveRunnerID: "r1", LastTurn: &threadview.Turn{ID: "T-1", Status: threadview.TurnRunning}}, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"running","liveRunnerId":"r1","createdAt":"2026-12-22T12:00:00Z","lastTurn":{"id":"T-1","status":"running"}}`},
+		{"the turn ends", threadview.Info{SpaceID: "s1", Title: "count to ten", State: threadview.Ready, CreatedAt: created, LastTurn: &threadview.Turn{ID: "T-1", Status: threadview.TurnDone, Text: "done"}}, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"ready","createdAt":"2026-12-22T12:00:00Z","lastTurn":{"id":"T-1","status":"done","text":"done"}}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
