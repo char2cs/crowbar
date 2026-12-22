@@ -207,12 +207,12 @@ func TestCarrierLaunch_AProviderThatRefusesTheSessionDuringStartupLosesIt(t *tes
 		string,
 		error,
 	) {
-		runner := model.Runner{ID: in.RunnerID, ProviderID: providerID, CurrentChatID: thread, TerminalSession: "pty-1"}
-		if err := live.Add(runner); err != nil {
+		spawned := model.Runner{ID: in.RunnerID, ProviderID: providerID, CurrentChatID: thread, TerminalSession: "pty-1"}
+		if err := live.Add(spawned); err != nil {
 			return "", err
 		}
 		live.ExitBeforeStart(in.RunnerID)
-		return in.RunnerID, newRecorder(live).Record(ctx, runner, "lost-session", nil)
+		return in.RunnerID, newRecorder(live).Record(ctx, spawned, "lost-session", nil)
 	}
 
 	_, err := launchWith(t, carrier.NewCarrier(deps))
@@ -230,10 +230,16 @@ func newRecorder(
 		Live:    live,
 		Records: quiet,
 		Retirer: quiet,
-		Divide:  func(context.Context, string, string, string) {},
-		Wake:    func() {},
-		Touch:   quiet,
-		Exits:   quiet,
+		Divide: func(
+			context.Context,
+			string,
+			string,
+			string,
+		) {
+		},
+		Wake:  func() {},
+		Touch: quiet,
+		Exits: quiet,
 	})
 }
 
