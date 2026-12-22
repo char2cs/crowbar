@@ -21,6 +21,12 @@ type States interface {
 		id string,
 	)
 
+	TakeOperations(
+		ctx context.Context,
+	) (
+		ids []string,
+	)
+
 	HoldOpen(
 		ctx context.Context,
 	) (

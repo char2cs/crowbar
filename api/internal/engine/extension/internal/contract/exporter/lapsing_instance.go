@@ -44,10 +44,18 @@ func (i lapsingInstance) lapse(
 	ctx context.Context,
 	cause error,
 ) error {
-	id := i.calls.OpenOperation(ctx)
-	if id == "" {
-		return nil
+	var failures []error
+	for _, id := range i.calls.TakeOperations(ctx) {
+		failures = append(failures, i.lapseOne(ctx, id, cause))
 	}
+	return errors.Join(failures...)
+}
+
+func (i lapsingInstance) lapseOne(
+	ctx context.Context,
+	id string,
+	cause error,
+) error {
 	err := i.leases.Lapse(context.WithoutCancel(ctx), id, i.reason(cause))
 	if err == nil || problem.CodeOf(err) == problem.Conflict {
 		return nil

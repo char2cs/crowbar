@@ -14,7 +14,7 @@ type callState struct {
 	holder  Holder
 
 	mu       sync.Mutex
-	opened   string
+	opened   []string
 	threads  map[thread.ID]struct{}
 	folders  map[model.FolderKey]struct{}
 	releases []func()
@@ -101,7 +101,21 @@ func (s *callState) nextOrdinal() (ordinal int) {
 func (s *callState) openOperation() (id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.opened
+	return s.latestLocked()
+}
+
+func (s *callState) latestLocked() (id string) {
+	if len(s.opened) == 0 {
+		return ""
+	}
+	return s.opened[len(s.opened)-1]
+}
+
+func (s *callState) takeOperations() (ids []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ids, s.opened = s.opened, nil
+	return ids
 }
 
 func (s *callState) recordOperation(
@@ -109,10 +123,11 @@ func (s *callState) recordOperation(
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.opened = id
-	if id != "" {
-		s.releases = append(s.releases, s.holder.Hold(id))
+	if id == "" {
+		return
 	}
+	s.opened = append(s.opened, id)
+	s.releases = append(s.releases, s.holder.Hold(id))
 }
 
 func (s *callState) Release() {
@@ -127,10 +142,11 @@ func (s *callState) Release() {
 func (s *callState) holdOpen() (release func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.opened == "" {
+	latest := s.latestLocked()
+	if latest == "" {
 		return nil
 	}
-	return s.holder.Hold(s.opened)
+	return s.holder.Hold(latest)
 }
 
 func (s *callState) prepared() bool {
