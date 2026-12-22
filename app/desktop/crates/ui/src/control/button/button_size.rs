@@ -1,9 +1,9 @@
 use gpui::{FontWeight, Pixels, px};
 
 use crate::foundation::ControlScale;
-use crate::foundation::tokens::radius;
-use crate::foundation::tokens::spacing;
-use crate::foundation::tokens::text_size;
+use crate::foundation::design::tokens::space::radius;
+use crate::foundation::design::tokens::space::spacing;
+use crate::foundation::design::tokens::text::text_size;
 
 const ICON_XL: Pixels = px(18.0);
 const SLIM_TEXT: Pixels = px(12.5);

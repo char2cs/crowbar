@@ -1,15 +1,13 @@
-import { CONTENT_TYPE, JSON_HEADERS } from '@/features/agent/api/json-headers'
+import { JSON_HEADERS } from '@/features/agent/api/json-headers'
 import { nanoid } from 'nanoid'
 import { chatBase } from '@/features/agent/api/chat/agent-chat-reads'
-import { CHUNK_BYTES, uploadInChunks } from '@/features/agent/api/upload/upload-chunked'
+import { uploadInChunks } from '@/features/agent/api/upload/upload-chunked'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { apiFetchRaw } from '@/lib/api/fetch'
-import { encodeMultipart, fileNameOf, readDesktopFile } from '@/lib/shell/desktop-file-upload'
+import { fileNameOf, readDesktopFile } from '@/lib/shell/desktop-file-upload'
 import { splitHostPath } from '@/lib/host/host-path'
 import type { UploadedChatAttachment } from '@/features/agent/api/upload/uploaded-chat-attachment'
 import type { UploadChatAttachmentOptions } from '@/features/agent/api/upload/upload-chat-attachment-options'
-
-const FILE = 'file'
 
 interface UploadAttachmentResponseBody {
   data: { ref: string; size: number; contentType: string }
@@ -21,12 +19,10 @@ export async function uploadChatAttachment(
   const { wsId, chatId, input, id = nanoid(), ...options } = uploadOptions
   const base = chatBase(wsId)
   const path = `${base}/${encodeURIComponent(chatId)}/attachments`
-  const file = FILE in input ? input.file : await fileForRemoteChat(base, input.path)
-  const filename = FILE in input ? input.file.name : fileNameOf(input.path)
+  const file = 'file' in input ? input.file : await fileForRemoteChat(base, input.path)
+  const filename = 'file' in input ? input.file.name : fileNameOf(input.path)
   const response = file
-    ? file.size > CHUNK_BYTES
-      ? await uploadInChunks(`${path}/uploads`, file, id, options)
-      : await postMultipartAttachment(path, file, id, options.signal)
+    ? await uploadInChunks(`${path}/uploads`, file, id, options)
     : await apiFetchRaw(path, {
         method: 'POST',
         headers: JSON_HEADERS,
@@ -42,19 +38,4 @@ const ATTACHMENT_LIMIT = { bytes: 25 * 1024 * 1024, label: '25 MB attachment' }
 async function fileForRemoteChat(base: string, path: string): Promise<File | null> {
   if (splitHostPath(base).hostId === LOCAL_HOST.id) return null
   return readDesktopFile(path, ATTACHMENT_LIMIT)
-}
-
-async function postMultipartAttachment(
-  path: string,
-  file: File,
-  id: string,
-  signal?: AbortSignal,
-): Promise<Response> {
-  const { body, contentType } = await encodeMultipart({ id }, FILE, file)
-  return apiFetchRaw(path, {
-    method: 'POST',
-    headers: { [CONTENT_TYPE]: contentType },
-    body,
-    signal,
-  })
 }

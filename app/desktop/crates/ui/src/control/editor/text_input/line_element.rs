@@ -1,6 +1,6 @@
-pub(super) mod caret_scroll;
-pub(super) mod layout;
-pub(super) mod line_surface;
+pub(crate) mod caret_scroll;
+pub(crate) mod layout;
+pub(crate) mod line_surface;
 mod scroll;
 
 use std::ops::Range;
@@ -219,7 +219,7 @@ mod tests {
     use crate::control::editor::text_input::TextInput;
     use crate::foundation::CaretBlink;
     use crate::foundation::Motion;
-    use crate::foundation::caret_blink::GTK_DEFAULT_PHASE;
+    use crate::foundation::interaction::caret_blink::GTK_DEFAULT_PHASE;
 
     const JUST_BEFORE: Duration = Duration::from_millis(1);
     const MANY_BLINKS: u32 = 10;

@@ -11,7 +11,7 @@ use crate::logging::LogPaths;
 use crate::logging::LogSink;
 use crate::logging::RotatingLog;
 use crate::logging::adapters::system_clock;
-use crate::report::file_store::DiskFiles;
+use crate::report::adapters::DiskFiles;
 
 const MAX_LOG_BYTES: u64 = 5 * 1_048_576;
 const KEPT_GENERATIONS: u32 = 3;
