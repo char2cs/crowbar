@@ -1,4 +1,4 @@
-package status
+package profile
 
 type Held struct {
 	Name        string

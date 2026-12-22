@@ -12,9 +12,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/profile"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/status"
 )
 
 var errRead = errors.New("read failed")
@@ -103,7 +103,7 @@ func TestBootOwnersStanding(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			reader := status.NewReader(tt.records, fakeGrants{}, fakeDeclarations{"alpha": declared("Alpha", "")})
+			reader := profile.NewReader(tt.records, fakeGrants{}, fakeDeclarations{"alpha": declared("Alpha", "")})
 
 			got, err := standing.NewBootOwners(reader).Standing(context.Background(), "alpha")
 

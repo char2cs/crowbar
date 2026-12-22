@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/status"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/profile"
 
 	"github.com/google/uuid"
 
@@ -44,7 +44,7 @@ type holdings struct {
 		Tools(extensionID string) []tool.Definition
 		Hermes(installOrder []string) (selection tool.Selection)
 	}
-	standing status.Reader
+	standing profile.Reader
 	writer   sync.Mutex
 }
 
@@ -64,7 +64,7 @@ func newHoldings(
 		grants:        approvals,
 		catalog:       catalog,
 		tools:         tool.NewCatalogue(),
-		standing:      status.NewReader(repository.Finding, approvals.Checking, declarations.Looking),
+		standing:      profile.NewReader(repository.Finding, approvals.Checking, declarations.Looking),
 	}
 }
 

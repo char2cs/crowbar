@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/profile"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/status"
 )
 
 func TestCallDirectoryStanding(t *testing.T) {
@@ -26,7 +26,7 @@ func TestCallDirectoryStanding(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			reader := status.NewReader(tt.records, fakeGrants{}, fakeDeclarations{"alpha": declared("Alpha", "does things")})
+			reader := profile.NewReader(tt.records, fakeGrants{}, fakeDeclarations{"alpha": declared("Alpha", "does things")})
 
 			got, err := standing.NewCallDirectory(reader).Standing(context.Background(), "alpha")
 
