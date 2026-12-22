@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -122,6 +123,9 @@ func (r *deliverRelay) callOf(
 		return deletedSpace(call, fact)
 	}
 	held, err := r.spaces.Get(ctx, fact.Space)
+	if problem.CodeOf(err) == problem.NotFound {
+		return call, errSpaceGone
+	}
 	if err != nil {
 		return call, fmt.Errorf("delivery: read space %s: %w", fact.Space, err)
 	}

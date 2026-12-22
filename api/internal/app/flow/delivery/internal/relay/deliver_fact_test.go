@@ -2,11 +2,13 @@ package relay_test
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/assert"
@@ -189,6 +191,30 @@ func TestDeliverRelayAnnouncesAnApprovalToItsExtensionOnly(t *testing.T) {
 			require.NoError(t, rig.bus.subscriptions[tc.subscriber].handler(t.Context(), granted))
 
 			assert.Equal(t, tc.want, rig.extensions.announced)
+			assert.Empty(t, rig.extensions.sent)
+		})
+	}
+}
+
+func TestDeliverRelayAcksAFactOfAGoneSpace(t *testing.T) {
+	gone := fmt.Errorf("space: %w", problem.ErrNotFound)
+	tests := []struct {
+		name string
+		fact event.Fact
+	}{
+		{name: "a folder fact", fact: event.Fact{ID: "f1", Name: event.FolderChanged, Target: "repo", Space: testSpace, Payload: []byte(`{"owner":"git"}`)}},
+		{name: "a thread fact", fact: event.Fact{ID: "f2", Name: event.ThreadMoved, Target: "t1", Space: testSpace}},
+		{name: "a signal", fact: event.Fact{Name: event.FsChanged, Target: "repo", Space: testSpace}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newDeliverRig()
+			rig.spaces.err = gone
+			rig.threads.held["t1"] = threadview.Info{ID: "t1", SpaceID: testSpace, CreatedBy: gitID}
+			require.NoError(t, rig.relay.Start(t.Context()))
+
+			require.NoError(t, rig.bus.subscriptions[gitName].handler(t.Context(), tc.fact))
+
 			assert.Empty(t, rig.extensions.sent)
 		})
 	}
