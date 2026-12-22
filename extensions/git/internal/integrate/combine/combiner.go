@@ -9,12 +9,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 type combiner struct {
-	session *lifecycle.Session
+	session run.Session
 }
 
 const (
@@ -183,6 +184,6 @@ func (s *combiner) MergeAction(
 	return answer.ActionResult{Value: encoded}, nil
 }
 
-func New(session *lifecycle.Session) Merger {
+func New(session run.Session) Merger {
 	return &combiner{session: session}
 }

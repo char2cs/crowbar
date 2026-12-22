@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/retrystate"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 )
 
 func (s *repeater) Retry(req Request) error {
@@ -55,6 +56,6 @@ func (s *repeater) refresh(
 	}
 }
 
-func New(session *lifecycle.Session) Retrier {
+func New(session run.Session) Retrier {
 	return &repeater{session: session}
 }

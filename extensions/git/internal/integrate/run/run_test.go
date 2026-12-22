@@ -1,4 +1,4 @@
-package lifecycle_test
+package run_test
 
 import (
 	"errors"

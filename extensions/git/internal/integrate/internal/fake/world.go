@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/strategy"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	move "github.com/char2cs/crowbar/extensions/git/internal/merge/move"
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
@@ -101,15 +102,15 @@ func (w *World) Service() integrate.Integrator {
 }
 
 func (w *World) Committer() commit.Runner {
-	return commit.New(lifecycle.NewSession(w.Deps()))
+	return commit.New(run.New(w.Deps()))
 }
 
 func (w *World) Retrier() retry.Retrier {
-	return retry.New(lifecycle.NewSession(w.Deps()))
+	return retry.New(run.New(w.Deps()))
 }
 
 func (w *World) Strategist() strategy.Strategist {
-	return strategy.New(lifecycle.NewSession(w.Deps()))
+	return strategy.New(run.New(w.Deps()))
 }
 
 func (w *World) Warn(message string) {

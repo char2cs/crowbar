@@ -11,15 +11,16 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 	move "github.com/char2cs/crowbar/extensions/git/internal/merge/move"
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 type reparenter struct {
-	session *lifecycle.Session
+	session run.Session
 }
 
-func New(session *lifecycle.Session) Runner {
+func New(session run.Session) Runner {
 	return &reparenter{session: session}
 }
 

@@ -1,17 +1,18 @@
-package lifecycle
+package run
 
 import (
 	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/retrystate"
 )
 
-func (s *Session) Open(
+func (s *openedSession) Open(
 	space string,
-	j Job,
+	j lifecycle.Job,
 ) (
 	operation port.Operation,
 	err error,
@@ -32,9 +33,9 @@ func (s *Session) Open(
 	return operation, nil
 }
 
-func (s *Session) Finish(
+func (s *openedSession) Finish(
 	space string,
-	j Job,
+	j lifecycle.Job,
 	operation port.Operation,
 	note string,
 	cause error,
@@ -43,9 +44,9 @@ func (s *Session) Finish(
 	return s.conclude(operation, note, cause)
 }
 
-func (s *Session) hold(
+func (s *openedSession) hold(
 	space string,
-	j Job,
+	j lifecycle.Job,
 ) error {
 	busy := kind.State{Phase: kind.PhaseBusy, Detail: j.Busy}
 	for _, key := range j.Keys {
@@ -56,7 +57,7 @@ func (s *Session) hold(
 	return nil
 }
 
-func (s *Session) release(
+func (s *openedSession) release(
 	space string,
 	keys []string,
 ) {
@@ -65,7 +66,7 @@ func (s *Session) release(
 	}
 }
 
-func (s *Session) Ready(
+func (s *openedSession) Ready(
 	space string,
 	keys []string,
 ) error {
@@ -79,7 +80,7 @@ func (s *Session) Ready(
 	return nil
 }
 
-func (s *Session) conclude(
+func (s *openedSession) conclude(
 	operation port.Operation,
 	note string,
 	cause error,
@@ -92,19 +93,9 @@ func (s *Session) conclude(
 	return nil
 }
 
-func (s *Session) warn(err error) {
+func (s *openedSession) warn(err error) {
 	if err == nil {
 		return
 	}
 	s.deps.Logger.Warn("integrate: finish operation (continuing): " + err.Error())
-}
-
-func Failed(
-	step string,
-	err error,
-) error {
-	if err == nil {
-		return nil
-	}
-	return fmt.Errorf("integrate: %s: %w", step, err)
 }
