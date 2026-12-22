@@ -1,4 +1,4 @@
-package corpus
+package tally
 
 import (
 	"path/filepath"
@@ -13,7 +13,7 @@ import (
 
 const marksPerViewedWorkspace = 2
 
-func tallyCorpus(
+func Of(
 	world draft.World,
 ) (
 	counts plan.Counts,

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/tally"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
@@ -25,7 +27,7 @@ func Generate(
 	if err = writeCorpus(ctx, home, builder.World); err != nil {
 		return plan.Counts{}, fmt.Errorf("corpus: write %s: %w", home, err)
 	}
-	return tallyCorpus(builder.World), nil
+	return tally.Of(builder.World), nil
 }
 
 func writeCorpus(

@@ -3,6 +3,8 @@ package corpus
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/tally"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/record"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/scenario"
@@ -27,7 +29,7 @@ func populate(
 	record.AddOperations(b)
 	record.AddReviews(b)
 	record.AddSettings(b)
-	remaining := b.Spec.Threads - tallyCorpus(b.World).Threads
+	remaining := b.Spec.Threads - tally.Of(b.World).Threads
 	if remaining < 0 {
 		return fmt.Errorf("corpus: %d threads requested, the shapes need %d: %w",
 			b.Spec.Threads, b.Spec.Threads-remaining, ErrTooSmall)

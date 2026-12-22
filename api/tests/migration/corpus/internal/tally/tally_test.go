@@ -1,4 +1,4 @@
-package corpus_test
+package tally_test
 
 import (
 	"testing"

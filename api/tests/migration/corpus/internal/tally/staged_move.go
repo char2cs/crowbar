@@ -1,4 +1,4 @@
-package corpus
+package tally
 
 import (
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
