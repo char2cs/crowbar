@@ -28,11 +28,10 @@ func bound(
 
 func lost(
 	t *testing.T,
-	provider,
-	sessionID string,
+	provider string,
 ) ledgerrow.Row {
 	t.Helper()
-	r, err := ledgerrow.NewRow(ledgerrow.KindSessionLost, "", "", session.Lost{Provider: provider, SessionID: sessionID, Reason: "refused"})
+	r, err := ledgerrow.NewRow(ledgerrow.KindSessionLost, "", "", session.Lost{Provider: provider, SessionID: "S1", Reason: "refused"})
 	require.NoError(t, err)
 	return r
 }
@@ -41,7 +40,7 @@ func TestConversationBook_ConversationPerProvider(t *testing.T) {
 	var b ledgerconversation.Book
 	b.Bind(bound(t, "p1", "S1", session.CauseAssigned, ""))
 	b.Bind(bound(t, "p2", "X1", session.CauseAnnounced, ""))
-	b.Lose(lost(t, "p1", "S1"))
+	b.Lose(lost(t, "p1"))
 	b.Bind(bound(t, "p1", "S2", session.CauseFresh, "S1"))
 
 	p1, ok := b.Of("p1")
@@ -86,8 +85,8 @@ func TestConversationBook_ASessionLossOnlyLosesTheBoundSession(t *testing.T) {
 	var b ledgerconversation.Book
 	b.Bind(bound(t, "p1", "S1", session.CauseAssigned, ""))
 	b.Bind(bound(t, "p1", "S2", session.CauseAnnounced, "S1"))
-	b.Lose(lost(t, "p1", "S1"))
-	b.Lose(lost(t, "p9", "S1"))
+	b.Lose(lost(t, "p1"))
+	b.Lose(lost(t, "p9"))
 	b.Bind(bound(t, "p1", "S1", session.CauseAnnounced, "S2"))
 
 	current, ok := b.Of("p1")
@@ -99,7 +98,7 @@ func TestConversationBook_ASessionLossOnlyLosesTheBoundSession(t *testing.T) {
 	assert.Equal(t, ledgerconversation.Unbound, got[1].State, "the session the chat moved off is no longer bound")
 
 	clone := b.Clone()
-	b.Lose(lost(t, "p1", "S1"))
+	b.Lose(lost(t, "p1"))
 	again, _ := clone.Of("p1")
 	assert.Equal(t, ledgerconversation.Bound, again.State, "a clone must not see rows applied to its original")
 }

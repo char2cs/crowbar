@@ -23,18 +23,18 @@ type Checkpoints struct {
 func New(
 	l Appender,
 	run string,
-	step step.ID,
+	stepID step.ID,
 	now func() time.Time,
 ) *Checkpoints {
 	v := outcome.Of(l.Records())
 	return &Checkpoints{
 		ledger:  l,
 		run:     run,
-		step:    step,
+		step:    stepID,
 		now:     now,
-		done:    v.Checkpoints(step.Number, step.Name),
-		notes:   v.Notes(step.Number, step.Name),
-		settled: v.Settled(step.Number, step.Name),
+		done:    v.Checkpoints(stepID.Number, stepID.Name),
+		notes:   v.Notes(stepID.Number, stepID.Name),
+		settled: v.Settled(stepID.Number, stepID.Name),
 	}
 }
 

@@ -158,10 +158,10 @@ func TestRun_BacksUpStateBeforeTheFirstStepWhenAPlanRewritesIt(t *testing.T) {
 	assert.Equal(t, []string{
 		ledger.KindRunStart, ledger.KindBackup, ledger.KindStepStart, ledger.KindStepDone, ledger.KindStepStart, ledger.KindStepFail, ledger.KindRunEnd,
 	}, kindsOf(records))
-	backup := records[1]
-	assert.Equal(t, want, backup.Path)
-	assert.Equal(t, int64(len("the rows before")), backup.Bytes)
-	assert.Equal(t, records[0].Run, backup.Run)
+	saved := records[1]
+	assert.Equal(t, want, saved.Path)
+	assert.Equal(t, int64(len("the rows before")), saved.Bytes)
+	assert.Equal(t, records[0].Run, saved.Run)
 	assert.NotContains(t, readBackup(t, want), "state/"+".lock", "the lock file is not state")
 	assert.FileExists(t, filepath.Join(b.home.MigrateDir(), "backups", "README.txt"), "the restore is written down beside it")
 }

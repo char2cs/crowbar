@@ -128,9 +128,9 @@ func (t Tree) checkFolderParent(
 func (t Tree) holds(
 	id string,
 ) bool {
-	_, folder := t.folders[id]
-	_, thread := t.threads[thread.ID(id)]
-	return folder || thread
+	_, isFolder := t.folders[id]
+	_, isThread := t.threads[thread.ID(id)]
+	return isFolder || isThread
 }
 
 func (t Tree) ownsKey(

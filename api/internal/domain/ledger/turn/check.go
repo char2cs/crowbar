@@ -5,10 +5,10 @@ import (
 )
 
 func Check(r row.Row) error {
-	switch r.Kind {
-	case row.KindTurnStarted:
+	if r.Kind == row.KindTurnStarted {
 		return row.CheckTurnNamed(r, func(Started) bool { return true })
-	case row.KindTurnEnded:
+	}
+	if r.Kind == row.KindTurnEnded {
 		return row.CheckTurnNamed(r, endedNamed)
 	}
 	return row.CheckTurnNamed(r, func(b Failed) bool { return b.Reason != "" })

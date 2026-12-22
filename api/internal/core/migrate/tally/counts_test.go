@@ -15,6 +15,6 @@ func TestCounts_AddSums(t *testing.T) {
 }
 
 func TestCounts_Text(t *testing.T) {
-	assert.Equal(t, "", Counts{}.Text())
+	assert.Empty(t, Counts{}.Text())
 	assert.Equal(t, "a=1 b=22", Counts{"b": 22, "a": 1}.Text())
 }

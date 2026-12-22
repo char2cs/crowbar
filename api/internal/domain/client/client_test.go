@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/char2cs/crowbar/api/internal/domain/client"
 )
 
@@ -79,9 +81,7 @@ func TestClientAdmits(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := tc.client.Admits(tc.hash); got != tc.want {
-				t.Fatalf("Admits(%q) = %v, want %v", tc.hash, got, tc.want)
-			}
+			assert.Equal(t, tc.want, tc.client.Admits(tc.hash))
 		})
 	}
 }

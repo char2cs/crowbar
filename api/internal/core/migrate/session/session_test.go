@@ -182,9 +182,9 @@ func TestBegin_AHomeItCannotLockHaltsHoldingNothing(t *testing.T) {
 			assert.Empty(t, order)
 			assert.NoDirExists(t, b.home.MigrateDir())
 			tc.mend(b)
-			lock, err := lock.Lock(b.home)
+			held, err := lock.Lock(b.home)
 			require.NoError(t, err, "the halted session holds no lock")
-			require.NoError(t, lock.Close())
+			require.NoError(t, held.Close())
 		})
 	}
 }
@@ -477,9 +477,9 @@ func TestSession_CloseReleasesTheHomeAndWritesNothing(t *testing.T) {
 	require.NoError(t, s.Close(), "closing twice is fine")
 
 	assert.Equal(t, before, testutil.TreeSnapshot(t, b.home))
-	lock, err := lock.Lock(b.home)
+	held, err := lock.Lock(b.home)
 	require.NoError(t, err)
-	require.NoError(t, lock.Close())
+	require.NoError(t, held.Close())
 }
 
 func TestSession_CloseWithoutALockIsSafe(t *testing.T) {

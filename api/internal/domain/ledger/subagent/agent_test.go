@@ -13,10 +13,10 @@ import (
 func forgottenAgent(t *testing.T) subagent.Book {
 	t.Helper()
 	b := fold(t,
-		turnStart(t, "T1"),
-		spawned(t, "", subagent.Start, "tool-1"),
-		spawned(t, "A", subagent.Bound, "tool-1"),
-		ended(t, "T1"),
+		turnStart(t),
+		spawned(t, "", subagent.Start),
+		spawned(t, "A", subagent.Bound),
+		ended(t),
 	)
 	b.Forget("T1")
 	_, kept := b.Of("A")

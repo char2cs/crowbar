@@ -39,18 +39,16 @@ func fold(
 
 func turnStart(
 	t *testing.T,
-	turnID string,
 ) ledgerrow.Row {
 	t.Helper()
-	return scoped(t, ledgerrow.KindTurnStarted, turnID, "", ledgerturn.Started{RunnerID: "run-1"})
+	return scoped(t, ledgerrow.KindTurnStarted, "T1", "", ledgerturn.Started{RunnerID: "run-1"})
 }
 
 func ended(
 	t *testing.T,
-	turnID string,
 ) ledgerrow.Row {
 	t.Helper()
-	return scoped(t, ledgerrow.KindTurnEnded, turnID, "", ledgerturn.Ended{Status: "done", RunnerID: "run-1"})
+	return scoped(t, ledgerrow.KindTurnEnded, "T1", "", ledgerturn.Ended{Status: "done", RunnerID: "run-1"})
 }
 
 func announced(
@@ -65,11 +63,10 @@ func announced(
 func spawned(
 	t *testing.T,
 	scope,
-	phase,
-	toolID string,
+	phase string,
 ) ledgerrow.Row {
 	t.Helper()
-	return scoped(t, ledgerrow.KindSubagent, "T1", scope, subagent.Body{Phase: phase, SpawnToolID: toolID})
+	return scoped(t, ledgerrow.KindSubagent, "T1", scope, subagent.Body{Phase: phase, SpawnToolID: "tool-1"})
 }
 
 func stripped(a subagent.Agent) subagent.Agent {
@@ -81,10 +78,10 @@ func stripped(a subagent.Agent) subagent.Agent {
 
 func TestBook_ASubagentOutlivesItsParentTurn(t *testing.T) {
 	b := fold(t,
-		turnStart(t, "T1"),
-		spawned(t, "", subagent.Start, "tool-1"),
-		spawned(t, "A", subagent.Bound, "tool-1"),
-		ended(t, "T1"),
+		turnStart(t),
+		spawned(t, "", subagent.Start),
+		spawned(t, "A", subagent.Bound),
+		ended(t),
 	)
 
 	require.Len(t, b.Live(), 1, "a running subagent stays live past its turn")
@@ -106,7 +103,7 @@ func TestBook_ASubagentOutlivesItsParentTurn(t *testing.T) {
 }
 
 func TestBook_AnAbandonedSpawnGoesWithItsTurn(t *testing.T) {
-	b := fold(t, turnStart(t, "T1"), spawned(t, "", subagent.Start, "tool-1"), ended(t, "T1"))
+	b := fold(t, turnStart(t), spawned(t, "", subagent.Start), ended(t))
 
 	abandoned, kept := b.Spawned("tool-1")
 	require.True(t, kept)
@@ -119,13 +116,13 @@ func TestBook_AnAbandonedSpawnGoesWithItsTurn(t *testing.T) {
 }
 
 func TestBook_AnUnboundSubagentIsAbandonedWhenItsTurnEnds(t *testing.T) {
-	b := fold(t, turnStart(t, "T1"), spawned(t, "", subagent.Start, "tool-1"))
+	b := fold(t, turnStart(t), spawned(t, "", subagent.Start))
 	require.Len(t, b.Live(), 1)
 	starting, ok := b.Spawned("tool-1")
 	require.True(t, ok)
 	assert.Equal(t, subagent.Starting, starting.Status)
 
-	b.Apply(ended(t, "T1"))
+	b.Apply(ended(t))
 
 	assert.Empty(t, b.Live(), "nothing bound it, so nothing keeps the chat busy")
 	gone, _ := b.Spawned("tool-1")
@@ -134,7 +131,7 @@ func TestBook_AnUnboundSubagentIsAbandonedWhenItsTurnEnds(t *testing.T) {
 
 func TestBook_ARunnersExitInterruptsItsSubagents(t *testing.T) {
 	b := fold(t,
-		turnStart(t, "T1"), announced(t, "A", subagent.Start), ended(t, "T1"),
+		turnStart(t), announced(t, "A", subagent.Start), ended(t),
 		scoped(t, ledgerrow.KindRunnerExited, "", "", runner.Exited{RunnerID: "run-1", Reason: "exited"}),
 	)
 
@@ -145,10 +142,10 @@ func TestBook_ARunnersExitInterruptsItsSubagents(t *testing.T) {
 
 func TestBook_ASubagentThatAnnouncesItselfFirstTakesItsCallOnTheBind(t *testing.T) {
 	b := fold(t,
-		turnStart(t, "T1"),
+		turnStart(t),
 		scoped(t, ledgerrow.KindSubagent, "T1", "", subagent.Body{Phase: subagent.Start, SpawnToolID: "tool-1", Title: "Read a.txt"}),
 		announced(t, "A", subagent.Start),
-		spawned(t, "A", subagent.Bound, "tool-1"),
+		spawned(t, "A", subagent.Bound),
 	)
 
 	all := b.Live()
@@ -160,7 +157,7 @@ func TestBook_ASubagentThatAnnouncesItselfFirstTakesItsCallOnTheBind(t *testing.
 }
 
 func TestBook_AScopeATurnEndOutlivedIsNotWaitedOn(t *testing.T) {
-	b := fold(t, turnStart(t, "T1"), announced(t, "A", subagent.Start), ended(t, "T1"))
+	b := fold(t, turnStart(t), announced(t, "A", subagent.Start), ended(t))
 
 	assert.False(t, b.Waits("A"), "a turn's end leaves nothing it ran to wait on")
 	assert.True(t, b.Open("A"), "while its own reports still reach it")
@@ -171,7 +168,7 @@ func TestBook_AScopeATurnEndOutlivedIsNotWaitedOn(t *testing.T) {
 
 func TestBook_AStoppedScopeIsNeverReopened(t *testing.T) {
 	b := fold(t,
-		turnStart(t, "T1"), announced(t, "A", subagent.Start), announced(t, "A", subagent.Stop),
+		turnStart(t), announced(t, "A", subagent.Start), announced(t, "A", subagent.Stop),
 		announced(t, "A", subagent.Start),
 	)
 
@@ -185,7 +182,7 @@ func TestBook_AResumedScopeRunsAgainAndTakesItsNextResult(t *testing.T) {
 		return scoped(t, ledgerrow.KindSubagent, "T1", "A", subagent.Body{Phase: subagent.Stop, Result: result})
 	}
 	b := fold(t,
-		turnStart(t, "T1"), announced(t, "A", subagent.Start), stop("pong"), announced(t, "A", subagent.Resume),
+		turnStart(t), announced(t, "A", subagent.Start), stop("pong"), announced(t, "A", subagent.Resume),
 	)
 
 	assert.True(t, b.Open("A"))
@@ -200,7 +197,7 @@ func TestBook_AResumedScopeRunsAgainAndTakesItsNextResult(t *testing.T) {
 }
 
 func TestBook_ScopeTurnNamesTheTurnThatOpenedIt(t *testing.T) {
-	b := fold(t, turnStart(t, "T1"), announced(t, "A", subagent.Start))
+	b := fold(t, turnStart(t), announced(t, "A", subagent.Start))
 
 	id, ok := b.TurnOf("A")
 	assert.True(t, ok)
@@ -210,7 +207,7 @@ func TestBook_ScopeTurnNamesTheTurnThatOpenedIt(t *testing.T) {
 }
 
 func TestBook_CloneIsIndependentOfTheOriginal(t *testing.T) {
-	b := fold(t, turnStart(t, "T1"), announced(t, "A", subagent.Start))
+	b := fold(t, turnStart(t), announced(t, "A", subagent.Start))
 	clone := b.Clone()
 
 	b.Apply(announced(t, "A", subagent.Stop))

@@ -32,10 +32,6 @@ func intPtr(
 	return &v
 }
 
-func fixedClock() time.Time {
-	return ledgerEpoch()
-}
-
 func ledgerPathIn(
 	tb testing.TB,
 ) string {

@@ -57,9 +57,9 @@ func TestState_KeepsWhatARetriedChunkIsRecognisedBy(t *testing.T) {
 		lateText(t, "late", ledgermessage.ReplyID("T1"), 0, "R"),
 	))
 
-	turn, ok := st.MessageTurn("", "m")
+	found, ok := st.MessageTurn("", "m")
 	require.True(t, ok)
-	assert.Equal(t, "T1", turn)
+	assert.Equal(t, "T1", found)
 	assert.True(t, st.HasChunk("", "m", 0))
 	assert.False(t, st.HasChunk("", "m", 1))
 	last, ok := st.LastMessage("T1")

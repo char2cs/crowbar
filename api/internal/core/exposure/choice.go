@@ -31,7 +31,7 @@ func load(
 	c choice,
 	err error,
 ) {
-	raw, err := os.ReadFile(filepath.Join(root, choiceFile))
+	raw, err := os.ReadFile(filepath.Clean(filepath.Join(root, choiceFile)))
 	if errors.Is(err, fs.ErrNotExist) {
 		return choice{Address: DefaultAddress}, nil
 	}

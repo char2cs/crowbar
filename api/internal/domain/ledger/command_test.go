@@ -15,7 +15,6 @@ import (
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/session"
-	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
 	ledgersubagent "github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
@@ -29,7 +28,7 @@ func decodeRows(
 	for _, r := range rows {
 		switch r.Kind {
 		case ledgerrow.KindSessionBound:
-			b, err := ledgerrow.DecodeBody[ledgersession.Bound](r)
+			b, err := ledgerrow.DecodeBody[session.Bound](r)
 			require.NoError(t, err)
 			out = append(out, strings.Join(strings.Fields("bound "+b.SessionID+" "+b.Cause+" after "+b.Previous+" "+b.From), " "))
 		case ledgerrow.KindMarker:
@@ -37,7 +36,7 @@ func decodeRows(
 			require.NoError(t, err)
 			out = append(out, "marker "+m.Kind+" "+m.Detail)
 		case ledgerrow.KindSessionLost:
-			b, err := ledgerrow.DecodeBody[ledgersession.Lost](r)
+			b, err := ledgerrow.DecodeBody[session.Lost](r)
 			require.NoError(t, err)
 			out = append(out, strings.TrimSpace("session_lost "+b.MovedTo))
 		case ledgerrow.KindUserMessage, ledgerrow.KindTurnStarted, ledgerrow.KindPromptSettled,
@@ -54,10 +53,10 @@ func mustLose(
 	t *testing.T,
 	st ledger.State,
 	provider,
-	session string,
+	sessionID string,
 ) []ledgerrow.Row {
 	t.Helper()
-	rows, err := ledger.Lose(st, provider, session, "refused", "run-1")
+	rows, err := ledger.Lose(st, provider, sessionID, "refused", "run-1")
 	require.NoError(t, err)
 	return rows
 }
@@ -465,7 +464,7 @@ func TestAssign_IsFreshOnlyAfterALoss(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"bound S1 assigned after"}, decodeRows(t, []ledgerrow.Row{first}))
 
-	st := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", ledgersession.CauseAssigned, ""), lostS1(t, "p1")))
+	st := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", session.CauseAssigned, ""), lostS1(t, "p1")))
 	again, err := ledger.Assign(st, "p1", "S2")
 	require.NoError(t, err)
 	assert.Equal(t, []string{"bound S2 fresh after S1"}, decodeRows(t, []ledgerrow.Row{again}))
@@ -473,23 +472,23 @@ func TestAssign_IsFreshOnlyAfterALoss(t *testing.T) {
 	again.Seq = 3
 	st.Apply(again)
 	c, _ := st.Conversation("p1")
-	assert.Equal(t, ledgersession.CauseFresh, c.Cause, "the conversation remembers it replaced a lost one")
+	assert.Equal(t, session.CauseFresh, c.Cause, "the conversation remembers it replaced a lost one")
 
 	stillFresh, err := ledger.Assign(st, "p1", "S3")
 	require.NoError(t, err)
 	assert.Equal(t, []string{"bound S3 fresh after S2"}, decodeRows(t, []ledgerrow.Row{stillFresh}),
 		"a fresh session that never turned is replaced by another fresh one")
 
-	unturned := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", ledgersession.CauseAssigned, "")))
+	unturned := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", session.CauseAssigned, "")))
 	replaced, err := ledger.Assign(unturned, "p1", "S2")
 	require.NoError(t, err)
 	assert.Equal(t, []string{"bound S2 assigned after S1"}, decodeRows(t, []ledgerrow.Row{replaced}))
 }
 
 func TestAnnounce_DecidesBetweenNothingABindingAChangeAndAConflict(t *testing.T) {
-	boundS1 := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", ledgersession.CauseAssigned, "")))
-	turnedS1 := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", ledgersession.CauseAssigned, ""), turnedOn(t, "p1", "S1")))
-	lostS1 := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", ledgersession.CauseAssigned, ""), lostS1(t, "p1")))
+	boundS1 := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", session.CauseAssigned, "")))
+	turnedS1 := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", session.CauseAssigned, ""), turnedOn(t, "p1", "S1")))
+	lostS1 := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", session.CauseAssigned, ""), lostS1(t, "p1")))
 	cases := []struct {
 		name  string
 		st    ledger.State
@@ -520,7 +519,7 @@ func TestLose_LosesTheBoundSessionAndSettlesItsCarriersPrompt(t *testing.T) {
 	carried := row(t, ledgerrow.KindUserMessage, "T1", prompt.UserMessage{
 		RequestID: "r1", Text: "a", Origin: prompt.OriginCrowbar, Delivery: prompt.DeliveryRestart, RunnerID: "run-1",
 	})
-	st := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", ledgersession.CauseAssigned, ""), carried))
+	st := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", session.CauseAssigned, ""), carried))
 
 	rows, err := ledger.Lose(st, "p1", "S1", "No conversation found", "run-1")
 	require.NoError(t, err)
@@ -532,7 +531,7 @@ func TestLose_LosesTheBoundSessionAndSettlesItsCarriersPrompt(t *testing.T) {
 	for _, rows := range [][]ledgerrow.Row{
 		mustLose(t, st, "p1", "S0"),
 		mustLose(t, ledger.State{}, "p1", "S1"),
-		mustLose(t, ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", ledgersession.CauseAssigned, ""), lostS1(t, "p1"))), "p1", "S1"),
+		mustLose(t, ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", session.CauseAssigned, ""), lostS1(t, "p1"))), "p1", "S1"),
 	} {
 		assert.Empty(t, rows, "only the bound session can be lost")
 	}
@@ -542,7 +541,7 @@ func TestMoveAway_LosesOnlyTheBoundSessionToTheChatThatTookIt(t *testing.T) {
 	carried := row(t, ledgerrow.KindUserMessage, "T1", prompt.UserMessage{
 		RequestID: "r1", Text: "a", Origin: prompt.OriginCrowbar, Delivery: prompt.DeliveryRestart, RunnerID: "run-1",
 	})
-	st := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", ledgersession.CauseAssigned, ""), turnedOn(t, "p1", "S1"), carried))
+	st := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", session.CauseAssigned, ""), turnedOn(t, "p1", "S1"), carried))
 
 	rows, err := ledger.MoveAway(st, "p1", "S1", "c2", "run-1")
 	require.NoError(t, err)
@@ -554,7 +553,7 @@ func TestMoveAway_LosesOnlyTheBoundSessionToTheChatThatTookIt(t *testing.T) {
 	c, _ := st.Conversation("p1")
 	assert.Equal(t, conversation.Lost, c.State, "the chat shows the session lost")
 
-	past := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", ledgersession.CauseAssigned, ""), bound(t, "p1", "S2", ledgersession.CauseAnnounced, "S1")))
+	past := ledger.Fold("c1", sequenced(t, bound(t, "p1", "S1", session.CauseAssigned, ""), bound(t, "p1", "S2", session.CauseAnnounced, "S1")))
 	rows, err = ledger.MoveAway(past, "p1", "S1", "c2", "run-1")
 	require.NoError(t, err)
 	assert.Empty(t, rows, "a session the chat already left is only history there")
@@ -563,22 +562,22 @@ func TestMoveAway_LosesOnlyTheBoundSessionToTheChatThatTookIt(t *testing.T) {
 func TestAnnounce_ABindingCarriesTheRelayIdOfTheSessionItBinds(t *testing.T) {
 	rows, err := ledger.Announce(ledger.State{}, "p1", "S1", "", "R1", []string{"crw", "crw_b"})
 	require.NoError(t, err)
-	body, err := ledgerrow.DecodeBody[ledgersession.Bound](rows[0])
+	body, err := ledgerrow.DecodeBody[session.Bound](rows[0])
 	require.NoError(t, err)
 	assert.Equal(t, "R1", body.RelayID)
 	assert.Equal(t, []string{"crw", "crw_b"}, body.MCPServers)
 
 	moved, err := ledger.Announce(ledger.State{}, "p1", "S2", "c2", "R2", []string{"crw"})
 	require.NoError(t, err)
-	body, err = ledgerrow.DecodeBody[ledgersession.Bound](moved[0])
+	body, err = ledgerrow.DecodeBody[session.Bound](moved[0])
 	require.NoError(t, err)
-	assert.Equal(t, ledgersession.CauseMoved, body.Cause)
+	assert.Equal(t, session.CauseMoved, body.Cause)
 	assert.Equal(t, "R2", body.RelayID, "the relay id the holder bound moves with the session")
 	assert.Equal(t, []string{"crw"}, body.MCPServers)
 
 	cleared, err := ledger.AnnounceCleared(ledger.State{}, "p1", "S3")
 	require.NoError(t, err)
-	body, err = ledgerrow.DecodeBody[ledgersession.Bound](cleared[0])
+	body, err = ledgerrow.DecodeBody[session.Bound](cleared[0])
 	require.NoError(t, err)
 	assert.Empty(t, body.MCPServers)
 	assert.Empty(t, body.RelayID, "a cleared conversation starts over with no identity of its own")

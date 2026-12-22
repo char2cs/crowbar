@@ -21,7 +21,7 @@ func index(rows ...ledgerrow.Row) (i fold.Index) {
 func TestIndex_KeepsWhatARetriedChunkIsRecognisedBy(t *testing.T) {
 	i := index(
 		text(t, "T1", "m", 0, "A"),
-		complete(t, "T1", ledgermessage.ReplyID("T1"), "R"),
+		complete(t, ledgermessage.ReplyID("T1"), "R"),
 		lateText(t, "late", ledgermessage.ReplyID("T1"), 0, "R"),
 	)
 

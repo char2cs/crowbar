@@ -123,7 +123,7 @@ func (s *State) endTurn(r ledgerrow.Row) {
 	}
 	outlives := s.agents.Running()
 	s.asks.Abandon(func(a ledgerask.Pending) bool {
-		return a.TurnID == r.TurnID && !(outlives && a.Answerable)
+		return a.TurnID == r.TurnID && (!outlives || !a.Answerable)
 	})
 	if provider, sessionID, closes := s.turns.Session(); closes {
 		s.conversations.MarkTurned(provider, sessionID)
@@ -194,16 +194,6 @@ func checker(kind ledgerrow.Kind) (
 	func(ledgerrow.Row) error,
 	bool,
 ) {
-	if check, ok := lifecycleChecker(kind); ok {
-		return check, true
-	}
-	return contentChecker(kind)
-}
-
-func lifecycleChecker(kind ledgerrow.Kind) (
-	func(ledgerrow.Row) error,
-	bool,
-) {
 	switch kind {
 	case ledgerrow.KindUserMessage, ledgerrow.KindPromptSettled:
 		return prompt.Check, true
@@ -215,15 +205,6 @@ func lifecycleChecker(kind ledgerrow.Kind) (
 		return runner.Check, true
 	case ledgerrow.KindMarker:
 		return marker.Check, true
-	}
-	return nil, false
-}
-
-func contentChecker(kind ledgerrow.Kind) (
-	func(ledgerrow.Row) error,
-	bool,
-) {
-	switch kind {
 	case ledgerrow.KindAssistantText, ledgerrow.KindReasoning:
 		return ledgermessage.Check, true
 	case ledgerrow.KindToolCall:

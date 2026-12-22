@@ -76,10 +76,10 @@ func (t Tree) pathLocked(
 }
 
 func (t Tree) holdsThreads(
-	folder string,
+	folderID string,
 ) bool {
 	for _, placed := range t.threads {
-		if placed.Folder == folder {
+		if placed.Folder == folderID {
 			return true
 		}
 	}

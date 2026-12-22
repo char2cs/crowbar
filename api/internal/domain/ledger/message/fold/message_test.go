@@ -14,7 +14,7 @@ import (
 func TestMessages_CompleteFinalStreamWins(t *testing.T) {
 	got := messages(sequenced(t,
 		text(t, "T1", "m", 0, "HEAD "), finalText(t, 1, "AND TAIL"),
-		complete(t, "T1", "m", "TAIL"),
+		complete(t, "m", "TAIL"),
 	))
 
 	require.Len(t, got, 1)
@@ -26,7 +26,7 @@ func TestMessages_CompleteFinalStreamWins(t *testing.T) {
 func TestMessages_CompleteRowFillsAGappedStream(t *testing.T) {
 	got := messages(sequenced(t,
 		text(t, "T1", "m", 0, "THE BEGINNING "), finalText(t, 2, "AND THE END"),
-		complete(t, "T1", "m", "THE BEGINNING AND THE MIDDLE AND THE END"),
+		complete(t, "m", "THE BEGINNING AND THE MIDDLE AND THE END"),
 	))
 
 	require.Len(t, got, 1)
@@ -37,7 +37,7 @@ func TestMessages_CompleteRowFillsAGappedStream(t *testing.T) {
 func TestMessages_LateFinalChunkAfterTheCompleteRow(t *testing.T) {
 	got := messages(sequenced(t,
 		text(t, "T1", "m", 0, "SAID "),
-		complete(t, "T1", "m", "SAID IN FULL"),
+		complete(t, "m", "SAID IN FULL"),
 		finalText(t, 1, "IN FULL"),
 	))
 
@@ -82,7 +82,7 @@ func TestMessages_AGappedStreamSettlesWithEveryChunkItHas(t *testing.T) {
 
 func TestMessages_ChunksOutOfOrderFoldIntoOneMessage(t *testing.T) {
 	got := messages(sequenced(t,
-		turnStart(t, "T1"), complete(t, "T1", ledgermessage.ReplyID("T1"), "ONE TWO THREE"), ended(t, "T1"),
+		turnStart(t, "T1"), complete(t, ledgermessage.ReplyID("T1"), "ONE TWO THREE"), ended(t, "T1"),
 		lateText(t, "m", ledgermessage.ReplyID("T1"), 1, "TWO "),
 		lateText(t, "m", ledgermessage.ReplyID("T1"), 0, "ONE "),
 		lateFinalText(t, ledgermessage.ReplyID("T1"), 2, "THREE"),

@@ -115,12 +115,12 @@ func fillBackup(
 	if err := a.AddBytes(filepath.Base(h.LayoutFile()), []byte(strconv.Itoa(layout)+"\n")); err != nil {
 		return err
 	}
-	ledger := ledger.Path(h)
-	info, err := os.Stat(ledger)
+	ledgerFile := ledger.Path(h)
+	info, err := os.Stat(ledgerFile)
 	if err != nil {
 		return fmt.Errorf("copy the ledger: %w", err)
 	}
-	if err := a.AddFile(homeRel(h, ledger), ledger, info); err != nil {
+	if err := a.AddFile(homeRel(h, ledgerFile), ledgerFile, info); err != nil {
 		return err
 	}
 	matches, err := extraMatches(h, extra)

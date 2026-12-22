@@ -62,12 +62,11 @@ func finalText(
 
 func complete(
 	t *testing.T,
-	turnID,
 	messageID,
 	s string,
 ) ledgerrow.Row {
 	t.Helper()
-	return text(t, turnID, messageID, ledgermessage.IndexComplete, s)
+	return text(t, "T1", messageID, ledgermessage.IndexComplete, s)
 }
 
 func messages(rows []ledgerrow.Row) []ledgermessage.Content {
@@ -133,10 +132,10 @@ func TestMessages_AReplyIsOneMessageWhicheverOfItsRowsLandsFirst(t *testing.T) {
 	for name, rows := range map[string][]ledgerrow.Row{
 		"chunk first": {
 			turnStart(t, "T1"), finalText(t, 0, "ONE REPLY"),
-			complete(t, "T1", "m", "ONE REPLY"), ended(t, "T1"),
+			complete(t, "m", "ONE REPLY"), ended(t, "T1"),
 		},
 		"end first": {
-			turnStart(t, "T1"), complete(t, "T1", ledgermessage.ReplyID("T1"), "ONE REPLY"), ended(t, "T1"),
+			turnStart(t, "T1"), complete(t, ledgermessage.ReplyID("T1"), "ONE REPLY"), ended(t, "T1"),
 			lateFinalText(t, ledgermessage.ReplyID("T1"), 0, "ONE REPLY"),
 		},
 	} {
@@ -148,7 +147,7 @@ func TestMessages_AReplyIsOneMessageWhicheverOfItsRowsLandsFirst(t *testing.T) {
 
 func TestMessages_ALateExtensionKeepsTheReplysPlaceAndCarriesTheFullText(t *testing.T) {
 	got := messages(sequenced(t,
-		turnStart(t, "T1"), complete(t, "T1", ledgermessage.ReplyID("T1"), "SAID"), ended(t, "T1"),
+		turnStart(t, "T1"), complete(t, ledgermessage.ReplyID("T1"), "SAID"), ended(t, "T1"),
 		lateFinalText(t, ledgermessage.ReplyID("T1"), 0, "SAID IN FULL"),
 	))
 
@@ -161,7 +160,7 @@ func TestMessages_ALateExtensionKeepsTheReplysPlaceAndCarriesTheFullText(t *test
 
 func TestMessages_ALateMessageWhoseWordsDivergeIsItsOwn(t *testing.T) {
 	got := messages(sequenced(t,
-		turnStart(t, "T1"), complete(t, "T1", ledgermessage.ReplyID("T1"), "SAID"), ended(t, "T1"),
+		turnStart(t, "T1"), complete(t, ledgermessage.ReplyID("T1"), "SAID"), ended(t, "T1"),
 		lateFinalText(t, ledgermessage.ReplyID("T1"), 0, "SOMETHING ELSE"),
 	))
 
@@ -170,7 +169,7 @@ func TestMessages_ALateMessageWhoseWordsDivergeIsItsOwn(t *testing.T) {
 
 func TestMessages_AnUnfinishedLateStreamJoinsItsReplyAtTheNextEnd(t *testing.T) {
 	rows := sequenced(t,
-		turnStart(t, "T1"), complete(t, "T1", ledgermessage.ReplyID("T1"), "SAID"), ended(t, "T1"),
+		turnStart(t, "T1"), complete(t, ledgermessage.ReplyID("T1"), "SAID"), ended(t, "T1"),
 		turnStart(t, "T2"),
 		lateText(t, "m", ledgermessage.ReplyID("T1"), 0, "SAID IN"),
 		lateText(t, "m", ledgermessage.ReplyID("T1"), 1, " FULL"),

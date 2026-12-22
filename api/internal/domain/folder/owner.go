@@ -17,9 +17,9 @@ func UserOwner() Owner {
 }
 
 func ExtensionOwner(
-	extension extension.ID,
+	extensionID extension.ID,
 ) Owner {
-	return Owner{extension: extension}
+	return Owner{extension: extensionID}
 }
 
 func ParseOwner(
@@ -31,11 +31,11 @@ func ParseOwner(
 	if raw == userOwnerName {
 		return UserOwner(), nil
 	}
-	extension, err := extension.NewID(raw)
+	extensionID, err := extension.NewID(raw)
 	if err != nil {
 		return Owner{}, fmt.Errorf("folder: owner %q: %w", raw, err)
 	}
-	return ExtensionOwner(extension), nil
+	return ExtensionOwner(extensionID), nil
 }
 
 func (o Owner) IsUser() bool {

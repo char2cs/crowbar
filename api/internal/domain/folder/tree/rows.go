@@ -96,10 +96,10 @@ func (t Tree) setOrder(
 		t.folders[item.ID] = stored
 		return
 	}
-	thread := thread.ID(item.ID)
-	placed := t.threads[thread]
+	threadID := thread.ID(item.ID)
+	placed := t.threads[threadID]
 	placed.Order = order
-	t.threads[thread] = placed
+	t.threads[threadID] = placed
 }
 
 func (t Tree) subtreeOf(

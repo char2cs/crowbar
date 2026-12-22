@@ -75,5 +75,5 @@ func TestPlans_ACancelledContextIsNotAFault(t *testing.T) {
 
 	require.ErrorIs(t, err, context.Canceled)
 	var fault *halt.Fault
-	assert.False(t, errors.As(err, &fault))
+	assert.NotErrorAs(t, err, &fault)
 }

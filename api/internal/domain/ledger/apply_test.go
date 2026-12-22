@@ -145,9 +145,9 @@ func TestState_KeysOutlastOnlyTheTwoNewestTurns(t *testing.T) {
 		ended(t, "T1"), turnStart(t, "T2"), ended(t, "T2"),
 	))
 	assert.True(t, st.HasToolPhase("", "tool-1", tool.Pre), "the turn before the newest is kept")
-	turn, ok := st.ProviderTurn("p-T1")
+	found, ok := st.ProviderTurn("p-T1")
 	require.True(t, ok)
-	assert.Equal(t, "T1", turn)
+	assert.Equal(t, "T1", found)
 
 	st.Apply(ledgerrow.Row{Seq: 7, Kind: ledgerrow.KindTurnStarted, TurnID: "T3", Body: turnStart(t, "T3").Body})
 	assert.False(t, st.HasToolPhase("", "tool-1", tool.Pre))
@@ -223,10 +223,10 @@ func TestFold_ARunnersExitClosesOnlyWhatItRan(t *testing.T) {
 
 func TestFold_ARunnersExitStopsItsLiveShellsAndNoOthers(t *testing.T) {
 	start := func(
-		turn,
+		found,
 		id string,
 	) ledgerrow.Row {
-		return row(t, ledgerrow.KindShell, turn, ledgershell.Body{Phase: ledgershell.Start, ShellID: id})
+		return row(t, ledgerrow.KindShell, found, ledgershell.Body{Phase: ledgershell.Start, ShellID: id})
 	}
 	st := ledger.Fold("c1", sequenced(t, turnStart(t, "T1"), start("T1", "a"), ended(t, "T1"),
 		row(t, ledgerrow.KindTurnStarted, "T2", turn.Started{RunnerID: "run-2"}), start("T2", "kept"),
