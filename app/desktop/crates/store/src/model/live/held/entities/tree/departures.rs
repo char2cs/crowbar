@@ -1,59 +1,74 @@
-use crate::model::live::held::entities::{ChatRecord, Entities};
+use crate::model::live::held::entities::tree::tree_scopes::tree_scope;
+use crate::model::live::held::entities::{Entities, ThreadRecord};
 
 impl Entities {
     pub(crate) fn take_departed(&mut self) -> Vec<String> {
         std::mem::take(&mut self.departed)
     }
 
-    pub(crate) fn take_departed_projects(&mut self) -> Vec<String> {
-        std::mem::take(&mut self.departed_projects)
+    pub(crate) fn take_departed_spaces(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.departed_spaces)
     }
 
     pub(crate) fn depart_all(&mut self) -> (Vec<String>, Vec<String>) {
-        self.prune_chats(|_, _| false);
-        self.prune_projects(|_| false);
-        (self.take_departed(), self.take_departed_projects())
+        self.prune_spaces(|_| false);
+        self.prune_threads(|_| false);
+        (self.take_departed(), self.take_departed_spaces())
     }
 
-    pub(crate) fn forget_project(
+    pub(crate) fn forget_space(
         &mut self,
         id: &str,
     ) {
-        if self.projects.get(id).is_some() {
-            self.departed_projects.push(id.to_owned());
+        if self.spaces.get(id).is_none() {
+            return;
         }
-        self.projects.remove(id);
+        self.spaces.remove(id);
+        self.drop_space_tree(id);
     }
 
-    pub(crate) fn prune_projects(
+    pub(crate) fn prune_spaces(
         &mut self,
         kept: impl Fn(&str) -> bool,
     ) {
-        let departed = &mut self.departed_projects;
-        self.projects.retain(|id, _| {
+        let mut gone = Vec::new();
+        self.spaces.retain(|id, _| {
             let keep = kept(id);
-            departed.extend((!keep).then(|| id.to_owned()));
+            gone.extend((!keep).then(|| id.to_owned()));
             keep
         });
+        for id in gone {
+            self.drop_space_tree(&id);
+        }
     }
 
-    pub(crate) fn forget_chat(
+    pub(crate) fn forget_thread(
         &mut self,
         id: &str,
     ) {
-        if self.chats.get(id).is_some() {
+        if self.threads.get(id).is_some() {
             self.departed.push(id.to_owned());
         }
-        self.chats.remove(id);
+        self.threads.remove(id);
     }
 
-    pub(crate) fn prune_chats(
+    fn drop_space_tree(
         &mut self,
-        kept: impl Fn(&str, &ChatRecord) -> bool,
+        space: &str,
+    ) {
+        self.departed_spaces.push(space.to_owned());
+        self.prune_threads(|thread| thread.space_id != space);
+        self.folders.retain(|_, folder| folder.space_id != space);
+        self.trees.forget(&tree_scope(space));
+    }
+
+    fn prune_threads(
+        &mut self,
+        kept: impl Fn(&ThreadRecord) -> bool,
     ) {
         let departed = &mut self.departed;
-        self.chats.retain(|id, row| {
-            let keep = kept(id, row);
+        self.threads.retain(|id, row| {
+            let keep = kept(row);
             departed.extend((!keep).then(|| id.to_owned()));
             keep
         });
@@ -66,44 +81,63 @@ mod tests {
 
     use super::*;
 
-    const CHAT: &str =
-        r#"{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":1,"data":{"id":"c"}}"#;
-    const NEWER: &str =
-        r#"{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":2,"data":{"id":"c"}}"#;
+    const THREAD: &str = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"c","v":1,"data":{"thread":"c","spaceId":"p"}}"#;
+    const NEWER: &str = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"c","v":2,"data":{"thread":"c","spaceId":"p"}}"#;
     const GONE: &str =
-        r#"{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":3,"gone":true}"#;
+        r#"{"t":"entity","scope":"space:p","kind":"thread","id":"c","v":3,"gone":true}"#;
     const UNKNOWN_GONE: &str =
-        r#"{"t":"entity","scope":"spaces","kind":"chat","id":"x","v":1,"gone":true}"#;
+        r#"{"t":"entity","scope":"space:p","kind":"thread","id":"x","v":1,"gone":true}"#;
+    const TREE_SYNCED: &str = r#"{"t":"synced","scope":"space:p"}"#;
+    const TREE_CLOSED: &str = r#"{"t":"closed","scope":"space:p","reason":"resync"}"#;
+    const SPACE: &str = r#"{"t":"entity","scope":"spaces","kind":"space","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
+    const SPACE_GONE: &str =
+        r#"{"t":"entity","scope":"spaces","kind":"space","id":"p","v":2,"gone":true}"#;
     const SYNCED: &str = r#"{"t":"synced","scope":"spaces","unread":[]}"#;
-    const PROJECT: &str = r#"{"t":"entity","scope":"spaces","kind":"project","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
-    const PROJECT_GONE: &str =
-        r#"{"t":"entity","scope":"spaces","kind":"project","id":"p","v":2,"gone":true}"#;
+    const UNREAD: &str = r#"{"t":"synced","scope":"spaces","unread":["p"]}"#;
+
+    fn hear(
+        store: &mut Entities,
+        texts: &[&str],
+    ) {
+        for text in texts {
+            store.apply(Frame::decode(text).unwrap());
+        }
+    }
 
     fn heard(texts: &[&str]) -> Entities {
         let mut store = Entities::default();
-        texts
-            .iter()
-            .filter_map(|text| Frame::decode(text).ok())
-            .for_each(|frame| store.apply(frame));
+        hear(&mut store, texts);
         store
     }
 
-    fn resnapshot() -> Entities {
-        let mut store = heard(&[CHAT]);
+    fn resnapshot(
+        before: &[&str],
+        synced: &str,
+    ) -> Entities {
+        let mut store = heard(before);
         store.begin_snapshot();
-        store.apply(Frame::decode(SYNCED).unwrap());
+        hear(&mut store, &[synced]);
         store
     }
 
     #[test]
-    fn a_chat_the_daemon_deleted_is_named_once() {
+    fn a_thread_the_daemon_deleted_is_named_once() {
         let cases = [
-            ("a removal", heard(&[CHAT, GONE]), "c"),
-            ("a snapshot that leaves it out", resnapshot(), "c"),
-            ("a newer version", heard(&[CHAT, NEWER]), ""),
+            ("a removal", heard(&[THREAD, GONE]), "c"),
             (
-                "a removal of a chat never heard of",
+                "a tree snapshot that leaves it out",
+                heard(&[THREAD, TREE_SYNCED, TREE_CLOSED, TREE_SYNCED]),
+                "c",
+            ),
+            ("a newer version", heard(&[THREAD, NEWER]), ""),
+            (
+                "a removal of a thread never heard of",
                 heard(&[UNKNOWN_GONE]),
+                "",
+            ),
+            (
+                "a spaces snapshot says nothing of threads",
+                resnapshot(&[THREAD], SYNCED),
                 "",
             ),
         ];
@@ -114,21 +148,29 @@ mod tests {
     }
 
     #[test]
-    fn a_project_the_daemon_deleted_is_named_once() {
-        let mut dropped = heard(&[PROJECT]);
-        dropped.begin_snapshot();
-        dropped.apply(Frame::decode(SYNCED).unwrap());
+    fn a_space_that_goes_takes_its_threads_and_folders_with_it() {
+        const FOLDER: &str = r#"{"t":"entity","scope":"space:p","kind":"folder","id":"f","v":1,"data":{"id":"f","spaceId":"p"}}"#;
+        let held = [SPACE, THREAD, FOLDER, TREE_SYNCED];
+        let gone = [SPACE, THREAD, FOLDER, TREE_SYNCED, SPACE_GONE];
         let cases = [
-            ("a removal", heard(&[PROJECT, PROJECT_GONE]), "p"),
-            ("a snapshot that leaves it out", dropped, "p"),
-            ("a project still listed", heard(&[PROJECT]), ""),
+            ("a removal", heard(&gone), ("p", "c", 0)),
+            (
+                "a snapshot that leaves it out",
+                resnapshot(&held, SYNCED),
+                ("p", "c", 0),
+            ),
+            (
+                "a snapshot that could not read it",
+                resnapshot(&held, UNREAD),
+                ("", "", 1),
+            ),
+            ("a space still listed", heard(&held), ("", "", 1)),
         ];
-        for (name, mut store, expected) in cases {
-            assert_eq!(store.take_departed_projects().join(","), expected, "{name}");
-            assert!(
-                store.take_departed_projects().is_empty(),
-                "{name}: named once"
-            );
+        for (name, mut store, (space, thread, folders)) in cases {
+            let left = store.folders.values().count();
+            assert_eq!(store.take_departed_spaces().join(","), space, "{name}");
+            assert_eq!(store.take_departed().join(","), thread, "{name}");
+            assert_eq!(left, folders, "{name}");
         }
     }
 }

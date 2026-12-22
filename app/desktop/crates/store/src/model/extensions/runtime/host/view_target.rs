@@ -1,9 +1,10 @@
 use crate::Store;
 use crate::extensions::runtime::host::host_extensions::HostExtensions;
 use crate::extensions::runtime::lifecycle::state::standing::Standing;
+use crate::model::live::thread_folder::owned_folder;
 use crate::model::live::{FolderRecord, State};
 use crate::model::sidebar::reads::host_of;
-use crate::model::sidebar::reads::owner_of::{is_owned, nearest};
+use crate::model::sidebar::reads::owner_of::is_owned;
 
 const THREAD_VIEW: &str = "thread";
 
@@ -82,8 +83,7 @@ fn of_thread(
     chat: &str,
 ) -> Option<ViewTarget> {
     state.hosts.iter().find_map(|slot| {
-        let thread = slot.store.threads.get(chat)?;
-        let owned = nearest(&slot.store, &thread.folder_id)?;
+        let owned = owned_folder(&slot.store, chat)?;
         slot.extensions.thread_view(owned)
     })
 }
@@ -122,6 +122,8 @@ impl Store {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use serde_json::json;
 
     use super::*;
@@ -224,6 +226,19 @@ mod tests {
             ("an owner with no thread view", &on, folder("git", ""), None),
         ];
         cases.into_iter().for_each(check_thread_view);
+    }
+
+    #[tokio::test]
+    async fn a_thread_view_is_its_keyed_folders_even_when_filed_elsewhere() {
+        let (mut state, _) = crate::test_support::state();
+        state.hosts[0].extensions = Arc::new(connected(CONTRIBUTIONS, RECORDS).await);
+        let keyed = json!({"id": "k", "owner": "dw", "forThread": "hc"});
+        state.hosts[0]
+            .store
+            .folders
+            .put("k", 1, serde_json::from_value(keyed).unwrap());
+        let view = of_thread(&state, "hc").map(|target| target.view);
+        assert_eq!(view.as_deref(), Some("run"));
     }
 
     #[tokio::test]

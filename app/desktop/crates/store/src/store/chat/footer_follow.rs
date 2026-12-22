@@ -71,7 +71,7 @@ mod tests {
     use crate::store::Ports;
     use crate::test_support::{FakeDaemon, desk, quiet};
 
-    const PROJECT: &str = r#"{"t":"entity","scope":"spaces","kind":"project","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
+    const PROJECT: &str = r#"{"t":"entity","scope":"spaces","kind":"space","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
     const PATH: &str = "/v1/slots/new-thread.footer?space=p&folder=f&mode=import";
 
     fn draft(space: &str) -> DraftThread {

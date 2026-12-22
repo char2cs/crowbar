@@ -6,6 +6,7 @@ use crate::extensions::invocation::actions::action_call::ActionCall;
 use crate::extensions::invocation::actions::request::action_origin::ActionOrigin;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
 use crate::extensions::invocation::commands::dispatch::keymap_commands;
+use crate::model::live::thread_folder::owned_folder;
 use crate::model::live::{HostSlot, State};
 use crate::model::sidebar::plan::{Plan, execution::runner};
 use crate::model::sidebar::reads::{active_project, file::files, host_of};
@@ -48,13 +49,14 @@ fn target_of(
     state: &State,
     when: &str,
 ) -> Option<ActionTarget> {
-    let folder = Some(files::followed_workspace_id(state))
-        .filter(|id| !id.is_empty())
-        .map(str::to_owned);
+    let thread = Some(files::followed_thread(state)).filter(|id| !id.is_empty());
+    let folder = thread
+        .and_then(|id| owned_folder(&files::host_of_followed(state)?.store, id))
+        .map(|folder| folder.id.clone());
     let target = ActionTarget {
         space: active_project(state).map(|project| project.as_str().to_owned()),
         folder,
-        thread: state.panels.chat.clone(),
+        thread: thread.map(str::to_owned),
     };
     let required = match when {
         "thread" => &target.thread,
@@ -191,8 +193,10 @@ mod tests {
         assert_eq!(body_of(&thread)["threadId"], "hc");
         assert_eq!(body_of(&thread)["origin"], "user");
         assert_eq!(thread.failure.as_deref(), Some("Failed to run git.sync"));
-        let folder = plan_for(&state, PRUNE).expect("the followed chat's folder");
-        assert!(body_of(&folder)["folderId"].is_string());
+        assert!(plan_for(&state, PRUNE).is_none(), "no folder of its own");
+        state.panels.follow(Some("bo".into()));
+        let folder = plan_for(&state, PRUNE).expect("the followed thread's folder");
+        assert_eq!(body_of(&folder)["folderId"], "b");
     }
 
     fn assert_unplanned(state: &State) {

@@ -93,7 +93,7 @@ mod tests {
     fn project_frame(at: usize) -> Frame {
         Frame::Entity {
             scope: "spaces".into(),
-            kind: "project".into(),
+            kind: "space".into(),
             id: format!("bulk-{at}"),
             v: 1,
             data: serde_json::from_str(&format!(

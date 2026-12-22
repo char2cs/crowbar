@@ -7,9 +7,9 @@ pub(crate) fn of(
     let (slot, record) = state
         .hosts
         .iter()
-        .find_map(|slot| slot.store.chats.get(chat).map(|record| (slot, record)))?;
+        .find_map(|slot| slot.store.threads.get(chat).map(|record| (slot, record)))?;
     slot.provider_icons
-        .get(&record.active_provider_id)
+        .get(&record.provider)
         .filter(|icon| !icon.is_empty())
         .cloned()
 }
@@ -27,7 +27,7 @@ mod tests {
     fn a_chat_shows_the_mark_of_its_active_provider_once_the_host_has_listed_it() {
         let (mut state, _) = state();
         state.hosts[0].store =
-            store_of(&[("chat", "c", r#"{"id":"c","activeProviderId":"claude"}"#)]);
+            store_of(&[("thread", "c", r#"{"thread":"c","provider":"claude"}"#)]);
         assert_eq!(of(&state, "c"), None, "providers not listed yet");
         let icons = BTreeMap::from([("claude".to_owned(), MARK.to_owned())]);
         state.set_provider_icons("local", icons);

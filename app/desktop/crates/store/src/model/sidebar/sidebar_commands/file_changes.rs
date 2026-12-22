@@ -155,7 +155,7 @@ impl SidebarCommands {
             .hub
             .read(|state| state.client_of_chat(&target.chat))
             .ok_or(PlanError::WorkspaceNotLoaded)?;
-        let route = daemonapi::Route::document_content(&target.workspace, path);
+        let route = daemonapi::Route::document_content(&target.chat, path);
         let outcome = Arc::clone(&self.outcome);
         self.handle
             .spawn(async move { say_content(&client, route, &outcome).await });
@@ -301,7 +301,7 @@ mod tests {
         let (commands, daemon, said) = commands();
         daemon.ok(
             "GET",
-            "/v1/documents/content?workspace=hw&path=a%20b.txt",
+            "/v1/documents/content?workspace=hc&path=a%20b.txt",
             r#"{"content":"hello","encoding":"utf-8"}"#,
         );
         commands.copy_file_content("a b.txt").unwrap();

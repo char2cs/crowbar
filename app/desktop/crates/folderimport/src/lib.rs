@@ -1,6 +1,4 @@
-mod folder_text;
 mod import_event;
-mod look;
 mod prompt;
 mod view;
 

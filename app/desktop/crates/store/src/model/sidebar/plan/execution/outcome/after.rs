@@ -1,5 +1,5 @@
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
-use crate::model::sidebar::plan::mutation::removal::Taken;
+use crate::model::sidebar::plan::mutation::taken::Taken;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum After {
