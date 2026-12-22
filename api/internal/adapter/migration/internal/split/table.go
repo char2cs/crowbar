@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
+
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
@@ -33,7 +35,7 @@ func CopyTable(
 		return 0, fmt.Errorf("%s: open %s: %w", splitScope, c.Target, err)
 	}
 	defer func() { err = errors.Join(err, CloseGorm(db, c.Target)) }()
-	attach := db.WithContext(ctx).Exec(attachSource, storesqlite.ReadOnlyDSN(place.Source(h, c.Source)))
+	attach := db.WithContext(ctx).Exec(attachSource, dbfile.ReadOnlyDSN(place.Source(h, c.Source)))
 	if attach.Error != nil {
 		return 0, fmt.Errorf("%s: attach %s: %w", splitScope, c.Source, attach.Error)
 	}

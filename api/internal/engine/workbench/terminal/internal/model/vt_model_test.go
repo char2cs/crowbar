@@ -9,15 +9,16 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/vt"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
 )
 
 func TestEmulatorDrainsDeviceQueryReplies(t *testing.T) {

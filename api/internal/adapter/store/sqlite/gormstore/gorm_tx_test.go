@@ -1,4 +1,4 @@
-package sqlite_test
+package gormstore_test
 
 import (
 	"context"
@@ -14,6 +14,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
 )
 
 type outboxRow struct {
@@ -30,7 +31,7 @@ func newAtomicStore(
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
 	require.NoError(t, db.AutoMigrate(&outboxRow{}))
-	s, err := sqlite.NewFromDB[project, string](db)
+	s, err := gormstore.NewFromDB[project, string](db)
 	require.NoError(t, err)
 	return s
 }
@@ -133,7 +134,7 @@ func TestAtomically_ConcurrentReadThenWriteAllCommitOnPool(t *testing.T) {
 	const writers = 16
 	db, err := sqlite.OpenReadPoolDB(filepath.Join(t.TempDir(), "pool.db"))
 	require.NoError(t, err)
-	s, err := sqlite.NewFromDB[project, string](db)
+	s, err := gormstore.NewFromDB[project, string](db)
 	require.NoError(t, err)
 	ctx := context.Background()
 	require.NoError(t, s.Save(ctx, project{ID: "seed", Name: "0"}))

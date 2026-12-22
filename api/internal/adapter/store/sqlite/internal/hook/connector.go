@@ -1,4 +1,4 @@
-package sqlite
+package hook
 
 import (
 	"context"
@@ -9,13 +9,21 @@ import (
 
 var errUnhookableConn = errors.New("sqlite: driver connection lacks the context interfaces")
 
-type hookConnector struct {
+type connector struct {
 	driver driver.Driver
 	dsn    string
 	hook   func(fact string)
 }
 
-func (h hookConnector) Connect(
+func NewConnector(
+	drv driver.Driver,
+	dsn string,
+	report func(fact string),
+) driver.Connector {
+	return connector{driver: drv, dsn: dsn, hook: report}
+}
+
+func (h connector) Connect(
 	_ context.Context,
 ) (
 	driver.Conn,
@@ -29,9 +37,9 @@ func (h hookConnector) Connect(
 	if !ok {
 		return nil, errors.Join(errUnhookableConn, raw.Close())
 	}
-	return &hookConn{nativeConn: native, hook: h.hook}, nil
+	return &conn{nativeConn: native, hook: h.hook}, nil
 }
 
-func (h hookConnector) Driver() driver.Driver {
+func (h connector) Driver() driver.Driver {
 	return h.driver
 }

@@ -1,4 +1,4 @@
-package sqlite
+package gormstore
 
 type gormTx[T any, K comparable] struct {
 	gormStore[T, K]

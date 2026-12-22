@@ -3,14 +3,15 @@ package serialize
 import (
 	"strings"
 
+	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/sequence"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
-	uv "github.com/charmbracelet/ultraviolet"
-	"github.com/charmbracelet/x/ansi"
 )
 
 const eraseEntireDisplay = 2

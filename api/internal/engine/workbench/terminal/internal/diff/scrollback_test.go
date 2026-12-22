@@ -8,12 +8,13 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
 )
 
 func TestEmitter_ScrollbackDeltaEmittedBeforeScreenDiff(t *testing.T) {

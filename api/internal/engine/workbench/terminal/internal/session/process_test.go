@@ -11,9 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 )
 
 func TestKill(t *testing.T) {

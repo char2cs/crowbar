@@ -9,9 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/row"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/row"
 )
 
 var errStoreDown = errors.New("store down")

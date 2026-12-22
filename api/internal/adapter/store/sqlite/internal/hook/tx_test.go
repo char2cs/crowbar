@@ -1,4 +1,4 @@
-package sqlite_test
+package hook_test
 
 import (
 	"database/sql"

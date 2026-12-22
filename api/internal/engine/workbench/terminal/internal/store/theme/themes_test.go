@@ -9,10 +9,13 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/row"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/row"
 )
 
 var errStoreDown = errors.New("store down")
@@ -205,7 +208,7 @@ func TestStoreThemes_PersistAcrossReopen(t *testing.T) {
 			require.NoError(t, err)
 			_ = sqlDB.Close()
 		})
-		rows, err := sqlite.NewFromDB[Row, string](db)
+		rows, err := gormstore.NewFromDB[Row, string](db)
 		require.NoError(t, err)
 		return NewThemes(rows)
 	}

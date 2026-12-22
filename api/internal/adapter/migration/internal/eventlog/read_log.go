@@ -6,10 +6,11 @@ import (
 	"errors"
 	"fmt"
 
-	asynxModels "github.com/char2cs/asynx/models"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
+
 	"github.com/glebarez/sqlite"
 
-	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	asynxModels "github.com/char2cs/asynx/models"
 )
 
 var errLegacyLogReadOnly = errors.New("migration: the legacy event log is read-only")
@@ -24,7 +25,7 @@ func openLegacyReadLog(
 	log *legacyReadLog,
 	err error,
 ) {
-	db, err := sql.Open(sqlite.DriverName, storesqlite.ReadOnlyDSN(path))
+	db, err := sql.Open(sqlite.DriverName, dbfile.ReadOnlyDSN(path))
 	if err != nil {
 		return nil, fmt.Errorf("migration: open %s read-only: %w", path, err)
 	}

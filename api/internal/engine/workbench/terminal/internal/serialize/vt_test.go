@@ -6,17 +6,18 @@ import (
 	"strings"
 	"testing"
 
+	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/charmbracelet/x/vt"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
-	uv "github.com/charmbracelet/ultraviolet"
-	"github.com/charmbracelet/x/ansi"
-	"github.com/charmbracelet/x/vt"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func serialize(

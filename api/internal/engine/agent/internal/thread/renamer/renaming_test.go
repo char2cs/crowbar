@@ -8,9 +8,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/renamer"
 
-	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	asynxModels "github.com/char2cs/asynx/models"
 )
 
 const threadID = "t1"

@@ -1,4 +1,4 @@
-package sqlite_test
+package gormstore_test
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
 )
 
 type project struct {
@@ -26,7 +27,7 @@ func openStore[T any, K comparable](
 	if err != nil {
 		return nil, err
 	}
-	return sqlite.NewFromDB[T, K](db)
+	return gormstore.NewFromDB[T, K](db)
 }
 
 func newProjectStore(
@@ -142,7 +143,7 @@ func TestNewFromDB_AutoMigrateError(t *testing.T) {
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
 
-	_, err = sqlite.NewFromDB[badSchemaField, string](db)
+	_, err = gormstore.NewFromDB[badSchemaField, string](db)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "sqlite: migrate:")
 }
@@ -191,7 +192,7 @@ func TestGormStore_OrderColumnRoundTrips(t *testing.T) {
 func TestGormStore_FindWhere_ClosedDB_ReturnsError(t *testing.T) {
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
-	s, err := sqlite.NewFromDB[scopedFixture, string](db)
+	s, err := gormstore.NewFromDB[scopedFixture, string](db)
 	require.NoError(t, err)
 	sqlDB, err := db.DB()
 	require.NoError(t, err)

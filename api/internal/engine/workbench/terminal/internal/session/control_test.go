@@ -7,10 +7,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
 )
 
 func TestAttach(t *testing.T) {

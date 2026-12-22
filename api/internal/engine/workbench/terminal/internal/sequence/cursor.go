@@ -1,8 +1,9 @@
 package sequence
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
 	"github.com/charmbracelet/x/vt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
 )
 
 const (

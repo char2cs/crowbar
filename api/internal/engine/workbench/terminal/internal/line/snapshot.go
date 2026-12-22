@@ -1,8 +1,9 @@
 package line
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
 	uv "github.com/charmbracelet/ultraviolet"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
 )
 
 func SnapshotRowInto(

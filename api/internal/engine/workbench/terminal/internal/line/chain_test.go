@@ -4,11 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 )
 
 func TestPadToCols(t *testing.T) {

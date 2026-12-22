@@ -1,4 +1,4 @@
-package sqlite
+package hook
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 
 const outboxInsertPrefix = "INSERT INTO outbox"
 
-type hookConn struct {
+type conn struct {
 	nativeConn
 
 	hook    func(fact string)
@@ -17,22 +17,22 @@ type hookConn struct {
 	pending []string
 }
 
-func (c *hookConn) BeginTx(
+func (c *conn) BeginTx(
 	ctx context.Context,
 	opts driver.TxOptions,
 ) (
 	driver.Tx,
 	error,
 ) {
-	tx, err := c.nativeConn.BeginTx(ctx, opts)
+	begun, err := c.nativeConn.BeginTx(ctx, opts)
 	if err != nil {
 		return nil, err
 	}
 	c.inTx = true
-	return hookTx{Tx: tx, conn: c}, nil
+	return tx{Tx: begun, conn: c}, nil
 }
 
-func (c *hookConn) ExecContext(
+func (c *conn) ExecContext(
 	ctx context.Context,
 	query string,
 	args []driver.NamedValue,
@@ -51,7 +51,7 @@ func (c *hookConn) ExecContext(
 	return result, nil
 }
 
-func (c *hookConn) report() {
+func (c *conn) report() {
 	facts := c.pending
 	c.pending = nil
 	c.inTx = false
@@ -60,7 +60,7 @@ func (c *hookConn) report() {
 	}
 }
 
-func (c *hookConn) discard() {
+func (c *conn) discard() {
 	c.pending = nil
 	c.inTx = false
 }

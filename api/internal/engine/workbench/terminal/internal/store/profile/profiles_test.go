@@ -9,11 +9,14 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/row"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 var errStoreDown = errors.New("store down")
@@ -283,7 +286,7 @@ func TestStoreProfiles_PersistInSQLite(t *testing.T) {
 	ctx := context.Background()
 	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "terminal.db"))
 	require.NoError(t, err)
-	rows, err := sqlite.NewFromDB[Row, string](db)
+	rows, err := gormstore.NewFromDB[Row, string](db)
 	require.NoError(t, err)
 	s := NewProfiles(rows)
 

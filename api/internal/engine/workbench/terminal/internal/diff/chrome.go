@@ -6,10 +6,11 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/sequence"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/vt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/sequence"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
 )
 
 func captureChrome(

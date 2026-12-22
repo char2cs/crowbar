@@ -1,4 +1,4 @@
-package sqlite
+package hook
 
 import "database/sql/driver"
 

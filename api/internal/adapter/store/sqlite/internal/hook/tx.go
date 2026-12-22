@@ -1,14 +1,14 @@
-package sqlite
+package hook
 
 import "database/sql/driver"
 
-type hookTx struct {
+type tx struct {
 	driver.Tx
 
-	conn *hookConn
+	conn *conn
 }
 
-func (t hookTx) Commit() error {
+func (t tx) Commit() error {
 	if err := t.Tx.Commit(); err != nil {
 		t.conn.discard()
 		return err
@@ -17,7 +17,7 @@ func (t hookTx) Commit() error {
 	return nil
 }
 
-func (t hookTx) Rollback() error {
+func (t tx) Rollback() error {
 	t.conn.discard()
 	return t.Tx.Rollback()
 }

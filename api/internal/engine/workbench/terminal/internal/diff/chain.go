@@ -3,10 +3,11 @@ package diff
 import (
 	"bytes"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
-	"github.com/charmbracelet/x/ansi"
 )
 
 func scrollsInsideRegion(

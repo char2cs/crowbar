@@ -7,11 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 var (

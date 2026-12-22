@@ -8,9 +8,9 @@ import (
 	"io/fs"
 	"os"
 
-	glebarez "github.com/glebarez/sqlite"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
 
-	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	glebarez "github.com/glebarez/sqlite"
 )
 
 func OpenLegacy(path string) (
@@ -25,7 +25,7 @@ func OpenLegacy(path string) (
 	if err != nil {
 		return nil, false, fmt.Errorf("chatledger: open %s: %w", path, err)
 	}
-	db, err := sql.Open(glebarez.DriverName, storesqlite.ReadOnlyDSN(path))
+	db, err := sql.Open(glebarez.DriverName, dbfile.ReadOnlyDSN(path))
 	if err != nil {
 		return nil, false, fmt.Errorf("chatledger: open %s: %w", path, err)
 	}

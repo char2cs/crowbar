@@ -1,4 +1,4 @@
-package sqlite
+package hook
 
 import (
 	"database/sql/driver"
@@ -41,7 +41,7 @@ func (failingDriver) Open(
 	return nil, errOpen
 }
 
-func TestHookConnector_Connect(
+func TestConnector_Connect(
 	t *testing.T,
 ) {
 	tests := []struct {
@@ -65,10 +65,10 @@ func connectsWith(
 	wantErr error,
 ) {
 	t.Helper()
-	connector := hookConnector{driver: drv, hook: func(string) {}}
+	built := connector{driver: drv, hook: func(string) {}}
 
-	_, err := connector.Connect(t.Context())
+	_, err := built.Connect(t.Context())
 
 	require.ErrorIs(t, err, wantErr)
-	assert.Equal(t, drv, connector.Driver())
+	assert.Equal(t, drv, built.Driver())
 }

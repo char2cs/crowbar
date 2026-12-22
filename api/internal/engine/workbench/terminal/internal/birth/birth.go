@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"slices"
 
+	"github.com/google/uuid"
+
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
@@ -22,7 +24,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
 	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/session"
-	"github.com/google/uuid"
 )
 
 const (

@@ -1,4 +1,4 @@
-package sqlite_test
+package dbfile_test
 
 import (
 	"os"
@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
 )
 
 func TestDSN_AppendsToAnExistingQuery(t *testing.T) {
@@ -21,7 +21,7 @@ func TestDSN_AppendsToAnExistingQuery(t *testing.T) {
 		{"existing query", "a.db?mode=ro", "a.db?mode=ro&_pragma=synchronous(NORMAL)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, sqlite.DSN(tc.path))
+			assert.Equal(t, tc.want, dbfile.DSN(tc.path))
 		})
 	}
 }
@@ -29,11 +29,11 @@ func TestDSN_AppendsToAnExistingQuery(t *testing.T) {
 func TestReadOnlyDSN_PicksImmutableUnlessAWalHoldsData(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "a.db")
 
-	assert.Equal(t, "file://"+path+"?immutable=1", sqlite.ReadOnlyDSN(path))
+	assert.Equal(t, "file://"+path+"?immutable=1", dbfile.ReadOnlyDSN(path))
 
 	require.NoError(t, os.WriteFile(path+"-wal", nil, 0o600))
-	assert.Equal(t, "file://"+path+"?immutable=1", sqlite.ReadOnlyDSN(path))
+	assert.Equal(t, "file://"+path+"?immutable=1", dbfile.ReadOnlyDSN(path))
 
 	require.NoError(t, os.WriteFile(path+"-wal", []byte("x"), 0o600))
-	assert.Equal(t, "file://"+path+"?mode=ro", sqlite.ReadOnlyDSN(path))
+	assert.Equal(t, "file://"+path+"?mode=ro", dbfile.ReadOnlyDSN(path))
 }

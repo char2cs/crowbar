@@ -3,9 +3,10 @@ package diff
 import (
 	"strconv"
 
+	uv "github.com/charmbracelet/ultraviolet"
+
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
-	uv "github.com/charmbracelet/ultraviolet"
 )
 
 const (
