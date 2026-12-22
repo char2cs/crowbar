@@ -1,6 +1,6 @@
 use sidebar::{Command, ModalClose, RowId};
 
-use crate::extensions::declaration::views::entry_view::{ROW_SURFACE, shell_opens};
+use crate::extensions::declaration::views::entry_view::{EntryView, ROW_SURFACE, shell_opens};
 use crate::extensions::{ActionCall, ActionTarget, ModalOpening, RowOpening};
 use crate::footer::Mode;
 use crate::model::live::{DraftThread, Intent, PlanError, State};
@@ -123,7 +123,17 @@ pub(crate) fn opening(
         return Ok(RowOpening::Modal(Box::new(opening.on(&slot.spec))));
     }
     let opens = shell_opens(&entries, (extension, action), ROW_SURFACE);
-    Ok(opens.map_or(RowOpening::Call, RowOpening::from))
+    Ok(opens.map_or_else(|| unopened(&entries, (extension, action)), RowOpening::from))
+}
+
+fn unopened(
+    entries: &[EntryView],
+    named: (&str, &str),
+) -> RowOpening {
+    if RowOpening::holds(entries, named) {
+        return RowOpening::Held;
+    }
+    RowOpening::Call
 }
 
 fn draft(
@@ -416,6 +426,20 @@ mod tests {
         for (action, wanted) in cases {
             assert_eq!(opened("f", action, None).await.unwrap(), wanted, "{action}");
         }
+    }
+
+    #[tokio::test]
+    async fn a_held_item_is_held_unless_it_opens_a_modal_a_thread_a_tab_or_a_panel() {
+        for action in ["git.prune", "git.wipe"] {
+            let held = opened("f", action, None).await.unwrap();
+            assert_eq!(held, RowOpening::Held, "{action}");
+        }
+        let modal = opened("f", "git.ask", None).await.unwrap();
+        assert!(modal_of(modal).is_some());
+        let drafted = opened("f", "git.bring", None).await.unwrap();
+        assert!(draft_of(drafted).is_some());
+        let tab = opened("f", "git.review", None).await.unwrap();
+        assert_eq!(tab, RowOpening::IdeTab("review".into()));
     }
 
     #[tokio::test]

@@ -39,6 +39,7 @@ impl ShellView {
                 let panel = sidebar::ExtensionPanel::new(extension.clone(), panel);
                 self.run_follow_up(store::Outcome::ShowPanel(panel), cx);
             },
+            Ok(RowOpening::Held) => self.hold_row_item((row, extension, action), cx),
         }
     }
 
@@ -50,6 +51,20 @@ impl ShellView {
         if let Err(error) = self.data.commands().dispatch(command.clone()) {
             self.show_refusal("Failed to run the item".to_owned(), error.to_string(), cx);
         }
+    }
+
+    fn hold_row_item(
+        &mut self,
+        (row, extension, action): (&RowId, &str, &str),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let held = Command::RunHeldRowAction {
+            row: row.clone(),
+            extension: extension.to_owned(),
+            action: action.to_owned(),
+        };
+        self.sidebar
+            .update(cx, |sidebar, cx| sidebar.hold_then(row, &held, cx));
     }
 
     fn open_declared_modal(
@@ -205,7 +220,8 @@ mod tests {
         r#"{"id":"git.clone","surface":"row","placement":"hover","opens":{"newThread":{"mode":"clone"}}},"#,
         r#"{"id":"git.plain","surface":"row","placement":"hover"},"#,
         r#"{"id":"git.review","surface":"row","placement":"hover","opens":{"ideTab":"review"}},"#,
-        r#"{"id":"git.changes","surface":"row","placement":"hover","opens":{"sidebar":"changes"}}"#,
+        r#"{"id":"git.changes","surface":"row","placement":"hover","opens":{"sidebar":"changes"}},"#,
+        r#"{"id":"git.prune","surface":"row","placement":"hover","hold":true}"#,
         r#"],"sidebars":[{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]}]}"#,
     );
 
@@ -295,6 +311,22 @@ mod tests {
         click_item(&mut opened, "git.changes");
         let panel = sidebar::ExtensionPanel::new("git", "changes");
         assert_eq!(sidebar_mode(&opened), sidebar::Mode::Extension(panel));
+        assert_eq!(toasts(&opened), before);
+    }
+
+    #[gpui::test]
+    fn a_held_item_waits_as_a_held_run_before_it_runs(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        seeded(&mut opened, &records("enabled", "running"));
+        let before = toasts(&opened);
+        click_item(&mut opened, "git.prune");
+        let held = Command::RunHeldRowAction {
+            row: RowId::from("f"),
+            extension: "git".into(),
+            action: "git.prune".into(),
+        };
+        assert_eq!(held_run(&opened), Some(held));
+        assert_eq!(open_pane(&opened), None);
         assert_eq!(toasts(&opened), before);
     }
 
