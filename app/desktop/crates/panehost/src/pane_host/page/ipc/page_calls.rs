@@ -56,32 +56,37 @@ impl PaneHost {
         let Some(extension) = owner else {
             return self.refuse_core_call(pane, frame);
         };
-        match frame {
-            PaneFrame::Request { id, method, .. } if self.is_halted(pane) => {
-                self.refuse_request(pane, id, &method)
-            },
-            PaneFrame::Request { id, method, params } => {
-                let context = self.context_in(pane, layout)?;
-                Ok(vec![HostEvent::PageRequested {
-                    pane: pane.clone(),
-                    id,
-                    extension,
-                    method,
-                    params,
-                    thread: context.thread_id.map(|thread| thread.to_string()),
-                    folder: context.folder_id.map(|folder| folder.to_string()),
-                }])
-            },
-            PaneFrame::PanelContext => {
-                let context = self.context_in(pane, layout)?;
-                self.send(pane, &ShellFrame::PanelContext(context))?;
-                Ok(Vec::new())
-            },
-            frame => {
-                self.keep_subscription(pane, frame);
-                Ok(Vec::new())
-            },
+        let PaneFrame::Request { id, method, params } = frame else {
+            return self.on_context_or_subscription(pane, frame, layout);
+        };
+        if self.is_halted(pane) {
+            return self.refuse_request(pane, id, &method);
         }
+        let context = self.context_in(pane, layout)?;
+        Ok(vec![HostEvent::PageRequested {
+            pane: pane.clone(),
+            id,
+            extension,
+            method,
+            params,
+            thread: context.thread_id.map(|thread| thread.to_string()),
+            folder: context.folder_id.map(|folder| folder.to_string()),
+        }])
+    }
+
+    fn on_context_or_subscription(
+        &mut self,
+        pane: &PaneId,
+        frame: PaneFrame,
+        layout: &Layout,
+    ) -> Result<Vec<HostEvent>> {
+        if matches!(frame, PaneFrame::PanelContext) {
+            let context = self.context_in(pane, layout)?;
+            self.send(pane, &ShellFrame::PanelContext(context))?;
+            return Ok(Vec::new());
+        }
+        self.keep_subscription(pane, frame);
+        Ok(Vec::new())
     }
 
     fn refuse_core_call(
