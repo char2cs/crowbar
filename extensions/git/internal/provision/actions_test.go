@@ -10,11 +10,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
 )
 
 func TestActionsAndSlotsAreRouted(t *testing.T) {
-	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	r := NewRig(t, fake.NewRepo(t), t.TempDir())
 	if !slices.Equal(routeIDs(r.Service.Actions()), []string{"git.new-thread"}) {
 		t.Fatalf("actions = %v", routeIDs(r.Service.Actions()))
 	}
@@ -24,19 +23,19 @@ func TestActionsAndSlotsAreRouted(t *testing.T) {
 }
 
 func TestRoutedSlotAnswersTheFooter(t *testing.T) {
-	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	r := NewRig(t, fake.NewRepo(t), t.TempDir())
 	items, err := r.Service.Slots()[provision.SlotNewThread](invocation.Call{FolderKey: r.RepoKey()})
 	if err != nil {
 		t.Fatalf("slot: %v", err)
 	}
-	rig.RequireEqual(t, len(items), 1)
-	rig.RequireEqual(t, items[0].Footer.Submit, preview.SubmitAction)
+	RequireEqual(t, len(items), 1)
+	RequireEqual(t, items[0].Footer.Submit, preview.SubmitAction)
 }
 
 func TestRoutedNewThreadRefusesAnUnknownDestination(t *testing.T) {
-	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	r := NewRig(t, fake.NewRepo(t), t.TempDir())
 	_, err := r.Service.Actions()[preview.SubmitAction](r.Call(), `{"where":"nowhere"}`)
-	rig.RequireKind(t, err, problem.KindInvalid)
+	RequireKind(t, err, problem.KindInvalid)
 }
 
 func routeIDs[F any](routes map[string]F) (ids []string) {
