@@ -1,11 +1,9 @@
-pub(crate) mod input_mode;
-
 use gpui::{App, Context, Entity, FocusHandle, Pixels, Point, ScrollHandle, Window, px};
 use protocol::PaneId;
 
 use crate::tabbar::action::tab_action::TabAction;
 use crate::tabbar::drag::strip_drag::StripDrag;
-use crate::tabbar::strip::strip_state::input_mode::InputMode;
+use crate::tabbar::strip::input_mode::InputMode;
 
 type Landed = (Option<(PaneId, usize)>, Option<TabAction>);
 
