@@ -239,8 +239,7 @@ func (e *engine) retire(
 	held *registry.Record,
 	next registry.Offer,
 ) error {
-	current := unpack.Result{ID: held.ID, Version: held.Current.Version.String(), Digest: held.Current.Digest}
-	offer, _, _, err := e.offerOf(current)
+	offer, err := e.currentOffer(held)
 	if err != nil {
 		return fmt.Errorf(retireFailure, held.ID, err)
 	}
@@ -249,6 +248,17 @@ func (e *engine) retire(
 		return fmt.Errorf(retireFailure, held.ID, err)
 	}
 	return nil
+}
+
+func (e *engine) currentOffer(
+	held *registry.Record,
+) (
+	offer registry.Offer,
+	err error,
+) {
+	current := unpack.Result{ID: held.ID, Version: held.Current.Version.String(), Digest: held.Current.Digest}
+	offer, _, _, err = e.offerOf(current)
+	return offer, err
 }
 
 func retired(

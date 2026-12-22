@@ -9,10 +9,9 @@ import (
 )
 
 func Staged(
-	current registry.Entry,
 	review notice.Review[registry.Entry],
 ) *extensionview.StagedView {
-	held := Adds(current.Contributions)
+	held := Adds(review.Current.Contributions)
 	added := slices.DeleteFunc(Adds(review.Entry.Contributions), func(item extensionview.Add) bool {
 		return slices.Contains(held, item)
 	})

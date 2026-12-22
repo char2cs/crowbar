@@ -25,12 +25,13 @@ func TestStagedListsOnlyWhatIsNew(t *testing.T) {
 	review := notice.Review[registry.Entry]{
 		Version:  "2.0.0",
 		Entry:    next,
+		Current:  current,
 		Grants:   []string{"net:other.org"},
 		Commands: []string{"forge"},
 		Tools:    []string{"demo_stop"},
 	}
 
-	got := view.Staged(current, review)
+	got := view.Staged(review)
 
 	assert.Equal(t, &extensionview.StagedView{
 		Version:   "2.0.0",

@@ -1078,6 +1078,51 @@ func (tt waitingCase) check(t *testing.T) {
 	require.Equal(t, tt.on, r.ext.Registry.On(demoID))
 }
 
+func TestWaitingReadsTheCurrentVersionAfterARestart(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, renamed)
+	r.restart(t, nil)
+
+	waiting, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, "Demo", waiting.Current.Name)
+	require.Equal(t, []string{"row.badges"}, waiting.Current.Contributions.Decorations)
+	require.Equal(t, "Demo Two", waiting.Entry.Name)
+}
+
+func TestWaitingAnswersNothingWhileAnUpdateIsApplied(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	var found bool
+	var failed error
+	var once sync.Once
+	r.guest.during = func() {
+		once.Do(func() { _, found, failed = r.ext.Decision.Waiting(context.Background(), demoID) })
+	}
+
+	_, err := r.installAt(t, nextVersion, grownStorage)
+
+	require.NoError(t, err)
+	require.Len(t, r.guest.called(migrateExit), 1)
+	require.NoError(t, failed)
+	require.False(t, found)
+}
+
+func TestWaitingAnswersNothingWhenTheStagedPackageIsGone(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+	require.NoError(t, os.RemoveAll(filepath.Join(r.home, string(demoID), nextVersion)))
+
+	_, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.False(t, found)
+}
+
 var errRetire = errors.New("retire refused")
 
 type retirement struct {

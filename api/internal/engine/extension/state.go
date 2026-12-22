@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"slices"
 	"time"
@@ -320,6 +321,9 @@ func (e *engine) Waiting(
 		return review, false, fmt.Errorf(waitingFailure, id, err)
 	}
 	offer, ask, _, err := e.offerOf(staged)
+	if errors.Is(err, fs.ErrNotExist) {
+		return review, false, nil
+	}
 	if err != nil {
 		return review, false, fmt.Errorf(waitingFailure, id, err)
 	}
@@ -327,8 +331,20 @@ func (e *engine) Waiting(
 	if err != nil {
 		return review, false, fmt.Errorf(waitingFailure, id, err)
 	}
-	review = notice.Review[registry.Entry]{Version: staged.Version, Entry: offer.Entry, Commands: change.Templates, Tools: change.Tools}
+	if change.Empty() {
+		return review, false, nil
+	}
+	held, err := e.registry.Records.Find(ctx, id)
+	if err != nil {
+		return review, false, fmt.Errorf(waitingFailure, id, err)
+	}
+	current, err := e.currentOffer(held)
+	if err != nil {
+		return review, false, fmt.Errorf(waitingFailure, id, err)
+	}
+	review = notice.Review[registry.Entry]{Version: staged.Version, Entry: offer.Entry, Current: current.Entry, Commands: change.Templates, Tools: change.Tools}
 	review.Entry.ID = id.String()
+	review.Current.ID = id.String()
 	for _, capability := range change.Grants {
 		review.Grants = append(review.Grants, string(capability))
 	}

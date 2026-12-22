@@ -76,7 +76,7 @@ func (s *installService) listed(
 		return listed, err
 	}
 	if waiting {
-		listed.Staged = view.Staged(entry, review)
+		listed.Staged = view.Staged(review)
 	}
 	return listed, nil
 }
