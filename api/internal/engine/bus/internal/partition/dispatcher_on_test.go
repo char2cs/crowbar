@@ -70,3 +70,24 @@ func TestGaugeSettlesWhenRunIsCancelledWithQueuedWork(
 		})
 	}
 }
+
+func TestGaugeSettlesAfterWaitingEventsWereReplaced(
+	t *testing.T,
+) {
+	gauge := signal.NewGauge()
+	clock := newFakeClock()
+	d := partition.NewDispatcher(failingHandler, newSink(), ignoreSettled, clock.After, gauge)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := runDispatcher(ctx, d)
+	d.Submit(keyA(), "stuck")
+	<-clock.waited
+	for range 3 {
+		d.SubmitReplaceable(keyA(), "latest")
+	}
+
+	require.Equal(t, int64(2), gauge.Total())
+	cancel()
+	require.ErrorIs(t, <-done, context.Canceled)
+
+	require.NoError(t, d.Wait(t.Context()))
+}
