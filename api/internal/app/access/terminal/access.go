@@ -15,6 +15,6 @@ type Access struct {
 	Reaper     reaper.Reaper
 	Attachment attachment.Attachment
 	Theme      theme.Theme
-	Profiles   profile.Profiles
+	Profiles   profile.Lister
 	Editor     profile.Editor
 }

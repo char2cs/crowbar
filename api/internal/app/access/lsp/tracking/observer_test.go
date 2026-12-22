@@ -14,7 +14,8 @@ func TestObserver_KeysEngineSessionByThreadCwd(t *testing.T) {
 	engine := &fakeEngine{}
 	threads := fakeThreads{threadA: repoCwd}
 
-	_, err := tracking.New(engine, threads.Cwd).Diagnostics(ctx, threadA)
+	_, accessor := tracking.New(engine, threads.Cwd)
+	_, err := accessor.Diagnostics(ctx, threadA)
 	require.NoError(t, err)
 
 	require.Equal(t, []session{{cwd: repoCwd, worktreePath: repoCwd}}, engine.seen)

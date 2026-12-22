@@ -3,6 +3,9 @@ package app
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/adapter"
+	"github.com/char2cs/crowbar/api/internal/app/dependency"
+
 	"github.com/char2cs/crowbar/api/internal/app/flowset"
 )
 
@@ -30,15 +33,26 @@ func New(
 func (c *Container) Boot(
 	ctx context.Context,
 ) error {
-	return c.Flows.Boot(ctx)
+	return c.Flows.Lifecycle.Boot(ctx)
 }
 
 func (c *Container) Start(
 	ctx context.Context,
 ) error {
-	return c.Flows.Start(ctx)
+	return c.Flows.Lifecycle.Start(ctx)
 }
 
 func (c *Container) Close() {
-	c.Flows.Close()
+	c.Flows.Lifecycle.Close()
+}
+
+func NewRepositories(
+	ctx context.Context,
+	adapters adapter.Container,
+	clock dependency.Clock,
+) (
+	repos *Repositories,
+	err error,
+) {
+	return dependency.NewRepositories(ctx, adapters, clock)
 }

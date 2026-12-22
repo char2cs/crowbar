@@ -14,7 +14,8 @@ func TestOpener_KeysEngineSessionByThreadCwd(t *testing.T) {
 	engine := &fakeEngine{}
 	threads := fakeThreads{threadA: repoCwd}
 
-	err := tracking.New(engine, threads.Cwd).DidOpen(ctx, threadA, file, "go", "package main")
+	accessor, _ := tracking.New(engine, threads.Cwd)
+	err := accessor.DidOpen(ctx, threadA, file, "go", "package main")
 	require.NoError(t, err)
 
 	require.Equal(t, []session{{cwd: repoCwd, worktreePath: repoCwd}}, engine.seen)

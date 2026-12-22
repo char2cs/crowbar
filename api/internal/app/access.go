@@ -40,7 +40,7 @@ type Access struct {
 	TerminalReaper     reaper.Reaper
 	TerminalAttachment attachment.Attachment
 	TerminalTheme      theme.Theme
-	TerminalProfiles   profile.Profiles
+	TerminalProfiles   profile.Lister
 	TerminalEditor     profile.Editor
 	Browser            browseraccess.Access
 	LSPAssistant       assistance.Assistant
@@ -98,13 +98,13 @@ func (a *Access) addWorkbench(
 ) {
 	bench := in.Engines.Workbench
 	placement := in.Repositories.Folder.Access.Terminal
-	terminal := terminalaccess.New(bench.Terminal, placement)
+	terminal := terminalaccess.New(bench.Terminal, bench.Terminal, bench.Terminal, bench.Terminal, bench.Terminal, bench.Terminal, bench.Terminal, placement)
 	a.TerminalLauncher, a.TerminalRoster, a.TerminalReaper = terminal.Launcher, terminal.Roster, terminal.Reaper
 	a.TerminalAttachment, a.TerminalTheme = terminal.Attachment, terminal.Theme
 	a.TerminalProfiles, a.TerminalEditor = terminal.Profiles, terminal.Editor
 	a.Browser = browseraccess.New(bench.Browser)
 	threads := in.Engines.Agents.ThreadReader
-	servers := lspaccess.New(bench.LSP, threads)
+	servers := lspaccess.New(bench.LSP, bench.LSP, bench.LSP, bench.LSP, threads)
 	a.LSPAssistant, a.LSPActions = servers.Assistant, servers.Actions
 	a.LSPNavigator, a.LSPOutline = servers.Navigator, servers.Outline
 	a.LSPCommander, a.LSPLifecycle = servers.Commander, servers.Lifecycle

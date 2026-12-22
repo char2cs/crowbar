@@ -15,7 +15,8 @@ func TestNavigator_KeysEngineSessionByThreadCwd(t *testing.T) {
 	engine := &fakeEngine{}
 	threads := fakeThreads{threadA: repoCwd}
 
-	_, err := navigation.New(engine, threads.Cwd).Rename(ctx, threadA, file, span.Position{}, "x")
+	accessor, _ := navigation.New(engine, threads.Cwd)
+	_, err := accessor.Rename(ctx, threadA, file, span.Position{}, "x")
 	require.NoError(t, err)
 
 	require.Equal(t, []session{{cwd: repoCwd, worktreePath: repoCwd}}, engine.seen)

@@ -14,7 +14,7 @@ type profilesAccessor struct {
 
 func NewProfiles(
 	engine Reader,
-) Profiles {
+) Lister {
 	return profilesAccessor{engine: engine}
 }
 

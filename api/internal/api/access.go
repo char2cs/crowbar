@@ -35,7 +35,7 @@ type Access struct {
 	TerminalReaper     reaper.Reaper
 	TerminalAttachment attachment.Attachment
 	TerminalTheme      theme.Theme
-	TerminalProfiles   profile.Profiles
+	TerminalProfiles   profile.Lister
 	TerminalEditor     profile.Editor
 	Browser            browseraccess.Access
 	LSPAssistant       assistance.Assistant

@@ -82,13 +82,13 @@ func (f *fakeActions) Action(
 	id extension.ID,
 	action string,
 	origin event.Origin,
-	call shape.CallContext,
+	sent shape.CallContext,
 	values string,
 ) (
 	wittypes.ActionResult,
 	error,
 ) {
-	f.calls = append(f.calls, actionCall{id: id, action: action, origin: origin, call: call, values: values})
+	f.calls = append(f.calls, actionCall{id: id, action: action, origin: origin, call: sent, values: values})
 	return f.result, f.err
 }
 
@@ -146,7 +146,7 @@ type fakeFolders struct {
 
 func (f fakeFolders) Folder(
 	_ context.Context,
-	space string,
+	held string,
 	id string,
 ) (
 	folder.Folder,
@@ -155,7 +155,7 @@ func (f fakeFolders) Folder(
 ) {
 	owners := map[string]folder.Owner{"owned": folder.ExtensionOwner(gitID), "foreign": folder.ExtensionOwner(otherID), "user": folder.UserOwner()}
 	owner, known := owners[id]
-	return folder.Restore(folder.Folder{ID: id, Space: space, OwnerKey: "worktree-a", Path: "/work/worktree-a"}, owner, ""), known, f.err
+	return folder.Restore(folder.Folder{ID: id, Space: held, OwnerKey: "worktree-a", Path: "/work/worktree-a"}, owner, ""), known, f.err
 }
 
 type rig struct {

@@ -1,11 +1,14 @@
 package matcher
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
+	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
+)
 
 func New(
-	matchers Matchers,
+	matchers Builder,
 	root string,
 	sources []ignore.Source,
-) skipper {
+) workbench.Skipper {
 	return skipper{matcher: matchers.Build(relevant(root, sources))}
 }

@@ -90,7 +90,7 @@ type coreRig struct {
 	core    port.Core
 	titles  *coreTitles
 	logs    *coreLogs
-	metrics usage.Metrics
+	metrics *usage.Metrics
 	caller  caller.Caller
 }
 

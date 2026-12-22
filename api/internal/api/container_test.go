@@ -160,7 +160,7 @@ type (
 	stubterminalaccessAttachment    struct{ terminalattachment.Attachment }
 	stubterminalaccessLauncher      struct{ launcher.Launcher }
 	stubterminalaccessProfileEditor struct{ profile.Editor }
-	stubterminalaccessProfiles      struct{ profile.Profiles }
+	stubterminalaccessProfiles      struct{ profile.Lister }
 	stubterminalaccessReaper        struct{ reaper.Reaper }
 	stubterminalaccessRoster        struct{ roster.Roster }
 	stubterminalaccessTheme         struct{ theme.Theme }

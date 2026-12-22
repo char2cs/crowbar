@@ -22,8 +22,7 @@ type core struct {
 	threads chat.Threads
 	logs    chat.Logs
 	folders internalcaller.Folders
-	metrics usage.Metrics
-	tools   map[string]tool
+	metrics *usage.Metrics
 }
 
 func New(
@@ -31,21 +30,23 @@ func New(
 	threads chat.Threads,
 	logs chat.Logs,
 	folders internalcaller.Folders,
-	metrics usage.Metrics,
+	metrics *usage.Metrics,
 ) port.Core {
-	built := &core{
+	return &core{
 		titles:  titles,
 		threads: threads,
 		logs:    logs,
 		folders: folders,
 		metrics: metrics,
 	}
-	built.tools = map[string]tool{
-		toolSetChatTitle: built.setChatTitle,
-		toolListFolders:  built.listFolders,
-		toolGetChatLog:   built.getChatLog,
+}
+
+func (c *core) tools() map[string]tool {
+	return map[string]tool{
+		toolSetChatTitle: c.setChatTitle,
+		toolListFolders:  c.listFolders,
+		toolGetChatLog:   c.getChatLog,
 	}
-	return built
 }
 
 func (c *core) Call(
@@ -58,7 +59,7 @@ func (c *core) Call(
 	images []mcp.Image,
 	err error,
 ) {
-	run, known := c.tools[name]
+	run, known := c.tools()[name]
 	defer func() { c.metrics.Record(c.metricLabel(name), err) }()
 	if !known {
 		return "", nil, fmt.Errorf("mcp: unknown tool %q", name)
@@ -73,7 +74,7 @@ func (c *core) Call(
 func (c *core) metricLabel(
 	name string,
 ) string {
-	if _, ok := c.tools[name]; ok {
+	if _, ok := c.tools()[name]; ok {
 		return name
 	}
 	return UnknownToolMetric
@@ -98,7 +99,7 @@ func (c *core) scopeOf(
 ) {
 	snapshot, err := c.folders.Tree(ctx, caller.SpaceID)
 	if err != nil {
-		return nil, fmt.Errorf("mcp: folders of space %s: %w", caller.SpaceID, err)
+		return scope.Scope{}, fmt.Errorf("mcp: folders of space %s: %w", caller.SpaceID, err)
 	}
 	return scope.New(snapshot.Tree, caller), nil
 }

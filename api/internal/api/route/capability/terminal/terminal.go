@@ -28,7 +28,7 @@ func Register(
 	reaper terminalreaper.Reaper,
 	attachment terminalattachment.Attachment,
 	theme terminaltheme.Theme,
-	profiles terminalprofile.Profiles,
+	profiles terminalprofile.Lister,
 	editor terminalprofile.Editor,
 ) {
 	profile.Register(host, theme, profiles, editor)

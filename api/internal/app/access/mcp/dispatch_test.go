@@ -281,7 +281,7 @@ func newRigPlaced(
 ) {
 	owned := folder.Restore(folder.Folder{ID: "wt", Space: spaceID, Parent: "root", OwnerKey: "wt-key", Path: "/spaces/one/wt"}, folder.ExtensionOwner("git"), "")
 	root := folder.Restore(folder.Folder{ID: "root", Space: spaceID, OwnerKey: "root-key", Path: "/spaces/one"}, folder.UserOwner(), "")
-	tree := tree.Load(spaceID, []folder.Folder{root, owned}, map[thread.ID]folder.Placement{threadID: placement})
+	layout := tree.Load(spaceID, []folder.Folder{root, owned}, map[thread.ID]folder.Placement{threadID: placement})
 	r = &rig{
 		runners:    &fakeRunners{caller: internalcaller.Verified{ThreadID: threadID, SpaceID: spaceID, ProviderID: "claude"}},
 		core:       &fakeCore{},
@@ -290,7 +290,7 @@ func newRigPlaced(
 		standing:   &extcall.Standing{Name: "Git", Description: "Branches and reviews", Enabled: true, Granted: true},
 		servers:    &fakeServers{tools: []enginemcp.Tool{{Name: "branch_out", InputSchema: json.RawMessage(`{"type":"object"}`)}}},
 	}
-	r.access = mcp.New(enginemcp.New("test"), r.runners, fakeFolders{snapshot: repofolder.Snapshot{Tree: tree}}, fakeSpaces{}, r.servers,
+	r.access = mcp.New(enginemcp.New("test"), r.runners, fakeFolders{snapshot: repofolder.Snapshot{Tree: layout}}, fakeSpaces{}, r.servers,
 		r.core, standingRef{held: r.standing}, r.extensions, &fakeIDs{}, r.bus)
 	return r
 }

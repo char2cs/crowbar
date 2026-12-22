@@ -9,27 +9,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/access/terminal/theme"
 )
 
-type engine interface {
-	attachment.SessionStream
-	launcher.SessionCreator
-	profile.Reader
-	profile.Writer
-	reaper.SessionKiller
-	roster.SessionIndex
-	theme.HostTheme
-}
-
 func New(
-	sessions engine,
+	stream attachment.SessionStream,
+	creator launcher.SessionCreator,
+	reader profile.Reader,
+	writer profile.Writer,
+	killer reaper.SessionKiller,
+	index roster.SessionIndex,
+	host theme.HostTheme,
 	placement Placement,
 ) Access {
 	return Access{
-		Launcher:   launcher.New(sessions, placement),
-		Roster:     roster.New(sessions),
-		Reaper:     reaper.New(sessions),
-		Attachment: attachment.New(sessions),
-		Theme:      theme.New(sessions),
-		Profiles:   profile.NewProfiles(sessions),
-		Editor:     profile.NewEditor(sessions),
+		Launcher:   launcher.New(creator, placement),
+		Roster:     roster.New(index),
+		Reaper:     reaper.New(killer),
+		Attachment: attachment.New(stream),
+		Theme:      theme.New(host),
+		Profiles:   profile.NewProfiles(reader),
+		Editor:     profile.NewEditor(writer),
 	}
 }

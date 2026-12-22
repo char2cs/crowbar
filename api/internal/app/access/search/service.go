@@ -20,7 +20,7 @@ const (
 func New(
 	folders port.Folders,
 	constraints port.Constraints,
-	matchers matcher.Matchers,
+	matchers matcher.Builder,
 	engine port.Engine,
 ) (
 	access Access,
@@ -31,7 +31,7 @@ func New(
 type service struct {
 	folders     port.Folders
 	constraints port.Constraints
-	matchers    matcher.Matchers
+	matchers    matcher.Builder
 	engine      port.Engine
 }
 

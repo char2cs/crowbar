@@ -14,7 +14,8 @@ func TestCommander_KeysEngineSessionByThreadCwd(t *testing.T) {
 	engine := &fakeEngine{}
 	threads := fakeThreads{threadA: repoCwd}
 
-	_, err := server.New(engine, threads.Cwd).ExecuteCommand(ctx, threadA, file, "cmd", nil)
+	accessor, _ := server.New(engine, threads.Cwd)
+	_, err := accessor.ExecuteCommand(ctx, threadA, file, "cmd", nil)
 	require.NoError(t, err)
 
 	require.Equal(t, []session{{cwd: repoCwd, worktreePath: repoCwd}}, engine.seen)

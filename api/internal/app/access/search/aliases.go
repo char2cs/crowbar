@@ -8,5 +8,5 @@ import (
 type (
 	Constraints = port.Constraints
 	Folders     = port.Folders
-	Matchers    = matcher.Matchers
+	Matchers    = matcher.Builder
 )

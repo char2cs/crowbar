@@ -135,11 +135,11 @@ func TestActionResolvesTheSpace(t *testing.T) {
 	}
 	_, err := r.access.Action(t.Context(), req)
 	require.NoError(t, err)
-	call := r.actions.calls[0].call
-	assert.Equal(t, "s1", call.SpaceID)
-	assert.Equal(t, "/work/s1", call.SpaceRoot)
-	assert.Equal(t, "f1", call.FolderID)
-	assert.Equal(t, thread.ID("t1"), call.ThreadID)
+	sent := r.actions.calls[0].call
+	assert.Equal(t, "s1", sent.SpaceID)
+	assert.Equal(t, "/work/s1", sent.SpaceRoot)
+	assert.Equal(t, "f1", sent.FolderID)
+	assert.Equal(t, thread.ID("t1"), sent.ThreadID)
 }
 
 func TestActionCarriesTheRequestTraceToTheCall(t *testing.T) {

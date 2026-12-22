@@ -14,7 +14,8 @@ func TestLifecycle_KeysEngineSessionByThreadCwd(t *testing.T) {
 	engine := &fakeEngine{}
 	threads := fakeThreads{threadA: repoCwd}
 
-	_, err := server.New(engine, threads.Cwd).Restart(ctx, threadA, file)
+	_, accessor := server.New(engine, threads.Cwd)
+	_, err := accessor.Restart(ctx, threadA, file)
 	require.NoError(t, err)
 
 	require.Equal(t, []session{{cwd: repoCwd, worktreePath: repoCwd}}, engine.seen)

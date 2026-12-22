@@ -27,7 +27,7 @@ func createProfile(editor profile.Editor) gin.HandlerFunc {
 }
 
 func updateProfile(
-	profiles profile.Profiles,
+	profiles profile.Lister,
 	editor profile.Editor,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -52,7 +52,7 @@ func updateProfile(
 }
 
 func deleteProfile(
-	profiles profile.Profiles,
+	profiles profile.Lister,
 	editor profile.Editor,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {

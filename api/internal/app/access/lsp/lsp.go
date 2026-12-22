@@ -7,30 +7,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/access/lsp/tracking"
 )
 
-type engine interface {
-	assistance.Engine
-	navigation.Engine
-	server.Engine
-	tracking.Engine
-}
-
 func New(
-	servers engine,
+	assisting assistance.Engine,
+	navigating navigation.Engine,
+	serving server.Engine,
+	tracked tracking.Engine,
 	threads Threads,
 ) Access {
 	lookup := cwd{threads: threads}.of
-	assisting := assistance.New(servers, lookup)
-	navigating := navigation.New(servers, lookup)
-	serving := server.New(servers, lookup)
-	tracked := tracking.New(servers, lookup)
+	assistant, actions := assistance.New(assisting, lookup)
+	navigator, outline := navigation.New(navigating, lookup)
+	commander, lifecycle := server.New(serving, lookup)
+	opener, observer := tracking.New(tracked, lookup)
 	return Access{
-		Assistant: assisting,
-		Actions:   assisting,
-		Navigator: navigating,
-		Outline:   navigating,
-		Commander: serving,
-		Lifecycle: serving,
-		Opener:    tracked,
-		Observer:  tracked,
+		Assistant: assistant,
+		Actions:   actions,
+		Navigator: navigator,
+		Outline:   outline,
+		Commander: commander,
+		Lifecycle: lifecycle,
+		Opener:    opener,
+		Observer:  observer,
 	}
 }

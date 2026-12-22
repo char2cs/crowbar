@@ -14,13 +14,13 @@ const (
 	browserEmptyJSON    = `""`
 )
 
-type browserSpec struct {
+type spec struct {
 	arguments []string
 	required  []string
 	noTab     bool
 }
 
-func (s browserSpec) check(
+func (s spec) check(
 	tool string,
 	args json.RawMessage,
 ) (
@@ -42,7 +42,7 @@ func (s browserSpec) check(
 	return fields, nil
 }
 
-func (s browserSpec) rejectUnknown(
+func (s spec) rejectUnknown(
 	tool string,
 	fields map[string]json.RawMessage,
 ) (
@@ -56,7 +56,7 @@ func (s browserSpec) rejectUnknown(
 	return nil
 }
 
-func (s browserSpec) accepts(
+func (s spec) accepts(
 	name string,
 ) (
 	accepted bool,
@@ -67,7 +67,7 @@ func (s browserSpec) accepts(
 	return slices.Contains(s.arguments, name)
 }
 
-func (s browserSpec) requireAll(
+func (s spec) requireAll(
 	tool string,
 	fields map[string]json.RawMessage,
 ) (
@@ -84,9 +84,9 @@ func (s browserSpec) requireAll(
 }
 
 func browserSpecs() (
-	specs map[string]browserSpec,
+	specs map[string]spec,
 ) {
-	return map[string]browserSpec{
+	return map[string]spec{
 		"browser_open":       {arguments: []string{"url", "newTab"}, noTab: true},
 		"browser_navigate":   {arguments: []string{"url"}, required: []string{"url"}},
 		"browser_back":       {},

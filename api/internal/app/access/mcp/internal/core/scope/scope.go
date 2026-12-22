@@ -9,24 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
-type Scope interface {
-	Sees(
-		folderID string,
-	) bool
-	HangsBelowCaller(
-		chatID string,
-	) bool
-	Placement(
-		id thread.ID,
-	) (
-		placement domainfolder.Placement,
-		placed bool,
-	)
-	Visible() []domainfolder.Folder
-	CallerFolder() domainfolder.Folder
-}
-
-type scope struct {
+type Scope struct {
 	tree    foldertree.Tree
 	caller  internalcaller.Caller
 	visible []domainfolder.Folder
@@ -44,10 +27,10 @@ func New(
 	for next := 0; next < len(visible); next++ {
 		visible = append(visible, children[visible[next].ID]...)
 	}
-	return scope{tree: tree, caller: caller, visible: visible}
+	return Scope{tree: tree, caller: caller, visible: visible}
 }
 
-func (s scope) Sees(
+func (s Scope) Sees(
 	folderID string,
 ) bool {
 	return slices.ContainsFunc(s.visible, func(held domainfolder.Folder) bool {
@@ -55,7 +38,7 @@ func (s scope) Sees(
 	})
 }
 
-func (s scope) HangsBelowCaller(
+func (s Scope) HangsBelowCaller(
 	chatID string,
 ) bool {
 	seen := map[thread.ID]bool{}
@@ -74,7 +57,7 @@ func (s scope) HangsBelowCaller(
 	return false
 }
 
-func (s scope) Placement(
+func (s Scope) Placement(
 	id thread.ID,
 ) (
 	placement domainfolder.Placement,
@@ -83,10 +66,10 @@ func (s scope) Placement(
 	return s.tree.Placement(id)
 }
 
-func (s scope) Visible() []domainfolder.Folder {
+func (s Scope) Visible() []domainfolder.Folder {
 	return s.visible
 }
 
-func (s scope) CallerFolder() domainfolder.Folder {
+func (s Scope) CallerFolder() domainfolder.Folder {
 	return s.caller.Folder
 }

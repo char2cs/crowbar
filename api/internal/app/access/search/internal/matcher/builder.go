@@ -2,6 +2,6 @@ package matcher
 
 import "github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
 
-type Matchers interface {
+type Builder interface {
 	Build(sources []ignore.Source) ignore.Matcher
 }

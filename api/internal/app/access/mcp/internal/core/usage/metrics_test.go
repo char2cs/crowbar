@@ -12,7 +12,7 @@ import (
 func recorded(
 	records map[string][]error,
 ) (
-	m usage.Metrics,
+	m *usage.Metrics,
 ) {
 	m = usage.New()
 	for tool, outcomes := range records {

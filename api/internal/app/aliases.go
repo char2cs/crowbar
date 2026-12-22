@@ -6,5 +6,3 @@ type (
 	Inputs       = dependency.Inputs
 	Repositories = dependency.Repositories
 )
-
-var NewRepositories = dependency.NewRepositories

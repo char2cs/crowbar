@@ -15,7 +15,8 @@ func TestAssistant_KeysEngineSessionByThreadCwd(t *testing.T) {
 	engine := &fakeEngine{}
 	threads := fakeThreads{threadA: repoCwd}
 
-	_, err := assistance.New(engine, threads.Cwd).Completion(ctx, threadA, file, span.Position{})
+	accessor, _ := assistance.New(engine, threads.Cwd)
+	_, err := accessor.Completion(ctx, threadA, file, span.Position{})
 
 	require.NoError(t, err)
 

@@ -14,7 +14,8 @@ func TestActions_KeysEngineSessionByThreadCwd(t *testing.T) {
 	engine := &fakeEngine{}
 	threads := fakeThreads{threadA: repoCwd}
 
-	_, err := assistance.New(engine, threads.Cwd).CodeLens(ctx, threadA, file)
+	_, accessor := assistance.New(engine, threads.Cwd)
+	_, err := accessor.CodeLens(ctx, threadA, file)
 	require.NoError(t, err)
 
 	require.Equal(t, []session{{cwd: repoCwd, worktreePath: repoCwd}}, engine.seen)

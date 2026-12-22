@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 )
 
-type Profiles interface {
+type Lister interface {
 	List(
 		ctx context.Context,
 	) (

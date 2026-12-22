@@ -5,24 +5,16 @@ import (
 	"sync"
 )
 
-type Metrics interface {
-	Record(
-		tool string,
-		outcome error,
-	)
-	Snapshot() map[string]ToolStat
-}
-
-type metrics struct {
+type Metrics struct {
 	mu    sync.Mutex
 	stats map[string]ToolStat
 }
 
-func New() Metrics {
-	return &metrics{stats: map[string]ToolStat{}}
+func New() *Metrics {
+	return &Metrics{stats: map[string]ToolStat{}}
 }
 
-func (m *metrics) Record(
+func (m *Metrics) Record(
 	tool string,
 	outcome error,
 ) {
@@ -36,7 +28,7 @@ func (m *metrics) Record(
 	m.stats[tool] = stat
 }
 
-func (m *metrics) Snapshot() map[string]ToolStat {
+func (m *Metrics) Snapshot() map[string]ToolStat {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return maps.Clone(m.stats)

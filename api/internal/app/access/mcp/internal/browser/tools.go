@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/port"
+
 	internalcaller "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/caller"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
@@ -20,27 +22,14 @@ const (
 
 var ErrNotBrowserTool = errors.New("mcp: not a browser tool")
 
-type Tools interface {
-	Call(
-		ctx context.Context,
-		who internalcaller.Caller,
-		name string,
-		args json.RawMessage,
-	) (
-		text string,
-		images []enginemcp.Image,
-		err error,
-	)
-}
-
 type tools struct {
 	access Access
-	specs  map[string]browserSpec
+	specs  map[string]spec
 }
 
 func New(
 	access Access,
-) Tools {
+) port.Core {
 	return &tools{access: access, specs: browserSpecs()}
 }
 
@@ -61,11 +50,11 @@ func (b *tools) Call(
 		text, err = b.resolve(ctx, caller.ThreadID, args)
 		return text, nil, err
 	}
-	spec, known := b.specs[name]
+	declared, known := b.specs[name]
 	if !known {
 		return "", nil, ErrNotBrowserTool
 	}
-	raw, err := b.run(ctx, caller.ThreadID, name, spec, args)
+	raw, err := b.run(ctx, caller.ThreadID, name, declared, args)
 	if err != nil {
 		return "", nil, err
 	}
@@ -79,18 +68,18 @@ func (b *tools) run(
 	ctx context.Context,
 	threadID string,
 	name string,
-	spec browserSpec,
+	declared spec,
 	args json.RawMessage,
 ) (
 	result json.RawMessage,
 	err error,
 ) {
-	fields, err := spec.check(name, args)
+	fields, err := declared.check(name, args)
 	if err != nil {
 		return nil, err
 	}
 	tabID := ""
-	if !spec.noTab {
+	if !declared.noTab {
 		if tabID, err = b.pickTab(threadID, fields); err != nil {
 			return nil, fmt.Errorf("mcp: %s: %w", name, err)
 		}

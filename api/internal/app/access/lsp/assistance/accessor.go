@@ -4,11 +4,6 @@ import (
 	"context"
 )
 
-type Accessor interface {
-	Assistant
-	Actions
-}
-
 type accessor struct {
 	engine Engine
 	cwd    func(
@@ -29,6 +24,10 @@ func New(
 		string,
 		error,
 	),
-) Accessor {
-	return accessor{engine: engine, cwd: cwd}
+) (
+	assistant Assistant,
+	actions Actions,
+) {
+	built := accessor{engine: engine, cwd: cwd}
+	return built, built
 }

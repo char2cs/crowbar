@@ -14,7 +14,8 @@ func TestOutline_KeysEngineSessionByThreadCwd(t *testing.T) {
 	engine := &fakeEngine{}
 	threads := fakeThreads{threadA: repoCwd}
 
-	_, err := navigation.New(engine, threads.Cwd).DocumentSymbol(ctx, threadA, file)
+	_, accessor := navigation.New(engine, threads.Cwd)
+	_, err := accessor.DocumentSymbol(ctx, threadA, file)
 	require.NoError(t, err)
 
 	require.Equal(t, []session{{cwd: repoCwd, worktreePath: repoCwd}}, engine.seen)

@@ -17,7 +17,7 @@ const (
 func Register(
 	host *gin.RouterGroup,
 	theme terminaltheme.Theme,
-	profiles profile.Profiles,
+	profiles profile.Lister,
 	editor profile.Editor,
 ) {
 	host.GET(themePath, getTheme(theme))

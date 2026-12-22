@@ -21,7 +21,7 @@ type dispatch struct {
 	runners     port.Runners
 	servers     port.Servers
 	core        port.Core
-	extensions  extcall.Tools
+	extensions  extcall.Extcall
 	locator     frame.Locator
 	identifiers port.Identifiers
 	bus         stream.Bus

@@ -12,7 +12,7 @@ import (
 
 func TestAccessor_ThreadsInOneDirectoryShareSession(t *testing.T) {
 	engine := &fakeEngine{}
-	observer := accesslsp.New(engine, fakeThreads{threadA: repoCwd, threadB: repoCwd}).Observer
+	observer := accesslsp.New(engine, engine, engine, engine, fakeThreads{threadA: repoCwd, threadB: repoCwd}).Observer
 
 	_, errA := observer.Status(context.Background(), threadA, file)
 	_, errB := observer.Status(context.Background(), threadB, file)
@@ -38,7 +38,7 @@ func TestAccessor_UnknownThreadRefusesWithoutEngineCall(t *testing.T) {
 				engine *fakeEngine,
 				threads accesslsp.Threads,
 			) error {
-				_, err := accesslsp.New(engine, threads).Assistant.Completion(ctx, "missing", file, span.Position{})
+				_, err := accesslsp.New(engine, engine, engine, engine, threads).Assistant.Completion(ctx, "missing", file, span.Position{})
 				return err
 			},
 		},
@@ -48,7 +48,7 @@ func TestAccessor_UnknownThreadRefusesWithoutEngineCall(t *testing.T) {
 				engine *fakeEngine,
 				threads accesslsp.Threads,
 			) error {
-				return accesslsp.New(engine, threads).Opener.DidOpen(ctx, "missing", file, "go", "")
+				return accesslsp.New(engine, engine, engine, engine, threads).Opener.DidOpen(ctx, "missing", file, "go", "")
 			},
 		},
 		{
@@ -57,7 +57,7 @@ func TestAccessor_UnknownThreadRefusesWithoutEngineCall(t *testing.T) {
 				engine *fakeEngine,
 				threads accesslsp.Threads,
 			) error {
-				_, err := accesslsp.New(engine, threads).Observer.Diagnostics(ctx, "missing")
+				_, err := accesslsp.New(engine, engine, engine, engine, threads).Observer.Diagnostics(ctx, "missing")
 				return err
 			},
 		},
@@ -67,7 +67,7 @@ func TestAccessor_UnknownThreadRefusesWithoutEngineCall(t *testing.T) {
 				engine *fakeEngine,
 				threads accesslsp.Threads,
 			) error {
-				_, err := accesslsp.New(engine, threads).Lifecycle.Restart(ctx, "missing", file)
+				_, err := accesslsp.New(engine, engine, engine, engine, threads).Lifecycle.Restart(ctx, "missing", file)
 				return err
 			},
 		},

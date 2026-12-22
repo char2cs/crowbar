@@ -47,11 +47,11 @@ func (a *service) Action(
 	if a.isHeld(req) {
 		return result, a.hold(ctx, req)
 	}
-	call, err := a.callOf(ctx, req)
+	built, err := a.callOf(ctx, req)
 	if err != nil {
 		return result, err
 	}
-	ran, err := a.actions.Action(ctx, req.Extension, req.Action, origin, call, req.Values)
+	ran, err := a.actions.Action(ctx, req.Extension, req.Action, origin, built, req.Values)
 	if err != nil {
 		return result, a.failure(req, err)
 	}
@@ -89,48 +89,48 @@ func (a *service) callOf(
 	ctx context.Context,
 	req extuiview.ActionRequest,
 ) (
-	call shape.CallContext,
+	built shape.CallContext,
 	err error,
 ) {
-	call.FolderID = req.FolderID
-	call.ThreadID = thread.ID(req.ThreadID)
-	call.Consent = req.Consent
-	call.TraceID, _ = trace.IDFrom(ctx)
+	built.FolderID = req.FolderID
+	built.ThreadID = thread.ID(req.ThreadID)
+	built.Consent = req.Consent
+	built.TraceID, _ = trace.IDFrom(ctx)
 	if req.SpaceID == "" {
-		return call, nil
+		return built, nil
 	}
 	held, err := a.spaces.Get(ctx, req.SpaceID)
 	if err != nil {
-		return call, fmt.Errorf(spaceFailure, req.SpaceID, err)
+		return built, fmt.Errorf(spaceFailure, req.SpaceID, err)
 	}
-	call.SpaceID = held.ID
-	call.SpaceRoot = held.Root
-	return a.placed(ctx, req, call)
+	built.SpaceID = held.ID
+	built.SpaceRoot = held.Root
+	return a.placed(ctx, req, built)
 }
 
 func (a *service) placed(
 	ctx context.Context,
 	req extuiview.ActionRequest,
-	call shape.CallContext,
+	built shape.CallContext,
 ) (
 	placed shape.CallContext,
 	err error,
 ) {
 	if req.FolderID == "" {
-		return call, nil
+		return built, nil
 	}
 	found, ok, err := a.folders.Folder(ctx, req.SpaceID, req.FolderID)
 	if err != nil {
-		return call, fmt.Errorf(folderFailure, req.FolderID, err)
+		return built, fmt.Errorf(folderFailure, req.FolderID, err)
 	}
 	if !ok {
-		return call, nil
+		return built, nil
 	}
-	call.Cwd = found.Path
+	built.Cwd = found.Path
 	if found.Owner().String() == req.Extension.String() {
-		call.FolderKey = shape.FolderKey(found.OwnerKey)
+		built.FolderKey = shape.FolderKey(found.OwnerKey)
 	}
-	return call, nil
+	return built, nil
 }
 
 func (a *service) failure(
@@ -174,11 +174,11 @@ func (a *service) store(
 	if req.FolderID == "" || req.SpaceID == "" {
 		return problem.New(problem.InvalidArgument, fmt.Sprintf(heldNeedsFolder, req.Action))
 	}
-	consent := consent.KeepWorkAtRisk
+	chosen := consent.KeepWorkAtRisk
 	if req.Consent != nil {
-		consent = *req.Consent
+		chosen = *req.Consent
 	}
-	resume := consent
+	resume := chosen
 	if req.ResumeConsent != nil {
 		resume = *req.ResumeConsent
 	}
@@ -188,7 +188,7 @@ func (a *service) store(
 		Space:         req.SpaceID,
 		Folder:        req.FolderID,
 		Values:        json.RawMessage(req.Values),
-		Consent:       consent,
+		Consent:       chosen,
 		ResumeConsent: resume,
 	})
 }

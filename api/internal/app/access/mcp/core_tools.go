@@ -15,7 +15,7 @@ import (
 )
 
 type coreTools struct {
-	browser browser.Tools
+	browser port.Core
 	core    port.Core
 }
 

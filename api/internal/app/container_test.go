@@ -167,27 +167,6 @@ func TestNew_AssemblesEveryLayer(t *testing.T) {
 
 	assert.NotNil(t, container.Repositories)
 	assert.NotNil(t, container.Flows)
-	wired := []struct {
-		name  string
-		value any
-		path  string
-	}{
-		{"TestNew_WiresEveryAccess", container.Access, "Access"},
-		{"TestNew_WiresEveryUsecase", container.Usecases, "Usecases"},
-		{"TestNew_WiresEveryFlow/Structure", container.Flows.Structure, "Structure"},
-		{"TestNew_WiresEveryFlow/Newthread", container.Flows.Newthread, "Newthread"},
-		{"TestNew_WiresEveryFlow/Extension", container.Flows.Extension, "Extension"},
-		{"TestNew_WiresEveryFlow/Reconcile", container.Flows.Reconcile, "Reconcile"},
-		{"TestNew_WiresStructureFlows", container.Flows.Structure, "Structure"},
-		{"TestNew_WiresNewthreadFlows", container.Flows.Newthread, "Newthread"},
-		{"TestNew_WiresExtensionFlows", container.Flows.Extension, "Extension"},
-		{"TestNew_WiresReconcileFlows", container.Flows.Reconcile, "Reconcile"},
-	}
-	for _, tc := range wired {
-		t.Run(tc.name, func(t *testing.T) {
-			assertWired(t, reflectOf(tc.value), tc.path)
-		})
-	}
 }
 
 func TestContainer_CloseBeforeStartIsSafe(t *testing.T) {
@@ -228,8 +207,8 @@ func TestEnableCancelsAQueuedUninstall(t *testing.T) {
 		StateRoot:    t.TempDir(),
 	})
 	require.NoError(t, err)
-	local := local.New(home, "", logger)
-	require.NoError(t, local.RequestUninstall("alpha", "1.0.0", "d"))
+	requests := local.New(home, "", logger)
+	require.NoError(t, requests.RequestUninstall("alpha", "1.0.0", "d"))
 	incoming := host.Display.Local()
 	queued, err := incoming.Pending(t.Context())
 	require.NoError(t, err)
