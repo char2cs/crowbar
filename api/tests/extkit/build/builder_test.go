@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit/build"
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
 )
 
 func writeGuest(
@@ -20,7 +20,7 @@ func writeGuest(
 ) string {
 	t.Helper()
 	dir := t.TempDir()
-	fixture.WriteManifest(t, dir, "id: sample\nversion: 1.0.0\nworld: crowbar:extension/extension@1.0.0\n")
+	fake.WriteManifest(t, dir, "id: sample\nversion: 1.0.0\nworld: crowbar:extension/extension@1.0.0\n")
 	require.NoError(t, os.WriteFile(filepath.Join(dir, marker), nil, 0o600))
 	for _, name := range extra {
 		require.NoError(t, os.MkdirAll(filepath.Join(dir, name), 0o700))
@@ -42,7 +42,7 @@ func outputArg(
 
 func TestBuildTinyGo(t *testing.T) {
 	guest := writeGuest(t, "go.mod", "tools", "wit")
-	recorded := &fixture.RecordedRun{Output: func(args []string) error {
+	recorded := &fake.RecordedRun{Output: func(args []string) error {
 		return os.WriteFile(outputArg(args), []byte("wasm"), 0o600)
 	}}
 	out := t.TempDir()
@@ -51,7 +51,7 @@ func TestBuildTinyGo(t *testing.T) {
 	require.Equal(t, filepath.Join(out, "sample-1.0.0.crowbar-ext"), path)
 	require.Equal(t, "tinygo", recorded.Calls[0][0])
 	require.Contains(t, strings.Join(recorded.Calls[0], " "), "-wit-world crowbar:extension/extension@1.0.0")
-	entries := fixture.ReadArchive(t, path)
+	entries := fake.ReadArchive(t, path)
 	require.Equal(t, "wasm", entries["extension.wasm"])
 	require.Equal(t, "{}", entries["tools/f.json"])
 	require.NotContains(t, entries, "wit/f.json")
@@ -60,11 +60,11 @@ func TestBuildTinyGo(t *testing.T) {
 
 func TestBuildRust(t *testing.T) {
 	guest := writeGuest(t, "Cargo.toml", "events")
-	recorded := &fixture.RecordedRun{Output: fixture.WriteRustOutput}
+	recorded := &fake.RecordedRun{Output: fake.WriteRustOutput}
 	path, err := build.New(recorded.Run).Build(context.Background(), guest, t.TempDir())
 	require.NoError(t, err)
 	require.Equal(t, "cargo", recorded.Calls[0][0])
-	require.Equal(t, "rust", fixture.ReadArchive(t, path)["extension.wasm"])
+	require.Equal(t, "rust", fake.ReadArchive(t, path)["extension.wasm"])
 }
 
 func guestWithoutBuildFile(
@@ -111,7 +111,7 @@ func requireBuildRefused(
 	wantErr error,
 ) {
 	t.Helper()
-	recorded := &fixture.RecordedRun{Output: func([]string) error { return nil }}
+	recorded := &fake.RecordedRun{Output: func([]string) error { return nil }}
 	_, err := build.New(recorded.Run).Build(context.Background(), guest, t.TempDir())
 	require.ErrorIs(t, err, wantErr)
 }

@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/lifecycle"
+	"github.com/char2cs/crowbar/api/tests/extkit/install"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 const (
@@ -29,13 +29,13 @@ var (
 func Lanes(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	slow session.Action,
 	quick session.Action,
 ) (
 	err error,
 ) {
-	if err = lifecycle.EnsureOn(ctx, s, subj); err != nil {
+	if err = install.EnsureOn(ctx, s, subj); err != nil {
 		return fmt.Errorf("lanes: %w", err)
 	}
 	spaceID, err := space.SeedSpace(ctx, s, subj)

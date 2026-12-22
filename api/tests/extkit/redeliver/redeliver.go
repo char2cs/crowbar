@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/crash"
-	"github.com/char2cs/crowbar/api/tests/extkit/lifecycle"
+	"github.com/char2cs/crowbar/api/tests/extkit/fault"
+	"github.com/char2cs/crowbar/api/tests/extkit/install"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/retire"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
 )
 
@@ -30,11 +30,11 @@ var ErrNoCause = errors.New("extkit: no way to cause the event")
 func Redeliver(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 ) (
 	err error,
 ) {
-	if err = lifecycle.EnsureOn(ctx, s, subj); err != nil {
+	if err = install.EnsureOn(ctx, s, subj); err != nil {
 		return fmt.Errorf("redeliver: %w", err)
 	}
 	for _, event := range subj.Events {
@@ -48,7 +48,7 @@ func Redeliver(
 func redeliverRetiring(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	event string,
 ) (
 	err error,
@@ -59,7 +59,7 @@ func redeliverRetiring(
 func redeliverEvent(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	event string,
 ) (
 	err error,
@@ -72,7 +72,7 @@ func redeliverEvent(
 	if err != nil {
 		return fmt.Errorf("clean run: %w", err)
 	}
-	for _, fact := range crash.WriteFacts() {
+	for _, fact := range fault.WriteFacts() {
 		if factErr := redeliverAt(ctx, s, subj, cause, fact, clean); factErr != nil {
 			err = errors.Join(err, fmt.Errorf("killed at %s: %w", fact, factErr))
 		}
@@ -83,7 +83,7 @@ func redeliverEvent(
 func caused(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	cause redeliverCause,
 	fact string,
 ) (
@@ -111,7 +111,7 @@ func caused(
 		}
 		return observed(ctx, s, cause, prepared, known)
 	}
-	killed, err := crash.KillAt(ctx, s, fact, fire)
+	killed, err := fault.KillAt(ctx, s, fact, fire)
 	if err != nil || !killed {
 		return nil, err
 	}
@@ -170,7 +170,7 @@ func openedSince(
 func redeliverAt(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	cause redeliverCause,
 	fact string,
 	clean map[string]int,

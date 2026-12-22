@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
 	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 )
 
@@ -32,7 +32,7 @@ func TestReadManifest(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := manifest.ReadManifest(fixture.WriteManifest(t, t.TempDir(), tt.body))
+			got, err := manifest.ReadManifest(fake.WriteManifest(t, t.TempDir(), tt.body))
 			require.ErrorIs(t, err, tt.wantErr)
 			require.Equal(t, tt.want, got)
 		})
@@ -42,6 +42,6 @@ func TestReadManifest(t *testing.T) {
 func TestReadManifestRefusesMissingAndBroken(t *testing.T) {
 	_, err := manifest.ReadManifest(filepath.Join(t.TempDir(), "gone.yaml"))
 	require.ErrorIs(t, err, os.ErrNotExist)
-	_, err = manifest.ReadManifest(fixture.WriteManifest(t, t.TempDir(), "id: [\n"))
+	_, err = manifest.ReadManifest(fake.WriteManifest(t, t.TempDir(), "id: [\n"))
 	require.Error(t, err)
 }

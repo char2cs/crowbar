@@ -1,4 +1,4 @@
-package fixture
+package fake
 
 import (
 	"context"
@@ -14,9 +14,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/extkit/build"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/world"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 const (
@@ -65,7 +65,7 @@ func Subject(
 ) (
 	ctx context.Context,
 	sess *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 ) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), CaseWindow)
@@ -75,7 +75,7 @@ func Subject(
 	sess, err := session.Open(ctx, config, crowbar.ShortDir(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close(context.WithoutCancel(ctx))) })
-	subj, err = subject.LoadSubject(current)
+	subj, err = manifest.LoadSubject(current)
 	require.NoError(t, err)
 	subj.Update = SamplePackage(t, "2.0.0")
 	subj.Migrate = StoragePackage(t, "3.0.0", 2)

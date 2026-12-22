@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit/build"
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
 )
 
 func TestPack(t *testing.T) {
@@ -18,7 +18,7 @@ func TestPack(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Join(stage, "tools"), 0o700))
 	require.NoError(t, os.WriteFile(filepath.Join(stage, "extension.wasm"), []byte("wasm"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(stage, "tools", "a.schema.json"), []byte("{}"), 0o600))
-	source := fixture.WriteManifest(t, t.TempDir(), "id: sample\nversion: 1.0.0\nfiles:\n  stale: 00\ngrants:\n  - mcp\n")
+	source := fake.WriteManifest(t, t.TempDir(), "id: sample\nversion: 1.0.0\nfiles:\n  stale: 00\ngrants:\n  - mcp\n")
 
 	path, err := build.Pack(source, stage, filepath.Join(t.TempDir(), "out"))
 	require.NoError(t, err)
@@ -26,7 +26,7 @@ func TestPack(t *testing.T) {
 
 	sum := sha256.Sum256([]byte("wasm"))
 	toolSum := sha256.Sum256([]byte("{}"))
-	entries := fixture.ReadArchive(t, path)
+	entries := fake.ReadArchive(t, path)
 	require.Equal(t, "wasm", entries["extension.wasm"])
 	require.Equal(t,
 		"id: sample\nversion: 1.0.0\ngrants:\n  - mcp\nfiles:\n  extension.wasm: "+hex.EncodeToString(sum[:])+
@@ -37,7 +37,7 @@ func TestPack(t *testing.T) {
 func TestPackIsReproducible(t *testing.T) {
 	stage := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(stage, "extension.wasm"), []byte("wasm"), 0o600))
-	source := fixture.WriteManifest(t, t.TempDir(), "id: sample\nversion: 1.0.0")
+	source := fake.WriteManifest(t, t.TempDir(), "id: sample\nversion: 1.0.0")
 	out := t.TempDir()
 	first, err := build.Pack(source, stage, out)
 	require.NoError(t, err)

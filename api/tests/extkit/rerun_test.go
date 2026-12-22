@@ -1,4 +1,4 @@
-package rerun_test
+package extkit_test
 
 import (
 	"encoding/json"
@@ -11,11 +11,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
-	"github.com/char2cs/crowbar/api/tests/extkit/rerun"
+	"github.com/char2cs/crowbar/api/tests/extkit"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
 )
 
@@ -36,16 +36,16 @@ func TestRerun(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx, sess, subj := fixture.Subject(t, tt.bug)
+			ctx, sess, subj := fake.Subject(t, tt.bug)
 			subj.Actions = actionsOr(tt.actions, subj.Actions)
-			require.ErrorIs(t, rerun.Rerun(ctx, sess, subj), tt.wantErr)
+			require.ErrorIs(t, extkit.Rerun(ctx, sess, subj), tt.wantErr)
 		})
 	}
 }
 
 func TestRerunLeavesNoSpaceOpen(t *testing.T) {
-	ctx, sess, subj := fixture.Subject(t, "")
-	require.NoError(t, rerun.Rerun(ctx, sess, subj))
+	ctx, sess, subj := fake.Subject(t, "")
+	require.NoError(t, extkit.Rerun(ctx, sess, subj))
 	require.Empty(t, model.ReadState(t, sess).Spaces)
 }
 
@@ -63,14 +63,14 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 	tests := []struct {
 		name   string
 		action string
-		mutate func(*subject.Subject)
+		mutate func(*manifest.Subject)
 		check  func(*testing.T, model.State)
 	}{
 		{
 			name:   "setup seeds only the space of its own action",
 			action: "sample.noop",
 			mutate: func(
-				subj *subject.Subject,
+				subj *manifest.Subject,
 			) {
 				subj.Setup = map[string][]session.Action{
 					"sample.noop": {{ID: "sample.make", Values: json.RawMessage(`{"name":"prepared"}`), Origin: session.OriginUser}},
@@ -87,7 +87,7 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 			name:   "setup of another action leaves the space as seeded",
 			action: "sample.noop",
 			mutate: func(
-				subj *subject.Subject,
+				subj *manifest.Subject,
 			) {
 				subj.Setup = map[string][]session.Action{
 					"sample.make": {{ID: "sample.make", Values: json.RawMessage(`{"name":"prepared"}`), Origin: session.OriginUser}},
@@ -104,7 +104,7 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 			name:   "a call resolves its tokens against the seeded space",
 			action: "sample.make",
 			mutate: func(
-				subj *subject.Subject,
+				subj *manifest.Subject,
 			) {
 				subj.Calls = map[string]session.Action{
 					"sample.make": {ID: "sample.make", Values: json.RawMessage(`{"name":"{space.id}"}`)},
@@ -125,7 +125,7 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 			name:   "an action that opens a core target without a call is left to the shell",
 			action: "sample.make",
 			mutate: func(
-				subj *subject.Subject,
+				subj *manifest.Subject,
 			) {
 				subj.Opening = []string{"sample.make"}
 				subj.Inputs = map[string]json.RawMessage{"sample.make": json.RawMessage(`{"name":"ran"}`)}
@@ -141,7 +141,7 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 			name:   "an action that opens a core target and has a call is rerun",
 			action: "sample.make",
 			mutate: func(
-				subj *subject.Subject,
+				subj *manifest.Subject,
 			) {
 				subj.Opening = []string{"sample.make"}
 				subj.Calls = map[string]session.Action{"sample.make": {ID: "sample.make", Values: json.RawMessage(`{"name":"ran"}`)}}
@@ -157,7 +157,7 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 			name:   "a retry action goes through the thread's retry",
 			action: "sample.retry",
 			mutate: func(
-				subj *subject.Subject,
+				subj *manifest.Subject,
 			) {
 				subj.Pending = []string{"hello"}
 				subj.Calls = map[string]session.Action{"sample.retry": {ID: "sample.retry", ThreadID: "{thread.id}"}}
@@ -172,11 +172,11 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx, sess, subj := fixture.Subject(t, "")
+			ctx, sess, subj := fake.Subject(t, "")
 			subj.Actions = []string{tt.action}
 			tt.mutate(&subj)
 
-			require.NoError(t, rerun.Rerun(ctx, sess, subj))
+			require.NoError(t, extkit.Rerun(ctx, sess, subj))
 
 			tt.check(t, model.ReadState(t, sess))
 		})

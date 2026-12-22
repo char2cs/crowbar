@@ -11,14 +11,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/world"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/report"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 func TestPackage(t *testing.T) {
@@ -28,13 +28,13 @@ func TestPackage(t *testing.T) {
 	}
 	config, err := config.LoadConfig(os.Args[1:], os.Getenv, crowbar.HomeEnvName)
 	require.NoError(t, err)
-	subj, err := subject.LoadSubject(config.Package)
+	subj, err := manifest.LoadSubject(config.Package)
 	require.NoError(t, err)
 	if file := flag.Lookup(crowbar.FlagSubject).Value.String(); file != "" {
-		subj, err = subject.ApplySubjectFile(subj, file)
+		subj, err = manifest.ApplySubjectFile(subj, file)
 		require.NoError(t, err)
 	}
-	openCtx, cancel := context.WithTimeout(context.Background(), fixture.CaseWindow)
+	openCtx, cancel := context.WithTimeout(context.Background(), fake.CaseWindow)
 	defer cancel()
 	sess, err := session.Open(openCtx, config, crowbar.ShortDir(t))
 	require.NoError(t, err)
@@ -54,7 +54,7 @@ func requireStep(
 	step extkit.Step,
 ) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), fixture.CaseWindow)
+	ctx, cancel := context.WithTimeout(context.Background(), fake.CaseWindow)
 	defer cancel()
 	err := step.Run(ctx)
 	skip, skipped := report.SkipOf(step.Name, err)
@@ -69,11 +69,11 @@ func requireStep(
 func TestPackageRunsStandalone(t *testing.T) {
 	self, err := os.Executable()
 	require.NoError(t, err)
-	pack := fixture.SamplePackage(t, "1.0.0")
+	pack := fake.SamplePackage(t, "1.0.0")
 	subjectFile := filepath.Join(t.TempDir(), "subject.json")
-	seed := `{"seed":[{"id":"sample.make","values":{"name":"seed"},"origin":"user"}],"update":"` + fixture.SamplePackage(t, "2.0.0") + `","migrate":"` + fixture.StoragePackage(t, "3.0.0", 2) + `"}`
+	seed := `{"seed":[{"id":"sample.make","values":{"name":"seed"},"origin":"user"}],"update":"` + fake.SamplePackage(t, "2.0.0") + `","migrate":"` + fake.StoragePackage(t, "3.0.0", 2) + `"}`
 	require.NoError(t, os.WriteFile(subjectFile, []byte(seed), 0o600))
-	bundled := fixture.IdentifiedPackage(t, "git", "1.0.0", 0)
+	bundled := fake.IdentifiedPackage(t, "git", "1.0.0", 0)
 	tests := []struct {
 		name    string
 		args    []string

@@ -3,25 +3,25 @@ package offon
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/lifecycle"
+	"github.com/char2cs/crowbar/api/tests/extkit/install"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
 )
 
 type offonStep struct {
 	name  string
-	run   func(context.Context, *session.Session, subject.Subject) error
+	run   func(context.Context, *session.Session, manifest.Subject) error
 	check func(tree.Tree, tree.Tree) error
 }
 
 func offonSteps() []offonStep {
 	return []offonStep{
-		{name: "disable", run: lifecycle.Disabled, check: unchecked},
-		{name: "enable", run: lifecycle.Ensured, check: sameShape},
+		{name: "disable", run: install.Disabled, check: unchecked},
+		{name: "enable", run: install.Ensured, check: sameShape},
 		{name: "crash", run: restarted, check: sameShape},
-		{name: "uninstall", run: lifecycle.Uninstalled, check: unchecked},
-		{name: "reinstall", run: lifecycle.Ensured, check: reclaimed},
+		{name: "uninstall", run: install.Uninstalled, check: unchecked},
+		{name: "reinstall", run: install.Ensured, check: reclaimed},
 	}
 }
 
@@ -49,7 +49,7 @@ func reclaimed(
 func restarted(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 ) error {
 	return s.RestartExtension(ctx, subj.ID)
 }

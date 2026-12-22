@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 const (
@@ -44,7 +44,7 @@ func createUserFolder(
 func deleteFolder(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	spaceID string,
 	keys *causeKeys,
 ) error {
@@ -72,7 +72,7 @@ func tolerate(
 func writeFile(
 	ctx context.Context,
 	s *session.Session,
-	_ subject.Subject,
+	_ manifest.Subject,
 	spaceID string,
 	keys *causeKeys,
 ) error {
@@ -84,7 +84,7 @@ func writeFile(
 func removeByOwner(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	spaceID string,
 	folder string,
 ) error {

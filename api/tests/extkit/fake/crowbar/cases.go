@@ -18,9 +18,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 const (
@@ -409,8 +409,8 @@ func CasesSession(
 
 func CasesSubject(
 	id string,
-) subject.Subject {
-	return subject.Subject{ID: id, Package: id + "-1.0.0.crowbar-ext"}
+) manifest.Subject {
+	return manifest.Subject{ID: id, Package: id + "-1.0.0.crowbar-ext"}
 }
 
 func (e *casesEngine) stored(

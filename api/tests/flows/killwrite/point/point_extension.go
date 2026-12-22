@@ -7,10 +7,9 @@ import (
 	"net/http"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/snapshot"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
-
-	kitsubject "github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 const (
@@ -24,7 +23,7 @@ var (
 )
 
 func atVersion(
-	subject kitsubject.Subject,
+	subject manifest.Subject,
 ) func(world.Scenario, snapshot.Snapshot) bool {
 	return func(
 		_ world.Scenario,
@@ -36,7 +35,7 @@ func atVersion(
 }
 
 func seedOwned(
-	subject kitsubject.Subject,
+	subject manifest.Subject,
 ) func(context.Context, *world.World) (world.Scenario, error) {
 	return func(
 		ctx context.Context,
@@ -50,7 +49,7 @@ func seedOwned(
 }
 
 func seedDisabled(
-	subject kitsubject.Subject,
+	subject manifest.Subject,
 ) func(context.Context, *world.World) (world.Scenario, error) {
 	return func(
 		ctx context.Context,
@@ -172,8 +171,8 @@ func migrate(
 
 func reinstall(
 	name string,
-	subject kitsubject.Subject,
-	target kitsubject.Subject,
+	subject manifest.Subject,
+	target manifest.Subject,
 ) world.Point {
 	return world.Point{
 		Name: name,

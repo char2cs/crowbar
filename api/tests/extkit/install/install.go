@@ -12,9 +12,9 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/cli"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 const (
@@ -95,7 +95,7 @@ func ext(
 func EnsureInstalled(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 ) error {
 	held, err := List(ctx, s)
 	if err != nil {
@@ -115,7 +115,7 @@ func EnsureInstalled(
 func requireBundled(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	held Record,
 ) error {
 	want, err := packageDigest(subj.Package)

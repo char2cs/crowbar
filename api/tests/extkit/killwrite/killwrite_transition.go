@@ -3,21 +3,21 @@ package killwrite
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/crash"
-	"github.com/char2cs/crowbar/api/tests/extkit/lifecycle"
+	"github.com/char2cs/crowbar/api/tests/extkit/fault"
+	"github.com/char2cs/crowbar/api/tests/extkit/install"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 type killwriteTransition struct {
 	name  string
 	facts []string
-	ready func(context.Context, *session.Session, subject.Subject) error
-	fire  func(context.Context, *session.Session, subject.Subject) error
+	ready func(context.Context, *session.Session, manifest.Subject) error
+	fire  func(context.Context, *session.Session, manifest.Subject) error
 }
 
 func transitions(
-	subj subject.Subject,
+	subj manifest.Subject,
 ) (
 	steps []killwriteTransition,
 	err error,
@@ -29,15 +29,15 @@ func transitions(
 		return nil, ErrNoMigrate
 	}
 	return []killwriteTransition{
-		{name: "install", facts: []string{crash.FactExtensionChanged}, ready: lifecycle.Removed, fire: lifecycle.Installed},
-		{name: "disable", facts: []string{crash.FactExtensionChanged, crash.FactDecorations}, ready: lifecycle.Ensured, fire: lifecycle.Disabled},
+		{name: "install", facts: []string{fault.FactExtensionChanged}, ready: install.Removed, fire: install.Installed},
+		{name: "disable", facts: []string{fault.FactExtensionChanged, fault.FactDecorations}, ready: install.Ensured, fire: install.Disabled},
 		{
 			name:  "uninstall",
-			facts: []string{crash.FactExtensionChanged, crash.FactFolderChanged, crash.FactFolderDeleted, crash.FactDecorations},
-			ready: lifecycle.Ensured,
-			fire:  lifecycle.Uninstalled,
+			facts: []string{fault.FactExtensionChanged, fault.FactFolderChanged, fault.FactFolderDeleted, fault.FactDecorations},
+			ready: install.Ensured,
+			fire:  install.Uninstalled,
 		},
-		{name: "update", facts: []string{crash.FactExtensionChanged}, ready: lifecycle.Ensured, fire: lifecycle.Updated},
-		{name: "migrate", facts: []string{crash.FactExtensionChanged}, ready: lifecycle.Ensured, fire: lifecycle.Migrated},
+		{name: "update", facts: []string{fault.FactExtensionChanged}, ready: install.Ensured, fire: install.Updated},
+		{name: "migrate", facts: []string{fault.FactExtensionChanged}, ready: install.Ensured, fire: install.Migrated},
 	}, nil
 }

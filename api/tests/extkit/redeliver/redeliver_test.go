@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
 	"github.com/char2cs/crowbar/api/tests/extkit/redeliver"
 	"github.com/char2cs/crowbar/api/tests/extkit/stream"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
@@ -32,7 +32,7 @@ func TestRedeliver(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx, sess, subj := fixture.Subject(t, tt.bug)
+			ctx, sess, subj := fake.Subject(t, tt.bug)
 			subj.Events = tt.events
 			require.ErrorIs(t, redeliver.Redeliver(ctx, sess, subj), tt.wantErr)
 		})
@@ -40,7 +40,7 @@ func TestRedeliver(t *testing.T) {
 }
 
 func TestRedeliverLeavesNoSpaceOpen(t *testing.T) {
-	ctx, sess, subj := fixture.Subject(t, "")
+	ctx, sess, subj := fake.Subject(t, "")
 	subj.Events = []string{"space.opened", "thread.created"}
 	require.NoError(t, redeliver.Redeliver(ctx, sess, subj))
 	require.Empty(t, model.ReadState(t, sess).Spaces)

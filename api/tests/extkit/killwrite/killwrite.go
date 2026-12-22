@@ -5,12 +5,11 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/crash"
+	"github.com/char2cs/crowbar/api/tests/extkit/fault"
 	"github.com/char2cs/crowbar/api/tests/extkit/install"
-	"github.com/char2cs/crowbar/api/tests/extkit/lifecycle"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
 )
 
@@ -23,14 +22,14 @@ var ErrNoWrite = errors.New("extkit: the engine was never killed at a durable wr
 func Write(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 ) (
 	err error,
 ) {
-	if err = lifecycle.EnsureOn(ctx, s, subj); err != nil {
+	if err = install.EnsureOn(ctx, s, subj); err != nil {
 		return fmt.Errorf("kill write: %w", err)
 	}
-	if err = lifecycle.RequireReinstallable(subj); err != nil {
+	if err = install.RequireReinstallable(subj); err != nil {
 		return fmt.Errorf("kill write: %w", err)
 	}
 	spaceID, err := space.SeedSpace(ctx, s, subj)
@@ -54,7 +53,7 @@ func Write(
 func killTransition(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	spaceID string,
 	before tree.Tree,
 	step killwriteTransition,
@@ -85,7 +84,7 @@ func killTransition(
 func killDuring(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	step killwriteTransition,
 	fact string,
 ) (
@@ -95,7 +94,7 @@ func killDuring(
 	if err = step.ready(ctx, s, subj); err != nil {
 		return false, err
 	}
-	return crash.KillAt(ctx, s, fact, func(inner context.Context) error {
+	return fault.KillAt(ctx, s, fact, func(inner context.Context) error {
 		return step.fire(inner, s, subj)
 	})
 }
@@ -103,14 +102,14 @@ func killDuring(
 func recovered(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	spaceID string,
 	before tree.Tree,
 ) error {
 	if err := checkIntact(ctx, s, subj, spaceID, before); err != nil {
 		return err
 	}
-	if err := lifecycle.EnsureOn(ctx, s, subj); err != nil {
+	if err := install.EnsureOn(ctx, s, subj); err != nil {
 		return err
 	}
 	after, err := tree.Settled(ctx, s, spaceID)
@@ -123,7 +122,7 @@ func recovered(
 func checkIntact(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	spaceID string,
 	before tree.Tree,
 ) error {

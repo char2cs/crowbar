@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
 )
 
@@ -96,7 +96,7 @@ func pendThreads(
 func SeedSpace(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 ) (
 	spaceID string,
 	err error,
@@ -108,7 +108,7 @@ func SeedSpace(
 func SeedBound(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 ) (
 	spaceID string,
 	bound map[string]string,

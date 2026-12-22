@@ -1,4 +1,4 @@
-package crash
+package fault
 
 import (
 	"context"

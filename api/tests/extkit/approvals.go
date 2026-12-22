@@ -1,4 +1,4 @@
-package approvals
+package extkit
 
 import (
 	"context"
@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/lifecycle"
+	"github.com/char2cs/crowbar/api/tests/extkit/install"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 const (
@@ -31,13 +31,13 @@ var (
 func Approvals(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	grant string,
 	probe session.Action,
 ) (
 	err error,
 ) {
-	if err = lifecycle.EnsureOn(ctx, s, subj); err != nil {
+	if err = install.EnsureOn(ctx, s, subj); err != nil {
 		return fmt.Errorf("approvals: %w", err)
 	}
 	if err = callWhileApproved(ctx, s, subj.ID, grant, probe); err != nil {

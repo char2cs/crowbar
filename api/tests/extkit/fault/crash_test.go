@@ -1,4 +1,4 @@
-package crash_test
+package fault_test
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/crash"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
+	"github.com/char2cs/crowbar/api/tests/extkit/fault"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/engine"
 )
@@ -16,7 +16,7 @@ import (
 func TestAtRestartsEngine(t *testing.T) {
 	ctx, sess := crowbar.OpenSession(t)
 	crashed := sess.Engine()
-	err := crash.At(ctx, sess, "folder.created", func(ctx context.Context) error {
+	err := fault.At(ctx, sess, "folder.created", func(ctx context.Context) error {
 		_, actErr := sess.Act(ctx, "sample", session.Action{ID: "ping", Origin: session.OriginUser})
 		return actErr
 	})
@@ -31,6 +31,6 @@ func TestAtReportsEngineThatSurvives(t *testing.T) {
 	ctx, sess := crowbar.OpenSession(t)
 	short, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
 	defer cancel()
-	err := crash.At(short, sess, "folder.created", func(context.Context) error { return nil })
-	require.ErrorIs(t, err, crash.ErrNotKilled)
+	err := fault.At(short, sess, "folder.created", func(context.Context) error { return nil })
+	require.ErrorIs(t, err, fault.ErrNotKilled)
 }

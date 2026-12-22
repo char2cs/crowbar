@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
-	"github.com/char2cs/crowbar/api/tests/extkit/rerun"
+	"github.com/char2cs/crowbar/api/tests/extkit"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
 )
 
@@ -21,9 +21,9 @@ func TestRerunSameKeyMakesOneEffect(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx, sess, subj := fixture.Subject(t, tt.bug)
+			ctx, sess, subj := fake.Subject(t, tt.bug)
 			subj.Actions = []string{"sample.make"}
-			require.ErrorIs(t, rerun.Rerun(ctx, sess, subj), tt.wantErr)
+			require.ErrorIs(t, extkit.Rerun(ctx, sess, subj), tt.wantErr)
 		})
 	}
 }

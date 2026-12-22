@@ -6,12 +6,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit/coverage"
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
 )
 
 func TestCoverageNamesEverySurfaceOfAnEmptySample(t *testing.T) {
-	sample := fixture.WriteSample(t, "id: empty\nversion: 1.0.0\n", "", "")
-	err := coverage.Coverage(fixture.FullWit(t), []string{sample})
+	sample := fake.WriteSample(t, "id: empty\nversion: 1.0.0\n", "", "")
+	err := coverage.Coverage(fake.FullWit(t), []string{sample})
 	require.ErrorIs(t, err, coverage.ErrUncovered)
 	for _, name := range []string{
 		"folder style and state", "owned folders", "storage", "row.subtitle", "row.badges", "thread-header.chips",

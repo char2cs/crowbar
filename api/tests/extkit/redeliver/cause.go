@@ -4,14 +4,14 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 type redeliverCause struct {
 	opensSpace bool
-	fire       func(context.Context, *session.Session, subject.Subject, string, *causeKeys) error
+	fire       func(context.Context, *session.Session, manifest.Subject, string, *causeKeys) error
 }
 
 func causeOf(
@@ -43,7 +43,7 @@ func causeOf(
 func openSpace(
 	ctx context.Context,
 	s *session.Session,
-	_ subject.Subject,
+	_ manifest.Subject,
 	_ string,
 	_ *causeKeys,
 ) error {

@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
 	"github.com/char2cs/crowbar/api/tests/extkit/stream"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
 )
 
@@ -48,7 +48,7 @@ func createBare(
 func ownedThread(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	spaceID string,
 	id string,
 ) (
@@ -66,7 +66,7 @@ func ownedThread(
 func createThread(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	spaceID string,
 	keys *causeKeys,
 ) error {
@@ -77,7 +77,7 @@ func createThread(
 func renameThread(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	spaceID string,
 	keys *causeKeys,
 ) error {
@@ -92,7 +92,7 @@ func renameThread(
 func moveThread(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	spaceID string,
 	keys *causeKeys,
 ) error {
@@ -111,7 +111,7 @@ func moveThread(
 func openThread(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	spaceID string,
 	keys *causeKeys,
 ) (

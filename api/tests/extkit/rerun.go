@@ -1,4 +1,4 @@
-package rerun
+package extkit
 
 import (
 	"context"
@@ -6,24 +6,24 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/crash"
-	"github.com/char2cs/crowbar/api/tests/extkit/lifecycle"
+	"github.com/char2cs/crowbar/api/tests/extkit/fault"
+	"github.com/char2cs/crowbar/api/tests/extkit/install"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/retire"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
 )
 
 func Rerun(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 ) (
 	err error,
 ) {
-	if err = lifecycle.EnsureOn(ctx, s, subj); err != nil {
+	if err = install.EnsureOn(ctx, s, subj); err != nil {
 		return fmt.Errorf("rerun: %w", err)
 	}
 	for _, id := range subj.Actions {
@@ -36,7 +36,7 @@ func Rerun(
 }
 
 func shellOnly(
-	r subject.Subject,
+	r manifest.Subject,
 	id string,
 ) bool {
 	_, called := r.Calls[id]
@@ -46,7 +46,7 @@ func shellOnly(
 func rerunAction(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	id string,
 ) (
 	err error,
@@ -55,7 +55,7 @@ func rerunAction(
 	if err != nil {
 		return fmt.Errorf("rerun %s: same key: %w", id, err)
 	}
-	for _, fact := range crash.WriteFacts() {
+	for _, fact := range fault.WriteFacts() {
 		if factErr := afterPartial(ctx, s, subj, id, fact, clean, outcome); factErr != nil {
 			err = errors.Join(err, fmt.Errorf("rerun %s: partial at %s: %w", id, fact, factErr))
 		}
@@ -66,7 +66,7 @@ func rerunAction(
 func sameKey(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	id string,
 ) (
 	clean map[string]int,
@@ -97,7 +97,7 @@ func sameKey(
 func afterPartial(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	id string,
 	fact string,
 	clean map[string]int,
@@ -107,7 +107,7 @@ func afterPartial(
 	if err != nil {
 		return err
 	}
-	killed, err := crash.KillAt(ctx, s, fact, func(inner context.Context) error {
+	killed, err := fault.KillAt(ctx, s, fact, func(inner context.Context) error {
 		_, actErr := space.FireKeyed(inner, s, subj, action, space.NewKey())
 		return actErr
 	})
@@ -127,7 +127,7 @@ func afterPartial(
 func prepared(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	id string,
 ) (
 	spaceID string,
@@ -148,7 +148,7 @@ func prepared(
 func setupFor(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	id string,
 	spaceID string,
 	bound map[string]string,
@@ -159,7 +159,7 @@ func setupFor(
 func actionFor(
 	ctx context.Context,
 	s *session.Session,
-	subj subject.Subject,
+	subj manifest.Subject,
 	id string,
 	spaceID string,
 	bound map[string]string,

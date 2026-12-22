@@ -1,4 +1,4 @@
-package subject
+package manifest
 
 import (
 	"archive/zip"
@@ -11,7 +11,6 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 )
 
@@ -63,12 +62,12 @@ func LoadSubject(
 	if err != nil {
 		return Subject{}, fmt.Errorf("load subject %s: %w", path, err)
 	}
-	var spec manifest.Rerun
+	var spec Rerun
 	if err = yaml.Unmarshal(raw, &spec); err != nil {
 		return Subject{}, fmt.Errorf("load subject %s: %w", path, err)
 	}
 	if spec.ID == "" || spec.Version == "" {
-		return Subject{}, fmt.Errorf("load subject %s: %w", path, manifest.ErrIdentity)
+		return Subject{}, fmt.Errorf("load subject %s: %w", path, ErrIdentity)
 	}
 	subj = Subject{
 		Package: path,
@@ -100,7 +99,7 @@ func readPackageManifest(
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, archive.Close()) }()
-	entry, err := archive.Open(manifest.ManifestName)
+	entry, err := archive.Open(ManifestName)
 	if err != nil {
 		return nil, errors.Join(ErrNoManifest, err)
 	}
@@ -109,7 +108,7 @@ func readPackageManifest(
 }
 
 func opensCoreTarget(
-	action manifest.RerunAction,
+	action RerunAction,
 ) (opens bool) {
 	return len(action.Opens.NewThread) > 0 || action.Opens.IDETab != "" || action.Opens.Sidebar != ""
 }

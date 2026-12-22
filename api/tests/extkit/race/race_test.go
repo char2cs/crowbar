@@ -11,11 +11,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/extkit/build"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/race"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/command"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 const realWindow = 10 * time.Minute
@@ -54,7 +54,7 @@ func TestStorageRaceOnARealEngine(t *testing.T) {
 	require.NoError(t, err, string(output))
 	pack, err := build.New(command.ExecRun).Build(ctx, filepath.Join("..", "testdata", "workflow"), t.TempDir())
 	require.NoError(t, err)
-	subj, err := subject.LoadSubject(pack)
+	subj, err := manifest.LoadSubject(pack)
 	require.NoError(t, err)
 	sess, err := session.Open(ctx, config.Config{Binary: binary, Package: pack, HomeEnv: crowbar.HomeEnvName}, crowbar.ShortDir(t))
 	require.NoError(t, err)

@@ -17,7 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/internal/daemon"
 	"github.com/char2cs/crowbar/api/tests/extkit/install"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 )
 
 func Main(
@@ -99,7 +99,7 @@ func PackageVersion(
 	path string,
 ) string {
 	t.Helper()
-	subj, err := subject.LoadSubject(path)
+	subj, err := manifest.LoadSubject(path)
 	require.NoError(t, err)
 	return subj.Version
 }

@@ -1,4 +1,4 @@
-package subject_test
+package manifest_test
 
 import (
 	"archive/zip"
@@ -9,9 +9,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 func TestLoadSubject(t *testing.T) {
@@ -23,17 +23,17 @@ func TestLoadSubject(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, archive.Close())
 	require.NoError(t, file.Close())
-	good := fixture.SamplePackage(t, "1.2.3")
+	good := fake.SamplePackage(t, "1.2.3")
 	tests := []struct {
 		name    string
 		path    string
-		want    subject.Subject
+		want    manifest.Subject
 		wantErr error
 	}{
 		{
 			name: "declared actions and subscribed events",
 			path: good,
-			want: subject.Subject{
+			want: manifest.Subject{
 				Package: good,
 				ID:      "sample",
 				Version: "1.2.3",
@@ -44,11 +44,11 @@ func TestLoadSubject(t *testing.T) {
 				Opening: []string{"sample.import", "sample.panel"},
 			},
 		},
-		{name: "package without manifest", path: bare, want: subject.Subject{}, wantErr: subject.ErrNoManifest},
+		{name: "package without manifest", path: bare, want: manifest.Subject{}, wantErr: manifest.ErrNoManifest},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := subject.LoadSubject(tt.path)
+			got, err := manifest.LoadSubject(tt.path)
 			require.ErrorIs(t, err, tt.wantErr)
 			require.Equal(t, tt.want, got)
 		})
@@ -56,21 +56,21 @@ func TestLoadSubject(t *testing.T) {
 }
 
 func TestLoadSubjectRefusesMissingPackage(t *testing.T) {
-	_, err := subject.LoadSubject(filepath.Join(t.TempDir(), "absent.crowbar-ext"))
+	_, err := manifest.LoadSubject(filepath.Join(t.TempDir(), "absent.crowbar-ext"))
 	require.Error(t, err)
 }
 
 func TestApplySubjectFile(t *testing.T) {
-	base := subject.Subject{Package: "p.crowbar-ext", ID: "sample", Version: "1.0.0", Actions: []string{"sample.make"}}
+	base := manifest.Subject{Package: "p.crowbar-ext", ID: "sample", Version: "1.0.0", Actions: []string{"sample.make"}}
 	tests := []struct {
 		name    string
 		content string
-		want    subject.Subject
+		want    manifest.Subject
 	}{
 		{
 			name:    "seed inputs update and migrate",
 			content: `{"repos":["a","b/c"],"seed":[{"id":"sample.make","origin":"user"}],"pending":["hello"],"inputs":{"sample.make":{"name":"x"}},"update":"u.crowbar-ext","migrate":"m.crowbar-ext"}`,
-			want: subject.Subject{
+			want: manifest.Subject{
 				Package: "p.crowbar-ext",
 				ID:      "sample",
 				Version: "1.0.0",
@@ -95,12 +95,12 @@ func TestApplySubjectFile(t *testing.T) {
 
 func requireApplied(
 	t *testing.T,
-	base subject.Subject,
+	base manifest.Subject,
 	content string,
-	want subject.Subject,
+	want manifest.Subject,
 ) {
 	t.Helper()
-	got, err := subject.ApplySubjectFile(base, writeSubjectFile(t, content))
+	got, err := manifest.ApplySubjectFile(base, writeSubjectFile(t, content))
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
@@ -116,11 +116,11 @@ func writeSubjectFile(
 }
 
 func TestApplySubjectFileRefusesMalformedJSON(t *testing.T) {
-	_, err := subject.ApplySubjectFile(subject.Subject{}, writeSubjectFile(t, `{`))
+	_, err := manifest.ApplySubjectFile(manifest.Subject{}, writeSubjectFile(t, `{`))
 	require.Error(t, err)
 }
 
 func TestApplySubjectFileRefusesMissingFile(t *testing.T) {
-	_, err := subject.ApplySubjectFile(subject.Subject{}, filepath.Join(t.TempDir(), "absent.json"))
+	_, err := manifest.ApplySubjectFile(manifest.Subject{}, filepath.Join(t.TempDir(), "absent.json"))
 	require.Error(t, err)
 }

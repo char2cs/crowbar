@@ -1,4 +1,4 @@
-package panel_test
+package extkit_test
 
 import (
 	"context"
@@ -8,10 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 
+	"github.com/char2cs/crowbar/api/tests/extkit"
 	"github.com/char2cs/crowbar/api/tests/extkit/build"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
-	"github.com/char2cs/crowbar/api/tests/extkit/panel"
 )
 
 type panelArchive struct {
@@ -20,11 +20,11 @@ type panelArchive struct {
 }
 
 func TestBuildPanelDeclaresSurfacesAndBundle(t *testing.T) {
-	recorded := &fixture.RecordedRun{Output: fixture.WriteRustOutput}
+	recorded := &fake.RecordedRun{Output: fake.WriteRustOutput}
 	path, err := build.New(recorded.Run).Build(
-		context.Background(), filepath.Join("..", "testdata", panel.PanelID), t.TempDir())
+		context.Background(), filepath.Join("testdata", extkit.PanelID), t.TempDir())
 	require.NoError(t, err)
-	entries := fixture.ReadArchive(t, path)
+	entries := fake.ReadArchive(t, path)
 	var spec panelArchive
 	require.NoError(t, yaml.Unmarshal([]byte(entries["crowbar.extension.yaml"]), &spec))
 	for _, file := range []string{"extension.wasm", "ui/index.html", "ui/panel.js"} {
@@ -32,7 +32,7 @@ func TestBuildPanelDeclaresSurfacesAndBundle(t *testing.T) {
 		require.Contains(t, entries, file)
 	}
 	require.Contains(t, entries["ui/panel.js"], `from "@crowbar/pane-sdk"`)
-	require.Contains(t, entries["ui/panel.js"], panel.PanelPingAction)
+	require.Contains(t, entries["ui/panel.js"], extkit.PanelPingAction)
 	tests := []struct {
 		surface string
 		id      string
@@ -56,7 +56,7 @@ func TestBuildPanelDeclaresSurfacesAndBundle(t *testing.T) {
 
 func TestPagePing(t *testing.T) {
 	ctx, sess := crowbar.OpenSession(t)
-	value, err := panel.PagePing(ctx, sess)
+	value, err := extkit.PagePing(ctx, sess)
 	require.NoError(t, err)
-	require.Equal(t, "did-"+panel.PanelPingAction, value)
+	require.Equal(t, "did-"+extkit.PanelPingAction, value)
 }

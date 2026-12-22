@@ -6,11 +6,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit/coverage"
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
 )
 
 func TestCoverageReadsTheImportedInterfaces(t *testing.T) {
-	sample := fixture.WriteSample(t, fixture.FullManifest, fixture.FullGuest, fixture.FullPage)
+	sample := fake.WriteSample(t, fake.FullManifest, fake.FullGuest, fake.FullPage)
 	tests := []struct {
 		name       string
 		world      string
@@ -26,19 +26,19 @@ func TestCoverageReadsTheImportedInterfaces(t *testing.T) {
 		{
 			name:       "a WASI import is not an interface of the package",
 			world:      "world extension { import wasi:random/random@0.2.0; import storage; }",
-			interfaces: map[string]string{"storage.wit": fixture.FullInterfaces()["storage.wit"]},
+			interfaces: map[string]string{"storage.wit": fake.FullInterfaces()["storage.wit"]},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := coverage.Coverage(fixture.WriteWit(t, tt.world, tt.interfaces), []string{sample})
+			err := coverage.Coverage(fake.WriteWit(t, tt.world, tt.interfaces), []string{sample})
 			requireError(t, err, tt.wantErr)
 		})
 	}
 }
 
 func TestCoverageNeedsAWorldFile(t *testing.T) {
-	sample := fixture.WriteSample(t, fixture.FullManifest, fixture.FullGuest, fixture.FullPage)
+	sample := fake.WriteSample(t, fake.FullManifest, fake.FullGuest, fake.FullPage)
 	require.ErrorContains(t, coverage.Coverage(t.TempDir(), []string{sample}), "read world")
 }
 

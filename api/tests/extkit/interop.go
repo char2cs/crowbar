@@ -1,4 +1,4 @@
-package interop
+package extkit
 
 import (
 	"context"
@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/lifecycle"
+	"github.com/char2cs/crowbar/api/tests/extkit/install"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
-	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 const (
@@ -42,13 +42,13 @@ var (
 func Interop(
 	ctx context.Context,
 	s *session.Session,
-	provider subject.Subject,
-	consumer subject.Subject,
+	provider manifest.Subject,
+	consumer manifest.Subject,
 ) (
 	err error,
 ) {
-	for _, subj := range []subject.Subject{provider, consumer} {
-		if err = lifecycle.EnsureOn(ctx, s, subj); err != nil {
+	for _, subj := range []manifest.Subject{provider, consumer} {
+		if err = install.EnsureOn(ctx, s, subj); err != nil {
 			return fmt.Errorf("interop: %w", err)
 		}
 	}

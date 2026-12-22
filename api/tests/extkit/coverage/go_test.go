@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit/coverage"
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
 )
 
 func TestCoverageCountsGoGuests(t *testing.T) {
@@ -45,11 +45,11 @@ import (
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dir := fixture.WriteSample(t, fixture.FullManifest, "", fixture.FullPage)
+			dir := fake.WriteSample(t, fake.FullManifest, "", fake.FullPage)
 			writeFiles(t, dir, tt.files)
-			wit := fixture.WriteWit(t, "world extension { import storage; import process; }", map[string]string{
-				"storage.wit": fixture.FullInterfaces()["storage.wit"],
-				"process.wit": fixture.FullInterfaces()["process.wit"],
+			wit := fake.WriteWit(t, "world extension { import storage; import process; }", map[string]string{
+				"storage.wit": fake.FullInterfaces()["storage.wit"],
+				"process.wit": fake.FullInterfaces()["process.wit"],
 			})
 			err := coverage.Coverage(wit, []string{dir})
 			require.ErrorIs(t, err, coverage.ErrUncovered)

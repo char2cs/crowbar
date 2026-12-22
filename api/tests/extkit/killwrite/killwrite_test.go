@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
 	"github.com/char2cs/crowbar/api/tests/extkit/install"
 	"github.com/char2cs/crowbar/api/tests/extkit/killwrite"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
@@ -24,15 +24,15 @@ func TestKillWrite(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx, sess, subj := fixture.Subject(t, tt.bug)
+			ctx, sess, subj := fake.Subject(t, tt.bug)
 			require.ErrorIs(t, killwrite.Write(ctx, sess, subj), tt.wantErr)
 		})
 	}
 }
 
 func TestKillWriteBundledIsNotApplicable(t *testing.T) {
-	bundled := fixture.SamplePackage(t, "1.0.0")
-	ctx, sess, subj := fixture.Subject(t, model.BundledBug+bundled)
+	bundled := fake.SamplePackage(t, "1.0.0")
+	ctx, sess, subj := fake.Subject(t, model.BundledBug+bundled)
 	subj.ID, subj.Package = "git", bundled
 	require.ErrorIs(t, killwrite.Write(ctx, sess, subj), install.ErrNotApplicable)
 }

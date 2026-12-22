@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
 	"github.com/char2cs/crowbar/api/tests/extkit/redeliver"
 )
 
@@ -23,7 +23,7 @@ func TestRedeliverCausesEachThreadEvent(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx, sess, subj := fixture.Subject(t, "")
+			ctx, sess, subj := fake.Subject(t, "")
 			subj.Events = []string{tt.event}
 			require.NoError(t, redeliver.Redeliver(ctx, sess, subj))
 			require.Contains(t, model.ReadState(t, sess).Emitted, tt.event)
