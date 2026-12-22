@@ -15,10 +15,6 @@ const (
 	pathComplete = pathUpload + "/complete"
 )
 
-type attachmentReceipt struct {
-	Received int64 `json:"received"`
-}
-
 func Register(
 	guarded *gin.RouterGroup,
 	threads usecase.Usecase,

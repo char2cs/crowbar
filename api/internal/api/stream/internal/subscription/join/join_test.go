@@ -74,30 +74,30 @@ func spaceScope() subscription.Scope {
 }
 
 func offerHeld(
-	join *join.Join,
+	joined *join.Join,
 	n int,
 ) {
 	for i := range n {
-		join.Offer(delta(int64(i + 1)))
+		joined.Offer(delta(int64(i + 1)))
 	}
 }
 
 func TestJoin_SnapshotThenOnlyWhatTheCursorDoesNotCover(t *testing.T) {
 	out := &recordingPusher{}
-	join := join.NewJoin(spaceScope(), out)
-	require.True(t, join.Offer(delta(1)))
-	require.True(t, join.Offer(delta(2)))
-	require.True(t, join.Offer(delta(3)))
-	require.True(t, join.Offer(topic.Delta{Frame: wire.Frame{T: wire.FrameSignal, Kind: "fs"}}))
+	joined := join.NewJoin(spaceScope(), out)
+	require.True(t, joined.Offer(delta(1)))
+	require.True(t, joined.Offer(delta(2)))
+	require.True(t, joined.Offer(delta(3)))
+	require.True(t, joined.Offer(topic.Delta{Frame: wire.Frame{T: wire.FrameSignal, Kind: "fs"}}))
 	assert.Empty(t, out.ids(), "nothing reaches the client before the snapshot")
 
-	completed := join.Complete(topic.Snapshot{
+	completed := joined.Complete(topic.Snapshot{
 		Frames: []wire.Frame{entity("a")},
 		Unread: []string{"t1"},
 		Cursor: topic.Cursor{"outbox": 2},
 	})
-	require.True(t, join.Offer(delta(2)))
-	require.True(t, join.Offer(delta(4)))
+	require.True(t, joined.Offer(delta(2)))
+	require.True(t, joined.Offer(delta(4)))
 
 	assert.True(t, completed)
 	assert.Equal(t, []string{"entity:a", "synced:"}, wantedIDs(out.frames))
@@ -133,31 +133,31 @@ func TestJoin_FailsWhenTheClientCannotTakeTheJoin(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			out := &recordingPusher{limit: tt.limit}
-			join := join.NewJoin(spaceScope(), out)
-			offerHeld(join, tt.held)
+			joined := join.NewJoin(spaceScope(), out)
+			offerHeld(joined, tt.held)
 
-			assert.False(t, join.Complete(tt.snap))
-			assert.False(t, join.Offer(delta(9)))
-			assert.False(t, join.Complete(tt.snap))
+			assert.False(t, joined.Complete(tt.snap))
+			assert.False(t, joined.Offer(delta(9)))
+			assert.False(t, joined.Complete(tt.snap))
 		})
 	}
 }
 
 func TestJoin_OfferRefusesPastTheQueueWhileTheReadIsOutstanding(t *testing.T) {
-	join := join.NewJoin(spaceScope(), &recordingPusher{})
+	joined := join.NewJoin(spaceScope(), &recordingPusher{})
 	for i := range wire.QueueSize {
-		require.True(t, join.Offer(topic.Delta{Frame: entity("x"), Seq: int64(i + 1)}))
+		require.True(t, joined.Offer(topic.Delta{Frame: entity("x"), Seq: int64(i + 1)}))
 	}
 
-	assert.False(t, join.Offer(delta(1)))
-	assert.False(t, join.Complete(topic.Snapshot{}))
+	assert.False(t, joined.Offer(delta(1)))
+	assert.False(t, joined.Complete(topic.Snapshot{}))
 }
 
 func TestJoin_OfferAfterOpenReportsAFullLiveQueue(t *testing.T) {
 	out := &recordingPusher{limit: 2}
-	join := join.NewJoin(spaceScope(), out)
-	require.True(t, join.Complete(topic.Snapshot{Frames: []wire.Frame{}}))
-	require.True(t, join.Offer(delta(1)))
+	joined := join.NewJoin(spaceScope(), out)
+	require.True(t, joined.Complete(topic.Snapshot{Frames: []wire.Frame{}}))
+	require.True(t, joined.Offer(delta(1)))
 
-	assert.False(t, join.Offer(delta(2)))
+	assert.False(t, joined.Offer(delta(2)))
 }

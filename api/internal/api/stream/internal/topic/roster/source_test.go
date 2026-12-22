@@ -154,10 +154,10 @@ func TestSourceSpaces_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	src := roster.NewSource(fakeSpaces{listed: []space.Space{{ID: "a", Name: "Alpha"}}}, fakeHead{})
 	out := &recordingPusher{}
 	scope := subscription.Scope{Kind: subscription.Spaces}
-	join := join.NewJoin(scope, out)
+	joined := join.NewJoin(scope, out)
 	snap, err := src.Read(t.Context(), "")
 	require.NoError(t, err)
-	require.True(t, join.Complete(snap))
+	require.True(t, joined.Complete(snap))
 
 	created, err := src.Upserted(space.Space{ID: "b", Name: "Beta"})
 	require.NoError(t, err)
@@ -166,7 +166,7 @@ func TestSourceSpaces_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	iconed, err := src.Upserted(space.Space{ID: "a", Name: "Renamed", Icon: space.Icon{Emoji: "x"}})
 	require.NoError(t, err)
 	for _, d := range []topic.Delta{created, renamed, iconed, src.Removed("b")} {
-		require.True(t, join.Offer(d))
+		require.True(t, joined.Offer(d))
 	}
 
 	assert.Equal(t, []string{"entity:a", "synced:"}, wantedIDs(out.frames))

@@ -99,8 +99,8 @@ func (f *fakeThreads) List(
 	if f.err != nil {
 		return nil, f.err
 	}
-	for _, record := range f.records {
-		views = append(views, record)
+	for _, view := range f.records {
+		views = append(views, view)
 	}
 	return views, nil
 }

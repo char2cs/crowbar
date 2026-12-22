@@ -29,12 +29,12 @@ type fakeSpaceTree struct {
 
 func (f *fakeSpaceTree) Tree(
 	_ context.Context,
-	space string,
+	spaceID string,
 ) (
 	snapshot folderread.Snapshot,
 	err error,
 ) {
-	f.asked = append(f.asked, space)
+	f.asked = append(f.asked, spaceID)
 	return f.snapshot, f.err
 }
 
@@ -136,10 +136,10 @@ func TestSourceSpace_FramesCarryNoGitVocabulary(t *testing.T) {
 func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	src := space.NewSource(&fakeSpaceTree{snapshot: spaceTree()}, &fakeThreadInfos{})
 	out := &recordingPusher{}
-	join := join.NewJoin(subscription.Scope{Kind: subscription.Space, Key: "s1"}, out)
+	joined := join.NewJoin(subscription.Scope{Kind: subscription.Space, Key: "s1"}, out)
 	snap, err := src.Read(t.Context(), "s1")
 	require.NoError(t, err)
-	require.True(t, join.Complete(snap))
+	require.True(t, joined.Complete(snap))
 
 	covered, err := src.FolderUpserted(5, model.FolderView{ID: "f1"})
 	require.NoError(t, err)
@@ -151,7 +151,7 @@ func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	require.NoError(t, err)
 	decorated := src.Signalled(event.Fact{Name: event.DecorationsChanged, Target: "s1", Payload: json.RawMessage(`{"revision":3}`)})
 	for _, d := range []topic.Delta{covered, changed, placed, coveredThread, src.FolderRemoved(7, "f2"), src.ThreadRemoved(10, "t2"), decorated} {
-		require.True(t, join.Offer(d))
+		require.True(t, joined.Offer(d))
 	}
 
 	assert.Equal(t, []string{"entity:f1", "entity:f2", "entity:t1", "synced:"}, wantedIDs(out.frames))

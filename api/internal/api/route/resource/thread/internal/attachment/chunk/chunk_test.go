@@ -150,12 +150,12 @@ func (f *fakeUploads) Append(
 	_ string,
 	_ string,
 	offset int64,
-	chunk io.Reader,
+	content io.Reader,
 ) (
 	next int64,
 	err error,
 ) {
-	body, err := io.ReadAll(chunk)
+	body, err := io.ReadAll(content)
 	if err != nil {
 		return 0, err
 	}

@@ -58,7 +58,7 @@ func NewHub(
 }
 
 func NewHandler(
-	hub HandlerHub,
+	streams HandlerHub,
 ) *Handler {
-	return upgrade.New(hub, keepalive.Default())
+	return upgrade.New(streams, keepalive.Default())
 }

@@ -1,6 +1,8 @@
 package chunk
 
 import (
+	"strconv"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
@@ -8,6 +10,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 	threadupload "github.com/char2cs/crowbar/api/internal/app/usecase/thread/upload"
 )
+
+type receipt struct {
+	Received int64 `json:"received"`
+}
 
 func beginUpload(
 	reads read.Read,
@@ -31,6 +37,28 @@ func beginUpload(
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, attachmentReceipt{Received: received})
+		response.WriteQueryOK(c, receipt{Received: received})
+	}
+}
+
+func appendUpload(
+	reads read.Read,
+	uploads threadupload.Upload,
+) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !scope.InSpace(c, reads) {
+			return
+		}
+		offset, err := strconv.ParseInt(c.Query("offset"), 10, 64)
+		if err != nil || offset < 0 {
+			response.Fail(c, ErrOffsetRequired)
+			return
+		}
+		received, err := uploads.Append(c.Param(scope.ThreadParam), c.Param(uploadParam), offset, c.Request.Body)
+		if err != nil {
+			response.Fail(c, err)
+			return
+		}
+		response.WriteQueryOK(c, receipt{Received: received})
 	}
 }

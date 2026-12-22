@@ -1,7 +1,6 @@
 package join_test
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -23,7 +22,7 @@ func TestFailureCarriesProblemCode(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			assert.NotEmpty(t, tc.err.Error())
 			var carried *problem.Error
-			require.True(t, errors.As(tc.err, &carried))
+			require.ErrorAs(t, tc.err, &carried)
 			assert.Equal(t, tc.code, carried.Code)
 		})
 	}

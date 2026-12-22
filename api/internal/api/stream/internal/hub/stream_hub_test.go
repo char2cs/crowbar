@@ -142,20 +142,20 @@ func newHubRig(
 	holder := refcount.New(map[subscription.Kind][]refcount.Resource{
 		subscription.Chat: {viewer.New(rig.runs, rig.emitter)},
 	})
-	presence := presence.New(holder, rig.emitter, sessions)
-	hub, err := hub.New(
+	members := presence.New(holder, rig.emitter, sessions)
+	streamHub, err := hub.New(
 		ctx,
 		rig.bus,
 		rig.head,
 		filter.NewAdmission(nil),
-		presence,
+		members,
 		sessions,
 		map[subscription.Kind]topic.Source{subscription.Space: rig.reader, subscription.Spaces: rig.spaces},
 		map[subscription.Kind]join.Deltas{subscription.Space: rig.deltas},
 		chat,
 	)
 	require.NoError(tb, err)
-	rig.hub = hub
+	rig.hub = streamHub
 	return rig
 }
 
@@ -445,7 +445,7 @@ func TestNewHub_Failures(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			sessions := hub.NewSessions()
-			hub, err := hub.New(
+			streamHub, err := hub.New(
 				t.Context(),
 				tt.bus,
 				tt.head,
@@ -458,7 +458,7 @@ func TestNewHub_Failures(t *testing.T) {
 			)
 
 			require.ErrorIs(t, err, tt.want)
-			assert.Nil(t, hub)
+			assert.Nil(t, streamHub)
 		})
 	}
 }

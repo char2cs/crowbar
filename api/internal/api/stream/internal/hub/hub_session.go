@@ -116,7 +116,7 @@ func (s *hubSession) release(
 func (s *hubSession) joinOf(
 	name string,
 ) (
-	join *join.Join,
+	joined *join.Join,
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -141,11 +141,11 @@ func (s *hubSession) publish(
 	if !s.filter.Wants(f) {
 		return
 	}
-	join := s.joinOf(f.Scope)
-	if join == nil {
+	joined := s.joinOf(f.Scope)
+	if joined == nil {
 		return
 	}
-	s.offer(join, topic.Delta{Frame: f})
+	s.offer(joined, topic.Delta{Frame: f})
 }
 
 func (s *hubSession) resync(
@@ -163,10 +163,10 @@ func (s *hubSession) offerFact(
 	name string,
 	fact event.Fact,
 ) {
-	join := s.joinOf(name)
+	joined := s.joinOf(name)
 	scope, err := subscription.Parse(name)
 	deltas, listed := s.hub.deltas[scope.Kind]
-	unroutable := join == nil || err != nil
+	unroutable := joined == nil || err != nil
 	if unroutable || !listed {
 		return
 	}
@@ -177,15 +177,15 @@ func (s *hubSession) offerFact(
 		return
 	}
 	for _, d := range held {
-		s.offer(join, d)
+		s.offer(joined, d)
 	}
 }
 
 func (s *hubSession) offer(
-	join *join.Join,
+	joined *join.Join,
 	d topic.Delta,
 ) {
-	if !join.Offer(d) {
+	if !joined.Offer(d) {
 		s.conn.Close(wire.CloseResync, closeReasonResync)
 	}
 }
@@ -239,12 +239,12 @@ func (s *hubSession) read(
 	ctx context.Context,
 	at subscription.Scope,
 ) {
-	join := join.NewJoin(at, s.conn)
+	joined := join.NewJoin(at, s.conn)
 	s.mu.Lock()
-	s.joins[at.String()] = join
+	s.joins[at.String()] = joined
 	s.mu.Unlock()
 	s.filter.Hold(at)
-	if err := s.hub.read.Start(ctx, at, s.hub.reads[at.Kind], join); err != nil {
+	if err := s.hub.read.Start(ctx, at, s.hub.reads[at.Kind], joined); err != nil {
 		s.failRead(ctx, at, err)
 	}
 }

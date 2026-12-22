@@ -275,16 +275,16 @@ func (g *gatedResource) Stop(
 
 func TestPresence_LeaveRecordsTheCloseWhenTheClientContextIsGone(t *testing.T) {
 	emitter := &liveEmitter{}
-	presence := presence.New(
+	members := presence.New(
 		refcount.New(map[subscription.Kind][]refcount.Resource{}),
 		emitter,
 		&fakeSink{},
 	)
-	require.NoError(t, presence.Join(t.Context(), spaceOne()))
+	require.NoError(t, members.Join(t.Context(), spaceOne()))
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	presence.Leave(ctx, spaceOne())
+	members.Leave(ctx, spaceOne())
 
 	require.Len(t, emitter.facts, 2)
 	assert.Equal(t, event.SpaceClosed, emitter.facts[1].Name)
@@ -292,20 +292,20 @@ func TestPresence_LeaveRecordsTheCloseWhenTheClientContextIsGone(t *testing.T) {
 
 func TestPresence_ASlowStartDoesNotBlockOtherScopes(t *testing.T) {
 	gate := &gatedResource{gated: "slow", entered: make(chan struct{}), release: make(chan struct{})}
-	presence := presence.New(
+	members := presence.New(
 		refcount.New(map[subscription.Kind][]refcount.Resource{subscription.Chat: {gate}}),
 		&fakeEmitter{},
 		&fakeSink{},
 	)
 	var group errgroup.Group
-	group.Go(func() error { return presence.Join(t.Context(), threadScope("slow")) })
+	group.Go(func() error { return members.Join(t.Context(), threadScope("slow")) })
 	<-gate.entered
 
-	require.NoError(t, presence.Join(t.Context(), threadScope("fast")))
-	presence.Leave(t.Context(), threadScope("fast"))
-	assert.Empty(t, presence.Rows())
+	require.NoError(t, members.Join(t.Context(), threadScope("fast")))
+	members.Leave(t.Context(), threadScope("fast"))
+	assert.Empty(t, members.Rows())
 
 	close(gate.release)
 	require.NoError(t, group.Wait())
-	assert.Len(t, presence.Rows(), 1)
+	assert.Len(t, members.Rows(), 1)
 }

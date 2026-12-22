@@ -27,9 +27,9 @@ const localClient = "local"
 func clientID(
 	c *gin.Context,
 ) string {
-	paired, remote := paired.From(c.Request.Context())
+	caller, remote := paired.From(c.Request.Context())
 	if !remote {
 		return localClient
 	}
-	return paired.ID
+	return caller.ID
 }
