@@ -177,22 +177,23 @@ func pruneSpace(
 	if err != nil {
 		return err
 	}
-	for _, entry := range entries {
+	var change stored.Change
+	for _, entry := range slices.SortedFunc(slices.Values(entries), compareEntries) {
 		kept, changed := remaining[entry.Key]
 		if !changed {
 			continue
 		}
-		if err = replaceItems(ctx, session, entry.Key, kept, revision); err != nil {
+		if err = replaceItems(ctx, session, &change, entry.Key, kept, revision); err != nil {
 			return err
 		}
 	}
-	announced.add(space, revision)
-	return nil
+	return announced.add(space, revision, change)
 }
 
 func replaceItems(
 	ctx context.Context,
 	session persistport.Session,
+	change *stored.Change,
 	key subject.Key,
 	items []stored.Item,
 	revision uint64,
@@ -201,6 +202,7 @@ func replaceItems(
 		if err := session.Entries.Delete(ctx, key); err != nil {
 			return fmt.Errorf("decoration: delete %s: %w", key, err)
 		}
+		change.Removed = append(change.Removed, key)
 		return nil
 	}
 	payload, err := json.Marshal(items)
@@ -210,6 +212,7 @@ func replaceItems(
 	if err = session.Entries.Put(ctx, stored.Entry{Key: key, Items: payload, Revision: revision}); err != nil {
 		return fmt.Errorf("decoration: put %s: %w", key, err)
 	}
+	change.Changed = append(change.Changed, stored.ChangedEntry{Key: key, Items: payload})
 	return nil
 }
 
@@ -289,13 +292,14 @@ func removeEntries(
 	if err != nil {
 		return err
 	}
-	for _, entry := range entries {
+	var change stored.Change
+	for _, entry := range slices.SortedFunc(slices.Values(entries), compareEntries) {
 		if err = session.Entries.Delete(ctx, entry.Key); err != nil {
 			return fmt.Errorf("decoration: delete %s: %w", entry.Key, err)
 		}
+		change.Removed = append(change.Removed, entry.Key)
 	}
-	announced.add(space, revision)
-	return nil
+	return announced.add(space, revision, change)
 }
 
 func (s *itemStore) Set(
@@ -345,8 +349,9 @@ func write(
 	if err = session.Entries.Put(ctx, entry); err != nil {
 		return fmt.Errorf("decoration: put %s: %w", key, err)
 	}
-	announced.add(key.Space, revision)
-	return nil
+	return announced.add(key.Space, revision, stored.Change{
+		Changed: []stored.ChangedEntry{{Key: key, Items: payload}},
+	})
 }
 
 func admit(

@@ -217,6 +217,18 @@ func TestStoreAtomicity(t *testing.T) {
 	require.Empty(t, backing.signals)
 }
 
+func unloaded(
+	signals []event.Signal,
+) (
+	bare []event.Signal,
+) {
+	for _, sig := range signals {
+		sig.Payload = nil
+		bare = append(bare, sig)
+	}
+	return bare
+}
+
 func scopeMatches(
 	scope subject.Scope,
 	key subject.Key,
@@ -262,7 +274,7 @@ func TestClear(t *testing.T) {
 
 	require.Empty(t, backing.entries)
 	require.Len(t, backing.signals, 2)
-	require.Equal(t, event.Signal{Name: event.DecorationsChanged, Target: spaceOne, Revision: 2}, backing.signals[1])
+	require.Equal(t, event.Signal{Name: event.DecorationsChanged, Target: spaceOne, Revision: 2}, unloaded(backing.signals)[1])
 }
 
 func TestClearMissingEntryIsNotAChange(t *testing.T) {
@@ -453,7 +465,7 @@ func TestSetStoresAndStamps(t *testing.T) {
 	require.Equal(t, []event.Signal{
 		{Name: event.DecorationsChanged, Target: spaceOne, Revision: 1},
 		{Name: event.DecorationsChanged, Target: spaceOne, Revision: 2},
-	}, backing.signals)
+	}, unloaded(backing.signals))
 }
 
 func TestSetSamePayloadIsNotAChange(t *testing.T) {
