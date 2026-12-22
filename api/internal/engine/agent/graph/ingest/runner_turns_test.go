@@ -1,22 +1,21 @@
-package agent_test
+package ingest_test
 
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/ingest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 )
 
 func TestRunnerTurns_TurnRunnerOpensOnlyForALiveRunner(t *testing.T) {
-	w := newWorld(t)
-	w.create(t, "t1")
-	stages := agent.StagesOf(w.agent)
-	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
-	turns := agent.NewRunnerTurns(w.agent)
+	live := table.NewTable[runnerexit.Exit]()
+	require.NoError(t, live.Add(model.Runner{ID: "r1", ProviderID: "claude", CurrentChatID: "t1"}))
+	turns := ingest.NewRunnerTurns(live, nil)
 	var opened []string
 	open := func(runner model.Runner) error {
 		opened = append(opened, runner.ID)

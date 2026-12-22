@@ -32,7 +32,7 @@ func newRunners(
 ) *Runners {
 	return &Runners{
 		injector: stage.spawn.Injector,
-		hook:     stage.ingest.hook,
+		hook:     stage.ingest.Hook,
 		desk:     stage.promptBasics.desk,
 		lookup:   lookup.NewRunners(stage.live.Table, ports.LedgerOwners, lookup.NewPresence(stage.records.Get)),
 		owners:   ports.LedgerOwners,

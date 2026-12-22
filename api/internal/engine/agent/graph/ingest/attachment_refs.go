@@ -1,4 +1,4 @@
-package agent
+package ingest
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/blob"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
@@ -17,6 +18,13 @@ const (
 type attachmentRefs struct {
 	paths env.Paths
 	home  string
+}
+
+func NewAttachmentRefs(
+	paths env.Paths,
+	home string,
+) blob.Refs {
+	return attachmentRefs{paths: paths, home: home}
 }
 
 func (a attachmentRefs) RestoreDurableRefs(

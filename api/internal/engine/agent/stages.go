@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/ingest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/live"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/runner"
@@ -66,11 +68,12 @@ type stages struct {
 	capabilities live.CapabilityStages
 	feeds        stream.FeedStages
 	watching     late.Late[intake.Watching]
-	ingest       ingestStages
+	ingest       ingest.Ingest
 	termwait     modeltermwait.Watcher
 	runner       runner.Runner
 	stop         runner.StopStages
 	sessions     resumesession.ResumeSessions
+	resuming     late.Late[resumesession.ResumeSessions]
 	spawnRunner  lifecycle.Spawn
 	switching    runner.SwitchStages
 	native       native.View
@@ -129,20 +132,25 @@ func newStages(
 		ctx, ports.ChatTelemetry, ports.Ledger, ports.LedgerReader, ports.LedgerWindow, ports.Blobs,
 		ports.PlacementTree, ports.HandoffTexts, root.transcript.Turns, presence, &root.watching,
 	)
-	root.ingest = newIngestStages(ports, root, presence, lookup.NewDirs(records.Get))
-	root.watching.Bind(root.ingest.watching)
+	root.ingest = ingest.NewIngest(
+		presence, lookup.NewDirs(records.Get), ports.Ledger, ports.LedgerOwners, ports.LedgerDeadLetters,
+		root.transcript.Payloads, ports.BlobNaming, root.feeds.Telemetry, root.promptBasics.desk, root.thread.Rename,
+		root.feeds.Frames, root.promptBasics.sigils, root.promptBasics.injections, ports.Paths, ports.Home,
+		root.live.Table, &root.resuming, root.live.Surfaces, root.agents, root.live.Locks,
+	)
+	root.watching.Bind(root.ingest.Watching)
 	root.termwait = watch.NewTermwait(
 		root.live.Table, ports.Ledger, ports.TerminalScreen, root.lookup.Get, relay.NewWaitPublisher(&root.changes),
-		root.live.Locks, root.ingest.watching,
+		root.live.Locks, root.ingest.Watching,
 	)
 	root.runner = runner.NewRunner(
-		root.ingest.exiting, ports.Ledger, root.live.Table, root.live.Conns, root.live.Attached, root.live.Surfaces,
+		root.ingest.Exiting, ports.Ledger, root.live.Table, root.live.Conns, root.live.Attached, root.live.Surfaces,
 		root.live.Locks, ports.Terminal, relay.NewInjectionRecords(root.promptBasics.injections),
 		root.promptBasics.desk.ReleaseRunner, relay.NewSnapshotTouch(&root.changes),
 	)
 	root.stop = runner.NewStopStages(
 		ports.Ledger, root.live.Table, root.live.Conns, root.lookup, ports.Terminal,
-		root.terminal.BracketedPaste.BracketedPaste, root.ingest.watching.LiveDiff, root.runner.Ending,
+		root.terminal.BracketedPaste.BracketedPaste, root.ingest.Watching.LiveDiff, root.runner.Ending,
 		root.live.Background, root.live.Parks, root.live.Locks, root.live.Phases,
 		relay.NewSnapshotTouch(&root.changes),
 	)
@@ -151,6 +159,7 @@ func newStages(
 		ports.Ledger, ports.LedgerOwners, root.live.Table, root.live.Background, root.runner.Ending, root.runner.Retirer,
 		root.agents, relay.NewSnapshotTouch(&root.changes),
 	)
+	root.resuming.Bind(root.sessions)
 	root.spawnRunner, err = newSpawnLifecycle(ports, root)
 	if err != nil {
 		return nil, fmt.Errorf("agent: spawn lifecycle: %w", err)

@@ -50,7 +50,7 @@ func newSpawnLifecycle(
 		Exits:         root.runner.Exits,
 		Retirer:       root.runner.Retirer,
 		Origin:        root.sessions.Origin,
-		Hook:          apiTurnHooks{hook: root.ingest.hook}.Hook,
+		Hook:          apiTurnHooks{hook: root.ingest.Hook}.Hook,
 		Await:         root.promptBasics.desk.Await,
 		Guard:         root.promptBasics.sigils.Guard,
 		Materialize:   attachmentText{paths: ports.Paths}.Materialize,

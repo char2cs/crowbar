@@ -1,19 +1,32 @@
-package agent_test
+package ingest_test
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/ingest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
+type attachmentPaths struct {
+	env.Paths
+}
+
+func (attachmentPaths) AttachmentsDir(
+	home string,
+	threadID string,
+) string {
+	return filepath.Join(home, "chats", threadID, "attachments")
+}
+
 func TestAttachmentRefs_RestoreDurableRefsRewritesPathsUnderTheThreadsAttachmentsDirectory(t *testing.T) {
-	w := newWorld(t)
-	refs := agent.NewAttachmentRefs(fakePaths{}, w.home)
-	dir := fakePaths{}.AttachmentsDir(w.home, "t1")
-	other := fakePaths{}.AttachmentsDir(w.home, "t2")
+	home := t.TempDir()
+	refs := ingest.NewAttachmentRefs(attachmentPaths{}, home)
+	dir := attachmentPaths{}.AttachmentsDir(home, "t1")
+	other := attachmentPaths{}.AttachmentsDir(home, "t2")
 	tests := []struct {
 		name string
 		text string

@@ -46,7 +46,7 @@ func newRuns(
 		switching:  stage.switching.Provider,
 		compact:    stage.compact.Compact,
 		unviewed:   stage.unviewed,
-		ingest:     stage.ingest.committing,
+		ingest:     stage.ingest.Committing,
 	}
 }
 

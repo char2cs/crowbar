@@ -156,7 +156,7 @@ func StagesOf(
 		Desk: s.promptBasics.desk, Sigils: s.promptBasics.sigils, Injections: s.promptBasics.injections,
 		Thread: s.thread, Capabilities: s.capabilities.Context, Telemetry: s.feeds.Telemetry,
 		Feed: s.feeds.Streaming, Frames: s.feeds.Frames, Briefing: s.feeds.Briefing, Windowing: s.feeds.Windowing,
-		Handoff: s.feeds.Handoff, Hook: s.ingest.hook, Termwait: s.termwait,
+		Handoff: s.feeds.Handoff, Hook: s.ingest.Hook, Termwait: s.termwait,
 		Exits: s.runner.Exits, Stop: s.stop.Thread, Kill: s.stop.Kill,
 		Sessions: s.sessions, Spawner: s.spawnRunner.Runner, Switching: s.switching.Provider,
 		Resume: s.switching.Resume, Compact: s.compact.Compact, Shellstop: s.compact.Shellstop,
@@ -179,19 +179,12 @@ func SpawnInput(
 	return spawnInput(in)
 }
 
-func NewAttachmentRefs(
-	paths env.Paths,
-	home string,
-) attachmentRefs {
-	return attachmentRefs{paths: paths, home: home}
-}
-
 func NewDescriptorPlans() descriptorPlans {
 	return newDescriptorPlans()
 }
 
 func NewAPITurnHooks(a *Agent) apiTurnHooks {
-	return apiTurnHooks{hook: a.stages.ingest.hook}
+	return apiTurnHooks{hook: a.stages.ingest.Hook}
 }
 
 func NewAttachmentText(paths env.Paths) attachmentText {
@@ -230,14 +223,6 @@ func NewPromptSpawner(a *Agent) promptSpawner {
 	return promptSpawner{runner: a.stages.spawnRunner.Runner}
 }
 
-func NewRunnerSurface(a *Agent) runnerSurface {
-	return runnerSurface{surfaces: a.stages.live.Surfaces}
-}
-
-func NewRunnerTurns(a *Agent) runnerTurns {
-	return runnerTurns{root: a.stages}
-}
-
 func NewSelectionPlan(a *Agent) selectionPlan {
 	return selectionPlan{resolver: permission.NewSelectionResolver(lookup.NewSelectionCatalog(), a.stages.levels)}
 }
@@ -248,8 +233,4 @@ func NewSpawnTokens(a *Agent) spawnTokens {
 
 func NewThreadContexts(a *Agent) threadContexts {
 	return threadContexts{handoff: a.stages.feeds.Handoff}
-}
-
-func NewThreadTitles(a *Agent) threadTitles {
-	return threadTitles{thread: a.stages.thread}
 }
