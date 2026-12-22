@@ -85,11 +85,7 @@ func runGo(roots []string) (
 	if err != nil {
 		return nil, fmt.Errorf("load: %w", err)
 	}
-	findings, err = gorule.Run(packages)
-	if err != nil {
-		return nil, fmt.Errorf("go rules: %w", err)
-	}
-	return findings, nil
+	return gorule.Run(packages), nil
 }
 
 func runTree(

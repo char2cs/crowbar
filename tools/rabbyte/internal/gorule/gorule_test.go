@@ -16,11 +16,7 @@ func ruleNumbers(
 ) (rules []int) {
 	t.Helper()
 	pkg := source.NewPackage("dir", ruletest.ParseFiles(t, sources))
-	findings, err := gorule.Run([]*source.Package{pkg})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, found := range findings {
+	for _, found := range gorule.Run([]*source.Package{pkg}) {
 		rules = append(rules, found.Rule)
 	}
 	return rules

@@ -13,6 +13,10 @@ func NamedReturn(file *source.File) []finding.Finding {
 	return namedReturnCheck(file)
 }
 
+func BoolParam(file *source.File) []finding.Finding {
+	return boolParamCheck(file, nil)
+}
+
 func Context(file *source.File) []finding.Finding {
 	return contextCheck(file)
 }
