@@ -3,17 +3,19 @@ import { useShallow } from 'zustand/react/shallow'
 import { entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import { splitHostKey } from '@/core/stream/scope/host-scope'
 import type { ActiveSession } from '@/core/entities/selection/active-session'
+import { chatViewOf } from '@/core/entities/sidebar/chat-views'
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
 
+type Threads = EntityState['byKind']['thread']
 type Chats = EntityState['byKind']['chat']
-type Chat = Chats[string]['data']
 type Presence = EntityState['byKind']['presence']
 
-function toActiveSession(key: string, data: Chat, presence: Presence): ActiveSession {
+function toActiveSession(key: string, data: AgentChat, presence: Presence): ActiveSession {
   return {
     hostId: splitHostKey(key).hostId,
     chatId: data.id,
-    workspaceId: data.workspaceId ?? '',
+    workspaceId: data.workspaceId,
     title: data.title || UNTITLED_CHAT_LABEL,
     viewers: presence[key]?.data.viewers ?? 0,
   }
@@ -28,16 +30,20 @@ function compareSessions(a: ActiveSession, b: ActiveSession): number {
 }
 
 function memoizedActiveSessions(): (s: EntityState) => ActiveSession[] {
-  let memo: { chats: Chats; presence: Presence; list: ActiveSession[] } | undefined
+  let memo:
+    { threads: Threads; chats: Chats; presence: Presence; list: ActiveSession[] } | undefined
   return (s) => {
-    const { chat: chats, presence } = s.byKind
-    if (memo?.chats === chats && memo.presence === presence) return memo.list
-    const list = Object.entries(chats)
-      .flatMap(([key, { data }]) =>
-        data.liveRunnerId ? [toActiveSession(key, data, presence)] : [],
-      )
+    const { thread: threads, chat: chats, presence } = s.byKind
+    const same = memo?.threads === threads && memo.chats === chats && memo.presence === presence
+    if (memo && same) return memo.list
+    const list = [...new Set([...Object.keys(threads), ...Object.keys(chats)])]
+      .flatMap((key) => {
+        const { id } = splitHostKey(key)
+        const view = chatViewOf({ id, thread: threads[key]?.data, chat: chats[key]?.data })
+        return view.liveRunnerId ? [toActiveSession(key, view, presence)] : []
+      })
       .sort(compareSessions)
-    memo = { chats, presence, list }
+    memo = { threads, chats, presence, list }
     return list
   }
 }

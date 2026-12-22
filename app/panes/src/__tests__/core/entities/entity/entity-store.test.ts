@@ -122,7 +122,7 @@ describe('entity store', () => {
     expect(held('op1')?.data.state).toBe('running')
   })
 
-  it('files a /v1 thread frame under the ids the panes read: the thread runs in itself, in its Space', () => {
+  it('files a live chat as sent', () => {
     applyEntityFrame('local', {
       t: 'entity',
       scope: 'chat:t1',
@@ -133,10 +133,9 @@ describe('entity store', () => {
     })
     expect(entityOf(entityStore.getState(), 'chat', 'local', 't1')).toMatchObject({
       id: 't1',
-      workspaceId: 't1',
-      projectId: 's1',
-      repoId: '',
+      spaceId: 's1',
     })
+    expect(entityOf(entityStore.getState(), 'chat', 'local', 't1')).not.toHaveProperty('projectId')
   })
 
   it('a gone frame removes the entity', () => {

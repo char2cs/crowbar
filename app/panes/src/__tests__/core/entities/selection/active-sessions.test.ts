@@ -47,7 +47,7 @@ describe('the active sessions', () => {
     chat('local', 'c1', 'run-1')
     viewers('local', 'c1', 2)
     expect(sessions()).toEqual([
-      { hostId: 'local', chatId: 'c1', workspaceId: 'ws-c1', title: 'c1', viewers: 2 },
+      { hostId: 'local', chatId: 'c1', workspaceId: 'c1', title: 'c1', viewers: 2 },
     ])
   })
 

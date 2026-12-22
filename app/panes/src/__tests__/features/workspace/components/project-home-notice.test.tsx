@@ -15,31 +15,15 @@ vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ projectId: 'p1' }),
 }))
 
-const { useHomeWorkspaceStateMock } = vi.hoisted(() => ({
-  useHomeWorkspaceStateMock: vi.fn(),
-}))
-
-vi.mock('@/features/workspace/lib/home-workspace-resolver', () => ({
-  useHomeWorkspaceState: useHomeWorkspaceStateMock,
-}))
-
 import { ProjectHomeNotice } from '@/features/workspace/components/project-home-notice'
 
 describe('ProjectHomeNotice', () => {
-  it.each([
-    ['while the home workspace id is still resolving', { wsId: null, error: false }],
-    ['once resolved, when WorkspaceHost paints the content', { wsId: 'ws-home-1', error: false }],
-  ])('renders nothing %s', (_name, state) => {
-    useHomeWorkspaceStateMock.mockReturnValue(state)
+  afterEach(() => resetHostWorld())
+
+  it('renders nothing for a listed Space', () => {
+    loadProjects(projectOn('p1', 'local'))
     const { container } = render(<ProjectHomeNotice />)
     expect(container).toBeEmptyDOMElement()
-  })
-
-  it('renders fallback on error, saying what to do', () => {
-    useHomeWorkspaceStateMock.mockReturnValue({ wsId: null, error: true })
-    render(<ProjectHomeNotice />)
-    expect(screen.getByText(/unavailable/i)).toBeInTheDocument()
-    expect(screen.getByText(/connect to this project's host/i)).toBeInTheDocument()
   })
 
   describe('on an install that paired a remote host that is down', () => {
@@ -49,17 +33,20 @@ describe('ProjectHomeNotice', () => {
     })
 
     it.each([
-      ['says Project Home is unavailable while the only host that may hold it is down', null, true],
-      ['keeps showing a cached home workspace', 'ws-cached', false],
-    ])('%s', (_name, wsId, noticeShown) => {
+      [
+        'says Project Home is unavailable while the only host that may hold it is down',
+        'p-other',
+        true,
+      ],
+      ['keeps showing a cached Space', 'p1', false],
+    ])('%s', (_name, listed, noticeShown) => {
       pairRemoteHost('h1')
       getOrCreateHostRuntime('h1').getState().setStatus('down')
-      loadProjects(projectOn('p-other', 'local'))
-      useHomeWorkspaceStateMock.mockReturnValue({ wsId, error: false })
+      loadProjects(projectOn(listed, 'local'))
 
-      const { container } = render(<ProjectHomeNotice />)
+      render(<ProjectHomeNotice />)
 
-      expect(container.textContent?.includes('unavailable') ?? false).toBe(noticeShown)
+      expect(screen.queryByText(/connect to this project's host/i) !== null).toBe(noticeShown)
     })
   })
 })

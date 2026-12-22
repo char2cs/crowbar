@@ -1,15 +1,16 @@
 import type { EntityState } from '@/core/entities/entity/entity-state'
-import type { ChatEntity } from '@/core/entities/chat/chat-entity'
-import type { Chat } from '@/core/entities/chat/chat'
-import { EMPTY_HOME_TREE, type HomeTree } from '@/core/entities/sidebar/home-tree'
-import type { SidebarViews } from '@/core/entities/sidebar/sidebar-views'
-import { mapChat } from '@/features/agent/api/chat/agent-chat-reads'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import { sortByPlacement, toSidebarChat, toSidebarFolder } from '@/lib/store/sidebar-rows'
-import type { HostedSpace, Space } from '@/core/entities/wire/space'
-import { splitHostKey } from '@/core/stream/scope/host-scope'
+import { operationsState } from '@/core/entities/operation/list/operations'
+import type { Operation } from '@/core/entities/operation/operation'
 import { isHostSynced } from '@/core/entities/selection/host-synced'
-import type { WorkspaceDto } from '@/lib/dto/workspace/workspace-dto'
+import { chatViewOf } from '@/core/entities/sidebar/chat-views'
+import { shownRoots, type ShownRoot } from '@/core/entities/sidebar/roots'
+import type { SidebarViews } from '@/core/entities/sidebar/sidebar-views'
+import { pendingThreads, spaceTree, type TreeRow } from '@/core/entities/sidebar/space-tree'
+import type { Folder } from '@/core/entities/wire/folder'
+import type { HostedSpace, Space } from '@/core/entities/wire/space'
+import type { Thread } from '@/core/entities/wire/thread'
+import { entityKey, splitHostKey } from '@/core/stream/scope/host-scope'
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 
@@ -38,28 +39,6 @@ function hostedSpaceOf([key, { data }]: [string, { data: Space }]): HostedSpace 
   return hosted
 }
 
-function sidebarChat(chat: ChatEntity): Chat {
-  return toSidebarChat({
-    id: chat.id,
-    repoId: chat.repoId,
-    projectId: chat.projectId,
-    type: chat.type,
-    workspaceId: chat.workspaceId ?? '',
-    parentId: chat.parentId ?? '',
-    title: chat.title,
-    order: chat.order ?? 0,
-    createdAt: chat.createdAt,
-  })
-}
-
-const agentChats = new WeakMap<object, AgentChat>()
-
-function agentChatOf(record: { data: ChatEntity }): AgentChat {
-  let chat = agentChats.get(record)
-  if (!chat) agentChats.set(record, (chat = mapChat(record.data)))
-  return chat
-}
-
 function isSameRow<T extends object>(existing: T, incoming: T): boolean {
   const keys = Object.keys(incoming) as Array<keyof T>
   return (
@@ -78,62 +57,102 @@ function reconcileRows<T extends { id: string }>(existing: readonly T[], incomin
     : next
 }
 
-function reconcileWorkspaces(
-  held: Record<string, WorkspaceDto>,
-  incoming: Record<string, WorkspaceDto>,
-): Record<string, WorkspaceDto> {
-  const keys = Object.keys(incoming)
-  const same =
-    keys.length === Object.keys(held).length && keys.every((k) => held[k] === incoming[k])
-  return same ? held : incoming
+function reconcileRoots(
+  held: Record<string, ShownRoot>,
+  incoming: Record<string, ShownRoot>,
+): Record<string, ShownRoot> {
+  const merged = Object.fromEntries(
+    Object.entries(incoming).map(([id, root]) => {
+      const current = held[id]
+      return [id, current && isSameRow(current, root) ? current : root]
+    }),
+  )
+  const keys = Object.keys(merged)
+  const same = keys.length === Object.keys(held).length && keys.every((k) => held[k] === merged[k])
+  return same ? held : merged
 }
+
+const EMPTY_TREE: TreeRow[] = []
 
 function reconcile(previous: SidebarViews | undefined, next: SidebarViews): SidebarViews {
   if (!previous) return next
-  const homeTrees: Record<string, HomeTree> = {}
-  for (const [id, tree] of Object.entries(next.homeTrees)) {
-    const held = previous.homeTrees[id] ?? EMPTY_HOME_TREE
-    const chats = reconcileRows(held.chats, tree.chats)
-    const folders = reconcileRows(held.folders, tree.folders)
-    homeTrees[id] = chats === held.chats && folders === held.folders ? held : { chats, folders }
-  }
+  const trees = Object.fromEntries(
+    Object.entries(next.trees).map(([id, rows]) => [
+      id,
+      reconcileRows(previous.trees[id] ?? EMPTY_TREE, rows),
+    ]),
+  )
   return {
     ...next,
     spaces: reconcileRows(previous.spaces, next.spaces),
-    workspaces: reconcileWorkspaces(previous.workspaces, next.workspaces),
-    homeTrees,
+    roots: reconcileRoots(previous.roots, next.roots),
+    trees,
   }
 }
 
-function derive(s: EntityState): SidebarViews {
-  const k = s.byKind
-  const workspaces: WorkspaceDto[] = Object.values(k.workspace).map((r) => r.data)
-  const homeTrees: Record<string, HomeTree> = {}
-  const home = (projectId: string): HomeTree =>
-    (homeTrees[projectId] ??= { chats: [], folders: [] })
-  for (const data of sortByPlacement(Object.values(k.folder).map((r) => r.data))) {
-    home(data.projectId).folders.push(toSidebarFolder(data))
+interface Filed<T> {
+  hostId: string
+  data: T
+}
+
+function filedBySpace<T extends { spaceId: string }>(
+  records: Record<string, { data: T }>,
+): Map<string, Filed<T>[]> {
+  const bySpace = new Map<string, Filed<T>[]>()
+  for (const [key, { data }] of Object.entries(records)) {
+    const rows = bySpace.get(data.spaceId) ?? []
+    bySpace.set(data.spaceId, rows)
+    rows.push({ hostId: splitHostKey(key).hostId, data })
   }
-  const chats: Record<string, AgentChat> = {}
+  return bySpace
+}
+
+const onHost = <T>(rows: Filed<T>[] | undefined, hostId: string): T[] =>
+  (rows ?? []).filter((row) => row.hostId === hostId).map((row) => row.data)
+
+function treesOf(s: EntityState, spaces: HostedSpace[]): Record<string, TreeRow[]> {
+  const folders = filedBySpace<Folder>(s.byKind.folder)
+  const threads = filedBySpace<Thread>(s.byKind.thread)
+  const ops: Operation[] = Object.values(operationsState().ops)
+  return Object.fromEntries(
+    spaces.map(({ id, hostId }) => [
+      id,
+      spaceTree(
+        onHost(folders.get(id), hostId),
+        onHost(threads.get(id), hostId),
+        pendingThreads(ops, id),
+      ),
+    ]),
+  )
+}
+
+function chatsOf(s: EntityState): Record<string, AgentChat> {
+  const { thread: threads, chat: chats } = s.byKind
+  const keys = new Set([...Object.keys(threads), ...Object.keys(chats)])
+  return Object.fromEntries(
+    [...keys].map((key) => {
+      const { hostId, id } = splitHostKey(key)
+      const at = entityKey(hostId, id)
+      return [id, chatViewOf({ id, thread: threads[at]?.data, chat: chats[at]?.data })]
+    }),
+  )
+}
+
+function derive(s: EntityState): SidebarViews {
+  const chats = chatsOf(s)
   const byRunner: Record<string, string> = {}
-  for (const record of Object.values(k.chat)) {
-    const chat = agentChatOf(record)
-    chats[chat.id] = chat
+  for (const chat of Object.values(chats)) {
     if (chat.liveRunnerId) byRunner[chat.liveRunnerId] = chat.id
   }
-  for (const data of sortByPlacement(Object.values(k.chat).map((r) => r.data))) {
-    home(data.projectId).chats.push(sidebarChat(data))
-  }
   const seen = new Set<string>()
-  const spaces = Object.entries(k.space)
+  const spaces = Object.entries(s.byKind.space)
     .map(hostedSpaceOf)
     .sort(byOrder)
     .filter((space) => !seen.has(space.id) && !!seen.add(space.id))
-  for (const space of spaces) home(space.id)
   return {
     spaces,
-    workspaces: Object.fromEntries(workspaces.map((w) => [w.id, w])),
-    homeTrees,
+    roots: shownRoots(s),
+    trees: treesOf(s, spaces),
     chats,
     byRunner,
     synced: isHostSynced(s, LOCAL_HOST.id),
@@ -144,9 +163,10 @@ function viewKey(s: EntityState): unknown[] {
   const k = s.byKind
   return [
     k.space,
-    k.workspace,
+    k.thread,
     k.chat,
     k.folder,
+    operationsState().ops,
     isHostSynced(s, LOCAL_HOST.id),
     useHostConfigStore.getState().hosts,
   ]

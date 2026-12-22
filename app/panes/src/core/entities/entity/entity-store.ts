@@ -5,8 +5,6 @@ import { entityKey, hostScope, splitHostKey } from '@/core/stream/scope/host-sco
 import type { Frame } from '@/core/stream/frame/frame'
 import { forgetLocalOperation, forgetUnstreamedReplies } from '@/lib/store/local-operations'
 import type { Operation } from '@/core/entities/operation/operation'
-import { chatEntityOf } from '@/core/entities/chat/chat-entity'
-import type { ChatFrameData } from '@/core/entities/chat/chat-frame-data'
 import type { EntityData } from '@/core/entities/entity/entity-data'
 import type { EntityState } from '@/core/entities/entity/entity-state'
 import type { StoredKind } from '@/core/entities/entity/stored-kind'
@@ -21,6 +19,7 @@ export const entityStore = createStore<EntityState>()(() => ({
     repo: {},
     workspace: {},
     chat: {},
+    thread: {},
     folder: {},
     telemetry: {},
     presence: {},
@@ -73,7 +72,6 @@ function unmarkEverywhere(members: Members, key: string): Members {
 }
 
 function payload(s: EntityState, { hostId, f }: HeardFrame): unknown {
-  if (f.kind === 'chat') return chatEntityOf(f.data as ChatFrameData)
   const snapshot = !s.synced[hostScope(hostId, f.scope)]
   if (f.kind === 'operation' && snapshot) return { ...(f.data as Operation), snapshot: true }
   return f.data

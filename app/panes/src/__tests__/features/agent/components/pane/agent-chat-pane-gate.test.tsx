@@ -1,3 +1,4 @@
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { isHostSynced } from '@/core/entities/selection/host-synced'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { createElement, useEffect } from 'react'
@@ -23,11 +24,7 @@ import {
   hydrateHostPlacements,
   startHostPlacementCache,
 } from '@/features/hosts/lib/placement/host-placements'
-import {
-  chatEntity,
-  putEntities,
-  workspaceDTO,
-} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { putEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import {
   loadProjects,
   pairRemoteHost,
@@ -257,8 +254,7 @@ describe('AgentChatPaneGate where no remote host was ever paired', () => {
 describe('AgentChatPaneGate before any host has listed', () => {
   async function lastRunPlaced(hostId: string, wsId = 'w-remote') {
     const stop = startHostPlacementCache()
-    putEntities('workspace', [workspaceDTO({ id: wsId })], hostId)
-    putEntities('chat', [chatEntity({ id: 'c1' })], hostId)
+    putEntities('thread', [threadRecord({ thread: wsId }), threadRecord({ thread: 'c1' })], hostId)
     await vi.waitFor(async () =>
       expect((await (await getDB()).getAll('host-placements')).length).toBe(2),
     )
@@ -304,7 +300,7 @@ describe('AgentChatPaneGate before any host has listed', () => {
     const view = await screen.findByTestId('chat-view')
 
     await act(async () => loadProjects(projectOn('p-remote', 'host-1')))
-    act(() => putEntities('workspace', [workspaceDTO({ id: 'w-remote' })], 'host-1'))
+    act(() => putEntities('thread', [threadRecord({ thread: 'w-remote' })], 'host-1'))
 
     expect(screen.getByTestId('chat-view')).toBe(view)
     expect(probe.mounts).toBe(1)

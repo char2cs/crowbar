@@ -1,12 +1,12 @@
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import type { ShownRoot } from '@/core/entities/sidebar/roots'
+import type { TreeRow } from '@/core/entities/sidebar/space-tree'
 import type { HostedSpace } from '@/core/entities/wire/space'
-import type { WorkspaceDto } from '@/lib/dto/workspace/workspace-dto'
-import type { HomeTree } from '@/core/entities/sidebar/home-tree'
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 
 export interface SidebarViews {
   spaces: HostedSpace[]
-  workspaces: Record<string, WorkspaceDto>
-  homeTrees: Record<string, HomeTree>
+  roots: Record<string, ShownRoot>
+  trees: Record<string, TreeRow[]>
   chats: Record<string, AgentChat>
   byRunner: Record<string, string>
   synced: boolean

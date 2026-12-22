@@ -44,7 +44,7 @@ describe('the move marker', () => {
     writeChat({ id: 'chat-1', workspaceId: 'ws-a' })
     render(<MoveMarker chatId="chat-1" move={failed} />)
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    expect(place).toHaveBeenCalledWith('ws-a', 'chat-1', {
+    expect(place).toHaveBeenCalledWith('chat-1', 'chat-1', {
       parentId: 'folder-b',
       workspaceId: 'ws-b',
       label: 'feature-b',

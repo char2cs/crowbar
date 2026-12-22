@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
-import { selectWorkspaces, useSelect } from '@/core/entities/selection/select'
+import { selectRoots, useSelect } from '@/core/entities/selection/select'
 import type { SelectState } from '@/core/entities/selection/select-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { selectIsFocusedPaneEmpty } from '@/features/panes/lib/view/view-selectors'
@@ -25,7 +25,7 @@ interface SidebarPathInput {
 function sidebarPathOf(s: SelectState, input: SidebarPathInput): string {
   const { workspaceId, homeWorkspaceId, homeWorkspacePath, isHomeRoute } = input
   if (workspaceId && workspaceId === homeWorkspaceId) return homeWorkspacePath ?? ''
-  if (workspaceId) return selectWorkspaces(s)[workspaceId]?.localPath ?? ''
+  if (workspaceId) return selectRoots(s)[workspaceId]?.path ?? ''
   return isHomeRoute ? (homeWorkspacePath ?? '') : ''
 }
 

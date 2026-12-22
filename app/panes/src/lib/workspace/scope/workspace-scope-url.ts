@@ -30,7 +30,9 @@ function threadPath(chatId: string): string {
 }
 
 function spaceIdOfChat(hostId: string, chatId: string): string {
-  const held = entityStore.getState().byKind.chat[entityKey(hostId, chatId)]?.data.projectId
+  const { byKind } = entityStore.getState()
+  const at = entityKey(hostId, chatId)
+  const held = byKind.thread[at]?.data.spaceId ?? byKind.chat[at]?.data.spaceId
   if (held) return held
   const wsId = getWorkspaceIdOwnedByChat(chatId)
   const owned = wsId === null ? undefined : getWorkspaceScope(wsId)?.projectId

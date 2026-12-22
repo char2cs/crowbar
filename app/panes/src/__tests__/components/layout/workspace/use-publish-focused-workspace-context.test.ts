@@ -13,8 +13,11 @@ import {
   useFocusedWorkspaceContextStore,
   publishFocusedWorkspaceContext,
 } from '@/features/window/stores/focus/focused-workspace-context-store'
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { nextVersion, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 import {
+  projectDTO,
+  putEntities,
   resetEntities,
   seedRepos,
   type Repo,
@@ -66,6 +69,9 @@ function openSplit() {
 beforeEach(() => {
   resetEntities()
   seedRepos([repo])
+  putEntities('space', [projectDTO({ id: 'p1', root: HOME_PATH })])
+  putEntities('folder', [folderRecord({ id: 'wt', spaceId: 'p1', path: '/worktrees/feat-x' })])
+  putEntities('thread', [threadRecord({ thread: 'branch-chat', spaceId: 'p1', folderId: 'wt' })])
   resetWindowPaneStoreForTests()
   publishFocusedWorkspaceContext(useFocusedWorkspaceContextStore.getInitialState())
   seedHomeChat()
@@ -91,13 +97,13 @@ describe('focused workspace context — published where the active workspace is 
     )
     expect(getFocusedWorkspaceContext()).toEqual({
       projectId: 'p1',
-      workspaceId: 'ws-branch',
+      workspaceId: 'branch-chat',
       isProjectHome: false,
       rootPath: '/worktrees/feat-x',
     })
   })
 
-  it('focus moves to the home pane: context becomes project home with no repo', () => {
+  it('focus moves to a thread at the Space root: its root path is the Space’s', () => {
     const { homePane } = openSplit()
     renderHook(() =>
       useIdeShellWorkspaceRetention({
@@ -112,8 +118,8 @@ describe('focused workspace context — published where the active workspace is 
     act(() => windowPaneStore.getState().paneActions.setActivePane(homePane))
     expect(getFocusedWorkspaceContext()).toEqual({
       projectId: 'p1',
-      workspaceId: 'ws-home',
-      isProjectHome: true,
+      workspaceId: 'home-chat',
+      isProjectHome: false,
       rootPath: HOME_PATH,
     })
   })

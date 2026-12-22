@@ -1,10 +1,9 @@
 import { act } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 
-const { createChat, toastError, getHomeWorkspaceId } = vi.hoisted(() => ({
+const { createChat, toastError } = vi.hoisted(() => ({
   createChat: vi.fn((id: string) => Promise.resolve(id)),
   toastError: vi.fn(),
-  getHomeWorkspaceId: vi.fn(),
 }))
 
 vi.mock('@/features/agent/api/chat/agent-chat-creates', async (importOriginal) => ({
@@ -13,10 +12,6 @@ vi.mock('@/features/agent/api/chat/agent-chat-creates', async (importOriginal) =
 }))
 vi.mock('@/features/window/stores/notice/toast-store', () => ({
   toast: { error: toastError, success: vi.fn(), info: vi.fn() },
-}))
-vi.mock('@/features/workspace/lib/home-workspace-resolver', () => ({
-  getHomeWorkspaceId,
-  getHomeOwningChatId: () => null,
 }))
 import * as chatPresentation from '@/features/agent/hooks/chat/use-chat-presentation'
 const presetChatLandingPresentation = vi
@@ -49,12 +44,6 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
 
-const HOME_OF: Record<string, string> = {
-  p1: 'home-ws-1',
-  'p-local': 'home-local',
-  'p-remote': 'home-remote',
-}
-
 afterEach(() => {
   resetChatStore()
   useSettingsStore.setState((state) => ({
@@ -64,7 +53,6 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  getHomeWorkspaceId.mockImplementation((projectId: string) => HOME_OF[projectId])
   resetWindowPaneStoreForTests()
   resetEntities()
   resetOperations()
@@ -95,7 +83,6 @@ function handleCreateHomeThread(projectId: string, homeWorkspaceId: string): Pro
 
 describe('a project-home thread started on the terminal', () => {
   it('presets Terminal when asked for one', async () => {
-    getHomeWorkspaceId.mockReturnValue('home-ws-1')
     useAgentProvidersStore.setState({
       status: 'ready',
       providers: [{ id: 'claude', enabled: true }] as never,

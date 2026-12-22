@@ -93,7 +93,7 @@ describe('hydrateWindowPaneLayout', () => {
     expect(state.buffers[0]).not.toHaveProperty('content')
   })
 
-  it('upgrades a v1 layout: members gain their workspace once the projects scope answers', async () => {
+  it('upgrades a v1 layout: members gain their thread once the spaces answer', async () => {
     resetEntities()
     const db = await getDB()
     await db.put('workspace-layout', v1Layout())
@@ -104,7 +104,7 @@ describe('hydrateWindowPaneLayout', () => {
     expect(views()).toEqual(['view-a', 'view-x'])
     expect([placed()['pane-a'].workspaceId, placed()['pane-x'].workspaceId]).toEqual([null, null])
     syncChats([{ id: 'chat-a', workspaceId: 'ws-a' }])
-    expect(placed()['pane-a'].workspaceId).toBe('ws-a')
+    expect(placed()['pane-a'].workspaceId).toBe('chat-a')
     expect(views()).toEqual(['view-a'])
   })
 
@@ -306,8 +306,8 @@ describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
     ])
 
     const placed = windowPaneStore.getState()
-    expect(placed.panes['pane-home'].workspaceId).toBe('ws-home')
-    expect(placed.panes['pane-repo'].workspaceId).toBe('ws-repo')
+    expect(placed.panes['pane-home'].workspaceId).toBe('chat-home')
+    expect(placed.panes['pane-repo'].workspaceId).toBe('chat-repo')
     expect(placed.panes['pane-home'].editorTabIds).toEqual(['buf-dirty'])
     expect(placed.viewOrder).toEqual(['view-home', 'view-repo'])
   })
@@ -335,7 +335,7 @@ describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
     const state = windowPaneStore.getState()
     expect(state.viewOrder).toEqual(['view-kept'])
     expect(state.panes['pane-gone']).toBeUndefined()
-    expect(state.panes['pane-kept'].workspaceId).toBe('ws-k')
+    expect(state.panes['pane-kept'].workspaceId).toBe('chat-kept')
     expect(state.buffers.map((b) => b.id)).toEqual(['buf-dirty'])
     const holders = Object.values(state.panes).filter((p) => p.editorTabIds.includes('buf-dirty'))
     expect(holders).toHaveLength(1)

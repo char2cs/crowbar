@@ -6,7 +6,6 @@ import {
   recordWorkspaceScopeFromPath,
   setWorkspaceScope,
 } from '@/lib/workspace/scope/workspace-scope'
-import { useHomeWorkspaceState } from '@/features/workspace/lib/home-workspace-resolver'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useIdeShellWorkspaceRetention } from '../workspace/use-ide-shell-workspace-retention'
 import { useRedirectIfProjectMissing } from './use-redirect-if-project-missing'
@@ -25,14 +24,8 @@ function useRouteIds() {
   }
 }
 
-function recordHomeScope(projectId: string, wsId: string, owningChatId: string | null): void {
-  setWorkspaceScope({ projectId, repoId: '', wsId, owningChatId: owningChatId ?? undefined })
-}
-
-function useHomeScope(activeProjectId: string | undefined, recordFor: string | undefined) {
-  const home = useHomeWorkspaceState(activeProjectId ?? null)
-  if (recordFor && home.wsId) recordHomeScope(recordFor, home.wsId, home.owningChatId)
-  return home
+function recordHomeScope(projectId: string): void {
+  setWorkspaceScope({ projectId, repoId: '', wsId: projectId })
 }
 
 function useSpaceCreation(navigate: ReturnType<typeof useNavigate>) {
@@ -67,15 +60,16 @@ function syncActiveProject(projectId: string): void {
 export function useShellRouteState() {
   const navigate = useNavigate()
   const { activeProjectId, activeWorkspaceId, isHomeRoute } = useRouteIds()
-  const home = useHomeScope(activeProjectId, isHomeRoute ? activeProjectId : undefined)
+  if (isHomeRoute && activeProjectId) recordHomeScope(activeProjectId)
+  const homeWorkspaceId = activeProjectId ?? null
   const allProjects = useSelect(selectSpaces)
   const projectPath = allProjects.find((p) => p.id === activeProjectId)?.root ?? ''
   const retention = useIdeShellWorkspaceRetention({
     activeWorkspaceId,
-    homeWorkspaceId: home.wsId,
+    homeWorkspaceId,
     activeProjectIdFromRoute: activeProjectId,
     isHomeRoute,
-    homeWorkspacePath: home.localPath,
+    homeWorkspacePath: projectPath || null,
     projectPath,
   })
   const spaceCreation = useSpaceCreation(navigate)
@@ -89,7 +83,7 @@ export function useShellRouteState() {
   return {
     activeProjectId,
     activeWorkspaceId,
-    homeWorkspaceId: home.wsId,
+    homeWorkspaceId,
     allProjects,
     ...retention,
     ...spaceCreation,

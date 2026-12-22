@@ -213,7 +213,7 @@ describe('useNativeSidebar', () => {
   describe('running agents', () => {
     const run = () =>
       act(() => {
-        const held = entityStore.getState().byKind.chat['c-a']!
+        const held = entityStore.getState().byKind.chat['h1~c-a']!
         const data = { ...held.data, liveRunnerId: 'run-a' }
         streamDaemon.deliver({
           t: 'entity',

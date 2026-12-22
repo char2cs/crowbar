@@ -3,9 +3,9 @@ import { act, renderHook } from '@testing-library/react'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import {
   readSelect,
-  selectHomeTrees,
+  selectTrees,
   selectSpacesSynced,
-  selectWorkspaces,
+  selectRoots,
   useSelect,
 } from '@/core/entities/selection/select'
 import {
@@ -13,35 +13,34 @@ import {
   resetEntities,
   seedHomeTree,
   seedProjects,
-  workspaceDTO,
   putEntities,
   type Chat,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const HOME_CHAT: Chat = { id: 'c-home', title: 'c-home', order: 0 }
-const WORKSPACE = workspaceDTO({ id: 'ws-a', localPath: '/a' })
+const SPACE = projectDTO({ id: 'ws-a', root: '/a' })
 
 describe('sidebar selectors over the entity store', () => {
   beforeEach(() => {
-    putEntities('workspace', [WORKSPACE])
+    putEntities('space', [SPACE])
     seedHomeTree('p1', { chats: [HOME_CHAT], folders: [] })
   })
 
   it.each([
-    ['selectWorkspaces', () => readSelect(selectWorkspaces)],
-    ['selectHomeTrees', () => readSelect(selectHomeTrees)],
+    ['selectRoots', () => readSelect(selectRoots)],
+    ['selectTrees', () => readSelect(selectTrees)],
   ])('%s answers the same value while nothing changes', (_name, read) => {
     expect(read()).toBe(read())
   })
 
-  it('selectHomeTrees gives every project a home tree, even an empty one', () => {
+  it('selectTrees gives every Space a tree, even an empty one', () => {
     seedProjects([projectDTO({ id: 'p1' }), projectDTO({ id: 'p3' })])
-    const trees = readSelect(selectHomeTrees)
-    expect(trees.p1?.chats.map((c) => c.id)).toEqual(['c-home'])
-    expect(trees.p3).toEqual({ chats: [], folders: [] })
+    const trees = readSelect(selectTrees)
+    expect(trees.p1?.map((row) => row.id)).toEqual(['c-home'])
+    expect(trees.p3).toEqual([])
   })
 
-  it('selectSpacesSynced holds once the projects scope lands, and only then', () => {
+  it('selectSpacesSynced holds once the spaces scope lands, and only then', () => {
     expect(readSelect(selectSpacesSynced)).toBe(true)
     resetEntities()
     expect(readSelect(selectSpacesSynced)).toBe(false)
@@ -51,7 +50,7 @@ describe('sidebar selectors over the entity store', () => {
     let renders = 0
     const { result } = renderHook(() => {
       renders++
-      return useSelect((s) => selectWorkspaces(s)['ws-a']?.localPath)
+      return useSelect((s) => selectRoots(s)['ws-a']?.path)
     })
     expect(result.current).toBe('/a')
     const before = renders
@@ -60,7 +59,7 @@ describe('sidebar selectors over the entity store', () => {
     expect(result.current).toBe('/a')
     expect(renders).toBe(before)
 
-    act(() => putEntities('workspace', [{ ...WORKSPACE, localPath: '/b' }]))
+    act(() => putEntities('space', [{ ...SPACE, root: '/b' }]))
     expect(result.current).toBe('/b')
     expect(renders).toBe(before + 1)
   })
@@ -72,7 +71,7 @@ describe('sidebar selectors over the entity store', () => {
       const stop = subscribe(listener)
       return () => (released(), stop())
     })
-    const { unmount } = renderHook(() => useSelect(selectWorkspaces))
+    const { unmount } = renderHook(() => useSelect(selectRoots))
     unmount()
     expect(released).toHaveBeenCalledTimes(1)
     vi.restoreAllMocks()

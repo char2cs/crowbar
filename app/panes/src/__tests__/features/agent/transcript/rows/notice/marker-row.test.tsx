@@ -323,7 +323,7 @@ describe('MarkerRow', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-      expect(place).toHaveBeenCalledWith('ws-a', 'chat-1', {
+      expect(place).toHaveBeenCalledWith('chat-1', 'chat-1', {
         parentId: 'folder-b',
         order: 2,
         workspaceId: 'ws-b',

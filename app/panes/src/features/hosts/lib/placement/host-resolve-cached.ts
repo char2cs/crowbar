@@ -14,7 +14,8 @@ import { persistedHostOf } from '@/features/hosts/lib/placement/host-placements'
 
 function cachedHost(wsId: string, chatId: string): string | null {
   const hostId =
-    (wsId ? persistedHostOf('workspace', wsId) : null) ?? persistedHostOf('chat', chatId)
+    (wsId ? (persistedHostOf('thread', wsId) ?? persistedHostOf('space', wsId)) : null) ??
+    persistedHostOf('thread', chatId)
   if (hostId === null) return null
   if (isHostSynced(entityStore.getState(), hostId)) return null
   if (hostId === LOCAL_HOST.id) return hasLocalDaemon() ? hostId : null

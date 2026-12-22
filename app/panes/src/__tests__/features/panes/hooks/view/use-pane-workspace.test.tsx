@@ -51,9 +51,9 @@ describe('usePaneWorkspace', () => {
 
   it.each([
     [
-      'follows its chat to the workspace a move took it to',
-      { chatId: 'chat-1', workspaceId: 'ws-a' },
-      () => writeChat({ id: 'chat-1', workspaceId: 'ws-b' }),
+      'follows its chat’s thread once it is listed',
+      { chatId: 'ws-b', workspaceId: 'ws-a' },
+      () => writeChat({ id: 'ws-b' }),
       'ws-a',
     ],
     [
@@ -64,7 +64,6 @@ describe('usePaneWorkspace', () => {
     ],
   ])('%s', (_, pane, move, initial) => {
     const { a, b, wrapper } = setup()
-    writeChat({ id: 'chat-1', workspaceId: 'ws-a' })
     const { result } = renderHook(() => usePaneWorkspace(pane), { wrapper })
     expect(result.current.wsId).toBe(initial)
     expect(result.current.chatStore).toBe(a)

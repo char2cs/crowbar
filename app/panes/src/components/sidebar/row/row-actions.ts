@@ -1,4 +1,4 @@
-import { readSelect, selectHomeTrees } from '@/core/entities/selection/select'
+import { readSelect, selectAgentChat } from '@/core/entities/selection/select'
 import { resolveHomeRowScope } from '@/core/entities/sidebar/home-rows'
 import { renameProject } from '@/lib/project/api'
 import { renameChat } from '@/features/agent/api/chat/agent-chat-commands'
@@ -7,8 +7,7 @@ import { report } from '@/lib/errors/report'
 
 export async function performRenameChat(chatId: string, title: string): Promise<void> {
   const scope = resolveHomeRowScope(chatId)
-  const chat =
-    scope && readSelect(selectHomeTrees)[scope.projectId]?.chats.find((c) => c.id === chatId)
+  const chat = scope?.kind === 'chat' && readSelect((s) => selectAgentChat(s, chatId))
   if (!scope || !chat) return
   if ((chat.title || UNTITLED_CHAT_LABEL) === title) return
   try {

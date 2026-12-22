@@ -81,9 +81,9 @@ function placeFrom(s: EntityState): void {
     if (!chatId) continue
     const hostId = chatHostOf(chatId)
     if (!hostId) continue
-    const chat = entityOf(s, 'chat', hostId, chatId)
-    if (chat?.workspaceId) placed.set(chatId, chat.workspaceId)
-    if (!chat) gone.add(chatId)
+    const thread = entityOf(s, 'thread', hostId, chatId)
+    if (thread) placed.set(chatId, chatId)
+    else if (!entityOf(s, 'chat', hostId, chatId)) gone.add(chatId)
   }
   if (placed.size > 0 || gone.size > 0) {
     windowPaneStore.getState().paneActions.placeRestoredMembers(placed, gone)

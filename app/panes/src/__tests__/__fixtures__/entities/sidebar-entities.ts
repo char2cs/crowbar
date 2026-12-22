@@ -2,10 +2,12 @@ import { entityStore } from '@/core/entities/entity/entity-store'
 import type { EntityState } from '@/core/entities/entity/entity-state'
 import type { StoredKind } from '@/core/entities/entity/stored-kind'
 import { entityKey, hostScope, splitHostKey } from '@/core/stream/scope/host-scope'
-import type { ChatEntity } from '@/core/entities/chat/chat-entity'
+import type { LiveChat } from '@/core/entities/wire/chat'
+import type { Folder as FolderRecord } from '@/core/entities/wire/folder'
+import type { Thread } from '@/core/entities/wire/thread'
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import type { ChatType } from '@/lib/dto/chat/chat-type'
 import type { RepoDto } from '@/lib/dto/repo-dto'
-import type { FolderDto } from '@/lib/dto/folder-dto'
 import type { HostedSpace } from '@/core/entities/wire/space'
 import type { WorkspaceDto } from '@/lib/dto/workspace/workspace-dto'
 
@@ -73,12 +75,86 @@ export interface Repo {
   deleting?: boolean
 }
 
-type EntityOf<K extends StoredKind> = EntityState['byKind'][K][string]['data']
+export interface ChatEntity extends LiveChat {
+  projectId: string
+  repoId: string
+  workspaceId: string
+  parentId: string
+  order: number
+}
+
+export interface FolderRow {
+  id: string
+  projectId: string
+  repoId?: string
+  parentId?: string
+  name: string
+  order: number
+}
+
+type Stored<K extends StoredKind> = EntityState['byKind'][K][string]['data']
+
+type EntityOf<K extends StoredKind> = K extends 'chat'
+  ? ChatEntity | LiveChat
+  : K extends 'folder'
+    ? FolderRow | FolderRecord
+    : Stored<K>
 
 let v = 0
 
 export function resetEntities(): void {
   entityStore.setState(entityStore.getInitialState(), true)
+}
+
+function threadOf(chat: ChatEntity): Thread {
+  const held = entityStore.getState().byKind.folder[chat.parentId]
+  return threadRecord({
+    thread: chat.id,
+    spaceId: chat.projectId,
+    title: chat.title,
+    order: chat.order,
+    createdAt: chat.createdAt,
+    state: chat.working ? 'running' : 'ready',
+    ...(chat.liveRunnerId && { liveRunnerId: chat.liveRunnerId }),
+    ...(chat.parentId && (held ? { folderId: chat.parentId } : { parentThreadId: chat.parentId })),
+  })
+}
+
+function folderOf(row: FolderRow | FolderRecord): FolderRecord {
+  if (!('name' in row)) return row
+  return folderRecord({
+    id: row.id,
+    spaceId: row.projectId,
+    parentId: row.parentId ?? '',
+    order: row.order,
+    style: { label: row.name },
+  })
+}
+
+function isChatFixture(row: unknown): row is ChatEntity {
+  return typeof row === 'object' && row !== null && 'projectId' in row && 'phase' in row
+}
+
+function storedRows(kind: StoredKind, row: unknown): [StoredKind, unknown][] {
+  if (kind === 'folder') return [['folder', folderOf(row as FolderRow)]]
+  if (kind !== 'chat' || !isChatFixture(row)) return [[kind, row]]
+  const {
+    projectId,
+    repoId: _repo,
+    workspaceId: _ws,
+    parentId: _parent,
+    order: _order,
+    ...live
+  } = row
+  return [
+    ['chat', { ...live, spaceId: projectId }],
+    ['thread', threadOf(row)],
+  ]
+}
+
+const rowId = (row: unknown) => {
+  const record = row as { id?: string; thread?: string }
+  return record.id ?? record.thread ?? ''
 }
 
 export function putEntities<K extends StoredKind>(
@@ -87,19 +163,23 @@ export function putEntities<K extends StoredKind>(
   hostId = 'local',
 ): void {
   entityStore.setState((s) => {
-    const next = { ...s.byKind[kind] } as Record<string, { v: number; data: EntityOf<K> }>
-    for (const row of rows) {
-      next[entityKey(hostId, (row as { id: string }).id)] = { v: ++v, data: row }
+    const byKind = { ...s.byKind } as Record<StoredKind, Record<string, unknown>>
+    for (const [stored, data] of rows.flatMap((row) => storedRows(kind, row))) {
+      byKind[stored] = { ...byKind[stored], [entityKey(hostId, rowId(data))]: { v: ++v, data } }
     }
-    return { byKind: { ...s.byKind, [kind]: next } }
+    return { byKind: byKind as EntityState['byKind'] }
   })
 }
 
 export function forgetEntities(kind: StoredKind, keys: readonly string[]): void {
   entityStore.setState((s) => {
-    const next: Record<string, unknown> = { ...s.byKind[kind] }
-    for (const key of keys) delete next[key]
-    return { byKind: { ...s.byKind, [kind]: next } }
+    const byKind = { ...s.byKind } as Record<StoredKind, Record<string, unknown>>
+    for (const stored of kind === 'chat' ? (['chat', 'thread'] as const) : [kind]) {
+      const next = { ...byKind[stored] }
+      for (const key of keys) delete next[key]
+      byKind[stored] = next
+    }
+    return { byKind: byKind as EntityState['byKind'] }
   })
 }
 
@@ -141,6 +221,7 @@ export function workspaceDTO(over: Partial<WorkspaceDto> & { id: string }): Work
 export function chatEntity(over: Partial<ChatEntity> & { id: string }): ChatEntity {
   return {
     projectId: 'p1',
+    spaceId: over.projectId ?? 'p1',
     repoId: '',
     workspaceId: '',
     title: '',
@@ -179,7 +260,7 @@ function fromWorkspace(repo: Repo, ws: Workspace): WorkspaceDto {
   })
 }
 
-function fromFolder(projectId: string, f: Folder): FolderDto {
+function fromFolder(projectId: string, f: Folder): FolderRow {
   return {
     id: f.id,
     repoId: f.repoId ?? '',
@@ -187,7 +268,6 @@ function fromFolder(projectId: string, f: Folder): FolderDto {
     parentId: f.parentId ?? '',
     name: f.name,
     order: f.order ?? 0,
-    ...(f.createdAt && { createdAt: f.createdAt }),
   }
 }
 
@@ -200,7 +280,6 @@ function fromChat(projectId: string, repoId: string, c: Chat): ChatEntity {
     parentId: c.parentId ?? '',
     title: c.title,
     order: c.order ?? 0,
-    ...(c.type && { type: c.type }),
     ...(c.createdAt && { createdAt: c.createdAt }),
   })
 }
@@ -208,7 +287,7 @@ function fromChat(projectId: string, repoId: string, c: Chat): ChatEntity {
 function fromRepo(repo: Repo): {
   repo: RepoDto
   workspaces: WorkspaceDto[]
-  folders: FolderDto[]
+  folders: FolderRow[]
   chats: ChatEntity[]
 } {
   const projectId = repo.projectId ?? ''
@@ -250,29 +329,28 @@ function fromRepo(repo: Repo): {
   }
 }
 
-type Rows = { [K in StoredKind]?: (row: EntityOf<K>) => boolean }
-type Row = { id: string; hostId?: string }
+type Rows = { [K in StoredKind]?: (row: Stored<K>) => boolean }
 
-function replaceEntities(drop: Rows, rows: { [K in StoredKind]?: readonly EntityOf<K>[] }): void {
+function replaceEntities(
+  drop: Rows,
+  rows: { [K in StoredKind]?: readonly EntityOf<K>[] },
+  hostId?: string,
+): void {
   entityStore.setState((s) => {
-    const byKind = { ...s.byKind }
+    const byKind = { ...s.byKind } as Record<StoredKind, Record<string, unknown>>
     for (const kind of Object.keys(drop) as StoredKind[]) {
-      const keep = drop[kind] as (row: unknown) => boolean
+      const gone = drop[kind] as (row: unknown) => boolean
       byKind[kind] = Object.fromEntries(
-        Object.entries(byKind[kind]).filter(([, held]) => !keep(held.data)),
-      ) as never
+        Object.entries(byKind[kind]).filter(([, held]) => !gone((held as { data: unknown }).data)),
+      )
     }
-    for (const kind of Object.keys(rows) as StoredKind[]) {
-      const next = { ...byKind[kind] } as Record<string, { v: number; data: unknown }>
-      for (const row of (rows[kind] ?? []) as unknown as readonly Row[]) {
-        const hostId = row.hostId ?? 'local'
-        const data = row
-        next[entityKey(hostId, row.id)] = { v: ++v, data }
-      }
-      byKind[kind] = next as never
-    }
-    return { byKind }
+    return { byKind: byKind as EntityState['byKind'] }
   })
+  for (const kind of Object.keys(rows) as StoredKind[]) {
+    for (const row of (rows[kind] ?? []) as unknown as readonly { hostId?: string }[]) {
+      putEntities(kind, [row as never], row.hostId ?? hostId ?? 'local')
+    }
+  }
   markProjectsSynced()
 }
 
@@ -282,8 +360,9 @@ export function seedRepos(repos: readonly Repo[]): void {
     {
       repo: () => true,
       workspace: (w) => !!w.repoId,
-      folder: (f) => !!f.repoId,
-      chat: (c) => !!c.repoId,
+      folder: () => true,
+      chat: () => true,
+      thread: () => true,
     },
     {
       repo: parts.map((p) => p.repo),
@@ -298,22 +377,19 @@ export function seedHomeTree(
   projectId: string,
   tree: { chats?: Chat[]; folders?: Folder[] },
 ): void {
-  const home = (row: { projectId: string; repoId: string }) =>
-    row.projectId === projectId && !row.repoId
-  const held = entityStore.getState().byKind.workspace
-  const owned = (tree.chats ?? [])
-    .filter((c) => c.ownsFolder && c.workspaceId)
-    .map((c) => ({
-      ...(held[c.workspaceId!]?.data ?? workspaceDTO({ id: c.workspaceId!, projectId })),
-      owningChatId: c.id,
-    }))
+  const home = (row: { spaceId: string }) => row.spaceId === projectId
+  const listed = Object.entries(entityStore.getState().byKind.space).find(
+    ([, s]) => s.data.id === projectId,
+  )
+  const hostId = listed ? splitHostKey(listed[0]).hostId : 'local'
+  if (!listed) putEntities('space', [projectDTO({ id: projectId })])
   replaceEntities(
-    { folder: home, chat: home },
+    { folder: home, chat: home, thread: home },
     {
       folder: (tree.folders ?? []).map((f) => fromFolder(projectId, { ...f, repoId: '' })),
       chat: (tree.chats ?? []).map((c) => fromChat(projectId, '', c)),
-      ...(owned.length > 0 && { workspace: owned }),
     },
+    hostId,
   )
 }
 

@@ -2,21 +2,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { openChatInOwnPane } = vi.hoisted(() => ({ openChatInOwnPane: vi.fn() }))
 vi.mock('@/components/sidebar/drop/pane-drop-actions', () => ({ openChatInOwnPane }))
-vi.mock('@/features/workspace/lib/home-workspace-resolver', () => ({
-  getHomeWorkspaceId: (projectId: string) => (projectId === 'p1' ? 'ws-home' : undefined),
-}))
 
 import { openChatRoute } from '@/components/layout/action/open-actions'
 import {
   chatEntity,
+  projectDTO,
   putEntities,
+  seedProjects,
   resetEntities,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 beforeEach(() => {
   vi.clearAllMocks()
   resetEntities()
-  putEntities('chat', [chatEntity({ id: 'c-home', workspaceId: 'ws-home' })])
+  seedProjects([projectDTO({ id: 'p1' })])
+  putEntities('chat', [chatEntity({ id: 'c-home' })])
 })
 
 describe('openChatRoute', () => {

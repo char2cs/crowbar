@@ -1,3 +1,4 @@
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { render, screen } from '@testing-library/react'
 import {
   createMemoryHistory,
@@ -11,7 +12,6 @@ import { Route } from '@/routes/_shell/ide/$projectId/$repoId/$wsId'
 import {
   markProjectsSynced,
   resetEntities,
-  workspaceDTO,
   putEntities,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
@@ -54,7 +54,7 @@ describe('the workspace route guard', () => {
       'the workspace is known',
       () => {
         markProjectsSynced()
-        putEntities('workspace', [workspaceDTO({ id: 'w1' })])
+        putEntities('thread', [threadRecord({ thread: 'w1' })])
       },
     ],
   ])('stays on the workspace while %s', async (_name, arrange) => {

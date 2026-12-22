@@ -2,12 +2,11 @@ import { entityStore, type EntityState } from '@/core/entities/entity/entity-sto
 import { splitHostKey } from '@/core/stream/scope/host-scope'
 import { isHostSynced } from '@/core/entities/selection/host-synced'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
-import type { ChatEntity } from '@/core/entities/chat/chat-entity'
+import { chatViewOf } from '@/core/entities/sidebar/chat-views'
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { clearScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-positions'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-
-type Chats = EntityState['byKind']['chat']
 
 const forgetters = new Set<(chatId: string) => void>()
 
@@ -29,45 +28,56 @@ function releaseRunner(runnerId: string, chatId: string) {
   for (const pane of holders) paneActions.setPaneRunner(pane.id, null)
 }
 
-function adoptIfViewless(chat: ChatEntity) {
+function adoptIfViewless(chat: AgentChat, spaceId: string) {
   const { panes, paneActions } = windowPaneStore.getState()
-  if (chatPaneIndex(panes).has(chat.id) || !chat.projectId) return
-  paneActions.adoptBackgroundChat(chat.id, chat.projectId, chat.workspaceId)
+  if (chatPaneIndex(panes).has(chat.id) || !spaceId) return
+  paneActions.adoptBackgroundChat(chat.id, spaceId, chat.workspaceId)
 }
 
 function leaveAlone() {}
 
-function replacedRunnerId(was: ChatEntity | undefined, data: ChatEntity) {
-  const previous = was?.liveRunnerId
-  return previous && previous !== data.liveRunnerId ? previous : null
+type Adopt = typeof adoptIfViewless
+
+function viewAt(s: EntityState, key: string): AgentChat | undefined {
+  const thread = s.byKind.thread[key]?.data
+  const chat = s.byKind.chat[key]?.data
+  if (!thread && !chat) return undefined
+  return chatViewOf({ id: splitHostKey(key).id, thread, chat })
 }
 
-function startedWorking(was: ChatEntity | undefined, data: ChatEntity) {
-  return data.working && !was?.working
+function isDeleted(s: EntityState, prev: EntityState, key: string): boolean {
+  if (s.byKind.thread[key]) return false
+  return key in prev.byKind.thread || !s.byKind.chat[key]
 }
 
-function followChange(
-  was: ChatEntity | undefined,
-  data: ChatEntity,
-  adopt: (chat: ChatEntity) => void,
-) {
-  const replaced = replacedRunnerId(was, data)
-  if (replaced) releaseRunner(replaced, data.id)
-  if (startedWorking(was, data)) adopt(data)
-}
-
-function followChats(next: Chats, prev: Chats, adopt: (chat: ChatEntity) => void) {
-  for (const key of Object.keys(prev)) if (!(key in next)) forget(splitHostKey(key).id)
-  for (const [key, { data }] of Object.entries(next)) {
-    const was = prev[key]?.data
-    if (was !== data) followChange(was, data, adopt)
+function followChange(s: EntityState, prev: EntityState, key: string, adopt: Adopt) {
+  const was = viewAt(prev, key)
+  const now = viewAt(s, key)
+  if (!now) return
+  if (was?.liveRunnerId && was.liveRunnerId !== now.liveRunnerId) {
+    releaseRunner(was.liveRunnerId, now.id)
   }
+  const spaceId = s.byKind.thread[key]?.data.spaceId ?? s.byKind.chat[key]?.data.spaceId
+  if (now.working && !was?.working) adopt(now, spaceId ?? '')
+}
+
+function changedKeys(s: EntityState, prev: EntityState): Set<string> {
+  const changed = (['thread', 'chat'] as const).flatMap((kind) => {
+    const next = s.byKind[kind]
+    const held = prev.byKind[kind]
+    if (next === held) return []
+    const keys = new Set([...Object.keys(held), ...Object.keys(next)])
+    return [...keys].filter((key) => next[key] !== held[key])
+  })
+  return new Set(changed)
 }
 
 export function followChatLifecycle(): () => void {
   return entityStore.subscribe((s, prev) => {
-    if (s.byKind.chat === prev.byKind.chat) return
     const adopt = isHostSynced(prev, LOCAL_HOST.id) ? adoptIfViewless : leaveAlone
-    followChats(s.byKind.chat, prev.byKind.chat, adopt)
+    for (const key of changedKeys(s, prev)) {
+      if (isDeleted(s, prev, key)) forget(splitHostKey(key).id)
+      else followChange(s, prev, key, adopt)
+    }
   })
 }

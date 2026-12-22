@@ -7,7 +7,7 @@ import type { PlacementRecord } from '@/lib/persistence/layout/placement-record'
 import { WriteQueue } from '@/lib/persistence/idb/write-queue'
 
 type Placed = PlacementRecord['kind']
-const KINDS: readonly Placed[] = ['workspace', 'chat']
+const KINDS: readonly Placed[] = ['thread', 'space']
 const STORE = 'host-placements'
 const SEP = '\u0000'
 

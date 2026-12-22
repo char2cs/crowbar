@@ -46,7 +46,7 @@ const SPACE = 'space'
 const PROJECT = 'project'
 const HOST_ID = 'hostId'
 
-type Placed = typeof WORKSPACE | 'chat'
+type Placed = typeof WORKSPACE | 'thread' | 'chat'
 type Held = Placed | typeof SPACE
 const holders = new WeakMap<object, Map<string, string[]>>()
 
@@ -99,16 +99,20 @@ function resolveProjectHost(projectId: string): Resolution {
   return ownerOf(PROJECT, hostIds)
 }
 
+function spaceOfHeld(s: EntityState, kind: Placed, key: string): string | undefined {
+  if (kind === WORKSPACE) return s.byKind.workspace[key]?.data.projectId
+  return s.byKind[kind][key]?.data.spaceId
+}
+
 function heldOwner(kind: Placed, id: string): Resolution | null {
   const s = entityStore.getState()
   const hostIds = hostsHolding(s, kind, id)
   if (hostIds.length === 0) return null
-  const projectId = s.byKind[kind][entityKey(hostIds[0] ?? '', id)]?.data.projectId
-  return ownerOf(kind, hostIds, projectId)
+  return ownerOf(kind, hostIds, spaceOfHeld(s, kind, entityKey(hostIds[0] ?? '', id)))
 }
 
 function resolveWorkspaceHost(wsId: string): Resolution {
-  const held = wsId ? heldOwner(WORKSPACE, wsId) : null
+  const held = wsId ? (heldOwner(WORKSPACE, wsId) ?? heldOwner('thread', wsId)) : null
   if (held) return held
   const scope = wsId ? getWorkspaceScope(wsId) : null
   if (!scope) return absentEntity('no scope is recorded for the workspace')
@@ -117,7 +121,7 @@ function resolveWorkspaceHost(wsId: string): Resolution {
 }
 
 function resolveChatHost(chatId: string): Resolution {
-  const held = heldOwner('chat', chatId)
+  const held = heldOwner('thread', chatId) ?? heldOwner('chat', chatId)
   if (held) return held
   const wsId = getWorkspaceIdOwnedByChat(chatId)
   if (wsId === null) return absentEntity('no workspace scope records this chat as its owner')
