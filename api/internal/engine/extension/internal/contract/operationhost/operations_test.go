@@ -81,6 +81,12 @@ func (r *opsRig) Renew(
 	return r.renewErr
 }
 
+func (r *opsRig) Hold(
+	string,
+) func() {
+	return func() {}
+}
+
 func (r *opsRig) Lapse(
 	_ context.Context,
 	_ string,

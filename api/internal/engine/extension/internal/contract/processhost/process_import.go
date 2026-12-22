@@ -33,6 +33,7 @@ type processImport struct {
 	roots     processgate.Scoper
 	templates processport.ProcessTemplates
 	broker    broker.Broker
+	calls     processport.ProcessCalls
 }
 
 func New(
@@ -41,8 +42,9 @@ func New(
 	roots processgate.Scoper,
 	templates processport.ProcessTemplates,
 	host broker.Broker,
+	calls processport.ProcessCalls,
 ) witprocess.Host {
-	return &processImport{owner: owner, gate: gate, roots: roots, templates: templates, broker: host}
+	return &processImport{owner: owner, gate: gate, roots: roots, templates: templates, broker: host, calls: calls}
 }
 
 func (p *processImport) Run(
@@ -92,7 +94,9 @@ func (p *processImport) start(
 	if err != nil {
 		return nil, err
 	}
-	return p.broker.Runner.Run(ctx, p.spec(call, scope, command, cmd))
+	spec := p.spec(call, scope, command, cmd)
+	spec.OnExit = p.calls.HoldOpen(ctx)
+	return p.broker.Runner.Run(ctx, spec)
 }
 
 func (p *processImport) spec(

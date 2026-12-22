@@ -11,6 +11,12 @@ type Lease interface {
 		id string,
 	) error
 
+	Hold(
+		id string,
+	) (
+		release func(),
+	)
+
 	Lapse(
 		ctx context.Context,
 		id string,

@@ -48,9 +48,14 @@ func (e *invoker) enterWith(
 ) {
 	wired, err = scope.WireContext(built)
 	if err != nil {
+		state.Release()
 		return ctx, func() {}, wired, err
 	}
-	bounded, cancel := bound.Within(ctx, built)
+	bounded, stop := bound.Within(ctx, built)
+	cancel = func() {
+		stop()
+		state.Release()
+	}
 	return callstate.WithState(bound.Bind(bounded, built), state), cancel, wired, nil
 }
 

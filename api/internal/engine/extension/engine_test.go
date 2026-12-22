@@ -1800,6 +1800,12 @@ type operationLease struct {
 	lapsed map[string]string
 }
 
+func (*operationLease) Hold(
+	string,
+) func() {
+	return func() {}
+}
+
 func (l *operationLease) Lapse(
 	_ context.Context,
 	id string,

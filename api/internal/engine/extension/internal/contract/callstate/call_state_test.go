@@ -48,7 +48,7 @@ func stateFor(
 	key idempotency.Key,
 	operation string,
 ) callstate.State {
-	return callstate.New(keyed.New(ledger, key), operation)
+	return callstate.New(&countingHolder{}, keyed.New(ledger, key), operation)
 }
 
 type testCallStateReplaysKeyedWritesOnARepeatedCallCase struct {
@@ -105,7 +105,7 @@ func TestCallStateKeepsTheOpenOperationAndPrepareMark(t *testing.T) {
 		{
 			name: "a prepare is one",
 			build: func(ledger *memoryLedger) callstate.State {
-				return callstate.NewPrepare(keyed.New(ledger, "key-1"), "op-9")
+				return callstate.NewPrepare(&countingHolder{}, keyed.New(ledger, "key-1"), "op-9")
 			},
 			wantPrepare: true,
 		},
@@ -154,4 +154,66 @@ func TestCallStateCountsInteropCallsPerCall(t *testing.T) {
 	}
 
 	require.Equal(t, [][]int{{0, 1}, {0, 1}}, taken)
+}
+
+type countingHolder struct {
+	taken    []string
+	released []string
+}
+
+func (h *countingHolder) Hold(
+	id string,
+) (
+	release func(),
+) {
+	h.taken = append(h.taken, id)
+	return func() { h.released = append(h.released, id) }
+}
+
+func TestAStateHoldsItsOperationsUntilReleased(t *testing.T) {
+	tests := []struct {
+		name     string
+		entry    string
+		records  []string
+		wantHeld []string
+	}{
+		{name: "nothing to hold"},
+		{name: "the operation given at entry", entry: "op-1", wantHeld: []string{"op-1"}},
+		{name: "one recorded during the call", records: []string{"op-2"}, wantHeld: []string{"op-2"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			holder := &countingHolder{}
+			states := callstate.NewCallStates()
+			state := callstate.New(holder, keyed.New(nil, ""), tt.entry)
+			ctx := callstate.WithState(context.Background(), state)
+			for _, id := range tt.records {
+				states.RecordOperation(ctx, id)
+			}
+			require.Equal(t, tt.wantHeld, holder.taken)
+			require.Empty(t, holder.released)
+
+			state.Release()
+
+			require.Equal(t, tt.wantHeld, holder.released)
+		})
+	}
+}
+
+func TestHoldOpenTakesAHoldOfItsOwn(t *testing.T) {
+	holder := &countingHolder{}
+	states := callstate.NewCallStates()
+	require.Nil(t, states.HoldOpen(context.Background()))
+	state := callstate.New(holder, keyed.New(nil, ""), "")
+	ctx := callstate.WithState(context.Background(), state)
+	require.Nil(t, states.HoldOpen(ctx))
+	states.RecordOperation(ctx, "op-1")
+
+	release := states.HoldOpen(ctx)
+	state.Release()
+
+	require.Equal(t, []string{"op-1", "op-1"}, holder.taken)
+	require.Equal(t, []string{"op-1"}, holder.released)
+	release()
+	require.Equal(t, []string{"op-1", "op-1"}, holder.released)
 }

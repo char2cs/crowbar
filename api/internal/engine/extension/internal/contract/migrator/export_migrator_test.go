@@ -259,3 +259,9 @@ func (idleLease) Lapse(
 ) error {
 	return nil
 }
+
+func (idleLease) Hold(
+	string,
+) func() {
+	return func() {}
+}
