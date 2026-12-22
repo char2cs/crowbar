@@ -6,6 +6,9 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/attachment"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
@@ -19,7 +22,7 @@ type Agent struct {
 	threads     *Threads
 	runs        *Runs
 	attachments attachment.Attachment
-	runners     *Runners
+	runners     runner.Runner
 	providers   *Providers
 	feed        *Feed
 	recovery    *Recover
@@ -59,16 +62,23 @@ func New(
 		threads:     threads,
 		runs:        runs,
 		attachments: attachment.New(attachment.Deps{Files: stage.Spawn.Attachments}),
-		runners:     newRunners(ports, stage),
-		providers:   newProviders(stage),
-		feed:        newFeed(stage),
-		recovery:    newRecover(stage, parked),
-		extension:   newExtensionThreads(ports, threads, runs),
-		chats:       newChatReader(stage),
-		moves:       newDueMoves(ports, stage),
-		importer:    newImporter(stage),
-		warmStop:    func() {},
-		stop:        stop,
+		runners: runner.New(runner.Deps{
+			Injector: stage.Spawn.Injector,
+			Hook:     stage.Ingest.Hook,
+			Desk:     stage.Desk,
+			Lookup:   lookup.NewRunners(stage.Live.Table, ports.LedgerOwners, lookup.NewPresence(stage.Records.Get)),
+			Owners:   ports.LedgerOwners,
+			Records:  stage.Records,
+		}),
+		providers: newProviders(stage),
+		feed:      newFeed(stage),
+		recovery:  newRecover(stage, parked),
+		extension: newExtensionThreads(ports, threads, runs),
+		chats:     newChatReader(stage),
+		moves:     newDueMoves(ports, stage),
+		importer:  newImporter(stage),
+		warmStop:  func() {},
+		stop:      stop,
 	}, nil
 }
 
@@ -84,7 +94,7 @@ func (a *Agent) Attachments() attachment.Attachment {
 	return a.attachments
 }
 
-func (a *Agent) Runners() *Runners {
+func (a *Agent) Runners() runner.Runner {
 	return a.runners
 }
 

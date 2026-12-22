@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"fmt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
 
@@ -13,8 +13,8 @@ import (
 )
 
 var (
-	ErrUnauthorized      = fmt.Errorf("agent: token not accepted: %w", problem.ErrUnauthorized)
-	ErrServerNotInjected = fmt.Errorf("agent: server not injected for this token: %w", problem.ErrNotFound)
+	ErrUnauthorized      = runner.ErrUnauthorized
+	ErrServerNotInjected = runner.ErrServerNotInjected
 	ErrUnknownRunner     = deadletter.ErrUnknownRunner
 	ErrBusy              = submission.ErrBusy
 	ErrMoving            = submission.ErrMoving
