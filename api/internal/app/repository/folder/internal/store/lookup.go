@@ -3,6 +3,9 @@ package store
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -48,6 +51,60 @@ func (l Lookup) FolderOfThread(
 	error,
 ) {
 	return l.rows.FolderOfThread(ctx, thread)
+}
+
+func (l Lookup) PathsOf(
+	ctx context.Context,
+	space string,
+	extension string,
+) (
+	[]string,
+	error,
+) {
+	return l.rows.AllocatedPaths(ctx, space, extension)
+}
+
+func (l Lookup) FoldersOf(
+	ctx context.Context,
+	space string,
+) (
+	tree.Tree,
+	error,
+) {
+	return l.rows.FolderTree(ctx, space)
+}
+
+func (l Lookup) OwnedFolder(
+	ctx context.Context,
+	space string,
+	owner folder.Owner,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	return l.rows.OwnedFolder(ctx, space, owner, key)
+}
+
+func (l Lookup) PlacedIn(
+	ctx context.Context,
+	folder string,
+) (
+	[]domainthread.ID,
+	error,
+) {
+	return l.rows.PlacedIn(ctx, folder)
+}
+
+func (l Lookup) IgnorePatternsOf(
+	ctx context.Context,
+	folder string,
+) (
+	[]string,
+	error,
+) {
+	return l.rows.IgnorePatternsOf(ctx, folder)
 }
 
 func (l Lookup) OfThread(

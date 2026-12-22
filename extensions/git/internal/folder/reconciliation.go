@@ -191,14 +191,6 @@ func (s *reconciliation) Refresh(
 	space string,
 	key string,
 ) error {
-	return s.refresh(space, key, "")
-}
-
-func (s *reconciliation) refresh(
-	space string,
-	key string,
-	changed string,
-) error {
 	members, err := s.members(space)
 	if err != nil {
 		return err
@@ -215,7 +207,7 @@ func (s *reconciliation) refresh(
 	if source.Owner.Kind == folderowner.KindRepo {
 		targets = append(targets, treeOf(members, source)...)
 	}
-	placed, failures := s.refreshPlaced(space, s.reached(changed, targets, worktrees))
+	placed, failures := s.refreshPlaced(space, targets)
 	current := members
 	if len(placed) > 0 {
 		if current, err = s.members(space); err != nil {

@@ -11,7 +11,10 @@ import (
 	"github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
@@ -81,3 +84,42 @@ func TestGet_ReadsWhileAWriterHoldsTheDatabase(t *testing.T) {
 }
 
 const readWindow = 2 * time.Second
+
+func TestStore_FolderTreeHoldsTheFoldersWithoutTheThreads(t *testing.T) {
+	f := placedFixture(t)
+
+	folders, err := f.Store.FolderTree(context.Background(), TestSpace)
+
+	require.NoError(t, err)
+	require.Len(t, folders.Folders(), 1)
+	assert.Equal(t, "holder", folders.Folders()[0].ID)
+	assert.Empty(t, folders.Placements())
+}
+
+func TestStore_OwnedFolderFindsOnlyTheOwnersKey(t *testing.T) {
+	f := Open(t)
+	owned, err := folder.New("w1", TestSpace, folder.ExtensionOwner("git"), "key-1")
+	require.NoError(t, err)
+	require.NoError(t, f.Project(t, ledger.NewAggregate(TestSpace), AggregateOf(t, owned, UserFolder(t, "u1")), 1))
+	tests := []struct {
+		name  string
+		owner extension.ID
+		key   folder.Key
+		found bool
+	}{
+		{name: "its key", owner: "git", key: "key-1", found: true},
+		{name: "another owner", owner: "flow", key: "key-1"},
+		{name: "an unknown key", owner: "git", key: "key-2"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, found, err := f.Store.OwnedFolder(context.Background(), TestSpace, folder.ExtensionOwner(tc.owner), tc.key)
+
+			require.NoError(t, err)
+			require.Equal(t, tc.found, found)
+			if found {
+				assert.Equal(t, "w1", got.ID)
+			}
+		})
+	}
+}

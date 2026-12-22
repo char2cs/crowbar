@@ -6,10 +6,8 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/alloc"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -149,11 +147,7 @@ func (r *Reads) Allocated(
 	bool,
 	error,
 ) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return false, err
-	}
-	return alloc.Held(&ledger.Aggregate{Allocations: held.Allocations}, extension, path), nil
+	return r.rows.IsAllocated(ctx, space, extension, path)
 }
 
 func (r *Reads) IgnorePatterns(
