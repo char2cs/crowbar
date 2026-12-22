@@ -1,4 +1,4 @@
-import type { PaneChannel } from '../pane/pane-channel'
+import type { PaneChannel } from '../pane/pane-channel.js'
 
 interface ChannelWindow {
   crowbar?: PaneChannel

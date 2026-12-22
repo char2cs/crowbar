@@ -1,8 +1,8 @@
-import type { ModalBusy } from './modal-busy'
-import type { ModalConsent } from './modal-consent'
-import type { ModalResult } from './modal-result'
-import { page } from '../page-api'
-import type { PaneParams } from '../pane/pane-params'
+import type { ModalBusy } from './modal-busy.js'
+import type { ModalConsent } from './modal-consent.js'
+import type { ModalResult } from './modal-result.js'
+import { page } from '../page-api.js'
+import type { PaneParams } from '../pane/pane-params.js'
 
 const RESULT_KEYS = ['value', 'then', 'consent', 'resume-consent']
 const CONSENTS: readonly ModalConsent[] = ['keep-work-at-risk', 'discard-work-at-risk']

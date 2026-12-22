@@ -1,4 +1,4 @@
-import type { ModalConsent } from './modal-consent'
+import type { ModalConsent } from './modal-consent.js'
 
 export interface ModalResult {
   value?: unknown

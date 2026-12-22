@@ -1,4 +1,4 @@
-import { MAX_DISPLAY_TEXT_BYTES, MAX_TITLE_BYTES } from '../sdk-limits'
+import { MAX_DISPLAY_TEXT_BYTES, MAX_TITLE_BYTES } from '../sdk-limits.js'
 
 const ELLIPSIS = '...'
 const encoder = new TextEncoder()
