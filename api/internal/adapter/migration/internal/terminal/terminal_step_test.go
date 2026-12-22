@@ -3,8 +3,16 @@ package terminal_test
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/splitviewdb"
+	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -13,7 +21,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/splitfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	internalterminal "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/terminal"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
@@ -93,7 +100,7 @@ func seedTerminalSessions(
 ) {
 	t.Helper()
 	seen := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
-	splitfix.WithDB(t, location.ViewPath(h), func(db *gormdb.DB) {
+	WithDB(t, location.ViewPath(h), func(db *gormdb.DB) {
 		require.NoError(t, db.AutoMigrate(&legacy.Project{}, &internalterminal.Session{}))
 		require.NoError(t, db.Create([]internalterminal.Session{
 			{SessionID: "s2", ChatID: "c2", ProjectID: "p1", RepositoryID: "r1", CWD: "/w2", Shell: "/bin/zsh", ProfileID: "pr", State: "running", CreatedAt: time.Date(2026, 12, 7, 9, 0, 0, 0, time.UTC), LastActiveAt: seen},
@@ -150,7 +157,7 @@ func TestTerminalImpl_HaltsWhenTheDestinationIsUnavailable(t *testing.T) {
 
 func TestTerminalImpl_AHomeWithoutSessionsOpensNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	splitfix.WithDB(t, location.ViewPath(h), func(db *gormdb.DB) {
+	WithDB(t, location.ViewPath(h), func(db *gormdb.DB) {
 		require.NoError(t, db.AutoMigrate(&legacy.Project{}))
 	})
 	written := &recordedTerminals{openErr: errTerminalOpen}
@@ -158,4 +165,33 @@ func TestTerminalImpl_AHomeWithoutSessionsOpensNothing(t *testing.T) {
 	require.NoError(t, runTerminals(t, h, written))
 
 	assert.Zero(t, written.puts)
+}
+
+func WithDB(
+	t *testing.T,
+	path string,
+	fn func(db *gormdb.DB),
+) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+	db, err := storesqlite.OpenDB(path)
+	require.NoError(t, err)
+	fn(db)
+	require.NoError(t, location.CloseGorm(db, path))
+}
+
+func RunSplit(
+	t *testing.T,
+	h home.Home,
+) {
+	t.Helper()
+	cat, err := migrate.NewCatalog(
+		migratestep.Step{Number: catalog.LedgerLayout, Name: "ledger-layout", Phase: migratestep.PreOpen, From: 0, To: catalog.LegacyLayout, Plan: catalog.PlanLedgerLayout},
+		migratestep.Step{Number: catalog.SplitViewDB, Name: "split-view-db", Phase: migratestep.PreOpen, From: catalog.LegacyLayout, To: catalog.LegacyLayout, Plan: splitviewdb.Plan},
+	)
+	require.NoError(t, err)
+	sess, err := migrate.Begin(context.Background(), h, cat, apply.Options{Version: "v-test"})
+	require.NoError(t, err)
+	require.NoError(t, sess.RunPreOpen(context.Background(), apply.Routines{catalog.LedgerLayout: {Apply: catalog.RecordLayout}, catalog.SplitViewDB: splitviewdb.Impl()}))
+	require.NoError(t, sess.Close())
 }

@@ -2,14 +2,18 @@ package splitviewdb_test
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"testing"
+
+	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	gormdb "gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/splitfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/splitviewdb"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/splitviewdb/model"
@@ -28,7 +32,7 @@ func seedLegacy(
 	h home.Home,
 ) {
 	t.Helper()
-	splitfix.WithDB(t, filepath.Join(h.State(), location.ViewFile), func(db *gormdb.DB) {
+	WithDB(t, filepath.Join(h.State(), location.ViewFile), func(db *gormdb.DB) {
 		require.NoError(t, db.AutoMigrate(
 			&legacy.Project{}, &model.Client{}, &operation.Operation{}, &model.TerminalProfile{},
 			&terminal.Session{}, &model.AgentProviderPreference{}, &legacy.Repository{},
@@ -40,11 +44,11 @@ func seedLegacy(
 		require.NoError(t, db.Create(&legacy.Repository{ID: "r1", ProjectID: "p1"}).Error)
 		require.NoError(t, db.Exec("CREATE TABLE unrelated (id TEXT PRIMARY KEY)").Error)
 	})
-	splitfix.WithDB(t, filepath.Join(h.Events(), "agent_chat.db"), func(db *gormdb.DB) {
+	WithDB(t, filepath.Join(h.Events(), "agent_chat.db"), func(db *gormdb.DB) {
 		require.NoError(t, db.Exec("CREATE TABLE events (aggregate_id TEXT, version INTEGER, data BLOB, PRIMARY KEY (aggregate_id, version))").Error)
 		require.NoError(t, db.Exec("INSERT INTO events VALUES ('a', 1, x'01'), ('a', 2, x'02')").Error)
 	})
-	splitfix.WithDB(t, filepath.Join(h.Store(), "chat_ledger.db"), func(db *gormdb.DB) {
+	WithDB(t, filepath.Join(h.Store(), "chat_ledger.db"), func(db *gormdb.DB) {
 		require.NoError(t, db.Exec("CREATE TABLE chat_ledger (chat_id TEXT, seq INTEGER, PRIMARY KEY (chat_id, seq))").Error)
 		require.NoError(t, db.Exec("INSERT INTO chat_ledger VALUES ('c', 1), ('c', 2), ('c', 3)").Error)
 		require.NoError(t, db.Exec("CREATE TABLE outbox (seq INTEGER PRIMARY KEY, fact BLOB)").Error)
@@ -62,7 +66,7 @@ func rowCount(
 	present bool,
 ) {
 	t.Helper()
-	splitfix.WithDB(t, filepath.Join(h.Store(), file), func(db *gormdb.DB) {
+	WithDB(t, filepath.Join(h.Store(), file), func(db *gormdb.DB) {
 		present = db.Migrator().HasTable(table)
 		if present {
 			require.NoError(t, db.Table(table).Count(&rows).Error)
@@ -75,7 +79,7 @@ func TestSplit_RoutesEveryTableToItsOwnerAndKeepsWhatHandOffStillReads(t *testin
 	h := testutil.FixtureHome(t)
 	seedLegacy(t, h)
 
-	splitfix.RunSplit(t, h)
+	RunSplit(t, h)
 
 	tests := []struct {
 		name  string
@@ -113,13 +117,13 @@ func TestSplit_RoutesEveryTableToItsOwnerAndKeepsWhatHandOffStillReads(t *testin
 func TestSplit_IsIdempotentAndKeepsRowsAlreadyInTheTarget(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	seedLegacy(t, h)
-	splitfix.WithDB(t, filepath.Join(h.Store(), location.SpaceFile), func(db *gormdb.DB) {
+	WithDB(t, filepath.Join(h.Store(), location.SpaceFile), func(db *gormdb.DB) {
 		require.NoError(t, db.AutoMigrate(&legacy.Project{}))
 		require.NoError(t, db.Create([]legacy.Project{{ID: "p1", Name: "one"}, {ID: "p9", Name: "kept"}}).Error)
 	})
 
-	splitfix.RunSplit(t, h)
-	splitfix.RunSplit(t, h)
+	RunSplit(t, h)
+	RunSplit(t, h)
 
 	rows, _ := rowCount(t, h, location.SpaceFile, "projects")
 	assert.EqualValues(t, 3, rows)
@@ -129,16 +133,16 @@ func TestSplit_IsIdempotentAndKeepsRowsAlreadyInTheTarget(t *testing.T) {
 func TestSplit_LeavesATableItsOwnerAlreadyCreatedWithAnotherShape(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	seedLegacy(t, h)
-	splitfix.WithDB(t, filepath.Join(h.Store(), location.TerminalFile), func(db *gormdb.DB) {
+	WithDB(t, filepath.Join(h.Store(), location.TerminalFile), func(db *gormdb.DB) {
 		require.NoError(t, db.Exec("CREATE TABLE terminal_profiles (id TEXT PRIMARY KEY, label TEXT)").Error)
 	})
 
-	splitfix.RunSplit(t, h)
+	RunSplit(t, h)
 
 	rows, present := rowCount(t, h, location.TerminalFile, "terminal_profiles")
 	assert.True(t, present)
 	assert.Zero(t, rows)
-	splitfix.WithDB(t, filepath.Join(h.Store(), location.TerminalFile), func(db *gormdb.DB) {
+	WithDB(t, filepath.Join(h.Store(), location.TerminalFile), func(db *gormdb.DB) {
 		assert.False(t, db.Migrator().HasColumn("terminal_profiles", "name"))
 	})
 }
@@ -162,4 +166,33 @@ func TestPlanSplit_NamesTheConversionAndTheRemoval(t *testing.T) {
 	require.Len(t, plan.Actions, 2)
 	assert.EqualValues(t, 1, plan.Actions[1].Count)
 	assert.True(t, plan.RewritesState)
+}
+
+func WithDB(
+	t *testing.T,
+	path string,
+	fn func(db *gormdb.DB),
+) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+	db, err := storesqlite.OpenDB(path)
+	require.NoError(t, err)
+	fn(db)
+	require.NoError(t, location.CloseGorm(db, path))
+}
+
+func RunSplit(
+	t *testing.T,
+	h home.Home,
+) {
+	t.Helper()
+	cat, err := migrate.NewCatalog(
+		migratestep.Step{Number: catalog.LedgerLayout, Name: "ledger-layout", Phase: migratestep.PreOpen, From: 0, To: catalog.LegacyLayout, Plan: catalog.PlanLedgerLayout},
+		migratestep.Step{Number: catalog.SplitViewDB, Name: "split-view-db", Phase: migratestep.PreOpen, From: catalog.LegacyLayout, To: catalog.LegacyLayout, Plan: splitviewdb.Plan},
+	)
+	require.NoError(t, err)
+	sess, err := migrate.Begin(context.Background(), h, cat, apply.Options{Version: "v-test"})
+	require.NoError(t, err)
+	require.NoError(t, sess.RunPreOpen(context.Background(), apply.Routines{catalog.LedgerLayout: {Apply: catalog.RecordLayout}, catalog.SplitViewDB: splitviewdb.Impl()}))
+	require.NoError(t, sess.Close())
 }

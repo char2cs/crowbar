@@ -5,12 +5,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/pendingfix"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestPendingImpl_WritesTheHiddenFoldersBesideTheirOperations(t *testing.T) {
-	written := pendingfix.WritePending(t, testutil.FixtureHome(t))
+	written := WritePending(t, testutil.FixtureHome(t))
 
 	assert.NotContains(t, written.Folders, "r1")
 	assert.Contains(t, written.Folders, "t1")
@@ -21,7 +20,7 @@ func TestPendingImpl_WritesTheHiddenFoldersBesideTheirOperations(t *testing.T) {
 }
 
 func TestPendingImpl_WritesNoFolderForWhatIsNotDeletedByDiscard(t *testing.T) {
-	written := pendingfix.WritePending(t, testutil.FixtureHome(t))
+	written := WritePending(t, testutil.FixtureHome(t))
 
 	tests := []struct {
 		name string

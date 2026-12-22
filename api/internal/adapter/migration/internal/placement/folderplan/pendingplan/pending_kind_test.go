@@ -6,14 +6,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/pendingfix"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestPendingImpl_LeavesEachInterruptedDeleteUnfinished(t *testing.T) {
-	written := pendingfix.WritePending(t, testutil.FixtureHome(t))
+	written := WritePending(t, testutil.FixtureHome(t))
 
 	tests := []struct {
 		name    string
@@ -30,7 +29,7 @@ func TestPendingImpl_LeavesEachInterruptedDeleteUnfinished(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			op, found := pendingfix.OperationOn(written, tt.space, tt.folder)
+			op, found := OperationOn(written, tt.space, tt.folder)
 
 			require.True(t, found)
 			assert.Equal(t, tt.kind, op.Kind)

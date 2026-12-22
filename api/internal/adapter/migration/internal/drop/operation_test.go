@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/dropfix"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -25,17 +24,17 @@ func TestDropImpl_KeepsTheKindOpaqueAndTheLabelAndError(t *testing.T) {
 		{"a kind the Engine does not know", "Merge", "forge.merge", "p2", ""},
 	}
 	h := testutil.FixtureHome(t)
-	written := dropfix.NewRecordedDrop()
-	require.NoError(t, dropfix.RunDrop(t, h, dropfix.DroppedOperations{Rows: dropfix.LegacyOperations()}, written))
+	written := NewRecordedDrop()
+	require.NoError(t, RunDrop(t, h, DroppedOperations{Rows: LegacyOperations()}, written))
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			op, found := dropfix.CarriedBy(written, tt.label)
+			op, found := CarriedBy(written, tt.label)
 			require.True(t, found)
 			assert.Equal(t, tt.kind, op.Kind)
 			assert.Equal(t, tt.space, op.Space)
 			assert.Equal(t, tt.chat, op.Thread)
-			assert.Equal(t, dropfix.DropFailure(), op.Error)
+			assert.Equal(t, DropFailure(), op.Error)
 			assert.Equal(t, event.UserOrigin(), op.Origin)
 		})
 	}
@@ -43,14 +42,14 @@ func TestDropImpl_KeepsTheKindOpaqueAndTheLabelAndError(t *testing.T) {
 
 func TestDropImpl_CarriesTheItemsOfAFailedOperation(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := dropfix.NewRecordedDrop()
-	require.NoError(t, dropfix.RunDrop(t, h, dropfix.DroppedOperations{Rows: dropfix.LegacyOperations()}, written))
+	written := NewRecordedDrop()
+	require.NoError(t, RunDrop(t, h, DroppedOperations{Rows: LegacyOperations()}, written))
 
-	op, found := dropfix.CarriedBy(written, "Push feat")
+	op, found := CarriedBy(written, "Push feat")
 
 	require.True(t, found)
-	assert.Equal(t, []operation.Item{{ID: "w1", Label: "feat", State: operation.Failed, Error: dropfix.DropFailure()}}, op.Items)
+	assert.Equal(t, []operation.Item{{ID: "w1", Label: "feat", State: operation.Failed, Error: DropFailure()}}, op.Items)
 	assert.True(t, op.State.Retryable())
 	assert.Equal(t, 3, op.Version)
-	assert.Equal(t, dropfix.DropMoment(), op.CreatedAt)
+	assert.Equal(t, DropMoment(), op.CreatedAt)
 }

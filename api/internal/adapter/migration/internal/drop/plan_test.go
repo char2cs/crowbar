@@ -6,16 +6,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/dropfix"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestDropImpl_CarriesEveryFailedUndismissedOperationAndDropsTheRest(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := dropfix.NewRecordedDrop()
+	written := NewRecordedDrop()
 
-	require.NoError(t, dropfix.RunDrop(t, h, dropfix.DroppedOperations{Rows: dropfix.LegacyOperations()}, written))
+	require.NoError(t, RunDrop(t, h, DroppedOperations{Rows: LegacyOperations()}, written))
 
 	assert.Len(t, written.Operations, 2)
 	assert.Equal(t, 1, written.Legacy)

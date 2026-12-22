@@ -1,14 +1,16 @@
 package legacyhome
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
+	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/sourcefix"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
@@ -20,7 +22,7 @@ func writeLedger(
 	path string,
 ) {
 	t.Helper()
-	sourcefix.WriteLedgerRows(t, path, ledgerrow.Row{Kind: ledgerrow.KindUserMessage, TurnID: "t1", Body: []byte(`{}`), At: time.Now()})
+	WriteLedgerRows(t, path, ledgerrow.Row{Kind: ledgerrow.KindUserMessage, TurnID: "t1", Body: []byte(`{}`), At: time.Now()})
 }
 
 func writeLedgerAt(
@@ -62,4 +64,22 @@ func TestLedgerRows_Rows(t *testing.T) {
 type homeFiles struct {
 	ledger string
 	agents string
+}
+
+func WriteLedgerRows(
+	t *testing.T,
+	path string,
+	rows ...ledgerrow.Row,
+) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), location.StoreDirMode))
+	db, err := storesqlite.OpenDB(path)
+	require.NoError(t, err)
+	store, err := ledgerstore.Open(t.Context(), db, time.Now)
+	require.NoError(t, err)
+	for _, row := range rows {
+		_, _, err = store.Append(t.Context(), "c1", row)
+		require.NoError(t, err)
+	}
+	require.NoError(t, location.Close(db))
 }

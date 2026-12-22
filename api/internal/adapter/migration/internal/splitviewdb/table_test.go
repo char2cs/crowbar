@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 	gormdb "gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/splitfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/splitviewdb"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
@@ -32,7 +31,7 @@ func legacyWithTargetProject(
 	t.Helper()
 	h = testutil.FixtureHome(t)
 	seedLegacy(t, h)
-	splitfix.WithDB(t, filepath.Join(h.Store(), location.SpaceFile), func(db *gormdb.DB) {
+	WithDB(t, filepath.Join(h.Store(), location.SpaceFile), func(db *gormdb.DB) {
 		require.NoError(t, db.AutoMigrate(&legacy.Project{}))
 		require.NoError(t, db.Create(&legacy.Project{ID: "p1", Name: name}).Error)
 	})
