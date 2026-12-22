@@ -472,6 +472,94 @@ func TestAccept_MigratesWhenStorageGrew(t *testing.T) {
 	require.Equal(t, 2, r.held(t).StorageVersion)
 }
 
+func TestRecover_ABlamedMigrationIsNotRunAgain(t *testing.T) {
+	blamedExits := strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 3)
+	tests := []struct {
+		name     string
+		exits    string
+		version  string
+		migrates int
+		storage  int
+	}{
+		{"a blamed migration is rolled back", blamedExits, demoVersion, 0, 1},
+		{"an unblamed migration runs", "", nextVersion, 1, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.stageWidened(t, grownStorage)
+			r.crashAfterPointerSwap(t)
+			r.recordExits(t, tt.exits)
+
+			_, err := r.ext.Process.Boot(context.Background())
+
+			require.NoError(t, err)
+			held := r.held(t)
+			require.Equal(t, tt.version, held.Current.Version.String())
+			require.Nil(t, held.Staged)
+			require.Equal(t, tt.storage, held.StorageVersion)
+			require.Len(t, r.guest.called(migrateExit), tt.migrates)
+			pointer, err := os.ReadFile(filepath.Join(r.home, string(demoID), ".current"))
+			require.NoError(t, err)
+			require.True(t, strings.HasPrefix(string(pointer), tt.version+"\n"))
+		})
+	}
+}
+
+func TestMigrate_IsMarkedInFlight(t *testing.T) {
+	tests := []struct {
+		name string
+		run  func(t *testing.T, r *rig)
+	}{
+		{"at update", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			_, err := r.installAt(t, nextVersion, grownStorage)
+			require.NoError(t, err)
+		}},
+		{"at accept", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.stageWidened(t, grownStorage)
+			require.NoError(t, r.ext.Decision.Accept(context.Background(), demoID, decision()))
+		}},
+		{"at boot", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.stageWidened(t, grownStorage)
+			r.crashAfterPointerSwap(t)
+			_, err := r.ext.Process.Boot(context.Background())
+			require.NoError(t, err)
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.install(t)
+			var seen []inflight.Marker
+			r.guest.within = func(context.Context) {
+				marker, err := inflight.ReadMarker(r.state)
+				require.NoError(t, err)
+				seen = append(seen, marker)
+			}
+
+			tt.run(t, r)
+
+			require.Equal(t, []inflight.Marker{{IDs: []domainextension.ID{demoID}}}, seen)
+			after, err := inflight.ReadMarker(r.state)
+			require.NoError(t, err)
+			require.Empty(t, after.IDs)
+		})
+	}
+}
+
 const gitID = domainextension.ID("git")
 
 func TestBoot(t *testing.T) {

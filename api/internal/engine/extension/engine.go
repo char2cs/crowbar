@@ -340,11 +340,16 @@ func (e *engine) marked(
 		return nil, fmt.Errorf(inflightFailure, id, err)
 	}
 	results, err = run(ctx, id, invoke)
-	leaveErr := e.inflight.Leave(id)
-	if leaveErr != nil {
-		leaveErr = fmt.Errorf(inflightFailure, id, leaveErr)
+	return results, errors.Join(err, e.leave(id))
+}
+
+func (e *engine) leave(
+	id domainextension.ID,
+) error {
+	if err := e.inflight.Leave(id); err != nil {
+		return fmt.Errorf(inflightFailure, id, err)
 	}
-	return results, errors.Join(err, leaveErr)
+	return nil
 }
 
 func (e *engine) Local() local.Local {
