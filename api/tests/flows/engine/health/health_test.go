@@ -136,15 +136,29 @@ func TestHealthWaitNoServer(t *testing.T) {
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 }
 
+func requireCause(
+	t *testing.T,
+	err error,
+	cause error,
+) {
+	t.Helper()
+	if cause == nil {
+		return
+	}
+	require.ErrorIs(t, err, cause)
+}
+
 func TestHealthDaemonPID(t *testing.T) {
 	tests := []struct {
 		name    string
 		body    string
 		want    int
 		wantErr bool
+		cause   error
 	}{
 		{name: "reported", body: `{"data":{"status":"ok","pid":42}}`, want: 42},
 		{name: "not json", body: `<html>`, wantErr: true},
+		{name: "no pid", body: healthOK, wantErr: true, cause: health.ErrNoDaemonPID},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -152,6 +166,7 @@ func TestHealthDaemonPID(t *testing.T) {
 			require.NoError(t, err)
 			pid, err := monitor.DaemonPID(context.Background())
 			require.Equal(t, tc.wantErr, err != nil)
+			requireCause(t, err, tc.cause)
 			require.Equal(t, tc.want, pid)
 		})
 	}

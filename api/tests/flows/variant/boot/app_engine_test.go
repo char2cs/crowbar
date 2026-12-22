@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/engine/health"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/boot"
 )
 
@@ -46,6 +47,7 @@ func TestAppEngineWaitsForTheDaemonTheAppStarted(t *testing.T) {
 		wantPID int
 	}{
 		{name: "healthy", body: `{"data":{"status":"ok","pid":77}}`, wantPID: 77},
+		{name: "healthy without a pid", body: `{"data":{"status":"ok"}}`, wantErr: health.ErrNoDaemonPID},
 		{name: "never ready", body: `{"data":{"status":"migrating"}}`, wantErr: context.DeadlineExceeded},
 	}
 	for _, tc := range tests {
