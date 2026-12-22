@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -13,36 +12,43 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
-	"github.com/char2cs/crowbar/api/tests/migration/world"
-
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
+	"github.com/char2cs/crowbar/api/tests/migration/destination"
+	"github.com/char2cs/crowbar/api/tests/migration/world"
 )
 
 type Migration struct {
 	Home     home.Home
-	Want     CorpusCounts
-	Recorder *Recorder
+	Want     plan.Counts
+	Recorder *destination.Recorder
 	world    world.World
 }
 
-const (
-	HandoffPrefix = "handoff:"
-	HandoffLocks  = "locks/"
-	HandoffMoves  = "move/"
-	homeToken     = "<home>"
-)
+const homeToken = "<home>"
 
 func NewMigration(
 	t *testing.T,
 	root string,
-	spec CorpusSpec,
+	spec plan.Spec,
 ) Migration {
 	t.Helper()
-	want, err := GenerateCorpus(t.Context(), root, spec)
+	want, err := corpus.Generate(t.Context(), root, spec)
 	require.NoError(t, err)
 	h, err := home.At(root)
 	require.NoError(t, err)
-	return Migration{Home: h, Want: want, Recorder: NewRecorder(), world: ReadWorld(t, h)}
+	u := OpenMigration(t, h)
+	u.Want = want
+	return u
+}
+
+func OpenMigration(
+	t *testing.T,
+	h home.Home,
+) Migration {
+	t.Helper()
+	return Migration{Home: h, Recorder: destination.NewRecorder(), world: ReadWorld(t, h)}
 }
 
 func (u Migration) Run(
@@ -85,33 +91,4 @@ func (u Migration) Keys() (
 	}
 	slices.Sort(keys)
 	return keys
-}
-
-func ReadWorld(
-	t *testing.T,
-	h home.Home,
-) (
-	w world.World,
-) {
-	t.Helper()
-	w, err := world.Read(t.Context(), h)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, w.Close()) })
-	return w
-}
-
-func sessionsOf(
-	r *Recorder,
-) world.Sessions {
-	return world.Sessions{
-		Space:     spaceSession{r},
-		Folder:    r,
-		Pending:   r,
-		Thread:    r,
-		Drop:      r,
-		Terminals: r,
-		Handoff:   r,
-		Moves:     r,
-		Clock:     fixedClock{at: time.Date(2026, time.December, 8, 9, 0, 0, 0, time.UTC)},
-	}
 }

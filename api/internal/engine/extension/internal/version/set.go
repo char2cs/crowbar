@@ -14,5 +14,19 @@ func New(
 	home string,
 ) Set {
 	versions := &directory{home: home}
-	return Set{Catalog: versions, Rotation: versions, Removal: versions, Reader: versions, Extraction: versions}
+	return setOf(versions, versions)
+}
+
+func NewRebuildable(
+	home string,
+) Set {
+	versions := &directory{home: home}
+	return setOf(versions, rebuildable{directory: versions})
+}
+
+func setOf(
+	versions *directory,
+	extraction release.Extraction,
+) Set {
+	return Set{Catalog: versions, Rotation: versions, Removal: versions, Reader: versions, Extraction: extraction}
 }

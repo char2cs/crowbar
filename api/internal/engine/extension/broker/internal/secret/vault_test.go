@@ -1,8 +1,11 @@
 package secret_test
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -14,8 +17,10 @@ import (
 )
 
 type fakeBackend struct {
-	items map[string]string
-	fail  error
+	items  map[string]string
+	fail   error
+	kept   string
+	keptAs error
 }
 
 func newFakeBackend() *fakeBackend {
@@ -53,6 +58,9 @@ func (f *fakeBackend) Delete(key string) error {
 	if f.fail != nil {
 		return f.fail
 	}
+	if key == f.kept {
+		return cmp.Or(f.keptAs, errors.New("refused"))
+	}
 	if _, ok := f.items[key]; !ok {
 		return keychain.ErrSecretMissing
 	}
@@ -62,7 +70,7 @@ func (f *fakeBackend) Delete(key string) error {
 
 func TestVaultRoundTrip(t *testing.T) {
 	backend := newFakeBackend()
-	vault, _ := secret.New(backend)
+	vault, _ := secret.New(backend, quiet())
 
 	require.NoError(t, vault.Set("git", "token", "s3cret"))
 	require.Equal(t, map[string]string{"crowbar.ext.git.token": "s3cret", "crowbar.ext.git": "token"}, backend.items)
@@ -77,7 +85,7 @@ func TestVaultRoundTrip(t *testing.T) {
 }
 
 func TestVaultMissingItem(t *testing.T) {
-	vault, _ := secret.New(newFakeBackend())
+	vault, _ := secret.New(newFakeBackend(), quiet())
 
 	value, found, err := vault.Get("git", "absent")
 	require.NoError(t, err)
@@ -87,7 +95,7 @@ func TestVaultMissingItem(t *testing.T) {
 }
 
 func TestVaultIsolatesExtensions(t *testing.T) {
-	vault, _ := secret.New(newFakeBackend())
+	vault, _ := secret.New(newFakeBackend(), quiet())
 	require.NoError(t, vault.Set("git", "token", "one"))
 
 	_, found, err := vault.Get("other", "token")
@@ -109,7 +117,7 @@ func TestVaultRejectsInvalidNames(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			backend := newFakeBackend()
-			vault, _ := secret.New(backend)
+			vault, _ := secret.New(backend, quiet())
 
 			require.ErrorIs(t, vault.Set("git", tc.secret, "v"), fault.ErrInvalid)
 			_, _, err := vault.Get("git", tc.secret)
@@ -133,7 +141,7 @@ func TestVaultBackendFailures(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			backend := newFakeBackend()
 			backend.fail = tc.failure
-			vault, _ := secret.New(backend)
+			vault, _ := secret.New(backend, quiet())
 			_, _, getErr := vault.Get("git", "token")
 			setErr := vault.Set("git", "token", "hunter2")
 			deleteErr := vault.Delete("git", "token")
@@ -190,7 +198,7 @@ func checkFuzzName(
 	name string,
 ) {
 	backend := newFakeBackend()
-	vault, _ := secret.New(backend)
+	vault, _ := secret.New(backend, quiet())
 
 	err := vault.Set("git", name, "v")
 	if err != nil {
@@ -208,7 +216,7 @@ func checkFuzzName(
 
 func TestVaultPurgeDeletesEveryItemOfOneExtension(t *testing.T) {
 	backend := newFakeBackend()
-	vault, purger := secret.New(backend)
+	vault, purger := secret.New(backend, quiet())
 	require.NoError(t, vault.Set("git", "token", "one"))
 	require.NoError(t, vault.Set("git", "other", "two"))
 	require.NoError(t, vault.Set("git", "token", "again"))
@@ -232,29 +240,59 @@ func TestVaultPurgeDeletesEveryItemOfOneExtension(t *testing.T) {
 
 func TestVaultPurgeWithoutItemsOrKeychain(t *testing.T) {
 	tests := []struct {
-		name string
-		fail error
+		name     string
+		fail     error
+		warnings int
 	}{
 		{name: "no items", fail: nil},
-		{name: "no keychain", fail: keychain.ErrNoKeychain},
+		{name: "no keychain", fail: keychain.ErrNoKeychain, warnings: 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			backend := newFakeBackend()
 			backend.fail = tc.fail
-
-			_, purger := secret.New(backend)
+			var logged bytes.Buffer
+			_, purger := secret.New(backend, slog.New(slog.NewTextHandler(&logged, nil)))
 
 			require.NoError(t, purger.Purge(context.Background(), "git"))
+
+			require.Equal(t, tc.warnings, strings.Count(logged.String(), "level=WARN"))
+			require.Equal(t, tc.warnings, strings.Count(logged.String(), "extension=git"))
+			require.Equal(t, tc.warnings, strings.Count(logged.String(), "keychain could not be checked"))
 		})
 	}
 }
 
-func TestVaultPurgeReportsBackendFailures(t *testing.T) {
-	backend := newFakeBackend()
-	vault, purger := secret.New(backend)
-	require.NoError(t, vault.Set("git", "token", "one"))
-	backend.fail = errors.New("locked")
+func TestVaultPurgeReportsARefusingKeychain(t *testing.T) {
+	tests := []struct {
+		name   string
+		refuse func(backend *fakeBackend)
+	}{
+		{name: "every call refused", refuse: func(backend *fakeBackend) {
+			backend.fail = errors.New("locked")
+		}},
+		{name: "only removing an item refused", refuse: func(backend *fakeBackend) {
+			backend.kept = "crowbar.ext.git.token"
+		}},
+		{name: "a keychain lost after the index was read", refuse: func(backend *fakeBackend) {
+			backend.kept = "crowbar.ext.git.token"
+			backend.keptAs = keychain.ErrNoKeychain
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			backend := newFakeBackend()
+			vault, purger := secret.New(backend, quiet())
+			require.NoError(t, vault.Set("git", "token", "one"))
+			tc.refuse(backend)
 
-	require.ErrorContains(t, purger.Purge(context.Background(), "git"), "locked")
+			require.Error(t, purger.Purge(context.Background(), "git"))
+
+			require.Equal(t, "token", backend.items["crowbar.ext.git"])
+		})
+	}
+}
+
+func quiet() *slog.Logger {
+	return slog.New(slog.DiscardHandler)
 }

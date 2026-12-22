@@ -225,7 +225,9 @@ func (c authorCase) check(t *testing.T) {
 	home := t.TempDir()
 	if c.installed {
 		unpacker := bundle.NewUnpacker(home, declaration.Decoder(registry.Decode), noCompiler{})
-		_, err := unpacker.Install(t.Context(), packageOf(t))
+		pkg, err := os.ReadFile(packageOf(t))
+		require.NoError(t, err)
+		_, err = unpacker.Install(t.Context(), pkg)
 		require.NoError(t, err)
 	}
 

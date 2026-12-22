@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 )
 
 func TestInterop(t *testing.T) {
@@ -24,8 +25,8 @@ func TestInterop(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			ctx, session := casesSession(t, tt.mode)
-			err := session.Interop(ctx, casesSubject("forge"), casesSubject("consumer"))
+			ctx, sess := crowbar.CasesSession(t, tt.mode)
+			err := extkit.Interop(ctx, sess, crowbar.CasesSubject("forge"), crowbar.CasesSubject("consumer"))
 			require.ErrorIs(t, err, tt.wantErr)
 		})
 	}

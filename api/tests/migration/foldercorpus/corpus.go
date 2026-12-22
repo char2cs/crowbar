@@ -14,6 +14,20 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
+const (
+	order2                    = 2
+	order3                    = 3
+	order4                    = 4
+	order5                    = 5
+	order6                    = 6
+	order7                    = 7
+	order8                    = 8
+	order9                    = 9
+	order10                   = 10
+	ownerDirMode  os.FileMode = 0o700
+	ownerFileMode os.FileMode = 0o600
+)
+
 func NewFoldersCorpus(
 	t *testing.T,
 	h home.Home,
@@ -24,11 +38,11 @@ func NewFoldersCorpus(
 	live := t.TempDir()
 	corpus = FoldersCorpus{Live: live, Missing: filepath.Join(live, "gone"), Icon: []byte("png-bytes")}
 	for _, name := range []string{"w1", "w8", "w10", "w11"} {
-		require.NoError(t, os.MkdirAll(filepath.Join(live, name), 0o700))
+		require.NoError(t, os.MkdirAll(filepath.Join(live, name), ownerDirMode))
 	}
 	iconPath := filepath.Join(h.Root(), "projects", "p1", "r3", "icon")
-	require.NoError(t, os.MkdirAll(filepath.Dir(iconPath), 0o700))
-	require.NoError(t, os.WriteFile(iconPath, corpus.Icon, 0o600))
+	require.NoError(t, os.MkdirAll(filepath.Dir(iconPath), ownerDirMode))
+	require.NoError(t, os.WriteFile(iconPath, corpus.Icon, ownerFileMode))
 	managed := filepath.Join(h.Root(), "projects", "p1", "r1", "x", "worktree")
 	corpus.Home = foldersLegacyHome(corpus, managed)
 	corpus.Chats = RecordedChats{Records: foldersChats()}
@@ -49,7 +63,7 @@ func foldersLegacyHome(
 		},
 		Nodes:   foldersNodes(),
 		Folders: []tree.Folder{{ID: "f1", Name: "Docs", HomeID: "home1"}},
-		Chats:   []tree.Chat{{ID: "c4", Workspace: "dw1", Placement: tree.Placement{ParentID: "dw1", Order: 8}}},
+		Chats:   []tree.Chat{{ID: "c4", Workspace: "dw1", Placement: tree.Placement{ParentID: "dw1", Order: order8}}},
 	}
 }
 
@@ -80,21 +94,21 @@ func foldersNodes() []tree.Node {
 	return []tree.Node{
 		{ID: "home1", Kind: tree.KindWorkspace},
 		{ID: "f1", Kind: tree.KindFolder, Order: 0},
-		{ID: "r1", Kind: tree.KindRepo, ParentID: "f1", Order: 3},
+		{ID: "r1", Kind: tree.KindRepo, ParentID: "f1", Order: order3},
 		{ID: "r2", Kind: tree.KindRepo, Order: 1},
-		{ID: "r3", Kind: tree.KindRepo, Order: 4},
+		{ID: "r3", Kind: tree.KindRepo, Order: order4},
 		{ID: "dw1", Kind: tree.KindWorkspace, ParentID: "r1", Order: 0},
 		{ID: "w1", Kind: tree.KindWorkspace, ParentID: "dw1", Order: 1},
-		{ID: "w2", Kind: tree.KindWorkspace, ParentID: "r1", Order: 2},
-		{ID: "w3", Kind: tree.KindWorkspace, ParentID: "r1", Order: 3},
-		{ID: "w4", Kind: tree.KindWorkspace, ParentID: "r1", Order: 4},
-		{ID: "w5", Kind: tree.KindWorkspace, ParentID: "r1", Order: 5},
-		{ID: "w6", Kind: tree.KindWorkspace, ParentID: "r1", Order: 6},
-		{ID: "w7", Kind: tree.KindWorkspace, ParentID: "r1", Order: 7},
-		{ID: "c4", Kind: tree.KindChat, ParentID: "dw1", Order: 8},
+		{ID: "w2", Kind: tree.KindWorkspace, ParentID: "r1", Order: order2},
+		{ID: "w3", Kind: tree.KindWorkspace, ParentID: "r1", Order: order3},
+		{ID: "w4", Kind: tree.KindWorkspace, ParentID: "r1", Order: order4},
+		{ID: "w5", Kind: tree.KindWorkspace, ParentID: "r1", Order: order5},
+		{ID: "w6", Kind: tree.KindWorkspace, ParentID: "r1", Order: order6},
+		{ID: "w7", Kind: tree.KindWorkspace, ParentID: "r1", Order: order7},
+		{ID: "c4", Kind: tree.KindChat, ParentID: "dw1", Order: order8},
 		{ID: "w8", Kind: tree.KindWorkspace, ParentID: "c4", Order: 0},
-		{ID: "w9", Kind: tree.KindWorkspace, ParentID: "r1", Order: 9},
-		{ID: "w11", Kind: tree.KindWorkspace, ParentID: "ghost", Order: 10},
+		{ID: "w9", Kind: tree.KindWorkspace, ParentID: "r1", Order: order9},
+		{ID: "w11", Kind: tree.KindWorkspace, ParentID: "ghost", Order: order10},
 		{ID: "dw2", Kind: tree.KindWorkspace, ParentID: "r2", Order: 0},
 		{ID: "w10", Kind: tree.KindWorkspace, ParentID: "dw2", Order: 1},
 	}

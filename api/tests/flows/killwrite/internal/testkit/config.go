@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/extkit"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
@@ -23,8 +23,8 @@ func Config(
 	return world.Config{
 		Binary:          daemon.Binary{Path: exe},
 		BranchOutScript: strings.Join(append([]string{serving.ScriptName}, names...), serving.ScriptSplit),
-		Subject:         extkit.RerunSubject{ID: "ext", Version: "1", Package: "ext@1"},
-		Update:          extkit.RerunSubject{ID: "ext", Version: "2", Package: "ext@2"},
-		Migrate:         extkit.RerunSubject{ID: "ext", Version: "3", Package: "ext@3"},
+		Subject:         manifest.Subject{ID: "ext", Version: "1", Package: "ext@1"},
+		Update:          manifest.Subject{ID: "ext", Version: "2", Package: "ext@2"},
+		Migrate:         manifest.Subject{ID: "ext", Version: "3", Package: "ext@3"},
 	}
 }
