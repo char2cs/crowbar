@@ -1,18 +1,19 @@
-package structure_test
+package space_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/space"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
 
 func gitSpaceWorld() *spaceWorld {
-	return newSpaceWorld([]structure.SpaceOwner{removingOwner(gitOwner)}, spaceOwned(gitOwner, "repo", ""))
+	return newSpaceWorld([]owned.Owner{removingOwner(gitOwner)}, spaceOwned(gitOwner, "repo", ""))
 }
 
 func requireKeepConsent(
@@ -36,13 +37,13 @@ func requireSpaceDeleteSpec(
 		t.Fatalf("specs = %+v", w.specs)
 	}
 	spec := w.specs[0]
-	rightSubject := spec.Kind == structure.SpaceDeleteKind && spec.Subject.Space == spaceID
+	rightSubject := spec.Kind == space.DeleteKind && spec.Subject.Space == spaceID
 	if !rightSubject || !spec.Origin.IsUser() {
 		t.Fatalf("spec = %+v", spec)
 	}
 	action := w.intents[0].Action
 	rightAction := action != nil && action.Target == spaceID
-	if !rightAction || action.ID != structure.SpaceDeleteKind.String() {
+	if !rightAction || action.ID != space.DeleteKind.String() {
 		t.Fatalf("action = %+v", action)
 	}
 }

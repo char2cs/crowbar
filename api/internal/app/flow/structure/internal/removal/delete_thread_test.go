@@ -1,4 +1,4 @@
-package structure_test
+package removal_test
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/removal"
 	threadstructure "github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
 )
 
@@ -18,7 +18,7 @@ func TestDeleteThread(t *testing.T) {
 	}{
 		{name: "deletes through the agent"},
 		{name: "returns the thread and its descendants", cascade: []string{"t2", "t3"}},
-		{name: "the agent's refusal is returned", failure: structure.ErrSubtreeWorking},
+		{name: "the agent's refusal is returned", failure: removal.ErrSubtreeWorking},
 		{name: "other failures are wrapped", failure: errBoom},
 	}
 	for _, tt := range tests {
@@ -33,7 +33,7 @@ func runDeleteThread(
 ) {
 	t.Helper()
 	threads := &deleteThreads{deleteErr: failure, cascade: map[string][]string{"t1": cascade}}
-	got, err := structure.NewDelete(&deleteFolders{}, threads, threads).Thread(context.Background(), "t1")
+	got, err := removal.New(&deleteFolders{}, threads, threads).Thread(context.Background(), "t1")
 	if !errors.Is(err, failure) {
 		t.Fatalf("err = %v, want %v", err, failure)
 	}
@@ -49,4 +49,4 @@ func runDeleteThread(
 	}
 }
 
-var _ threadstructure.Deleter = (*structure.Delete)(nil)
+var _ threadstructure.Deleter = removal.Deleter(nil)

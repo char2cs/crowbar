@@ -1,4 +1,4 @@
-package structure_test
+package space_test
 
 import (
 	"context"
@@ -6,13 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestSpaceRun_OwnersRunOneAfterAnotherOnTheirRootFoldersOnly(t *testing.T) {
 	w := newSpaceWorld(
-		[]structure.SpaceOwner{removingOwner(gitOwner)},
+		[]owned.Owner{removingOwner(gitOwner)},
 		spaceOwned(gitOwner, "b", ""),
 		spaceOwned(gitOwner, "a", ""),
 		spaceOwned(gitOwner, "worktree", "a"),
@@ -29,7 +29,7 @@ func TestSpaceRun_OwnersRunOneAfterAnotherOnTheirRootFoldersOnly(t *testing.T) {
 
 func TestSpaceRun_PassesTheStoredOriginConsentAndAPerFolderKey(t *testing.T) {
 	w := newSpaceWorld(
-		[]structure.SpaceOwner{removingOwner(gitOwner)},
+		[]owned.Owner{removingOwner(gitOwner)},
 		spaceOwned(gitOwner, "a", ""),
 		spaceOwned(gitOwner, "b", ""),
 	)
@@ -50,7 +50,7 @@ func TestSpaceRun_PassesTheStoredOriginConsentAndAPerFolderKey(t *testing.T) {
 func requireStoredRemoval(
 	t *testing.T,
 	w *spaceWorld,
-	removal structure.SpaceRemoval,
+	removal owned.Removal,
 ) {
 	t.Helper()
 	storedConsent := removal.Consent == w.task().Consent
@@ -62,7 +62,7 @@ func requireStoredRemoval(
 
 func TestSpaceRun_OwnerWithoutRemoveHasItsFoldersDeletedAsRecords(t *testing.T) {
 	w := newSpaceWorld(
-		[]structure.SpaceOwner{recordsOnlyOwner(gitOwner), removingOwner(otherOwner)},
+		[]owned.Owner{recordsOnlyOwner(gitOwner), removingOwner(otherOwner)},
 		spaceOwned(gitOwner, "repo", ""),
 		spaceOwned(otherOwner, "board", ""),
 	)
@@ -76,7 +76,7 @@ func TestSpaceRun_OwnerWithoutRemoveHasItsFoldersDeletedAsRecords(t *testing.T) 
 
 type spaceOffCase struct {
 	name    string
-	owner   structure.SpaceOwner
+	owner   owned.Owner
 	wantLog []string
 	wantErr string
 }
@@ -99,7 +99,7 @@ func runSpaceOffCase(
 ) {
 	t.Helper()
 	w := newSpaceWorld(
-		[]structure.SpaceOwner{tt.owner, removingOwner(otherOwner)},
+		[]owned.Owner{tt.owner, removingOwner(otherOwner)},
 		spaceOwned(gitOwner, "repo", ""),
 		spaceOwned(otherOwner, "board", ""),
 	)
@@ -118,17 +118,17 @@ func TestSpaceRun_AnOwnerThatIsOffStopsTheDelete(t *testing.T) {
 	tests := []spaceOffCase{
 		{
 			name:    "off with root folders",
-			owner:   structure.SpaceOwner{ID: gitOwner, Name: "Git", Removes: true},
+			owner:   owned.Owner{ID: gitOwner, Name: "Git", Removes: true},
 			wantErr: "Git is off",
 		},
 		{
 			name:    "off with root folders and no remove",
-			owner:   structure.SpaceOwner{ID: gitOwner, Name: "Git"},
+			owner:   owned.Owner{ID: gitOwner, Name: "Git"},
 			wantErr: "Git is off",
 		},
 		{
 			name:    "off with no root folders in this Space",
-			owner:   structure.SpaceOwner{ID: "idle", Name: "Idle"},
+			owner:   owned.Owner{ID: "idle", Name: "Idle"},
 			wantLog: []string{"remove:other:board", "forget", "record"},
 		},
 	}
@@ -140,7 +140,7 @@ func TestSpaceRun_AnOwnerThatIsOffStopsTheDelete(t *testing.T) {
 func TestSpaceRun_TheFirstRefusalLeavesEarlierOwnersRemovedAndTheRestUntouched(t *testing.T) {
 	refusal := errors.New("2 branches would lose work")
 	w := newSpaceWorld(
-		[]structure.SpaceOwner{removingOwner(gitOwner), removingOwner(otherOwner)},
+		[]owned.Owner{removingOwner(gitOwner), removingOwner(otherOwner)},
 		spaceOwned(gitOwner, "repo", ""),
 		spaceOwned(otherOwner, "board", ""),
 	)

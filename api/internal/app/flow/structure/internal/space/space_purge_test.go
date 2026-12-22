@@ -1,4 +1,4 @@
-package structure_test
+package space_test
 
 import (
 	"context"

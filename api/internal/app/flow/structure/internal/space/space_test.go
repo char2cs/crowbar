@@ -1,12 +1,13 @@
-package structure_test
+package space_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/space"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -21,14 +22,19 @@ import (
 )
 
 const (
-	opID = "op-1"
+	spaceID    = "s1"
+	gitOwner   = extension.ID("git")
+	otherOwner = extension.ID("other")
+	opID       = "op-1"
 )
+
+var errBoom = errors.New("boom")
 
 type spaceWorld struct {
 	log        []string
 	folders    []domainfolder.Folder
 	records    []agent.Thread
-	owners     []structure.SpaceOwner
+	owners     []owned.Owner
 	removeErrs map[string]error
 	stopErr    error
 	deleteErrs map[string]error
@@ -44,8 +50,8 @@ type spaceWorld struct {
 	specs    []fact.Spec
 	intents  []fact.Intent
 	failed   []error
-	removals []structure.SpaceRemoval
-	actions  []structure.SpaceAction
+	removals []owned.Removal
+	actions  []owned.Action
 	actErr   error
 }
 
@@ -158,13 +164,13 @@ func (r spaceRecords) Delete(
 	return r.world.recordErr
 }
 
-func (w *spaceWorld) Owners() []structure.SpaceOwner {
+func (w *spaceWorld) Owners() []owned.Owner {
 	return w.owners
 }
 
 func (w *spaceWorld) Remove(
 	_ context.Context,
-	removal structure.SpaceRemoval,
+	removal owned.Removal,
 ) error {
 	w.removals = append(w.removals, removal)
 	w.log = append(w.log, "remove:"+removal.Owner.String()+":"+removal.Folder.ID)
@@ -179,20 +185,20 @@ func (w *spaceWorld) Remove(
 
 func (w *spaceWorld) Act(
 	_ context.Context,
-	action structure.SpaceAction,
+	action owned.Action,
 ) error {
 	w.actions = append(w.actions, action)
 	w.log = append(w.log, "act:"+action.Action+":"+action.Folder.ID)
 	return w.actErr
 }
 
-func (w *spaceWorld) space() *structure.Space {
-	return structure.NewSpace(spaceOperations{world: w}, spaceOperations{world: w}, w, w, w, w, w, spaceRecords{world: w})
+func (w *spaceWorld) space() space.Remover {
+	return space.New(spaceOperations{world: w}, spaceOperations{world: w}, w, w, w, w, w, spaceRecords{world: w})
 }
 
 func (w *spaceWorld) task() owned.Task {
 	return owned.Task{
-		Operation: domainoperation.Operation{ID: opID, Kind: structure.SpaceDeleteKind, Space: spaceID, Origin: event.UserOrigin()},
+		Operation: domainoperation.Operation{ID: opID, Kind: space.DeleteKind, Space: spaceID, Origin: event.UserOrigin()},
 		Key:       "op-1/attempt-1",
 		Consent:   consent.KeepWorkAtRisk,
 	}
@@ -212,18 +218,18 @@ func spaceOwned(
 
 func removingOwner(
 	id extension.ID,
-) structure.SpaceOwner {
-	return structure.SpaceOwner{ID: id, Name: id.String(), Enabled: true, Removes: true}
+) owned.Owner {
+	return owned.Owner{ID: id, Name: id.String(), Enabled: true, Removes: true}
 }
 
 func recordsOnlyOwner(
 	id extension.ID,
-) structure.SpaceOwner {
-	return structure.SpaceOwner{ID: id, Name: id.String(), Enabled: true}
+) owned.Owner {
+	return owned.Owner{ID: id, Name: id.String(), Enabled: true}
 }
 
 func newSpaceWorld(
-	owners []structure.SpaceOwner,
+	owners []owned.Owner,
 	folders ...domainfolder.Folder,
 ) *spaceWorld {
 	return &spaceWorld{
@@ -256,7 +262,15 @@ func notFound() error {
 	return problem.New(problem.NotFound, "gone")
 }
 
-var (
-	_ reconcile.RetryRunner  = (*structure.FolderRetry)(nil)
-	_ reconcile.StoredRunner = (*structure.Space)(nil)
-)
+var _ reconcile.StoredRunner = space.Remover(nil)
+
+func user(
+	id string,
+	parent string,
+) domainfolder.Folder {
+	return domainfolder.Restore(
+		domainfolder.Folder{ID: id, Space: spaceID, Parent: parent},
+		domainfolder.UserOwner(),
+		"",
+	)
+}

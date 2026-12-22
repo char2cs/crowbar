@@ -1,4 +1,4 @@
-package structure_test
+package space_test
 
 import (
 	"context"
@@ -6,12 +6,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
@@ -20,7 +18,7 @@ import (
 
 func twoOwnerWorld() *spaceWorld {
 	w := newSpaceWorld(
-		[]structure.SpaceOwner{removingOwner(gitOwner), removingOwner(otherOwner)},
+		[]owned.Owner{removingOwner(gitOwner), removingOwner(otherOwner)},
 		user("home", ""),
 		spaceOwned(gitOwner, "repo", ""),
 		spaceOwned(otherOwner, "board", "home"),
@@ -182,7 +180,7 @@ func TestSpaceRun_OtherKindsRunTheOwnerActionOnTheFolder(t *testing.T) {
 	}
 	assertLog(t, w.log, []string{"act:git.discard:board"})
 	got := w.actions[0]
-	want := structure.SpaceAction{
+	want := owned.Action{
 		Owner:     otherOwner,
 		Folder:    w.folders[2],
 		Action:    "git.discard",

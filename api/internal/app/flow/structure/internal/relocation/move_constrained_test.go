@@ -1,16 +1,16 @@
-package structure_test
+package relocation_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/refusal"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
@@ -42,7 +42,7 @@ func TestMoveFolder_RunEffectCallsOnlyTheThenAction(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := dragWorld()
 
-			_, err := w.mover().MoveFolder(context.Background(), structure.MoveFolderRequest{Space: spaceID, ID: "wt", Parent: tc.parent, Index: tc.index})
+			_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "wt", Parent: tc.parent, Index: tc.index})
 
 			require.NoError(t, err)
 			require.Len(t, w.extensions.calls, 1)
@@ -74,7 +74,7 @@ func TestMoveFolder_OrderIsWrittenOnlyAfterTheActionReturnsOk(t *testing.T) {
 			w.extensions.actionErr = tc.actionErr
 			w.extensions.onAction = w.traceAction
 
-			_, err := w.mover().MoveFolder(context.Background(), structure.MoveFolderRequest{Space: spaceID, ID: "wt", Parent: "wt2"})
+			_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "wt", Parent: "wt2"})
 
 			assert.Equal(t, tc.wantTrace == nil, err != nil)
 			assert.Equal(t, append([]string{"action"}, tc.wantTrace...), w.repo.trace)
@@ -105,11 +105,11 @@ func TestMoveFolder_RefusalNamesTheExtension(t *testing.T) {
 			w.extensions.rules["wt"] = tc.rules
 			w.extensions.actionErr = tc.actionErr
 
-			_, err := w.mover().MoveFolder(context.Background(), structure.MoveFolderRequest{Space: spaceID, ID: "wt", Parent: "wt2"})
+			_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "wt", Parent: "wt2"})
 
-			var refused structure.MoveRefused
+			var refused refusal.MoveRefused
 			require.ErrorAs(t, err, &refused)
-			require.ErrorIs(t, err, structure.ErrMoveRefused)
+			require.ErrorIs(t, err, refusal.ErrMoveRefused)
 			assert.Equal(t, gitOwner, refused.Extension)
 			assert.Contains(t, refused.Error(), tc.wantText)
 			assert.Equal(t, problem.Forbidden, problem.CodeOf(err))
@@ -117,4 +117,52 @@ func TestMoveFolder_RefusalNamesTheExtension(t *testing.T) {
 			assert.Len(t, w.extensions.calls, tc.wantCalls)
 		})
 	}
+}
+
+func TestMoveFolder_NoMoveRuleMovesInCore(t *testing.T) {
+	tests := []struct {
+		name  string
+		rules []shape.ConstraintRule
+	}{
+		{"no rules", nil},
+		{"only a file-write deny", []shape.ConstraintRule{{On: "file-write", Effect: "deny", Reason: lockReason}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := dragWorld()
+			w.extensions.rules["wt"] = tc.rules
+
+			_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "wt", Parent: "ufolder"})
+
+			require.NoError(t, err)
+			assert.Equal(t, []string{"move:wt>ufolder"}, w.repo.trace)
+			assert.Empty(t, w.extensions.calls)
+		})
+	}
+}
+
+func TestMoveFolder_DenyWinsOverRunWhateverTheOrder(t *testing.T) {
+	deny := shape.ConstraintRule{On: "move", Effect: "deny", Reason: lockReason}
+	run := shape.ConstraintRule{On: "move", Effect: "run", Then: reparentRule}
+	for _, rules := range [][]shape.ConstraintRule{{run, deny}, {deny, run}} {
+		w := dragWorld()
+		w.extensions.rules["wt"] = rules
+
+		_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "wt", Parent: "wt2"})
+
+		require.ErrorIs(t, err, refusal.ErrMoveRefused)
+		assert.Empty(t, w.extensions.calls)
+	}
+}
+
+func TestMoveFolder_DropOutsideAnyOwnedRootOmitsTheOwnedKey(t *testing.T) {
+	w := dragWorld()
+	w.extensions.rules["repo"] = reparentOnMove()
+
+	_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "repo", Parent: "outside"})
+
+	require.NoError(t, err)
+	require.Len(t, w.extensions.calls, 1)
+	assert.Equal(t, map[string]any{"to-folder-id": "outside", "index": float64(0)}, mustJSON(t, w.extensions.calls[0].values))
+	assert.Equal(t, []string{"move:repo>outside"}, w.repo.trace)
 }

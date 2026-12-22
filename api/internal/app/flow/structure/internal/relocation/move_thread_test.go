@@ -1,20 +1,19 @@
-package structure_test
+package relocation_test
 
 import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
-	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -74,7 +73,7 @@ func TestMoveThread_RequestedMoveCarriesTheDrop(t *testing.T) {
 			w := threadWorld("/r")
 			w.threads.ready = tc.ready
 
-			err := w.mover().MoveThread(context.Background(), structure.MoveThreadRequest{Space: spaceID, ID: "t1", Parent: tc.parent, Index: 2, RequestID: "r1"})
+			err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: tc.parent, Index: 2, RequestID: "r1"})
 
 			require.NoError(t, err)
 			require.Len(t, w.threads.moves, 1)
@@ -113,7 +112,7 @@ func TestMoveThread_RefusedRowsReturnWithTheirReason(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := prepared(threadWorld(tc.cwd), tc.prepare)
 
-			err := w.mover().MoveThread(context.Background(), structure.MoveThreadRequest{Space: spaceID, ID: "t1", Parent: tc.parent})
+			err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: tc.parent})
 
 			require.Error(t, err)
 			assert.Equal(t, tc.wantCode, problem.CodeOf(err))
@@ -151,7 +150,7 @@ func TestMoveThread_SourceErrorsSurface(t *testing.T) {
 			w := threadWorld(spaceRoot)
 			tc.breakIt(w)
 
-			err := w.mover().MoveThread(context.Background(), structure.MoveThreadRequest{Space: spaceID, ID: "t1", Parent: ""})
+			err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: ""})
 
 			require.ErrorIs(t, err, errBoom)
 		})
@@ -161,7 +160,59 @@ func TestMoveThread_SourceErrorsSurface(t *testing.T) {
 func TestMoveThread_UnplacedThreadIsNotFound(t *testing.T) {
 	w := threadWorld("/r")
 
-	err := w.mover().MoveThread(context.Background(), structure.MoveThreadRequest{Space: spaceID, ID: "ghost", Parent: ""})
+	err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "ghost", Parent: ""})
 
 	assert.Equal(t, problem.NotFound, problem.CodeOf(err))
+}
+
+func TestMoveThread_WorkingThreadBlocksOnlyTheDragInsideItsCwd(t *testing.T) {
+	tests := []struct {
+		name     string
+		parent   string
+		wantCode problem.Code
+		wantMove int
+	}{
+		{"inside the cwd subtree", "wt", problem.TreeSubtreeWorking, 0},
+		{"outside it waits for the turn instead", "elsewhere", "", 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := threadWorld("/r")
+			w.working["t1"] = true
+
+			err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: tc.parent})
+
+			expectOutcome(t, err, tc.wantCode, "")
+			assert.Len(t, w.threads.moves, tc.wantMove)
+		})
+	}
+}
+
+func TestMoveThread_CwdSubtreeDecidesPlaceOrThreadMove(t *testing.T) {
+	tests := []struct {
+		name      string
+		cwd       string
+		parent    string
+		wantTrace []string
+		wantMoves int
+	}{
+		{"inside its cwd subtree", "/r", "wt", []string{"place:t1"}, 0},
+		{"dropped on a thread that works at the Space root", "/r", "other", nil, 1},
+		{"outside its cwd subtree", "/r", "elsewhere", nil, 1},
+		{"Space level when the cwd is the Space root", spaceRoot, "", []string{"place:t1"}, 0},
+		{"Space level when the cwd is a folder's path", "/r", "", nil, 1},
+		{"a pending thread has no cwd yet", "", "wt", nil, 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := threadWorld(tc.cwd)
+
+			err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: tc.parent, Index: 2, RequestID: "r1"})
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantTrace, w.repo.trace)
+			assert.Len(t, w.threads.moves, tc.wantMoves)
+			assert.Empty(t, w.extensions.calls)
+		})
+	}
 }

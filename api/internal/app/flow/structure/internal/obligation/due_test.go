@@ -1,28 +1,48 @@
-package structure_test
+package obligation_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
-	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/obligation"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
+
+const (
+	spaceID  = "s1"
+	gitOwner = extension.ID("git")
+)
+
+var errBoom = errors.New("boom")
+
+type fakeFolders struct {
+	snapshot folder.Snapshot
+	err      error
+}
+
+func (f fakeFolders) Tree(
+	context.Context,
+	string,
+) (
+	folder.Snapshot,
+	error,
+) {
+	return f.snapshot, f.err
+}
 
 const (
 	dueThread  = "t1"
@@ -50,9 +70,9 @@ func (b *dueBus) Follow(
 }
 
 type dueMoves struct {
-	found    structure.DueMove
+	found    extension.DueMove
 	open     bool
-	waiting  []structure.DueMove
+	waiting  []extension.DueMove
 	findErr  error
 	parkErr  error
 	waitErr  error
@@ -65,7 +85,7 @@ func (m *dueMoves) Find(
 	string,
 	string,
 ) (
-	move structure.DueMove,
+	move extension.DueMove,
 	open bool,
 	err error,
 ) {
@@ -74,23 +94,23 @@ func (m *dueMoves) Find(
 
 func (m *dueMoves) Park(
 	_ context.Context,
-	thread string,
+	id string,
 	requestID string,
 	note string,
 ) error {
-	m.parked = append(m.parked, thread+"@"+requestID+":"+note)
+	m.parked = append(m.parked, id+"@"+requestID+":"+note)
 	return m.parkErr
 }
 
 func (m *dueMoves) Waiting(
 	_ context.Context,
 	_ string,
-	folder string,
+	folderID string,
 ) (
-	[]structure.DueMove,
+	[]extension.DueMove,
 	error,
 ) {
-	m.waitedOn = append(m.waitedOn, folder)
+	m.waitedOn = append(m.waitedOn, folderID)
 	return m.waiting, m.waitErr
 }
 
@@ -180,7 +200,7 @@ func newDueRig(
 		bus: &dueBus{},
 		moves: &dueMoves{
 			open: true,
-			found: structure.DueMove{
+			found: extension.DueMove{
 				Thread: dueThread, RequestID: dueRequest, Target: dueTarget, Owner: gitOwner,
 				Origin: event.UserOrigin(), Values: dueValues,
 			},
@@ -214,7 +234,7 @@ func (r *dueRig) start(
 	t *testing.T,
 ) func(ctx context.Context, fact event.Fact) error {
 	t.Helper()
-	due := structure.NewDue(r.bus, r.moves, r.threads, r.extensions, r.folders, r.spaces)
+	due := obligation.New(r.bus, r.moves, r.threads, r.extensions, r.folders, r.spaces)
 	require.NoError(t, due.Start(context.Background()))
 	return r.bus.handler
 }
@@ -234,7 +254,7 @@ func targetChanged(
 func TestDueStart(t *testing.T) {
 	rig := newDueRig(domainfolder.Ready())
 	rig.bus.err = errBoom
-	err := structure.NewDue(rig.bus, rig.moves, rig.threads, rig.extensions, rig.folders, rig.spaces).Start(context.Background())
+	err := obligation.New(rig.bus, rig.moves, rig.threads, rig.extensions, rig.folders, rig.spaces).Start(context.Background())
 	require.ErrorIs(t, err, errBoom)
 }
 
@@ -416,7 +436,7 @@ func TestDueMoveDueErrors(t *testing.T) {
 }
 
 func TestDueFolderChanged(t *testing.T) {
-	waiting := []structure.DueMove{
+	waiting := []extension.DueMove{
 		{Thread: "t1", RequestID: "m1", Target: dueTarget, Note: dueNote, Parked: true},
 		{Thread: "t2", RequestID: "m2", Target: dueTarget},
 	}
@@ -475,12 +495,12 @@ func TestDueFolderChangedErrors(t *testing.T) {
 		arrange func(r *dueRig)
 	}{
 		{name: "tree read", arrange: func(r *dueRig) {
-			r.moves.waiting = []structure.DueMove{{Thread: "t1", RequestID: "m1"}}
+			r.moves.waiting = []extension.DueMove{{Thread: "t1", RequestID: "m1"}}
 			r.folders.err = errBoom
 		}},
 		{name: "waiting lookup", arrange: func(r *dueRig) { r.moves.waitErr = errBoom }},
 		{name: "fail", arrange: func(r *dueRig) {
-			r.moves.waiting = []structure.DueMove{{Thread: "t1", RequestID: "m1"}}
+			r.moves.waiting = []extension.DueMove{{Thread: "t1", RequestID: "m1"}}
 			r.threads.applyErr = errors.New("cannot place")
 			r.threads.failErr = errBoom
 		}},

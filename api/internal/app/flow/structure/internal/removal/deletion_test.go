@@ -1,4 +1,4 @@
-package structure_test
+package removal_test
 
 import (
 	"context"
@@ -6,14 +6,43 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/removal"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
+
+const (
+	spaceID  = "s1"
+	gitOwner = domainextension.ID("git")
+)
+
+var errBoom = errors.New("boom")
+
+func user(
+	id string,
+	parent string,
+) domainfolder.Folder {
+	return domainfolder.Restore(
+		domainfolder.Folder{ID: id, Space: spaceID, Parent: parent},
+		domainfolder.UserOwner(),
+		"",
+	)
+}
+
+func ownedFixture(
+	id string,
+	parent string,
+) domainfolder.Folder {
+	return domainfolder.Restore(
+		domainfolder.Folder{ID: id, Space: spaceID, Parent: parent},
+		domainfolder.ExtensionOwner(gitOwner),
+		"",
+	)
+}
 
 type deleteFolders struct {
 	snapshot  folder.Snapshot
@@ -119,7 +148,7 @@ func runDeleteCase(
 		deleteErr: tt.deleteErr,
 	}
 	threads := &deleteThreads{states: tt.states, stateErr: tt.stateErr, deleteErr: tt.threadErr}
-	err := structure.NewDelete(held, threads, threads).Folder(context.Background(), spaceID, tt.target)
+	err := removal.New(held, threads, threads).Folder(context.Background(), spaceID, tt.target)
 	if !errors.Is(err, tt.wantErr) {
 		t.Fatalf("err = %v, want %v", err, tt.wantErr)
 	}

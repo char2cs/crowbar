@@ -1,18 +1,18 @@
-package structure_test
+package relocation_test
 
 import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/refusal"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -76,7 +76,7 @@ func TestMoveFolder_DragRules(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := dragWorld()
 
-			_, err := w.mover().MoveFolder(context.Background(), structure.MoveFolderRequest{Space: spaceID, ID: tc.id, Parent: tc.parent})
+			_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: tc.id, Parent: tc.parent})
 
 			expectOutcome(t, err, tc.wantCode, tc.wantText)
 			assert.Equal(t, tc.wantTrace, w.repo.trace)
@@ -88,7 +88,7 @@ func TestMoveFolder_DragRules(t *testing.T) {
 func TestMoveFolder_RefusalTextNamesNeitherGitNorFolder(t *testing.T) {
 	w := dragWorld()
 
-	_, err := w.mover().MoveFolder(context.Background(), structure.MoveFolderRequest{Space: spaceID, ID: "uin", Parent: "repo"})
+	_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "uin", Parent: "repo"})
 
 	require.Error(t, err)
 	assert.Equal(t, crossText, problem.Of(err).Message)
@@ -107,7 +107,7 @@ func TestMoveFolder_ReorderInTheSameParentIsNeverConstrained(t *testing.T) {
 			w := dragWorld()
 			w.extensions.rules["wt"] = tc.rules
 
-			_, err := w.mover().MoveFolder(context.Background(), structure.MoveFolderRequest{Space: spaceID, ID: "wt", Parent: "repo", Index: 1})
+			_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "wt", Parent: "repo", Index: 1})
 
 			require.NoError(t, err)
 			assert.Equal(t, []string{"reorder:wt"}, w.repo.trace)
@@ -121,7 +121,7 @@ func TestMoveFolder_WorkingThreadRefusesTheDrag(t *testing.T) {
 	w.repo.tree = tree.Load(spaceID, w.repo.tree.Folders(), map[thread.ID]domainfolder.Placement{"busy": {Folder: "ufolder"}})
 	w.working["busy"] = true
 
-	_, err := w.mover().MoveFolder(context.Background(), structure.MoveFolderRequest{Space: spaceID, ID: "ufolder", Parent: "ufolder2"})
+	_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "ufolder", Parent: "ufolder2"})
 
 	require.Error(t, err)
 	assert.Equal(t, problem.TreeSubtreeWorking, problem.CodeOf(err))
@@ -142,7 +142,7 @@ func TestMoveFolder_SourceErrorsSurface(t *testing.T) {
 			w := dragWorld()
 			tc.breakIt(w)
 
-			_, err := w.mover().MoveFolder(context.Background(), structure.MoveFolderRequest{Space: spaceID, ID: tc.id, Parent: "ufolder"})
+			_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: tc.id, Parent: "ufolder"})
 
 			require.ErrorIs(t, err, errBoom)
 		})
@@ -152,7 +152,31 @@ func TestMoveFolder_SourceErrorsSurface(t *testing.T) {
 func TestMoveFolder_UnknownFolderIsNotFound(t *testing.T) {
 	w := dragWorld()
 
-	_, err := w.mover().MoveFolder(context.Background(), structure.MoveFolderRequest{Space: spaceID, ID: "nope", Parent: ""})
+	_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "nope", Parent: ""})
 
 	assert.Equal(t, problem.NotFound, problem.CodeOf(err))
+}
+
+func TestMoveFolder_OwnerOffKeepsOwnedRowsStill(t *testing.T) {
+	tests := []struct {
+		name   string
+		id     string
+		parent string
+	}{
+		{"an owned folder", "wt", "ufolder"},
+		{"a drop into an owned folder", "ufolder2", "ufolder"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := dragWorld()
+			w.extensions.on = ownersOn(otherOwner)
+
+			_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: tc.id, Parent: tc.parent})
+
+			require.Error(t, err)
+			require.ErrorIs(t, err, refusal.ErrOwnerOff)
+			assert.Empty(t, w.repo.trace)
+			assert.Empty(t, w.extensions.calls)
+		})
+	}
 }

@@ -1,18 +1,201 @@
-package structure_test
+package reading_test
 
 import (
+	"context"
+	"errors"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/listing"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/reading"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
+
+const (
+	spaceID    = "s1"
+	gitOwner   = domainextension.ID("git")
+	otherOwner = domainextension.ID("other")
+	lockReason = "Read-only: this branch is locked"
+	folderRev  = 7
+	folderSeq  = 11
+	threadSeq  = 5
+)
+
+var errBoom = errors.New("boom")
+
+type fakeFolders struct {
+	snapshot folder.Snapshot
+	err      error
+}
+
+func (f fakeFolders) Tree(
+	context.Context,
+	string,
+) (
+	folder.Snapshot,
+	error,
+) {
+	return f.snapshot, f.err
+}
+
+type fakeThreads struct {
+	records []agent.Thread
+	offset  int64
+	err     error
+}
+
+func (f fakeThreads) Snapshot(
+	context.Context,
+	string,
+) (
+	threads []agent.Thread,
+	offset int64,
+	err error,
+) {
+	return f.records, f.offset, f.err
+}
+
+type fakeExtensions struct {
+	on    []domainextension.ID
+	rules map[string][]shape.ConstraintRule
+	err   error
+}
+
+func (f fakeExtensions) On(
+	id domainextension.ID,
+) bool {
+	return slices.Contains(f.on, id)
+}
+
+func (f fakeExtensions) Constraints(
+	_ context.Context,
+	_ domainextension.ID,
+	folderID string,
+) (
+	rules []shape.ConstraintRule,
+	err error,
+) {
+	return f.rules[folderID], f.err
+}
+
+type fakeOperations struct {
+	targets []fact.Subject
+	err     error
+}
+
+func (f fakeOperations) HiddenTargets(
+	context.Context,
+) (
+	[]fact.Subject,
+	error,
+) {
+	return f.targets, f.err
+}
+
+type world struct {
+	folders    fakeFolders
+	threads    fakeThreads
+	extensions fakeExtensions
+	operations fakeOperations
+}
+
+func (w world) tree(
+	t *testing.T,
+) (
+	listing.Snapshot,
+	error,
+) {
+	t.Helper()
+	return reading.New(w.folders, w.threads, w.extensions, w.extensions, w.operations).Tree(context.Background(), spaceID)
+}
+
+func ownedFixture(
+	id string,
+	parent string,
+) domainfolder.Folder {
+	return domainfolder.Restore(
+		domainfolder.Folder{ID: id, Space: spaceID, Parent: parent},
+		domainfolder.ExtensionOwner(gitOwner),
+		"",
+	)
+}
+
+func detached(
+	id string,
+) domainfolder.Folder {
+	gone := ownedFixture(id, "")
+	gone.Detached = true
+	return gone
+}
+
+func user(
+	id string,
+	parent string,
+) domainfolder.Folder {
+	return domainfolder.Restore(
+		domainfolder.Folder{ID: id, Space: spaceID, Parent: parent},
+		domainfolder.UserOwner(),
+		"",
+	)
+}
+
+func newWorld(
+	folders []domainfolder.Folder,
+	placements map[thread.ID]domainfolder.Placement,
+	records ...agent.Thread,
+) world {
+	return world{
+		folders: fakeFolders{snapshot: folder.Snapshot{
+			Tree:   domaintree.Load(spaceID, folders, placements),
+			Rev:    folderRev,
+			Offset: folderSeq,
+		}},
+		threads: fakeThreads{records: records, offset: threadSeq},
+		extensions: fakeExtensions{
+			on:    []domainextension.ID{gitOwner},
+			rules: map[string][]shape.ConstraintRule{},
+		},
+	}
+}
+
+func record(
+	id string,
+) agent.Thread {
+	return agent.Thread{ID: id, SpaceID: spaceID}
+}
+
+func folderIDs(
+	snapshot listing.Snapshot,
+) (
+	ids []string,
+) {
+	for _, shown := range snapshot.Folders {
+		ids = append(ids, shown.ID)
+	}
+	return ids
+}
+
+func threadIDs(
+	snapshot listing.Snapshot,
+) (
+	ids []string,
+) {
+	for _, shown := range snapshot.Threads {
+		ids = append(ids, shown.ID)
+	}
+	return ids
+}
 
 func TestTree_OneOffsetPerSourceDatabase(t *testing.T) {
 	w := newWorld([]domainfolder.Folder{user("u", "")}, nil)
@@ -20,7 +203,7 @@ func TestTree_OneOffsetPerSourceDatabase(t *testing.T) {
 	got, err := w.tree(t)
 
 	require.NoError(t, err)
-	assert.Equal(t, structure.ReadOffsets{Folders: folderSeq, Threads: threadSeq}, got.Offsets)
+	assert.Equal(t, listing.Offsets{Folders: folderSeq, Threads: threadSeq}, got.Offsets)
 	assert.Equal(t, int64(folderRev), got.Rev)
 	assert.Equal(t, spaceID, got.Space)
 }
@@ -103,7 +286,7 @@ func TestTree_FileWriteDenyWithReason(t *testing.T) {
 			got, err := w.tree(t)
 
 			require.NoError(t, err)
-			assert.Equal(t, structure.ReadFileWrite{Denied: tc.denied, Reason: tc.reason}, got.Folders[0].FileWrite)
+			assert.Equal(t, listing.FileWrite{Denied: tc.denied, Reason: tc.reason}, got.Folders[0].FileWrite)
 		})
 	}
 }
@@ -119,7 +302,7 @@ func TestTree_UserFolderInsideLockedFolderInheritsTheDeny(t *testing.T) {
 	got, err := w.tree(t)
 
 	require.NoError(t, err)
-	byID := map[string]structure.ReadFileWrite{}
+	byID := map[string]listing.FileWrite{}
 	for _, shown := range got.Folders {
 		byID[shown.ID] = shown.FileWrite
 	}
@@ -191,7 +374,7 @@ func TestTree_HiddenSpaceStillReportsOffsets(t *testing.T) {
 	got, err := w.tree(t)
 
 	require.NoError(t, err)
-	assert.Equal(t, structure.ReadOffsets{Folders: folderSeq, Threads: threadSeq}, got.Offsets)
+	assert.Equal(t, listing.Offsets{Folders: folderSeq, Threads: threadSeq}, got.Offsets)
 }
 
 func TestTree_SourceErrorsSurface(t *testing.T) {
