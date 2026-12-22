@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
@@ -59,11 +61,11 @@ func EncodeChanged(
 	if err != nil {
 		return nil, fmt.Errorf("encode payload: %w", err)
 	}
-	fact, err = json.Marshal(ChangedFact{
+	fact, err = json.Marshal(journal.Envelope{
 		ID:      uuid.NewString(),
 		Name:    event.OperationChanged,
 		Target:  op.ID,
-		Space:   op.Space,
+		Space:   journal.SpaceUnlessEmpty(op.Space),
 		Payload: payload,
 	})
 	if err != nil {

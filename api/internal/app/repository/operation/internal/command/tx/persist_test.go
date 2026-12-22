@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -114,11 +116,11 @@ func (c encodeCase) check(t *testing.T) {
 	fact, err := tx.EncodeChanged(op)
 
 	require.NoError(t, err)
-	var decoded tx.ChangedFact
+	var decoded journal.Envelope
 	require.NoError(t, json.Unmarshal(fact, &decoded))
 	assert.Equal(t, event.OperationChanged, decoded.Name)
 	assert.Equal(t, "op-1", decoded.Target)
-	assert.Equal(t, c.space, decoded.Space)
+	assert.Equal(t, journal.SpaceUnlessEmpty(c.space), decoded.Space)
 	assert.NotEmpty(t, decoded.ID)
 	assert.Equal(t, c.want, strings.Replace(string(fact), decoded.ID, "ID", 1))
 	var payload domainoperation.Operation

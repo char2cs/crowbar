@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+
 	"github.com/google/uuid"
 
 	txpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
@@ -85,11 +87,11 @@ func encodeLapsed(
 	if err != nil {
 		return nil, fmt.Errorf("encode payload: %w", err)
 	}
-	fact, err = json.Marshal(txpkg.ChangedFact{
+	fact, err = json.Marshal(journal.Envelope{
 		ID:      uuid.NewString(),
 		Name:    event.OperationLapsed,
 		Target:  op.ID,
-		Space:   op.Space,
+		Space:   journal.SpaceUnlessEmpty(op.Space),
 		Payload: payload,
 	})
 	if err != nil {

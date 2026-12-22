@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+
 	"github.com/char2cs/asynx/models"
 
 	recordpkg "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
@@ -35,7 +37,7 @@ func AppendThreadPlacements(
 	shifted []recordpkg.PlacementRecord,
 ) error {
 	for _, record := range shifted {
-		head := fact{Name: event.ThreadPlaced, Target: record.Thread, Space: space}
+		head := journal.Envelope{Name: event.ThreadPlaced, Target: record.Thread, Space: &space}
 		body := placementPayload{
 			Thread: record.Thread,
 			Folder: record.Folder,

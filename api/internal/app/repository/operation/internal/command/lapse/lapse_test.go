@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -12,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/dismiss"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lapse"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -39,7 +40,7 @@ func newLapsedFixture(
 }
 
 func namesOf(
-	facts []tx.ChangedFact,
+	facts []journal.Envelope,
 ) (
 	names []event.Name,
 ) {

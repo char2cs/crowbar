@@ -6,13 +6,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	startpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
@@ -107,7 +108,7 @@ func FactsOf(
 	t *testing.T,
 	db *gorm.DB,
 ) (
-	facts []tx.ChangedFact,
+	facts []journal.Envelope,
 ) {
 	t.Helper()
 	box, err := outbox.New(context.Background(), db)
@@ -115,7 +116,7 @@ func FactsOf(
 	entries, err := box.ReadFrom(context.Background(), 0, 1000)
 	require.NoError(t, err)
 	for _, entry := range entries {
-		var changed tx.ChangedFact
+		var changed journal.Envelope
 		require.NoError(t, json.Unmarshal(entry.Fact, &changed))
 		facts = append(facts, changed)
 	}

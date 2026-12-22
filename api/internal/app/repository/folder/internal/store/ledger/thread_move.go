@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+
 	"github.com/char2cs/asynx/models"
 
 	recordpkg "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
@@ -40,7 +42,7 @@ func AppendThreadMoves(
 	moves []ThreadMove,
 ) error {
 	for _, move := range moves {
-		err := appendFact(ctx, tx, version, fact{Name: event.ThreadMoved, Target: move.Thread, Space: space}, move)
+		err := appendFact(ctx, tx, version, journal.Envelope{Name: event.ThreadMoved, Target: move.Thread, Space: &space}, move)
 		if err != nil {
 			return fmt.Errorf("thread %s: %w", move.Thread, err)
 		}

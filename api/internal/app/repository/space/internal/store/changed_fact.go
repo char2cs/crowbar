@@ -4,19 +4,13 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
-
-type changedFact struct {
-	ID      string          `json:"id"`
-	Name    event.Name      `json:"name"`
-	Target  string          `json:"target"`
-	Space   string          `json:"space"`
-	Payload json.RawMessage `json:"payload"`
-}
 
 func encodeChanged(
 	name event.Name,
@@ -29,11 +23,11 @@ func encodeChanged(
 	if err != nil {
 		return nil, fmt.Errorf("encode payload: %w", err)
 	}
-	fact, err = json.Marshal(changedFact{
+	fact, err = json.Marshal(journal.Envelope{
 		ID:      uuid.NewString(),
 		Name:    name,
 		Target:  s.ID,
-		Space:   s.ID,
+		Space:   &s.ID,
 		Payload: payload,
 	})
 	if err != nil {

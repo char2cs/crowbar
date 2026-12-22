@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -38,13 +40,13 @@ func TestEncodeChanged(t *testing.T) {
 			raw, err := encodeChanged(tc.value)
 
 			require.NoError(t, err)
-			var fact changedFact
+			var fact journal.Envelope
 			require.NoError(t, json.Unmarshal(raw, &fact))
 			assert.NotEmpty(t, fact.ID)
 			assert.Equal(t, tc.want, strings.Replace(string(raw), fact.ID, "ID", 1))
 			assert.Equal(t, event.SettingChanged, fact.Name)
 			assert.Equal(t, tc.value.Key.String(), fact.Target)
-			assert.Equal(t, tc.value.Space, fact.Space)
+			assert.Equal(t, journal.SpaceUnlessEmpty(tc.value.Space), fact.Space)
 			var payload changedPayload
 			require.NoError(t, json.Unmarshal(fact.Payload, &payload))
 			assert.Equal(t, changedPayload{Key: tc.value.Key.String(), Space: tc.value.Space, Value: tc.value.Raw}, payload)
