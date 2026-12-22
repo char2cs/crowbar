@@ -103,8 +103,10 @@ function withFrame(s: EntityState, heard: HeardFrame): EntityState {
   if (f.gone) return removeEntity(s, kind, key)
   const marked = { ...s, ...mark(s, hostScope(hostId, f.scope), `${kind}:${key}`) }
   const held = s.byKind[kind][key]
-  if (held && f.v <= held.v) return marked
-  const next = { v: f.v, data: payload(s, heard) } as Versioned<EntityData[typeof kind]>
+  if (held && f.v !== undefined && f.v <= held.v) return marked
+  const next = { v: f.v ?? held?.v ?? 0, data: payload(s, heard) } as Versioned<
+    EntityData[typeof kind]
+  >
   return { ...marked, byKind: { ...s.byKind, [kind]: { ...s.byKind[kind], [key]: next } } }
 }
 
@@ -285,20 +287,21 @@ function patched<K extends StoredKind>(
   patches: Readonly<Record<string, Partial<EntityData[K]>>>,
 ) {
   const before: Held<K> = {}
+  const after: Held<K> = {}
   const next = { ...held }
   for (const [key, patch] of Object.entries(patches)) {
     const record = held[key]
     if (!record) continue
     before[key] = record
-    next[key] = { v: record.v, data: { ...record.data, ...patch } }
+    after[key] = next[key] = { v: record.v, data: { ...record.data, ...patch } }
   }
-  return { next, before }
+  return { next, before, after }
 }
 
-function restored<K extends StoredKind>(held: Held<K>, before: Held<K>): Held<K> {
+function restored<K extends StoredKind>(held: Held<K>, before: Held<K>, after: Held<K>) {
   const next = { ...held }
   for (const [key, record] of Object.entries(before)) {
-    if (held[key]?.v === record.v) next[key] = record
+    if (held[key] === after[key]) next[key] = record
   }
   return next
 }
@@ -309,14 +312,16 @@ export function patchEntities<K extends StoredKind>(
 ): () => void {
   if (Object.keys(patches).length === 0) return () => {}
   let before: Held<K> = {}
+  let after: Held<K> = {}
   entityStore.setState((s) => {
     const result = patched(s.byKind[kind] as Held<K>, patches)
     before = result.before
+    after = result.after
     return { byKind: { ...s.byKind, [kind]: result.next } }
   })
   return () =>
     entityStore.setState((s) => ({
-      byKind: { ...s.byKind, [kind]: restored(s.byKind[kind] as Held<K>, before) },
+      byKind: { ...s.byKind, [kind]: restored(s.byKind[kind] as Held<K>, before, after) },
     }))
 }
 

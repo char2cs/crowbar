@@ -110,6 +110,22 @@ describe('entity store', () => {
     expect(held('op1')).toBe(before)
   })
 
+  it('a frame without a version applies in arrival order', () => {
+    const state = (sent: Operation['state']) =>
+      socket.deliver({
+        t: 'entity',
+        scope: 'projects',
+        kind: 'operation',
+        id: 'op1',
+        data: operation('op1', sent),
+      })
+    state('running')
+    state('failed')
+    expect(held('op1')?.data.state).toBe('failed')
+    state('running')
+    expect(held('op1')?.data.state).toBe('running')
+  })
+
   it('files a /v1 thread frame under the ids the panes read: the thread runs in itself, in its Space', () => {
     applyEntityFrame('local', {
       t: 'entity',
@@ -270,6 +286,22 @@ describe('a write answer applied before its frames', () => {
     folderFrame('f1', 3, 6)
     second()
     expect(folders().f1).toMatchObject({ v: 3, data: { order: 6 } })
+  })
+
+  it('the revert of a row without a version yields to a newer frame', () => {
+    const push = (order: number) =>
+      socket.deliver({
+        t: 'entity',
+        scope: 'projects',
+        kind: 'folder',
+        id: 'f1',
+        data: folder('f1', order),
+      })
+    push(0)
+    const revert = patchEntities('folder', { f1: { order: 5 } })
+    push(5)
+    revert()
+    expect(folders().f1?.data.order).toBe(5)
   })
 })
 

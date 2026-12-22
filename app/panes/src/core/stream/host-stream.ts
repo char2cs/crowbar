@@ -1,7 +1,7 @@
 import { reportBackground } from '@/lib/errors/report'
 import { wsManager } from '@/core/stream/ws-manager'
 import { qualify } from '@/lib/host/host-path'
-import { decodeFrame } from '@/core/stream/frame/frames'
+import { decodeFrame, unknownPart } from '@/core/stream/frame/frames'
 import { type Frame } from '@/core/stream/frame/frame'
 import { FrameError } from '@/core/stream/frame/frame-error'
 import type { Problem } from '@/lib/errors/problem/problem'
@@ -188,10 +188,16 @@ export class HostStream {
       return reportBackground(new UserFacingError(f.problem.message), { action: 'Stream' })
     }
     if (!this.holds.has(f.scope)) return
+    this.reportUnknown(f.scope, unknownPart(f))
     this.handler(f.scope)?.frame(this.hostId, f)
     if (f.t === 'signal') for (const cb of [...(this.signals.get(f.scope) ?? [])]) cb(f)
     if (f.t === 'synced') this.onSynced(f.scope)
     if (f.t === 'closed') this.onClosed(f)
+  }
+
+  private reportUnknown(scope: string, what: string | undefined): void {
+    if (!what) return
+    reportBackground(new UserFacingError(`stream: unknown ${what}`), { action: `Stream ${scope}` })
   }
 
   private askAgain(scope: string, err: unknown): void {

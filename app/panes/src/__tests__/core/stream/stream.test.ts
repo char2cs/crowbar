@@ -165,7 +165,7 @@ describe('the one stream', () => {
     expect(socket.sent).toEqual([{ op: 'sub', scope: 'chat:a' }])
   })
 
-  const surprise = { t: 'synced', scope: 'chat:a', surprise: true }
+  const surprise = { t: 'synced', scope: 'chat:a', seq: 'x' }
   it.each([
     [
       'a closed refused frame no watch tells',
@@ -203,7 +203,7 @@ describe('the one stream', () => {
   it('an undecodable projects frame is logged and the projects asked for again, never let go', () => {
     const { toasts, logged } = failures()
     socket.deliver({ t: 'synced', scope: 'projects' })
-    socket.deliver({ t: 'synced', scope: 'projects', surprise: true })
+    socket.deliver({ t: 'synced', scope: 'projects', seq: 'x' })
     expect(logged).toHaveBeenCalledTimes(1)
     expect(toasts).not.toHaveBeenCalled()
     expect(socket.sent).toEqual([

@@ -126,6 +126,16 @@ describe('HostStream', () => {
     expect(other).not.toHaveBeenCalled()
   })
 
+  it('reports an entity kind it does not know and keeps the scope', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    stream.hold('chat:a')
+    wire.deliver({ t: 'entity', scope: 'chat:a', kind: 'widget', id: 'x' })
+    wire.deliver({ t: 'synced', scope: 'chat:a' })
+    expect(logged).toHaveBeenCalledWith('Stream chat:a:', expect.anything())
+    expect(stream.holding('chat:a')).toBe(true)
+    expect(frames.at(-1)).toEqual({ t: 'synced', scope: 'chat:a' })
+  })
+
   it('frames for a scope nobody holds are ignored', () => {
     wire.deliver({ t: 'synced', scope: 'chat:z' })
     expect(frames).toEqual([])
