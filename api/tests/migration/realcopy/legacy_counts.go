@@ -1,4 +1,4 @@
-package migration
+package realcopy
 
 import (
 	"context"
@@ -14,7 +14,7 @@ import (
 	_ "github.com/glebarez/go-sqlite"
 )
 
-type RealcopyLegacyCounts struct {
+type LegacyCounts struct {
 	Workspaces    int
 	Threads       int
 	ReviewThreads int
@@ -24,7 +24,7 @@ func CountLegacy(
 	ctx context.Context,
 	root string,
 ) (
-	counts RealcopyLegacyCounts,
+	counts LegacyCounts,
 	err error,
 ) {
 	store := filepath.Join(root, "state", "store")
@@ -32,13 +32,13 @@ func CountLegacy(
 	threads := database.Chats()
 	reviews := database.Reviews()
 	if counts.Workspaces, err = countTable(ctx, filepath.Join(store, "workspace.db"), workspaces.Name); err != nil {
-		return RealcopyLegacyCounts{}, err
+		return LegacyCounts{}, err
 	}
 	if counts.Threads, err = countTable(ctx, filepath.Join(store, "agent_chat.db"), threads.Name); err != nil {
-		return RealcopyLegacyCounts{}, err
+		return LegacyCounts{}, err
 	}
 	if counts.ReviewThreads, err = countTable(ctx, filepath.Join(store, "review_thread.db"), reviews.Name); err != nil {
-		return RealcopyLegacyCounts{}, err
+		return LegacyCounts{}, err
 	}
 	return counts, nil
 }

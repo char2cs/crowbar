@@ -1,4 +1,4 @@
-package migration_test
+package guard_test
 
 import (
 	"os"

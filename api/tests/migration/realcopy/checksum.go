@@ -1,4 +1,4 @@
-package migration
+package realcopy
 
 import (
 	"crypto/sha256"
@@ -9,7 +9,7 @@ import (
 	"os"
 )
 
-func StoreChecksums(
+func Checksums(
 	root string,
 ) (
 	sums map[string]string,

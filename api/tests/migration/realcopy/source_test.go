@@ -1,11 +1,11 @@
-package migration_test
+package realcopy_test
 
 import (
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/tests/migration/realcopy"
 
-	"github.com/char2cs/crowbar/api/tests/migration"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRealCopySource(t *testing.T) {
@@ -19,8 +19,8 @@ func TestRealCopySource(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv(migration.RealCopyEnv, tc.value)
-			dir, provided := migration.RealCopySource()
+			t.Setenv(realcopy.Env, tc.value)
+			dir, provided := realcopy.Source()
 			require.Equal(t, tc.provided, provided)
 			require.Equal(t, tc.value, dir)
 		})

@@ -1,4 +1,4 @@
-package migration
+package guard
 
 import (
 	"errors"
@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-var ErrProtectedStore = problem.New(problem.InvalidArgument, "realcopy: the source is, contains or lies inside the live Crowbar home or a provider home")
+var ErrProtected = problem.New(problem.InvalidArgument, "realcopy: the source is, contains or lies inside the live Crowbar home or a provider home")
 
 func RefuseProtected(
 	source string,
@@ -29,7 +29,7 @@ func RefuseProtected(
 			return err
 		}
 		if overlaps(resolvedSource, resolvedPath) {
-			return fmt.Errorf("realcopy: %s overlaps %s: %w", source, path, ErrProtectedStore)
+			return fmt.Errorf("realcopy: %s overlaps %s: %w", source, path, ErrProtected)
 		}
 	}
 	return nil

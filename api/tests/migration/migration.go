@@ -45,7 +45,17 @@ func NewMigration(
 	require.NoError(t, err)
 	h, err := home.At(root)
 	require.NoError(t, err)
-	return Migration{Home: h, Want: want, Recorder: destination.NewRecorder(), world: ReadWorld(t, h)}
+	u := OpenMigration(t, h)
+	u.Want = want
+	return u
+}
+
+func OpenMigration(
+	t *testing.T,
+	h home.Home,
+) Migration {
+	t.Helper()
+	return Migration{Home: h, Recorder: destination.NewRecorder(), world: ReadWorld(t, h)}
 }
 
 func (u Migration) Run(

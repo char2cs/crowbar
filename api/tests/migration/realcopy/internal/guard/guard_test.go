@@ -1,13 +1,13 @@
-package migration_test
+package guard_test
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/tests/migration/realcopy/internal/guard"
 
-	"github.com/char2cs/crowbar/api/tests/migration"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRefuseProtected(t *testing.T) {
@@ -50,7 +50,7 @@ func assertRefused(
 	source string,
 ) {
 	t.Helper()
-	require.ErrorIs(t, migration.RefuseProtected(source), migration.ErrProtectedStore)
+	require.ErrorIs(t, guard.RefuseProtected(source), guard.ErrProtected)
 }
 
 func assertAllowed(
@@ -58,5 +58,5 @@ func assertAllowed(
 	source string,
 ) {
 	t.Helper()
-	require.NoError(t, migration.RefuseProtected(source))
+	require.NoError(t, guard.RefuseProtected(source))
 }
