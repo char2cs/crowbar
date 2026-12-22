@@ -10,12 +10,11 @@ import (
 )
 
 const (
-	slotParam     = "slot"
-	slotPath      = "/slots/:slot"
-	spaceQuery    = "space"
-	folderQuery   = "folder"
-	modeQuery     = "mode"
-	missingFolder = "folder is required"
+	slotParam   = "slot"
+	slotPath    = "/slots/:slot"
+	spaceQuery  = "space"
+	folderQuery = "folder"
+	modeQuery   = "mode"
 )
 
 func Register(
@@ -27,15 +26,10 @@ func Register(
 
 func answers(slots Reader) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		folder := c.Query(folderQuery)
-		if folder == "" {
-			response.WriteErr(c, http.StatusBadRequest, missingFolder)
-			return
-		}
 		views, err := slots.Slots(
 			c.Request.Context(),
 			c.Query(spaceQuery),
-			folder,
+			c.Query(folderQuery),
 			c.Param(slotParam),
 			c.Query(modeQuery),
 		)
