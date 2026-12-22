@@ -1,6 +1,6 @@
 use super::read_error::ReadError;
 use super::Keychain;
-use crate::host::error::TokenError;
+use crate::host::token_error::TokenError;
 
 pub(in crate::host::token) struct Os {
     service: &'static str,

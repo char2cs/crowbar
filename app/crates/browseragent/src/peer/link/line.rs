@@ -1,5 +1,3 @@
-mod line_event;
-
 use std::ops::ControlFlow;
 
 use browser::AgentAnswer;
@@ -8,17 +6,17 @@ use tokio::task::{JoinError, JoinSet};
 
 use crate::error::Error;
 use crate::journal_sink::emit;
+use crate::peer::link::connection::peer_session::PeerSession;
+use crate::peer::link::connection::peer_stream::PeerStream;
 use crate::peer::link::connection_event::ConnectionEvent;
 use crate::peer::link::ending::Ending;
 use crate::peer::link::frame::agent_request::AgentRequest;
 use crate::peer::link::frame::outbound::{response_frame, tabs_frame};
 use crate::peer::link::frame::peer_frame::PeerFrame;
-use crate::peer::link::port::peer_session::PeerSession;
-use crate::peer::link::port::peer_stream::PeerStream;
+use crate::peer::link::line_event::LineEvent;
 use crate::peer::shell::AgentCommand;
 use crate::peer::shell::AgentOp;
 use crate::peer::shell::TabSummary;
-use line_event::LineEvent;
 
 type Finished = (String, AgentAnswer);
 

@@ -28,7 +28,7 @@ pub(crate) async fn forget_host_token(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::host::error::TokenError;
+    use crate::host::token_error::TokenError;
     use std::collections::HashMap;
     use std::sync::Mutex;
     use tauri::test::mock_app;

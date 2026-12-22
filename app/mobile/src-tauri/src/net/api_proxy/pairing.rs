@@ -10,7 +10,7 @@ use super::channel::{open_channel, send};
 use super::remote::{bearer, dial, Host, REMOTE_BODY_LIMIT};
 use crate::host::error::HostError;
 use crate::host::registry::endpoint::parse_endpoint;
-use crate::host::registry::{validate_host_id, Registry};
+use crate::host::registry::{validate_host_id, Hosts};
 use crate::host::token::{Credential, Store};
 use crate::net::tls_pin::{certificate_digest, CertificateDigest, Pin};
 use redeemed::Redeemed;
@@ -24,14 +24,14 @@ const PAIR_TIMEOUT: Duration = Duration::from_secs(30);
 #[tauri::command]
 pub(crate) async fn pair_remote_host(
     request: Request,
-    registry: State<'_, Registry>,
+    registry: State<'_, Hosts>,
     tokens: State<'_, Arc<dyn Store>>,
 ) -> Result<String, HostError> {
     pair(&registry, &tokens, request).await
 }
 
 async fn pair(
-    registry: &Registry,
+    registry: &Hosts,
     tokens: &Arc<dyn Store>,
     request: Request,
 ) -> Result<String, HostError> {
@@ -78,7 +78,7 @@ async fn undo_unkept(
 async fn revoke(redeemed: &mut Redeemed) -> Result<(), HostError> {
     let request = http::Request::builder()
         .method(http::Method::DELETE)
-        .uri(format!("/v0/clients/{}", redeemed.client_id))
+        .uri(format!("/v1/clients/{}", redeemed.client_id))
         .header(
             http::header::AUTHORIZATION,
             bearer(&redeemed.credential.token)?,
@@ -101,7 +101,7 @@ fn redeem_request(
     let body = serde_json::json!({ "code": code, "name": name }).to_string();
     http::Request::builder()
         .method(http::Method::POST)
-        .uri("/v0/pair")
+        .uri("/v1/pair")
         .header(http::header::CONTENT_TYPE, "application/json")
         .body(body.into_bytes())
         .map_err(HostError::BadRequest)
@@ -201,7 +201,7 @@ mod tests {
         }
     }
 
-    fn registered(registry: &Registry) -> Option<String> {
+    fn registered(registry: &Hosts) -> Option<String> {
         registry.get(HOST_ID).map(|endpoint| endpoint.to_string())
     }
 
@@ -222,7 +222,7 @@ mod tests {
     async fn pairing_redeems_the_code_over_the_pinned_channel_and_keeps_the_token() {
         let _serialised = crate::test_support::fd_tests().await;
         let (cert, addr, reported) = serve(Some(response("200 OK", PAIRED))).await;
-        let registry = Registry::default();
+        let registry = Hosts::default();
         let keychain = Keychain::holding(&[]);
 
         let request = request(HOST_ID, addr.to_string(), &cert);
@@ -249,7 +249,7 @@ mod tests {
             .await
             .unwrap()
             .expect("handshake with the pinned host");
-        assert!(sent.starts_with("POST /v0/pair HTTP/1.1\r\n"), "{sent}");
+        assert!(sent.starts_with("POST /v1/pair HTTP/1.1\r\n"), "{sent}");
         assert_eq!(header(&sent, "content-type"), Some("application/json"));
         assert_eq!(header(&sent, "authorization"), None);
         let body: Value = serde_json::from_str(sent.split_once("\r\n\r\n").unwrap().1).unwrap();
@@ -261,7 +261,7 @@ mod tests {
         let _serialised = crate::test_support::fd_tests().await;
         let (cert, addr, reported) = serve(Some(response("200 OK", PAIRED))).await;
         let endpoint = format!("localhost:{}", addr.port());
-        let registry = Registry::default();
+        let registry = Hosts::default();
         let keychain = Keychain::holding(&[]);
 
         let request = request(HOST_ID, endpoint.clone(), &cert);
@@ -271,7 +271,7 @@ mod tests {
 
         assert_eq!(registered(&registry), Some(endpoint));
         let sent = reported.await.unwrap().expect("handshake by name");
-        assert!(sent.starts_with("POST /v0/pair "), "{sent}");
+        assert!(sent.starts_with("POST /v1/pair "), "{sent}");
     }
 
     #[tokio::test]
@@ -279,7 +279,7 @@ mod tests {
         let _serialised = crate::test_support::fd_tests().await;
         let (pinned, _) = identity();
         let (_impostor, addr, reported) = serve(Some(response("200 OK", PAIRED))).await;
-        let registry = Registry::default();
+        let registry = Hosts::default();
         let keychain = Keychain::holding(&[]);
 
         let request = request(HOST_ID, format!("localhost:{}", addr.port()), &pinned);
@@ -324,7 +324,7 @@ mod tests {
         let _serialised = crate::test_support::fd_tests().await;
         let tokenonly = r#"{"success":true,"data":{"token":"minted-token"}}"#;
         let (cert, addr, _reported) = serve(Some(response("200 OK", tokenonly))).await;
-        let registry = Registry::default();
+        let registry = Hosts::default();
         let keychain = Keychain::holding(&[]);
 
         let request = request(HOST_ID, addr.to_string(), &cert);
@@ -345,7 +345,7 @@ mod tests {
         let revoked = r#"{"success":true,"data":{"revoked":true}}"#;
         let replies = vec![kept_alive("200 OK", PAIRED), kept_alive("200 OK", revoked)];
         let (addr, mut reported) = serve_tls_exchanges(cert.clone(), key, replies).await;
-        let registry = Registry::default();
+        let registry = Hosts::default();
         let keychain = Keychain::broken("keychain is locked");
 
         let request = request(HOST_ID, addr.to_string(), &cert);
@@ -357,10 +357,10 @@ mod tests {
         assert!(err.to_string().ends_with("the host revoked it"), "{err}");
         assert!(registry.get(HOST_ID).is_none());
         let redeem = reported.recv().await.expect("the code was redeemed");
-        assert!(redeem.starts_with("POST /v0/pair "), "{redeem}");
+        assert!(redeem.starts_with("POST /v1/pair "), "{redeem}");
         let revoke = reported.recv().await.expect("the client was revoked");
         assert!(
-            revoke.starts_with("DELETE /v0/clients/c1 HTTP/1.1\r\n"),
+            revoke.starts_with("DELETE /v1/clients/c1 HTTP/1.1\r\n"),
             "{revoke}"
         );
         assert_eq!(
@@ -373,7 +373,7 @@ mod tests {
     async fn a_refused_token_the_host_will_not_revoke_says_so() {
         let _serialised = crate::test_support::fd_tests().await;
         let (cert, addr, _reported) = serve(Some(response("200 OK", PAIRED))).await;
-        let registry = Registry::default();
+        let registry = Hosts::default();
         let keychain = Keychain::broken("keychain is locked");
 
         let request = request(HOST_ID, addr.to_string(), &cert);
@@ -393,7 +393,7 @@ mod tests {
     async fn a_host_id_the_router_would_not_send_to_that_host_spends_no_code() {
         let _serialised = crate::test_support::fd_tests().await;
         let (cert, addr, mut reported) = serve(Some(response("200 OK", PAIRED))).await;
-        let registry = Registry::default();
+        let registry = Hosts::default();
         let keychain = Keychain::holding(&[]);
 
         let request = request("localhost", addr.to_string(), &cert);
@@ -416,7 +416,7 @@ mod tests {
         let (cert, addr, reported) = serve(None).await;
         let request = request(HOST_ID, addr.to_string(), &cert);
         let pairing = tokio::spawn(async move {
-            let registry = Registry::default();
+            let registry = Hosts::default();
             let keychain = Keychain::holding(&[]);
             let paired = pair(&registry, &keychain, request).await;
             (paired, registry.get(HOST_ID), keychain.get(HOST_ID))
