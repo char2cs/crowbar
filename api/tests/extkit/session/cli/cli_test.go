@@ -42,3 +42,7 @@ func TestCLIRunFailsWhenBinaryMissing(t *testing.T) {
 	_, err = cli.New("/nonexistent/crowbar", homeDir).Run(context.Background(), "ext")
 	require.Error(t, err)
 }
+
+func TestMain(m *testing.M) {
+	crowbar.Main(m)
+}

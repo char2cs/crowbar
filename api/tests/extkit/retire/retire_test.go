@@ -2,15 +2,18 @@ package retire_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
-
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit/fake"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/world"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
 	"github.com/char2cs/crowbar/api/tests/extkit/redeliver"
+	"github.com/char2cs/crowbar/api/tests/extkit/retire"
+	"github.com/char2cs/crowbar/api/tests/extkit/space"
 	"github.com/char2cs/crowbar/api/tests/extkit/stream"
 )
 
@@ -55,6 +58,32 @@ func TestRedeliverRetiresTheSpacesItOpened(t *testing.T) {
 	}
 }
 
+func TestRetiring(t *testing.T) {
+	failed := errors.New("run failed")
+	tests := []struct {
+		name   string
+		runErr error
+	}{
+		{name: "closes only the spaces its run opened"},
+		{name: "closes them after a failing run too", runErr: failed},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, sess, _ := fake.Subject(t, "")
+			kept, err := space.CreateSpace(ctx, sess)
+			require.NoError(t, err)
+			err = retire.Retiring(ctx, sess, func() error {
+				_, createErr := space.CreateSpace(ctx, sess)
+				return errors.Join(createErr, tt.runErr)
+			})
+			require.ErrorIs(t, err, tt.runErr)
+			held, err := retire.SpaceIDs(ctx, sess)
+			require.NoError(t, err)
+			require.Equal(t, []string{kept}, held)
+		})
+	}
+}
+
 func requireRedeliverOutcome(
 	t *testing.T,
 	err error,
@@ -70,4 +99,8 @@ func requireRedeliverOutcome(
 	default:
 		require.NoError(t, err)
 	}
+}
+
+func TestMain(m *testing.M) {
+	world.Main(m)
 }

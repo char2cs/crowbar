@@ -54,3 +54,7 @@ func requireInstallOutcome(
 	require.ErrorAs(t, err, &exit)
 	require.Equal(t, wantCode, exit.Code)
 }
+
+func TestMain(m *testing.M) {
+	crowbar.Main(m)
+}

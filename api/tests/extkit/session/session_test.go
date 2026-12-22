@@ -39,3 +39,7 @@ func TestSessionRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "did-ping", value)
 }
+
+func TestMain(m *testing.M) {
+	crowbar.Main(m)
+}

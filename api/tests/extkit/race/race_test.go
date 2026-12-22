@@ -63,3 +63,7 @@ func TestStorageRaceOnARealEngine(t *testing.T) {
 	read := session.Action{ID: "workflow.revision", Origin: session.OriginUser}
 	require.NoError(t, race.StorageRace(ctx, sess, subj, write, read))
 }
+
+func TestMain(m *testing.M) {
+	crowbar.Main(m)
+}

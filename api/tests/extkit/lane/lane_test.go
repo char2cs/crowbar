@@ -49,3 +49,7 @@ func requireOneOf(
 	isWanted := func(want error) bool { return errors.Is(err, want) }
 	require.True(t, slices.ContainsFunc(wanted, isWanted), "%v", err)
 }
+
+func TestMain(m *testing.M) {
+	crowbar.Main(m)
+}

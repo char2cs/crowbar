@@ -71,3 +71,7 @@ func TestEngineDiesWithItsStarter(t *testing.T) {
 	defer cancel()
 	require.NoError(t, session.AwaitReleased(ctx, socket))
 }
+
+func TestMain(m *testing.M) {
+	crowbar.Main(m)
+}

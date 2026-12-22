@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/fault"
 	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 )
@@ -53,4 +54,8 @@ func emittedEvents(
 	}
 	require.NoError(t, yaml.Unmarshal(raw, &spec))
 	return spec.Events.Emit
+}
+
+func TestMain(m *testing.M) {
+	crowbar.Main(m)
 }

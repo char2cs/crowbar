@@ -33,3 +33,7 @@ func TestStreamReadUntilTimesOut(t *testing.T) {
 	_, err = feed.ReadUntil(short, "never")
 	require.ErrorIs(t, err, stream.ErrEventNotSeen)
 }
+
+func TestMain(m *testing.M) {
+	crowbar.Main(m)
+}

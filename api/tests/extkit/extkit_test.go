@@ -145,3 +145,7 @@ func runPackageProcess(
 	raw, err := cmd.CombinedOutput()
 	return string(raw), err
 }
+
+func TestMain(m *testing.M) {
+	world.Main(m)
+}

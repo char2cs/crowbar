@@ -3,11 +3,11 @@ package redeliver_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
-
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit/fake"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/world"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
 	"github.com/char2cs/crowbar/api/tests/extkit/redeliver"
 	"github.com/char2cs/crowbar/api/tests/extkit/stream"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
@@ -44,4 +44,8 @@ func TestRedeliverLeavesNoSpaceOpen(t *testing.T) {
 	subj.Events = []string{"space.opened", "thread.created"}
 	require.NoError(t, redeliver.Redeliver(ctx, sess, subj))
 	require.Empty(t, model.ReadState(t, sess).Spaces)
+}
+
+func TestMain(m *testing.M) {
+	world.Main(m)
 }
