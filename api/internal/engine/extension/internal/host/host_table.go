@@ -114,13 +114,13 @@ func (h *hostTable) Usage(
 func (h *hostTable) FailCall(
 	ctx context.Context,
 	traceID trace.ID,
-	reason string,
+	cause error,
 ) error {
 	h.mu.Lock()
 	running := slices.Collect(maps.Values(h.held))
 	h.mu.Unlock()
 	for _, candidate := range running {
-		if err := candidate.Pool.Excluder.FailCall(ctx, traceID, reason); err == nil {
+		if err := candidate.Pool.Excluder.FailCall(ctx, traceID, cause); err == nil {
 			return nil
 		}
 	}

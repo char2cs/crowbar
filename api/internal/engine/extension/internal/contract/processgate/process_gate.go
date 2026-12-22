@@ -65,7 +65,7 @@ func (g *processGate) settle(
 	if !errors.Is(denial, verdict.ErrNeedsApproval) {
 		return denial
 	}
-	return errors.Join(denial, g.leases.FailCall(ctx, call.TraceID, denial.Error()))
+	return errors.Join(denial, g.leases.FailCall(ctx, call.TraceID, verdict.Unapproved{Reason: denial.Error()}))
 }
 
 func preferApproval(

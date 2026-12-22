@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/emission"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
@@ -30,6 +31,7 @@ type Launch struct {
 	Prompt  string
 	Typing  *fake.Composer
 	Dialog  string
+	Heard   func(line string) error
 }
 
 func OpenLaunch(
@@ -61,7 +63,7 @@ func OpenLaunch(
 		return Launch{}, err
 	}
 	id := sessionID(invocation)
-	if err = home.RecordLaunch(id, env.Args, env.Cwd, os.Getpid()); err != nil {
+	if err = home.RecordLaunch(id, env.Args, env.Cwd, os.Getpid(), time.Now()); err != nil {
 		return Launch{}, err
 	}
 	if invocation.Resume != "" && !home.Resumable(env.Cwd, invocation.Resume) {
@@ -82,7 +84,8 @@ func OpenLaunch(
 		Input:   input,
 		MCP:     mcp.NewMCPClient(servers),
 	})
-	return Launch{Session: running, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer}, nil
+	heard := func(line string) error { return home.RecordInput(id, line, time.Now()) }
+	return Launch{Session: running, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer, Heard: heard}, nil
 }
 
 func sessionID(

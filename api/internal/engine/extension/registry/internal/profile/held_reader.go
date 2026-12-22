@@ -46,5 +46,6 @@ func (r *heldReader) Of(
 	}
 	held.On = stored.Desired == record.DesiredEnabled
 	held.Approved = grant.AllApproved(grants)
+	held.MCP = grant.IsApproved(grants, grant.MCP)
 	return held, nil
 }

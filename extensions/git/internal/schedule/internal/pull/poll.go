@@ -17,15 +17,30 @@ func (s *forgePoller) Poll(
 	if err != nil {
 		return fmt.Errorf("schedule: poll %s: %w", target.Key, err)
 	}
+	var lockErr error
 	if protected {
-		if target.Locked, err = s.deps.Protector.Protect(space, target); err != nil {
-			return fmt.Errorf("schedule: lock %s: %w", target.Key, err)
-		}
+		target, lockErr = s.protect(space, target)
 	}
 	return errors.Join(
+		lockErr,
 		s.pushPull(space, target.Key, pullOf(request)),
 		s.adopt(space, all, target, request),
 	)
+}
+
+func (s *forgePoller) protect(
+	space string,
+	target row.Folder,
+) (
+	protected row.Folder,
+	err error,
+) {
+	locked, err := s.deps.Protector.Protect(space, target)
+	target.Locked = target.Locked || locked
+	if err != nil {
+		return target, fmt.Errorf("schedule: lock %s: %w", target.Key, err)
+	}
+	return target, nil
 }
 
 func (s *forgePoller) pushPull(

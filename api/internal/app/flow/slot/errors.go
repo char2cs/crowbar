@@ -1,10 +1,8 @@
 package slot
 
-import (
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
-)
+import "github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/inquiry"
 
 var (
-	ErrUnknownMode   = problem.New(problem.InvalidArgument, "slot: mode must be new or import")
-	ErrUnknownFolder = problem.New(problem.NotFound, "slot: folder not found")
+	ErrUnknownMode   = inquiry.ErrUnknownMode
+	ErrUnknownFolder = inquiry.ErrUnknownFolder
 )

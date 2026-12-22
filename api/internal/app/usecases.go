@@ -63,23 +63,23 @@ func newUsecases(
 	host := in.Engines.Extensions
 	cases.SpaceDeletions = repos.Operation.Reader
 	spaces := spaceusecase.New(
-		repos.Space.Reader, repos.Space.Creator, repos.Space.Editor, repos.Space.Icons, flows.Structure.space, repos.Operation.Reader, in.Files,
+		repos.Space.Reader, repos.Space.Creator, repos.Space.Editor, repos.Space.Icons, flows.Structure.Space, repos.Operation.Reader, in.Files,
 	)
 	cases.SpaceReader, cases.SpaceCreator, cases.SpaceEditor, cases.SpaceIcons, cases.SpaceRemover = spaces.Reader, spaces.Creator, spaces.Editor, spaces.Icons, spaces.Remover
-	cases.Folders = folderusecase.New(flows.Structure.read, flows.Structure.creator, flows.Structure.renamer, flows.Structure.mover,
-		flows.Structure.deleter, repos.Folder)
+	cases.Folders = folderusecase.New(flows.Structure.Read, flows.Structure.Create, flows.Structure.Rename, flows.Structure.Move,
+		flows.Structure.Delete, repos.Folder)
 	cases.Threads = threadusecase.New(threadPorts(in, flows))
 	cases.Providers = providerusecase.New(in.Engines.Agents.Providers, in.Engines.Agents.Providers, in.Engines.Agents.Providers,
 		in.Engines.Agents.Providers, in.Engines.Agents.Providers, in.Engines.Agents.Providers)
 	cases.PairCodes, cases.Clients = pairingusecase.New(repos.ClientReader, repos.ClientWriter)
 	cases.Permissions = permissionusecase.New(host.Grant, in.Registry.Records, in.Clock)
-	extensions := extensionusecase.New(flows.Extension.life, flows.Extension.life, in.Registry.Records, host.Contribution, host.View)
+	extensions := extensionusecase.New(flows.Extension.life.Install, flows.Extension.life.Switch, in.Registry.Records, host.Contribution, host.View)
 	cases.ExtensionInstalls, cases.ExtensionPower, cases.ExtensionReader = extensions.Installs, extensions.Power, extensions.Reads
 	cases.Slots = slot.New(flows.Extension.slot)
 	if cases.SettingReader, cases.SettingWriter, err = settingusecase.New(repos.SettingValues, host.Registry, host.Contribution, nil); err != nil {
 		return cases, fmt.Errorf("app: setting usecase: %w", err)
 	}
-	operations := operationusecase.New(repos.Operation.Reader, repos.Operation.Settler, repos.Operation.Dismisser, flows.Reconcile.retry)
+	operations := operationusecase.New(repos.Operation.Reader, repos.Operation.Settler, repos.Operation.Dismisser, flows.Reconcile.Resume)
 	cases.OperationReader, cases.OperationController, cases.OperationDismisser = operations.Reader, operations.Controller, operations.Dismisser
 	return cases, nil
 }
@@ -91,7 +91,7 @@ func threadPorts(
 	agents := in.Engines.Agents
 	reader, editor, runs, files, feed := agents.ThreadReader, agents.ThreadEditor, agents.Runs, agents.Attachments, agents.Feed
 	return threadusecase.Ports{
-		Creator: flows.Newthread.create, Submitter: flows.Newthread.provision, Retrier: flows.Newthread.reprovision, Mover: flows.Structure.mover, Deleter: flows.Structure.deleter,
+		Creator: flows.Newthread.flows.Create, Submitter: flows.Newthread.provision, Retrier: flows.Newthread.reprovision, Mover: flows.Structure.Move, Deleter: flows.Structure.Delete,
 		Registry: reader, Settings: editor, SurfaceSetter: editor, MoveCanceller: agents.ThreadRelocator,
 		Prompter: runs, Answerer: runs, Stopper: runs, Resumer: runs,
 		Storage: files, Chunker: files,

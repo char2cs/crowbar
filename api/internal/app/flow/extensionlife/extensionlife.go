@@ -1,34 +1,23 @@
 package extensionlife
 
-type Extensionlife struct {
-	packages CommandPackages
-	cancel   CommandCancel
-	power    CommandPower
-	spaces   CommandSpaces
-	folders  CommandFolders
-	settings CommandSettings
-	storage  CommandStorage
-	secrets  CommandSecrets
-}
+import (
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/cancellation"
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/installation"
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/power"
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/queue"
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/reconciler"
+)
 
 func New(
-	packages CommandPackages,
-	cancel CommandCancel,
-	power CommandPower,
-	spaces CommandSpaces,
-	folders CommandFolders,
-	settings CommandSettings,
-	storage CommandStorage,
-	secrets CommandSecrets,
-) *Extensionlife {
-	return &Extensionlife{
-		packages: packages,
-		cancel:   cancel,
-		power:    power,
-		spaces:   spaces,
-		folders:  folders,
-		settings: settings,
-		storage:  storage,
-		secrets:  secrets,
+	deps Deps,
+) Flows {
+	cancel := cancellation.New(deps.Files, deps.Settler)
+	install := installation.New(deps.Packages, cancel, deps.Spaces, deps.Folders, deps.Settings, deps.Storage, deps.Secrets)
+	return Flows{
+		Install: install,
+		Switch:  power.New(cancel, deps.Power),
+		Cancel:  cancel,
+		Drain:   queue.New(deps.Files, deps.Settler, install, deps.Records, deps.Failures, deps.Changes),
+		Sync:    reconciler.New(deps.Sweep, deps.Events, deps.Listing, deps.Power, install),
 	}
 }

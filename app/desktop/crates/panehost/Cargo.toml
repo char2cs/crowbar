@@ -11,6 +11,7 @@ publish.workspace = true
 [dependencies]
 async-channel.workspace = true
 browser.workspace = true
+getrandom = { version = "0.3", features = ["std"] }
 layout.workspace = true
 protocol.workspace = true
 serde.workspace = true

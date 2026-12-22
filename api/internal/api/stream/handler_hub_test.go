@@ -357,6 +357,8 @@ func (r *wireRig) spaceFrames() {
 	c.record("signal slot.changed")
 	r.inject(event.Fact{Name: event.ThreadPlaced, Target: "t-pending", Space: "s1", Source: "folder", Seq: 20})
 	c.record("thread upsert from thread.placed")
+	r.inject(event.Fact{Name: "git.review-changed", Target: "git", Source: "extension", Space: "s1", Seq: 21, Payload: []byte(`{"thread":"t-ready"}`)})
+	c.record("signal extension.event")
 	r.inject(event.Fact{Name: event.Resync, Space: "s1"})
 	c.record("space closed resync")
 }

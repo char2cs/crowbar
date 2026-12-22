@@ -56,6 +56,25 @@ describe('useChanges', () => {
     await waitFor(() => expect(result.current.status?.branch).toBe('renamed'))
   })
 
+  it('reads again when the status of its own folder changes, not of another', async () => {
+    serve('feature')
+    const { result } = renderHook(() => useChanges('f1'))
+    await waitFor(() => expect(result.current.status).not.toBeNull())
+    const announce = (folderId: string) =>
+      act(() =>
+        onMock.mock.calls
+          .filter(([name]) => name === 'git.status-changed')
+          .forEach(([, handler]) => handler({ folderKey: `key-${folderId}`, folderId })),
+      )
+    serve('renamed')
+
+    announce('f2')
+    expect(requestMock).toHaveBeenCalledTimes(2)
+    announce('f1')
+
+    await waitFor(() => expect(result.current.status?.branch).toBe('renamed'))
+  })
+
   it('reports a failed read and a refresh recovers', async () => {
     requestMock.mockRejectedValue(new Error('boom'))
     const { result } = renderHook(() => useChanges('f1'))

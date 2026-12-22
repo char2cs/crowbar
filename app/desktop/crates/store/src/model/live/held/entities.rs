@@ -207,8 +207,7 @@ mod tests {
     use super::*;
     use crate::slots::{SlotStore, SnapshotView, Target, TargetKind};
 
-    const WIRE: &str =
-        include_str!("../../../../../../../../api/internal/api/stream/testdata/wire.json");
+    const WIRE: &str = include_str!("../../../../../../../testdata/wire.json");
     const UNSUBSCRIBED: [&str; 3] = ["chat:", "lsp:", "doc:"];
     const IGNORED: [&str; 9] = [
         "enabled",

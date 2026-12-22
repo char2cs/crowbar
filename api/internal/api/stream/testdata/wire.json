@@ -687,6 +687,21 @@
       }
     },
     {
+      "name": "signal extension.event",
+      "wire": {
+        "t": "signal",
+        "scope": "space:s1",
+        "kind": "extension.event",
+        "id": "git",
+        "data": {
+          "name": "git.review-changed",
+          "payload": {
+            "thread": "t-ready"
+          }
+        }
+      }
+    },
+    {
       "name": "space closed resync",
       "wire": {
         "t": "closed",

@@ -22,3 +22,9 @@ type Runner interface {
 	Suspend(name string) (resume func())
 	Wrap(imports wit.Imports) (wrapped wit.Imports)
 }
+
+func Expired(
+	err error,
+) bool {
+	return errors.Is(err, ErrWallClock) || errors.Is(err, context.DeadlineExceeded)
+}

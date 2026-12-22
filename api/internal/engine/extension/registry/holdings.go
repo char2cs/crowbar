@@ -47,7 +47,7 @@ func newHoldings(
 	held *holdings,
 ) {
 	repository := record.NewRepository(records, records, emitter, uuid.NewString)
-	approvals := grant.New(grants, grants)
+	approvals := grant.New(grants, grants, emitter)
 	catalog := contribution.NewCatalog()
 	declarations := directory.New()
 	held = &holdings{
@@ -267,6 +267,27 @@ func (r *holdings) OwnsPanel(
 	panel string,
 ) bool {
 	return r.declarations.Viewing.OwnsPanel(id, panel)
+}
+
+func (r *holdings) Draws(
+	id extension.ID,
+	surface string,
+) bool {
+	return r.declarations.Viewing.Draws(id, surface)
+}
+
+func (r *holdings) Names(
+	id extension.ID,
+	name string,
+) bool {
+	return r.declarations.Viewing.Names(id, name)
+}
+
+func (r *holdings) Constrains(
+	id extension.ID,
+	op string,
+) bool {
+	return r.declarations.Viewing.Constrains(id, op)
 }
 
 func (r *holdings) EventSchema(

@@ -2,6 +2,8 @@
   const queue = [];
   let bindings = [];
   const generation = new URLSearchParams(window.location.search).get('g') || '0';
+  const { token } = window.__CROWBAR__;
+  delete window.__CROWBAR__.token;
   try {
     const lookup = new XMLHttpRequest();
     lookup.open('GET', window.__CROWBAR__.api + '/__crowbar/relay', false);
@@ -11,7 +13,7 @@
     console.error('crowbar: relay lookup failed', error);
   }
   const crowbar = {
-    post: (text) => window.ipc.postMessage(generation + ':' + text),
+    post: (text) => window.ipc.postMessage(token + '.' + generation + ':' + text),
     onmessage: null,
   };
   const chord = (event) => {

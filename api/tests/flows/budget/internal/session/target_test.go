@@ -2,6 +2,8 @@ package session
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 	"testing"
 
@@ -10,7 +12,7 @@ import (
 
 const (
 	spaceCreated = `{"data":{"id":"s1"}}`
-	treeWithGit  = `{"data":{"folders":[{"id":"f0","owner":"user"},{"id":"f1","owner":"git"}]}}`
+	treeWithGit  = `{"data":{"folders":[{"id":"f0","owner":"user"},{"id":"f2","owner":"git","parentId":"f1"},{"id":"f1","owner":"git"}]}}`
 	treeNoGit    = `{"data":{"folders":[{"id":"f0","owner":"user"}]}}`
 )
 
@@ -36,7 +38,7 @@ func TestCreateTarget(t *testing.T) {
 		want    Target
 		wantErr error
 	}{
-		{name: "finds the git folder", tree: treeWithGit, want: Target{space: "s1", folder: "f1"}},
+		{name: "finds the repository folder", tree: treeWithGit, want: Target{Space: "s1", Folder: "f1", Repository: "/repo"}},
 		{name: "no git folder", tree: treeNoGit, wantErr: ErrNoGitFolder},
 	}
 	for _, tc := range tests {
@@ -49,8 +51,29 @@ func TestCreateTarget(t *testing.T) {
 	}
 }
 
+func TestCreateTargetAsksGitToAddTheRepository(t *testing.T) {
+	var actions []string
+	var failures []error
+	open := sessionOn(t, func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) {
+		if r.URL.Path == gitActionPath {
+			body, err := io.ReadAll(r.Body)
+			failures = append(failures, err)
+			actions = append(actions, string(body))
+		}
+		spaceServer(treeWithGit)(w, r)
+	})
+	_, err := CreateTarget(context.Background(), open, "/repo")
+	require.NoError(t, err)
+	require.NoError(t, errors.Join(failures...))
+	require.Len(t, actions, 1)
+	require.JSONEq(t, `{"id":"git.add-repo","origin":"user","spaceId":"s1","values":{"name":"budget","path":"/repo"}}`, actions[0])
+}
+
 func TestTargetFooterRequest(t *testing.T) {
-	request := Target{space: "s1", folder: "f1"}.FooterRequest()
+	request := Target{Space: "s1", Folder: "f1"}.FooterRequest()
 	require.Equal(t, http.MethodGet, request.Method)
 	require.Equal(t, "/v1/slots/new-thread.footer", request.Path)
 	require.Equal(t, "f1", request.Query.Get("folder"))

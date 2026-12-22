@@ -91,7 +91,7 @@ contributes:
 events:
   subscribe: [space.opened, folder.deleted, thread.created, thread.opened, thread.changed, thread.moved, fs.changed]
   watch-ignore: [".git/objects/**", ".git/logs/**"]
-  emit:      [git.review-changed]
+  emit:      [git.review-changed, git.status-changed]
 schedule:
   - { id: forge-poll,  every: 1m, while: space-open }
   - { id: pr-sweep,    every: 5m, while: space-open }

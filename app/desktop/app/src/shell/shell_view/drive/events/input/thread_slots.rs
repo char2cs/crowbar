@@ -287,4 +287,53 @@ mod tests {
         assert_eq!(attach_frames(&opened, views.0), 0);
         assert_eq!(attach_frames(&opened, views.1), 0);
     }
+
+    const DRAWS: &str = r#"{"extensions":[{"id":"draw","name":"Draw","blockRenderers":[{"lang":"drawing","entry":"ui/block.html"}]}]}"#;
+
+    fn switch_drawing(
+        opened: &mut Opened,
+        desired: &str,
+    ) {
+        let records = format!(
+            r#"{{"extensions":[{{"id":"draw","desired":"{desired}","state":"running"}}],"safeMode":{{"active":false,"blamed":[]}}}}"#
+        );
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell
+                .data
+                .list_extension_folder((SPACE, "f"), (DRAWS, &records));
+            shell.on_data_changed(cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn renderers_last_told(opened: &Opened) -> String {
+        let told = told_to_the_page(opened);
+        let last = told
+            .into_iter()
+            .rev()
+            .find(|script| script.contains("slot.block-renderers"));
+        last.expect("the list was sent")
+    }
+
+    fn loads(opened: &Opened) -> usize {
+        let calls = opened.mock.calls().into_iter();
+        calls
+            .filter(|call| matches!(call, Call::Navigate { .. }))
+            .count()
+    }
+
+    #[gpui::test]
+    fn switching_an_extension_off_takes_its_renderer_from_the_chat_page_without_a_reload(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let (mut opened, ..) = two_chat_panes(cx);
+        switch_drawing(&mut opened, "enabled");
+        assert!(renderers_last_told(&opened).contains(r#""lang":"drawing""#));
+        let loaded = loads(&opened);
+        switch_drawing(&mut opened, "disabled");
+        assert!(
+            renderers_last_told(&opened).contains(r#""kind":"slot.block-renderers","items":[]"#)
+        );
+        assert_eq!(loads(&opened), loaded, "no page was loaded again");
+    }
 }

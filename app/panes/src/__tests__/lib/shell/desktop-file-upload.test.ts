@@ -138,3 +138,34 @@ describe('encodeMultipart', () => {
     contains.forEach((part) => expect(text).toContain(part))
   })
 })
+
+describe('encodeMultipart framing', () => {
+  const frame = async (file: File) => {
+    const { body, contentType } = await encodeMultipart({ id: 'x' }, 'file', file)
+    const boundary = contentType.split('boundary=')[1]
+    return { boundary, text: new TextDecoder().decode(body) }
+  }
+
+  it('escapes a quote/backslash in the filename the same way Go multipart.Writer does', async () => {
+    const file = new File(['x'], 'weird "name"\\file.txt', { type: 'text/plain' })
+    const { boundary, text } = await frame(file)
+
+    expect(text).toContain(`filename="weird \\"name\\"\\\\file.txt"`)
+    expect(text.startsWith(`--${boundary}\r\n`)).toBe(true)
+    expect(text.endsWith(`--${boundary}--\r\n`)).toBe(true)
+  })
+
+  it('strips CR/LF from the filename instead of letting it inject an extra header line', async () => {
+    const file = new File(['x'], 'evil\r\nX-Injected: yes.txt', { type: 'text/plain' })
+    const { boundary, text } = await frame(file)
+
+    const headerBlock = text.split(`--${boundary}\r\n`)[2].split('\r\n\r\n')[0]
+    expect(headerBlock.split('\r\n')).toHaveLength(2)
+  })
+
+  it('falls back to application/octet-stream when the File carries no type', async () => {
+    const { text } = await frame(new File(['x'], 'untyped.bin'))
+
+    expect(text).toContain('Content-Type: application/octet-stream')
+  })
+})

@@ -8,5 +8,5 @@ import (
 
 type Excluder interface {
 	Exclusive(ctx context.Context, run func(ctx context.Context) error) (err error)
-	FailCall(ctx context.Context, id domaintrace.ID, reason string) (err error)
+	FailCall(ctx context.Context, id domaintrace.ID, cause error) (err error)
 }

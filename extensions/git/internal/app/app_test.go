@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -312,5 +313,85 @@ func TestNewThreadFooterOffersTheBranchChoiceOnARepository(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+type lockStep struct {
+	action string
+	font   string
+}
+
+func TestLockAndUnlockRefreshTheRowAtOnce(t *testing.T) {
+	w := world.New(t)
+	w.SeedRepo(t)
+	key, id := w.SeedWorktree(t, "feat")
+	call := invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: id}
+	for _, step := range []lockStep{{"git.lock", "mono"}, {"git.unlock", "text"}} {
+		if _, err := w.Router.Action(step.action, call, ""); err != nil {
+			t.Fatalf("%s: %v", step.action, err)
+		}
+		shown, found := w.Host.Folders.Find(world.Space, key)
+		styled := shown.Spec.Style.Font == step.font && shown.Spec.Style.Label == "feat"
+		if !found || !styled {
+			t.Fatalf("%s: style = %+v", step.action, shown.Spec.Style)
+		}
+	}
+}
+
+func TestARefusedLockRefreshesNothing(t *testing.T) {
+	w := world.New(t)
+	id := w.SeedRepo(t)
+	key, _ := w.SeedWorktree(t, "feat")
+	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), FolderID: id}
+	if _, err := w.Router.Action("git.lock", call, ""); err == nil {
+		t.Fatal("the home checkout was locked")
+	}
+	shown, found := w.Host.Folders.Find(world.Space, key)
+	if !found || shown.Spec.Style.Label != key {
+		t.Fatalf("style = %+v", shown.Spec.Style)
+	}
+}
+
+type toolsCase struct {
+	event string
+}
+
+func (tc toolsCase) run(t *testing.T) {
+	w := world.New(t)
+	w.SeedRepo(t)
+	call := invocation.Call{SpaceID: world.Space, SpaceRoot: filepath.Dir(w.Repo.Dir())}
+	if err := w.Router.Event(call, invocation.Event{Name: tc.event}); err != nil {
+		t.Fatalf("%s: %v", tc.event, err)
+	}
+	lines := w.Host.Log.CurrentStatus()
+	if len(lines) != 3 || lines[0].Tone != "positive" {
+		t.Fatalf("status = %+v", lines)
+	}
+}
+
+func TestOpeningEventsReportTheToolsOfTheSpace(t *testing.T) {
+	for _, name := range []string{"space.opened", "extension.activated", "permission.granted"} {
+		t.Run(name, toolsCase{event: name}.run)
+	}
+}
+
+func TestAChangedWorktreeAnnouncesItsStatusOnce(t *testing.T) {
+	w := world.New(t)
+	w.SeedRepo(t)
+	key, id := w.SeedWorktree(t, "feat")
+	w.SeedWorktree(t, "other")
+	call := invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: id}
+	if err := w.Router.Event(call, invocation.Event{Name: "fs.changed"}); err != nil {
+		t.Fatalf("fs.changed: %v", err)
+	}
+	var announced []string
+	for _, emitted := range w.Host.Events.Emitted() {
+		if emitted.Name == "git.status-changed" {
+			announced = append(announced, emitted.Payload)
+		}
+	}
+	want := []string{`{"folderKey":"` + key + `","folderId":"` + id + `"}`}
+	if !slices.Equal(announced, want) {
+		t.Fatalf("announced = %v, want %v", announced, want)
 	}
 }

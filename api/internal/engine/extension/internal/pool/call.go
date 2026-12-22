@@ -175,11 +175,11 @@ func (p *instances) Exclusive(
 func (p *instances) FailCall(
 	_ context.Context,
 	id domaintrace.ID,
-	reason string,
+	cause error,
 ) (
 	err error,
 ) {
-	if !p.cancels.Fail(id, fault.Failed{Reason: reason}) {
+	if !p.cancels.Fail(id, cause) {
 		return fault.NotFound{What: "call " + string(id)}
 	}
 	return nil

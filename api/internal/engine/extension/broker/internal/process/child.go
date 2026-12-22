@@ -119,7 +119,17 @@ func (p *child) reap() {
 	p.runner.forget(p)
 	p.runner.untrack(p)
 	p.runner.slots.Release(p.spec.Owner)
+	notifyExit(p.spec)
 	p.runner.record(p)
+}
+
+func notifyExit(
+	spec launch.Spec,
+) {
+	if spec.OnExit == nil {
+		return
+	}
+	spec.OnExit()
 }
 
 func (p *child) watch(

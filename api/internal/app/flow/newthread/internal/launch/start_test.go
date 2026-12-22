@@ -1,0 +1,297 @@
+package launch_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+)
+
+const (
+	repoFolder   = "repo-folder"
+	otherFolder  = "other-folder"
+	otherThread  = "other-thread"
+	failedReason = "git failed"
+)
+
+type startRig struct {
+	log         []string
+	operations  []domainoperation.Operation
+	tree        tree.Tree
+	failures    []string
+	treeErr     error
+	snapshotErr error
+	progressErr error
+	startErr    error
+	startState  string
+	finishErr   error
+	failErr     error
+}
+
+func (r *startRig) Tree(
+	_ context.Context,
+	_ string,
+) (
+	folder.Snapshot,
+	error,
+) {
+	return folder.Snapshot{Tree: r.tree}, r.treeErr
+}
+
+func (r *startRig) Open(
+	_ context.Context,
+	kind domainoperation.Kind,
+	space string,
+) (
+	open []domainoperation.Operation,
+	err error,
+) {
+	for _, op := range r.operations {
+		mine := op.Kind == kind && op.Space == space
+		if mine && op.State.Open() {
+			open = append(open, op)
+		}
+	}
+	return open, r.snapshotErr
+}
+
+func (r *startRig) Progress(
+	_ context.Context,
+	id string,
+	item domainoperation.Item,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	r.log = append(r.log, "progress:"+id+":"+item.ID)
+	return domainoperation.Operation{}, r.progressErr
+}
+
+func (r *startRig) Finish(
+	_ context.Context,
+	id string,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	r.log = append(r.log, "finish:"+id)
+	return domainoperation.Operation{}, r.finishErr
+}
+
+func (r *startRig) Start(
+	_ context.Context,
+	id string,
+) (
+	agent.Thread,
+	error,
+) {
+	r.log = append(r.log, "start:"+id)
+	return agent.Thread{ID: id, State: r.startState}, r.startErr
+}
+
+func (r *startRig) Run(
+	_ context.Context,
+	id string,
+	cause error,
+) error {
+	r.log = append(r.log, "fail:"+id)
+	r.failures = append(r.failures, problem.Of(cause).Message)
+	return r.failErr
+}
+
+func startTree(
+	t *testing.T,
+	state domainfolder.State,
+) (
+	layout tree.Tree,
+) {
+	t.Helper()
+	layout = insertFolder(t, tree.Empty(spaceID), ownedFolder(t, repoFolder, "", "repo-key", state), 0)
+	layout = insertFolder(t, layout, ownedFolder(t, otherFolder, "", "other-key", domainfolder.Ready()), 1)
+	layout, err := layout.InsertThread(threadID, domainfolder.Placement{Folder: repoFolder}, 0)
+	require.NoError(t, err)
+	layout, err = layout.InsertThread(otherThread, domainfolder.Placement{Folder: otherFolder}, 1)
+	require.NoError(t, err)
+	return layout
+}
+
+func submittedItems() []domainoperation.Item {
+	return []domainoperation.Item{{ID: "newthread/submits", State: domainoperation.Succeeded}}
+}
+
+type startRunCase struct {
+	name        string
+	state       domainfolder.State
+	folder      string
+	configure   func(*startRig)
+	wantLog     []string
+	wantStarted bool
+	wantFailure string
+	wantErr     error
+	wantAlsoErr error
+}
+
+func TestStartRun(t *testing.T) {
+	t.Parallel()
+	progress := "progress:" + threadID + ":newthread/submits"
+	tests := []startRunCase{
+		{name: "a ready folder starts the thread and completes the operation", state: domainfolder.Ready(), folder: repoFolder, wantLog: []string{progress, "start:" + threadID, "finish:" + threadID}, wantStarted: true},
+		{name: "a busy folder waits and leaves the operation open", state: domainfolder.Busy("op"), folder: repoFolder, wantLog: []string{progress}},
+		{name: "a failed folder fails the thread with its reason", state: domainfolder.Failed(failedReason), folder: repoFolder, wantLog: []string{progress, "fail:" + threadID}, wantFailure: failedReason},
+		{name: "an operation already settled by a racing start is not an error", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.finishErr = problem.ErrConflict }, wantLog: []string{progress, "start:" + threadID, "finish:" + threadID}, wantStarted: true},
+		{name: "a folder that is not in the layout is refused", state: domainfolder.Ready(), folder: "missing", wantLog: []string{progress}, wantErr: request.ErrUnknownFolder},
+		{name: "submits that cannot be recorded stop the start", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.progressErr = errStore }, wantLog: []string{progress}, wantErr: errStore},
+		{name: "an unreadable layout stops the start", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.treeErr = errStore }, wantLog: []string{progress}, wantErr: errStore},
+		{name: "a thread that cannot start leaves the operation open", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.startErr = errStore }, wantLog: []string{progress, "start:" + threadID}, wantErr: errStore},
+		{name: "a thread whose first prompt is not delivered fails its operation", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.startState, r.startErr = "failed", errStore }, wantLog: []string{progress, "start:" + threadID, "fail:" + threadID}, wantFailure: errStore.Error(), wantErr: errStore},
+		{name: "an undelivered thread that cannot be failed reports both errors", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.startState, r.startErr, r.failErr = "failed", errStore, errNeedsApproval }, wantLog: []string{progress, "start:" + threadID, "fail:" + threadID}, wantFailure: errStore.Error(), wantErr: errStore, wantAlsoErr: errNeedsApproval},
+		{name: "an operation that cannot finish is an error", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.finishErr = errStore }, wantLog: []string{progress, "start:" + threadID, "finish:" + threadID}, wantErr: errStore},
+		{name: "a failure that cannot be recorded is an error", state: domainfolder.Failed(failedReason), folder: repoFolder, configure: func(r *startRig) { r.failErr = errStore }, wantLog: []string{progress, "fail:" + threadID}, wantFailure: failedReason, wantErr: errStore},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c startRunCase) check(t *testing.T) {
+	t.Parallel()
+	rig := &startRig{tree: startTree(t, c.state)}
+	if c.configure != nil {
+		c.configure(rig)
+	}
+	start := launch.New(rig, rig, rig, rig, rig, rig)
+	started, err := start.Run(context.Background(), input.Launch{Space: spaceID, Thread: threadID, Folder: c.folder})
+	assert.Equal(t, c.wantLog, rig.log)
+	assert.Equal(t, c.wantStarted, started)
+	assert.Equal(t, c.wantFailure != "", len(rig.failures) == 1)
+	if c.wantAlsoErr != nil {
+		require.ErrorIs(t, err, c.wantAlsoErr)
+	}
+	if c.wantErr != nil {
+		require.ErrorIs(t, err, c.wantErr)
+		return
+	}
+	require.NoError(t, err)
+}
+
+func awaiting(
+	id string,
+	mutate func(*domainoperation.Operation),
+) (
+	op domainoperation.Operation,
+) {
+	op = domainoperation.Operation{
+		ID:    id,
+		Kind:  domainoperation.ThreadCreate,
+		Space: spaceID,
+		State: domainoperation.Running,
+		Items: submittedItems(),
+	}
+	if mutate != nil {
+		mutate(&op)
+	}
+	return op
+}
+
+type startHeardCase struct {
+	name       string
+	state      domainfolder.State
+	fact       event.Fact
+	operations []domainoperation.Operation
+	configure  func(*startRig)
+	wantLog    []string
+	wantFail   string
+	wantErr    error
+}
+
+func TestStartHeard(t *testing.T) {
+	t.Parallel()
+	changed := event.Fact{Name: event.FolderChanged, Space: spaceID, Target: repoFolder}
+	started := []string{"start:" + threadID, "finish:" + threadID}
+	tests := []startHeardCase{
+		{name: "a ready folder starts the thread waiting in it", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, wantLog: started},
+		{name: "a folder still busy starts nothing", state: domainfolder.Busy("op"), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}},
+		{name: "a folder that failed fails its waiting thread", state: domainfolder.Failed(failedReason), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, wantLog: []string{"fail:" + threadID}, wantFail: failedReason},
+		{name: "a thread whose submits have not all returned keeps waiting", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, func(op *domainoperation.Operation) { op.Items = nil })}},
+		{name: "a thread placed in another folder is left alone", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(otherThread, nil)}},
+		{name: "a settled operation is left alone", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, func(op *domainoperation.Operation) { op.State = domainoperation.Failed })}},
+		{name: "an operation of another kind is left alone", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, func(op *domainoperation.Operation) { op.Kind = "folder.remove" })}},
+		{name: "an operation of another space is left alone", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, func(op *domainoperation.Operation) { op.Space = "space-2" })}},
+		{name: "a fact that is not a folder change is ignored", state: domainfolder.Ready(), fact: event.Fact{Name: event.ThreadDeleted, Space: spaceID, Target: repoFolder}, operations: []domainoperation.Operation{awaiting(threadID, nil)}},
+		{name: "an unlistable operation set is an error", state: domainfolder.Ready(), fact: changed, configure: func(r *startRig) { r.snapshotErr = errStore }, wantErr: errStore},
+		{name: "a folder change nothing waits on does not read the layout", state: domainfolder.Ready(), fact: changed, configure: func(r *startRig) { r.treeErr = errStore }},
+		{name: "an unreadable layout is an error", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, configure: func(r *startRig) { r.treeErr = errStore }, wantErr: errStore},
+		{name: "a thread that cannot start is reported", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, configure: func(r *startRig) { r.startErr = errStore }, wantLog: []string{"start:" + threadID}, wantErr: errStore},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c startHeardCase) check(t *testing.T) {
+	t.Parallel()
+	rig := &startRig{tree: startTree(t, c.state), operations: c.operations}
+	if c.configure != nil {
+		c.configure(rig)
+	}
+	err := launch.New(rig, rig, rig, rig, rig, rig).Heard(context.Background(), c.fact)
+	assert.Equal(t, c.wantLog, rig.log)
+	assert.Equal(t, c.wantFail != "", len(rig.failures) == 1)
+	if c.wantErr != nil {
+		require.ErrorIs(t, err, c.wantErr)
+		return
+	}
+	require.NoError(t, err)
+}
+
+const (
+	threadID = "0b0c4f4e-5d1c-4a52-9a52-111111111111"
+	spaceID  = "space-1"
+	gitExt   = extension.ID("git")
+)
+
+var errStore = errors.New("store failed")
+
+var errNeedsApproval = problem.New(problem.Conflict, "needs approval")
+
+func insertFolder(
+	t *testing.T,
+	layout tree.Tree,
+	held domainfolder.Folder,
+	index int,
+) tree.Tree {
+	t.Helper()
+	layout, err := layout.InsertFolder(held, index)
+	require.NoError(t, err)
+	return layout
+}
+
+func ownedFolder(
+	t *testing.T,
+	id string,
+	parent string,
+	key string,
+	state domainfolder.State,
+) domainfolder.Folder {
+	t.Helper()
+	held, err := domainfolder.New(id, spaceID, domainfolder.ExtensionOwner(gitExt), key)
+	require.NoError(t, err)
+	held.Parent = parent
+	held.State = state
+	return held
+}

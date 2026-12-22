@@ -49,7 +49,7 @@ func TestCallingExportsRunTheGuestUnderTheCallContext(t *testing.T) {
 	instance := &namedInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
 	built := newContract().Action(sampleCall(), event.UserOrigin())
 
-	err := newContract().Exports(instance).Activate(context.Background(), built)
+	err := newContract().Exports(instance, "Demo").Activate(context.Background(), built)
 
 	require.NoError(t, err)
 	require.Equal(t, []string{"activate"}, instance.exports)

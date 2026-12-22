@@ -1,6 +1,7 @@
 package file_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -321,4 +322,45 @@ func TestEngine_WatchHonoursIgnorePatterns(t *testing.T) {
 	}
 
 	assert.False(t, seen["filtered"])
+}
+
+func recordBurst(
+	t *testing.T,
+	unnamed map[string]struct{},
+	sig event.Signal,
+) {
+	t.Helper()
+	if sig.Target == "folder" {
+		assert.Equal(t, event.FsChanged, sig.Name)
+		assert.Empty(t, string(sig.Payload))
+		return
+	}
+	var change struct {
+		Path string `json:"path"`
+	}
+	require.NoError(t, json.Unmarshal(sig.Payload, &change))
+	delete(unnamed, change.Path)
+}
+
+func TestEngine_AFolderWatchNamesNoPathAndAnAppWatchNamesEveryPath(t *testing.T) {
+	root := t.TempDir()
+	engine, sink := newEngine(t)
+	require.NoError(t, engine.Watch(root, "app", nil, nil))
+	require.NoError(t, engine.WatchFolder(root, "folder", nil, nil))
+	touch := func() { writeFile(t, root, "probe", time.Now().String()) }
+	touch()
+	awaitTarget(t, sink, "app", touch)
+	assert.Empty(t, string(awaitTarget(t, sink, "folder", touch).Payload))
+	names := []string{"f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7"}
+	unnamed := map[string]struct{}{}
+
+	for _, name := range names {
+		unnamed[name] = struct{}{}
+		writeFile(t, root, name, "x")
+	}
+
+	deadline := time.After(signalDeadline)
+	for len(unnamed) > 0 {
+		recordBurst(t, unnamed, nextSignal(t, sink, nil, deadline, touch))
+	}
 }

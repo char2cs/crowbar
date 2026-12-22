@@ -15,6 +15,13 @@ type Record interface {
 
 	Crash(
 		now time.Time,
+		reason string,
+	)
+
+	Succeeded(
+		now time.Time,
+	) (
+		recovered bool,
 	)
 
 	Restart(

@@ -172,12 +172,19 @@ impl Fixture {
         &self,
         pane: &str,
     ) -> webview::Id {
+        self.page_of(pane).0
+    }
+
+    fn page_of(
+        &self,
+        pane: &str,
+    ) -> (webview::Id, String) {
         let pane = PaneId::new(pane).unwrap();
         let slot = self.host.panes.get(&pane).and_then(|runtime| runtime.slot);
         let slot = slot
             .and_then(|id| self.host.pool.get(id))
             .expect("a live page");
-        slot.handle.id()
+        (slot.handle.id(), slot.owner.token().as_str().to_owned())
     }
 
     pub(crate) fn post(
@@ -185,7 +192,7 @@ impl Fixture {
         pane: &str,
         frame: &str,
     ) -> Vec<HostEvent> {
-        let view = self.view_of(pane);
+        let (view, token) = self.page_of(pane);
         let loaded = self
             .mock
             .calls()
@@ -198,7 +205,7 @@ impl Fixture {
         let url = loaded.expect("the page was loaded");
         let (_, generation) = url.rsplit_once("g=").expect("a page generation");
         self.mock
-            .simulate_ipc(view, &format!("{generation}:{frame}"))
+            .simulate_ipc(view, &format!("{token}.{generation}:{frame}"))
             .unwrap();
         self.delivered()
     }

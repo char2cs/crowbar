@@ -5,15 +5,26 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	folderrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/rowaction"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 type rows struct {
 	offered []rowaction.Facts
+	listed  []checkout.Entry
+}
+
+func (r *rows) OfferListed(
+	facts rowaction.Facts,
+	listed []checkout.Entry,
+) {
+	r.offered = append(r.offered, facts)
+	r.listed = listed
 }
 
 func (r *rows) Offer(facts rowaction.Facts) {
@@ -43,13 +54,22 @@ func (tc bridgeCase) run(t *testing.T) {
 		Style: record.Style{Label: "label"},
 		State: record.State{Phase: record.PhaseFailed, Detail: "boom"},
 	}})
+	bridge.OfferListed("s1", folderstore.Entry{ID: "f1", Spec: record.Spec{
+		Key:   tc.key,
+		Path:  tc.path,
+		Style: record.Style{Label: "label"},
+		State: record.State{Phase: record.PhaseFailed, Detail: "boom"},
+	}}, []folderrepo.Worktree{{Path: "/w", Branch: "b", Prunable: true}})
+	if !reflect.DeepEqual(seen.listed, []checkout.Entry{{Path: "/w", Branch: "b", Prunable: true}}) {
+		t.Fatalf("listed = %+v", seen.listed)
+	}
 	path := ""
 	if tc.path != nil {
 		path = *tc.path
 	}
 	want := rowaction.Facts{ID: "f1", Key: tc.key, Space: "s1", Branch: tc.branch, Path: path, Phase: record.PhaseFailed, Detail: "boom"}
-	if !reflect.DeepEqual(seen.offered, []rowaction.Facts{want, want}) {
-		t.Fatalf("offered = %+v, want twice %+v", seen.offered, want)
+	if !reflect.DeepEqual(seen.offered, []rowaction.Facts{want, want, want}) {
+		t.Fatalf("offered = %+v, want thrice %+v", seen.offered, want)
 	}
 }
 

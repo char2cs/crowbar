@@ -169,7 +169,7 @@ func requireFailCallEndsRoute(
 	}()
 	<-started
 
-	require.NoError(t, instances.Excluder.FailCall(context.Background(), "trace-1", "needs approval"))
+	require.NoError(t, instances.Excluder.FailCall(context.Background(), "trace-1", fault.Failed{Reason: "needs approval"}))
 
 	err := <-errs
 	require.ErrorIs(t, err, fault.ErrFailed)

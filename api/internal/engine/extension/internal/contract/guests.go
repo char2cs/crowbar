@@ -9,8 +9,9 @@ import (
 
 func (h *hub) Exports(
 	instance guest.Instance,
+	name string,
 ) exporter.Exports {
-	return exporter.New(instance, h.clock, h)
+	return exporter.New(instance, h.clock, h, h.leases, name)
 }
 
 func (h *hub) Migrator(

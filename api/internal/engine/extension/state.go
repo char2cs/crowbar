@@ -10,6 +10,7 @@ import (
 	"time"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
@@ -19,6 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
@@ -48,6 +50,9 @@ func (e *engine) Enable(
 	if err := e.declare(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
+	if err := e.approveListed(ctx, id); err != nil {
+		return fmt.Errorf(enableFailure, id, err)
+	}
 	if err := e.registry.Powering.Enable(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
@@ -66,11 +71,20 @@ func (e *engine) Disable(
 	if err := e.registry.Powering.Disable(ctx, id); err != nil {
 		return fmt.Errorf(disableFailure, id, err)
 	}
+	return e.teardown(ctx, id, name, e.Drain)
+}
+
+func (e *engine) teardown(
+	ctx context.Context,
+	id domainextension.ID,
+	name string,
+	stop func(context.Context, domainextension.ID) error,
+) error {
 	e.timers.Registrar.Unregister(id)
-	drained := e.Drain(ctx, id)
+	stopped := stop(ctx, id)
 	e.continuations.Closer.Disable(id, name)
 	return errors.Join(
-		drained,
+		stopped,
 		e.operations.End(ctx, id, name),
 		e.decorations.DeleteExtension(ctx, id),
 		e.constraints.DropExtension(ctx, id.String()),
@@ -81,7 +95,36 @@ func (e *engine) Disable(
 func (e *engine) Restart(
 	id domainextension.ID,
 ) {
+	e.restart(context.Background(), id)
+}
+
+func (e *engine) restart(
+	ctx context.Context,
+	id domainextension.ID,
+) {
+	if !e.revive(ctx, id) {
+		return
+	}
+	e.activate(ctx, id)
+}
+
+func (e *engine) revive(
+	ctx context.Context,
+	id domainextension.ID,
+) (
+	revived bool,
+) {
+	e.crashing.Lock()
+	defer e.crashing.Unlock()
+	crashed := e.crashed(id)
 	e.containment.Runner.Restart(id)
+	if !crashed || !e.enabled(id) {
+		return false
+	}
+	if err := e.register(id); err != nil {
+		e.logger.WarnContext(ctx, activateWarning, "extension", id, "error", err)
+	}
+	return true
 }
 
 func (e *engine) declare(
@@ -101,6 +144,31 @@ func (e *engine) declare(
 		return err
 	}
 	return e.registry.Installing.Declare(offer)
+}
+
+func (e *engine) approveListed(
+	ctx context.Context,
+	id domainextension.ID,
+) error {
+	return e.registry.Approvals.Grants().TurnOn(ctx, registry.Turn{
+		Extension: id,
+		Decision:  registry.Decision{At: e.clock.Now()},
+		Providers: e.providers(id),
+	})
+}
+
+func (e *engine) providers(
+	id domainextension.ID,
+) (
+	ready []string,
+) {
+	for _, ref := range e.registry.Routing.Uses(id) {
+		provision, err := e.registry.Routing.Route(ref)
+		if err == nil {
+			ready = append(ready, provision.Interface)
+		}
+	}
+	return ready
 }
 
 func (e *engine) register(
@@ -125,14 +193,8 @@ func (e *engine) activate(
 	ctx context.Context,
 	id domainextension.ID,
 ) {
-	for _, spaceID := range e.opened.List() {
-		call, err := e.scope(ctx, spaceID)
-		if err == nil {
-			err = e.Event(ctx, id, "", activatedEvent, signalPayload, call)
-		}
-		if err != nil {
-			e.logger.WarnContext(ctx, activateWarning, "extension", id, "space", spaceID, "error", err)
-		}
+	if err := e.Announce(ctx, id, "", activatedEvent, signalPayload); err != nil {
+		e.logger.WarnContext(ctx, activateWarning, "extension", id, "error", err)
 	}
 }
 
@@ -173,6 +235,23 @@ func (e *engine) enabled(
 	return enabled
 }
 
+func (e *engine) Health(
+	id domainextension.ID,
+) (
+	held domainhealth.Health,
+) {
+	status := e.containment.Status.Status(id)
+	held.State = domainhealth.State(status.State)
+	if status.State == crash.StateHealthy {
+		return held
+	}
+	held.Reason = status.Reason
+	if status.State == crash.StateBackoff {
+		held.RetryAt = status.RetryAt
+	}
+	return held
+}
+
 func (e *engine) displayName(
 	id domainextension.ID,
 ) string {
@@ -191,6 +270,17 @@ func (e *engine) Grants(
 	err error,
 ) {
 	return e.registry.Approvals.Grants().List(ctx, id)
+}
+
+func (e *engine) Admits(
+	ctx context.Context,
+	subscriber domainextension.ID,
+	name string,
+) (
+	admitted bool,
+	err error,
+) {
+	return e.admissions.Admits(ctx, subscriber, name)
 }
 
 func (e *engine) Approve(
@@ -213,7 +303,26 @@ func (e *engine) Revoke(
 	if err = e.registry.Approvals.Grants().Revoke(ctx, grantID, decision); err != nil {
 		return err
 	}
-	return e.Drain(ctx, id)
+	return errors.Join(e.Drain(ctx, id), e.pruneReach(ctx, id, grantID))
+}
+
+func (e *engine) pruneReach(
+	ctx context.Context,
+	id domainextension.ID,
+	grantID string,
+) error {
+	listed, err := e.registry.Approvals.Grants().List(ctx, id)
+	if err != nil {
+		return err
+	}
+	revokedFiles := slices.ContainsFunc(listed, func(held registry.Grant) bool {
+		reads := held.Capability == registry.FSReadCapability || held.Capability == registry.FSReadWriteCapability
+		return reads && held.ID() == grantID
+	})
+	if !revokedFiles {
+		return nil
+	}
+	return e.reach.Prune(ctx, id)
 }
 
 func (e *engine) Open(
@@ -271,33 +380,46 @@ func (e *engine) Status(
 	if err != nil {
 		return status, fmt.Errorf(cacheFailure, id, err)
 	}
-	crash := e.containment.Status.Status(id).Counters
+	counters := e.containment.Status.Status(id).Counters
 	status = health.Status{
-		Calls:        crash.Calls,
-		Timeouts:     crash.Timeouts,
-		Crashes:      crash.Crashes,
+		Calls:        counters.Calls,
+		Timeouts:     counters.Timeouts,
+		Crashes:      counters.Crashes,
 		CacheEntries: entries,
-		LastLimit:    string(crash.LastLimit),
+		LastLimit:    string(counters.LastLimit),
 	}
 	status.P50, status.P95 = e.containment.Status.Latency(id)
 	status.Instances, status.Memory = e.hosts.Usage(id)
 	return status, nil
 }
 
+func coverOf(
+	ports wire.Ports,
+) constraintport.ConstraintsCover {
+	return ownership.NewCover(ownership.CoverPorts{
+		Paths:       ownership.NewPaths(),
+		Allocations: ports.Folders.Allocations,
+		Grants:      ports.Registry.Approvals.Grants(),
+		Spaces:      ports.Spaces,
+		Home:        ports.UserHome,
+		CrowbarHome: ports.CrowbarHome,
+	})
+}
+
 func (e *engine) importPorts(
 	ports wire.Ports,
+	cover constraintport.ConstraintsCover,
 ) (
 	wired contract.ImportPorts,
 ) {
 	declared := declaration.New(ports.Registry.Declared)
-	cover := ownership.NewCover(ports.Folders.Lister)
 	return contract.ImportPorts{
-		Folders:     folderImports(ports),
+		Folders:     folderImports(ports, cover),
 		Threads:     threadImports(ports),
 		Operations:  operationImports(ports, e.operations),
 		Storage:     ports.Storage,
-		Constraints: constraintport.ConstraintsPorts{Store: e.constraints, Cover: cover},
-		Decorations: decorationhost.DecorationsPorts{Store: e.decorations, Cover: cover, Panels: declared},
+		Constraints: constraintport.ConstraintsPorts{Store: e.constraints, Cover: cover, Declared: declared},
+		Decorations: decorationhost.DecorationsPorts{Store: e.decorations, Cover: cover, Declared: declared},
 		Broker:      ports.Broker,
 		Random:      rand.Reader,
 		Logger:      ports.Logger,
@@ -321,6 +443,7 @@ func (e *engine) importPorts(
 
 func folderImports(
 	ports wire.Ports,
+	cover constraintport.ConstraintsCover,
 ) folderport.FoldersPorts {
 	return folderport.FoldersPorts{
 		Lister:      ports.Folders.Lister,
@@ -333,7 +456,8 @@ func folderImports(
 		Spaces:      ports.Spaces,
 		Paths:       ownership.NewPaths(),
 		Allocations: ports.Folders.Allocations,
-		Grants:      supplier.NewCover(ports.Registry.Approvals.Grants(), ports.Spaces),
+		CrowbarHome: ports.CrowbarHome,
+		Cover:       cover,
 	}
 }
 

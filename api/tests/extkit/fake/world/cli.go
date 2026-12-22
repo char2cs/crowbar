@@ -10,6 +10,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
 func runFakeCLI(
@@ -17,7 +19,7 @@ func runFakeCLI(
 ) (
 	code int,
 ) {
-	socket, err := readAddress(os.Getenv("CROWBAR_HOME"))
+	socket, err := readAddress()
 	if err != nil || len(args) == 0 {
 		return 1
 	}
@@ -78,13 +80,15 @@ func dialer(
 	}
 }
 
-func readAddress(
-	homeDir string,
-) (
+func readAddress() (
 	socket []byte,
 	err error,
 ) {
-	root, err := os.OpenRoot(homeDir)
+	homeDir, err := home.Resolve()
+	if err != nil {
+		return nil, fmt.Errorf("read address: %w", err)
+	}
+	root, err := os.OpenRoot(homeDir.Root())
 	if err != nil {
 		return nil, fmt.Errorf("read address: %w", err)
 	}

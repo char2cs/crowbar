@@ -179,6 +179,21 @@ type Registry struct {
 			panel string,
 		) bool
 
+		Draws(
+			id extension.ID,
+			surface string,
+		) bool
+
+		Names(
+			id extension.ID,
+			name string,
+		) bool
+
+		Constrains(
+			id extension.ID,
+			op string,
+		) bool
+
 		EventSchema(
 			id extension.ID,
 			name string,

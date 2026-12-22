@@ -40,6 +40,18 @@ func (c *callStates) OpenOperation(
 	return state.openOperation()
 }
 
+func (c *callStates) HoldOpen(
+	ctx context.Context,
+) (
+	release func(),
+) {
+	state, bound := stateOf(ctx)
+	if !bound {
+		return nil
+	}
+	return state.holdOpen()
+}
+
 func (c *callStates) RecordOperation(
 	ctx context.Context,
 	id string,

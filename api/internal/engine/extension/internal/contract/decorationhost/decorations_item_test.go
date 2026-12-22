@@ -155,3 +155,61 @@ func firstKey(
 	}
 	return key
 }
+
+func TestDecorationsOnlyDeclaredSurfaces(t *testing.T) {
+	undeclared := func(surface string) wittypes.Error {
+		return wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "surface " + surface + " is not listed in contributes.decorations"}}
+	}
+	unknown := wittypes.ErrorInvalid{Value: "action git.nope is not declared"}
+	chip := func(action *string) []wittypes.Decoration {
+		return []wittypes.Decoration{wittypes.DecorationChip{Value: wittypes.Chip{Action: action}}}
+	}
+	notice := func(action *string) []wittypes.Decoration {
+		return []wittypes.Decoration{wittypes.DecorationNotice{Value: wittypes.Notice{Text: "x", Action: action}}}
+	}
+	actions := []wittypes.Decoration{wittypes.DecorationActions{Value: []wittypes.ActionState{{Id: "git.x", Enabled: true}}}}
+	thread := wittypes.TargetThread{Value: "t1"}
+	tests := []struct {
+		name     string
+		target   wittypes.Target
+		surface  string
+		items    []wittypes.Decoration
+		declared []string
+		want     wittypes.Error
+	}{
+		{name: "undeclared subtitle", target: thread, surface: "row.subtitle", items: []wittypes.Decoration{subtitle("x")}, want: undeclared("row.subtitle")},
+		{name: "undeclared badges", target: thread, surface: "row.badges", items: badge(wittypes.Badge{Text: new("M")}), want: undeclared("row.badges")},
+		{name: "undeclared chips", target: thread, surface: "thread-header.chips", items: chip(nil), want: undeclared("thread-header.chips")},
+		{name: "undeclared notices", target: thread, surface: "thread.notices", items: notice(nil), want: undeclared("thread.notices")},
+		{name: "row actions need no entry", target: thread, surface: "row.actions", items: actions},
+		{name: "space actions need no entry", target: wittypes.TargetSpace{Value: "s"}, surface: "space.actions", items: actions},
+		{name: "composer actions need no entry", target: thread, surface: "composer.actions", items: actions},
+		{name: "an empty set stays open", target: thread, surface: "row.badges"},
+		{name: "chip with a named action", target: thread, surface: "thread-header.chips", declared: []string{"thread-header.chips"}, items: chip(new("git.openReview"))},
+		{name: "chip with an unknown action", target: thread, surface: "thread-header.chips", declared: []string{"thread-header.chips"}, items: chip(new("git.nope")), want: unknown},
+		{name: "notice with a named action", target: thread, surface: "thread.notices", declared: []string{"thread.notices"}, items: notice(new("git.openReview"))},
+		{name: "notice with an unknown action", target: thread, surface: "thread.notices", declared: []string{"thread.notices"}, items: notice(new("git.nope")), want: unknown},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newDecorationRig()
+			rig.declared.surfaces = tt.declared
+
+			result, err := rig.imports.Set(callContext(), tt.target, tt.surface, tt.items)
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want, result.Err)
+		})
+	}
+}
+
+func TestDecorationsGetAndClearIgnoreDeclarations(t *testing.T) {
+	rig := newDecorationRig()
+	rig.declared.surfaces = nil
+
+	cleared, err := rig.imports.Clear(callContext(), wittypes.TargetThread{Value: "t1"}, "row.badges")
+	require.NoError(t, err)
+	require.False(t, cleared.Failed)
+	_, err = rig.imports.Get(callContext(), wittypes.TargetThread{Value: "t1"}, "row.badges")
+	require.NoError(t, err)
+}

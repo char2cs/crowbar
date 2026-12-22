@@ -3,12 +3,15 @@ package log
 import (
 	"slices"
 
+	"go.bytecodealliance.org/cm"
+
 	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
 	hostlog "github.com/char2cs/crowbar/extensions/git/internal/host/log"
 )
 
 type Log struct {
 	entries []Entry
+	status  []StatusLine
 }
 
 func NewLog() *Log {
@@ -20,6 +23,14 @@ func (l *Log) Write(
 	message string,
 ) {
 	l.entries = append(l.entries, Entry{Level: level, Message: message})
+}
+
+func (l *Log) Status(lines []StatusLine) {
+	l.status = slices.Clone(lines)
+}
+
+func (l *Log) CurrentStatus() []StatusLine {
+	return slices.Clone(l.status)
 }
 
 func (l *Log) Entries() []Entry {
@@ -47,6 +58,13 @@ func Table(sink *Log) hostlog.Imports {
 			msg string,
 		) {
 			sink.Write(levelOf(level), msg)
+		},
+		Status: func(lines cm.List[cm.Tuple[witlog.Tone, string]]) {
+			var mapped []StatusLine
+			for _, line := range lines.Slice() {
+				mapped = append(mapped, StatusLine{Tone: line.F0.String(), Text: line.F1})
+			}
+			sink.Status(mapped)
 		},
 	}
 }

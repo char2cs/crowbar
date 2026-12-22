@@ -38,7 +38,7 @@ type fakeFiles struct {
 	failPaths map[string]error
 }
 
-func (f *fakeFiles) Watch(
+func (f *fakeFiles) WatchFolder(
 	path string,
 	key string,
 	ignoreGlobs []string,
@@ -159,7 +159,7 @@ func (f *fakeBus) Follow(
 type rig struct {
 	files *fakeFiles
 	bus   *fakeBus
-	flow  *delivery.Delivery
+	flow  delivery.Follower
 }
 
 func newRig(

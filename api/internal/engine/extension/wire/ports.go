@@ -21,18 +21,20 @@ type Ports struct {
 			err error,
 		)
 	}
-	Broker     broker.Broker
-	Logger     *slog.Logger
-	Home       string
-	Bundled    []byte
-	State      *os.Root
-	Folders    FolderPorts
-	Threads    port.ThreadPorts
-	Operations port.OperationPorts
-	Storage    StoragePorts
-	Stores     Stores
-	Spaces     space.Reader
-	Settings   space.SettingReader
-	Emitter    signal.Emitter
-	Signals    signal.Sender
+	Broker      broker.Broker
+	Logger      *slog.Logger
+	Home        string
+	UserHome    string
+	CrowbarHome string
+	Bundled     []byte
+	State       *os.Root
+	Folders     FolderPorts
+	Threads     port.ThreadPorts
+	Operations  port.OperationPorts
+	Storage     StoragePorts
+	Stores      Stores
+	Spaces      space.Reader
+	Settings    space.SettingReader
+	Emitter     signal.Emitter
+	Signals     signal.Sender
 }

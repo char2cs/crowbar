@@ -22,6 +22,8 @@ type Incoming interface {
 		path string,
 	) error
 
+	Sweep() error
+
 	Watch(
 		ctx context.Context,
 	) (

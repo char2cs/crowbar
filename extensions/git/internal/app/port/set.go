@@ -3,6 +3,7 @@ package port
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/toolcheck"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
@@ -59,6 +60,7 @@ type Set struct {
 	ScheduleStore   storage.ScheduleStorage
 	Settings        setting.Reader
 	Logger          log.Writer
+	ToolStatus      toolcheck.StatusSink
 	Events          event.Emitter
 	Waits           call.Waits
 	Constraints     constraint.Rules
@@ -96,6 +98,7 @@ func New(host Imports) Set {
 		ScheduleStore:   storage.NewScheduleStorage(host.Storage),
 		Settings:        setting.New(host.Setting),
 		Logger:          log.NewWriter(host.Log),
+		ToolStatus:      log.NewStatusSink(host.Log),
 		Events:          event.New(host.Event),
 		Waits:           call.New(host.Call),
 		Constraints:     constraint.New(host.Constraint),

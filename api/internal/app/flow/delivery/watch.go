@@ -4,12 +4,95 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/delivery/internal/watcher"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
-func (d *Delivery) syncAll(
+type watch struct {
+	bus     watcher.Bus
+	files   watcher.Files
+	spaces  watcher.Spaces
+	folders watcher.Folders
+	owners  watcher.Owners
+
+	reactions map[event.Name]func(ctx context.Context, fact event.Fact) error
+}
+
+func newWatch(
+	bus watcher.Bus,
+	files watcher.Files,
+	spaces watcher.Spaces,
+	folders watcher.Folders,
+	owners watcher.Owners,
+) (
+	d *watch,
+) {
+	d = &watch{bus: bus, files: files, spaces: spaces, folders: folders, owners: owners}
+	d.reactions = map[event.Name]func(ctx context.Context, fact event.Fact) error{
+		event.FolderCreated:      d.syncFolder,
+		event.FolderChanged:      d.syncFolder,
+		event.FolderDeleted:      d.unwatchFolder,
+		event.ExtensionActivated: d.syncOwner,
+		event.ExtensionChanged:   d.syncOwner,
+	}
+	return d
+}
+
+func (d *watch) Start(
+	ctx context.Context,
+) error {
+	if err := d.bus.Follow(ctx, subscriber, d.handle); err != nil {
+		return fmt.Errorf("delivery: subscribe: %w", err)
+	}
+	return d.syncAll(ctx, everyFolder)
+}
+
+func (d *watch) handle(
+	ctx context.Context,
+	fact event.Fact,
+) error {
+	react, known := d.reactions[fact.Name]
+	if !known {
+		return nil
+	}
+	return react(ctx, fact)
+}
+
+func (d *watch) unwatchFolder(
+	_ context.Context,
+	fact event.Fact,
+) error {
+	d.files.Unwatch(fact.Target)
+	return nil
+}
+
+func (d *watch) syncFolder(
+	ctx context.Context,
+	fact event.Fact,
+) error {
+	live, err := d.spaces.List(ctx)
+	if err != nil {
+		return fmt.Errorf("delivery: list spaces: %w", err)
+	}
+	if !slices.ContainsFunc(live, func(held space.Space) bool { return held.ID == fact.Space }) {
+		return nil
+	}
+	return d.syncSpace(ctx, fact.Space, folderID(fact.Target))
+}
+
+func (d *watch) syncOwner(
+	ctx context.Context,
+	fact event.Fact,
+) error {
+	return d.syncAll(ctx, ownedBy(fact.Target))
+}
+
+func (d *watch) syncAll(
 	ctx context.Context,
 	chosen func(held domainfolder.Folder) bool,
 ) error {
@@ -24,7 +107,7 @@ func (d *Delivery) syncAll(
 	return errors.Join(failures...)
 }
 
-func (d *Delivery) syncSpace(
+func (d *watch) syncSpace(
 	ctx context.Context,
 	spaceID string,
 	chosen func(held domainfolder.Folder) bool,
@@ -51,7 +134,7 @@ func (d *Delivery) syncSpace(
 	return errors.Join(failures...)
 }
 
-func (d *Delivery) apply(
+func (d *watch) apply(
 	held domainfolder.Folder,
 	patterns []string,
 ) error {
@@ -63,7 +146,7 @@ func (d *Delivery) apply(
 		d.files.Unwatch(held.ID)
 		return nil
 	}
-	if err := d.files.Watch(held.Path, held.ID, globs, patterns); err != nil {
+	if err := d.files.WatchFolder(held.Path, held.ID, globs, patterns); err != nil {
 		return fmt.Errorf("delivery: watch folder %s: %w", held.ID, err)
 	}
 	return nil

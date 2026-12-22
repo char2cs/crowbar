@@ -51,7 +51,7 @@ func (h *hub) Imports(
 		Migration:   migrationhost.New(owner, ports.Handoff),
 		Net:         networkhost.New(owner, gate, ports.Hosts, ports.Broker),
 		Operations:  operationhost.New(owner, operationPorts(ports, states)),
-		Process:     processhost.New(owner, gate, roots, ports.Templates, ports.Broker),
+		Process:     processhost.New(owner, gate, roots, ports.Templates, ports.Broker, states),
 		Secret:      confighost.NewSecret(owner, gate, ports.Broker),
 		Settings:    confighost.NewSettings(owner, ports.Settings),
 		Spaces:      spacehost.New(ports.Folders.Spaces),

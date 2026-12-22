@@ -77,7 +77,7 @@ func (m manifest) callableActions() (ids []string) {
 }
 
 func (m manifest) subscribedEvents() (events []string) {
-	events = append(slices.Clone(m.Events.Subscribe), "extension.activated", "permission.granted")
+	events = append(slices.Clone(m.Events.Subscribe), "extension.activated", "permission.granted", "setting.changed")
 	for _, timer := range m.Schedule {
 		events = append(events, timerPrefix+timer.ID)
 	}

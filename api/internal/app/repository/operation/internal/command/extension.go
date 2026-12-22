@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/dismiss"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/finish"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/intent"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lease"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 
@@ -49,14 +48,6 @@ func (e *Extension) Start(
 		return "", err
 	}
 	return started.ID, nil
-}
-
-func (e *Extension) Renew(
-	ctx context.Context,
-	id string,
-) error {
-	_, err := lease.Renew(ctx, e.rows, e.clock, id)
-	return err
 }
 
 func (e *Extension) Hold(

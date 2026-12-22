@@ -2,8 +2,10 @@ package session
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -68,4 +70,60 @@ func TestSessionTimedFailsOnABadStatus(t *testing.T) {
 	elapsed, err := open.Timed(context.Background(), binding.Request{Method: http.MethodGet, Path: "/v1/x"})
 	require.ErrorIs(t, err, ErrStatus)
 	require.Zero(t, elapsed)
+}
+
+func counting(
+	looks *int,
+	wanted int,
+	err error,
+) func(context.Context) (bool, error) {
+	return func(
+		context.Context,
+	) (
+		bool,
+		error,
+	) {
+		*looks++
+		return *looks == wanted, err
+	}
+}
+
+func TestUntil(t *testing.T) {
+	boom := errors.New("boom")
+	looks := 0
+	tests := []struct {
+		name    string
+		look    func(context.Context) (bool, error)
+		wantErr error
+	}{
+		{name: "waits for the sight", look: counting(&looks, 3, nil)},
+		{name: "reports a failing look", look: counting(&looks, 0, boom), wantErr: boom},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.ErrorIs(t, Until(context.Background(), "it", tc.look), tc.wantErr)
+		})
+	}
+}
+
+func TestUntilGivesUpWithItsContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	err := Until(ctx, "it", func(
+		context.Context,
+	) (
+		bool,
+		error,
+	) {
+		cancel()
+		return false, nil
+	})
+	require.ErrorIs(t, err, context.Canceled)
+}
+
+func TestResidentOf(t *testing.T) {
+	bytes, err := residentOf(os.Getpid())
+	require.NoError(t, err)
+	require.Greater(t, bytes, int64(kibibyte*kibibyte))
+	_, err = residentOf(0)
+	require.Error(t, err)
 }

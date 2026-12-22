@@ -12,88 +12,86 @@ import (
 )
 
 const (
-	spacesPath   = "/v1/spaces"
-	treePathFmt  = "/v1/spaces/%s/tree"
-	slotPath     = "/v1/slots/new-thread.footer"
-	spaceName    = "budget"
-	gitOwner     = "git"
-	modeNew      = "new"
-	queryFolder  = "folder"
-	queryMode    = "mode"
-	querySpace   = "space"
-	spaceNameKey = "name"
-	spacePathKey = "path"
+	spacesPath    = "/v1/spaces"
+	gitActionPath = "/v1/ext/git/action"
+	slotPath      = "/v1/slots/new-thread.footer"
+	addRepo       = "git.add-repo"
+	spaceName     = "budget"
+	modeNew       = "new"
 )
 
 var ErrNoGitFolder = errors.New("budget: the space has no folder owned by git")
 
 type Target struct {
-	space  string
-	folder string
+	Space      string
+	Folder     string
+	Repository string
 }
 
 func CreateTarget(
 	ctx context.Context,
-	open *session,
+	open Session,
 	repo string,
 ) (
 	made Target,
 	err error,
 ) {
-	body, err := json.Marshal(map[string]string{spaceNameKey: spaceName, spacePathKey: repo})
+	space, err := createSpace(ctx, open, repo)
 	if err != nil {
 		return Target{}, fmt.Errorf("create target: %w", err)
 	}
-	created, err := open.Call(ctx, binding.Request{Method: http.MethodPost, Path: spacesPath, Body: body})
+	body, err := json.Marshal(map[string]any{
+		"id":      addRepo,
+		"origin":  "user",
+		"spaceId": space,
+		"values":  map[string]string{"path": repo, "name": spaceName},
+	})
 	if err != nil {
 		return Target{}, fmt.Errorf("create target: %w", err)
+	}
+	if _, err = open.Call(ctx, binding.Request{Method: http.MethodPost, Path: gitActionPath, Body: body}); err != nil {
+		return Target{}, fmt.Errorf("create target: %w", err)
+	}
+	tree, err := ReadTree(ctx, open, space)
+	if err != nil {
+		return Target{}, fmt.Errorf("create target: %w", err)
+	}
+	folder, found := tree.Repository()
+	if !found {
+		return Target{}, fmt.Errorf("create target: space %s: %w", space, ErrNoGitFolder)
+	}
+	return Target{Space: space, Folder: folder, Repository: repo}, nil
+}
+
+func createSpace(
+	ctx context.Context,
+	open Session,
+	repo string,
+) (
+	id string,
+	err error,
+) {
+	body, err := json.Marshal(map[string]string{"name": spaceName, "path": repo})
+	if err != nil {
+		return "", err
+	}
+	created, err := open.Call(ctx, binding.Request{Method: http.MethodPost, Path: spacesPath, Body: body})
+	if err != nil {
+		return "", err
 	}
 	var space struct {
 		ID string `json:"id"`
 	}
 	if err = created.Data(&space); err != nil {
-		return Target{}, fmt.Errorf("create target: %w", err)
+		return "", err
 	}
-	folder, err := gitFolder(ctx, open, space.ID)
-	if err != nil {
-		return Target{}, err
-	}
-	return Target{space: space.ID, folder: folder}, nil
-}
-
-func gitFolder(
-	ctx context.Context,
-	open *session,
-	space string,
-) (
-	folder string,
-	err error,
-) {
-	read, err := open.Call(ctx, binding.Request{Method: http.MethodGet, Path: fmt.Sprintf(treePathFmt, space)})
-	if err != nil {
-		return "", fmt.Errorf("git folder: %w", err)
-	}
-	var tree struct {
-		Folders []struct {
-			ID    string `json:"id"`
-			Owner string `json:"owner"`
-		} `json:"folders"`
-	}
-	if err = read.Data(&tree); err != nil {
-		return "", fmt.Errorf("git folder: %w", err)
-	}
-	for _, candidate := range tree.Folders {
-		if candidate.Owner == gitOwner {
-			return candidate.ID, nil
-		}
-	}
-	return "", fmt.Errorf("git folder: space %s: %w", space, ErrNoGitFolder)
+	return space.ID, nil
 }
 
 func (t Target) FooterRequest() binding.Request {
 	return binding.Request{
 		Method: http.MethodGet,
 		Path:   slotPath,
-		Query:  url.Values{querySpace: {t.space}, queryFolder: {t.folder}, queryMode: {modeNew}},
+		Query:  url.Values{"space": {t.Space}, "folder": {t.Folder}, "mode": {modeNew}},
 	}
 }
