@@ -7,8 +7,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
-
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
@@ -28,18 +26,6 @@ func letter(
 		Reason:     reason,
 		Attempts:   5,
 		Created:    epoch(),
-	}
-}
-
-func putAll(
-	ctx context.Context,
-	t *testing.T,
-	l buslog.Log,
-	letters []event.Letter,
-) {
-	t.Helper()
-	for _, put := range letters {
-		require.NoError(t, l.Put(ctx, put))
 	}
 }
 

@@ -5,7 +5,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
-	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 const (
@@ -84,7 +83,7 @@ func (w World) ReportCounts(
 }
 
 func reconcile(
-	counts migratetally.Counts,
+	counts tally.Counts,
 	before snapshot.Snapshot,
 ) error {
 	accounted := sumOf(counts, labelThreads, labelTombstonedChats, labelUnplacedChats, labelDroppedChats)

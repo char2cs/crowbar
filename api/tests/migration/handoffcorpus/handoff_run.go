@@ -67,7 +67,9 @@ func RunHandoff(
 	)
 	env := step.Env{Home: h, Log: slog.New(slog.DiscardHandler)}
 	run.counts, run.Err = impl.Apply(context.Background(), env, nil)
-	run.again, _ = impl.Apply(context.Background(), env, nil)
+	again, againErr := impl.Apply(context.Background(), env, nil)
+	assert.Equal(t, run.Err == nil, againErr == nil)
+	run.again = again
 	run.records = store.records
 	return run
 }

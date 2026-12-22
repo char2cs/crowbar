@@ -15,6 +15,7 @@ import (
 
 	"github.com/char2cs/asynx"
 	asynxstore "github.com/char2cs/asynx/store"
+
 	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/splitviewdb"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"

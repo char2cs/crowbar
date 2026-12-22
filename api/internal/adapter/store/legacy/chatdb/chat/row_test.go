@@ -27,11 +27,14 @@ func rowOf(
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, rows.Close()) })
 	require.True(t, rows.Next())
+	require.NoError(t, rows.Err())
 	return rows
 }
 
 func TestCells_ReadsTypedValues(t *testing.T) {
-	c, err := chat.ScanCells(rowOf(t, "name", "42", "true", "2024-01-02T03:04:05+02:00"), 4, keep)
+	cursor := rowOf(t, "name", "42", "true", "2024-01-02T03:04:05+02:00")
+	require.NoError(t, cursor.Err())
+	c, err := chat.ScanCells(cursor, 4, keep)
 	require.NoError(t, err)
 	assert.Equal(t, "name", c.Str())
 	assert.Equal(t, int64(42), c.Int("n"))
@@ -52,7 +55,9 @@ func TestCells_ReportsFirstBadValue(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			c, err := chat.ScanCells(rowOf(t, append(tc.values, nil, nil, nil)...), 4, keep)
+			cursor := rowOf(t, append(tc.values, nil, nil, nil)...)
+			require.NoError(t, cursor.Err())
+			c, err := chat.ScanCells(cursor, 4, keep)
 			require.NoError(t, err)
 			tc.read(c)
 			require.Error(t, c.Err)
@@ -62,7 +67,9 @@ func TestCells_ReportsFirstBadValue(t *testing.T) {
 }
 
 func TestCells_NullTimeIsAbsent(t *testing.T) {
-	c, err := chat.ScanCells(rowOf(t, nil, nil, nil, nil), 4, keep)
+	cursor := rowOf(t, nil, nil, nil, nil)
+	require.NoError(t, cursor.Err())
+	c, err := chat.ScanCells(cursor, 4, keep)
 	require.NoError(t, err)
 	assert.Nil(t, c.OptTime("at"))
 	assert.NoError(t, c.Err)

@@ -11,6 +11,7 @@ import (
 	gormdb "gorm.io/gorm"
 
 	asynxModels "github.com/char2cs/asynx/models"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"

@@ -45,6 +45,7 @@ func firstRow(
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, rows.Close()) })
 	require.True(t, rows.Next())
+	require.NoError(t, rows.Err())
 	return rows
 }
 
@@ -60,7 +61,9 @@ func TestReader_ConversationKeepsRowAndNotesBadTimes(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r := chat.Reader{Chats: map[string]*chat.Chat{}, Value: keep, Reason: keep}
 
-			require.NoError(t, r.Conversation(firstRow(t, 5, "c1", "claude", "s1", tc.first, nil)))
+			cursor := firstRow(t, 5, "c1", "claude", "s1", tc.first, nil)
+			require.NoError(t, cursor.Err())
+			require.NoError(t, r.Conversation(cursor))
 
 			legacyChat := r.Chats["c1"]
 			require.Len(t, legacyChat.Conversations, 1)
@@ -82,6 +85,7 @@ func TestReader_TurnRowsAreKeptOrSetAsideAsUnreadable(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r := chat.Reader{Chats: map[string]*chat.Chat{}, Value: keep, Reason: keep}
 			row := firstRow(t, 16, "t1", "c1", "user", "claude", "r1", "s1", "hi", "", "done", "", "", tc.seq, "1", "0", "2024-01-01T00:00:00Z", nil)
+			require.NoError(t, row.Err())
 
 			require.NoError(t, r.Turn(row))
 

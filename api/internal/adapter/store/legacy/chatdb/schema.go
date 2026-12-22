@@ -48,5 +48,3 @@ const (
 )
 
 const PromptsDir = "prompt-requests"
-
-const providerSwitched = "provider_switched"

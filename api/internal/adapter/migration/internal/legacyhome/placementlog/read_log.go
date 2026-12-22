@@ -9,6 +9,7 @@ import (
 	"github.com/glebarez/sqlite"
 
 	asynxModels "github.com/char2cs/asynx/models"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
 )
 

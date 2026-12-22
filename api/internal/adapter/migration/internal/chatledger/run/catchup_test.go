@@ -29,7 +29,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb/chat/turn"
 	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
-	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -94,7 +93,7 @@ func TestBoot_AChatBothBuildsAddedToKeepsItsLedgerAndIsRecordedOnce(t *testing.T
 	h := testutil.FixtureHome(t)
 	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA())
 	Boot(t, h)
-	marker, err := ledgerrow.NewRow(ledgerrow.KindMarker, "", "", ledgermarker.Marker{Kind: ledgermarker.Stopped})
+	marker, err := row.NewRow(row.KindMarker, "", "", ledgermarker.Marker{Kind: ledgermarker.Stopped})
 	require.NoError(t, err)
 	AppendTo(t, h, "chat-a", marker)
 	rows := Held(t, h, "chat-a")

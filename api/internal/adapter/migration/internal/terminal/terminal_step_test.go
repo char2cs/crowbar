@@ -26,7 +26,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -83,12 +82,12 @@ func runTerminals(
 	destination internalterminal.Destination,
 ) error {
 	t.Helper()
-	sess, err := migration.Begin(context.Background(), h, migrateapply.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = migrateapply.Routine{Apply: viewhome.SkipStep}
+		impls[number] = apply.Routine{Apply: viewhome.SkipStep}
 	}
 	impls[catalog.SplitViewDB] = internalterminal.Impl(destination)
 	return viewhome.RunAll(context.Background(), sess, impls)

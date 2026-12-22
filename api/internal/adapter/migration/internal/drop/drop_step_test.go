@@ -271,7 +271,7 @@ func TestCarriedBy(t *testing.T) {
 			op, found := CarriedBy(written, tt.label)
 
 			assert.Equal(t, tt.found, found)
-			assert.Equal(t, tt.id, string(op.ID))
+			assert.Equal(t, tt.id, op.ID)
 		})
 	}
 }

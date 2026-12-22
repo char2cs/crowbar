@@ -5,7 +5,6 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 var (
@@ -14,15 +13,15 @@ var (
 )
 
 type RecordedMoves struct {
-	Moves  map[domainthread.ID]string
+	Moves  map[thread.ID]string
 	Calls  []string
-	FailAt domainthread.ID
+	FailAt thread.ID
 	failed bool
 }
 
 func (r *RecordedMoves) Move(
 	_ context.Context,
-	moved domainthread.ID,
+	moved thread.ID,
 	folder string,
 ) error {
 	if r.FailAt == moved && !r.failed {

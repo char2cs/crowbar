@@ -9,7 +9,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
-	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 type LedgerFake map[string][]row.Row
@@ -30,7 +29,7 @@ func MoveRow(
 	base string,
 	to string,
 ) (
-	made ledgerrow.Row,
+	made row.Row,
 ) {
 	t.Helper()
 	return LegacyMoveRow(t, 1, "req", move.Requested, branch, base, to)
@@ -45,12 +44,12 @@ func LegacyMoveRow(
 	base string,
 	to string,
 ) (
-	made ledgerrow.Row,
+	made row.Row,
 ) {
 	t.Helper()
 	body, err := json.Marshal(map[string]any{
 		"phase": phase, "requestId": requestID, "branchOut": to == "", "branch": branch, "base": base, "to": to,
 	})
 	require.NoError(t, err)
-	return ledgerrow.Row{ChatID: "c1", Seq: seq, Kind: ledgerrow.KindMove, Body: body}
+	return row.Row{ChatID: "c1", Seq: seq, Kind: row.KindMove, Body: body}
 }

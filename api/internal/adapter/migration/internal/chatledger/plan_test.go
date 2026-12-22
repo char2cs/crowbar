@@ -29,7 +29,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb/chat/dialogue"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatimport"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
@@ -93,12 +92,12 @@ func TestPlan_LegacyFilesAsTheLastRunLeftThemAreOnlyStatted(t *testing.T) {
 	notes := migratetest.Notes(t, h)[StepNumber]
 	require.Contains(t, notes, chatimport.StampKey)
 
-	plan, err := chatledger.Plan(t.Context(), migratestep.Env{Home: h, Notes: notes})
+	plan, err := chatledger.Plan(t.Context(), step.Env{Home: h, Notes: notes})
 	require.NoError(t, err)
 	assert.True(t, plan.Empty())
 
 	testutil.WriteFile(t, h, "state/store/"+chatdb.ActivityDB, "not a database any more")
-	_, err = chatledger.Plan(t.Context(), migratestep.Env{Home: h, Notes: notes})
+	_, err = chatledger.Plan(t.Context(), step.Env{Home: h, Notes: notes})
 	require.Error(t, err, "a changed stamp is counted again")
 }
 

@@ -19,7 +19,9 @@ func TestScanCells_Width(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			c, err := chat.ScanCells(rowOf(t, "a", "b", "c", "d"), tc.width, keep)
+			cursor := rowOf(t, "a", "b", "c", "d")
+			require.NoError(t, cursor.Err())
+			c, err := chat.ScanCells(cursor, tc.width, keep)
 			tc.check(t, c, err)
 		})
 	}

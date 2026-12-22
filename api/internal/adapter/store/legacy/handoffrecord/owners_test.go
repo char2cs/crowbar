@@ -96,6 +96,7 @@ func handoffRoutine(
 		) error
 	},
 ) apply.Routine {
+	t.Helper()
 	legacyFacts := snapshot.Home{}
 	return apply.Routine{Apply: func(
 		ctx context.Context,

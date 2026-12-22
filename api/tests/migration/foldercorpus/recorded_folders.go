@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/intake"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 var errFolderRefused = errors.New("destination refused the folder")
@@ -18,7 +17,7 @@ type RecordedFolders struct {
 	Puts        []string
 	Allocations map[string]string
 	Icons       map[string][]byte
-	Threads     map[domainthread.ID]intake.Minted
+	Threads     map[thread.ID]intake.Minted
 	FailAt      string
 	FailOnce    bool
 	FailMint    bool
