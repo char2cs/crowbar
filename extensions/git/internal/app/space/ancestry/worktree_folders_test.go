@@ -1,4 +1,4 @@
-package space_test
+package ancestry_test
 
 import (
 	"testing"
@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
-	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
+	"github.com/char2cs/crowbar/extensions/git/internal/app/space/ancestry"
 	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/refusal"
@@ -22,8 +22,8 @@ import (
 type changeStack struct {
 	world   *world.World
 	calls   *appsession.Session
-	folders space.ChangeFolders
-	status  space.BaseRefs
+	folders ancestry.ChangeFolders
+	status  ancestry.BaseRefs
 }
 
 func newChangeStack(t *testing.T) changeStack {
@@ -34,16 +34,12 @@ func newChangeStack(t *testing.T) changeStack {
 	calls.Enter(invocation.Call{SpaceID: world.Space})
 	core := flow.NewCore(p, calls)
 	locks := lock.New(wirelock.NewDeps(wirelock.Ports{Store: p.LockStore, Badges: p.Badges, Constraints: p.Constraints}), wirefolder.NewListing(p.FolderReader), unoffered{})
-	folders := space.ChangeFolders{
-		Folders:   p.FolderReader,
-		Worktrees: core.Worktrees,
-		Locks:     refusal.NewLocks(locks),
-	}
+	folders := ancestry.NewChangeFolders(p.FolderReader, core.Worktrees, refusal.NewLocks(locks))
 	return changeStack{
 		world:   w,
 		calls:   calls,
 		folders: folders,
-		status:  space.BaseRefs{Calls: calls, Folders: folders, Status: core.Status},
+		status:  ancestry.NewBaseRefs(calls, folders, core.Status),
 	}
 }
 

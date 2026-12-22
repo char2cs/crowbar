@@ -1,4 +1,4 @@
-package space_test
+package ancestry_test
 
 import (
 	"strings"

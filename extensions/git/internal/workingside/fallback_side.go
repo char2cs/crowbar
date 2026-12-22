@@ -1,4 +1,4 @@
-package space
+package workingside
 
 import (
 	"errors"
@@ -8,12 +8,19 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
-type WorkingSide struct {
-	Files source.Working
-	Git   source.Working
+type fallbackSide struct {
+	files source.Working
+	git   source.Working
 }
 
-func (w WorkingSide) Read(
+func NewSide(
+	files source.Working,
+	git source.Working,
+) Side {
+	return fallbackSide{files: files, git: git}
+}
+
+func (w fallbackSide) Read(
 	dir string,
 	path string,
 ) (
@@ -21,11 +28,11 @@ func (w WorkingSide) Read(
 	present bool,
 	err error,
 ) {
-	text, present, err = w.Files.Read(dir, path)
+	text, present, err = w.files.Read(dir, path)
 	if !grantDoesNotReach(err) {
 		return text, present, err
 	}
-	return w.Git.Read(dir, path)
+	return w.git.Read(dir, path)
 }
 
 func grantDoesNotReach(err error) bool {

@@ -9,20 +9,27 @@ import (
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 )
 
-type OwnedRoots struct {
-	Space   Roots
-	Folders FolderLister
+type ownedRoots struct {
+	space   Roots
+	folders FolderLister
 }
 
-func (r OwnedRoots) Roots(spaceID string) (
+func NewOwnedRoots(
+	space Roots,
+	folders FolderLister,
+) Roots {
+	return ownedRoots{space: space, folders: folders}
+}
+
+func (r ownedRoots) Roots(spaceID string) (
 	roots []string,
 	err error,
 ) {
-	roots, err = r.Space.Roots(spaceID)
+	roots, err = r.space.Roots(spaceID)
 	if err != nil {
 		return nil, err
 	}
-	listed, err := r.Folders.List(spaceID)
+	listed, err := r.folders.List(spaceID)
 	if err != nil {
 		return nil, err
 	}

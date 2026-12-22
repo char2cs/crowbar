@@ -19,7 +19,7 @@ type rootsAreTheRootOfTheSpaceAskedForCase struct {
 
 func TestRootsAreTheRootOfTheSpaceAskedFor(t *testing.T) {
 	known := []types.SpaceInfo{{ID: "s1", Root: "/work/one"}, {ID: "s2", Root: "/work/two"}}
-	roots := space.Roots{Spaces: hostspace.New(world.SpaceTable(known, types.ErrorNotFound("s3")))}
+	roots := space.NewRoots(hostspace.New(world.SpaceTable(known, types.ErrorNotFound("s3"))))
 	tests := []rootsAreTheRootOfTheSpaceAskedForCase{
 		{name: "first", space: "s1", want: []string{"/work/one"}},
 		{name: "second", space: "s2", want: []string{"/work/two"}},

@@ -12,7 +12,7 @@ import (
 )
 
 func NewSpaceRoots(imports space.Imports) appspace.Roots {
-	return appspace.Roots{Spaces: space.New(imports)}
+	return appspace.NewRoots(space.New(imports))
 }
 
 func PortNow(imports port.Imports) time.Time {

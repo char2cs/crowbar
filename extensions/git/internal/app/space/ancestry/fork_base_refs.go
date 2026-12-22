@@ -1,4 +1,4 @@
-package space
+package ancestry
 
 import (
 	"cmp"
@@ -11,22 +11,30 @@ import (
 
 const headRef = "HEAD"
 
-type BaseRefs struct {
-	Calls   *appsession.Session
-	Folders ChangeFolders
-	Status  *status.Reader
+type forkBaseRefs struct {
+	calls   *appsession.Session
+	folders ChangeFolders
+	status  *status.Reader
 }
 
-func (b BaseRefs) Base(call invocation.Call) (
+func NewBaseRefs(
+	calls *appsession.Session,
+	folders ChangeFolders,
+	status *status.Reader,
+) BaseRefs {
+	return forkBaseRefs{calls: calls, folders: folders, status: status}
+}
+
+func (b forkBaseRefs) Base(call invocation.Call) (
 	ref string,
 	err error,
 ) {
 	owner := cmp.Or(call.OwnedFolder, call.FolderKey)
-	parent, _, err := b.Folders.OwnedParent(b.Calls.Current().SpaceID, owner)
+	parent, _, err := b.folders.OwnedParent(b.calls.Current().SpaceID, owner)
 	if err != nil {
 		return "", fmt.Errorf("app: parent of %s: %w", owner, err)
 	}
-	point, err := b.Status.ForkPoint(call.CWD, parent.Branch)
+	point, err := b.status.ForkPoint(call.CWD, parent.Branch)
 	if err != nil {
 		return "", fmt.Errorf("app: fork point of %s: %w", owner, err)
 	}

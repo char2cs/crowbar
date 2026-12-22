@@ -42,10 +42,10 @@ func (tc ownedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRootCase) run(t *
 		}
 	}
 	reader := hostfolder.NewReader(fakefolder.Table(folders))
-	roots := space.OwnedRoots{
-		Space:   space.Roots{Spaces: hostspace.New(world.SpaceTable(known, types.ErrorNotFound("s3")))},
-		Folders: reader,
-	}
+	roots := space.NewOwnedRoots(
+		space.NewRoots(hostspace.New(world.SpaceTable(known, types.ErrorNotFound("s3")))),
+		reader,
+	)
 	got, err := roots.Roots(tc.space)
 	if (err != nil) != tc.wantErr || !slices.Equal(got, tc.want) {
 		t.Fatalf("roots = %v, err = %v", got, err)

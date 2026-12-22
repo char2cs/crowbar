@@ -1,4 +1,4 @@
-package space
+package ancestry
 
 import (
 	"fmt"
@@ -13,13 +13,21 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
-type ChangeFolders struct {
-	Folders   FolderLister
-	Worktrees *worktree.Service
-	Locks     guard.Locks
+type worktreeFolders struct {
+	folders   FolderLister
+	worktrees *worktree.Service
+	locks     guard.Locks
 }
 
-func (f ChangeFolders) Find(
+func NewChangeFolders(
+	folders FolderLister,
+	worktrees *worktree.Service,
+	locks guard.Locks,
+) ChangeFolders {
+	return worktreeFolders{folders: folders, worktrees: worktrees, locks: locks}
+}
+
+func (f worktreeFolders) Find(
 	space string,
 	key string,
 ) (
@@ -27,14 +35,14 @@ func (f ChangeFolders) Find(
 	ok bool,
 	err error,
 ) {
-	listed, err := f.Folders.List(space)
+	listed, err := f.folders.List(space)
 	if err != nil {
 		return changefolder.Folder{}, false, fmt.Errorf("app: list folders of %s: %w", space, err)
 	}
 	return f.viewOf(listed, key)
 }
 
-func (f ChangeFolders) OwnedParent(
+func (f worktreeFolders) OwnedParent(
 	space string,
 	key string,
 ) (
@@ -42,7 +50,7 @@ func (f ChangeFolders) OwnedParent(
 	ok bool,
 	err error,
 ) {
-	listed, err := f.Folders.List(space)
+	listed, err := f.folders.List(space)
 	if err != nil {
 		return changefolder.Folder{}, false, fmt.Errorf("app: list folders of %s: %w", space, err)
 	}
@@ -54,7 +62,7 @@ func (f ChangeFolders) OwnedParent(
 	return changefolder.Folder{}, false, nil
 }
 
-func (f ChangeFolders) viewOf(
+func (f worktreeFolders) viewOf(
 	listed []spec.Folder,
 	key string,
 ) (
@@ -81,13 +89,13 @@ func (f ChangeFolders) viewOf(
 	if view.Branch, err = f.branchOf(owner, view.Path); err != nil {
 		return changefolder.Folder{}, false, err
 	}
-	if view.Locked, err = f.Locks.Locked(key); err != nil {
+	if view.Locked, err = f.locks.Locked(key); err != nil {
 		return changefolder.Folder{}, false, fmt.Errorf("app: lock of %s: %w", key, err)
 	}
 	return view, true, nil
 }
 
-func (f ChangeFolders) branchOf(
+func (f worktreeFolders) branchOf(
 	owner folderowner.Owner,
 	path string,
 ) (
@@ -97,7 +105,7 @@ func (f ChangeFolders) branchOf(
 	if owner.Kind == folderowner.KindPlaceholder {
 		return owner.Branch, nil
 	}
-	entries, err := f.Worktrees.List(owner.Root)
+	entries, err := f.worktrees.List(owner.Root)
 	if err != nil {
 		return "", fmt.Errorf("app: list worktrees of %s: %w", owner.Root, err)
 	}
