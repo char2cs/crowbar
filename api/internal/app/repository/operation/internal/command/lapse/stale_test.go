@@ -48,7 +48,11 @@ func (c staleCase) check(t *testing.T) {
 
 	require.ErrorIs(t, first, lapse.ErrStale)
 	require.ErrorIs(t, second, lapse.ErrStale)
+	require.ErrorIs(t, first, problem.ErrConflict)
 	assert.Equal(t, problem.InvalidArgument, problem.CodeOf(first))
-	assert.Equal(t, domainoperation.Lapsed, MustFind(t, fixture.ops, LeaseID).State)
+	held := MustFind(t, fixture.ops, LeaseID)
+	assert.Equal(t, domainoperation.Lapsed, held.State)
+	require.NotNil(t, held.Error)
+	assert.NotContains(t, held.Error.Message, "stale")
 	assert.Len(t, FactsOf(t, fixture.db), 3)
 }

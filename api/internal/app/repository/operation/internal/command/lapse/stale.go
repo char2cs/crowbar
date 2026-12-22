@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-var ErrStale = problem.New(problem.InvalidArgument, "stale")
+var ErrStale = &problem.Error{Code: problem.InvalidArgument, Message: "stale", Err: problem.ErrConflict}
 
 func UnlessLapsed(
 	apply tx.Change,

@@ -102,9 +102,10 @@ func (r *resumer) attempt(
 	run := owned.Task{Operation: last, Folder: held, Origin: last.Origin, Key: key, State: last.RetryState}
 	if runErr := r.runner.Run(ctx, run); runErr != nil {
 		_, failErr := r.settler.Fail(ctx, last.ID, runErr)
-		return errors.Join(fmt.Errorf("reconcile: retry %s: %w", held.ID, runErr), failErr)
+		return errors.Join(fmt.Errorf("reconcile: retry %s: %w", held.ID, runErr), unlessEnded(failErr))
 	}
-	if _, err := r.settler.Finish(ctx, last.ID); err != nil {
+	_, err = r.settler.Finish(ctx, last.ID)
+	if err = unlessEnded(err); err != nil {
 		return fmt.Errorf("reconcile: retry %s: finish: %w", held.ID, err)
 	}
 	return nil
@@ -171,4 +172,13 @@ func refusalFor(
 	default:
 		return nil
 	}
+}
+
+func unlessEnded(
+	err error,
+) error {
+	if errors.Is(err, problem.ErrConflict) {
+		return nil
+	}
+	return err
 }
