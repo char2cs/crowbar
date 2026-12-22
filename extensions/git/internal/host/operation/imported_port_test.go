@@ -9,11 +9,11 @@ import (
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainoperation "github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
 )
 
 type (

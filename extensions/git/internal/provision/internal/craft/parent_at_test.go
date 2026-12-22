@@ -3,9 +3,9 @@ package craft_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/provisionrig"
 )
 

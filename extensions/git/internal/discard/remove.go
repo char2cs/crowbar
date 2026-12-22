@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
-func (s *Service) Remove(req request.RepoRequest) error {
+func (s *discarding) Remove(req request.RepoRequest) error {
 	all, repo, err := s.folderOf(req)
 	if err != nil {
 		return err
@@ -35,7 +35,7 @@ func (s *Service) Remove(req request.RepoRequest) error {
 	return s.removeRepo(req.Space, repo, tds)
 }
 
-func (s *Service) refuseSpaceLoss(all []tree.Folder) error {
+func (s *discarding) refuseSpaceLoss(all []tree.Folder) error {
 	tds, err := s.spaceTeardowns(all)
 	if err != nil {
 		return err
@@ -43,7 +43,7 @@ func (s *Service) refuseSpaceLoss(all []tree.Folder) error {
 	return s.refuseLoss(tds)
 }
 
-func (s *Service) removeAction(
+func (s *discarding) removeAction(
 	call invocation.Call,
 	_ string,
 ) (
@@ -53,7 +53,7 @@ func (s *Service) removeAction(
 	return removal(call, s.Remove)
 }
 
-func (s *Service) removeDoneAction(
+func (s *discarding) removeDoneAction(
 	call invocation.Call,
 	_ string,
 ) (
@@ -81,7 +81,7 @@ func removal(
 	return answer.ActionResult{}, nil
 }
 
-func (s *Service) RemoveDone(req request.RepoRequest) error {
+func (s *discarding) RemoveDone(req request.RepoRequest) error {
 	all, repo, err := s.repoOf(req)
 	if err != nil {
 		return err
@@ -104,7 +104,7 @@ func (s *Service) RemoveDone(req request.RepoRequest) error {
 	return s.removeRepo(req.Space, repo, tds)
 }
 
-func (s *Service) removeRepo(
+func (s *discarding) removeRepo(
 	space string,
 	repo tree.Folder,
 	tds []discardplan.Teardown,
@@ -123,7 +123,7 @@ func (s *Service) removeRepo(
 	return nil
 }
 
-func (s *Service) folderOf(req request.RepoRequest) (
+func (s *discarding) folderOf(req request.RepoRequest) (
 	all []tree.Folder,
 	held tree.Folder,
 	err error,
@@ -139,7 +139,7 @@ func (s *Service) folderOf(req request.RepoRequest) (
 	return all, held, nil
 }
 
-func (s *Service) repoOf(req request.RepoRequest) (
+func (s *discarding) repoOf(req request.RepoRequest) (
 	all []tree.Folder,
 	repo tree.Folder,
 	err error,
@@ -154,7 +154,7 @@ func (s *Service) repoOf(req request.RepoRequest) (
 	return all, repo, nil
 }
 
-func (s *Service) repoTeardowns(
+func (s *discarding) repoTeardowns(
 	all []tree.Folder,
 	repo tree.Folder,
 ) (
@@ -167,7 +167,7 @@ func (s *Service) repoTeardowns(
 	return p, tds, err
 }
 
-func (s *Service) spaceTeardowns(all []tree.Folder) (
+func (s *discarding) spaceTeardowns(all []tree.Folder) (
 	tds []discardplan.Teardown,
 	err error,
 ) {
@@ -184,7 +184,7 @@ func (s *Service) spaceTeardowns(all []tree.Folder) (
 	return tds, nil
 }
 
-func (s *Service) reparentSurvivors(
+func (s *discarding) reparentSurvivors(
 	space string,
 	p discardplan.Plan,
 ) error {

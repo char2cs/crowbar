@@ -10,12 +10,12 @@ import (
 
 	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/net"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostnet "github.com/char2cs/crowbar/extensions/git/internal/host/net"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/net"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 func requireEqual[T any](
@@ -40,7 +40,7 @@ func encodeFault(err error) types.Error {
 func fakeRequestOf(req witnet.Request) (mapped net.Request) {
 	mapped = net.Request{Method: req.Method, URL: req.URL, TimeoutMs: req.TimeoutMs.Some()}
 	for _, header := range req.Headers.Slice() {
-		mapped.Headers = append(mapped.Headers, pair.Pair{Key: header[0], Value: header[1]})
+		mapped.Headers = append(mapped.Headers, view.Pair{Key: header[0], Value: header[1]})
 	}
 	return mapped
 }
@@ -72,12 +72,12 @@ func tableOf(source *net.Net) hostnet.Imports {
 func TestFetchReturnsStatusContentTypeAndBody(t *testing.T) {
 	cases := []struct {
 		name    string
-		headers []pair.Pair
+		headers []view.Pair
 		want    avatar.FetchResponse
 	}{
-		{"canonical header", []pair.Pair{{Key: "Content-Type", Value: "image/png"}}, avatar.FetchResponse{Status: 200, ContentType: "image/png", Body: []byte("png")}},
-		{"lower-case header", []pair.Pair{{Key: "content-type", Value: "image/jpeg"}}, avatar.FetchResponse{Status: 200, ContentType: "image/jpeg", Body: []byte("png")}},
-		{"no content type", []pair.Pair{{Key: "etag", Value: "x"}}, avatar.FetchResponse{Status: 200, Body: []byte("png")}},
+		{"canonical header", []view.Pair{{Key: "Content-Type", Value: "image/png"}}, avatar.FetchResponse{Status: 200, ContentType: "image/png", Body: []byte("png")}},
+		{"lower-case header", []view.Pair{{Key: "content-type", Value: "image/jpeg"}}, avatar.FetchResponse{Status: 200, ContentType: "image/jpeg", Body: []byte("png")}},
+		{"no content type", []view.Pair{{Key: "etag", Value: "x"}}, avatar.FetchResponse{Status: 200, Body: []byte("png")}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

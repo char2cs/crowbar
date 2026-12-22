@@ -11,11 +11,11 @@ import (
 
 const ActionIdentity = "git.identity"
 
-func (i *Identities) Actions() map[string]route.ActionFunc {
+func (i *localIdentities) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{ActionIdentity: i.identity}
 }
 
-func (i *Identities) identity(
+func (i *localIdentities) identity(
 	call invocation.Call,
 	_ string,
 ) (

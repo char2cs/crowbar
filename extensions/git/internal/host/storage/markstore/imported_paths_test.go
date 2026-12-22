@@ -5,15 +5,14 @@ import (
 	"reflect"
 	"testing"
 
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
-	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 )
 
 func TestMarkedRecordsAndClearsBadgedPaths(t *testing.T) {
-	marked := markstore.New(storagefake.TableOf(domainstorage.NewStorage(domainfault.NewFaults())))
+	marked := markstore.New(domainstorage.Table(domainstorage.NewStorage(domainfault.NewFaults())))
 	cases := []struct {
 		name   string
 		record []string
@@ -38,7 +37,7 @@ func TestMarkedReportsCorruptRecords(t *testing.T) {
 	backing := domainstorage.NewStorage(domainfault.NewFaults())
 	_, err := backing.Set("badged/folder-1", []byte("{"), nil)
 	requireNoError(t, err)
-	_, err = markstore.New(storagefake.TableOf(backing)).Badged("folder-1")
+	_, err = markstore.New(domainstorage.Table(backing)).Badged("folder-1")
 	requireError(t, err)
 }
 
@@ -65,14 +64,14 @@ func TestMarkedPropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := domainfault.NewFaults()
 			faults.Inject(tc.call, domainfault.NewError(tc.kind, "fault"), 1)
-			marked := markstore.New(storagefake.TableOf(domainstorage.NewStorage(faults)))
+			marked := markstore.New(domainstorage.Table(domainstorage.NewStorage(faults)))
 			requireKind(t, tc.run(marked), tc.want)
 		})
 	}
 }
 
 func TestNewMarkedRecordsAndListsBadgedPaths(t *testing.T) {
-	marked := markstore.New(storagefake.TableOf(domainstorage.NewStorage(domainfault.NewFaults())))
+	marked := markstore.New(domainstorage.Table(domainstorage.NewStorage(domainfault.NewFaults())))
 	requireNoError(t, marked.Record("f1", []string{"a.go"}))
 	paths, err := marked.Badged("f1")
 	requireNoError(t, err)

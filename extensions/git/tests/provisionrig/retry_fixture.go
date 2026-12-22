@@ -3,11 +3,11 @@ package provisionrig
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/style"
 	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/provisiongit"
 )
 

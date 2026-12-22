@@ -5,11 +5,10 @@ import (
 	"reflect"
 	"testing"
 
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
-	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 )
 
 func writeAll(
@@ -36,7 +35,7 @@ func TestMigrateStoreOverwritesWithoutARevision(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			backing := domainstorage.NewStorage(domainfault.NewFaults())
-			migrated := storage.NewMigrateStore(storagefake.TableOf(backing))
+			migrated := storage.NewMigrateStore(domainstorage.Table(backing))
 			writeAll(t, migrated, tc.writes)
 			entry, found, err := backing.Get("locks/a")
 			requireNoError(t, err)
@@ -60,7 +59,7 @@ func TestMigrateStorePropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := domainfault.NewFaults()
 			faults.Inject(domainfault.CallStorageSet, domainfault.NewError(tc.kind, "fault"), 1)
-			migrated := storage.NewMigrateStore(storagefake.TableOf(domainstorage.NewStorage(faults)))
+			migrated := storage.NewMigrateStore(domainstorage.Table(domainstorage.NewStorage(faults)))
 			requireKind(t, migrated.Set("locks/a", nil), tc.want)
 		})
 	}
@@ -68,7 +67,7 @@ func TestMigrateStorePropagatesFaults(t *testing.T) {
 
 func TestNewMigrateStoreWritesTheValue(t *testing.T) {
 	backing := domainstorage.NewStorage(domainfault.NewFaults())
-	requireNoError(t, storage.NewMigrateStore(storagefake.TableOf(backing)).Set("locks/a", []byte("one")))
+	requireNoError(t, storage.NewMigrateStore(domainstorage.Table(backing)).Set("locks/a", []byte("one")))
 	entry, found, err := backing.Get("locks/a")
 	requireNoError(t, err)
 	requireEqual(t, found, true)

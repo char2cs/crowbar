@@ -37,7 +37,7 @@ func TestActionErrorMapsEachFailureToItsGuestKind(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, tc.run)
 	}
-	if got := fault.ActionError(other); got != other {
+	if got := fault.ActionError(other); !errors.Is(got, other) || errors.Unwrap(got) != nil {
 		t.Fatalf("unknown error = %v", got)
 	}
 }

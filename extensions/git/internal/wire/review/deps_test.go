@@ -11,12 +11,12 @@ import (
 	record "github.com/char2cs/crowbar/extensions/git/internal/review/record"
 	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/call"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/review"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/call"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
 )
 
 func startTime() time.Time {

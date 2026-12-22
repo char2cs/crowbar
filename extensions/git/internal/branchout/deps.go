@@ -1,23 +1,24 @@
 package branchout
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/naming"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
 )
 
 type Deps struct {
 	Threads    thread.Store
 	Notices    notice.Store
 	Folders    port.Folders
-	Allocator  port.Allocator
+	Allocator  naming.Allocator
 	Keys       owner.Keys
 	Git        port.Git
-	Worktrees  work.Tree
-	Operations work.Operations
-	Names      work.Names
+	Worktrees  port.Tree
+	Operations operation.Starter
+	Names      naming.Names
 	Locks      port.Locks
 	Chips      port.Chips
 	Logger     port.Logger

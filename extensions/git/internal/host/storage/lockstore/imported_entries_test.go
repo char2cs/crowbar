@@ -5,12 +5,11 @@ import (
 	"reflect"
 	"testing"
 
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
-	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 )
 
 func TestLockEntriesGet(t *testing.T) {
@@ -26,7 +25,7 @@ func TestLockEntriesGet(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			locks := lockstore.New(storagefake.TableOf(domainstorage.NewStorage(domainfault.NewFaults())))
+			locks := lockstore.New(domainstorage.Table(domainstorage.NewStorage(domainfault.NewFaults())))
 			requireNoError(t, locks.Set("locks/a", []byte("one"), 0))
 			entry, found, err := locks.Get(tc.key)
 			requireNoError(t, err)
@@ -61,7 +60,7 @@ func TestLockEntriesSetGuardsByRevision(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			locks := lockstore.New(storagefake.TableOf(seeded(t, tc.seed...)))
+			locks := lockstore.New(domainstorage.Table(seeded(t, tc.seed...)))
 			err := locks.Set("locks/a", []byte("two"), tc.Revision)
 			revision, conflicted := lockConflictOf(err)
 			requireEqual(t, conflicted, tc.wantConflict)
@@ -91,7 +90,7 @@ func TestLockEntriesPropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := domainfault.NewFaults()
 			faults.Inject(tc.call, domainfault.NewError(tc.kind, "fault"), 1)
-			locks := lockstore.New(storagefake.TableOf(domainstorage.NewStorage(faults)))
+			locks := lockstore.New(domainstorage.Table(domainstorage.NewStorage(faults)))
 			requireKind(t, tc.run(locks), tc.want)
 		})
 	}
@@ -136,13 +135,13 @@ func seeded(
 	keys ...string,
 ) *domainstorage.Storage {
 	t.Helper()
-	backing, err := storagefake.Seeded(keys...)
+	backing, err := domainstorage.Seeded(keys...)
 	requireNoError(t, err)
 	return backing
 }
 
 func TestNewLockEntriesRoundTripsAnEntry(t *testing.T) {
-	locks := lockstore.New(storagefake.TableOf(domainstorage.NewStorage(domainfault.NewFaults())))
+	locks := lockstore.New(domainstorage.Table(domainstorage.NewStorage(domainfault.NewFaults())))
 	requireNoError(t, locks.Set("locks/a", []byte("one"), 0))
 	entry, found, err := locks.Get("locks/a")
 	requireNoError(t, err)

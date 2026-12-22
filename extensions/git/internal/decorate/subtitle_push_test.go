@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type subtitleCase struct {

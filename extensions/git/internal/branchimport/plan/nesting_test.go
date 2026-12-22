@@ -28,6 +28,7 @@ func TestNestingParentOf(t *testing.T) {
 		branch string,
 		want string,
 	) {
+		t.Helper()
 		got := nesting.ParentOf(branch)
 		if got != want {
 			t.Fatalf("ParentOf(%q) = %q, want %q", branch, got, want)

@@ -6,8 +6,8 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
-	fakesetting "github.com/char2cs/crowbar/extensions/git/internal/fake/setting"
 	setting "github.com/char2cs/crowbar/extensions/git/internal/host/setting"
+	fakesetting "github.com/char2cs/crowbar/extensions/git/tests/fake/setting"
 )
 
 func tableOf(source *fakesetting.Fake) setting.Imports {

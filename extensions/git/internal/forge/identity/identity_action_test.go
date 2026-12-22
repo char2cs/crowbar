@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
+	"github.com/char2cs/crowbar/extensions/git/tests/double"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/identity"
@@ -55,9 +55,10 @@ func runIdentityAction(
 	want string,
 	kind problem.ErrorKind,
 ) {
+	t.Helper()
 	r := &identityRig{exec: double.NewExec(), fetcher: double.NewFetcher()}
 	setup(r)
-	identities := identity.NewIdentities(r.exec, avatar.NewAvatars(r.fetcher))
+	identities := identity.NewIdentities(r.exec, avatar.NewSource(r.fetcher))
 	result, err := identities.Actions()[identity.ActionIdentity](invocation.Call{CWD: cwd}, `{"workspace":"w1"}`)
 	if kind != "" {
 		var failure problem.Error

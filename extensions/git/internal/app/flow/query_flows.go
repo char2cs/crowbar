@@ -3,7 +3,7 @@ package flow
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
-	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
+	"github.com/char2cs/crowbar/extensions/git/internal/app/space/ancestry"
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/identity"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
@@ -12,22 +12,22 @@ import (
 )
 
 type QueryFlows struct {
-	Refs       space.BaseRefs
-	Change     *change.Service
+	Refs       ancestry.BaseRefs
+	Change     change.Service
 	Tool       tool.Tool
-	Identities *identity.Identities
+	Identities identity.Identities
 }
 
 func NewQueryFlows(
 	p port.Set,
 	c Core,
 	s State,
-	calls *appsession.Session,
+	calls appsession.Session,
 	w WorktreeFlows,
 	r RecordFlows,
 ) QueryFlows {
-	folders := space.ChangeFolders{Folders: p.FolderReader, Worktrees: c.Worktrees, Locks: refusal.NewLocks(s.Lock)}
-	refs := space.BaseRefs{Calls: calls, Folders: folders, Status: c.Status}
+	folders := ancestry.NewChangeFolders(p.FolderReader, c.Worktrees, refusal.NewLocks(s.Lock))
+	refs := ancestry.NewBaseRefs(calls, folders, c.Status)
 	return QueryFlows{
 		Refs: refs,
 		Change: change.New(change.Deps{

@@ -2,7 +2,7 @@ package provisiongit
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 const (

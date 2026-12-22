@@ -5,13 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
+	branchport "github.com/char2cs/crowbar/extensions/git/internal/branchout/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/branch"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 type recordedLog struct{}
@@ -20,7 +20,7 @@ func (recordedLog) Warn(string) {}
 
 func newTree(t *testing.T) (
 	repo *fake.Repo,
-	tree work.Tree,
+	tree branchport.Tree,
 ) {
 	t.Helper()
 	repo = fake.NewRepo(t)

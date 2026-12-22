@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 	"github.com/char2cs/crowbar/extensions/git/internal/side/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/side/source"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
 const oversize = side.MaxBytes + 1

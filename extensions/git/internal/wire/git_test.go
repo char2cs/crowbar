@@ -27,10 +27,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	fakefs "github.com/char2cs/crowbar/extensions/git/internal/fake/fs"
-	fakepair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	fakeprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
@@ -38,6 +34,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	fakefs "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
+	fakeprocess "github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type (
@@ -57,9 +57,9 @@ type children struct {
 }
 
 func (c *children) run(cmd witprocess.Command) (result runResult) {
-	env := make([]fakepair.Pair, 0, cmd.Env.Len())
+	env := make([]view.Pair, 0, cmd.Env.Len())
 	for _, pair := range cmd.Env.Slice() {
-		env = append(env, fakepair.Pair{Key: pair[0], Value: pair[1]})
+		env = append(env, view.Pair{Key: pair[0], Value: pair[1]})
 	}
 	started, err := c.exec.Run(fakeprocess.Command{
 		Template:  cmd.Template,
@@ -153,7 +153,7 @@ func filesOver(origin *fakefs.Fs) fs.Imports {
 
 type world struct {
 	host   *fake.Host
-	runner *cli.Runner
+	runner cli.Runner
 	files  entry.Files
 }
 

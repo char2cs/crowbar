@@ -3,7 +3,8 @@ package fs_test
 import (
 	"testing"
 
-	fsfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/fs"
+	fsfake "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
+
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 )
 

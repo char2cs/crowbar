@@ -36,7 +36,7 @@ type scenario struct {
 	risk     audit.Risk
 	removed  []string
 	git      []string
-	service  *discard.Service
+	service  discard.Service
 	recorder *recorder
 }
 

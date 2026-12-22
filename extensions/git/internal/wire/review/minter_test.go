@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/review"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
 )
 
 type countingNames struct {

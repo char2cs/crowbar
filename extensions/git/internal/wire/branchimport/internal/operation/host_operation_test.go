@@ -11,13 +11,8 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	domainoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -26,22 +21,27 @@ import (
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	domainoperation "github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	domainthread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 )
 
 type finishCase struct {
 	name string
-	run  func(operation work.Operation) error
+	run  func(operation operation.Operation) error
 	want domainoperation.Outcome
 }
 
 func (c finishCase) check(t *testing.T) {
 	r := newRig(t)
-	operation, err := r.deps.Operations.Start("git.worktree-add", "Creating", nil, nil)
+	running, err := r.deps.Operations.Start("git.worktree-add", "Creating", nil, nil)
 	if err != nil {
 		t.Fatalf("start: %v", err)
 	}
-	operation.SaveState("{}")
-	if err = c.run(operation); err != nil {
+	running.SaveState("{}")
+	if err = c.run(running); err != nil {
 		t.Fatalf("finish: %v", err)
 	}
 	started := r.host.Operations.Started()[0]
@@ -57,8 +57,8 @@ func (c finishCase) check(t *testing.T) {
 
 func TestHostOperationFinishesWithTheOutcome(t *testing.T) {
 	cases := []finishCase{
-		{name: "succeed", run: func(o work.Operation) error { return o.Succeed() }, want: domainoperation.Outcome{Succeeded: true}},
-		{name: "fail", run: func(o work.Operation) error { return o.Fail("no space") }, want: domainoperation.Outcome{Text: "no space"}},
+		{name: "succeed", run: func(o operation.Operation) error { return o.Succeed() }, want: domainoperation.Outcome{Succeeded: true}},
+		{name: "fail", run: func(o operation.Operation) error { return o.Fail("no space") }, want: domainoperation.Outcome{Text: "no space"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.check)
@@ -110,7 +110,7 @@ type rig struct {
 	host    *fake.Host
 	locks   *recordingLocks
 	log     *recorder
-	service *branchimport.Service
+	service branchimport.Service
 	deps    branchimport.Deps
 }
 

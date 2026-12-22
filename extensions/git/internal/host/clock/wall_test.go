@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	fakeclock "github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
+	fakeclock "github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
 )
 
 type sleepCase struct {
