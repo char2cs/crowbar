@@ -683,9 +683,12 @@ func (tt crashCase) check(
 	require.NoError(t, err)
 	require.NotContains(t, timers.Events(), "register demo")
 	before := len(r.guest.called("on-event"))
+	locked = nil
+	timers.During = func() { locked = append(locked, extension.CrashTeardownLocked(t, r.ext)) }
 
 	r.ext.Power.Restart(demoID)
 
+	require.Equal(t, []bool{true}, locked)
 	require.Contains(t, timers.Events(), "register demo")
 	require.Len(t, r.guest.called("on-event")[before:], 2)
 	require.Equal(t, domainhealth.Health{State: domainhealth.StateHealthy}, r.ext.Registry.Health(demoID))

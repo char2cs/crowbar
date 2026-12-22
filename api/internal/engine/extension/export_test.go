@@ -64,12 +64,16 @@ func TearDownCrashed(
 type TimerLog struct {
 	mu     sync.Mutex
 	events []string
+	During func()
 }
 
 func (l *TimerLog) Register(
 	id domainextension.ID,
 	_ []schedule.Entry,
 ) error {
+	if l.During != nil {
+		l.During()
+	}
 	l.record("register " + id.String())
 	return nil
 }
