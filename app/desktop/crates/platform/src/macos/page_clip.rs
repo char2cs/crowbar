@@ -10,25 +10,18 @@ use raw_window_handle::{
     AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
 };
 
-mod clip_mask;
-mod clip_state;
-mod drop_points;
-mod on_press;
-mod page_keys;
-pub(crate) mod page_picture;
-pub(crate) mod page_pixels;
-mod page_press;
-pub(crate) mod picture_answer;
+pub(crate) mod picture;
+pub(crate) mod press;
 
 use crate::error::Error;
-use crate::macos::appkit_parent::AppkitParent;
-use crate::macos::clip_shape::CORNERS;
-use crate::macos::page_clip::clip_state::ClipState;
-use crate::macos::page_clip::page_keys::{hand_keys_up, keep_from_holder};
-pub use drop_points::DropPoints;
+use crate::macos::page_clip::picture::clip_state::ClipState;
+use crate::macos::page_clip::press::page_keys::{hand_keys_up, keep_from_holder};
+use crate::macos::window::appkit_parent::AppkitParent;
+use crate::macos::window::clip_shape::CORNERS;
+pub use press::drop_points::DropPoints;
 #[cfg(feature = "appkit-probe")]
-pub use drop_points::{file_drag_target, web_page};
-pub use on_press::OnPress;
+pub use press::drop_points::{file_drag_target, web_page};
+pub use press::on_press::OnPress;
 
 define_class!(
     #[unsafe(super(NSView))]

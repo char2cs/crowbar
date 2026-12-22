@@ -3,7 +3,7 @@ package style
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/folder/refusal"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 )
 
 type Font string
@@ -24,6 +24,6 @@ func ParseFont(
 	case FontHeading, FontMono, FontText:
 		return parsed, nil
 	default:
-		return "", refusal.Invalid("font", fmt.Sprintf("font %q is not heading, mono or text", raw))
+		return "", row.Invalid("font", fmt.Sprintf("font %q is not heading, mono or text", raw))
 	}
 }

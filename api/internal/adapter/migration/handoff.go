@@ -9,7 +9,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/move"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/source"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func handoffStep(
@@ -17,14 +20,14 @@ func handoffStep(
 	chats *source.FolderChats,
 	args ImplArgs,
 ) (
-	impl migrate.Impl,
+	impl apply.Routine,
 ) {
-	return migrate.Impl{Apply: func(
+	return apply.Routine{Apply: func(
 		ctx context.Context,
-		env migrate.Env,
-		cp *migrate.Checkpoints,
+		env migratestep.Env,
+		cp *savepoint.Checkpoints,
 	) (
-		migrate.Counts,
+		tally.Counts,
 		error,
 	) {
 		live, err := place.Live(env.Home)

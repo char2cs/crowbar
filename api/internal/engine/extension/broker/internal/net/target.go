@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const secureScheme = "https"
@@ -19,7 +19,7 @@ func resolve(
 ) {
 	target, err = url.Parse(raw)
 	if err != nil {
-		return nil, model.Invalid{Reason: "malformed url"}
+		return nil, fault.Invalid{Reason: "malformed url"}
 	}
 	if err = check(target, hosts); err != nil {
 		return nil, err
@@ -34,13 +34,13 @@ func check(
 	err error,
 ) {
 	if target.Scheme != secureScheme {
-		return model.Invalid{Reason: "only https is allowed"}
+		return fault.Invalid{Reason: "only https is allowed"}
 	}
 	if target.User != nil {
-		return model.Invalid{Reason: "credentials in url are not allowed"}
+		return fault.Invalid{Reason: "credentials in url are not allowed"}
 	}
 	if !granted(target.Hostname(), hosts) {
-		return model.Invalid{Reason: "host is not granted"}
+		return fault.Invalid{Reason: "host is not granted"}
 	}
 	return nil
 }

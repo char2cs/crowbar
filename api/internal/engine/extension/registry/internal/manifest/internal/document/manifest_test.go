@@ -7,7 +7,16 @@ import (
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/action"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/identity"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/interop"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/open"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/page"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/permission"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/setting"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/trigger"
 )
 
 const sample = `
@@ -38,16 +47,16 @@ func TestManifestDecodesEveryDeclaredSection(t *testing.T) {
 	require.NoError(t, yaml.Unmarshal([]byte(sample), &got))
 
 	assert.Equal(t, "alpha", got.ID)
-	assert.Equal(t, document.Limits{MemoryMiB: 64, CPUMs: map[string]int{"call": 50}}, got.Limits)
-	assert.Equal(t, document.Grants{MCP: true, Net: []string{"a.com"}}, got.Grants)
-	assert.Equal(t, document.FolderContribution{Owner: true, Rename: "alpha.rename"}, got.Contributes.Folders)
-	assert.Equal(t, []document.Action{{ID: "alpha.open", Surface: "row", Opens: &document.Opens{Modal: "discard"}}}, got.Contributes.Actions)
-	assert.Equal(t, []document.IDETab{{ID: "review", Title: "Review", Entry: "review.html"}}, got.Contributes.IDETabs)
-	assert.Equal(t, []document.Modal{{ID: "discard", Title: "Discard", Entry: "discard.html", Size: "small", Params: []string{"folder"}}}, got.Contributes.Modals)
-	assert.Equal(t, []document.Command{{ID: "alpha.cmd", Title: "Command"}}, got.Contributes.Commands)
-	assert.Equal(t, []document.Setting{{Key: "alpha.compact", Type: "boolean"}}, got.Contributes.Settings)
-	assert.Equal(t, []document.Tool{{Name: "status", Schema: "status.json", ReadOnly: true}}, got.Contributes.Tools)
-	assert.Equal(t, document.Events{Subscribe: []string{"fs.changed"}, Emit: []string{"alpha.changed"}}, got.Events)
-	assert.Equal(t, []document.ScheduleEntry{{ID: "poll", Every: "1m"}}, got.Schedule)
-	assert.Equal(t, []document.Use{{Iface: "crowbar:forge/hosting@1.0.0"}}, got.Uses)
+	assert.Equal(t, identity.Limits{MemoryMiB: 64, CPUMs: map[string]int{"call": 50}}, got.Limits)
+	assert.Equal(t, permission.Grants{MCP: true, Net: []string{"a.com"}}, got.Grants)
+	assert.Equal(t, folder.Contribution{Owner: true, Rename: "alpha.rename"}, got.Contributes.Folders)
+	assert.Equal(t, []action.Declaration{{ID: "alpha.open", Surface: "row", Opens: &open.Targets{Modal: "discard"}}}, got.Contributes.Actions)
+	assert.Equal(t, []page.IDETab{{ID: "review", Title: "Review", Entry: "review.html"}}, got.Contributes.IDETabs)
+	assert.Equal(t, []page.Modal{{ID: "discard", Title: "Discard", Entry: "discard.html", Size: "small", Params: []string{"folder"}}}, got.Contributes.Modals)
+	assert.Equal(t, []action.Command{{ID: "alpha.cmd", Title: "Command"}}, got.Contributes.Commands)
+	assert.Equal(t, []setting.Declaration{{Key: "alpha.compact", Type: "boolean"}}, got.Contributes.Settings)
+	assert.Equal(t, []action.Tool{{Name: "status", Schema: "status.json", ReadOnly: true}}, got.Contributes.Tools)
+	assert.Equal(t, trigger.Events{Subscribe: []string{"fs.changed"}, Emit: []string{"alpha.changed"}}, got.Events)
+	assert.Equal(t, []trigger.ScheduleEntry{{ID: "poll", Every: "1m"}}, got.Schedule)
+	assert.Equal(t, []interop.Use{{Iface: "crowbar:forge/hosting@1.0.0"}}, got.Uses)
 }

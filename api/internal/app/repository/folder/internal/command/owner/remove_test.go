@@ -9,8 +9,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owned"
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	domainorigin "github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -29,9 +29,9 @@ func removeFixture(
 
 func agentOrigin(
 	t *testing.T,
-) domainorigin.Origin {
+) event.Origin {
 	t.Helper()
-	origin, err := domainorigin.New(domainorigin.KindAgent, "claude")
+	origin, err := event.NewOrigin(event.OriginKindAgent, "claude")
 	require.NoError(t, err)
 	return origin
 }

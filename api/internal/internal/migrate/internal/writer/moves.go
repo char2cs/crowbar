@@ -4,8 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -21,7 +20,7 @@ func (m Moves) Move(
 	subject thread.ID,
 	target string,
 ) error {
-	move := ledger.Move{RequestID: movePrefix + subject.String(), To: target}
+	move := ledgermove.Move{RequestID: movePrefix + subject.String(), To: target}
 	ready, err := m.Threads.Move(ctx, subject.String(), move)
 	if err != nil {
 		return fmt.Errorf("request: %w", err)

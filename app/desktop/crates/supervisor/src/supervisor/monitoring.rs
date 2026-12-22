@@ -1,14 +1,12 @@
 mod late_ready;
 mod running;
 mod stale_daemon;
+mod stale_daemon_event;
 mod stop;
-pub(crate) mod watchdog;
-mod wedge_kill_event;
 
 use late_ready::answered;
 pub(crate) use running::Running;
 pub(crate) use stale_daemon::refuse;
-pub(crate) use watchdog::{Guard, WatchContext, watch};
 
 use std::process::ExitStatus;
 
@@ -18,15 +16,15 @@ use tokio::sync::mpsc;
 use crate::fault::error::Error;
 use crate::health::SocketDial;
 use crate::health::get;
+use crate::supervisor::daemon::Command;
+use crate::supervisor::daemon::Phase;
+use crate::supervisor::daemon::Supervision;
+use crate::supervisor::daemon::exchange::reply::reply;
+use crate::supervisor::daemon::next_command;
 use crate::supervisor::event::daemon_event::DaemonEvent;
 use crate::supervisor::lifecycle::readiness::describe_exit;
 use crate::supervisor::monitoring::stop::{send, stop_with};
-use crate::supervisor::monitoring::wedge_kill_event::WedgeKillEvent;
-use crate::supervisor::supervision::Command;
-use crate::supervisor::supervision::Phase;
-use crate::supervisor::supervision::Supervision;
-use crate::supervisor::supervision::exchange::reply::reply;
-use crate::supervisor::supervision::next_command;
+use crate::supervisor::watchdog::failure::wedge_kill_event::WedgeKillEvent;
 
 type Commands = mpsc::Receiver<Command>;
 type Raced = Result<(), Option<Command>>;

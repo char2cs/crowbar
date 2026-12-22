@@ -1,11 +1,14 @@
 package problem
 
 type Problem struct {
-	Code    Code   `json:"code"`
-	Message string `json:"message"`
+	Code      Code   `json:"code"`
+	Message   string `json:"message"`
+	Extension string `json:"extension,omitempty"`
 }
 
 const internalMessage = "internal error"
+
+const ExtensionDataKey = "extension"
 
 func CodeOf(
 	err error,
@@ -25,7 +28,15 @@ func Of(
 	if err == nil {
 		return Problem{Code: Internal, Message: internalMessage}
 	}
-	return Problem{Code: CodeOf(err), Message: messageOf(err)}
+	return Problem{Code: CodeOf(err), Message: messageOf(err), Extension: extensionOf(err)}
+}
+
+func extensionOf(
+	err error,
+) string {
+	data, _ := DataOf(err).(map[string]any)
+	id, _ := data[ExtensionDataKey].(string)
+	return id
 }
 
 func DataOf(

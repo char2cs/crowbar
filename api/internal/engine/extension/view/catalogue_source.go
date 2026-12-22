@@ -1,16 +1,16 @@
 package view
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/catalogue"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/catalogue"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type catalogueSource struct {
-	registry *registry.Registry
+	registry Catalogued
 }
 
 func NewCatalogueSource(
-	held *registry.Registry,
+	held Catalogued,
 ) interface {
 	Catalogue() catalogue.View
 } {

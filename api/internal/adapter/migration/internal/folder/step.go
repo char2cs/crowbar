@@ -10,7 +10,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/ownership"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 const folderPutSuffix = "#folder"
@@ -26,17 +29,17 @@ func Impl(
 	chats ownership.Chats,
 	destination Destination,
 ) (
-	impl migrate.Impl,
+	impl migrateapply.Routine,
 ) {
-	return migrate.Impl{Apply: folderStep{source: source, chats: chats, destination: destination}.apply}
+	return migrateapply.Routine{Apply: folderStep{source: source, chats: chats, destination: destination}.apply}
 }
 
 func (s folderStep) apply(
 	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
+	env step.Env,
+	cp *savepoint.Checkpoints,
 ) (
-	total migrate.Counts,
+	total tally.Counts,
 	err error,
 ) {
 	present, err := viewdb.Present(env.Home)
@@ -66,7 +69,7 @@ func (s folderStep) apply(
 func writeFolderItems(
 	ctx context.Context,
 	session Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	items []folderplan.Item,
 ) error {
 	for _, item := range items {
@@ -80,7 +83,7 @@ func writeFolderItems(
 func writeFolderItem(
 	ctx context.Context,
 	session Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	item folderplan.Item,
 ) error {
 	if cp.Done(item.Key) {
@@ -98,7 +101,7 @@ func writeFolderItem(
 func PutFolderItem(
 	ctx context.Context,
 	session Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	scope string,
 	item folderplan.Item,
 ) error {
@@ -114,7 +117,7 @@ func PutFolderItem(
 func putFolderOnce(
 	ctx context.Context,
 	session Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	scope string,
 	item folderplan.Item,
 ) error {
@@ -126,7 +129,7 @@ func putFolderOnce(
 	if err := session.PutFolder(ctx, write); err != nil {
 		return err
 	}
-	return cp.Mark(key, migrate.Counts{})
+	return cp.Mark(key, tally.Counts{})
 }
 
 func mintFolderThread(

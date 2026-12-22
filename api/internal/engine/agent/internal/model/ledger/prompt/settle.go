@@ -2,12 +2,14 @@ package prompt
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
 func EndCompaction(
 	st ledger.State,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.EndCompaction(st)
@@ -15,10 +17,10 @@ func EndCompaction(
 
 func EndTurn(
 	st ledger.State,
-	status ledger.TurnStatus,
+	status ledgerturn.Status,
 	reason string,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.EndTurn(st, status, reason)
@@ -30,7 +32,7 @@ func ResolveAsk(
 	resolution string,
 	optionIDs []string,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.ResolveAsk(st, askID, resolution, optionIDs)
@@ -41,7 +43,7 @@ func Settle(
 	match func(Prompt) bool,
 	reason string,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.Settle(st, match, reason)
@@ -52,7 +54,7 @@ func SettleConsumed(
 	match func(Prompt) bool,
 	reason string,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.SettleConsumed(st, match, reason)
@@ -62,7 +64,7 @@ func SettleOrphaned(
 	st ledger.State,
 	live func(runnerID string) bool,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.SettleOrphaned(st, live)

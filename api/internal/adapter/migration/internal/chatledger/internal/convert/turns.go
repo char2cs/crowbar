@@ -11,7 +11,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/group"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/legacychat"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/turn"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerplan "github.com/char2cs/crowbar/api/internal/domain/ledger/plan"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
 const (
@@ -77,8 +82,8 @@ func (c *chatledgerConversion) notice(
 	row *turn.Turn,
 ) {
 	if g == nil {
-		c.emit(ruleMarker, row.StartedAt, row.Seq, ledger.KindMarker, "", "",
-			ledger.Marker{Kind: ledger.MarkerNotification, Detail: row.Text})
+		c.emit(ruleMarker, row.StartedAt, row.Seq, ledgerrow.KindMarker, "", "",
+			ledgermarker.Marker{Kind: ledgermarker.Notification, Detail: row.Text})
 		return
 	}
 	g.Notice = row
@@ -107,20 +112,20 @@ func (c *chatledgerConversion) restate(
 	g.Start = legacychat.Latest(g.Head.StartedAt, floor)
 	head := g.Head
 	if head.Role != RoleAssistant {
-		c.emit(ruleTurnStart, g.Start, head.Seq, ledger.KindUserMessage, g.Id, "", userMessage(head, prompts))
+		c.emit(ruleTurnStart, g.Start, head.Seq, ledgerrow.KindUserMessage, g.Id, "", userMessage(head, prompts))
 	}
-	started := ledger.TurnStarted{
+	started := ledgerturn.Started{
 		RunnerID: g.RunnerID, Provider: g.Provider, SessionID: c.sessionOf(g.Provider, head.SessionID),
 	}
-	if m := userMessage(head, prompts); m.Origin == ledger.OriginCrowbar {
+	if m := userMessage(head, prompts); m.Origin == ledgerprompt.OriginCrowbar {
 		started.RequestID = m.RequestID
 	}
-	c.emit(ruleTurnStart, g.Start, head.Seq, ledger.KindTurnStarted, g.Id, "", started)
+	c.emit(ruleTurnStart, g.Start, head.Seq, ledgerrow.KindTurnStarted, g.Id, "", started)
 	g.End = g.Start
 	for _, r := range g.Replies {
 		at := legacychat.Latest(r.StartedAt, g.Start)
-		c.emit(ruleText, at, r.Seq, ledger.KindAssistantText, g.Id, "",
-			ledger.AssistantText{MessageID: cmp.Or(r.ID, fmt.Sprintf("seq-%d", r.Seq)), Index: ledger.IndexComplete, Final: true, Text: r.Text})
+		c.emit(ruleText, at, r.Seq, ledgerrow.KindAssistantText, g.Id, "",
+			ledgermessage.AssistantText{MessageID: cmp.Or(r.ID, fmt.Sprintf("seq-%d", r.Seq)), Index: ledgermessage.IndexComplete, Final: true, Text: r.Text})
 		g.End = legacychat.Latest(g.End, at, endOf(r))
 	}
 	if g.Notice != nil {
@@ -138,13 +143,13 @@ func (c *chatledgerConversion) restate(
 func userMessage(
 	head *turn.Turn,
 	prompts []dialogue.Prompt,
-) (m ledger.UserMessage) {
-	m = ledger.UserMessage{Text: head.Text, Origin: ledger.OriginProvider}
+) (m ledgerprompt.UserMessage) {
+	m = ledgerprompt.UserMessage{Text: head.Text, Origin: ledgerprompt.OriginProvider}
 	switch {
 	case head.Role == RoleHarness:
-		m.Origin = ledger.OriginHarness
+		m.Origin = ledgerprompt.OriginHarness
 	case slices.ContainsFunc(prompts, func(p dialogue.Prompt) bool { return p.RequestID == head.ID }):
-		m.Origin, m.RequestID = ledger.OriginCrowbar, head.ID
+		m.Origin, m.RequestID = ledgerprompt.OriginCrowbar, head.ID
 	}
 	return m
 }
@@ -165,11 +170,11 @@ func (c *chatledgerConversion) restatePlan(g *group.Group) {
 		c.skipf("turn %s: plan unreadable: %v", g.Head.ID, err)
 		return
 	}
-	items := make([]ledger.PlanItem, 0, len(steps))
+	items := make([]ledgerplan.Item, 0, len(steps))
 	for _, s := range steps {
-		items = append(items, ledger.PlanItem{Text: s.Text, Status: s.Status})
+		items = append(items, ledgerplan.Item{Text: s.Text, Status: s.Status})
 	}
-	c.emit(rulePlan, g.End, 0, ledger.KindPlan, g.Id, "", ledger.Plan{Op: ledger.PlanReplace, Items: items})
+	c.emit(rulePlan, g.End, 0, ledgerrow.KindPlan, g.Id, "", ledgerplan.Plan{Op: ledgerplan.Replace, Items: items})
 }
 
 func endOf(r turn.Turn) time.Time {

@@ -1,20 +1,23 @@
 package submit_test
 
 import (
+	"context"
 	"errors"
 	"testing"
-
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/submit"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/extension/submit"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
-var _ newthread.SubmitExtensions = submit.NewSubmits(nil)
+var _ newthread.SubmitExtensions = submit.NewSubmits(nil, nil)
 
 func TestSubmitsSubmit(t *testing.T) {
 	tests := []struct {
@@ -31,7 +34,7 @@ func TestSubmitsSubmit(t *testing.T) {
 			host := newHost()
 			host.value = tt.value
 
-			got, err := submit.NewSubmits(host).Submit(t.Context(), domainsubmit.Call{
+			got, err := submit.NewSubmits(host, host).Submit(t.Context(), domainsubmit.Call{
 				Ext:       "demo",
 				Submit:    "demo.new-thread",
 				Values:    []byte(`{"branch":"x"}`),
@@ -49,7 +52,7 @@ func TestSubmitsSubmit(t *testing.T) {
 			ran := host.actions[0]
 			assert.Equal(t, "demo.new-thread", ran.action)
 			assert.JSONEq(t, `{"branch":"x"}`, ran.values)
-			assert.Equal(t, origin.User(), ran.origin)
+			assert.Equal(t, event.UserOrigin(), ran.origin)
 			assert.Equal(t, "/spaces/one", ran.call.SpaceRoot)
 			assert.Equal(t, "folder-1", ran.call.FolderID)
 			assert.EqualValues(t, "repo:/work", ran.call.FolderKey)
@@ -77,9 +80,63 @@ func TestSubmitsSubmit_Refuses(t *testing.T) {
 			host.value = tt.value
 			tt.edit(host)
 
-			_, err := submit.NewSubmits(host).Submit(t.Context(), domainsubmit.Call{Ext: "demo", Submit: "demo.new-thread", Space: "space-1"})
+			_, err := submit.NewSubmits(host, host).Submit(t.Context(), domainsubmit.Call{Ext: "demo", Submit: "demo.new-thread", Space: "space-1"})
 
 			require.Error(t, err)
 		})
 	}
+}
+
+type actionCall struct {
+	id     extension.ID
+	action string
+	origin event.Origin
+	call   scope.ContextCall
+	values string
+}
+
+type fakeHost struct {
+	scopes      map[string]scope.ContextScope
+	scopeFail   error
+	value       string
+	actionFail  error
+	actions     []actionCall
+	scopeLookup []string
+}
+
+func (h *fakeHost) CallIn(
+	_ context.Context,
+	spaceID string,
+) (
+	call scope.ContextCall,
+	err error,
+) {
+	h.scopeLookup = append(h.scopeLookup, spaceID)
+	if h.scopeFail != nil {
+		return call, h.scopeFail
+	}
+	call.ContextScope = h.scopes[spaceID]
+	return call, nil
+}
+
+func (h *fakeHost) Action(
+	_ context.Context,
+	id extension.ID,
+	action string,
+	source event.Origin,
+	call scope.ContextCall,
+	values string,
+) (
+	result wittypes.ActionResult,
+	err error,
+) {
+	h.actions = append(h.actions, actionCall{id: id, action: action, origin: source, call: call, values: values})
+	return wittypes.ActionResult{Value: h.value}, h.actionFail
+}
+
+func newHost() *fakeHost {
+	return &fakeHost{scopes: map[string]scope.ContextScope{
+		"space-1": {SpaceID: "space-1", SpaceRoot: "/spaces/one"},
+		"space-2": {SpaceID: "space-2", SpaceRoot: "/spaces/two"},
+	}}
 }

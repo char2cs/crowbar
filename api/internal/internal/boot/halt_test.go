@@ -8,12 +8,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestWarnHalted_WarnsOnlyOfFailuresBesidesTheHalt(t *testing.T) {
-	halt := &migrate.Halt{Reason: migrate.HaltStepFailed, Message: "step 1 of 5 failed"}
+	halt := &migratehalt.Halt{Reason: migratehalt.StepFailed, Message: "step 1 of 5 failed"}
 	closeFailure := errors.New("injected close failure")
 	warnings := testutil.CaptureLog(t, testutil.AtLeast(slog.LevelWarn))
 

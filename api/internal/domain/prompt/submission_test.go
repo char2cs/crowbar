@@ -17,9 +17,11 @@ func TestPromptRetryOf(t *testing.T) {
 	}{
 		{name: "an untouched context has no retry", ctx: (*testing.T).Context},
 		{name: "an empty request id leaves the context alone", ctx: func(t *testing.T) context.Context {
+			t.Helper()
 			return prompt.WithRetryOf(t.Context(), "")
 		}},
 		{name: "a request id is carried", ctx: func(t *testing.T) context.Context {
+			t.Helper()
 			return prompt.WithRetryOf(t.Context(), "req-1")
 		}, want: "req-1"},
 	}

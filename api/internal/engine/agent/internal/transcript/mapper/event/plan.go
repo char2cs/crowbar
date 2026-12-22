@@ -1,7 +1,8 @@
 package event
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerplan "github.com/char2cs/crowbar/api/internal/domain/ledger/plan"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -16,12 +17,12 @@ func MapPlan(
 	[]modelledger.Row,
 	error,
 ) {
-	items := make([]ledger.PlanItem, 0, len(ev.Plan))
+	items := make([]ledgerplan.Item, 0, len(ev.Plan))
 	for _, step := range ev.Plan {
-		items = append(items, ledger.PlanItem{Text: step.Text, Status: step.Status})
+		items = append(items, ledgerplan.Item{Text: step.Text, Status: step.Status})
 	}
 	turnID, _ := ingest.TurnFor(st, src, scope, ev.TurnID)
-	row, err := modelledger.NewRow(ledger.KindPlan, turnID, scope, ledger.Plan{Op: ledger.PlanReplace, Items: items})
+	row, err := modelledger.NewRow(ledgerrow.KindPlan, turnID, scope, ledgerplan.Plan{Op: ledgerplan.Replace, Items: items})
 	return []modelledger.Row{row}, err
 }
 
@@ -39,7 +40,7 @@ func MapPlanStep(
 		return nil, nil
 	}
 	turnID, _ := ingest.TurnFor(st, src, scope, ev.TurnID)
-	row, err := modelledger.NewRow(ledger.KindPlan, turnID, scope, ledger.Plan{Op: ledger.PlanUpsert, Items: []ledger.PlanItem{{
+	row, err := modelledger.NewRow(ledgerrow.KindPlan, turnID, scope, ledgerplan.Plan{Op: ledgerplan.Upsert, Items: []ledgerplan.Item{{
 		ID: step.StepID, Text: step.Text, Detail: step.Detail, Status: step.Status,
 	}}})
 	return []modelledger.Row{row}, err

@@ -8,7 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -17,7 +18,7 @@ func TestSteps_ImportStepsPlanOnlyWithAViewDB(t *testing.T) {
 	for _, n := range catalog.ImportSteps() {
 		imports[n] = true
 	}
-	var steps []migrate.Step
+	var steps []migratestep.Step
 	for _, s := range catalog.Steps() {
 		if imports[s.Number] {
 			steps = append(steps, s)
@@ -42,10 +43,10 @@ func TestSteps_ImportStepsPlanOnlyWithAViewDB(t *testing.T) {
 				if s.Name == "split-view-db" {
 					continue
 				}
-				plan, err := s.Plan(t.Context(), migrate.Env{Home: h})
+				plan, err := s.Plan(t.Context(), migratestep.Env{Home: h})
 				require.NoError(t, err)
 				assert.Equal(t, tc.want, plan.RewritesState, s.Name)
-				assert.Equal(t, migrate.PostOpen, s.Phase)
+				assert.Equal(t, migratestep.PostOpen, s.Phase)
 			}
 		})
 	}

@@ -17,7 +17,7 @@ func TestStyle_Check(t *testing.T) {
 		{Icon: "image:0123abcd", Font: style.FontText},
 	}
 	for _, s := range valid {
-		assert.NoError(t, s.Check("update"))
+		require.NoError(t, s.Check("update"))
 	}
 
 	invalid := map[string]style.Style{

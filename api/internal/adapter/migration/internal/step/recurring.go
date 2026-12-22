@@ -1,13 +1,13 @@
 package step
 
 import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
 func Recurring(
-	step migrate.Step,
+	step migratestep.Step,
 ) (
-	recurs migrate.Step,
+	recurs migratestep.Step,
 ) {
 	step.Recurs = true
 	return step

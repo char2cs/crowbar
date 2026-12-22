@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestProcessDropKillsTheProcess(t *testing.T) {
@@ -16,7 +16,7 @@ func TestProcessDropKillsTheProcess(t *testing.T) {
 
 	proc.Drop()
 	_, err := proc.Wait(context.Background())
-	require.ErrorIs(t, err, model.ErrCancelled)
+	require.ErrorIs(t, err, fault.ErrCancelled)
 }
 
 func TestProcessDropFreesTheSlot(t *testing.T) {
@@ -83,9 +83,9 @@ func checkStop(
 
 func TestRunStops(t *testing.T) {
 	tests := []stopCase{
-		{name: "timeout", script: holdScript, timeout: queueDeadline, want: model.ErrTimeout},
-		{name: "call cancelled", script: holdScript, cancel: true, want: model.ErrCancelled},
-		{name: "terminate ignored then killed", script: readyHold, cancel: true, ready: true, want: model.ErrCancelled},
+		{name: "timeout", script: holdScript, timeout: queueDeadline, want: fault.ErrTimeout},
+		{name: "call cancelled", script: holdScript, cancel: true, want: fault.ErrCancelled},
+		{name: "terminate ignored then killed", script: readyHold, cancel: true, ready: true, want: fault.ErrCancelled},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { checkStop(t, tt) })

@@ -88,11 +88,16 @@ func coreDeclarations() []settingdeclaration.Declaration {
 	}
 }
 
+type declared interface {
+	reading.Installations
+	reading.Declarations
+}
+
 func newReader(
 	store *fakeStore,
-	declarations reading.Declarations,
+	declarations declared,
 ) reading.Reader {
-	return reading.New(store, declarations, coreDeclarations())
+	return reading.New(store, declarations, declarations, coreDeclarations())
 }
 
 func TestGetReturnsDeclaredDefaultUntilSet(t *testing.T) {

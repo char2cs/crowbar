@@ -13,10 +13,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	domainorigin "github.com/char2cs/crowbar/api/internal/domain/origin"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -33,7 +33,7 @@ func (e *Extension) Start(
 	label string,
 	folder domainfolder.Key,
 	thread domainthread.ID,
-	origin domainorigin.Origin,
+	origin event.Origin,
 ) (
 	id string,
 	err error,

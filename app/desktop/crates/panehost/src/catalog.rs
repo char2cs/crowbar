@@ -1,21 +1,16 @@
-mod entry_url;
-mod extension_views;
-mod ide_tabs;
-mod installs;
-mod offer;
-mod pages;
-mod pane_registry;
-mod pane_type;
+mod bundle;
+pub(crate) mod install;
+mod registry;
 mod view_scope;
 
-pub(crate) use entry_url::{entry_url, tagged};
-pub use extension_views::{EXTENSION_PARAM, ExtensionView, ExtensionViews, VIEW_PARAM};
-pub use ide_tabs::{IdeTab, IdeTabs};
-pub use installs::Installs;
-pub use offer::Offer;
-pub use pages::{
-    BundleAsset, BundleSource, DirBundle, ExtensionBundles, Found, PaneBundles, UiDigests,
-};
-pub use pane_registry::PaneRegistry;
-pub use pane_type::{Multiplicity, PaneKind, PaneLifecycle, PaneType, Surface};
+pub(crate) use bundle::mime_for;
+pub use bundle::{BundleAsset, BundleSource, ExtensionBundles, Found, PaneBundles, UiDigests};
+pub use install::installs::Installs;
+pub use install::offer::Offer;
+pub use registry::extension_view::{EXTENSION_PARAM, ExtensionView, VIEW_PARAM};
+pub use registry::extension_views::ExtensionViews;
+pub use registry::ide_tab::IdeTab;
+pub use registry::ide_tabs::IdeTabs;
+pub use registry::pane_registry::PaneRegistry;
+pub use registry::pane_type::{Multiplicity, PaneKind, PaneLifecycle, PaneType, Surface};
 pub use view_scope::ViewScope;

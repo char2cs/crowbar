@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -25,7 +25,7 @@ func TestRetryAnswer_PullsAnswersThatNeverArrivedAndStoresThem(t *testing.T) {
 	assert.Equal(t, []string{"begin", "revive", "pull:git", "store", "submit:git", "progress:git/git.new-thread", "place:git", "start"}, rig.log)
 	assert.Contains(t, string(rig.stored[0].Action.Values), `"footer":[{"ext":"git"`)
 	assert.Equal(t, consent.DiscardWorkAtRisk, rig.stored[0].Consent)
-	assert.Equal(t, origin.User(), rig.stored[0].Origin)
+	assert.Equal(t, event.UserOrigin(), rig.stored[0].Origin)
 }
 
 func TestRetryAnswer_AnIntentThatCannotBeStoredFailsTheThread(t *testing.T) {

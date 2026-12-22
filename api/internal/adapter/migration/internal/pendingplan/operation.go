@@ -4,11 +4,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 )
 
 const (
@@ -33,8 +34,8 @@ func pendingOperation(
 		Folder:        subject.folder,
 		State:         operation.Accepted,
 		Items:         []operation.Item{},
-		Origin:        origin.User(),
-		Action:        &operation.Action{ID: kind.action, Target: subject.target()},
+		Origin:        event.UserOrigin(),
+		Action:        &call.Action{ID: kind.action, Target: subject.target()},
 		Consent:       kind.consent,
 		ResumeConsent: kind.consent,
 		CreatedAt:     now,

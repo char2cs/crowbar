@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 type feedService struct {
@@ -57,15 +57,15 @@ func (s *feedService) Row(
 	id string,
 	seq int64,
 ) (
-	row ledger.Row,
+	row ledgerrow.Row,
 	err error,
 ) {
 	if err = threadargument.RequireThread(id); err != nil {
-		return ledger.Row{}, fmt.Errorf("thread: row: %w", err)
+		return ledgerrow.Row{}, fmt.Errorf("thread: row: %w", err)
 	}
 	row, err = s.pages.Row(ctx, id, seq)
 	if err != nil {
-		return ledger.Row{}, fmt.Errorf("thread: row %d of %s: %w", seq, id, err)
+		return ledgerrow.Row{}, fmt.Errorf("thread: row %d of %s: %w", seq, id, err)
 	}
 	return row, nil
 }

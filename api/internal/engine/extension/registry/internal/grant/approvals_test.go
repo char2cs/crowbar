@@ -1,229 +1,58 @@
 package grant_test
 
 import (
-	"context"
-	"maps"
-	"slices"
 	"testing"
-	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 )
 
-const (
-	gitID       = extension.ID("git")
-	workflowsID = extension.ID("workflows")
-	clientA     = "client-a"
-	clientB     = "client-b"
-)
-
-func moment() time.Time {
-	return time.Date(2026, 12, 7, 9, 0, 0, 0, time.UTC)
+func TestCapabilityConstructors(t *testing.T) {
+	assert.Equal(t, grant.Capability("process:git"), grant.Process("git"))
+	assert.Equal(t, grant.Capability("net:a.com"), grant.Net("a.com"))
+	assert.Equal(t, grant.Capability("use:crowbar:forge/hosting"), grant.Use("crowbar:forge/hosting"))
 }
 
-func later() time.Time {
-	return moment().Add(time.Hour)
+type testParseIDCase struct {
+	name       string
+	id         string
+	extension  string
+	capability grant.Capability
+	bad        bool
 }
 
-type memory struct {
-	items map[extension.ID]grant.Book
-}
-
-func newMemory() *memory {
-	return &memory{items: map[extension.ID]grant.Book{}}
-}
-
-func (m *memory) FindByKey(
-	_ context.Context,
-	id extension.ID,
-) (
-	*grant.Book,
-	error,
-) {
-	item, ok := m.items[id]
-	if !ok {
-		return nil, nil
+func TestParseID(t *testing.T) {
+	tests := []testParseIDCase{
+		{"a capability id", "git:fs:read-write", "git", grant.FSReadWrite, false},
+		{"no separator", "git", "", "", true},
+		{"no capability", "git:", "", "", true},
+		{"bad owner", "Bad Owner:mcp", "", "", true},
 	}
-	item.Grants = slices.Clone(item.Grants)
-	return &item, nil
-}
-
-func (m *memory) Atomically(
-	_ context.Context,
-	fn func(tx store.Tx[grant.Book, extension.ID]) error,
-) error {
-	snapshot := maps.Clone(m.items)
-	if err := fn(memoryTx{memory: m}); err != nil {
-		m.items = snapshot
-		return err
-	}
-	return nil
-}
-
-type memoryTx struct {
-	memory *memory
-}
-
-func (t memoryTx) FindByKey(
-	ctx context.Context,
-	id extension.ID,
-) (
-	*grant.Book,
-	error,
-) {
-	return t.memory.FindByKey(ctx, id)
-}
-
-func (t memoryTx) Save(
-	_ context.Context,
-	item grant.Book,
-) error {
-	t.memory.items[item.Extension] = item
-	return nil
-}
-
-func (t memoryTx) Delete(
-	_ context.Context,
-	id extension.ID,
-) error {
-	delete(t.memory.items, id)
-	return nil
-}
-
-func (t memoryTx) FindAll(
-	_ context.Context,
-) (
-	[]grant.Book,
-	error,
-) {
-	return slices.Collect(maps.Values(t.memory.items)), nil
-}
-
-func (t memoryTx) Native() any {
-	return nil
-}
-
-func newGrants() (
-	*grant.Approvals,
-	*memory,
-) {
-	store := newMemory()
-	return grant.New(store, store), store
-}
-
-func gitAsk() grant.Ask {
-	return grant.Ask{
-		Capabilities: []grant.Capability{
-			grant.Process("git"),
-			grant.FSReadWrite,
-			grant.AgentsStart,
-			grant.MCP,
-		},
-		Templates: map[string]grant.Template{
-			"git": {Program: "git", DenyArgs: []string{"--exec-path"}, Env: []string{"GIT_DIR"}},
-		},
-		Tools: []grant.Tool{{Name: "status", Description: "Show status", Schema: "{}"}},
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
 	}
 }
 
-func states(
+func (tt testParseIDCase) run(
 	t *testing.T,
-	grants *grant.Approvals,
-) (
-	result map[grant.Capability]grant.State,
 ) {
-	t.Helper()
-	listed, err := grants.List(context.Background(), gitID)
-	require.NoError(t, err)
-	result = map[grant.Capability]grant.State{}
-	for _, item := range listed {
-		result[item.Capability] = item.State
+	extension, granted, err := grant.ParseID(tt.id)
+
+	if tt.bad {
+		require.ErrorIs(t, err, grant.ErrUnknown)
+		return
 	}
-	return result
-}
-
-func grantOf(
-	t *testing.T,
-	grants *grant.Approvals,
-	capability grant.Capability,
-) (
-	found grant.Grant,
-) {
-	t.Helper()
-	listed, err := grants.List(context.Background(), gitID)
 	require.NoError(t, err)
-	index := slices.IndexFunc(listed, func(item grant.Grant) bool {
-		return item.Capability == capability
-	})
-	require.GreaterOrEqual(t, index, 0)
-	return listed[index]
+	assert.Equal(t, tt.extension, extension.String())
+	assert.Equal(t, tt.capability, granted)
 }
 
-func TestRegister(t *testing.T) {
-	grants, _ := newGrants()
-	ask := gitAsk()
-	ask.Capabilities = append(ask.Capabilities, grant.Process("git"), grant.Use("crowbar:forge/hosting"))
+func TestDiffListsWhatTheNextAskAdds(t *testing.T) {
+	previous := grant.Ask{Capabilities: []grant.Capability{grant.MCP}}
+	next := grant.Ask{Capabilities: []grant.Capability{grant.MCP, grant.Secret}}
 
-	require.NoError(t, grants.Register(context.Background(), gitID, ask))
-
-	require.Equal(t, map[grant.Capability]grant.State{
-		grant.Process("git"):               grant.NeedsApproval,
-		grant.FSReadWrite:                  grant.NeedsApproval,
-		grant.AgentsStart:                  grant.NeedsApproval,
-		grant.MCP:                          grant.NeedsApproval,
-		grant.Use("crowbar:forge/hosting"): grant.NeedsApproval,
-	}, states(t, grants))
-}
-
-func TestRegisterBundled(t *testing.T) {
-	grants, _ := newGrants()
-	decision := grant.Decision{At: moment()}
-
-	require.NoError(t, grants.RegisterBundled(context.Background(), gitID, gitAsk(), decision))
-
-	for _, capability := range gitAsk().Capabilities {
-		item := grantOf(t, grants, capability)
-		require.Equal(t, grant.Approved, item.State)
-		require.Equal(t, grant.BasisInstall, item.Basis)
-		require.Equal(t, decision, item.Decision)
-	}
-}
-
-func TestRemove(t *testing.T) {
-	grants, store := newGrants()
-	require.NoError(t, grants.Register(context.Background(), gitID, gitAsk()))
-	require.NoError(t, grants.Register(context.Background(), workflowsID, gitAsk()))
-
-	require.NoError(t, grants.Remove(context.Background(), gitID))
-
-	require.NotContains(t, store.items, gitID)
-	require.Contains(t, store.items, workflowsID)
-}
-
-func TestOwner(t *testing.T) {
-	grants, _ := newGrants()
-
-	owner, err := grants.Owner("git:process:git")
-	require.NoError(t, err)
-	require.Equal(t, gitID, owner)
-
-	_, err = grants.Owner("nothing")
-	require.ErrorIs(t, err, grant.ErrUnknown)
-}
-
-func TestList(t *testing.T) {
-	grants, _ := newGrants()
-
-	none, err := grants.List(context.Background(), gitID)
-	require.NoError(t, err)
-	require.Empty(t, none)
-
-	require.NoError(t, grants.Register(context.Background(), gitID, gitAsk()))
-	listed, err := grants.List(context.Background(), gitID)
-	require.NoError(t, err)
-	require.Len(t, listed, 4)
+	assert.Equal(t, []grant.Capability{grant.Secret}, grant.Diff(previous, next).Grants)
+	assert.True(t, grant.Diff(next, next).Empty())
 }

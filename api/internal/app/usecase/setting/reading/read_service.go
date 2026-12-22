@@ -11,6 +11,7 @@ import (
 
 type readService struct {
 	store        Store
+	installed    Installations
 	declarations Declarations
 	core         []settingdeclaration.Declaration
 	resolver     settingdeclaration.Resolver
@@ -48,7 +49,7 @@ func (s *readService) ListInstalled(
 	entries []ExtensionEntry,
 	err error,
 ) {
-	for _, id := range s.declarations.Installed() {
+	for _, id := range s.installed.Installed() {
 		own, entryErr := s.installedEntries(ctx, id, space)
 		if entryErr != nil {
 			return nil, entryErr
@@ -122,11 +123,13 @@ func (s *readService) read(
 
 func New(
 	store Store,
+	installed Installations,
 	declarations Declarations,
 	core []settingdeclaration.Declaration,
 ) Reader {
 	return &readService{
 		store:        store,
+		installed:    installed,
 		declarations: declarations,
 		core:         core,
 		resolver:     settingdeclaration.Resolver{Core: core, Source: declarations},

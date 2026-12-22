@@ -11,9 +11,8 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/char2cs/crowbar/api/internal/core/exposure/internal/hijack"
-	"github.com/char2cs/crowbar/api/internal/core/exposure/internal/lan"
-	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
+	"github.com/char2cs/crowbar/api/internal/core/exposure/internal/network"
+	"github.com/char2cs/crowbar/api/internal/core/gateway"
 	"github.com/char2cs/crowbar/api/internal/core/tlsid"
 )
 
@@ -29,7 +28,7 @@ type Exposure struct {
 	identity *tlsid.Identity
 	saved    choice
 	srv      *http.Server
-	streams  *hijack.Streams
+	streams  *network.Streams
 	ln       net.Listener
 	openAddr string
 	lastErr  string
@@ -49,7 +48,7 @@ func NetListen(
 	net.Listener,
 	error,
 ) {
-	ln, err := transport.NewTCP(addr, id)
+	ln, err := gateway.NewTCP(addr, id)
 	if err != nil {
 		return nil, fmt.Errorf("exposure: listen: %w", err)
 	}
@@ -64,7 +63,7 @@ func (e *Exposure) Start(
 	e.saved = e.loadSaved()
 	address, open := e.saved.Address, e.saved.Enabled
 	if bootAddress != "" {
-		address, open = strings.TrimPrefix(bootAddress, lan.Scheme), true
+		address, open = strings.TrimPrefix(bootAddress, network.Scheme), true
 	}
 	if !open {
 		return nil
@@ -188,7 +187,7 @@ func (e *Exposure) statusLocked() (
 	st.Enabled = true
 	st.Address = e.openAddr
 	st.Bound = e.ln.Addr().String()
-	st.Reachable = lan.Reachable(st.Bound, e.cfg.Interfaces)
+	st.Reachable = network.Reachable(st.Bound, e.cfg.Interfaces)
 	return st
 }
 
@@ -214,7 +213,7 @@ func (e *Exposure) open(
 	if err != nil {
 		return err
 	}
-	ln, err := e.cfg.Listen(lan.Scheme+address, id)
+	ln, err := e.cfg.Listen(network.Scheme+address, id)
 	if errors.Is(err, syscall.EADDRINUSE) {
 		slog.Warn("exposure: port in use", "component", "exposure", "address", address, "err", err)
 		return ErrPortInUse
@@ -223,7 +222,7 @@ func (e *Exposure) open(
 		return err
 	}
 	srv := e.cfg.NewServer()
-	streams := &hijack.Streams{}
+	streams := &network.Streams{}
 	streams.Watch(srv)
 	e.srv, e.streams, e.ln, e.openAddr, e.lastErr = srv, streams, ln, address, ""
 	e.serving.Go(func() {

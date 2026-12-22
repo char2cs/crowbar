@@ -14,7 +14,6 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/char2cs/crowbar/api/internal/domain/cursor"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -214,10 +213,10 @@ func (b *Bus) Drain(
 func (b *Bus) Head(
 	ctx context.Context,
 ) (
-	heads cursor.Read,
+	heads journal.Cursor,
 	err error,
 ) {
-	heads = make(cursor.Read, len(b.sources))
+	heads = make(journal.Cursor, len(b.sources))
 	for _, source := range b.sources {
 		heads[source], err = b.log.Head(ctx, source)
 		if err != nil {

@@ -1,6 +1,7 @@
 package manifest
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/world"
 )
 
@@ -18,4 +19,10 @@ func Parse(data []byte) (
 		return Manifest{}, err
 	}
 	return parsed, nil
+}
+
+func InterfaceFile(
+	reference string,
+) string {
+	return interop.InterfaceFile(reference)
 }

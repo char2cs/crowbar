@@ -5,12 +5,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
 )
 
-type Pinned struct {
+type pinned struct {
 	versions *directory
 	version  string
 }
 
-func (p Pinned) Manifest(
+func (p pinned) Manifest(
 	id extension.ID,
 ) (
 	[]byte,
@@ -19,7 +19,7 @@ func (p Pinned) Manifest(
 	return p.File(id, layout.ManifestName)
 }
 
-func (p Pinned) File(
+func (p pinned) File(
 	id extension.ID,
 	name string,
 ) (

@@ -11,7 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
@@ -41,7 +41,7 @@ func TestServeOnUserLaneWaitsTheDelayBeforeOpening(t *testing.T) {
 	rec, done := r.hold(pool.User)
 
 	served := r.serve(pool.User, actionExport)
-	timer := r.clock.next(t, model.UserLaneWait)
+	timer := r.clock.next(t, ceiling.UserLaneWait)
 
 	require.Equal(t, 1, r.opener.opened())
 	timer.fire <- time.Time{}
@@ -68,9 +68,9 @@ func TestEachWaitingCallIsTimedSeparately(t *testing.T) {
 	first, firstDone := r.hold(pool.User)
 
 	secondDone := r.call(pool.User)
-	secondTimer := r.clock.next(t, model.UserLaneWait)
+	secondTimer := r.clock.next(t, ceiling.UserLaneWait)
 	thirdDone := r.call(pool.User)
-	thirdTimer := r.clock.next(t, model.UserLaneWait)
+	thirdTimer := r.clock.next(t, ceiling.UserLaneWait)
 
 	secondTimer.fire <- time.Time{}
 	second := <-r.opener.started
@@ -87,7 +87,7 @@ func TestWaiterReceivesFreedInstanceBeforeDelayEnds(t *testing.T) {
 	r := newRig()
 	first, firstDone := r.hold(pool.User)
 	waiting := r.call(pool.User)
-	r.clock.next(t, model.UserLaneWait)
+	r.clock.next(t, ceiling.UserLaneWait)
 
 	finish(t, first, firstDone)
 

@@ -4,13 +4,14 @@ import (
 	"net/http"
 	"strings"
 
+	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
+
 	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
 )
 
 const (
@@ -64,7 +65,7 @@ func bearerHash(
 	if !found || token == "" {
 		return "", false
 	}
-	return pairing.HashToken(token), true
+	return domainclient.HashToken(token), true
 }
 
 func reject(

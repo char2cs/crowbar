@@ -3,7 +3,6 @@ package pairing
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -70,7 +69,7 @@ func (u *usecase) Redeem(
 
 	c = domainclient.Client{
 		ID:        uuid.NewString(),
-		TokenHash: HashToken(token),
+		TokenHash: domainclient.HashToken(token),
 		Name:      name,
 		PairedAt:  now,
 		LastSeen:  now,
@@ -121,9 +120,4 @@ func newToken() (
 		return "", fmt.Errorf("pairing: token entropy: %w", err)
 	}
 	return hex.EncodeToString(buf), nil
-}
-
-func HashToken(token string) string {
-	sum := sha256.Sum256([]byte(token))
-	return hex.EncodeToString(sum[:])
 }

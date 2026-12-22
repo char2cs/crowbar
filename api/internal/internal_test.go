@@ -30,10 +30,13 @@ import (
 	reposetting "github.com/char2cs/crowbar/api/internal/app/repository/setting"
 	usesetting "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
 	"github.com/char2cs/crowbar/api/internal/core/bootgate"
-	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
+	"github.com/char2cs/crowbar/api/internal/core/gateway"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	busport "github.com/char2cs/crowbar/api/internal/engine/bus/port"
@@ -48,19 +51,19 @@ import (
 )
 
 var (
-	_ busport.Log                                     = (*buslog.Log)(nil)
-	_ busport.DeadLetters                             = (*buslog.Log)(nil)
-	_ busport.Source                                  = (*outbox.Outbox)(nil)
-	_ registry.Store                                  = adapterstore.Store[registry.Record, domainextension.ID](nil)
-	_ registry.GrantStore                             = adapterstore.Store[registry.Book, domainextension.ID](nil)
-	_ extensionstore.Atomic[record.Revision, string]  = adapterstore.Store[record.Revision, string](nil)
-	_ terminal.StoreAtomicRows[terminal.StoreSession] = adapterstore.Store[terminal.StoreSession, string](nil)
-	_ busport.Log                                     = (*buslog.Log)(nil)
-	_ busport.DeadLetters                             = (*buslog.Log)(nil)
-	_ busport.Source                                  = (*outbox.Outbox)(nil)
-	_ extensionspace.SettingReader                    = (*reposetting.ExtensionSettings)(nil)
-	_ extensionlife.CommandSettings                   = (*reposetting.Values)(nil)
-	_ usesetting.Store                                = (*reposetting.Values)(nil)
+	_ busport.Log                                                 = (*buslog.Log)(nil)
+	_ busport.DeadLetters                                         = (*buslog.Log)(nil)
+	_ busport.Source                                              = (*outbox.Outbox)(nil)
+	_ extensionstore.Backend[registry.Record, domainextension.ID] = adapterstore.Store[registry.Record, domainextension.ID](nil)
+	_ extensionstore.Backend[registry.Book, domainextension.ID]   = adapterstore.Store[registry.Book, domainextension.ID](nil)
+	_ extensionstore.Atomic[record.Revision, string]              = adapterstore.Store[record.Revision, string](nil)
+	_ terminal.StoreAtomicRows[terminal.StoreSession]             = adapterstore.Store[terminal.StoreSession, string](nil)
+	_ busport.Log                                                 = (*buslog.Log)(nil)
+	_ busport.DeadLetters                                         = (*buslog.Log)(nil)
+	_ busport.Source                                              = (*outbox.Outbox)(nil)
+	_ extensionspace.SettingReader                                = (*reposetting.ExtensionSettings)(nil)
+	_ extensionlife.CommandSettings                               = (*reposetting.Values)(nil)
+	_ usesetting.Store                                            = (*reposetting.Values)(nil)
 )
 
 func TestNew_BootsFullStack(t *testing.T) {
@@ -89,9 +92,9 @@ func TestNew_ReportsTheSocketItBound(t *testing.T) {
 
 	assert.Equal(t, "unix://"+h.Socket(), c.Address())
 	assert.FileExists(t, h.Socket())
-	derived, err := transport.SocketPath("unix://")
+	derived, err := gateway.SocketPath("unix://")
 	require.NoError(t, err)
-	handed, err := transport.SocketPath(c.Address())
+	handed, err := gateway.SocketPath(c.Address())
 	require.NoError(t, err)
 	assert.Equal(t, derived, handed, "a callback handed the address dials the socket it derived before")
 }
@@ -159,15 +162,24 @@ func TestNew_RefusesASecondDaemonOnTheSameHome(t *testing.T) {
 	assert.NoFileExists(t, sock)
 }
 
-func TestNew_RunsThePreOpenStepsBeforeServing(t *testing.T) {
+func olderHome(
+	t *testing.T,
+) home.Home {
+	t.Helper()
 	h := testutil.FixtureHome(t)
+	require.NoError(t, os.MkdirAll(h.State(), 0o700))
+	return h
+}
+
+func TestNew_RunsThePreOpenStepsBeforeServing(t *testing.T) {
+	h := olderHome(t)
 
 	d, err := bootDaemon(t.Context(), t, h)
 	require.NoError(t, err)
 
 	applied := migratetest.Applied(t, h)
-	for _, step := range []int{6, 9, 10, 11, 21} {
-		assert.Len(t, applied[step], 1, "step %d", step)
+	for _, number := range []int{6, 9, 10, 11, 21} {
+		assert.Len(t, applied[number], 1, "step %d", number)
 	}
 	health := d.get(t, "/v1/health")
 	assert.Equal(t, http.StatusOK, health.status)
@@ -187,8 +199,8 @@ func TestNew_HaltsOnANewerLayout(t *testing.T) {
 	health := d.get(t, "/v1/health")
 	require.Equal(t, http.StatusOK, health.status)
 	assert.Equal(t, "halted", health.Data.Status)
-	halt := detail[migrate.Halt](t, health)
-	assert.Equal(t, migrate.HaltLayoutNewer, halt.Reason)
+	halt := detail[migratehalt.Halt](t, health)
+	assert.Equal(t, migratehalt.LayoutNewer, halt.Reason)
 	assert.Equal(t, *d.Halt(), halt)
 	projects := d.get(t, "/v1/spaces")
 	assert.Equal(t, http.StatusServiceUnavailable, projects.status)
@@ -228,7 +240,7 @@ func TestNew_AHaltedDaemonAnswersTheWebview(t *testing.T) {
 }
 
 func TestNew_AMigratingDaemonShowsABrowserAPageThatReloads(t *testing.T) {
-	h := testutil.FixtureHome(t)
+	h := olderHome(t)
 	sock := testutil.ShortSocket(t)
 	client := testutil.UnixClient(t, sock)
 	type ask struct{ method, path, accept string }
@@ -280,11 +292,11 @@ func TestNew_HaltsWhenAPlanFails(t *testing.T) {
 
 	health := d.get(t, "/v1/health")
 	assert.Equal(t, "halted", health.Data.Status)
-	halt := detail[migrate.Halt](t, health)
-	assert.Equal(t, migrate.HaltPlanFailed, halt.Reason)
+	halt := detail[migratehalt.Halt](t, health)
+	assert.Equal(t, migratehalt.PlanFailed, halt.Reason)
 	require.NotNil(t, halt.Step)
 	assert.Equal(t, "chat-ledger", halt.Step.Name)
-	sess, err := migration.Begin(t.Context(), h, migrate.Options{})
+	sess, err := migration.Begin(t.Context(), h, migrateapply.Options{})
 	if sess != nil {
 		require.NoError(t, sess.Close())
 	}
@@ -329,7 +341,7 @@ func assertHaltsHoldingHome(
 	require.NoError(t, err)
 	health := d.get(t, "/v1/health")
 	assert.Equal(t, "halted", health.Data.Status, health.raw)
-	assert.Equal(t, migrate.HaltIOFailed, detail[migrate.Halt](t, health).Reason)
+	assert.Equal(t, migratehalt.IOFailed, detail[migratehalt.Halt](t, health).Reason)
 	assertHomeStillLocked(t, h)
 }
 
@@ -348,7 +360,7 @@ func assertHomeStillLocked(
 	h home.Home,
 ) {
 	t.Helper()
-	sess, err := migration.Begin(t.Context(), h, migrate.Options{})
+	sess, err := migration.Begin(t.Context(), h, migrateapply.Options{})
 	if sess != nil {
 		require.NoError(t, sess.Close())
 	}
@@ -364,21 +376,21 @@ func TestNew_HaltsOnAHomeItCannotLock(t *testing.T) {
 	require.NoError(t, err)
 	health := d.get(t, "/v1/health")
 	assert.Equal(t, "halted", health.Data.Status, health.raw)
-	halt := detail[migrate.Halt](t, health)
-	assert.Equal(t, migrate.HaltIOFailed, halt.Reason)
+	halt := detail[migratehalt.Halt](t, health)
+	assert.Equal(t, migratehalt.IOFailed, halt.Reason)
 	assert.Contains(t, halt.Message, "create state directory")
 	assert.Equal(t, http.StatusServiceUnavailable, d.get(t, "/v1/spaces").status)
 	cancelled, cancel := context.WithCancel(t.Context())
 	cancel()
 	assert.NoError(t, d.Run(cancelled))
 	require.NoError(t, os.Remove(filepath.Join(h.Root(), "state")))
-	sess, err := migration.Begin(t.Context(), h, migrate.Options{})
+	sess, err := migration.Begin(t.Context(), h, migrateapply.Options{})
 	require.NoError(t, err, "the halted daemon holds no lock")
 	require.NoError(t, sess.Close())
 }
 
 func TestNew_CancelledDuringMigrationReturnsTheContextError(t *testing.T) {
-	h := testutil.FixtureHome(t)
+	h := olderHome(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	sock := testutil.ShortSocket(t)
@@ -394,7 +406,7 @@ func TestNew_CancelledDuringMigrationReturnsTheContextError(t *testing.T) {
 }
 
 func TestNew_CancelledDuringAStepStopsWhatItStarted(t *testing.T) {
-	h := testutil.FixtureHome(t)
+	h := olderHome(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	cancelPostOpen := slog.New(testutil.OnLog("migrate: step started", func(r slog.Record) {
@@ -636,7 +648,7 @@ func requireHomeFree(
 	h home.Home,
 ) {
 	t.Helper()
-	sess, err := migration.Begin(t.Context(), h, migrate.Options{})
+	sess, err := migration.Begin(t.Context(), h, migrateapply.Options{})
 	require.NoError(t, err, "the home is free")
 	require.NoError(t, sess.Close())
 }
@@ -789,14 +801,14 @@ func TestReport_IsStartingUntilTheSessionIsPublished(t *testing.T) {
 }
 
 type progress struct {
-	Phase string     `json:"phase"`
-	Step  migrate.ID `json:"step"`
-	Index int        `json:"index"`
-	Total int        `json:"total"`
+	Phase string  `json:"phase"`
+	Step  step.ID `json:"step"`
+	Index int     `json:"index"`
+	Total int     `json:"total"`
 }
 
 func TestReport_NamesTheStepThatIsRunning(t *testing.T) {
-	h := testutil.FixtureHome(t)
+	h := olderHome(t)
 	sock := testutil.ShortSocket(t)
 	client := testutil.UnixClient(t, sock)
 	var healths, refusals []answer
@@ -815,9 +827,9 @@ func TestReport_NamesTheStepThatIsRunning(t *testing.T) {
 		assert.Equal(t, http.StatusOK, health.status)
 		assert.Equal(t, "migrating", health.Data.Status, health.raw)
 	}
-	assert.Equal(t, progress{Phase: "pre-open", Step: migrate.ID{Number: 9, Name: "ledger-layout"}, Index: 1, Total: 12},
+	assert.Equal(t, progress{Phase: "pre-open", Step: step.ID{Number: 9, Name: "ledger-layout"}, Index: 1, Total: 12},
 		detail[progress](t, healths[0]))
-	assert.Equal(t, progress{Phase: "pre-open", Step: migrate.ID{Number: 6, Name: "chat-ledger"}, Index: 2, Total: 12},
+	assert.Equal(t, progress{Phase: "pre-open", Step: step.ID{Number: 6, Name: "chat-ledger"}, Index: 2, Total: 12},
 		detail[progress](t, healths[1]))
 	assert.Equal(t, http.StatusServiceUnavailable, refusals[0].status)
 	assert.Equal(t, "daemon_migrating", refusals[0].Code)

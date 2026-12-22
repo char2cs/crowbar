@@ -10,6 +10,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -29,8 +31,8 @@ func feedOf(
 func TestFeedFrameViewsMapsEveryFrame(t *testing.T) {
 	t.Parallel()
 
-	row := ledger.Row{ChatID: "t1", Seq: 4}
-	delta := ledger.FeedDelta{ID: "m1", N: 1, Text: "he"}
+	row := ledgerrow.Row{ChatID: "t1", Seq: 4}
+	delta := ledger.Delta{ID: "m1", N: 1, Text: "he"}
 	feed := feedOf(
 		agent.Frame{Type: "row", Row: &row, From: 2},
 		agent.Frame{Type: "delta", Delta: &delta},
@@ -77,7 +79,7 @@ func TestFeedFrameViewsClosesWhenTheContextEnds(t *testing.T) {
 func TestFeedRowsPageViewMapsThePage(t *testing.T) {
 	t.Parallel()
 
-	rows := []ledger.Row{{ChatID: "t1", Seq: 3}}
+	rows := []ledgerrow.Row{{ChatID: "t1", Seq: 3}}
 
 	page := threadmapper.FeedRowsPageView(agent.RowsPage{Rows: rows, From: 3})
 

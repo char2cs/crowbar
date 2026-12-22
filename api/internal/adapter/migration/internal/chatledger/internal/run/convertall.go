@@ -12,8 +12,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/plan"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/port"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 func ConvertAll(
@@ -23,10 +24,10 @@ func ConvertAll(
 	cp port.Checkpoints,
 	legacy legacychat.Home,
 ) (
-	migrate.Counts,
+	migratetally.Counts,
 	error,
 ) {
-	unmarked := migrate.Counts{}
+	unmarked := migratetally.Counts{}
 	owed := plan.Recorded{Marked: cp.Marked, Noted: cp.Noted}
 	var failed []chatledgerFailedImport
 	imported := 0
@@ -55,15 +56,15 @@ func ConvertAll(
 		case landed:
 			imported++
 		default:
-			unmarked.Add(migrate.Counts{"skipped_chats": 1})
+			unmarked.Add(migratetally.Counts{"skipped_chats": 1})
 		}
 	}
 	waiting, err := charge(ctx, log, cp, failed, imported)
 	if err == nil && len(failed) > 0 {
-		unmarked.Add(migrate.Counts{"skipped_chats": int64(len(failed))})
+		unmarked.Add(migratetally.Counts{"skipped_chats": int64(len(failed))})
 	}
 	if waiting > 0 {
-		unmarked.Add(migrate.Counts{plan.RetryingChats: waiting})
+		unmarked.Add(migratetally.Counts{plan.RetryingChats: waiting})
 	}
 	return nonZero(unmarked), err
 }
@@ -86,7 +87,7 @@ func attempt(
 	if err != nil {
 		return false, giveUp(ctx, log, store, cp, chat.ChatID, n, err)
 	}
-	counts := migrate.Counts{"rows": int64(len(res.Rows)), "skipped_rows": int64(len(res.Skipped)), plan.LegacyRecords: n}
+	counts := migratetally.Counts{"rows": int64(len(res.Rows)), "skipped_rows": int64(len(res.Skipped)), plan.LegacyRecords: n}
 	if err := cp.Mark(chat.ChatID, counts); err != nil {
 		return false, fmt.Errorf("chatledger: chat %s: %w", chat.ChatID, err)
 	}
@@ -166,7 +167,7 @@ func sayNotImported(
 	if slices.ContainsFunc(held, saysNotImported) {
 		return nil
 	}
-	r, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerUnreadable, Detail: HistoryNotImported})
+	r, err := ledgerrow.NewRow(ledgerrow.KindMarker, "", "", ledgermarker.Marker{Kind: ledgermarker.Unreadable, Detail: HistoryNotImported})
 	if err == nil {
 		_, _, err = store.Append(ctx, chatID, r)
 	}
@@ -176,11 +177,11 @@ func sayNotImported(
 	return nil
 }
 
-func saysNotImported(r ledger.Row) bool {
-	if r.Kind != ledger.KindMarker {
+func saysNotImported(r ledgerrow.Row) bool {
+	if r.Kind != ledgerrow.KindMarker {
 		return false
 	}
-	b, err := ledger.DecodeBody[ledger.Marker](r)
+	b, err := ledgerrow.DecodeBody[ledgermarker.Marker](r)
 	return err == nil && b.Detail == HistoryNotImported
 }
 
@@ -256,7 +257,7 @@ func skip(
 	n int64,
 	why error,
 ) error {
-	msg, counts := "chatledger: skipped a chat that cannot be converted", migrate.Counts{plan.LegacyRecords: n, "converter": plan.ConverterVersion}
+	msg, counts := "chatledger: skipped a chat that cannot be converted", migratetally.Counts{plan.LegacyRecords: n, "converter": plan.ConverterVersion}
 	level := slog.LevelWarn
 	switch {
 	case errors.Is(why, ledgerstore.ErrChatNotEmpty):
@@ -274,7 +275,7 @@ func skip(
 	}
 	detail := output.Clip(why.Error(), output.NoteBytes)
 	log.Log(ctx, level, msg, "chat_id", chatID, "err", detail, "attempts", counts["attempts"])
-	if err := cp.Note(plan.SkippedKey(chatID), migrate.Note{Detail: detail, Counts: counts}); err != nil {
+	if err := cp.Note(plan.SkippedKey(chatID), migratetally.Note{Detail: detail, Counts: counts}); err != nil {
 		return fmt.Errorf("chatledger: chat %s: %w", chatID, err)
 	}
 	return nil
@@ -301,9 +302,9 @@ func recordChange(
 	counts, _ := cp.Marked(chatID)
 	log.WarnContext(ctx, "chatledger: an older build added to a converted chat; the additions are not in the ledger",
 		"chat_id", chatID, "legacy_records", n, "converted_records", counts[plan.LegacyRecords])
-	note := migrate.Note{
+	note := migratetally.Note{
 		Detail: "legacy records added after the conversion are not in the ledger",
-		Counts: migrate.Counts{plan.LegacyRecords: n, "converted_records": counts[plan.LegacyRecords]},
+		Counts: migratetally.Counts{plan.LegacyRecords: n, "converted_records": counts[plan.LegacyRecords]},
 	}
 	if err := cp.Note(plan.ChangedKey(chatID), note); err != nil {
 		return fmt.Errorf("chatledger: chat %s: %w", chatID, err)
@@ -311,7 +312,7 @@ func recordChange(
 	return nil
 }
 
-func nonZero(c migrate.Counts) migrate.Counts {
+func nonZero(c migratetally.Counts) migratetally.Counts {
 	if len(c) == 0 {
 		return nil
 	}

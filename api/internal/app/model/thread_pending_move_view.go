@@ -1,7 +1,7 @@
 package model
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 )
 
 type ThreadPendingMoveView struct {
@@ -12,7 +12,7 @@ type ThreadPendingMoveView struct {
 }
 
 func ThreadPendingMoveViewOf(
-	source *ledger.Move,
+	source *ledgermove.Move,
 ) *ThreadPendingMoveView {
 	if source == nil {
 		return nil

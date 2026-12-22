@@ -1,7 +1,7 @@
 package shape
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 )
 
-type SafeMode = model.SafeMode
+type SafeMode = health.SafeMode

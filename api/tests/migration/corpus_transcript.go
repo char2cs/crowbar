@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"path"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 const (
@@ -25,20 +27,20 @@ func (b *corpusBuilder) addTranscript(
 		b.addRelayFiles(chat.ID)
 	}
 	bound := fmt.Sprintf(`{"provider":%q,"sessionId":%q,"cause":"fresh","relayId":%q}`, chat.ProviderID, session, relay)
-	b.row(chat.ID, ledger.KindSessionBound, "", bound)
+	b.row(chat.ID, ledgerrow.KindSessionBound, "", bound)
 	turn := b.id("turn")
 	request := b.id("request")
 	text := "please look at the workspace"
 	if spec.Attachment {
 		text = "see " + b.addAttachment(chat.ID)
 	}
-	b.row(chat.ID, ledger.KindUserMessage, turn,
-		fmt.Sprintf(`{"requestId":%q,"text":%q,"origin":%q,"delivery":%q}`, request, text, ledger.OriginCrowbar, ledger.DeliveryAPI))
-	b.row(chat.ID, ledger.KindTurnStarted, turn,
+	b.row(chat.ID, ledgerrow.KindUserMessage, turn,
+		fmt.Sprintf(`{"requestId":%q,"text":%q,"origin":%q,"delivery":%q}`, request, text, prompt.OriginCrowbar, prompt.DeliveryAPI))
+	b.row(chat.ID, ledgerrow.KindTurnStarted, turn,
 		fmt.Sprintf(`{"requestId":%q,"runnerId":%q,"provider":%q,"sessionId":%q}`, request, b.id("runner"), chat.ProviderID, session))
-	b.row(chat.ID, ledger.KindAssistantText, turn,
-		fmt.Sprintf(`{"messageId":%q,"index":%d,"final":true,"text":"done"}`, b.id("message"), ledger.IndexComplete))
-	b.row(chat.ID, ledger.KindTurnEnded, turn, `{"status":"done"}`)
+	b.row(chat.ID, ledgerrow.KindAssistantText, turn,
+		fmt.Sprintf(`{"messageId":%q,"index":%d,"final":true,"text":"done"}`, b.id("message"), message.IndexComplete))
+	b.row(chat.ID, ledgerrow.KindTurnEnded, turn, `{"status":"done"}`)
 }
 
 func (b *corpusBuilder) addAttachment(chatID string) string {
@@ -54,12 +56,12 @@ func (b *corpusBuilder) addRelayFiles(chatID string) {
 
 func (b *corpusBuilder) row(
 	chatID string,
-	kind ledger.Kind,
+	kind ledgerrow.Kind,
 	turnID string,
 	body string,
 ) {
 	rows := b.world.ledger[chatID]
-	b.world.ledger[chatID] = append(rows, ledger.Row{
+	b.world.ledger[chatID] = append(rows, ledgerrow.Row{
 		ChatID: chatID,
 		Seq:    int64(len(rows) + 1),
 		Kind:   kind,

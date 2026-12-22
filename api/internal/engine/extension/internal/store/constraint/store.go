@@ -1,18 +1,40 @@
 package constraint
 
 import (
-	"sync"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
+	"context"
 )
 
-type Store struct {
-	mu      sync.Mutex
-	records store.Keyed[Record, string]
-}
+type Store interface {
+	Set(
+		ctx context.Context,
+		extension string,
+		folder string,
+		rules []Rule,
+	) error
 
-func New(
-	records store.Keyed[Record, string],
-) *Store {
-	return &Store{records: records}
+	Clear(
+		ctx context.Context,
+		extension string,
+		folder string,
+	) error
+
+	Constraints(
+		ctx context.Context,
+		extension string,
+		folder string,
+	) (
+		rules []Rule,
+		err error,
+	)
+
+	DropExtension(
+		ctx context.Context,
+		extension string,
+	) error
+
+	DropFileWrite(
+		ctx context.Context,
+		extension string,
+		covered func(folder string) bool,
+	) error
 }

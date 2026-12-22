@@ -8,15 +8,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/secret"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
 )
 
 func TestSystemBackendStores(t *testing.T) {
 	backend := secret.NewSystem(map[string]string{}, nil)
 
 	_, err := backend.Get("crowbar.ext.git.token")
-	require.ErrorIs(t, err, model.ErrSecretMissing)
-	require.ErrorIs(t, backend.Delete("crowbar.ext.git.token"), model.ErrSecretMissing)
+	require.ErrorIs(t, err, keychain.ErrSecretMissing)
+	require.ErrorIs(t, backend.Delete("crowbar.ext.git.token"), keychain.ErrSecretMissing)
 
 	require.NoError(t, backend.Set("crowbar.ext.git.token", "v"))
 	value, err := backend.Get("crowbar.ext.git.token")
@@ -34,17 +34,17 @@ func TestSystemBackendFailures(t *testing.T) {
 		{
 			name:    "no session bus",
 			failure: errors.New("dbus: couldn't determine address of session bus"),
-			want:    model.ErrNoKeychain,
+			want:    keychain.ErrNoKeychain,
 		},
 		{
 			name:    "no secret service",
 			failure: errors.New("org.freedesktop.DBus.Error.ServiceUnknown"),
-			want:    model.ErrNoKeychain,
+			want:    keychain.ErrNoKeychain,
 		},
 		{
 			name:    "no service file",
 			failure: errors.New("The name org.freedesktop.secrets was not provided by any .service files"),
-			want:    model.ErrNoKeychain,
+			want:    keychain.ErrNoKeychain,
 		},
 		{name: "other", failure: errors.New("locked")},
 	}
@@ -72,8 +72,8 @@ func requireClassified(
 			require.ErrorIs(t, err, want)
 			continue
 		}
-		require.NotErrorIs(t, err, model.ErrNoKeychain)
-		require.NotErrorIs(t, err, model.ErrSecretMissing)
+		require.NotErrorIs(t, err, keychain.ErrNoKeychain)
+		require.NotErrorIs(t, err, keychain.ErrSecretMissing)
 	}
 }
 

@@ -3,7 +3,7 @@ package slot
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/slot"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/slot"
 )
 
 type Mode = slot.Mode

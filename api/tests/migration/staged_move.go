@@ -1,10 +1,10 @@
 package migration
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 )
 
 type stagedMove struct {
-	ledger.Move
+	ledgermove.Move
 	BranchOut bool `json:"branchOut"`
 }

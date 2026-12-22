@@ -4,10 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -57,7 +56,7 @@ func (p *Place) move(
 	parent thread.ID,
 ) error {
 	requestID := fmt.Sprintf("newthread/%s/%s", thread, target)
-	ready, err := p.threads.Move(ctx, thread, ledger.Move{RequestID: requestID, To: target, ParentID: parent.String()})
+	ready, err := p.threads.Move(ctx, thread, ledgermove.Move{RequestID: requestID, To: target, ParentID: parent.String()})
 	if err != nil {
 		return fmt.Errorf("newthread: place %s: move into %s: %w", thread, target, err)
 	}

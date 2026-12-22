@@ -6,9 +6,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/spf13/cobra"
 
 	"github.com/char2cs/crowbar/api/cmd/crowbar/ext/internal/output"
 
@@ -74,7 +77,7 @@ func incomingNames(
 	names []string,
 ) {
 	t.Helper()
-	entries, err := os.ReadDir(filepath.Join(home, "incoming"))
+	entries, err := os.ReadDir(filepath.Join(home, "extensions", "incoming"))
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -214,4 +217,19 @@ func TestInstallingTheSameFileTwiceWithNoEngineStaysQueued(t *testing.T) {
 	require.NoError(t, runInstall(t.Context(), r.deps, file))
 
 	assert.Equal(t, []string{demoQueuedName}, incomingNames(t, r.home))
+}
+
+func TestInstallQueuesUnderTheExtensionsFolderOfTheHome(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("CROWBAR_HOME", root)
+	cmd := &cobra.Command{Use: "x"}
+	cmd.Flags().Bool(flagJSON, false, "")
+	cmd.SetOut(io.Discard)
+	deps, err := newSession(cmd)
+	require.NoError(t, err)
+
+	require.NoError(t, runInstall(t.Context(), deps, demoPackage(t)))
+
+	assert.FileExists(t, filepath.Join(root, "extensions", "incoming", demoQueuedName))
+	assert.NoDirExists(t, filepath.Join(root, "incoming"))
 }

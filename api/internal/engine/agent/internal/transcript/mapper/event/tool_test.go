@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	domaintool "github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
@@ -52,8 +52,8 @@ func TestMap_AToolCallRecordsWhatItsPhasesSay(
 
 	rows, _ := c.Mapped(pre, HooksSource())
 	body := BodyOf[session.ToolCall](t, rows[0])
-	assert.Equal(t, ledger.ToolPre, body.Phase)
-	assert.Equal(t, []ledger.ToolLocation{{Path: "a.go", Line: 2}}, body.Locations)
+	assert.Equal(t, ledgertool.Pre, body.Phase)
+	assert.Equal(t, []ledgertool.Location{{Path: "a.go", Line: 2}}, body.Locations)
 	assert.NotEmpty(t, body.Diff, "an edit's change is shown from its start")
 
 	post := canonical.Event{Kind: canonical.HookToolPost, Tool: &modeltool.Event{Name: "Edit"}}
@@ -127,7 +127,7 @@ func TestMap_AToolRowCarriesItsTitleInputExitCodeAndInterrupt(
 	failed := BodyOf[session.ToolCall](t, rows[0])
 
 	assert.Equal(t, "List the files", started.Title)
-	assert.Equal(t, ledger.InputKey([]byte(`{"command":"ls"}`)), started.InputKey)
+	assert.Equal(t, ledgertool.InputKey([]byte(`{"command":"ls"}`)), started.InputKey)
 	assert.Empty(t, ran.InputKey, "a call is keyed once, by its first phase")
 	assert.Nil(t, started.ExitCode, "a call still running has no exit code")
 	require.NotNil(t, ran.ExitCode)
@@ -161,8 +161,8 @@ func TestMap_OnlyACallIntoAnMCPServerNamesOne(
 		kind, server, tool  string
 		wantServer, wantMCP string
 	}{
-		"with its server":           {ledger.ToolKindMCP, "echo", "shout", "echo", "shout"},
-		"on a channel naming none":  {ledger.ToolKindMCP, "", "shout", "", "shout"},
+		"with its server":           {ledgertool.KindMCP, "echo", "shout", "echo", "shout"},
+		"on a channel naming none":  {ledgertool.KindMCP, "", "shout", "", "shout"},
 		"another kind naming tools": {"subagent", "", "spawnAgent", "", ""},
 	} {
 		t.Run(name, func(

@@ -38,6 +38,7 @@ func TestResolve_RootsEverythingAtCrowbarHome(t *testing.T) {
 	assert.Equal(t, filepath.Join(root, "LAYOUT"), h.LayoutFile())
 	assert.Equal(t, filepath.Join(root, "state", ".lock"), h.LockFile())
 	assert.Equal(t, filepath.Join(root, "migrate"), h.MigrateDir())
+	assert.Equal(t, filepath.Join(root, "extensions"), h.Extensions())
 }
 
 func TestResolve_RejectsARelativeCrowbarHome(t *testing.T) {

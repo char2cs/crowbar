@@ -8,7 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -23,13 +24,13 @@ func TestSteps_BackUpTheFilesTheyRewrite(t *testing.T) {
 		"thread-data": {"chats/*/relay", false},
 		"folders":     {"shell/settings.json", true},
 	}
-	byName := map[string]migrate.Step{}
+	byName := map[string]migratestep.Step{}
 	for _, s := range catalog.Steps() {
 		byName[s.Name] = s
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			plan, err := byName[name].Plan(t.Context(), migrate.Env{Home: h})
+			plan, err := byName[name].Plan(t.Context(), migratestep.Env{Home: h})
 			require.NoError(t, err)
 			if tc.absent {
 				assert.NotContains(t, plan.BacksUp, tc.contains)

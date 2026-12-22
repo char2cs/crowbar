@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/argument"
 )
 
 func writeSpaceFile(
@@ -55,9 +55,9 @@ func TestReadRefusals(t *testing.T) {
 		length  int64
 		wantErr error
 	}{
-		{name: "negative offset", offset: -1, length: 1, wantErr: model.ErrInvalidRange},
-		{name: "negative length", length: -1, wantErr: model.ErrInvalidRange},
-		{name: "too long", length: tree.MaxReadLength + 1, wantErr: model.ErrReadTooLarge},
+		{name: "negative offset", offset: -1, length: 1, wantErr: argument.ErrInvalidRange},
+		{name: "negative length", length: -1, wantErr: argument.ErrInvalidRange},
+		{name: "too long", length: tree.MaxReadLength + 1, wantErr: argument.ErrReadTooLarge},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

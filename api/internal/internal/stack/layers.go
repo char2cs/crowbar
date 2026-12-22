@@ -26,7 +26,7 @@ type Layers struct {
 	Bench     engine.Workbench
 	Sessions  terminal.StoreWriter[terminal.StoreSession]
 	Mcp       *mcp.Engine
-	Registry  *registry.Registry
+	Registry  registry.Registry
 	Toolset   *toolset.Lister
 	Agent     *agent.Agent
 	State     *os.Root

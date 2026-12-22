@@ -7,9 +7,10 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	domainorigin "github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -117,7 +118,7 @@ func (r row) toOperation() (
 	if op.Error, err = decodeOptional[problem.Problem](r.Failure); err != nil {
 		return op, fmt.Errorf("error: %w", err)
 	}
-	if op.Action, err = decodeOptional[domainoperation.Action](r.Action); err != nil {
+	if op.Action, err = decodeOptional[call.Action](r.Action); err != nil {
 		return op, fmt.Errorf("action: %w", err)
 	}
 	if op.Origin, err = originOf(r); err != nil {
@@ -129,13 +130,13 @@ func (r row) toOperation() (
 func originOf(
 	r row,
 ) (
-	origin domainorigin.Origin,
+	origin event.Origin,
 	err error,
 ) {
 	if r.OriginKind == "" {
-		return domainorigin.Origin{}, nil
+		return event.Origin{}, nil
 	}
-	return domainorigin.New(r.OriginKind, r.OriginName)
+	return event.NewOrigin(r.OriginKind, r.OriginName)
 }
 
 func retryStateOf(
