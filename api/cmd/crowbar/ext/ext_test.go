@@ -67,7 +67,7 @@ func newRig(
 	t.Helper()
 	home := t.TempDir()
 	out := &bytes.Buffer{}
-	installed := local.New(home, filepath.Join(home, extensionDatabase), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	installed := local.New(filepath.Join(home, "extensions"), filepath.Join(home, extensionDatabase), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	return rig{
 		deps: session{transport: transport.New(socket, timeout), local: installed, out: out, emit: output.Text(installed)},
 		out:  out,

@@ -19,10 +19,10 @@ use crate::pane_host::Overlays;
 use crate::pane_host::PaneHost;
 use crate::pane_host::PaneKinds;
 use crate::pane_host::VisiblePane;
+use crate::pane_host::slot::Config;
+use crate::pane_host::slot::HostEvent;
+use crate::pane_host::slot::{Inbound, IpcMessage};
 use crate::scheme::{DroppedFiles, PaneTables};
-use crate::slot::Config;
-use crate::slot::HostEvent;
-use crate::slot::{Inbound, IpcMessage};
 use crate::test_support::{MemoryDisk, Revocations};
 
 pub(crate) struct Fixture {

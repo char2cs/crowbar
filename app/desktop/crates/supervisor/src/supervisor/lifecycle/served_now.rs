@@ -1,8 +1,6 @@
-mod served_now_event;
-
 use crate::health::{Health, SocketDial, check_health};
-use crate::supervisor::lifecycle::served_now::served_now_event::ServedNowEvent;
-use crate::supervisor::supervision::Supervision;
+use crate::supervisor::daemon::Supervision;
+use crate::supervisor::lifecycle::served_now_event::ServedNowEvent;
 
 pub(crate) async fn served_now(supervision: &Supervision) -> Option<Option<u32>> {
     let dial = SocketDial::new(&supervision.config.paths.socket);

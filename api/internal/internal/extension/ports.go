@@ -22,7 +22,7 @@ func extensionPorts(
 		Wasm:       in.Wasm,
 		Registry:   in.Registry,
 		Logger:     e.Logger,
-		Home:       e.Home.Root(),
+		Home:       e.Home.Extensions(),
 		Bundled:    extension.BundledGit(),
 		Spaces:     in.Repos.Space.Reader,
 		Settings:   in.Repos.SettingExt,

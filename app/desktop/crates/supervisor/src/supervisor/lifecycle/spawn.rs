@@ -1,8 +1,7 @@
-mod adapters;
 mod fill;
 mod output_pump;
 
-pub(crate) use adapters::private_dir;
+use crate::supervisor::daemon::adapters::private_dir::private_dir;
 
 use std::path::Path;
 use std::process::Stdio;
@@ -10,8 +9,8 @@ use std::process::Stdio;
 use tokio::process::{Child, Command};
 
 use crate::fault::error::Error;
+use crate::supervisor::daemon::Supervision;
 use crate::supervisor::lifecycle::spawn::output_pump::capture;
-use crate::supervisor::supervision::Supervision;
 
 fn make_socket_dir(dir: &Path) -> Result<(), Error> {
     private_dir(dir).map_err(|source| Error::Spawn {
@@ -63,7 +62,7 @@ mod tests {
     use super::*;
     use crate::boot::config::Config;
     use crate::boot::config::DaemonPaths;
-    use crate::supervisor::supervision::Bus;
+    use crate::supervisor::daemon::Bus;
     use crate::test_support::script::write_script;
     use std::sync::Arc;
 

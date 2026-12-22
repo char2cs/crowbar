@@ -2,8 +2,8 @@ use protocol::PaneId;
 use webview::{Bounds, Corners, Placement};
 
 use crate::error::Result;
-use crate::pane_host::modal_page::ModalPage;
-use crate::pane_host::sidebar_panel::SidebarPanel;
+use crate::pane_host::panel::modal_page::ModalPage;
+use crate::pane_host::panel::sidebar_panel::SidebarPanel;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct VisiblePane {

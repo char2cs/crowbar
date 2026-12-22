@@ -1,10 +1,10 @@
 use std::sync::mpsc;
 use std::time::Duration;
 
-use crate::backend::native::linux::failure::bounded_wait::wait_for;
-use crate::backend::native::linux::failure::failed_create::report_failed_create;
 use crate::backend::native::linux::gtk_platform::GtkPlatform;
 use crate::backend::native::linux::gtk_state::GtkState;
+use crate::backend::native::linux::surface::bounded_wait::wait_for;
+use crate::backend::native::linux::surface::failed_create::report_failed_create;
 use crate::backend::view_driver::browsing_data::BrowsingData;
 use crate::backend::view_driver::view_focus::ViewFocus;
 use crate::backend::view_driver::view_layout::ViewLayout;
