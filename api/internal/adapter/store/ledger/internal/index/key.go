@@ -7,7 +7,6 @@ import (
 	"gorm.io/gorm"
 
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger/session"
 	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
 )
 
@@ -134,7 +133,7 @@ func claimSession(
 func indexRelay(
 	tx *gorm.DB,
 	chatID string,
-	body session.Bound,
+	body ledgersession.Bound,
 ) error {
 	if body.RelayID == "" {
 		return nil
@@ -144,7 +143,7 @@ func indexRelay(
 	if err != nil {
 		return fmt.Errorf("relay index: %w", err)
 	}
-	if body.Cause != session.CauseMoved {
+	if body.Cause != ledgersession.CauseMoved {
 		return nil
 	}
 	err = tx.Exec(`UPDATE chat_ledger_relays SET chat_id = ? WHERE relay_id = ? AND chat_id = ?`,
