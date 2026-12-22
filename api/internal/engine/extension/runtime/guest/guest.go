@@ -34,7 +34,7 @@ func (wrapped *guest) Call(
 	results []any,
 	err error,
 ) {
-	err = wrapped.budget.Run(ctx, wrapped.limits, func(callCtx context.Context) (callErr error) {
+	err = wrapped.budget.Run(ctx, wrapped.limitsOf(export), func(callCtx context.Context) (callErr error) {
 		results, callErr = wrapped.inner.Call(callCtx, export, args...)
 		return callErr
 	})
@@ -42,6 +42,14 @@ func (wrapped *guest) Call(
 		return nil, err
 	}
 	return results, nil
+}
+
+func (wrapped *guest) limitsOf(export string) (limits budget.Limits) {
+	limits = wrapped.limits
+	if cpu, found := limits.PerExport[export]; found {
+		limits.CPU = cpu
+	}
+	return limits
 }
 
 func (wrapped *guest) Usage() (usage Usage) {
