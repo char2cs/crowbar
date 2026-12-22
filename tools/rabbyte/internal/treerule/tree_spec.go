@@ -328,7 +328,7 @@ func accessDirs() []string {
 		"internal/app/access/mcp/internal/browser/pointer",
 		"internal/app/access/mcp/internal/caller",
 		"internal/app/access/mcp/internal/core",
-		"internal/app/access/mcp/internal/core/args",
+		"internal/app/access/mcp/internal/core/argument",
 		"internal/app/access/mcp/internal/core/chat",
 		"internal/app/access/mcp/internal/core/scope",
 		"internal/app/access/mcp/internal/core/transcript",

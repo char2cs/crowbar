@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	internalcaller "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/caller"
-	coreargs "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/args"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/argument"
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/chat"
 	corescope "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/scope"
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/transcript"
@@ -32,7 +32,7 @@ func (c *core) getChatLog(
 	string,
 	error,
 ) {
-	var in coreargs.GetChatLogArguments
+	var in argument.GetChatLogArguments
 	if err := decodeArguments(args, &in); err != nil {
 		return "", err
 	}
