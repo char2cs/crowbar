@@ -90,11 +90,11 @@ func (w *fakeWatcher) Watch(
 	_ []string,
 	patterns []string,
 ) error {
-	w.ops = append(w.ops, "watch "+key)
 	w.calls = append(w.calls, watched{key: key, patterns: patterns})
 	if w.starting != nil {
 		w.starting(key)
 	}
+	w.ops = append(w.ops, "watch "+key)
 	return w.failures[key]
 }
 
@@ -218,77 +218,81 @@ func TestRegistry_Close(t *testing.T) {
 	assert.Empty(t, r.folders.reads)
 }
 
-func (r rig) duringStartOf(
-	key string,
+func (r rig) duringTheFirstStart(
 	act func(),
 ) {
-	r.watcher.starting = func(started string) {
-		if started == key {
+	r.watcher.starting = func(key string) {
+		if key == "k1" {
 			r.watcher.starting = nil
 			act()
 		}
 	}
 }
 
+func (r rig) assertStaysClosed(
+	t *testing.T,
+) {
+	t.Helper()
+	r.forget()
+	r.folders.reading = nil
+	r.folders.ignore(spaceOne, "out")
+	require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
+	assert.Empty(t, r.watcher.calls)
+}
+
 func TestRegistry_ASlowStartHoldsUpNoOtherView(t *testing.T) {
 	r := started(t)
 	r.watch(t, "k2", spaceTwo)
-	r.duringStartOf("k1", func() {
+	r.duringTheFirstStart(func() {
 		r.watch(t, "k3", spaceTwo)
 		r.open.Close("k2")
 	})
 
 	r.watch(t, "k1", spaceOne)
 
-	assert.Equal(t, []string{"watch k2", "watch k1", "watch k3", "unwatch k2"}, r.watcher.ops)
+	assert.Equal(t, []string{"watch k2", "watch k3", "unwatch k2", "watch k1"}, r.watcher.ops)
 }
 
-func TestRegistry_ACloseDuringAStartStaysClosed(t *testing.T) {
-	tests := []struct {
-		name  string
-		start func(t *testing.T, r rig)
-	}{
-		{"first start", func(t *testing.T, r rig) {
-			r.duringStartOf("k1", func() { r.open.Close("k1") })
-			r.watch(t, "k1", spaceOne)
-		}},
-		{"reissue", func(t *testing.T, r rig) {
-			r.watch(t, "k1", spaceOne)
-			r.duringStartOf("k1", func() { r.open.Close("k1") })
-			r.folders.ignore(spaceOne, "dist")
-			require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
-		}},
-		{"reissue while its patterns are read", func(t *testing.T, r rig) {
-			r.watch(t, "k1", spaceOne)
-			r.folders.ignore(spaceOne, "dist")
-			r.folders.reading = func() { r.open.Close("k1") }
-			require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
-		}},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			r := started(t)
+func TestRegistry_ACloseDuringTheFirstStartStaysClosed(t *testing.T) {
+	r := started(t)
+	r.duringTheFirstStart(func() { r.open.Close("k1") })
 
-			tc.start(t, r)
+	r.watch(t, "k1", spaceOne)
 
-			assert.Equal(t, "unwatch k1", r.watcher.ops[len(r.watcher.ops)-1])
-			r.forget()
-			r.folders.reading = nil
-			r.folders.ignore(spaceOne, "out")
-			require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
-			assert.Empty(t, r.watcher.calls)
-		})
-	}
+	assert.Equal(t, []string{"unwatch k1", "watch k1", "unwatch k1"}, r.watcher.ops)
+	r.assertStaysClosed(t)
+}
+
+func TestRegistry_ACloseDuringAReissueStaysClosed(t *testing.T) {
+	r := started(t)
+	r.watch(t, "k1", spaceOne)
+	r.folders.ignore(spaceOne, "dist")
+	r.duringTheFirstStart(func() { r.open.Close("k1") })
+
+	require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
+
+	assert.Equal(t, []string{"watch k1", "unwatch k1", "watch k1", "unwatch k1"}, r.watcher.ops)
+	r.assertStaysClosed(t)
+}
+
+func TestRegistry_ACloseWhilePatternsAreReadStaysClosed(t *testing.T) {
+	r := started(t)
+	r.watch(t, "k1", spaceOne)
+	r.folders.ignore(spaceOne, "dist")
+	r.folders.reading = func() { r.open.Close("k1") }
+
+	require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
+
+	assert.Equal(t, []string{"watch k1", "unwatch k1"}, r.watcher.ops)
+	r.assertStaysClosed(t)
 }
 
 func TestRegistry_PatternsChangedDuringAStartReachTheView(t *testing.T) {
 	r := started(t)
 	delivered := make(chan error, 1)
-	r.duringStartOf("k1", func() {
+	r.duringTheFirstStart(func() {
 		r.folders.ignore(spaceOne, "dist")
-		go func() {
-			delivered <- r.bus.handler(context.Background(), event.Fact{Name: event.FolderChanged, Space: spaceOne})
-		}()
+		go func() { delivered <- r.deliver(t, event.FolderChanged, spaceOne) }()
 	})
 
 	r.watch(t, "k1", spaceOne)

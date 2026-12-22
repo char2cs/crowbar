@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/file/internal/watching"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -70,24 +71,32 @@ func (f *changingFolders) IgnoreSources(
 }
 
 func TestTurns_OneStartPerViewAtATimeAndNoneAfterItsClose(t *testing.T) {
-	const views = 4
+	const (
+		views  = 4
+		rounds = 200
+	)
 	watcher := &countingWatcher{running: map[string]int{}, live: map[string]bool{}}
 	bus := &fakeBus{}
 	open := watching.NewWatches(&changingFolders{}, watcher, subscriber)
-	assert.NoError(t, open.Start(t.Context(), bus))
+	require.NoError(t, open.Start(t.Context(), bus))
+	failures := make(chan error, 2*rounds)
 	var running sync.WaitGroup
-	for index := range 200 {
+	for index := range rounds {
 		key := strconv.Itoa(index % views)
 		running.Go(func() {
-			assert.NoError(t, open.Issue(t.Context(), watching.Watch{Key: key, Root: root, Space: spaceOne}))
+			failures <- open.Issue(t.Context(), watching.Watch{Key: key, Root: root, Space: spaceOne})
 			open.Close(key)
 		})
 		running.Go(func() {
-			assert.NoError(t, bus.handler(t.Context(), event.Fact{Name: event.FolderChanged, Space: spaceOne}))
+			failures <- bus.handler(t.Context(), event.Fact{Name: event.FolderChanged, Space: spaceOne})
 		})
 	}
 	running.Wait()
+	close(failures)
 
+	for err := range failures {
+		require.NoError(t, err)
+	}
 	assert.False(t, watcher.overlap)
 	for index := range views {
 		assert.False(t, watcher.live[strconv.Itoa(index)])
