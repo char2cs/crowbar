@@ -1,7 +1,7 @@
 import { events, followTheme, panel, request } from '@crowbar/pane-sdk'
 import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ChangesEntry } from '@/changes/entry/changes-entry'
+import { ChangesEntry } from '@/changes/changes-entry'
 
 vi.mock('@crowbar/pane-sdk', () => ({
   request: vi.fn(),

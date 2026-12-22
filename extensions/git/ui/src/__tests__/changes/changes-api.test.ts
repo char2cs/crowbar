@@ -8,7 +8,7 @@ import {
   markViewed,
   mergeIntoParent,
   setMergeStrategy,
-} from '@/changes/api/changes-api'
+} from '@/changes/changes-api'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn() }))
 

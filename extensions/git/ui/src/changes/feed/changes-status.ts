@@ -1,4 +1,4 @@
-import type { ChangedFile } from '@/changes/tree/model/changed-file'
+import type { ChangedFile } from '@/changes/tree/row/changed-file'
 import type { MergeBox } from '@/changes/merge/card/merge-box'
 
 export interface ChangesStatus {

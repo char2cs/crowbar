@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { useCompactBadges } from '@/changes/entry/use-compact-badges'
+import { useCompactBadges } from '@/changes/use-compact-badges'
 
 type Listener = (values: Record<string, unknown>) => void
 

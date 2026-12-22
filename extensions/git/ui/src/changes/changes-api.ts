@@ -1,7 +1,7 @@
 import { request } from '@crowbar/pane-sdk'
 import type { ChangesStatus } from '@/changes/feed/changes-status'
-import type { FolderMark } from '@/changes/tree/model/folder-mark'
-import type { MergeOutcome } from '@/changes/merge/run/merge-outcome'
+import type { FolderMark } from '@/changes/tree/row/folder-mark'
+import type { MergeOutcome } from '@/changes/merge/merge-outcome'
 import type { MergeStrategy } from '@/changes/merge/strategy/merge-strategy'
 import type { ViewedMarks } from '@/changes/viewed/viewed-marks'
 

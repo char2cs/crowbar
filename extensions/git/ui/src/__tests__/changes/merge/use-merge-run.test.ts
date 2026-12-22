@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { useMergeRun } from '@/changes/merge/run/use-merge-run'
+import { useMergeRun } from '@/changes/merge/use-merge-run'
 
 function deferred() {
   let resolve: () => void = () => {}

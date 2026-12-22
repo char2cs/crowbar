@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ChangedFolderLine } from '@/changes/tree/view/changed-folder-line'
-import type { ChangedFolderRow } from '@/changes/tree/model/changed-folder-row'
+import { ChangedFolderLine } from '@/changes/tree/line/changed-folder-line'
+import type { ChangedFolderRow } from '@/changes/tree/row/changed-folder-row'
 
 function row(overrides: Partial<ChangedFolderRow> = {}): ChangedFolderRow {
   return {

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ChangedFileLine } from '@/changes/tree/view/changed-file-line'
-import type { ChangedFileRow } from '@/changes/tree/model/changed-file-row'
+import { ChangedFileLine } from '@/changes/tree/line/changed-file-line'
+import type { ChangedFileRow } from '@/changes/tree/row/changed-file-row'
 import type { ChangedStatus } from '@/changes/tree/status/changed-status'
 
 function row(status: ChangedStatus, overrides: Partial<ChangedFileRow> = {}): ChangedFileRow {

@@ -1,6 +1,6 @@
 import { page } from '@crowbar/pane-sdk'
 import { createElement, type ReactElement } from 'react'
-import { ChangesEntry } from '@/changes/entry/changes-entry'
+import { ChangesEntry } from '@/changes/changes-entry'
 import { DiscardModal } from '@/discard/discard-modal'
 import { RemoveRepoModal } from '@/removerepo/remove-repo-modal'
 import { ReviewEntry } from '@/review/entry/review-entry'

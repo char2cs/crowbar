@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toggleMember } from '@/changes/tree/rows/toggle-member'
+import { toggleMember } from '@/changes/tree/toggle-member'
 
 describe('toggleMember', () => {
   it.each([

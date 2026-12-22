@@ -1,4 +1,4 @@
-import type { FolderMark } from '@/changes/tree/model/folder-mark'
+import type { FolderMark } from '@/changes/tree/row/folder-mark'
 import type { ViewedMarks } from './viewed-marks'
 
 export function withoutMarks(current: ViewedMarks, marks: readonly FolderMark[]): ViewedMarks {

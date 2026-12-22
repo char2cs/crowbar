@@ -1,7 +1,7 @@
 import { File } from '@phosphor-icons/react'
 import { ICON_ROW } from '@/changes/tree/status/icon-size'
 import { statusLetter, statusTone } from '@/changes/tree/status/status-appearance'
-import type { ChangedFileRow } from '@/changes/tree/model/changed-file-row'
+import type { ChangedFileRow } from '@/changes/tree/row/changed-file-row'
 import { RowCounts } from './row-counts'
 
 interface ChangedFileLineProps {

@@ -1,6 +1,6 @@
 import { events } from '@crowbar/pane-sdk'
 import { useCallback, useEffect, useState } from 'react'
-import { getChanges, getViewed } from '@/changes/api/changes-api'
+import { getChanges, getViewed } from '@/changes/changes-api'
 import { REVIEW_CHANGED_EVENT } from '@/frame/review-changed-event'
 import type { ChangesFeed } from './changes-feed'
 import type { FeedState } from './feed-state'

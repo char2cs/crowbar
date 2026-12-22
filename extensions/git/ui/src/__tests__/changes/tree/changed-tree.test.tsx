@@ -1,7 +1,7 @@
 import { open, request } from '@crowbar/pane-sdk'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ChangedTree } from '@/changes/tree/view/changed-tree'
+import { ChangedTree } from '@/changes/tree/changed-tree'
 import type { ChangesStatus } from '@/changes/feed/changes-status'
 
 vi.mock('@crowbar/pane-sdk', () => ({ open: vi.fn(), request: vi.fn() }))

@@ -1,5 +1,5 @@
-import type { ChangedFile } from '@/changes/tree/model/changed-file'
-import type { FolderNode } from '@/changes/tree/model/folder-node'
+import type { ChangedFile } from '@/changes/tree/row/changed-file'
+import type { FolderNode } from '@/changes/tree/row/folder-node'
 
 const SEPARATORS = /[/\\]/
 const TRAILING_SEPARATOR = /[/\\]\s*$/
