@@ -20,7 +20,7 @@ import (
 )
 
 type Layers struct {
-	Adapters  *adapter.Container
+	Adapters  adapter.Container
 	Repos     *app.Repositories
 	Bus       *bus.Bus
 	Bench     engine.Workbench
@@ -32,7 +32,7 @@ type Layers struct {
 	State     *os.Root
 	Broker    broker.Broker
 	Wasm      *runtime.Engine
-	Storage   *adapterextension.Storage
+	Storage   adapterextension.Storage
 	Extension extension.Extension
 	Stores    wire.Stores
 	App       *app.Container

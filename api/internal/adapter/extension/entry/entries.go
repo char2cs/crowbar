@@ -1,4 +1,4 @@
-package extension
+package entry
 
 import (
 	"context"
@@ -12,23 +12,23 @@ import (
 	"gorm.io/gorm"
 )
 
-type Entries struct {
+type entries struct {
 	db *gorm.DB
 }
 
-func NewEntries(
+func New(
 	db *gorm.DB,
 ) (
-	*Entries,
+	Store,
 	error,
 ) {
-	if err := db.AutoMigrate(&extensionEntry{}); err != nil {
+	if err := db.AutoMigrate(&entryRow{}); err != nil {
 		return nil, fmt.Errorf("extension entries: migrate: %w", err)
 	}
-	return &Entries{db: db}, nil
+	return &entries{db: db}, nil
 }
 
-func (e *Entries) Get(
+func (e *entries) Get(
 	ctx context.Context,
 	owner extension.ID,
 	key string,
@@ -44,7 +44,7 @@ func (e *Entries) Get(
 	return storage.Entry{Value: row.Value, Revision: row.Revision}, found, nil
 }
 
-func (e *Entries) List(
+func (e *entries) List(
 	ctx context.Context,
 	owner extension.ID,
 	prefix string,
@@ -53,7 +53,7 @@ func (e *Entries) List(
 	err error,
 ) {
 	err = e.db.WithContext(ctx).
-		Model(&extensionEntry{}).
+		Model(&entryRow{}).
 		Where("owner = ? AND NOT deleted AND substr(name, 1, ?) = ?", string(owner), utf8.RuneCountInString(prefix), prefix).
 		Order("name").
 		Pluck("name", &keys).Error
@@ -63,7 +63,7 @@ func (e *Entries) List(
 	return keys, nil
 }
 
-func (e *Entries) Set(
+func (e *entries) Set(
 	ctx context.Context,
 	owner extension.ID,
 	key string,
@@ -81,7 +81,7 @@ func (e *Entries) Set(
 	return revision, nil
 }
 
-func (e *Entries) Delete(
+func (e *entries) Delete(
 	ctx context.Context,
 	owner extension.ID,
 	key string,
@@ -94,7 +94,7 @@ func (e *Entries) Delete(
 	return nil
 }
 
-func (e *Entries) Batch(
+func (e *entries) Batch(
 	ctx context.Context,
 	owner extension.ID,
 	ops []storage.Op,
@@ -105,18 +105,18 @@ func (e *Entries) Batch(
 	return nil
 }
 
-func (e *Entries) Purge(
+func (e *entries) Purge(
 	ctx context.Context,
 	owner extension.ID,
 ) error {
-	err := e.db.WithContext(ctx).Where("owner = ?", string(owner)).Delete(&extensionEntry{}).Error
+	err := e.db.WithContext(ctx).Where("owner = ?", string(owner)).Delete(&entryRow{}).Error
 	if err != nil {
 		return fmt.Errorf("extension entries: purge %s: %w", owner, err)
 	}
 	return nil
 }
 
-func (e *Entries) apply(
+func (e *entries) apply(
 	ctx context.Context,
 	owner string,
 	ops []storage.Op,
@@ -166,7 +166,7 @@ func applyOp(
 	if op.Kind == storage.Delete && !found {
 		return 0, nil
 	}
-	row = extensionEntry{
+	row = entryRow{
 		Owner:    owner,
 		Name:     op.Key,
 		Value:    op.Value,
@@ -184,20 +184,20 @@ func current(
 	owner string,
 	key string,
 ) (
-	row extensionEntry,
+	row entryRow,
 	found bool,
 	err error,
 ) {
 	err = tx.Where("owner = ? AND name = ?", owner, key).Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return extensionEntry{}, false, nil
+		return entryRow{}, false, nil
 	}
 	return row, err == nil && !row.Deleted, err
 }
 
 func conflicts(
 	ifRevision *uint64,
-	row extensionEntry,
+	row entryRow,
 ) bool {
 	if ifRevision == nil || *ifRevision == row.Revision {
 		return false

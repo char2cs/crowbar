@@ -1,4 +1,4 @@
-package extension
+package blob
 
 type payloads interface {
 	Naming() func()

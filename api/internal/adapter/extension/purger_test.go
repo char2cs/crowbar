@@ -11,10 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/extension"
+	"github.com/char2cs/crowbar/api/internal/adapter/extension/entry"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 )
 
-var _ extensionlife.CommandStorage = (*extension.Storage)(nil)
+var _ extensionlife.CommandStorage = extension.Storage(nil)
 
 var errPurge = errors.New("purge failed")
 
@@ -30,7 +31,7 @@ func (failingPurger) Purge(
 func TestStorage_PurgeDeletesOnlyTheOwnersEntriesAndBlobs(t *testing.T) {
 	ctx := context.Background()
 	r := open(t)
-	entries, err := extension.NewEntries(r.db)
+	entries, err := entry.New(r.db)
 	require.NoError(t, err)
 	for _, owner := range []domainextension.ID{git, flow} {
 		_, err = entries.Set(ctx, owner, "k", []byte("v"), nil)
@@ -64,11 +65,11 @@ func TestStorage_PurgeDeletesOnlyTheOwnersEntriesAndBlobs(t *testing.T) {
 
 func TestStorage_PurgeReportsTheFailingBackend(t *testing.T) {
 	r := open(t)
-	entries, err := extension.NewEntries(r.db)
+	entries, err := entry.New(r.db)
 	require.NoError(t, err)
 	tests := []struct {
 		name    string
-		storage *extension.Storage
+		storage extension.Storage
 	}{
 		{"entries fail", extension.NewStorage(failingPurger{}, r.blobs)},
 		{"blobs fail", extension.NewStorage(entries, failingPurger{})},

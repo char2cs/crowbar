@@ -5,10 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	gormdb "gorm.io/gorm"
+
+	asynxModels "github.com/char2cs/asynx/models"
 )
 
 var (
@@ -68,8 +69,8 @@ func closeFirst(
 	return errClose
 }
 
-func TestOpens_UnwindClosesInReverseAndJoinsErrors(t *testing.T) {
-	o := opens{}
+func TestOpenSession_UnwindClosesInReverseAndJoinsErrors(t *testing.T) {
+	o := openSession{}
 	openOne(&o, "a", openString, closeFirst)
 	openOne(&o, "b", openString, closeSecond)
 
@@ -83,7 +84,7 @@ func TestOpens_UnwindClosesInReverseAndJoinsErrors(t *testing.T) {
 }
 
 func TestOpenOne_StopsAfterTheFirstFailure(t *testing.T) {
-	o := opens{}
+	o := openSession{}
 
 	openOne(&o, "a", openFails, closeString)
 	got := openOne(&o, "b", openString, closeString)

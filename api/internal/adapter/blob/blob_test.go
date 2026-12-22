@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 )
 
-func newStore(t *testing.T) *blob.Store {
+func newStore(t *testing.T) blob.Store {
 	t.Helper()
 	s, err := blob.Open(filepath.Join(t.TempDir(), "content"))
 	require.NoError(t, err)

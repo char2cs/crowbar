@@ -1,4 +1,4 @@
-package extension
+package document
 
 import (
 	"context"
@@ -11,31 +11,31 @@ import (
 	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 )
 
-type Documents[T any, K ~string] struct {
+type documents[T any, K ~string] struct {
 	db    *gorm.DB
 	table string
 	key   func(T) K
 }
 
-func NewDocuments[T any, K ~string](
+func New[T any, K ~string](
 	db *gorm.DB,
 	table string,
 	key func(T) K,
 ) (
-	*Documents[T, K],
+	Store[T, K],
 	error,
 ) {
 	if err := db.Table(table).AutoMigrate(&documentRow{}); err != nil {
 		return nil, fmt.Errorf("documents %s: migrate: %w", table, err)
 	}
-	return &Documents[T, K]{db: db, table: table, key: key}, nil
+	return &documents[T, K]{db: db, table: table, key: key}, nil
 }
 
-func (d *Documents[T, K]) Native() any {
+func (d *documents[T, K]) Native() any {
 	return d.db
 }
 
-func (d *Documents[T, K]) FindByKey(
+func (d *documents[T, K]) FindByKey(
 	ctx context.Context,
 	id K,
 ) (
@@ -53,7 +53,7 @@ func (d *Documents[T, K]) FindByKey(
 	return decodeDocument[T](row)
 }
 
-func (d *Documents[T, K]) FindAll(
+func (d *documents[T, K]) FindAll(
 	ctx context.Context,
 ) (
 	items []T,
@@ -74,7 +74,7 @@ func (d *Documents[T, K]) FindAll(
 	return items, nil
 }
 
-func (d *Documents[T, K]) Save(
+func (d *documents[T, K]) Save(
 	ctx context.Context,
 	item T,
 ) error {
@@ -89,7 +89,7 @@ func (d *Documents[T, K]) Save(
 	return nil
 }
 
-func (d *Documents[T, K]) Delete(
+func (d *documents[T, K]) Delete(
 	ctx context.Context,
 	id K,
 ) error {
@@ -99,12 +99,12 @@ func (d *Documents[T, K]) Delete(
 	return nil
 }
 
-func (d *Documents[T, K]) Atomically(
+func (d *documents[T, K]) Atomically(
 	ctx context.Context,
 	fn func(tx adapterstore.Tx[T, K]) error,
 ) error {
 	return d.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return fn(&Documents[T, K]{db: tx, table: d.table, key: d.key})
+		return fn(&documents[T, K]{db: tx, table: d.table, key: d.key})
 	})
 }
 

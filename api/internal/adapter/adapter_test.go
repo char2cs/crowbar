@@ -86,7 +86,9 @@ func TestOpenContainer_Success(t *testing.T) {
 func TestClose_PropagatesAStoreCloseError(t *testing.T) {
 	c, err := New(WithHomeDir(t.TempDir()))
 	require.NoError(t, err)
-	c.closers = append(c.closers, failingClose)
+	opened, ok := c.(*adapter)
+	require.True(t, ok)
+	opened.closers = append(opened.closers, failingClose)
 
 	assert.ErrorIs(t, c.Close(), errClose)
 }

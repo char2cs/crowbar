@@ -9,24 +9,35 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
-type Outbox struct {
-	db *gorm.DB
+type Outbox interface {
+	ReadFrom(
+		ctx context.Context,
+		after int64,
+		limit int,
+	) (
+		[]journal.Entry,
+		error,
+	)
+	Trim(
+		ctx context.Context,
+		upTo int64,
+	) error
 }
 
 func New(
 	ctx context.Context,
 	db *gorm.DB,
 ) (
-	*Outbox,
+	Outbox,
 	error,
 ) {
 	if err := db.WithContext(ctx).Exec(Schema).Error; err != nil {
 		return nil, fmt.Errorf("outbox: migrate: %w", err)
 	}
-	return &Outbox{db: db}, nil
+	return &schema{db: db}, nil
 }
 
-func (o *Outbox) ReadFrom(
+func (o *schema) ReadFrom(
 	ctx context.Context,
 	after int64,
 	limit int,
@@ -47,7 +58,7 @@ func (o *Outbox) ReadFrom(
 	return entries, nil
 }
 
-func (o *Outbox) Trim(
+func (o *schema) Trim(
 	ctx context.Context,
 	upTo int64,
 ) error {

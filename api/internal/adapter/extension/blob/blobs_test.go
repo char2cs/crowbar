@@ -1,4 +1,4 @@
-package extension_test
+package blob_test
 
 import (
 	"context"
@@ -10,16 +10,16 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/blob"
-	"github.com/char2cs/crowbar/api/internal/adapter/extension"
+	contentblob "github.com/char2cs/crowbar/api/internal/adapter/blob"
+	"github.com/char2cs/crowbar/api/internal/adapter/extension/blob"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
 )
 
 var (
-	_ storage.BlobReader = (*extension.Blobs)(nil)
-	_ storage.BlobWriter = (*extension.Blobs)(nil)
+	_ storage.BlobReader = blob.Store(nil)
+	_ storage.BlobWriter = blob.Store(nil)
 )
 
 const (
@@ -29,7 +29,7 @@ const (
 )
 
 type rig struct {
-	blobs *extension.Blobs
+	blobs blob.Store
 	db    *gorm.DB
 	root  string
 }
@@ -39,9 +39,9 @@ func open(t *testing.T) rig {
 	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "extension.db"))
 	require.NoError(t, err)
 	root := filepath.Join(t.TempDir(), "content")
-	store, err := blob.Open(root)
+	store, err := contentblob.Open(root)
 	require.NoError(t, err)
-	blobs, err := extension.NewBlobs(db, store, store)
+	blobs, err := blob.New(db, store, store)
 	require.NoError(t, err)
 	return rig{blobs: blobs, db: db, root: root}
 }
@@ -55,12 +55,12 @@ func files(
 	t.Helper()
 	entries, err := os.ReadDir(root)
 	require.NoError(t, err)
-	for _, entry := range entries {
-		if !entry.IsDir() {
+	for _, item := range entries {
+		if !item.IsDir() {
 			count++
 			continue
 		}
-		count += files(t, filepath.Join(root, entry.Name()))
+		count += files(t, filepath.Join(root, item.Name()))
 	}
 	return count
 }
@@ -145,9 +145,9 @@ func TestBlobs_EmptyDataIsStoredAsFound(t *testing.T) {
 func TestBlobs_PutRefusesDataBeyondThePayloadLimit(t *testing.T) {
 	r := open(t)
 
-	err := r.blobs.PutBlob(context.Background(), git, state, make([]byte, blob.MaxPayloadBytes+1))
+	err := r.blobs.PutBlob(context.Background(), git, state, make([]byte, contentblob.MaxPayloadBytes+1))
 
-	require.ErrorIs(t, err, extension.ErrTooLarge)
+	require.ErrorIs(t, err, blob.ErrTooLarge)
 }
 
 func TestBlobs_ListReturnsTheOwnersKeysUnderAPrefixInOrder(t *testing.T) {

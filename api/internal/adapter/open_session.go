@@ -6,24 +6,26 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"time"
 
-	asynxModels "github.com/char2cs/asynx/models"
 	gormdb "gorm.io/gorm"
 
+	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
+	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 )
 
-type opens struct {
+type openSession struct {
 	err      error
 	store    []storesqlite.Option
 	rollback []func() error
 }
 
-func (o *opens) unwind() error {
+func (o *openSession) unwind() error {
 	var errs []error
 	for i := len(o.rollback) - 1; i >= 0; i-- {
 		errs = append(errs, o.rollback[i]())
@@ -31,30 +33,30 @@ func (o *opens) unwind() error {
 	return errors.Join(errs...)
 }
 
-func (o *opens) owner(
+func (o *openSession) owner(
 	ctx context.Context,
 	dir string,
 	owner Owner,
 ) (
-	db owned,
+	db *gormdb.DB,
+	box outbox.Outbox,
 ) {
-	db.db = o.viewDB(dir, owner.file(), owner.name()+" store")
+	db = o.viewDB(dir, owner.file(), owner.name()+" store")
 	if o.err != nil {
-		return db
+		return db, nil
 	}
-	box, err := outbox.New(ctx, db.db)
+	box, err := outbox.New(ctx, db)
 	if err != nil {
 		o.err = fmt.Errorf("adapter: %s outbox: %w", owner.name(), err)
-		return db
+		return db, nil
 	}
-	db.outbox = box
-	return db
+	return db, box
 }
 
-func (o *opens) log(
+func (o *openSession) log(
 	db *gormdb.DB,
 ) (
-	bus *buslog.Log,
+	bus buslog.Log,
 ) {
 	if o.err != nil {
 		return nil
@@ -67,10 +69,10 @@ func (o *opens) log(
 	return l
 }
 
-func (o *opens) blobs(
+func (o *openSession) blobs(
 	root string,
 ) (
-	store *blob.Store,
+	store blob.Store,
 ) {
 	if o.err != nil {
 		return nil
@@ -83,7 +85,7 @@ func (o *opens) blobs(
 	return store
 }
 
-func (o *opens) eventStore(
+func (o *openSession) eventStore(
 	dir string,
 	name string,
 	what string,
@@ -98,7 +100,7 @@ func (o *opens) eventStore(
 	}, closeEventStore)
 }
 
-func (o *opens) snapshotStore(
+func (o *openSession) snapshotStore(
 	dir string,
 	name string,
 	what string,
@@ -113,7 +115,7 @@ func (o *opens) snapshotStore(
 	}, closeSnapshotStore)
 }
 
-func (o *opens) viewDB(
+func (o *openSession) viewDB(
 	dir string,
 	name string,
 	what string,
@@ -129,7 +131,7 @@ func (o *opens) viewDB(
 }
 
 func openOne[T any](
-	o *opens,
+	o *openSession,
 	what string,
 	open func() (T, error),
 	closeFn func(T) error,
@@ -180,4 +182,37 @@ func closeViewDB(
 		return fmt.Errorf("adapter: db handle: %w", err)
 	}
 	return sqlDB.Close()
+}
+
+func (o *openSession) ledger(
+	ctx context.Context,
+	path string,
+	clock func() time.Time,
+) (
+	store *ledgerstore.Store,
+) {
+	db := o.writerDB(path, "ledger db")
+	if o.err != nil {
+		return nil
+	}
+	opened, err := ledgerstore.Open(ctx, db, clock)
+	if err != nil {
+		o.err = fmt.Errorf("adapter: ledger: %w", err)
+		return nil
+	}
+	return opened
+}
+
+func (o *openSession) writerDB(
+	path string,
+	what string,
+) (
+	db *gormdb.DB,
+) {
+	return openOne(o, what, func() (
+		*gormdb.DB,
+		error,
+	) {
+		return storesqlite.OpenDB(path)
+	}, closeViewDB)
 }

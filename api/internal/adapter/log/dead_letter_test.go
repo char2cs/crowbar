@@ -34,7 +34,7 @@ func letter(
 func putAll(
 	ctx context.Context,
 	t *testing.T,
-	l *buslog.Log,
+	l buslog.Log,
 	letters []event.Letter,
 ) {
 	t.Helper()

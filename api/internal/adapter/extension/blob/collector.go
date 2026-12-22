@@ -1,4 +1,4 @@
-package extension
+package blob
 
 type collector interface {
 	Collect(

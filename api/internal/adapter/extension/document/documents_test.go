@@ -1,4 +1,4 @@
-package extension_test
+package document_test
 
 import (
 	"errors"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/extension"
+	"github.com/char2cs/crowbar/api/internal/adapter/extension/document"
 	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 )
@@ -22,11 +22,11 @@ type noteID string
 
 func newNotes(
 	t *testing.T,
-) *extension.Documents[note, noteID] {
+) document.Store[note, noteID] {
 	t.Helper()
 	db, err := storesqlite.OpenDB(t.TempDir() + "/docs.db")
 	require.NoError(t, err)
-	docs, err := extension.NewDocuments(db, "notes", func(n note) noteID { return noteID(n.ID) })
+	docs, err := document.New(db, "notes", func(n note) noteID { return noteID(n.ID) })
 	require.NoError(t, err)
 	return docs
 }

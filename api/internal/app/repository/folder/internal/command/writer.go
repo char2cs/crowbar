@@ -18,14 +18,14 @@ import (
 type Writer struct {
 	ax    asynx.Asynx[ledger.Aggregate]
 	rows  store.Store
-	blobs *blob.Store
+	blobs blob.Store
 	home  string
 }
 
 func NewWriter(
 	ax asynx.Asynx[ledger.Aggregate],
 	rows store.Store,
-	blobs *blob.Store,
+	blobs blob.Store,
 	home string,
 ) *Writer {
 	return &Writer{ax: ax, rows: rows, blobs: blobs, home: home}

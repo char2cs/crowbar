@@ -1,4 +1,4 @@
-package extension_test
+package entry_test
 
 import (
 	"context"
@@ -11,17 +11,43 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/extension"
+	"github.com/char2cs/crowbar/api/internal/adapter/extension/entry"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	portstorage "github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
 )
 
 var (
-	_ portstorage.EntryReader = (*extension.Entries)(nil)
-	_ portstorage.EntryWriter = (*extension.Entries)(nil)
-	_ portstorage.BatchWriter = (*extension.Entries)(nil)
+	_ portstorage.EntryReader = entry.Store(nil)
+	_ portstorage.EntryWriter = entry.Store(nil)
+	_ portstorage.BatchWriter = entry.Store(nil)
 )
+
+const (
+	git  domainextension.ID = "git"
+	flow domainextension.ID = "flow"
+)
+
+func openDB(
+	t *testing.T,
+) *gorm.DB {
+	t.Helper()
+	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "extension.db"))
+	require.NoError(t, err)
+	return db
+}
+
+func schemaNames(
+	t *testing.T,
+	db *gorm.DB,
+) (
+	names []string,
+) {
+	t.Helper()
+	require.NoError(t, db.Raw("SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name").Scan(&names).Error)
+	return names
+}
 
 func revision(
 	n uint64,
@@ -29,9 +55,9 @@ func revision(
 	return &n
 }
 
-func newEntries(t *testing.T) *extension.Entries {
+func newEntries(t *testing.T) entry.Store {
 	t.Helper()
-	entries, err := extension.NewEntries(open(t).db)
+	entries, err := entry.New(openDB(t))
 	require.NoError(t, err)
 	return entries
 }
@@ -58,11 +84,11 @@ func TestEntries_SetIncrementsTheRevisionAndGetReturnsIt(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			entry, found, err := entries.Get(ctx, tt.owner, tt.key)
+			got, found, err := entries.Get(ctx, tt.owner, tt.key)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.found, found)
-			assert.Equal(t, tt.want, entry)
+			assert.Equal(t, tt.want, got)
 		})
 	}
 	assert.Equal(t, []uint64{1, 2}, []uint64{first, second})
@@ -92,9 +118,9 @@ func TestEntries_SetWithAnIfRevision(t *testing.T) {
 			var conflict storage.Conflict
 			assert.Equal(t, tt.conflict, errors.As(err, &conflict))
 			assert.Equal(t, tt.current, conflict.Revision)
-			entry, _, getErr := entries.Get(ctx, git, "k")
+			got, _, getErr := entries.Get(ctx, git, "k")
 			require.NoError(t, getErr)
-			assert.Equal(t, tt.stored, entry.Value)
+			assert.Equal(t, tt.stored, got.Value)
 		})
 	}
 }
@@ -251,10 +277,9 @@ func TestEntries_BatchAppliesEveryOpOrNone(t *testing.T) {
 }
 
 func TestNewEntriesKeepsTheStoredSchemaNames(t *testing.T) {
-	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "entries.db"))
-	require.NoError(t, err)
+	db := openDB(t)
 
-	_, err = extension.NewEntries(db)
+	_, err := entry.New(db)
 
 	require.NoError(t, err)
 	require.Equal(t, []string{"extension_entries"}, schemaNames(t, db))

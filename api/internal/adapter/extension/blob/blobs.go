@@ -1,4 +1,4 @@
-package extension
+package blob
 
 import (
 	"context"
@@ -18,27 +18,27 @@ const maxBlobBytes = 8 << 20
 
 var ErrTooLarge = problem.New(problem.InvalidArgument, "extension blob: larger than the store's payload limit")
 
-type Blobs struct {
+type blobs struct {
 	db    *gorm.DB
 	store payloads
 	gc    collector
 }
 
-func NewBlobs(
+func New(
 	db *gorm.DB,
 	store payloads,
 	gc collector,
 ) (
-	*Blobs,
+	Store,
 	error,
 ) {
-	if err := db.AutoMigrate(&extensionBlob{}); err != nil {
+	if err := db.AutoMigrate(&Row{}); err != nil {
 		return nil, fmt.Errorf("extension blobs: migrate: %w", err)
 	}
-	return &Blobs{db: db, store: store, gc: gc}, nil
+	return &blobs{db: db, store: store, gc: gc}, nil
 }
 
-func (b *Blobs) GetBlob(
+func (b *blobs) GetBlob(
 	ctx context.Context,
 	owner extension.ID,
 	key string,
@@ -47,7 +47,7 @@ func (b *Blobs) GetBlob(
 	found bool,
 	err error,
 ) {
-	var row extensionBlob
+	var row Row
 	err = b.db.WithContext(ctx).Where("owner = ? AND name = ?", string(owner), key).Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, false, nil
@@ -65,7 +65,7 @@ func (b *Blobs) GetBlob(
 	return data, true, nil
 }
 
-func (b *Blobs) ListBlobs(
+func (b *blobs) ListBlobs(
 	ctx context.Context,
 	owner extension.ID,
 	prefix string,
@@ -74,7 +74,7 @@ func (b *Blobs) ListBlobs(
 	err error,
 ) {
 	err = b.db.WithContext(ctx).
-		Model(&extensionBlob{}).
+		Model(&Row{}).
 		Where("owner = ? AND substr(name, 1, ?) = ?", string(owner), utf8.RuneCountInString(prefix), prefix).
 		Order("name").
 		Pluck("name", &keys).Error
@@ -84,7 +84,7 @@ func (b *Blobs) ListBlobs(
 	return keys, nil
 }
 
-func (b *Blobs) PutBlob(
+func (b *blobs) PutBlob(
 	ctx context.Context,
 	owner extension.ID,
 	key string,
@@ -93,7 +93,7 @@ func (b *Blobs) PutBlob(
 	if len(data) > maxBlobBytes {
 		return fmt.Errorf("extension blobs: put %s: %w", key, ErrTooLarge)
 	}
-	prior, err := b.replace(ctx, extensionBlob{Owner: string(owner), Name: key, Size: int64(len(data))}, data)
+	prior, err := b.replace(ctx, Row{Owner: string(owner), Name: key, Size: int64(len(data))}, data)
 	if err != nil {
 		return fmt.Errorf("extension blobs: put %s: %w", key, err)
 	}
@@ -101,7 +101,7 @@ func (b *Blobs) PutBlob(
 	return nil
 }
 
-func (b *Blobs) DeleteBlob(
+func (b *blobs) DeleteBlob(
 	ctx context.Context,
 	owner extension.ID,
 	key string,
@@ -114,9 +114,9 @@ func (b *Blobs) DeleteBlob(
 	return nil
 }
 
-func (b *Blobs) replace(
+func (b *blobs) replace(
 	ctx context.Context,
-	row extensionBlob,
+	row Row,
 	data []byte,
 ) (
 	prior string,
@@ -138,7 +138,7 @@ func (b *Blobs) replace(
 	return prior, err
 }
 
-func (b *Blobs) remove(
+func (b *blobs) remove(
 	ctx context.Context,
 	owner string,
 	key string,
@@ -151,7 +151,7 @@ func (b *Blobs) remove(
 		if err != nil {
 			return err
 		}
-		return tx.Where("owner = ? AND name = ?", owner, key).Delete(&extensionBlob{}).Error
+		return tx.Where("owner = ? AND name = ?", owner, key).Delete(&Row{}).Error
 	})
 	return prior, err
 }
@@ -164,7 +164,7 @@ func priorRef(
 	string,
 	error,
 ) {
-	var row extensionBlob
+	var row Row
 	err := tx.Where("owner = ? AND name = ?", owner, key).Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return "", nil
@@ -172,7 +172,7 @@ func priorRef(
 	return row.Ref, err
 }
 
-func (b *Blobs) Purge(
+func (b *blobs) Purge(
 	ctx context.Context,
 	owner extension.ID,
 ) error {
@@ -186,7 +186,7 @@ func (b *Blobs) Purge(
 	return nil
 }
 
-func (b *Blobs) removeOwned(
+func (b *blobs) removeOwned(
 	ctx context.Context,
 	owner string,
 ) (
@@ -194,16 +194,16 @@ func (b *Blobs) removeOwned(
 	err error,
 ) {
 	err = b.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		err := tx.Model(&extensionBlob{}).Where("owner = ? AND ref != ''", owner).Distinct().Pluck("ref", &refs).Error
+		err := tx.Model(&Row{}).Where("owner = ? AND ref != ''", owner).Distinct().Pluck("ref", &refs).Error
 		if err != nil {
 			return err
 		}
-		return tx.Where("owner = ?", owner).Delete(&extensionBlob{}).Error
+		return tx.Where("owner = ?", owner).Delete(&Row{}).Error
 	})
 	return refs, err
 }
 
-func (b *Blobs) collect(
+func (b *blobs) collect(
 	ctx context.Context,
 	ref string,
 ) {
@@ -216,7 +216,7 @@ func (b *Blobs) collect(
 	}
 }
 
-func (b *Blobs) referenced(
+func (b *blobs) referenced(
 	ctx context.Context,
 ) func(string) (bool, error) {
 	return func(
@@ -226,7 +226,7 @@ func (b *Blobs) referenced(
 		error,
 	) {
 		var count int64
-		err := b.db.WithContext(ctx).Model(&extensionBlob{}).Where("ref = ?", candidate).Count(&count).Error
+		err := b.db.WithContext(ctx).Model(&Row{}).Where("ref = ?", candidate).Count(&count).Error
 		return count > 0, err
 	}
 }

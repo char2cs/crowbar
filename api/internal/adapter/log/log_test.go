@@ -35,7 +35,7 @@ func openDB(
 
 func openLog(
 	t *testing.T,
-) *buslog.Log {
+) buslog.Log {
 	t.Helper()
 	l, err := buslog.New(openDB(t, filepath.Join(t.TempDir(), "bus.db")))
 	require.NoError(t, err)
@@ -59,7 +59,7 @@ func fact(
 
 func appendAll(
 	t *testing.T,
-	l *buslog.Log,
+	l buslog.Log,
 	source string,
 	order []int64,
 ) {

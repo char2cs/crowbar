@@ -77,7 +77,7 @@ func (f failing) Retain(
 func openStore(
 	t *testing.T,
 	path string,
-) *adapterlog.Log {
+) adapterlog.Log {
 	t.Helper()
 	db, err := storesqlite.OpenDB(path)
 	require.NoError(t, err)

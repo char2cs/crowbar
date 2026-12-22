@@ -1,4 +1,4 @@
-package extension
+package document
 
 type documentRow struct {
 	Key  string `gorm:"primaryKey"`

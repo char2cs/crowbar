@@ -10,7 +10,7 @@ const MaxPayloadBytes = 8 << 20
 
 const truncationMarker = "\n\n[crowbar: payload truncated at 8 MiB]"
 
-func (s *Store) Put(
+func (s *blob) Put(
 	data []byte,
 ) (
 	string,

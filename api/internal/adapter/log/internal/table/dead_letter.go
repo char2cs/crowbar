@@ -1,6 +1,6 @@
-package log
+package table
 
-type logDeadLetter struct {
+type DeadLetter struct {
 	Subscriber string `gorm:"primaryKey"`
 	Source     string `gorm:"primaryKey"`
 	Seq        int64  `gorm:"primaryKey"`
@@ -10,4 +10,8 @@ type logDeadLetter struct {
 	Reason     string `gorm:"not null"`
 	Attempts   int    `gorm:"not null"`
 	Created    int64  `gorm:"not null"`
+}
+
+func (DeadLetter) TableName() string {
+	return "log_dead_letters"
 }

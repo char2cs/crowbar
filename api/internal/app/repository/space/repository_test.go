@@ -169,7 +169,7 @@ type announced struct {
 
 func factsAfter(
 	t *testing.T,
-	box *outbox.Outbox,
+	box outbox.Outbox,
 	after int64,
 ) (
 	facts []announced,
@@ -324,7 +324,7 @@ func (c factCase) check(t *testing.T) {
 func openBox(
 	t *testing.T,
 	path string,
-) *outbox.Outbox {
+) outbox.Outbox {
 	t.Helper()
 	db, err := sqlite.OpenDB(path)
 	require.NoError(t, err)
