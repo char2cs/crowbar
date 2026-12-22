@@ -2,6 +2,7 @@ use daemonapi::Call;
 use serde_json::json;
 use sidebar::ProjectId;
 
+use crate::model::live::Intent;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
@@ -29,7 +30,13 @@ pub(crate) fn folder(
         id: id.to_owned(),
         name: NEW_FOLDER.to_owned(),
     };
-    Ok(Plan::of(&host, vec![call]).then(naming))
+    let made = Intent::FolderMade {
+        space,
+        folder: id.to_owned(),
+        parent,
+        name: NEW_FOLDER.to_owned(),
+    };
+    Ok(Plan::of(&host, vec![call]).then(naming).intending(made))
 }
 
 type FolderPlace = (String, String, String);

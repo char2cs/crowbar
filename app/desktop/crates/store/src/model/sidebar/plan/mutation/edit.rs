@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 use sidebar::{ProjectId, RowId};
 
 use crate::model::live::HostSlot;
+use crate::model::live::Intent;
 use crate::model::live::PendingRow;
 use crate::model::live::PlanError;
 use crate::model::live::State;
@@ -30,18 +31,30 @@ pub(crate) fn rename(
     (row, name): (&str, &str),
 ) -> Result<Plan, PlanError> {
     let (target, host) = locate(state, row)?;
+    let (call, intent) = renamed(&target, name)?;
+    Ok(Plan::of(&host, vec![call]).intending(intent))
+}
+
+fn renamed(
+    target: &Target,
+    name: &str,
+) -> Result<(Call, Intent), PlanError> {
     let project = &target.project;
-    let call = match &target.kind {
-        Kind::Folder => {
-            Call::patch(daemonapi::Route::folder(project, &target.id)).json(named(name))
-        },
-        Kind::Chat => Call::post(format!(
-            "{}/rename",
-            daemonapi::Route::thread(project, target.chat()?)
-        ))
-        .json(json!({"title": name})),
-    };
-    Ok(Plan::of(&host, vec![call]))
+    let (name, id) = (name.to_owned(), target.id.clone());
+    Ok(match &target.kind {
+        Kind::Folder => (
+            Call::patch(daemonapi::Route::folder(project, &id)).json(named(&name)),
+            Intent::FolderNamed { folder: id, name },
+        ),
+        Kind::Chat => (
+            Call::post(format!(
+                "{}/rename",
+                daemonapi::Route::thread(project, target.chat()?)
+            ))
+            .json(json!({"title": name})),
+            Intent::ThreadNamed { thread: id, name },
+        ),
+    })
 }
 
 pub(crate) fn remove(
@@ -85,7 +98,11 @@ pub(crate) fn rename_project(
 ) -> Result<Plan, PlanError> {
     let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
     let call = Call::patch(daemonapi::Route::space(project.as_str())).json(named(name));
-    Ok(Plan::of(&slot.spec.id, vec![call]))
+    let intent = Intent::SpaceNamed {
+        space: project.as_str().to_owned(),
+        name: name.to_owned(),
+    };
+    Ok(Plan::of(&slot.spec.id, vec![call]).intending(intent))
 }
 
 pub(crate) fn remove_project(
@@ -103,11 +120,15 @@ pub(crate) fn cancel_move(
     row: &str,
 ) -> Result<Plan, PlanError> {
     let (target, host) = locate(state, row)?;
+    let thread = target.chat()?;
     let path = format!(
         "{}/move/cancel",
-        daemonapi::Route::thread(&target.project, target.chat()?)
+        daemonapi::Route::thread(&target.project, thread)
     );
-    Ok(Plan::of(&host, vec![Call::post(path)]))
+    let intent = Intent::MoveCancelled {
+        thread: thread.to_owned(),
+    };
+    Ok(Plan::of(&host, vec![Call::post(path)]).intending(intent))
 }
 
 pub(crate) fn dismiss(
@@ -147,7 +168,8 @@ fn dismissal(
     let mut plan = Plan::of(
         &slot.spec.id,
         vec![Call::delete(format!("/v1/operations/{operation}"))],
-    );
+    )
+    .intending(Intent::Dismissed { operation });
     plan.dropping = local
         .iter()
         .any(|held| held.id == row)

@@ -1,7 +1,7 @@
 use daemonapi::{Call, Route};
 use serde_json::json;
 
-use crate::model::live::{PlanError, State};
+use crate::model::live::{Intent, Placing, PlanError, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
 use crate::model::sidebar::reads::host_of;
@@ -14,8 +14,18 @@ pub(super) fn plan(
 ) -> Result<Plan, PlanError> {
     let held = host_of(state, &moved.project).ok_or(PlanError::SpaceNotLoaded)?;
     let body = json!({"parentId": slot.parent, "index": slot.index});
-    let path = format!("{}/placement", Route::thread(&moved.project, moved.chat()?));
-    Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]))
+    let thread = moved.chat()?;
+    let path = format!("{}/placement", Route::thread(&moved.project, thread));
+    let intent = Intent::ThreadPlaced {
+        thread: thread.to_owned(),
+        placing: Placing {
+            row: thread.to_owned(),
+            under: slot.parent.clone(),
+            parent: slot.parent.clone(),
+            index: slot.index,
+        },
+    };
+    Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]).intending(intent))
 }
 
 #[cfg(test)]

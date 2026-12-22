@@ -2,7 +2,7 @@ use sidebar::SearchSpace;
 
 use super::super::project::listing::project_of;
 use super::super::{host_of, host_of_slot};
-use crate::model::live::{HostSlot, PendingRow, State};
+use crate::model::live::{Entities, HostSlot, PendingRow, State};
 use crate::model::sidebar::reads::project::selection::sorted_projects;
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::spaces::{pending as pending_rows, space_rows};
@@ -20,15 +20,17 @@ fn host_spaces(
     slot: &HostSlot,
 ) -> Vec<SearchSpace> {
     let host = host_of_slot(slot);
-    sorted_projects(&slot.store)
+    let store = state.shown_store(slot);
+    let placings = state.intents.placings(&slot.spec.id);
+    sorted_projects(&store)
         .into_iter()
         .map(|record| SearchSpace {
             host: host.clone(),
             project: project_of(state, slot, record),
             rows: space_rows::of(
-                &slot.store,
+                &store,
                 &record.id,
-                &pending_for(state, slot, &record.id),
+                (&pending_for(state, (slot, &store), &record.id), &placings),
                 &Decor::of(slot, &record.id, &state.icons),
             ),
         })
@@ -37,10 +39,10 @@ fn host_spaces(
 
 fn pending_for(
     state: &State,
-    slot: &HostSlot,
+    (slot, store): (&HostSlot, &Entities),
     project: &str,
 ) -> Vec<PendingRow> {
-    let mut pending = pending_rows::of(&slot.store);
+    let mut pending = pending_rows::of(store);
     if host_of(state, project).is_some_and(|owner| owner.spec.id == slot.spec.id) {
         pending.extend(state.local_rows.iter().cloned());
     }

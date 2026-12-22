@@ -46,7 +46,8 @@ pub(crate) fn projects_among(
     let Some(slot) = shown(state) else {
         return Vec::new();
     };
-    let listed = sorted_projects(&slot.store).into_iter().enumerate();
+    let store = state.shown_store(slot);
+    let listed = sorted_projects(&store).into_iter().enumerate();
     listed
         .filter(|(at, record)| {
             *at < leading || named.iter().any(|id| id.as_str() == record.id.as_str())
@@ -66,7 +67,7 @@ fn listed_on(
     state: &State,
     slot: &HostSlot,
 ) -> Vec<Project> {
-    sorted_projects(&slot.store)
+    sorted_projects(&state.shown_store(slot))
         .into_iter()
         .map(|record| project_of(state, slot, record))
         .collect()

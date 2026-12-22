@@ -62,16 +62,17 @@ pub(crate) fn tree(
     let Some(slot) = host_of(state, project.as_str()) else {
         return ProjectTree::default();
     };
-    let pending = pending_rows::drawn(&slot.store, &state.local_rows);
+    let store = state.shown_store(slot);
+    let pending = pending_rows::drawn(&store, &state.local_rows);
     ProjectTree {
         rows: space_rows::of(
-            &slot.store,
+            &store,
             project.as_str(),
-            &pending,
+            (&pending, &state.intents.placings(&slot.spec.id)),
             &Decor::of(slot, project.as_str(), &state.icons),
         ),
         notice: notice(slot, project.as_str()),
-        operation: space_operation::of(&slot.store, project.as_str()),
+        operation: space_operation::of(&store, project.as_str()),
         reach: reach_of(slot),
         sync: sync_of(slot, project.as_str()),
     }

@@ -30,10 +30,14 @@ pub(crate) async fn run(
         hub.edit(|state| state.add_local(row));
     }
     let holding = hold::holds(&plan);
-    if holding {
-        hub.edit(|state| hold::hold(state, &plan));
+    let ticket = holding
+        .then(|| hub.edit(|state| hold::hold(state, &plan)))
+        .flatten();
+    let answer = carry_out(hub, &plan).await;
+    if let Some(ticket) = ticket {
+        hub.edit(|state| hold::answered(state, (&plan.host, ticket), &answer));
     }
-    match (carry_out(hub, &plan).await, &plan.removal) {
+    match (answer, &plan.removal) {
         (Ok(answer), _) => {
             finish(hub, (&plan, &answer), outcome);
             hold::announce(&plan, outcome);

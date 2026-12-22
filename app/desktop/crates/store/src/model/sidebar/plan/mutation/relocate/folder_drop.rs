@@ -2,7 +2,7 @@ use daemonapi::{Call, Route};
 use serde_json::{Map, Value, json};
 use sidebar::Row;
 
-use crate::model::live::{Entities, FolderRecord, PlanError, State};
+use crate::model::live::{Entities, FolderRecord, Intent, Placing, PlanError, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::mutation::relocate::dropped::Dropped;
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
@@ -14,16 +14,27 @@ pub(super) fn plan(
     slot: &Slot,
 ) -> Option<Result<Plan, PlanError>> {
     let held = host_of(state, dropped.project.as_str())?;
-    let folder = folder_of(&held.store, dropped.row)?;
+    let store = state.shown_store(held);
+    let folder = folder_of(&store, dropped.row)?;
     let mut body = Map::new();
     body.insert("order".into(), json!(slot.index));
+    let mut parent = folder.parent_id.clone();
     if slot.parent != slot.from {
-        let parent = parent_id(&held.store, dropped.rows, &slot.parent);
-        body.insert("parentId".into(), Value::String(parent));
+        parent = parent_id(&store, dropped.rows, &slot.parent);
+        body.insert("parentId".into(), Value::String(parent.clone()));
     }
     let path = Route::folder(dropped.project.as_str(), &folder.id);
     let call = Call::patch(path).json(Value::Object(body));
-    Some(Ok(Plan::of(&held.spec.id, vec![call])))
+    let intent = Intent::FolderPlaced {
+        folder: folder.id.clone(),
+        placing: Placing {
+            row: dropped.row.to_owned(),
+            under: slot.parent.clone(),
+            parent,
+            index: slot.index,
+        },
+    };
+    Some(Ok(Plan::of(&held.spec.id, vec![call]).intending(intent)))
 }
 
 fn folder_of<'a>(

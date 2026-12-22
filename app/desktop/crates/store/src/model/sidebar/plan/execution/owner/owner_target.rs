@@ -24,7 +24,7 @@ pub(crate) fn ids_of(
     let (folder, thread) = match &target.kind {
         Kind::Folder => (Some(target.id.clone()), None),
         Kind::Chat => (
-            keyed_folder(&slot.store, &target.id),
+            keyed_folder(&state.shown_store(slot), &target.id),
             Some(target.id.clone()),
         ),
     };

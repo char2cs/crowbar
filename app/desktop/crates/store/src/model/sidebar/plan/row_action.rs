@@ -1,9 +1,8 @@
-use daemonapi::Call;
 use sidebar::{Command, ModalClose, RowId};
 
 use crate::extensions::{ActionCall, ActionOrigin, ActionTarget, ModalOpening, RowOpening};
 use crate::footer::Mode;
-use crate::model::live::{DraftThread, PlanError, State};
+use crate::model::live::{DraftThread, Intent, PlanError, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
@@ -92,18 +91,20 @@ fn planned(
     let (target, host) = target_of(state, row)?;
     let followed = Followed::new(&call.extension, target.space.as_deref());
     let call = ActionCall { target, ..call };
-    let sent = retried(state, &host, &call).unwrap_or_else(|| call.call());
-    Ok(Plan::of(&host, vec![sent]).then(After::FollowUp(followed)))
+    let plan = retried(state, &host, &call).unwrap_or_else(|| Plan::of(&host, vec![call.call()]));
+    Ok(plan.then(After::FollowUp(followed)))
 }
 
 fn retried(
     state: &State,
     host: &str,
     call: &ActionCall,
-) -> Option<Call> {
+) -> Option<Plan> {
     let slot = slot_of(state, host)?;
     let named = (call.extension.as_str(), call.action.as_str());
-    owner_retry::call(&slot.extensions, named, &call.target)
+    let sent = owner_retry::call(&slot.extensions, named, &call.target)?;
+    let folder = call.target.folder.clone()?;
+    Some(Plan::of(host, vec![sent]).intending(Intent::FolderRetried { folder }))
 }
 
 pub(crate) fn opening(

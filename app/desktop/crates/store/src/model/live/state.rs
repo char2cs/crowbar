@@ -9,8 +9,10 @@ pub use change_signal::ChangeSignal;
 pub(crate) use hub::Hub;
 
 use daemonapi::{Frame, Switch};
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::model::live::held::Entities;
 use crate::model::live::held::EntityError;
 use crate::model::live::held::HostSlot;
 use crate::model::live::held::IconCache;
@@ -20,6 +22,7 @@ use crate::model::live::held::PanelState;
 use crate::model::live::held::PendingRow;
 use crate::model::live::held::SettingsSlot;
 use crate::model::live::held::SpaceChoices;
+use crate::model::live::intents::IntentBook;
 
 #[derive(Debug)]
 pub(crate) struct State {
@@ -36,6 +39,7 @@ pub(crate) struct State {
     pub(crate) marking: BTreeSet<sidebar::IconTarget>,
     pub(crate) left: LeftBehind,
     pub(crate) adding: BTreeSet<String>,
+    pub(crate) intents: IntentBook,
 }
 
 impl State {
@@ -54,6 +58,7 @@ impl State {
             marking: BTreeSet::new(),
             left: LeftBehind::default(),
             adding: BTreeSet::new(),
+            intents: IntentBook::default(),
         }
     }
 
@@ -74,6 +79,7 @@ impl State {
             self.left.spaces.extend(spaces);
         }
         self.hosts.retain(|slot| slot.spec.id != id);
+        self.intents.forget_host(id);
         self.unrevoked.remove(id);
         self.spaces.forget(id);
     }
@@ -107,8 +113,27 @@ impl State {
         host: &str,
         frame: Frame,
     ) -> Vec<EntityError> {
-        self.host_mut(host)
-            .map_or_else(Vec::new, |slot| slot.store.apply(frame))
+        let errors = self
+            .host_mut(host)
+            .map_or_else(Vec::new, |slot| slot.store.apply(frame));
+        self.settle_intents(host);
+        errors
+    }
+
+    pub(crate) fn settle_intents(
+        &mut self,
+        host: &str,
+    ) {
+        if let Some(slot) = self.hosts.iter().find(|slot| slot.spec.id == host) {
+            self.intents.settle((host, &slot.store));
+        }
+    }
+
+    pub(crate) fn shown_store<'a>(
+        &self,
+        slot: &'a HostSlot,
+    ) -> Cow<'a, Entities> {
+        self.intents.view(&slot.spec.id, &slot.store)
     }
 
     pub(crate) fn set_terminal_threads(
