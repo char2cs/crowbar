@@ -12,9 +12,9 @@ type extensionFlows struct {
 	life     *extensionlife.Extensionlife
 	queue    *extensionlife.Queue
 	reconcil *extensionlife.Reconciler
-	delivery *delivery.Delivery
-	relay    *delivery.DeliverRelay
-	presence *delivery.DeliverPresence
+	delivery delivery.Follower
+	relay    delivery.Follower
+	presence delivery.Follower
 	slot     *slot.Slot
 	slots    slot.Caller
 }
@@ -34,8 +34,8 @@ func newExtensionFlows(
 	flows.queue = extensionlife.NewQueue(incoming, incoming, flows.life, in.Registry.Records, in.Registry.Accepting, incoming)
 	flows.reconcil = extensionlife.NewReconciler(in.Broker.Sweeper, events, registry.NewRecordList(in.Registry), host.Power, flows.life)
 	flows.delivery = delivery.New(events, bench.File, repos.Space.Reader, repos.Folder, in.Registry.Subscriptions)
-	flows.relay = delivery.NewDeliverRelay(events, in.Registry.Subscriptions, host.Dispatch, repos.Space.Reader, repos.Folder)
-	flows.presence = delivery.NewDeliverPresence(events, host.Space)
+	flows.relay = delivery.NewRelay(events, in.Registry.Subscriptions, host.Dispatch, repos.Space.Reader, repos.Folder)
+	flows.presence = delivery.NewPresence(events, host.Space)
 	flows.slot = slot.New(repos.Folder, in.Registry.Footing, flows.slots, events, host.Target, in.Clock)
 	return flows
 }

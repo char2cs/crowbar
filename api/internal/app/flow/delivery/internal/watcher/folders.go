@@ -1,4 +1,4 @@
-package delivery
+package watcher
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 )
 
-type WatchFolders interface {
+type Folders interface {
 	Tree(
 		ctx context.Context,
 		space string,

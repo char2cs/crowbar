@@ -1,4 +1,4 @@
-package delivery
+package watcher
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-type WatchBus interface {
+type Bus interface {
 	Follow(
 		ctx context.Context,
 		subscriber string,

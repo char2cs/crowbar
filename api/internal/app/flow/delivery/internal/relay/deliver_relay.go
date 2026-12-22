@@ -1,4 +1,4 @@
-package delivery
+package relay
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/delivery/internal/relay/port"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
@@ -16,25 +17,25 @@ const (
 	subscriberPrefix = "delivery/"
 )
 
-type DeliverRelay struct {
-	bus        DeliverBus
-	roster     DeliverRoster
-	extensions DeliverExtensions
-	spaces     DeliverSpaces
-	folders    DeliverFolders
+type deliverRelay struct {
+	bus        port.DeliverBus
+	roster     port.DeliverRoster
+	extensions port.DeliverExtensions
+	spaces     port.DeliverSpaces
+	folders    port.DeliverFolders
 
 	mu      sync.Mutex
 	running map[extension.ID]context.CancelFunc
 }
 
-func NewDeliverRelay(
-	bus DeliverBus,
-	roster DeliverRoster,
-	extensions DeliverExtensions,
-	spaces DeliverSpaces,
-	folders DeliverFolders,
-) *DeliverRelay {
-	return &DeliverRelay{
+func New(
+	bus port.DeliverBus,
+	roster port.DeliverRoster,
+	extensions port.DeliverExtensions,
+	spaces port.DeliverSpaces,
+	folders port.DeliverFolders,
+) Relay {
+	return &deliverRelay{
 		bus:        bus,
 		roster:     roster,
 		extensions: extensions,
@@ -44,7 +45,7 @@ func NewDeliverRelay(
 	}
 }
 
-func (r *DeliverRelay) Start(
+func (r *deliverRelay) Start(
 	ctx context.Context,
 ) error {
 	if err := r.bus.Follow(ctx, rosterSubscriber, r.onLifecycle); err != nil {
@@ -53,7 +54,7 @@ func (r *DeliverRelay) Start(
 	return r.sync(ctx)
 }
 
-func (r *DeliverRelay) onLifecycle(
+func (r *deliverRelay) onLifecycle(
 	ctx context.Context,
 	fact event.Fact,
 ) error {
@@ -63,7 +64,7 @@ func (r *DeliverRelay) onLifecycle(
 	return r.sync(ctx)
 }
 
-func (r *DeliverRelay) sync(
+func (r *deliverRelay) sync(
 	ctx context.Context,
 ) error {
 	wanted := r.roster.Subscribing()
@@ -77,7 +78,7 @@ func (r *DeliverRelay) sync(
 	return errors.Join(failures...)
 }
 
-func (r *DeliverRelay) stopUnwanted(
+func (r *deliverRelay) stopUnwanted(
 	wanted []extension.ID,
 ) {
 	for id, cancel := range r.running {
@@ -89,7 +90,7 @@ func (r *DeliverRelay) stopUnwanted(
 	}
 }
 
-func (r *DeliverRelay) ensure(
+func (r *deliverRelay) ensure(
 	ctx context.Context,
 	id extension.ID,
 ) error {

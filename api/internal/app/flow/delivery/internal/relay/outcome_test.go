@@ -1,4 +1,4 @@
-package delivery_test
+package relay_test
 
 import (
 	"errors"

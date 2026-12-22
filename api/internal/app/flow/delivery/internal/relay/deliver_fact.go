@@ -1,4 +1,4 @@
-package delivery
+package relay
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 
 const emptyPayload = "{}"
 
-func (r *DeliverRelay) handler(
+func (r *deliverRelay) handler(
 	id extension.ID,
 ) func(ctx context.Context, fact event.Fact) error {
 	return func(
@@ -28,7 +28,7 @@ func (r *DeliverRelay) handler(
 	}
 }
 
-func (r *DeliverRelay) deliver(
+func (r *deliverRelay) deliver(
 	ctx context.Context,
 	id extension.ID,
 	fact event.Fact,
@@ -54,7 +54,7 @@ func (r *DeliverRelay) deliver(
 	return nil
 }
 
-func (r *DeliverRelay) send(
+func (r *deliverRelay) send(
 	ctx context.Context,
 	id extension.ID,
 	fact event.Fact,
@@ -67,7 +67,7 @@ func (r *DeliverRelay) send(
 	return r.extensions.Event(ctx, id, fact.ID, fact.Name.String(), payload, call)
 }
 
-func (r *DeliverRelay) callOf(
+func (r *deliverRelay) callOf(
 	ctx context.Context,
 	id extension.ID,
 	fact event.Fact,
@@ -96,7 +96,7 @@ func (r *DeliverRelay) callOf(
 	return r.placed(ctx, id, call)
 }
 
-func (r *DeliverRelay) located(
+func (r *deliverRelay) located(
 	ctx context.Context,
 	fact event.Fact,
 ) (
@@ -124,7 +124,7 @@ func (r *DeliverRelay) located(
 	return fact, nil
 }
 
-func (r *DeliverRelay) owning(
+func (r *deliverRelay) owning(
 	ctx context.Context,
 	spaceID string,
 	target string,
@@ -155,7 +155,7 @@ func (r *DeliverRelay) owning(
 	return "", false, nil
 }
 
-func (r *DeliverRelay) placed(
+func (r *deliverRelay) placed(
 	ctx context.Context,
 	id extension.ID,
 	call shape.CallContext,

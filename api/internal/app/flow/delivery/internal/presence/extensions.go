@@ -1,8 +1,8 @@
-package delivery
+package presence
 
 import "context"
 
-type PresenceExtensions interface {
+type Extensions interface {
 	SpaceOpened(
 		spaceID string,
 	)

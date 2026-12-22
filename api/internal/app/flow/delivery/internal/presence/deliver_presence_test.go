@@ -1,4 +1,4 @@
-package delivery_test
+package presence_test
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
+	"github.com/char2cs/crowbar/api/internal/app/flow/delivery/internal/presence"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
@@ -81,7 +81,7 @@ func TestDeliverPresence(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			bus := &presenceBus{heads: journal.Cursor{"presence": 7}}
 			held := &presenceExtensions{closedErr: tc.closedErr}
-			require.NoError(t, delivery.NewDeliverPresence(bus, held).Start(t.Context()))
+			require.NoError(t, presence.New(bus, held).Start(t.Context()))
 
 			err := bus.handler(t.Context(), tc.fact)
 
@@ -95,7 +95,7 @@ func TestDeliverPresence(t *testing.T) {
 func TestDeliverPresence_BootIgnoresEarlierPresence(t *testing.T) {
 	bus := &presenceBus{heads: journal.Cursor{"presence": 7}}
 
-	require.NoError(t, delivery.NewDeliverPresence(bus, &presenceExtensions{}).Start(t.Context()))
+	require.NoError(t, presence.New(bus, &presenceExtensions{}).Start(t.Context()))
 
 	assert.Equal(t, map[string]int64{"presence": 7}, bus.from)
 }
@@ -111,7 +111,7 @@ func TestDeliverPresence_StartFailures(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			err := delivery.NewDeliverPresence(tc.bus, &presenceExtensions{}).Start(t.Context())
+			err := presence.New(tc.bus, &presenceExtensions{}).Start(t.Context())
 
 			require.ErrorIs(t, err, boom)
 		})

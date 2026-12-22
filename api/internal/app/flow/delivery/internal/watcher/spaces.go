@@ -1,4 +1,4 @@
-package delivery
+package watcher
 
 import (
 	"context"
@@ -6,14 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
-type DeliverSpaces interface {
-	Get(
-		ctx context.Context,
-		id string,
-	) (
-		space.Space,
-		error,
-	)
+type Spaces interface {
 	List(
 		ctx context.Context,
 	) (

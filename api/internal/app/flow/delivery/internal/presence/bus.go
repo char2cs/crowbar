@@ -1,4 +1,4 @@
-package delivery
+package presence
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
-type PresenceBus interface {
+type Bus interface {
 	Head(
 		ctx context.Context,
 	) (

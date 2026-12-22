@@ -1,6 +1,6 @@
-package delivery
+package watcher
 
-type WatchFiles interface {
+type Files interface {
 	Watch(
 		path string,
 		key string,

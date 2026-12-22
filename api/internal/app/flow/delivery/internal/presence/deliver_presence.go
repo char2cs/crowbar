@@ -1,4 +1,4 @@
-package delivery
+package presence
 
 import (
 	"context"
@@ -9,19 +9,19 @@ import (
 
 const presenceSubscriber = "delivery-presence"
 
-type DeliverPresence struct {
-	bus        PresenceBus
-	extensions PresenceExtensions
+type deliverPresence struct {
+	bus        Bus
+	extensions Extensions
 }
 
-func NewDeliverPresence(
-	bus PresenceBus,
-	extensions PresenceExtensions,
-) *DeliverPresence {
-	return &DeliverPresence{bus: bus, extensions: extensions}
+func New(
+	bus Bus,
+	extensions Extensions,
+) Presence {
+	return &deliverPresence{bus: bus, extensions: extensions}
 }
 
-func (p *DeliverPresence) Start(
+func (p *deliverPresence) Start(
 	ctx context.Context,
 ) error {
 	heads, err := p.bus.Head(ctx)
@@ -34,7 +34,7 @@ func (p *DeliverPresence) Start(
 	return nil
 }
 
-func (p *DeliverPresence) handle(
+func (p *deliverPresence) handle(
 	ctx context.Context,
 	fact event.Fact,
 ) error {

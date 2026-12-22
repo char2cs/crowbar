@@ -1,4 +1,4 @@
-package delivery_test
+package relay_test
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
+	"github.com/char2cs/crowbar/api/internal/app/flow/delivery/internal/relay"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
@@ -143,7 +143,7 @@ type deliverFolders struct {
 
 func (f *deliverFolders) Folder(
 	_ context.Context,
-	space string,
+	spaceID string,
 	id string,
 ) (
 	folder.Folder,
@@ -152,12 +152,12 @@ func (f *deliverFolders) Folder(
 ) {
 	owners := map[string]folder.Owner{"repo": folder.ExtensionOwner(gitID), "mine": folder.UserOwner()}
 	owner, known := owners[id]
-	return folder.Restore(folder.Folder{ID: id, Space: space, OwnerKey: "repo-key", Path: "/work/" + id}, owner, ""), known, f.err
+	return folder.Restore(folder.Folder{ID: id, Space: spaceID, OwnerKey: "repo-key", Path: "/work/" + id}, owner, ""), known, f.err
 }
 
 func (f *deliverFolders) FolderByPath(
 	ctx context.Context,
-	space string,
+	spaceID string,
 	path string,
 ) (
 	folder.Folder,
@@ -168,7 +168,7 @@ func (f *deliverFolders) FolderByPath(
 	if !found || strings.Contains(id, "/") {
 		return folder.Folder{}, false, f.err
 	}
-	return f.Folder(ctx, space, id)
+	return f.Folder(ctx, spaceID, id)
 }
 
 type deliverRig struct {
@@ -177,7 +177,7 @@ type deliverRig struct {
 	extensions *deliverExtensions
 	spaces     *deliverSpaces
 	folders    *deliverFolders
-	relay      *delivery.DeliverRelay
+	relay      relay.Relay
 }
 
 func newDeliverRig() (
@@ -196,7 +196,7 @@ func newDeliverRig() (
 		spaces:     &deliverSpaces{},
 		folders:    &deliverFolders{},
 	}
-	rig.relay = delivery.NewDeliverRelay(rig.bus, rig.roster, rig.extensions, rig.spaces, rig.folders)
+	rig.relay = relay.New(rig.bus, rig.roster, rig.extensions, rig.spaces, rig.folders)
 	return rig
 }
 

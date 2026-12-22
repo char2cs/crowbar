@@ -1,6 +1,6 @@
-package delivery
+package watcher
 
-type WatchOwners interface {
+type Owners interface {
 	WatchIgnore(
 		owner string,
 	) (
