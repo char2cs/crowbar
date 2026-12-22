@@ -1,4 +1,4 @@
-package agent
+package live
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
@@ -14,34 +14,34 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 )
 
-type liveStages struct {
-	table      table.Table[runnerexit.Exit]
-	conns      registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
-	attached   binding.Attached[*spawn.AliasDescriptor]
-	surfaces   presence.Surfaces
-	locks      exclusion.Locks
-	parks      exclusion.Parks
-	holds      lease.Holds
-	phases     progress.Phases
-	background presence.Background
-	running    presence.Running
+type Live struct {
+	Table      table.Table[runnerexit.Exit]
+	Conns      registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
+	Attached   binding.Attached[*spawn.AliasDescriptor]
+	Surfaces   presence.Surfaces
+	Locks      exclusion.Locks
+	Parks      exclusion.Parks
+	Holds      lease.Holds
+	Phases     progress.Phases
+	Background presence.Background
+	Running    presence.Running
 }
 
-func newLiveStages(
+func NewLive(
 	touch progress.Snapshots,
-) liveStages {
+) Live {
 	locks := exclusion.NewLocks()
 	parks := exclusion.NewParks()
-	return liveStages{
-		table:      table.NewTable[runnerexit.Exit](),
-		conns:      registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]](),
-		attached:   binding.NewAttached[*spawn.AliasDescriptor](),
-		surfaces:   presence.NewSurfaces(),
-		locks:      locks,
-		parks:      parks,
-		holds:      lease.NewHolds(locks, parks),
-		phases:     progress.NewPhases(touch),
-		background: presence.NewBackground(),
-		running:    presence.NewRunning(),
+	return Live{
+		Table:      table.NewTable[runnerexit.Exit](),
+		Conns:      registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]](),
+		Attached:   binding.NewAttached[*spawn.AliasDescriptor](),
+		Surfaces:   presence.NewSurfaces(),
+		Locks:      locks,
+		Parks:      parks,
+		Holds:      lease.NewHolds(locks, parks),
+		Phases:     progress.NewPhases(touch),
+		Background: presence.NewBackground(),
+		Running:    presence.NewRunning(),
 	}
 }

@@ -18,7 +18,7 @@ func (r runnerTurns) TurnRunner(
 	opened bool,
 	err error,
 ) {
-	live := r.root.live.table
+	live := r.root.live.Table
 	runner, opened := live.ByRunner(runnerID)
 	if !opened {
 		return false, nil

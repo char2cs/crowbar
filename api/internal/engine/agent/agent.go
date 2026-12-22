@@ -134,9 +134,9 @@ func (a *Agent) Shutdown(
 	a.stop()
 	a.warmStop()
 	a.warm.Wait()
-	a.stages.live.table.ExitAll(model.AgentExitDaemonRestart)
-	a.stages.live.background.Stop()
-	a.stages.live.conns.CloseAll()
+	a.stages.live.Table.ExitAll(model.AgentExitDaemonRestart)
+	a.stages.live.Background.Stop()
+	a.stages.live.Conns.CloseAll()
 	a.stages.discovery.Live.Close()
 	return a.stages.records.Shutdown(ctx)
 }

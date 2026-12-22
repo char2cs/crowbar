@@ -30,7 +30,7 @@ func newFeed(
 		reading:   stage.feeds.Reading,
 		telemetry: stage.feeds.Telemetry,
 		handoff:   stage.feeds.Handoff,
-		surface:   stage.capabilities.telemetry,
+		surface:   stage.capabilities.Telemetry,
 	}
 }
 

@@ -1,20 +1,27 @@
-package agent_test
+package live_test
 
 import (
+	"context"
 	"testing"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
+type untouched struct{}
+
+func (untouched) Touch(
+	context.Context,
+	string,
+) {
+}
+
 func TestLiveStages_TheRunnerTableIndexesRunnersByIDAndThread(t *testing.T) {
-	w := newWorld(t)
-	table := agent.StagesOf(w.agent).Live.Table
-	require.NoError(t, table.Add(model.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
+	table := live.NewLive(untouched{}).Table
+	require.NoError(t, table.Add(model.Runner{ID: "r1", ProviderID: "claude", CurrentChatID: "t1"}))
 
 	byID, foundID := table.ByRunner("r1")
 	byThread, foundThread := table.ByThread("t1")

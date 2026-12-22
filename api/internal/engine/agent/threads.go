@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/screen"
 
@@ -28,7 +29,7 @@ type Threads struct {
 	cancel  command.Cancel
 	stop    halt.Thread
 	native  native.View
-	live    liveStages
+	live    live.Live
 	offset  threadport.Offset
 }
 
@@ -224,11 +225,11 @@ func (t *Threads) SetSurface(
 func (t *Threads) terminalSession(
 	id string,
 ) string {
-	runner, ok := t.live.table.ByThread(id)
+	runner, ok := t.live.Table.ByThread(id)
 	if !ok {
 		return ""
 	}
-	attached, _ := screen.NewTerminalAttached(t.live.attached).TerminalSession(runner.ID)
+	attached, _ := screen.NewTerminalAttached(t.live.Attached).TerminalSession(runner.ID)
 	return cmp.Or(attached, runner.TerminalSession)
 }
 
@@ -244,7 +245,7 @@ func (t *Threads) SetSelection(
 func (t *Threads) IsWorking(
 	id domainthread.ID,
 ) bool {
-	return t.live.running.Is(id.String())
+	return t.live.Running.Is(id.String())
 }
 
 func (t *Threads) Cwd(

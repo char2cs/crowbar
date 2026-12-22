@@ -36,18 +36,18 @@ func newIngestStages(
 		Refs:        attachmentRefs{paths: ports.Paths, home: ports.Home},
 		Prefixes:    root.promptBasics.injections,
 		Turns:       runnerTurns{root: root},
-		Surface:     runnerSurface{surfaces: root.live.surfaces},
+		Surface:     runnerSurface{surfaces: root.live.Surfaces},
 	})
 	return ingestStages{
 		exiting:    exiting,
 		watching:   watching,
 		committing: committing,
 		hook: deadletter.NewIngestHook(deadletter.IngestHookDeps{
-			Runners:     lookup.NewRunners(root.live.table, ports.LedgerOwners, presence),
+			Runners:     lookup.NewRunners(root.live.Table, ports.LedgerOwners, presence),
 			Agents:      root.agents,
 			Turns:       turns,
 			DeadLetters: ports.LedgerDeadLetters,
-			Locks:       root.live.locks,
+			Locks:       root.live.Locks,
 		}),
 	}
 }

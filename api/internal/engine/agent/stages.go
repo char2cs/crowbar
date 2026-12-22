@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/live"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/relocate"
@@ -53,15 +55,15 @@ type stages struct {
 	lookup       supplier.Descriptors
 	agents       port.HookAgents
 	levels       permission.Levels
-	live         liveStages
+	live         live.Live
 	spawn        probe.SpawnStages
 	discovery    substrate.DiscoveryStages
 	provider     substrate.ProviderStages
 	transcript   substrate.TranscriptStages
-	terminal     terminalStages
+	terminal     live.TerminalStages
 	promptBasics promptBasics
 	thread       *thread.Thread
-	capabilities capabilityStages
+	capabilities live.CapabilityStages
 	feeds        stream.FeedStages
 	watching     late.Late[intake.Watching]
 	ingest       ingestStages
@@ -102,7 +104,7 @@ func newStages(
 	root.lookup = lookup.NewDescriptors(root.descriptors)
 	root.agents = substrate.NewHookAgents(root.lookup)
 	root.levels = permission.NewLevels(domainpermission.Levels())
-	root.live = newLiveStages(relay.NewSnapshotTouch(&root.changes))
+	root.live = live.NewLive(relay.NewSnapshotTouch(&root.changes))
 	tools := provider.NewToolSwitch(ports.ProviderPreferences)
 	root.spawn = probe.NewSpawnStages(
 		ports.BinPath, ports.Servers, ports.HookURL, ports.Home, ports.Paths, root.lookup, tools,
@@ -111,17 +113,17 @@ func newStages(
 	root.provider = substrate.NewProviderStages(
 		ports.PermissionDefaults, ports.ProviderPreferences, ports.BinPath, root.descriptors, root.discovery.Inventory, tools,
 	)
-	root.transcript = substrate.NewTranscriptStages(ports.Ledger, ports.LedgerReader, ports.Blobs, root.live.locks)
-	root.terminal = newTerminalStages(ports)
+	root.transcript = substrate.NewTranscriptStages(ports.Ledger, ports.LedgerReader, ports.Blobs, root.live.Locks)
+	root.terminal = live.NewTerminalStages(ports.TerminalScreen)
 	root.following = record.NewFollowingRecords(records, root.provider.Defaults)
 	root.promptBasics = newPromptBasics(ports)
 	root.thread = record.NewThreadStage(
-		root.records, root.live.running, ports.Placement, ports.PlacementOwner, ports.Ledger, ports.FooterDeclarer,
+		root.records, root.live.Running, ports.Placement, ports.PlacementOwner, ports.Ledger, ports.FooterDeclarer,
 		ports.PlacementFolders, root.provider.Defaults, root.descriptors, root.levels, root.provider.Choices,
 		relay.NewPrompts(&root.send), ports.PlacementTree, record.NewThreadStopper(&root.stopper), ports.Operations,
-		root.live.table, ports.Now,
+		root.live.Table, ports.Now,
 	)
-	root.capabilities = newCapabilityStages(root)
+	root.capabilities = live.NewCapabilityStages(root.records, root.lookup)
 	presence := lookup.NewPresence(records.Get)
 	root.feeds = stream.NewFeedStages(
 		ctx, ports.ChatTelemetry, ports.Ledger, ports.LedgerReader, ports.LedgerWindow, ports.Blobs,
@@ -130,23 +132,23 @@ func newStages(
 	root.ingest = newIngestStages(ports, root, presence, lookup.NewDirs(records.Get))
 	root.watching.Bind(root.ingest.watching)
 	root.termwait = watch.NewTermwait(
-		root.live.table, ports.Ledger, ports.TerminalScreen, root.lookup.Get, relay.NewWaitPublisher(&root.changes),
-		root.live.locks, root.ingest.watching,
+		root.live.Table, ports.Ledger, ports.TerminalScreen, root.lookup.Get, relay.NewWaitPublisher(&root.changes),
+		root.live.Locks, root.ingest.watching,
 	)
 	root.runner = runner.NewRunner(
-		root.ingest.exiting, ports.Ledger, root.live.table, root.live.conns, root.live.attached, root.live.surfaces,
-		root.live.locks, ports.Terminal, relay.NewInjectionRecords(root.promptBasics.injections),
+		root.ingest.exiting, ports.Ledger, root.live.Table, root.live.Conns, root.live.Attached, root.live.Surfaces,
+		root.live.Locks, ports.Terminal, relay.NewInjectionRecords(root.promptBasics.injections),
 		root.promptBasics.desk.ReleaseRunner, relay.NewSnapshotTouch(&root.changes),
 	)
 	root.stop = runner.NewStopStages(
-		ports.Ledger, root.live.table, root.live.conns, root.lookup, ports.Terminal,
-		root.terminal.bracketedPaste.BracketedPaste, root.ingest.watching.LiveDiff, root.runner.Ending,
-		root.live.background, root.live.parks, root.live.locks, root.live.phases,
+		ports.Ledger, root.live.Table, root.live.Conns, root.lookup, ports.Terminal,
+		root.terminal.BracketedPaste.BracketedPaste, root.ingest.watching.LiveDiff, root.runner.Ending,
+		root.live.Background, root.live.Parks, root.live.Locks, root.live.Phases,
 		relay.NewSnapshotTouch(&root.changes),
 	)
 	root.stopper.Bind(root.stop.Thread)
 	root.sessions = session.NewResumeSessions(
-		ports.Ledger, ports.LedgerOwners, root.live.table, root.live.background, root.runner.Ending, root.runner.Retirer,
+		ports.Ledger, ports.LedgerOwners, root.live.Table, root.live.Background, root.runner.Ending, root.runner.Retirer,
 		root.agents, relay.NewSnapshotTouch(&root.changes),
 	)
 	root.spawnRunner, err = newSpawnLifecycle(ports, root)
@@ -154,26 +156,30 @@ func newStages(
 		return nil, fmt.Errorf("agent: spawn lifecycle: %w", err)
 	}
 	root.switching = runner.NewSwitchStages(
-		ports.Ledger, ports.LedgerReader, root.live.table, root.live.holds, root.live.phases, root.stop.Stale.Settle,
+		ports.Ledger, ports.LedgerReader, root.live.Table, root.live.Holds, root.live.Phases, root.stop.Stale.Settle,
 		root.provider.Choices, root.lookup, root.feeds.Windowing, root.runner.Displacing,
-		root.spawnRunner.Runner.Spawn, root.thread.SetSurface, root.capabilities.provider,
+		root.spawnRunner.Runner.Spawn, root.thread.SetSurface, root.capabilities.Provider,
 	)
-	root.native = newNativeView(ports, root)
+	root.native = live.NewNativeView(
+		root.live, root.runner.Handover, root.runner.Exits, ports.Terminal, ports.BinPath, ports.Ledger, root.records.Get,
+		root.spawnRunner.Transport.AttachArgv, root.spawnRunner.Transport.ForSurface, root.spawnRunner.Watch,
+		relay.NewSnapshotTouch(&root.changes),
+	)
 	root.compact = relocate.NewCompactStages(
-		root.capabilities.context.Of, ports.Ledger, root.live.table, root.live.conns, relay.NewSubmit(&root.send),
+		root.capabilities.Context.Of, ports.Ledger, root.live.Table, root.live.Conns, relay.NewSubmit(&root.send),
 	)
 	root.moves = relocate.NewMoveStages(
-		ports.Ledger, ports.LedgerSweep, root.records, ports.Emitter, ports.DB, root.live.holds, root.live.table,
-		root.live.background, root.runner.Closing.Quit, root.thread, relay.NewSnapshotTouch(&root.changes),
+		ports.Ledger, ports.LedgerSweep, root.records, ports.Emitter, ports.DB, root.live.Holds, root.live.Table,
+		root.live.Background, root.runner.Closing.Quit, root.thread, relay.NewSnapshotTouch(&root.changes),
 		root.descriptors, lookup.NewOverrideCheck(root.descriptors), root.stop.Stale.Settle, root.runner.Dirs,
 		ports.Paths, ports.Home,
 	)
-	root.unviewed = newUnviewedEnd(ports, root)
+	root.unviewed = live.NewUnviewedEnd(ports.Ledger, root.live, root.runner.Ending)
 	root.prompt = newPromptStages(ports, root)
 	root.send.Bind(root.prompt.prompt.Send)
 	root.snapshot = watch.NewSnapshotStages(
-		ports.Now().UnixMicro(), root.records, ports.LedgerReader, root.live.phases, root.termwait, root.live.table,
-		root.live.attached, root.feeds.Publishing.Announce,
+		ports.Now().UnixMicro(), root.records, ports.LedgerReader, root.live.Phases, root.termwait, root.live.Table,
+		root.live.Attached, root.feeds.Publishing.Announce,
 	)
 	root.changes.Bind(root.snapshot.Changes)
 	return root, nil

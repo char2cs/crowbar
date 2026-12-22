@@ -34,7 +34,7 @@ func newRunners(
 		injector: stage.spawn.Injector,
 		hook:     stage.ingest.hook,
 		desk:     stage.promptBasics.desk,
-		lookup:   lookup.NewRunners(stage.live.table, ports.LedgerOwners, lookup.NewPresence(stage.records.Get)),
+		lookup:   lookup.NewRunners(stage.live.Table, ports.LedgerOwners, lookup.NewPresence(stage.records.Get)),
 		owners:   ports.LedgerOwners,
 		records:  stage.records,
 	}

@@ -42,7 +42,7 @@ func newLedgerSubscriber(
 		feed:     stage.feeds.Publishing,
 		unviewed: stage.unviewed,
 		moves:    stage.moves.Watch,
-		running:  stage.live.running,
+		running:  stage.live.Running,
 		emitter:  emitter,
 		db:       db,
 	}

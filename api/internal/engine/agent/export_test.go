@@ -148,13 +148,13 @@ func StagesOf(
 		Discovery: s.discovery.Live, Slash: s.discovery.Slash, Attachments: s.spawn.Attachments,
 		Injector: s.spawn.Injector, Probes: s.spawn.Probes, Launcher: s.spawn.Launcher,
 		Writer: s.transcript.Writer, Payloads: s.transcript.Payloads, Turns: s.transcript.Turns,
-		BracketedPaste: s.terminal.bracketedPaste, Screens: s.terminal.screens,
+		BracketedPaste: s.terminal.BracketedPaste, Screens: s.terminal.Screens,
 		Live: Live{
-			Table: s.live.table, Conns: s.live.conns, Surfaces: s.live.surfaces, Attached: s.live.attached, Locks: s.live.locks, Holds: s.live.holds,
-			Phases: s.live.phases, Background: s.live.background, Running: s.live.running,
+			Table: s.live.Table, Conns: s.live.Conns, Surfaces: s.live.Surfaces, Attached: s.live.Attached, Locks: s.live.Locks, Holds: s.live.Holds,
+			Phases: s.live.Phases, Background: s.live.Background, Running: s.live.Running,
 		},
 		Desk: s.promptBasics.desk, Sigils: s.promptBasics.sigils, Injections: s.promptBasics.injections,
-		Thread: s.thread, Capabilities: s.capabilities.context, Telemetry: s.feeds.Telemetry,
+		Thread: s.thread, Capabilities: s.capabilities.Context, Telemetry: s.feeds.Telemetry,
 		Feed: s.feeds.Streaming, Frames: s.feeds.Frames, Briefing: s.feeds.Briefing, Windowing: s.feeds.Windowing,
 		Handoff: s.feeds.Handoff, Hook: s.ingest.hook, Termwait: s.termwait,
 		Exits: s.runner.Exits, Stop: s.stop.Thread, Kill: s.stop.Kill,
@@ -199,11 +199,11 @@ func NewAttachmentText(paths env.Paths) attachmentText {
 }
 
 func NewPromptAPI(a *Agent) promptAPI {
-	return promptAPI{conns: a.stages.live.conns}
+	return promptAPI{conns: a.stages.live.Conns}
 }
 
 func NewPromptAttached(a *Agent) promptAttached {
-	return promptAttached{attached: a.stages.live.attached}
+	return promptAttached{attached: a.stages.live.Attached}
 }
 
 func NewPromptDisplacer(a *Agent) promptDisplacer {
@@ -231,7 +231,7 @@ func NewPromptSpawner(a *Agent) promptSpawner {
 }
 
 func NewRunnerSurface(a *Agent) runnerSurface {
-	return runnerSurface{surfaces: a.stages.live.surfaces}
+	return runnerSurface{surfaces: a.stages.live.Surfaces}
 }
 
 func NewRunnerTurns(a *Agent) runnerTurns {
