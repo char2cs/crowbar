@@ -444,6 +444,7 @@ type recordingMounter struct {
 	err      error
 	mounted  []string
 	released int
+	armed    int
 }
 
 func (m *recordingMounter) Mount(
@@ -451,13 +452,18 @@ func (m *recordingMounter) Mount(
 	dir string,
 ) (
 	func(context.Context) error,
+	func(),
 	error,
 ) {
 	if m.err != nil {
-		return nil, m.err
+		return nil, nil, m.err
 	}
 	m.mounted = append(m.mounted, dir)
-	return m.release, nil
+	return m.release, m.arm, nil
+}
+
+func (m *recordingMounter) arm() {
+	m.armed++
 }
 
 func (m *recordingMounter) release(
@@ -491,6 +497,8 @@ func checkMounts(
 	require.Len(t, slow.mounted, tc.slowHit)
 	require.Equal(t, tc.diskHit, disk.released)
 	require.Equal(t, tc.slowHit, slow.released)
+	require.Equal(t, tc.slowHit, slow.armed)
+	require.Equal(t, tc.diskHit, disk.armed)
 	require.Empty(t, rig.Leftovers())
 }
 

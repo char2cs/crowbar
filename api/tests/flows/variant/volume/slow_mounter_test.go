@@ -17,7 +17,7 @@ func TestSlowMounterPreparesTheBackingDirectoryAndPropagatesCancellation(t *test
 	dir := filepath.Join(t.TempDir(), "flow-1")
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := volume.NewSlowMounter(slow.Delay(0)).Mount(ctx, dir)
+	_, _, err := volume.NewSlowMounter(slow.Delay(0)).Mount(ctx, dir)
 	require.ErrorIs(t, err, context.Canceled)
 	require.NotErrorIs(t, err, verdict.ErrSkipped)
 	info, statErr := os.Stat(dir + ".backing")
@@ -28,6 +28,6 @@ func TestSlowMounterPreparesTheBackingDirectoryAndPropagatesCancellation(t *test
 func TestSlowMounterFailsWhenTheBackingDirectoryCannotBeMade(t *testing.T) {
 	blocker := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
-	_, err := volume.NewSlowMounter(slow.Delay(0)).Mount(context.Background(), filepath.Join(blocker, "flow"))
+	_, _, err := volume.NewSlowMounter(slow.Delay(0)).Mount(context.Background(), filepath.Join(blocker, "flow"))
 	require.Error(t, err)
 }
