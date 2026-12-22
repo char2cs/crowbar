@@ -1,11 +1,11 @@
-package witconv_test
+package threadwire_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadwire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -31,7 +31,7 @@ func TestThreadsWireStates(t *testing.T) {
 }
 
 func (tt testThreadsWireStateCase) run(t *testing.T) {
-	wired := witconv.Thread(threadview.ThreadInfo{ID: "thread-1", State: tt.state, LastTurn: &threadview.TurnInfo{ID: "t", Status: tt.status}})
+	wired := threadwire.Thread(threadview.ThreadInfo{ID: "thread-1", State: tt.state, LastTurn: &threadview.TurnInfo{ID: "t", Status: tt.status}})
 
 	require.Equal(t, tt.want, wired.State)
 	require.Equal(t, tt.turn, wired.LastTurn.Status)

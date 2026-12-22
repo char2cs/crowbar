@@ -1,4 +1,4 @@
-package witconv_test
+package folderwire_test
 
 import (
 	"testing"
@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderwire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -45,7 +45,7 @@ func TestFoldersWireCarriesEveryOptionalField(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := witconv.ModelSpec(tt.spec, "")
+			got, err := folderwire.ModelSpec(tt.spec, "")
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, got)

@@ -1,4 +1,4 @@
-package witconv_test
+package folderwire_test
 
 import (
 	"testing"
@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderwire"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -28,11 +28,11 @@ func TestFoldersWireState(t *testing.T) {
 			spec := readySpec()
 			spec.State = tt.state
 
-			modeled, err := witconv.ModelSpec(spec, openedOp)
+			modeled, err := folderwire.ModelSpec(spec, openedOp)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.stored, modeled.State)
-			require.Equal(t, tt.back, witconv.Folder(folder.Folder{State: modeled.State}, nil).Spec.State)
+			require.Equal(t, tt.back, folderwire.Folder(folder.Folder{State: modeled.State}, nil).Spec.State)
 		})
 	}
 }
@@ -41,7 +41,7 @@ func TestFoldersWireStateRefusesAnUnknownState(t *testing.T) {
 	spec := readySpec()
 	spec.State = nil
 
-	_, err := witconv.ModelSpec(spec, openedOp)
+	_, err := folderwire.ModelSpec(spec, openedOp)
 
 	require.EqualError(t, err, "invalid: unknown folder state")
 }

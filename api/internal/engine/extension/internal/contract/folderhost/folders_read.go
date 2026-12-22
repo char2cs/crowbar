@@ -6,7 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderwire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -37,10 +38,10 @@ func (f *folders) list(
 	if err != nil {
 		return nil, fmt.Errorf(ListFailure, space, err)
 	}
-	keys := witconv.FolderKeys(listed)
+	keys := ownership.FolderKeys(listed)
 	wired = make([]wittypes.Folder, 0, len(listed))
 	for _, one := range listed {
-		wired = append(wired, witconv.Folder(one, keys))
+		wired = append(wired, folderwire.Folder(one, keys))
 	}
 	return wired, nil
 }
@@ -56,7 +57,7 @@ func (f *folders) checkForThread(
 	spec model.FolderSpec,
 	current *folder.Folder,
 ) error {
-	drawn := witconv.HeldThread(current)
+	drawn := ownership.HeldThread(current)
 	if spec.ForThread == "" || spec.ForThread == drawn {
 		return nil
 	}
@@ -111,7 +112,7 @@ func (f *folders) placeDrawn(
 	spec model.FolderSpec,
 	current *folder.Folder,
 ) error {
-	alreadyDrawn := spec.ForThread == witconv.HeldThread(current)
+	alreadyDrawn := spec.ForThread == ownership.HeldThread(current)
 	dueMove := f.preparing(ctx, call, spec.ForThread)
 	nothingToMove := spec.ForThread == "" || alreadyDrawn
 	if nothingToMove || dueMove {

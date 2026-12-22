@@ -20,6 +20,18 @@ func BrokerFailed[O any](
 	return witabi.Result[O, wittypes.Error]{Err: wireImportError(err), Failed: true}
 }
 
+func ImportResult[O any](
+	ok O,
+	err error,
+) (
+	result witabi.Result[O, wittypes.Error],
+) {
+	if err != nil {
+		return BrokerFailed[O](err)
+	}
+	return Succeeded(ok)
+}
+
 func wireImportError(
 	err error,
 ) (

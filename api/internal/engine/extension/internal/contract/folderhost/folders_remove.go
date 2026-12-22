@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -45,7 +45,7 @@ func (f *folders) remove(
 	if err != nil {
 		return fmt.Errorf(removeFailure, key, err)
 	}
-	if stored := witconv.FindFolder(listed, key); stored != nil {
+	if stored := ownership.FindFolder(listed, key); stored != nil {
 		if err = f.permitRemoval(ctx, call, space, *stored); err != nil {
 			return err
 		}

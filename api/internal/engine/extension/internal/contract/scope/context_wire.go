@@ -1,4 +1,4 @@
-package witconv
+package scope
 
 import (
 	"fmt"
@@ -13,7 +13,7 @@ import (
 
 const originWireFailure = "origin kind %q has no wire form"
 
-func Context(
+func WireContext(
 	built model.Context,
 ) (
 	wired wittypes.Context,

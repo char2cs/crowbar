@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderwire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
@@ -50,11 +50,11 @@ func (f *folders) upsert(
 	if err != nil {
 		return wittypes.Folder{}, fmt.Errorf(upsertFailure, wired.Key, err)
 	}
-	spec, err := witconv.ModelSpec(wired, f.ports.Call.OpenOperation(ctx))
+	spec, err := folderwire.ModelSpec(wired, f.ports.Call.OpenOperation(ctx))
 	if err != nil {
 		return wittypes.Folder{}, err
 	}
-	current := witconv.FindFolder(listed, spec.Key)
+	current := ownership.FindFolder(listed, spec.Key)
 	revision, err := f.Admit(ctx, call, spec, listed, expectedRev)
 	if err != nil {
 		return wittypes.Folder{}, err
@@ -67,7 +67,7 @@ func (f *folders) upsert(
 	if err = f.placeThreads(ctx, call, spec, current); err != nil {
 		return wittypes.Folder{}, err
 	}
-	return witconv.Folder(stored, witconv.FolderKeys(listed)), nil
+	return folderwire.Folder(stored, ownership.FolderKeys(listed)), nil
 }
 
 func (f *folders) Admit(
@@ -80,7 +80,7 @@ func (f *folders) Admit(
 	revision uint64,
 	err error,
 ) {
-	current := witconv.FindFolder(listed, spec.Key)
+	current := ownership.FindFolder(listed, spec.Key)
 	if current == nil && len(listed) >= quota.MaxOwnedFolders {
 		return 0, ceiling.ErrFull
 	}
@@ -99,7 +99,7 @@ func (f *folders) checkChangedPath(
 	spec model.FolderSpec,
 	current *folder.Folder,
 ) error {
-	unchanged := spec.Path == "" || spec.Path == witconv.HeldPath(current)
+	unchanged := spec.Path == "" || spec.Path == ownership.HeldPath(current)
 	if unchanged {
 		return nil
 	}
@@ -197,7 +197,7 @@ func (f *folders) setIgnore(
 	if err != nil {
 		return fmt.Errorf(ignoreFailure, key, err)
 	}
-	stored := witconv.FindFolder(listed, key)
+	stored := ownership.FindFolder(listed, key)
 	if stored == nil {
 		return fault.NotFound{What: fmt.Sprintf(ignoreNoFolder, key)}
 	}

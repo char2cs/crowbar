@@ -1,4 +1,4 @@
-package witconv
+package folderwire
 
 import (
 	"fmt"
@@ -35,8 +35,8 @@ func modelStyle(
 		TitleFrom: titleFrom,
 		Font:      font,
 		Label:     wired.Label,
-		Subtext:   Text(wired.Subtext),
-		View:      Text(wired.View),
+		Subtext:   text(wired.Subtext),
+		View:      text(wired.View),
 	}
 	return appearance, checkStyleSize(appearance)
 }
@@ -123,7 +123,7 @@ func wireTitleFrom(
 	return wittypes.TitleFromThread
 }
 
-func Text(
+func text(
 	present *string,
 ) (
 	value string,

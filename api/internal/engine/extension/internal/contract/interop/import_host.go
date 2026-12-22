@@ -6,7 +6,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -63,7 +62,7 @@ func (i *importHost) Call(
 		Ordinal:  i.ordinals.NextOrdinal(ctx),
 	}
 	answered, callErr := i.interop.Call(ctx, caller, bound.Chain(ctx), request)
-	return witconv.ImportResult(answered, callErr), nil
+	return witresult.ImportResult(answered, callErr), nil
 }
 
 func (i *importHost) Available(

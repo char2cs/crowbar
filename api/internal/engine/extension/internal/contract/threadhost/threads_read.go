@@ -7,7 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadwire"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
@@ -22,7 +23,7 @@ func (t *threads) Get(
 	result witabi.Result[wittypes.ThreadInfo, wittypes.Error],
 	err error,
 ) {
-	return witconv.ImportResult(t.get(ctx, thread.ID(id))), nil
+	return witresult.ImportResult(t.get(ctx, thread.ID(id))), nil
 }
 
 func (t *threads) get(
@@ -47,7 +48,7 @@ func (t *threads) get(
 	if !readable {
 		return wittypes.ThreadInfo{}, fault.NotFound{What: "thread " + id.String()}
 	}
-	return witconv.Thread(info), nil
+	return threadwire.Thread(info), nil
 }
 
 func (t *threads) readable(
@@ -72,7 +73,7 @@ func (t *threads) List(
 	result witabi.Result[[]wittypes.ThreadInfo, wittypes.Error],
 	err error,
 ) {
-	return witconv.ImportResult(t.list(ctx, model.FolderKey(folder))), nil
+	return witresult.ImportResult(t.list(ctx, model.FolderKey(folder))), nil
 }
 
 func (t *threads) list(
@@ -93,5 +94,5 @@ func (t *threads) list(
 	if err != nil {
 		return nil, fmt.Errorf(threadsFailure, "list", err)
 	}
-	return witconv.Threads(held), nil
+	return threadwire.Threads(held), nil
 }

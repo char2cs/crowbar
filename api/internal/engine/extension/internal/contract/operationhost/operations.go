@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -49,10 +49,10 @@ func (o *operations) Start(
 	started, err := o.start(ctx, operationsStart{
 		Kind:   operation.Kind(kind),
 		Label:  label,
-		Folder: model.FolderKey(witconv.Text(folder)),
-		Thread: thread.ID(witconv.Text(threadRef)),
+		Folder: model.FolderKey(text(folder)),
+		Thread: thread.ID(text(threadRef)),
 	})
-	return witconv.ImportResult(started, err), nil
+	return witresult.ImportResult(started, err), nil
 }
 
 func (o *operations) start(
@@ -100,4 +100,15 @@ func BoundCall(
 		return model.Context{}, fault.Failed{Reason: bound.NoCallContext}
 	}
 	return call, nil
+}
+
+func text(
+	present *string,
+) (
+	value string,
+) {
+	if present == nil {
+		return ""
+	}
+	return *present
 }

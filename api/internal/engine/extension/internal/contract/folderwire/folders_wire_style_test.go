@@ -1,4 +1,4 @@
-package witconv_test
+package folderwire_test
 
 import (
 	"testing"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderwire"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -27,11 +27,11 @@ func TestFoldersWireStyleEnums(t *testing.T) {
 			spec := readySpec()
 			spec.Style = wittypes.Style{Font: tt.font, TitleFrom: tt.titleFrom}
 
-			modeled, err := witconv.ModelSpec(spec, "")
+			modeled, err := folderwire.ModelSpec(spec, "")
 
 			require.NoError(t, err)
 			require.Equal(t, tt.stored, modeled.Style)
-			back := witconv.Folder(folder.Folder{Style: modeled.Style}, nil).Spec.Style
+			back := folderwire.Folder(folder.Folder{Style: modeled.Style}, nil).Spec.Style
 			require.Equal(t, tt.font, back.Font)
 			require.Equal(t, tt.titleFrom, back.TitleFrom)
 		})
@@ -53,7 +53,7 @@ func TestFoldersWireStyleRefusesUnknownEnums(t *testing.T) {
 			spec := readySpec()
 			spec.Style = wittypes.Style{Font: tt.font, TitleFrom: tt.titleFrom}
 
-			_, err := witconv.ModelSpec(spec, "")
+			_, err := folderwire.ModelSpec(spec, "")
 
 			require.EqualError(t, err, tt.want)
 		})

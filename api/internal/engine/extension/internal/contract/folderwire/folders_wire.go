@@ -1,8 +1,6 @@
-package witconv
+package folderwire
 
 import (
-	"slices"
-
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -27,11 +25,11 @@ func ModelSpec(
 	return model.FolderSpec{
 		SpaceID:   wired.SpaceId,
 		Key:       model.FolderKey(wired.Key),
-		Parent:    model.FolderKey(Text(wired.Parent)),
-		Path:      Text(wired.Path),
+		Parent:    model.FolderKey(text(wired.Parent)),
+		Path:      text(wired.Path),
 		Style:     style,
 		State:     state,
-		ForThread: thread.ID(Text(wired.ForThread)),
+		ForThread: thread.ID(text(wired.ForThread)),
 	}, nil
 }
 
@@ -57,51 +55,14 @@ func Folder(
 	}
 }
 
-func FolderKeys(
-	stored []folder.Folder,
+func optional[T ~string](
+	value T,
 ) (
-	keys map[string]model.FolderKey,
+	present *string,
 ) {
-	keys = make(map[string]model.FolderKey, len(stored))
-	for _, one := range stored {
-		keys[one.ID] = model.FolderKey(one.OwnerKey)
-	}
-	return keys
-}
-
-func FindFolder(
-	stored []folder.Folder,
-	key model.FolderKey,
-) (
-	found *folder.Folder,
-) {
-	index := slices.IndexFunc(stored, func(one folder.Folder) bool {
-		return model.FolderKey(one.OwnerKey) == key
-	})
-	if index < 0 {
+	if value == "" {
 		return nil
 	}
-	return &stored[index]
-}
-
-func HeldPath(
-	current *folder.Folder,
-) (
-	path string,
-) {
-	if current == nil {
-		return ""
-	}
-	return current.Path
-}
-
-func HeldThread(
-	current *folder.Folder,
-) (
-	threadID thread.ID,
-) {
-	if current == nil {
-		return ""
-	}
-	return current.ForThread()
+	text := string(value)
+	return &text
 }

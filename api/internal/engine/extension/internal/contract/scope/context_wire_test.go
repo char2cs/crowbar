@@ -1,4 +1,4 @@
-package witconv_test
+package scope_test
 
 import (
 	"testing"
@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -20,7 +20,7 @@ func wireOf(
 	built model.Context,
 ) wittypes.Context {
 	t.Helper()
-	wired, err := witconv.Context(built)
+	wired, err := scope.WireContext(built)
 	require.NoError(t, err)
 	return wired
 }

@@ -5,20 +5,19 @@ import (
 	"fmt"
 	"slices"
 
-	witthreads "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/threads"
-
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witconv"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	witthreads "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/threads"
 )
 
 const (
@@ -76,7 +75,7 @@ func (t *threads) requireOwned(
 	if err != nil {
 		return fmt.Errorf(threadsFailure, "list folders", err)
 	}
-	if witconv.FindFolder(listed, key) == nil {
+	if ownership.FindFolder(listed, key) == nil {
 		return fault.Invalid{Reason: notOwnedFolder}
 	}
 	return nil

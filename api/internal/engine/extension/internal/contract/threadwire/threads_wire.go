@@ -1,37 +1,9 @@
-package witconv
+package threadwire
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
-	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
-
-func ImportResult[O any](
-	ok O,
-	err error,
-) (
-	result witabi.Result[O, wittypes.Error],
-) {
-	if err != nil {
-		return witresult.BrokerFailed[O](err)
-	}
-	return witresult.Succeeded(ok)
-}
-
-func ModelThreadSpec(
-	wired wittypes.ThreadSpec,
-) (
-	spec threadview.ThreadSpec,
-) {
-	return threadview.ThreadSpec{
-		SpaceID:  wired.SpaceId,
-		Folder:   model.FolderKey(wired.Folder),
-		Prompt:   Text(wired.Prompt),
-		Provider: Text(wired.Provider),
-	}
-}
 
 func Thread(
 	info threadview.ThreadInfo,
@@ -108,4 +80,16 @@ func wireTurnStatus(
 		return wittypes.TurnStatusCancelled
 	}
 	return wittypes.TurnStatusRunning
+}
+
+func optional[T ~string](
+	value T,
+) (
+	present *string,
+) {
+	if value == "" {
+		return nil
+	}
+	text := string(value)
+	return &text
 }
