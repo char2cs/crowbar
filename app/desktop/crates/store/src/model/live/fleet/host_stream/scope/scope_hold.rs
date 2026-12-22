@@ -5,6 +5,7 @@ use daemonapi::Frame;
 use serde_json::Value;
 use tokio::sync::mpsc;
 
+use crate::model::live::fleet::host_stream::scope::decorations;
 use crate::model::live::fleet::host_stream::scope::file_change::FileChange;
 use crate::model::live::fleet::host_stream::scope::scope_wire::{
     followed_scope, is_files, listed_of, load_all, resubscribe, send, wanted_scopes,
@@ -61,6 +62,7 @@ impl ScopeHold {
             Frame::Closed { scope, reason, .. } if self.holds(scope) && reason == RESYNC => {
                 let hub = (self.hub.as_ref(), self.host.as_str());
                 resubscribe(hub, frame, outgoing);
+                decorations::follow(&self.hub, (&self.host, scope));
             },
             _ => return false,
         }
@@ -89,9 +91,11 @@ impl ScopeHold {
         let wanted = self.hub.read(|state| wanted_scopes(state, &self.host));
         for released in self.held.difference(&wanted) {
             send(outgoing, ("unsub", released));
+            decorations::forget(&self.hub, (&self.host, released));
         }
         for held in wanted.difference(&self.held) {
             send(outgoing, ("sub", held));
+            decorations::follow(&self.hub, (&self.host, held));
         }
         self.held = wanted;
     }
@@ -126,6 +130,9 @@ impl ScopeHold {
         scope: &str,
         (kind, data): (&str, Option<Value>),
     ) {
+        if kind == decorations::CHANGED {
+            return decorations::hear(&self.hub, (&self.host, scope), data);
+        }
         if kind != FILE_CHANGE {
             return;
         }

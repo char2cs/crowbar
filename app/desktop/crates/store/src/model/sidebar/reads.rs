@@ -122,6 +122,7 @@ mod tests {
     use super::*;
     use crate::model::live::Entities;
     use crate::model::live::LinkState;
+    use crate::model::live::PendingRow;
     use crate::test_support::state;
 
     type Check = fn(&mut State);
@@ -177,7 +178,52 @@ mod tests {
         assert_eq!(listed, [true, false]);
     }
 
-    const CASES: [Check; 6] = [
+    fn create_of(
+        state: &mut State,
+        thread: &str,
+    ) {
+        let frame = format!(
+            r#"{{"t":"entity","scope":"operations","kind":"operation","id":"op-{thread}","v":1,"data":{{"id":"op-{thread}","kind":"thread.create","state":"running","spaceId":"p","folderId":"f","threadId":"{thread}","label":"New chat"}}}}"#
+        );
+        state.apply("local", daemonapi::Frame::decode(&frame).unwrap());
+        state.add_local(PendingRow {
+            id: thread.into(),
+            label: "New thread".into(),
+            project: "p".into(),
+            parent: String::new(),
+            failure: None,
+            operation: None,
+        });
+    }
+
+    type Drawn = (u8, String, Option<String>);
+
+    fn drawn_as(
+        state: &State,
+        thread: &str,
+    ) -> Vec<Drawn> {
+        tree(state, &ProjectId::from("p"))
+            .rows
+            .into_iter()
+            .filter(|row| row.id == RowId::from(thread))
+            .map(|row| (row.depth, row.label, row.operation.map(|op| op.label)))
+            .collect()
+    }
+
+    fn a_thread_being_created_is_one_row_wearing_the_daemons_operation(state: &mut State) {
+        create_of(state, "new");
+        create_of(state, "hc");
+        let preparing = Some("Preparing…".to_owned());
+        assert_eq!(
+            drawn_as(state, "new"),
+            [(2, "New chat".to_owned(), preparing.clone())],
+            "no record yet: at its folder, under its label"
+        );
+        assert_eq!(drawn_as(state, "hc"), [(0, "Hello".to_owned(), preparing)]);
+    }
+
+    const CASES: [Check; 7] = [
+        a_thread_being_created_is_one_row_wearing_the_daemons_operation,
         a_home_thread_being_made_shows_only_in_its_own_space,
         synced_host_lists_spaces,
         tree_reach_follows_the_stream,

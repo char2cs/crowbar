@@ -59,6 +59,13 @@ pub(crate) fn resubscribe(
     send(outgoing, ("sub", scope));
 }
 
+pub(crate) fn space_of(scope: &str) -> Option<&str> {
+    is_kind(scope, SPACE_KIND)
+        .then(|| scope.split_once(':'))
+        .flatten()
+        .map(|(_, space)| space)
+}
+
 pub(crate) fn is_files(scope: &str) -> bool {
     is_kind(scope, FILES_KIND)
 }

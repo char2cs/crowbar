@@ -27,6 +27,10 @@ impl Route {
         Self::at(format!("{}/retry", Self::thread(space, thread)))
     }
 
+    pub fn decorations(space: &str) -> Self {
+        Self::at(format!("{}/decorations", Self::space(space)))
+    }
+
     pub fn folders(space: &str) -> Self {
         Self::at(format!("{}/folders", Self::space(space)))
     }
@@ -55,6 +59,7 @@ mod tests {
                 "/v1/spaces/p/threads/t/retry",
             ),
             (Route::folders("p"), "/v1/spaces/p/folders"),
+            (Route::decorations("p"), "/v1/spaces/p/decorations"),
             (Route::folder("p", "f"), "/v1/spaces/p/folders/f"),
         ];
         for (route, path) in cases {
