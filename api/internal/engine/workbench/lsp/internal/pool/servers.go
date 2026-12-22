@@ -47,18 +47,18 @@ func poolKey(
 	return cwd + poolKeySeparator + languageID
 }
 
-func (m *Servers[S]) OnDiagnostics(
+func (s *Servers[S]) OnDiagnostics(
 	fn func(domlsp.DiagnosticsEvent),
 ) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.onDiag = fn
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.onDiag = fn
 }
 
-func (m *Servers[S]) OnReleaseEmpty(
+func (s *Servers[S]) OnReleaseEmpty(
 	fn func(cwd string),
 ) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.onRelEmpty = fn
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.onRelEmpty = fn
 }

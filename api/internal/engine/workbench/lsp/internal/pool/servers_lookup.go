@@ -7,7 +7,7 @@ import (
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 )
 
-func (m *Servers[S]) ServerForFile(
+func (s *Servers[S]) ServerForFile(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -16,53 +16,53 @@ func (m *Servers[S]) ServerForFile(
 	srv S,
 	err error,
 ) {
-	spec, ok := m.reg.ForFile(filePath)
+	spec, ok := s.reg.ForFile(filePath)
 	if !ok {
 		return srv, fmt.Errorf("lsp manager: no server for file: %w", ErrNoServer)
 	}
-	return m.getOrSpawn(ctx, cwd, worktreePath, spec)
+	return s.getOrSpawn(ctx, cwd, worktreePath, spec)
 }
 
-func (m *Servers[S]) RunningServerForFile(
+func (s *Servers[S]) RunningServerForFile(
 	cwd string,
 	filePath string,
 ) (
 	srv S,
 	err error,
 ) {
-	spec, ok := m.reg.ForFile(filePath)
+	spec, ok := s.reg.ForFile(filePath)
 	if !ok {
 		return srv, fmt.Errorf("lsp manager: no server for file: %w", ErrNoServer)
 	}
 	key := poolKey(cwd, spec.LanguageID)
 
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	e, ok := m.pool[key]
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.pool[key]
 	if !ok {
 		return srv, fmt.Errorf("lsp manager: no running server: %w", ErrNoServer)
 	}
 	return e.srv, nil
 }
 
-func (m *Servers[S]) Status(
+func (s *Servers[S]) Status(
 	cwd string,
 	filePath string,
 ) (status domlsp.ServerStatus) {
-	spec, ok := m.reg.ForFile(filePath)
+	spec, ok := s.reg.ForFile(filePath)
 	if !ok {
 		return domlsp.ServerStatus{State: domlsp.ServerUnsupported}
 	}
 	status = domlsp.ServerStatus{LanguageID: spec.LanguageID, Command: spec.Command}
 
-	m.mu.Lock()
-	_, running := m.pool[poolKey(cwd, spec.LanguageID)]
-	m.mu.Unlock()
+	s.mu.Lock()
+	_, running := s.pool[poolKey(cwd, spec.LanguageID)]
+	s.mu.Unlock()
 
 	switch {
 	case running:
 		status.State = domlsp.ServerRunning
-	case !m.installed(spec.Command):
+	case !s.installed(spec.Command):
 		status.State = domlsp.ServerNotInstalled
 	default:
 		status.State = domlsp.ServerStopped
@@ -70,9 +70,9 @@ func (m *Servers[S]) Status(
 	return status
 }
 
-func (m *Servers[S]) installed(
+func (s *Servers[S]) installed(
 	command string,
 ) bool {
-	_, err := m.lookPath(command)
+	_, err := s.lookPath(command)
 	return err == nil
 }

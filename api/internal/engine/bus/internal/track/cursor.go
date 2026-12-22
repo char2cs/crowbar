@@ -19,39 +19,39 @@ func New(
 	return &cursor{name: name, progress: newProgress(from), store: store}
 }
 
-func (t *cursor) Submit(
+func (c *cursor) Submit(
 	source string,
 	seq int64,
 ) {
-	t.progress.submit(source, seq)
+	c.progress.submit(source, seq)
 }
 
-func (t *cursor) Settle(
+func (c *cursor) Settle(
 	ctx context.Context,
 	source string,
 	seq int64,
 ) {
-	if next, moved := t.progress.settle(source, seq); moved {
-		t.persist(ctx, source, next)
+	if next, moved := c.progress.settle(source, seq); moved {
+		c.persist(ctx, source, next)
 	}
 }
 
-func (t *cursor) Skip(
+func (c *cursor) Skip(
 	ctx context.Context,
 	source string,
 	next int64,
 ) {
-	if reached, moved := t.progress.skip(source, next); moved {
-		t.persist(ctx, source, reached)
+	if reached, moved := c.progress.skip(source, next); moved {
+		c.persist(ctx, source, reached)
 	}
 }
 
-func (t *cursor) persist(
+func (c *cursor) persist(
 	ctx context.Context,
 	source string,
 	seq int64,
 ) {
-	if err := t.store.Advance(ctx, t.name, source, seq); err != nil {
-		slog.ErrorContext(ctx, "bus: advance cursor", "subscriber", t.name, "source", source, "err", err)
+	if err := c.store.Advance(ctx, c.name, source, seq); err != nil {
+		slog.ErrorContext(ctx, "bus: advance cursor", "subscriber", c.name, "source", source, "err", err)
 	}
 }

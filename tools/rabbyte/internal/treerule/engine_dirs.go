@@ -5,7 +5,7 @@ import (
 )
 
 func engineDirs() []string {
-	return slices.Concat(engineAgentDirs(), engineAgentDescriptorDirs(), engineAgentModelDirs(), engineAgentSnapshotDirs(), engineAgentTranscriptDirs(), engineExtensionDirs(), engineBusDirs(), engineMcpDirs(), engineWorkbenchFileDirs(), engineWorkbenchLspDirs(), engineWorkbenchTerminalDirs())
+	return slices.Concat(engineAgentDirs(), engineAgentDescriptorDirs(), engineAgentModelDirs(), engineAgentSnapshotDirs(), engineAgentTranscriptDirs(), engineExtensionDirs(), engineBusDirs(), engineMcpDirs(), engineWorkbenchBrowserDirs(), engineWorkbenchFileDirs(), engineWorkbenchSearchDirs(), engineWorkbenchLspDirs(), engineWorkbenchTerminalDirs())
 }
 
 func engineAgentDirs() []string {
@@ -309,11 +309,16 @@ func engineMcpDirs() []string {
 	}
 }
 
-func engineWorkbenchFileDirs() []string {
+func engineWorkbenchBrowserDirs() []string {
 	return []string{
 		"internal/engine/workbench/browser",
 		"internal/engine/workbench/browser/internal/contract",
 		"internal/engine/workbench/browser/internal/hub",
+	}
+}
+
+func engineWorkbenchFileDirs() []string {
+	return []string{
 		"internal/engine/workbench/file",
 		"internal/engine/workbench/file/internal/content",
 		"internal/engine/workbench/file/internal/ignore",
@@ -330,6 +335,11 @@ func engineWorkbenchFileDirs() []string {
 		"internal/engine/workbench/file/internal/watch/internal/stream",
 		"internal/engine/workbench/file/internal/watch/internal/subtree",
 		"internal/engine/workbench/file/internal/watch/registry",
+	}
+}
+
+func engineWorkbenchSearchDirs() []string {
+	return []string{
 		"internal/engine/workbench/search",
 		"internal/engine/workbench/search/internal/match",
 		"internal/engine/workbench/search/internal/replace",

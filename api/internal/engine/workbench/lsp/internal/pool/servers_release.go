@@ -7,19 +7,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 )
 
-func (m *Servers[S]) Release(
+func (s *Servers[S]) Release(
 	_ context.Context,
 	cwd string,
 	languageID string,
 ) {
-	departing, last := m.releaseOne(cwd, languageID)
+	departing, last := s.releaseOne(cwd, languageID)
 	if !last {
 		return
 	}
 	settle(cwd, departing)
 }
 
-func (m *Servers[S]) releaseOne(
+func (s *Servers[S]) releaseOne(
 	cwd string,
 	languageID string,
 ) (
@@ -27,9 +27,9 @@ func (m *Servers[S]) releaseOne(
 	last bool,
 ) {
 	key := poolKey(cwd, languageID)
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	e, found := m.pool[key]
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, found := s.pool[key]
 	if !found {
 		return departing, false
 	}
@@ -37,21 +37,21 @@ func (m *Servers[S]) releaseOne(
 	if e.refs > 0 {
 		return departing, false
 	}
-	return m.detach(cwd, key, e), true
+	return s.detach(cwd, key, e), true
 }
 
-func (m *Servers[S]) onServerExit(
+func (s *Servers[S]) onServerExit(
 	cwd string,
 	languageID string,
 ) {
-	departing, found := m.evict(cwd, languageID)
+	departing, found := s.evict(cwd, languageID)
 	if !found {
 		return
 	}
 	settle(cwd, departing)
 }
 
-func (m *Servers[S]) evict(
+func (s *Servers[S]) evict(
 	cwd string,
 	languageID string,
 ) (
@@ -59,25 +59,25 @@ func (m *Servers[S]) evict(
 	found bool,
 ) {
 	key := poolKey(cwd, languageID)
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	e, ok := m.pool[key]
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.pool[key]
 	if !ok {
 		return departing, false
 	}
-	return m.detach(cwd, key, e), true
+	return s.detach(cwd, key, e), true
 }
 
-func (m *Servers[S]) detach(
+func (s *Servers[S]) detach(
 	cwd string,
 	key string,
 	e *entry[S],
 ) departure[S] {
-	delete(m.pool, key)
+	delete(s.pool, key)
 	return departure[S]{
 		srv:     e.srv,
-		vacated: !m.hasCwd(cwd),
-		notify:  m.onRelEmpty,
+		vacated: !s.hasCwd(cwd),
+		notify:  s.onRelEmpty,
 	}
 }
 
@@ -91,11 +91,11 @@ func settle[S launch.Server](
 	}
 }
 
-func (m *Servers[S]) ReleaseWorkspace(
+func (s *Servers[S]) ReleaseWorkspace(
 	_ context.Context,
 	cwd string,
 ) {
-	srvs, notify := m.takeCwd(cwd)
+	srvs, notify := s.takeCwd(cwd)
 	for _, srv := range srvs {
 		closeServer(srv)
 	}
@@ -104,29 +104,29 @@ func (m *Servers[S]) ReleaseWorkspace(
 	}
 }
 
-func (m *Servers[S]) takeCwd(
+func (s *Servers[S]) takeCwd(
 	cwd string,
 ) (
 	srvs []S,
 	notify func(cwd string),
 ) {
 	prefix := cwd + poolKeySeparator
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	for key, e := range m.pool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for key, e := range s.pool {
 		if strings.HasPrefix(key, prefix) {
 			srvs = append(srvs, e.srv)
-			delete(m.pool, key)
+			delete(s.pool, key)
 		}
 	}
-	return srvs, m.onRelEmpty
+	return srvs, s.onRelEmpty
 }
 
-func (m *Servers[S]) hasCwd(
+func (s *Servers[S]) hasCwd(
 	cwd string,
 ) bool {
 	prefix := cwd + poolKeySeparator
-	for key := range m.pool {
+	for key := range s.pool {
 		if strings.HasPrefix(key, prefix) {
 			return true
 		}
@@ -134,18 +134,18 @@ func (m *Servers[S]) hasCwd(
 	return false
 }
 
-func (m *Servers[S]) Shutdown(
+func (s *Servers[S]) Shutdown(
 	_ context.Context,
 ) {
-	for _, e := range m.drain() {
+	for _, e := range s.drain() {
 		closeServer(e.srv)
 	}
 }
 
-func (m *Servers[S]) drain() map[string]*entry[S] {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	drained := m.pool
-	m.pool = make(map[string]*entry[S])
+func (s *Servers[S]) drain() map[string]*entry[S] {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	drained := s.pool
+	s.pool = make(map[string]*entry[S])
 	return drained
 }
