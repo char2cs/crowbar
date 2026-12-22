@@ -15,6 +15,7 @@ type row struct {
 	Prefix string `gorm:"index"`
 	Space  string
 	Raw    string
+	Reset  bool `gorm:"not null;default:false"`
 }
 
 func (row) TableName() string {
@@ -35,6 +36,7 @@ func fromValue(v domainsetting.Value) row {
 		Prefix: v.Key.Prefix(),
 		Space:  v.Space,
 		Raw:    v.Raw,
+		Reset:  v.Reset,
 	}
 }
 
@@ -43,5 +45,6 @@ func (r row) toValue() domainsetting.Value {
 		Key:   domainsetting.Key(r.Key),
 		Space: r.Space,
 		Raw:   r.Raw,
+		Reset: r.Reset,
 	}
 }
