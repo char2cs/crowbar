@@ -22,8 +22,8 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 	}{
 		{
 			name: "a folder fact reaches on-event with its id as the call key",
-			fact: event.Fact{ID: "f1", Name: event.FolderChanged, Target: "repo", Space: testSpace, Payload: []byte(`{"a":1}`), Trace: "tr1"},
-			want: []sentCall{{id: gitID, eventID: "f1", name: "folder.changed", payload: `{"a":1}`, call: keyed(scoped("f1", "repo", ""))}},
+			fact: event.Fact{ID: "f1", Name: event.FolderChanged, Target: "repo", Space: testSpace, Payload: []byte(`{"owner":"git"}`), Trace: "tr1"},
+			want: []sentCall{{id: gitID, eventID: "f1", name: "folder.changed", payload: `{"owner":"git"}`, call: keyed(scoped("f1", "repo", ""))}},
 		},
 		{
 			name: "a member fact carries the member",
@@ -57,8 +57,8 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 		},
 		{
 			name: "a folder the extension does not own is placed without a key",
-			fact: event.Fact{ID: "f5", Name: event.FolderChanged, Target: "mine", Space: testSpace, Trace: "tr1"},
-			want: []sentCall{{id: gitID, eventID: "f5", name: "folder.changed", payload: "{}", call: placedAt(scoped("f5", "mine", ""), "/work/mine")}},
+			fact: event.Fact{Name: event.FsChanged, Target: "mine", Space: testSpace, Trace: "tr1"},
+			want: []sentCall{{signal: true, id: gitID, name: "fs.changed", target: "mine", payload: "{}", call: placedAt(scoped("", "mine", ""), "/work/mine")}},
 		},
 		{
 			name: "a fact the extension did not subscribe to is not delivered",
@@ -79,7 +79,7 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 
 func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 	boom := errors.New("boom")
-	fact := event.Fact{ID: "f1", Name: event.FolderChanged, Target: "repo", Space: testSpace}
+	fact := event.Fact{ID: "f1", Name: event.FolderChanged, Target: "repo", Space: testSpace, Payload: []byte(`{"owner":"git"}`)}
 	tests := []struct {
 		name  string
 		fact  event.Fact
@@ -96,7 +96,7 @@ func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 		{name: "the folder cannot be read", fact: fact, spoil: func(rig deliverRig) { rig.folders.err = boom }},
 		{
 			name:  "the fact has no id to key the call",
-			fact:  event.Fact{Name: event.FolderChanged, Target: "repo"},
+			fact:  event.Fact{Name: event.FolderChanged, Target: "repo", Payload: []byte(`{"owner":"git"}`)},
 			spoil: func(deliverRig) {},
 		},
 	}

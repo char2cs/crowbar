@@ -37,7 +37,7 @@ func (r *deliverRelay) deliver(
 	if err != nil {
 		return fmt.Errorf("delivery: %s subscription to %s: %w", id, fact.Name, err)
 	}
-	if !subscribed {
+	if !subscribed || !addressed(id, fact) {
 		return nil
 	}
 	fact, err = r.located(ctx, fact)

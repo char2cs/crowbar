@@ -30,7 +30,7 @@ func TestDeliveryOutcome(t *testing.T) {
 			rig := newDeliverRig()
 			require.NoError(t, rig.relay.Start(t.Context()))
 			rig.extensions.err = tc.failure
-			fact := event.Fact{ID: "f1", Name: event.FolderChanged, Target: "repo"}
+			fact := event.Fact{ID: "f1", Name: event.FolderChanged, Target: "repo", Payload: []byte(`{"owner":"git"}`)}
 
 			err := rig.bus.subscriptions[gitName].handler(t.Context(), fact)
 
