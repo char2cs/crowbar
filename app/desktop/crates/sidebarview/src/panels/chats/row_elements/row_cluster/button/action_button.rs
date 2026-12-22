@@ -5,11 +5,10 @@ use gpui::{
     AnyElement, App, ClickEvent, ElementId, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Window, div, px,
 };
-use sidebar::{Command, Intent};
+use sidebar::Intent;
 use slotview::Action;
-use ui::{AlertRequest, Icon, NativeAlert, Tooltip};
+use ui::{Icon, Tooltip};
 
-use crate::chrome::confirm_request;
 use crate::panels::chats::row_elements::row_cluster::button::ButtonState;
 use crate::panels::chats::row_elements::row_cluster::button::action_icon;
 use crate::panels::chats::row_elements::row_cluster::button::{VERB_ICON, button_frame};
@@ -42,41 +41,17 @@ fn run(
     action: &Action,
 ) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
     let handler = Rc::clone(&spec.handler);
-    let intent = Intent::Send(Command::RunRowAction {
-        row: spec.row.id.clone(),
-        extension: action.extension.clone(),
-        action: action.id.clone(),
-    });
-    let confirm = action.confirm.clone();
+    let intent = Intent::row_item(&spec.row.id, action);
     move |_, window, cx| {
         cx.stop_propagation();
-        let sent = RowAction::Intent(intent.clone());
-        let handler = Rc::clone(&handler);
-        let then = move |window: &mut Window, cx: &mut App| handler(sent, window, cx);
-        match &confirm {
-            Some(confirm) => ask_first(confirm_request(confirm), then, (window, cx)),
-            None => then(window, cx),
-        }
+        handler(RowAction::Intent(intent.clone()), window, cx);
     }
-}
-
-fn ask_first(
-    request: AlertRequest,
-    then: impl FnOnce(&mut Window, &mut App) + 'static,
-    (window, cx): (&mut Window, &mut App),
-) {
-    let answer = NativeAlert::ask(request, window, cx);
-    window
-        .spawn(cx, async move |cx| {
-            let accepted = answer.await == Some(AlertRequest::GO);
-            accepted.then(|| cx.update(then));
-        })
-        .detach();
 }
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Modifiers, Task, TestAppContext, point};
+    use gpui::{Modifiers, TestAppContext, point};
+    use sidebar::Command;
     use ui::{Surface, Theme};
 
     use super::*;
@@ -111,13 +86,8 @@ mod tests {
         }
     }
 
-    fn answering(pressed: Option<usize>) -> ui::AskAlert {
-        Rc::new(move |_, _, _| Task::ready(pressed))
-    }
-
     fn click(
         action: Action,
-        pressed: Option<usize>,
         cx: &mut TestAppContext,
     ) -> Vec<RowAction> {
         let (handler, seen) = recording_handler();
@@ -126,7 +96,6 @@ mod tests {
             let palette = Theme::of(cx).palette(Surface::Chrome);
             action_button(&spec_of(&row, &palette, &handler), &action)
         });
-        cx.update(|_, cx| cx.set_global(NativeAlert::new(answering(pressed))));
         cx.simulate_click(point(px(12.0), px(12.0)), Modifiers::none());
         cx.run_until_parked();
         seen.borrow().clone()
@@ -145,7 +114,7 @@ mod tests {
 
     #[gpui::test]
     fn a_click_runs_the_declared_item_on_its_row(cx: &mut TestAppContext) {
-        let seen = click(declared("git.retry"), None, cx);
+        let seen = click(declared("git.retry"), cx);
         assert_eq!(seen, vec![sent("git", "git.retry")]);
     }
 
@@ -155,17 +124,14 @@ mod tests {
             enabled: false,
             ..declared("git.retry")
         };
-        assert_eq!(click(off, None, cx), vec![]);
+        assert_eq!(click(off, cx), vec![]);
     }
 
     #[gpui::test]
-    fn a_confirmed_item_runs_only_after_the_native_confirm_is_accepted(cx: &mut TestAppContext) {
-        let accepted = click(declared("git.discard"), Some(AlertRequest::GO), cx);
-        assert_eq!(accepted, vec![sent("git", "git.discard")]);
-    }
-
-    #[gpui::test]
-    fn a_refused_confirm_sends_nothing(cx: &mut TestAppContext) {
-        assert_eq!(click(declared("git.discard"), None, cx), vec![]);
+    fn a_confirmed_item_hands_the_sidebar_its_confirm(cx: &mut TestAppContext) {
+        let discard = declared("git.discard");
+        let wanted = Intent::row_item(&sidebar::RowId::from("chat"), &discard);
+        assert!(matches!(wanted, Intent::SendOnceConfirmed(_)));
+        assert_eq!(click(discard, cx), vec![RowAction::Intent(wanted)]);
     }
 }

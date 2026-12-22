@@ -1,4 +1,4 @@
-use sidebar::{Command, Intent, MenuContext, OwnerValues, Row};
+use sidebar::{Intent, Row};
 use slotview::{Action, Menu};
 
 use crate::chrome::MenuEntry;
@@ -6,20 +6,18 @@ use crate::chrome::MenuEntry;
 pub(super) fn compose(
     shown: Vec<MenuEntry>,
     row: &Row,
-    context: &MenuContext,
 ) -> Vec<MenuEntry> {
     Menu::compose(shown, &row.actions, entry_key)
         .into_iter()
-        .map(|entry| entry_of(entry, row, context))
+        .map(|entry| entry_of(entry, row))
         .collect()
 }
 
 fn entry_of(
     entry: Menu<MenuEntry>,
     row: &Row,
-    context: &MenuContext,
 ) -> MenuEntry {
-    let item = |action: &Action| declared_entry(action, row, context);
+    let item = |action: &Action| declared_entry(action, row);
     match entry {
         Menu::Core(entry) => entry,
         Menu::Separator => MenuEntry::Separator,
@@ -42,19 +40,12 @@ fn submenu(
 fn declared_entry(
     action: &Action,
     row: &Row,
-    context: &MenuContext,
 ) -> MenuEntry {
-    let Some(space) = context.space.clone().filter(|_| action.enabled) else {
+    if !action.enabled {
         return MenuEntry::unavailable(&action.label).with_tooltip(action.tooltip_text());
-    };
-    let command = Command::OwnerAction {
-        space,
-        folder: Some(row.id.clone()),
-        extension: action.extension.clone(),
-        action: action.id.clone(),
-        values: Box::new(OwnerValues::bare()),
-    };
-    MenuEntry::action(&action.label, Intent::Send(command)).with_tooltip(action.tooltip_text())
+    }
+    let intent = Intent::row_item(&row.id, action);
+    MenuEntry::action(&action.label, intent).with_tooltip(action.tooltip_text())
 }
 
 fn entry_key(entry: &MenuEntry) -> &str {
@@ -68,7 +59,7 @@ fn entry_key(entry: &MenuEntry) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::RowKind;
+    use sidebar::{Command, RowKind};
 
     use super::*;
 
@@ -93,12 +84,9 @@ mod tests {
         command: &Command,
     ) -> String {
         match command {
-            Command::OwnerAction {
-                space,
-                extension,
-                action,
-                ..
-            } => format!("{label}->{extension}/{action}@{}", space.as_str()),
+            Command::RunRowAction {
+                extension, action, ..
+            } => format!("{label}->{extension}/{action}"),
             _ => label.to_owned(),
         }
     }
@@ -120,25 +108,18 @@ mod tests {
         }
     }
 
-    fn composed(space: Option<&str>) -> Vec<String> {
+    fn composed(row: &Row) -> Vec<String> {
         let core = vec![MenuEntry::action("Rename", Intent::HideSidebar)];
-        let context = MenuContext {
-            space: space.map(Into::into),
-            ..MenuContext::default()
-        };
-        compose(core, &row(), &context)
-            .iter()
-            .map(describe)
-            .collect()
+        compose(core, row).iter().map(describe).collect()
     }
 
-    const WITH_SPACE: [&str; 4] = [
+    const ENABLED: [&str; 4] = [
         "Rename",
         "---",
-        "Lock->git/git.lock@s",
-        "More[Pull->git/git.pull@s]",
+        "Lock->git/git.lock",
+        "More[Pull->git/git.pull]",
     ];
-    const WITHOUT_SPACE: [&str; 4] = [
+    const DISABLED: [&str; 4] = [
         "Rename",
         "---",
         "Lock unavailable",
@@ -146,9 +127,14 @@ mod tests {
     ];
 
     #[test]
-    fn declared_actions_follow_the_core_entries_and_send_or_stay_unavailable_with_the_space() {
-        for (space, expected) in [(Some("s"), WITH_SPACE), (None, WITHOUT_SPACE)] {
-            assert_eq!(composed(space), expected, "{space:?}");
+    fn declared_actions_follow_the_core_entries_and_send_or_stay_unavailable_when_disabled() {
+        for (enabled, expected) in [(true, ENABLED), (false, DISABLED)] {
+            let mut row = row();
+            row.actions
+                .iter_mut()
+                .filter(|action| action.id != "git.more")
+                .for_each(|action| action.enabled = enabled);
+            assert_eq!(composed(&row), expected, "{enabled}");
         }
     }
 }

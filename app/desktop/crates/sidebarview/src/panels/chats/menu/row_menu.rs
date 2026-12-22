@@ -14,7 +14,7 @@ pub(crate) fn row_menu(
         .chain(std::iter::once(folder_entry(row)))
         .chain(move_entries(row, context))
         .collect();
-    extension_items::compose(core, row, context)
+    extension_items::compose(core, row)
 }
 
 fn rename_entry(row: &Row) -> Option<MenuEntry> {
@@ -101,9 +101,14 @@ fn kill_entries(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::{OwnerValues, ProjectId, RowId, RowKind};
-    use slotview::Action;
+    use gpui::TestAppContext;
+    use sidebar::{DemoShell, RowId, RowKind};
+    use slotview::{Action, ActionState};
     use slotview::{Badge, Tone};
+    use ui::AlertRequest;
+
+    use crate::test_support::answer_alerts_with;
+    use crate::test_support::prelude::open;
 
     fn labels(entries: &[MenuEntry]) -> Vec<String> {
         entries
@@ -209,8 +214,7 @@ mod tests {
     ]"#;
 
     fn extended(locked_out: Option<&str>) -> (Row, MenuContext) {
-        let (mut row, mut context) = running_chat();
-        context.space = Some(ProjectId::from("p"));
+        let (mut row, context) = running_chat();
         row.actions = Action::read_all(DECLARED)
             .unwrap_or_default()
             .into_iter()
@@ -301,18 +305,103 @@ mod tests {
         assert!(matches!(first(&on), MenuEntry::Action { .. }));
     }
 
-    #[test]
-    fn running_an_extension_item_plans_its_owner_action_and_a_disabled_one_cannot_run() {
-        let enabled = extended(None);
-        let wanted = Intent::Send(Command::OwnerAction {
-            space: ProjectId::from("p"),
-            folder: Some(enabled.0.id.clone()),
+    type ItemCase = (&'static str, &'static str, &'static str, usize);
+
+    const ITEM_CASES: &[ItemCase] = &[
+        (
+            "git.lock",
+            "Lock",
+            r#"{"id":"git.lock","placement":"menu","on":"stated","label":"Lock"}"#,
+            0,
+        ),
+        (
+            "git.import-branches",
+            "Import branches",
+            concat!(
+                r#"{"id":"git.import-branches","placement":"menu","on":"stated","#,
+                r#""label":"Import branches","opens":{"newThread":{"mode":"import"}}}"#,
+            ),
+            0,
+        ),
+        (
+            "git.remove",
+            "Delete Repo",
+            concat!(
+                r#"{"id":"git.remove","placement":"menu","on":"stated","label":"Delete Repo","#,
+                r#""hold":true,"opens":{"modal":"remove-repo","onClose":"git.remove-done"}}"#,
+            ),
+            0,
+        ),
+        (
+            "git.prune",
+            "Prune",
+            concat!(
+                r#"{"id":"git.prune","placement":"menu","on":"stated","label":"Prune","#,
+                r#""confirm":{"title":"Prune?","confirmLabel":"Prune","destructive":true}}"#,
+            ),
+            1,
+        ),
+    ];
+
+    fn pushed(
+        id: &str,
+        declared: &str,
+    ) -> (Row, MenuContext) {
+        let declared = Action::read_all(&format!("[{declared}]")).unwrap_or_default();
+        let states = ActionState::read_all(&format!(r#"[{{"id":"{id}"}}]"#)).unwrap_or_default();
+        let mut row = Row::new("r", RowKind::Folder, 0, "demo");
+        let resolved = Action::resolve_all(&declared, &states, None).into_iter();
+        row.actions = resolved
+            .map(|action| action.of_extension("git", "Git"))
+            .collect();
+        (row, MenuContext::default())
+    }
+
+    fn chosen(
+        (row, context): &(Row, MenuContext),
+        label: &str,
+    ) -> Intent {
+        let listed = row_menu(row, context)
+            .into_iter()
+            .find_map(|entry| match entry {
+                MenuEntry::Action {
+                    label: found,
+                    intent,
+                    ..
+                } => (found == label).then_some(intent),
+                _ => None,
+            });
+        let Some(intent) = listed else {
+            panic!("{label} is listed");
+        };
+        intent
+    }
+
+    fn run_of(action: &str) -> Command {
+        Command::RunRowAction {
+            row: RowId::from("r"),
             extension: "git".into(),
-            action: "git.lock".into(),
-            values: Box::new(OwnerValues::bare()),
-        });
-        let lock = lock_entry_of(&enabled);
-        assert!(matches!(lock, Some(MenuEntry::Action { intent, .. }) if intent == wanted));
+            action: action.to_owned(),
+        }
+    }
+
+    #[gpui::test]
+    fn a_chosen_extension_item_runs_on_its_row_like_a_hover_button(cx: &mut TestAppContext) {
+        let asked = answer_alerts_with(cx, Some(AlertRequest::GO));
+        let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
+        for (action, label, declared, confirms) in ITEM_CASES {
+            let intent = chosen(&pushed(action, declared), label);
+            let (asked_before, sent_before) = (asked.borrow().len(), recorder.sent().len());
+            sidebar.update_in(cx, |this, window, cx| this.apply(intent, window, cx));
+            cx.run_until_parked();
+            let wanted = run_of(action);
+            assert_eq!(&recorder.sent()[sent_before..], [wanted], "{action}");
+            assert_eq!(asked.borrow().len() - asked_before, *confirms, "{action}");
+        }
+    }
+
+    #[test]
+    fn a_disabled_extension_item_cannot_run() {
         let disabled = lock_entry_of(&extended(Some("git.lock")));
         assert!(matches!(disabled, Some(MenuEntry::Unavailable { .. })));
     }

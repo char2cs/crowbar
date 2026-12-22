@@ -89,6 +89,7 @@ impl Sidebar {
             Intent::ToggleChangedFold(path) => self.tree.toggle_changed_fold(path),
             Intent::Ask(question) => Self::ask(question, window, cx),
             Intent::Send(command) => self.send_intent(command, cx),
+            Intent::SendOnceConfirmed(asked) => Self::send_confirmed(*asked, window, cx),
         }
         cx.notify();
     }
@@ -147,7 +148,6 @@ impl Sidebar {
                 .into_iter()
                 .find(|agent| &agent.row == row)
                 .map(|agent| agent.title),
-            space: self.data.active_project(),
         }
     }
 
