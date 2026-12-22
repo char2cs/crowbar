@@ -2,7 +2,7 @@ use std::time::SystemTime;
 
 use tokio::time::Instant;
 
-use crate::supervisor::supervision::restart_state::clock::Clock;
+use crate::supervisor::daemon::restart_state::clock::Clock;
 
 pub(crate) fn system_clock() -> Clock {
     Clock {

@@ -2,8 +2,8 @@ mod bus_event;
 
 use tokio::sync::{broadcast, watch};
 
+use crate::supervisor::daemon::exchange::bus::bus_event::BusEvent;
 use crate::supervisor::event::daemon_event::DaemonEvent;
-use crate::supervisor::supervision::exchange::bus::bus_event::BusEvent;
 
 #[derive(Debug)]
 pub(crate) struct Bus {

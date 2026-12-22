@@ -4,8 +4,8 @@ use rustix::process::Pid;
 
 const REAPERS: [&str; 3] = ["init", "launchd", "systemd"];
 
-use crate::supervisor::monitoring::watchdog::adapters::proc_command_line;
-use crate::supervisor::monitoring::watchdog::process_cpu::ps;
+use crate::supervisor::watchdog::adapters::proc_command_line;
+use crate::supervisor::watchdog::process_cpu::ps;
 
 pub(super) async fn command_line(pid: Pid) -> Option<String> {
     let pid = u32::try_from(pid.as_raw_nonzero().get()).ok()?;

@@ -1,12 +1,10 @@
-mod stale_daemon_event;
-
 use rustix::process::Signal;
 use tokio::process::Child;
 
-use crate::supervisor::monitoring::stale_daemon::stale_daemon_event::StaleDaemonEvent;
+use crate::supervisor::daemon::Phase;
+use crate::supervisor::daemon::Supervision;
+use crate::supervisor::monitoring::stale_daemon_event::StaleDaemonEvent;
 use crate::supervisor::monitoring::stop::stop_with;
-use crate::supervisor::supervision::Phase;
-use crate::supervisor::supervision::Supervision;
 
 pub(crate) async fn refuse(
     supervision: &Supervision,
@@ -34,7 +32,7 @@ mod tests {
     use super::*;
     use crate::boot::config::Config;
     use crate::boot::config::DaemonPaths;
-    use crate::supervisor::supervision::Bus;
+    use crate::supervisor::daemon::Bus;
 
     #[tokio::test]
     #[ignore = "real-infra: stops a real child process"]

@@ -3,7 +3,7 @@ use std::io::Write;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
-use crate::supervisor::supervision::log::sink::Sink;
+use crate::supervisor::daemon::log::sink::Sink;
 
 const LOG_MODE: u32 = 0o600;
 const MODE_BITS: u32 = 0o777;

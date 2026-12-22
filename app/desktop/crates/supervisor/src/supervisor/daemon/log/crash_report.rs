@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use crate::supervisor::supervision::log::adapters::read_tail;
+use crate::supervisor::daemon::log::adapters::read_tail;
 
 const LOG_TAIL_LINES: usize = 40;
 const SECONDS_PER_MINUTE: u64 = 60;

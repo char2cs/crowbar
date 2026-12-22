@@ -10,10 +10,10 @@ use std::time::Duration;
 
 use crate::health::{Probe, probe_ready};
 use crate::supervisor::event::daemon_event::DaemonEvent;
-use crate::supervisor::monitoring::watchdog::failure::watchdog_event::WatchdogEvent;
-use crate::supervisor::monitoring::watchdog::failure::wedge::{cycle_was_suspended, made_progress};
-use crate::supervisor::monitoring::watchdog::process_cpu::{cpu_time, is_suspended};
-use crate::supervisor::monitoring::watchdog::watch::watch_state::WatchState;
+use crate::supervisor::watchdog::failure::watchdog_event::WatchdogEvent;
+use crate::supervisor::watchdog::failure::wedge::{cycle_was_suspended, made_progress};
+use crate::supervisor::watchdog::process_cpu::{cpu_time, is_suspended};
+use crate::supervisor::watchdog::watch::watch_state::WatchState;
 
 async fn probe_within(
     ctx: &WatchContext,
@@ -157,8 +157,8 @@ async fn announce_wedge(ctx: &WatchContext) {
 mod tests {
     use super::*;
     use crate::boot::config::Timings;
-    use crate::supervisor::supervision::Bus;
-    use crate::supervisor::supervision::adapters::system_clock::system_clock;
+    use crate::supervisor::daemon::Bus;
+    use crate::supervisor::daemon::adapters::system_clock::system_clock;
     use std::sync::Arc;
     use tokio::sync::mpsc;
     use tokio_util::sync::CancellationToken;

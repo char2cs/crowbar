@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 
-use crate::supervisor::supervision::exchange::verdict::Verdict;
+use crate::supervisor::daemon::exchange::verdict::Verdict;
 
 pub(crate) struct RestartBudget {
     window: Duration,

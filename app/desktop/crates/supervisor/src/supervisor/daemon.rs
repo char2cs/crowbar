@@ -16,8 +16,8 @@ use std::sync::Arc;
 
 use crate::boot::config::Config;
 use crate::boot::leftover::HomeClaim;
-use crate::supervisor::supervision::adapters::system_clock;
-use crate::supervisor::supervision::restart_state::restart_budget::RestartBudget;
+use crate::supervisor::daemon::adapters::system_clock;
+use crate::supervisor::daemon::restart_state::restart_budget::RestartBudget;
 
 pub(crate) struct Supervision {
     pub(crate) config: Config,

@@ -2,7 +2,7 @@ use std::time::{Duration, SystemTime};
 
 use tokio::time::Instant;
 
-use crate::supervisor::monitoring::watchdog::failure::failure_tracker::FailureTracker;
+use crate::supervisor::watchdog::failure::failure_tracker::FailureTracker;
 
 pub(crate) struct WatchState {
     pub(crate) tracker: FailureTracker,
