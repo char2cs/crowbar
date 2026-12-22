@@ -1,5 +1,8 @@
 #![cfg(any(test, feature = "test-support"))]
 
+#[cfg(test)]
+pub(crate) mod test_support;
+
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -87,8 +90,8 @@ mod tests {
 
     use super::*;
     use crate::Portal;
-    use crate::test_support::floats::floated;
-    use crate::test_support::probe::open_floating;
+    use crate::testing::test_support::floats::floated;
+    use crate::testing::test_support::probe::open_floating;
 
     #[gpui::test]
     fn the_newest_window_is_the_owner_until_a_portal_opens_one(cx: &mut TestAppContext) {

@@ -22,9 +22,9 @@ use crate::foundation::Pose;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
 use crate::foundation::Tween;
+use crate::foundation::design::tokens::timing;
 use crate::foundation::motion::adapters::clock as system_clock;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::timing;
 
 #[derive(IntoElement)]
 pub struct Tabs {
@@ -151,7 +151,7 @@ mod tests {
 
     use super::*;
     use crate::foundation::IconName;
-    use crate::test_support::probe::{measure, open};
+    use crate::testing::test_support::probe::{measure, open};
 
     fn items() -> Vec<TabItem> {
         vec![

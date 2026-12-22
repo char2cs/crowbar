@@ -1,26 +1,17 @@
 pub(crate) mod adapters;
-mod cubic_bezier;
-mod easing;
-mod glide;
-pub(crate) mod hover;
-mod hover_fill;
-mod keyframes;
-mod pose;
-mod position;
-mod spring;
-mod toggle_state;
-mod tween;
+pub(crate) mod curve;
+pub(crate) mod state;
 
-pub use cubic_bezier::CubicBezier;
-pub use easing::Easing;
-pub use glide::Glide;
-pub use hover_fill::HoverFill;
-pub(crate) use keyframes::Keyframes;
-pub use pose::Pose;
-pub use spring::spring_tuning::SpringTuning;
-pub use spring::{SPRING, Spring};
-pub(crate) use toggle_state::ToggleState;
-pub(crate) use tween::Tween;
+pub use curve::cubic_bezier::CubicBezier;
+pub use curve::easing::Easing;
+pub(crate) use curve::keyframes::Keyframes;
+pub use curve::spring::spring_tuning::SpringTuning;
+pub use curve::spring::{SPRING, Spring};
+pub(crate) use curve::tween::Tween;
+pub use state::glide::Glide;
+pub use state::hover_fill::HoverFill;
+pub use state::pose::Pose;
+pub(crate) use state::toggle_state::ToggleState;
 
 use std::time::Duration;
 

@@ -14,12 +14,12 @@ use crate::foundation::Palette;
 use crate::foundation::Pose;
 use crate::foundation::Theme;
 use crate::foundation::ToggleState;
-use crate::foundation::focus::modality::kept_focus::kept_focus;
+use crate::foundation::design::tokens::space::spacing;
+use crate::foundation::design::tokens::text::text_size;
 use crate::foundation::focus_ring;
-use crate::foundation::motion::hover;
+use crate::foundation::interaction::focus::modality::kept_focus::kept_focus;
+use crate::foundation::motion::state::hover;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::spacing;
-use crate::foundation::tokens::text_size;
 
 const DISABLED_OPACITY: f32 = 0.64;
 const ICON_WITH_LABEL: f32 = 16.0;
@@ -177,7 +177,7 @@ mod tests {
     use super::*;
     use crate::foundation::Surface;
     use crate::foundation::Theme;
-    use crate::test_support::probe::{measure, open};
+    use crate::testing::test_support::probe::{measure, open};
 
     fn cell() -> super::Cell {
         let palette = Theme::default().palette(Surface::Window);

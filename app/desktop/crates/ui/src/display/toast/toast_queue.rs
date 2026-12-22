@@ -1,10 +1,10 @@
 use gpui::{Context, EventEmitter, SharedString};
 
-use crate::display::toast::toast_queue::entry::Entry;
+use crate::display::toast::toast_queue::record::entry::Entry;
 use crate::display::toast::toast_queue::surface::swipe::Swipe;
 use crate::display::toast::toast_queue::timer::toast_hold::ToastHold;
+use crate::foundation::design::tokens::timing;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::timing;
 
 const MAX_TOASTS: usize = 8;
 
@@ -16,22 +16,17 @@ pub struct ToastQueue {
     next: u64,
 }
 
-mod entry;
+pub(crate) mod record;
 mod surface;
 mod timer;
-mod toast_content;
-mod toast_id;
-mod toast_lifetime;
-mod toast_placement;
-mod toast_queue_event;
-mod view;
+pub(crate) mod view;
 
-pub use toast_content::ToastContent;
-pub use toast_id::ToastId;
-pub use toast_lifetime::ToastLifetime;
-pub use toast_placement::ToastPlacement;
-pub use toast_placement::toast_side::ToastSide;
-pub use toast_queue_event::ToastQueueEvent;
+pub use record::toast_content::ToastContent;
+pub use record::toast_id::ToastId;
+pub use record::toast_lifetime::ToastLifetime;
+pub use record::toast_placement::ToastPlacement;
+pub use record::toast_placement::toast_side::ToastSide;
+pub use record::toast_queue_event::ToastQueueEvent;
 
 impl EventEmitter<ToastQueueEvent> for ToastQueue {}
 

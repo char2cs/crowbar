@@ -1,4 +1,4 @@
-use crate::display::toast::toast_queue::entry::Entry;
+use crate::display::toast::toast_queue::record::entry::Entry;
 
 pub(crate) fn visible(
     entries: &[Entry],
@@ -23,8 +23,8 @@ pub(crate) fn visible(
 mod tests {
     use super::*;
     use crate::display::toast::toast_kind::ToastKind;
-    use crate::display::toast::toast_queue::toast_id::ToastId;
-    use crate::display::toast::toast_queue::toast_lifetime::ToastLifetime;
+    use crate::display::toast::toast_queue::record::toast_id::ToastId;
+    use crate::display::toast::toast_queue::record::toast_lifetime::ToastLifetime;
 
     fn entries(lifetimes: &[ToastLifetime]) -> Vec<Entry> {
         lifetimes

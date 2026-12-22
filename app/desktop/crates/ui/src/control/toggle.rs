@@ -1,5 +1,5 @@
 mod checkbox;
-mod handler;
+pub(crate) mod handler;
 mod switch;
 
 pub use checkbox::Checkbox;

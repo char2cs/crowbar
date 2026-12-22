@@ -152,7 +152,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::test_support::probe::open;
+    use crate::testing::test_support::probe::open;
 
     fn height(
         cx: &mut TestAppContext,

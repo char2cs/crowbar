@@ -1,11 +1,11 @@
-pub(super) mod swipe;
+pub(crate) mod swipe;
 
 use gpui::{Context, Pixels, Point};
 
 use super::ToastQueue;
+use crate::display::toast::toast_queue::record::toast_id::ToastId;
+use crate::display::toast::toast_queue::record::toast_placement::ToastPlacement;
 use crate::display::toast::toast_queue::surface::swipe::Swipe;
-use crate::display::toast::toast_queue::toast_id::ToastId;
-use crate::display::toast::toast_queue::toast_placement::ToastPlacement;
 
 impl ToastQueue {
     pub(crate) fn begin_swipe(
@@ -59,8 +59,8 @@ mod tests {
 
     use super::*;
     use crate::display::toast::toast_kind::ToastKind;
-    use crate::display::toast::toast_queue::toast_content::ToastContent;
-    use crate::display::toast::toast_queue::toast_lifetime::ToastLifetime;
+    use crate::display::toast::toast_queue::record::toast_content::ToastContent;
+    use crate::display::toast::toast_queue::record::toast_lifetime::ToastLifetime;
 
     #[gpui::test]
     fn a_swipe_past_the_threshold_dismisses_the_toast(cx: &mut TestAppContext) {

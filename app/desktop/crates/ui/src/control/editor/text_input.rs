@@ -1,18 +1,15 @@
-pub(crate) mod binding;
-mod commands;
 mod fields;
+pub(crate) mod handler;
 mod input_method;
-mod line_element;
-mod mouse;
-mod render;
-mod select_all;
+pub(crate) mod text_input_event;
+pub(crate) mod view;
 
-pub(crate) use binding::actions::{
+pub(crate) use handler::binding::actions::{
     Backspace, Cancel, Copy, Cut, Delete, End, Home, Left, Paste, Right, SelectAll, SelectLeft,
     SelectRight, Submit, bindings, word_bindings,
 };
-pub(crate) use line_element::PLACEHOLDER_OPACITY;
-pub(crate) use line_element::caret_scroll::CARET_WIDTH;
+pub(crate) use view::line_element::PLACEHOLDER_OPACITY;
+pub(crate) use view::line_element::caret_scroll::CARET_WIDTH;
 
 use gpui::AppContext as _;
 use gpui::{
@@ -20,10 +17,10 @@ use gpui::{
     Window,
 };
 
-use crate::control::editor::buffer::Buffer;
+use crate::control::editor::document::buffer::Buffer;
 use crate::control::editor::field::Blink;
-use crate::control::editor::text_input_event::TextInputEvent;
-use crate::control::editor::text_input_style::TextInputStyle;
+use crate::control::editor::text_input::text_input_event::TextInputEvent;
+use crate::control::editor::text_input::view::text_input_style::TextInputStyle;
 use crate::display::TrackedLine;
 use crate::foundation::IconName;
 use crate::foundation::Surface;

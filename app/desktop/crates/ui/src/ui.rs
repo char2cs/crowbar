@@ -1,11 +1,13 @@
+pub(crate) mod error;
+
 use gpui::App;
 
 use crate::display::ShimmerClock;
-use crate::error::Error;
 use crate::foundation::Appearance;
 use crate::foundation::Motion;
 use crate::foundation::Theme;
-use crate::foundation::tokens::font;
+use crate::foundation::design::tokens::text::font;
+use crate::ui::error::Error;
 
 pub fn init(cx: &mut App) -> Result<(), Error> {
     font::register(cx)?;
@@ -15,7 +17,7 @@ pub fn init(cx: &mut App) -> Result<(), Error> {
     cx.set_global(Motion::default());
     crate::foundation::Modality::install(cx);
     cx.set_global(ShimmerClock::starting_now());
-    cx.bind_keys(crate::floating::dialog_bindings());
+    cx.bind_keys(crate::display::floating::dialog_bindings());
     cx.bind_keys(crate::control::text_input_bindings());
     cx.bind_keys(crate::control::text_area_bindings());
     Ok(())

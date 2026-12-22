@@ -9,18 +9,18 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
-use crate::display::toast::toast_queue::toast_id::ToastId;
+use crate::display::toast::toast_queue::record::toast_id::ToastId;
 use crate::foundation::ClickTarget as _;
 use crate::foundation::CloseHandler;
 use crate::foundation::Pose;
 
 use crate::display::toast::Toast;
 use crate::display::toast::toast_queue::ToastQueue;
-use crate::display::toast::toast_queue::entry::Entry;
-use crate::display::toast::toast_queue::toast_placement::ToastPlacement;
-use crate::display::toast::toast_queue::toast_placement::toast_side::ToastSide;
+use crate::display::toast::toast_queue::record::entry::Entry;
+use crate::display::toast::toast_queue::record::toast_placement::ToastPlacement;
+use crate::display::toast::toast_queue::record::toast_placement::toast_side::ToastSide;
 use crate::display::toast::toast_queue::view::selection::visible;
-use crate::foundation::tokens::spacing;
+use crate::foundation::design::tokens::space::spacing;
 
 const FLOATING_WIDTH: f32 = 288.0;
 const FLOATING_INSET: f32 = 16.0;
@@ -122,10 +122,10 @@ mod tests {
 
     use super::*;
     use crate::display::toast::toast_kind::ToastKind;
-    use crate::display::toast::toast_queue::toast_content::ToastContent;
-    use crate::display::toast::toast_queue::toast_lifetime::ToastLifetime;
-    use crate::display::toast::toast_queue::toast_placement::ToastPlacement;
-    use crate::test_support::probe::open;
+    use crate::display::toast::toast_queue::record::toast_content::ToastContent;
+    use crate::display::toast::toast_queue::record::toast_lifetime::ToastLifetime;
+    use crate::display::toast::toast_queue::record::toast_placement::ToastPlacement;
+    use crate::testing::test_support::probe::open;
 
     const WIDTH: f32 = 272.0;
     const HEIGHT: f32 = 300.0;
