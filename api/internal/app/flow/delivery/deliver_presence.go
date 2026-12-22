@@ -38,13 +38,15 @@ func (p *DeliverPresence) handle(
 	ctx context.Context,
 	fact event.Fact,
 ) error {
-	switch fact.Name {
-	case event.SpaceOpened:
+	if fact.Name == event.SpaceOpened {
 		p.extensions.SpaceOpened(fact.Target)
-	case event.SpaceClosed:
-		if err := p.extensions.SpaceClosed(ctx, fact.Target); err != nil {
-			return fmt.Errorf("delivery: space %s closed: %w", fact.Target, err)
-		}
+		return nil
+	}
+	if fact.Name != event.SpaceClosed {
+		return nil
+	}
+	if err := p.extensions.SpaceClosed(ctx, fact.Target); err != nil {
+		return fmt.Errorf("delivery: space %s closed: %w", fact.Target, err)
 	}
 	return nil
 }
