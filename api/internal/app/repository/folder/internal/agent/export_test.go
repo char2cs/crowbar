@@ -46,7 +46,7 @@ const Loose = "u-loose"
 const RepoKey = "repo-key"
 
 func Open(
-	t *testing.T,
+	t testing.TB,
 	roots folder.Roots,
 ) *folder.Repository {
 	t.Helper()
@@ -70,7 +70,7 @@ func Open(
 }
 
 func closeStores(
-	t *testing.T,
+	t testing.TB,
 	db *gorm.DB,
 	opened ...any,
 ) {
@@ -84,7 +84,7 @@ func closeStores(
 }
 
 func closeOne(
-	t *testing.T,
+	t testing.TB,
 	opened any,
 ) {
 	t.Helper()
@@ -95,7 +95,7 @@ func closeOne(
 }
 
 func Owner(
-	t *testing.T,
+	t testing.TB,
 ) domainfolder.Owner {
 	t.Helper()
 	parsed, err := domainfolder.ParseOwner(Extension)
@@ -104,7 +104,7 @@ func Owner(
 }
 
 func Upsert(
-	t *testing.T,
+	t testing.TB,
 	repo *folder.Repository,
 	id string,
 ) {
@@ -121,7 +121,7 @@ func Upsert(
 }
 
 func Seeded(
-	t *testing.T,
+	t testing.TB,
 	roots folder.Roots,
 ) *folder.Repository {
 	t.Helper()

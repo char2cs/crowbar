@@ -40,6 +40,16 @@ func (l Lookup) OfFolder(
 	return l.rows.Get(ctx, space)
 }
 
+func (l Lookup) FolderOfThread(
+	ctx context.Context,
+	thread domainthread.ID,
+) (
+	string,
+	error,
+) {
+	return l.rows.FolderOfThread(ctx, thread)
+}
+
 func (l Lookup) OfThread(
 	ctx context.Context,
 	thread domainthread.ID,

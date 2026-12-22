@@ -31,15 +31,14 @@ func (t *Folders) FolderOf(
 	folderID string,
 	err error,
 ) {
-	held, err := t.look.OfThread(ctx, thread)
+	folderID, err = t.look.FolderOfThread(ctx, thread)
 	if errors.Is(err, store.ErrUnknownThread) {
 		return "", nil
 	}
 	if err != nil {
 		return "", fmt.Errorf("folder repository: folder of %s: %w", thread, err)
 	}
-	placed, _ := held.Tree.Placement(thread)
-	return placed.Folder, nil
+	return folderID, nil
 }
 
 func (t *Folders) ThreadsIn(
