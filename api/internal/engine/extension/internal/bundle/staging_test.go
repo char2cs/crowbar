@@ -103,7 +103,11 @@ func treeOf(
 ) {
 	t.Helper()
 	tree = map[string]string{}
-	require.NoError(t, fs.WalkDir(os.DirFS(home), ".", func(name string, entry fs.DirEntry, err error) error {
+	require.NoError(t, fs.WalkDir(os.DirFS(home), ".", func(
+		name string,
+		entry fs.DirEntry,
+		err error,
+	) error {
 		if err != nil || entry.IsDir() {
 			return err
 		}

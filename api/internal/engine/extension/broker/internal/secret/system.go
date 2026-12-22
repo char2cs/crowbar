@@ -52,7 +52,7 @@ func classify(err error) error {
 	if errors.Is(err, keyring.ErrNotFound) {
 		return keychain.ErrSecretMissing
 	}
-	if errors.Is(err, exec.ErrNotFound) || isUnserved(err) || isNoKeychain(err.Error()) {
+	if isNoKeychain(err) {
 		return keychain.ErrNoKeychain
 	}
 	return err
@@ -72,12 +72,15 @@ func isUnserved(err error) bool {
 	return slices.Contains(names, reply.Name)
 }
 
-func isNoKeychain(message string) bool {
+func isNoKeychain(err error) bool {
+	if errors.Is(err, exec.ErrNotFound) || isUnserved(err) {
+		return true
+	}
 	markers := []string{
 		"couldn't determine address of session bus",
 		"was not provided by any .service files",
 	}
 	return slices.ContainsFunc(markers, func(marker string) bool {
-		return strings.Contains(message, marker)
+		return strings.Contains(err.Error(), marker)
 	})
 }

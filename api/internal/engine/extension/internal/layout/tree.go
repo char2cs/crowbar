@@ -119,7 +119,11 @@ func matches(
 	error,
 ) {
 	found := 0
-	err := fs.WalkDir(root.FS(), ".", func(name string, entry fs.DirEntry, err error) error {
+	err := fs.WalkDir(root.FS(), ".", func(
+		name string,
+		entry fs.DirEntry,
+		err error,
+	) error {
 		if err != nil || entry.IsDir() {
 			return err
 		}
