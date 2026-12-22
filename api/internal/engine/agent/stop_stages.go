@@ -7,7 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt/shutdown"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move/command"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 )
 
 type stopStages struct {
@@ -23,13 +24,13 @@ func newStopStages(
 	root *stages,
 ) stopStages {
 	live := root.live
-	touch := snapshotTouch{root: root}
+	touch := relay.NewSnapshotTouch(&root.changes)
 	stale := settle.NewStale(ports.Ledger, live.table)
 	moves := command.NewCancel(ports.Ledger, touch)
 	interrupter := interrupt.NewInterrupt(
 		live.conns,
-		descriptorLookup{registry: root.descriptors},
-		outboundCalls(mapping.NewOutbound).OutboundCall,
+		lookup.NewDescriptors(root.descriptors),
+		relay.OutboundCall,
 		ports.Terminal,
 		root.terminal.bracketedPaste.BracketedPaste,
 	)

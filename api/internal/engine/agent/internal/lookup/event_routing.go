@@ -1,12 +1,20 @@
-package agent
+package lookup
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/event"
 )
 
 type eventRouting struct {
 	routing  mapping.OutboundRouting
 	outbound mapping.Outbound
+}
+
+func NewEventRouting(
+	routing mapping.OutboundRouting,
+	outbound mapping.Outbound,
+) event.Routing {
+	return eventRouting{routing: routing, outbound: outbound}
 }
 
 func (e eventRouting) EventSurfaces(

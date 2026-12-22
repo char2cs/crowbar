@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 
+	runnerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/runner"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
@@ -18,7 +21,7 @@ type Runners struct {
 	injector mcpinject.Injector
 	hook     deadletter.IngestHook
 	desk     *answer.Desk
-	lookup   runnerLookup
+	lookup   runnerport.Lookup
 	owners   ledger.Owners
 	records  *store.Store
 }
@@ -31,13 +34,9 @@ func newRunners(
 		injector: stage.spawn.injector,
 		hook:     stage.ingest.hook,
 		desk:     stage.promptBasics.desk,
-		lookup: runnerLookup{
-			live:    stage.live.table,
-			owners:  ports.LedgerOwners,
-			threads: threadLookup{records: stage.records},
-		},
-		owners:  ports.LedgerOwners,
-		records: stage.records,
+		lookup:   lookup.NewRunners(stage.live.table, ports.LedgerOwners, lookup.NewPresence(stage.records.Get)),
+		owners:   ports.LedgerOwners,
+		records:  stage.records,
 	}
 }
 

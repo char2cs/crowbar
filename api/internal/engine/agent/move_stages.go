@@ -7,6 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move/command"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile/repair"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 )
 
 type moveStages struct {
@@ -21,7 +23,7 @@ func newMoveStages(
 	root *stages,
 ) moveStages {
 	live := root.live
-	touch := snapshotTouch{root: root}
+	touch := relay.NewSnapshotTouch(&root.changes)
 	dueValue := notice.NewEmit(root.records, notice.NewFacts(ports.Emitter, ports.DB).MoveDue)
 	execute := move.NewExecute(move.Deps{
 		Holds:    live.holds,
@@ -38,7 +40,7 @@ func newMoveStages(
 		cancel:  root.stop.moves,
 		watch:   due.NewWatch(execute.Execute, move.NewWaiter(ports.LedgerSweep, ports.Ledger).Threads, live.background),
 		reconcile: reconcile.NewBoot(
-			mcpLeftovers{registry: root.descriptors, accept: root.lookup.acceptsOverride, home: ports.Home}.Sweep,
+			mcpLeftovers{registry: root.descriptors, accept: lookup.NewOverrideCheck(root.descriptors), home: ports.Home}.Sweep,
 			ports.LedgerSweep,
 			reconcile.NewSettle(ports.Ledger, root.stop.stale.Settle, root.runner.dirs, ports.Paths, ports.Home),
 			repair.NewMoves(ports.Ledger, root.thread).Repair,

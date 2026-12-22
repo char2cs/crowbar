@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 )
 
 type runnerStages struct {
@@ -25,11 +26,11 @@ func newRunnerStages(
 	root *stages,
 ) runnerStages {
 	live := root.live
-	touch := snapshotTouch{root: root}
+	touch := relay.NewSnapshotTouch(&root.changes)
 	dirs := workdir.NewRunnerTmpDirs()
 	retirer := turnRetirer{ingest: root.ingest.exiting}
 	losses := resume.NewLosses(ports.Ledger, live.table, live.conns)
-	forget := exit.NewForget(injectionRecords{injections: root.promptBasics.injections}, live.surfaces, root.promptBasics.desk.ReleaseRunner)
+	forget := exit.NewForget(relay.NewInjectionRecords(root.promptBasics.injections), live.surfaces, root.promptBasics.desk.ReleaseRunner)
 	finalization := exit.NewFinalization(forget, live.table, ports.Ledger, losses, retirer, touch)
 	exits := exit.NewRunnerExitHandler(finalization, live.table, live.locks, dirs, live.conns)
 	ending, displacing, closing := process.NewEnding(ports.Terminal, live.attached, live.conns, live.table, exits)

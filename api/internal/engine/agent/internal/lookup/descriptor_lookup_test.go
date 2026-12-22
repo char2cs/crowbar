@@ -1,4 +1,4 @@
-package agent_test
+package lookup_test
 
 import (
 	"os"
@@ -9,15 +9,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 )
 
-func TestDescriptorLookup_ResolvesKnownProvidersAndRefusesUnknownOnes(t *testing.T) {
-	w := newWorld(t)
-	lookup := agent.NewDescriptorLookup(w.agent)
+const claude = "claude"
 
-	d, err := lookup.Get(t.Context(), claude)
-	_, unknown := lookup.Get(t.Context(), "no-such-provider")
+func TestDescriptorLookup_ResolvesKnownProvidersAndRefusesUnknownOnes(t *testing.T) {
+	descriptors := lookup.NewDescriptors(descriptor.New(t.TempDir()))
+
+	d, err := descriptors.Get(t.Context(), claude)
+	_, unknown := descriptors.Get(t.Context(), "no-such-provider")
 
 	require.NoError(t, err)
 	assert.Equal(t, claude, d.ID)
@@ -25,7 +27,7 @@ func TestDescriptorLookup_ResolvesKnownProvidersAndRefusesUnknownOnes(t *testing
 }
 
 func TestDescriptorLookup_AcceptsOnlyErrorFreeOverrides(t *testing.T) {
-	shipped, err := os.ReadFile(filepath.Join("descriptor", "descriptors", claude+".yaml"))
+	shipped, err := os.ReadFile(filepath.Join("..", "..", "descriptor", "descriptors", claude+".yaml"))
 	require.NoError(t, err)
 	overridden := strings.Replace(string(shipped), "display_name: Claude", "display_name: Overridden", 1)
 	tests := []struct {
@@ -38,12 +40,12 @@ func TestDescriptorLookup_AcceptsOnlyErrorFreeOverrides(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := newWorld(t)
-			dir := filepath.Join(w.home, "descriptors")
+			home := t.TempDir()
+			dir := filepath.Join(home, "descriptors")
 			require.NoError(t, os.MkdirAll(dir, 0o700))
 			require.NoError(t, os.WriteFile(filepath.Join(dir, claude+".yaml"), []byte(tc.override), 0o600))
 
-			d, err := agent.NewDescriptorLookup(w.agent).Get(t.Context(), claude)
+			d, err := lookup.NewDescriptors(descriptor.New(home)).Get(t.Context(), claude)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, d.DisplayName)

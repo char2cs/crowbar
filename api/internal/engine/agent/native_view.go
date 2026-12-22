@@ -3,6 +3,7 @@ package agent
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native/attachment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 )
 
 func newNativeView(
@@ -24,7 +25,7 @@ func newNativeView(
 		AttachArgv:        spawned.Transport.AttachArgv,
 		HandOver:          handover.HandOver,
 		ExitUnlessAnother: handover.ExitUnlessAnother,
-		Touch:             snapshotTouch{root: root},
+		Touch:             relay.NewSnapshotTouch(&root.changes),
 	})
 	detach := attachment.NewDetach(attachment.DetachDeps{
 		Live:              live.table,

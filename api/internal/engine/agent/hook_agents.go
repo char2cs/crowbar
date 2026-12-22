@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/injection"
 
@@ -13,7 +15,7 @@ import (
 )
 
 type hookAgents struct {
-	descriptors descriptorLookup
+	descriptors supplier.Descriptors
 }
 
 func (h hookAgents) HookAgent(
@@ -34,7 +36,7 @@ func (h hookAgents) HookAgent(
 		Telemetry: mapping.NewTelemetryParser(d),
 		Answers:   answers,
 		Prompts:   promptTraits{descriptor: d, origin: injection.NewOrigin(d)},
-		Turns:     turnTraits{descriptor: d, answers: answers, routing: routing},
-		Routing:   eventRouting{routing: routing, outbound: mapping.NewOutbound(d)},
+		Turns:     lookup.NewTurnTraits(d, answers, routing),
+		Routing:   lookup.NewEventRouting(routing, mapping.NewOutbound(d)),
 	}, nil
 }

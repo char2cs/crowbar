@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -22,7 +23,7 @@ func newThread(
 			levels:      root.levels,
 		},
 		Providers:  root.provider.choices,
-		Prompts:    promptSubmitter{root: root},
+		Prompts:    relay.NewPrompts(&root.send),
 		Subtree:    ports.PlacementTree,
 		Stopper:    threadStopper{root: root},
 		Operations: ports.Operations,

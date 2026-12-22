@@ -3,7 +3,9 @@ package agent
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 )
 
 func newSpawnLifecycle(
@@ -14,7 +16,7 @@ func newSpawnLifecycle(
 	error,
 ) {
 	live := root.live
-	plan := selectionPlan{resolver: permission.NewSelectionResolver(newSelectionCatalog(), root.levels)}
+	plan := selectionPlan{resolver: permission.NewSelectionResolver(lookup.NewSelectionCatalog(), root.levels)}
 	return lifecycle.New(lifecycle.Deps{
 		Config: environment.Config{
 			Home:           ports.Home,
@@ -34,13 +36,13 @@ func newSpawnLifecycle(
 		Surfaces:      live.surfaces,
 		Holds:         live.holds,
 		Phases:        live.phases,
-		Touch:         snapshotTouch{root: root},
+		Touch:         relay.NewSnapshotTouch(&root.changes),
 		Records:       root.records,
 		Following:     root.following,
 		Providers:     root.provider.choices,
 		Descriptors:   root.lookup,
 		Contexts:      threadContexts{handoff: root.feeds.handoff},
-		Injections:    injectionRecords{injections: root.promptBasics.injections},
+		Injections:    relay.NewInjectionRecords(root.promptBasics.injections),
 		Plan:          plan,
 		Tokens:        spawnTokens{injector: root.spawn.injector},
 		Dirs:          root.runner.dirs,
@@ -55,6 +57,6 @@ func newSpawnLifecycle(
 		Inject:        root.spawn.injector.Inject,
 		ClaimEnd:      root.runner.closing.ClaimEnd,
 		Wake:          root.termwait.Wake,
-		CommitCarried: threadSettings{thread: root.thread}.Commit,
+		CommitCarried: root.thread.SetSelection,
 	})
 }

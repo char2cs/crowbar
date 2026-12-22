@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/screen"
 
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
@@ -253,7 +254,7 @@ func (t *Threads) Cwd(
 	string,
 	error,
 ) {
-	return threadLookup{records: t.records}.Cwd(ctx, id)
+	return lookup.NewDirs(t.records.Get).Cwd(ctx, id)
 }
 
 func (t *Threads) Snapshot(

@@ -2,6 +2,7 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
@@ -72,7 +73,7 @@ func newPromptDeps(
 		Screens:      root.terminal.screens,
 		Attached:     promptAttached{attached: live.attached},
 		Sigils:       root.promptBasics.sigils,
-		Offers:       newSelectionCatalog(),
+		Offers:       lookup.NewSelectionCatalog(),
 		Handoffs:     root.feeds.briefing,
 		Selections:   root.thread,
 		Providers:    root.provider.choices,

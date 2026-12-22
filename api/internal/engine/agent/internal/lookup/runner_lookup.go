@@ -1,21 +1,29 @@
-package agent
+package lookup
 
 import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	runnerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/runner"
+	threadport "github.com/char2cs/crowbar/api/internal/engine/agent/port/thread"
 )
 
 type runnerLookup struct {
 	live    table.Table[runnerexit.Exit]
 	owners  ledger.Owners
-	threads threadLookup
+	threads threadport.Presence
+}
+
+func NewRunners(
+	live table.Table[runnerexit.Exit],
+	owners ledger.Owners,
+	threads threadport.Presence,
+) runnerport.Lookup {
+	return runnerLookup{live: live, owners: owners, threads: threads}
 }
 
 func (r runnerLookup) RunnerByID(

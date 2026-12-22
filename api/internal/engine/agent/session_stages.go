@@ -3,6 +3,7 @@ package agent
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/sessionmove"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 )
 
 type sessionStages struct {
@@ -14,7 +15,7 @@ func newSessionStages(
 	root *stages,
 ) sessionStages {
 	live := root.live
-	touch := snapshotTouch{root: root}
+	touch := relay.NewSnapshotTouch(&root.changes)
 	ender := offLockEnder{ender: root.runner.ending, background: live.background}
 	giveUp := sessionmove.NewGiveUp(ports.Ledger, live.table, ender.EndOffLock, touch)
 	claim := sessionmove.NewClaim(ports.Ledger, ports.LedgerOwners, giveUp)

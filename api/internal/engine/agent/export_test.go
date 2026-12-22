@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
@@ -198,13 +199,6 @@ func NewOffLockEnder(a *Agent) offLockEnder {
 	return offLockEnder{ender: a.stages.runner.ending, background: a.stages.live.background}
 }
 
-func NewRunnerLookup(
-	a *Agent,
-	owners ledger.Owners,
-) runnerLookup {
-	return runnerLookup{live: a.stages.live.table, owners: owners, threads: threadLookup{records: a.stages.records}}
-}
-
 func NewHookAgents(a *Agent) hookAgents {
 	return a.stages.agents
 }
@@ -236,24 +230,12 @@ func NewAttachmentText(paths env.Paths) attachmentText {
 	return attachmentText{paths: paths}
 }
 
-func NewDescriptorLookup(a *Agent) descriptorLookup {
-	return a.stages.lookup
-}
-
 func NewFeedDrafts(a *Agent) feedDrafts {
 	return feedDrafts{root: a.stages}
 }
 
-func NewInjectionRecords(a *Agent) injectionRecords {
-	return injectionRecords{injections: a.stages.promptBasics.injections}
-}
-
 func NewMovePrepares() movePrepares {
 	return movePrepares(movePrepare)
-}
-
-func NewOutboundCalls() outboundCalls {
-	return outboundCalls(mapping.NewOutbound)
 }
 
 func NewPromptAPI(a *Agent) promptAPI {
@@ -288,10 +270,6 @@ func NewPromptSpawner(a *Agent) promptSpawner {
 	return promptSpawner{runner: a.stages.spawnRunner.Runner}
 }
 
-func NewPromptSubmitter(a *Agent) promptSubmitter {
-	return promptSubmitter{root: a.stages}
-}
-
 func NewResumeSettler(l ledger.Ledger) resumeSettler {
 	return resumeSettler{ledger: l}
 }
@@ -304,16 +282,8 @@ func NewRunnerTurns(a *Agent) runnerTurns {
 	return runnerTurns{root: a.stages}
 }
 
-func NewSelectionCatalog() selectionCatalog {
-	return newSelectionCatalog()
-}
-
 func NewSelectionPlan(a *Agent) selectionPlan {
-	return selectionPlan{resolver: permission.NewSelectionResolver(newSelectionCatalog(), a.stages.levels)}
-}
-
-func NewSnapshotTouch(a *Agent) snapshotTouch {
-	return snapshotTouch{root: a.stages}
+	return selectionPlan{resolver: permission.NewSelectionResolver(lookup.NewSelectionCatalog(), a.stages.levels)}
 }
 
 func NewSpawnTokens(a *Agent) spawnTokens {
@@ -328,10 +298,6 @@ func NewThreadContexts(a *Agent) threadContexts {
 	return threadContexts{handoff: a.stages.feeds.handoff}
 }
 
-func NewThreadSettings(a *Agent) threadSettings {
-	return threadSettings{thread: a.stages.thread}
-}
-
 func NewThreadStopper(a *Agent) threadStopper {
 	return threadStopper{root: a.stages}
 }
@@ -342,14 +308,6 @@ func NewThreadTitles(a *Agent) threadTitles {
 
 func NewTurnRetirer(a *Agent) turnRetirer {
 	return turnRetirer{ingest: a.stages.ingest.exiting}
-}
-
-func NewTurnTraits(d *descriptor.Descriptor) turnTraits {
-	return turnTraits{
-		descriptor: d,
-		answers:    mapping.NewAnswerRenderer(d),
-		routing:    mapping.NewOutboundRouting(d),
-	}
 }
 
 func NewPromptTraits(d *descriptor.Descriptor) promptTraits {

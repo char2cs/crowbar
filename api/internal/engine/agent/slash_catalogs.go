@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
@@ -16,7 +17,7 @@ import (
 
 type slashCatalogs struct {
 	records *store.Store
-	lookup  descriptorLookup
+	lookup  supplier.Descriptors
 	prober  discovery.SlashProber
 }
 

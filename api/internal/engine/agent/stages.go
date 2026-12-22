@@ -4,7 +4,14 @@ import (
 	"context"
 	"fmt"
 
+	snapshotstore "github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/late"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
 	modeltermwait "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
@@ -22,7 +29,7 @@ type stages struct {
 	records      *store.Store
 	following    followingRecords
 	descriptors  descriptor.Registry
-	lookup       descriptorLookup
+	lookup       supplier.Descriptors
 	agents       hookAgents
 	levels       permission.Levels
 	live         liveStages
@@ -48,6 +55,16 @@ type stages struct {
 	unviewed     unviewed.Unviewing
 	prompt       promptStages
 	snapshot     snapshotStages
+	changes      late.Late[snapshotstore.Changes]
+	send         late.Late[func(
+		ctx context.Context,
+		threadID string,
+		text string,
+		requestID string,
+	) (
+		submission.Submission,
+		error,
+	)]
 }
 
 func newStages(
@@ -60,10 +77,10 @@ func newStages(
 ) {
 	root = &stages{records: records}
 	root.descriptors = descriptor.New(ports.Home)
-	root.lookup = descriptorLookup{registry: root.descriptors}
+	root.lookup = lookup.NewDescriptors(root.descriptors)
 	root.agents = hookAgents{descriptors: root.lookup}
 	root.levels = permission.NewLevels(domainpermission.Levels())
-	root.live = newLiveStages(snapshotTouch{root: root})
+	root.live = newLiveStages(relay.NewSnapshotTouch(&root.changes))
 	tools := provider.NewToolSwitch(ports.ProviderPreferences)
 	root.spawn = newSpawnStages(ports, root.lookup, tools)
 	root.discovery = newDiscoveryStages(ports, root.spawn.probes, root.descriptors.ModelManifest())
@@ -74,9 +91,9 @@ func newStages(
 	root.promptBasics = newPromptBasics(ports)
 	root.thread = newThread(ports, root)
 	root.capabilities = newCapabilityStages(root)
-	presence := threadLookup{records: records}
+	presence := lookup.NewPresence(records.Get)
 	root.feeds = newFeedStages(ctx, ports, root, presence)
-	root.ingest = newIngestStages(ports, root, presence)
+	root.ingest = newIngestStages(ports, root, presence, lookup.NewDirs(records.Get))
 	root.termwait = newTermwait(ports, root)
 	root.runner = newRunnerStages(ports, root)
 	root.stop = newStopStages(ports, root)
@@ -91,6 +108,8 @@ func newStages(
 	root.moves = newMoveStages(ports, root)
 	root.unviewed = newUnviewedEnd(ports, root)
 	root.prompt = newPromptStages(ports, root)
+	root.send.Bind(root.prompt.prompt.Send)
 	root.snapshot = newSnapshot(ports, root)
+	root.changes.Bind(root.snapshot.changes)
 	return root, nil
 }

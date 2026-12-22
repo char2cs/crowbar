@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
@@ -21,7 +22,7 @@ func newChatReader(
 ) *ChatReader {
 	return &ChatReader{
 		records: stage.records,
-		log:     chatlog.NewRead(threadLookup{records: stage.records}, stage.transcript.turns),
+		log:     chatlog.NewRead(lookup.NewPresence(stage.records.Get), stage.transcript.turns),
 	}
 }
 

@@ -1,8 +1,9 @@
-package agent
+package lookup
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
 )
 
 type selectionCatalog struct {
@@ -10,7 +11,7 @@ type selectionCatalog struct {
 	efforts func(*descriptor.Descriptor, string) []string
 }
 
-func newSelectionCatalog() selectionCatalog {
+func NewSelectionCatalog() permission.SelectionCatalog {
 	return selectionCatalog{models: discovery.Models, efforts: discovery.Efforts}
 }
 

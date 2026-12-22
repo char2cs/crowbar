@@ -3,6 +3,8 @@ package agent
 import (
 	"context"
 
+	threadport "github.com/char2cs/crowbar/api/internal/engine/agent/port/thread"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
@@ -26,7 +28,7 @@ func newFeedStages(
 	ctx context.Context,
 	ports Ports,
 	root *stages,
-	presence threadLookup,
+	presence threadport.Presence,
 ) feedStages {
 	streaming, reading, publishing := feed.NewFeed(
 		presence,

@@ -1,13 +1,11 @@
-package agent
+package relay
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
-type outboundCalls func(d *descriptor.Descriptor) mapping.Outbound
-
-func (o outboundCalls) OutboundCall(
+func OutboundCall(
 	d *descriptor.Descriptor,
 	kind string,
 	values map[string]string,
@@ -16,5 +14,5 @@ func (o outboundCalls) OutboundCall(
 	payload map[string]string,
 	ok bool,
 ) {
-	return o(d).Call(kind, values)
+	return mapping.NewOutbound(d).Call(kind, values)
 }

@@ -1,9 +1,11 @@
 package agent
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
+	threadport "github.com/char2cs/crowbar/api/internal/engine/agent/port/thread"
 )
 
 type ingestStages struct {
@@ -16,11 +18,12 @@ type ingestStages struct {
 func newIngestStages(
 	ports Ports,
 	root *stages,
-	presence threadLookup,
+	presence threadport.Presence,
+	dirs threadport.Dirs,
 ) ingestStages {
 	turns, exiting, watching, committing := transcript.NewIngest(transcript.Deps{
 		Threads:     presence,
-		Dirs:        presence,
+		Dirs:        dirs,
 		Ledger:      ports.Ledger,
 		DeadLetters: ports.LedgerDeadLetters,
 		Payloads:    root.transcript.payloads,
@@ -40,7 +43,7 @@ func newIngestStages(
 		watching:   watching,
 		committing: committing,
 		hook: deadletter.NewIngestHook(deadletter.IngestHookDeps{
-			Runners:     runnerLookup{live: root.live.table, owners: ports.LedgerOwners, threads: presence},
+			Runners:     lookup.NewRunners(root.live.table, ports.LedgerOwners, presence),
 			Agents:      root.agents,
 			Turns:       turns,
 			DeadLetters: ports.LedgerDeadLetters,

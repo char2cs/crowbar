@@ -3,7 +3,7 @@ package agent
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compaction"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shell"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 )
 
 type compactStages struct {
@@ -16,12 +16,11 @@ func newCompactStages(
 	root *stages,
 ) compactStages {
 	live := root.live
-	prompts := promptSubmitter{root: root}
+	submit := relay.NewSubmit(&root.send)
 	context := root.capabilities.context
-	calls := outboundCalls(mapping.NewOutbound).OutboundCall
-	text := shell.NewText(context.Of, calls, live.table)
+	text := shell.NewText(context.Of, relay.OutboundCall, live.table)
 	return compactStages{
-		compact:   compaction.New(context.Of, calls, prompts.Submit, live.table, live.conns),
-		shellstop: shell.NewStopper(ports.Ledger, text, prompts.Submit),
+		compact:   compaction.New(context.Of, relay.OutboundCall, submit, live.table, live.conns),
+		shellstop: shell.NewStopper(ports.Ledger, text, submit),
 	}
 }
