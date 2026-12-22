@@ -41,7 +41,7 @@ func newLedgerSubscriber(
 		threads:  stage.snapshot.Changes,
 		feed:     stage.feeds.Publishing,
 		unviewed: stage.unviewed,
-		moves:    stage.moves.watch,
+		moves:    stage.moves.Watch,
 		running:  stage.live.running,
 		emitter:  emitter,
 		db:       db,

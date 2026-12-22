@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/relocate"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/session"
 	resumesession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
 
@@ -68,8 +70,8 @@ type stages struct {
 	spawnRunner  lifecycle.Spawn
 	switching    switchStages
 	native       native.View
-	compact      compactStages
-	moves        moveStages
+	compact      relocate.CompactStages
+	moves        relocate.MoveStages
 	unviewed     unviewed.Unviewing
 	prompt       promptStages
 	snapshot     watch.SnapshotStages
@@ -142,8 +144,15 @@ func newStages(
 	}
 	root.switching = newSwitchStages(ports, root)
 	root.native = newNativeView(ports, root)
-	root.compact = newCompactStages(ports, root)
-	root.moves = newMoveStages(ports, root)
+	root.compact = relocate.NewCompactStages(
+		root.capabilities.context.Of, ports.Ledger, root.live.table, root.live.conns, relay.NewSubmit(&root.send),
+	)
+	root.moves = relocate.NewMoveStages(
+		ports.Ledger, ports.LedgerSweep, root.records, ports.Emitter, ports.DB, root.live.holds, root.live.table,
+		root.live.background, root.runner.closing.Quit, root.thread, relay.NewSnapshotTouch(&root.changes),
+		root.descriptors, lookup.NewOverrideCheck(root.descriptors), root.stop.stale.Settle, root.runner.dirs,
+		ports.Paths, ports.Home,
+	)
 	root.unviewed = newUnviewedEnd(ports, root)
 	root.prompt = newPromptStages(ports, root)
 	root.send.Bind(root.prompt.prompt.Send)

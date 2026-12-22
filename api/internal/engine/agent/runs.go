@@ -41,10 +41,10 @@ func newRuns(
 		waitAnswer: stage.prompt.termwaitAnswer,
 		stop:       stage.stop.thread,
 		kill:       stage.stop.kill,
-		shellstop:  stage.compact.shellstop,
+		shellstop:  stage.compact.Shellstop,
 		resume:     stage.switching.resume,
 		switching:  stage.switching.provider,
-		compact:    stage.compact.compact,
+		compact:    stage.compact.Compact,
 		unviewed:   stage.unviewed,
 		ingest:     stage.ingest.committing,
 	}

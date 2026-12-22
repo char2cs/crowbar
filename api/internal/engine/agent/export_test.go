@@ -159,9 +159,9 @@ func StagesOf(
 		Handoff: s.feeds.Handoff, Hook: s.ingest.hook, Termwait: s.termwait,
 		Exits: s.runner.exits, Stop: s.stop.thread, Kill: s.stop.kill,
 		Sessions: s.sessions, Spawner: s.spawnRunner.Runner, Switching: s.switching.provider,
-		Resume: s.switching.resume, Compact: s.compact.compact, Shellstop: s.compact.shellstop,
-		MoveRequest: s.moves.request, MoveCancel: s.moves.cancel, DueWatch: s.moves.watch,
-		Reconcile: s.moves.reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Revive: s.prompt.revive, Answer: s.prompt.answer,
+		Resume: s.switching.resume, Compact: s.compact.Compact, Shellstop: s.compact.Shellstop,
+		MoveRequest: s.moves.Request, MoveCancel: s.stop.moves, DueWatch: s.moves.Watch,
+		Reconcile: s.moves.Reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Revive: s.prompt.revive, Answer: s.prompt.answer,
 		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot.Threads, Records: s.records,
 	}
 }
@@ -196,10 +196,6 @@ func NewAPITurnHooks(a *Agent) apiTurnHooks {
 
 func NewAttachmentText(paths env.Paths) attachmentText {
 	return attachmentText{paths: paths}
-}
-
-func NewMovePrepares() movePrepares {
-	return movePrepares(movePrepare)
 }
 
 func NewPromptAPI(a *Agent) promptAPI {

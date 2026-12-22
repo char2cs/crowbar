@@ -28,8 +28,8 @@ func newRecover(
 ) *Recover {
 	return &Recover{
 		thread:    stage.thread,
-		reconcile: stage.moves.reconcile,
-		moves:     stage.moves.watch,
+		reconcile: stage.moves.Reconcile,
+		moves:     stage.moves.Watch,
 		prompt:    stage.prompt.prompt,
 		records:   stage.records,
 		parked:    parked,

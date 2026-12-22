@@ -1,4 +1,4 @@
-package agent
+package relocate
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
