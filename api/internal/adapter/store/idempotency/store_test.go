@@ -1,4 +1,4 @@
-package store_test
+package idempotency_test
 
 import (
 	"context"
@@ -8,13 +8,16 @@ import (
 	"testing"
 	"time"
 
+	middleware "github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
+	domain "github.com/char2cs/crowbar/api/internal/domain/idempotency"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/store"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/idempotency"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 )
 
-const halfTTL = store.IdempotencyTTL / 2
+const halfTTL = idempotency.TTL / 2
 
 type fakeClock struct {
 	mu  sync.Mutex
@@ -35,6 +38,8 @@ func (c *fakeClock) advance(
 	c.now = c.now.Add(d)
 }
 
+var _ middleware.Store = (*idempotency.Store)(nil)
+
 type beginCase struct {
 	name      string
 	reserved  bool
@@ -42,7 +47,7 @@ type beginCase struct {
 	elapsed   time.Duration
 	client    string
 	digest    string
-	state     store.IdempotencyState
+	state     idempotency.State
 	want      []byte
 	err       error
 }
@@ -50,14 +55,14 @@ type beginCase struct {
 func newIdempotency(
 	t *testing.T,
 ) (
-	records *store.IdempotencyStore,
+	records *idempotency.Store,
 	clock *fakeClock,
 ) {
 	t.Helper()
 	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "idem.db"))
 	require.NoError(t, err)
 	clock = &fakeClock{now: time.Unix(1_700_000_000, 0)}
-	records, err = store.NewIdempotencyStore(db, clock)
+	records, err = idempotency.New(db, clock)
 	require.NoError(t, err)
 	return records, clock
 }
@@ -94,21 +99,21 @@ func TestIdempotencyBegin(t *testing.T) {
 			name:   "first use reserves",
 			client: "c1",
 			digest: "d1",
-			state:  store.IdempotencyReserved,
+			state:  idempotency.Reserved,
 		},
 		{
 			name:     "repeat while running is pending",
 			reserved: true,
 			client:   "c1",
 			digest:   "d1",
-			state:    store.IdempotencyPending,
+			state:    idempotency.Pending,
 		},
 		{
 			name:      "repeat after complete returns the first result",
 			completed: true,
 			client:    "c1",
 			digest:    "d1",
-			state:     store.IdempotencyCompleted,
+			state:     idempotency.Completed,
 			want:      []byte("first"),
 		},
 		{
@@ -116,30 +121,30 @@ func TestIdempotencyBegin(t *testing.T) {
 			completed: true,
 			client:    "c2",
 			digest:    "d2",
-			state:     store.IdempotencyReserved,
+			state:     idempotency.Reserved,
 		},
 		{
 			name:      "same key different digest conflicts",
 			completed: true,
 			client:    "c1",
 			digest:    "other",
-			err:       store.ErrIdempotencyConflict,
+			err:       idempotency.ErrConflict,
 		},
 		{
 			name:      "expired key reserves again",
 			completed: true,
-			elapsed:   store.IdempotencyTTL,
+			elapsed:   idempotency.TTL,
 			client:    "c1",
 			digest:    "other",
-			state:     store.IdempotencyReserved,
+			state:     idempotency.Reserved,
 		},
 		{
 			name:      "just before expiry still replays",
 			completed: true,
-			elapsed:   store.IdempotencyTTL - time.Nanosecond,
+			elapsed:   idempotency.TTL - time.Nanosecond,
 			client:    "c1",
 			digest:    "d1",
-			state:     store.IdempotencyCompleted,
+			state:     idempotency.Completed,
 			want:      []byte("first"),
 		},
 	}
@@ -151,7 +156,7 @@ func TestIdempotencyBegin(t *testing.T) {
 }
 
 func beginAndTally(
-	records *store.IdempotencyStore,
+	records *idempotency.Store,
 	reserved *atomic.Int32,
 	pending *atomic.Int32,
 ) {
@@ -159,10 +164,10 @@ func beginAndTally(
 	if err != nil {
 		return
 	}
-	if got.State == store.IdempotencyReserved {
+	if got.State == idempotency.Reserved {
 		reserved.Add(1)
 	}
-	if got.State == store.IdempotencyPending {
+	if got.State == idempotency.Pending {
 		pending.Add(1)
 	}
 }
@@ -185,7 +190,7 @@ func TestIdempotencyBeginConcurrent(t *testing.T) {
 func TestIdempotencyComplete(t *testing.T) {
 	records, _ := newIdempotency(t)
 	err := records.Complete(context.Background(), "c1", "missing", []byte("x"))
-	require.ErrorIs(t, err, store.ErrIdempotencyNotReserved)
+	require.ErrorIs(t, err, idempotency.ErrNotReserved)
 }
 
 func TestIdempotencyExpire(t *testing.T) {
@@ -204,17 +209,66 @@ func TestIdempotencyExpire(t *testing.T) {
 
 	again, err := records.Begin(ctx, "c1", "young", "d")
 	require.NoError(t, err)
-	require.Equal(t, store.IdempotencyPending, again.State)
+	require.Equal(t, idempotency.Pending, again.State)
 }
 
 func TestNewIdempotencyStoreKeepsTheStoredSchemaNames(t *testing.T) {
 	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "idem.db"))
 	require.NoError(t, err)
 
-	_, err = store.NewIdempotencyStore(db, &fakeClock{})
+	_, err = idempotency.New(db, &fakeClock{})
 
 	require.NoError(t, err)
 	var names []string
 	require.NoError(t, db.Raw("SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name").Scan(&names).Error)
 	require.Equal(t, []string{"idempotency_records", "idx_idempotency_records_expires_at"}, names)
+}
+
+type reserveCase struct {
+	name     string
+	prior    bool
+	complete bool
+	want     domain.Outcome
+}
+
+func runReserveCase(
+	t *testing.T,
+	tt reserveCase,
+) {
+	t.Helper()
+	ctx := context.Background()
+	records, _ := newIdempotency(t)
+	if tt.prior {
+		_, err := records.Reserve(ctx, "c1", "k1")
+		require.NoError(t, err)
+	}
+	if tt.complete {
+		require.NoError(t, records.Complete(ctx, "c1", "k1", []byte("first")))
+	}
+
+	got, err := records.Reserve(ctx, "c1", "k1")
+
+	require.NoError(t, err)
+	require.Equal(t, tt.want, got)
+}
+
+func TestIdempotencyReserve(t *testing.T) {
+	tests := []reserveCase{
+		{"first use is reserved", false, false, domain.Outcome{State: domain.Reserved}},
+		{"repeat while running is pending", true, false, domain.Outcome{State: domain.Pending}},
+		{"repeat after complete replays the result", true, true, domain.Outcome{State: domain.Completed, Result: []byte("first")}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { runReserveCase(t, tt) })
+	}
+}
+
+func TestIdempotencyReserveWrapsFailures(t *testing.T) {
+	records, _ := newIdempotency(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	_, err := records.Reserve(ctx, "c1", "k1")
+
+	require.ErrorContains(t, err, "idempotency: reserve")
 }

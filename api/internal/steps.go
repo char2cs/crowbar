@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	idempotencystore "github.com/char2cs/crowbar/api/internal/adapter/store/idempotency"
+
 	"github.com/char2cs/crowbar/api/internal/adapter"
-	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 	crowbarapi "github.com/char2cs/crowbar/api/internal/api"
 	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
 	"github.com/char2cs/crowbar/api/internal/api/stream"
@@ -99,7 +100,7 @@ func (c *Container) openAPI(
 	shut stack.Closer,
 	err error,
 ) {
-	idempotency, err := adapterstore.NewIdempotencyStore(in.Adapters.Store(adapter.Client), e.Clock)
+	idempotency, err := idempotencystore.New(in.Adapters.Store(adapter.Client), e.Clock)
 	if err != nil {
 		return stack.Layers{}, nil, fmt.Errorf("idempotency: %w", err)
 	}

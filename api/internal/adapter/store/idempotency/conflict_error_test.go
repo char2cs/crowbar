@@ -1,4 +1,4 @@
-package store_test
+package idempotency_test
 
 import (
 	"errors"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/store"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/idempotency"
 )
 
 func TestIdempotencyConflictError(t *testing.T) {
@@ -19,20 +19,20 @@ func TestIdempotencyConflictError(t *testing.T) {
 	}{
 		{
 			name:   "matches the sentinel",
-			err:    &store.IdempotencyConflictError{Client: "c1", Key: "k1"},
-			target: store.ErrIdempotencyConflict,
+			err:    &idempotency.ConflictError{Client: "c1", Key: "k1"},
+			target: idempotency.ErrConflict,
 			is:     true,
 		},
 		{
 			name:   "matches through wrapping",
-			err:    fmt.Errorf("wrap: %w", &store.IdempotencyConflictError{Client: "c1", Key: "k1"}),
-			target: store.ErrIdempotencyConflict,
+			err:    fmt.Errorf("wrap: %w", &idempotency.ConflictError{Client: "c1", Key: "k1"}),
+			target: idempotency.ErrConflict,
 			is:     true,
 		},
 		{
 			name:   "does not match another error",
-			err:    &store.IdempotencyConflictError{Client: "c1", Key: "k1"},
-			target: store.ErrIdempotencyNotReserved,
+			err:    &idempotency.ConflictError{Client: "c1", Key: "k1"},
+			target: idempotency.ErrNotReserved,
 		},
 	}
 	for _, tt := range tests {
@@ -43,7 +43,7 @@ func TestIdempotencyConflictError(t *testing.T) {
 }
 
 func TestIdempotencyConflictErrorMessage(t *testing.T) {
-	err := &store.IdempotencyConflictError{Client: "c1", Key: "k1"}
+	err := &idempotency.ConflictError{Client: "c1", Key: "k1"}
 	require.Contains(t, err.Error(), "c1")
 	require.Contains(t, err.Error(), "k1")
 }
