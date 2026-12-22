@@ -8,6 +8,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 )
@@ -18,6 +20,7 @@ type chatting struct {
 	live     table.Table[runnerexit.Exit]
 	provider Provider
 	switcher ProviderSwitcher
+	records  supplier.Records
 }
 
 func NewChat(
@@ -26,8 +29,9 @@ func NewChat(
 	live table.Table[runnerexit.Exit],
 	provider Provider,
 	switcher ProviderSwitcher,
+	records supplier.Records,
 ) Chat {
-	return &chatting{holds: holds, phases: phases, live: live, provider: provider, switcher: switcher}
+	return &chatting{holds: holds, phases: phases, live: live, provider: provider, switcher: switcher, records: records}
 }
 
 func (r *chatting) Resume(
@@ -42,6 +46,9 @@ func (r *chatting) Resume(
 		return "", fmt.Errorf("lifecycle: resume thread: %w", err)
 	}
 	defer hold.Release()
+	if err := r.requireNotFailed(ctx, threadID); err != nil {
+		return "", fmt.Errorf("lifecycle: resume thread: %w", err)
+	}
 	runnerID, settled, err := r.settledRunner(park, hold, threadID)
 	if err != nil {
 		return "", fmt.Errorf("lifecycle: resume thread: %w", err)
@@ -55,6 +62,17 @@ func (r *chatting) Resume(
 	}
 	defer r.phases.Enter(ctx, threadID, model.PhaseStarting)()
 	return r.switcher.SwitchLocked(ctx, hold, threadID, providerID)
+}
+
+func (r *chatting) requireNotFailed(
+	ctx context.Context,
+	threadID string,
+) error {
+	record, err := r.records.Get(ctx, threadID)
+	if err != nil {
+		return fmt.Errorf("thread: %w", err)
+	}
+	return modelrecord.RequireNotFailed(record)
 }
 
 func (r *chatting) settledRunner(

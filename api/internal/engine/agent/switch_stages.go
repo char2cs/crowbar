@@ -41,7 +41,8 @@ func newSwitchStages(
 			live.table,
 			threadSettings{thread: root.thread}.Move,
 			launch.SwitchLocked,
+			root.records.Get,
 		),
-		resume: resume.NewChat(live.holds, live.phases, live.table, root.capabilities.provider, launch),
+		resume: resume.NewChat(live.holds, live.phases, live.table, root.capabilities.provider, launch, root.records),
 	}
 }

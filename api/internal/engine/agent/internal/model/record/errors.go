@@ -9,6 +9,7 @@ var (
 	ErrDeleted          = problem.New(problem.NotFound, "thread: deleted")
 	ErrNotPending       = problem.New(problem.Conflict, "thread: not pending")
 	ErrNotFailed        = problem.New(problem.Conflict, "thread: not failed")
+	ErrFailed           = problem.New(problem.Conflict, "thread: failed")
 	ErrSubtreeWorking   = problem.New(problem.TreeSubtreeWorking, "A chat in here is still working; stop it first")
 	ErrNoPendingMove    = problem.New(problem.NotFound, "thread: no such pending move")
 	ErrMoveTargetFailed = problem.New(problem.FailedDependency, "thread: move target failed")

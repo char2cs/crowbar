@@ -15,3 +15,12 @@ func Require(
 	}
 	return nil
 }
+
+func RequireNotFailed(
+	record Record,
+) error {
+	if StateOf(record) == StateFailed {
+		return ErrFailed
+	}
+	return nil
+}

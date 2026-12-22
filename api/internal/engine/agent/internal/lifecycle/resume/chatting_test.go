@@ -24,6 +24,7 @@ func TestResumeChatResume(t *testing.T) {
 		Live       []model.Runner
 		switcher   *resume.FakeSwitcher
 		providerID string
+		state      string
 		wantRunner string
 		wantCalls  []string
 		wantErr    bool
@@ -36,18 +37,20 @@ func TestResumeChatResume(t *testing.T) {
 			name: "restarts the last provider", switcher: &resume.FakeSwitcher{RunnerID: "r9"}, providerID: "codex",
 			wantRunner: "r9", wantCalls: []string{"t1/codex"},
 		},
+		{name: "a failed thread waits for Retry", switcher: &resume.FakeSwitcher{}, providerID: "codex", state: record.StateFailed, wantErr: true},
 		{name: "no provider recorded", switcher: &resume.FakeSwitcher{}, wantErr: true},
 		{name: "switch fails", switcher: &resume.FakeSwitcher{Err: errors.New("x")}, providerID: "codex", wantErr: true, wantCalls: []string{"t1/codex"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			records := &resume.FakeRecords{Records: map[string]record.Record{"t1": {ID: "t1", ProviderID: tc.providerID}}}
+			records := &resume.FakeRecords{Records: map[string]record.Record{"t1": {ID: "t1", ProviderID: tc.providerID, State: tc.state}}}
 			chat := resume.NewChat(
 				lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),
 				progress.NewPhases(resume.FakeSnapshots{}),
 				resume.LiveWith(t, tc.Live),
 				resume.NewProvider(records),
 				tc.switcher,
+				records,
 			)
 			got, err := chat.Resume(context.Background(), "t1")
 			require.Equal(t, tc.wantErr, err != nil)
