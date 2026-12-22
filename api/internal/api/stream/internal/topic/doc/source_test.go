@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/doc"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -38,4 +39,11 @@ func TestSourceDoc_RefusesAnyOtherPath(t *testing.T) {
 	err := src.Admit(t.Context(), subscription.Scope{Kind: subscription.Doc, Key: "/h/other.md"})
 
 	assert.Equal(t, problem.Forbidden, problem.CodeOf(err))
+}
+
+func TestSourceDoc_SnapshotsNothing(t *testing.T) {
+	snap, err := doc.New(fakeDocAdmitter{}).Read(t.Context(), "/h/notes.md")
+
+	require.NoError(t, err)
+	assert.Equal(t, topic.Snapshot{}, snap)
 }

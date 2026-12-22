@@ -13,11 +13,11 @@ use crate::foundation::Palette;
 use crate::foundation::Pose;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
-use crate::foundation::focus::modality::kept_focus::kept_focus;
+use crate::foundation::design::tokens::opacity;
+use crate::foundation::design::tokens::shadow;
 use crate::foundation::focus_ring;
+use crate::foundation::interaction::focus::modality::kept_focus::kept_focus;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::opacity;
-use crate::foundation::tokens::shadow;
 
 const SIZE: f32 = 16.0;
 const MARK: f32 = 12.0;
@@ -162,7 +162,7 @@ mod tests {
     use gpui::{TestAppContext, point, px};
 
     use super::*;
-    use crate::test_support::probe::{measure, open};
+    use crate::testing::test_support::probe::{measure, open};
 
     #[gpui::test]
     fn box_is_sixteen_pixels(cx: &mut TestAppContext) {

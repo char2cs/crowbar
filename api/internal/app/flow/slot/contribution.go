@@ -1,12 +1,5 @@
 package slot
 
-import (
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-)
+import "github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/courier/collection"
 
-type Contribution struct {
-	Extension extension.ID
-	Status    Status
-	Footer    wittypes.Footer
-}
+type Contribution = collection.Contribution

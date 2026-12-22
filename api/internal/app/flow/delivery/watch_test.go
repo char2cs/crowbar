@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
+	"github.com/char2cs/crowbar/api/internal/app/flow/delivery/internal/watcher"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
@@ -134,8 +135,8 @@ func TestStartReadFailures(t *testing.T) {
 	boom := errors.New("boom")
 	tests := []struct {
 		name    string
-		spaces  delivery.WatchSpaces
-		folders delivery.WatchFolders
+		spaces  watcher.Spaces
+		folders watcher.Folders
 	}{
 		{name: "spaces cannot be listed", spaces: fakeSpaces{err: boom}, folders: fakeFolders{}},
 		{name: "the layout cannot be read", spaces: fakeSpaces{ids: []string{spaceID}}, folders: fakeFolders{err: boom}},

@@ -6,9 +6,9 @@ use gpui::{
 };
 
 use crate::control::button::click_handler::ClickHandler;
-use crate::control::button::colors::Colors;
-use crate::control::button::fill::Fill;
-use crate::control::button::shape::Shape;
+use crate::control::button::look::colors::Colors;
+use crate::control::button::look::fill::Fill;
+use crate::control::button::look::shape::Shape;
 use crate::display::Spinner;
 use crate::foundation::ClickTarget as _;
 use crate::foundation::ControlScale;
@@ -17,11 +17,11 @@ use crate::foundation::IconName;
 use crate::foundation::Pose;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
-use crate::foundation::focus::modality::kept_focus::or_kept;
+use crate::foundation::design::tokens::text::text_size;
 use crate::foundation::focus_ring;
-use crate::foundation::motion::hover;
+use crate::foundation::interaction::focus::modality::kept_focus::or_kept;
+use crate::foundation::motion::state::hover;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::text_size;
 
 const DISABLED_OPACITY: f32 = 0.64;
 
@@ -42,13 +42,11 @@ pub struct Button {
     on_click: Option<ClickHandler>,
 }
 
-mod appearance;
 mod button_size;
 mod button_variant;
 mod click_handler;
-mod colors;
-mod fill;
-mod shape;
+pub(crate) mod icon_button;
+pub(crate) mod look;
 
 pub use button_size::ButtonSize;
 pub use button_variant::ButtonVariant;
@@ -247,7 +245,7 @@ mod tests {
     use gpui::{Modifiers, TestAppContext, VisualTestContext, point, px};
 
     use super::*;
-    use crate::test_support::probe::{measure, open};
+    use crate::testing::test_support::probe::{measure, open};
 
     #[gpui::test]
     fn click_invokes_the_handler(cx: &mut TestAppContext) {

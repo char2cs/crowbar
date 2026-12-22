@@ -9,7 +9,12 @@ import (
 )
 
 type provisionAsync struct {
-	flow    *newthread.Provision
+	flow interface {
+		Run(
+			ctx context.Context,
+			req newthread.CreateRequest,
+		) error
+	}
 	running *sync.WaitGroup
 }
 

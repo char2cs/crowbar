@@ -104,23 +104,29 @@ pub(in super::super) const EXEMPT: [(&str, &str); 35] = [
     ),
     ("crates/ui/src/control/drag/window_drag.rs", DRAG_OR_MOVE),
     (
-        "crates/ui/src/control/editor/text_area/render.rs",
+        "crates/ui/src/control/editor/text_area/view/render.rs",
         "places the caret in a text field; typing steps drive it",
     ),
     (
-        "crates/ui/src/control/editor/text_input/render.rs",
+        "crates/ui/src/control/editor/text_input/view/render.rs",
         "places the caret in a text field; typing steps drive it",
     ),
     (
         "crates/ui/src/control/tabs/cell.rs",
         "builder is finished by a sibling function in the file that registers the target",
     ),
-    ("crates/ui/src/floating/dialog.rs", DISMISSING_SCRIM),
     (
-        "crates/ui/src/floating/menu/native_menu.rs",
+        "crates/ui/src/display/floating/modal/dialog.rs",
+        DISMISSING_SCRIM,
+    ),
+    (
+        "crates/ui/src/display/floating/menu/native_menu.rs",
         "opens the native menu on a right press; menu steps drive it",
     ),
-    ("crates/ui/src/floating/popup.rs", DISMISSING_SCRIM),
+    (
+        "crates/ui/src/display/floating/anchored/popup.rs",
+        DISMISSING_SCRIM,
+    ),
     (
         "crates/viewtabs/src/tab/member/member_strip.rs",
         DRAG_OR_MOVE,
