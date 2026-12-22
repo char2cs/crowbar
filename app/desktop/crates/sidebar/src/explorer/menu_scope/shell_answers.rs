@@ -1,8 +1,8 @@
 use std::fmt;
 use std::rc::Rc;
 
-use crate::shell::Command;
-use crate::shell::Source;
+use crate::session::Command;
+use crate::session::Source;
 
 #[derive(Clone, Default)]
 pub struct ShellAnswers {

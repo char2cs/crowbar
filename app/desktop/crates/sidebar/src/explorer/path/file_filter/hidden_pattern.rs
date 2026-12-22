@@ -1,4 +1,4 @@
-use crate::shell::FileKind;
+use crate::session::FileKind;
 
 pub(crate) fn matches(
     pattern: &str,
@@ -73,7 +73,7 @@ fn star(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::Expansion;
+    use crate::session::Expansion;
 
     #[test]
     fn patterns_follow_the_gitignore_rules_the_settings_describe() {

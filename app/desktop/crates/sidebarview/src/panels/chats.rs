@@ -1,18 +1,18 @@
-mod kinds;
-mod parts;
 mod reorder;
+mod row_elements;
+mod row_kinds;
 mod row_menu;
 mod tree;
 mod visible;
 
-pub(crate) use kinds::skeleton_rows::skeleton_rows;
-pub(crate) use kinds::{OperationRow, TreeRow, removing_element};
-pub(crate) use parts::{
+pub(crate) use reorder::DragState;
+pub(crate) use reorder::{GhostBuild, RowGhost};
+pub(crate) use row_elements::{
     RowBounds, RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
     row_wash, spinner_of, washed_on_hover,
 };
-pub(crate) use reorder::DragState;
-pub(crate) use reorder::{GhostBuild, RowGhost};
+pub(crate) use row_kinds::skeleton_rows::skeleton_rows;
+pub(crate) use row_kinds::{OperationRow, TreeRow, removing_element};
 pub(crate) use row_menu::row_menu;
 pub(crate) use tree::Folds;
 pub(crate) use visible::ShownCache;
@@ -30,9 +30,9 @@ use sidebar::{
 use ui::{DraggedRow, ScrollArea};
 
 use crate::column::overview::Shares;
-use crate::panels::chats::kinds::operation::notice_row::NoticeRow;
-use crate::panels::chats::kinds::operation::space_operation_row::SpaceOperationRow;
-use crate::panels::chats::kinds::tree_foot::TreeFoot;
+use crate::panels::chats::row_kinds::operation::notice_row::NoticeRow;
+use crate::panels::chats::row_kinds::operation::space_operation_row::SpaceOperationRow;
+use crate::panels::chats::row_kinds::tree_foot::TreeFoot;
 use crate::sidebar::SPACE_MD;
 use crate::sidebar::Sidebar;
 use crate::sidebar::{RowAction, RowHandler};
@@ -424,7 +424,8 @@ mod tests {
     ) -> bool {
         let (_, _, cx) = open(cx, data);
         cx.run_until_parked();
-        cx.debug_bounds(kinds::skeleton_rows::SELECTOR).is_some()
+        cx.debug_bounds(row_kinds::skeleton_rows::SELECTOR)
+            .is_some()
     }
 
     #[gpui::test]

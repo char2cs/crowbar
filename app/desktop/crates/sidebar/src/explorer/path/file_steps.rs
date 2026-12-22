@@ -1,13 +1,13 @@
 pub(in crate::explorer) mod file_key;
 
 use crate::explorer::path::file_steps::file_key::FileKey;
-use crate::shell::ClipMode;
-use crate::shell::Command;
-use crate::shell::Expansion;
-use crate::shell::FileKind;
-use crate::shell::FileRow;
-use crate::shell::Intent;
-use crate::shell::PathText;
+use crate::session::ClipMode;
+use crate::session::Command;
+use crate::session::Expansion;
+use crate::session::FileKind;
+use crate::session::FileRow;
+use crate::session::Intent;
+use crate::session::PathText;
 
 fn select(row: &FileRow) -> Intent {
     Intent::SelectFile(row.path.clone())

@@ -6,7 +6,7 @@ use protocol::PaneId;
 
 use crate::tab_bar::TabBar;
 
-use crate::strip_facts::strip_metrics::{BODY_HEIGHT, SLOT_MAX, body_width};
+use crate::strip::strip_metrics::{BODY_HEIGHT, SLOT_MAX, body_width};
 use crate::test_support::{open, open_floating, pinned, view};
 
 struct Previewed(Entity<TabBar>);

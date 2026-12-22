@@ -8,8 +8,8 @@ use protocol::PaneId;
 use ui::{Float, Motion, Portal, layer};
 
 use crate::gesture::DragSession;
-use crate::strip_facts::span::Span;
-use crate::strip_facts::strip_metrics::{BODY_INSET, body_width, slot_width};
+use crate::strip::span::Span;
+use crate::strip::strip_metrics::{BODY_INSET, body_width, slot_width};
 use crate::tab::{MemberView, ShellLook, TabShell};
 use crate::tab_bar::TabBar;
 

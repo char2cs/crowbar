@@ -1,7 +1,7 @@
 pub(super) mod file_properties;
 
 use crate::explorer::file_dialog::file_properties::FileProperties;
-use crate::shell::PathText;
+use crate::session::PathText;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FileDialog {

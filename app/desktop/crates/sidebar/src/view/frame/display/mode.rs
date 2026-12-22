@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-use crate::shell::Focus;
-use crate::shell::PanelEntry;
+use crate::session::Focus;
+use crate::session::PanelEntry;
 use crate::view::frame::display::ExtensionPanel;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]

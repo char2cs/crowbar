@@ -1,7 +1,7 @@
 use gpui::{Modifiers, MouseButton, TestAppContext, point, px};
 use layout::{Command, TabId};
 
-use crate::strip_facts::event::Event;
+use crate::strip::event::Event;
 use crate::test_support::{Harness, open, pinned, view};
 
 fn tabs() -> Vec<crate::tab::TabView> {

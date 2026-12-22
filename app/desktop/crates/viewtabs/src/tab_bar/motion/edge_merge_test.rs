@@ -9,8 +9,8 @@ use gpui::{
 use layout::{Command, TabId};
 use ui::Motion;
 
-use crate::strip_facts::event::Event;
-use crate::strip_facts::strip_metrics::LIGHTS_PADDING;
+use crate::strip::event::Event;
+use crate::strip::strip_metrics::LIGHTS_PADDING;
 use crate::tab_bar::slots::sidebar_state::SidebarState;
 use crate::tab_bar::{TabBar, position};
 use crate::test_support::{open, view};

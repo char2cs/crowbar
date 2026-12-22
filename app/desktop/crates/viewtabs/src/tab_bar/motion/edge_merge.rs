@@ -5,8 +5,8 @@ use layout::TabId;
 use ui::Motion;
 
 use crate::gesture::{DragSession, Stance};
-use crate::strip_facts::span::Span;
-use crate::strip_facts::strip_metrics::{BODY_INSET, as_float, body_width, slot_width};
+use crate::strip::span::Span;
+use crate::strip::strip_metrics::{BODY_INSET, as_float, body_width, slot_width};
 use crate::tab::{FLARE, ShellLook, TabView, joins_pane};
 use crate::tab_bar::motion::easing::merge_ease::MergeEase;
 use crate::tab_bar::slots::standing::Standing;

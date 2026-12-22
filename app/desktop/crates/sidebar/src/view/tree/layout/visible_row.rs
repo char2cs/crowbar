@@ -1,4 +1,4 @@
-use crate::shell::Expansion;
+use crate::session::Expansion;
 use crate::view::tree::removal::Hold;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

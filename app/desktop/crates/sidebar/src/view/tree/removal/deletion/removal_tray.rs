@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
-use crate::shell::Command;
-use crate::shell::RowId;
+use crate::session::Command;
+use crate::session::RowId;
 use crate::view::REMOVAL_DRAIN_SECONDS;
 use crate::view::tree::removal::deletion::deadline::Deadline;
 use crate::view::tree::removal::deletion::hold::Hold;

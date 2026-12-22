@@ -1,4 +1,4 @@
-use crate::shell::PathText;
+use crate::session::PathText;
 
 const NO_EXTENSION: &str = "No extension";
 

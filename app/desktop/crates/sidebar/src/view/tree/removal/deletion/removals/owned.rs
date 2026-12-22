@@ -1,8 +1,8 @@
 use std::time::Instant;
 
-use crate::shell::Command;
-use crate::shell::Row;
-use crate::shell::RowId;
+use crate::session::Command;
+use crate::session::Row;
+use crate::session::RowId;
 use crate::view::tree::removal::deletion::removals::Removals;
 
 impl Removals {
@@ -38,7 +38,7 @@ impl Removals {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::RowKind;
+    use crate::session::RowKind;
     use crate::view::tree::removal::deletion::Deadline;
 
     fn run() -> Command {

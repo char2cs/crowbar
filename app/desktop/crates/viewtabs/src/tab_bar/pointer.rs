@@ -9,8 +9,8 @@ use crate::gesture::DragSession;
 use crate::gesture::Press;
 use crate::gesture::Settle;
 use crate::gesture::StripDrag;
-use crate::strip_facts::event::Event;
-use crate::strip_facts::strip_metrics::BODY_TOP;
+use crate::strip::event::Event;
+use crate::strip::strip_metrics::BODY_TOP;
 use crate::tab_bar::TabBar;
 
 pub(crate) fn follow_pointer(

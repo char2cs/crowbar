@@ -1,7 +1,7 @@
 use slotview::{Badge, SpaceAction, Tone};
 
 use super::DemoShell;
-use crate::shell::{
+use crate::session::{
     ActiveSpace, AvatarTint, Command, CurrentChat, Expansion, ExtensionPanels, FileAccess,
     FileKind, FileRow, FileTreeViewSource, FilesSource, Focus, FolderIcon, FolderIcons,
     FolderPhase, FolderSource, Host, HostChoice, HostId, HostKind, HostSpaces, HostState,

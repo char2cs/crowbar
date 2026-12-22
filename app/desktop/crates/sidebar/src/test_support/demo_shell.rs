@@ -2,7 +2,7 @@ use slotview::SpaceAction;
 use std::cell::RefCell;
 
 use crate::error::Error;
-use crate::shell::{
+use crate::session::{
     Activity, AvatarTint, Command, FileRow, Focus, FolderIcon, HostId, HostState, IconSource,
     IconTarget, Mark, Nesting, PanelContext, PanelEntry, ProjectId, Row, RowId, RowKind, ScopeSync,
     Sink, Titling,

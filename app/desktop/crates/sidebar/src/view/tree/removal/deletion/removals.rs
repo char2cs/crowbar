@@ -2,10 +2,10 @@ mod owned;
 
 use std::time::Instant;
 
-use crate::shell::ProjectId;
-use crate::shell::Row;
-use crate::shell::RowId;
-use crate::shell::RowKind;
+use crate::session::ProjectId;
+use crate::session::Row;
+use crate::session::RowId;
+use crate::session::RowKind;
 use crate::view::tree::removal::deletion::confirmation::Confirmation;
 use crate::view::tree::removal::deletion::removal_kind::RemovalKind;
 use crate::view::tree::removal::deletion::removal_tray::RemovalTray;
