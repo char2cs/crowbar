@@ -1,6 +1,7 @@
 package filter
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
@@ -14,11 +15,30 @@ func (f *Filter) Matching(
 ) (
 	names []string,
 ) {
+	if fact.Name == event.Diagnostics {
+		return f.holding(subscription.Lsp)
+	}
 	for _, scope := range routes(fact) {
 		if name := scope.String(); f.Holds(name) {
 			names = append(names, name)
 		}
 	}
+	return names
+}
+
+func (f *Filter) holding(
+	kind subscription.Kind,
+) (
+	names []string,
+) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for name, scope := range f.held {
+		if scope.Kind == kind {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
 	return names
 }
 

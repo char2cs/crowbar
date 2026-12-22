@@ -140,10 +140,10 @@
       "name": "lsp signal diagnostics",
       "wire": {
         "t": "signal",
-        "scope": "lsp:/w",
+        "scope": "lsp:t1",
         "kind": "diagnostics",
         "data": {
-          "wsId": "/w",
+          "wsId": "t1",
           "diagnostics": [
             {
               "filePath": "/w/a.go",
@@ -170,7 +170,37 @@
       "name": "lsp synced",
       "wire": {
         "t": "synced",
-        "scope": "lsp:/w"
+        "scope": "lsp:t1"
+      }
+    },
+    {
+      "name": "lsp diagnostics delta",
+      "wire": {
+        "t": "signal",
+        "scope": "lsp:t1",
+        "kind": "diagnostics",
+        "data": {
+          "wsId": "t1",
+          "diagnostics": [
+            {
+              "filePath": "/w/a.go",
+              "range": {
+                "start": {
+                  "line": 1,
+                  "character": 2
+                },
+                "end": {
+                  "line": 1,
+                  "character": 5
+                }
+              },
+              "severity": "error",
+              "message": "undefined: x",
+              "source": "compiler",
+              "code": "UndeclaredName"
+            }
+          ]
+        }
       }
     },
     {

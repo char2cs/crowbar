@@ -231,6 +231,12 @@ func (fakeAdmitter) Admit(
 
 type fakeDiagnostics struct{}
 
+func (fakeDiagnostics) Release(
+	context.Context,
+	string,
+) {
+}
+
 func (fakeDiagnostics) DiagnosticsSnapshot(
 	string,
 ) []lsp.Diagnostic {
@@ -282,7 +288,8 @@ func TestNewHub_RoutesEachScopeThroughTheWiredSources(t *testing.T) {
 	}{
 		{"spaces lists the spaces", "spaces", []string{wire.FrameEntity, wire.FrameSynced}, []string{"spaces", "spaces"}, ""},
 		{"space reads the tree", "space:s1", []string{wire.FrameEntity, wire.FrameSynced}, []string{"space:s1", "space:s1"}, ""},
-		{"lsp has nothing held", "lsp:/w", []string{wire.FrameSynced}, []string{"lsp:/w"}, ""},
+		{"lsp of a space with nothing held is synced empty", "lsp:s1", []string{wire.FrameSynced}, []string{"lsp:s1"}, ""},
+		{"lsp refuses an unknown id", "lsp:gone", []string{wire.FrameClosed}, []string{"lsp:gone"}, problem.NotFound},
 		{"files gate refuses a key with no root", "files:gone", []string{wire.FrameClosed}, []string{"files:gone"}, problem.NotFound},
 		{"files of a known key is synced empty", "files:kept", []string{wire.FrameSynced}, []string{"files:kept"}, ""},
 		{"doc gate refuses another document", "doc:/h/other.md", []string{wire.FrameClosed}, []string{"doc:/h/other.md"}, problem.Forbidden},
@@ -677,4 +684,24 @@ func TestNewHub_FollowsAnOpenDocumentOnDisk(t *testing.T) {
 	c.send(wire.OpUnsub, "doc:/h/notes.md")
 	c.settle()
 	assert.Equal(t, []string{"watch /h/notes.md", "unwatch /h/notes.md"}, rig.docs.entries())
+}
+
+func TestNewHub_ReleasesTheServersOfADirectoryWithItsLastLspScope(t *testing.T) {
+	rig := newWireRig(t)
+	c := rig.connect()
+	c.next()
+	c.send(wire.OpSub, "lsp:t1")
+	c.next()
+	c.next()
+	c.send(wire.OpSub, "lsp:w")
+	c.next()
+	c.next()
+
+	c.send(wire.OpUnsub, "lsp:t1")
+	c.settle()
+	assert.Empty(t, rig.diagnostics.released.entries())
+
+	c.send(wire.OpUnsub, "lsp:w")
+	c.settle()
+	assert.Equal(t, []string{"release /w"}, rig.diagnostics.released.entries())
 }

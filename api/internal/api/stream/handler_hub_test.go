@@ -152,9 +152,16 @@ func (s *wireSocket) CloseWith(
 	return nil
 }
 
-type wireDiagnostics struct{}
+type wireDiagnostics struct{ released recordingViewer }
 
-func (wireDiagnostics) DiagnosticsSnapshot(
+func (d *wireDiagnostics) Release(
+	_ context.Context,
+	cwd string,
+) {
+	d.released.record("release " + cwd)
+}
+
+func (d *wireDiagnostics) DiagnosticsSnapshot(
 	cwd string,
 ) []lsp.Diagnostic {
 	if cwd != "/w" {
@@ -201,14 +208,15 @@ type wireGolden struct {
 }
 
 type wireRig struct {
-	t       *testing.T
-	bus     *wireBus
-	hub     stream.Hub
-	frames  []wireExample
-	threads *recordingViewer
-	spaces  *recordingViewer
-	docs    *recordingDocs
-	done    <-chan struct{}
+	t           *testing.T
+	bus         *wireBus
+	hub         stream.Hub
+	frames      []wireExample
+	threads     *recordingViewer
+	spaces      *recordingViewer
+	docs        *recordingDocs
+	diagnostics *wireDiagnostics
+	done        <-chan struct{}
 }
 
 func newWireRig(
@@ -218,6 +226,7 @@ func newWireRig(
 	held := newWireBus(t)
 	threads, spaces := &recordingViewer{}, &recordingViewer{}
 	docs := &recordingDocs{}
+	diagnostics := &wireDiagnostics{}
 	hub, err := stream.NewHub(t.Context(), stream.Config{
 		Bus:              held,
 		Runs:             fakeRuns{},
@@ -232,13 +241,13 @@ func newWireRig(
 		SpaceFiles:       spaces,
 		DocumentAdmitter: fakeAdmitter{},
 		DocumentWatcher:  docs,
-		Diagnostics:      wireDiagnostics{},
+		Diagnostics:      diagnostics,
 		Threads:          wireThreads(),
 	})
 	require.NoError(t, err)
 	deadline, cancel := context.WithTimeout(t.Context(), wireDeadline)
 	t.Cleanup(cancel)
-	return &wireRig{t: t, bus: held, hub: hub, threads: threads, spaces: spaces, docs: docs, done: deadline.Done()}
+	return &wireRig{t: t, bus: held, hub: hub, threads: threads, spaces: spaces, docs: docs, diagnostics: diagnostics, done: deadline.Done()}
 }
 
 type wireClient struct {
@@ -312,8 +321,10 @@ func (r *wireRig) listFrames() {
 	c.next()
 	c.send(wire.OpSub, "operations")
 	c.record("operation thread.create failed", "operation space.delete failed", "operation git running", "operations synced")
-	c.send(wire.OpSub, "lsp:/w")
+	c.send(wire.OpSub, "lsp:t1")
 	c.record("lsp signal diagnostics", "lsp synced")
+	r.bus.Signal(event.Signal{Name: event.Diagnostics, Target: "/w", Revision: 2})
+	c.record("lsp diagnostics delta")
 }
 
 func (r *wireRig) diskFrames() {

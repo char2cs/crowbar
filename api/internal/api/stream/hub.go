@@ -39,6 +39,7 @@ func NewHub(
 		subscription.Chat:  {viewer.New(cfg.Runs, cfg.Bus)},
 		subscription.Files: {file.NewWatches(locator, cfg.ThreadFiles, cfg.SpaceFiles)},
 		subscription.Doc:   {doc.NewWatches(cfg.DocumentWatcher)},
+		subscription.Lsp:   {lsp.NewReleases(locator, cfg.Diagnostics)},
 	})
 	members := presence.New(holder, cfg.Bus, sessions)
 	tree := space.NewSource(cfg.Tree, cfg.ExtensionThreads)
@@ -54,7 +55,7 @@ func NewHub(
 		subscription.Spaces:     listed,
 		subscription.Space:      tree,
 		subscription.Operations: operations,
-		subscription.Lsp:        lsp.New(cfg.Diagnostics),
+		subscription.Lsp:        lsp.New(locator, cfg.Diagnostics),
 		subscription.Files:      files,
 		subscription.Doc:        documents,
 	}
@@ -64,6 +65,7 @@ func NewHub(
 		subscription.Operations: operation.NewDeltas(operations, cfg.OperationReader),
 		subscription.Files:      file.NewDeltas(document.AuthorityWorkspace),
 		subscription.Doc:        file.NewDeltas(document.AuthorityHost),
+		subscription.Lsp:        lsp.NewDeltas(locator, cfg.Diagnostics),
 	}
 	return hub.New(ctx, cfg.Bus, cfg.Bus, filter.NewAdmission(gates), members, sessions, reads, deltas,
 		streamthread.NewSource(cfg.Threads.Feeds, cfg.Threads.Artifacts, cfg.Threads.Reads))

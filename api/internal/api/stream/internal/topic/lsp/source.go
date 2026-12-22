@@ -11,30 +11,50 @@ import (
 )
 
 type source struct {
+	locator     Locator
 	diagnostics Diagnostics
 }
 
 func New(
+	locator Locator,
 	diagnostics Diagnostics,
 ) topic.Source {
-	return &source{diagnostics: diagnostics}
+	return &source{locator: locator, diagnostics: diagnostics}
 }
 
 func (s *source) Read(
-	_ context.Context,
-	cwd string,
+	ctx context.Context,
+	id string,
 ) (
 	snap topic.Snapshot,
 	err error,
 ) {
-	held := s.diagnostics.DiagnosticsSnapshot(cwd)
+	at, err := s.locator.Locate(ctx, id)
+	if err != nil {
+		return topic.Snapshot{}, fmt.Errorf("stream: lsp %s: %w", id, err)
+	}
+	held := s.diagnostics.DiagnosticsSnapshot(at.Root)
 	if len(held) == 0 {
 		return topic.Snapshot{}, nil
 	}
-	data, err := json.Marshal(lsp.DiagnosticsEvent{WsID: cwd, Diagnostics: held})
+	frame, err := diagnosticsFrame(id, held)
 	if err != nil {
-		return topic.Snapshot{}, fmt.Errorf("stream: lsp snapshot: %w", err)
+		return topic.Snapshot{}, err
 	}
-	snap.Frames = []wire.Frame{{T: wire.FrameSignal, Kind: wire.SignalDiagnostics, Data: data}}
+	snap.Frames = []wire.Frame{frame}
 	return snap, nil
+}
+
+func diagnosticsFrame(
+	id string,
+	held []lsp.Diagnostic,
+) (
+	frame wire.Frame,
+	err error,
+) {
+	data, err := json.Marshal(lsp.DiagnosticsEvent{WsID: id, Diagnostics: append([]lsp.Diagnostic{}, held...)})
+	if err != nil {
+		return wire.Frame{}, fmt.Errorf("stream: encode diagnostics of %s: %w", id, err)
+	}
+	return wire.Frame{T: wire.FrameSignal, Kind: wire.SignalDiagnostics, Data: data}, nil
 }

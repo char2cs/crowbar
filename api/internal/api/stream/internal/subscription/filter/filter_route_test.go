@@ -63,3 +63,13 @@ func TestFilter_MatchingDeliversAFactOnlyToTheClientsOfItsScopes(t *testing.T) {
 		})
 	}
 }
+
+func TestFilter_DiagnosticsAreOfferedToEveryHeldLspScope(t *testing.T) {
+	held := clientHolding(
+		subscription.Scope{Kind: subscription.Lsp, Key: "t2"},
+		subscription.Scope{Kind: subscription.Space, Key: "s1"},
+		subscription.Scope{Kind: subscription.Lsp, Key: "s1"},
+	)
+
+	assert.Equal(t, []string{"lsp:s1", "lsp:t2"}, held.Matching(event.Fact{Name: event.Diagnostics, Target: "/w/a"}))
+}

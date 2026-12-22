@@ -519,6 +519,22 @@ func TestSignalReachesSubscribersWithoutTheLogAndFailureIsNotDeadLettered(
 	}
 }
 
+func TestSignalOfEveryEngineSignalNameReachesSubscribers(
+	t *testing.T,
+) {
+	for _, name := range []event.Name{event.Diagnostics, event.DecorationsChanged, event.SlotChanged, event.Timer} {
+		t.Run(name.String(), func(t *testing.T) {
+			b := newRig().open(t)
+			in := newInbox()
+			require.NoError(t, b.Subscribe(context.Background(), "watcher", nil, in.handle))
+
+			b.Signal(event.Signal{Name: name, Target: "/w", Revision: 1})
+
+			require.Equal(t, name, in.next(t).Name)
+		})
+	}
+}
+
 func TestSubscribeFromCursorSkipsFactsAlreadySeen(
 	t *testing.T,
 ) {
