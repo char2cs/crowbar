@@ -302,8 +302,7 @@ func (placedRows) List(string) (
 	err error,
 ) {
 	path := "/work/app-wt"
-	for _, key := range []string{"repo:/work/app/wt:/work/app-wt", "repo:/work/app/branch:detached"} {
-		listed = append(listed, store.Entry{Spec: folderrecord.Spec{Key: key, Path: &path}})
-	}
-	return append(listed, store.Entry{Spec: folderrecord.Spec{Key: "repo:/work/app/branch:feature"}}), nil
+	worktree := folderrecord.Spec{Key: "repo:/work/app/wt:/work/app-wt", Path: &path}
+	held := folderrecord.Spec{Key: "repo:/work/app/branch:feature"}
+	return []store.Entry{{Spec: worktree}, {Spec: held}}, nil
 }
