@@ -8,10 +8,10 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	"github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 func entryKinds(snap porcelain.Snapshot) (kinds map[string]porcelain.Kind) {

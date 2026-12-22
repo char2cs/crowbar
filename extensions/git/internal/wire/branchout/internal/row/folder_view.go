@@ -1,7 +1,7 @@
 package row
 
 import (
-	port "github.com/char2cs/crowbar/extensions/git/internal/branchout/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"

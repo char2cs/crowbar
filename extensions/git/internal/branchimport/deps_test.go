@@ -9,7 +9,7 @@ import (
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
@@ -74,7 +74,7 @@ func newWorld() *world {
 	}
 }
 
-func (w *world) service() *branchimport.Service {
+func (w *world) service() branchimport.Service {
 	return branchimport.New(branchimport.Deps{
 		Listing:    w,
 		Upserts:    w,
@@ -168,7 +168,7 @@ func (w *world) Start(
 	folderKey *string,
 	thread *string,
 ) (
-	operation work.Operation,
+	running operation.Operation,
 	err error,
 ) {
 	if w.startErr != nil {

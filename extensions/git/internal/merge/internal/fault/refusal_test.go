@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/mergedisk"
 	"github.com/char2cs/crowbar/extensions/git/tests/mergescript"
 )

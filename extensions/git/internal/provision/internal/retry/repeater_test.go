@@ -4,12 +4,12 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/style"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/provisiongit"
 	"github.com/char2cs/crowbar/extensions/git/tests/provisionrig"
 )

@@ -4,12 +4,12 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/row"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 )
 
 func requireEqual[T comparable](

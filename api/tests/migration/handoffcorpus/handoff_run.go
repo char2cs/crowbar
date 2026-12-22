@@ -20,6 +20,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
+const (
+	groupDirMode  os.FileMode = 0o750
+	ownerFileMode os.FileMode = 0o600
+)
+
 var ErrPut = errors.New("put refused")
 
 type HandoffRun struct {
@@ -97,8 +102,8 @@ func WriteViewed(
 ) {
 	t.Helper()
 	dir := filepath.Join(h.Root(), "shell")
-	require.NoError(t, os.MkdirAll(dir, 0o750))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "review-viewed.json"), []byte(body), 0o600))
+	require.NoError(t, os.MkdirAll(dir, groupDirMode))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "review-viewed.json"), []byte(body), ownerFileMode))
 }
 
 func LockHeld() *bool {

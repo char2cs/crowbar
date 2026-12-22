@@ -4,9 +4,10 @@ import (
 	"slices"
 	"testing"
 
+	fsfake "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
+
 	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 
-	fsfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/fs"
 	domainrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/view"
 )

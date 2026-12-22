@@ -48,6 +48,7 @@ jobs:
           filters: |
             rust:
               - 'app/**'
+              - 'api/internal/api/stream/testdata/**'
               - 'tools/scripts/**'
               - '.github/workflows/rust.yml'
               - '.github/workflows/desktop-build.yml'

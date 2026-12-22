@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 )
 
-func (s *Service) restyle(
+func (s *reconciliation) restyle(
 	space string,
 	m owner.Member,
 	worktrees []repo.Worktree,

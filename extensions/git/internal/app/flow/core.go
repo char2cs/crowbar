@@ -13,12 +13,13 @@ import (
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wireforge "github.com/char2cs/crowbar/extensions/git/internal/wire/forge"
 	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/workingside"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	worktreeport "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
 type Core struct {
-	runner    *cli.Runner
+	runner    cli.Runner
 	removable worktreeport.Roots
 	removals  *worktree.Service
 	Git       gitport.Shell
@@ -26,20 +27,20 @@ type Core struct {
 	merge     merge.Service
 	forge     *wireforge.Instance
 	Status    *status.Reader
-	Diff      *diff.Reader
+	Diff      diff.Reader
 	Search    *search.Reader
 	Sides     *side.Reader
 }
 
 func NewCore(
 	p port.Set,
-	calls *appsession.Session,
+	calls appsession.Session,
 ) Core {
 	runner := cli.New(p.Process, p.Clock, p.Files)
 	git := wiregit.NewGit(runner)
 	files := wiregit.NewFiles(p.Files)
-	roots := wiregit.NewRoots(calls.Current, space.Roots{Spaces: p.Spaces})
-	removable := wiregit.NewRoots(calls.Current, space.OwnedRoots{Space: space.Roots{Spaces: p.Spaces}, Folders: p.FolderReader})
+	roots := wiregit.NewRoots(calls.Current, space.NewRoots(p.Spaces))
+	removable := wiregit.NewRoots(calls.Current, space.NewOwnedRoots(space.NewRoots(p.Spaces), p.FolderReader))
 	checkouts := wiregit.NewWorktree(runner)
 	return Core{
 		runner:    runner,
@@ -52,6 +53,6 @@ func NewCore(
 		Status:    status.New(git),
 		Diff:      diff.New(git),
 		Search:    search.New(git),
-		Sides:     side.New(git, space.WorkingSide{Files: side.NewFileWorking(git, files), Git: side.NewGitWorking(git)}),
+		Sides:     side.New(git, workingside.NewSide(side.NewFileWorking(git, files), side.NewGitWorking(git))),
 	}
 }

@@ -7,7 +7,7 @@ import (
 
 const ActionStatus = "git.status"
 
-func (s *Service) Actions() map[string]route.ActionFunc {
+func (s *reader) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{ActionStatus: s.statusAction}
 }
 

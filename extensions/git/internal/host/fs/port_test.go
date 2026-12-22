@@ -5,11 +5,12 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fsfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/fs"
+	fsfake "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/view"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
 const chunkBytes = 1 << 20

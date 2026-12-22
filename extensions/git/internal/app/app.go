@@ -16,7 +16,7 @@ func Build(host port.Imports) (
 	routes guest.Routes,
 	err error,
 ) {
-	calls := &appsession.Session{}
+	calls := appsession.New()
 	p := port.New(host)
 	c := flow.NewCore(p, calls)
 	lockDeps := wirelock.NewDeps(wirelock.Ports{

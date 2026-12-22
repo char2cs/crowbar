@@ -1,9 +1,14 @@
 package change
 
-type Service struct {
-	deps Deps
-}
+import (
+	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+)
 
-func New(deps Deps) *Service {
-	return &Service{deps: deps}
+type Service interface {
+	Actions() map[string]route.ActionFunc
+	Read(req Request) (
+		payload changepayload.Payload,
+		err error,
+	)
 }

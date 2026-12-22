@@ -9,6 +9,50 @@ import (
 )
 
 const (
+	durationMS40 = 40
+	hour9        = 9
+	hour10       = 10
+	minute2      = 2
+	minute5      = 5
+	minute6      = 6
+	minute7      = 7
+	minute10     = 10
+	minute11     = 11
+	minute12     = 12
+	minute13     = 13
+	minute14     = 14
+	minute15     = 15
+	minute16     = 16
+	minute20     = 20
+	minute30     = 30
+	minute40     = 40
+	minute45     = 45
+	order2       = 2
+	order3       = 3
+	order4       = 4
+	second5      = 5
+	second10     = 10
+	second30     = 30
+	second31     = 31
+	second40     = 40
+	second41     = 41
+	second45     = 45
+	second50     = 50
+	seq2         = 2
+	seq3         = 3
+	seq4         = 4
+	seq5         = 5
+	seq6         = 6
+	seq7         = 7
+	seq8         = 8
+	seq9         = 9
+	seq10        = 10
+	seq11        = 11
+	seq12        = 12
+	seq13        = 13
+)
+
+const (
 	roleUser       = "user"
 	roleAssistant  = "assistant"
 	roleHarness    = "harness"
@@ -33,8 +77,8 @@ func ChatA() chat.Chat {
 	return chat.Chat{
 		ChatID: chatID,
 		Conversations: []dialogue.Conversation{
-			{ChatID: chatID, ProviderID: "claude", SessionID: "S-old", FirstSeenAt: At(10, 0, 0), LastActiveAt: At(10, 30, 0)},
-			{ChatID: chatID, ProviderID: "claude", SessionID: "S-new", FirstSeenAt: At(10, 40, 0), LastActiveAt: At(10, 45, 0)},
+			{ChatID: chatID, ProviderID: "claude", SessionID: "S-old", FirstSeenAt: At(hour10, 0, 0), LastActiveAt: At(hour10, minute30, 0)},
+			{ChatID: chatID, ProviderID: "claude", SessionID: "S-new", FirstSeenAt: At(hour10, minute40, 0), LastActiveAt: At(hour10, minute45, 0)},
 		},
 		Turns:         chatATurns(chatID),
 		Tools:         chatATools(chatID),
@@ -65,14 +109,14 @@ func chatATurns(
 		}
 	}
 	turns = []turn.Turn{
-		said("req-1", roleUser, 1, 1, At(10, 1, 0), nil, "first prompt"),
-		said("msg-1", roleAssistant, 3, 1, At(10, 2, 0), Ptr(At(10, 2, 30)), "first answer"),
-		said("u-2", roleUser, 4, 2, At(10, 5, 0), nil, "typed in the CLI"),
-		said("msg-2", roleAssistant, 7, 2, At(10, 6, 0), Ptr(At(10, 6, 30)), "second answer"),
-		said("u-3", roleUser, 9, 3, At(10, 12, 0), nil, "third prompt"),
-		said("msg-3", roleAssistant, 11, 3, At(10, 14, 0), Ptr(At(10, 14, 30)), "third answer"),
-		said("h-1", roleHarness, 12, 4, At(10, 15, 0), nil, "harness note"),
-		said("n-1", roleNotice, 13, 4, At(10, 16, 0), nil, "usage limit reached"),
+		said("req-1", roleUser, 1, 1, At(hour10, 1, 0), nil, "first prompt"),
+		said("msg-1", roleAssistant, seq3, 1, At(hour10, minute2, 0), Ptr(At(hour10, minute2, second30)), "first answer"),
+		said("u-2", roleUser, seq4, order2, At(hour10, minute5, 0), nil, "typed in the CLI"),
+		said("msg-2", roleAssistant, seq7, order2, At(hour10, minute6, 0), Ptr(At(hour10, minute6, second30)), "second answer"),
+		said("u-3", roleUser, seq9, order3, At(hour10, minute12, 0), nil, "third prompt"),
+		said("msg-3", roleAssistant, seq11, order3, At(hour10, minute14, 0), Ptr(At(hour10, minute14, second30)), "third answer"),
+		said("h-1", roleHarness, seq12, order4, At(hour10, minute15, 0), nil, "harness note"),
+		said("n-1", roleNotice, seq13, order4, At(hour10, minute16, 0), nil, "usage limit reached"),
 	}
 	turns[1].Effort, turns[1].Plan = "high", `[{"text":"look","status":"completed"}]`
 	return turns
@@ -83,14 +127,14 @@ func chatATools(
 ) []turn.Tool {
 	return []turn.Tool{
 		{
-			ID: "t-1", TurnID: "open-chat-a-run-1", ChatID: chatID, Name: "Read", Kind: "read", Seq: 2,
+			ID: "t-1", TurnID: "open-chat-a-run-1", ChatID: chatID, Name: "Read", Kind: "read", Seq: seq2,
 			Locations: `[{"path":"/w/a.go","line":3}]`, RequestRef: "req/t-1", ResultRef: "res/t-1",
-			Status: "ok", DurationMS: 40, StartedAt: At(10, 1, 30), EndedAt: Ptr(At(10, 1, 31)),
+			Status: "ok", DurationMS: durationMS40, StartedAt: At(hour10, 1, second30), EndedAt: Ptr(At(hour10, 1, second31)),
 		},
 		{
-			ID: "t-2", ChatID: chatID, Name: "Bash", Kind: "execute", SubagentID: "sa-1", Seq: 6,
+			ID: "t-2", ChatID: chatID, Name: "Bash", Kind: "execute", SubagentID: "sa-1", Seq: seq6,
 			RequestRef: "req/t-2", ResultRef: "res/t-2", Status: "error", Error: "exit 1",
-			StartedAt: At(10, 5, 40), EndedAt: Ptr(At(10, 5, 41)),
+			StartedAt: At(hour10, minute5, second40), EndedAt: Ptr(At(hour10, minute5, second41)),
 		},
 	}
 }
@@ -100,10 +144,10 @@ func chatASubagents(
 ) []turn.Subagent {
 	return []turn.Subagent{
 		{
-			ID: "sa-1", TurnID: "msg-2", ChatID: chatID, AgentType: "explore", Seq: 5,
-			Messages: `[{"text":"looking"},{"text":"found it"}]`, StartedAt: At(10, 5, 30), EndedAt: Ptr(At(10, 5, 50)),
+			ID: "sa-1", TurnID: "msg-2", ChatID: chatID, AgentType: "explore", Seq: seq5,
+			Messages: `[{"text":"looking"},{"text":"found it"}]`, StartedAt: At(hour10, minute5, second30), EndedAt: Ptr(At(hour10, minute5, second50)),
 		},
-		{ID: "sa-2", TurnID: "msg-3", ChatID: chatID, AgentType: "general", Seq: 10, StartedAt: At(10, 13, 0)},
+		{ID: "sa-2", TurnID: "msg-3", ChatID: chatID, AgentType: "general", Seq: seq10, StartedAt: At(hour10, minute13, 0)},
 	}
 }
 
@@ -111,10 +155,10 @@ func chatAInterruptions(
 	chatID string,
 ) []turn.Interruption {
 	return []turn.Interruption{
-		{ID: "i-2", TurnID: "msg-1", ChatID: chatID, Kind: kindPermission, Seq: 2, DisplayOrder: 1, At: At(10, 1, 40)},
+		{ID: "i-2", TurnID: "msg-1", ChatID: chatID, Kind: kindPermission, Seq: seq2, DisplayOrder: 1, At: At(hour10, 1, second40)},
 		{
-			ID: "i-1", TurnID: "msg-2", ChatID: chatID, Kind: kindCompaction, Seq: 8, DisplayOrder: 2,
-			At: At(10, 7, 0), ResolvedAt: Ptr(At(10, 7, 10)),
+			ID: "i-1", TurnID: "msg-2", ChatID: chatID, Kind: kindCompaction, Seq: seq8, DisplayOrder: order2,
+			At: At(hour10, minute7, 0), ResolvedAt: Ptr(At(hour10, minute7, second10)),
 		},
 	}
 }
@@ -125,16 +169,16 @@ func chatAChoices(
 	return []dialogue.Choice{
 		{
 			ID: "ch-1", TurnID: "msg-1", ChatID: chatID, Kind: "tool_permission", ToolID: "t-1", ToolName: "Read",
-			Title: "Allow Read?", Options: `[{"id":"allow","kind":"allow","label":"Allow"}]`, Seq: 2,
-			At: At(10, 1, 40), ResolvedAt: Ptr(At(10, 1, 45)), Resolution: "answered", AnsweredOptionIDs: `["allow"]`,
+			Title: "Allow Read?", Options: `[{"id":"allow","kind":"allow","label":"Allow"}]`, Seq: seq2,
+			At: At(hour10, 1, second40), ResolvedAt: Ptr(At(hour10, 1, second45)), Resolution: "answered", AnsweredOptionIDs: `["allow"]`,
 		},
 	}
 }
 
 func chatAPrompts() []dialogue.Prompt {
 	return []dialogue.Prompt{
-		{RequestID: "req-1", Text: "first prompt", State: "accepted", ProviderID: "claude", CreatedAt: At(10, 0, 50), UpdatedAt: At(10, 1, 0)},
-		{RequestID: "req-9", Text: "lost prompt", State: "uncertain", ProviderID: "claude", CreatedAt: At(10, 20, 0), UpdatedAt: At(10, 20, 5)},
+		{RequestID: "req-1", Text: "first prompt", State: "accepted", ProviderID: "claude", CreatedAt: At(hour10, 0, second50), UpdatedAt: At(hour10, 1, 0)},
+		{RequestID: "req-9", Text: "lost prompt", State: "uncertain", ProviderID: "claude", CreatedAt: At(hour10, minute20, 0), UpdatedAt: At(hour10, minute20, second5)},
 	}
 }
 
@@ -143,18 +187,18 @@ func ChatB() chat.Chat {
 	return chat.Chat{
 		ChatID: chatID,
 		Conversations: []dialogue.Conversation{
-			{ChatID: chatID, ProviderID: p, SessionID: "S-b", FirstSeenAt: At(9, 0, 0), LastActiveAt: At(9, 30, 0)},
+			{ChatID: chatID, ProviderID: p, SessionID: "S-b", FirstSeenAt: At(hour9, 0, 0), LastActiveAt: At(hour9, minute30, 0)},
 		},
 		Turns: []turn.Turn{
-			{ID: "u-b1", ChatID: chatID, Role: roleUser, ProviderID: p, RunnerID: "run-b", Text: "hi", Seq: 1, DisplayOrder: 1, StartedAt: At(9, 1, 0)},
+			{ID: "u-b1", ChatID: chatID, Role: roleUser, ProviderID: p, RunnerID: "run-b", Text: "hi", Seq: 1, DisplayOrder: 1, StartedAt: At(hour9, 1, 0)},
 			{
-				ID: "msg-b1", ChatID: chatID, Role: roleAssistant, ProviderID: p, RunnerID: "run-b", Text: "hello", Seq: 2, DisplayOrder: 1,
-				StartedAt: At(9, 2, 0), EndedAt: Ptr(At(9, 2, 5)),
+				ID: "msg-b1", ChatID: chatID, Role: roleAssistant, ProviderID: p, RunnerID: "run-b", Text: "hello", Seq: seq2, DisplayOrder: 1,
+				StartedAt: At(hour9, minute2, 0), EndedAt: Ptr(At(hour9, minute2, second5)),
 			},
-			{ID: "u-b2", ChatID: chatID, Role: roleUser, ProviderID: p, RunnerID: "run-b", Text: "and then", Seq: 3, DisplayOrder: 2, StartedAt: At(9, 10, 0)},
+			{ID: "u-b2", ChatID: chatID, Role: roleUser, ProviderID: p, RunnerID: "run-b", Text: "and then", Seq: seq3, DisplayOrder: order2, StartedAt: At(hour9, minute10, 0)},
 		},
 		Interruptions: []turn.Interruption{
-			{ID: "i-b1", TurnID: "open-chat-b-run-b", ChatID: chatID, Kind: kindInferred, Seq: 4, DisplayOrder: 2, At: At(9, 11, 0)},
+			{ID: "i-b1", TurnID: "open-chat-b-run-b", ChatID: chatID, Kind: kindInferred, Seq: seq4, DisplayOrder: order2, At: At(hour9, minute11, 0)},
 		},
 	}
 }

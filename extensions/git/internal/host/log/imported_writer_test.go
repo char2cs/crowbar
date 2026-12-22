@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
-	fakelog "github.com/char2cs/crowbar/extensions/git/internal/fake/log"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
+	fakelog "github.com/char2cs/crowbar/extensions/git/tests/fake/log"
 )
 
 func levelOf(level witlog.Level) fakelog.Level {

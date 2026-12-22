@@ -3,12 +3,12 @@ package thread_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
-	domainturn "github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	turn "github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	domainthread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
+	domainturn "github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
 )
 
 const (

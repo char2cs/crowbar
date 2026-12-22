@@ -2,17 +2,17 @@ package branchimport
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/env"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/repo"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 type Deps struct {
 	Listing    store.Listing
 	Upserts    store.Upserts
-	Allocator  work.Allocator
+	Allocator  env.Allocator
 	Threads    env.Threads
-	Operations work.Operations
+	Operations operation.Starter
 	Checkouts  repo.Checkouts
 	Holders    repo.Holders
 	Tips       repo.Tips
@@ -20,7 +20,7 @@ type Deps struct {
 	Remotes    repo.Remotes
 	Forge      repo.Forge
 	Defaults   env.Defaults
-	Locks      work.Locks
+	Locks      env.Locks
 	Rows       env.Rows
 	Logger     env.Logger
 }

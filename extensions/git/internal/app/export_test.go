@@ -12,7 +12,7 @@ import (
 )
 
 func NewSpaceRoots(imports space.Imports) appspace.Roots {
-	return appspace.Roots{Spaces: space.New(imports)}
+	return appspace.NewRoots(space.New(imports))
 }
 
 func PortNow(imports port.Imports) time.Time {
@@ -42,5 +42,5 @@ func CoreGit(
 	result cli.Result,
 	err error,
 ) {
-	return flow.NewCore(port.New(imports), &appsession.Session{}).Git.Run(dir, args...)
+	return flow.NewCore(port.New(imports), appsession.New()).Git.Run(dir, args...)
 }

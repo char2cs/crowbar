@@ -1,8 +1,8 @@
 package provisionhost
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
 type Operations struct {

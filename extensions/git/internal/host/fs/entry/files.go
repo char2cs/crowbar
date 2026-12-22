@@ -1,10 +1,10 @@
 package entry
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 )
 
 type Files interface {
-	file.Disk
+	port.Disk
 	Reader
 }

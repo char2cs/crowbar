@@ -6,9 +6,9 @@ import (
 
 	spec "github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
 func TestUpsertsCreateThenReviseWithTheStoredRevision(t *testing.T) {

@@ -236,6 +236,7 @@ func TestRemoveDoneRemovesEveryWorktreeAndTheRepoRow(t *testing.T) {
 }
 
 func (tc repoCase) run(t *testing.T) {
+	t.Helper()
 	w := newWorld()
 	tc.setup(w)
 	err := w.service().RemoveDone(tc.request)

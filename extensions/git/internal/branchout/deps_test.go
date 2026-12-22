@@ -4,18 +4,17 @@ import (
 	"strings"
 
 	branchoutnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
+	branchop "github.com/char2cs/crowbar/extensions/git/internal/branchout/operation"
 	branchoutowner "github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
 	branchoutthread "github.com/char2cs/crowbar/extensions/git/internal/branchout/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type execGit struct {
@@ -64,7 +63,7 @@ func (w *gitWorktrees) AddBranch(
 	if err != nil {
 		return "", err
 	}
-	if _, err = w.run(repo, "worktree", "add", path, "-b", branch, start); err != nil {
+	if err = w.run(repo, "worktree", "add", path, "-b", branch, start); err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(resolved.Stdout), nil
@@ -75,21 +74,18 @@ func (w *gitWorktrees) Remove(
 	path string,
 ) {
 	w.removed = append(w.removed, path)
-	_, _ = w.run(repo, "worktree", "remove", "--force", path)
+	_ = w.run(repo, "worktree", "remove", "--force", path)
 }
 
 func (w *gitWorktrees) run(
 	repo string,
 	args ...string,
-) (
-	result cli.Result,
-	err error,
-) {
-	result, err = w.git.Run(repo, args...)
+) error {
+	result, err := w.git.Run(repo, args...)
 	if err != nil {
-		return cli.Result{}, err
+		return err
 	}
-	return result, cli.RequireSuccess(args[0], result)
+	return cli.RequireSuccess(args[0], result)
 }
 
 type testKeys struct{}
@@ -169,7 +165,7 @@ func (n hostNotices) Set(
 		stored.TurnID = &notice.TurnID
 	}
 	for _, param := range notice.Params {
-		stored.Params = append(stored.Params, pair.Pair{Key: param.Key, Value: param.Value})
+		stored.Params = append(stored.Params, view.Pair{Key: param.Key, Value: param.Value})
 	}
 	return n.host.Decorations.Set(noticeTarget(thread), noticeSurface, []decoration.Decoration{{Notice: &stored}})
 }
@@ -191,8 +187,8 @@ func (n hostNotices) Get(thread string) (
 	if stored.TurnID != nil {
 		notice.TurnID = *stored.TurnID
 	}
-	for _, pair := range stored.Params {
-		notice.Params = append(notice.Params, branchoutnotice.Param{Key: pair.Key, Value: pair.Value})
+	for _, keyValue := range stored.Params {
+		notice.Params = append(notice.Params, branchoutnotice.Param{Key: keyValue.Key, Value: keyValue.Value})
 	}
 	return notice, true, nil
 }
@@ -303,7 +299,7 @@ func (o hostOperations) Start(
 	folder *string,
 	thread *string,
 ) (
-	operation work.Operation,
+	running branchop.Operation,
 	err error,
 ) {
 	started, err := o.host.Operations.Start(kind, label, folder, thread)

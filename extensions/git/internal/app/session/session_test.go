@@ -12,11 +12,11 @@ import (
 
 type enterCase struct {
 	name string
-	run  func(calls *session.Session, call invocation.Call) error
+	run  func(calls session.Session, call invocation.Call) error
 }
 
 func (tc enterCase) check(t *testing.T) {
-	calls := &session.Session{}
+	calls := session.New()
 	call := invocation.Call{SpaceID: "s9", ThreadID: "t9"}
 	if err := tc.run(calls, call); err != nil {
 		t.Fatalf("run: %v", err)
@@ -28,7 +28,7 @@ func (tc enterCase) check(t *testing.T) {
 }
 
 func enterAction(
-	calls *session.Session,
+	calls session.Session,
 	call invocation.Call,
 ) error {
 	idle := func(
@@ -46,7 +46,7 @@ func enterAction(
 }
 
 func enterTool(
-	calls *session.Session,
+	calls session.Session,
 	call invocation.Call,
 ) error {
 	idle := func(
@@ -63,7 +63,7 @@ func enterTool(
 }
 
 func enterEvent(
-	calls *session.Session,
+	calls session.Session,
 	call invocation.Call,
 ) error {
 	idle := func(
@@ -76,7 +76,7 @@ func enterEvent(
 }
 
 func enterSlot(
-	calls *session.Session,
+	calls session.Session,
 	call invocation.Call,
 ) error {
 	idle := func(invocation.Call) (

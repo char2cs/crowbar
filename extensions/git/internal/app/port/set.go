@@ -1,7 +1,7 @@
 package port
 
 import (
-	cliclock "github.com/char2cs/crowbar/extensions/git/internal/cli/clock"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
@@ -31,7 +31,7 @@ import (
 
 type Set struct {
 	Process         spawn.Process
-	Clock           cliclock.Clock
+	Clock           port.Clock
 	Files           entry.Files
 	FolderEditor    FolderEditor
 	FolderMover     FolderMover
