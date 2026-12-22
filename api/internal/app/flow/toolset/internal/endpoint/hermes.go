@@ -1,16 +1,12 @@
 package endpoint
 
-const (
-	hermesProvider      = "hermes"
-	hermesMaxExtensions = 15
-)
+import "github.com/char2cs/crowbar/api/internal/domain/tool"
 
-func Limit(
+const hermesProvider = "hermes"
+
+func Listed(
 	providerID string,
-	ids []string,
-) []string {
-	if providerID != hermesProvider {
-		return ids
-	}
-	return ids[:min(len(ids), hermesMaxExtensions)]
+	server tool.Server,
+) bool {
+	return providerID != hermesProvider || server.Hermes
 }

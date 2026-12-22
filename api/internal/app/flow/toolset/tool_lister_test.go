@@ -63,6 +63,16 @@ func numbered(
 	return out
 }
 
+func selected(
+	extensions []toolset.Extension,
+	chosen ...int,
+) []toolset.Extension {
+	for _, index := range chosen {
+		extensions[index].Hermes = true
+	}
+	return extensions
+}
+
 func toolNames(
 	tools []mcp.Tool,
 ) (
@@ -106,10 +116,10 @@ func TestLister_Names(t *testing.T) {
 			want:       append([]string{"crw"}, serverNames(numbered(20))...),
 		},
 		{
-			name:       "hermes keeps core plus the first fifteen",
+			name:       "hermes keeps core plus what the engine selected, wherever it sits",
 			providerID: "hermes",
-			registry:   fakeRegistry{extensions: numbered(20)},
-			want:       append([]string{"crw"}, serverNames(numbered(15))...),
+			registry:   fakeRegistry{extensions: selected(numbered(20), 2, 17, 19)},
+			want:       []string{"crw", "crw_x02", "crw_x17", "crw_x19"},
 		},
 		{
 			name:     "registry failure",
