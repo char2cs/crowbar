@@ -272,6 +272,7 @@ mod tests {
     use crate::hosted_page::view::Bounds;
     use crate::hosted_page::view::Color;
     use crate::hosted_page::view::Visibility;
+    use crate::test_support::request_bodies::every_kind_of_body_arrives_byte_for_byte;
     use crate::test_support::x11_windows::{transient_for, xid};
 
     const SAVE_PAGE: &str =
@@ -485,6 +486,7 @@ mod tests {
         a_parent_that_is_not_an_x11_window_is_refused();
         a_view_shows_the_background_it_is_given();
         a_page_request_body_reaches_the_protocol_handler();
+        every_kind_of_body_arrives_byte_for_byte();
         only_focus_inside_the_view_lays_it_out();
         the_chooser_is_transient_for_the_shell_window();
         the_motion_preference_follows_the_animations_setting();
