@@ -4,8 +4,8 @@ use gpui::{App, Context, Entity};
 use layout::{Command, PaneGroup};
 use protocol::PaneId;
 
+use crate::host::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
-use crate::layout_view::input::layout_event::LayoutEvent;
 use crate::layout_view::strip::key::strip_keyboard::StripKeyboard;
 use crate::layout_view::strip::strip_input::state_in;
 use ideshell::OverflowEntry;

@@ -4,10 +4,10 @@ use gpui::App;
 use layout::{DragSubject, PaneSlot, Rect, Tab};
 use ui::Motion;
 
+use crate::host::layout_event::LayoutEvent;
 use crate::layout_view::drag::drop::drop_hit::DropHit;
 use crate::layout_view::drag::drop::drop_target::DropTarget;
 use crate::layout_view::drag::drop::rect_tween::RectTween;
-use crate::layout_view::input::layout_event::LayoutEvent;
 
 #[derive(Debug, Default)]
 pub(crate) struct DropHover {

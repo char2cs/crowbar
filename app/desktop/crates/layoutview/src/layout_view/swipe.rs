@@ -10,7 +10,7 @@ use protocol::PaneId;
 use ui::Motion;
 
 use crate::geometry::pane_frame::PaneFrame;
-use crate::host::pane_hole::PaneHole;
+use crate::host::pane::pane_hole::PaneHole;
 use crate::layout_view::LayoutView;
 use crate::layout_view::swipe::ide::ide_geometry::IdeGeometry;
 use crate::layout_view::swipe::laid_group::LaidGroup;
@@ -179,7 +179,7 @@ mod tests {
     use ui::Motion;
 
     use super::*;
-    use crate::layout_view::input::layout_event::LayoutEvent;
+    use crate::host::layout_event::LayoutEvent;
     use crate::test_support::{
         FakeSource, Harness, layout_of, open_tab, open_with, pane_id, settings_layout,
     };

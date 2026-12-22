@@ -1,6 +1,6 @@
-use crate::host::pane_chrome::PaneChrome;
-use crate::host::pane_content::PaneContent;
-use crate::host::pane_detach::PaneDetach;
+use crate::host::pane::pane_chrome::PaneChrome;
+use crate::host::pane::pane_content::PaneContent;
+use crate::host::pane::pane_detach::PaneDetach;
 use ideshell::TabLooks;
 
 pub trait PaneSource: PaneContent + PaneChrome + TabLooks + PaneDetach {}

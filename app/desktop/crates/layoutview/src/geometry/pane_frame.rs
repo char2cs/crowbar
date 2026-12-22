@@ -4,7 +4,7 @@ use crate::geometry::chrome::chrome_context::ChromeContext;
 use crate::geometry::chrome::insets::Insets;
 use crate::geometry::corners::Corners;
 use crate::geometry::edge_contact::{EdgeContact, near};
-use crate::host::pane_hole::PaneHole;
+use crate::host::pane::pane_hole::PaneHole;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PaneFrame {

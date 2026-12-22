@@ -2,8 +2,8 @@ use gpui::{App, Entity};
 use layout::{Command, PaneGroup};
 use protocol::PaneId;
 
+use crate::host::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
-use crate::layout_view::input::layout_event::LayoutEvent;
 use crate::layout_view::strip::key::strip_key::{StripKey, strip_command};
 
 pub(crate) struct StripKeyboard {

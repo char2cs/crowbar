@@ -11,7 +11,7 @@ use ui::ToastLifetime;
 use crate::panels::row_menu;
 use crate::sidebar::Sidebar;
 use crate::sidebar::row::RowAction;
-use crate::sidebar::row::act::refusal::refusal_toast;
+use crate::sidebar::row::dispatch::refusal::refusal_toast;
 
 impl Sidebar {
     pub(crate) fn act(

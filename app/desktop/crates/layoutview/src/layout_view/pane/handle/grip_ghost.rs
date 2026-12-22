@@ -7,7 +7,7 @@ use gpui::{
 use protocol::PaneId;
 use ui::{DragGhost, Portal, layer};
 
-use crate::host::pane_source::PaneSource;
+use crate::host::pane::pane_source::PaneSource;
 
 const GHOST: &str = "grip-ghost";
 const PILL_WIDTH: f32 = 160.0;

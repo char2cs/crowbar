@@ -5,7 +5,7 @@ use layout::{DrawnPoint, IdeDrawn, IdeStop, Rect};
 use protocol::PaneId;
 use ui::Motion;
 
-use crate::host::pane_hole::PaneHole;
+use crate::host::pane::pane_hole::PaneHole;
 use crate::layout_view::swipe::ide::ide_geometry::IdeGeometry;
 use crate::layout_view::swipe::ide::ide_ghost::IdeGhost;
 use crate::layout_view::swipe::ide::ide_glide::IdeGlide;

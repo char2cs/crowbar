@@ -1,8 +1,8 @@
 use gpui::{Context, ExternalPaths, Window};
 
+use crate::host::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
 use crate::layout_view::drag::drop::drop_target::contains;
-use crate::layout_view::input::layout_event::LayoutEvent;
 
 impl LayoutView {
     pub(crate) fn paths_dropped(

@@ -3,11 +3,11 @@ use layout::{Command, PaneGroup, Presentation, Rect, Sash};
 use protocol::PaneId;
 use ui::SashDrag;
 
+use crate::host::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
 use crate::layout_view::drag::sash::chat_sash_grab::ChatSashGrab;
 use crate::layout_view::drag::sash::held_sash::HeldSash;
 use crate::layout_view::drag::sash::sash_grab::SashGrab;
-use crate::layout_view::input::layout_event::LayoutEvent;
 use crate::layout_view::pane::hover::hover_source::HoverSource;
 
 impl LayoutView {
@@ -140,7 +140,7 @@ mod tests {
     use gpui::{TestAppContext, px};
     use layout::{Command, Edge};
 
-    use crate::layout_view::input::layout_event::LayoutEvent;
+    use crate::host::layout_event::LayoutEvent;
 
     use crate::layout_view::LayoutView;
     use crate::layout_view::pane::handle::pane_handle::PaneHandle;

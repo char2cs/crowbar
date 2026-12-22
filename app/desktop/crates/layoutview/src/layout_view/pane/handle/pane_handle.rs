@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::host::pane_source::PaneSource;
+use crate::host::pane::pane_source::PaneSource;
 use crate::layout_view::pane::handle::grip_ghost::GripGhost;
 use crate::layout_view::pane::handle::handle_button::{HandleAction, HandleButton};
 use crate::layout_view::pane::hover::hover_route::route;

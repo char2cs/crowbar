@@ -238,7 +238,7 @@ mod tests {
     use crate::geometry::chrome::chrome_context::ChromeContext;
     use crate::geometry::chrome::sidebar_edge::SidebarEdge;
     use crate::geometry::corners::Corners;
-    use crate::host::pane_hole::PaneHole;
+    use crate::host::pane::pane_hole::PaneHole;
     use crate::layout_view::LayoutView;
     use crate::test_support::{
         FakeSource, layout_of, open, open_tab, open_with, pane_id, resting_holes,

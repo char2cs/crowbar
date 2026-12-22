@@ -16,10 +16,10 @@ use ui::Motion;
 use crate::geometry::chrome::chrome_context::ChromeContext;
 use crate::geometry::pane_frame::PaneFrame;
 use crate::host::clock::Clock;
-use crate::host::pane_source::PaneSource;
+use crate::host::layout_event::LayoutEvent;
+use crate::host::pane::pane_source::PaneSource;
 use crate::layout_view::drag::drop::drop_hover::DropHover;
 use crate::layout_view::drag::sash::held_sash::HeldSash;
-use crate::layout_view::input::layout_event::LayoutEvent;
 use crate::layout_view::pane::cell::pane_cell::handle_rect;
 use crate::layout_view::pane::hover::hover_source::HoverSource;
 use crate::layout_view::pane::hover::pane_fades::PaneFades;
@@ -188,8 +188,8 @@ impl LayoutView {
 
 #[cfg(test)]
 mod tests {
+    use crate::host::layout_event::LayoutEvent;
     use crate::layout_view::LayoutView;
-    use crate::layout_view::input::layout_event::LayoutEvent;
     use gpui::{Modifiers, MouseButton, TestAppContext, point, px};
     use layout::{Command, DragSubject, Edge};
 
