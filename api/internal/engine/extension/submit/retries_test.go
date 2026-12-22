@@ -4,10 +4,10 @@ import (
 	"errors"
 	"testing"
 
+	extensionsubmit "github.com/char2cs/crowbar/api/internal/domain/extension/submit"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/submit"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -47,7 +47,7 @@ func TestRetriesSubmit(t *testing.T) {
 			})
 
 			require.NoError(t, err)
-			assert.Equal(t, domainsubmit.Result{Folder: "worktree-a"}, got)
+			assert.Equal(t, extensionsubmit.Result{Folder: "worktree-a"}, got)
 			require.Len(t, host.actions, 1)
 			ran := host.actions[0].call
 			assert.EqualValues(t, "worktree-a", ran.RetryOf)

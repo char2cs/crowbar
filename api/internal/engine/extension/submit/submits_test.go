@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	extensionsubmit "github.com/char2cs/crowbar/api/internal/domain/extension/submit"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/submit"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,18 +20,18 @@ func TestSubmitsSubmit(t *testing.T) {
 	tests := []struct {
 		name  string
 		value string
-		want  domainsubmit.Result
+		want  extensionsubmit.Result
 	}{
-		{name: "a returned folder is the result", value: `{"folder":"worktree-a"}`, want: domainsubmit.Result{Folder: "worktree-a"}},
-		{name: "an empty answer returns no folder", value: " ", want: domainsubmit.Result{}},
-		{name: "an answer without a folder returns none", value: `{}`, want: domainsubmit.Result{}},
+		{name: "a returned folder is the result", value: `{"folder":"worktree-a"}`, want: extensionsubmit.Result{Folder: "worktree-a"}},
+		{name: "an empty answer returns no folder", value: " ", want: extensionsubmit.Result{}},
+		{name: "an answer without a folder returns none", value: `{}`, want: extensionsubmit.Result{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			host := newHost()
 			host.value = tt.value
 
-			got, err := submit.NewSubmits(host).Submit(t.Context(), domainsubmit.Call{
+			got, err := submit.NewSubmits(host).Submit(t.Context(), extensionsubmit.Call{
 				Ext:       "demo",
 				Submit:    "demo.new-thread",
 				Values:    []byte(`{"branch":"x"}`),
@@ -77,7 +77,7 @@ func TestSubmitsSubmit_Refuses(t *testing.T) {
 			host.value = tt.value
 			tt.edit(host)
 
-			_, err := submit.NewSubmits(host).Submit(t.Context(), domainsubmit.Call{Ext: "demo", Submit: "demo.new-thread", Space: "space-1"})
+			_, err := submit.NewSubmits(host).Submit(t.Context(), extensionsubmit.Call{Ext: "demo", Submit: "demo.new-thread", Space: "space-1"})
 
 			require.Error(t, err)
 		})

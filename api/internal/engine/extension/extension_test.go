@@ -24,22 +24,24 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension/catalogue"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/pull"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/slot"
+	extensionsubmit "github.com/char2cs/crowbar/api/internal/domain/extension/submit"
 	runguest "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 
-	"github.com/char2cs/crowbar/api/internal/domain/catalogue"
 	"github.com/char2cs/crowbar/api/internal/domain/constraint"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/domain/pull"
-	"github.com/char2cs/crowbar/api/internal/domain/slot"
+
 	"github.com/char2cs/crowbar/api/internal/domain/storage"
-	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/submit"
+
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
@@ -2071,11 +2073,11 @@ func TestSubmitsSubmit(t *testing.T) {
 	tests := []struct {
 		name  string
 		value string
-		want  domainsubmit.Result
+		want  extensionsubmit.Result
 	}{
-		{name: "a returned folder is the result", value: `{"folder":"worktree-a"}`, want: domainsubmit.Result{Folder: "worktree-a"}},
-		{name: "an empty answer returns no folder", value: " ", want: domainsubmit.Result{}},
-		{name: "an answer without a folder returns none", value: `{}`, want: domainsubmit.Result{}},
+		{name: "a returned folder is the result", value: `{"folder":"worktree-a"}`, want: extensionsubmit.Result{Folder: "worktree-a"}},
+		{name: "an empty answer returns no folder", value: " ", want: extensionsubmit.Result{}},
+		{name: "an answer without a folder returns none", value: `{}`, want: extensionsubmit.Result{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -2083,7 +2085,7 @@ func TestSubmitsSubmit(t *testing.T) {
 			r.turnOn(t)
 			r.guest.value = tt.value
 
-			got, err := submit.NewSubmits(r.ext).Submit(t.Context(), domainsubmit.Call{
+			got, err := submit.NewSubmits(r.ext).Submit(t.Context(), extensionsubmit.Call{
 				Ext:       demoID,
 				Submit:    "demo.new-thread",
 				Values:    []byte(`{"branch":"x"}`),
@@ -2129,7 +2131,7 @@ func TestSubmitsSubmit_Refuses(t *testing.T) {
 			r.guest.value = tt.value
 			r.guest.failure = tt.failure
 
-			_, err := submit.NewSubmits(r.ext).Submit(t.Context(), domainsubmit.Call{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne})
+			_, err := submit.NewSubmits(r.ext).Submit(t.Context(), extensionsubmit.Call{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne})
 
 			require.Error(t, err)
 		})
@@ -2167,7 +2169,7 @@ func TestRetriesSubmit(t *testing.T) {
 			})
 
 			require.NoError(t, err)
-			assert.Equal(t, domainsubmit.Result{Folder: "worktree-a"}, got)
+			assert.Equal(t, extensionsubmit.Result{Folder: "worktree-a"}, got)
 			calls := r.guest.called("action")
 			require.Len(t, calls, 1)
 			built, isContext := calls[0].args[1].(wittypes.Context)

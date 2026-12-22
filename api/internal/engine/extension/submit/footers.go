@@ -4,10 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension/pull"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/slot"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/domain/pull"
-	"github.com/char2cs/crowbar/api/internal/domain/slot"
 )
 
 const footerSurface = "new-thread.footer"

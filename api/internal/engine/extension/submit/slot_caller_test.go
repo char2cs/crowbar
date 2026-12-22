@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	domainslot "github.com/char2cs/crowbar/api/internal/domain/slot"
+	extensionslot "github.com/char2cs/crowbar/api/internal/domain/extension/slot"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/assert"
@@ -21,7 +21,7 @@ func TestSlotCallerSlot(t *testing.T) {
 	footer := wittypes.SlotItemFooter{Value: wittypes.Footer{Submit: "demo.new-thread"}}
 	tests := []struct {
 		name      string
-		call      domainslot.Call
+		call      extensionslot.Call
 		items     [][]wittypes.SlotItem
 		wantSpace string
 		wantRoot  string
@@ -31,7 +31,7 @@ func TestSlotCallerSlot(t *testing.T) {
 	}{
 		{
 			name:      "an import call in an owned folder",
-			call:      domainslot.Call{Space: "space-1", Folder: "folder-1", OwnerKey: "worktree-a", Mode: domainslot.ModeImport},
+			call:      extensionslot.Call{Space: "space-1", Folder: "folder-1", OwnerKey: "worktree-a", Mode: extensionslot.ModeImport},
 			wantSpace: "space-1",
 			wantRoot:  "/spaces/one",
 			wantKey:   "worktree-a",
@@ -39,7 +39,7 @@ func TestSlotCallerSlot(t *testing.T) {
 		},
 		{
 			name:      "a new call at space level returns the first batch",
-			call:      domainslot.Call{Space: "space-2", Mode: domainslot.ModeNew},
+			call:      extensionslot.Call{Space: "space-2", Mode: extensionslot.ModeNew},
 			items:     [][]wittypes.SlotItem{{footer}},
 			wantSpace: "space-2",
 			wantRoot:  "/spaces/two",
@@ -82,7 +82,7 @@ func TestSlotCallerSlot_Refuses(t *testing.T) {
 			host := newHost()
 			tt.edit(host)
 
-			_, err := submit.NewSlotCaller(host).Slot(t.Context(), "demo", "new-thread.footer", domainslot.Call{Space: "space-1"})
+			_, err := submit.NewSlotCaller(host).Slot(t.Context(), "demo", "new-thread.footer", extensionslot.Call{Space: "space-1"})
 
 			require.ErrorIs(t, err, refused)
 		})
