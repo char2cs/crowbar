@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"os/exec"
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/desktop"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/input"
@@ -45,7 +45,7 @@ func NewLauncher(
 ) desk.Launcher {
 	return func(
 		ctx context.Context,
-		_ string,
+		launchEnv map[string]string,
 		home sandbox.Home,
 	) (
 		shell desk.Shell,
@@ -55,18 +55,24 @@ func NewLauncher(
 		if config.Binary == "" {
 			return desk.Shell{}, nil, fmt.Errorf("launch shell: set %s: %w: %w", EnvBinary, verdict.ErrSkipped, desk.ErrNoShell)
 		}
-		bus, releaseBus, err := openBus(ctx, config)
+		if err = makePrivateDirs(home); err != nil {
+			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
+		}
+		tag := reap.NewReapTag()
+		helpers := helperEnvironment(home, tag)
+		bus, releaseBus, err := openBus(ctx, config, helpers)
 		if err != nil {
 			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
-		display, release, err := openDisplay(ctx, config, bus)
+		display, release, err := openDisplay(ctx, config, bus, helpers)
 		if err != nil {
-			return desk.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus())
+			return desk.Shell{}, nil, abandoned(ctx, tag, config.Timeouts.Stop, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus()))
 		}
-		env := environment(config, home, display, bus)
+		env := environment(config, home, map[string]string{reap.EnvReapTag: tag, envDisplay: display, envBusAddress: bus}, launchEnv)
+		log := filepath.Join(home.Logs, logFileName)
 		instance, err := desktop.OpenInstance(ctx, startShell(config, home, env), config.Timeouts.Stop, func() error { return errors.Join(releaseBus(), release()) })
 		if err != nil {
-			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
+			return desk.Shell{}, nil, abandoned(ctx, tag, config.Timeouts.Stop, fmt.Errorf("launch shell: %w", err))
 		}
 		return desk.Shell{
 			Keys:        input.NewKeys(instance, config.Timeouts.Poll, config.Timeouts.Ready),
@@ -79,8 +85,9 @@ func NewLauncher(
 			Restarter:   instance,
 			Screenshots: screenshotsOf(config, display),
 			Snapshots:   view.NewSnapshots(instance),
-			Supervision: proc.NewSupervision(filepath.Join(home.Logs, logFileName), config.Timeouts.Poll, config.Timeouts.Health),
-		}, instance.Stop, nil
+			Supervision: proc.NewSupervision(log, config.Timeouts.Poll, config.Timeouts.Health),
+			Log:         log,
+		}, leavingNothing(instance.Stop, tag, config.Timeouts.Stop), nil
 	}
 }
 
@@ -113,6 +120,7 @@ func openDisplay(
 	ctx context.Context,
 	config Config,
 	bus string,
+	env []string,
 ) (
 	name string,
 	release func() error,
@@ -129,7 +137,7 @@ func openDisplay(
 	if wm == "" || xprop == "" {
 		return display.Name(), display.Stop, nil
 	}
-	manager, err := StartWindowManager(ctx, wm, xprop, display.Name(), bus)
+	manager, err := StartWindowManager(ctx, wm, xprop, display.Name(), bus, env)
 	if err != nil {
 		return "", nil, errors.Join(err, display.Stop())
 	}
@@ -139,6 +147,7 @@ func openDisplay(
 func openBus(
 	ctx context.Context,
 	config Config,
+	env []string,
 ) (
 	address string,
 	release func() error,
@@ -148,38 +157,11 @@ func openBus(
 	if binary == "" {
 		return "", nil, fmt.Errorf("%w: set %s or put %s on PATH: %w", ErrNoBus, EnvDBus, defaultDBus, verdict.ErrSkipped)
 	}
-	bus, err := desktop.StartBus(ctx, binary)
+	bus, err := desktop.StartBus(ctx, binary, env)
 	if err != nil {
 		return "", nil, err
 	}
 	return bus.Address(), bus.Stop, nil
-}
-
-func environment(
-	config Config,
-	home sandbox.Home,
-	display string,
-	bus string,
-) []string {
-	extra := map[string]string{envSocket: socketPath(home)}
-	for key, value := range map[string]string{
-		envDisplay:    display,
-		envBusAddress: bus,
-		envAPIBinary:  config.APIBinary,
-		envPanesDir:   config.PanesDir,
-	} {
-		if value != "" {
-			extra[key] = value
-		}
-	}
-	maps.Copy(extra, config.Env)
-	return home.Env(extra)
-}
-
-func socketPath(
-	home sandbox.Home,
-) string {
-	return filepath.Join(home.Logs, socketFileName)
 }
 
 func startShell(

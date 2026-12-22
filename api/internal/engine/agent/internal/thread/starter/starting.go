@@ -60,8 +60,9 @@ func (o *starting) failDelivery(
 	modelrecord.Record,
 	error,
 ) {
-	if _, err := o.failer.Fail(ctx, id, problem.Of(cause).Message); err != nil {
+	failed, err := o.failer.Fail(ctx, id, problem.Of(cause).Message)
+	if err != nil {
 		return modelrecord.Record{}, fmt.Errorf("thread: start %s: deliver: %w", id, err)
 	}
-	return modelrecord.Record{}, fmt.Errorf("thread: start %s: deliver: %w", id, cause)
+	return failed, fmt.Errorf("thread: start %s: deliver: %w", id, cause)
 }

@@ -37,6 +37,16 @@ type fakeThreads struct {
 	failOn  string
 }
 
+func (f *fakeThreads) failDelivery(
+	id string,
+) (
+	agent.Thread,
+	error,
+) {
+	f.records[id] = agent.Thread{ID: id, State: "failed", Reason: errStore.Error()}
+	return f.records[id], errStore
+}
+
 func (f *fakeThreads) Get(
 	_ context.Context,
 	id string,
@@ -76,6 +86,9 @@ func (f *fakeThreads) Start(
 	error,
 ) {
 	f.started = append(f.started, id)
+	if f.failOn == "deliver" {
+		return f.failDelivery(id)
+	}
 	return agent.Thread{ID: id, State: "ready"}, nil
 }
 
@@ -157,7 +170,22 @@ type rig struct {
 	threads    *fakeThreads
 	operations *fakeOperations
 	extensions *fakeExtensions
+	failer     *recordedFailer
 	order      *[]string
+}
+
+type recordedFailer struct {
+	causes []error
+	err    error
+}
+
+func (f *recordedFailer) Run(
+	_ context.Context,
+	_ string,
+	cause error,
+) error {
+	f.causes = append(f.causes, cause)
+	return f.err
 }
 
 func newRig(
@@ -185,7 +213,8 @@ func newRig(
 		},
 		order: order,
 	}
-	r.flow = newthread.New(r.threads, r.operations, r.operations, fakeFolders{tree: tree}, r.extensions)
+	r.failer = &recordedFailer{}
+	r.flow = newthread.New(r.threads, r.operations, r.operations, fakeFolders{tree: tree}, r.extensions, r.failer)
 	return r
 }
 

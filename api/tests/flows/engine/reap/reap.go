@@ -27,18 +27,35 @@ func KillTagged(
 	ctx context.Context,
 	tag string,
 ) error {
-	output, err := exec.CommandContext(ctx, "ps", PsEnvFlags, PsEnvColumns).Output()
+	members, err := Tagged(ctx, tag)
 	if err != nil {
-		return fmt.Errorf("kill tagged: ps: %w", err)
+		return fmt.Errorf("kill tagged: %w", err)
 	}
-	marker := " " + EnvReapTag + "=" + tag
 	var errs []error
-	for _, line := range strings.Split(string(output), "\n") {
-		if pid, ok := TaggedPID(line, marker); ok {
-			errs = append(errs, killPID(pid))
-		}
+	for _, member := range members {
+		errs = append(errs, killPID(member.PID))
 	}
 	return errors.Join(errs...)
+}
+
+func Tagged(
+	ctx context.Context,
+	tag string,
+) (
+	members []Member,
+	err error,
+) {
+	output, err := exec.CommandContext(ctx, psBinary, PsEnvFlags, PsEnvColumns).Output()
+	if err != nil {
+		return nil, fmt.Errorf("tagged members: ps: %w", err)
+	}
+	marker := " " + EnvReapTag + "=" + tag
+	for _, line := range strings.Split(string(output), "\n") {
+		if pid, ok := TaggedPID(line, marker); ok {
+			members = append(members, Member{PID: pid, Command: strings.Fields(line)[1]})
+		}
+	}
+	return members, nil
 }
 
 func TaggedPID(

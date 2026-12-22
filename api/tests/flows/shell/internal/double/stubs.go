@@ -9,10 +9,12 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"syscall"
 )
 
@@ -38,10 +40,15 @@ func Dispatch() {
 }
 
 func stubMode() string {
-	if os.Getenv(StubEnv) != StubHang && slices.Contains(os.Args, "--print-address=3") {
+	mode := os.Getenv(StubEnv)
+	if mode != StubHang && slices.Contains(os.Args, "--print-address=3") {
 		return StubBus
 	}
-	return os.Getenv(StubEnv)
+	startedBare := mode == "" && len(os.Args) == 1
+	if startedBare {
+		return StubXvfb
+	}
+	return mode
 }
 
 func runStubXvfb() {
@@ -108,6 +115,12 @@ func runStubShell() {
 	if err := appendLine(StartsFile, "DISPLAY="+os.Getenv("DISPLAY")+" BUS="+os.Getenv("DBUS_SESSION_BUS_ADDRESS")); err != nil {
 		os.Exit(1)
 	}
+	if err := appendLine(EnvFile, strings.Join(os.Environ(), "\n")); err != nil {
+		os.Exit(1)
+	}
+	if leave := os.Getenv(OrphanEnv); leave != "" {
+		leaveOrphan(leave)
+	}
 	if err := removeFile(socket); err != nil && !errors.Is(err, os.ErrNotExist) {
 		os.Exit(1)
 	}
@@ -121,6 +134,19 @@ func runStubShell() {
 			os.Exit(1)
 		}
 		go serveStub(connection)
+	}
+}
+
+func leaveOrphan(
+	leave string,
+) {
+	orphan := exec.CommandContext(context.Background(), OrphanBinary, "600")
+	orphan.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := orphan.Start(); err != nil {
+		os.Exit(1)
+	}
+	if leave == OrphanAbort {
+		os.Exit(1)
 	}
 }
 
