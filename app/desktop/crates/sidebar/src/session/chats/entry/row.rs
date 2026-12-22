@@ -76,11 +76,53 @@ impl Row {
     pub fn is_container(&self) -> bool {
         self.kind == RowKind::Folder
     }
+
+    pub fn is_folder_of_off_extension(&self) -> bool {
+        let owned_folder = self.is_container() && self.owner.is_some();
+        owned_folder && self.owner_off.is_some()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    type Ownership = (&'static str, RowKind, Option<&'static str>, bool, bool);
+
+    const CASES: [Ownership; 4] = [
+        (
+            "an off extension's folder",
+            RowKind::Folder,
+            Some("git"),
+            true,
+            true,
+        ),
+        ("its thread row", RowKind::Chat, Some("git"), true, false),
+        (
+            "a user folder inside it",
+            RowKind::Folder,
+            None,
+            true,
+            false,
+        ),
+        (
+            "its folder while on",
+            RowKind::Folder,
+            Some("git"),
+            false,
+            false,
+        ),
+    ];
+
+    #[test]
+    fn only_the_off_extensions_own_folder_row_is_its_folder() {
+        for (name, kind, owner, off, expected) in CASES {
+            let mut row = Row::new("r", kind, 0, "r");
+            row.owner = owner.map(str::to_owned);
+            row.owner_off = off.then(|| "Git".to_owned());
+            assert_eq!(row.is_folder_of_off_extension(), expected, "{name}");
+        }
+    }
 
     #[test]
     fn a_folder_is_enterable_only_with_a_view_and_while_its_owner_is_on() {

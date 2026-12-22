@@ -11,11 +11,32 @@ impl DropModes {
             return DropModes::NONE;
         };
         let blocked = subject == target || is_busy(dragged) || is_busy(over);
-        if blocked || is_inside(rows, subject, target) {
+        if blocked || is_inside(rows, subject, target) || dragged.is_folder_of_off_extension() {
             return DropModes::NONE;
         }
-        DropModes::ALL
+        let into = modes_while_on(Some(over), DropModes::INTO);
+        let beside = modes_while_on(holder_of(rows, target), DropModes::BESIDE);
+        into.with(beside)
     }
+}
+
+fn modes_while_on(
+    folder: Option<&Row>,
+    modes: DropModes,
+) -> DropModes {
+    if folder.is_some_and(|folder| folder.owner_off.is_some()) {
+        return DropModes::NONE;
+    }
+    modes
+}
+
+fn holder_of(
+    rows: &[Row],
+    index: usize,
+) -> Option<&Row> {
+    let depth = rows.get(index)?.depth;
+    let above = rows.get(..index)?.iter().rev();
+    above.into_iter().find(|row| row.depth < depth)
 }
 
 fn is_busy(row: &Row) -> bool {
@@ -65,6 +86,20 @@ mod tests {
         });
     }
 
+    fn off_folder(rows: &mut [Row]) {
+        rows[0].owner = Some("git".into());
+        rows[0].owner_off = Some("Git".into());
+        rows[1].owner_off = Some("Git".into());
+    }
+
+    fn off_thread(rows: &mut [Row]) {
+        rows[2].owner_off = Some("Git".into());
+    }
+
+    fn user_folder_in_off(rows: &mut [Row]) {
+        rows[3].owner_off = Some("Git".into());
+    }
+
     type Case = (&'static str, Setup, (usize, usize), DropModes);
 
     const CASES: &[Case] = &[
@@ -76,6 +111,27 @@ mod tests {
         ("target busy", busy_folder, (2, 0), DropModes::NONE),
         ("subject busy", busy_folder, (0, 2), DropModes::NONE),
         ("unknown target", untouched, (0, 9), DropModes::NONE),
+        (
+            "beside a top off folder",
+            off_folder,
+            (2, 0),
+            DropModes::BESIDE,
+        ),
+        (
+            "beside a row in an off folder",
+            off_folder,
+            (2, 1),
+            DropModes::NONE,
+        ),
+        ("an off folder stays", off_folder, (0, 3), DropModes::NONE),
+        ("a thread row leaves it", off_folder, (1, 2), DropModes::ALL),
+        ("into an off thread", off_thread, (1, 2), DropModes::BESIDE),
+        (
+            "a user folder leaves it",
+            user_folder_in_off,
+            (3, 1),
+            DropModes::ALL,
+        ),
     ];
 
     #[test]

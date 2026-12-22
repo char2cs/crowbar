@@ -13,6 +13,7 @@ pub struct DropModes(u8);
 impl DropModes {
     pub const NONE: Self = Self(0);
     pub const INTO: Self = Self(INTO);
+    pub const BESIDE: Self = Self(BEFORE | AFTER);
     pub const ALL: Self = Self(BEFORE | AFTER | INTO);
 
     fn bit(mode: DropMode) -> u8 {
@@ -21,6 +22,13 @@ impl DropModes {
             DropMode::After => AFTER,
             DropMode::Into => INTO,
         }
+    }
+
+    pub(super) fn with(
+        self,
+        other: Self,
+    ) -> Self {
+        Self(self.0 | other.0)
     }
 
     pub fn contains(
@@ -120,6 +128,12 @@ mod tests {
                 "ratio {ratio} {folder:?}"
             );
         }
+    }
+
+    #[test]
+    fn two_sets_of_modes_offer_what_either_does() {
+        assert_eq!(DropModes::BESIDE.with(DropModes::INTO), DropModes::ALL);
+        assert_eq!(DropModes::NONE.with(DropModes::INTO), DropModes::INTO);
     }
 
     #[test]
