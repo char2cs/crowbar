@@ -1,40 +1,17 @@
 package slot
 
 import (
-	"sync"
-	"time"
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/courier"
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/courier/port"
 )
-
-const (
-	surfaceFooter = "new-thread.footer"
-	footerBudget  = 150 * time.Millisecond
-)
-
-type Slot struct {
-	folders    Folders
-	extensions Extensions
-	caller     Caller
-	signals    Signals
-	revisions  Revisions
-	clock      Clock
-
-	calls sync.WaitGroup
-}
 
 func New(
-	folders Folders,
-	extensions Extensions,
-	caller Caller,
-	signals Signals,
-	revisions Revisions,
-	clock Clock,
-) *Slot {
-	return &Slot{
-		folders:    folders,
-		extensions: extensions,
-		caller:     caller,
-		signals:    signals,
-		revisions:  revisions,
-		clock:      clock,
-	}
+	folders port.Folders,
+	extensions port.Extensions,
+	caller port.Caller,
+	signals port.Signals,
+	revisions port.Revisions,
+	clock port.Clock,
+) Courier {
+	return courier.New(folders, extensions, caller, signals, revisions, clock)
 }

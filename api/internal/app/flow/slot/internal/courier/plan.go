@@ -1,19 +1,21 @@
-package slot
+package courier
 
 import (
 	"context"
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/courier/collection"
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/inquiry"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-func (s *Slot) plan(
+func (s *postal) plan(
 	ctx context.Context,
-	query Query,
-	mode Mode,
+	query inquiry.Query,
+	mode inquiry.Mode,
 ) (
-	plan []planned,
+	plan []collection.Planned,
 	err error,
 ) {
 	owner, ownerKey, err := s.owner(ctx, query)
@@ -24,23 +26,23 @@ func (s *Slot) plan(
 	if err != nil {
 		return nil, fmt.Errorf("slot: list footer contributors: %w", err)
 	}
-	call := Call{Space: query.Space, Folder: query.Folder, Mode: mode}
+	call := inquiry.Call{Space: query.Space, Folder: query.Folder, Mode: mode}
 	if slices.Contains(contributors, owner) {
 		ownerCall := call
 		ownerCall.OwnerKey = ownerKey
-		plan = append(plan, planned{extension: owner, call: ownerCall})
+		plan = append(plan, collection.Planned{Extension: owner, Call: ownerCall})
 	}
-	for _, extension := range contributors {
-		if extension != owner {
-			plan = append(plan, planned{extension: extension, call: call})
+	for _, id := range contributors {
+		if id != owner {
+			plan = append(plan, collection.Planned{Extension: id, Call: call})
 		}
 	}
 	return plan, nil
 }
 
-func (s *Slot) owner(
+func (s *postal) owner(
 	ctx context.Context,
-	query Query,
+	query inquiry.Query,
 ) (
 	owner extension.ID,
 	ownerKey string,
@@ -55,7 +57,7 @@ func (s *Slot) owner(
 	}
 	held, found := snapshot.Tree.Folder(query.Folder)
 	if !found {
-		return "", "", fmt.Errorf("%w: %s", ErrUnknownFolder, query.Folder)
+		return "", "", fmt.Errorf("%w: %s", inquiry.ErrUnknownFolder, query.Folder)
 	}
 	if held.Owner().IsUser() {
 		return "", "", nil

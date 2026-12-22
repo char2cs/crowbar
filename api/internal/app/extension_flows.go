@@ -15,7 +15,7 @@ type extensionFlows struct {
 	delivery delivery.Follower
 	relay    delivery.Follower
 	presence delivery.Follower
-	slot     *slot.Slot
+	slot     slot.Courier
 	slots    slot.Caller
 }
 

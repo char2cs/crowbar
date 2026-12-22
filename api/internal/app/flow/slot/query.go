@@ -1,7 +1,5 @@
 package slot
 
-type Query struct {
-	Space  string
-	Folder string
-	Mode   string
-}
+import "github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/inquiry"
+
+type Query = inquiry.Query

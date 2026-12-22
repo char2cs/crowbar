@@ -1,28 +1,28 @@
-package slot
+package collection
 
 import (
 	"context"
 	"time"
 )
 
-type gathering struct {
+type Gathering struct {
 	contributions []Contribution
 	dropped       []bool
 }
 
-func newGathering(
-	plan []planned,
-) *gathering {
+func NewGathering(
+	plan []Planned,
+) *Gathering {
 	pending := make([]Contribution, len(plan))
 	for index, item := range plan {
-		pending[index] = Contribution{Extension: item.extension, Status: StatusPending}
+		pending[index] = Contribution{Extension: item.Extension, Status: StatusPending}
 	}
-	return &gathering{contributions: pending, dropped: make([]bool, len(plan))}
+	return &Gathering{contributions: pending, dropped: make([]bool, len(plan))}
 }
 
-func (g *gathering) collect(
+func (g *Gathering) Collect(
 	ctx context.Context,
-	results <-chan settled,
+	results <-chan Settled,
 	budget <-chan time.Time,
 ) (
 	remaining int,
@@ -32,8 +32,8 @@ func (g *gathering) collect(
 	for remaining > 0 {
 		select {
 		case one := <-results:
-			g.contributions[one.index] = one.contribution
-			g.dropped[one.index] = one.dropped
+			g.contributions[one.Index] = one.Contribution
+			g.dropped[one.Index] = one.Dropped
 			remaining--
 		case <-budget:
 			return remaining, nil
@@ -44,7 +44,7 @@ func (g *gathering) collect(
 	return 0, nil
 }
 
-func (g *gathering) answered() (
+func (g *Gathering) Answered() (
 	kept []Contribution,
 ) {
 	kept = make([]Contribution, 0, len(g.contributions))

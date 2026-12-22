@@ -1,4 +1,4 @@
-package slot
+package inquiry
 
 import (
 	"fmt"
@@ -13,7 +13,7 @@ const (
 	ModeImport = slot.ModeImport
 )
 
-func parseMode(
+func ParseMode(
 	raw string,
 ) (
 	mode Mode,

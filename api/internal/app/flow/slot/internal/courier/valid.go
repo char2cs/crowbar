@@ -1,25 +1,26 @@
-package slot
+package courier
 
 import (
 	"context"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/courier/collection"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-func (s *Slot) valid(
+func (s *postal) valid(
 	ctx context.Context,
-	item planned,
+	item collection.Planned,
 	footer wittypes.Footer,
 ) bool {
 	if !wellFormed(footer) {
-		slog.WarnContext(ctx, "slot: dropped malformed footer", "extension", item.extension)
+		slog.WarnContext(ctx, "slot: dropped malformed footer", "extension", item.Extension)
 		return false
 	}
-	declared, err := s.extensions.DeclaresSubmit(ctx, item.extension, footer.Submit)
+	declared, err := s.extensions.DeclaresSubmit(ctx, item.Extension, footer.Submit)
 	if err != nil || !declared {
 		slog.WarnContext(ctx, "slot: dropped footer with undeclared submit",
-			"extension", item.extension, "submit", footer.Submit, "err", err)
+			"extension", item.Extension, "submit", footer.Submit, "err", err)
 		return false
 	}
 	return true

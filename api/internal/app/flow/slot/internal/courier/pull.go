@@ -1,20 +1,22 @@
-package slot
+package courier
 
 import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/courier/collection"
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/inquiry"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-func (s *Slot) Pull(
+func (s *postal) Pull(
 	ctx context.Context,
-	query Query,
+	query inquiry.Query,
 ) (
-	contributions []Contribution,
+	contributions []collection.Contribution,
 	err error,
 ) {
-	mode, err := parseMode(query.Mode)
+	mode, err := inquiry.ParseMode(query.Mode)
 	if err != nil {
 		return nil, err
 	}
@@ -25,15 +27,15 @@ func (s *Slot) Pull(
 	if len(plan) == 0 {
 		return nil, nil
 	}
-	results := make(chan settled, len(plan))
+	results := make(chan collection.Settled, len(plan))
 	budget := s.clock.After(footerBudget)
 	detached := context.WithoutCancel(ctx)
 	for index, item := range plan {
 		s.calls.Add(1)
 		go s.run(detached, index, item, results)
 	}
-	gathered := newGathering(plan)
-	remaining, err := gathered.collect(ctx, results, budget)
+	gathered := collection.NewGathering(plan)
+	remaining, err := gathered.Collect(ctx, results, budget)
 	if remaining > 0 {
 		s.calls.Add(1)
 		go s.announce(query.Space, results, remaining)
@@ -41,16 +43,16 @@ func (s *Slot) Pull(
 	if err != nil {
 		return nil, fmt.Errorf("slot: pull %s: %w", surfaceFooter, err)
 	}
-	return gathered.answered(), nil
+	return gathered.Answered(), nil
 }
 
-func (s *Slot) Drain() {
+func (s *postal) Drain() {
 	s.calls.Wait()
 }
 
-func (s *Slot) announce(
+func (s *postal) announce(
 	space string,
-	results <-chan settled,
+	results <-chan collection.Settled,
 	remaining int,
 ) {
 	defer s.calls.Done()

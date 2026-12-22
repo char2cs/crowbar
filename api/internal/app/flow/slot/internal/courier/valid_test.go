@@ -1,4 +1,4 @@
-package slot_test
+package courier_test
 
 import (
 	"testing"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/inquiry"
 )
 
 func TestPullDropsInvalidAnswers(t *testing.T) {
@@ -28,7 +28,7 @@ func TestPullDropsInvalidAnswers(t *testing.T) {
 			answers[repoExt] = tc.reply
 			r := newRig(t, answers, &fakeClock{})
 
-			got, err := r.flow.Pull(t.Context(), slot.Query{Space: spaceID, Folder: repoDir, Mode: "new"})
+			got, err := r.flow.Pull(t.Context(), inquiry.Query{Space: spaceID, Folder: repoDir, Mode: "new"})
 
 			require.NoError(t, err)
 			require.Equal(t, []extension.ID{flowExt, otherExt}, extensionsOf(got))

@@ -1,4 +1,4 @@
-package slot
+package port
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"

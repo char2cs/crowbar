@@ -1,13 +1,16 @@
-package slot_test
+package courier_test
 
 import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/courier"
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/courier/collection"
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/inquiry"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
@@ -26,7 +29,7 @@ func TestPullOrdersOwnerFirstAndCallsEachExtensionOnce(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig(t, readyAnswers(t), &fakeClock{})
 
-			got, err := r.flow.Pull(t.Context(), slot.Query{Space: spaceID, Folder: tc.folder, Mode: "import"})
+			got, err := r.flow.Pull(t.Context(), inquiry.Query{Space: spaceID, Folder: tc.folder, Mode: "import"})
 
 			require.NoError(t, err)
 			require.Equal(t, tc.want, extensionsOf(got))
@@ -43,15 +46,15 @@ func TestPullOrdersOwnerFirstAndCallsEachExtensionOnce(t *testing.T) {
 func requireCalls(
 	t *testing.T,
 	caller *fakeCaller,
-	got []slot.Contribution,
+	got []collection.Contribution,
 	folder string,
 	ownerKeys []string,
 ) {
 	t.Helper()
 	for index, one := range got {
 		call := caller.calledWith(one.Extension)
-		require.Equal(t, slot.StatusReady, one.Status)
-		require.Equal(t, slot.ModeImport, call.Mode)
+		require.Equal(t, collection.StatusReady, one.Status)
+		require.Equal(t, inquiry.ModeImport, call.Mode)
 		require.Equal(t, folder, call.Folder)
 		require.Equal(t, ownerKeys[index], call.OwnerKey)
 	}
@@ -63,9 +66,9 @@ func TestPullSkipsOwnerThatDoesNotContribute(t *testing.T) {
 		contributors: []extension.ID{flowExt},
 		submits:      map[extension.ID]string{flowExt: "flow.go"},
 	}
-	flow := slot.New(fakeFolders{tree: sampleTree(t)}, extensions, caller, fakeSignals{}, &fakeRevisions{}, &fakeClock{})
+	flow := courier.New(fakeFolders{tree: sampleTree(t)}, extensions, caller, fakeSignals{}, &fakeRevisions{}, &fakeClock{})
 
-	got, err := flow.Pull(t.Context(), slot.Query{Space: spaceID, Folder: repoDir, Mode: "new"})
+	got, err := flow.Pull(t.Context(), inquiry.Query{Space: spaceID, Folder: repoDir, Mode: "new"})
 
 	require.NoError(t, err)
 	require.Equal(t, []extension.ID{flowExt}, extensionsOf(got))
@@ -80,20 +83,64 @@ func TestPullRefusesWhatItCannotPlan(t *testing.T) {
 		folder     string
 		wantErr    error
 	}{
-		{"unknown folder", fakeFolders{tree: tree.Empty(spaceID)}, fakeExtensions{}, "gone", slot.ErrUnknownFolder},
+		{"unknown folder", fakeFolders{tree: tree.Empty(spaceID)}, fakeExtensions{}, "gone", inquiry.ErrUnknownFolder},
 		{"tree read failure", fakeFolders{err: errBoom}, fakeExtensions{}, repoDir, errBoom},
 		{"contributor list failure", fakeFolders{}, fakeExtensions{err: errBoom}, "", errBoom},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			caller := newCaller(nil)
-			flow := slot.New(tc.folders, tc.extensions, caller, fakeSignals{}, &fakeRevisions{}, &fakeClock{})
+			flow := courier.New(tc.folders, tc.extensions, caller, fakeSignals{}, &fakeRevisions{}, &fakeClock{})
 
-			got, err := flow.Pull(t.Context(), slot.Query{Space: spaceID, Folder: tc.folder, Mode: "new"})
+			got, err := flow.Pull(t.Context(), inquiry.Query{Space: spaceID, Folder: tc.folder, Mode: "new"})
 
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Nil(t, got)
 			require.Empty(t, caller.called())
+		})
+	}
+}
+
+func TestPullAcceptsKnownModes(t *testing.T) {
+	tests := []struct {
+		name string
+		mode string
+		want inquiry.Mode
+	}{
+		{"new", "new", inquiry.ModeNew},
+		{"import", "import", inquiry.ModeImport},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t, readyAnswers(t), &fakeClock{})
+
+			got, err := r.flow.Pull(t.Context(), inquiry.Query{Space: spaceID, Mode: tc.mode})
+
+			require.NoError(t, err)
+			require.Len(t, got, 3)
+			require.Equal(t, tc.want, r.caller.calledWith(flowExt).Mode)
+		})
+	}
+}
+
+func TestPullRefusesUnknownModes(t *testing.T) {
+	tests := []struct {
+		name string
+		mode string
+	}{
+		{"unknown", "fork"},
+		{"empty", ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t, readyAnswers(t), &fakeClock{})
+
+			got, err := r.flow.Pull(t.Context(), inquiry.Query{Space: spaceID, Mode: tc.mode})
+
+			require.ErrorIs(t, err, inquiry.ErrUnknownMode)
+			require.Equal(t, problem.InvalidArgument, inquiry.ErrUnknownMode.Code)
+			require.Nil(t, got)
+			require.Empty(t, r.caller.called())
 		})
 	}
 }
