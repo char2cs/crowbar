@@ -83,11 +83,18 @@ func TestTurnPlaysOnlyTheStepsItsPromptSelects(t *testing.T) {
 
 			messages := r.Turn(tc.prompt)
 
-			var said []string
-			for _, item := range testkit.Items(messages, "item/completed", "agentMessage") {
-				said = append(said, testkit.Text(item["text"]))
-			}
-			require.Equal(t, tc.want, said)
+			require.Equal(t, tc.want, said(messages))
 		})
 	}
+}
+
+func said(
+	messages []testkit.Message,
+) (
+	texts []string,
+) {
+	for _, item := range testkit.Items(messages, "item/completed", "agentMessage") {
+		texts = append(texts, testkit.Text(item["text"]))
+	}
+	return texts
 }
