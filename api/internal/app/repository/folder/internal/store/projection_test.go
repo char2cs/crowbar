@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
 var errAbort = errors.New("abort")
@@ -145,6 +146,20 @@ func shifted(
 	return holding(held...)
 }
 
+func ofVersion(
+	entries []journal.Entry,
+	version int,
+) (
+	facts []string,
+) {
+	for _, entry := range entries {
+		if strings.Contains(string(entry.Fact), fmt.Sprintf("/%d/", version)) {
+			facts = append(facts, string(entry.Fact))
+		}
+	}
+	return facts
+}
+
 func TestProject_WritesEveryShiftedRowAndFact(t *testing.T) {
 	for _, rows := range []int{1, 100, 101, 2001} {
 		t.Run(fmt.Sprint(rows), func(t *testing.T) {
@@ -156,12 +171,7 @@ func TestProject_WritesEveryShiftedRowAndFact(t *testing.T) {
 			entries, err := f.Box.ReadFrom(context.Background(), 0, 3*rows+10)
 
 			require.NoError(t, err)
-			positions := []string{}
-			for _, entry := range entries {
-				if strings.Contains(string(entry.Fact), `/2/`) {
-					positions = append(positions, string(entry.Fact))
-				}
-			}
+			positions := ofVersion(entries, 2)
 			require.Len(t, positions, rows)
 			assert.Contains(t, positions[0], `t00000`)
 			assert.Contains(t, positions[rows-1], fmt.Sprintf("t%05d", rows-1))

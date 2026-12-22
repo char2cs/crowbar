@@ -253,7 +253,9 @@ func (s *reconciliation) show(
 	target folderowner.Member,
 	current []folderowner.Member,
 	worktrees []repo.Worktree,
-) error {
+) (
+	err error,
+) {
 	if _, placed := pathOf(target); !placed {
 		restyled, err := s.restyle(space, target, worktrees)
 		s.deps.Rows.OfferListed(space, restyled, worktrees)
@@ -263,7 +265,6 @@ func (s *reconciliation) show(
 	if !found {
 		return nil
 	}
-	var err error
 	shown := held.Entry
 	if held.Owner.Kind != folderowner.KindRepo {
 		shown, err = s.restyle(space, held, worktrees)

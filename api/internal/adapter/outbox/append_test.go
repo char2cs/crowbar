@@ -112,16 +112,25 @@ func TestAppend_RejectsAnUnsupportedTransaction(t *testing.T) {
 	}
 }
 
+func numbered(
+	count int,
+) (
+	names []string,
+	batch [][]byte,
+) {
+	names, batch = []string{}, [][]byte{}
+	for index := range count {
+		names = append(names, fmt.Sprintf("fact-%03d", index))
+		batch = append(batch, []byte(names[index]))
+	}
+	return names, batch
+}
+
 func TestAppendAll_KeepsTheOrderOfEveryBatch(t *testing.T) {
 	for _, count := range []int{0, 1, 100, 101, 250} {
 		t.Run(fmt.Sprint(count), func(t *testing.T) {
 			db, box := openOutbox(t, filepath.Join(t.TempDir(), "a.db"))
-			want := []string{}
-			batch := [][]byte{}
-			for index := range count {
-				want = append(want, fmt.Sprintf("fact-%03d", index))
-				batch = append(batch, []byte(want[index]))
-			}
+			want, batch := numbered(count)
 
 			require.NoError(t, outbox.AppendAll(context.Background(), gormTx{db: db}, batch))
 

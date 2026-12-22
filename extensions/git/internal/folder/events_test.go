@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	folderrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
@@ -90,13 +91,62 @@ func TestSettingChangedRefreshesEveryRepoTreeWithoutReconciling(t *testing.T) {
 	}
 }
 
+const (
+	baseTree  = "/trees/base"
+	childTree = "/trees/child"
+	otherTree = "/trees/other"
+)
+
+type branched struct {
+	world *world
+	repo  store.Entry
+	names map[string]string
+}
+
+func nestedRepo() (
+	held branched,
+) {
+	w := newWorld()
+	repo := w.addRepo()
+	held = branched{world: w, repo: repo, names: map[string]string{repo.Spec.Key: "repo"}}
+	w.worktrees = []folderrepo.Worktree{{Path: repoRoot, Branch: "main"}}
+	held.plant("base", baseTree, "topic/base", repo.Spec.Key)
+	held.plant("child", childTree, "leaf", owner.WorktreeKey(repoRoot, baseTree))
+	held.plant("other", otherTree, "topic/other", repo.Spec.Key)
+	w.files[repoRoot+"/.git/worktrees/unowned/gitdir"] = "/elsewhere/.git\n"
+	return held
+}
+
+func (b branched) plant(
+	name string,
+	path string,
+	branch string,
+	parent string,
+) {
+	tree := b.world.addWorktree(path, branch)
+	tree.Spec.Parent = &parent
+	b.world.folders[tree.Spec.Key] = tree
+	b.names[tree.Spec.Key] = name
+	b.world.worktrees = append(b.world.worktrees, folderrepo.Worktree{Path: path, Branch: branch})
+	b.world.files[repoRoot+"/.git/worktrees/"+name+"/gitdir"] = path + "/.git\n"
+}
+
+func (b branched) reread() string {
+	read := map[string]bool{}
+	for _, key := range b.world.refreshed {
+		read[b.names[key]] = true
+	}
+	got := []string{}
+	for _, name := range []string{"repo", "base", "child", "other"} {
+		if read[name] {
+			got = append(got, name)
+		}
+	}
+	return strings.Join(got, " ")
+}
+
 func TestFsChangedOfARepoRereadsOnlyTheWorktreesTheChangeCanReach(t *testing.T) {
-	const (
-		base  = "/trees/base"
-		child = "/trees/child"
-		other = "/trees/other"
-		all   = "repo base child other"
-	)
+	const all = "repo base child other"
 	tests := []struct {
 		path string
 		want string
@@ -125,42 +175,27 @@ func TestFsChangedOfARepoRereadsOnlyTheWorktreesTheChangeCanReach(t *testing.T) 
 	}
 	for _, tc := range tests {
 		t.Run(tc.path, func(t *testing.T) {
-			w := newWorld()
-			repo := w.addRepo()
-			keys := map[string]string{repo.Spec.Key: "repo"}
-			w.worktrees = []folderrepo.Worktree{{Path: repoRoot, Branch: "main"}}
-			parents := map[string]string{base: repo.Spec.Key, child: owner.WorktreeKey(repoRoot, base), other: repo.Spec.Key}
-			branches := map[string]string{base: "topic/base", child: "leaf", other: "topic/other"}
-			for name, path := range map[string]string{"base": base, "child": child, "other": other} {
-				tree := w.addWorktree(path, branches[path])
-				parent := parents[path]
-				tree.Spec.Parent = &parent
-				w.folders[tree.Spec.Key] = tree
-				keys[tree.Spec.Key] = name
-				w.worktrees = append(w.worktrees, folderrepo.Worktree{Path: path, Branch: branches[path]})
-				w.files[repoRoot+"/.git/worktrees/"+name+"/gitdir"] = path + "/.git\n"
-			}
-			w.files[repoRoot+"/.git/worktrees/unowned/gitdir"] = "/elsewhere/.git\n"
-			call := invocation.Call{SpaceID: space, FolderKey: repo.Spec.Key}
-			event := invocation.Event{Name: "fs.changed", Payload: `{"path":"` + tc.path + `","type":"created"}`}
-			requireNoError(t, w.service().Events()["fs.changed"](call, event))
-			read := map[string]bool{}
-			for _, key := range w.refreshed {
-				read[keys[key]] = true
-			}
-			got := []string{}
-			for _, name := range []string{"repo", "base", "child", "other"} {
-				if read[name] {
-					got = append(got, name)
-				}
-			}
-			if strings.Join(got, " ") != tc.want {
-				t.Fatalf("reread = %v, want %q", got, tc.want)
-			}
-			if offered := len(w.offered); tc.want != "" && offered != len(keys) {
-				t.Fatalf("offered = %d rows, want %d", offered, len(keys))
-			}
+			requireReread(t, tc.path, tc.want)
 		})
+	}
+}
+
+func requireReread(
+	t *testing.T,
+	path string,
+	want string,
+) {
+	t.Helper()
+	held := nestedRepo()
+	call := invocation.Call{SpaceID: space, FolderKey: held.repo.Spec.Key}
+	event := invocation.Event{Name: "fs.changed", Payload: `{"path":"` + path + `","type":"created"}`}
+	requireNoError(t, held.world.service().Events()["fs.changed"](call, event))
+	if got := held.reread(); got != want {
+		t.Fatalf("reread = %q, want %q", got, want)
+	}
+	offered := len(held.world.offered)
+	if want != "" && offered != len(held.names) {
+		t.Fatalf("offered = %d rows, want %d", offered, len(held.names))
 	}
 }
 

@@ -188,8 +188,8 @@ func (s *reconciliation) refreshRepos(space string) error {
 		return err
 	}
 	var failures []error
-	for _, repo := range membersOf(members, folderowner.KindRepo) {
-		failures = append(failures, s.Refresh(space, repo.Spec.Key))
+	for _, member := range membersOf(members, folderowner.KindRepo) {
+		failures = append(failures, s.Refresh(space, member.Spec.Key))
 	}
 	return errors.Join(failures...)
 }
