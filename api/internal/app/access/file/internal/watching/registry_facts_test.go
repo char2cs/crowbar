@@ -75,6 +75,22 @@ func TestRegistry_AFailedReissueLeavesTheOthersAndIsTriedAgain(t *testing.T) {
 	assert.Equal(t, []watched{{key: "k1", patterns: []string{"dist"}}}, r.watcher.calls)
 }
 
+func TestRegistry_AFailedReissueIsTriedAgainWhenThePatternsChangeBack(t *testing.T) {
+	r := started(t)
+	r.watch(t, "k1", spaceOne)
+	r.folders.ignore(spaceOne, "dist")
+	r.watcher.failures["k1"] = errBoom
+	require.ErrorIs(t, r.deliver(t, event.FolderChanged, spaceOne), errBoom)
+	r.forget()
+	delete(r.watcher.failures, "k1")
+	delete(r.folders.sources, spaceOne)
+
+	require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
+	require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
+
+	assert.Equal(t, []watched{{key: "k1"}}, r.watcher.calls)
+}
+
 func TestRegistry_UnreadablePatternsFailTheFact(t *testing.T) {
 	r := started(t)
 	r.watch(t, "k1", spaceOne)

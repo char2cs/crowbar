@@ -104,11 +104,15 @@ func (r *registry) refresh(
 		return nil
 	}
 	patterns := Patterns(entry.Root, sources)
-	if slices.Equal(entry.Patterns, patterns) {
+	if !entry.Failed && slices.Equal(entry.Patterns, patterns) {
 		return nil
 	}
-	entry.Patterns = patterns
-	return r.issue(entry)
+	err := r.issue(Watch{Key: key, Root: entry.Root, Space: space, Patterns: patterns})
+	if err != nil {
+		entry.Failed = true
+		r.keep(entry)
+	}
+	return err
 }
 
 func (r *registry) held(

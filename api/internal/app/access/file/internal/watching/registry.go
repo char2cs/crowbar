@@ -60,6 +60,7 @@ func (r *registry) Issue(
 		return nil
 	}
 	if replacing {
+		previous.Failed = true
 		r.keep(previous)
 		return err
 	}

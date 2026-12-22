@@ -5,4 +5,5 @@ type Watch struct {
 	Root     string
 	Space    string
 	Patterns []string
+	Failed   bool
 }
