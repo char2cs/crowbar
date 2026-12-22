@@ -135,6 +135,27 @@ func (stuckExtension) Event(
 	return nil
 }
 
+func (stuckExtension) Announce(
+	context.Context,
+	extension.ID,
+	string,
+	string,
+	string,
+) error {
+	return nil
+}
+
+func (stuckExtension) Admits(
+	context.Context,
+	extension.ID,
+	string,
+) (
+	admitted bool,
+	err error,
+) {
+	return true, nil
+}
+
 func (e stuckExtension) Signal(
 	ctx context.Context,
 	_ extension.ID,
