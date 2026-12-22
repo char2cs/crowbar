@@ -37,6 +37,17 @@ fn holds_every_tree(slot: &HostSlot) -> bool {
     store.synced() && spaces.all(|space| store.tree_landed(&space.id))
 }
 
+fn sync_of(
+    slot: &HostSlot,
+    project: &str,
+) -> ScopeSync {
+    let refused = slot.store.unread().iter().any(|owner| owner == project);
+    if refused || slot.store.tree_landed(project) {
+        return ScopeSync::Ready;
+    }
+    ScopeSync::Pending
+}
+
 fn reach_of(slot: &HostSlot) -> Reach {
     if slot.link == LinkState::Down {
         return Reach::Unreachable;
@@ -62,6 +73,7 @@ pub(crate) fn tree(
         notice: notice(slot, project.as_str()),
         operation: space_operation::of(&slot.store, project.as_str()),
         reach: reach_of(slot),
+        sync: sync_of(slot, project.as_str()),
     }
 }
 
@@ -143,6 +155,37 @@ mod tests {
         assert_eq!(tree(state, &ProjectId::from("p")).reach, Reach::Reachable);
         state.hosts[0].link = LinkState::Down;
         assert_eq!(tree(state, &ProjectId::from("p")).reach, Reach::Unreachable);
+    }
+
+    fn space_frame(id: &str) -> daemonapi::Frame {
+        let data = serde_json::json!({"id": id, "name": id});
+        daemonapi::Frame::Entity {
+            scope: "spaces".into(),
+            kind: "space".into(),
+            id: id.into(),
+            v: 1,
+            data: Some(data),
+            gone: false,
+        }
+    }
+
+    fn a_tree_is_pending_until_its_own_landed_unless_its_space_was_refused(state: &mut State) {
+        let sync = |state: &State, space: &str| tree(state, &ProjectId::from(space)).sync;
+        state.apply("local", space_frame("q"));
+        assert_eq!(
+            sync(state, "p"),
+            ScopeSync::Ready,
+            "another space does not wait"
+        );
+        assert_eq!(sync(state, "q"), ScopeSync::Pending);
+        state.apply(
+            "local",
+            daemonapi::Frame::Synced {
+                scope: "spaces".into(),
+                unread: vec!["q".into()],
+            },
+        );
+        assert_eq!(sync(state, "q"), ScopeSync::Ready);
     }
 
     fn a_chat_decides_focus(state: &mut State) {
@@ -240,7 +283,8 @@ mod tests {
         assert_eq!(sync_on(state, "local"), ScopeSync::Ready, "a lost link");
     }
 
-    const CASES: [Check; 8] = [
+    const CASES: [Check; 9] = [
+        a_tree_is_pending_until_its_own_landed_unless_its_space_was_refused,
         a_host_is_ready_once_every_space_tree_has_landed_and_stays_so,
         a_thread_being_created_is_one_row_wearing_the_daemons_operation,
         a_home_thread_being_made_shows_only_in_its_own_space,

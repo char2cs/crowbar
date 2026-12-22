@@ -33,6 +33,8 @@ pub(crate) struct Recorder {
     operated: RefCell<Vec<(ProjectId, SpaceOperation)>>,
     lent: RefCell<Vec<Project>>,
     loading: RefCell<Vec<HostId>>,
+    landing: RefCell<Vec<HostId>>,
+    awaited: RefCell<Vec<ProjectId>>,
 }
 
 impl Recorder {
@@ -54,6 +56,8 @@ impl Recorder {
             operated: RefCell::new(Vec::new()),
             lent: RefCell::new(Vec::new()),
             loading: RefCell::new(Vec::new()),
+            landing: RefCell::new(Vec::new()),
+            awaited: RefCell::new(Vec::new()),
         }
     }
 
@@ -134,6 +138,24 @@ impl Recorder {
         self.loading.borrow_mut().push(HostId::from(host));
     }
 
+    pub(crate) fn keep_landing(
+        &self,
+        host: &str,
+    ) {
+        self.landing.borrow_mut().push(HostId::from(host));
+    }
+
+    pub(crate) fn await_tree(
+        &self,
+        space: ProjectId,
+    ) {
+        self.awaited.borrow_mut().push(space);
+    }
+
+    pub(crate) fn land_trees(&self) {
+        self.awaited.borrow_mut().clear();
+    }
+
     pub(crate) fn finish_loading(&self) {
         self.loading.borrow_mut().clear();
     }
@@ -184,7 +206,8 @@ impl HostSpaces for Recorder {
         &self,
         host: &HostId,
     ) -> ScopeSync {
-        if self.loading.borrow().contains(host) {
+        let waiting = |hosts: &RefCell<Vec<HostId>>| hosts.borrow().contains(host);
+        if waiting(&self.loading) || waiting(&self.landing) {
             return ScopeSync::Pending;
         }
         self.data.sync_on(host)
@@ -256,6 +279,12 @@ impl ActiveSpace for Recorder {
     ) -> ProjectTree {
         self.trees.set(self.trees.get() + 1);
         let mut tree = self.data.tree(project);
+        let loading = self
+            .shown_host()
+            .is_some_and(|host| self.loading.borrow().contains(&host));
+        if loading || self.awaited.borrow().contains(project) {
+            tree.sync = ScopeSync::Pending;
+        }
         let filled = self.filled.borrow();
         if let Some((_, rows)) = filled.iter().find(|(space, _)| space == project) {
             tree.rows.clone_from(rows);
