@@ -7,5 +7,5 @@ import (
 )
 
 type Installer interface {
-	Install(ctx context.Context, path string) (unpack.Result, error)
+	Install(ctx context.Context, pkg []byte) (unpack.Result, error)
 }

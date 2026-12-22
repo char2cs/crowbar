@@ -16,7 +16,7 @@ func writeAtomic(
 	if err != nil {
 		return err
 	}
-	if err := fillAndSync(tmp, data); err != nil {
+	if err := fillAndClose(tmp, data); err != nil {
 		return errors.Join(err, os.Remove(tmp.Name()))
 	}
 	if err := os.Rename(tmp.Name(), path); err != nil {
@@ -25,15 +25,10 @@ func writeAtomic(
 	return nil
 }
 
-func fillAndSync(
+func fillAndClose(
 	file *os.File,
 	data []byte,
 ) error {
-	if _, err := file.Write(data); err != nil {
-		return errors.Join(err, file.Close())
-	}
-	if err := file.Sync(); err != nil {
-		return errors.Join(err, file.Close())
-	}
-	return file.Close()
+	_, err := file.Write(data)
+	return errors.Join(err, file.Close())
 }

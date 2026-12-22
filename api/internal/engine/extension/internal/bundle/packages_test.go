@@ -37,8 +37,8 @@ func TestRecover(t *testing.T) {
 		{name: "empty home"},
 		{
 			name: "removes partial unpacks and temp files",
-			gone: []string{"demo/.unpack-1/x", "demo/.tmp-2", "incoming/.tmp-3"},
-			kept: []string{"demo/1.0.0/keep"},
+			gone: []string{"demo/.unpack-1/x", "demo/.tmp-2"},
+			kept: []string{"demo/1.0.0/keep", "incoming/.tmp-3"},
 		},
 	}
 	for _, tt := range tests {
@@ -104,9 +104,9 @@ func TestRecover_HomeIsAFile(t *testing.T) {
 func TestVersions_UpdateRollbackSettle(t *testing.T) {
 	ctx := context.Background()
 	stage, home := newUnpacker(t, &fakeCompiler{})
-	_, err := stage.Install(ctx, write(t, good("1.0.0").build(t)))
+	_, err := stage.Install(ctx, good("1.0.0").build(t))
 	require.NoError(t, err)
-	_, err = stage.Install(ctx, write(t, good("2.0.0").build(t)))
+	_, err = stage.Install(ctx, good("2.0.0").build(t))
 	require.NoError(t, err)
 
 	current, err := stage.Catalog.Current("demo")
@@ -121,7 +121,7 @@ func TestVersions_UpdateRollbackSettle(t *testing.T) {
 	require.NoDirExists(t, filepath.Join(home, "demo", "2.0.0"))
 	require.ErrorIs(t, stage.Rotation.Rollback("demo"), fault.ErrNotFound)
 
-	_, err = stage.Install(ctx, write(t, good("3.0.0").build(t)))
+	_, err = stage.Install(ctx, good("3.0.0").build(t))
 	require.NoError(t, err)
 	require.NoError(t, stage.Rotation.Settle("demo"))
 	require.NoDirExists(t, filepath.Join(home, "demo", "1.0.0"))
@@ -142,9 +142,9 @@ func TestVersions_UnknownExtension(t *testing.T) {
 func TestVersions_RemoveDeletesEveryVersion(t *testing.T) {
 	ctx := context.Background()
 	stage, home := newUnpacker(t, &fakeCompiler{})
-	_, err := stage.Install(ctx, write(t, good("1.0.0").build(t)))
+	_, err := stage.Install(ctx, good("1.0.0").build(t))
 	require.NoError(t, err)
-	_, err = stage.Install(ctx, write(t, good("2.0.0").build(t)))
+	_, err = stage.Install(ctx, good("2.0.0").build(t))
 	require.NoError(t, err)
 
 	require.NoError(t, stage.Removal.Remove("demo"))
@@ -374,7 +374,7 @@ func TestServer_OpenPackageWithoutUI(t *testing.T) {
 	headless := good("1.0.0")
 	headless.headless = true
 	unpacker, home := newUnpacker(t, &fakeCompiler{})
-	_, err := unpacker.Install(t.Context(), write(t, headless.build(t)))
+	_, err := unpacker.Install(t.Context(), headless.build(t))
 	require.NoError(t, err)
 	server := serve.New(home, fakeSpecs{})
 
@@ -617,7 +617,7 @@ func install(
 	version string,
 ) unpack.Result {
 	t.Helper()
-	unpacked, err := unpacker.Install(context.Background(), write(t, good(version).build(t)))
+	unpacked, err := unpacker.Install(context.Background(), good(version).build(t))
 	require.NoError(t, err)
 	return unpacked
 }
@@ -651,7 +651,7 @@ func TestInstall_ReservedID(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			home := t.TempDir()
-			pkg := write(t, fixture{id: tt.id, version: "1.0.0", wasm: "wasm-"}.build(t))
+			pkg := fixture{id: tt.id, version: "1.0.0", wasm: "wasm-"}.build(t)
 			_, err := tt.build(home).Install(context.Background(), pkg)
 			tt.check(t, err, home, tt.id)
 		})
@@ -740,7 +740,7 @@ func runSeed(
 	}
 	unpacker, home := newBundledUnpacker(t, &fakeCompiler{err: tt.compile})
 	enroller := &fakeEnroller{err: tt.enroll}
-	err := seed.Seed(context.Background(), home, unpacker, enroller, pkg)
+	err := seed.Seed(context.Background(), unpacker, enroller, pkg)
 	requireOutcome(t, err, tt.wantErr, tt.wantAs)
 	require.Len(t, enroller.seen, tt.enrolled)
 	requireNoStaged(t, home)
@@ -798,11 +798,11 @@ func runVersions(
 	want string,
 ) {
 	t.Helper()
-	unpacker, home := newBundledUnpacker(t, &fakeCompiler{})
+	unpacker, _ := newBundledUnpacker(t, &fakeCompiler{})
 	enroller := &fakeEnroller{}
 	for _, version := range versions {
 		pkg := bundledPackage(t, "git", version)
-		require.NoError(t, seed.Seed(context.Background(), home, unpacker, enroller, pkg))
+		require.NoError(t, seed.Seed(context.Background(), unpacker, enroller, pkg))
 	}
 	current, err := unpacker.Catalog.Current("git")
 	require.NoError(t, err)

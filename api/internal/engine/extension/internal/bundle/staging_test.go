@@ -22,16 +22,14 @@ import (
 func TestInstall(t *testing.T) {
 	compiler := &fakeCompiler{}
 	unpacker, home := newUnpacker(t, compiler)
-	path := write(t, good("1.0.0").build(t))
+	pkg := good("1.0.0").build(t)
 
-	got, err := unpacker.Install(context.Background(), path)
+	got, err := unpacker.Install(context.Background(), pkg)
 
 	require.NoError(t, err)
 	require.Equal(t, extension.ID("demo"), got.ID)
 	require.Equal(t, "1.0.0", got.Version)
-	raw, err := os.ReadFile(path)
-	require.NoError(t, err)
-	require.Equal(t, sum(raw), got.Digest)
+	require.Equal(t, sum(pkg), got.Digest)
 	require.Equal(t, [][]byte{[]byte("wasm-1.0.0")}, compiler.seen)
 	require.FileExists(t, filepath.Join(home, "demo", "1.0.0", wasmFile))
 	require.Equal(t, "1.0.0", current(t, unpacker))
@@ -40,7 +38,7 @@ func TestInstall(t *testing.T) {
 func TestInstall_NotAZip(t *testing.T) {
 	unpacker, _ := newUnpacker(t, &fakeCompiler{})
 
-	_, err := unpacker.Install(context.Background(), write(t, []byte("not a zip")))
+	_, err := unpacker.Install(context.Background(), []byte("not a zip"))
 
 	require.ErrorIs(t, err, archive.ErrRejected)
 }
@@ -48,21 +46,93 @@ func TestInstall_NotAZip(t *testing.T) {
 func TestInstall_MissingFile(t *testing.T) {
 	unpacker, _ := newUnpacker(t, &fakeCompiler{})
 
-	_, err := unpacker.Install(context.Background(), filepath.Join(t.TempDir(), "absent"))
+	_, err := unpacker.Stage(context.Background(), filepath.Join(t.TempDir(), "absent"))
 
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
 
 func TestInstall_RefusesOversizePackage(t *testing.T) {
-	compiler := &fakeCompiler{}
-	unpacker, home := newUnpacker(t, compiler)
 	path := sparse(t, 32<<20+1)
+	tests := []struct {
+		name    string
+		install func(unpacker bundle.Unpacker) error
+	}{
+		{name: "a file", install: func(unpacker bundle.Unpacker) error {
+			_, err := unpacker.Stage(context.Background(), path)
+			return err
+		}},
+		{name: "bytes", install: func(unpacker bundle.Unpacker) error {
+			_, err := unpacker.Install(context.Background(), make([]byte, 32<<20+1))
+			return err
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			compiler := &fakeCompiler{}
+			unpacker, home := newUnpacker(t, compiler)
 
-	_, err := unpacker.Install(context.Background(), path)
+			err := tt.install(unpacker)
+
+			require.ErrorIs(t, err, archive.ErrRejected)
+			require.Empty(t, compiler.seen)
+			require.NoDirExists(t, filepath.Join(home, "demo"))
+		})
+	}
+}
+
+func TestInstall_MatchesStagingTheFileAndActivating(t *testing.T) {
+	pkg := good("1.0.0").build(t)
+	fromBytes, bytesHome := newUnpacker(t, &fakeCompiler{})
+	fromFile, fileHome := newUnpacker(t, &fakeCompiler{})
+
+	got, err := fromBytes.Install(context.Background(), pkg)
+	require.NoError(t, err)
+	want, err := fromFile.Stage(context.Background(), write(t, pkg))
+	require.NoError(t, err)
+	require.NoError(t, fromFile.Rotation.Activate(want.ID, want.Version))
+
+	require.Equal(t, want, got)
+	require.Equal(t, treeOf(t, fileHome), treeOf(t, bytesHome))
+}
+
+func treeOf(
+	t *testing.T,
+	home string,
+) (
+	tree map[string]string,
+) {
+	t.Helper()
+	tree = map[string]string{}
+	require.NoError(t, fs.WalkDir(os.DirFS(home), ".", func(
+		name string,
+		entry fs.DirEntry,
+		err error,
+	) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		content, err := os.ReadFile(filepath.Join(home, name))
+		tree[name] = string(content)
+		return err
+	}))
+	return tree
+}
+
+func TestBundledInstall_AFailedRepairKeepsTheCurrentVersion(t *testing.T) {
+	unpacker, home := newBundledUnpacker(t, &fakeCompiler{})
+	pkg := bundledPackage(t, "git", "1.0.0")
+	_, err := unpacker.Install(context.Background(), pkg)
+	require.NoError(t, err)
+	wasm := filepath.Join(home, "git", "1.0.0", wasmFile)
+	require.NoError(t, os.Truncate(wasm, 0))
+	failing := bundle.NewBundledUnpacker(home, fakeSpecs{}, &fakeCompiler{err: os.ErrInvalid})
+
+	_, err = failing.Install(context.Background(), pkg)
 
 	require.ErrorIs(t, err, archive.ErrRejected)
-	require.Empty(t, compiler.seen)
-	require.NoDirExists(t, filepath.Join(home, "demo"))
+	got, readErr := os.ReadFile(wasm)
+	require.NoError(t, readErr)
+	require.Equal(t, "wasm-1.0.0", string(got))
 }
 
 func sparse(
@@ -94,7 +164,7 @@ func TestInstall_CompileFailure(t *testing.T) {
 			installPrior(t, unpacker, tt.prior)
 			failing := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{err: os.ErrInvalid})
 
-			_, err := failing.Install(context.Background(), write(t, good("2.0.0").build(t)))
+			_, err := failing.Install(context.Background(), good("2.0.0").build(t))
 
 			require.ErrorIs(t, err, archive.ErrRejected)
 			require.NoDirExists(t, filepath.Join(home, "demo", "2.0.0"))
@@ -110,7 +180,7 @@ func TestInstall_CancelledCompileIsNotRejected(t *testing.T) {
 	cancel()
 	unpacker, _ := newUnpacker(t, &fakeCompiler{err: context.Canceled})
 
-	_, err := unpacker.Install(ctx, write(t, good("1.0.0").build(t)))
+	_, err := unpacker.Install(ctx, good("1.0.0").build(t))
 
 	require.ErrorIs(t, err, context.Canceled)
 	require.NotErrorIs(t, err, archive.ErrRejected)
@@ -119,18 +189,18 @@ func TestInstall_CancelledCompileIsNotRejected(t *testing.T) {
 func TestInstall_SpecErrorPassesThrough(t *testing.T) {
 	unpacker := bundle.NewUnpacker(t.TempDir(), failingSpecs{}, &fakeCompiler{})
 
-	_, err := unpacker.Install(context.Background(), write(t, good("1.0.0").build(t)))
+	_, err := unpacker.Install(context.Background(), good("1.0.0").build(t))
 
 	require.ErrorIs(t, err, os.ErrInvalid)
 }
 
 func TestInstall_SameVersionTwiceIsIdempotent(t *testing.T) {
 	unpacker, _ := newUnpacker(t, &fakeCompiler{})
-	path := write(t, good("1.0.0").build(t))
+	pkg := good("1.0.0").build(t)
 
-	first, err := unpacker.Install(context.Background(), path)
+	first, err := unpacker.Install(context.Background(), pkg)
 	require.NoError(t, err)
-	second, err := unpacker.Install(context.Background(), path)
+	second, err := unpacker.Install(context.Background(), pkg)
 
 	require.NoError(t, err)
 	require.Equal(t, first, second)
@@ -142,13 +212,13 @@ func TestInstall_ReplacesLeftoverSameVersionDir(t *testing.T) {
 	dying := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{dies: true})
 	var done sync.WaitGroup
 	done.Go(func() {
-		_, _ = dying.Install(context.Background(), write(t, good("2.0.0").build(t)))
+		_, _ = dying.Install(context.Background(), good("2.0.0").build(t))
 	})
 	done.Wait()
 	other := good("2.0.0")
 	other.wasm = "other-"
 
-	_, err := unpacker.Install(context.Background(), write(t, other.build(t)))
+	_, err := unpacker.Install(context.Background(), other.build(t))
 
 	require.NoError(t, err)
 	require.Equal(t, "2.0.0", current(t, unpacker))
@@ -165,7 +235,7 @@ func TestInstall_ReinstallingThePreviousVersionKeepsItOnFailure(t *testing.T) {
 	install(t, unpacker, "2.0.0")
 	failing := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{err: errors.New("bad wasm")})
 
-	_, err := failing.Install(context.Background(), write(t, good("1.0.0").build(t)))
+	_, err := failing.Install(context.Background(), good("1.0.0").build(t))
 
 	require.Error(t, err)
 	require.Equal(t, "2.0.0", current(t, unpacker))
@@ -209,10 +279,10 @@ func killWhileCompiling(
 ) {
 	t.Helper()
 	dying := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{dies: true})
-	path := write(t, good("2.0.0").build(t))
+	pkg := good("2.0.0").build(t)
 	var done sync.WaitGroup
 	done.Go(func() {
-		_, _ = dying.Install(context.Background(), path)
+		_, _ = dying.Install(context.Background(), pkg)
 	})
 	done.Wait()
 	require.DirExists(t, filepath.Join(home, "demo", "2.0.0"))
@@ -347,7 +417,7 @@ func TestInstall_UnzipRefusals(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			unpacker, home := newUnpacker(t, &fakeCompiler{})
 
-			_, err := unpacker.Install(context.Background(), write(t, zipped(t, tt.entries)))
+			_, err := unpacker.Install(context.Background(), zipped(t, tt.entries))
 
 			var bad archive.Rejected
 			require.ErrorAs(t, err, &bad)
@@ -372,7 +442,7 @@ func TestInstall_RefusesUnpackBomb(t *testing.T) {
 	require.NoError(t, writer.Close())
 	unpacker, _ := newUnpacker(t, &fakeCompiler{})
 
-	_, err = unpacker.Install(context.Background(), write(t, buffer.Bytes()))
+	_, err = unpacker.Install(context.Background(), buffer.Bytes())
 
 	require.ErrorIs(t, err, archive.ErrRejected)
 }
@@ -391,7 +461,7 @@ func TestInstall_DirectoryEntriesAreIgnored(t *testing.T) {
 	}
 	require.NoError(t, writer.Close())
 
-	_, err = unpacker.Install(context.Background(), write(t, buffer.Bytes()))
+	_, err = unpacker.Install(context.Background(), buffer.Bytes())
 
 	require.NoError(t, err)
 }
@@ -406,7 +476,7 @@ func FuzzInstall_Unzip(f *testing.F) {
 	) {
 		unpacker, _ := newUnpacker(t, &fakeCompiler{})
 
-		_, err := unpacker.Install(context.Background(), write(t, data))
+		_, err := unpacker.Install(context.Background(), data)
 		if err != nil {
 			return
 		}
@@ -450,7 +520,7 @@ func TestInstall_VerifyRefusals(t *testing.T) {
 			fix := tt.fixture
 			fix.wasm = "wasm-"
 
-			_, err := unpacker.Install(context.Background(), write(t, fix.build(t)))
+			_, err := unpacker.Install(context.Background(), fix.build(t))
 
 			var bad archive.Rejected
 			require.ErrorAs(t, err, &bad)
