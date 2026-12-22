@@ -13,7 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/spaceplan"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -109,7 +110,7 @@ func (p threadPlan) itemOf(
 	}
 	return Item{
 		Key:    count.ThreadKeyPrefix + c.ID,
-		Counts: rowpkg.WithRehung(migrate.Counts{count.Threads: 1, count.Placements: 1}, p.rows[c.ID]),
+		Counts: rowpkg.WithRehung(migratetally.Counts{count.Threads: 1, count.Placements: 1}, p.rows[c.ID]),
 		Write:  Write{Record: record, Placement: p.placementOf(c.ID, space)},
 	}
 }
@@ -162,5 +163,5 @@ func skippedThreadItem(
 ) (
 	item Item,
 ) {
-	return Item{Key: count.SkippedThreadKeyPrefix + id, Counts: rowpkg.WithRehung(migrate.Counts{reason: 1}, row)}
+	return Item{Key: count.SkippedThreadKeyPrefix + id, Counts: rowpkg.WithRehung(migratetally.Counts{reason: 1}, row)}
 }

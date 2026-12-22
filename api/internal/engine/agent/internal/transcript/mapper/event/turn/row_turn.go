@@ -1,7 +1,7 @@
 package turn
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -37,7 +37,7 @@ func MapPromptEvent(
 		ended, err = PromptShellRows(st, ev.Shells)
 		rows = append(rows, ended...)
 	}
-	if len(rows) > 0 && src.Prompt.Origin == ledger.OriginProvider {
+	if len(rows) > 0 && src.Prompt.Origin == ledgerprompt.OriginProvider {
 		fx.Title = src.Prompt.Text
 	}
 	return rows, fx, err

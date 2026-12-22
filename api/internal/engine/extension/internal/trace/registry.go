@@ -13,59 +13,63 @@ type registry struct {
 	pending map[trace.ID]map[int]context.CancelCauseFunc
 }
 
+func NewCancels() Cancels {
+	return &registry{pending: map[trace.ID]map[int]context.CancelCauseFunc{}}
+}
+
 func (c *registry) Scope(
 	ctx context.Context,
 ) (
 	scoped context.Context,
 	done func(),
 ) {
-	trace, found := Of(ctx)
+	traceID, found := Of(ctx)
 	if !found {
 		return ctx, func() {}
 	}
 	scoped, cancel := context.WithCancelCause(ctx)
-	id := c.add(trace, cancel)
+	id := c.add(traceID, cancel)
 	return scoped, func() {
-		c.remove(trace, id)
+		c.remove(traceID, id)
 		cancel(nil)
 	}
 }
 
 func (c *registry) add(
-	trace trace.ID,
+	traceID trace.ID,
 	cancel context.CancelCauseFunc,
 ) (
 	id int,
 ) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.pending[trace] == nil {
-		c.pending[trace] = map[int]context.CancelCauseFunc{}
+	if c.pending[traceID] == nil {
+		c.pending[traceID] = map[int]context.CancelCauseFunc{}
 	}
 	c.next++
-	c.pending[trace][c.next] = cancel
+	c.pending[traceID][c.next] = cancel
 	return c.next
 }
 
 func (c *registry) remove(
-	trace trace.ID,
+	traceID trace.ID,
 	id int,
 ) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	delete(c.pending[trace], id)
-	if len(c.pending[trace]) == 0 {
-		delete(c.pending, trace)
+	delete(c.pending[traceID], id)
+	if len(c.pending[traceID]) == 0 {
+		delete(c.pending, traceID)
 	}
 }
 
 func (c *registry) Fail(
-	trace trace.ID,
+	traceID trace.ID,
 	cause error,
 ) (
 	found bool,
 ) {
-	calls := c.snapshot(trace)
+	calls := c.snapshot(traceID)
 	for _, cancel := range calls {
 		cancel(cause)
 	}
@@ -73,13 +77,13 @@ func (c *registry) Fail(
 }
 
 func (c *registry) snapshot(
-	trace trace.ID,
+	traceID trace.ID,
 ) (
 	calls []context.CancelCauseFunc,
 ) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	for _, cancel := range c.pending[trace] {
+	for _, cancel := range c.pending[traceID] {
 		calls = append(calls, cancel)
 	}
 	return calls

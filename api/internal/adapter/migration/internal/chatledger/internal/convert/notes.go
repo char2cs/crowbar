@@ -10,7 +10,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/legacychat"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/output"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/turn"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
 )
 
 const (
@@ -22,8 +26,8 @@ const (
 
 func isMarkerKind(kind string) bool {
 	switch kind {
-	case ledger.MarkerStopped, ledger.MarkerProviderSwitched, ledger.MarkerModelChanged,
-		ledger.MarkerEffortChanged, ledger.MarkerNotification:
+	case ledgermarker.Stopped, ledgermarker.ProviderSwitched, ledgermarker.ModelChanged,
+		ledgermarker.EffortChanged, ledgermarker.Notification:
 		return true
 	}
 	return false
@@ -46,7 +50,7 @@ func (c *chatledgerConversion) interruption(in turn.Interruption) {
 	case in.Kind == KindCompaction:
 		c.compaction(in, turnID, at, end)
 	case isMarkerKind(in.Kind):
-		c.emit(ruleMarker, at, in.Seq, ledger.KindMarker, turnID, "", ledger.Marker{Kind: in.Kind, Detail: in.Detail})
+		c.emit(ruleMarker, at, in.Seq, ledgerrow.KindMarker, turnID, "", ledgermarker.Marker{Kind: in.Kind, Detail: in.Detail})
 	case in.Kind == group.KindInferred:
 	case in.Kind == KindPermission || in.Kind == KindElicitation:
 	default:
@@ -60,11 +64,11 @@ func (c *chatledgerConversion) compaction(
 	at time.Time,
 	end time.Time,
 ) {
-	c.emit(ruleMarker, at, in.Seq, ledger.KindMarker, turnID, "", ledger.Marker{Kind: ledger.MarkerCompactionStarted})
+	c.emit(ruleMarker, at, in.Seq, ledgerrow.KindMarker, turnID, "", ledgermarker.Marker{Kind: ledgermarker.CompactionStarted})
 	if in.ResolvedAt != nil {
 		end = *in.ResolvedAt
 	}
-	c.emit(ruleMarker, legacychat.Latest(end, at), in.Seq, ledger.KindMarker, turnID, "", ledger.Marker{Kind: ledger.MarkerCompactionEnded})
+	c.emit(ruleMarker, legacychat.Latest(end, at), in.Seq, ledgerrow.KindMarker, turnID, "", ledgermarker.Marker{Kind: ledgermarker.CompactionEnded})
 }
 
 func (c *chatledgerConversion) choices(choices []dialogue.Choice) {
@@ -88,23 +92,23 @@ func (c *chatledgerConversion) choice(ch dialogue.Choice) {
 	if ch.Kind == ChoiceElicit {
 		event = KindElicitation
 	}
-	c.emit(ruleAsk, at, ch.Seq, ledger.KindAsk, turnID, "", ledger.Ask{
+	c.emit(ruleAsk, at, ch.Seq, ledgerrow.KindAsk, turnID, "", ask.Ask{
 		AskID: ch.ID, Event: event, Kind: ch.Kind, PromptID: ch.PromptID, ToolID: ch.ToolID, ToolName: ch.ToolName,
 		Title: ch.Title, Question: ch.Question, Mode: ch.Mode, Multi: ch.Multi,
 		Options: c.rawJSON(ch.ID, "options", ch.Options), Questions: c.rawJSON(ch.ID, "questions", ch.Questions),
 		Schema: c.rawJSON(ch.ID, "schema", ch.Schema),
 	})
-	resolved := ledger.AskResolved{AskID: ch.ID, Resolution: resolution(ch)}
+	resolved := ask.Resolved{AskID: ch.ID, Resolution: resolution(ch)}
 	if ch.ResolvedAt != nil {
 		end = *ch.ResolvedAt
 		c.answeredOptions(ch, &resolved)
 	}
-	c.emit(ruleAsk, legacychat.Latest(end, at), ch.Seq, ledger.KindAskResolved, turnID, "", resolved)
+	c.emit(ruleAsk, legacychat.Latest(end, at), ch.Seq, ledgerrow.KindAskResolved, turnID, "", resolved)
 }
 
 func (c *chatledgerConversion) answeredOptions(
 	ch dialogue.Choice,
-	resolved *ledger.AskResolved,
+	resolved *ask.Resolved,
 ) {
 	err := json.Unmarshal([]byte(ch.AnsweredOptionIDs), &resolved.OptionIDs)
 	if ch.AnsweredOptionIDs != "" && err != nil {
@@ -113,9 +117,9 @@ func (c *chatledgerConversion) answeredOptions(
 }
 
 func resolution(ch dialogue.Choice) string {
-	known := []string{ledger.ResolutionAnswered, ledger.ResolutionProceeded, ledger.ResolutionAbandoned}
+	known := []string{ask.ResolutionAnswered, ask.ResolutionProceeded, ask.ResolutionAbandoned}
 	if ch.ResolvedAt == nil || !slices.Contains(known, ch.Resolution) {
-		return ledger.ResolutionAbandoned
+		return ask.ResolutionAbandoned
 	}
 	return ch.Resolution
 }
@@ -143,11 +147,11 @@ func settleReason(state string) (
 ) {
 	switch state {
 	case "dispatching", "spawned", "uncertain":
-		return ledger.ReasonDaemonRestart, true
+		return ledgerprompt.ReasonDaemonRestart, true
 	case "failed":
-		return ledger.ReasonDeliveryFailed, true
+		return ledgerprompt.ReasonDeliveryFailed, true
 	case "settled":
-		return ledger.ReasonNotAcknowledged, true
+		return ledgerprompt.ReasonNotAcknowledged, true
 	}
 	return "", false
 }
@@ -170,10 +174,10 @@ func (c *chatledgerConversion) prompts(prompts []dialogue.Prompt) {
 			continue
 		}
 		id := TurnID(c.chatID, p.RequestID)
-		c.emit(rulePrompt, p.CreatedAt, 0, ledger.KindUserMessage, id, "",
-			ledger.UserMessage{RequestID: p.RequestID, Text: p.Text, Origin: ledger.OriginCrowbar})
-		c.emit(rulePrompt, legacychat.Latest(p.UpdatedAt, p.CreatedAt), 0, ledger.KindPromptSettled, "", "",
-			ledger.PromptSettled{RequestID: p.RequestID, Reason: reason})
+		c.emit(rulePrompt, p.CreatedAt, 0, ledgerrow.KindUserMessage, id, "",
+			ledgerprompt.UserMessage{RequestID: p.RequestID, Text: p.Text, Origin: ledgerprompt.OriginCrowbar})
+		c.emit(rulePrompt, legacychat.Latest(p.UpdatedAt, p.CreatedAt), 0, ledgerrow.KindPromptSettled, "", "",
+			ledgerprompt.Settled{RequestID: p.RequestID, Reason: reason})
 	}
 }
 
@@ -185,8 +189,8 @@ func (c *chatledgerConversion) runners(runners []dialogue.Runner) {
 		if at.IsZero() {
 			at = time.Unix(0, 0)
 		}
-		c.emit(ruleRunner, at, 0, ledger.KindRunnerStarted, "", "",
-			ledger.RunnerStarted{RunnerID: r.ID, Provider: r.ProviderID})
+		c.emit(ruleRunner, at, 0, ledgerrow.KindRunnerStarted, "", "",
+			runner.Started{RunnerID: r.ID, Provider: r.ProviderID})
 		c.adopted[r.ID] = true
 	}
 }

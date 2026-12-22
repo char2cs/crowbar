@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/template"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestCommandCheckArgs(t *testing.T) {
@@ -25,15 +25,15 @@ func TestCommandCheckArgs(t *testing.T) {
 	}{
 		{name: "no arguments", command: command},
 		{name: "plain arguments", command: command, args: []string{"fetch", "origin"}},
-		{name: "exact entry first", command: command, args: []string{"--exec", "x"}, want: model.ErrInvalid},
-		{name: "exact entry later", command: command, args: []string{"fetch", "--exec"}, want: model.ErrInvalid},
-		{name: "entry with value", command: command, args: []string{"fetch", "--upload-pack=evil"}, want: model.ErrInvalid},
-		{name: "short entry with value", command: command, args: []string{"-c=core.quotePath=false"}, want: model.ErrInvalid},
+		{name: "exact entry first", command: command, args: []string{"--exec", "x"}, want: fault.ErrInvalid},
+		{name: "exact entry later", command: command, args: []string{"fetch", "--exec"}, want: fault.ErrInvalid},
+		{name: "entry with value", command: command, args: []string{"fetch", "--upload-pack=evil"}, want: fault.ErrInvalid},
+		{name: "short entry with value", command: command, args: []string{"-c=core.quotePath=false"}, want: fault.ErrInvalid},
 		{name: "similar prefix", command: command, args: []string{"--upload-packs", "-color"}},
 		{name: "allowed config", command: command, args: []string{"-c", "core.quotePath=false", "diff"}},
-		{name: "other config", command: command, args: []string{"-c", "core.pager=evil"}, want: model.ErrInvalid},
-		{name: "config without value", command: command, args: []string{"diff", "-c"}, want: model.ErrInvalid},
-		{name: "allowed then denied", command: command, args: []string{"-c", "core.quotePath=false", "-c", "x=y"}, want: model.ErrInvalid},
+		{name: "other config", command: command, args: []string{"-c", "core.pager=evil"}, want: fault.ErrInvalid},
+		{name: "config without value", command: command, args: []string{"diff", "-c"}, want: fault.ErrInvalid},
+		{name: "allowed then denied", command: command, args: []string{"-c", "core.quotePath=false", "-c", "x=y"}, want: fault.ErrInvalid},
 		{name: "allow list covers any entry", command: command, args: []string{"--exec", "core.quotePath=false"}},
 		{name: "template without deny list", command: launch.Command{Program: "gh"}, args: []string{"-c", "--exec"}},
 	}

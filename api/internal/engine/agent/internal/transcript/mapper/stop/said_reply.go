@@ -3,9 +3,9 @@ package stop
 import (
 	"strings"
 
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 )
 
@@ -23,11 +23,11 @@ func withReply(
 		return said, said[n-1].ID
 	}
 	last, hasLast := st.LastMessage(turnID)
-	if hasLast && st.HasChunk("", last, ledger.IndexComplete) {
+	if hasLast && st.HasChunk("", last, ledgermessage.IndexComplete) {
 		return afterWhole(st, turnID, reply, last)
 	}
 	if !hasLast {
-		last = ledger.ReplyID(turnID)
+		last = ledgermessage.ReplyID(turnID)
 	}
 	if reply == "" {
 		return nil, last
@@ -51,7 +51,7 @@ func afterWhole(
 	if rest == "" {
 		return nil, last
 	}
-	id := ledger.ReplyID(turnID)
+	id := ledgermessage.ReplyID(turnID)
 	return []delta.RowDraftText{{ID: id, Text: rest}}, id
 }
 

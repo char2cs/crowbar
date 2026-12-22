@@ -11,7 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/bootgate"
 	"github.com/char2cs/crowbar/api/internal/core/exposure"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratesession "github.com/char2cs/crowbar/api/internal/core/migrate/session"
+
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
@@ -24,7 +25,7 @@ type Container struct {
 	gate      *bootgate.Gate
 	serveErr  chan error
 	serving   sync.WaitGroup
-	session   *migrate.Session
+	session   *migratesession.Session
 	stack     *stack.Stack
 	hooks     *hooklistener.Listener
 	hub       stream.Hub

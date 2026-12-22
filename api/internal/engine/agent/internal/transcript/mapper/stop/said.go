@@ -1,7 +1,9 @@
 package stop
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
@@ -42,8 +44,8 @@ func answerRows(
 ) {
 	rows = make([]modelledger.Row, 0, len(said))
 	for _, answer := range said {
-		row, err := modelledger.NewRow(ledger.KindAssistantText, turnID, "",
-			ledger.AssistantText{MessageID: answer.ID, Index: ledger.IndexComplete, Text: answer.Text})
+		row, err := modelledger.NewRow(ledgerrow.KindAssistantText, turnID, "",
+			ledgermessage.AssistantText{MessageID: answer.ID, Index: ledgermessage.IndexComplete, Text: answer.Text})
 		if err != nil {
 			return nil, err
 		}
@@ -81,7 +83,7 @@ func closeTurn(
 	turnID string,
 	reply string,
 	src ingest.Source,
-	outlives func(ledger.PendingAsk) bool,
+	outlives func(ledgerask.Pending) bool,
 ) (
 	[]modelledger.Row,
 	error,
@@ -111,7 +113,7 @@ func unsaid(
 		if answer.TurnID != turnID || answer.Scope != "" {
 			continue
 		}
-		recorded := st.HasChunk("", answer.ID, ledger.IndexComplete)
+		recorded := st.HasChunk("", answer.ID, ledgermessage.IndexComplete)
 		if recorded && !src.EndsAtAction {
 			continue
 		}
@@ -151,7 +153,7 @@ func thoughtRows(
 	}
 	rows = make([]modelledger.Row, 0, len(order))
 	for _, id := range order {
-		row, err := modelledger.NewRow(ledger.KindReasoning, turnID, "", ledger.Reasoning{MessageID: id, Text: text[id]})
+		row, err := modelledger.NewRow(ledgerrow.KindReasoning, turnID, "", ledgermessage.Reasoning{MessageID: id, Text: text[id]})
 		if err != nil {
 			return nil, err
 		}

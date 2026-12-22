@@ -27,6 +27,7 @@ func TestFrom(t *testing.T) {
 		check func(t *testing.T)
 	}{
 		{"carries every declared contribution", func(t *testing.T) {
+			t.Helper()
 			assert.True(t, got.Folders.Owner)
 			assert.Len(t, got.Actions, 9)
 			assert.Len(t, got.Modals, 2)
@@ -38,6 +39,7 @@ func TestFrom(t *testing.T) {
 			assert.Contains(t, got.Events.Emit, "git.review-changed")
 		}},
 		{"is valid", func(t *testing.T) {
+			t.Helper()
 			require.NoError(t, set.Check(got))
 		}},
 	}

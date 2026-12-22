@@ -1,33 +1,33 @@
 package ledger
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 func DecodeBody[B any](
-	r ledger.Row,
+	r ledgerrow.Row,
 ) (
 	body B,
 	err error,
 ) {
-	return ledger.DecodeBody[B](r)
+	return ledgerrow.DecodeBody[B](r)
 }
 
 func NewRow[B any](
-	kind ledger.Kind,
+	kind ledgerrow.Kind,
 	turnID string,
 	scope string,
 	body B,
 ) (
-	ledger.Row,
+	ledgerrow.Row,
 	error,
 ) {
-	return ledger.NewRow[B](kind, turnID, scope, body)
+	return ledgerrow.NewRow[B](kind, turnID, scope, body)
 }
 
 func Preview(
-	r ledger.Row,
+	r ledgerrow.Row,
 	limit int,
-) ledger.Row {
-	return ledger.Preview(r, limit)
+) ledgerrow.Row {
+	return ledgerrow.Preview(r, limit)
 }

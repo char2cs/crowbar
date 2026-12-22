@@ -19,7 +19,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
@@ -147,7 +148,7 @@ func TestSplit_LeavesATableItsOwnerAlreadyCreatedWithAnotherShape(t *testing.T) 
 func TestPlanSplit_IsEmptyWithoutSources(t *testing.T) {
 	h := testutil.FixtureHome(t)
 
-	plan, err := split.Plan(context.Background(), migrate.Env{Home: h})
+	plan, err := split.Plan(context.Background(), migratestep.Env{Home: h})
 
 	require.NoError(t, err)
 	assert.True(t, plan.Empty())
@@ -157,7 +158,7 @@ func TestPlanSplit_NamesTheConversionAndTheRemoval(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	seedLegacy(t, h)
 
-	plan, err := split.Plan(context.Background(), migrate.Env{Home: h})
+	plan, err := split.Plan(context.Background(), migratestep.Env{Home: h})
 
 	require.NoError(t, err)
 	require.Len(t, plan.Actions, 2)

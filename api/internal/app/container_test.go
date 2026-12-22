@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"context"
 	"io/fs"
 	"os"
 	"reflect"
@@ -14,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/app"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
@@ -74,9 +76,42 @@ func newRepositories(
 	return repos
 }
 
-type localHost struct{ extension.Extension }
+type localDisplay struct{}
 
-func (localHost) Local() local.Local { return nil }
+func (localDisplay) Display(
+	domainextension.ID,
+) (
+	name string,
+	enabled bool,
+) {
+	return "", false
+}
+
+func (localDisplay) Local() local.Local { return nil }
+
+type idleProcess struct{}
+
+func (idleProcess) Boot(
+	context.Context,
+) (
+	blamed []domainextension.ID,
+	err error,
+) {
+	return nil, nil
+}
+
+func (idleProcess) Drain(
+	context.Context,
+	domainextension.ID,
+) error {
+	return nil
+}
+
+func (idleProcess) Shutdown(
+	context.Context,
+) error {
+	return nil
+}
 
 func newContainer(
 	t *testing.T,
@@ -85,7 +120,7 @@ func newContainer(
 	reg := registry.New(nil, nil, nil)
 	container, err := app.New(app.Inputs{
 		Repositories: newRepositories(t),
-		Engines:      &engine.Container{Agents: &agent.Agent{}, Extensions: localHost{}, MCP: mcp.New("test")},
+		Engines:      &engine.Container{Agents: &agent.Agent{}, Extensions: extension.Extension{Display: localDisplay{}, Process: idleProcess{}}, MCP: mcp.New("test")},
 		Registry:     reg,
 		Toolset:      toolset.New(registry.NewToolServers(reg)),
 		Clock:        wallClock{},

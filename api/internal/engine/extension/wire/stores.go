@@ -3,26 +3,34 @@ package wire
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persisted"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
 	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 type Stores struct {
 	Idempotency portstore.Keyed[idempotency.Record, string]
-	Migration   portstore.Keyed[contract.MigrationRecord, string]
+	Migration   portstore.Keyed[migrationhost.MigrationRecord, string]
 	Constraints portstore.Keyed[constraint.Record, string]
-	Revisions   portstore.Atomic[decoration.RevisionRecord, string]
+	Revisions   portstore.Atomic[persisted.RevisionRecord, string]
 }
 
-func (s Stores) Handoff(
+func Migrate(
+	db *gorm.DB,
+) error {
+	return decoration.Migrate(db)
+}
+
+func Handoff(
+	stores Stores,
 	owner extension.ID,
 ) interface {
 	Put(
@@ -31,11 +39,5 @@ func (s Stores) Handoff(
 		value []byte,
 	) error
 } {
-	return migration.NewHandoff(s.Migration, owner)
-}
-
-func Migrate(
-	db *gorm.DB,
-) error {
-	return decoration.Migrate(db)
+	return migration.NewHandoff(stores.Migration, owner)
 }

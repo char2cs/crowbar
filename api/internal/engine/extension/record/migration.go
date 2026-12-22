@@ -1,7 +1,7 @@
 package record
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 )
 
-type Migration = contract.MigrationRecord
+type Migration = migrationhost.MigrationRecord

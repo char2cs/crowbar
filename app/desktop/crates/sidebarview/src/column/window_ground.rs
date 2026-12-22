@@ -54,7 +54,8 @@ mod tests {
 
     use crate::chrome::Peek;
     use crate::sidebar::Sidebar;
-    use crate::sidebar::geometry::window_grip::{Pull, WindowPull};
+    use crate::sidebar::geometry::window_grip::Pull;
+    use crate::sidebar::geometry::window_pull::WindowPull;
     use crate::test_support::prelude::*;
     use crate::test_support::press;
 

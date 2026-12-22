@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	extensionoperation "github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
 )
 
@@ -35,7 +35,7 @@ func startedExtension(
 	ctx := context.Background()
 	repo, _ = NewRepo(t)
 	extension = repo.Roles.Extension
-	id, err := extension.Start(ctx, gitExtension, "space-1", Kind, "Adding worktree", "wt-key", ThreadID, origin.User())
+	id, err := extension.Start(ctx, gitExtension, "space-1", Kind, "Adding worktree", "wt-key", ThreadID, event.UserOrigin())
 	require.NoError(t, err)
 	return repo, extension, id
 }
@@ -62,7 +62,7 @@ func TestExtensionOperationsStartRefusesTheSameWorkTwice(t *testing.T) {
 
 	_, extension, _ := startedExtension(t)
 
-	_, err := extension.Start(context.Background(), gitExtension, "space-1", Kind, "again", "wt-key", ThreadID, origin.User())
+	_, err := extension.Start(context.Background(), gitExtension, "space-1", Kind, "again", "wt-key", ThreadID, event.UserOrigin())
 
 	require.Error(t, err)
 }

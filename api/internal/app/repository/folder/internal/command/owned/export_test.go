@@ -7,10 +7,10 @@ import (
 
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -87,7 +87,7 @@ func RemoveOf(
 		Space:   TestSpace,
 		Owner:   ExtensionOwner(t, "git"),
 		Key:     WorktreeKey,
-		Removal: commandowner.Removal{Origin: origin.User()},
+		Removal: commandowner.Removal{Origin: event.UserOrigin()},
 		Working: WorkingSet{},
 	}
 	change(&cmd)

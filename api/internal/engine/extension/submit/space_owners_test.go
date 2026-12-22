@@ -11,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -19,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
@@ -111,7 +110,7 @@ func ownerRegistry(
 	t *testing.T,
 	remove string,
 ) (
-	reg *registry.Registry,
+	reg registry.Registry,
 ) {
 	t.Helper()
 	return declaredRegistry(t, func(given *registry.Offer) {
@@ -126,7 +125,7 @@ func ownerRegistry(
 func plainRegistry(
 	t *testing.T,
 ) (
-	reg *registry.Registry,
+	reg registry.Registry,
 ) {
 	t.Helper()
 	return declaredRegistry(t, func(*registry.Offer) {})
@@ -136,7 +135,7 @@ func declaredRegistry(
 	t *testing.T,
 	edit func(given *registry.Offer),
 ) (
-	reg *registry.Registry,
+	reg registry.Registry,
 ) {
 	t.Helper()
 	reg = registry.New(
@@ -147,13 +146,13 @@ func declaredRegistry(
 	given := registry.Offer{ID: "demo"}
 	given.Entry.Name = "Demo"
 	edit(&given)
-	require.NoError(t, reg.Install(t.Context(), registry.Candidate{ID: "demo", Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
-	require.NoError(t, reg.Declare(given))
-	require.NoError(t, reg.Enable(t.Context(), "demo"))
+	require.NoError(t, reg.Installing.Install(t.Context(), registry.Candidate{ID: "demo", Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
+	require.NoError(t, reg.Installing.Declare(given))
+	require.NoError(t, reg.Powering.Enable(t.Context(), "demo"))
 	return reg
 }
 
-var _ structure.SpaceExtensions = submit.NewSpaceOwners(nil, nil)
+var _ structure.SpaceExtensions = submit.NewSpaceOwners(nil, nil, nil)
 
 type ownersCase struct {
 	name   string
@@ -179,7 +178,7 @@ func (c ownersCase) check(t *testing.T) {
 		held = ownerRegistry(t, c.remove)
 	}
 
-	assert.Equal(t, c.want, submit.NewSpaceOwners(newHost(), held).Owners())
+	assert.Equal(t, c.want, submit.NewSpaceOwners(newHost(), newHost(), held.Declared).Owners())
 }
 
 type removeCase struct {
@@ -205,17 +204,17 @@ func (c removeCase) check(t *testing.T) {
 	removal := owned.Removal{
 		Owner:   "demo",
 		Folder:  folder.Folder{ID: "folder-1", Space: "space-1", OwnerKey: "repo"},
-		Origin:  origin.User(),
+		Origin:  event.UserOrigin(),
 		Key:     "key/folder-1",
 		Consent: consent.DiscardWorkAtRisk,
 	}
 	host := newHost()
 	host.actionFail = c.failure
 
-	err := submit.NewSpaceOwners(host, ownerRegistry(t, c.remove)).Remove(t.Context(), removal)
+	err := submit.NewSpaceOwners(host, host, ownerRegistry(t, c.remove).Declared).Remove(t.Context(), removal)
 
 	if c.missing {
-		require.ErrorIs(t, err, model.ErrNotFound)
+		require.ErrorIs(t, err, fault.ErrNotFound)
 		assert.Empty(t, host.actions)
 		return
 	}
@@ -256,12 +255,12 @@ func (c actCase) check(t *testing.T) {
 	host := newHost()
 	host.actionFail = c.failure
 
-	err := submit.NewSpaceOwners(host, ownerRegistry(t, "demo.remove")).Act(t.Context(), owned.Action{
+	err := submit.NewSpaceOwners(host, host, ownerRegistry(t, "demo.remove").Declared).Act(t.Context(), owned.Action{
 		Owner:     "demo",
 		Folder:    folder.Folder{ID: "folder-1", Space: "space-1", OwnerKey: "repo"},
 		Action:    "demo.discard",
 		Values:    c.values,
-		Origin:    origin.User(),
+		Origin:    event.UserOrigin(),
 		Key:       "key/folder-1",
 		Consent:   consent.DiscardWorkAtRisk,
 		Operation: "op-1",
@@ -287,7 +286,7 @@ func TestSpaceOwnersAct_RefusesAnUnreadableSpace(t *testing.T) {
 	host := newHost()
 	host.scopeFail = errors.New("no space")
 
-	err := submit.NewSpaceOwners(host, ownerRegistry(t, "demo.remove")).Act(t.Context(), owned.Action{Owner: "demo"})
+	err := submit.NewSpaceOwners(host, host, ownerRegistry(t, "demo.remove").Declared).Act(t.Context(), owned.Action{Owner: "demo"})
 
 	require.Error(t, err)
 	assert.Empty(t, host.actions)

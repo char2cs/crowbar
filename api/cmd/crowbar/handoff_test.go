@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/cmd/crowbar/client"
-	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
+	"github.com/char2cs/crowbar/api/internal/core/gateway"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -128,7 +128,7 @@ func TestHandoffDump_DialsTheSocketTheDaemonBoundForANonCleanHome(
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = os.RemoveAll(base) })
 	t.Setenv(home.EnvVar, base+"/x/")
-	ln, err := transport.NewSocket("unix://")
+	ln, err := gateway.NewSocket("unix://")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })
 	reached := make(chan string, 1)

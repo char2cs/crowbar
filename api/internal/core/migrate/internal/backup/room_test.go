@@ -8,36 +8,54 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+type probe struct {
+	free uint64
+	err  error
+}
+
+func (p probe) freeBytes(
+	string,
+) (
+	uint64,
+	error,
+) {
+	return p.free, p.err
+}
+
 func TestRoom(t *testing.T) {
+	statfs := errors.New("statfs")
 	tests := []struct {
 		name    string
 		size    int64
-		free    uint64
-		probe   error
+		probe   probe
 		wantErr error
 	}{
-		{name: "exactly the headroom", size: 10, free: 10 + headroom},
-		{name: "one byte short", size: 10, free: 10 + headroom - 1, wantErr: errInsufficientDisk},
-		{name: "a negative size needs only the headroom", size: -5, free: headroom},
-		{name: "a failing probe", size: 1, probe: errors.New("statfs"), wantErr: errors.New("statfs")},
+		{name: "exactly the headroom", size: 10, probe: probe{free: 10 + headroom}},
+		{name: "one byte short", size: 10, probe: probe{free: 10 + headroom - 1}, wantErr: errInsufficientDisk},
+		{name: "a negative size needs only the headroom", size: -5, probe: probe{free: headroom}},
+		{name: "a failing probe", size: 1, probe: probe{err: statfs}, wantErr: statfs},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			free := func(string) (uint64, error) { return tc.free, tc.probe }
+			got, err := Room("/home", tc.size, tc.probe.freeBytes)
 
-			got, err := Room("/home", tc.size, free)
-
-			if tc.wantErr == nil {
-				require.NoError(t, err)
-				assert.Equal(t, tc.free, got)
-				return
-			}
-			require.Error(t, err)
-			if tc.probe == nil {
-				assert.ErrorIs(t, err, tc.wantErr)
-				return
-			}
-			assert.ErrorIs(t, err, tc.probe)
+			requireRoom(t, tc.probe.free, tc.wantErr, got, err)
 		})
 	}
+}
+
+func requireRoom(
+	t *testing.T,
+	free uint64,
+	wantErr error,
+	got uint64,
+	err error,
+) {
+	t.Helper()
+	if wantErr != nil {
+		require.ErrorIs(t, err, wantErr)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, free, got)
 }

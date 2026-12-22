@@ -4,10 +4,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/extension/submit"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/submit"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
-var _ newthread.RetryExtensions = submit.NewRetries(nil)
+var _ newthread.RetryExtensions = submit.NewRetries(nil, nil)
 
 func TestRetriesSubmit(t *testing.T) {
 	tests := []struct {
@@ -31,7 +31,7 @@ func TestRetriesSubmit(t *testing.T) {
 			host := newHost()
 			host.value = `{"folder":"worktree-a"}`
 
-			got, err := submit.NewRetries(host).Submit(t.Context(), call.RetryCall{
+			got, err := submit.NewRetries(host, host).Submit(t.Context(), call.RetryCall{
 				Ext:        "demo",
 				Submit:     "demo.new-thread",
 				Values:     []byte(`{}`),
@@ -42,7 +42,7 @@ func TestRetriesSubmit(t *testing.T) {
 				RetryState: []byte(`{"sha":"abc"}`),
 				Key:        "attempt-2",
 				Operation:  "op-1",
-				Origin:     origin.User(),
+				Origin:     event.UserOrigin(),
 				Consent:    tt.consent,
 			})
 
@@ -73,7 +73,7 @@ func TestRetriesSubmit_Refuses(t *testing.T) {
 			host := newHost()
 			tt.edit(host)
 
-			_, err := submit.NewRetries(host).Submit(t.Context(), call.RetryCall{Ext: "demo", Submit: "demo.new-thread", Space: "space-1", Origin: origin.User()})
+			_, err := submit.NewRetries(host, host).Submit(t.Context(), call.RetryCall{Ext: "demo", Submit: "demo.new-thread", Space: "space-1", Origin: event.UserOrigin()})
 
 			require.Error(t, err)
 		})

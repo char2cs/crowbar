@@ -7,8 +7,8 @@ use gpui::{
 };
 use ui::Motion;
 
-use crate::strip_facts::span::Span;
-use crate::strip_facts::strip_metrics::{FLARE_BLEED, TABS_TAIL};
+use crate::strip::span::Span;
+use crate::strip::strip_metrics::{FLARE_BLEED, TABS_TAIL};
 use crate::tab_bar::TabBar;
 
 impl TabBar {

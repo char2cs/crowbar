@@ -140,6 +140,21 @@ func TestResolveDir_IsAtForADirAndResolveWithout(t *testing.T) {
 	require.ErrorIs(t, err, errRelative)
 }
 
+func TestOverride_IsTheHomeEnvVarAsGiven(t *testing.T) {
+	cases := map[string]string{
+		"unset":    "",
+		"absolute": filepath.Join(t.TempDir(), "given"),
+		"relative": "rel/dir",
+	}
+	for name, value := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(EnvVar, value)
+
+			assert.Equal(t, value, Override())
+		})
+	}
+}
+
 func TestIsDefault_IsTrueOnlyForTheUsersOwnHome(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("HOME does not set the user home on windows")

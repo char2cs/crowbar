@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 )
 
 func WarnHalted(
@@ -25,6 +25,6 @@ func besidesHalt(
 	if next := errors.Unwrap(err); next != nil {
 		return besidesHalt(next)
 	}
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	return !errors.As(err, &halt)
 }

@@ -105,7 +105,7 @@ func (c *Container) openAPI(
 	}
 	c.api = crowbarapi.New(apiUseCases(in.App.Usecases), apiAccess(in.App.Access), c.hub, crowbarapi.Options{
 		Exposure:           e.Exposure,
-		Catalogue:          view.NewCatalogueSource(in.Registry),
+		Catalogue:          view.NewCatalogueSource(in.Registry.Routing),
 		DeadLetters:        in.Agent.Runners(),
 		Idempotency:        idempotency,
 		Logs:               e.Config.Logs,

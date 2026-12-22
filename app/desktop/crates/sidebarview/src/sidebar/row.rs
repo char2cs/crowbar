@@ -1,4 +1,4 @@
-mod act;
+mod dispatch;
 mod open_row;
 mod removal;
 mod row_action;

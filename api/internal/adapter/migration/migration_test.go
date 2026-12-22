@@ -11,7 +11,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -44,7 +46,7 @@ func TestImplemented_CoversEveryCatalogStep(t *testing.T) {
 
 func TestBegin_AHomeWithoutLegacyDataMigratesToTheCurrentLayout(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, migrateapply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
@@ -58,13 +60,13 @@ func TestBegin_AHomeWithoutLegacyDataMigratesToTheCurrentLayout(t *testing.T) {
 func TestBegin_ARefusedHomeIsALiveHaltedSession(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "LAYOUT", "9\n")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, migrateapply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
 	require.NotNil(t, sess.Halt())
-	assert.Equal(t, migrate.HaltLayoutNewer, sess.Halt().Reason)
-	var halt *migrate.Halt
+	assert.Equal(t, migratehalt.LayoutNewer, sess.Halt().Reason)
+	var halt *migratehalt.Halt
 	require.ErrorAs(t, sess.RunPreOpen(context.Background(), migration.PreOpenImpls()), &halt)
 	assert.NoDirExists(t, h.MigrateDir())
 }
@@ -72,7 +74,7 @@ func TestBegin_ARefusedHomeIsALiveHaltedSession(t *testing.T) {
 func TestBegin_TheImportRunsAfterTheLayoutBumpWithTheStoresOpen(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, migrateapply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
@@ -81,7 +83,7 @@ func TestBegin_TheImportRunsAfterTheLayoutBumpWithTheStoresOpen(t *testing.T) {
 	layout, err := os.ReadFile(h.LayoutFile())
 	require.NoError(t, err)
 	assert.Equal(t, "2\n", string(layout))
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	require.ErrorAs(t, sess.RunPostOpen(context.Background(), migration.PreOpenImpls()), &halt)
 	assert.Contains(t, halt.Message, `migration step 14 "spaces" cannot run`)
 }

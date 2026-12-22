@@ -6,7 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgersubagent "github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
@@ -29,11 +32,11 @@ func TestMap_ASubagentsPhasesAreRecordedOnce(
 
 	rows, _ := c.Mapped(start, HooksSource())
 	require.Len(t, rows, 1)
-	assert.Equal(t, ledger.SubagentBody{Phase: ledger.SubagentStart, Type: "explorer"}, BodyOf[ledger.SubagentBody](t, rows[0]))
+	assert.Equal(t, ledgersubagent.Body{Phase: ledgersubagent.Start, Type: "explorer"}, BodyOf[ledgersubagent.Body](t, rows[0]))
 	again, _ := c.Mapped(start, HooksSource())
 	assert.Empty(t, again)
 	rows, _ = c.Mapped(stop, HooksSource())
-	assert.Equal(t, ledger.SubagentStop, BodyOf[ledger.SubagentBody](t, rows[0]).Phase)
+	assert.Equal(t, ledgersubagent.Stop, BodyOf[ledgersubagent.Body](t, rows[0]).Phase)
 	none, _ := c.Mapped(canonical.Event{Kind: canonical.HookSubagentPre}, HooksSource())
 	assert.Empty(t, none)
 }
@@ -53,7 +56,7 @@ func TestMap_AStopOfAnUntypedUnknownSubagentIsInternal(
 	rows, _ = c.Mapped(canonical.Event{
 		Kind: canonical.HookSubagentPost, Subagent: &subagent.Event{ID: "B", AgentType: "explorer"},
 	}, HooksSource())
-	assert.Equal(t, []modelledger.Kind{ledger.KindSubagent, ledger.KindSubagent}, Kinds(rows), "a typed one is started and stopped")
+	assert.Equal(t, []modelledger.Kind{ledgerrow.KindSubagent, ledgerrow.KindSubagent}, Kinds(rows), "a typed one is started and stopped")
 }
 
 func TestMap_AStartOfAnEndedSubagentResumesIt(
@@ -72,10 +75,10 @@ func TestMap_AStartOfAnEndedSubagentResumesIt(
 
 	rows, _ := c.Mapped(start, HooksSource())
 
-	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText, ledger.KindSubagent}, Kinds(rows))
-	assert.Equal(t, "pong", BodyOf[ledger.AssistantText](t, rows[0]).Text, "its last run's reply stays in its scope")
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindAssistantText, ledgerrow.KindSubagent}, Kinds(rows))
+	assert.Equal(t, "pong", BodyOf[ledgermessage.AssistantText](t, rows[0]).Text, "its last run's reply stays in its scope")
 	assert.Equal(t, "A", rows[0].Scope)
-	assert.Equal(t, ledger.SubagentResume, BodyOf[ledger.SubagentBody](t, rows[1]).Phase)
+	assert.Equal(t, ledgersubagent.Resume, BodyOf[ledgersubagent.Body](t, rows[1]).Phase)
 	assert.True(t, c.St.ScopeOpen("A"), "its next run's frames are its own")
 }
 
@@ -93,14 +96,14 @@ func TestMap_AHandBackOpensAProviderTurnWithNoUserMessage(
 		Kind: canonical.HookSubagentResult, TurnID: "pt-2", Subagent: &subagent.Event{ID: "A", Result: "alpha"},
 	}, HooksSource())
 
-	require.Equal(t, []modelledger.Kind{ledger.KindSubagent, modelledger.KindTurnStarted}, Kinds(rows))
-	assert.Equal(t, ledger.SubagentResult, BodyOf[ledger.SubagentBody](t, rows[0]).Phase)
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindSubagent, modelledger.KindTurnStarted}, Kinds(rows))
+	assert.Equal(t, ledgersubagent.Result, BodyOf[ledgersubagent.Body](t, rows[0]).Phase)
 	assert.Equal(t, "pt-2", BodyOf[session.TurnStarted](t, rows[1]).ProviderTurnID)
 	turn, running := c.St.RunningTurn()
 	require.True(t, running, "the parent answers the hand-back in a turn of its own")
 	assert.Equal(t, rows[1].TurnID, turn.ID)
 	a, _ := c.St.SubagentOf("A")
-	assert.Equal(t, ledger.SubagentDone, a.Status)
+	assert.Equal(t, ledgersubagent.Done, a.Status)
 
 	again, _ := c.Mapped(canonical.Event{
 		Kind: canonical.HookSubagentResult, TurnID: "pt-2", Subagent: &subagent.Event{ID: "A", Result: "alpha"},
@@ -119,7 +122,7 @@ func TestMap_AHandBackOfAnUnknownSubagentStartsIt(
 		Kind: canonical.HookSubagentResult, TurnID: "pt-2", Subagent: &subagent.Event{ID: "Z", Result: "late"},
 	}, HooksSource())
 
-	require.Equal(t, []modelledger.Kind{ledger.KindSubagent, ledger.KindSubagent, modelledger.KindTurnStarted}, Kinds(rows))
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindSubagent, ledgerrow.KindSubagent, modelledger.KindTurnStarted}, Kinds(rows))
 	z, _ := c.St.SubagentOf("Z")
 	assert.Equal(t, "late", z.Result)
 }
@@ -134,7 +137,7 @@ func TestSubagentScope_ASpawningCallNamesTheScopeItSpawnsAndAnyOtherCallTheOneIt
 		wantSpawn string
 		wantAddr  string
 	}{
-		"a spawning call":     {ledger.ToolKindSubagent, "A", "B", "A", ""},
+		"a spawning call":     {ledgertool.KindSubagent, "A", "B", "A", ""},
 		"an addressing call":  {"execute", "A", "B", "", "B"},
 		"a call with neither": {"read", "", "", "", ""},
 	} {
@@ -158,12 +161,12 @@ func TestMap_ASpawningCallStartsItsSubagentAndItsEndBindsIt(
 	turnID := c.Typed("delegate")
 
 	rows, _ := c.Mapped(SpawnCall(canonical.HookToolPre, ""), HooksSource())
-	require.Equal(t, []modelledger.Kind{modelledger.KindToolCall, ledger.KindSubagent}, Kinds(rows))
-	assert.Equal(t, ledger.SubagentBody{Phase: ledger.SubagentStart, SpawnToolID: "call-1", Title: "Read a.txt"},
-		BodyOf[ledger.SubagentBody](t, rows[1]))
+	require.Equal(t, []modelledger.Kind{modelledger.KindToolCall, ledgerrow.KindSubagent}, Kinds(rows))
+	assert.Equal(t, ledgersubagent.Body{Phase: ledgersubagent.Start, SpawnToolID: "call-1", Title: "Read a.txt"},
+		BodyOf[ledgersubagent.Body](t, rows[1]))
 
 	rows, _ = c.Mapped(SpawnCall(canonical.HookToolPost, "A"), HooksSource())
-	require.Equal(t, []modelledger.Kind{modelledger.KindToolCall, ledger.KindSubagent}, Kinds(rows))
+	require.Equal(t, []modelledger.Kind{modelledger.KindToolCall, ledgerrow.KindSubagent}, Kinds(rows))
 	assert.Equal(t, "A", rows[1].Scope)
 	assert.Equal(t, "A", BodyOf[session.ToolCall](t, rows[0]).SpawnsScope)
 
@@ -177,8 +180,8 @@ func TestMap_ASpawningCallStartsItsSubagentAndItsEndBindsIt(
 	rows, _ = c.Mapped(canonical.Event{Kind: canonical.HookSubagentPost, Subagent: &subagent.Event{
 		ID: "A", Result: "alpha", Usage: &subagent.Usage{Tokens: 7},
 	}}, HooksSource())
-	assert.Equal(t, ledger.SubagentBody{Phase: ledger.SubagentStop, Result: "alpha", Usage: &ledger.SubagentUsage{Tokens: 7}},
-		BodyOf[ledger.SubagentBody](t, rows[0]))
+	assert.Equal(t, ledgersubagent.Body{Phase: ledgersubagent.Stop, Result: "alpha", Usage: &ledgersubagent.Usage{Tokens: 7}},
+		BodyOf[ledgersubagent.Body](t, rows[0]))
 	assert.False(t, c.St.Busy())
 }
 
@@ -207,7 +210,7 @@ func TestMap_ASpawnThatFailsBeforeItsBindFailsItsSubagent(
 
 	rows, _ := c.Mapped(SpawnCall(canonical.HookToolFail, ""), HooksSource())
 
-	require.Equal(t, []modelledger.Kind{modelledger.KindToolCall, ledger.KindSubagent}, Kinds(rows))
+	require.Equal(t, []modelledger.Kind{modelledger.KindToolCall, ledgerrow.KindSubagent}, Kinds(rows))
 	gone, _ := c.St.SpawnedBy("call-1")
-	assert.Equal(t, ledger.SubagentFailed, gone.Status)
+	assert.Equal(t, ledgersubagent.Failed, gone.Status)
 }

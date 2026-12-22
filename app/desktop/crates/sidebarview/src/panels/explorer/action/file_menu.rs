@@ -1,14 +1,12 @@
-mod menu_lines;
-
 use gpui::{ClipboardItem, SharedString};
 use sidebar::{
     ClipMode, Command, CopyNote, FileAction, FileKind, Intent, MenuScope, NewEntry, PathText,
 };
 use ui::{MenuAction, MenuItem};
 
+use crate::panels::explorer::action::menu_lines::{FileEntry, MenuLines};
 use crate::panels::explorer::tree::FileTreeEntry;
 use crate::sidebar::{RowAction, RowHandler};
-use menu_lines::{FileEntry, MenuLines};
 
 const ENV_TEMPLATES: [(&str, &str); 3] = [
     ("Create .env.example", ".env.example"),

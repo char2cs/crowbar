@@ -6,10 +6,11 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
@@ -19,7 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -172,7 +173,7 @@ func (r *treeRepo) NearestOwned(
 type actionCall struct {
 	owner  extension.ID
 	action string
-	origin origin.Origin
+	origin event.Origin
 	call   shape.CallContext
 	values string
 }
@@ -227,7 +228,7 @@ func (f *extensionsFake) Action(
 	_ context.Context,
 	id extension.ID,
 	action string,
-	origin origin.Origin,
+	origin event.Origin,
 	call shape.CallContext,
 	values string,
 ) (
@@ -257,7 +258,7 @@ func newExtensions() *extensionsFake {
 type threadsFake struct {
 	records map[string]agent.Thread
 	ready   bool
-	moves   []ledger.Move
+	moves   []ledgermove.Move
 	applied []string
 	err     error
 }
@@ -275,7 +276,7 @@ func (f *threadsFake) Get(
 func (f *threadsFake) Move(
 	_ context.Context,
 	_ string,
-	move ledger.Move,
+	move ledgermove.Move,
 ) (
 	bool,
 	error,
@@ -343,7 +344,7 @@ func (w *moveWorld) trace(
 }
 
 func (w *moveWorld) mover() *structure.Mover {
-	return structure.NewMover(w.repo, w.repo, w.threads, w.spaces, w.extensions, w.working)
+	return structure.NewMover(w.repo, w.repo, w.threads, w.spaces, w.extensions, w.extensions, w.extensions, w.working)
 }
 
 func ownedBy(

@@ -78,17 +78,21 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
         include_str!("../../../../../../../../crates/layoutview/src/layout_view/layout_render.rs"),
     ),
     (
-        "crates/layoutview/src/layout_view/leaf_cell.rs",
-        include_str!("../../../../../../../../crates/layoutview/src/layout_view/leaf_cell.rs"),
-    ),
-    (
-        "crates/layoutview/src/layout_view/pane/pane_cell.rs",
-        include_str!("../../../../../../../../crates/layoutview/src/layout_view/pane/pane_cell.rs"),
-    ),
-    (
-        "crates/layoutview/src/layout_view/pane/pane_handle.rs",
+        "crates/layoutview/src/layout_view/pane/cell/leaf_cell.rs",
         include_str!(
-            "../../../../../../../../crates/layoutview/src/layout_view/pane/pane_handle.rs"
+            "../../../../../../../../crates/layoutview/src/layout_view/pane/cell/leaf_cell.rs"
+        ),
+    ),
+    (
+        "crates/layoutview/src/layout_view/pane/cell/pane_cell.rs",
+        include_str!(
+            "../../../../../../../../crates/layoutview/src/layout_view/pane/cell/pane_cell.rs"
+        ),
+    ),
+    (
+        "crates/layoutview/src/layout_view/pane/handle/pane_handle.rs",
+        include_str!(
+            "../../../../../../../../crates/layoutview/src/layout_view/pane/handle/pane_handle.rs"
         ),
     ),
     (
@@ -240,57 +244,57 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
         include_str!("../../../../../../../../crates/sidebarview/src/column/window_ground.rs"),
     ),
     (
-        "crates/sidebarview/src/panels/chats/kinds/operation/notice_row.rs",
+        "crates/sidebarview/src/panels/chats/row_kinds/operation/notice_row.rs",
         include_str!(
-            "../../../../../../../../crates/sidebarview/src/panels/chats/kinds/operation/notice_row.rs"
+            "../../../../../../../../crates/sidebarview/src/panels/chats/row_kinds/operation/notice_row.rs"
         ),
     ),
     (
-        "crates/sidebarview/src/panels/chats/kinds/operation/operation_row.rs",
+        "crates/sidebarview/src/panels/chats/row_kinds/operation/operation_row.rs",
         include_str!(
-            "../../../../../../../../crates/sidebarview/src/panels/chats/kinds/operation/operation_row.rs"
+            "../../../../../../../../crates/sidebarview/src/panels/chats/row_kinds/operation/operation_row.rs"
         ),
     ),
     (
-        "crates/sidebarview/src/panels/chats/kinds/operation/removing_row.rs",
+        "crates/sidebarview/src/panels/chats/row_kinds/operation/removing_row.rs",
         include_str!(
-            "../../../../../../../../crates/sidebarview/src/panels/chats/kinds/operation/removing_row.rs"
+            "../../../../../../../../crates/sidebarview/src/panels/chats/row_kinds/operation/removing_row.rs"
         ),
     ),
     (
-        "crates/sidebarview/src/panels/chats/kinds/tree_foot.rs",
+        "crates/sidebarview/src/panels/chats/row_kinds/tree_foot.rs",
         include_str!(
-            "../../../../../../../../crates/sidebarview/src/panels/chats/kinds/tree_foot.rs"
+            "../../../../../../../../crates/sidebarview/src/panels/chats/row_kinds/tree_foot.rs"
         ),
     ),
     (
-        "crates/sidebarview/src/panels/chats/kinds/tree_row/clicks.rs",
+        "crates/sidebarview/src/panels/chats/row_kinds/tree_row/clicks.rs",
         include_str!(
-            "../../../../../../../../crates/sidebarview/src/panels/chats/kinds/tree_row/clicks.rs"
+            "../../../../../../../../crates/sidebarview/src/panels/chats/row_kinds/tree_row/clicks.rs"
         ),
     ),
     (
-        "crates/sidebarview/src/panels/chats/kinds/tree_row/editable_mark.rs",
+        "crates/sidebarview/src/panels/chats/row_kinds/tree_row/editable_mark.rs",
         include_str!(
-            "../../../../../../../../crates/sidebarview/src/panels/chats/kinds/tree_row/editable_mark.rs"
+            "../../../../../../../../crates/sidebarview/src/panels/chats/row_kinds/tree_row/editable_mark.rs"
         ),
     ),
     (
-        "crates/sidebarview/src/panels/chats/parts/row_cluster.rs",
+        "crates/sidebarview/src/panels/chats/row_elements/row_cluster.rs",
         include_str!(
-            "../../../../../../../../crates/sidebarview/src/panels/chats/parts/row_cluster.rs"
+            "../../../../../../../../crates/sidebarview/src/panels/chats/row_elements/row_cluster.rs"
         ),
     ),
     (
-        "crates/sidebarview/src/panels/chats/parts/pointer/row_focus.rs",
+        "crates/sidebarview/src/panels/chats/row_elements/pointer/row_focus.rs",
         include_str!(
-            "../../../../../../../../crates/sidebarview/src/panels/chats/parts/pointer/row_focus.rs"
+            "../../../../../../../../crates/sidebarview/src/panels/chats/row_elements/pointer/row_focus.rs"
         ),
     ),
     (
-        "crates/sidebarview/src/panels/chats/parts/row_shell.rs",
+        "crates/sidebarview/src/panels/chats/row_elements/row_shell.rs",
         include_str!(
-            "../../../../../../../../crates/sidebarview/src/panels/chats/parts/row_shell.rs"
+            "../../../../../../../../crates/sidebarview/src/panels/chats/row_elements/row_shell.rs"
         ),
     ),
     (

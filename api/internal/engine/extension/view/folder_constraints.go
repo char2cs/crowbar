@@ -3,43 +3,29 @@ package view
 import (
 	"context"
 
-	domainconstraint "github.com/char2cs/crowbar/api/internal/domain/constraint"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/read"
 )
 
 type folderConstraints struct {
-	constraints func(
-		ctx context.Context,
-		owner extension.ID,
-		folder string,
-	) (
-		rules []constraint.Rule,
-		err error,
-	)
+	view read.View
 }
 
 func NewFolderConstraints(
-	constraints func(
-		ctx context.Context,
-		owner extension.ID,
-		folder string,
-	) (
-		rules []constraint.Rule,
-		err error,
-	),
+	view read.View,
 ) interface {
 	Constraints(
 		ctx context.Context,
 		owner string,
 		folderKey string,
 	) (
-		[]domainconstraint.Rule,
+		[]ignore.Rule,
 		error,
 	)
 } {
-	return &folderConstraints{constraints: constraints}
+	return &folderConstraints{view: view}
 }
 
 func (c *folderConstraints) Constraints(
@@ -47,15 +33,15 @@ func (c *folderConstraints) Constraints(
 	owner string,
 	folderKey string,
 ) (
-	rules []domainconstraint.Rule,
+	rules []ignore.Rule,
 	err error,
 ) {
-	held, err := c.constraints(ctx, extension.ID(owner), folderKey)
+	held, err := c.view.Constraints(ctx, extension.ID(owner), folderKey)
 	if err != nil {
 		return nil, err
 	}
 	for _, rule := range held {
-		rules = append(rules, domainconstraint.Rule{
+		rules = append(rules, ignore.Rule{
 			On:     string(rule.On),
 			Effect: string(rule.Effect),
 			Reason: rule.Reason,

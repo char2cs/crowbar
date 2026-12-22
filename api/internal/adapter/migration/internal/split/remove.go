@@ -11,6 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/retire"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func presentSources(
@@ -44,10 +46,10 @@ func presentIn(
 
 func RemoveSources(
 	ctx context.Context,
-	env migrate.Env,
+	env migratestep.Env,
 	rels []string,
 ) (
-	counts migrate.Counts,
+	counts tally.Counts,
 	err error,
 ) {
 	present, err := presentIn(env.Home, rels)
@@ -58,7 +60,7 @@ func RemoveSources(
 	if err != nil {
 		return nil, err
 	}
-	counts = migrate.Counts{}
+	counts = tally.Counts{}
 	for _, rel := range present {
 		if !held[rel] {
 			env.Log.WarnContext(ctx, splitScope+": kept a source the backup does not hold", "file", rel)
@@ -74,7 +76,7 @@ func RemoveSources(
 }
 
 func heldInBackup(
-	env migrate.Env,
+	env migratestep.Env,
 	rels []string,
 ) (
 	held map[string]bool,

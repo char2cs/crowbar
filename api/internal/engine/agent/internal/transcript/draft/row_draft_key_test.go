@@ -6,7 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
@@ -18,8 +19,8 @@ func TestRowDraftsDropRecordedLetsGoOfWhatTheStateHolds(t *testing.T) {
 	framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "m1", Text: "hel"})
 	framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "m2", Text: "going"})
 	state := modelledger.State{}
-	state.Apply(mustRow(t, ledger.KindAssistantText, "T1", ledger.AssistantText{
-		MessageID: "m1", Index: ledger.IndexComplete, Text: "hello",
+	state.Apply(mustRow(t, ledgerrow.KindAssistantText, "T1", ledgermessage.AssistantText{
+		MessageID: "m1", Index: ledgermessage.IndexComplete, Text: "hello",
 	}))
 
 	assert.Len(t, drafts.Snapshot(TestChat, modelledger.State{}), 2, "the buffer still holds both")

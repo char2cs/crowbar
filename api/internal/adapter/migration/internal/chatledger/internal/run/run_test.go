@@ -25,8 +25,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/turn"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerrunner "github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
+
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
@@ -48,7 +53,7 @@ func TestApply_ConvertsEachChatOnceAndResumesFromItsCheckpoints(t *testing.T) {
 	assert.Len(t, fixture.Held(t, h, "chat-b"), len(earlier), "a chat an earlier attempt marked done is not converted again")
 	applied := migratetest.Applied(t, h)[fixture.StepNumber]
 	require.Len(t, applied, 1)
-	assert.Equal(t, migrate.Counts{
+	assert.Equal(t, migratetally.Counts{
 		"rows": int64(len(want.Rows) + len(earlier)), "skipped_rows": int64(len(want.Skipped)), "legacy_records": fixture.Records(fixture.ChatA()),
 	}, applied[0])
 
@@ -68,7 +73,7 @@ func TestApply_AnImportAStoppedAttemptCommittedIsConverted(t *testing.T) {
 	fixture.Boot(t, h)
 
 	assert.Equal(t, want.Rows, fixture.Held(t, h, "chat-a"))
-	assert.Equal(t, []migrate.Counts{{
+	assert.Equal(t, []migratetally.Counts{{
 		"rows": int64(len(want.Rows)), "skipped_rows": int64(len(want.Skipped)), "legacy_records": fixture.Records(fixture.ChatA()),
 	}},
 		migratetest.Applied(t, h)[fixture.StepNumber])
@@ -77,7 +82,7 @@ func TestApply_AnImportAStoppedAttemptCommittedIsConverted(t *testing.T) {
 func TestApply_AChatAlreadyInTheLedgerIsSkippedAndCounted(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	fixture.WriteLegacy(t, h, fixture.ChatA(), fixture.ChatB())
-	marker, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerStopped})
+	marker, err := ledgerrow.NewRow(ledgerrow.KindMarker, "", "", ledgermarker.Marker{Kind: ledgermarker.Stopped})
 	require.NoError(t, err)
 	fixture.AppendTo(t, h, "chat-a", marker)
 
@@ -85,7 +90,7 @@ func TestApply_AChatAlreadyInTheLedgerIsSkippedAndCounted(t *testing.T) {
 
 	rows := fixture.Held(t, h, "chat-a")
 	require.Len(t, rows, 2, "a chat an intermediate build wrote keeps its rows, and says what it lacks")
-	assert.Equal(t, ledger.Marker{Kind: ledger.MarkerUnreadable, Detail: run.HistoryNotImported}, fixture.Body[ledger.Marker](t, rows[1]))
+	assert.Equal(t, ledgermarker.Marker{Kind: ledgermarker.Unreadable, Detail: run.HistoryNotImported}, fixture.Body[ledgermarker.Marker](t, rows[1]))
 	assert.Equal(t, fixture.Convert(t, fixture.ChatB(), fixture.Nobody).Rows, fixture.Held(t, h, "chat-b"))
 	applied := migratetest.Applied(t, h)[fixture.StepNumber]
 	require.Len(t, applied, 1)
@@ -106,8 +111,8 @@ func TestApply_TheEarlierChatKeepsASessionTwoChatsName(t *testing.T) {
 
 	var conflict bool
 	for _, r := range fixture.Held(t, h, "chat-b") {
-		conflict = conflict || r.Kind == ledger.KindMarker && fixture.Body[ledger.Marker](t, r).Kind == ledger.MarkerSessionConflict
-		assert.NotEqual(t, ledger.KindSessionBound, r.Kind)
+		conflict = conflict || r.Kind == ledgerrow.KindMarker && fixture.Body[ledgermarker.Marker](t, r).Kind == ledgermarker.SessionConflict
+		assert.NotEqual(t, ledgerrow.KindSessionBound, r.Kind)
 	}
 	assert.True(t, conflict)
 }
@@ -118,7 +123,7 @@ func TestApply_AHomeWithoutLegacyRecordsCreatesNoLedger(t *testing.T) {
 	fixture.Boot(t, h)
 
 	assert.NoFileExists(t, filepath.Join(h.Store(), ledgerstore.FileName))
-	assert.Equal(t, []migrate.Counts{nil}, migratetest.Applied(t, h)[fixture.StepNumber])
+	assert.Equal(t, []migratetally.Counts{nil}, migratetest.Applied(t, h)[fixture.StepNumber])
 }
 
 func landed(
@@ -140,17 +145,17 @@ func landed(
 
 func TestLandedAsWritten_FailsUnlessTheChatHoldsWhatItWroteAtRest(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	open, err := ledger.NewRow(ledger.KindUserMessage, "T-1", "", ledger.UserMessage{RequestID: "r1", Origin: ledger.OriginCrowbar})
+	open, err := ledgerrow.NewRow(ledgerrow.KindUserMessage, "T-1", "", prompt.UserMessage{RequestID: "r1", Origin: prompt.OriginCrowbar})
 	require.NoError(t, err)
 	fixture.AppendTo(t, h, "chat-x", open)
-	live, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", ledger.RunnerStarted{RunnerID: "run-1", Provider: "p"})
+	live, err := ledgerrow.NewRow(ledgerrow.KindRunnerStarted, "", "", ledgerrunner.Started{RunnerID: "run-1", Provider: "p"})
 	require.NoError(t, err)
 	fixture.AppendTo(t, h, "chat-y", live)
 
 	require.ErrorIs(t, landed(t, h, "chat-x", 1), convert.ErrNotAtRest)
 	require.ErrorIs(t, landed(t, h, "chat-y", 1), convert.ErrNotAtRest)
 	require.NoError(t, landed(t, h, "chat-y", 1, dialogue.Runner{ID: "run-1"}), "a runner the old daemon left is the boot reconcile's to end")
-	marker, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerStopped})
+	marker, err := ledgerrow.NewRow(ledgerrow.KindMarker, "", "", ledgermarker.Marker{Kind: ledgermarker.Stopped})
 	require.NoError(t, err)
 	fixture.AppendTo(t, h, "chat-z", marker, marker)
 	require.ErrorIs(t, landed(t, h, "chat-z", 1), run.ErrNotAsConverted)
@@ -163,7 +168,7 @@ func TestApply_LogsWhatItSkippedAndWhy(t *testing.T) {
 	a := fixture.ChatA()
 	a.Interruptions = append(a.Interruptions, turn.Interruption{ID: "i-9", ChatID: a.ChatID, Kind: "weather", At: fixture.At(10, 9, 0)})
 	fixture.WriteLegacy(t, h, a, fixture.ChatB())
-	marker, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerStopped})
+	marker, err := ledgerrow.NewRow(ledgerrow.KindMarker, "", "", ledgermarker.Marker{Kind: ledgermarker.Stopped})
 	require.NoError(t, err)
 	fixture.AppendTo(t, h, "chat-b", marker)
 	log, recs := fixture.Capture(testutil.AtLeast(slog.LevelWarn))
@@ -199,7 +204,7 @@ func TestApply_AChatThatCannotBeConvertedIsSkippedNotAHalt(t *testing.T) {
 	assert.Equal(t, int64(len(fixture.Convert(t, fixture.ChatA(), fixture.Nobody).Skipped)), applied[0]["skipped_rows"])
 	note := migratetest.Notes(t, h)[fixture.StepNumber][plan.SkippedKey("chat-b")]
 	assert.Contains(t, note.Detail, "runner")
-	assert.Equal(t, migrate.Counts{plan.LegacyRecords: fixture.Records(broken), "converter": plan.ConverterVersion}, note.Counts)
+	assert.Equal(t, migratetally.Counts{plan.LegacyRecords: fixture.Records(broken), "converter": plan.ConverterVersion}, note.Counts)
 	for path, stamp := range before {
 		if filepath.Base(path) != ledgerstore.FileName && !strings.HasPrefix(filepath.Base(path), ledgerstore.FileName) {
 			assert.Equal(t, stamp, fixture.Files(t, h.Store())[path], path)
@@ -233,8 +238,8 @@ func TestApply_ARowItCannotReadIsLeftOutOfItsChatAndShown(t *testing.T) {
 			logged := fmt.Sprint(attrs["err"].Any(), attrs["skipped"].Any())
 			assert.Contains(t, logged, tc.table)
 			assert.Contains(t, logged, tc.column+` "garbled"`)
-			shown := fixture.Body[ledger.Marker](t, lastLedgerRow(t, fixture.Held(t, h, "chat-a")))
-			assert.Equal(t, ledger.MarkerUnreadable, shown.Kind)
+			shown := fixture.Body[ledgermarker.Marker](t, lastLedgerRow(t, fixture.Held(t, h, "chat-a")))
+			assert.Equal(t, ledgermarker.Unreadable, shown.Kind)
 			assert.Equal(t, tc.shown, shown.Detail)
 			assert.NotEmpty(t, shown.Records, "the marker names what it counts")
 		})
@@ -243,12 +248,12 @@ func TestApply_ARowItCannotReadIsLeftOutOfItsChatAndShown(t *testing.T) {
 
 func lastLedgerRow(
 	t *testing.T,
-	rows []ledger.Row,
-) ledger.Row {
+	rows []ledgerrow.Row,
+) ledgerrow.Row {
 	t.Helper()
 	require.NotEmpty(t, rows)
 	last := rows[len(rows)-1]
-	if last.Kind != ledger.KindRunnerStarted {
+	if last.Kind != ledgerrow.KindRunnerStarted {
 		return last
 	}
 	return rows[len(rows)-2]
@@ -274,9 +279,9 @@ func TestApply_ALegacyDatabaseThatCannotBeReadHalts(t *testing.T) {
 
 	err := fixture.BootLogging(t, h, slog.Default())
 
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	require.ErrorAs(t, err, &halt)
-	assert.Equal(t, migrate.HaltPlanFailed, halt.Reason)
+	assert.Equal(t, migratehalt.PlanFailed, halt.Reason)
 	raw, readErr := os.ReadFile(filepath.Join(h.Store(), legacydb.ActivityDB))
 	require.NoError(t, readErr)
 	assert.Equal(t, "this is not a sqlite database, not even a little", string(raw))

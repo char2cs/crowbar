@@ -7,23 +7,23 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func inSpaceOne() shape.CallContext {
-	return shape.CallContext{ContextScope: contract.ContextScope{SpaceID: spaceOne, SpaceRoot: "/spaces/one"}}
+	return shape.CallContext{ContextScope: scope.ContextScope{SpaceID: spaceOne, SpaceRoot: "/spaces/one"}}
 }
 
 func TestCalls(t *testing.T) {
@@ -38,7 +38,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			result, err := r.ext.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			result, err := r.ext.Action.Action(ctx, demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 			require.Equal(t, "done", result.Value)
 			return err
 		}},
@@ -47,7 +47,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			result, err := r.ext.Prepare(ctx, demoID, "demo.prepare", origin.User(), inSpaceOne(), "{}")
+			result, err := r.ext.Action.Prepare(ctx, demoID, "demo.prepare", event.UserOrigin(), inSpaceOne(), "{}")
 			require.Equal(t, "done", result.Value)
 			return err
 		}},
@@ -56,7 +56,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			items, err := r.ext.Slot(ctx, demoID, "new-thread.footer", []shape.CallContext{inSpaceOne()})
+			items, err := r.ext.Dispatch.Slot(ctx, demoID, "new-thread.footer", []shape.CallContext{inSpaceOne()})
 			require.Len(t, items, 1)
 			return err
 		}},
@@ -65,7 +65,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			result, err := r.ext.Tool(ctx, demoID, "demo_tool", "{}", "claude", inSpaceOne())
+			result, err := r.ext.Tool.Tool(ctx, demoID, "demo_tool", "{}", "claude", inSpaceOne())
 			require.Equal(t, "ok", result.Text)
 			return err
 		}},
@@ -74,14 +74,14 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			return r.ext.Event(ctx, demoID, "evt-1", "thread.created", "{}", inSpaceOne())
+			return r.ext.Dispatch.Event(ctx, demoID, "evt-1", "thread.created", "{}", inSpaceOne())
 		}},
 		{"signal", "on-event", func(
 			t *testing.T,
 			r *rig,
 		) error {
 			t.Helper()
-			return r.ext.Signal(ctx, demoID, "fs.changed", "folder-1", "{}", inSpaceOne())
+			return r.ext.Dispatch.Signal(ctx, demoID, "fs.changed", "folder-1", "{}", inSpaceOne())
 		}},
 	}
 	for _, tt := range tests {
@@ -111,9 +111,9 @@ func TestCalls_Refusals(t *testing.T) {
 			t.Helper()
 			r.install(t)
 		}, func(r *rig) error {
-			_, err := r.ext.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, err := r.ext.Action.Action(ctx, demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 			return err
-		}, model.ErrUnavailable},
+		}, fault.ErrUnavailable},
 		{"a slot with no context", func(
 			t *testing.T,
 			r *rig,
@@ -121,9 +121,9 @@ func TestCalls_Refusals(t *testing.T) {
 			t.Helper()
 			r.turnOn(t)
 		}, func(r *rig) error {
-			_, err := r.ext.Slot(ctx, demoID, "new-thread.footer", nil)
+			_, err := r.ext.Dispatch.Slot(ctx, demoID, "new-thread.footer", nil)
 			return err
-		}, model.ErrInvalid},
+		}, fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -139,13 +139,13 @@ func TestTool_PendingOutcomeWaitsForCompletion(t *testing.T) {
 	ctx := context.Background()
 	r := newRig(t)
 	r.turnOn(t)
-	waitID := r.ext.Pending(demoID, 1<<40, []byte(`{"Text":"late"}`), "review")
+	waitID := r.ext.Wait.Pending(demoID, 1<<40, []byte(`{"Text":"late"}`), "review")
 	r.guest.outcome = wittypes.ToolOutcomePending{Value: waitID}
 	completed, err := json.Marshal(wittypes.ToolResult{Text: "settled"})
 	require.NoError(t, err)
-	require.NoError(t, r.ext.Complete(demoID, waitID, completed))
+	require.NoError(t, r.ext.Wait.Complete(demoID, waitID, completed))
 
-	result, err := r.ext.Tool(ctx, demoID, "demo_tool", "{}", "claude", inSpaceOne())
+	result, err := r.ext.Tool.Tool(ctx, demoID, "demo_tool", "{}", "claude", inSpaceOne())
 
 	require.NoError(t, err)
 	require.Equal(t, "settled", result.Text)
@@ -162,31 +162,31 @@ func TestContinuations(t *testing.T) {
 			r *rig,
 			waitID string,
 		) error {
-			return r.ext.Complete(demoID, waitID, []byte(`{}`))
+			return r.ext.Wait.Complete(demoID, waitID, []byte(`{}`))
 		}, nil},
 		{"fails a parked call", func(
 			r *rig,
 			waitID string,
 		) error {
-			return r.ext.Fail(demoID, waitID, "gave up")
+			return r.ext.Wait.Fail(demoID, waitID, "gave up")
 		}, nil},
 		{"refuses to complete another extension's call", func(
 			r *rig,
 			waitID string,
 		) error {
-			return r.ext.Complete("other", waitID, []byte(`{}`))
-		}, model.ErrInvalid},
+			return r.ext.Wait.Complete("other", waitID, []byte(`{}`))
+		}, fault.ErrInvalid},
 		{"refuses to fail an unknown call", func(
 			r *rig,
 			_ string,
 		) error {
-			return r.ext.Fail(demoID, "demo/w-999", "gave up")
-		}, model.ErrInvalid},
+			return r.ext.Wait.Fail(demoID, "demo/w-999", "gave up")
+		}, fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			waitID := r.ext.Pending(demoID, patient, []byte(`{}`), "review")
+			waitID := r.ext.Wait.Pending(demoID, patient, []byte(`{}`), "review")
 
 			require.ErrorIs(t, tt.settle(r, waitID), tt.wantErr)
 		})
@@ -197,12 +197,12 @@ func TestCrashIsCountedAndTheExtensionKeepsServing(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 
-	require.NoError(t, r.ext.Crash(t.Context(), demoID))
+	require.NoError(t, r.ext.Tool.Crash(t.Context(), demoID))
 
-	status, err := r.ext.Status(demoID)
+	status, err := r.ext.Registry.Status(demoID)
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), status.Crashes)
-	require.True(t, r.ext.On(demoID))
+	require.True(t, r.ext.Registry.On(demoID))
 	require.NoError(t, r.callTimes(t, 1))
 }
 
@@ -210,20 +210,20 @@ func TestRepeatedCrashesNeverLeaveTheExtensionCrashed(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 
-	for range model.CrashLimit {
-		require.NoError(t, r.ext.Crash(t.Context(), demoID))
+	for range ceiling.CrashLimit {
+		require.NoError(t, r.ext.Tool.Crash(t.Context(), demoID))
 	}
 
-	require.True(t, r.ext.On(demoID))
+	require.True(t, r.ext.Registry.On(demoID))
 }
 
 var (
-	_ structure.RenameExtensions = extension.Extension(nil)
-	_ structure.RetryExtensions  = extension.Extension(nil)
-	_ structure.MoveExtensions   = extension.Extension(nil)
-	_ structure.ReadExtensions   = extension.Extension(nil)
-	_ structure.CreateExtensions = extension.Extension(nil)
-	_ structure.DueExtensions    = extension.Extension(nil)
+	_ structure.RenameExtensions = extension.Extension{}.Hook
+	_ structure.RetryExtensions  = extension.Extension{}.Hook
+	_ structure.MoveExtensions   = extension.Extension{}.View
+	_ structure.ReadExtensions   = extension.Extension{}.View
+	_ structure.CreateExtensions = extension.Extension{}.Registry
+	_ structure.DueExtensions    = extension.Extension{}.Action
 )
 
 const owningContributions = `  slots: [new-thread.footer]
@@ -245,9 +245,9 @@ func (r *rig) turnOnEdited(
 	edit func(manifest string) string,
 ) {
 	t.Helper()
-	_, err := r.ext.Install(t.Context(), packageAt(t, demoVersion, edit))
+	_, err := r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, edit))
 	require.NoError(t, err)
-	require.NoError(t, r.ext.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
 }
 
 type folderActionsCase struct {
@@ -273,13 +273,13 @@ func (c folderActionsCase) check(t *testing.T) {
 	r := newRig(t)
 	r.turnOnEdited(t, c.edit)
 
-	rename, renames := r.ext.RenameAction(demoID)
-	retry, retries := r.ext.RetryAction(demoID)
+	rename, renames := r.ext.Hook.RenameAction(demoID)
+	retry, retries := r.ext.Hook.RetryAction(demoID)
 
 	assert.Equal(t, []string{c.rename, c.retry}, []string{rename, retry})
 	assert.Equal(t, []bool{c.declared, c.declared}, []bool{renames, retries})
-	assert.Equal(t, c.held, r.ext.HeldAction(demoID, "demo.discard"))
-	assert.False(t, r.ext.HeldAction(demoID, "demo.retry"))
+	assert.Equal(t, c.held, r.ext.Action.HeldAction(demoID, "demo.discard"))
+	assert.False(t, r.ext.Action.HeldAction(demoID, "demo.retry"))
 }
 
 func TestSpaces(t *testing.T) {
@@ -293,24 +293,24 @@ func TestSpaces(t *testing.T) {
 			r *rig,
 		) {
 			t.Helper()
-			r.ext.SpaceOpened(spaceOne)
+			r.ext.Space.SpaceOpened(spaceOne)
 		}, 1},
 		{"a closed space is not activated", func(
 			t *testing.T,
 			r *rig,
 		) {
 			t.Helper()
-			r.ext.SpaceOpened(spaceOne)
-			require.NoError(t, r.ext.SpaceClosed(t.Context(), spaceOne))
+			r.ext.Space.SpaceOpened(spaceOne)
+			require.NoError(t, r.ext.Space.SpaceClosed(t.Context(), spaceOne))
 		}, 0},
 		{"only the spaces still open are activated", func(
 			t *testing.T,
 			r *rig,
 		) {
 			t.Helper()
-			r.ext.SpaceOpened(spaceOne)
-			r.ext.SpaceOpened(spaceTwo)
-			require.NoError(t, r.ext.SpaceClosed(t.Context(), spaceOne))
+			r.ext.Space.SpaceOpened(spaceOne)
+			r.ext.Space.SpaceOpened(spaceTwo)
+			require.NoError(t, r.ext.Space.SpaceClosed(t.Context(), spaceOne))
 		}, 1},
 	}
 	for _, tt := range tests {
@@ -319,14 +319,14 @@ func TestSpaces(t *testing.T) {
 			r.install(t)
 			tt.run(t, r)
 
-			require.NoError(t, r.ext.Enable(t.Context(), demoID))
+			require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
 
 			require.Len(t, r.guest.called("on-event"), tt.want)
 		})
 	}
 }
 
-var _ reconcile.RemovedDecorations = extension.Extension(nil)
+var _ reconcile.RemovedDecorations = extension.Extension{}.Target
 
 type closeSpaceCase struct {
 	name    string
@@ -345,10 +345,10 @@ func TestCloseSpace(t *testing.T) {
 }
 
 func (c closeSpaceCase) check(t *testing.T) {
-	err := newRig(t).ext.CloseSpace(t.Context(), c.space)
+	err := newRig(t).ext.Target.CloseSpace(t.Context(), c.space)
 
 	if c.invalid {
-		require.ErrorIs(t, err, model.ErrInvalid)
+		require.ErrorIs(t, err, fault.ErrInvalid)
 		return
 	}
 	require.NoError(t, err)
@@ -375,10 +375,10 @@ func TestDeleteTarget(t *testing.T) {
 }
 
 func (c deleteTargetCase) check(t *testing.T) {
-	err := newRig(t).ext.DeleteTarget(t.Context(), c.space, c.kind, c.id)
+	err := newRig(t).ext.Target.DeleteTarget(t.Context(), c.space, c.kind, c.id)
 
 	if c.invalid {
-		require.ErrorIs(t, err, model.ErrInvalid)
+		require.ErrorIs(t, err, fault.ErrInvalid)
 		return
 	}
 	require.NoError(t, err)
@@ -397,7 +397,7 @@ func TestReads(t *testing.T) {
 			t.Helper()
 			r.turnOn(t)
 
-			require.Empty(t, r.ext.Catalogue().Interfaces)
+			require.Empty(t, r.ext.View.Catalogue().Interfaces)
 		}},
 		{"an extension without tools lists none", func(
 			t *testing.T,
@@ -406,14 +406,14 @@ func TestReads(t *testing.T) {
 			t.Helper()
 			r.turnOn(t)
 
-			require.Empty(t, r.ext.Tools(demoID))
+			require.Empty(t, r.ext.Tool.Tools(demoID))
 		}},
 		{"a space without decorations has an empty snapshot", func(
 			t *testing.T,
 			r *rig,
 		) {
 			t.Helper()
-			snapshot, err := r.ext.Decorations(ctx, spaceOne)
+			snapshot, err := r.ext.View.Decorations(ctx, spaceOne)
 
 			require.NoError(t, err)
 			require.Empty(t, snapshot.Entries)
@@ -423,7 +423,7 @@ func TestReads(t *testing.T) {
 			r *rig,
 		) {
 			t.Helper()
-			rules, err := r.ext.Constraints(ctx, demoID, "folder-1")
+			rules, err := r.ext.View.Constraints(ctx, demoID, "folder-1")
 
 			require.NoError(t, err)
 			require.Empty(t, rules)
@@ -436,13 +436,15 @@ func TestReads(t *testing.T) {
 	}
 }
 
-var _ extensionuse.Source = extension.Extension(nil)
+var _ extensionuse.Source = extension.Extension{}.Contribution
+
+var _ extensionuse.Catalogues = extension.Extension{}.View
 
 func TestContributionsListAnEnabledExtension(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 
-	snapshot := r.ext.Contributions()
+	snapshot := r.ext.Contribution.Contributions()
 
 	if assert.Len(t, snapshot.Entries, 1) {
 		assert.Equal(t, "Demo", snapshot.Entries[0].Name)
@@ -453,7 +455,7 @@ func TestContributionsListNothingWhenNothingIsEnabled(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 
-	assert.Empty(t, r.ext.Contributions().Entries)
+	assert.Empty(t, r.ext.Contribution.Contributions().Entries)
 }
 
 func TestCallIn(t *testing.T) {
@@ -467,7 +469,7 @@ func TestCallIn(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			call, err := newRig(t).ext.CallIn(t.Context(), tt.space)
+			call, err := newRig(t).ext.Space.CallIn(t.Context(), tt.space)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.space, call.SpaceID)
@@ -479,9 +481,9 @@ func TestCallIn(t *testing.T) {
 func TestAdvance_CountsRevisionsPerSpace(t *testing.T) {
 	r := newRig(t)
 
-	first := r.ext.Advance(spaceOne)
-	second := r.ext.Advance(spaceOne)
-	other := r.ext.Advance(spaceTwo)
+	first := r.ext.Target.Advance(spaceOne)
+	second := r.ext.Target.Advance(spaceOne)
+	other := r.ext.Target.Advance(spaceTwo)
 
 	assert.Equal(t, []uint64{1, 2, 1}, []uint64{first, second, other})
 }

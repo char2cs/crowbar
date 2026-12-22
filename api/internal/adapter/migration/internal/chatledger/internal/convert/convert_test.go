@@ -18,6 +18,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/plan"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/turn"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerplan "github.com/char2cs/crowbar/api/internal/domain/ledger/plan"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
 func fold(res output.Result) ledger.State { return ledger.Fold(res.Rows[0].ChatID, res.Rows) }
@@ -25,7 +30,7 @@ func fold(res output.Result) ledger.State { return ledger.Fold(res.Rows[0].ChatI
 func bodies[B any](
 	t *testing.T,
 	res output.Result,
-	kind ledger.Kind,
+	kind ledgerrow.Kind,
 ) (
 	out []B,
 ) {
@@ -42,7 +47,7 @@ func TestConvertChat_IsDeterministic(t *testing.T) {
 
 		assert.True(t, reflect.DeepEqual(first, second), in.ChatID)
 	}
-	assert.Equal(t, convert.TurnID("chat-a", "req-1"), fixture.RowsOf(fixture.Convert(t, fixture.ChatA(), fixture.Nobody), ledger.KindTurnStarted)[0].TurnID,
+	assert.Equal(t, convert.TurnID("chat-a", "req-1"), fixture.RowsOf(fixture.Convert(t, fixture.ChatA(), fixture.Nobody), ledgerrow.KindTurnStarted)[0].TurnID,
 		"a turn's id derives from its chat and legacy id alone")
 }
 
@@ -99,7 +104,7 @@ func foldChecked(
 	for i, r := range res.Rows {
 		assert.Equal(t, int64(i+1), r.Seq)
 		assert.Equal(t, chatID, r.ChatID)
-		require.NoError(t, ledger.Check(st, r))
+		require.NoError(t, ledger.Check(r))
 		assert.True(t, i == 0 || !r.At.Before(res.Rows[i-1].At), "rows are in time order")
 		st.Apply(r)
 	}
@@ -109,17 +114,17 @@ func foldChecked(
 func TestConvertChat_TurnsBecomePromptTextAndAnEnd(t *testing.T) {
 	res := fixture.Convert(t, fixture.ChatA(), fixture.Nobody)
 
-	messages := bodies[ledger.UserMessage](t, res, ledger.KindUserMessage)
+	messages := bodies[prompt.UserMessage](t, res, ledgerrow.KindUserMessage)
 	require.GreaterOrEqual(t, len(messages), 3)
-	assert.Equal(t, ledger.UserMessage{RequestID: "req-1", Text: "first prompt", Origin: ledger.OriginCrowbar}, messages[0],
+	assert.Equal(t, prompt.UserMessage{RequestID: "req-1", Text: "first prompt", Origin: prompt.OriginCrowbar}, messages[0],
 		"a prompt the journal holds is Crowbar's")
-	assert.Equal(t, ledger.UserMessage{Text: "typed in the CLI", Origin: ledger.OriginProvider}, messages[1])
-	assert.Equal(t, "req-1", bodies[ledger.TurnStarted](t, res, ledger.KindTurnStarted)[0].RequestID, "its turn delivers it")
-	texts := bodies[ledger.AssistantText](t, res, ledger.KindAssistantText)
-	assert.Equal(t, ledger.AssistantText{MessageID: "msg-1", Index: ledger.IndexComplete, Final: true, Text: "first answer"}, texts[0])
-	ends := bodies[ledger.TurnEnded](t, res, ledger.KindTurnEnded)
-	assert.Equal(t, ledger.TurnEnded{Status: "done", RunnerID: "run-1", Effort: "high"}, ends[0])
-	assert.Equal(t, []ledger.PlanItem{{Text: "look", Status: "completed"}}, fold(res).Plan(), "the plan is the turn's own")
+	assert.Equal(t, prompt.UserMessage{Text: "typed in the CLI", Origin: prompt.OriginProvider}, messages[1])
+	assert.Equal(t, "req-1", bodies[ledgerturn.Started](t, res, ledgerrow.KindTurnStarted)[0].RequestID, "its turn delivers it")
+	texts := bodies[message.AssistantText](t, res, ledgerrow.KindAssistantText)
+	assert.Equal(t, message.AssistantText{MessageID: "msg-1", Index: message.IndexComplete, Final: true, Text: "first answer"}, texts[0])
+	ends := bodies[ledgerturn.Ended](t, res, ledgerrow.KindTurnEnded)
+	assert.Equal(t, ledgerturn.Ended{Status: "done", RunnerID: "run-1", Effort: "high"}, ends[0])
+	assert.Equal(t, []ledgerplan.Item{{Text: "look", Status: "completed"}}, fold(res).Plan(), "the plan is the turn's own")
 }
 
 func TestConvertChat_AReplyWithNoEndIsInterrupted(t *testing.T) {
@@ -128,7 +133,7 @@ func TestConvertChat_AReplyWithNoEndIsInterrupted(t *testing.T) {
 
 	res := fixture.Convert(t, in, fixture.Nobody)
 
-	ends := bodies[ledger.TurnEnded](t, res, ledger.KindTurnEnded)
-	assert.Equal(t, ledger.TurnEnded{Status: "interrupted", Reason: ledger.ReasonDaemonRestart, RunnerID: "run-1"}, ends[1])
+	ends := bodies[ledgerturn.Ended](t, res, ledgerrow.KindTurnEnded)
+	assert.Equal(t, ledgerturn.Ended{Status: "interrupted", Reason: prompt.ReasonDaemonRestart, RunnerID: "run-1"}, ends[1])
 	assert.NoError(t, convert.AtRest(fold(res), nil))
 }

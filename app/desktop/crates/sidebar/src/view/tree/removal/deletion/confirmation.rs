@@ -1,5 +1,5 @@
-use crate::shell::Command;
-use crate::shell::ProjectId;
+use crate::session::Command;
+use crate::session::ProjectId;
 use crate::view::tree::removal::deletion::removal_kind::RemovalKind;
 
 const SPACE_LEAD: &str = "Everything inside it will be deleted.";

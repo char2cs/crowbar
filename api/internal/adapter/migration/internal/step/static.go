@@ -3,19 +3,20 @@ package step
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratechange "github.com/char2cs/crowbar/api/internal/core/migrate/change"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
 func Static(
-	fixed migrate.Plan,
+	fixed migratechange.Plan,
 ) (
 	plan PlanFunc,
 ) {
 	return func(
 		context.Context,
-		migrate.Env,
+		migratestep.Env,
 	) (
-		migrate.Plan,
+		migratechange.Plan,
 		error,
 	) {
 		return fixed, nil

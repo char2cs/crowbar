@@ -1,7 +1,7 @@
 package mapper
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -55,7 +55,7 @@ func textMappers(
 		canonical.HookToolOutputDelta, canonical.HookDiffUpdate:
 		return withoutRefs(event.MapText), true
 	case canonical.HookNotification:
-		return mapSaid(ledger.MarkerNotification), true
+		return mapSaid(ledgermarker.Notification), true
 	case canonical.HookWarning:
 		return mapSaid(session.MarkerWarning), true
 	case canonical.HookCompactPre, canonical.HookCompactPost:

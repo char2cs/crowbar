@@ -88,7 +88,7 @@ func (f *fakeLife) SafeMode() shape.SafeMode {
 func TestNewWiresEveryRole(t *testing.T) {
 	t.Parallel()
 	life := &fakeLife{}
-	cases := extension.New(life, life, life, life)
+	cases := extension.New(life, life, life, life, life)
 
 	_, installErr := cases.Installs.Install(context.Background(), "/tmp/a.crowbar-ext")
 	enableErr := cases.Power.Enable(context.Background(), "demo")

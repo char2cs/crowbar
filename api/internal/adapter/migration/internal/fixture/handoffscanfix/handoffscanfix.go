@@ -4,7 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 
 	"github.com/stretchr/testify/require"
 )
@@ -15,10 +16,10 @@ func MoveRow(
 	base string,
 	to string,
 ) (
-	row ledger.Row,
+	row ledgerrow.Row,
 ) {
 	t.Helper()
-	return LegacyMoveRow(t, 1, "req", ledger.MoveRequested, branch, base, to)
+	return LegacyMoveRow(t, 1, "req", move.Requested, branch, base, to)
 }
 
 func LegacyMoveRow(
@@ -30,12 +31,12 @@ func LegacyMoveRow(
 	base string,
 	to string,
 ) (
-	row ledger.Row,
+	row ledgerrow.Row,
 ) {
 	t.Helper()
 	body, err := json.Marshal(map[string]any{
 		"phase": phase, "requestId": requestID, "branchOut": to == "", "branch": branch, "base": base, "to": to,
 	})
 	require.NoError(t, err)
-	return ledger.Row{ChatID: "c1", Seq: seq, Kind: ledger.KindMove, Body: body}
+	return ledgerrow.Row{ChatID: "c1", Seq: seq, Kind: ledgerrow.KindMove, Body: body}
 }

@@ -6,7 +6,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
@@ -37,12 +41,12 @@ func TestMap_ATurnStopRecordsItsReplyWithItsEnd(
 
 	rows, fx := c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1", Message: "streamed, finished", Effort: "high"}, s)
 
-	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText, ledger.KindReasoning, modelledger.KindTurnEnded}, Kinds(rows))
-	reply := BodyOf[ledger.AssistantText](t, rows[0])
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindAssistantText, ledgerrow.KindReasoning, modelledger.KindTurnEnded}, Kinds(rows))
+	reply := BodyOf[ledgermessage.AssistantText](t, rows[0])
 	assert.Equal(t, "a1", reply.MessageID, "the reply is the turn's last message, recorded once")
 	assert.Equal(t, "streamed, finished", reply.Text)
-	assert.Equal(t, "thinking", BodyOf[ledger.Reasoning](t, rows[1]).Text)
-	end := BodyOf[ledger.TurnEnded](t, rows[2])
+	assert.Equal(t, "thinking", BodyOf[ledgermessage.Reasoning](t, rows[1]).Text)
+	end := BodyOf[ledgerturn.Ended](t, rows[2])
 	assert.Equal(t, "+x", end.Diff)
 	assert.Equal(t, "high", end.Effort)
 	assert.Equal(t, turnID, fx.Ended)
@@ -87,7 +91,7 @@ func raiseTwoAsks(
 	t *testing.T,
 	c *ChatRows,
 ) (
-	asks []ledger.PendingAsk,
+	asks []ledgerask.Pending,
 ) {
 	t.Helper()
 	unheld := HooksSource()
@@ -104,7 +108,7 @@ func raiseTwoAsks(
 }
 
 func askIDsAt(
-	asks []ledger.PendingAsk,
+	asks []ledgerask.Pending,
 	indexes []int,
 ) (
 	ids []string,
@@ -124,7 +128,7 @@ func abandonedAskIDs(
 	t.Helper()
 	for _, r := range rows {
 		require.Equal(t, modelledger.KindAskResolved, r.Kind)
-		assert.Equal(t, ledger.ResolutionAbandoned, BodyOf[session.AskResolved](t, r).Resolution)
+		assert.Equal(t, ledgerask.ResolutionAbandoned, BodyOf[session.AskResolved](t, r).Resolution)
 		ids = append(ids, BodyOf[session.AskResolved](t, r).AskID)
 	}
 	return ids
@@ -139,7 +143,7 @@ func TestMap_AnIdleEndsTheRunningTurn(
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookIdle}, HooksSource())
 
 	require.Equal(t, []modelledger.Kind{modelledger.KindTurnEnded}, Kinds(rows))
-	assert.Equal(t, ledger.ReasonProviderIdle, BodyOf[ledger.TurnEnded](t, rows[0]).Reason)
+	assert.Equal(t, ledgerturn.ReasonProviderIdle, BodyOf[ledgerturn.Ended](t, rows[0]).Reason)
 }
 
 func TestMap_AnIdleThatEndsTheTurnKeepsWhatItSaid(
@@ -153,8 +157,8 @@ func TestMap_AnIdleThatEndsTheTurnKeepsWhatItSaid(
 
 	rows, fx := c.Mapped(canonical.Event{Kind: canonical.HookIdle}, s)
 
-	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText, modelledger.KindAskResolved, modelledger.KindTurnEnded}, Kinds(rows))
-	assert.Equal(t, "streamed", BodyOf[ledger.AssistantText](t, rows[0]).Text)
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindAssistantText, modelledger.KindAskResolved, modelledger.KindTurnEnded}, Kinds(rows))
+	assert.Equal(t, "streamed", BodyOf[ledgermessage.AssistantText](t, rows[0]).Text)
 	assert.Equal(t, turnID, fx.Ended)
 	assert.Empty(t, c.St.PendingAsks())
 }
@@ -178,8 +182,8 @@ func TestMap_AnIdleWithNothingRunningEndsNoTurn(
 		return text == "/context"
 	}
 	rows, _ = c.Mapped(canonical.Event{Kind: canonical.HookIdle}, src)
-	require.Equal(t, []modelledger.Kind{ledger.KindPromptSettled, ledger.KindPromptSettled}, Kinds(rows))
-	assert.Equal(t, []string{prompt.ReasonProviderBuiltin, ledger.ReasonNotAcknowledged}, []string{BodyOf[ledger.PromptSettled](t, rows[0]).Reason, BodyOf[ledger.PromptSettled](t, rows[1]).Reason})
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindPromptSettled, ledgerrow.KindPromptSettled}, Kinds(rows))
+	assert.Equal(t, []string{prompt.ReasonProviderBuiltin, ledgerprompt.ReasonNotAcknowledged}, []string{BodyOf[ledgerprompt.Settled](t, rows[0]).Reason, BodyOf[ledgerprompt.Settled](t, rows[1]).Reason})
 }
 
 func TestMap_ALateTurnStopIsWrittenToItsTurn(
@@ -193,9 +197,9 @@ func TestMap_ALateTurnStopIsWrittenToItsTurn(
 
 	rows, fx := c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1", Message: "late"}, s)
 
-	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText}, Kinds(rows))
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindAssistantText}, Kinds(rows))
 	assert.Equal(t, turnID, rows[0].TurnID)
-	assert.Equal(t, "the whole final answer", BodyOf[ledger.AssistantText](t, rows[0]).Text)
+	assert.Equal(t, "the whole final answer", BodyOf[ledgermessage.AssistantText](t, rows[0]).Text)
 	assert.Equal(t, turnID, fx.Ended)
 }
 
@@ -204,7 +208,7 @@ func TestSalvage_RecordsWhatNoRowHolds(
 ) {
 	c := LiveChatRows(t)
 	turnID := c.Typed("go")
-	c.Commit(Row(t, ledger.KindAssistantText, turnID, "", ledger.AssistantText{MessageID: "done", Index: ledger.IndexComplete, Text: "x"}))
+	c.Commit(Row(t, ledgerrow.KindAssistantText, turnID, "", ledgermessage.AssistantText{MessageID: "done", Index: ledgermessage.IndexComplete, Text: "x"}))
 
 	rows, err := stop.Salvage(c.St, []delta.RowDraftText{
 		{TurnID: turnID, ID: "kept", Text: "said"},
@@ -214,5 +218,5 @@ func TestSalvage_RecordsWhatNoRowHolds(
 
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
-	assert.Equal(t, "kept", BodyOf[ledger.AssistantText](t, rows[0]).MessageID)
+	assert.Equal(t, "kept", BodyOf[ledgermessage.AssistantText](t, rows[0]).MessageID)
 }

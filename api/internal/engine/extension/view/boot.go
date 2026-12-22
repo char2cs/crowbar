@@ -3,17 +3,14 @@ package view
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/admin"
 )
 
 func Boot(
-	boot func(ctx context.Context) (
-		blamed []extension.ID,
-		err error,
-	),
+	process admin.Process,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) error {
-		_, err := boot(ctx)
+		_, err := process.Boot(ctx)
 		return err
 	}
 }

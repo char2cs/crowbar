@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
@@ -16,7 +16,7 @@ import (
 func TestTurnsReader_ReadsEveryPageOfTheLedger(t *testing.T) {
 	b := &RowBook{T: t}
 	for range 512 {
-		b.Add(modelledger.KindMarker, "", "", session.Marker{Kind: ledger.MarkerNotification})
+		b.Add(modelledger.KindMarker, "", "", session.Marker{Kind: marker.Notification})
 	}
 	b.Open("T1", "past the first page")
 

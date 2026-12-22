@@ -38,14 +38,12 @@ func TestLoadPrompts_FromEmbeddedDefaults(t *testing.T) {
 	assert.Contains(t, p.CapabilitiesInstruction, "set_chat_title")
 	assert.NotContains(t, p.CapabilitiesInstruction, "chat rename")
 
-	assert.Contains(t, p.CapabilitiesInstruction, "review")
-	assert.Contains(t, p.CapabilitiesInstruction, "may be")
+	assert.NotContains(t, p.CapabilitiesInstruction, "review")
 	assert.NotContains(t, p.CapabilitiesInstruction, "GitHub")
 	assert.NotContains(t, p.CapabilitiesInstruction, "gh pr")
 	assert.NotContains(t, p.CapabilitiesInstruction, "only")
+	assert.Contains(t, p.HandoffPointer, "crw get_chat_log")
 
-	assert.Contains(t, p.CapabilitiesInstruction, "wait_for_review_comments")
-	assert.Contains(t, p.CapabilitiesInstruction, "list_review_threads")
 	for _, imperative := range []string{"must", "always", "loop", "poll"} {
 		assert.NotContains(t, p.CapabilitiesInstruction, imperative)
 	}

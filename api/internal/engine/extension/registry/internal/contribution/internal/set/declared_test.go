@@ -9,12 +9,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/set"
 )
 
+type testCheckRejectsUndeclaredNamesCase struct {
+	name   string
+	change func(*set.Contributions)
+	bad    bool
+}
+
 func TestCheckRejectsUndeclaredNames(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*set.Contributions)
-		bad    bool
-	}{
+	tests := []testCheckRejectsUndeclaredNamesCase{
 		{"known names", func(s *set.Contributions) {
 			s.Decorations = []string{"row.subtitle", "row.badges", "thread-header.chips", "thread.notices"}
 			s.Slots = []string{"new-thread.footer"}
@@ -25,17 +27,21 @@ func TestCheckRejectsUndeclaredNames(t *testing.T) {
 		{"repeated decoration", func(s *set.Contributions) { s.Decorations = []string{"row.badges", "row.badges"} }, true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var declared set.Contributions
-			tt.change(&declared)
-
-			err := set.Check(declared)
-
-			if tt.bad {
-				require.ErrorIs(t, err, check.ErrRejected)
-				return
-			}
-			require.NoError(t, err)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckRejectsUndeclaredNamesCase) run(
+	t *testing.T,
+) {
+	var declared set.Contributions
+	tt.change(&declared)
+
+	err := set.Check(declared)
+
+	if tt.bad {
+		require.ErrorIs(t, err, check.ErrRejected)
+		return
+	}
+	require.NoError(t, err)
 }

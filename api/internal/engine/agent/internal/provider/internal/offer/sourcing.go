@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -159,7 +159,7 @@ func permissionLevels(
 	if d.PermissionLevels == nil {
 		return nil
 	}
-	for _, level := range permission.Levels() {
+	for _, level := range setting.PermissionLevels() {
 		if _, declared := d.PermissionLevels.Levels[level]; declared {
 			levels = append(levels, level)
 		}

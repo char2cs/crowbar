@@ -9,7 +9,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/threadplan"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type threadStep struct {
@@ -23,17 +26,17 @@ func Impl(
 	chats ownership.Chats,
 	destination Destination,
 ) (
-	impl migrate.Impl,
+	impl migrateapply.Routine,
 ) {
-	return migrate.Impl{Apply: threadStep{source: source, chats: chats, destination: destination}.apply}
+	return migrateapply.Routine{Apply: threadStep{source: source, chats: chats, destination: destination}.apply}
 }
 
 func (s threadStep) apply(
 	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
+	env step.Env,
+	cp *savepoint.Checkpoints,
 ) (
-	total migrate.Counts,
+	total tally.Counts,
 	err error,
 ) {
 	items, err := s.plan(ctx, env)
@@ -50,7 +53,7 @@ func (s threadStep) apply(
 
 func (s threadStep) plan(
 	ctx context.Context,
-	env migrate.Env,
+	env step.Env,
 ) (
 	items []threadplan.Item,
 	err error,
@@ -73,7 +76,7 @@ func (s threadStep) plan(
 func writeThreadItems(
 	ctx context.Context,
 	session Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	items []threadplan.Item,
 ) error {
 	for _, item := range items {
@@ -87,7 +90,7 @@ func writeThreadItems(
 func writeThreadItem(
 	ctx context.Context,
 	session Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	item threadplan.Item,
 ) error {
 	if cp.Done(item.Key) {

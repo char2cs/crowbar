@@ -1,6 +1,4 @@
-mod window_pull;
-
-pub(crate) use window_pull::WindowPull;
+use crate::sidebar::geometry::window_pull::WindowPull;
 
 use std::rc::Rc;
 

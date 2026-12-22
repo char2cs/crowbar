@@ -21,7 +21,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 )
 
 const aliasHost = "example.com"
@@ -219,15 +220,15 @@ func TestFetchRefusals(t *testing.T) {
 		{name: "ungranted host", req: fetch.Request{Method: http.MethodGet, URL: srv.URL, Hosts: []string{"other.test"}}},
 		{name: "no grants", req: fetch.Request{Method: http.MethodGet, URL: srv.URL}},
 		{name: "plain http", req: fetch.Request{Method: http.MethodGet, URL: plain.URL, Hosts: granted}},
-		{name: "timeout past cap", req: fetch.Request{Method: http.MethodGet, URL: srv.URL, Hosts: granted, Timeout: model.MaxFetchTimeout + time.Second}},
+		{name: "timeout past cap", req: fetch.Request{Method: http.MethodGet, URL: srv.URL, Hosts: granted, Timeout: quota.MaxFetchTimeout + time.Second}},
 		{name: "bad method", req: fetch.Request{Method: "BAD METHOD", URL: srv.URL, Hosts: granted}},
-		{name: "request body too large", req: fetch.Request{Method: http.MethodPost, URL: srv.URL, Hosts: granted, Body: make([]byte, model.FetchBodyMax+1)}},
+		{name: "request body too large", req: fetch.Request{Method: http.MethodPost, URL: srv.URL, Hosts: granted, Body: make([]byte, quota.FetchBodyMax+1)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := fetcher.Fetch(context.Background(), tt.req)
 
-			require.ErrorIs(t, err, model.ErrInvalid)
+			require.ErrorIs(t, err, fault.ErrInvalid)
 		})
 	}
 }
@@ -242,8 +243,8 @@ func TestFetchBodyLimit(t *testing.T) {
 		err      error
 		wantSize int
 	}{
-		{name: "at the limit", size: model.FetchBodyMax, wantSize: model.FetchBodyMax},
-		{name: "past the limit", size: model.FetchBodyMax + 1, err: model.ErrInvalid},
+		{name: "at the limit", size: quota.FetchBodyMax, wantSize: quota.FetchBodyMax},
+		{name: "past the limit", size: quota.FetchBodyMax + 1, err: fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -272,7 +273,7 @@ func TestFetchRedirects(t *testing.T) {
 		body  string
 	}{
 		{name: "redirect to granted host", hosts: []string{aliasHost, hostOf(t, landing)}, body: "landed"},
-		{name: "redirect to ungranted host", hosts: []string{aliasHost}, err: model.ErrInvalid},
+		{name: "redirect to ungranted host", hosts: []string{aliasHost}, err: fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -300,7 +301,7 @@ func TestFetchTimeout(t *testing.T) {
 		Timeout: time.Nanosecond,
 	})
 
-	require.ErrorIs(t, err, model.ErrTimeout)
+	require.ErrorIs(t, err, fault.ErrTimeout)
 }
 
 func TestFetchUnreachable(t *testing.T) {
@@ -316,7 +317,7 @@ func TestFetchUnreachable(t *testing.T) {
 		Hosts:  []string{host},
 	})
 
-	require.ErrorIs(t, err, model.ErrUnavailable)
+	require.ErrorIs(t, err, fault.ErrUnavailable)
 }
 
 func FuzzFetch(f *testing.F) {

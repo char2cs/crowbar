@@ -8,7 +8,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/group"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/turn"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
 func reply(
@@ -47,38 +49,38 @@ func TestGroup_NeedsEnd(t *testing.T) {
 func TestGroup_Ending(t *testing.T) {
 	cases := map[string]struct {
 		g    *group.Group
-		kind ledger.Kind
+		kind ledgerrow.Kind
 		body any
 	}{
 		"notice": {
 			&group.Group{Notice: &turn.Turn{Text: "boom"}},
-			ledger.KindTurnFailed,
-			ledger.TurnFailed{Reason: group.ReasonNotice, Detail: "boom"},
+			ledgerrow.KindTurnFailed,
+			ledgerturn.Failed{Reason: group.ReasonNotice, Detail: "boom"},
 		},
 		"inferred": {
 			&group.Group{RunnerID: "r", Inferred: &turn.Interruption{}},
-			ledger.KindTurnEnded,
-			ledger.TurnEnded{Status: string(ledger.TurnStatusInterrupted), Reason: group.KindInferred, RunnerID: "r"},
+			ledgerrow.KindTurnEnded,
+			ledgerturn.Ended{Status: string(ledgerturn.StatusInterrupted), Reason: group.KindInferred, RunnerID: "r"},
 		},
 		"daemon restart": {
 			&group.Group{RunnerID: "r", Replies: []turn.Turn{reply("running", false)}},
-			ledger.KindTurnEnded,
-			ledger.TurnEnded{Status: string(ledger.TurnStatusInterrupted), Reason: ledger.ReasonDaemonRestart, RunnerID: "r"},
+			ledgerrow.KindTurnEnded,
+			ledgerturn.Ended{Status: string(ledgerturn.StatusInterrupted), Reason: ledgerprompt.ReasonDaemonRestart, RunnerID: "r"},
 		},
 		"failed": {
 			&group.Group{Replies: []turn.Turn{reply(group.StatusFailed, false)}},
-			ledger.KindTurnFailed,
-			ledger.TurnFailed{Reason: group.StatusFailed},
+			ledgerrow.KindTurnFailed,
+			ledgerturn.Failed{Reason: group.StatusFailed},
 		},
 		"abandoned": {
 			&group.Group{RunnerID: "r", Replies: []turn.Turn{reply(group.StatusAbandoned, false)}},
-			ledger.KindTurnEnded,
-			ledger.TurnEnded{Status: string(ledger.TurnStatusInterrupted), Reason: group.StatusAbandoned, RunnerID: "r"},
+			ledgerrow.KindTurnEnded,
+			ledgerturn.Ended{Status: string(ledgerturn.StatusInterrupted), Reason: group.StatusAbandoned, RunnerID: "r"},
 		},
 		"done": {
 			&group.Group{RunnerID: "r", Replies: []turn.Turn{reply("done", true)}},
-			ledger.KindTurnEnded,
-			ledger.TurnEnded{Status: string(ledger.TurnStatusDone), RunnerID: "r", Effort: "high", Diff: "d"},
+			ledgerrow.KindTurnEnded,
+			ledgerturn.Ended{Status: string(ledgerturn.StatusDone), RunnerID: "r", Effort: "high", Diff: "d"},
 		},
 	}
 	for name, tc := range cases {

@@ -12,31 +12,35 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/group"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/turn"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
 func TestConvertChat_HarnessRowsKeepTheirOriginAndNoticesFailTheTurn(t *testing.T) {
 	res := fixture.Convert(t, fixture.ChatA(), fixture.Nobody)
 
-	messages := bodies[ledger.UserMessage](t, res, ledger.KindUserMessage)
+	messages := bodies[ledgerprompt.UserMessage](t, res, ledgerrow.KindUserMessage)
 	harness := messages[3]
-	assert.Equal(t, ledger.UserMessage{Text: "harness note", Origin: ledger.OriginHarness}, harness)
-	failed := fixture.RowsOf(res, ledger.KindTurnFailed)
+	assert.Equal(t, ledgerprompt.UserMessage{Text: "harness note", Origin: ledgerprompt.OriginHarness}, harness)
+	failed := fixture.RowsOf(res, ledgerrow.KindTurnFailed)
 	require.Len(t, failed, 1)
-	assert.Equal(t, ledger.TurnFailed{Reason: group.ReasonNotice, Detail: "usage limit reached"}, fixture.Body[ledger.TurnFailed](t, failed[0]))
+	assert.Equal(t, ledgerturn.Failed{Reason: group.ReasonNotice, Detail: "usage limit reached"}, fixture.Body[ledgerturn.Failed](t, failed[0]))
 	assert.Equal(t, convert.TurnID("chat-a", "h-1"), failed[0].TurnID, "the notice fails the turn it is in")
 	last, ok := fold(res).LastTurn()
 	require.True(t, ok)
-	assert.Equal(t, ledger.TurnStatusFailed, last.Status)
+	assert.Equal(t, ledgerturn.StatusFailed, last.Status)
 }
 
 func TestConvertChat_AnInferredInterruptionEndsTheTurnThatRecordedNoEnd(t *testing.T) {
 	res := fixture.Convert(t, fixture.ChatB(), fixture.Nobody)
 
-	ends := fixture.RowsOf(res, ledger.KindTurnEnded)
+	ends := fixture.RowsOf(res, ledgerrow.KindTurnEnded)
 	require.Len(t, ends, 2)
 	assert.Equal(t, convert.TurnID("chat-b", "u-b2"), ends[1].TurnID, "the open reply's id names the runner's turn")
-	assert.Equal(t, ledger.TurnEnded{Status: "interrupted", Reason: group.KindInferred, RunnerID: "run-b"}, fixture.Body[ledger.TurnEnded](t, ends[1]))
+	assert.Equal(t, ledgerturn.Ended{Status: "interrupted", Reason: group.KindInferred, RunnerID: "run-b"}, fixture.Body[ledgerturn.Ended](t, ends[1]))
 	assert.Equal(t, fixture.At(9, 11, 0), ends[1].At)
 }
 
@@ -47,8 +51,8 @@ func TestConvertChat_AnInferredInterruptionOfATurnThatEndedIsRestatedByThatEnd(t
 	res := fixture.Convert(t, in, fixture.Nobody)
 
 	assert.Empty(t, res.Skipped, "the turn's own end restates it: nothing is left out")
-	ends := bodies[ledger.TurnEnded](t, res, ledger.KindTurnEnded)
-	assert.Equal(t, ledger.ReasonDaemonRestart, ends[1].Reason, "the turn with no reply still ends")
+	ends := bodies[ledgerturn.Ended](t, res, ledgerrow.KindTurnEnded)
+	assert.Equal(t, ledgerprompt.ReasonDaemonRestart, ends[1].Reason, "the turn with no reply still ends")
 }
 
 func TestConvertChat_ATurnBeginsAfterTheOneBeforeItEnds(t *testing.T) {
@@ -59,7 +63,7 @@ func TestConvertChat_ATurnBeginsAfterTheOneBeforeItEnds(t *testing.T) {
 
 	var turnOfRow []string
 	for _, r := range res.Rows {
-		if slices.Contains([]ledger.Kind{ledger.KindTurnStarted, ledger.KindTurnEnded, ledger.KindTurnFailed}, r.Kind) {
+		if slices.Contains([]ledgerrow.Kind{ledgerrow.KindTurnStarted, ledgerrow.KindTurnEnded, ledgerrow.KindTurnFailed}, r.Kind) {
 			turnOfRow = append(turnOfRow, r.TurnID)
 		}
 	}
@@ -78,20 +82,20 @@ func TestConvertChat_ARowOfAnUnknownRoleIsSkipped(t *testing.T) {
 }
 
 func TestConvertChat_AReplyEndsTheTurnAsItsStatusSays(t *testing.T) {
-	for status, want := range map[string]ledger.Kind{
-		group.StatusFailed: ledger.KindTurnFailed, group.StatusInterrupted: ledger.KindTurnEnded, group.StatusAbandoned: ledger.KindTurnEnded,
+	for status, want := range map[string]ledgerrow.Kind{
+		group.StatusFailed: ledgerrow.KindTurnFailed, group.StatusInterrupted: ledgerrow.KindTurnEnded, group.StatusAbandoned: ledgerrow.KindTurnEnded,
 	} {
 		in := fixture.ChatB()
 		in.Turns[1].Status = status
 
 		res := fixture.Convert(t, in, fixture.Nobody)
 
-		first := res.Rows[slices.IndexFunc(res.Rows, func(r ledger.Row) bool {
-			return r.TurnID == convert.TurnID("chat-b", "u-b1") && (r.Kind == ledger.KindTurnEnded || r.Kind == ledger.KindTurnFailed)
+		first := res.Rows[slices.IndexFunc(res.Rows, func(r ledgerrow.Row) bool {
+			return r.TurnID == convert.TurnID("chat-b", "u-b1") && (r.Kind == ledgerrow.KindTurnEnded || r.Kind == ledgerrow.KindTurnFailed)
 		})]
 		assert.Equal(t, want, first.Kind, status)
-		if want == ledger.KindTurnEnded {
-			assert.Equal(t, ledger.TurnEnded{Status: "interrupted", Reason: status, RunnerID: "run-b"}, fixture.Body[ledger.TurnEnded](t, first))
+		if want == ledgerrow.KindTurnEnded {
+			assert.Equal(t, ledgerturn.Ended{Status: "interrupted", Reason: status, RunnerID: "run-b"}, fixture.Body[ledgerturn.Ended](t, first))
 		}
 	}
 }
@@ -104,9 +108,9 @@ func TestConvertChat_AReplyWithNoPromptIsATurnAndANoticeOutsideOneAMarker(t *tes
 
 	res := fixture.Convert(t, in, fixture.Nobody)
 
-	assert.Empty(t, fixture.RowsOf(res, ledger.KindUserMessage))
-	assert.Equal(t, convert.TurnID("chat-b", "msg-b1"), fixture.RowsOf(res, ledger.KindTurnStarted)[0].TurnID)
-	assert.Equal(t, []ledger.Marker{{Kind: ledger.MarkerNotification, Detail: "rate limited"}}, bodies[ledger.Marker](t, res, ledger.KindMarker))
+	assert.Empty(t, fixture.RowsOf(res, ledgerrow.KindUserMessage))
+	assert.Equal(t, convert.TurnID("chat-b", "msg-b1"), fixture.RowsOf(res, ledgerrow.KindTurnStarted)[0].TurnID)
+	assert.Equal(t, []ledgermarker.Marker{{Kind: ledgermarker.Notification, Detail: "rate limited"}}, bodies[ledgermarker.Marker](t, res, ledgerrow.KindMarker))
 }
 
 func TestConvertChat_AReplyWithNoIDIsNamedByItsSeq(t *testing.T) {
@@ -115,7 +119,7 @@ func TestConvertChat_AReplyWithNoIDIsNamedByItsSeq(t *testing.T) {
 
 	res := fixture.Convert(t, in, fixture.Nobody)
 
-	assert.Equal(t, "seq-2", bodies[ledger.AssistantText](t, res, ledger.KindAssistantText)[0].MessageID)
+	assert.Equal(t, "seq-2", bodies[ledgermessage.AssistantText](t, res, ledgerrow.KindAssistantText)[0].MessageID)
 }
 
 func TestConvertChat_ANoticeBeforeAnyTurnNamedByAPromptIsAMarker(t *testing.T) {
@@ -125,6 +129,6 @@ func TestConvertChat_ANoticeBeforeAnyTurnNamedByAPromptIsAMarker(t *testing.T) {
 
 	res := fixture.Convert(t, in, fixture.Nobody)
 
-	assert.Equal(t, []ledger.Marker{{Kind: ledger.MarkerNotification, Detail: "hi"}}, bodies[ledger.Marker](t, res, ledger.KindMarker))
-	assert.Len(t, fixture.RowsOf(res, ledger.KindPromptSettled), 1)
+	assert.Equal(t, []ledgermarker.Marker{{Kind: ledgermarker.Notification, Detail: "hi"}}, bodies[ledgermarker.Marker](t, res, ledgerrow.KindMarker))
+	assert.Len(t, fixture.RowsOf(res, ledgerrow.KindPromptSettled), 1)
 }

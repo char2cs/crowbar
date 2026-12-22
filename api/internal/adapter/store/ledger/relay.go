@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"gorm.io/gorm"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/session"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"gorm.io/gorm"
 )
 
 func (s *Store) RelayOwner(
@@ -33,7 +33,7 @@ func (s *Store) RelayOwner(
 func indexRelay(
 	tx *gorm.DB,
 	chatID string,
-	body ledger.SessionBound,
+	body session.Bound,
 ) error {
 	if body.RelayID == "" {
 		return nil
@@ -43,7 +43,7 @@ func indexRelay(
 	if err != nil {
 		return fmt.Errorf("relay index: %w", err)
 	}
-	if body.Cause != ledger.CauseMoved {
+	if body.Cause != session.CauseMoved {
 		return nil
 	}
 	err = tx.Exec(`UPDATE chat_ledger_relays SET chat_id = ? WHERE relay_id = ? AND chat_id = ?`,

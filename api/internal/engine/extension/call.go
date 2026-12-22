@@ -9,19 +9,20 @@ import (
 	"math"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
-
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -31,12 +32,12 @@ const (
 	decodeWaitError = "extension: decode awaited result: %w"
 )
 
-func (e *extension) Action(
+func (e *engine) Action(
 	ctx context.Context,
 	id domainextension.ID,
 	action string,
-	origin origin.Origin,
-	call contract.ContextCall,
+	source event.Origin,
+	call scope.ContextCall,
 	values string,
 ) (
 	result wittypes.ActionResult,
@@ -46,15 +47,15 @@ func (e *extension) Action(
 	if err != nil {
 		return result, err
 	}
-	return exports.Action(ctx, action, e.contract.Action(call, origin), values)
+	return exports.Action(ctx, action, e.contract.Action(call, source), values)
 }
 
-func (e *extension) Prepare(
+func (e *engine) Prepare(
 	ctx context.Context,
 	id domainextension.ID,
 	action string,
-	origin origin.Origin,
-	call contract.ContextCall,
+	source event.Origin,
+	call scope.ContextCall,
 	values string,
 ) (
 	result wittypes.ActionResult,
@@ -64,14 +65,14 @@ func (e *extension) Prepare(
 	if err != nil {
 		return result, err
 	}
-	return exports.Prepare(ctx, action, e.contract.Action(call, origin), values)
+	return exports.Prepare(ctx, action, e.contract.Action(call, source), values)
 }
 
-func (e *extension) Slot(
+func (e *engine) Slot(
 	ctx context.Context,
 	id domainextension.ID,
 	surface string,
-	calls []contract.ContextCall,
+	calls []scope.ContextCall,
 ) (
 	items [][]wittypes.SlotItem,
 	err error,
@@ -91,13 +92,13 @@ func (e *extension) Slot(
 	return exports.Slot(ctx, surface, builts)
 }
 
-func (e *extension) Tool(
+func (e *engine) Tool(
 	ctx context.Context,
 	id domainextension.ID,
 	name string,
 	args string,
 	provider string,
-	call contract.ContextCall,
+	call scope.ContextCall,
 ) (
 	result wittypes.ToolResult,
 	err error,
@@ -117,36 +118,36 @@ func (e *extension) Tool(
 	return e.settleTool(ctx, outcome)
 }
 
-func (e *extension) Event(
+func (e *engine) Event(
 	ctx context.Context,
 	id domainextension.ID,
 	eventID string,
 	name string,
 	payload string,
-	call contract.ContextCall,
+	call scope.ContextCall,
 ) error {
 	return e.deliver(ctx, id, host.CallRoute(pool.Background), eventID, name, payload, call)
 }
 
-func (e *extension) Signal(
+func (e *engine) Signal(
 	ctx context.Context,
 	id domainextension.ID,
 	name string,
 	target string,
 	payload string,
-	call contract.ContextCall,
+	call scope.ContextCall,
 ) error {
 	return e.deliver(ctx, id, host.CoalesceRoute(target), "", name, payload, call)
 }
 
-func (e *extension) deliver(
+func (e *engine) deliver(
 	ctx context.Context,
 	id domainextension.ID,
 	delivery host.Route,
 	eventID string,
 	name string,
 	payload string,
-	call contract.ContextCall,
+	call scope.ContextCall,
 ) error {
 	exports, err := e.exports(ctx, id, delivery, e.standard)
 	if err != nil {
@@ -159,7 +160,7 @@ func (e *extension) deliver(
 	return exports.OnEvent(ctx, eventID, name, payload, built)
 }
 
-func (e *extension) settleTool(
+func (e *engine) settleTool(
 	ctx context.Context,
 	outcome wittypes.ToolOutcome,
 ) (
@@ -172,10 +173,10 @@ func (e *extension) settleTool(
 	case wittypes.ToolOutcomePending:
 		return e.awaitTool(ctx, settled.Value)
 	}
-	return result, model.Failed{Reason: unexpectedTool}
+	return result, fault.Failed{Reason: unexpectedTool}
 }
 
-func (e *extension) awaitTool(
+func (e *engine) awaitTool(
 	ctx context.Context,
 	waitID string,
 ) (
@@ -192,23 +193,23 @@ func (e *extension) awaitTool(
 	return result, nil
 }
 
-func (e *extension) exports(
+func (e *engine) exports(
 	ctx context.Context,
 	id domainextension.ID,
 	delivery host.Route,
 	run host.Runner,
 ) (
-	exports *contract.Exports,
+	exports exporter.Exports,
 	err error,
 ) {
 	started, err := e.host(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return e.contract.Exports(host.Instance{Id: id, Instances: started.Pool, Route: delivery, Run: run}), nil
+	return e.contract.Exports(host.NewInstance(id, started.Pool, delivery, run)), nil
 }
 
-func (e *extension) Pending(
+func (e *engine) Pending(
 	owner domainextension.ID,
 	timeout time.Duration,
 	onTimeout []byte,
@@ -217,7 +218,7 @@ func (e *extension) Pending(
 	return e.continuations.Waiter.Pending(owner, timeout, onTimeout, topic)
 }
 
-func (e *extension) Complete(
+func (e *engine) Complete(
 	owner domainextension.ID,
 	waitID string,
 	value []byte,
@@ -225,7 +226,7 @@ func (e *extension) Complete(
 	return e.continuations.Settler.Complete(owner, waitID, value)
 }
 
-func (e *extension) Fail(
+func (e *engine) Fail(
 	owner domainextension.ID,
 	waitID string,
 	reason string,
@@ -235,12 +236,12 @@ func (e *extension) Fail(
 
 const crashAction = "crash"
 
-func (e *extension) Crash(
+func (e *engine) Crash(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
 	_, err := e.standard(ctx, id, requestCrash)
-	if !errors.Is(err, model.ErrFailed) {
+	if !errors.Is(err, fault.ErrFailed) {
 		return err
 	}
 	e.containment.Runner.Restart(id)
@@ -256,39 +257,39 @@ func requestCrash(
 	return nil, &crash.Error{Action: crashAction, Cause: fmt.Errorf("extension: %s requested", crashAction)}
 }
 
-func (e *extension) RenameAction(
+func (e *engine) RenameAction(
 	owner domainextension.ID,
 ) (
 	action string,
 	declared bool,
 ) {
-	return e.registry.RenameAction(owner)
+	return e.registry.Actions.RenameAction(owner)
 }
 
-func (e *extension) RetryAction(
+func (e *engine) RetryAction(
 	owner domainextension.ID,
 ) (
 	action string,
 	declared bool,
 ) {
-	return e.registry.RetryAction(owner)
+	return e.registry.Actions.RetryAction(owner)
 }
 
-func (e *extension) HeldAction(
+func (e *engine) HeldAction(
 	owner domainextension.ID,
 	action string,
 ) bool {
-	return e.registry.HeldAction(owner, action)
+	return e.registry.Actions.HeldAction(owner, action)
 }
 
-func (e *extension) SpaceOpened(
+func (e *engine) SpaceOpened(
 	spaceID string,
 ) {
 	e.opened.Add(spaceID)
 	e.timers.Spaces.Open(spaceID)
 }
 
-func (e *extension) SpaceClosed(
+func (e *engine) SpaceClosed(
 	ctx context.Context,
 	spaceID string,
 ) error {
@@ -297,11 +298,11 @@ func (e *extension) SpaceClosed(
 	return e.decorations.CloseSpace(ctx, spaceID)
 }
 
-func (e *extension) CallIn(
+func (e *engine) CallIn(
 	ctx context.Context,
 	spaceID string,
 ) (
-	call contract.ContextCall,
+	call scope.ContextCall,
 	err error,
 ) {
 	held, err := e.spaces.Get(ctx, spaceID)
@@ -313,7 +314,7 @@ func (e *extension) CallIn(
 	return call, nil
 }
 
-func (e *extension) Advance(
+func (e *engine) Advance(
 	space string,
 ) uint64 {
 	revision, err := e.decorations.Advance(context.Background(), space)
@@ -324,43 +325,43 @@ func (e *extension) Advance(
 	return revision
 }
 
-func (e *extension) CloseSpace(
+func (e *engine) CloseSpace(
 	ctx context.Context,
 	space string,
 ) error {
 	return e.decorations.CloseSpace(ctx, space)
 }
 
-func (e *extension) DeleteTarget(
+func (e *engine) DeleteTarget(
 	ctx context.Context,
 	space string,
 	kind string,
 	id string,
 ) error {
-	return e.decorations.DeleteTarget(ctx, space, decoration.Target{Kind: decoration.TargetKind(kind), ID: id})
+	return e.decorations.DeleteTarget(ctx, space, subject.Target{Kind: subject.TargetKind(kind), ID: id})
 }
 
-func (e *extension) Tools(
+func (e *engine) Tools(
 	id domainextension.ID,
 ) []registry.ToolDefinition {
-	return e.registry.Tools(id)
+	return e.registry.Cataloguing.Tools(id)
 }
 
-func (e *extension) Catalogue() registry.Catalogue {
-	return e.registry.Catalogue()
+func (e *engine) Catalogue() registry.Catalogue {
+	return e.registry.Routing.Catalogue()
 }
 
-func (e *extension) Decorations(
+func (e *engine) Decorations(
 	ctx context.Context,
 	spaceID string,
 ) (
-	snapshot decoration.Snapshot,
+	snapshot stored.Snapshot,
 	err error,
 ) {
 	return e.decorations.Snapshot(ctx, spaceID)
 }
 
-func (e *extension) Constraints(
+func (e *engine) Constraints(
 	ctx context.Context,
 	owner domainextension.ID,
 	folder string,
@@ -371,6 +372,6 @@ func (e *extension) Constraints(
 	return e.constraints.Constraints(ctx, owner.String(), folder)
 }
 
-func (e *extension) Contributions() registry.Snapshot {
-	return e.registry.Contributions()
+func (e *engine) Contributions() registry.Snapshot {
+	return e.registry.Cataloguing.Contributions()
 }

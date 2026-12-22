@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 )
 
 type OperationView struct {
@@ -80,7 +81,7 @@ func operationItemViews(
 }
 
 func operationActionID(
-	source *operation.Action,
+	source *call.Action,
 ) string {
 	if source == nil {
 		return ""

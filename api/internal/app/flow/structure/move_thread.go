@@ -4,11 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -99,7 +98,7 @@ func (m *Mover) placeInPlace(
 	if _, err := tree.MoveThread(thread, at, at.Order, m.working); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
-	if err := requireOwnerOnAt(m.extensions, tree, at.Folder); err != nil {
+	if err := requireOwnerOnAt(m.owners, tree, at.Folder); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
 	if err := m.places.Place(ctx, req.Space, thread, at, m.working); err != nil {
@@ -118,12 +117,12 @@ func (m *Mover) requestMove(
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
 	order := req.Index
-	ready, err := m.threads.Move(ctx, req.ID, ledger.Move{
+	ready, err := m.threads.Move(ctx, req.ID, ledgermove.Move{
 		RequestID: req.RequestID,
 		To:        at.Folder,
 		ParentID:  at.ParentThread.String(),
 		Order:     &order,
-		By:        origin.KindUser,
+		By:        event.OriginKindUser,
 	})
 	if err != nil {
 		return fmt.Errorf("structure: request move of thread %s: %w", req.ID, err)
@@ -146,7 +145,7 @@ func (m *Mover) checkRequested(
 	if _, err := tree.MoveThread(thread, at, at.Order, ruleQuiet(never)); err != nil {
 		return err
 	}
-	if err := requireOwnerOnAt(m.extensions, tree, at.Folder); err != nil {
+	if err := requireOwnerOnAt(m.owners, tree, at.Folder); err != nil {
 		return err
 	}
 	target, isFolder := tree.Folder(at.Folder)

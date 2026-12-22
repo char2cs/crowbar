@@ -5,21 +5,25 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type Renamer struct {
 	folders    RenameFolders
 	extensions RenameExtensions
+	owners     ruleOwners
+	actions    ExtensionActions
 }
 
 func NewRenamer(
 	folders RenameFolders,
 	extensions RenameExtensions,
+	owners ruleOwners,
+	actions ExtensionActions,
 ) *Renamer {
-	return &Renamer{folders: folders, extensions: extensions}
+	return &Renamer{folders: folders, extensions: extensions, owners: owners, actions: actions}
 }
 
 func (r *Renamer) Rename(
@@ -65,7 +69,7 @@ func (r *Renamer) handOver(
 	if !declared {
 		return fmt.Errorf("structure: rename folder %s: %w", stored.ID, ErrRenameNotOffered)
 	}
-	if err := requireOwnerOn(r.extensions, stored); err != nil {
+	if err := requireOwnerOn(r.owners, stored); err != nil {
 		return fmt.Errorf("structure: rename folder %s: %w", stored.ID, err)
 	}
 	values, err := json.Marshal(renameValues{Name: label})
@@ -73,7 +77,7 @@ func (r *Renamer) handOver(
 		return fmt.Errorf("structure: rename folder %s: values: %w", stored.ID, err)
 	}
 	call := folderCall(ctx, space, stored)
-	if _, err = r.extensions.Action(ctx, owner, action, origin.User(), call, string(values)); err != nil {
+	if _, err = r.actions.Action(ctx, owner, action, event.UserOrigin(), call, string(values)); err != nil {
 		return fmt.Errorf("structure: rename folder %s: %s %s: %w", stored.ID, owner, action, err)
 	}
 	return nil

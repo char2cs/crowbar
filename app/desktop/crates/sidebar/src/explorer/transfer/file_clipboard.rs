@@ -1,6 +1,6 @@
-use crate::shell::ClipMode;
-use crate::shell::Command;
-use crate::shell::PathText;
+use crate::session::ClipMode;
+use crate::session::Command;
+use crate::session::PathText;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileClipboard {

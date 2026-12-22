@@ -7,6 +7,8 @@ type Name string
 const (
 	SpaceOpened        Name = "space.opened"
 	SpaceClosed        Name = "space.closed"
+	SpaceChanged       Name = "space.changed"
+	SpaceDeleted       Name = "space.deleted"
 	FolderCreated      Name = "folder.created"
 	FolderChanged      Name = "folder.changed"
 	FolderDeleted      Name = "folder.deleted"
@@ -33,4 +35,18 @@ func (n Name) String() string { return string(n) }
 
 func (n Name) IsSignal() bool {
 	return slices.Contains([]Name{FsChanged, DecorationsChanged, SlotChanged, Timer}, n)
+}
+
+func (n Name) IsEngine() bool {
+	return slices.Contains(engineNames(), n)
+}
+
+func engineNames() []Name {
+	return []Name{
+		SpaceOpened, SpaceClosed, SpaceChanged, SpaceDeleted,
+		FolderCreated, FolderChanged, FolderDeleted,
+		ThreadCreated, ThreadChanged, ThreadMoved, ThreadOpened, ThreadDeleted, ThreadMoveDue,
+		FsChanged, SettingChanged, ExtensionChanged, ExtensionActivated, PermissionGranted,
+		OperationChanged, OperationLapsed, DecorationsChanged, SlotChanged, Timer, Resync,
+	}
 }

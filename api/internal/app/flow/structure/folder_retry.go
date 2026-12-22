@@ -4,20 +4,22 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type FolderRetry struct {
 	extensions RetryExtensions
+	actions    ExtensionActions
 }
 
 func NewFolderRetry(
 	extensions RetryExtensions,
+	actions ExtensionActions,
 ) *FolderRetry {
-	return &FolderRetry{extensions: extensions}
+	return &FolderRetry{extensions: extensions, actions: actions}
 }
 
 func (f *FolderRetry) Run(
@@ -35,18 +37,18 @@ func (f *FolderRetry) Run(
 	call.IdempotencyKey = task.Key
 	call.RetryState = task.State
 	call.Operation = task.Operation.ID
-	return invokeRetry(ctx, f.extensions, owner, action, task.Origin, call)
+	return invokeRetry(ctx, f.actions, owner, action, task.Origin, call)
 }
 
 func invokeRetry(
 	ctx context.Context,
-	extensions RetryExtensions,
+	actions ExtensionActions,
 	owner extension.ID,
 	action string,
-	origin origin.Origin,
+	origin event.Origin,
 	call shape.CallContext,
 ) error {
-	if _, err := extensions.Action(ctx, owner, action, origin, call, "{}"); err != nil {
+	if _, err := actions.Action(ctx, owner, action, origin, call, "{}"); err != nil {
 		return fmt.Errorf("structure: retry %s %s: %w", owner, action, err)
 	}
 	return nil

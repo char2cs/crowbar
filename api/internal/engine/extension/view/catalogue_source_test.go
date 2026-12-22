@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/catalogue"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/catalogue"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -139,12 +139,12 @@ func (c catalogueCase) check(t *testing.T) {
 		emitter{},
 	)
 	if c.offer != nil {
-		require.NoError(t, reg.Install(t.Context(), registry.Candidate{ID: c.offer.ID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
-		require.NoError(t, reg.Declare(*c.offer))
+		require.NoError(t, reg.Installing.Install(t.Context(), registry.Candidate{ID: c.offer.ID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
+		require.NoError(t, reg.Installing.Declare(*c.offer))
 	}
 
-	got := view.NewCatalogueSource(reg).Catalogue()
+	got := view.NewCatalogueSource(reg.Routing).Catalogue()
 
 	assert.Equal(t, c.want, got.Interfaces)
-	assert.Equal(t, reg.Catalogue().Revision, got.Revision)
+	assert.Equal(t, reg.Routing.Catalogue().Revision, got.Revision)
 }

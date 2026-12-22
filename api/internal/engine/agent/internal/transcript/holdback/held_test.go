@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainledger "github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
@@ -506,8 +507,12 @@ type heldAnswers struct {
 
 func (h *heldAnswers) Hold(
 	prompt port.AnswerPrompt,
+) (
+	keep func(),
+	withdraw func(),
 ) {
 	h.Prompts = append(h.Prompts, prompt)
+	return func() {}, func() {}
 }
 
 type memoryTelemetry struct {
@@ -794,6 +799,6 @@ func SpawnCall(
 	scope string,
 ) canonical.Event {
 	ev := ToolEvent(kind, "call-1", "Agent")
-	ev.Tool.Kind, ev.Tool.SpawnsScope, ev.Tool.Title = domainledger.ToolKindSubagent, scope, "Read a.txt"
+	ev.Tool.Kind, ev.Tool.SpawnsScope, ev.Tool.Title = ledgertool.KindSubagent, scope, "Read a.txt"
 	return ev
 }

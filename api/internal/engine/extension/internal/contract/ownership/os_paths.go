@@ -1,0 +1,33 @@
+package ownership
+
+import (
+	"os"
+	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+)
+
+type osPaths struct {
+	evalSymlinks func(string) (string, error)
+	stat         func(string) (os.FileInfo, error)
+}
+
+func NewPaths() folderport.FoldersPaths {
+	return &osPaths{evalSymlinks: filepath.EvalSymlinks, stat: os.Stat}
+}
+
+func (p *osPaths) EvalSymlinks(
+	path string,
+) (
+	resolved string,
+	err error,
+) {
+	return p.evalSymlinks(path)
+}
+
+func (p *osPaths) Exists(
+	path string,
+) bool {
+	_, err := p.stat(path)
+	return err == nil
+}

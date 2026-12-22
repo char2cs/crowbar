@@ -13,8 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/disk"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/durable"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/hometree"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/tree"
 )
 
 const (
@@ -83,7 +83,7 @@ func writeBackup(
 	if err := os.MkdirAll(backups, durable.PrivateDirMode); err != nil {
 		return Result{}, fmt.Errorf("migrate: backup: %w", err)
 	}
-	a, err := archive.Write(partial, func(a *archive.Archiver) error { return fillBackup(h, a, layout, extra) })
+	a, err := archive.Write(partial, func(a *archive.Writer) error { return fillBackup(h, a, layout, extra) })
 	if err == nil {
 		err = archive.Verify(partial, a.Sums())
 	}
@@ -105,22 +105,22 @@ func writeBackup(
 
 func fillBackup(
 	h home.Home,
-	a *archive.Archiver,
+	a *archive.Writer,
 	layout int,
 	extra []string,
 ) error {
-	if err := a.AddTree(h.State(), filepath.Base(h.State()), tree.IsHomeLock); err != nil {
+	if err := a.AddTree(h.State(), filepath.Base(h.State()), hometree.IsHomeLock); err != nil {
 		return err
 	}
 	if err := a.AddBytes(filepath.Base(h.LayoutFile()), []byte(strconv.Itoa(layout)+"\n")); err != nil {
 		return err
 	}
-	ledger := ledger.Path(h)
-	info, err := os.Stat(ledger)
+	ledgerFile := ledger.Path(h)
+	info, err := os.Stat(ledgerFile)
 	if err != nil {
 		return fmt.Errorf("copy the ledger: %w", err)
 	}
-	if err := a.AddFile(homeRel(h, ledger), ledger, info); err != nil {
+	if err := a.AddFile(homeRel(h, ledgerFile), ledgerFile, info); err != nil {
 		return err
 	}
 	matches, err := extraMatches(h, extra)
@@ -128,7 +128,7 @@ func fillBackup(
 		return err
 	}
 	for _, path := range matches {
-		if err := a.AddTree(path, homeRel(h, path), tree.NoSkip); err != nil {
+		if err := a.AddTree(path, homeRel(h, path), hometree.NoSkip); err != nil {
 			return err
 		}
 	}

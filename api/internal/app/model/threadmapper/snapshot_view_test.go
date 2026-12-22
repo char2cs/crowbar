@@ -8,7 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -31,7 +32,7 @@ func TestSnapshotViewMapsTheFacts(t *testing.T) {
 	idle := agent.ThreadSnapshot{Record: agent.Thread{ID: "t1", SpaceID: "s1"}, Version: 3}
 	busy := idle
 	busy.Ledger.Busy = true
-	busy.Ledger.PendingMove = &ledger.Move{RequestID: "m1", To: "f1"}
+	busy.Ledger.PendingMove = &move.Move{RequestID: "m1", To: "f1"}
 	busy.TerminalWait = domainterminal.Wait{Waiting: true, Kind: "choice"}
 	live := withLiveRunner(idle, map[string]string{
 		"ID": "r1", "ProviderID": "codex", "LaunchModel": "lm", "ReportedEffort": "max",

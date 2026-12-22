@@ -8,6 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
@@ -30,7 +33,7 @@ func TestRegression_OpenProviderTurn_QueuedPromptsTheCLIJoinsIntoOneAreEachDeliv
 
 	require.Equal(t, modelledger.KindTurnStarted, rows[0].Kind, "no second copy of the words")
 	assert.Equal(t, ids[0], BodyOf[session.TurnStarted](t, rows[0]).RequestID)
-	assert.Equal(t, map[string]string{ids[1]: ledger.ReasonJoinedTurn, ids[2]: ledger.ReasonJoinedTurn}, SettledOf(t, rows))
+	assert.Equal(t, map[string]string{ids[1]: ledgerprompt.ReasonJoinedTurn, ids[2]: ledgerprompt.ReasonJoinedTurn}, SettledOf(t, rows))
 	assert.Empty(t, c.St.PendingPrompts())
 	for _, id := range ids[1:] {
 		p, _ := c.St.Receipt(id)
@@ -47,7 +50,7 @@ func TestOpenProviderTurn_AJoinedReceiptTakesOnlyThePromptsItHolds(
 	rows, _ := c.Mapped(Received("Say A.\nThen B.", "pt-9"))
 
 	assert.Equal(t, ids[0], BodyOf[session.TurnStarted](t, rows[0]).RequestID)
-	assert.Equal(t, map[string]string{ids[1]: ledger.ReasonJoinedTurn}, SettledOf(t, rows))
+	assert.Equal(t, map[string]string{ids[1]: ledgerprompt.ReasonJoinedTurn}, SettledOf(t, rows))
 	pending := c.St.PendingPrompts()
 	require.Len(t, pending, 1, "the last still waits for its own receipt")
 	assert.Equal(t, ids[2], pending[0].RequestID)
@@ -62,7 +65,7 @@ func TestOpenProviderTurn_AJoinedReceiptDuringATurnHandsEachPromptOver(
 
 	rows, _ := c.Mapped(Received("Then MANGO.Then KIWI.", "pt-1"))
 
-	assert.Equal(t, map[string]string{ids[0]: ledger.ReasonJoinedTurn, ids[1]: ledger.ReasonJoinedTurn}, SettledOf(t, rows))
+	assert.Equal(t, map[string]string{ids[0]: ledgerprompt.ReasonJoinedTurn, ids[1]: ledgerprompt.ReasonJoinedTurn}, SettledOf(t, rows))
 	assert.Empty(t, c.St.PendingPrompts())
 }
 
@@ -128,7 +131,7 @@ func (c *ChatRows) Typed(
 ) string {
 	c.T.Helper()
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Text: text, Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: text, Origin: ledgerprompt.OriginProvider}
 	c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 	turn, ok := c.St.RunningTurn()
 	require.True(c.T, ok)
@@ -264,7 +267,7 @@ func SpawnCall(
 	scope string,
 ) canonical.Event {
 	ev := ToolEvent(kind, "call-1", "Agent")
-	ev.Tool.Kind, ev.Tool.SpawnsScope, ev.Tool.Title = ledger.ToolKindSubagent, scope, "Read a.txt"
+	ev.Tool.Kind, ev.Tool.SpawnsScope, ev.Tool.Title = ledgertool.KindSubagent, scope, "Read a.txt"
 	return ev
 }
 
@@ -319,7 +322,7 @@ func Received(
 	ingest.Source,
 ) {
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Text: text, Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: text, Origin: ledgerprompt.OriginProvider}
 	return canonical.Event{Kind: canonical.HookUserPrompt, TurnID: providerTurnID}, s
 }
 
@@ -332,8 +335,8 @@ func SettledOf(
 	t.Helper()
 	out = map[string]string{}
 	for _, r := range rows {
-		if r.Kind == ledger.KindPromptSettled {
-			b := BodyOf[ledger.PromptSettled](t, r)
+		if r.Kind == ledgerrow.KindPromptSettled {
+			b := BodyOf[ledgerprompt.Settled](t, r)
 			out[b.RequestID] = b.Reason
 		}
 	}
