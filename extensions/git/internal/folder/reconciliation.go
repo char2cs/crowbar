@@ -47,24 +47,32 @@ func (s *reconciliation) reconcileRepo(
 ) error {
 	root, found := pathOf(member)
 	if !found {
+		s.offerUnlisted(space, member, tree)
 		return nil
 	}
 	verified := s.deps.Git.Verify(root)
 	var denied failure.DeniedError
 	if errors.As(verified, &denied) {
+		s.offerUnlisted(space, member, tree)
 		return nil
 	}
 	var missing failure.NotRepositoryError
 	if verified != nil && !errors.As(verified, &missing) {
 		return fmt.Errorf("folder: verify %s: %w", root, verified)
 	}
-	if err := s.markRepo(space, member, verified); err != nil || verified != nil {
+	marked, err := s.markRepo(space, member, verified)
+	if err != nil {
 		return err
+	}
+	if verified != nil {
+		s.offerUnlisted(space, folderowner.Member{Entry: marked, Owner: member.Owner}, tree)
+		return nil
 	}
 	worktrees, err := s.deps.Git.Worktrees(root)
 	if err != nil {
 		return fmt.Errorf("folder: worktrees %s: %w", root, err)
 	}
+	s.deps.Rows.OfferListed(space, marked, worktrees)
 	failures := []error{s.pushIgnores(space, member)}
 	for _, m := range tree {
 		failures = append(failures, s.reconcileMember(space, m, worktrees))
@@ -78,17 +86,35 @@ func (s *reconciliation) reconcileMember(
 	worktrees []repo.Worktree,
 ) error {
 	gone, err := s.gone(m)
-	var denied failure.DeniedError
-	if errors.As(err, &denied) {
-		return nil
-	}
 	if err != nil {
-		return err
+		s.deps.Rows.OfferListed(space, m.Entry, worktrees)
+		return unlessDenied(err)
 	}
 	if gone {
 		return s.remove(space, m)
 	}
-	return errors.Join(s.restyle(space, m, worktrees), s.pushIgnores(space, m))
+	restyled, styleErr := s.restyle(space, m, worktrees)
+	s.deps.Rows.OfferListed(space, restyled, worktrees)
+	return errors.Join(styleErr, s.pushIgnores(space, m))
+}
+
+func unlessDenied(err error) error {
+	var denied failure.DeniedError
+	if errors.As(err, &denied) {
+		return nil
+	}
+	return err
+}
+
+func (s *reconciliation) offerUnlisted(
+	space string,
+	member folderowner.Member,
+	tree []folderowner.Member,
+) {
+	s.deps.Rows.Offer(space, member.Entry)
+	for _, m := range tree {
+		s.deps.Rows.Offer(space, m.Entry)
+	}
 }
 
 func (s *reconciliation) gone(m folderowner.Member) (
@@ -149,7 +175,10 @@ func (s *reconciliation) markRepo(
 	space string,
 	member folderowner.Member,
 	verified error,
-) error {
+) (
+	marked store.Entry,
+	err error,
+) {
 	next := member.Spec
 	var missing failure.NotRepositoryError
 	switch {
@@ -193,14 +222,18 @@ func (s *reconciliation) refreshOne(
 	m folderowner.Member,
 	worktrees []repo.Worktree,
 ) error {
-	if _, found := pathOf(m); !found {
-		return s.restyle(space, m, worktrees)
+	_, placed := pathOf(m)
+	var failures []error
+	if placed {
+		failures = append(failures, s.pushIgnores(space, m), s.deps.Refresher.Refresh(space, m.Entry))
 	}
-	failures := []error{s.pushIgnores(space, m)}
-	if m.Owner.Kind != folderowner.KindRepo {
-		failures = append(failures, s.restyle(space, m, worktrees))
+	shown := m.Entry
+	if !placed || m.Owner.Kind != folderowner.KindRepo {
+		restyled, err := s.restyle(space, m, worktrees)
+		shown = restyled
+		failures = append(failures, err)
 	}
-	failures = append(failures, s.deps.Refresher.Refresh(space, m.Entry))
+	s.deps.Rows.OfferListed(space, shown, worktrees)
 	return errors.Join(failures...)
 }
 
@@ -248,14 +281,18 @@ func (s *reconciliation) apply(
 	space string,
 	current store.Entry,
 	next record.Spec,
-) error {
+) (
+	applied store.Entry,
+	err error,
+) {
 	if reflect.DeepEqual(current.Spec, next) {
-		return nil
+		return current, nil
 	}
-	if _, err := s.deps.Upserts.Upsert(space, next, current.Rev); err != nil {
-		return fmt.Errorf("folder: upsert %s: %w", next.Key, err)
+	applied, err = s.deps.Upserts.Upsert(space, next, current.Rev)
+	if err != nil {
+		return current, fmt.Errorf("folder: upsert %s: %w", next.Key, err)
 	}
-	return nil
+	return applied, nil
 }
 
 func (s *reconciliation) pushIgnores(

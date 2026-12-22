@@ -30,6 +30,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	folderrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
@@ -122,7 +123,23 @@ func pointerTo[T any](value T) *T {
 }
 
 type refreshed struct {
-	stored []folderstore.Entry
+	stored  []folderstore.Entry
+	offered []string
+}
+
+func (r *refreshed) Offer(
+	_ string,
+	stored folderstore.Entry,
+) {
+	r.offered = append(r.offered, stored.Spec.Key)
+}
+
+func (r *refreshed) OfferListed(
+	_ string,
+	stored folderstore.Entry,
+	_ []folderrepo.Worktree,
+) {
+	r.offered = append(r.offered, stored.Spec.Key)
 }
 
 func (r *refreshed) Refresh(
@@ -151,9 +168,13 @@ func TestDepsDriveTheFolderServiceOverHostPorts(t *testing.T) {
 		Lister:    lister{entries: []checkout.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
 		Locks:     checker{failure: veto.RefusedError{Operation: scope.Rename}},
 		Refresher: after,
+		Rows:      after,
 	})
 	if err := folder.New(deps).Reconcile(spaceID); err != nil {
 		t.Fatalf("reconcile: %v", err)
+	}
+	if !reflect.DeepEqual(after.offered, []string{repoKey, treeKey}) {
+		t.Fatalf("offered = %v", after.offered)
 	}
 	restyled := source.upserted[len(source.upserted)-1]
 	locked := restyled.Style.Font == style.FontMono
@@ -333,6 +354,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 		Lister:    lister{entries: []checkout.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
 		Locks:     service,
 		Refresher: refresher,
+		Rows:      &refreshed{},
 	})
 	if err := folder.New(deps).Refresh(spaceID, repoKey); err != nil {
 		t.Fatalf("refresh: %v", err)

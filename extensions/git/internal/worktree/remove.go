@@ -53,8 +53,19 @@ func (s *Service) ResolveHolder(
 	if err != nil {
 		return checkout.Holder{}, err
 	}
+	return s.HolderIn(repo, entries, branch)
+}
+
+func (s *Service) HolderIn(
+	repo string,
+	entries []checkout.Entry,
+	branch string,
+) (
+	holder checkout.Holder,
+	err error,
+) {
 	index := slices.IndexFunc(entries, func(entry checkout.Entry) bool {
-		return entry.Branch == branch
+		return entry.Branch == branch && !entry.Prunable
 	})
 	if index < 0 {
 		return checkout.Holder{Kind: checkout.Free}, nil

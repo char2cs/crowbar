@@ -16,4 +16,5 @@ type Deps struct {
 	Paths     repo.Paths
 	Files     repo.Files
 	Refresher store.Refresher
+	Rows      Rows
 }

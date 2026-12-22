@@ -66,6 +66,7 @@ func NewState(
 			Lister:    c.Worktrees,
 			Locks:     locks,
 			Refresher: refresher,
+			Rows:      rows,
 		})),
 	}
 }

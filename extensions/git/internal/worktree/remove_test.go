@@ -341,3 +341,36 @@ func TestReattachMainOutsideARepositoryDoesNothing(t *testing.T) {
 	r.service.ReattachMain(t.TempDir(), mainBranch)
 	requireEqual(t, r.log.messages, []string(nil))
 }
+
+type listedCase struct {
+	name    string
+	entries []checkout.Entry
+	want    checkout.Holder
+}
+
+func (c listedCase) run(t *testing.T) {
+	runner := &scriptedRunner{reply: func(port.Request) port.Result { return okReply("") }}
+	holder, err := worktree.New(runner, &recorder{}, rootsOf(removeRoot)).HolderIn(removeRepo, c.entries, featBranch)
+	requireNoError(t, err)
+	requireEqual(t, holder, c.want)
+	requireEqual(t, len(runner.subcommands()), 0)
+}
+
+func TestHolderInReadsAListingWithoutRunningGit(t *testing.T) {
+	cases := []listedCase{
+		{name: "nobody holds it", want: checkout.Holder{Kind: checkout.Free}},
+		{
+			name:    "the repository holds it",
+			entries: []checkout.Entry{{Path: removeRepo, Branch: featBranch}},
+			want:    checkout.Holder{Kind: checkout.HeldByHome, Path: removeRepo},
+		},
+		{
+			name:    "a dead registration holds nothing",
+			entries: []checkout.Entry{{Path: removePath, Branch: featBranch, Prunable: true}},
+			want:    checkout.Holder{Kind: checkout.Free},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}

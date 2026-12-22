@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -329,6 +330,9 @@ type world struct {
 	verifyErr error
 	statErr   error
 	pushErr   error
+	offered   []offer
+	listings  int
+	syncs     func(key string)
 }
 
 func newWorld() *world {
@@ -352,6 +356,7 @@ func (w *world) deps() folder.Deps {
 		Paths:     w,
 		Files:     w,
 		Refresher: w,
+		Rows:      w,
 	}
 }
 
@@ -452,6 +457,7 @@ func (w *world) Worktrees(string) (
 	worktrees []folderrepo.Worktree,
 	err error,
 ) {
+	w.listings++
 	return w.worktrees, nil
 }
 
@@ -504,7 +510,123 @@ func (w *world) Refresh(
 	target store.Entry,
 ) error {
 	w.refreshed = append(w.refreshed, target.Spec.Key)
+	if w.syncs != nil {
+		w.syncs(target.Spec.Key)
+	}
 	return nil
+}
+
+type offer struct {
+	key    string
+	spec   record.Spec
+	listed []folderrepo.Worktree
+	perRow bool
+}
+
+func (w *world) Offer(
+	_ string,
+	stored store.Entry,
+) {
+	w.offered = append(w.offered, offer{key: stored.Spec.Key, spec: stored.Spec, perRow: true})
+}
+
+func (w *world) OfferListed(
+	_ string,
+	stored store.Entry,
+	listed []folderrepo.Worktree,
+) {
+	w.offered = append(w.offered, offer{key: stored.Spec.Key, spec: stored.Spec, listed: listed})
+}
+
+func (w *world) offeredKeys() (keys []string) {
+	for _, made := range w.offered {
+		keys = append(keys, made.key)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+type offerCase struct {
+	name    string
+	arrange func(w *world)
+	pass    func(w *world) error
+	lists   int
+}
+
+func (tc offerCase) run(t *testing.T) {
+	w := newWorld()
+	w.addRepo()
+	w.addWorktree(wtPath, "feat")
+	w.add(owner.BranchKey(repoRoot, "dev"), record.Spec{State: record.State{Phase: record.PhaseFailed}})
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
+	tc.arrange(w)
+	requireNoError(t, tc.pass(w))
+	want := []string{owner.RepoKey(repoRoot), owner.BranchKey(repoRoot, "dev"), owner.WorktreeKey(repoRoot, wtPath)}
+	slices.Sort(want)
+	if got := w.offeredKeys(); !slices.Equal(got, want) {
+		t.Fatalf("offered = %v, want %v", got, want)
+	}
+	if w.listings != tc.lists {
+		t.Fatalf("listings = %d, want %d", w.listings, tc.lists)
+	}
+}
+
+func unchanged(*world) {}
+
+func reconciled(w *world) error {
+	return w.service().Reconcile(space)
+}
+
+func refreshedRepo(w *world) error {
+	return w.service().Refresh(space, owner.RepoKey(repoRoot))
+}
+
+func TestEveryPassOffersEveryMemberOnOneListing(t *testing.T) {
+	notRepository := func(w *world) { w.verifyErr = failure.NotRepositoryError{Dir: repoRoot} }
+	denied := func(w *world) { w.verifyErr = failure.DeniedError{Op: "process"} }
+	cases := []offerCase{
+		{name: "reconcile of unchanged rows", arrange: unchanged, pass: reconciled, lists: 1},
+		{name: "refresh of unchanged rows", arrange: unchanged, pass: refreshedRepo, lists: 1},
+		{name: "reconcile of a folder that is no repository", arrange: notRepository, pass: reconciled},
+		{name: "reconcile with git denied", arrange: denied, pass: reconciled},
+		{name: "reconcile with the path check denied", arrange: func(w *world) { w.statErr = failure.DeniedError{Op: "fs"} }, pass: reconciled, lists: 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+type syncedCase struct {
+	name string
+	lock bool
+	font record.Font
+}
+
+func (tc syncedCase) run(t *testing.T) {
+	w := newWorld()
+	w.addRepo()
+	key := w.addWorktree(wtPath, "old").Spec.Key
+	w.locked[key] = !tc.lock
+	w.syncs = func(synced string) { w.locked[synced] = tc.lock }
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
+	requireNoError(t, w.service().Refresh(space, key))
+	want := []offer{{key: key, spec: w.folders[key].Spec, listed: w.worktrees}}
+	if !reflect.DeepEqual(w.offered, want) {
+		t.Fatalf("offered = %+v, want %+v", w.offered, want)
+	}
+	if got := w.folders[key].Spec.Style; got.Font != tc.font || got.Label != "feat" {
+		t.Fatalf("style = %+v", got)
+	}
+}
+
+func TestRefreshRestylesAndOffersTheLockTheRefresherSynced(t *testing.T) {
+	cases := []syncedCase{
+		{name: "newly locked", lock: true, font: record.FontMono},
+		{name: "newly unlocked", lock: false, font: record.FontText},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
 }
 
 func refusal() error {

@@ -31,6 +31,19 @@ type world struct {
 	sets    [][]rowaction.State
 	asked   []string
 	warned  []string
+	listed  [][]checkout.Entry
+}
+
+func (w *world) HolderIn(
+	repo string,
+	entries []checkout.Entry,
+	branch string,
+) (
+	checkout.Holder,
+	error,
+) {
+	w.listed = append(w.listed, entries)
+	return w.holder, w.holdErr
 }
 
 func (w *world) Set(
@@ -177,5 +190,16 @@ func TestOfferAsksTheHolderOfTheBranchInTheRepo(t *testing.T) {
 	w.rows().Offer(rowaction.Facts{ID: "f1", Key: branchKey, Branch: "feat", Phase: record.PhaseFailed})
 	if !reflect.DeepEqual(w.asked, []string{"/work/app@feat"}) {
 		t.Fatalf("asked = %v", w.asked)
+	}
+}
+
+func TestOfferListedReadsTheHolderFromTheGivenListing(t *testing.T) {
+	entries := []checkout.Entry{{Path: "/work/app", Branch: "feat"}}
+	w := &world{holder: checkout.Holder{Kind: checkout.HeldByExternal, Path: "/work/app"}}
+	w.rows().OfferListed(rowaction.Facts{ID: "f1", Key: branchKey, Branch: "feat", Phase: record.PhaseFailed}, entries)
+	sameListing := reflect.DeepEqual(w.listed, [][]checkout.Entry{entries})
+	want := [][]rowaction.State{detaching("/work/app", "git.discard")}
+	if !sameListing || len(w.asked) != 0 || !reflect.DeepEqual(w.sets, want) {
+		t.Fatalf("listed = %v asked = %v sets = %+v", w.listed, w.asked, w.sets)
 	}
 }
