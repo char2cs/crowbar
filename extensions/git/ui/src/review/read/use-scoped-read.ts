@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { deliverRead } from './deliver-read'
 import { loadedSink } from './loaded-sink'
 import { REVIEW_CHANGED_EVENT } from '@/frame/review-changed-event'
+import { STATUS_CHANGED_EVENT } from '@/frame/status-changed-event'
 import type { DiffScope } from '@/review/file/diff-scope'
 import type { ReadSink } from './read-sink'
 
@@ -21,10 +22,10 @@ function followScope<T>(
   const watch = { cancelled: false }
   const load = () => void deliverRead(read(scope), sink, watch)
   load()
-  const stop = events.on(REVIEW_CHANGED_EVENT, load)
+  const stops = [REVIEW_CHANGED_EVENT, STATUS_CHANGED_EVENT].map((name) => events.on(name, load))
   return () => {
     watch.cancelled = true
-    stop()
+    stops.forEach((stop) => stop())
   }
 }
 

@@ -57,6 +57,17 @@ func (w *World) ResolveHolder(
 	return w.Holders[branch], nil
 }
 
+func (w *World) HolderIn(
+	_ string,
+	_ []checkout.Entry,
+	branch string,
+) (
+	holder checkout.Holder,
+	err error,
+) {
+	return w.Holders[branch], nil
+}
+
 func (w *World) AddExisting(
 	_ string,
 	path string,

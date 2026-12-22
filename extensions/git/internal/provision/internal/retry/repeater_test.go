@@ -154,3 +154,38 @@ func TestRetryWithoutSavedStateNeedsABranch(t *testing.T) {
 	_, err := r.Service.Retry(call, "")
 	provisionrig.RequireKind(t, err, problem.KindInvalid)
 }
+
+type ownWorktreeCase struct {
+	name  string
+	state func(f provisionrig.RetryFixture) string
+	kind  checkout.HolderKind
+}
+
+func (tc ownWorktreeCase) run(t *testing.T) {
+	f := provisionrig.FailedFolder(t, fake.NewRepo(t), t.TempDir())
+	f.R.Repo.Git("worktree", "add", "--quiet", "-b", provisionrig.FeatBranch, f.Path)
+	f.R.Folders.Pinned["feat-x"] = f.R.Path("elsewhere")
+	f.R.Worktrees.Holder = checkout.Holder{Kind: tc.kind, Path: f.Path + "/"}
+	call := f.Call(tc.state(f))
+	call.SpaceRoot = "/work"
+	if _, err := f.R.Service.Retry(call, ""); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+	folder := f.R.Folder(f.Key)
+	assertion.RequireEqual(t, folder.Spec.State.Phase, "ready")
+	assertion.RequireEqual(t, *folder.Spec.Path, f.Path)
+	assertion.RequireEqual(t, len(f.R.Worktrees.Calls), 0)
+}
+
+func TestRetryAdoptsTheWorktreeAtTheRowsOwnPath(t *testing.T) {
+	saved := func(f provisionrig.RetryFixture) string { return f.State() }
+	savedless := func(provisionrig.RetryFixture) string { return "" }
+	cases := []ownWorktreeCase{
+		{name: "with saved state", state: saved, kind: checkout.HeldByManaged},
+		{name: "without saved state", state: savedless, kind: checkout.HeldByManaged},
+		{name: "not yet counted as Crowbar's", state: savedless, kind: checkout.HeldByExternal},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}

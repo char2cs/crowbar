@@ -12,4 +12,12 @@ type Holders interface {
 		holder checkout.Holder,
 		err error,
 	)
+	HolderIn(
+		repo string,
+		entries []checkout.Entry,
+		branch string,
+	) (
+		holder checkout.Holder,
+		err error,
+	)
 }

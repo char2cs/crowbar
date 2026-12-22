@@ -49,7 +49,7 @@ func NewState(
 		Locks:       locks,
 		Threads:     p.ThreadReader,
 		Pulls:       c.forge.Pulls(),
-	})
+	}, p.Events)
 	return State{
 		Lock:      locks,
 		Rows:      rows,
@@ -66,6 +66,7 @@ func NewState(
 			Lister:    c.Worktrees,
 			Locks:     locks,
 			Refresher: refresher,
+			Rows:      rows,
 		})),
 	}
 }

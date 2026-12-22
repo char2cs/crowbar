@@ -1,9 +1,12 @@
 package worktree_test
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
@@ -30,7 +33,7 @@ func (c removeCase) run(t *testing.T) {
 		return c.reply
 	}}
 	log := &recorder{}
-	c.remove(worktree.New(runner, log, rootsOf(removeRoot)))
+	c.remove(worktree.New(runner, log, rootsOf(removeRoot), fake.OwnedWorktrees()))
 	requireEqual(t, runner.subcommands(), c.wantCommands)
 	if c.wantWarning == "" {
 		requireEqual(t, log.messages, []string(nil))
@@ -115,7 +118,7 @@ func TestPruneReportsGitFailure(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return failReply("fatal: no repo")
 	}}
-	err := worktree.New(runner, &recorder{}, noRoots).Prune("/repo")
+	err := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees()).Prune("/repo")
 	requireKind[*fault.GitError](t, err)
 }
 
@@ -138,10 +141,16 @@ func TestResolveHolder(t *testing.T) {
 	cases := []holderCase{
 		{name: "nobody holds it", branch: "free", setup: func(*rig) string { return "" }, want: checkout.Free},
 		{name: "the main checkout holds it", branch: mainBranch, setup: func(r *rig) string { return r.repo.Dir() }, want: checkout.HeldByHome},
-		{name: "a worktree under a managed root", branch: featBranch, setup: func(r *rig) string {
+		{name: "a worktree Crowbar owns", branch: featBranch, setup: func(r *rig) string {
 			r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("wt"))
+			r.owned = []string{r.path("wt") + "/"}
 			return r.path("wt")
 		}, want: checkout.HeldByManaged},
+		{name: "the user's own checkout inside a root", branch: featBranch, setup: func(r *rig) string {
+			r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("mine"))
+			r.owned = []string{r.path("another")}
+			return r.path("mine")
+		}, want: checkout.HeldByExternal},
 		{name: "a checkout outside every root", branch: featBranch, setup: func(r *rig) string {
 			outside := filepath.Join(t.TempDir(), "outside")
 			r.git("worktree", "add", "--quiet", "-b", featBranch, outside)
@@ -171,7 +180,7 @@ func TestResolveHolderReportsAFailingListing(t *testing.T) {
 		}
 		return okReply("")
 	}}
-	_, err := worktree.New(runner, &recorder{}, noRoots).ResolveHolder("/repo", "x")
+	_, err := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees()).ResolveHolder("/repo", "x")
 	requireKind[*fault.GitError](t, err)
 }
 
@@ -183,7 +192,7 @@ func TestResolveHolderKeepsGoingWhenThePruneFails(t *testing.T) {
 		}
 		return okReply("")
 	}}
-	holder, err := worktree.New(runner, log, noRoots).ResolveHolder("/repo", "x")
+	holder, err := worktree.New(runner, log, noRoots, fake.OwnedWorktrees()).ResolveHolder("/repo", "x")
 	requireNoError(t, err)
 	requireEqual(t, holder.Kind, checkout.Free)
 	requireEqual(t, log.mentions("prune dead worktree registrations"), true)
@@ -239,7 +248,7 @@ func (c startFallbackCase) run(t *testing.T) {
 		return okReply("origin-tip\n")
 	}}
 	log := &recorder{}
-	got := worktree.New(runner, log, noRoots).ParentStart("/repo", checkout.Parent{Branch: "dev"})
+	got := worktree.New(runner, log, noRoots, fake.OwnedWorktrees()).ParentStart("/repo", checkout.Parent{Branch: "dev"})
 	requireEqual(t, got, "dev")
 	requireEqual(t, log.mentions(c.wantWarn), true)
 }
@@ -258,7 +267,7 @@ func TestParentStartFetchesTheParentBeforeResolvingIt(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return okReply("origin-tip\n")
 	}}
-	got := worktree.New(runner, &recorder{}, noRoots).ParentStart("/repo", checkout.Parent{Branch: "dev"})
+	got := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees()).ParentStart("/repo", checkout.Parent{Branch: "dev"})
 	requireEqual(t, got, "origin-tip")
 	requireEqual(t, runner.subcommands(), []string{
 		"ls-remote --heads origin dev",
@@ -340,4 +349,52 @@ func TestReattachMainOutsideARepositoryDoesNothing(t *testing.T) {
 	r := newRig(t)
 	r.service.ReattachMain(t.TempDir(), mainBranch)
 	requireEqual(t, r.log.messages, []string(nil))
+}
+
+type listedCase struct {
+	name    string
+	entries []checkout.Entry
+	want    checkout.Holder
+}
+
+func (c listedCase) run(t *testing.T) {
+	runner := &scriptedRunner{reply: func(port.Request) port.Result { return okReply("") }}
+	holder, err := worktree.New(runner, &recorder{}, rootsOf(removeRoot), fake.OwnedWorktrees()).HolderIn(removeRepo, c.entries, featBranch)
+	requireNoError(t, err)
+	requireEqual(t, holder, c.want)
+	requireEqual(t, len(runner.subcommands()), 0)
+}
+
+func TestHolderInReadsAListingWithoutRunningGit(t *testing.T) {
+	cases := []listedCase{
+		{name: "nobody holds it", want: checkout.Holder{Kind: checkout.Free}},
+		{
+			name:    "the repository holds it",
+			entries: []checkout.Entry{{Path: removeRepo, Branch: featBranch}},
+			want:    checkout.Holder{Kind: checkout.HeldByHome, Path: removeRepo},
+		},
+		{
+			name:    "a dead registration holds nothing",
+			entries: []checkout.Entry{{Path: removePath, Branch: featBranch, Prunable: true}},
+			want:    checkout.Holder{Kind: checkout.Free},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestHolderInNeverCallsAHolderExternalWhenOwnershipCannotBeRead(t *testing.T) {
+	unreadable := errors.New("folders")
+	runner := &scriptedRunner{reply: func(port.Request) port.Result { return okReply("") }}
+	service := worktree.New(runner, &recorder{}, noRoots, func() (
+		paths []string,
+		err error,
+	) {
+		return nil, unreadable
+	})
+	entries := []checkout.Entry{{Path: removePath, Branch: featBranch}}
+	holder, err := service.HolderIn(removeRepo, entries, featBranch)
+	requireEqual(t, errors.Is(err, unreadable), true)
+	requireEqual(t, holder, checkout.Holder{})
 }
