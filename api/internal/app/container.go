@@ -25,16 +25,16 @@ func New(
 	if err != nil {
 		return nil, err
 	}
-	return &Container{Repositories: in.Repositories, Flows: flows, Usecases: cases, Access: newAccess(in, flows.Reconcile.removals), inputs: in}, nil
+	return &Container{Repositories: in.Repositories, Flows: flows, Usecases: cases, Access: newAccess(in, flows.Reconcile.Removals), inputs: in}, nil
 }
 
 func (c *Container) Boot(
 	ctx context.Context,
 ) error {
-	if err := c.Flows.Reconcile.boot.Run(ctx); err != nil {
+	if err := c.Flows.Reconcile.Boot.Run(ctx); err != nil {
 		return fmt.Errorf("app: boot: %w", err)
 	}
-	if err := c.Flows.Extension.reconcil.Reconcile(ctx); err != nil {
+	if err := c.Flows.Extension.life.Sync.Reconcile(ctx); err != nil {
 		return fmt.Errorf("app: boot: extensions: %w", err)
 	}
 	return nil

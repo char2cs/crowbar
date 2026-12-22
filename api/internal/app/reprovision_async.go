@@ -6,12 +6,15 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-
-	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 )
 
 type reprovisionAsync struct {
-	flow    *newthread.Reprovision
+	flow interface {
+		Retry(
+			ctx context.Context,
+			thread thread.ID,
+		) error
+	}
 	running *sync.WaitGroup
 }
 

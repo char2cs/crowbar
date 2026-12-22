@@ -5,20 +5,21 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type reprovisionPorts struct {
 	op      *domainoperation.Operation
-	retried []newthread.RetryInput
+	retried []string
 }
 
 func (p *reprovisionPorts) Get(
@@ -31,39 +32,73 @@ func (p *reprovisionPorts) Get(
 	return p.op, nil
 }
 
-func (p *reprovisionPorts) Of(
+func (p *reprovisionPorts) Open(
 	_ context.Context,
-	_ string,
+	_ domainoperation.Kind,
 	_ string,
 ) (
-	newthread.Contributors,
+	[]domainoperation.Operation,
 	error,
 ) {
-	return newthread.Contributors{}, nil
+	return nil, nil
 }
 
-func (p *reprovisionPorts) Run(
+func (p *reprovisionPorts) Store(
 	_ context.Context,
-	in newthread.RetryInput,
+	_ string,
+	_ fact.Intent,
+) error {
+	return nil
+}
+
+func (p *reprovisionPorts) BeginAttempt(
+	_ context.Context,
+	id string,
+) (
+	idempotency.Key,
+	error,
+) {
+	p.retried = append(p.retried, id)
+	return "", nil
+}
+
+type reprovisionThreads struct{}
+
+func (reprovisionThreads) Get(
+	_ context.Context,
+	id string,
 ) (
 	agent.Thread,
 	error,
 ) {
-	p.retried = append(p.retried, in)
-	return agent.Thread{ID: in.Thread}, nil
+	return agent.Thread{ID: id}, nil
 }
 
 func TestReprovisionAsync_RetryReturnsBeforeTheFlowRuns(t *testing.T) {
 	ports := &reprovisionPorts{op: &domainoperation.Operation{
 		ID:     "thread-1",
+		Kind:   domainoperation.ThreadCreate,
+		Space:  "space-1",
+		State:  domainoperation.Failed,
 		Action: &call.Action{Values: []byte(`{"folder":"folder-1"}`)},
 	}}
+	started := newFlowPorts(t)
 	running := &sync.WaitGroup{}
-	flow := newthread.NewReprovision(ports, ports, ports)
+	flow := newthread.New(newthread.Deps{
+		Reader:     reprovisionThreads{},
+		Editor:     flowEditor{ports: started},
+		Settler:    flowSettler{ports: started},
+		Operations: ports,
+		Progress:   flowProgress{},
+		Intents:    ports,
+		Folders:    started,
+		Footing:    started,
+	}).Reprovision
 
 	err := (&reprovisionAsync{flow: flow, running: running}).Retry(t.Context(), thread.ID("thread-1"))
 	running.Wait()
 
 	require.NoError(t, err)
-	assert.Equal(t, []newthread.RetryInput{{Thread: "thread-1"}}, ports.retried)
+	assert.Equal(t, []string{"thread-1"}, ports.retried)
+	assert.Equal(t, []string{"thread-1"}, started.started)
 }
