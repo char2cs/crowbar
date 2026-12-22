@@ -17,9 +17,9 @@ const FileName = "chat_ledger.db"
 type Store struct {
 	*writer
 	*reader
-	*index.Relay
-	*retention.Deadletter
-	*retention.Reader
+	index.Relay
+	retention.Deadletter
+	retention.Reader
 }
 
 func Open(

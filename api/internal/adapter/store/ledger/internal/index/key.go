@@ -4,10 +4,11 @@ import (
 	"errors"
 	"fmt"
 
-	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
-	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
-
 	"gorm.io/gorm"
+
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/session"
+	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
 )
 
 var ErrSessionClaimed = errors.New("ledger: session is bound to another chat")
@@ -126,6 +127,30 @@ func claimSession(
 	}
 	if len(owners) != 1 || owners[0] != chatID {
 		return fmt.Errorf("%s %s: %w", key.provider, key.sessionID, ErrSessionClaimed)
+	}
+	return nil
+}
+
+func indexRelay(
+	tx *gorm.DB,
+	chatID string,
+	body session.Bound,
+) error {
+	if body.RelayID == "" {
+		return nil
+	}
+	err := tx.Exec(`INSERT INTO chat_ledger_relays (relay_id, chat_id) VALUES (?, ?)
+		ON CONFLICT(relay_id) DO NOTHING`, body.RelayID, chatID).Error
+	if err != nil {
+		return fmt.Errorf("relay index: %w", err)
+	}
+	if body.Cause != session.CauseMoved {
+		return nil
+	}
+	err = tx.Exec(`UPDATE chat_ledger_relays SET chat_id = ? WHERE relay_id = ? AND chat_id = ?`,
+		chatID, body.RelayID, body.From).Error
+	if err != nil {
+		return fmt.Errorf("relay index: pass on: %w", err)
 	}
 	return nil
 }
