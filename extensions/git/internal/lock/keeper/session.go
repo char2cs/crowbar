@@ -3,7 +3,6 @@ package keeper
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/rule"
@@ -20,7 +19,6 @@ const (
 type session struct {
 	records     record.Ledger
 	badges      badge.Store
-	actions     action.Store
 	constraints rule.Constraints
 }
 
@@ -28,7 +26,6 @@ func New(deps Deps) Keeper {
 	return &session{
 		records:     record.New(deps.Store),
 		badges:      deps.Badges,
-		actions:     deps.Actions,
 		constraints: deps.Constraints,
 	}
 }

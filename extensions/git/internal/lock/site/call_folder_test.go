@@ -12,5 +12,5 @@ func TestCallFolderKeepsTheEngineFolderIdForPresentation(t *testing.T) {
 	r := New(t)
 	call := invocation.Call{FolderID: FolderID, FolderKey: WorktreeKey}
 	RequireNoError(t, Invoke(t, r, keeper.ActionLock, call))
-	RequireEqual(t, r.ActionIDs(), []string{keeper.ActionUnlock})
+	RequireEqual(t, len(r.Badges()), 1)
 }

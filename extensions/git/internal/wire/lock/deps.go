@@ -8,7 +8,6 @@ func NewDeps(ports Ports) keeper.Deps {
 	return keeper.Deps{
 		Store:       ports.Store,
 		Badges:      ports.Badges,
-		Actions:     ports.Actions,
 		Constraints: ports.Constraints,
 	}
 }

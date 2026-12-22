@@ -10,15 +10,23 @@ import (
 )
 
 type port struct {
-	imports Imports
+	imports  Imports
+	observer Observer
 }
 
-func New(imports Imports) (
+func NewReader(imports Imports) Reader {
+	return &port{imports: imports}
+}
+
+func New(
+	imports Imports,
+	observer Observer,
+) (
 	reader Reader,
 	writer Writer,
 	reviser Reviser,
 ) {
-	backing := &port{imports: imports}
+	backing := &port{imports: imports, observer: observer}
 	return backing, backing, backing
 }
 
@@ -44,7 +52,9 @@ func (p *port) Upsert(
 	if failure := result.Err(); failure != nil {
 		return spec.Folder{}, host.Error(*failure)
 	}
-	return codec.DecodeFolder(*result.OK()), nil
+	folder = codec.DecodeFolder(*result.OK())
+	p.observer.Written(folder)
+	return folder, nil
 }
 
 func (p *port) Remove(

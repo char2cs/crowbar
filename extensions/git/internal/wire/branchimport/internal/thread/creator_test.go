@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
-	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 
 	"go.bytecodealliance.org/cm"
@@ -80,7 +79,7 @@ func newRig(t *testing.T) (r *rig) {
 		Remotes:    service,
 		Forge:      stubForge{},
 		Locks:      r.locks,
-		Actions:    memoryActions{states: map[string][]action.State{}},
+		Rows:       unoffered{},
 		Git:        wiregit.NewGit(runner),
 		Logger:     log,
 	})
@@ -247,22 +246,6 @@ func (f stubForge) OpenPullRequests(string) []pull.PRLink {
 	return f.links
 }
 
-type memoryActions struct {
-	states map[string][]action.State
-}
-
-func (a memoryActions) Get(folder string) []action.State {
-	return a.states[folder]
-}
-
-func (a memoryActions) Set(
-	folder string,
-	items []action.State,
-) error {
-	a.states[folder] = items
-	return nil
-}
-
 func folderSpec(spec domainfolder.Spec) record.Spec {
 	return record.Spec{
 		Key:    spec.Key,
@@ -306,3 +289,11 @@ func fakeSpec(
 type startResult = cm.Result[witoperations.ErrorShape, witoperations.Operation, types.Error]
 
 type unitResult = cm.Result[types.Error, struct{}, types.Error]
+
+type unoffered struct{}
+
+func (unoffered) Offer(
+	string,
+	store.Entry,
+) {
+}

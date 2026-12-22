@@ -26,7 +26,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
@@ -50,15 +49,6 @@ func (r *fakeRig) Service() lock.Service {
 
 func (r *fakeRig) Badges() []decoration.Decoration {
 	return r.host.Decorations.Get(FolderTarget(FolderID), BadgesSurface)
-}
-
-func (r *fakeRig) ActionIDs() (ids []string) {
-	for _, shown := range r.host.Decorations.Get(FolderTarget(FolderID), ActionsSurface) {
-		for _, chosen := range shown.Actions {
-			ids = append(ids, chosen.ID)
-		}
-	}
-	return ids
 }
 
 func (r *fakeRig) Rules() []constraint.Constraint {
@@ -117,7 +107,6 @@ func New(t Reporter) Rig {
 	service := lock.New(keeper.Deps{
 		Store:       NewStorage(host.Storage),
 		Badges:      NewBadges(host.Decorations),
-		Actions:     NewActions(host.Decorations),
 		Constraints: NewConstraints(host.Constraints),
 	})
 	return &fakeRig{host: host, service: service}
@@ -192,36 +181,6 @@ func NewHost(root string) *Host {
 		Settings:    setting.NewSettings(),
 		Migration:   migration.NewMigration(faults),
 	}
-}
-
-const ActionsSurface = "row.actions"
-
-type actions struct {
-	decorations *decoration.Fake
-}
-
-func NewActions(host *decoration.Fake) action.Store {
-	return actions{decorations: host}
-}
-
-func (a actions) Get(listed string) (states []action.State) {
-	for _, shown := range a.decorations.Get(FolderTarget(listed), ActionsSurface) {
-		for _, actionValue := range shown.Actions {
-			states = append(states, action.State{ID: actionValue.ID, Enabled: actionValue.Enabled})
-		}
-	}
-	return states
-}
-
-func (a actions) Set(
-	listed string,
-	items []action.State,
-) error {
-	var states []decoration.ActionState
-	for _, item := range items {
-		states = append(states, decoration.ActionState{ID: item.ID, Enabled: item.Enabled})
-	}
-	return a.decorations.Set(FolderTarget(listed), ActionsSurface, []decoration.Decoration{{Actions: states}})
 }
 
 const BadgesSurface = "row.badges"
@@ -324,7 +283,6 @@ type Recorded interface {
 
 type Shown interface {
 	Badges() []decoration.Decoration
-	ActionIDs() []string
 }
 
 type Wiring interface {

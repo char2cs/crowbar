@@ -3,6 +3,11 @@ package flow_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
+	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
+	wirerowaction "github.com/char2cs/crowbar/extensions/git/internal/wire/rowaction"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
@@ -54,4 +59,10 @@ func TestNewCoreServesTheRepository(t *testing.T) {
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("worktrees of the seeded repo = %+v, %v", entries, err)
 	}
+}
+
+func (s stack) state() flow.State {
+	locks := lock.New(wirelock.NewDeps(wirelock.Ports{Store: s.ports.LockStore, Badges: s.ports.Badges, Constraints: s.ports.Constraints}))
+	rows := wirerowaction.New(rowaction.New(s.ports.Actions, locks, s.core.Worktrees, wirerowaction.NewSpaces(s.ports.Spaces), s.ports.Logger))
+	return flow.NewState(s.ports.Observe(rows), s.core, locks, rows)
 }

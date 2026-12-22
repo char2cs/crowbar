@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 )
 
-func TestUnlockActionClearsTheLockAndOffersLock(t *testing.T) {
+func TestUnlockActionClearsTheLock(t *testing.T) {
 	r := New(t)
 	call := invocation.Call{FolderID: FolderID, FolderKey: WorktreeKey}
 	RequireNoError(t, Invoke(t, r, keeper.ActionLock, call))
@@ -16,5 +16,4 @@ func TestUnlockActionClearsTheLockAndOffersLock(t *testing.T) {
 	if len(r.Badges()) != 0 {
 		t.Fatalf("badges = %v", r.Badges())
 	}
-	RequireEqual(t, r.ActionIDs(), []string{keeper.ActionLock})
 }

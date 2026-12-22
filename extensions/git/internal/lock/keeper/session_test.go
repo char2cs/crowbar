@@ -71,8 +71,8 @@ func TestSessionStrategyRoundTrip(t *testing.T) {
 func TestSessionSyncProtectedLocksOnceThenKeepsOverride(t *testing.T) {
 	r := New(t)
 	RequireNoError(t, r.Service().SyncProtected(Worktree()))
-	RequireEqual(t, r.ActionIDs(), []string{"git.unlock"})
+	RequireEqual(t, len(r.Badges()), 1)
 	RequireNoError(t, r.Service().Unlock(Worktree()))
 	RequireNoError(t, r.Service().SyncProtected(Worktree()))
-	RequireEqual(t, r.ActionIDs(), []string{"git.lock"})
+	RequireEqual(t, len(r.Badges()), 0)
 }

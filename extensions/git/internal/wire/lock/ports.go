@@ -9,6 +9,5 @@ import (
 type Ports struct {
 	Store       lockstore.Entries
 	Badges      decorationlock.Badges
-	Actions     decorationlock.Actions
 	Constraints constraint.Rules
 }

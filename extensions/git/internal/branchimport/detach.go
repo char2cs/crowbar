@@ -3,9 +3,7 @@ package branchimport
 import (
 	"errors"
 	"fmt"
-	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
@@ -109,11 +107,9 @@ func (s *Service) readd(
 	spec := stored.Spec
 	spec.Path = &path
 	spec.State = record.State{Phase: record.PhaseReady}
-	ready, err := s.upsert(call.SpaceID, spec, stored.Rev)
-	if err != nil {
+	if _, err = s.upsert(call.SpaceID, spec, stored.Rev); err != nil {
 		return err
 	}
-	s.warn(s.offer(ready.ID, nil))
 	return nil
 }
 
@@ -133,9 +129,6 @@ func (s *Service) abandon(
 		s.warn(upsertErr)
 		failed = stored
 	}
-	if upsertErr == nil {
-		s.warn(s.offer(failed.ID, found.Actions))
-	}
 	s.warn(operation.Fail(found.Reason))
 	return failed, found.Err
 }
@@ -146,13 +139,13 @@ func (s *Service) failureOf(
 ) plan.Failure {
 	var denied problem.Error
 	if errors.As(cause, &denied) && denied.Kind == problem.KindNeedsApproval {
-		return plan.Failure{Reason: plan.NeedsApprovalReason, Actions: []string{plan.RetryAction}, Err: denied}
+		return plan.Failure{Reason: plan.NeedsApprovalReason, Err: denied}
 	}
 	if held, found := s.heldFailure(a); found {
 		return held
 	}
 	reason := plan.ReasonOf(cause, a.Branch)
-	return plan.Failure{Reason: reason, Actions: []string{plan.RetryAction}, Err: problem.Failed(reason)}
+	return plan.Failure{Reason: reason, Err: problem.Failed(reason)}
 }
 
 func (s *Service) heldFailure(a plan.Attempt) (
@@ -169,24 +162,10 @@ func (s *Service) heldFailure(a plan.Attempt) (
 	}
 	switch holder.Repair(owner.Inside(a.SpaceRoot, holder.Path)) {
 	case checkout.RepairRetry:
-		return plan.Refusal(checkout.ReasonHeldManaged, plan.RetryAction), true
+		return plan.Refusal(checkout.ReasonHeldManaged), true
 	case checkout.RepairNone:
 		return plan.Refusal(checkout.ReasonHeldOutside), true
 	case checkout.RepairDetach:
 	}
-	return plan.Refusal(fmt.Sprintf(checkout.ReasonHeldAt, a.Branch, holder.Path), plan.DetachAction), true
-}
-
-func (s *Service) offer(
-	folderID string,
-	actions []string,
-) error {
-	kept := slices.DeleteFunc(slices.Clone(s.deps.Actions.Get(folderID)), plan.IsRepair)
-	for _, id := range actions {
-		kept = append(kept, action.State{ID: id, Enabled: true})
-	}
-	if err := s.deps.Actions.Set(folderID, kept); err != nil {
-		return fmt.Errorf("branchimport: offer %s: %w", folderID, err)
-	}
-	return nil
+	return plan.Refusal(fmt.Sprintf(checkout.ReasonHeldAt, a.Branch, holder.Path)), true
 }

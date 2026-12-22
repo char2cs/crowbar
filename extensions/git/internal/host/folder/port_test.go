@@ -221,3 +221,59 @@ func repoSpec(
 func text(value string) *string {
 	return &value
 }
+
+type observed struct {
+	folders []hostfolderspec.Folder
+}
+
+func (o *observed) Written(written hostfolderspec.Folder) {
+	o.folders = append(o.folders, written)
+}
+
+type observeCase struct {
+	name    string
+	write   func(writer folder.Writer, reviser folder.Reviser) error
+	refused bool
+}
+
+func (c observeCase) run(t *testing.T) {
+	host := fake.NewHost(t.TempDir())
+	_, err := host.Folders.Upsert(domainfolder.Spec{SpaceID: "s1", Key: "repo:/a"}, nil)
+	requireNoError(t, err)
+	seen := &observed{}
+	_, writer, reviser := folder.New(folderfake.TableOver(host.Folders), seen)
+	err = c.write(writer, reviser)
+	if c.refused {
+		if err == nil || len(seen.folders) != 0 {
+			t.Fatalf("err = %v, observed = %+v", err, seen.folders)
+		}
+		return
+	}
+	requireNoError(t, err)
+	stored, _ := host.Folders.Find("s1", "repo:/a")
+	if len(seen.folders) != 1 || seen.folders[0].Rev != stored.Rev || seen.folders[0].ID != stored.ID {
+		t.Fatalf("observed = %+v, stored = %+v", seen.folders, stored)
+	}
+}
+
+func TestWritesReachTheObserverOnce(t *testing.T) {
+	cases := []observeCase{
+		{name: "upsert", write: func(writer folder.Writer, _ folder.Reviser) error {
+			_, err := writer.Upsert(repoSpec("s1", "repo:/a"), nil)
+			return err
+		}},
+		{name: "set state", write: func(_ folder.Writer, reviser folder.Reviser) error {
+			return reviser.SetState("s1", "repo:/a", hostfolderspec.State{Phase: hostfolderspec.PhaseBusy})
+		}},
+		{name: "move", write: func(_ folder.Writer, reviser folder.Reviser) error {
+			return reviser.Move("s1", "repo:/a", "user:1")
+		}},
+		{name: "refused upsert", refused: true, write: func(writer folder.Writer, _ folder.Reviser) error {
+			_, err := writer.Upsert(repoSpec("s1", "repo:/a"), revision(7))
+			return err
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}

@@ -35,7 +35,7 @@ func (s *Service) Import(
 		return "", err
 	}
 	stored, buildErr := s.settle(t)
-	lockErr := s.lockRequested(request, stored)
+	lockErr := s.lockRequested(call.SpaceID, request, stored)
 	if buildErr != nil {
 		s.warn(lockErr)
 		return "", buildErr
@@ -101,6 +101,7 @@ func (s *Service) settle(t plan.Target) (
 }
 
 func (s *Service) lockRequested(
+	space string,
 	request intake.ImportRequest,
 	stored store.Entry,
 ) error {
@@ -111,6 +112,7 @@ func (s *Service) lockRequested(
 	if err != nil {
 		return fmt.Errorf("branchimport: lock %s: %w", stored.Spec.Key, err)
 	}
+	s.deps.Rows.Offer(space, stored)
 	return nil
 }
 

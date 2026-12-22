@@ -19,7 +19,7 @@ func (tc newWorktreeFlowsBuildsEveryServiceCase) run(t *testing.T) {
 
 func TestNewWorktreeFlowsBuildsEveryService(t *testing.T) {
 	s := newStack(t)
-	flows := flow.NewWorktreeFlows(s.ports, s.core, flow.NewState(s.ports, s.core))
+	flows := flow.NewWorktreeFlows(s.ports, s.core, s.state())
 	tests := []newWorktreeFlowsBuildsEveryServiceCase{
 		{name: "branch import", bound: flows.Branchimport != nil},
 		{name: "provision", bound: flows.Provision != nil},

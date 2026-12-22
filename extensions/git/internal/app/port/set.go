@@ -65,20 +65,16 @@ type Set struct {
 	Fetcher         net.Fetcher
 	Names           random.Names
 	Handoff         migration.Source
+	folderImports   folder.Imports
 }
 
 func New(host Imports) Set {
-	folderReader, folderWriter, folderReviser := folder.New(host.Folder)
 	threadWriter, threadReader, threadMover := thread.New(host.Thread)
 	return Set{
 		Process:         process.New(host.Process),
 		Clock:           clock.New(host.Clock),
 		Files:           fs.New(host.Fs),
-		FolderEditor:    FolderEditor{Reader: folderReader, Writer: folderWriter},
-		FolderMover:     FolderMover{Reader: folderReader, Reviser: folderReviser},
-		FolderReader:    folderReader,
-		FolderWriter:    folderWriter,
-		FolderReviser:   folderReviser,
+		FolderReader:    folder.NewReader(host.Folder),
 		Spaces:          space.New(host.Space),
 		ThreadEditor:    ThreadEditor{Reader: threadReader, Writer: threadWriter},
 		ThreadRelocator: ThreadRelocator{Reader: threadReader, Mover: threadMover},
@@ -106,5 +102,14 @@ func New(host Imports) Set {
 		Fetcher:         net.New(host.Net),
 		Names:           random.New(host.Random),
 		Handoff:         migration.New(host.Migration),
+		folderImports:   host.Folder,
 	}
+}
+
+func (s Set) Observe(observer folder.Observer) Set {
+	reader, writer, reviser := folder.New(s.folderImports, observer)
+	s.FolderReader, s.FolderWriter, s.FolderReviser = reader, writer, reviser
+	s.FolderEditor = FolderEditor{Reader: reader, Writer: writer}
+	s.FolderMover = FolderMover{Reader: reader, Reviser: reviser}
+	return s
 }

@@ -8,7 +8,6 @@ import (
 
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
-	keeper "github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 
@@ -135,7 +134,6 @@ func (h *host) service() lock.Service {
 	return lock.New(wire.NewDeps(wire.Ports{
 		Store:       lockstore.New(h.storeImports()),
 		Badges:      decorationlock.NewBadges(h.decorationImports()),
-		Actions:     decorationlock.NewActions(h.decorationImports()),
 		Constraints: constraint.New(h.constraintImports()),
 	}))
 }
@@ -144,27 +142,15 @@ func worktree() site.Folder {
 	return site.Folder{ID: "f1", Owner: "repo:/r/wt:/w", Kind: scope.KindWorktree}
 }
 
-func (h *host) actionIDs() (ids []string) {
-	for _, item := range h.decorations["f1 row.actions"] {
-		for _, state := range item.Actions().Slice() {
-			ids = append(ids, state.ID)
-		}
-	}
-	return ids
-}
-
 func (h *host) requirePresented(
 	t *testing.T,
 	rules []string,
 	badges int,
-	action string,
 ) {
 	t.Helper()
 	sameRules := reflect.DeepEqual(h.rules["f1"], rules)
-	sameActions := reflect.DeepEqual(h.actionIDs(), []string{action})
-	same := sameRules && sameActions
-	if !same || len(h.decorations["f1 row.badges"]) != badges {
-		t.Fatalf("rules = %v badges = %d actions = %v", h.rules["f1"], len(h.decorations["f1 row.badges"]), h.actionIDs())
+	if !sameRules || len(h.decorations["f1 row.badges"]) != badges {
+		t.Fatalf("rules = %v badges = %d", h.rules["f1"], len(h.decorations["f1 row.badges"]))
 	}
 }
 
@@ -174,11 +160,11 @@ func TestDepsPresentLockAndUnlockOverHostPorts(t *testing.T) {
 	if err := service.Lock(worktree()); err != nil {
 		t.Fatalf("lock: %v", err)
 	}
-	h.requirePresented(t, []string{"move run", "file-write deny"}, 1, keeper.ActionUnlock)
+	h.requirePresented(t, []string{"move run", "file-write deny"}, 1)
 	if err := service.Unlock(worktree()); err != nil {
 		t.Fatalf("unlock: %v", err)
 	}
-	h.requirePresented(t, []string{"move run"}, 0, keeper.ActionLock)
+	h.requirePresented(t, []string{"move run"}, 0)
 }
 
 func TestDepsKeepTheReparentRuleWhenTheWriteDenyIsRefused(t *testing.T) {

@@ -53,10 +53,6 @@ func (s *Service) settled(
 		return s.abandon(operation, a, busy, err)
 	}
 	s.warn(operation.Succeed())
-	retriedRow := a.Rev != 0
-	if retriedRow {
-		s.warn(s.offer(stored.ID, nil))
-	}
 	return stored, nil
 }
 

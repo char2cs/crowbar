@@ -4,6 +4,12 @@ import (
 	"strings"
 	"testing"
 
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -29,6 +35,60 @@ func (tc failureCase) run(t *testing.T) {
 	RequireEqual(t, folder.Spec.State.Phase, "failed")
 	RequireEqual(t, folder.Spec.State.Detail, tc.wantReason)
 	RequireEqual(t, *folder.Spec.ForThread, ThreadID)
+	RequireEqual(t, strings.Join(offeredTo(folder), " "), "git.discard git.retry")
+}
+
+type unheld struct {
+	ids []string
+}
+
+func (u *unheld) Set(
+	_ string,
+	items []rowaction.State,
+) error {
+	for _, item := range items {
+		u.ids = append(u.ids, item.ID)
+	}
+	return nil
+}
+
+func (u *unheld) Check(
+	string,
+	scope.Operation,
+) error {
+	return nil
+}
+
+func (u *unheld) ResolveHolder(
+	string,
+	string,
+) (
+	checkout.Holder,
+	error,
+) {
+	return checkout.Holder{Kind: checkout.Free}, nil
+}
+
+func (u *unheld) Root(string) (
+	string,
+	error,
+) {
+	return "", nil
+}
+
+func (u *unheld) Warn(string) {}
+
+func offeredTo(folder domainfolder.Folder) []string {
+	row := &unheld{}
+	rowaction.New(row, row, row, row, row).Offer(rowaction.Facts{
+		ID:     folder.ID,
+		Key:    folder.Spec.Key,
+		Branch: folder.Spec.Style.Label,
+		Path:   *folder.Spec.Path,
+		Phase:  record.Phase(folder.Spec.State.Phase),
+		Detail: folder.Spec.State.Detail,
+	})
+	return row.ids
 }
 
 func TestNewThreadNewBranch(t *testing.T) {

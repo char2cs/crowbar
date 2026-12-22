@@ -5,6 +5,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
+	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
+	wirerowaction "github.com/char2cs/crowbar/extensions/git/internal/wire/rowaction"
 )
 
 func Build(host port.Imports) (
@@ -14,7 +18,14 @@ func Build(host port.Imports) (
 	calls := &appsession.Session{}
 	p := port.New(host)
 	c := flow.NewCore(p, calls)
-	s := flow.NewState(p, c)
+	locks := lock.New(wirelock.NewDeps(wirelock.Ports{
+		Store:       p.LockStore,
+		Badges:      p.Badges,
+		Constraints: p.Constraints,
+	}))
+	rows := wirerowaction.New(rowaction.New(p.Actions, locks, c.Worktrees, wirerowaction.NewSpaces(p.Spaces), p.Logger))
+	p = p.Observe(rows)
+	s := flow.NewState(p, c, locks, rows)
 	w := flow.NewWorktreeFlows(p, c, s)
 	r := flow.NewRecordFlows(p, c, s)
 	q := flow.NewQueryFlows(p, c, s, calls, w, r)

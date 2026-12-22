@@ -39,7 +39,7 @@ func NewWorktreeFlows(
 		Remotes:    c.Worktrees,
 		Forge:      c.forge.BranchImport(),
 		Locks:      s.Lock,
-		Actions:    p.Actions,
+		Rows:       s.Rows,
 		Git:        c.Git,
 		Logger:     p.Logger,
 	}))

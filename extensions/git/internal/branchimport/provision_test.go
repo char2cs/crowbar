@@ -54,12 +54,11 @@ func TestProvisioningFailsWhenTheLocalTipCannotBeResolved(t *testing.T) {
 }
 
 type failureCase struct {
-	name        string
-	cause       error
-	holder      checkout.Holder
-	wantReason  string
-	wantActions []string
-	wantKind    problem.ErrorKind
+	name       string
+	cause      error
+	holder     checkout.Holder
+	wantReason string
+	wantKind   problem.ErrorKind
 }
 
 func (c failureCase) run(t *testing.T) {
@@ -72,48 +71,42 @@ func (c failureCase) run(t *testing.T) {
 	stored := w.get(key)
 	expect(t, "phase", stored.Spec.State.Phase, record.PhaseFailed)
 	expect(t, "reason", stored.Spec.State.Detail, c.wantReason)
-	expectDeep(t, "pushed actions", w.pushed(key), c.wantActions)
 	expectDeep(t, "operation failures", w.failed, []string{c.wantReason})
 }
 
 func TestImportFailureShapesTheRow(t *testing.T) {
 	cases := []failureCase{
 		{
-			name:        "an unexplained failure offers retry",
-			cause:       errBoom,
-			wantReason:  "boom",
-			wantActions: []string{"git.retry"},
-			wantKind:    problem.KindFailed,
+			name:       "an unexplained failure is reported",
+			cause:      errBoom,
+			wantReason: "boom",
+			wantKind:   problem.KindFailed,
 		},
 		{
-			name:        "a branch that exists",
-			cause:       &fault.BranchExistsError{Branch: feature, Cause: errBoom},
-			wantReason:  "branch feat/x already exists",
-			wantActions: []string{"git.retry"},
-			wantKind:    problem.KindFailed,
+			name:       "a branch that exists",
+			cause:      &fault.BranchExistsError{Branch: feature, Cause: errBoom},
+			wantReason: "branch feat/x already exists",
+			wantKind:   problem.KindFailed,
 		},
 		{
-			name:        "a missing grant",
-			cause:       problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"},
-			wantReason:  "needs approval",
-			wantActions: []string{"git.retry"},
-			wantKind:    problem.KindNeedsApproval,
+			name:       "a missing grant",
+			cause:      problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"},
+			wantReason: "needs approval",
+			wantKind:   problem.KindNeedsApproval,
 		},
 		{
-			name:        "held by a checkout inside the Space",
-			cause:       errBoom,
-			holder:      checkout.Holder{Kind: checkout.HeldByExternal, Path: "/work/other"},
-			wantReason:  "branch feat/x is checked out at /work/other",
-			wantActions: []string{"git.detach"},
-			wantKind:    problem.KindFailed,
+			name:       "held by a checkout inside the Space",
+			cause:      errBoom,
+			holder:     checkout.Holder{Kind: checkout.HeldByExternal, Path: "/work/other"},
+			wantReason: "branch feat/x is checked out at /work/other",
+			wantKind:   problem.KindFailed,
 		},
 		{
-			name:        "held by the main checkout",
-			cause:       errBoom,
-			holder:      checkout.Holder{Kind: checkout.HeldByHome, Path: repoPath},
-			wantReason:  "branch feat/x is checked out at /work/app",
-			wantActions: []string{"git.detach"},
-			wantKind:    problem.KindFailed,
+			name:       "held by the main checkout",
+			cause:      errBoom,
+			holder:     checkout.Holder{Kind: checkout.HeldByHome, Path: repoPath},
+			wantReason: "branch feat/x is checked out at /work/app",
+			wantKind:   problem.KindFailed,
 		},
 		{
 			name:       "held by a checkout outside the Space",
@@ -123,12 +116,11 @@ func TestImportFailureShapesTheRow(t *testing.T) {
 			wantKind:   problem.KindFailed,
 		},
 		{
-			name:        "held by another Crowbar workspace",
-			cause:       errBoom,
-			holder:      checkout.Holder{Kind: checkout.HeldByManaged, Path: "/home/u/.crowbar/spaces/x"},
-			wantReason:  "branch is checked out in another Crowbar workspace",
-			wantActions: []string{"git.retry"},
-			wantKind:    problem.KindFailed,
+			name:       "held by another Crowbar workspace",
+			cause:      errBoom,
+			holder:     checkout.Holder{Kind: checkout.HeldByManaged, Path: "/home/u/.crowbar/spaces/x"},
+			wantReason: "branch is checked out in another Crowbar workspace",
+			wantKind:   problem.KindFailed,
 		},
 	}
 	for _, tc := range cases {
@@ -136,7 +128,7 @@ func TestImportFailureShapesTheRow(t *testing.T) {
 	}
 }
 
-func TestImportRetryClearsTheRepairActions(t *testing.T) {
+func TestImportRetryReadiesTheFailedRow(t *testing.T) {
 	w := newWorld()
 	w.createErr[feature] = errBoom
 	key := worktreeKey(feature)
@@ -147,7 +139,6 @@ func TestImportRetryClearsTheRepairActions(t *testing.T) {
 	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature}); err != nil {
 		t.Fatalf("retry: %v", err)
 	}
-	expect(t, "pushed actions", len(w.pushed(key)), 0)
 	expect(t, "phase", w.get(key).Spec.State.Phase, record.PhaseReady)
 }
 
@@ -158,6 +149,7 @@ func TestImportLocksAFailedHeldBranch(t *testing.T) {
 	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature, Lock: true})
 	requireKind(t, err, problem.KindFailed)
 	expect(t, "locks", len(w.locks), 1)
+	expect(t, "offered after the lock", len(w.offered), 1)
 	expect(t, "locked owner", w.locks[0].Owner, worktreeKey(feature))
 }
 

@@ -57,7 +57,7 @@ func (c reviseCase) runConflict(t *testing.T) {
 	}
 	_, err := host.Folders.Upsert(domainfolder.Spec{SpaceID: "s1", Key: "wt:/b"}, nil)
 	requireNoError(t, err)
-	_, _, reviser := folder.New(imports)
+	_, _, reviser := folder.New(imports, &observed{})
 	requireRevision(t, c.revise(reviser), 2)
 }
 

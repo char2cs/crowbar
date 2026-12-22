@@ -2,6 +2,8 @@ package failure
 
 import "fmt"
 
+const NotRepositoryReason = "not a git repository"
+
 type NotRepositoryError struct {
 	Dir string
 }

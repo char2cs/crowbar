@@ -1,10 +1,12 @@
 package lock
 
 import (
-	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
 )
 
 type Actions interface {
-	Get(folder string) (states []action.State)
-	Set(folder string, items []action.State) error
+	Set(
+		folder string,
+		items []rowaction.State,
+	) error
 }

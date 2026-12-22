@@ -295,7 +295,6 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	locks := lockwire.NewDeps(lockwire.Ports{
 		Store:       lockstore.New(storeOver(backing)),
 		Badges:      decorationlock.NewBadges(screen.decorationImports()),
-		Actions:     decorationlock.NewActions(screen.decorationImports()),
 		Constraints: constraint.New(screen.constraintImports()),
 	})
 	service := lock.New(locks)
@@ -338,7 +337,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	if err := folder.New(deps).Refresh(spaceID, repoKey); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
-	for _, name := range []string{"folder:f2 row.subtitle", "file:space/w/a.go row.badges", "thread:t1 thread-header.chips", "folder:f2 row.actions"} {
+	for _, name := range []string{"folder:f2 row.subtitle", "file:space/w/a.go row.badges", "thread:t1 thread-header.chips"} {
 		if _, found := screen.shown[name]; !found {
 			t.Errorf("%s not decorated; shown = %v", name, screen.shown)
 		}
