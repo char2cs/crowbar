@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
@@ -17,12 +17,12 @@ type refusedKindCase struct {
 }
 
 func (c refusedKindCase) run(t *testing.T) {
-	r := rig.New(t)
+	r := New(t)
 	for _, change := range []func(site.Folder) error{r.Service().Lock, r.Service().Unlock} {
-		refused := rig.RequireAs[veto.RefusedError](t, change(rig.OfKind(c.kind)))
-		rig.RequireEqual(t, refused.Reason, c.reason)
+		refused := RequireAs[veto.RefusedError](t, change(OfKind(c.kind)))
+		RequireEqual(t, refused.Reason, c.reason)
 	}
-	rig.RequireEqual(t, r.Stored(), "")
+	RequireEqual(t, r.Stored(), "")
 }
 
 func TestLockAndUnlockRefuseRowsWithoutABranchOfTheirOwn(t *testing.T) {
@@ -47,27 +47,27 @@ type syncCase struct {
 }
 
 func (c syncCase) run(t *testing.T) {
-	r := rig.New(t)
+	r := New(t)
 	for _, step := range c.steps {
-		rig.RequireNoError(t, step(r.Service()))
+		RequireNoError(t, step(r.Service()))
 	}
-	rig.RequireEqual(t, len(r.Badges()) == 1, c.wantLocked)
-	rig.RequireEqual(t, r.Stored(), c.wantStored)
+	RequireEqual(t, len(r.Badges()) == 1, c.wantLocked)
+	RequireEqual(t, r.Stored(), c.wantStored)
 }
 
 func lift(service lock.Service) error {
-	return service.SyncUnprotected(rig.Worktree())
+	return service.SyncUnprotected(Worktree())
 }
 
 func TestSyncWritesProtectionAsAnOverrideThatOutlivesIt(t *testing.T) {
 	locked := `{"lockOverride":true}`
 	cases := []syncCase{
 		{name: "not protected", steps: []func(lock.Service) error{lift}, wantLocked: false, wantStored: ""},
-		{name: "protected", steps: []func(lock.Service) error{rig.Protect}, wantLocked: true, wantStored: locked},
-		{name: "protection lifted", steps: []func(lock.Service) error{rig.Protect, lift}, wantLocked: true, wantStored: locked},
+		{name: "protected", steps: []func(lock.Service) error{Protect}, wantLocked: true, wantStored: locked},
+		{name: "protection lifted", steps: []func(lock.Service) error{Protect, lift}, wantLocked: true, wantStored: locked},
 		{
 			name:       "user unlock wins over protection",
-			steps:      []func(lock.Service) error{rig.Unlock, rig.Protect},
+			steps:      []func(lock.Service) error{Unlock, Protect},
 			wantLocked: false,
 			wantStored: `{"lockOverride":false}`,
 		},
@@ -78,10 +78,10 @@ func TestSyncWritesProtectionAsAnOverrideThatOutlivesIt(t *testing.T) {
 }
 
 func TestSyncLeavesRepoRowsAlone(t *testing.T) {
-	r := rig.New(t)
-	rig.RequireNoError(t, r.Service().SyncProtected(rig.OfKind(scope.KindRepo)))
-	rig.RequireNoError(t, r.Service().SyncUnprotected(rig.OfKind(scope.KindRepo)))
-	rig.RequireEqual(t, len(r.Badges()), 0)
-	rig.RequireEqual(t, len(r.Rules()), 0)
-	rig.RequireEqual(t, r.Stored(), "")
+	r := New(t)
+	RequireNoError(t, r.Service().SyncProtected(OfKind(scope.KindRepo)))
+	RequireNoError(t, r.Service().SyncUnprotected(OfKind(scope.KindRepo)))
+	RequireEqual(t, len(r.Badges()), 0)
+	RequireEqual(t, len(r.Rules()), 0)
+	RequireEqual(t, r.Stored(), "")
 }

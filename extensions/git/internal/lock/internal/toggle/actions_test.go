@@ -4,12 +4,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 )
 
 func TestActionsExposeTheirIds(t *testing.T) {
-	routes := rig.New(t).Service().Actions()
+	routes := New(t).Service().Actions()
 	ids := make([]string, 0, len(routes))
 	for id := range routes {
 		ids = append(ids, id)

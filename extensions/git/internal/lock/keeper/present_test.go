@@ -6,52 +6,51 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/adapter"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 )
 
 func TestLockPublishesBadgeRulesAndUnlockAction(t *testing.T) {
-	r := rig.New(t)
-	rig.RequireNoError(t, r.Service().Lock(rig.Worktree()))
-	rig.RequireEqual(t, r.Badges(), rig.LockBadge())
-	rig.RequireEqual(t, r.Rules(), []constraint.Constraint{rig.ReparentRule(), rig.DenyRule()})
-	rig.RequireEqual(t, r.ActionIDs(), []string{"git.unlock"})
+	r := New(t)
+	RequireNoError(t, r.Service().Lock(Worktree()))
+	RequireEqual(t, r.Badges(), LockBadge())
+	RequireEqual(t, r.Rules(), []constraint.Constraint{ReparentRule(), DenyRule()})
+	RequireEqual(t, r.ActionIDs(), []string{"git.unlock"})
 }
 
 func TestUnlockClearsBadgeAndRestoresReparentRuleOnly(t *testing.T) {
-	r := rig.New(t)
-	rig.RequireNoError(t, r.Service().Lock(rig.Worktree()))
-	rig.RequireNoError(t, r.Service().Unlock(rig.Worktree()))
-	rig.RequireEqual(t, len(r.Badges()), 0)
-	rig.RequireEqual(t, r.Rules(), []constraint.Constraint{rig.ReparentRule()})
-	rig.RequireEqual(t, r.ActionIDs(), []string{"git.lock"})
+	r := New(t)
+	RequireNoError(t, r.Service().Lock(Worktree()))
+	RequireNoError(t, r.Service().Unlock(Worktree()))
+	RequireEqual(t, len(r.Badges()), 0)
+	RequireEqual(t, r.Rules(), []constraint.Constraint{ReparentRule()})
+	RequireEqual(t, r.ActionIDs(), []string{"git.lock"})
 }
 
 func TestLockKeepsActionsOtherPacketsPushed(t *testing.T) {
-	r := rig.New(t)
+	r := New(t)
 	other := []decoration.Decoration{{Actions: []decoration.ActionState{{ID: "git.retry", Enabled: true}}}}
-	rig.RequireNoError(t, r.Host().Decorations.Set(adapter.FolderTarget(rig.FolderID), adapter.ActionsSurface, other))
-	rig.RequireNoError(t, r.Service().Lock(rig.Worktree()))
-	rig.RequireNoError(t, r.Service().Unlock(rig.Worktree()))
-	rig.RequireEqual(t, r.ActionIDs(), []string{"git.retry", "git.lock"})
+	RequireNoError(t, r.Host().Decorations.Set(FolderTarget(FolderID), ActionsSurface, other))
+	RequireNoError(t, r.Service().Lock(Worktree()))
+	RequireNoError(t, r.Service().Unlock(Worktree()))
+	RequireEqual(t, r.ActionIDs(), []string{"git.retry", "git.lock"})
 }
 
 func TestSyncDecoratesPlaceholdersWithoutOfferingActions(t *testing.T) {
-	r := rig.New(t)
-	rig.RequireNoError(t, r.Service().SyncProtected(rig.OfKind(scope.KindPlaceholder)))
-	rig.RequireEqual(t, r.Badges(), rig.LockBadge())
-	rig.RequireEqual(t, r.Rules(), []constraint.Constraint{rig.ReparentRule(), rig.DenyRule()})
-	rig.RequireEqual(t, len(r.ActionIDs()), 0)
+	r := New(t)
+	RequireNoError(t, r.Service().SyncProtected(OfKind(scope.KindPlaceholder)))
+	RequireEqual(t, r.Badges(), LockBadge())
+	RequireEqual(t, r.Rules(), []constraint.Constraint{ReparentRule(), DenyRule()})
+	RequireEqual(t, len(r.ActionIDs()), 0)
 }
 
 func TestRefusedWriteConstraintLeavesTheReparentRuleAlone(t *testing.T) {
-	r := rig.New(t)
+	r := New(t)
 	r.Host().Faults.Inject(fault.CallConstraintsSet, fault.NewError(fault.KindDeniedRefused, "fs grant"), 1)
-	rig.RequireNoError(t, r.Service().Lock(rig.Worktree()))
-	rig.RequireEqual(t, r.Rules(), []constraint.Constraint{rig.ReparentRule()})
-	rig.RequireEqual(t, r.Badges(), rig.LockBadge())
-	rig.RequireEqual(t, r.ActionIDs(), []string{"git.unlock"})
+	RequireNoError(t, r.Service().Lock(Worktree()))
+	RequireEqual(t, r.Rules(), []constraint.Constraint{ReparentRule()})
+	RequireEqual(t, r.Badges(), LockBadge())
+	RequireEqual(t, r.ActionIDs(), []string{"git.unlock"})
 }
 
 type failureCase struct {
@@ -59,9 +58,9 @@ type failureCase struct {
 }
 
 func (c failureCase) run(t *testing.T) {
-	r := rig.New(t)
+	r := New(t)
 	r.Host().Faults.Inject(c.call, fault.NewError(fault.KindFailed, "boom"), 1)
-	if err := r.Service().Lock(rig.Worktree()); err == nil {
+	if err := r.Service().Lock(Worktree()); err == nil {
 		t.Fatal("expected the host failure to surface")
 	}
 }

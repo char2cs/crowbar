@@ -4,7 +4,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
@@ -15,12 +14,12 @@ type sessionLockRefusesFoldersWithoutOwnBranchCase struct {
 }
 
 func (tc sessionLockRefusesFoldersWithoutOwnBranchCase) run(t *testing.T) {
-	r := rig.New(t)
+	r := New(t)
 	var refused veto.RefusedError
-	if err := r.Service().Lock(rig.OfKind(tc.kind)); !errors.As(err, &refused) {
+	if err := r.Service().Lock(OfKind(tc.kind)); !errors.As(err, &refused) {
 		t.Fatalf("Lock = %v, want RefusedError", err)
 	}
-	if err := r.Service().Unlock(rig.OfKind(tc.kind)); !errors.As(err, &refused) {
+	if err := r.Service().Unlock(OfKind(tc.kind)); !errors.As(err, &refused) {
 		t.Fatalf("Unlock = %v, want RefusedError", err)
 	}
 }
@@ -43,8 +42,8 @@ type sessionStrategyRoundTripCase struct {
 }
 
 func (tc sessionStrategyRoundTripCase) run(t *testing.T) {
-	r := rig.New(t)
-	err := r.Service().SetStrategy(rig.OwnerKey, tc.set)
+	r := New(t)
+	err := r.Service().SetStrategy(OwnerKey, tc.set)
 	var invalid veto.InvalidStrategyError
 	if tc.invalid {
 		if !errors.As(err, &invalid) {
@@ -52,10 +51,10 @@ func (tc sessionStrategyRoundTripCase) run(t *testing.T) {
 		}
 		return
 	}
-	rig.RequireNoError(t, err)
-	got, err := r.Service().Strategy(rig.OwnerKey)
-	rig.RequireNoError(t, err)
-	rig.RequireEqual(t, got, tc.want)
+	RequireNoError(t, err)
+	got, err := r.Service().Strategy(OwnerKey)
+	RequireNoError(t, err)
+	RequireEqual(t, got, tc.want)
 }
 
 func TestSessionStrategyRoundTrip(t *testing.T) {
@@ -70,10 +69,10 @@ func TestSessionStrategyRoundTrip(t *testing.T) {
 }
 
 func TestSessionSyncProtectedLocksOnceThenKeepsOverride(t *testing.T) {
-	r := rig.New(t)
-	rig.RequireNoError(t, r.Service().SyncProtected(rig.Worktree()))
-	rig.RequireEqual(t, r.ActionIDs(), []string{"git.unlock"})
-	rig.RequireNoError(t, r.Service().Unlock(rig.Worktree()))
-	rig.RequireNoError(t, r.Service().SyncProtected(rig.Worktree()))
-	rig.RequireEqual(t, r.ActionIDs(), []string{"git.lock"})
+	r := New(t)
+	RequireNoError(t, r.Service().SyncProtected(Worktree()))
+	RequireEqual(t, r.ActionIDs(), []string{"git.unlock"})
+	RequireNoError(t, r.Service().Unlock(Worktree()))
+	RequireNoError(t, r.Service().SyncProtected(Worktree()))
+	RequireEqual(t, r.ActionIDs(), []string{"git.lock"})
 }

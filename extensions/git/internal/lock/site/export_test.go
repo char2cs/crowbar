@@ -1,0 +1,333 @@
+package site_test
+
+import (
+	"errors"
+	"path/filepath"
+	"reflect"
+	"time"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/call"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/event"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/log"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/migration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/net"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/script"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/setting"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/rule"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+)
+
+type fakeRig struct {
+	host    *Host
+	service lock.Service
+}
+
+func (r *fakeRig) Host() *Host {
+	return r.host
+}
+
+func (r *fakeRig) Service() lock.Service {
+	return r.service
+}
+
+func (r *fakeRig) Badges() []decoration.Decoration {
+	return r.host.Decorations.Get(FolderTarget(FolderID), BadgesSurface)
+}
+
+func (r *fakeRig) ActionIDs() (ids []string) {
+	for _, shown := range r.host.Decorations.Get(FolderTarget(FolderID), ActionsSurface) {
+		for _, action := range shown.Actions {
+			ids = append(ids, action.ID)
+		}
+	}
+	return ids
+}
+
+func (r *fakeRig) Rules() []constraint.Constraint {
+	return r.host.Constraints.Rules(FolderTarget(FolderID))
+}
+
+func (r *fakeRig) Stored() string {
+	entry, _, _ := r.host.Storage.Get("locks/" + OwnerKey)
+	return string(entry.Value)
+}
+
+type Reporter interface {
+	Helper()
+	TempDir() string
+	Fatalf(
+		format string,
+		args ...any,
+	)
+}
+
+func RequireNoError(
+	t Reporter,
+	err error,
+) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func RequireEqual[T any](
+	t Reporter,
+	got T,
+	want T,
+) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+const (
+	OwnerKey = "owner-1"
+	FolderID = "folder-1"
+)
+
+type Rig interface {
+	Wiring
+	Shown
+	Recorded
+}
+
+func New(t Reporter) Rig {
+	t.Helper()
+	host := NewHost(t.TempDir())
+	service := lock.New(keeper.Deps{
+		Store:       NewStorage(host.Storage),
+		Badges:      NewBadges(host.Decorations),
+		Actions:     NewActions(host.Decorations),
+		Constraints: NewConstraints(host.Constraints),
+	})
+	return &fakeRig{host: host, service: service}
+}
+
+const (
+	WorktreeKey   = "repo:/work/app/wt:/work/app-wt"
+	RepoFolderKey = "repo:/work/app"
+	BranchFolder  = "repo:/work/app/branch:feature"
+)
+
+func Invoke(
+	t Reporter,
+	r Rig,
+	id string,
+	call invocation.Call,
+) error {
+	t.Helper()
+	route, found := r.Service().Actions()[id]
+	if !found {
+		t.Fatalf("no route %q", id)
+	}
+	_, err := route(call, "")
+	return err
+}
+
+const ActionsSurface = "row.actions"
+
+type actions struct {
+	decorations *decoration.Fake
+}
+
+func NewActions(host *decoration.Fake) action.Store {
+	return actions{decorations: host}
+}
+
+func (a actions) Get(folder string) (states []action.State) {
+	for _, shown := range a.decorations.Get(FolderTarget(folder), ActionsSurface) {
+		for _, actionValue := range shown.Actions {
+			states = append(states, action.State{ID: actionValue.ID, Enabled: actionValue.Enabled})
+		}
+	}
+	return states
+}
+
+func (a actions) Set(
+	folder string,
+	items []action.State,
+) error {
+	var states []decoration.ActionState
+	for _, item := range items {
+		states = append(states, decoration.ActionState{ID: item.ID, Enabled: item.Enabled})
+	}
+	return a.decorations.Set(FolderTarget(folder), ActionsSurface, []decoration.Decoration{{Actions: states}})
+}
+
+const BadgesSurface = "row.badges"
+
+type badges struct {
+	decorations *decoration.Fake
+}
+
+func NewBadges(host *decoration.Fake) badge.Store {
+	return badges{decorations: host}
+}
+
+func FolderTarget(id string) view.Target {
+	return view.Target{Kind: view.TargetFolder, ID: id}
+}
+
+func (a badges) Set(
+	folder string,
+	items []badge.Badge,
+) error {
+	var shown []decoration.Decoration
+	for _, item := range items {
+		icon := item.Icon
+		shown = append(shown, decoration.Decoration{Badge: &decoration.Badge{Icon: &icon, Lead: item.Lead}})
+	}
+	return a.decorations.Set(FolderTarget(folder), BadgesSurface, shown)
+}
+
+func (a badges) Clear(folder string) error {
+	return a.decorations.Clear(FolderTarget(folder), BadgesSurface)
+}
+
+type constraints struct {
+	constraints *constraint.Fake
+}
+
+func NewConstraints(host *constraint.Fake) rule.Constraints {
+	return constraints{constraints: host}
+}
+
+func (a constraints) Set(
+	folder string,
+	rules []rule.Rule,
+) error {
+	var pushed []constraint.Constraint
+	for _, item := range rules {
+		pushed = append(pushed, hostRule(item))
+	}
+	err := a.constraints.Set(FolderTarget(folder), pushed)
+	var failure fault.Error
+	if !errors.As(err, &failure) || failure.Kind != fault.KindDeniedRefused {
+		return err
+	}
+	return veto.ConstraintRefusedError{Reason: failure.Message}
+}
+
+func hostRule(item rule.Rule) (pushed constraint.Constraint) {
+	pushed = constraint.Constraint{On: string(item.On), Effect: string(item.Effect), Reason: item.Reason}
+	if item.Then != "" {
+		then := item.Then
+		pushed.Then = &then
+	}
+	return pushed
+}
+
+type storage struct {
+	storage *domainstorage.Storage
+}
+
+func NewStorage(host *domainstorage.Storage) record.Store {
+	return storage{storage: host}
+}
+
+func (a storage) Get(key string) (
+	entry scope.Entry,
+	found bool,
+	err error,
+) {
+	stored, found, err := a.storage.Get(key)
+	return scope.Entry{Value: stored.Value, Revision: stored.Revision}, found, err
+}
+
+func (a storage) Set(
+	key string,
+	value []byte,
+	ifRevision uint64,
+) error {
+	_, err := a.storage.Set(key, value, &ifRevision)
+	var failure fault.Error
+	if !errors.As(err, &failure) || failure.Kind != fault.KindConflict {
+		return err
+	}
+	return veto.ConflictError{Revision: failure.Revision}
+}
+
+const (
+	allocatedDir = "allocated"
+	homeDir      = "home"
+)
+
+type Host struct {
+	Clock       *clock.Clock
+	Faults      *fault.Fake
+	Storage     *domainstorage.Storage
+	Folders     *folder.Fake
+	Decorations *decoration.Fake
+	Constraints *constraint.Fake
+	Operations  *operation.Fake
+	Threads     *thread.Fake
+	Calls       *call.Fake
+	Scripted    *script.Fake
+	Exec        *process.Exec
+	Fs          *fs.Fs
+	Net         *net.Net
+	Log         *log.Log
+	Events      *event.Fake
+	Settings    *setting.Fake
+	Migration   *migration.Migration
+}
+
+func NewHost(root string) *Host {
+	faults := fault.NewFaults()
+	clock := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
+	folders := folder.NewFolders(faults, filepath.Join(root, allocatedDir))
+	return &Host{
+		Clock:       clock,
+		Faults:      faults,
+		Storage:     domainstorage.NewStorage(faults),
+		Folders:     folders,
+		Decorations: decoration.NewDecorations(faults),
+		Constraints: constraint.NewConstraints(faults),
+		Operations:  operation.NewOperations(faults),
+		Threads:     thread.NewThreads(faults, folders),
+		Calls:       call.NewCalls(faults, clock),
+		Scripted:    script.NewScripted(faults),
+		Exec:        process.NewExec(faults, filepath.Join(root, homeDir)),
+		Fs:          fs.NewFs(faults, clock),
+		Net:         net.NewNet(faults),
+		Log:         log.NewLog(),
+		Events:      event.NewEvents(faults),
+		Settings:    setting.NewSettings(),
+		Migration:   migration.NewMigration(faults),
+	}
+}
+
+type Recorded interface {
+	Rules() []constraint.Constraint
+	Stored() string
+}
+
+type Shown interface {
+	Badges() []decoration.Decoration
+	ActionIDs() []string
+}
+
+type Wiring interface {
+	Host() *Host
+	Service() lock.Service
+}
