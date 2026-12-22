@@ -39,3 +39,30 @@ func TestFilter_ResyncIgnoresWhatIsNotItsToClose(t *testing.T) {
 		})
 	}
 }
+
+func TestFilter_ResyncClosesTheFileScopesOfALookAgainSignal(t *testing.T) {
+	files := subscription.Scope{Kind: subscription.Files, Key: "t1"}
+	doc := subscription.Scope{Kind: subscription.Doc, Key: "t1"}
+	closed := []wire.Frame{
+		wire.Closed("files:t1", wire.ReasonResync, nil),
+		wire.Closed("doc:t1", wire.ReasonResync, nil),
+	}
+	tests := []struct {
+		name string
+		fact event.Fact
+		want []wire.Frame
+	}{
+		{"look again", event.Fact{Name: event.FsChanged, Target: "t1", Payload: []byte(`{"revision":4}`)}, closed},
+		{"one change", event.Fact{Name: event.FsChanged, Target: "t1", Payload: []byte(`{"authority":"workspace","revision":4}`)}, nil},
+		{"another target", event.Fact{Name: event.FsChanged, Target: "t2", Payload: []byte(`{"revision":4}`)}, nil},
+		{"another signal", event.Fact{Name: event.Diagnostics, Target: "t1", Payload: []byte(`{"revision":4}`)}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := clientHolding(files, doc)
+
+			assert.Equal(t, tt.want, f.Resync(tt.fact))
+			assert.Equal(t, tt.want == nil, f.Holds("files:t1"))
+		})
+	}
+}

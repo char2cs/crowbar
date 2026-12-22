@@ -2,13 +2,18 @@ package bus_test
 
 import (
 	"context"
+	"log/slog"
+	"strconv"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 func TestSubscriptionReplaysStoredFactsThenFollowsLiveWithoutDuplicates(
@@ -218,4 +223,176 @@ func requireDelivery(
 	got := in.next(t)
 	require.Equal(t, name, got.Name)
 	require.Equal(t, id, got.ID)
+}
+
+type stalledStore struct {
+	*store
+	stalled atomic.Bool
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (s *stalledStore) ReadFrom(
+	ctx context.Context,
+	source string,
+	after int64,
+	limit int,
+) (
+	facts []journal.LogFact,
+	err error,
+) {
+	if s.stalled.CompareAndSwap(false, true) {
+		close(s.entered)
+		<-s.release
+	}
+	return s.store.ReadFrom(ctx, source, after, limit)
+}
+
+type backlog struct {
+	bus      *bus.Bus
+	observed inbox
+}
+
+func (b backlog) signal(
+	t *testing.T,
+	name event.Name,
+	target string,
+	revision uint64,
+	payload string,
+) {
+	t.Helper()
+	sig := event.Signal{Name: name, Target: target, Revision: revision}
+	if payload != "" {
+		sig.Payload = []byte(payload)
+	}
+	b.bus.Signal(sig)
+	b.awaitSignal(t, target)
+}
+
+func (b backlog) awaitSignal(
+	t *testing.T,
+	target string,
+) {
+	t.Helper()
+	for {
+		if got := b.observed.next(t); got.Seq == 0 && got.Target == target {
+			return
+		}
+	}
+}
+
+func (b backlog) observe(
+	_ context.Context,
+	fact event.Fact,
+) error {
+	if fact.Seq == 0 {
+		b.observed <- fact
+	}
+	return nil
+}
+
+func TestASubscriberFarBehindKeepsEveryFactAndSignalTarget(
+	t *testing.T,
+) {
+	const published = 4200
+	r := newRig()
+	stalled := &stalledStore{store: r.store, entered: make(chan struct{}), release: make(chan struct{})}
+	held := bus.New(stalled, r.store, r.spaces, map[string]port.Source{folderSource: r.table}, r.table.write, r.clock)
+	t.Cleanup(func() { require.NoError(t, held.Close()) })
+	slow := make(inbox, published+16)
+	require.NoError(t, held.Subscribe(context.Background(), "slow", nil, slow.handle))
+	<-stalled.entered
+	feed := backlog{bus: held, observed: newInbox()}
+	require.NoError(t, held.Subscribe(context.Background(), "observer", nil, feed.observe))
+
+	feed.signal(t, event.ExtensionChanged, "queued", 1, "")
+	feed.signal(t, event.FsChanged, "twice", 2, `{"path":"a"}`)
+	for n := range published {
+		publishAll(t, held, strconv.Itoa(n))
+	}
+	require.NoError(t, held.Drain(context.Background()))
+	feed.signal(t, event.ExtensionChanged, "queued", 3, "")
+	feed.signal(t, event.FsChanged, "twice", 4, `{"path":"b"}`)
+	feed.signal(t, event.FsChanged, "once", 5, `{"path":"c"}`)
+	close(stalled.release)
+
+	facts := map[string]int{}
+	signals := map[string][]string{}
+	for range published + 3 {
+		got := slow.next(t)
+		if got.Seq == 0 {
+			signals[got.Target] = append(signals[got.Target], string(got.Payload))
+			continue
+		}
+		facts[got.ID]++
+	}
+	require.Len(t, facts, published)
+	require.Equal(t, map[string][]string{
+		"queued": {`{"revision":3}`},
+		"twice":  {`{"revision":4}`},
+		"once":   {`{"path":"c","revision":5}`},
+	}, signals)
+}
+
+type logged chan slog.Record
+
+func (l logged) Enabled(
+	context.Context,
+	slog.Level,
+) bool {
+	return true
+}
+
+func (l logged) Handle(
+	_ context.Context,
+	record slog.Record,
+) error {
+	l <- record.Clone()
+	return nil
+}
+
+func (l logged) WithAttrs(
+	[]slog.Attr,
+) slog.Handler {
+	return l
+}
+
+func (l logged) WithGroup(
+	string,
+) slog.Handler {
+	return l
+}
+
+func TestAFailedSignalHandlerIsLoggedAndNotRetried(
+	t *testing.T,
+) {
+	records := make(logged, 16)
+	before := slog.Default()
+	slog.SetDefault(slog.New(records))
+	t.Cleanup(func() { slog.SetDefault(before) })
+	r := newRig()
+	b := r.open(t)
+	in := newInbox()
+	require.NoError(t, b.Subscribe(context.Background(), "watcher", nil, in.refuse))
+
+	b.Signal(event.Signal{Name: event.ExtensionChanged, Target: "ext-a"})
+	requireDelivery(t, in, event.ExtensionChanged, "")
+
+	var got slog.Record
+	select {
+	case got = <-records:
+	case <-time.After(waitLimit):
+		t.Fatal("the failure was not logged")
+	}
+	require.Equal(t, slog.LevelError, got.Level)
+	attrs := map[string]string{}
+	got.Attrs(func(attr slog.Attr) bool {
+		attrs[attr.Key] = attr.Value.String()
+		return true
+	})
+	require.Equal(t, "watcher", attrs["subscriber"])
+	require.Equal(t, "extension.changed", attrs["name"])
+	require.Equal(t, "ext-a", attrs["target"])
+	require.Equal(t, "refused extension.changed", attrs["err"])
+	require.Empty(t, r.store.letters)
 }

@@ -2,6 +2,7 @@ package bus
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -57,7 +58,7 @@ func newSubscription(
 		clock:   b.clock,
 		feed:    feed,
 	}
-	sub.dispatcher = partition.NewDispatcher(outcomeOf(handler), b.bridge, sub.settle, b.clock.After, b.gauge)
+	sub.dispatcher = partition.NewDispatcher(outcomeOf(name, handler), b.bridge, sub.settle, b.clock.After, b.gauge)
 	return sub
 }
 
@@ -178,6 +179,12 @@ func (s *subscription) accept(
 	if err != nil {
 		return fmt.Errorf("bus: follow %s: %w", s.name, err)
 	}
+	if live.Merged {
+		fact.Payload, err = lookAgain(fact.Payload)
+		if err != nil {
+			return fmt.Errorf("bus: follow %s: %w", s.name, err)
+		}
+	}
 	if live.Replaceable {
 		s.dispatcher.SubmitReplaceable(partition.Key{Subscriber: s.name, Target: fact.Target}, fact)
 		return nil
@@ -195,6 +202,25 @@ func (s *subscription) accept(
 	return nil
 }
 
+func lookAgain(
+	merged json.RawMessage,
+) (
+	payload json.RawMessage,
+	err error,
+) {
+	var latest struct {
+		Revision json.RawMessage `json:"revision"`
+	}
+	if err := json.Unmarshal(merged, &latest); err != nil {
+		return nil, fmt.Errorf("bus: merged signal: %w", err)
+	}
+	payload, err = json.Marshal(latest)
+	if err != nil {
+		return nil, fmt.Errorf("bus: merged signal: %w", err)
+	}
+	return payload, nil
+}
+
 func (s *subscription) submit(
 	fact event.Fact,
 ) {
@@ -205,6 +231,7 @@ func (s *subscription) submit(
 }
 
 func outcomeOf(
+	subscriber string,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) partition.Handler[event.Fact] {
 	return func(
@@ -213,10 +240,14 @@ func outcomeOf(
 		fact event.Fact,
 	) partition.Outcome {
 		err := handler(ctx, fact)
-		if err == nil || signalled(fact) {
+		if err == nil {
 			return partition.Acknowledged
 		}
-		return partition.Failed
+		if !signalled(fact) {
+			return partition.Failed
+		}
+		slog.ErrorContext(ctx, "bus: signal handler", "subscriber", subscriber, "name", fact.Name, "target", fact.Target, "err", err)
+		return partition.Acknowledged
 	}
 }
 
