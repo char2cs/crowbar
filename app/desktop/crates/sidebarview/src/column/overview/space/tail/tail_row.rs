@@ -202,6 +202,7 @@ mod tests {
         row.operation = Some(Operation {
             label: "New thread".into(),
             phase: OperationPhase::Running,
+            id: None,
         });
         row
     }

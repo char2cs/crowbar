@@ -83,6 +83,7 @@ mod tests {
         rows[0].operation = Some(Operation {
             label: "New folder".into(),
             phase: OperationPhase::Running,
+            id: None,
         });
     }
 

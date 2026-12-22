@@ -1,11 +1,12 @@
 use gpui::{
-    App, ClickEvent, InteractiveElement, IntoElement, ParentElement, RenderOnce, Styled, Window,
-    div, px,
+    AnyElement, App, ClickEvent, InteractiveElement, IntoElement, ParentElement, RenderOnce,
+    Styled, Window, div, px,
 };
 use sidebar::{Command, Intent, OperationId, OperationPhase, RowId, SpaceOperation};
 use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, Surface, Theme};
 
 use crate::panels::chats::row_elements::spinner_of;
+use crate::panels::chats::row_kinds::operation::operation_row::glyph_button;
 use crate::sidebar::{ICON_MEDIUM, SPACE_LG, SPACE_MD, SPACE_SM, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
@@ -28,6 +29,10 @@ impl RenderOnce for SpaceOperationRow {
             },
             OperationPhase::Failed { .. } => failed_mark(&palette),
         };
+        let dismiss = self
+            .operation
+            .retry()
+            .map(|operation| dismiss_button(&operation, (&self.handler, &palette)));
         let retry = self
             .operation
             .retry()
@@ -43,7 +48,23 @@ impl RenderOnce for SpaceOperationRow {
             .child(lead)
             .child(div().flex_1().child(self.operation.text()))
             .children(retry)
+            .children(dismiss)
     }
+}
+
+fn dismiss_button(
+    operation: &OperationId,
+    (handler, palette): (&RowHandler, &Palette),
+) -> AnyElement {
+    let id = format!("space-operation-dismiss-{}", operation.as_str());
+    let command = Command::Dismiss(RowId::from(operation.as_str()));
+    let button = glyph_button((id, IconName::XBold), command, (handler, palette));
+    div()
+        .debug_selector(|| "space-operation-dismiss".into())
+        .flex()
+        .items_center()
+        .child(button)
+        .into_any_element()
 }
 
 fn retry_button(
@@ -94,6 +115,21 @@ mod tests {
         assert!(cx.debug_bounds("space-operation").is_some());
         assert!(cx.debug_bounds("row-spinner").is_some());
         assert!(cx.debug_bounds("space-operation-retry").is_none());
+    }
+
+    #[gpui::test]
+    fn a_failed_operation_can_be_dismissed_by_its_id(cx: &mut TestAppContext) {
+        let (handler, seen) = recording_handler();
+        let failed = OperationPhase::Failed {
+            reason: "no".into(),
+        };
+        let cx = mount(cx, move |_, _| SpaceOperationRow {
+            operation: held(failed.clone()),
+            handler: Rc::clone(&handler),
+        });
+        press(cx, "space-operation-dismiss");
+        let dismissed = Intent::Send(Command::Dismiss(RowId::from("op")));
+        assert_eq!(*seen.borrow(), [RowAction::Intent(dismissed)]);
     }
 
     #[gpui::test]

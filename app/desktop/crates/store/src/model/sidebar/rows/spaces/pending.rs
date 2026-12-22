@@ -1,4 +1,4 @@
-use sidebar::{Operation, OperationPhase};
+use sidebar::{Operation, OperationId, OperationPhase};
 
 use crate::model::live::Entities;
 use crate::model::live::OperationRecord;
@@ -47,17 +47,19 @@ fn outlives_daemon(
 }
 
 pub(crate) fn operation_shown(row: &PendingRow) -> Operation {
-    let (label, phase) = match (&row.failure, &row.operation) {
-        (Some(reason), _) => {
+    let (label, phase, id) = match (&row.failure, &row.operation) {
+        (Some(reason), operation) => {
             let reason = reason.clone();
-            (row.label.as_str(), OperationPhase::Failed { reason })
+            let id = operation.as_deref().map(OperationId::from);
+            (row.label.as_str(), OperationPhase::Failed { reason }, id)
         },
-        (None, Some(_)) => (PREPARING, OperationPhase::Running),
-        (None, None) => (row.label.as_str(), OperationPhase::Running),
+        (None, Some(_)) => (PREPARING, OperationPhase::Running, None),
+        (None, None) => (row.label.as_str(), OperationPhase::Running, None),
     };
     Operation {
         label: label.to_owned(),
         phase,
+        id,
     }
 }
 
@@ -231,7 +233,20 @@ mod tests {
         }
     }
 
-    const CASES: [fn(); 6] = [
+    fn only_a_create_the_daemon_failed_names_its_operation() {
+        let named = |rows: &[PendingRow]| {
+            let shown = rows.iter().map(|row| operation_shown(row).id);
+            shown.collect::<Vec<_>>()
+        };
+        let failed = of(&store_with(create("failed")));
+        let running = of(&store_with(create("running")));
+        assert_eq!(named(&failed), [Some(OperationId::from("op"))]);
+        assert_eq!(named(&running), [None]);
+        assert_eq!(named(&local(Some("refused"))), [None]);
+    }
+
+    const CASES: [fn(); 7] = [
+        only_a_create_the_daemon_failed_names_its_operation,
         every_state_a_create_can_be_in_is_drawn_or_left_out,
         a_refusal_and_a_daemon_record_of_one_thread_draw_one_row,
         a_running_create_is_preparing_at_its_folder,

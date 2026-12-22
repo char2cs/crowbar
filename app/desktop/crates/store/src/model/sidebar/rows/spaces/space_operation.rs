@@ -1,4 +1,4 @@
-use sidebar::{OperationId, SpaceOperation};
+use sidebar::{OperationId, OperationPhase, SpaceOperation};
 
 use crate::model::live::Entities;
 use crate::model::live::OperationRecord;
@@ -13,6 +13,16 @@ pub(crate) fn of(
         .values()
         .filter(|op| op.space_id == project && is_space_level(op))
         .find_map(operation)
+}
+
+pub(crate) fn has_failed(
+    store: &Entities,
+    operation: &str,
+) -> bool {
+    let held = store.operations.get(operation);
+    held.filter(|op| is_space_level(op))
+        .and_then(phase_of)
+        .is_some_and(|phase| matches!(phase, OperationPhase::Failed { .. }))
 }
 
 fn is_space_level(op: &OperationRecord) -> bool {
@@ -31,7 +41,6 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use sidebar::OperationPhase;
 
     fn operation_frame(
         at: usize,
@@ -93,6 +102,21 @@ mod tests {
             held["error"] = json!({"code": "x", "message": "no disk"});
             let shown = of(&store_with(&[held]), "p").map(|op| op.operation.phase);
             assert_eq!(shown, expected, "{state}");
+        }
+    }
+
+    #[test]
+    fn only_a_failed_operation_of_the_space_itself_has_failed() {
+        let mut on_a_folder = op("git.lock", "failed");
+        on_a_folder["folderId"] = json!("f");
+        let cases = [
+            (op("git.import", "failed"), true),
+            (op("git.import", "running"), false),
+            (on_a_folder, false),
+        ];
+        for (held, expected) in cases {
+            let store = store_with(std::slice::from_ref(&held));
+            assert_eq!(has_failed(&store, "op0"), expected, "{held}");
         }
     }
 

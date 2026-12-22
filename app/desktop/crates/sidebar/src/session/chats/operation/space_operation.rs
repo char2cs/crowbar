@@ -15,7 +15,11 @@ impl SpaceOperation {
     ) -> Self {
         Self {
             id,
-            operation: Operation { label, phase },
+            operation: Operation {
+                label,
+                phase,
+                id: None,
+            },
         }
     }
 

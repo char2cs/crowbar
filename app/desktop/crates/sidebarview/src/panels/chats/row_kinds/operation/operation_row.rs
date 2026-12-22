@@ -1,10 +1,14 @@
+use std::rc::Rc;
+
 use gpui::{
-    App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
-    SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+    AnyElement, App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
+    RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
-use sidebar::{Command, Intent, OperationPhase, Row};
+use sidebar::{Command, Intent, OperationId, OperationPhase, Row};
 use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme};
 
+use crate::panels::chats::row_elements::ClusterSpec;
+use crate::panels::chats::row_elements::own_action_buttons;
 use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::spinner_of;
@@ -37,7 +41,9 @@ impl RenderOnce for OperationRow {
         )));
         let tail = match &operation.phase {
             OperationPhase::Running => spinner_of(&self.row.id, palette),
-            OperationPhase::Failed { reason } => failure(&self.row, reason, &self.handler, palette),
+            OperationPhase::Failed { reason } => {
+                failure(&self.row, reason, (&self.handler, palette))
+            },
         };
         row_shell(id, self.row.depth, palette)
             .opacity(DISABLED_OPACITY)
@@ -66,20 +72,13 @@ fn label(
 fn failure(
     row: &Row,
     reason: &str,
-    handler: &RowHandler,
-    palette: &Palette,
+    (handler, palette): (&RowHandler, &Palette),
 ) -> Div {
-    let dismiss = RowAction::Intent(Intent::Send(Command::Dismiss(row.id.clone())));
-    let id = ElementId::from(SharedString::from(format!("dismiss-{}", row.id.as_str())));
-    let strong = palette.foreground();
-    let button = div()
-        .id(id)
-        .cursor_pointer()
-        .text_color(palette.muted_foreground())
-        .hover(move |style| style.text_color(strong))
-        .child(Icon::new(IconName::XBold).size(ICON_SMALL))
-        .click_target()
-        .on_click(report(handler, dismiss));
+    let dismiss = glyph_button(
+        (format!("dismiss-{}", row.id.as_str()), IconName::XBold),
+        Command::Dismiss(row.id.clone()),
+        (handler, palette),
+    );
     div()
         .flex()
         .flex_none()
@@ -94,21 +93,86 @@ fn failure(
                 .text_color(palette.muted_foreground())
                 .child(reason.to_owned()),
         )
-        .child(button)
+        .children(retry_control(row, (handler, palette)))
+        .child(dismiss.debug_selector(|| "operation-dismiss".into()))
+}
+
+fn retry_control(
+    row: &Row,
+    (handler, palette): (&RowHandler, &Palette),
+) -> Option<AnyElement> {
+    let operation = row.operation.as_ref()?;
+    match operation.id.clone() {
+        Some(id) => Some(retry_button(row, id, (handler, palette))),
+        None => own_retry(row, (handler, palette)),
+    }
+}
+
+fn retry_button(
+    row: &Row,
+    operation: OperationId,
+    (handler, palette): (&RowHandler, &Palette),
+) -> AnyElement {
+    let button = glyph_button(
+        (
+            format!("retry-{}", row.id.as_str()),
+            IconName::ArrowClockwiseBold,
+        ),
+        Command::RetryOperation(operation),
+        (handler, palette),
+    );
+    button
+        .debug_selector(|| "operation-retry".into())
+        .into_any_element()
+}
+
+fn own_retry(
+    row: &Row,
+    (handler, palette): (&RowHandler, &Palette),
+) -> Option<AnyElement> {
+    let spec = ClusterSpec {
+        row,
+        group: SharedString::from(format!("operation-{}", row.id.as_str())),
+        unfolded: 1.0,
+        palette,
+        handler: Rc::clone(handler),
+    };
+    let buttons = own_action_buttons(&spec);
+    let shown = div().flex().items_center().children(buttons);
+    (!row.actions.is_empty()).then(|| {
+        shown
+            .debug_selector(|| "operation-actions".into())
+            .into_any_element()
+    })
+}
+
+pub(super) fn glyph_button(
+    (id, icon): (String, IconName),
+    command: Command,
+    (handler, palette): (&RowHandler, &Palette),
+) -> Stateful<Div> {
+    let strong = palette.foreground();
+    div()
+        .id(ElementId::from(SharedString::from(id)))
+        .cursor_pointer()
+        .text_color(palette.muted_foreground())
+        .hover(move |style| style.text_color(strong))
+        .child(Icon::new(icon).size(ICON_SMALL))
+        .click_target()
+        .on_click(report(handler, RowAction::Intent(Intent::Send(command))))
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
 
-    use std::rc::Rc;
-
     use super::*;
-    use sidebar::Operation;
+    use sidebar::{Operation, RowId};
+    use slotview::Action;
 
     use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X};
 
-    use crate::test_support::{chat, measure, mount, recording_handler};
+    use crate::test_support::{chat, measure, mount, press, recording_handler};
 
     const INSIDE: f32 = 7.0;
 
@@ -117,8 +181,90 @@ mod tests {
         row.operation = Some(Operation {
             label: "New thread".into(),
             phase,
+            id: None,
         });
         row
+    }
+
+    const RETRY: &str = r#"[{"id":"git.retry","placement":"hover","on":"always","label":"Retry","icon":"arrow-clockwise"}]"#;
+
+    fn refused() -> OperationPhase {
+        OperationPhase::Failed {
+            reason: "no".into(),
+        }
+    }
+
+    fn named() -> Row {
+        let mut row = row_with(refused());
+        if let Some(operation) = row.operation.as_mut() {
+            operation.id = Some(OperationId::from("op"));
+        }
+        row.actions = retry_actions();
+        row
+    }
+
+    fn unnamed() -> Row {
+        let mut row = row_with(refused());
+        row.actions = retry_actions();
+        row
+    }
+
+    fn retry_actions() -> Vec<Action> {
+        let declared = Action::read_all(RETRY).unwrap_or_default();
+        let owned = declared.into_iter().map(|it| it.of_extension("git", "Git"));
+        owned.collect()
+    }
+
+    type Press = (&'static str, fn() -> Row, &'static str, fn() -> Command);
+
+    const PRESSES: &[Press] = &[
+        ("its operation is retried", named, "operation-retry", || {
+            Command::RetryOperation(OperationId::from("op"))
+        }),
+        ("its own action runs", unnamed, "operation-actions", || {
+            Command::RunRowAction {
+                row: RowId::from("chat"),
+                extension: "git".into(),
+                action: "git.retry".into(),
+            }
+        }),
+        ("it is dismissed", named, "operation-dismiss", || {
+            Command::Dismiss(RowId::from("chat"))
+        }),
+    ];
+
+    #[gpui::test]
+    fn a_failed_row_sends_what_its_buttons_say(cx: &mut TestAppContext) {
+        for (name, build, button, command) in PRESSES {
+            let (handler, seen) = recording_handler();
+            let cx = mount(&mut *cx, move |_, _| OperationRow {
+                row: build(),
+                handler: Rc::clone(&handler),
+            });
+            press(cx, button);
+            let wanted = RowAction::Intent(Intent::Send(command()));
+            assert_eq!(*seen.borrow(), [wanted], "{name}");
+        }
+    }
+
+    #[gpui::test]
+    fn each_failed_row_offers_one_way_to_retry(cx: &mut TestAppContext) {
+        let running = || row_with(OperationPhase::Running);
+        let cases: [(fn() -> Row, bool, bool); 3] = [
+            (named, true, false),
+            (unnamed, false, true),
+            (running, false, false),
+        ];
+        for (build, by_id, by_action) in cases {
+            let (handler, _) = recording_handler();
+            let cx = mount(&mut *cx, move |_, _| OperationRow {
+                row: build(),
+                handler: Rc::clone(&handler),
+            });
+            let retry = cx.debug_bounds("operation-retry").is_some();
+            let actions = cx.debug_bounds("operation-actions").is_some();
+            assert_eq!((retry, actions), (by_id, by_action));
+        }
     }
 
     #[gpui::test]

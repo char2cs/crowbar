@@ -214,6 +214,7 @@ mod tests {
         row.operation = phase.map(|phase| sidebar::Operation {
             label: "w".into(),
             phase,
+            id: None,
         });
         row
     }

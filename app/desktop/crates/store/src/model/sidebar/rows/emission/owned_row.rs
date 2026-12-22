@@ -1,4 +1,4 @@
-use sidebar::{Font, Operation, OperationPhase, Row, RowKind, Titling};
+use sidebar::{Font, Operation, OperationId, OperationPhase, Row, RowKind, Titling};
 use slotview::{Item, Subtitle};
 
 use crate::model::live::FolderRecord;
@@ -143,18 +143,26 @@ fn operation_of(
     pending: Option<&PendingRow>,
 ) -> Option<Operation> {
     let label = label_of(folder);
-    let phase = match folder.state.kind {
-        FolderStateKind::Busy => OperationPhase::Running,
-        FolderStateKind::Failed => OperationPhase::Failed {
-            reason: folder.state.reason.clone(),
+    let (phase, id) = match folder.state.kind {
+        FolderStateKind::Busy => (OperationPhase::Running, busy_with(folder)),
+        FolderStateKind::Failed => {
+            let reason = folder.state.reason.clone();
+            (OperationPhase::Failed { reason }, None)
         },
         FolderStateKind::Ready => return pending.map(operation_shown),
     };
-    Some(Operation { label, phase })
+    Some(Operation { label, phase, id })
+}
+
+fn busy_with(folder: &FolderRecord) -> Option<OperationId> {
+    let operation = Some(folder.state.operation.as_str());
+    operation.filter(|id| !id.is_empty()).map(OperationId::from)
 }
 
 #[cfg(test)]
 mod tests {
+    use sidebar::OperationId;
+
     use super::*;
 
     fn folder(label: &str) -> FolderRecord {
@@ -190,5 +198,21 @@ mod tests {
             Some(("New thread".to_owned(), failed))
         );
         assert_eq!(phase(&folder("feat"), None), None);
+    }
+
+    #[test]
+    fn only_a_busy_folder_names_the_operation_it_is_busy_with() {
+        let cases = [
+            (FolderStateKind::Busy, "op", Some(OperationId::from("op"))),
+            (FolderStateKind::Busy, "", None),
+            (FolderStateKind::Failed, "op", None),
+        ];
+        for (kind, operation, expected) in cases {
+            let mut held = folder("feat");
+            held.state.kind = kind;
+            held.state.operation = operation.into();
+            let id = operation_of(&held, None).and_then(|shown| shown.id);
+            assert_eq!(id, expected, "{operation}");
+        }
     }
 }
