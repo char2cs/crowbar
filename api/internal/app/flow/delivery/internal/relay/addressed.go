@@ -2,6 +2,7 @@ package relay
 
 import (
 	"encoding/json"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -12,16 +13,16 @@ func addressed(
 	id extension.ID,
 	fact event.Fact,
 ) bool {
-	switch fact.Name {
-	case event.FolderCreated, event.FolderChanged, event.FolderDeleted:
+	folderFacts := []event.Name{event.FolderCreated, event.FolderChanged, event.FolderDeleted}
+	switch {
+	case slices.Contains(folderFacts, fact.Name):
 		return ownedFolder(id, fact)
-	case event.SettingChanged:
+	case fact.Name == event.SettingChanged:
 		return setting.Key(fact.Target).OwnedBy(id)
-	case event.PermissionGranted:
+	case fact.Name == event.PermissionGranted:
 		return fact.Target == id.String()
-	default:
-		return true
 	}
+	return true
 }
 
 func ownedFolder(
