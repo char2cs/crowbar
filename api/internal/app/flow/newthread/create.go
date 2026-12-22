@@ -95,6 +95,9 @@ func (f *Newthread) begin(
 		return created, err
 	}
 	started, err := f.threads.Start(ctx, req.ID)
+	if err != nil && started.State == failedThread {
+		return started, nil
+	}
 	if err != nil {
 		return agent.Thread{}, fmt.Errorf("newthread: create %s: start: %w", req.ID, err)
 	}

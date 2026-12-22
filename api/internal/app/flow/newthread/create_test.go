@@ -185,3 +185,20 @@ func TestCreate_OperationWrittenButThreadMissingIsRetriedByTheSameID(t *testing.
 	assert.Equal(t, threadID, got.ID)
 	assert.Contains(t, r.threads.records, threadID)
 }
+
+func TestCreate_AnUndeliveredPromptAnswersTheFailedThreadAndKeepsTheOperationOpen(t *testing.T) {
+	r := newRig(t)
+	r.threads.failOn = "deliver"
+
+	got, err := r.flow.Create(t.Context(), request(nil))
+	require.NoError(t, err)
+	again, err := r.flow.Create(t.Context(), request(nil))
+
+	require.NoError(t, err)
+	assert.Equal(t, "failed", got.State)
+	assert.NotEmpty(t, got.Reason)
+	assert.Equal(t, got, again)
+	assert.Len(t, r.threads.created, 1)
+	assert.Len(t, r.operations.started, 1)
+	assert.Empty(t, r.operations.finished)
+}

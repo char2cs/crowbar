@@ -133,9 +133,10 @@ func TestStarterStart_ARepeatDeliversOnce(t *testing.T) {
 func TestStarterStart_AFailedDeliveryFailsTheThreadKeepingThePrompt(t *testing.T) {
 	records := newMemory(pendingThread())
 
-	_, err := newStarter(records, &prompts{delivered: map[string]string{}, err: assert.AnError}).Start(t.Context(), threadID)
+	answered, err := newStarter(records, &prompts{delivered: map[string]string{}, err: assert.AnError}).Start(t.Context(), threadID)
 
 	require.ErrorIs(t, err, assert.AnError)
+	assert.Equal(t, record.StateFailed, answered.State)
 	got, getErr := records.Get(t.Context(), threadID)
 	require.NoError(t, getErr)
 	assert.Equal(t, record.StateFailed, got.State)

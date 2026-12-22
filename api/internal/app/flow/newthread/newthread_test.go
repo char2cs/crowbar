@@ -37,6 +37,16 @@ type fakeThreads struct {
 	failOn  string
 }
 
+func (f *fakeThreads) failDelivery(
+	id string,
+) (
+	agent.Thread,
+	error,
+) {
+	f.records[id] = agent.Thread{ID: id, State: "failed", Reason: errStore.Error()}
+	return f.records[id], errStore
+}
+
 func (f *fakeThreads) Get(
 	_ context.Context,
 	id string,
@@ -76,6 +86,9 @@ func (f *fakeThreads) Start(
 	error,
 ) {
 	f.started = append(f.started, id)
+	if f.failOn == "deliver" {
+		return f.failDelivery(id)
+	}
 	return agent.Thread{ID: id, State: "ready"}, nil
 }
 
