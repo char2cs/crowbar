@@ -3,13 +3,26 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use protocol::PaneId;
 
 use crate::pane_host::slot::holder::owned_pane::OwnedPane;
+use crate::pane_host::slot::holder::token::Token;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Owner {
     state: Arc<Mutex<OwnedPane>>,
+    token: Token,
 }
 
 impl Owner {
+    pub(crate) fn new(token: Token) -> Self {
+        Self {
+            state: Arc::default(),
+            token,
+        }
+    }
+
+    pub(crate) fn token(&self) -> &Token {
+        &self.token
+    }
+
     pub(crate) fn assign(
         &self,
         pane: PaneId,
@@ -32,13 +45,13 @@ impl Owner {
 
     pub(crate) fn resolve(
         &self,
-        generation: u64,
+        (token, generation): (&str, u64),
     ) -> Option<PaneId> {
         let state = self.lock();
         state
             .pane
             .clone()
-            .filter(|_| state.generation == generation)
+            .filter(|_| self.token.matches(token) && state.generation == generation)
     }
 
     fn lock(&self) -> MutexGuard<'_, OwnedPane> {
@@ -62,14 +75,17 @@ mod tests {
     }
 
     #[test]
-    fn only_the_current_generation_resolves() {
-        let owner = Owner::default();
+    fn only_the_current_generation_resolves_for_the_view_token() {
+        let owner = Owner::new(Token::random().unwrap());
+        let token = owner.token().as_str().to_owned();
         let first = owner.assign(PaneId::new("p1").unwrap());
-        assert_eq!(owner.resolve(first), PaneId::new("p1").ok(), "current page");
+        let found = |generation| owner.resolve((&token, generation));
+        assert_eq!(found(first), PaneId::new("p1").ok(), "current page");
         let second = owner.assign(PaneId::new("p2").unwrap());
-        assert_eq!(owner.resolve(first), None, "the previous page is stale");
-        assert_eq!(owner.resolve(second), PaneId::new("p2").ok(), "new page");
+        assert_eq!(found(first), None, "the previous page is stale");
+        assert_eq!(found(second), PaneId::new("p2").ok(), "new page");
+        assert_eq!(owner.resolve(("", second)), None, "no token");
         owner.clear();
-        assert_eq!(owner.resolve(second), None, "nobody owns it");
+        assert_eq!(found(second), None, "nobody owns it");
     }
 }

@@ -403,16 +403,15 @@ mod tests {
         opened: &mut Opened,
         (pane, frame): (&PaneId, &str),
     ) {
-        let view = view_of(opened, pane);
-        let loads = opened.mock.calls().into_iter().rev();
-        let mut urls = loads.filter_map(|call| match call {
-            webview::Call::Navigate { id, url } if id == view => Some(url),
-            _ => None,
-        });
-        let url = urls.next().expect("the page was loaded");
-        let (_, generation) = url.rsplit_once("g=").expect("a page generation");
-        let posted = format!("{generation}:{frame}");
-        opened.mock.simulate_ipc(view, &posted).unwrap();
+        let message = panehost::IpcMessage {
+            pane: pane.clone(),
+            text: frame.to_owned(),
+        };
+        opened
+            .shell
+            .update_in(&mut opened.window, |shell, window, cx| {
+                shell.on_ipc(message, window, cx);
+            });
         opened.window.run_until_parked();
     }
 

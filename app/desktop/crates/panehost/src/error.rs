@@ -10,6 +10,8 @@ pub enum Error {
     Frame(#[from] protocol::Error),
     #[error("pane {0} is not shown")]
     NotShown(protocol::PaneId),
+    #[error("no random bytes for a web view token: {0}")]
+    Random(#[from] getrandom::Error),
     #[error("web view error: {0}")]
     WebView(#[from] webview::Error),
 }

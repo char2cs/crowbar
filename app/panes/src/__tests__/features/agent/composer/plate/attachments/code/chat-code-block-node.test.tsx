@@ -22,6 +22,16 @@ describe('useCodeBlockPreview', () => {
     expect(screen.getByText('raw')).toBeInTheDocument()
   })
 
+  it('hands the frame the exact text of the fence', () => {
+    useSlotFeed.setState({
+      blockRenderers: [{ extensionId: 'draw', lang: 'sketch', entry: 'ui/block.html' }],
+    })
+    const text = '# "a"\n  \'b\' 50%'
+    render(<MarkdownMessageStatic>{`${FENCE}sketch\n${text}\n${FENCE}`}</MarkdownMessageStatic>)
+    const { hash } = new URL(document.querySelector('iframe')!.src)
+    expect(decodeURIComponent(hash)).toBe(`#source=${text}`)
+  })
+
   it.each([
     { name: 'a pasted text fence', lang: 'text-attachment:AbC123xy', label: /pasted text/i },
     {
