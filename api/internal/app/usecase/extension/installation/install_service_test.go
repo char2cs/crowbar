@@ -19,6 +19,7 @@ var errBoom = errors.New("boom")
 type fakeLife struct {
 	Steps    []string
 	Record   *registry.Record
+	Result   extension.InstallResult
 	Declared *registry.Entry
 	Fail     error
 }
@@ -28,10 +29,11 @@ func (f *fakeLife) Install(
 	path string,
 ) (
 	*registry.Record,
+	extension.InstallResult,
 	error,
 ) {
 	f.Steps = append(f.Steps, "install "+path)
-	return f.Record, f.Fail
+	return f.Record, f.Result, f.Fail
 }
 
 func (f *fakeLife) Uninstall(
@@ -112,6 +114,26 @@ func TestInstallReturnsTheView(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "demo", view.ID)
 	assert.Equal(t, []string{"install /tmp/a.crowbar-ext"}, life.Steps)
+}
+
+func TestInstallAnswersItsOutcome(t *testing.T) {
+	t.Parallel()
+	for _, result := range []extension.InstallResult{
+		extension.Installed,
+		extension.AlreadyInstalled,
+		extension.Updated,
+		extension.AwaitingReview,
+	} {
+		t.Run(string(result), func(t *testing.T) {
+			t.Parallel()
+			life := &fakeLife{Record: &registry.Record{ID: "demo"}, Result: result}
+
+			view, err := newInstalls(life).Install(context.Background(), "/tmp/a.crowbar-ext")
+
+			require.NoError(t, err)
+			assert.Equal(t, string(result), view.Outcome)
+		})
+	}
 }
 
 func TestUninstall(t *testing.T) {

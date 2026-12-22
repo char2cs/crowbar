@@ -13,6 +13,7 @@ type Installer interface {
 		path string,
 	) (
 		installed *registry.Record,
+		result extension.InstallResult,
 		err error,
 	)
 	Uninstall(

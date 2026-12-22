@@ -23,10 +23,11 @@ func (f *fakeLife) Install(
 	path string,
 ) (
 	*registry.Record,
+	domainextension.InstallResult,
 	error,
 ) {
 	f.steps = append(f.steps, "install "+path)
-	return &registry.Record{ID: "demo"}, nil
+	return &registry.Record{ID: "demo"}, domainextension.Installed, nil
 }
 
 func (f *fakeLife) Uninstall(

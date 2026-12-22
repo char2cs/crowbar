@@ -233,3 +233,36 @@ func TestInstallQueuesUnderTheExtensionsFolderOfTheHome(t *testing.T) {
 	assert.FileExists(t, filepath.Join(root, "extensions", "incoming", demoQueuedName))
 	assert.NoDirExists(t, filepath.Join(root, "incoming"))
 }
+
+type outcomeCase struct {
+	name string
+	body string
+	text string
+	json string
+}
+
+func TestInstallPrintsTheOutcome(t *testing.T) {
+	const record = `"id":"quill","state":"off","version":"1.2.0"`
+	tests := []outcomeCase{
+		{"installed", `"outcome":"installed"`, "quill 1.2.0 installed\n", `{"id":"quill","version":"1.2.0","state":"installed"}`},
+		{"already installed", `"outcome":"already-installed"`, "quill 1.2.0 already-installed\n", `{"id":"quill","version":"1.2.0","state":"already-installed"}`},
+		{"updated", `"outcome":"updated"`, "quill 1.2.0 updated\n", `{"id":"quill","version":"1.2.0","state":"updated"}`},
+		{"awaiting review", `"outcome":"awaiting-review","stagedVersion":"2.0.0"`, "quill 2.0.0 awaiting-review\n", `{"id":"quill","version":"2.0.0","state":"awaiting-review"}`},
+		{"no outcome", `"desired":"disabled"`, "quill 1.2.0 off\n", `{"id":"quill","version":"1.2.0","state":"off"}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			body := `{"success":true,"data":{` + record + `,` + tc.body + `}}`
+			asText, _ := withEngine(t, reply(body))
+			asJSON, _ := withEngine(t, reply(body))
+			asJSON.deps.emit = output.JSON()
+			file := writePackage(t, "quill.crowbar-ext", []byte("x"))
+
+			require.NoError(t, runInstall(t.Context(), asText.deps, file))
+			require.NoError(t, runInstall(t.Context(), asJSON.deps, file))
+
+			assert.Equal(t, tc.text, asText.out.String())
+			assert.JSONEq(t, tc.json, asJSON.out.String())
+		})
+	}
+}

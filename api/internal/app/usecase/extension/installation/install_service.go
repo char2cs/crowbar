@@ -42,12 +42,14 @@ func (s *installService) Install(
 	if !filepath.IsAbs(path) {
 		return view, ErrPathNotAbsolute
 	}
-	installed, err := s.installer.Install(ctx, path)
+	installed, result, err := s.installer.Install(ctx, path)
 	if err != nil {
 		return view, err
 	}
 	entry, _ := s.records.Entry(installed.ID)
-	return viewOf(installed, entry), nil
+	view = viewOf(installed, entry)
+	view.Outcome = string(result)
+	return view, nil
 }
 
 func (s *installService) Uninstall(
