@@ -43,6 +43,14 @@ type recorder struct {
 	locked   site.Folder
 	bases    []string
 	failures map[string]error
+	state    pull.State
+	polled   []string
+}
+
+func (r *recorder) SyncProtected(folder site.Folder) error {
+	r.calls = append(r.calls, "protect")
+	r.locked = folder
+	return r.failures["protect"]
 }
 
 func (r *recorder) Read(
@@ -95,7 +103,8 @@ func (r *recorder) PollOnView(
 	current pull.State,
 	err error,
 ) {
-	return pull.State{PR: r.pull}, r.failures["pull"]
+	r.polled = append(r.polled, branch)
+	return pull.State{Protected: r.state.Protected, PR: r.pull}, r.failures["pull"]
 }
 
 func (r *recorder) refresher(
@@ -388,5 +397,45 @@ func TestRefresherStopsAtParentCyclesAmongUserFolders(t *testing.T) {
 	}
 	if want := []string{"t1", "t2", "t3"}; !reflect.DeepEqual(run.listed, want) {
 		t.Fatalf("threads = %v, want %v", run.listed, want)
+	}
+}
+
+type protectionCase struct {
+	name     string
+	branch   string
+	state    pull.State
+	failures map[string]error
+	synced   string
+	polls    []string
+	want     error
+}
+
+func (tc protectionCase) run(t *testing.T) {
+	run := &recorder{snapshot: porcelain.Snapshot{Branch: tc.branch}, state: tc.state, failures: tc.failures}
+	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
+	err := run.refresher(source, nil).Refresh(spaceID, storedTree())
+	if !errors.Is(err, tc.want) {
+		t.Fatalf("err = %v, want %v", err, tc.want)
+	}
+	wantCalls := []string{"status", "decorate", "ignore", tc.synced}
+	if !reflect.DeepEqual(run.calls, wantCalls) || !reflect.DeepEqual(run.polled, tc.polls) {
+		t.Fatalf("calls = %v polled = %v", run.calls, run.polled)
+	}
+	if want := (site.Folder{ID: "f2", Owner: treeKey, Kind: scope.KindWorktree}); run.locked != want {
+		t.Fatalf("locked = %+v", run.locked)
+	}
+}
+
+func TestRefresherLocksABranchTheForgeProtects(t *testing.T) {
+	protected := pull.State{Protected: true}
+	cases := []protectionCase{
+		{name: "protected", branch: "feat", state: protected, synced: "protect", polls: []string{"feat"}},
+		{name: "unprotected", branch: "feat", synced: "lock", polls: []string{"feat"}},
+		{name: "detached", state: protected, synced: "lock"},
+		{name: "poll failure", branch: "feat", state: protected, failures: map[string]error{"pull": errBoom}, synced: "lock", polls: []string{"feat"}},
+		{name: "protecting fails", branch: "feat", state: protected, failures: map[string]error{"protect": errBoom}, synced: "protect", polls: []string{"feat"}, want: errBoom},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
 	}
 }

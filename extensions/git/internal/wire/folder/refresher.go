@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/refresh"
 )
 
@@ -36,23 +37,28 @@ func (r Refresher) Refresh(
 		return nil
 	}
 	at := refresh.Target{Space: space, Stored: stored, Owner: owner, Path: *stored.Spec.Path}
-	return errors.Join(r.decorate(at), r.sync(at), r.present(at))
+	polled, decorateErr := r.decorate(at)
+	return errors.Join(decorateErr, r.sync(at), r.present(at, polled))
 }
 
-func (r Refresher) decorate(at refresh.Target) error {
+func (r Refresher) decorate(at refresh.Target) (
+	polled pull.State,
+	err error,
+) {
 	listed, err := r.refreshing.Index.List(at.Space)
 	if err != nil {
-		return fmt.Errorf("folder: list %s: %w", at.Space, err)
+		return polled, fmt.Errorf("folder: list %s: %w", at.Space, err)
 	}
 	place := r.placeOf(at, listed)
 	snap, err := r.refreshing.Statuses.Read(at.Path, place.Parent)
 	if err != nil {
-		return fmt.Errorf("folder: status %s: %w", at.Path, err)
+		return polled, fmt.Errorf("folder: status %s: %w", at.Path, err)
 	}
 	place.Branch = snap.Branch
+	polled = r.pollOf(at.Path, snap.Branch)
 	threads, err := r.threadsOf(at, listed)
 	if err != nil {
-		return err
+		return polled, err
 	}
 	checkout := domaincheckout.Checkout{
 		Space:   at.Space,
@@ -61,13 +67,13 @@ func (r Refresher) decorate(at refresh.Target) error {
 		Place:   place,
 		Added:   snap.Added,
 		Deleted: snap.Deleted,
-		Pull:    r.pullOf(at.Path, snap.Branch),
+		Pull:    pullOf(polled),
 		Entries: entriesOf(snap),
 	}
 	if err = r.refreshing.Decorations.Refresh(checkout, threads); err != nil {
-		return fmt.Errorf("folder: decorate %s: %w", at.Stored.Spec.Key, err)
+		return polled, fmt.Errorf("folder: decorate %s: %w", at.Stored.Spec.Key, err)
 	}
-	return nil
+	return polled, nil
 }
 
 func (r Refresher) sync(at refresh.Target) error {
@@ -89,28 +95,42 @@ func (r Refresher) sync(at refresh.Target) error {
 	return nil
 }
 
-func (r Refresher) present(at refresh.Target) error {
+func (r Refresher) present(
+	at refresh.Target,
+	polled pull.State,
+) error {
+	syncLock := r.refreshing.Locks.SyncUnprotected
+	if polled.Protected {
+		syncLock = r.refreshing.Locks.SyncProtected
+	}
 	presented := site.Folder{ID: at.Stored.ID, Owner: at.Stored.Spec.Key, Kind: scope.Kind(at.Owner.Kind)}
-	if err := r.refreshing.Locks.SyncUnprotected(presented); err != nil {
+	if err := syncLock(presented); err != nil {
 		return fmt.Errorf("folder: sync lock %s: %w", at.Stored.Spec.Key, err)
 	}
 	return nil
 }
 
-func (r Refresher) pullOf(
+func (r Refresher) pollOf(
 	path string,
 	branch string,
-) domaincheckout.Pull {
+) pull.State {
 	if branch == "" {
-		return domaincheckout.PullNone
+		return pull.State{}
 	}
 	state, err := r.refreshing.Pulls.PollOnView(path, branch)
-	if err != nil || state.PR == nil {
+	if err != nil {
+		return pull.State{}
+	}
+	return state
+}
+
+func pullOf(state pull.State) domaincheckout.Pull {
+	if state.PR == nil {
 		return domaincheckout.PullNone
 	}
-	switch pull := domaincheckout.Pull(state.PR.Status); pull {
+	switch status := domaincheckout.Pull(state.PR.Status); status {
 	case domaincheckout.PullNone, domaincheckout.PullOpen, domaincheckout.PullMerged, domaincheckout.PullClosed:
-		return pull
+		return status
 	default:
 		return domaincheckout.PullNone
 	}
