@@ -1,9 +1,9 @@
-import type { SearchHit } from '@/review/search/model/search-hit'
+import type { SearchHit } from '@/review/search/search-hit'
 import { SearchHitList } from './search-hit-list'
 import { SearchInput } from './search-input'
 import { SearchStatus } from './search-status'
 import { SearchToolbar } from './search-toolbar'
-import { useDiffSearch } from '@/review/search/run/use-diff-search'
+import { useDiffSearch } from '@/review/search/query/use-diff-search'
 
 interface ReviewSearchBarProps {
   wsId: string

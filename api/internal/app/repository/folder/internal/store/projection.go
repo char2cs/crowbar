@@ -33,6 +33,12 @@ func Project(
 		func() error { return write.Placements(ctx, conn, before, after) },
 		func() error { return write.Allocations(ctx, conn, before, after) },
 		func() error { return ledger.AppendFacts(ctx, tx, space, evt.Version, changes) },
+		func() error {
+			return ledger.AppendThreadMoves(ctx, tx, space, evt.Version, ledger.DiffThreads(before, after))
+		},
+		func() error {
+			return ledger.AppendThreadPlacements(ctx, tx, space, evt.Version, ledger.DiffPlacements(before, after))
+		},
 	}
 	for _, step := range steps {
 		if err := step(); err != nil {

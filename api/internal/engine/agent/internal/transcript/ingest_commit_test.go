@@ -12,6 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
@@ -22,6 +25,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/desk"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
@@ -149,7 +153,7 @@ func TestIngestPrepare_AnInjectedPrefixIsStrippedFromWhatIsLeft(
 
 	message := BodyOf[prompt.UserMessage](t, f.Rows()[1])
 	assert.Equal(t, "fix it", message.Text)
-	assert.Equal(t, ledger.OriginProvider, message.Origin)
+	assert.Equal(t, ledgerprompt.OriginProvider, message.Origin)
 }
 
 func TestIngestPrepare_APromptTheHarnessInjectedIsHarnessNotUser(
@@ -164,7 +168,7 @@ func TestIngestPrepare_APromptTheHarnessInjectedIsHarnessNotUser(
 
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "<harness> note"})
 
-	assert.Equal(t, ledger.OriginHarness, BodyOf[prompt.UserMessage](t, f.Rows()[1]).Origin)
+	assert.Equal(t, ledgerprompt.OriginHarness, BodyOf[prompt.UserMessage](t, f.Rows()[1]).Origin)
 	assert.Empty(t, f.Titles.Titles, "only the user's words title a chat")
 }
 
@@ -228,6 +232,52 @@ func TestIngestPrepare_AHeldAskIsParkedOnTheDesk(
 	assert.Equal(t, f.Agent.Capability, held.Keys)
 }
 
+func TestIngestCommit_AnAskIsAnswerableAsSoonAsItIsPublished(
+	t *testing.T,
+) {
+	f := NewIngestFixture(t)
+	f.Agent.Capable = true
+	answers := desk.NewDesk(f.Ledger, desk.Clock{Now: time.Now, After: time.After})
+	f.Desk = answers
+	f.Build()
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
+	var answered []error
+	f.Ledger.Published = func(state modelledger.State) {
+		f.Ledger.Published = nil
+		for _, pending := range state.PendingAsks() {
+			answered = append(answered, answers.Answer(t.Context(), TestChat, pending.AskID, []byte("ok"), nil))
+		}
+	}
+
+	_, ask, err := f.DispatchRaw(t, canonical.Event{
+		Kind:   canonical.HookPermission,
+		Choice: &choice.Prompt{Kind: "tool_permission", ToolName: "Bash", ToolInput: []byte(`{}`)},
+	}, []byte(`{}`), model.ChannelHooks)
+
+	require.NoError(t, err)
+	require.NotEmpty(t, ask)
+	require.Len(t, answered, 1)
+	require.NoError(t, answered[0])
+}
+
+func TestIngestCommit_AnAskThatCouldNotBeWrittenIsNotLeftHeld(
+	t *testing.T,
+) {
+	f := NewIngestFixture(t)
+	f.Agent.Capable = true
+	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
+	f.Ledger.CommitErr = errors.New("disk full")
+
+	_, ask, err := f.DispatchRaw(t, canonical.Event{
+		Kind:   canonical.HookPermission,
+		Choice: &choice.Prompt{Kind: "tool_permission", ToolName: "Bash", ToolInput: []byte(`{}`)},
+	}, []byte(`{}`), model.ChannelHooks)
+
+	require.ErrorIs(t, err, f.Ledger.CommitErr)
+	assert.Empty(t, ask)
+	assert.Empty(t, f.Answers.Prompts)
+}
+
 func TestIngestPrepare_AnAskThatCannotBeAnsweredIsNeverParked(
 	t *testing.T,
 ) {
@@ -268,7 +318,7 @@ func TestIngestPrepare_AnOversizeAPIAskIsRecordedRefusedNotLeftPending(
 	assert.Empty(t, f.State(t).PendingAsks(), "no card waits on an answer its CLI was refused")
 	rows := f.Rows()
 	require.Equal(t, []modelledger.Kind{modelledger.KindAsk, modelledger.KindAskResolved}, Kinds(rows[len(rows)-2:]))
-	assert.Equal(t, ledger.ResolutionRefused, BodyOf[session.AskResolved](t, rows[len(rows)-1]).Resolution)
+	assert.Equal(t, ledgerask.ResolutionRefused, BodyOf[session.AskResolved](t, rows[len(rows)-1]).Resolution)
 	assert.True(t, BodyOf[session.Ask](t, rows[len(rows)-2]).ToolInputTruncated, "its input is cut, not dropped")
 }
 
@@ -447,6 +497,9 @@ type chatLedger struct {
 	Chats   map[string]*modelledger.State
 	Rows    map[string][]modelledger.Row
 	letters []port.DeadLetter
+
+	Published func(state modelledger.State)
+	CommitErr error
 }
 
 func newChatLedger() *chatLedger {
@@ -474,12 +527,31 @@ func (m *chatLedger) Do(
 	modelledger.State,
 	error,
 ) {
+	committed, state, err := m.decideAndCommit(chatID, decide)
+	published := err == nil && len(committed) > 0
+	if published && m.Published != nil {
+		m.Published(state)
+	}
+	return committed, state, err
+}
+
+func (m *chatLedger) decideAndCommit(
+	chatID string,
+	decide func(modelledger.State) ([]modelledger.Row, error),
+) (
+	[]modelledger.Row,
+	modelledger.State,
+	error,
+) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	st := m.stateOf(chatID)
 	rows, err := decide(st.Clone())
 	if err != nil {
 		return nil, st.Clone(), err
+	}
+	if m.CommitErr != nil {
+		return nil, st.Clone(), m.CommitErr
 	}
 	committed, state := m.Commit(chatID, rows)
 	return committed, state, nil
@@ -754,8 +826,13 @@ type heldAnswers struct {
 
 func (h *heldAnswers) Hold(
 	sentPrompt port.AnswerPrompt,
+) (
+	keep func(),
+	withdraw func(),
 ) {
+	before := h.Prompts
 	h.Prompts = append(h.Prompts, sentPrompt)
+	return func() {}, func() { h.Prompts = before }
 }
 
 type memoryTelemetry struct {
@@ -916,6 +993,7 @@ type IngestFixture struct {
 	Refs              FakeRefs
 	Prefixes          InjectedPrefixes
 	Dirs              FakeDirs
+	Desk              port.AnswerDesk
 }
 
 func NewIngestFixture(
@@ -947,10 +1025,14 @@ func NewIngestFixture(
 }
 
 func (f *IngestFixture) Build() {
+	var answers port.AnswerDesk = f.Answers
+	if f.Desk != nil {
+		answers = f.Desk
+	}
 	turns, exiting, watching, committing := transcript.NewIngest(transcript.Deps{
 		Threads: f.Threads, Dirs: f.Dirs, Ledger: f.Ledger, DeadLetters: f.Ledger,
 		Payloads: payload.NewStore(f.Blobs), Naming: f.Naming, Telemetry: f.RecordedTelemetry,
-		Answers: f.Answers, Titles: f.Titles, Frames: f.Frames, Sigils: plainSigils{}, Refs: f.Refs,
+		Answers: answers, Titles: f.Titles, Frames: f.Frames, Sigils: plainSigils{}, Refs: f.Refs,
 		Prefixes: f.Prefixes, Turns: f.Turns, Surface: f.Surface,
 	})
 	f.Ingest = Ingested{IngestTurns: turns, Exiting: exiting, Watching: watching, Committing: committing}
@@ -1081,6 +1163,6 @@ func SpawnCall(
 	scope string,
 ) canonical.Event {
 	ev := ToolEvent(kind, "call-1", "Agent")
-	ev.Tool.Kind, ev.Tool.SpawnsScope, ev.Tool.Title = ledger.ToolKindSubagent, scope, "Read a.txt"
+	ev.Tool.Kind, ev.Tool.SpawnsScope, ev.Tool.Title = ledgertool.KindSubagent, scope, "Read a.txt"
 	return ev
 }

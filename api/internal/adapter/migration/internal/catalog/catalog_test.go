@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
 func TestSteps_AreNumberedInOrderAndChainLayouts(t *testing.T) {
@@ -18,8 +18,8 @@ func TestSteps_AreNumberedInOrderAndChainLayouts(t *testing.T) {
 		seen[s.Number] = true
 	}
 	assert.Equal(t, 0, steps[0].From)
-	assert.Equal(t, migrate.PreOpen, steps[0].Phase)
+	assert.Equal(t, migratestep.PreOpen, steps[0].Phase)
 	last := steps[len(steps)-1]
 	assert.Equal(t, "layout", last.Name)
-	assert.Equal(t, migrate.PreOpen, last.Phase)
+	assert.Equal(t, migratestep.PreOpen, last.Phase)
 }

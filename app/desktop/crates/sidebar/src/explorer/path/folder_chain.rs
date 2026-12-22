@@ -1,9 +1,7 @@
-mod shifts;
-
-use crate::explorer::path::folder_chain::shifts::Shifts;
-use crate::shell::Expansion;
-use crate::shell::FileKind;
-use crate::shell::FileRow;
+use crate::explorer::path::shifts::Shifts;
+use crate::session::Expansion;
+use crate::session::FileKind;
+use crate::session::FileRow;
 
 fn is_open_directory(row: &FileRow) -> bool {
     row.kind == FileKind::Directory(Expansion::Expanded)

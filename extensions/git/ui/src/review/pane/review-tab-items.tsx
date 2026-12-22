@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Badge } from '@/review/control/basic/badge'
+import { Badge } from '@/review/control/badge'
 import type { ReviewView } from './review-view'
 
 interface TabItem {

@@ -1,7 +1,7 @@
 package extension
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 type DueMove struct {
@@ -9,7 +9,7 @@ type DueMove struct {
 	RequestID string
 	Target    string
 	Owner     ID
-	Origin    origin.Origin
+	Origin    event.Origin
 	Values    string
 	Note      string
 	Parked    bool

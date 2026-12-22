@@ -12,7 +12,7 @@ FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_DIR)/release/crowbar
 export CROWBAR_FLOWS_DEVELOP_DEV := $(FLOWS_DEVELOP_DEV)
 export CROWBAR_FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_RELEASE)
 
-.PHONY: flows-killwrite flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets flows-chaos flows-soak flows-soak-nightly flows-soak-weekly
+.PHONY: flows-app flows-killwrite flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets flows-chaos flows-soak flows-soak-nightly flows-soak-weekly
 
 flows-develop: $(FLOWS_DEVELOP_DEV) $(FLOWS_DEVELOP_RELEASE)
 
@@ -38,6 +38,9 @@ flows-baseline:
 
 flows-pr: flows-develop
 	@$(FLOWS_RUN)/pr.sh $(FLOWS_SHARDS) "$(FLOWS_SMOKE)"
+
+flows-app:
+	@$(FLOWS_RUN)/app.sh
 
 flows-full: flows-develop
 	@$(FLOWS_RUN)/full.sh $(FLOWS_SHARDS)
@@ -73,10 +76,9 @@ flows-soak-weekly:
 FLOWS_CHAOS_DIR := $(FLOWS_CACHE)/chaos
 
 flows-chaos:
-	@$(MAKE) -C $(FLOWS_REPO)/api bundle-git
 	@mkdir -p $(FLOWS_CHAOS_DIR)/fakes
+	@bash -c 'source $(FLOWS_RUN)/lib.sh && flows_build "$$1"' _ $(FLOWS_CHAOS_DIR)/crowbar
 	@cd $(FLOWS_REPO)/api && \
-		go build -tags testhooks,noEmbed,gitBundle -o $(FLOWS_CHAOS_DIR)/crowbar ./cmd/crowbar && \
 		go build -tags noEmbed -o $(FLOWS_CHAOS_DIR)/fakes/claude ./tests/flows/fake/claude && \
 		go build -tags noEmbed -o $(FLOWS_CHAOS_DIR)/fakes/codex ./tests/flows/fake/codex/cmd && \
 		go build -tags noEmbed -o $(FLOWS_CHAOS_DIR)/fakes/hermes ./tests/flows/fake/hermes/cmd && \

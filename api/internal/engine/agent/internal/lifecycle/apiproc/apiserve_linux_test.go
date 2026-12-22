@@ -7,13 +7,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiproc"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/apiprocfix"
 )
 
 func TestOwnProcessGroupIsolatesServe(t *testing.T) {
-	process, _, err := apiproc.ForkApiserve(apiprocfix.FakeBinPath{}, []string{"cat"})
+	kill, _, err := apiproc.ForkApiserve(apiproc.FakeBinPath{}, []string{"cat"})
 	require.NoError(t, err)
-	process.Kill()
+	kill()
 	_, lookErr := exec.LookPath("cat")
 	require.NoError(t, lookErr)
 }

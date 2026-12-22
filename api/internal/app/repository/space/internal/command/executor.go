@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
@@ -42,7 +43,7 @@ func (e *Executor[T]) Create(
 			return nil
 		}
 		created = space.Space{ID: id, Name: name, Root: root, Order: nextOrder(all)}
-		return write(ctx, tx, created)
+		return saveAndAnnounce(ctx, tx, created)
 	})
 	return created, err
 }
@@ -158,7 +159,7 @@ func (e *Executor[T]) Reorder(
 			return err
 		}
 		arranged := arrange(all, id, order)
-		if err := writeAll(ctx, tx, changedAmong(all, arranged)); err != nil {
+		if err := saveAllAndAnnounce(ctx, tx, changedAmong(all, arranged)); err != nil {
 			return err
 		}
 		moved, err = find(arranged, id)
@@ -176,13 +177,11 @@ func (e *Executor[T]) Delete(
 		if err != nil {
 			return fmt.Errorf("space: delete %s: %w", id, err)
 		}
-		if _, err := find(all, id); err != nil {
+		current, err := find(all, id)
+		if err != nil {
 			return err
 		}
-		if err := tx.Delete(ctx, id); err != nil {
-			return fmt.Errorf("space: delete %s: %w", id, err)
-		}
-		return nil
+		return deleteAndAnnounce(ctx, tx, current)
 	})
 }
 
@@ -207,7 +206,7 @@ func (e *Executor[T]) edit(
 		if err != nil || updated == current {
 			return err
 		}
-		return write(ctx, tx, updated)
+		return saveAndAnnounce(ctx, tx, updated)
 	})
 	return updated, err
 }
@@ -254,4 +253,62 @@ func (e *Executor[T]) Import(
 		}
 		return write(ctx, tx, imported)
 	})
+}
+
+func saveAllAndAnnounce(
+	ctx context.Context,
+	tx Tx,
+	spaces []space.Space,
+) error {
+	for _, s := range spaces {
+		if err := saveAndAnnounce(ctx, tx, s); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func write(
+	ctx context.Context,
+	tx Tx,
+	s space.Space,
+) error {
+	if err := tx.Save(ctx, s); err != nil {
+		return fmt.Errorf("space: write %s: %w", s.ID, err)
+	}
+	return nil
+}
+
+func saveAndAnnounce(
+	ctx context.Context,
+	tx Tx,
+	s space.Space,
+) error {
+	if err := write(ctx, tx, s); err != nil {
+		return err
+	}
+	return announce(ctx, tx, event.SpaceChanged, s)
+}
+
+func deleteAndAnnounce(
+	ctx context.Context,
+	tx Tx,
+	s space.Space,
+) error {
+	if err := tx.Delete(ctx, s.ID); err != nil {
+		return fmt.Errorf("space: delete %s: %w", s.ID, err)
+	}
+	return announce(ctx, tx, event.SpaceDeleted, s)
+}
+
+func announce(
+	ctx context.Context,
+	tx Tx,
+	name event.Name,
+	s space.Space,
+) error {
+	if err := tx.Announce(ctx, name, s); err != nil {
+		return fmt.Errorf("space: announce %s: %w", s.ID, err)
+	}
+	return nil
 }

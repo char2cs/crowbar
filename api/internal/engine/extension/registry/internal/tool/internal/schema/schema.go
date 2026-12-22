@@ -6,7 +6,7 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const (
@@ -55,5 +55,5 @@ func decodeSchema(
 func invalid(
 	reason string,
 ) error {
-	return model.Invalid{Reason: reason}
+	return fault.Invalid{Reason: reason}
 }

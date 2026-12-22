@@ -6,20 +6,21 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/domain/submit"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/submit"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type submits struct {
-	host Host
+	calls   Calls
+	actions Actions
 }
 
 func NewSubmits(
-	host Host,
+	calls Calls,
+	actions Actions,
 ) interface {
 	Submit(
 		ctx context.Context,
@@ -29,7 +30,7 @@ func NewSubmits(
 		error,
 	)
 } {
-	return &submits{host: host}
+	return &submits{calls: calls, actions: actions}
 }
 
 func (s *submits) Submit(
@@ -39,7 +40,7 @@ func (s *submits) Submit(
 	result submit.Result,
 	err error,
 ) {
-	built, err := s.host.CallIn(ctx, call.Space)
+	built, err := s.calls.CallIn(ctx, call.Space)
 	if err != nil {
 		return result, err
 	}
@@ -49,22 +50,22 @@ func (s *submits) Submit(
 	built.PendingThreadID = call.Thread
 	built.IdempotencyKey = call.Key
 	built.Operation = call.Operation
-	return submitted(ctx, s.host, call.Ext, call.Submit, origin.User(), built, call.Values)
+	return submitted(ctx, s.actions, call.Ext, call.Submit, event.UserOrigin(), built, call.Values)
 }
 
 func submitted(
 	ctx context.Context,
-	host Host,
+	actions Actions,
 	id extension.ID,
 	action string,
-	origin origin.Origin,
-	call contract.ContextCall,
+	source event.Origin,
+	call scope.ContextCall,
 	values json.RawMessage,
 ) (
 	result submit.Result,
 	err error,
 ) {
-	done, err := host.Action(ctx, id, action, origin, call, string(values))
+	done, err := actions.Action(ctx, id, action, source, call, string(values))
 	if err != nil {
 		return result, err
 	}

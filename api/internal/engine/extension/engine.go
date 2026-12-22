@@ -1,0 +1,343 @@
+package extension
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"sync/atomic"
+
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/serve"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/space"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persist"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
+	portspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
+)
+
+type engine struct {
+	registry      registry.Registry
+	reader        registry.Reader
+	unpacker      bundle.Unpacker
+	home          string
+	bundled       []byte
+	bundles       serve.Files
+	local         local.Local
+	wasm          instance.Runtime
+	cache         interface{ CacheEntries() (count int, err error) }
+	broker        broker.Broker
+	contract      contract.Contract
+	containment   containment.Containment
+	inflight      inflight.Inflight
+	safemode      safemode.Booter
+	bootBlame     atomic.Pointer[health.SafeMode]
+	continuations continuation.Table
+	timers        schedule.Timers
+	decorations   decoration.Store
+	constraints   constraint.Store
+	hosts         host.Table
+	handoff       migrationhost.HandoffStore
+	migrations    migratorport.ExportMigrateStorage
+	operations    supplier.Ledger
+	opened        space.Set
+	imports       contract.ImportPorts
+	clock         clock.Clock
+	reporter      report.Sink
+	logger        *slog.Logger
+	spaces        portspace.Reader
+	ignores       space.Clearer
+	stop          context.CancelFunc
+	stopped       chan struct{}
+	closed        atomic.Bool
+}
+
+func BundledGit() []byte {
+	return seed.EmbeddedGit()
+}
+
+func New(
+	ctx context.Context,
+	ports wire.Ports,
+) (
+	built Extension,
+) {
+	timer := clock.NewWall()
+	handoff := migrationhost.NewStore(ports.Stores.Migration)
+	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
+	background, stop := context.WithCancel(context.WithoutCancel(ctx))
+	impl := &engine{
+		registry:      ports.Registry,
+		reader:        registry.NewReader(unpacker.Reader),
+		unpacker:      unpacker,
+		home:          ports.Home,
+		bundled:       ports.Bundled,
+		bundles:       serve.New(ports.Home, declaration.Decoder(registry.Decode)),
+		local:         local.New(ports.Home, "", ports.Logger),
+		wasm:          ports.Wasm,
+		cache:         ports.Wasm,
+		broker:        ports.Broker,
+		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer)),
+		containment:   containment.New(timer.Now),
+		inflight:      inflight.New(ports.State),
+		continuations: continuation.New(timer),
+		decorations:   decoration.New(persist.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
+		constraints:   constraint.New(ports.Stores.Constraints),
+		hosts:         host.NewTable(),
+		handoff:       handoff,
+		migrations:    migrationhost.NewTransaction(handoff),
+		operations:    supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher),
+		opened:        space.NewSet(),
+		clock:         timer,
+		reporter:      report.NewSlog(ports.Logger),
+		logger:        ports.Logger,
+		spaces:        ports.Spaces,
+		ignores:       space.NewClearer(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore),
+		stop:          stop,
+		stopped:       make(chan struct{}),
+	}
+	impl.imports = impl.importPorts(ports)
+	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
+	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll)
+	go impl.runTimers(background)
+	return Extension{
+		Action: impl, Dispatch: impl, Tool: impl, Wait: impl, Hook: impl, Space: impl,
+		Target: impl, View: impl, Contribution: impl, Registry: impl, Grant: impl, Display: impl,
+		Package: impl, Decision: impl, Process: impl, Power: impl,
+	}
+}
+
+func (e *engine) runTimers(
+	ctx context.Context,
+) {
+	defer close(e.stopped)
+	e.timers.Runner.Run(ctx)
+}
+
+func poolLane(
+	lane interopport.InteropLane,
+) (
+	mapped pool.Lane,
+) {
+	if lane == interopport.InteropBackgroundLane {
+		return pool.Background
+	}
+	return pool.User
+}
+
+const (
+	installedFailure = "extension: safe mode: list installed: %w"
+	dispatchFailure  = "extension: timer dispatch failed"
+	targetSeparator  = "/"
+)
+
+func (e *engine) serve(
+	ctx context.Context,
+	provider domainextension.ID,
+	lane interopport.InteropLane,
+	iface string,
+	function string,
+	args string,
+	built model.Context,
+	chain bound.ContextChain,
+) (
+	result string,
+	err error,
+) {
+	exports, err := e.exports(ctx, provider, host.ServeRoute(poolLane(lane)), e.standard)
+	if err != nil {
+		return "", err
+	}
+	return exports.Serve(bound.BindChain(ctx, chain), iface, function, args, built)
+}
+
+func (e *engine) disableAll(
+	ctx context.Context,
+) error {
+	ids, err := e.unpacker.Catalog.Installed()
+	if err != nil {
+		return fmt.Errorf(installedFailure, err)
+	}
+	var failures []error
+	for _, id := range ids {
+		failures = append(failures, e.Disable(ctx, id))
+	}
+	return errors.Join(failures...)
+}
+
+func (e *engine) dispatch(
+	ctx context.Context,
+	tick schedule.Tick,
+) {
+	call, err := e.scope(ctx, tick.SpaceID)
+	if err == nil {
+		target := tick.Extension.String() + targetSeparator + tick.Event + targetSeparator + tick.SpaceID
+		err = e.Signal(ctx, tick.Extension, tick.Event, target, signalPayload, call)
+	}
+	if err != nil {
+		e.logger.WarnContext(ctx, dispatchFailure, "extension", tick.Extension, "timer", tick.Event, "error", err)
+	}
+}
+
+const (
+	offReason    = "%s is off"
+	startFailure = "extension: start %s: %w"
+)
+
+func (e *engine) host(
+	ctx context.Context,
+	id domainextension.ID,
+) (
+	running *host.Host,
+	err error,
+) {
+	if e.closed.Load() || !e.enabled(id) {
+		return nil, fault.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
+	}
+	return e.hosts.Ensure(id, func() (
+		*host.Host,
+		error,
+	) {
+		return e.start(ctx, id)
+	})
+}
+
+func (e *engine) component(
+	id domainextension.ID,
+) (
+	wasm []byte,
+	err error,
+) {
+	manifest, err := e.unpacker.Reader.Manifest(id)
+	if err != nil {
+		return nil, err
+	}
+	spec, err := registry.Decode(manifest)
+	if err != nil {
+		return nil, err
+	}
+	return e.unpacker.Reader.File(id, spec.Wasm)
+}
+
+func (e *engine) opener(
+	ctx context.Context,
+	id domainextension.ID,
+) (
+	opener instance.Opener,
+	err error,
+) {
+	component, err := e.component(id)
+	if err != nil {
+		return nil, fmt.Errorf(startFailure, id, err)
+	}
+	module, err := e.wasm.Compile(ctx, component)
+	if err != nil {
+		return nil, fmt.Errorf(startFailure, id, err)
+	}
+	return instance.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports)), nil
+}
+
+func (e *engine) start(
+	ctx context.Context,
+	id domainextension.ID,
+) (
+	started *host.Host,
+	err error,
+) {
+	opener, err := e.opener(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return &host.Host{Pool: pool.New(opener, e.clock, e.reporter)}, nil
+}
+
+const inflightFailure = "extension: in-flight marker of %s: %w"
+
+func (e *engine) standard(
+	ctx context.Context,
+	id domainextension.ID,
+	invoke func(ctx context.Context) ([]any, error),
+) (
+	results []any,
+	err error,
+) {
+	return e.marked(ctx, id, e.containment.Runner.Run, invoke)
+}
+
+func (e *engine) pulled(
+	ctx context.Context,
+	id domainextension.ID,
+	invoke func(ctx context.Context) ([]any, error),
+) (
+	results []any,
+	err error,
+) {
+	return e.marked(ctx, id, e.containment.Runner.RunPulled, invoke)
+}
+
+func (e *engine) marked(
+	ctx context.Context,
+	id domainextension.ID,
+	run host.Runner,
+	invoke func(ctx context.Context) ([]any, error),
+) (
+	results []any,
+	err error,
+) {
+	if err = e.inflight.Enter(id); err != nil {
+		return nil, fmt.Errorf(inflightFailure, id, err)
+	}
+	results, err = run(ctx, id, invoke)
+	leaveErr := e.inflight.Leave(id)
+	if leaveErr != nil {
+		leaveErr = fmt.Errorf(inflightFailure, id, leaveErr)
+	}
+	return results, errors.Join(err, leaveErr)
+}
+
+func (e *engine) Local() local.Local {
+	return e.local
+}
+
+func (e *engine) On(
+	id domainextension.ID,
+) bool {
+	return e.registry.Reading.On(id) && e.containment.Status.Status(id).State != crash.StateCrashed
+}
+
+func (e *engine) Display(
+	id domainextension.ID,
+) (
+	name string,
+	enabled bool,
+) {
+	return e.registry.Reading.Display(id)
+}

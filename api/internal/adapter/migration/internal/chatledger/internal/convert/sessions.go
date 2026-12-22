@@ -10,7 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/legacychat"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/output"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/turn"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/session"
 )
 
 func (c *chatledgerConversion) bindSessions(
@@ -78,11 +80,11 @@ func (c *chatledgerConversion) bind(
 	owner output.Owner,
 ) (bound bool) {
 	if other, ok := owner(provider, sessionID); ok && other != c.chatID {
-		c.emit(ruleSession, at, 0, ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerSessionConflict, Detail: sessionID})
+		c.emit(ruleSession, at, 0, ledgerrow.KindMarker, "", "", ledgermarker.Marker{Kind: ledgermarker.SessionConflict, Detail: sessionID})
 		return false
 	}
-	c.emit(ruleSession, at, 0, ledger.KindSessionBound, "", "",
-		ledger.SessionBound{Provider: provider, SessionID: sessionID, Cause: ledger.CauseAnnounced})
+	c.emit(ruleSession, at, 0, ledgerrow.KindSessionBound, "", "",
+		session.Bound{Provider: provider, SessionID: sessionID, Cause: session.CauseAnnounced})
 	c.bound[provider+"\x00"+sessionID] = true
 	return true
 }

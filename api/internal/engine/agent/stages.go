@@ -2,12 +2,14 @@ package agent
 
 import (
 	"context"
+	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
 	modeltermwait "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
 
-	domainpermission "github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
@@ -38,12 +40,12 @@ type stages struct {
 	runner       runnerStages
 	stop         stopStages
 	sessions     sessionStages
-	spawnRunner  spawnLifecycle
+	spawnRunner  lifecycle.Spawn
 	switching    switchStages
 	native       native.View
 	compact      compactStages
 	moves        moveStages
-	unviewed     unviewed.End
+	unviewed     unviewed.Unviewing
 	prompt       promptStages
 	snapshot     snapshotStages
 }
@@ -54,12 +56,13 @@ func newStages(
 	records *store.Store,
 ) (
 	root *stages,
+	err error,
 ) {
 	root = &stages{records: records}
 	root.descriptors = descriptor.New(ports.Home)
 	root.lookup = descriptorLookup{registry: root.descriptors}
 	root.agents = hookAgents{descriptors: root.lookup}
-	root.levels = permission.NewLevels(domainpermission.Levels())
+	root.levels = permission.NewLevels(setting.PermissionLevels())
 	root.live = newLiveStages(snapshotTouch{root: root})
 	tools := provider.NewToolSwitch(ports.ProviderPreferences)
 	root.spawn = newSpawnStages(ports, root.lookup, tools)
@@ -78,7 +81,10 @@ func newStages(
 	root.runner = newRunnerStages(ports, root)
 	root.stop = newStopStages(ports, root)
 	root.sessions = newSessionStages(ports, root)
-	root.spawnRunner = newSpawnLifecycle(ports, root)
+	root.spawnRunner, err = newSpawnLifecycle(ports, root)
+	if err != nil {
+		return nil, fmt.Errorf("agent: spawn lifecycle: %w", err)
+	}
 	root.switching = newSwitchStages(ports, root)
 	root.native = newNativeView(ports, root)
 	root.compact = newCompactStages(ports, root)
@@ -86,5 +92,5 @@ func newStages(
 	root.unviewed = newUnviewedEnd(ports, root)
 	root.prompt = newPromptStages(ports, root)
 	root.snapshot = newSnapshot(ports, root)
-	return root
+	return root, nil
 }

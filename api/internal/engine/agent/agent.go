@@ -40,7 +40,10 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
-	stage := newStages(ctx, ports, records)
+	stage, err := newStages(ctx, ports, records)
+	if err != nil {
+		return nil, fmt.Errorf("agent: new: %w", err)
+	}
 	records.Subscribe(stage.snapshot.changes.Changed)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	stage.termwait.Run(background)

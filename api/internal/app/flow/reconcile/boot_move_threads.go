@@ -3,8 +3,7 @@ package reconcile
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -19,7 +18,7 @@ type BootMoveThreads interface {
 	Move(
 		ctx context.Context,
 		id string,
-		move ledger.Move,
+		move ledgermove.Move,
 	) (
 		bool,
 		error,

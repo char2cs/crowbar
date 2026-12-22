@@ -1,10 +1,10 @@
-import { commitChanges, mergeIntoParent } from '@/changes/api/changes-api'
+import { commitChanges, mergeIntoParent } from '@/changes/changes-api'
 import { canCommit } from '@/changes/merge/note/merge-facts'
 import { mergeNotes } from '@/changes/merge/note/merge-notes'
 import type { MergeCardInput } from './merge-card-input'
 import type { MergeCardState } from './merge-card-state'
 import { useCommitDraft } from '@/changes/commit/use-commit-draft'
-import { useMergeRun } from '@/changes/merge/run/use-merge-run'
+import { useMergeRun } from '@/changes/merge/use-merge-run'
 import { useStrategyChoice } from '@/changes/merge/strategy/use-strategy-choice'
 
 async function mergeNotingConflicts(folderId: string, onConflicts: () => void): Promise<void> {

@@ -1,27 +1,22 @@
-mod appkit_parent;
-mod clip_shape;
 mod context_menu;
-mod float_placer;
-mod frost;
 mod haptic;
-mod history_refusal;
-mod motion_watch;
+mod monitor;
 mod page_clip;
 mod process_exit;
-mod scroll_monitor;
+mod window;
 
-pub use appkit_parent::{AppkitParent, on_next_turn};
-pub use clip_shape::ClipShape;
 pub use context_menu::{ContextMenu, MenuRow};
-pub use float_placer::FloatPlacer;
-pub use frost::{Frost, frost_window};
 pub use haptic::alignment_tick;
-pub use history_refusal::HistoryRefusal;
-pub use motion_watch::follow_motion;
-pub use page_clip::page_pixels::PagePixels;
-pub use page_clip::picture_answer::PictureTaken;
+pub use monitor::motion_watch::follow_motion;
+pub use monitor::scroll_monitor::ScrollMonitor;
+pub use page_clip::picture::page_pixels::PagePixels;
+pub use page_clip::picture::picture_answer::PictureTaken;
+pub use page_clip::press::history_refusal::HistoryRefusal;
 pub use page_clip::{DropPoints, OnPress, PageClip};
 #[cfg(feature = "appkit-probe")]
 pub use page_clip::{file_drag_target, web_page};
 pub use process_exit::ProcessExit;
-pub use scroll_monitor::ScrollMonitor;
+pub use window::appkit_parent::{AppkitParent, on_next_turn};
+pub use window::clip_shape::ClipShape;
+pub use window::float_placer::FloatPlacer;
+pub use window::frost::{Frost, frost_window};

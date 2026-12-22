@@ -184,6 +184,25 @@ func TestRunRefusesToResumeASessionTheScriptLost(t *testing.T) {
 	require.Equal(t, 1, Run(context.Background(), second))
 }
 
+func TestRunHoldsARefusalBehindItsDialogUntilItIsAnswered(t *testing.T) {
+	reader, writer := io.Pipe()
+	steps := "refusal_dialog: trust this?\nsteps:\n  - {do: sleep, ms: 1}\n"
+	r := newRig(t, steps, []string{"--resume", "gone"}, reader)
+	done := make(chan int, 1)
+	go func() {
+		code := Run(context.Background(), r.env)
+		_ = reader.Close()
+		done <- code
+	}()
+
+	_, err := io.WriteString(writer, "\n")
+
+	require.NoError(t, err)
+	require.Equal(t, 1, <-done)
+	require.NoError(t, writer.Close())
+	require.Equal(t, "trust this?\nNo conversation found with session ID: gone\n", r.out.String())
+}
+
 func TestRunReportsBrokenSettings(t *testing.T) {
 	r := newRig(t, "steps:\n  - {do: sleep, ms: 1}\n", nil, strings.NewReader(""))
 	r.env.Args = []string{"--settings", filepath.Join(r.root, "missing.json")}

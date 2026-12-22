@@ -10,6 +10,8 @@ type Mover struct {
 	threads    MoveThreads
 	spaces     MoveSpaces
 	extensions MoveExtensions
+	owners     ruleOwners
+	actions    ExtensionActions
 	working    threadview.Working
 }
 
@@ -19,6 +21,8 @@ func NewMover(
 	threads MoveThreads,
 	spaces MoveSpaces,
 	extensions MoveExtensions,
+	owners ruleOwners,
+	actions ExtensionActions,
 	working threadview.Working,
 ) *Mover {
 	return &Mover{
@@ -27,6 +31,8 @@ func NewMover(
 		threads:    threads,
 		spaces:     spaces,
 		extensions: extensions,
+		owners:     owners,
+		actions:    actions,
 		working:    working,
 	}
 }

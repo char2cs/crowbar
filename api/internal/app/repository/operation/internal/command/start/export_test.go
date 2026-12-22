@@ -12,8 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	startpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -107,7 +107,7 @@ func FactsOf(
 	t *testing.T,
 	db *gorm.DB,
 ) (
-	facts []tx.ChangedFact,
+	facts []journal.Envelope,
 ) {
 	t.Helper()
 	box, err := outbox.New(context.Background(), db)
@@ -115,7 +115,7 @@ func FactsOf(
 	entries, err := box.ReadFrom(context.Background(), 0, 1000)
 	require.NoError(t, err)
 	for _, entry := range entries {
-		var changed tx.ChangedFact
+		var changed journal.Envelope
 		require.NoError(t, json.Unmarshal(entry.Fact, &changed))
 		facts = append(facts, changed)
 	}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
@@ -17,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/thread"
 )
@@ -88,7 +89,7 @@ func TestExtensionThreadsGet_ReadsTheThreadTheLedgerAndItsMove(t *testing.T) {
 	w.threadsAt.at = map[domainthread.ID]string{"t1": folderKey}
 	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
 	require.NoError(t, err)
-	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(prompt.TurnStatusDone)})
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), "t1", started, ended)
 	require.NoError(t, err)

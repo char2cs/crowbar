@@ -4,10 +4,9 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type Tool interface {
@@ -17,7 +16,7 @@ type Tool interface {
 		name string,
 		args string,
 		provider string,
-		call contract.ContextCall,
+		call scope.ContextCall,
 	) (
 		result wittypes.ToolResult,
 		err error,

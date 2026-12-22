@@ -1,0 +1,421 @@
+use sidebar::{Command, Intent, MenuContext, MoveTarget, Question, Row};
+
+use crate::chrome::MenuEntry;
+use crate::panels::chats::menu::extension_items;
+
+const RENAME: &str = "Rename";
+
+pub(crate) fn row_menu(
+    row: &Row,
+    context: &MenuContext,
+) -> Vec<MenuEntry> {
+    let core = rename_entry(row)
+        .into_iter()
+        .chain(std::iter::once(folder_entry(row)))
+        .chain(move_entries(row, context))
+        .collect();
+    extension_items::compose(core, row)
+}
+
+fn rename_entry(row: &Row) -> Option<MenuEntry> {
+    if has_lead_badge(row) {
+        return None;
+    }
+    if row.owner_off.is_some() {
+        return Some(unavailable_rename());
+    }
+    Some(MenuEntry::action(
+        RENAME,
+        Intent::StartRename(row.id.clone()),
+    ))
+}
+
+fn unavailable_rename() -> MenuEntry {
+    MenuEntry::unavailable(RENAME)
+}
+
+fn has_lead_badge(row: &Row) -> bool {
+    row.badges.iter().any(|badge| badge.lead)
+}
+
+fn folder_entry(row: &Row) -> MenuEntry {
+    let folder = Command::CreateFolder(Some(row.id.clone()));
+    MenuEntry::action("New folder", Intent::Send(folder))
+}
+
+fn move_entries(
+    row: &Row,
+    context: &MenuContext,
+) -> Vec<MenuEntry> {
+    let submenu = (!context.targets.is_empty()).then(|| move_submenu(row, context));
+    let cancel = row.pending_move.is_some().then(|| {
+        let intent = Intent::Send(Command::CancelMove(row.id.clone()));
+        MenuEntry::action("Cancel move", intent)
+    });
+    submenu
+        .into_iter()
+        .chain(cancel)
+        .chain(kill_entries(context, &row.id).into_iter().flatten())
+        .collect()
+}
+
+fn move_targets(
+    row: &Row,
+    context: &MenuContext,
+) -> Vec<MenuEntry> {
+    let entry = |target: &MoveTarget| move_entry(row, target);
+    context.targets.iter().map(entry).collect()
+}
+
+fn move_entry(
+    row: &Row,
+    target: &MoveTarget,
+) -> MenuEntry {
+    let command = Command::MoveTo {
+        row: row.id.clone(),
+        target: target.id.clone(),
+    };
+    MenuEntry::action(&target.label, Intent::Send(command))
+}
+
+fn move_submenu(
+    row: &Row,
+    context: &MenuContext,
+) -> MenuEntry {
+    MenuEntry::Submenu {
+        label: "Move to…".into(),
+        entries: move_targets(row, context),
+    }
+}
+
+fn kill_entries(
+    context: &MenuContext,
+    row: &sidebar::RowId,
+) -> Option<[MenuEntry; 2]> {
+    let title = context.running.as_deref()?;
+    let question = Question::kill(row.clone(), title);
+    let kill = MenuEntry::action("Kill agent", Intent::Ask(question));
+    Some([MenuEntry::Separator, kill])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui::TestAppContext;
+    use sidebar::{DemoShell, RowId, RowKind};
+    use slotview::{Action, ActionState};
+    use slotview::{Badge, Tone};
+    use ui::AlertRequest;
+
+    use crate::test_support::answer_alerts_with;
+    use crate::test_support::prelude::open;
+
+    fn labels(entries: &[MenuEntry]) -> Vec<String> {
+        entries
+            .iter()
+            .map(|entry| match entry {
+                MenuEntry::Action { label, .. }
+                | MenuEntry::Submenu { label, .. }
+                | MenuEntry::Unavailable { label, .. } => label.clone(),
+                MenuEntry::Separator => "---".into(),
+            })
+            .collect()
+    }
+
+    fn lead_badged_chat() -> (Row, MenuContext) {
+        let mut row = Row::new("c", RowKind::Chat, 2, "hi");
+        row.badges = vec![Badge {
+            icon: None,
+            text: Some("G".into()),
+            tone: Tone::Neutral,
+            tooltip: None,
+            lead: true,
+            compact: false,
+        }];
+        (row, MenuContext::default())
+    }
+
+    fn chat() -> (Row, MenuContext) {
+        let row = Row::new("c", RowKind::Chat, 2, "hi");
+        let target = MoveTarget {
+            id: RowId::from("f"),
+            label: "src".into(),
+            kind: RowKind::Folder,
+        };
+        let context = MenuContext {
+            targets: vec![target],
+            ..MenuContext::default()
+        };
+        (row, context)
+    }
+
+    fn moving_chat() -> (Row, MenuContext) {
+        let mut row = Row::new("c", RowKind::Chat, 2, "hi");
+        row.pending_move = Some("src".into());
+        (row, MenuContext::default())
+    }
+
+    fn running_chat() -> (Row, MenuContext) {
+        let row = Row::new("c", RowKind::Chat, 2, "hi");
+        let context = MenuContext {
+            running: Some("hi".into()),
+            ..MenuContext::default()
+        };
+        (row, context)
+    }
+
+    fn running_moving_chat() -> (Row, MenuContext) {
+        let mut row = Row::new("c", RowKind::Chat, 2, "hi");
+        row.pending_move = Some("src".into());
+        let context = MenuContext {
+            running: Some("hi".into()),
+            ..MenuContext::default()
+        };
+        (row, context)
+    }
+
+    type Case = (
+        &'static str,
+        fn() -> (Row, MenuContext),
+        &'static [&'static str],
+    );
+
+    fn lead_badged() -> (Row, MenuContext) {
+        let mut row = Row::new("r", RowKind::Folder, 0, "demo");
+        row.badges = vec![Badge {
+            icon: Some("lock".into()),
+            text: None,
+            tone: Tone::Muted,
+            tooltip: None,
+            lead: true,
+            compact: false,
+        }];
+        (row, MenuContext::default())
+    }
+
+    fn owner_off() -> (Row, MenuContext) {
+        let mut row = Row::new("f", RowKind::Folder, 0, "Release");
+        row.owner = Some("flows".into());
+        row.owner_off = Some("Git".into());
+        (row, MenuContext::default())
+    }
+
+    fn owned_folder() -> (Row, MenuContext) {
+        let mut row = Row::new("f", RowKind::Folder, 0, "Release");
+        row.owner = Some("flows".into());
+        (row, MenuContext::default())
+    }
+
+    const DECLARED: &str = r#"[
+        {"id":"git.lock","placement":"menu","on":"always","label":"Lock"},
+        {"id":"git.sync","placement":"menu","on":"always","label":"Sync","parent":"git.more"},
+        {"id":"git.more","placement":"menu","on":"always","label":"More"},
+        {"id":"git.hover","placement":"hover","on":"always","label":"Hover"}
+    ]"#;
+
+    fn extended(locked_out: Option<&str>) -> (Row, MenuContext) {
+        let (mut row, context) = running_chat();
+        row.actions = Action::read_all(DECLARED)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|mut action| {
+                action.enabled = locked_out != Some(action.id.as_str());
+                action.of_extension("git", "Git")
+            })
+            .collect();
+        (row, context)
+    }
+
+    fn extension_items() -> (Row, MenuContext) {
+        extended(None)
+    }
+
+    fn lock_entry_of((row, context): &(Row, MenuContext)) -> Option<MenuEntry> {
+        row_menu(row, context)
+            .into_iter()
+            .find(|entry| labels(std::slice::from_ref(entry)) == ["Lock"])
+    }
+
+    const CASES: &[Case] = &[
+        (
+            "extension items follow core after a separator",
+            extension_items,
+            &[
+                "Rename",
+                "New folder",
+                "---",
+                "Kill agent",
+                "---",
+                "Lock",
+                "More",
+            ],
+        ),
+        (
+            "a row with a lead badge offers no rename",
+            lead_badged_chat,
+            &["New folder"],
+        ),
+        (
+            "chats offer move in order",
+            chat,
+            &["Rename", "New folder", "Move to…"],
+        ),
+        (
+            "a running agent can be killed",
+            running_chat,
+            &["Rename", "New folder", "---", "Kill agent"],
+        ),
+        (
+            "cancel move comes before the kill, which sits apart",
+            running_moving_chat,
+            &["Rename", "New folder", "Cancel move", "---", "Kill agent"],
+        ),
+        (
+            "a pending move offers cancel",
+            moving_chat,
+            &["Rename", "New folder", "Cancel move"],
+        ),
+        ("a lead badge removes rename", lead_badged, &["New folder"]),
+        (
+            "rename is disabled while the owner is off",
+            owner_off,
+            &["Rename", "New folder"],
+        ),
+        (
+            "core never offers delete on an owned folder",
+            owned_folder,
+            &["Rename", "New folder"],
+        ),
+    ];
+
+    #[test]
+    fn each_row_kind_gets_its_menu_in_order() {
+        for (name, build, expected) in CASES {
+            let (row, context) = build();
+            assert_eq!(labels(&row_menu(&row, &context)), *expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn rename_is_unavailable_only_while_the_owner_is_off() {
+        let (off, context) = owner_off();
+        let (on, _) = owned_folder();
+        let first = |row: &Row| row_menu(row, &context).remove(0);
+        assert!(matches!(first(&off), MenuEntry::Unavailable { .. }));
+        assert!(matches!(first(&on), MenuEntry::Action { .. }));
+    }
+
+    type ItemCase = (&'static str, &'static str, &'static str, usize);
+
+    const ITEM_CASES: &[ItemCase] = &[
+        (
+            "git.lock",
+            "Lock",
+            r#"{"id":"git.lock","placement":"menu","on":"stated","label":"Lock"}"#,
+            0,
+        ),
+        (
+            "git.import-branches",
+            "Import branches",
+            concat!(
+                r#"{"id":"git.import-branches","placement":"menu","on":"stated","#,
+                r#""label":"Import branches","opens":{"newThread":{"mode":"import"}}}"#,
+            ),
+            0,
+        ),
+        (
+            "git.remove",
+            "Delete Repo",
+            concat!(
+                r#"{"id":"git.remove","placement":"menu","on":"stated","label":"Delete Repo","#,
+                r#""hold":true,"opens":{"modal":"remove-repo","onClose":"git.remove-done"}}"#,
+            ),
+            0,
+        ),
+        (
+            "git.prune",
+            "Prune",
+            concat!(
+                r#"{"id":"git.prune","placement":"menu","on":"stated","label":"Prune","#,
+                r#""confirm":{"title":"Prune?","confirmLabel":"Prune","destructive":true}}"#,
+            ),
+            1,
+        ),
+    ];
+
+    fn pushed(
+        id: &str,
+        declared: &str,
+    ) -> (Row, MenuContext) {
+        let declared = Action::read_all(&format!("[{declared}]")).unwrap_or_default();
+        let states = ActionState::read_all(&format!(r#"[{{"id":"{id}"}}]"#)).unwrap_or_default();
+        let mut row = Row::new("r", RowKind::Folder, 0, "demo");
+        let resolved = Action::resolve_all(&declared, &states, None).into_iter();
+        row.actions = resolved
+            .map(|action| action.of_extension("git", "Git"))
+            .collect();
+        (row, MenuContext::default())
+    }
+
+    fn chosen(
+        (row, context): &(Row, MenuContext),
+        label: &str,
+    ) -> Intent {
+        let listed = row_menu(row, context)
+            .into_iter()
+            .find_map(|entry| match entry {
+                MenuEntry::Action {
+                    label: found,
+                    intent,
+                    ..
+                } => (found == label).then_some(intent),
+                _ => None,
+            });
+        let Some(intent) = listed else {
+            panic!("{label} is listed");
+        };
+        intent
+    }
+
+    fn run_of(action: &str) -> Command {
+        Command::RunRowAction {
+            row: RowId::from("r"),
+            extension: "git".into(),
+            action: action.to_owned(),
+        }
+    }
+
+    #[gpui::test]
+    fn a_chosen_extension_item_runs_on_its_row_like_a_hover_button(cx: &mut TestAppContext) {
+        let asked = answer_alerts_with(cx, Some(AlertRequest::GO));
+        let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
+        for (action, label, declared, confirms) in ITEM_CASES {
+            let intent = chosen(&pushed(action, declared), label);
+            let (asked_before, sent_before) = (asked.borrow().len(), recorder.sent().len());
+            sidebar.update_in(cx, |this, window, cx| this.apply(intent, window, cx));
+            cx.run_until_parked();
+            let wanted = run_of(action);
+            assert_eq!(&recorder.sent()[sent_before..], [wanted], "{action}");
+            assert_eq!(asked.borrow().len() - asked_before, *confirms, "{action}");
+        }
+    }
+
+    #[test]
+    fn a_disabled_extension_item_cannot_run() {
+        let disabled = lock_entry_of(&extended(Some("git.lock")));
+        assert!(matches!(disabled, Some(MenuEntry::Unavailable { .. })));
+    }
+
+    #[test]
+    fn move_to_lists_the_destinations() {
+        let (row, context) = chat();
+        let entries = row_menu(&row, &context);
+        let MenuEntry::Submenu {
+            entries: targets, ..
+        } = &entries[2]
+        else {
+            panic!("move to is a submenu");
+        };
+        assert_eq!(labels(targets), ["src"], "destinations");
+    }
+}

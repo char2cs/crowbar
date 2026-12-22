@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
 )
 
-func Check(folders Folders) error {
+func Check(folders Contribution) error {
 	key := check.Member(check.KeyContrib, "folders")
 	sources := check.Member(key, "icon-sources")
 	ids := make([]string, 0, len(folders.IconSources))
@@ -24,7 +24,7 @@ func Check(folders Folders) error {
 }
 
 func CheckRefs(
-	folders Folders,
+	folders Contribution,
 	declared []string,
 ) error {
 	key := check.Member(check.KeyContrib, "folders")

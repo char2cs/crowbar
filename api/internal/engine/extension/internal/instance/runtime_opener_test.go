@@ -47,7 +47,16 @@ func (f *fakeRuntime) Instantiate(
 
 type runtimeInstance struct{}
 
-func (runtimeInstance) Call(context.Context, string, ...any) ([]any, error) { return nil, nil }
+func (runtimeInstance) Call(
+	context.Context,
+	string,
+	...any,
+) (
+	[]any,
+	error,
+) {
+	return nil, nil
+}
 
 func (runtimeInstance) Close(context.Context) error { return nil }
 
@@ -68,11 +77,11 @@ func TestRuntimeOpenerOpen(t *testing.T) {
 			imports := wit.Imports{}
 			opener := instance.NewRuntimeOpener(engine, nil, imports)
 
-			instance, err := opener.Open(context.Background())
+			running, err := opener.Open(context.Background())
 
 			require.ErrorIs(t, err, tt.err)
 			require.Equal(t, imports, engine.imports)
-			require.Equal(t, tt.err == nil, instance != nil)
+			require.Equal(t, tt.err == nil, running != nil)
 		})
 	}
 }

@@ -16,14 +16,14 @@ func newSessionStages(
 	live := root.live
 	touch := snapshotTouch{root: root}
 	ender := offLockEnder{ender: root.runner.ending, background: live.background}
-	giveUp := sessionmove.NewGiveUp(ports.Ledger, live.table, ender, touch)
+	giveUp := sessionmove.NewGiveUp(ports.Ledger, live.table, ender.EndOffLock, touch)
 	claim := sessionmove.NewClaim(ports.Ledger, ports.LedgerOwners, giveUp)
 	return sessionStages{
 		sessions: session.NewResumeSessions(
-			sessionmove.NewSessionAnnounce(ports.Ledger, ports.LedgerOwners, claim),
-			resumeSettler{ledger: ports.Ledger},
+			sessionmove.NewAnnounce(ports.Ledger, ports.LedgerOwners, claim),
+			resumeSettler{ledger: ports.Ledger}.Settle,
 			root.runner.retirer,
-			ender,
+			ender.EndOffLock,
 			root.agents,
 			live.table,
 			touch,

@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
+import { ChangesEntry } from '@/changes/changes-entry'
 import { DiscardModal } from '@/discard/discard-modal'
 import { RemoveRepoModal } from '@/removerepo/remove-repo-modal'
+import { ReviewEntry } from '@/review/review-entry'
 import { pageFromHash, routeFromHash } from '@/route'
 
-vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), modal: {} }))
+const client = vi.hoisted(() => ({ onTheme: () => () => undefined }))
+
+vi.mock('@crowbar/pane-sdk', () => ({ page: () => client, request: vi.fn(), modal: {} }))
 
 describe('routeFromHash', () => {
   it.each([
@@ -23,11 +27,14 @@ describe('pageFromHash', () => {
   it.each([
     ['#discard', DiscardModal],
     ['#remove-repo', RemoveRepoModal],
+    ['#changes', ChangesEntry],
+    ['#review', ReviewEntry],
+    ['', ChangesEntry],
   ])('mounts the page of %s', (hash, page) => {
     expect(pageFromHash(hash)?.type).toBe(page)
   })
 
-  it.each([['#changes'], ['#review'], ['']])('mounts no modal for %j', (hash) => {
-    expect(pageFromHash(hash)).toBeNull()
+  it.each([['#changes'], ['#review']])('hands the shared page client to %s', (hash) => {
+    expect(pageFromHash(hash)?.props).toEqual({ client })
   })
 })

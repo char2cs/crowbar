@@ -1,6 +1,6 @@
 import type { CodeViewOptions, FileDiffLoadedFiles, FileDiffMetadata } from '@pierre/diffs'
 import { MAX_MATERIALIZED_LINES } from '@/review/window/plan/patch-window'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 
 export const REVIEW_TOKENIZE_MAX_LINE_LENGTH = 2_000
 

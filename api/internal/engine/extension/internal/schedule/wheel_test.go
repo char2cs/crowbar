@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 )
 
@@ -154,7 +154,7 @@ func TestRegisterRejectsIntervalsBelowOneMinute(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			err := newRig().timers.Registrar.Register(git, []schedule.Entry{{ID: "poll", Every: tc.every}})
-			require.ErrorIs(t, err, model.ErrInvalid)
+			require.ErrorIs(t, err, fault.ErrInvalid)
 		})
 	}
 }

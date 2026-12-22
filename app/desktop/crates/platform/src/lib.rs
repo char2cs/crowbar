@@ -1,18 +1,15 @@
-mod card;
-mod desktop;
 mod error;
-mod launch;
-mod link_target;
+mod intent;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
-mod motion_preference;
 mod platform;
-mod scroll;
 
-pub use card::Card;
 pub use error::Error;
+pub use intent::card::Card;
+pub use intent::motion_preference::MotionPreference;
+pub use intent::scroll::{ScrollPhase, ScrollSample, ScrollVerdict};
 #[cfg(target_os = "linux")]
 pub use linux::{
     FloatPlacer, FocusChange, InputFocus, KeyMap, PageCut, PageShape, ProcessExit, Rounded, UsKey,
@@ -26,6 +23,4 @@ pub use macos::{
 };
 #[cfg(all(target_os = "macos", feature = "appkit-probe"))]
 pub use macos::{file_drag_target, web_page};
-pub use motion_preference::MotionPreference;
 pub use platform::{follow_link, open_external, open_path, reveal_in_file_manager};
-pub use scroll::{ScrollPhase, ScrollSample, ScrollVerdict};

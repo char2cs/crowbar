@@ -3,14 +3,14 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 
 use crate::boot::leftover::{self, HomeClaim};
+use crate::supervisor::daemon::Command;
+use crate::supervisor::daemon::Phase;
+use crate::supervisor::daemon::Supervision;
+use crate::supervisor::daemon::Verdict;
+use crate::supervisor::daemon::exchange::reply::reply;
+use crate::supervisor::daemon::next_command;
+use crate::supervisor::daemon::{crash_report, crash_summary};
 use crate::supervisor::event::daemon_event::DaemonEvent;
-use crate::supervisor::supervision::Command;
-use crate::supervisor::supervision::Phase;
-use crate::supervisor::supervision::Supervision;
-use crate::supervisor::supervision::Verdict;
-use crate::supervisor::supervision::exchange::reply::reply;
-use crate::supervisor::supervision::next_command;
-use crate::supervisor::supervision::{crash_report, crash_summary};
 
 type Commands = mpsc::Receiver<Command>;
 

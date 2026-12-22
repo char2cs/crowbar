@@ -3,36 +3,38 @@ package ledger
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 var (
-	ErrMoveWaits     = ledger.ErrMoveWaits
-	ErrUnreadableRow = ledger.ErrUnreadableRow
+	ErrMoveWaits     = move.ErrWaits
+	ErrUnreadableRow = ledgerrow.ErrUnreadable
 )
 
-type Kind = ledger.Kind
+type Kind = ledgerrow.Kind
 
 const (
-	KindAsk           = ledger.KindAsk
-	KindAskResolved   = ledger.KindAskResolved
-	KindMarker        = ledger.KindMarker
-	KindMove          = ledger.KindMove
-	KindRunnerExited  = ledger.KindRunnerExited
-	KindRunnerStarted = ledger.KindRunnerStarted
-	KindSessionBound  = ledger.KindSessionBound
-	KindShell         = ledger.KindShell
-	KindToolCall      = ledger.KindToolCall
-	KindTurnEnded     = ledger.KindTurnEnded
-	KindTurnFailed    = ledger.KindTurnFailed
-	KindTurnStarted   = ledger.KindTurnStarted
-	KindUserMessage   = ledger.KindUserMessage
+	KindAsk           = ledgerrow.KindAsk
+	KindAskResolved   = ledgerrow.KindAskResolved
+	KindMarker        = ledgerrow.KindMarker
+	KindMove          = ledgerrow.KindMove
+	KindRunnerExited  = ledgerrow.KindRunnerExited
+	KindRunnerStarted = ledgerrow.KindRunnerStarted
+	KindSessionBound  = ledgerrow.KindSessionBound
+	KindShell         = ledgerrow.KindShell
+	KindToolCall      = ledgerrow.KindToolCall
+	KindTurnEnded     = ledgerrow.KindTurnEnded
+	KindTurnFailed    = ledgerrow.KindTurnFailed
+	KindTurnStarted   = ledgerrow.KindTurnStarted
+	KindUserMessage   = ledgerrow.KindUserMessage
 )
 
 type (
-	Row   = ledger.Row
+	Row   = ledgerrow.Row
 	State = ledger.State
 )
 
 type Turn = chat.LedgerTurn
 
-type WindowSpec = ledger.WindowSpec
+type WindowSpec = ledgerrow.WindowSpec

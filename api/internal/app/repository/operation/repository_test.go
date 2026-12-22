@@ -15,10 +15,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/intent"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lease"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -66,8 +67,8 @@ func TestIntentRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	_, _, intents := intentRepo(t)
 	want := fact.Intent{
-		Origin:        origin.User(),
-		Action:        &domainoperation.Action{ID: "git.remove-done", Target: "folder-1", Values: []byte(`{"force":true}`)},
+		Origin:        event.UserOrigin(),
+		Action:        &call.Action{ID: "git.remove-done", Target: "folder-1", Values: []byte(`{"force":true}`)},
 		Consent:       consent.DiscardWorkAtRisk,
 		ResumeConsent: consent.KeepWorkAtRisk,
 	}
@@ -127,8 +128,8 @@ func TestLapsedThreadCreateStaysOpen(t *testing.T) {
 	_, err := repo.Start(ctx, create)
 	require.NoError(t, err)
 	require.NoError(t, intents.Store(ctx, SecondID, fact.Intent{
-		Origin: origin.User(),
-		Action: &domainoperation.Action{ID: "git.remove-done", Target: "folder-2"},
+		Origin: event.UserOrigin(),
+		Action: &call.Action{ID: "git.remove-done", Target: "folder-2"},
 	}))
 	_, err = keeper.Lapse(ctx, SecondID, "Crowbar restarted")
 	require.NoError(t, err)
@@ -181,7 +182,7 @@ func (c leaseCase) run(
 	case "lapse":
 		_, err = keeper.Lapse(ctx, FirstID, "timed out")
 	default:
-		err = keeper.LapseAllHeld(ctx, "Crowbar restarted")
+		err = keeper.LapseAllOpen(ctx, "Crowbar restarted")
 	}
 	return err
 }
@@ -222,4 +223,33 @@ func TestNewRefusesAClosedDatabase(t *testing.T) {
 	_, err = operation.New(context.Background(), db, TickClock{}, func(error) {})
 
 	require.Error(t, err)
+}
+
+func stateOf(
+	t *testing.T,
+	repo *Repository,
+) domainoperation.Operation {
+	t.Helper()
+	got, err := repo.Get(context.Background(), FirstID)
+	require.NoError(t, err)
+	require.NotNil(t, got)
+	return *got
+}
+
+func TestRepository_TheExpiryTimerKeepsAHeldLeaseAlive(t *testing.T) {
+	t.Parallel()
+
+	repo, _, db := StartedLease(t)
+	later := TickClock{At: LeaseEpoch().Add(domainoperation.DefaultLeaseTerm), Ticks: make(chan time.Time)}
+	reports := make(chan error, 1)
+	expiring, err := operation.New(context.Background(), db, later, func(err error) { reports <- err })
+	require.NoError(t, err)
+	defer expiring.Lease.Hold(FirstID)()
+
+	later.Ticks <- later.At
+	later.Ticks <- later.At
+	expiring.Close()
+
+	assert.Equal(t, domainoperation.Running, stateOf(t, repo).State)
+	assert.Empty(t, reports)
 }

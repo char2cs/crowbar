@@ -9,8 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -44,10 +45,10 @@ func TestImport(t *testing.T) {
 	open.State = domainoperation.Running
 	lapsed := carriedFailure(OtherID)
 	lapsed.State = domainoperation.Lapsed
-	lapsed.Origin = origin.User()
-	lapsed.Action = &domainoperation.Action{ID: "space.delete", Target: "s1"}
+	lapsed.Origin = event.UserOrigin()
+	lapsed.Action = &call.Action{ID: "space.delete", Target: "s1"}
 	unattributed := lapsed
-	unattributed.Origin = origin.Origin{}
+	unattributed.Origin = event.Origin{}
 	actionless := lapsed
 	actionless.Action = nil
 	tests := []importCase{

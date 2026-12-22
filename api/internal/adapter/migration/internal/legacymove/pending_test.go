@@ -10,16 +10,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/handoffscanfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/movefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/threadfix"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestMoveImpl_SettlesTheLedgerAsDevelopDid(t *testing.T) {
-	garbled := ledger.Row{ChatID: "c2", Seq: 3, Kind: ledger.KindMove, Body: []byte("not json")}
-	other := ledger.Row{ChatID: "c2", Seq: 1, Kind: ledger.KindMarker, Body: []byte(`{"phase":"requested","to":"w3"}`)}
+	garbled := ledgerrow.Row{ChatID: "c2", Seq: 3, Kind: ledgerrow.KindMove, Body: []byte("not json")}
+	other := ledgerrow.Row{ChatID: "c2", Seq: 1, Kind: ledgerrow.KindMarker, Body: []byte(`{"phase":"requested","to":"w3"}`)}
 	tests := map[string]struct {
-		rows []ledger.Row
+		rows []ledgerrow.Row
 		want map[thread.ID]string
 	}{
 		"a request nothing settled": {
@@ -27,40 +29,40 @@ func TestMoveImpl_SettlesTheLedgerAsDevelopDid(t *testing.T) {
 			want: map[thread.ID]string{"c2": "w3"},
 		},
 		"an applying move": {
-			rows: []ledger.Row{handoffscanfix.LegacyMoveRow(t, 1, "req", ledger.MoveApplying, "", "", "w3")},
+			rows: []ledgerrow.Row{handoffscanfix.LegacyMoveRow(t, 1, "req", ledgermove.Applying, "", "", "w3")},
 			want: map[thread.ID]string{"c2": "w3"},
 		},
 		"a newer request replaces the pending one": {
-			rows: []ledger.Row{
-				handoffscanfix.LegacyMoveRow(t, 1, "a", ledger.MoveRequested, "", "", "w3"),
-				handoffscanfix.LegacyMoveRow(t, 2, "b", ledger.MoveRequested, "", "", "w1"),
+			rows: []ledgerrow.Row{
+				handoffscanfix.LegacyMoveRow(t, 1, "a", ledgermove.Requested, "", "", "w3"),
+				handoffscanfix.LegacyMoveRow(t, 2, "b", ledgermove.Requested, "", "", "w1"),
 			},
 			want: map[thread.ID]string{"c2": "w1"},
 		},
 		"a settled request": {
-			rows: []ledger.Row{
-				handoffscanfix.LegacyMoveRow(t, 1, "a", ledger.MoveRequested, "", "", "w3"),
-				handoffscanfix.LegacyMoveRow(t, 2, "a", ledger.MoveCancelled, "", "", "w3"),
+			rows: []ledgerrow.Row{
+				handoffscanfix.LegacyMoveRow(t, 1, "a", ledgermove.Requested, "", "", "w3"),
+				handoffscanfix.LegacyMoveRow(t, 2, "a", ledgermove.Cancelled, "", "", "w3"),
 			},
 			want: map[thread.ID]string{},
 		},
 		"a settlement of another request": {
-			rows: []ledger.Row{
-				handoffscanfix.LegacyMoveRow(t, 1, "a", ledger.MoveRequested, "", "", "w3"),
-				handoffscanfix.LegacyMoveRow(t, 2, "z", ledger.MoveFailed, "", "", "w3"),
+			rows: []ledgerrow.Row{
+				handoffscanfix.LegacyMoveRow(t, 1, "a", ledgermove.Requested, "", "", "w3"),
+				handoffscanfix.LegacyMoveRow(t, 2, "z", ledgermove.Failed, "", "", "w3"),
 			},
 			want: map[thread.ID]string{"c2": "w3"},
 		},
 		"a branch-out is left to the hand-off": {
-			rows: []ledger.Row{handoffscanfix.LegacyMoveRow(t, 1, "a", ledger.MoveRequested, "feat", "abc", "")},
+			rows: []ledgerrow.Row{handoffscanfix.LegacyMoveRow(t, 1, "a", ledgermove.Requested, "feat", "abc", "")},
 			want: map[thread.ID]string{},
 		},
 		"a row that does not decode": {
-			rows: []ledger.Row{garbled},
+			rows: []ledgerrow.Row{garbled},
 			want: map[thread.ID]string{},
 		},
 		"a row of another kind": {
-			rows: []ledger.Row{other},
+			rows: []ledgerrow.Row{other},
 			want: map[thread.ID]string{},
 		},
 	}

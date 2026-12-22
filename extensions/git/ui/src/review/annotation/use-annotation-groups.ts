@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 import { countThreadsByPath, groupAnnotationsByPath, threadToAnnotation } from './thread-annotation'
 
 export function useAnnotationGroups(threads: readonly ReviewThread[], draft: ReviewThread | null) {

@@ -4,7 +4,7 @@ import { useViewedToggle } from '@/changes/viewed/use-viewed-toggle'
 import type { ChangesFeed } from '@/changes/feed/changes-feed'
 import type { ChangesStatus } from '@/changes/feed/changes-status'
 import { BranchPill } from './branch-pill'
-import { ChangedTree } from '@/changes/tree/view/changed-tree'
+import { ChangedTree } from '@/changes/tree/changed-tree'
 import { GitError } from './git-error'
 import { MergeCard } from '@/changes/merge/card/merge-card'
 

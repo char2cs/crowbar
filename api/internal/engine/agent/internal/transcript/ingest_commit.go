@@ -3,8 +3,10 @@ package transcript
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strings"
 
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -12,8 +14,6 @@ import (
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/admission"
@@ -32,13 +32,14 @@ func (r *ingester) Commit(
 	ev canonical.Event,
 	src ingest.Source,
 	refs ingest.Refs,
+	asked port.AnswerPrompt,
 ) (
 	ingest.Effects,
 	error,
 ) {
 	var done commit.IngestCommitted
 	err := r.attempt(runnerID, ev, src, func(with ingest.Source) (err error) {
-		done, err = r.write(ctx, chatID, ev, with, refs)
+		done, err = r.write(ctx, chatID, ev, with, refs, asked)
 		return err
 	})
 	if err != nil {
@@ -54,10 +55,12 @@ func (r *ingester) write(
 	ev canonical.Event,
 	src ingest.Source,
 	refs ingest.Refs,
+	asked port.AnswerPrompt,
 ) (
 	done commit.IngestCommitted,
 	err error,
 ) {
+	keep, withdraw := unheld, unheld
 	done.Rows, done.After, err = r.deps.Ledger.Do(ctx, chatID, func(
 		st modelledger.State,
 	) (
@@ -66,9 +69,31 @@ func (r *ingester) write(
 	) {
 		rows, done.Fx, err = mapper.Map(st, ev, src, refs)
 		done.Fx.Bound = turn.BoundScope(rows)
+		if err == nil && done.Fx.HoldAsk != "" {
+			keep, withdraw = r.hold(asked, done.Fx.HoldAsk)
+		}
 		return rows, err
 	})
-	return done, err
+	if err != nil {
+		withdraw()
+		return done, err
+	}
+	keep()
+	return done, nil
+}
+
+func unheld() {}
+
+func (r *ingester) hold(
+	asked port.AnswerPrompt,
+	choiceID string,
+) (
+	keep func(),
+	withdraw func(),
+) {
+	asked.ChoiceID = choiceID
+	asked.Raw = slices.Clone(asked.Raw)
+	return r.deps.Answers.Hold(asked)
 }
 
 func (r *ingester) attempt(
@@ -201,11 +226,11 @@ func (r *ingester) promptOf(
 	case injected:
 		text = remainder
 	case agent.Prompts.MatchInjectedPrompt(text):
-		return ingest.Prompt{Text: text, Origin: ledger.OriginHarness}
+		return ingest.Prompt{Text: text, Origin: ledgerprompt.OriginHarness}
 	}
 	text = r.restoredRefs(ctx, chatID, runner.ID, text)
 	chars, escape := agent.Prompts.PromptLeadingSigils()
-	return ingest.Prompt{Text: r.deps.Sigils.Strip(chars, escape, chatID, text), Origin: ledger.OriginProvider}
+	return ingest.Prompt{Text: r.deps.Sigils.Strip(chars, escape, chatID, text), Origin: ledgerprompt.OriginProvider}
 }
 
 func (r *ingester) restoredRefs(

@@ -3,10 +3,10 @@ package call
 import (
 	"encoding/json"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -23,6 +23,6 @@ type RetryCall struct {
 	RetryState json.RawMessage
 	Key        idempotency.Key
 	Operation  string
-	Origin     origin.Origin
+	Origin     event.Origin
 	Consent    consent.DeleteConsent
 }

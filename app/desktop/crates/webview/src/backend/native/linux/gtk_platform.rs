@@ -6,12 +6,10 @@ use gtk::glib;
 use platform::{InputFocus, PageShape};
 
 use crate::backend::host_config::HostConfig;
-use crate::backend::native::linux::gtk_platform::channels::{Channels, Job};
+use crate::backend::native::linux::channels::{Channels, Job};
 use crate::backend::native::linux::gtk_state::GtkState;
 use crate::backend::platform::Platform;
 use crate::error::{Error, Result};
-
-mod channels;
 
 #[derive(Debug)]
 pub(crate) struct GtkPlatform {

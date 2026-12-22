@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
-import type { NewThreadInput } from '@/review/thread/input/new-thread-input'
-import { Button } from '@/review/control/basic/button'
+import type { NewThreadInput } from '@/review/thread/action/new-thread-input'
+import { Button } from '@/review/control/button'
 import { onSubmitChord } from './on-submit-chord'
 import { useGuardedRun } from './use-guarded-run'
 

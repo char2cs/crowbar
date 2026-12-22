@@ -1,5 +1,5 @@
-import type { SearchHit } from '@/review/search/model/search-hit'
-import { classNames } from '@/review/control/basic/class-names'
+import type { SearchHit } from '@/review/search/search-hit'
+import { classNames } from '@/review/control/class-names'
 
 interface SearchHitListProps {
   hits: readonly SearchHit[]

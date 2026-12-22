@@ -12,7 +12,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version"
 )
@@ -24,14 +24,14 @@ const (
 )
 
 type fileServer struct {
-	versions version.Versions
+	versions version.Set
 	specs    unpack.SpecReader
 }
 
 func New(
 	home string,
 	specs unpack.SpecReader,
-) Server {
+) Files {
 	return &fileServer{versions: version.New(home), specs: specs}
 }
 
@@ -43,13 +43,13 @@ func (s *fileServer) Open(
 	error,
 ) {
 	if !layout.Relative(rel) {
-		return nil, model.Invalid{Reason: fmt.Sprintf(reasonUIPath, rel)}
+		return nil, fault.Invalid{Reason: fmt.Sprintf(reasonUIPath, rel)}
 	}
-	version, err := s.versions.Current(id)
+	release, err := s.versions.Catalog.Current(id)
 	if err != nil {
 		return nil, err
 	}
-	root, err := os.OpenRoot(filepath.Join(s.versions.VersionDir(id, version), layout.UIDir))
+	root, err := os.OpenRoot(filepath.Join(s.versions.Extraction.VersionDir(id, release), layout.UIDir))
 	if err != nil {
 		return nil, notFound(err, rel)
 	}
@@ -66,11 +66,11 @@ func (s *fileServer) UIDigest(
 	digest map[string]string,
 	err error,
 ) {
-	version, err := s.versions.Current(id)
+	release, err := s.versions.Catalog.Current(id)
 	if err != nil {
 		return nil, err
 	}
-	data, err := os.ReadFile(filepath.Join(s.versions.VersionDir(id, version), layout.ManifestName))
+	data, err := os.ReadFile(filepath.Join(s.versions.Extraction.VersionDir(id, release), layout.ManifestName))
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +108,7 @@ func notFound(
 	if cause != nil && !errors.Is(cause, os.ErrNotExist) {
 		return cause
 	}
-	return model.NotFound{What: fmt.Sprintf(whatUIFile, rel)}
+	return fault.NotFound{What: fmt.Sprintf(whatUIFile, rel)}
 }
 
 func (s *fileServer) Author(
@@ -117,20 +117,20 @@ func (s *fileServer) Author(
 	author string,
 	err error,
 ) {
-	version, err := s.versions.Current(id)
-	if errors.Is(err, model.ErrNotFound) {
+	release, err := s.versions.Catalog.Current(id)
+	if errors.Is(err, fault.ErrNotFound) {
 		return "", nil
 	}
 	if err != nil {
 		return "", err
 	}
-	data, err := os.ReadFile(filepath.Join(s.versions.VersionDir(id, version), layout.ManifestName))
+	data, err := os.ReadFile(filepath.Join(s.versions.Extraction.VersionDir(id, release), layout.ManifestName))
 	if err != nil {
 		return "", err
 	}
 	var parsed manifestAuthor
 	if err = yaml.Unmarshal(data, &parsed); err != nil {
-		return "", model.Invalid{Reason: err.Error()}
+		return "", fault.Invalid{Reason: err.Error()}
 	}
 	return parsed.Author, nil
 }

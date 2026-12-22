@@ -18,7 +18,7 @@ type Feed struct {
 	reading   access.Reading
 	telemetry telemetry.Telemetry
 	handoff   handoff.Handoff
-	surface   capability.CapabilitiesTelemetry
+	surface   capability.Telemetry
 }
 
 func newFeed(

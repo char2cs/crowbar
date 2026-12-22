@@ -1,9 +1,9 @@
 import type { CodeViewLineSelection, SelectedLineRange } from '@pierre/diffs'
 import { useCallback, useState } from 'react'
-import type { NewThreadInput } from '@/review/thread/input/new-thread-input'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { NewThreadInput } from '@/review/thread/action/new-thread-input'
+import type { ReviewThread } from '@/review/thread/review-thread'
 import { toThreadSide } from '@/review/annotation/thread-annotation'
-import type { ThreadActions } from '@/review/thread/input/thread-actions'
+import type { ThreadActions } from '@/review/thread/action/thread-actions'
 
 const DRAFT_THREAD_ID = '__crowbar-draft-thread__'
 

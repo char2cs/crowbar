@@ -2,6 +2,10 @@ package stop
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
@@ -22,7 +26,7 @@ func MapStop(
 	if rows, ok, err := compactionEnd(st, ev.TurnID); ok || err != nil {
 		return rows, ingest.Effects{}, err
 	}
-	end := ledger.TurnEnded{
+	end := ledgerturn.Ended{
 		Status: string(ingest.StopStatus(ev.TurnStatus)), Effort: ev.Effort,
 		Diff: LastText(src.Live.Diff, ""), ProviderTurnID: ev.TurnID,
 	}
@@ -54,8 +58,8 @@ func MapIdle(
 	ingest.Effects,
 	error,
 ) {
-	turnID, rows, closes, err := ledger.EndTurnOf(st, src.RunnerID, "", ledger.TurnEnded{
-		Status: string(prompt.TurnStatusDone), Reason: ledger.ReasonProviderIdle,
+	turnID, rows, closes, err := ledger.EndTurnOf(st, src.RunnerID, "", ledgerturn.Ended{
+		Status: string(prompt.TurnStatusDone), Reason: ledgerturn.ReasonProviderIdle,
 	})
 	if err != nil {
 		return nil, ingest.Effects{}, err
@@ -104,13 +108,13 @@ func LastText(
 }
 
 func nothingOutlives(
-	ledger.PendingAsk,
+	ledgerask.Pending,
 ) bool {
 	return false
 }
 
 func answerableOutlives(
-	ask ledger.PendingAsk,
+	ask ledgerask.Pending,
 ) bool {
 	return ask.Answerable
 }
@@ -118,7 +122,7 @@ func answerableOutlives(
 func abandonAsks(
 	st modelledger.State,
 	turnID string,
-	outlives func(ledger.PendingAsk) bool,
+	outlives func(ledgerask.Pending) bool,
 ) (
 	rows []modelledger.Row,
 	err error,
@@ -127,7 +131,7 @@ func abandonAsks(
 		if ask.TurnID != turnID || outlives(ask) {
 			continue
 		}
-		resolved, err := prompt.ResolveAsk(st, ask.AskID, ledger.ResolutionAbandoned, nil)
+		resolved, err := prompt.ResolveAsk(st, ask.AskID, ledgerask.ResolutionAbandoned, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -144,11 +148,11 @@ func Salvage(
 	err error,
 ) {
 	for _, answer := range answers {
-		if answer.TurnID == "" || st.HasChunk(answer.Scope, answer.ID, ledger.IndexComplete) {
+		if answer.TurnID == "" || st.HasChunk(answer.Scope, answer.ID, ledgermessage.IndexComplete) {
 			continue
 		}
-		row, err := modelledger.NewRow(ledger.KindAssistantText, answer.TurnID, answer.Scope,
-			ledger.AssistantText{MessageID: answer.ID, Index: ledger.IndexComplete, Text: answer.Text})
+		row, err := modelledger.NewRow(ledgerrow.KindAssistantText, answer.TurnID, answer.Scope,
+			ledgermessage.AssistantText{MessageID: answer.ID, Index: ledgermessage.IndexComplete, Text: answer.Text})
 		if err != nil {
 			return nil, err
 		}

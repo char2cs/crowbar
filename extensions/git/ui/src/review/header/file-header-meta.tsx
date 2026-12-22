@@ -1,5 +1,5 @@
 import { FileThreadCount } from './file-thread-count'
-import { PatchStateNotice } from '@/review/window/patch/patch-state-notice'
+import { PatchStateNotice } from '@/review/window/patch-state-notice'
 import type { PatchState } from '@/review/window/plan/patch-state'
 import type { FileViewedChange } from './file-viewed-change'
 import { ViewedToggle } from './viewed-toggle'

@@ -33,7 +33,7 @@ func (s stillShot) Screenshot(
 
 func (s stillShot) launch(
 	context.Context,
-	string,
+	map[string]string,
 	sandbox.Home,
 ) (
 	desk.Shell,

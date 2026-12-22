@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/capability"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/ask"
 )
 
 const idSeparator = ":"
@@ -15,7 +15,7 @@ func (g Grant) ID() string {
 
 func ParseID(id string) (
 	extension domainextension.ID,
-	granted capability.Permission,
+	granted ask.Permission,
 	err error,
 ) {
 	owner, rest, found := strings.Cut(id, idSeparator)
@@ -26,5 +26,5 @@ func ParseID(id string) (
 	if err != nil {
 		return "", "", Unknown{ID: id}
 	}
-	return extension, capability.Permission(rest), nil
+	return extension, ask.Permission(rest), nil
 }

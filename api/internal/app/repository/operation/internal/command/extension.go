@@ -13,16 +13,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	domainorigin "github.com/char2cs/crowbar/api/internal/domain/origin"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Extension struct {
-	rows  store.Operations
-	clock fact.Clock
+	rows   store.Operations
+	clock  fact.Clock
+	leases leaseKeeper
 }
 
 func (e *Extension) Start(
@@ -33,7 +34,7 @@ func (e *Extension) Start(
 	label string,
 	folder domainfolder.Key,
 	thread domainthread.ID,
-	origin domainorigin.Origin,
+	origin event.Origin,
 ) (
 	id string,
 	err error,
@@ -56,6 +57,32 @@ func (e *Extension) Renew(
 ) error {
 	_, err := lease.Renew(ctx, e.rows, e.clock, id)
 	return err
+}
+
+func (e *Extension) Hold(
+	id string,
+) (
+	release func(),
+) {
+	return e.leases.Hold(id)
+}
+
+func (e *Extension) Lapse(
+	ctx context.Context,
+	id string,
+	reason string,
+) error {
+	_, err := e.leases.Lapse(ctx, id, reason)
+	return err
+}
+
+func (e *Extension) Progress(
+	ctx context.Context,
+	id string,
+	percent *uint8,
+	text string,
+) error {
+	return finish.Report(ctx, e.rows, e.clock, id, domainoperation.Progress{Percent: percent, Text: text})
 }
 
 func (e *Extension) SaveState(
@@ -97,6 +124,7 @@ func (e *Extension) Fail(
 func NewExtension(
 	rows store.Operations,
 	clock fact.Clock,
+	leases leaseKeeper,
 ) *Extension {
-	return &Extension{rows: rows, clock: clock}
+	return &Extension{rows: rows, clock: clock, leases: leases}
 }

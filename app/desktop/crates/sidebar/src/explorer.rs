@@ -1,14 +1,14 @@
+mod dialog;
 mod file_action;
-mod file_dialog;
-mod menu_scope;
+mod menu;
 mod path;
 mod transfer;
 
+pub use dialog::file_dialog::FileDialog;
+pub use dialog::file_properties::FileProperties;
 pub use file_action::FileAction;
-pub use file_dialog::FileDialog;
-pub use file_dialog::file_properties::FileProperties;
-pub use menu_scope::MenuScope;
-pub use menu_scope::shell_answers::ShellAnswers;
+pub use menu::menu_scope::MenuScope;
+pub use menu::shell_answers::ShellAnswers;
 pub use path::FileKey;
 pub use transfer::CopyNote;
 pub use transfer::DropSpot;

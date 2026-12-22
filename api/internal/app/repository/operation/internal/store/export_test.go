@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -50,10 +51,11 @@ func fullOperation(
 	t *testing.T,
 ) domainoperation.Operation {
 	t.Helper()
-	agentOrigin, err := origin.New(origin.KindAgent, "claude")
+	agentOrigin, err := event.NewOrigin(event.OriginKindAgent, "claude")
 	require.NoError(t, err)
 	at := time.Date(2026, 12, 7, 9, 30, 0, 0, time.UTC)
 	failure := problem.Problem{Code: problem.Timeout, Message: "timed out"}
+	percent := uint8(40)
 	return domainoperation.Operation{
 		ID:            "op-1",
 		Kind:          "git.merge",
@@ -64,11 +66,12 @@ func fullOperation(
 		State:         domainoperation.Lapsed,
 		Items:         []domainoperation.Item{{ID: "a", Label: "A", State: domainoperation.Failed, Error: &failure}},
 		Error:         &failure,
+		Progress:      domainoperation.Progress{Percent: &percent, Text: "cloning"},
 		Lease:         domainoperation.Lease{Until: at.Add(time.Minute), Reason: "timed out"},
 		Dismissed:     true,
 		Version:       7,
 		Origin:        agentOrigin,
-		Action:        &domainoperation.Action{ID: "git.discard", Target: "folder-1", Values: []byte(`{"x":1}`)},
+		Action:        &call.Action{ID: "git.discard", Target: "folder-1", Values: []byte(`{"x":1}`)},
 		Consent:       consent.DiscardWorkAtRisk,
 		ResumeConsent: consent.KeepWorkAtRisk,
 		RetryState:    []byte(`{"sha":"abc"}`),

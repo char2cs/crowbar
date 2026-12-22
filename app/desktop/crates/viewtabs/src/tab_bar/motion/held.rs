@@ -1,12 +1,10 @@
-mod aloft;
-
 use gpui::{Context, Pixels, Point};
 use layout::Command;
 use ui::Motion;
 
 use crate::gesture::{HeldGap, Settle};
-use crate::strip_facts::span::Span;
-use crate::strip_facts::strip_metrics::{BODY_HEIGHT, BODY_INSET, BODY_TOP, slot_width, slots};
+use crate::strip::span::Span;
+use crate::strip::strip_metrics::{BODY_HEIGHT, BODY_INSET, BODY_TOP, slot_width, slots};
 use crate::tab_bar::TabBar;
 
 impl TabBar {

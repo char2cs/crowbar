@@ -3,14 +3,14 @@ package newthread
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 )
 
 type PlaceThreads interface {
 	Move(
 		ctx context.Context,
 		id string,
-		move ledger.Move,
+		move ledgermove.Move,
 	) (
 		bool,
 		error,

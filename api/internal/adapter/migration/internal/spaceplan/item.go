@@ -3,11 +3,11 @@ package spaceplan
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type Item struct {
 	Key    string
-	Counts migrate.Counts
+	Counts migratetally.Counts
 	Put    func(ctx context.Context, session Session) error
 }

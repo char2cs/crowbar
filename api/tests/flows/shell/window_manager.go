@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"syscall"
 	"time"
 )
@@ -31,6 +32,7 @@ func StartWindowManager(
 	probe string,
 	display string,
 	bus string,
+	env []string,
 ) (
 	manager *WindowManager,
 	err error,
@@ -38,7 +40,7 @@ func StartWindowManager(
 	cmd := &exec.Cmd{
 		Path: binary,
 		Args: []string{binary},
-		Env:  append(os.Environ(), envDisplay+"="+display, envBusAddress+"="+bus),
+		Env:  append(slices.Clone(env), envDisplay+"="+display, envBusAddress+"="+bus),
 	}
 	if err = cmd.Start(); err != nil {
 		return nil, fmt.Errorf("start window manager: %w", err)

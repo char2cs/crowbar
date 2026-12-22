@@ -21,7 +21,7 @@ func TestLogger_PassesThrough(t *testing.T) {
 	})
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequest(http.MethodGet, "/health", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/health", nil)
 	r.ServeHTTP(w, req)
 	assert.Equal(t, http.StatusOK, w.Code)
 }
@@ -36,13 +36,13 @@ func TestLogger_SkipsWebsocketRoutes(t *testing.T) {
 	buf := captureSlog(t)
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequest(http.MethodGet, "/v0/projects/abc/files/ws", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/v0/projects/abc/files/ws", nil)
 	r.ServeHTTP(w, req)
 	assert.Empty(t, buf.String(), "a /ws route must not be access-logged")
 
 	buf.Reset()
 	w = httptest.NewRecorder()
-	req, _ = http.NewRequest(http.MethodGet, "/v0/projects/abc/git/status", nil)
+	req, _ = http.NewRequestWithContext(t.Context(), http.MethodGet, "/v0/projects/abc/git/status", nil)
 	r.ServeHTTP(w, req)
 	assert.NotEmpty(t, buf.String(), "a normal route must still be access-logged")
 }

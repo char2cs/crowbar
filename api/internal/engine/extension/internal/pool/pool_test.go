@@ -13,7 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	wasmmemory "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 )
@@ -221,7 +222,7 @@ func (r *rig) holdAfterDelay(
 ) {
 	t.Helper()
 	done := r.call(pool.User)
-	r.clock.next(t, model.UserLaneWait).fire <- time.Time{}
+	r.clock.next(t, ceiling.UserLaneWait).fire <- time.Time{}
 	return <-r.opener.started, done
 }
 
@@ -240,7 +241,7 @@ func reason(
 	err error,
 ) string {
 	t.Helper()
-	var unavailable model.Unavailable
+	var unavailable fault.Unavailable
 	require.ErrorAs(t, err, &unavailable)
 	return unavailable.Reason
 }
@@ -330,7 +331,7 @@ func TestStatsCountsIdleInstances(t *testing.T) {
 	r := newRig()
 	calls := holdLanes(r, []pool.Lane{pool.User}, 5)
 	calls.finish(t)
-	r.clock.next(t, model.IdleUnload)
+	r.clock.next(t, ceiling.IdleUnload)
 
 	require.Equal(t, pool.Stats{Instances: 1, Memory: 5}, r.pool.Lifecycle.Stats())
 }
@@ -436,7 +437,7 @@ func TestCallRejectsUnknownLane(t *testing.T) {
 
 			_, err := r.pool.Caller.Call(context.Background(), tt.lane, actionExport)
 
-			require.ErrorIs(t, err, model.ErrInvalid)
+			require.ErrorIs(t, err, fault.ErrInvalid)
 			require.Zero(t, r.opener.opened())
 		})
 	}
@@ -496,11 +497,11 @@ func TestCallRestartsTheIdleWindow(t *testing.T) {
 	r := newRig()
 	rec, done := r.hold(pool.User)
 	finish(t, rec, done)
-	stale := r.clock.next(t, model.IdleUnload)
+	stale := r.clock.next(t, ceiling.IdleUnload)
 
 	next, nextDone := r.hold(pool.User)
 	finish(t, next, nextDone)
-	r.clock.next(t, model.IdleUnload)
+	r.clock.next(t, ceiling.IdleUnload)
 	stale.fire <- time.Time{}
 
 	require.NoError(t, r.pool.Lifecycle.Close(t.Context()))
@@ -619,8 +620,8 @@ func TestCancelsFailEveryCallOfOneTrace(t *testing.T) {
 
 	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, "denied"))
 
-	require.ErrorIs(t, (<-first).err, model.ErrFailed)
-	require.ErrorIs(t, (<-second).err, model.ErrFailed)
+	require.ErrorIs(t, (<-first).err, fault.ErrFailed)
+	require.ErrorIs(t, (<-second).err, fault.ErrFailed)
 }
 
 func TestCancelsForgetFinishedCalls(t *testing.T) {
@@ -633,7 +634,7 @@ func TestCancelsForgetFinishedCalls(t *testing.T) {
 
 	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, "denied"))
 
-	require.ErrorIs(t, (<-second).err, model.ErrFailed)
+	require.ErrorIs(t, (<-second).err, fault.ErrFailed)
 	secondRec.finish <- nil
 }
 
@@ -643,6 +644,6 @@ func TestCancelsLeaveUntracedCallsUnfailable(t *testing.T) {
 
 	err := r.pool.Excluder.FailCall(context.Background(), traceOne, "denied")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 	finish(t, rec, done)
 }

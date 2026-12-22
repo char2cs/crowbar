@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { rowMarks, rowPath, viewedPose } from './viewed-selection'
-import type { ChangeRow } from '@/changes/tree/model/change-row'
+import type { ChangeRow } from '@/changes/tree/node/change-row'
 import type { ViewedToggle } from './viewed-toggle'
 
 interface ViewedBoxProps {

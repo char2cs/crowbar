@@ -1,70 +1,66 @@
 package contract
 
 import (
-	"fmt"
-	"time"
-
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
-const (
-	originFailure = "contract: %s origin: %w"
+type Contract interface {
+	Action(
+		call scope.ContextCall,
+		origin event.Origin,
+	) (
+		built model.Context,
+	)
+	Event(
+		call scope.ContextCall,
+		name string,
+	) (
+		built model.Context,
+		err error,
+	)
+	Slot(
+		call scope.ContextCall,
+	) (
+		built model.Context,
+		err error,
+	)
 
-	slotOrigin = "slot"
-)
+	Tool(
+		call scope.ContextCall,
+		provider string,
+	) (
+		built model.Context,
+		err error,
+	)
+	Exports(
+		instance guest.Instance,
+	) exporter.Exports
+	Migrator(
+		pool migratorport.ExportMigratePool,
+		storage migratorport.ExportMigrateStorage,
+		swap migratorport.ExportMigrateSwap,
+	) migrator.Run
 
-type Contract struct {
-	clock  ContextClock
-	ledger KeyedLedger
+	Imports(
+		owner extension.ID,
+		ports ImportPorts,
+	) (
+		host wit.Imports,
+	)
 }
 
 func New(
-	clock ContextClock,
-	ledger KeyedLedger,
-) *Contract {
-	return &Contract{clock: clock, ledger: ledger}
-}
-
-func (c *Contract) build(
-	call ContextCall,
-	origin origin.Origin,
-	budget time.Duration,
-) model.Context {
-	return model.Context{
-		HostID:          call.HostID,
-		SpaceID:         call.SpaceID,
-		SpaceRoot:       call.SpaceRoot,
-		FolderID:        call.FolderID,
-		FolderKey:       call.FolderKey,
-		ThreadID:        call.ThreadID,
-		Origin:          origin,
-		Deadline:        c.clock.Now().Add(budget),
-		TraceID:         call.TraceID,
-		IdempotencyKey:  call.IdempotencyKey,
-		Params:          call.Params,
-		PendingThreadID: call.PendingThreadID,
-		RetryState:      call.RetryState,
-		Consent:         call.Consent,
-		OwnedFolder:     call.OwnedFolder,
-		Cwd:             call.Cwd,
-		RetryOf:         call.RetryOf,
-		Operation:       call.Operation,
-	}
-}
-
-func (c *Contract) named(
-	call ContextCall,
-	kind string,
-	name string,
-	budget time.Duration,
-) (
-	built model.Context,
-	err error,
-) {
-	origin, err := origin.New(kind, name)
-	if err != nil {
-		return model.Context{}, fmt.Errorf(originFailure, kind, err)
-	}
-	return c.build(call, origin, budget), nil
+	clock scope.ContextClock,
+	ledger keyed.Ledger,
+) Contract {
+	return &hub{clock: clock, ledger: ledger}
 }

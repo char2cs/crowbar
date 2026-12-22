@@ -7,18 +7,15 @@ import (
 	"math"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -27,7 +24,7 @@ const (
 	removeFailure  = "extension: remove %s: %w"
 )
 
-func (e *extension) Install(
+func (e *engine) Install(
 	ctx context.Context,
 	path string,
 ) (
@@ -38,7 +35,7 @@ func (e *extension) Install(
 	if err != nil {
 		return nil, fmt.Errorf(installFailure, err)
 	}
-	outcome, err := e.registry.Decide(ctx, candidateOf(unpacked, 0))
+	outcome, err := e.registry.Staging.Decide(ctx, candidateOf(unpacked, 0))
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf(installFailure, err), e.unpacker.Removal.Discard(unpacked.ID, unpacked.Version))
 	}
@@ -47,14 +44,15 @@ func (e *extension) Install(
 		err = e.first(ctx, unpacked)
 	case registry.OutcomeUpdate:
 		err = e.update(ctx, unpacked)
+	case registry.OutcomeAlreadyInstalled:
 	}
 	if err != nil {
 		return nil, fmt.Errorf(installFailure, err)
 	}
-	return e.registry.Find(ctx, unpacked.ID)
+	return e.registry.Records.Find(ctx, unpacked.ID)
 }
 
-func (e *extension) first(
+func (e *engine) first(
 	ctx context.Context,
 	unpacked unpack.Result,
 ) error {
@@ -65,36 +63,36 @@ func (e *extension) first(
 	if err = e.unpacker.Rotation.Activate(unpacked.ID, unpacked.Version); err != nil {
 		return err
 	}
-	if err = e.registry.Install(ctx, candidateOf(unpacked, storage)); err != nil {
+	if err = e.registry.Installing.Install(ctx, candidateOf(unpacked, storage)); err != nil {
 		return err
 	}
-	if err = e.registry.Grants().Register(ctx, unpacked.ID, ask); err != nil {
+	if err = e.registry.Approvals.Grants().Register(ctx, unpacked.ID, ask); err != nil {
 		return err
 	}
-	return e.registry.Declare(offer)
+	return e.registry.Installing.Declare(offer)
 }
 
-func (e *extension) BeginRemoval(
+func (e *engine) BeginRemoval(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	if err := e.registry.BeginRemoval(ctx, id); err != nil {
+	if err := e.registry.Removing.BeginRemoval(ctx, id); err != nil {
 		return fmt.Errorf(removeFailure, id, err)
 	}
 	return nil
 }
 
-func (e *extension) Remove(
+func (e *engine) Remove(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	if err := e.registry.Remove(ctx, id); err != nil {
+	if err := e.registry.Removing.Remove(ctx, id); err != nil {
 		return fmt.Errorf(removeFailure, id, err)
 	}
 	return errors.Join(
 		wrapRemoval(id, e.Drain(ctx, id)),
 		wrapRemoval(id, e.unpacker.Removal.Remove(id)),
-		wrapRemoval(id, e.registry.Grants().Remove(ctx, id)),
+		wrapRemoval(id, e.registry.Approvals.Grants().Remove(ctx, id)),
 	)
 }
 
@@ -133,7 +131,7 @@ const (
 	noStagedFmt   = "staged update of %s"
 )
 
-func (e *extension) Accept(
+func (e *engine) Accept(
 	ctx context.Context,
 	id domainextension.ID,
 	decision registry.Decision,
@@ -146,7 +144,7 @@ func (e *extension) Accept(
 	if err != nil {
 		return fmt.Errorf(acceptFailure, id, err)
 	}
-	if err = e.registry.Grants().Accept(ctx, id, ask, decision); err != nil {
+	if err = e.registry.Approvals.Grants().Accept(ctx, id, ask, decision); err != nil {
 		return fmt.Errorf(acceptFailure, id, err)
 	}
 	if err = e.apply(ctx, staged); err != nil {
@@ -155,24 +153,24 @@ func (e *extension) Accept(
 	return nil
 }
 
-func (e *extension) staged(
+func (e *engine) staged(
 	ctx context.Context,
 	id domainextension.ID,
 ) (
 	unpacked unpack.Result,
 	err error,
 ) {
-	held, err := e.registry.Find(ctx, id)
+	held, err := e.registry.Records.Find(ctx, id)
 	if err != nil {
 		return unpacked, err
 	}
 	if held == nil || held.Staged == nil {
-		return unpacked, model.NotFound{What: fmt.Sprintf(noStagedFmt, id)}
+		return unpacked, fault.NotFound{What: fmt.Sprintf(noStagedFmt, id)}
 	}
 	return unpack.Result{ID: id, Version: held.Staged.Version.String(), Digest: held.Staged.Digest}, nil
 }
 
-func (e *extension) apply(
+func (e *engine) apply(
 	ctx context.Context,
 	staged unpack.Result,
 ) error {
@@ -190,7 +188,7 @@ func (e *extension) apply(
 	return e.finish(ctx, staged)
 }
 
-func (e *extension) finish(
+func (e *engine) finish(
 	ctx context.Context,
 	staged unpack.Result,
 ) error {
@@ -198,7 +196,7 @@ func (e *extension) finish(
 	if err != nil {
 		return err
 	}
-	held, err := e.registry.Find(ctx, staged.ID)
+	held, err := e.registry.Records.Find(ctx, staged.ID)
 	if err != nil {
 		return err
 	}
@@ -207,17 +205,17 @@ func (e *extension) finish(
 			return err
 		}
 	}
-	if err = e.registry.Accept(ctx, staged.ID, storage); err != nil {
+	if err = e.registry.Accepting.Accept(ctx, staged.ID, storage); err != nil {
 		return err
 	}
 	return errors.Join(e.unpacker.Rotation.Settle(staged.ID), e.redeclare(staged.ID, offer))
 }
 
-func (e *extension) redeclare(
+func (e *engine) redeclare(
 	id domainextension.ID,
 	offer registry.Offer,
 ) error {
-	if err := e.registry.Redeclare(offer); err != nil {
+	if err := e.registry.Installing.Redeclare(offer); err != nil {
 		return err
 	}
 	if !e.enabled(id) {
@@ -226,7 +224,7 @@ func (e *extension) redeclare(
 	return e.register(id)
 }
 
-func (e *extension) update(
+func (e *engine) update(
 	ctx context.Context,
 	unpacked unpack.Result,
 ) error {
@@ -234,17 +232,17 @@ func (e *extension) update(
 	if err != nil {
 		return err
 	}
-	if err = e.registry.Stage(ctx, candidateOf(unpacked, storage)); err != nil {
+	if err = e.registry.Staging.Stage(ctx, candidateOf(unpacked, storage)); err != nil {
 		return err
 	}
-	verdict, err := e.registry.Grants().Update(ctx, unpacked.ID, ask)
+	verdict, err := e.registry.Approvals.Grants().Update(ctx, unpacked.ID, ask)
 	if err != nil || verdict == registry.VerdictReviewRequired {
 		return err
 	}
 	return e.apply(ctx, unpacked)
 }
 
-func (e *extension) offerOf(
+func (e *engine) offerOf(
 	unpacked unpack.Result,
 ) (
 	offer registry.Offer,
@@ -255,7 +253,7 @@ func (e *extension) offerOf(
 	return registry.NewReader(e.unpacker.Catalog.Pinned(unpacked.Version)).Read(unpacked)
 }
 
-func (e *extension) recoverUpdates(
+func (e *engine) recoverUpdates(
 	ctx context.Context,
 ) error {
 	ids, err := e.unpacker.Catalog.Installed()
@@ -269,11 +267,11 @@ func (e *extension) recoverUpdates(
 	return errors.Join(failures...)
 }
 
-func (e *extension) recoverUpdate(
+func (e *engine) recoverUpdate(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	held, err := e.registry.Find(ctx, id)
+	held, err := e.registry.Records.Find(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -295,7 +293,7 @@ func hasStagedUpdate(
 
 const migrateFailure = "extension: migrate %s: %w"
 
-func (e *extension) migrate(
+func (e *engine) migrate(
 	ctx context.Context,
 	id domainextension.ID,
 	from int,
@@ -314,12 +312,12 @@ func (e *extension) migrate(
 	defer func() {
 		err = errors.Join(err, instance.Close(ctx), instances.Lifecycle.Close(ctx))
 	}()
-	migrator := e.contract.Migrator(
-		migration.Pool{Instances: instances},
+	migrating := e.contract.Migrator(
+		migration.NewPool(instances),
 		e.migrations,
-		migration.Swap{Unpacker: e.unpacker, Registry: e.registry},
+		migration.NewSwap(e.unpacker, e.registry.Staging),
 	)
-	_, err = migrator.Migrate(ctx, contract.ExportMigrateRequest{
+	_, err = migrating.Migrate(ctx, migrator.ExportMigrateRequest{
 		Extension: id,
 		From:      storageFrom(from),
 		Instance:  instance,
@@ -339,14 +337,14 @@ func storageFrom(
 	return uint32(version)
 }
 
-func (e *extension) Boot(
+func (e *engine) Boot(
 	ctx context.Context,
 ) (
 	blamed []domainextension.ID,
 	err error,
 ) {
 	seeded := e.seedBundled(ctx)
-	identified := e.registry.IdentifyAll(ctx)
+	identified := e.registry.Accepting.IdentifyAll(ctx)
 	recovered := e.recoverUpdates(ctx)
 	blamed, err = e.safemode.Boot(ctx)
 	if err == nil {
@@ -355,7 +353,7 @@ func (e *extension) Boot(
 	return blamed, errors.Join(seeded, identified, recovered, err)
 }
 
-func (e *extension) seedBundled(
+func (e *engine) seedBundled(
 	ctx context.Context,
 ) error {
 	installer := bundle.NewBundledUnpacker(e.home, declaration.Decoder(registry.Decode), e.wasm)
@@ -365,13 +363,13 @@ func (e *extension) seedBundled(
 		return nil
 	}
 	e.logger.ErrorContext(ctx, "bundled git not installed", "error", err)
-	marked := e.registry.Fail(ctx, bundle.GitID, err.Error())
+	marked := e.registry.Accepting.Fail(ctx, bundle.GitID, err.Error())
 	return errors.Join(fmt.Errorf("boot: %w", err), marked)
 }
 
 const drainFailure = "extension: drain %s: %w"
 
-func (e *extension) Drain(
+func (e *engine) Drain(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
@@ -386,7 +384,7 @@ func (e *extension) Drain(
 	return nil
 }
 
-func (e *extension) Shutdown(
+func (e *engine) Shutdown(
 	ctx context.Context,
 ) error {
 	e.closed.Store(true)

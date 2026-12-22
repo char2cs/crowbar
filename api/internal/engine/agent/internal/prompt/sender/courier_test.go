@@ -22,6 +22,7 @@ import (
 const threadID = "t1"
 
 type flow struct {
+	state      string
 	recordErr  error
 	exiting    int
 	replayed   *submission.Submission
@@ -67,7 +68,7 @@ func (f *flow) sender() sender.Sender {
 			record.Record,
 			error,
 		) {
-			return record.Record{ID: id}, f.recordErr
+			return record.Record{ID: id, State: f.state}, f.recordErr
 		},
 		View: f.view,
 		AwaitDormant: func(
@@ -199,6 +200,28 @@ func TestSenderSend_RefusesInvalidInputBeforeTouchingTheThread(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Empty(t, f.launched)
+}
+
+func TestSenderSend_OnlyAThreadThatHasNotFailedTakesAPrompt(t *testing.T) {
+	cases := []struct {
+		state    string
+		wantErr  error
+		launched int
+	}{
+		{record.StateFailed, record.ErrFailed, 0},
+		{record.StateReady, nil, 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.state, func(t *testing.T) {
+			f := newFlow()
+			f.state = tc.state
+
+			_, err := send(t, f, "hello")
+
+			require.ErrorIs(t, err, tc.wantErr)
+			assert.Len(t, f.launched, tc.launched)
+		})
+	}
 }
 
 func TestSenderSend_OfAnUnknownThreadFails(t *testing.T) {

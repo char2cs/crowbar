@@ -24,7 +24,7 @@ func (f *fakeLeaseLog) Sweep(
 	return f.sweepErr
 }
 
-func (f *fakeLeaseLog) LapseAllHeld(
+func (f *fakeLeaseLog) LapseAllOpen(
 	_ context.Context,
 	reason string,
 ) error {

@@ -3,6 +3,8 @@ package event
 import (
 	"github.com/google/uuid"
 
+	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -11,8 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
 	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/payload"
 )
@@ -56,9 +56,9 @@ func MapAsk(
 	if waiting {
 		return []modelledger.Row{rowValue}, fx, nil
 	}
-	resolution := ledger.ResolutionAbandoned
+	resolution := ledgerask.ResolutionAbandoned
 	if refusedByAPI {
-		resolution = ledger.ResolutionRefused
+		resolution = ledgerask.ResolutionRefused
 	}
 	resolved := session.AskResolved{AskID: ask.AskID, Resolution: resolution}
 	closed, err := modelledger.NewRow(modelledger.KindAskResolved, turnID, scope, resolved)
@@ -74,7 +74,7 @@ func bindTool(
 	if choice == nil {
 		return false
 	}
-	ask.InputKey = ledger.InputKey(choice.ToolInput)
+	ask.InputKey = ledgertool.InputKey(choice.ToolInput)
 	if choice.ToolName == "" {
 		return false
 	}

@@ -3,6 +3,14 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
@@ -27,22 +35,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compact"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compaction"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt/paste"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move/command"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shellstop"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shell"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
+	swapprovider "github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
@@ -78,14 +85,14 @@ type Stages struct {
 	Writer         ledgerlock.LockWriter
 	Payloads       payload.Store
 	Turns          chatlog.ReadTurns
-	BracketedPaste halt.StopBracketedPaste
+	BracketedPaste paste.Bracketed
 	Screens        typed.Screens
 	Live           Live
 	Desk           *answer.Desk
 	Sigils         typed.Marks
 	Injections     injection.Registry
 	Thread         *thread.Thread
-	Capabilities   capability.CapabilitiesContext
+	Capabilities   capability.Lookup
 	Telemetry      telemetry.Telemetry
 	Feed           access.Streaming
 	Frames         access.Frames
@@ -95,19 +102,19 @@ type Stages struct {
 	Hook           deadletter.IngestHook
 	Termwait       termwait.Watcher
 	Exits          exit.RunnerExitHandler
-	Stop           halt.StopThread
+	Stop           halt.Thread
 	Kill           interrupt.KillThread
 	Sessions       session.ResumeSessions
-	Spawner        spawnrun.SpawnRunner
-	Switching      swaplaunch.SwitchProvider
+	Spawner        spawnrun.Runner
+	Switching      swapprovider.Provider
 	Resume         resume.Chat
-	Compact        compact.Thread
-	Shellstop      shellstop.Stopper
-	MoveRequest    move.Request
-	MoveCancel     move.Cancel
+	Compact        compaction.Compaction
+	Shellstop      shell.Stopper
+	MoveRequest    command.Request
+	MoveCancel     command.Cancel
 	DueWatch       due.Watch
 	Reconcile      reconcile.Boot
-	Unviewed       unviewed.End
+	Unviewed       unviewed.Unviewing
 	Prompt         *prompt.Prompt
 	Revive         *revive.Launcher[modeldelivery.Plan[*mapping.AliasDescriptor]]
 	Answer         answer.Responder
@@ -118,8 +125,8 @@ type Stages struct {
 }
 
 type Live struct {
-	Table      live.RunnerLive
-	Conns      live.RunnerConns
+	Table      table.Table[runnerexit.Exit]
+	Conns      registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	Surfaces   presence.Surfaces
 	Attached   binding.Attached[*spawn.AliasDescriptor]
 	Locks      exclusion.Locks
@@ -149,7 +156,7 @@ func StagesOf(
 		Feed: s.feeds.streaming, Frames: s.feeds.frames, Briefing: s.feeds.briefing, Windowing: s.feeds.windowing,
 		Handoff: s.feeds.handoff, Hook: s.ingest.hook, Termwait: s.termwait,
 		Exits: s.runner.exits, Stop: s.stop.thread, Kill: s.stop.kill,
-		Sessions: s.sessions.sessions, Spawner: s.spawnRunner.runner, Switching: s.switching.provider,
+		Sessions: s.sessions.sessions, Spawner: s.spawnRunner.Runner, Switching: s.switching.provider,
 		Resume: s.switching.resume, Compact: s.compact.compact, Shellstop: s.compact.shellstop,
 		MoveRequest: s.moves.request, MoveCancel: s.moves.cancel, DueWatch: s.moves.watch,
 		Reconcile: s.moves.reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Revive: s.prompt.revive, Answer: s.prompt.answer,
@@ -176,7 +183,7 @@ func NewProbeSlots() interface {
 
 func SpawnInput(
 	in modeldelivery.SpawnInput,
-) launch.SpawnInput {
+) step.Input {
 	return spawnInput(in)
 }
 
@@ -279,7 +286,7 @@ func NewPromptLosses(a *Agent) promptLosses {
 }
 
 func NewPromptSpawner(a *Agent) promptSpawner {
-	return promptSpawner{runner: a.stages.spawnRunner.runner}
+	return promptSpawner{runner: a.stages.spawnRunner.Runner}
 }
 
 func NewPromptSubmitter(a *Agent) promptSubmitter {

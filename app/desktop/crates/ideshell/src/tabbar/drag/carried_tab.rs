@@ -129,7 +129,7 @@ mod tests {
     use crate::tabbar::tab::end::tab_end::TabEnd;
     use crate::tabbar::tab::tab_state::TabState;
     use crate::test_support::dragged;
-    use crate::test_support::strip_host::{Asked, CHOSEN, Moves, Narrow, opened_with, themed};
+    use crate::test_support::{Asked, CHOSEN, Moves, Narrow, opened_with, themed};
 
     fn tab(name: &str) -> StripTab {
         let nothing: TabAction = Rc::new(|_, _| {});

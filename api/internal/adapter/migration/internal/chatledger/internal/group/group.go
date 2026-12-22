@@ -5,7 +5,9 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/turn"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
 type Group struct {
@@ -33,32 +35,32 @@ func (g *Group) ended() bool {
 }
 
 func (g *Group) Ending() (
-	ledger.Kind,
+	row.Kind,
 	any,
 ) {
 	if g.Notice != nil {
-		return ledger.KindTurnFailed, ledger.TurnFailed{Reason: ReasonNotice, Detail: g.Notice.Text}
+		return row.KindTurnFailed, ledgerturn.Failed{Reason: ReasonNotice, Detail: g.Notice.Text}
 	}
 	interrupted := func(reason string) (
-		ledger.Kind,
+		row.Kind,
 		any,
 	) {
-		return ledger.KindTurnEnded, ledger.TurnEnded{Status: string(ledger.TurnStatusInterrupted), Reason: reason, RunnerID: g.RunnerID}
+		return row.KindTurnEnded, ledgerturn.Ended{Status: string(ledgerturn.StatusInterrupted), Reason: reason, RunnerID: g.RunnerID}
 	}
 	if g.Inferred != nil {
 		return interrupted(KindInferred)
 	}
 	if !g.ended() {
-		return interrupted(ledger.ReasonDaemonRestart)
+		return interrupted(prompt.ReasonDaemonRestart)
 	}
 	last := g.Replies[len(g.Replies)-1]
 	switch last.Status {
 	case StatusFailed:
-		return ledger.KindTurnFailed, ledger.TurnFailed{Reason: StatusFailed}
+		return row.KindTurnFailed, ledgerturn.Failed{Reason: StatusFailed}
 	case StatusInterrupted, StatusAbandoned:
 		return interrupted(last.Status)
 	}
-	return ledger.KindTurnEnded, ledger.TurnEnded{
-		Status: string(ledger.TurnStatusDone), RunnerID: g.RunnerID, Effort: last.Effort, Diff: last.Diff,
+	return row.KindTurnEnded, ledgerturn.Ended{
+		Status: string(ledgerturn.StatusDone), RunnerID: g.RunnerID, Effort: last.Effort, Diff: last.Diff,
 	}
 }

@@ -5,21 +5,24 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func Impl() (
-	impl migrate.Impl,
+	impl apply.Routine,
 ) {
-	return migrate.Impl{Apply: applyThreadData}
+	return apply.Routine{Apply: applyThreadData}
 }
 
 func applyThreadData(
 	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
+	env migratestep.Env,
+	cp *savepoint.Checkpoints,
 ) (
-	counts migrate.Counts,
+	counts migratetally.Counts,
 	err error,
 ) {
 	items, err := dataItems(env.Home)
@@ -41,7 +44,7 @@ func applyThreadData(
 
 func moveItem(
 	ctx context.Context,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	transcripts dataTranscripts,
 	item dataItem,
 ) (
@@ -55,7 +58,7 @@ func moveItem(
 
 func copyPending(
 	ctx context.Context,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	transcripts dataTranscripts,
 	item dataItem,
 ) (

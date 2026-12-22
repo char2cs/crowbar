@@ -68,7 +68,7 @@ func restrict(
 ) (
 	err error,
 ) {
-	handle, err := os.Open(dir)
+	handle, err := os.Open(filepath.Clean(dir))
 	if err != nil {
 		return fmt.Errorf("tlsid: open dir: %w", err)
 	}

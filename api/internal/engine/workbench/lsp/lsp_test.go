@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 )
 
-var _ stream.LspDiagnostics = (*Root)(nil)
+var _ = stream.Config{Diagnostics: (*Root)(nil)}
 
 type emitterStub struct{}
 

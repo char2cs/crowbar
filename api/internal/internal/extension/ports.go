@@ -3,6 +3,7 @@ package extension
 import (
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
@@ -21,7 +22,7 @@ func extensionPorts(
 		Wasm:       in.Wasm,
 		Registry:   in.Registry,
 		Logger:     e.Logger,
-		Home:       e.Home.Root(),
+		Home:       e.Home.Extensions(),
 		Bundled:    extension.BundledGit(),
 		Spaces:     in.Repos.Space.Reader,
 		Settings:   in.Repos.SettingExt,
@@ -42,14 +43,14 @@ func extensionPorts(
 
 func extensionThreads(
 	in stack.Layers,
-) wire.ThreadPorts {
+) port.ThreadPorts {
 	threads := in.Agent.ExtensionThreads()
-	return wire.ThreadPorts{Reader: threads, Creator: threads, Poster: threads, Mover: threads, Deleter: threads}
+	return port.ThreadPorts{Reader: threads, Creator: threads, Poster: threads, Mover: threads, Deleter: threads}
 }
 
 func extensionOperations(
 	in stack.Layers,
-) wire.OperationPorts {
+) port.OperationPorts {
 	ops := in.Repos.Operation.Extension
-	return wire.OperationPorts{Starter: ops, Lease: ops, Cancel: ops, Finisher: ops}
+	return port.OperationPorts{Starter: ops, Lease: ops, Cancel: ops, Finisher: ops}
 }

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgershell "github.com/char2cs/crowbar/api/internal/domain/ledger/shell"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
@@ -24,11 +24,11 @@ func TestMap_AShellEndsByItsStopOrItsNotificationAndByNothingElse(
 	stop := ToolEvent(canonical.HookToolPost, "call-3", "stop")
 	stop.Tool.Kind, stop.Tool.StopsShell = "meta", "sh-1"
 	rows, _ := c.Mapped(stop, HooksSource())
-	assert.Equal(t, []session.ShellBody{{Phase: ledger.ShellEnd, ShellID: "sh-1", Status: ledger.ShellStopped}},
+	assert.Equal(t, []session.ShellBody{{Phase: ledgershell.End, ShellID: "sh-1", Status: ledgershell.Stopped}},
 		ShellRowsOf(t, rows))
 
 	rows, _ = c.Mapped(ShellEnded("sh-2", "failed"), HooksSource())
-	assert.Equal(t, []session.ShellBody{{Phase: ledger.ShellEnd, ShellID: "sh-2", Status: ledger.ShellFailed}},
+	assert.Equal(t, []session.ShellBody{{Phase: ledgershell.End, ShellID: "sh-2", Status: ledgershell.Failed}},
 		ShellRowsOf(t, rows))
 
 	for _, ev := range []canonical.Event{ShellEnded("sh-1", "finished"), ShellEnded("sh-2", "finished"), ShellEnded("agent-9", "finished")} {
@@ -46,7 +46,7 @@ func TestMap_AnUnknownEndStatusReadsFinished(
 
 	rows, _ := c.Mapped(ShellEnded("sh-1", "gone"), HooksSource())
 
-	assert.Equal(t, []session.ShellBody{{Phase: ledger.ShellEnd, ShellID: "sh-1", Status: ledger.ShellFinished}},
+	assert.Equal(t, []session.ShellBody{{Phase: ledgershell.End, ShellID: "sh-1", Status: ledgershell.Finished}},
 		ShellRowsOf(t, rows))
 }
 
@@ -61,7 +61,7 @@ func TestMap_AReportOfWhatStillRunsEndsOnlyASubagentsMissingShell(
 
 	rows, _ := c.Mapped(StopReporting("kept", "agent-9"), HooksSource())
 
-	assert.Equal(t, []session.ShellBody{{Phase: ledger.ShellEnd, ShellID: "gone", Status: ledger.ShellFinished}},
+	assert.Equal(t, []session.ShellBody{{Phase: ledgershell.End, ShellID: "gone", Status: ledgershell.Finished}},
 		ShellRowsOf(t, rows))
 	assert.Equal(t, []string{"kept", "main"}, c.St.LiveShells())
 }
@@ -87,7 +87,7 @@ func TestMap_ANotificationWithoutAnEndIsALineOfTheShellNotItsEnd(
 
 	line := canonical.Event{Kind: canonical.HookUserPrompt, Shells: []canonical.ShellEvent{{ID: "mon-1", Note: "ERROR db down"}}}
 	rows, _ := c.Mapped(line, HooksSource())
-	assert.Equal(t, []session.ShellBody{{Phase: ledger.ShellNote, ShellID: "mon-1", Tail: "ERROR db down"}}, ShellRowsOf(t, rows))
+	assert.Equal(t, []session.ShellBody{{Phase: ledgershell.Note, ShellID: "mon-1", Tail: "ERROR db down"}}, ShellRowsOf(t, rows))
 	c.Commit(rows...)
 	shell, _ := c.St.ShellOf("mon-1")
 	assert.True(t, shell.Live())
@@ -109,7 +109,7 @@ func TestMap_ANotificationsSummaryRidesItsEnd(
 		Shells: []canonical.ShellEvent{{ID: "sh-1", Status: "finished", Summary: "Background command finished"}},
 	}, HooksSource())
 
-	assert.Equal(t, []session.ShellBody{{Phase: ledger.ShellEnd, ShellID: "sh-1", Status: ledger.ShellFinished, Summary: "Background command finished"}},
+	assert.Equal(t, []session.ShellBody{{Phase: ledgershell.End, ShellID: "sh-1", Status: ledgershell.Finished, Summary: "Background command finished"}},
 		ShellRowsOf(t, rows))
 }
 
@@ -134,9 +134,9 @@ func TestMap_ANoticeNamingManyTasksEndsEachWithItsExitCode(
 	}, HooksSource())
 
 	assert.Equal(t, []session.ShellBody{
-		{Phase: ledger.ShellEnd, ShellID: "sh-1", Status: ledger.ShellFailed, ExitCode: &three},
-		{Phase: ledger.ShellEnd, ShellID: "sh-2", Status: ledger.ShellFinished, ExitCode: &zero},
-		{Phase: ledger.ShellEnd, ShellID: "sh-3", Status: ledger.ShellStopped, ExitCode: &three},
+		{Phase: ledgershell.End, ShellID: "sh-1", Status: ledgershell.Failed, ExitCode: &three},
+		{Phase: ledgershell.End, ShellID: "sh-2", Status: ledgershell.Finished, ExitCode: &zero},
+		{Phase: ledgershell.End, ShellID: "sh-3", Status: ledgershell.Stopped, ExitCode: &three},
 	}, ShellRowsOf(t, rows))
 }
 
@@ -150,7 +150,7 @@ func TestMap_ABackgroundedCommandStartsAShellOnce(
 
 	require.Equal(t, []modelledger.Kind{modelledger.KindToolCall, modelledger.KindShell}, Kinds(rows))
 	assert.Equal(t, turnID, rows[1].TurnID)
-	assert.Equal(t, []session.ShellBody{{Phase: ledger.ShellStart, ShellID: "sh-1", Kind: ledger.ShellKindShell, Command: "npm run dev", Label: "Dev server"}},
+	assert.Equal(t, []session.ShellBody{{Phase: ledgershell.Start, ShellID: "sh-1", Kind: ledgershell.KindShell, Command: "npm run dev", Label: "Dev server"}},
 		ShellRowsOf(t, rows))
 	again, _ := c.Mapped(BackgroundCall("call-1", "sh-1"), HooksSource())
 	assert.Empty(t, again)
@@ -199,7 +199,7 @@ func TestMap_AMonitorIsAShellOfItsOwnKind(
 	rows, _ := c.Mapped(ev, HooksSource())
 
 	assert.Equal(t, []session.ShellBody{{
-		Phase: ledger.ShellStart, ShellID: "mon-1", Kind: ledger.ShellKindMonitor, Command: "tail -f app.log",
+		Phase: ledgershell.Start, ShellID: "mon-1", Kind: ledgershell.KindMonitor, Command: "tail -f app.log",
 		Label: "Watch the log", Cwd: "/work", Persistent: true, TimeoutMS: 300000,
 	}}, ShellRowsOf(t, rows))
 }
@@ -217,7 +217,7 @@ func TestMap_ACommandBecomesAShellOnlyOnceItsProcessGetsInputAndEndsWithItsCall(
 	require.Equal(t, []modelledger.Kind{modelledger.KindShell}, Kinds(rows))
 	assert.Equal(t, turnID, rows[0].TurnID)
 	assert.Equal(t, []session.ShellBody{{
-		Phase: ledger.ShellStart, ShellID: "item-1", Kind: ledger.ShellKindShell, Command: "npm run dev", Cwd: "/work", Ref: "10527",
+		Phase: ledgershell.Start, ShellID: "item-1", Kind: ledgershell.KindShell, Command: "npm run dev", Cwd: "/work", Ref: "10527",
 	}}, ShellRowsOf(t, rows))
 	c.Commit(rows...)
 	rows, _ = c.Mapped(TerminalInput("item-1", "10527"), HooksSource())
@@ -231,9 +231,9 @@ func TestMap_ACommandBecomesAShellOnlyOnceItsProcessGetsInputAndEndsWithItsCall(
 	ends := ShellRowsOf(t, rows)
 	require.Len(t, ends, 1)
 	assert.Equal(t, session.ShellBody{
-		Phase: ledger.ShellEnd, ShellID: "item-1", Status: ledger.ShellFailed, ExitCode: &code, Tail: ends[0].Tail,
+		Phase: ledgershell.End, ShellID: "item-1", Status: ledgershell.Failed, ExitCode: &code, Tail: ends[0].Tail,
 	}, ends[0])
-	assert.LessOrEqual(t, len(ends[0].Tail), ledger.ShellTailBytes)
+	assert.LessOrEqual(t, len(ends[0].Tail), ledgershell.TailBytes)
 	assert.True(t, strings.HasSuffix(ends[0].Tail, "last line"))
 }
 
@@ -284,5 +284,5 @@ func TestMap_ACallInterruptedEndsItsShellStopped(
 	fail.Tool.Kind, fail.Tool.Interrupted = "execute", true
 	rows, _ = c.Mapped(fail, HooksSource())
 
-	assert.Equal(t, ledger.ShellStopped, ShellRowsOf(t, rows)[0].Status)
+	assert.Equal(t, ledgershell.Stopped, ShellRowsOf(t, rows)[0].Status)
 }

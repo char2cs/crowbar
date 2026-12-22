@@ -1,7 +1,7 @@
 package step
 
 import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
 func PreOpen(
@@ -10,12 +10,12 @@ func PreOpen(
 	from int,
 	plan PlanFunc,
 ) (
-	step migrate.Step,
+	step migratestep.Step,
 ) {
-	return migrate.Step{
+	return migratestep.Step{
 		Number: number,
 		Name:   name,
-		Phase:  migrate.PreOpen,
+		Phase:  migratestep.PreOpen,
 		From:   from,
 		To:     LegacyLayout,
 		Plan:   plan,

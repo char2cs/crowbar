@@ -9,7 +9,6 @@ import (
 )
 
 type ReadExtensions interface {
-	ruleOwners
 	Constraints(
 		ctx context.Context,
 		owner extension.ID,

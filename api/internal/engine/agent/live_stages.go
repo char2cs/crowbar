@@ -1,20 +1,22 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
-	modeltable "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 )
 
 type liveStages struct {
-	table      live.RunnerLive
-	conns      live.RunnerConns
+	table      table.Table[runnerexit.Exit]
+	conns      registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	attached   binding.Attached[*spawn.AliasDescriptor]
 	surfaces   presence.Surfaces
 	locks      exclusion.Locks
@@ -31,8 +33,8 @@ func newLiveStages(
 	locks := exclusion.NewLocks()
 	parks := exclusion.NewParks()
 	return liveStages{
-		table:      modeltable.NewTable[live.RunnerExit](),
-		conns:      registry.NewConns[*live.RunnerConn](),
+		table:      table.NewTable[runnerexit.Exit](),
+		conns:      registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]](),
 		attached:   binding.NewAttached[*spawn.AliasDescriptor](),
 		surfaces:   presence.NewSurfaces(),
 		locks:      locks,

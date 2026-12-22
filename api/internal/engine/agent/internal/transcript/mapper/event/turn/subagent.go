@@ -3,7 +3,10 @@ package turn
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgersubagent "github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
 	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
@@ -44,12 +47,12 @@ func MapSubagent(
 			return nil, err
 		}
 	}
-	row, err := modelledger.NewRow(ledger.KindSubagent, turnID, sub.ID, ended(ledger.SubagentStop, sub))
+	row, err := modelledger.NewRow(ledgerrow.KindSubagent, turnID, sub.ID, ended(ledgersubagent.Stop, sub))
 	return append(rows, row), err
 }
 
 func resumed(
-	known ledger.Subagent,
+	known ledgersubagent.Agent,
 ) (
 	rows []modelledger.Row,
 	err error,
@@ -58,16 +61,16 @@ func resumed(
 		return nil, nil
 	}
 	if known.Result != "" {
-		said, err := modelledger.NewRow(ledger.KindAssistantText, known.TurnID, known.Scope, ledger.AssistantText{
-			MessageID: fmt.Sprintf("%s-%d", ledger.ReplyID(known.Scope), known.EndSeq),
-			Index:     ledger.IndexComplete, Text: known.Result,
+		said, err := modelledger.NewRow(ledgerrow.KindAssistantText, known.TurnID, known.Scope, ledgermessage.AssistantText{
+			MessageID: fmt.Sprintf("%s-%d", ledgermessage.ReplyID(known.Scope), known.EndSeq),
+			Index:     ledgermessage.IndexComplete, Text: known.Result,
 		})
 		if err != nil {
 			return nil, err
 		}
 		rows = append(rows, said)
 	}
-	row, err := modelledger.NewRow(ledger.KindSubagent, known.TurnID, known.Scope, ledger.SubagentBody{Phase: ledger.SubagentResume})
+	row, err := modelledger.NewRow(ledgerrow.KindSubagent, known.TurnID, known.Scope, ledgersubagent.Body{Phase: ledgersubagent.Resume})
 	return append(rows, row), err
 }
 
@@ -78,8 +81,8 @@ func started(
 	[]modelledger.Row,
 	error,
 ) {
-	row, err := modelledger.NewRow(ledger.KindSubagent, turnID, sub.ID, ledger.SubagentBody{
-		Phase: ledger.SubagentStart, Type: sub.AgentType, Title: sub.Title,
+	row, err := modelledger.NewRow(ledgerrow.KindSubagent, turnID, sub.ID, ledgersubagent.Body{
+		Phase: ledgersubagent.Start, Type: sub.AgentType, Title: sub.Title,
 	})
 	return []modelledger.Row{row}, err
 }
@@ -88,11 +91,11 @@ func ended(
 	phase string,
 	sub *subagent.Event,
 ) (
-	body ledger.SubagentBody,
+	body ledgersubagent.Body,
 ) {
-	body = ledger.SubagentBody{Phase: phase, Type: sub.AgentType, Status: sub.Status, Result: sub.Result}
+	body = ledgersubagent.Body{Phase: phase, Type: sub.AgentType, Status: sub.Status, Result: sub.Result}
 	if usage := sub.Usage; usage != nil {
-		body.Usage = &ledger.SubagentUsage{Tokens: usage.Tokens, ToolUses: usage.ToolUses, DurationMs: usage.DurationMs}
+		body.Usage = &ledgersubagent.Usage{Tokens: usage.Tokens, ToolUses: usage.ToolUses, DurationMs: usage.DurationMs}
 	}
 	return body
 }
@@ -136,7 +139,7 @@ func resultRows(
 			return nil, err
 		}
 	}
-	row, err := modelledger.NewRow(ledger.KindSubagent, turnID, sub.ID, ended(ledger.SubagentResult, sub))
+	row, err := modelledger.NewRow(ledgerrow.KindSubagent, turnID, sub.ID, ended(ledgersubagent.Result, sub))
 	return append(rows, row), err
 }
 
@@ -144,7 +147,7 @@ func ScopeOf(
 	call *session.ToolCall,
 	tool *modeltool.Event,
 ) {
-	if tool.Kind == ledger.ToolKindSubagent {
+	if tool.Kind == ledgertool.KindSubagent {
 		call.SpawnsScope = tool.SpawnsScope
 		return
 	}
@@ -155,11 +158,11 @@ func BoundScope(
 	rows []modelledger.Row,
 ) string {
 	for _, row := range rows {
-		if row.Kind != ledger.KindSubagent || row.Scope == "" {
+		if row.Kind != ledgerrow.KindSubagent || row.Scope == "" {
 			continue
 		}
-		body, err := modelledger.DecodeBody[ledger.SubagentBody](row)
-		binds := body.Phase == ledger.SubagentBound || body.Phase == ledger.SubagentStart
+		body, err := modelledger.DecodeBody[ledgersubagent.Body](row)
+		binds := body.Phase == ledgersubagent.Bound || body.Phase == ledgersubagent.Start
 		if err == nil && binds {
 			return row.Scope
 		}
@@ -175,24 +178,24 @@ func SpawnRows(
 	[]modelledger.Row,
 	error,
 ) {
-	if call.Kind != ledger.ToolKindSubagent {
+	if call.Kind != ledgertool.KindSubagent {
 		return nil, nil
 	}
 	spawned, seen := st.SpawnedBy(call.ToolID)
 	switch {
-	case call.Phase == ledger.ToolPre && !seen:
-		row, err := modelledger.NewRow(ledger.KindSubagent, turnID, "", ledger.SubagentBody{
-			Phase: ledger.SubagentStart, SpawnToolID: call.ToolID, Title: call.Title,
+	case call.Phase == ledgertool.Pre && !seen:
+		row, err := modelledger.NewRow(ledgerrow.KindSubagent, turnID, "", ledgersubagent.Body{
+			Phase: ledgersubagent.Start, SpawnToolID: call.ToolID, Title: call.Title,
 		})
 		return []modelledger.Row{row}, err
 	case call.SpawnsScope != "" && (spawned.Scope != call.SpawnsScope || !seen):
-		row, err := modelledger.NewRow(ledger.KindSubagent, turnID, call.SpawnsScope, ledger.SubagentBody{
-			Phase: ledger.SubagentBound, SpawnToolID: call.ToolID, Title: call.Title,
+		row, err := modelledger.NewRow(ledgerrow.KindSubagent, turnID, call.SpawnsScope, ledgersubagent.Body{
+			Phase: ledgersubagent.Bound, SpawnToolID: call.ToolID, Title: call.Title,
 		})
 		return []modelledger.Row{row}, err
-	case call.Phase == ledger.ToolFail && seen && spawned.Status == ledger.SubagentStarting:
-		row, err := modelledger.NewRow(ledger.KindSubagent, spawned.TurnID, "", ledger.SubagentBody{
-			Phase: ledger.SubagentStop, SpawnToolID: call.ToolID, Status: string(ledger.SubagentFailed),
+	case call.Phase == ledgertool.Fail && seen && spawned.Status == ledgersubagent.Starting:
+		row, err := modelledger.NewRow(ledgerrow.KindSubagent, spawned.TurnID, "", ledgersubagent.Body{
+			Phase: ledgersubagent.Stop, SpawnToolID: call.ToolID, Status: string(ledgersubagent.Failed),
 		})
 		return []modelledger.Row{row}, err
 	}

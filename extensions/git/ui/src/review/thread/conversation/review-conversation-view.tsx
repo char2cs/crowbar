@@ -1,9 +1,9 @@
-import { useReviewThreadActions } from '@/review/thread/input/use-review-thread-actions'
+import { useReviewThreadActions } from '@/review/thread/action/use-review-thread-actions'
 import { useReviewThreads } from '@/review/thread/feed/use-review-threads'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 import { ConversationThreadCard } from './conversation-thread-card'
 import { ReviewGeneralComposer } from '@/review/thread/composer/review-general-composer'
-import type { ThreadActions } from '@/review/thread/input/thread-actions'
+import type { ThreadActions } from '@/review/thread/action/thread-actions'
 
 interface ReviewConversationViewProps {
   wsId: string

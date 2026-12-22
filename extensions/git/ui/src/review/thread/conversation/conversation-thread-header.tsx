@@ -1,6 +1,6 @@
 import { CaretDown, CaretRight } from '@phosphor-icons/react'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
-import { Badge } from '@/review/control/basic/badge'
+import type { ReviewThread } from '@/review/thread/review-thread'
+import { Badge } from '@/review/control/badge'
 import { isGeneralThread } from '@/review/annotation/thread-annotation'
 
 interface ConversationThreadHeaderProps {

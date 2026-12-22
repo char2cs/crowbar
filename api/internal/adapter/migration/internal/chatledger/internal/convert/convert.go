@@ -13,6 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/legacychat"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/output"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 var ErrUnreadable = errors.New("records that cannot be read")
@@ -89,7 +91,7 @@ func (c *chatledgerConversion) markLeftOut() {
 	case c.partial > 0:
 		what += fmt.Sprintf(", and %d more only in part", c.partial)
 	}
-	c.emit(ruleMarker, c.latest.Add(time.Microsecond), 0, ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerUnreadable, Detail: what, Records: leftOutNamed(c.skipped)})
+	c.emit(ruleMarker, c.latest.Add(time.Microsecond), 0, ledgerrow.KindMarker, "", "", marker.Marker{Kind: marker.Unreadable, Detail: what, Records: leftOutNamed(c.skipped)})
 }
 
 func inWords(n int) string {
@@ -103,12 +105,12 @@ func (c *chatledgerConversion) emit(
 	rule int,
 	at time.Time,
 	legacySeq int64,
-	kind ledger.Kind,
+	kind ledgerrow.Kind,
 	turnID string,
 	scope string,
 	body any,
 ) {
-	r, err := ledger.NewRow(kind, turnID, scope, body)
+	r, err := ledgerrow.NewRow(kind, turnID, scope, body)
 	if err != nil {
 		c.err = errors.Join(c.err, err)
 		return
@@ -129,7 +131,7 @@ func (c *chatledgerConversion) skipf(
 }
 
 func (c *chatledgerConversion) ordered() (
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 	err error,
 ) {
 	slices.SortStableFunc(c.out, func(
@@ -139,12 +141,12 @@ func (c *chatledgerConversion) ordered() (
 		return cmp.Or(a.Row.At.Compare(b.Row.At), cmp.Compare(a.Rule, b.Rule),
 			cmp.Compare(a.LegacySeq, b.LegacySeq), cmp.Compare(a.N, b.N))
 	})
-	rows = make([]ledger.Row, 0, len(c.out))
+	rows = make([]ledgerrow.Row, 0, len(c.out))
 	st := ledger.State{ChatID: c.chatID}
 	for i, e := range c.out {
 		r := e.Row
 		r.ChatID, r.Seq = c.chatID, int64(i+1)
-		if err := ledger.Check(st, r); err != nil {
+		if err := ledger.Check(r); err != nil {
 			return nil, fmt.Errorf("chatledger: convert %s: row %d: %w", c.chatID, r.Seq, err)
 		}
 		st.Apply(r)

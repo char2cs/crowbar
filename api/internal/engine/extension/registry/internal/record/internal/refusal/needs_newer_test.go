@@ -17,11 +17,13 @@ func TestNeedsNewer(t *testing.T) {
 		check func(t *testing.T)
 	}{
 		{"distinct refusal", func(t *testing.T) {
+			t.Helper()
 			require.ErrorIs(t, err, refusal.ErrNeedsNewer)
 			assert.Equal(t, refusal.ExitNeedsNewer, err.Exit())
 			assert.Contains(t, err.Error(), "needs a newer Crowbar: quill")
 		}},
 		{"shares the manifest sentinel", func(t *testing.T) {
+			t.Helper()
 			assert.Same(t, manifest.ErrNeedsNewer, refusal.ErrNeedsNewer)
 			assert.Equal(t, manifest.NeedsNewerReason, refusal.NeedsNewerReason)
 		}},

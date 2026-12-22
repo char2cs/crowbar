@@ -17,4 +17,5 @@ type Shell struct {
 	Screenshots observe.Screenshots
 	Snapshots   observe.Snapshots
 	Supervision Supervision
+	Log         string
 }

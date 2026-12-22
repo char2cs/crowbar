@@ -39,3 +39,18 @@ func TestPutLeavesNoRowWhenFactIsRefused(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, got)
 }
+
+func TestPutReplacesAResetMarkerEvenWithTheSameRaw(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	settings := newSettings(t)
+	require.NoError(t, settings.Put(ctx, domainsetting.Value{Key: "git.a", Reset: true}, []byte("one")))
+
+	require.NoError(t, settings.Put(ctx, domainsetting.Value{Key: "git.a"}, []byte("two")))
+
+	got, err := settings.ByKey(ctx, "git.a", "")
+	require.NoError(t, err)
+	require.NotNil(t, got)
+	assert.False(t, got.Reset)
+}

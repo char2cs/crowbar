@@ -143,10 +143,10 @@ func (f *fakeThreads) SetPermissionLevel(
 func (f *fakeThreads) SetSelection(
 	_ context.Context,
 	id string,
-	model string,
+	modelID string,
 	effort string,
 ) error {
-	f.selected = [3]string{id, model, effort}
+	f.selected = [3]string{id, modelID, effort}
 	return f.mutateErr
 }
 

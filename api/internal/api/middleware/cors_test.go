@@ -19,7 +19,7 @@ func TestCORS_PreflightShortCircuits(t *testing.T) {
 	})
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequest(http.MethodOptions, "/x", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodOptions, "/x", nil)
 	req.Header.Set("Origin", "http://localhost:5173")
 	req.Header.Set("Access-Control-Request-Headers", "X-Requested-With")
 	r.ServeHTTP(w, req)
@@ -40,7 +40,7 @@ func TestCORS_ActualRequestReflectsOrigin(t *testing.T) {
 	})
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequest(http.MethodGet, "/x", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/x", nil)
 	req.Header.Set("Origin", "http://localhost:5173")
 	r.ServeHTTP(w, req)
 
@@ -59,7 +59,7 @@ func TestCORS_ExposesDiffTruncatedHeader(t *testing.T) {
 	})
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequest(http.MethodGet, "/x", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/x", nil)
 	req.Header.Set("Origin", "tauri://localhost")
 	r.ServeHTTP(w, req)
 
@@ -75,7 +75,7 @@ func TestCORS_NoOriginPassesThrough(t *testing.T) {
 	})
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequest(http.MethodGet, "/x", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/x", nil)
 	r.ServeHTTP(w, req)
 
 	assert.Equal(t, http.StatusOK, w.Code)
@@ -91,7 +91,7 @@ func TestCORS_PreflightWithoutRequestHeadersFallsBack(t *testing.T) {
 	})
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequest(http.MethodOptions, "/x", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodOptions, "/x", nil)
 	req.Header.Set("Origin", "http://localhost:5173")
 	r.ServeHTTP(w, req)
 

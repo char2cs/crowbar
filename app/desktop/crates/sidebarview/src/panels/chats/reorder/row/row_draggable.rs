@@ -93,7 +93,7 @@ mod tests {
     use ui::{Surface, Theme};
 
     use super::*;
-    use crate::panels::chats::parts::row_shell;
+    use crate::panels::chats::row_elements::row_shell;
     use crate::test_support::{mount, recording_handler};
 
     fn payload() -> DraggedRow {
