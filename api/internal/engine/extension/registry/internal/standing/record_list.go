@@ -7,24 +7,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/source"
 )
 
-type recordLister struct {
-	lister source.Lister
-}
-
-func NewRecordList(
-	lister source.Lister,
-) interface {
+type RecordList interface {
 	List(
 		ctx context.Context,
 	) (
 		records []record.Entry,
 		err error,
 	)
-} {
-	return &recordLister{lister: lister}
 }
 
-func (l *recordLister) List(
+type recordList struct {
+	lister source.Lister
+}
+
+func NewRecordList(
+	lister source.Lister,
+) RecordList {
+	return &recordList{lister: lister}
+}
+
+func (l *recordList) List(
 	ctx context.Context,
 ) (
 	records []record.Entry,

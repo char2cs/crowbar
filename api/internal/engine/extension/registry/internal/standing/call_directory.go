@@ -8,13 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type callStanding struct {
-	reader profile.Reader
-}
-
-func NewCallDirectory(
-	reader profile.Reader,
-) interface {
+type CallDirectory interface {
 	Standing(
 		ctx context.Context,
 		id extension.ID,
@@ -22,11 +16,19 @@ func NewCallDirectory(
 		extension.ExtcallStanding,
 		error,
 	)
-} {
-	return &callStanding{reader: reader}
 }
 
-func (d *callStanding) Standing(
+type callDirectory struct {
+	reader profile.Reader
+}
+
+func NewCallDirectory(
+	reader profile.Reader,
+) CallDirectory {
+	return &callDirectory{reader: reader}
+}
+
+func (d *callDirectory) Standing(
 	ctx context.Context,
 	id extension.ID,
 ) (

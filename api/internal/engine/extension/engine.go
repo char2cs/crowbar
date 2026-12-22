@@ -46,27 +46,20 @@ import (
 )
 
 type engine struct {
-	registry    registry.Registry
-	reader      registry.Reader
-	unpacker    bundle.Unpacker
-	home        string
-	bundled     []byte
-	bundles     serve.Files
-	local       local.Local
-	wasm        instance.Runtime
-	cache       interface{ CacheEntries() (count int, err error) }
-	broker      broker.Broker
-	contract    contract.Contract
-	containment containment.Containment
-	inflight    inflight.Inflight
-	safemode    interface {
-		Boot(
-			ctx context.Context,
-		) (
-			blamed []domainextension.ID,
-			err error,
-		)
-	}
+	registry      registry.Registry
+	reader        registry.Reader
+	unpacker      bundle.Unpacker
+	home          string
+	bundled       []byte
+	bundles       serve.Files
+	local         local.Local
+	wasm          instance.Runtime
+	cache         interface{ CacheEntries() (count int, err error) }
+	broker        broker.Broker
+	contract      contract.Contract
+	containment   containment.Containment
+	inflight      inflight.Inflight
+	safemode      safemode.Booter
 	bootBlame     atomic.Pointer[health.SafeMode]
 	continuations continuation.Table
 	timers        schedule.Timers
@@ -134,7 +127,7 @@ func New(
 	}
 	impl.imports = impl.importPorts(ports)
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
-	impl.safemode = safemode.NewBoot(ports.State, timer.Now, impl.disableAll)
+	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll)
 	go impl.runTimers(background)
 	return Extension{
 		Action: impl, Dispatch: impl, Tool: impl, Wait: impl, Hook: impl, Space: impl,

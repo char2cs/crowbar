@@ -6,7 +6,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	domaintool "github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
@@ -14,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
 )
 
@@ -317,54 +315,24 @@ func ExitOf(
 
 func NewBootOwners(
 	registry Registry,
-) interface {
-	Standing(
-		ctx context.Context,
-		id extension.ID,
-	) (
-		extension.BootOpStanding,
-		error,
-	)
-} {
+) standing.BootOwners {
 	return standing.NewBootOwners(registry.held.standing)
 }
 
 func NewCallDirectory(
 	registry Registry,
-) interface {
-	Standing(
-		ctx context.Context,
-		id extension.ID,
-	) (
-		extension.ExtcallStanding,
-		error,
-	)
-} {
+) standing.CallDirectory {
 	return standing.NewCallDirectory(registry.held.standing)
 }
 
 func NewRecordList(
 	registry Registry,
-) interface {
-	List(
-		ctx context.Context,
-	) (
-		records []record.Entry,
-		err error,
-	)
-} {
+) standing.RecordList {
 	return standing.NewRecordList(registry.held)
 }
 
 func NewToolServers(
 	registry Registry,
-) interface {
-	Extensions(
-		ctx context.Context,
-	) (
-		servers []domaintool.Server,
-		err error,
-	)
-} {
+) standing.ToolServers {
 	return standing.NewToolServers(registry.Reading, registry.held.declarations.Looking, registry.held.grants, registry.held.tools)
 }

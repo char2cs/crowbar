@@ -13,24 +13,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 )
 
-type booter struct {
-	root       *os.Root
-	now        func() time.Time
-	disableAll func(ctx context.Context) error
-}
-
-func NewBoot(
-	root *os.Root,
-	now func() time.Time,
-	disableAll func(ctx context.Context) error,
-) interface {
+type Booter interface {
 	Boot(
 		ctx context.Context,
 	) (
 		blamed []extension.ID,
 		err error,
 	)
-} {
+}
+
+type booter struct {
+	root       *os.Root
+	now        func() time.Time
+	disableAll func(ctx context.Context) error
+}
+
+func NewBooter(
+	root *os.Root,
+	now func() time.Time,
+	disableAll func(ctx context.Context) error,
+) Booter {
 	return &booter{root: root, now: now, disableAll: disableAll}
 }
 

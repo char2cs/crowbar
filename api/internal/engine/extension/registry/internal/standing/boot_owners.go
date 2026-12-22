@@ -8,13 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type bootStanding struct {
-	reader profile.Reader
-}
-
-func NewBootOwners(
-	reader profile.Reader,
-) interface {
+type BootOwners interface {
 	Standing(
 		ctx context.Context,
 		id extension.ID,
@@ -22,11 +16,19 @@ func NewBootOwners(
 		extension.BootOpStanding,
 		error,
 	)
-} {
-	return &bootStanding{reader: reader}
 }
 
-func (o *bootStanding) Standing(
+type bootOwners struct {
+	reader profile.Reader
+}
+
+func NewBootOwners(
+	reader profile.Reader,
+) BootOwners {
+	return &bootOwners{reader: reader}
+}
+
+func (o *bootOwners) Standing(
 	ctx context.Context,
 	id extension.ID,
 ) (

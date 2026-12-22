@@ -10,7 +10,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
-type serverList struct {
+type ToolServers interface {
+	Extensions(
+		ctx context.Context,
+	) (
+		servers []domaintool.Server,
+		err error,
+	)
+}
+
+type toolServers struct {
 	installed    source.Installed
 	declarations source.Declarations
 	grants       source.Grants
@@ -22,18 +31,11 @@ func NewToolServers(
 	declarations source.Declarations,
 	grants source.Grants,
 	tools source.Tools,
-) interface {
-	Extensions(
-		ctx context.Context,
-	) (
-		servers []domaintool.Server,
-		err error,
-	)
-} {
-	return &serverList{installed: installed, declarations: declarations, grants: grants, tools: tools}
+) ToolServers {
+	return &toolServers{installed: installed, declarations: declarations, grants: grants, tools: tools}
 }
 
-func (s *serverList) Extensions(
+func (s *toolServers) Extensions(
 	ctx context.Context,
 ) (
 	servers []domaintool.Server,

@@ -109,7 +109,7 @@ func newBoot(
 		root:  root,
 		clock: clock,
 		off:   off,
-		boot:  safemode.NewBoot(root, clock.Now, off.DisableAll),
+		boot:  safemode.NewBooter(root, clock.Now, off.DisableAll),
 	}
 }
 
@@ -241,7 +241,7 @@ func TestBootReportsDisableFailure(t *testing.T) {
 
 func TestBootFailsOnClosedRoot(t *testing.T) {
 	clock := &fakeClock{now: time.Unix(1_000, 0)}
-	boot := safemode.NewBoot(closedRoot(t), clock.Now, (&disabler{}).DisableAll)
+	boot := safemode.NewBooter(closedRoot(t), clock.Now, (&disabler{}).DisableAll)
 
 	_, err := boot.Boot(context.Background())
 

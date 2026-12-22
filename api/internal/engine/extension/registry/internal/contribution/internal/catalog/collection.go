@@ -8,17 +8,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/set"
 )
 
+type Collection interface {
+	Enable(entry set.Entry) error
+	Disable(id string)
+	Snapshot() Snapshot
+}
+
 type collection struct {
 	mu       sync.RWMutex
 	revision uint64
 	entries  []set.Entry
 }
 
-func New() interface {
-	Enable(entry set.Entry) error
-	Disable(id string)
-	Snapshot() Snapshot
-} {
+func New() Collection {
 	return &collection{}
 }
 

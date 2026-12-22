@@ -9,12 +9,7 @@ import (
 
 const reservedCoreServers = 1
 
-type catalogue struct {
-	mu    sync.RWMutex
-	lists map[string][]Definition
-}
-
-func NewCatalogue() interface {
+type Catalogue interface {
 	Set(
 		extensionID string,
 		definitions []Definition,
@@ -22,7 +17,14 @@ func NewCatalogue() interface {
 	Drop(extensionID string)
 	Tools(extensionID string) []Definition
 	Hermes(installOrder []string) (selection Selection)
-} {
+}
+
+type catalogue struct {
+	mu    sync.RWMutex
+	lists map[string][]Definition
+}
+
+func NewCatalogue() Catalogue {
 	return &catalogue{lists: make(map[string][]Definition)}
 }
 

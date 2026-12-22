@@ -45,6 +45,8 @@ type (
 	Offer          = read.Offer
 	Package        = read.Package
 	Snapshot       = catalog.Snapshot
+	Catalog        = catalog.Collection
+	Reader         = read.Loader
 	Rejection      = check.Rejection
 )
 

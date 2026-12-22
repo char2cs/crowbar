@@ -10,13 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
 
-type loader struct {
-	packages Package
-}
-
-func NewLoader(
-	packages Package,
-) interface {
+type Loader interface {
 	Read(
 		unpacked unpack.Result,
 	) (
@@ -25,7 +19,15 @@ func NewLoader(
 		storage int,
 		err error,
 	)
-} {
+}
+
+type loader struct {
+	packages Package
+}
+
+func NewLoader(
+	packages Package,
+) Loader {
 	return &loader{packages: packages}
 }
 
