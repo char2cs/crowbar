@@ -10,7 +10,7 @@ import (
 	"time"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
@@ -20,6 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
@@ -37,8 +38,6 @@ const (
 	scheduleFailure = "extension: schedule of %s: %w"
 	activateWarning = "extension: activation failed"
 	notInstalled    = "extension %s"
-	announceFailure = "extension: announce %s to %s in space %s: %w"
-	spaceSeparator  = "/"
 )
 
 func (e *engine) Enable(
@@ -72,11 +71,20 @@ func (e *engine) Disable(
 	if err := e.registry.Powering.Disable(ctx, id); err != nil {
 		return fmt.Errorf(disableFailure, id, err)
 	}
+	return e.teardown(ctx, id, name, e.Drain)
+}
+
+func (e *engine) teardown(
+	ctx context.Context,
+	id domainextension.ID,
+	name string,
+	stop func(context.Context, domainextension.ID) error,
+) error {
 	e.timers.Registrar.Unregister(id)
-	drained := e.Drain(ctx, id)
+	stopped := stop(ctx, id)
 	e.continuations.Closer.Disable(id, name)
 	return errors.Join(
-		drained,
+		stopped,
 		e.operations.End(ctx, id, name),
 		e.decorations.DeleteExtension(ctx, id),
 		e.constraints.DropExtension(ctx, id.String()),
@@ -87,7 +95,36 @@ func (e *engine) Disable(
 func (e *engine) Restart(
 	id domainextension.ID,
 ) {
+	e.restart(context.Background(), id)
+}
+
+func (e *engine) restart(
+	ctx context.Context,
+	id domainextension.ID,
+) {
+	if !e.revive(ctx, id) {
+		return
+	}
+	e.activate(ctx, id)
+}
+
+func (e *engine) revive(
+	ctx context.Context,
+	id domainextension.ID,
+) (
+	revived bool,
+) {
+	e.crashing.Lock()
+	defer e.crashing.Unlock()
+	crashed := e.crashed(id)
 	e.containment.Runner.Restart(id)
+	if !crashed || !e.enabled(id) {
+		return false
+	}
+	if err := e.register(id); err != nil {
+		e.logger.WarnContext(ctx, activateWarning, "extension", id, "error", err)
+	}
+	return true
 }
 
 func (e *engine) declare(
@@ -161,46 +198,6 @@ func (e *engine) activate(
 	}
 }
 
-func (e *engine) Announce(
-	ctx context.Context,
-	id domainextension.ID,
-	eventID string,
-	name string,
-	payload string,
-) error {
-	if !e.enabled(id) {
-		return nil
-	}
-	var failures []error
-	for _, spaceID := range e.opened.List() {
-		if err := e.announceIn(ctx, spaceID, id, eventID, name, payload); err != nil {
-			failures = append(failures, fmt.Errorf(announceFailure, name, id, spaceID, err))
-		}
-	}
-	return errors.Join(failures...)
-}
-
-func (e *engine) announceIn(
-	ctx context.Context,
-	spaceID string,
-	id domainextension.ID,
-	eventID string,
-	name string,
-	payload string,
-) error {
-	call, err := e.scope(ctx, spaceID)
-	if err != nil {
-		return err
-	}
-	if eventID != "" {
-		call.IdempotencyKey, err = idempotency.NewKey(eventID + spaceSeparator + spaceID)
-	}
-	if err != nil {
-		return err
-	}
-	return e.Event(ctx, id, eventID, name, payload, call)
-}
-
 func (e *engine) scope(
 	ctx context.Context,
 	spaceID string,
@@ -236,6 +233,23 @@ func (e *engine) enabled(
 ) bool {
 	_, enabled := e.entry(id)
 	return enabled
+}
+
+func (e *engine) Health(
+	id domainextension.ID,
+) (
+	held domainhealth.Health,
+) {
+	status := e.containment.Status.Status(id)
+	held.State = domainhealth.State(status.State)
+	if status.State == crash.StateHealthy {
+		return held
+	}
+	held.Reason = status.Reason
+	if status.State == crash.StateBackoff {
+		held.RetryAt = status.RetryAt
+	}
+	return held
 }
 
 func (e *engine) displayName(
@@ -366,13 +380,13 @@ func (e *engine) Status(
 	if err != nil {
 		return status, fmt.Errorf(cacheFailure, id, err)
 	}
-	crash := e.containment.Status.Status(id).Counters
+	counters := e.containment.Status.Status(id).Counters
 	status = health.Status{
-		Calls:        crash.Calls,
-		Timeouts:     crash.Timeouts,
-		Crashes:      crash.Crashes,
+		Calls:        counters.Calls,
+		Timeouts:     counters.Timeouts,
+		Crashes:      counters.Crashes,
 		CacheEntries: entries,
-		LastLimit:    string(crash.LastLimit),
+		LastLimit:    string(counters.LastLimit),
 	}
 	status.P50, status.P95 = e.containment.Status.Latency(id)
 	status.Instances, status.Memory = e.hosts.Usage(id)

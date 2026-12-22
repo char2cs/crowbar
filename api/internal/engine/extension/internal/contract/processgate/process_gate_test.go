@@ -59,16 +59,18 @@ func needsApproval(
 type failedCalls struct {
 	traces  []trace.ID
 	reasons []string
+	causes  []error
 	err     error
 }
 
 func (f *failedCalls) FailCall(
 	_ context.Context,
 	traceID trace.ID,
-	reason string,
+	cause error,
 ) error {
 	f.traces = append(f.traces, traceID)
-	f.reasons = append(f.reasons, reason)
+	f.reasons = append(f.reasons, cause.Error())
+	f.causes = append(f.causes, cause)
 	return f.err
 }
 
@@ -217,7 +219,19 @@ func TestGateRequire(t *testing.T) {
 			requireGateOutcome(t, err, tt.wantErr)
 			require.Equal(t, h.space, call.SpaceRoot)
 			require.Equal(t, repeatTrace(tt.wantLeases), h.leases.traces)
+			requireUnapproved(t, h.leases.causes)
 		})
+	}
+}
+
+func requireUnapproved(
+	t *testing.T,
+	causes []error,
+) {
+	t.Helper()
+	for _, cause := range causes {
+		var unapproved verdict.Unapproved
+		require.ErrorAs(t, cause, &unapproved)
 	}
 }
 

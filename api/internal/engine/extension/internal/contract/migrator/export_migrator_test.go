@@ -2,6 +2,7 @@ package migrator_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -174,7 +175,7 @@ func (discardLedger) Remember(
 }
 
 func newContract() contract.Contract {
-	return contract.New(fixedClock{now: epoch()}, discardLedger{})
+	return contract.New(fixedClock{now: epoch()}, discardLedger{}, idleLease{})
 }
 
 type fakeInstance struct {
@@ -233,3 +234,36 @@ func epoch() time.Time {
 type fixedClock struct{ now time.Time }
 
 func (c fixedClock) Now() time.Time { return c.now }
+
+type idleLease struct{}
+
+func (idleLease) Progress(
+	context.Context,
+	string,
+	*uint8,
+	string,
+) error {
+	return nil
+}
+
+func (idleLease) SaveState(
+	context.Context,
+	string,
+	json.RawMessage,
+) error {
+	return nil
+}
+
+func (idleLease) Lapse(
+	context.Context,
+	string,
+	string,
+) error {
+	return nil
+}
+
+func (idleLease) Hold(
+	string,
+) func() {
+	return func() {}
+}

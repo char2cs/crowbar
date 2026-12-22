@@ -46,6 +46,23 @@ func (i *spool) Files() (
 	return paths, nil
 }
 
+func (i *spool) Sweep() error {
+	entries, err := os.ReadDir(i.dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var failures []error
+	for _, entry := range entries {
+		if entry.Type().IsRegular() && strings.HasPrefix(entry.Name(), layout.TempPrefix) {
+			failures = append(failures, os.Remove(filepath.Join(i.dir, entry.Name())))
+		}
+	}
+	return errors.Join(failures...)
+}
+
 func (i *spool) Request(
 	request UninstallRequest,
 ) error {

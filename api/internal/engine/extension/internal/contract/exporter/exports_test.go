@@ -17,18 +17,18 @@ type statelessSource struct{}
 func (statelessSource) CallState(
 	built model.Context,
 ) callstate.State {
-	return callstate.New(nil, built.Operation)
+	return callstate.New(idleLease{}, nil, built.Operation)
 }
 
 func (statelessSource) PrepareState(
 	built model.Context,
 ) callstate.State {
-	return callstate.NewPrepare(nil, built.Operation)
+	return callstate.NewPrepare(idleLease{}, nil, built.Operation)
 }
 
 func TestNewServesEveryRoleFromOneInstance(t *testing.T) {
 	instance := &fakeInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
-	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{})
+	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, idleLease{}, "Demo")
 
 	require.NoError(t, exports.Activate(context.Background(), userContext(t)))
 	require.NoError(t, exports.Deactivate(context.Background()))

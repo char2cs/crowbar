@@ -12,9 +12,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainop "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
+	portoperation "github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
 )
 
 var errStart = errors.New("start failed")
@@ -74,16 +76,15 @@ func (f *finisher) Fail(
 func start(
 	t *testing.T,
 	ledger supplier.Ledger,
-	owner extension.ID,
 ) string {
 	t.Helper()
-	id, err := ledger.Start(t.Context(), owner, "space", "demo.job", "job", "", "", event.UserOrigin())
+	id, err := ledger.Start(t.Context(), "demo", "space", "demo.job", "job", "", "", event.UserOrigin())
 	require.NoError(t, err)
 	return id
 }
 
 func TestLedger_Start(t *testing.T) {
-	ledger := supplier.NewLedger(starter{err: errStart}, &finisher{})
+	ledger := supplier.NewLedger(starter{err: errStart}, &finisher{}, &lapser{})
 
 	id, err := ledger.Start(t.Context(), "demo", "space", "demo.job", "job", "", "", event.UserOrigin())
 
@@ -104,8 +105,8 @@ func TestLedger_End(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			done := &finisher{}
-			ledger := supplier.NewLedger(starter{next: "op-1"}, done)
-			start(t, ledger, "demo")
+			ledger := supplier.NewLedger(starter{next: "op-1"}, done, &lapser{})
+			start(t, ledger)
 
 			require.NoError(t, ledger.End(t.Context(), tc.endOwner, "Demo"))
 
@@ -139,8 +140,8 @@ func TestLedger_SettlingReleasesTheOperation(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			done := &finisher{}
-			ledger := supplier.NewLedger(starter{next: "op-1"}, done)
-			start(t, ledger, "demo")
+			ledger := supplier.NewLedger(starter{next: "op-1"}, done, &lapser{})
+			start(t, ledger)
 
 			require.NoError(t, tc.settle(t.Context(), ledger))
 
@@ -150,12 +151,50 @@ func TestLedger_SettlingReleasesTheOperation(t *testing.T) {
 }
 
 func TestLedger_TakeEmptiesTheOwner(t *testing.T) {
-	ledger := supplier.NewLedger(starter{next: "op-1"}, &finisher{})
-	start(t, ledger, "demo")
+	ledger := supplier.NewLedger(starter{next: "op-1"}, &finisher{}, &lapser{})
+	start(t, ledger)
 
 	first := ledger.Take("demo")
 	second := ledger.Take("demo")
 
 	require.True(t, slices.Equal([]string{"op-1"}, first))
 	require.Empty(t, second)
+}
+
+type lapser struct {
+	portoperation.Lease
+	err error
+}
+
+func (l *lapser) Lapse(
+	context.Context,
+	string,
+	string,
+) error {
+	return l.err
+}
+
+func TestLedger_Lapse(t *testing.T) {
+	tests := []struct {
+		name  string
+		err   error
+		ended bool
+	}{
+		{name: "a lapsed operation is no longer open"},
+		{name: "a closed operation is no longer open", err: problem.New(problem.Conflict, "closed")},
+		{name: "a lapse that failed leaves it open", err: errStart, ended: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			done := &finisher{}
+			ledger := supplier.NewLedger(starter{next: "op-1"}, done, &lapser{err: tt.err})
+			id := start(t, ledger)
+
+			err := ledger.Lapse(t.Context(), id, "timed out")
+
+			require.ErrorIs(t, err, tt.err)
+			require.NoError(t, ledger.End(t.Context(), "demo", "Demo"))
+			require.Equal(t, tt.ended, done.failed[id] != "")
+		})
+	}
 }
