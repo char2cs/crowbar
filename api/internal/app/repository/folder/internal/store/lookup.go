@@ -89,12 +89,13 @@ func (l Lookup) OwnedFolder(
 
 func (l Lookup) PlacedIn(
 	ctx context.Context,
+	space string,
 	folder string,
 ) (
 	[]domainthread.ID,
 	error,
 ) {
-	return l.rows.PlacedIn(ctx, folder)
+	return l.rows.PlacedIn(ctx, space, folder)
 }
 
 func (l Lookup) IgnorePatternsOf(

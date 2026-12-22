@@ -75,7 +75,7 @@ func (s Store) OwnedFolder(
 	var rows []record.FolderRecord
 	err = s.db.WithContext(ctx).
 		Where("space = ? AND owner = ? AND owner_key = ?", space, owner.String(), string(key)).
-		Order("ord, id").Limit(1).Find(&rows).Error
+		Order("id").Limit(1).Find(&rows).Error
 	if err != nil {
 		return folder.Folder{}, false, fmt.Errorf("folder store: folder %s of %s: %w", key, owner, err)
 	}
@@ -90,13 +90,14 @@ func (s Store) OwnedFolder(
 
 func (s Store) PlacedIn(
 	ctx context.Context,
+	space string,
 	folder string,
 ) (
 	threads []domainthread.ID,
 	err error,
 ) {
 	err = s.db.WithContext(ctx).Table(record.PlacementsTable).
-		Where("folder = ?", folder).Order("ord, thread").Pluck("thread", &threads).Error
+		Where("space = ? AND folder = ?", space, folder).Order("ord, thread").Pluck("thread", &threads).Error
 	if err != nil {
 		return nil, fmt.Errorf("folder store: threads in %s: %w", folder, err)
 	}

@@ -54,7 +54,7 @@ func (t *Folders) ThreadsIn(
 	if !found {
 		return nil, fmt.Errorf("folder repository: threads in %s: %w", key, store.ErrUnknownFolder)
 	}
-	threads, err = t.look.PlacedIn(ctx, stored.ID)
+	threads, err = t.look.PlacedIn(ctx, space, stored.ID)
 	if err != nil {
 		return nil, fmt.Errorf("folder repository: threads in %s: %w", key, err)
 	}
