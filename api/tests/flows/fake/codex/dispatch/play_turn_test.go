@@ -65,3 +65,29 @@ func TestTurnsRunOneAfterAnother(t *testing.T) {
 	require.Equal(t, "two", shape.At(testkit.Completion(second), "items", 0, "text"))
 	require.NotEqual(t, testkit.Completion(first)["id"], testkit.Completion(second)["id"])
 }
+
+func TestTurnPlaysOnlyTheStepsItsPromptSelects(t *testing.T) {
+	cases := []struct {
+		name   string
+		prompt string
+		want   []string
+	}{
+		{name: "a prompt without the cue", prompt: "go", want: []string{"ALWAYS", "NESTED"}},
+		{name: "a prompt with the cue", prompt: "hold on", want: []string{"ALWAYS", "HELD", "NESTED", "NESTED-HELD"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := testkit.Start(t, "steps: [{do: text, text: ALWAYS}, {do: text, text: HELD, on: hold}, "+
+				"{do: subagent, id: kid, steps: [{do: text, text: NESTED}, {do: text, text: NESTED-HELD, on: hold}]}]\n")
+			r.Begin()
+
+			messages := r.Turn(tc.prompt)
+
+			var said []string
+			for _, item := range testkit.Items(messages, "item/completed", "agentMessage") {
+				said = append(said, testkit.Text(item["text"]))
+			}
+			require.Equal(t, tc.want, said)
+		})
+	}
+}

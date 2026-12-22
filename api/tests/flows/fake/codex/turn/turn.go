@@ -11,6 +11,7 @@ type Turn struct {
 	Thread string
 	ID     string
 	Prompt string
+	Cue    string
 	Reply  string
 }
 
@@ -20,14 +21,14 @@ func NewTurn(
 	id string,
 	prompt string,
 ) *Turn {
-	return &Turn{Env: env, Thread: thread, ID: id, Prompt: prompt}
+	return &Turn{Env: env, Thread: thread, ID: id, Prompt: prompt, Cue: prompt}
 }
 
 func (t *Turn) Child(
 	thread string,
 	id string,
 ) *Turn {
-	return &Turn{Env: t.Env, Thread: thread, ID: id}
+	return &Turn{Env: t.Env, Thread: thread, ID: id, Cue: t.Cue}
 }
 
 func (t *Turn) NewID() string {
