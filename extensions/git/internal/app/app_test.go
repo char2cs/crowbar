@@ -314,3 +314,38 @@ func TestNewThreadFooterOffersTheBranchChoiceOnARepository(t *testing.T) {
 		t.Run(tc.name, tc.run)
 	}
 }
+
+type lockStep struct {
+	action string
+	font   string
+}
+
+func TestLockAndUnlockRefreshTheRowAtOnce(t *testing.T) {
+	w := world.New(t)
+	w.SeedRepo(t)
+	key, id := w.SeedWorktree(t, "feat")
+	call := invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: id}
+	for _, step := range []lockStep{{"git.lock", "mono"}, {"git.unlock", "text"}} {
+		if _, err := w.Router.Action(step.action, call, ""); err != nil {
+			t.Fatalf("%s: %v", step.action, err)
+		}
+		shown, found := w.Host.Folders.Find(world.Space, key)
+		if !found || shown.Spec.Style.Font != step.font || shown.Spec.Style.Label != "feat" {
+			t.Fatalf("%s: style = %+v", step.action, shown.Spec.Style)
+		}
+	}
+}
+
+func TestARefusedLockRefreshesNothing(t *testing.T) {
+	w := world.New(t)
+	id := w.SeedRepo(t)
+	key, _ := w.SeedWorktree(t, "feat")
+	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), FolderID: id}
+	if _, err := w.Router.Action("git.lock", call, ""); err == nil {
+		t.Fatal("the home checkout was locked")
+	}
+	shown, found := w.Host.Folders.Find(world.Space, key)
+	if !found || shown.Spec.Style.Label != key {
+		t.Fatalf("style = %+v", shown.Spec.Style)
+	}
+}

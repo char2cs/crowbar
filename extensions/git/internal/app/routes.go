@@ -2,12 +2,15 @@ package app
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 )
 
 const (
@@ -27,6 +30,27 @@ func opened(
 	}
 }
 
+func refreshing(
+	change route.ActionFunc,
+	refresh func(space string, key string) error,
+) route.ActionFunc {
+	return func(
+		call invocation.Call,
+		values string,
+	) (
+		result answer.ActionResult,
+		err error,
+	) {
+		if result, err = change(call, values); err != nil {
+			return result, err
+		}
+		if err = refresh(call.SpaceID, call.FolderKey); err != nil {
+			return answer.ActionResult{}, fmt.Errorf("app: refresh %s: %w", call.FolderKey, err)
+		}
+		return result, nil
+	}
+}
+
 func assemble(
 	calls appsession.Session,
 	c flow.Core,
@@ -40,6 +64,10 @@ func assemble(
 ) {
 	integrateActions, integrateRetry := w.Integrate.Actions()
 	retry := appsession.NewRetryRoutes(w.Provision.Retry, integrateRetry, r.Discard.Retry)
+	lockActions := s.Lock.Actions()
+	for _, id := range []string{keeper.ActionLock, keeper.ActionUnlock} {
+		lockActions[id] = refreshing(lockActions[id], s.Folder.Refresh)
+	}
 	actions, err := appsession.Union(
 		"action",
 		w.Branchimport.Actions(),
@@ -49,7 +77,7 @@ func assemble(
 		r.Discard.Actions(),
 		r.Repoimport.Actions(),
 		r.Review.Actions(),
-		s.Lock.Actions(),
+		lockActions,
 		q.Change.Actions(),
 		q.Identities.Actions(),
 		c.Diff.Actions(q.Refs, c.Sides),
