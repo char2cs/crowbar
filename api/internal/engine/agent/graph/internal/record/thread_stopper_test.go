@@ -25,17 +25,20 @@ func (s *stoppedThreads) Stop(
 func TestThreadStopper_StopsTheThreadThroughTheStopStage(t *testing.T) {
 	tests := []struct {
 		name    string
-		bound   bool
+		bind    func(*late.Late[halt.Thread], halt.Thread)
 		wantErr error
 		want    stoppedThreads
 	}{
-		{name: "bound", bound: true, want: stoppedThreads{"t1"}},
-		{name: "not yet bound", wantErr: late.ErrUnbound},
+		{name: "bound", bind: (*late.Late[halt.Thread]).Bind, want: stoppedThreads{"t1"}},
+		{name: "not yet bound", bind: leaveStopUnbound, wantErr: late.ErrUnbound},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var stopped stoppedThreads
-			err := record.NewThreadStopper(stopBinding(&stopped, tc.bound)).Stop(t.Context(), "t1")
+			var stop late.Late[halt.Thread]
+			tc.bind(&stop, &stopped)
+
+			err := record.NewThreadStopper(&stop).Stop(t.Context(), "t1")
 
 			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.want, stopped)
@@ -43,15 +46,8 @@ func TestThreadStopper_StopsTheThreadThroughTheStopStage(t *testing.T) {
 	}
 }
 
-func stopBinding(
-	stopped *stoppedThreads,
-	bound bool,
-) (
-	stop *late.Late[halt.Thread],
+func leaveStopUnbound(
+	*late.Late[halt.Thread],
+	halt.Thread,
 ) {
-	stop = &late.Late[halt.Thread]{}
-	if bound {
-		stop.Bind(stopped)
-	}
-	return stop
 }

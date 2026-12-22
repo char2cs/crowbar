@@ -24,38 +24,38 @@ func AskOf(
 	if ev.Interrupt != nil {
 		ask.Detail = ev.Interrupt.Detail
 	}
-	choice := ev.Choice
-	if choice == nil {
+	prompted := ev.Choice
+	if prompted == nil {
 		return ask, nil
 	}
-	ask.Kind, ask.PromptID, ask.ToolName = choice.Kind, choice.PromptID, choice.ToolName
-	ask.Title, ask.Question, ask.Mode, ask.Multi = choice.Title, choice.Question, choice.Mode, choice.Multi
-	ask.ToolTarget, ask.MCPServer = choice.ToolTarget, choice.MCPServer
-	if ask.ToolInput, ask.ToolInputTruncated, err = askInput(choice.ToolInput); err != nil {
+	ask.Kind, ask.PromptID, ask.ToolName = prompted.Kind, prompted.PromptID, prompted.ToolName
+	ask.Title, ask.Question, ask.Mode, ask.Multi = prompted.Title, prompted.Question, prompted.Mode, prompted.Multi
+	ask.ToolTarget, ask.MCPServer = prompted.ToolTarget, prompted.MCPServer
+	if ask.ToolInput, ask.ToolInputTruncated, err = askInput(prompted.ToolInput); err != nil {
 		return ask, fmt.Errorf("transcript: ask input: %w", err)
 	}
-	if err = askChoices(&ask, choice); err != nil {
+	if err = askChoices(&ask, prompted); err != nil {
 		return ask, err
 	}
-	if json.Valid(choice.Schema) {
-		ask.Schema = json.RawMessage(choice.Schema)
+	if json.Valid(prompted.Schema) {
+		ask.Schema = json.RawMessage(prompted.Schema)
 	}
 	return ask, nil
 }
 
 func askChoices(
 	ask *session.Ask,
-	choice *modelchoice.Prompt,
+	prompted *modelchoice.Prompt,
 ) (
 	err error,
 ) {
-	if len(choice.Options) > 0 {
-		if ask.Options, err = json.Marshal(choiceOptions(choice.Options)); err != nil {
+	if len(prompted.Options) > 0 {
+		if ask.Options, err = json.Marshal(choiceOptions(prompted.Options)); err != nil {
 			return fmt.Errorf("transcript: ask options: %w", err)
 		}
 	}
-	if len(choice.Questions) > 0 {
-		if ask.Questions, err = json.Marshal(choiceQuestions(choice.Questions)); err != nil {
+	if len(prompted.Questions) > 0 {
+		if ask.Questions, err = json.Marshal(choiceQuestions(prompted.Questions)); err != nil {
 			return fmt.Errorf("transcript: ask questions: %w", err)
 		}
 	}

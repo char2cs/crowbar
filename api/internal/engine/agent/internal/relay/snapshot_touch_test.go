@@ -26,35 +26,23 @@ func (t *touchedThreads) Touch(
 
 func TestSnapshotTouch_TouchingAThreadRepublishesItsSnapshot(t *testing.T) {
 	tests := []struct {
-		name  string
-		bound bool
-		want  []string
+		name string
+		bind func(*late.Late[store.Changes], store.Changes)
+		want []string
 	}{
-		{name: "bound to the snapshot", bound: true, want: []string{"t1", "t1"}},
-		{name: "not yet bound drops the touch"},
+		{name: "bound to the snapshot", bind: (*late.Late[store.Changes]).Bind, want: []string{"t1", "t1"}},
+		{name: "not yet bound drops the touch", bind: leaveUnbound[store.Changes]},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			touched := &touchedThreads{}
-			changes := changesBinding(touched, tc.bound)
+			var changes late.Late[store.Changes]
+			tc.bind(&changes, touched)
 
-			relay.NewSnapshotTouch(changes).Touch(t.Context(), "t1")
-			relay.NewWaitPublisher(changes)("t1", terminal.Wait{})
+			relay.NewSnapshotTouch(&changes).Touch(t.Context(), "t1")
+			relay.NewWaitPublisher(&changes)("t1", terminal.Wait{})
 
 			assert.Equal(t, tc.want, touched.ids)
 		})
 	}
-}
-
-func changesBinding(
-	touched *touchedThreads,
-	bound bool,
-) (
-	changes *late.Late[store.Changes],
-) {
-	changes = &late.Late[store.Changes]{}
-	if bound {
-		changes.Bind(touched)
-	}
-	return changes
 }

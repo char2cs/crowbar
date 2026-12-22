@@ -29,19 +29,20 @@ const promptRequestID = "6f1c2f6e-3f0a-4c3e-8d0b-1a2b3c4d5e6f"
 func TestPromptSubmitter_SubmitAndDeliverNeedALiveRunner(t *testing.T) {
 	dead := errors.New("no live runner")
 	tests := []struct {
-		name  string
-		bound bool
-		want  error
+		name string
+		bind func(*late.Late[sendFunc], sendFunc)
+		want error
 	}{
-		{name: "the prompt refuses", bound: true, want: dead},
-		{name: "not yet bound", want: late.ErrUnbound},
+		{name: "the prompt refuses", bind: (*late.Late[sendFunc]).Bind, want: dead},
+		{name: "not yet bound", bind: leaveUnbound[sendFunc], want: late.ErrUnbound},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			send := refusingSend(dead, tc.bound)
+			var send late.Late[sendFunc]
+			tc.bind(&send, refusingSend(dead))
 
-			require.ErrorIs(t, relay.NewSubmit(send)(t.Context(), "t1", "hi", promptRequestID), tc.want)
-			require.ErrorIs(t, relay.NewPrompts(send).Deliver(t.Context(), "t1", "hi"), tc.want)
+			require.ErrorIs(t, relay.NewSubmit(&send)(t.Context(), "t1", "hi", promptRequestID), tc.want)
+			require.ErrorIs(t, relay.NewPrompts(&send).Deliver(t.Context(), "t1", "hi"), tc.want)
 		})
 	}
 }
@@ -73,23 +74,22 @@ func TestPromptSubmitter_SubmitReachesTheRunnersTerminal(t *testing.T) {
 
 func refusingSend(
 	refusal error,
-	bound bool,
-) (
-	send *late.Late[sendFunc],
-) {
-	send = &late.Late[sendFunc]{}
-	if bound {
-		send.Bind(func(
-			context.Context,
-			string,
-			string,
-			string,
-		) (
-			submission.Submission,
-			error,
-		) {
-			return submission.Submission{}, refusal
-		})
+) sendFunc {
+	return func(
+		context.Context,
+		string,
+		string,
+		string,
+	) (
+		submission.Submission,
+		error,
+	) {
+		return submission.Submission{}, refusal
 	}
-	return send
+}
+
+func leaveUnbound[T any](
+	*late.Late[T],
+	T,
+) {
 }

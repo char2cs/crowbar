@@ -26,28 +26,28 @@ func (idleDrafts) Snapshot(
 func TestFeedDrafts_ASnapshotOfAnIdleThreadHasNoDeltas(t *testing.T) {
 	tests := []struct {
 		name  string
-		bound bool
+		bound []intake.Watching
 	}{
-		{name: "bound", bound: true},
+		{name: "bound", bound: []intake.Watching{idleDrafts{}}},
 		{name: "not yet bound"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			deltas := stream.NewFeedDrafts(draftsBinding(tc.bound)).Snapshot("t1", ledger.State{})
+			deltas := stream.NewFeedDrafts(boundWatching(tc.bound)).Snapshot("t1", ledger.State{})
 
 			assert.Empty(t, deltas)
 		})
 	}
 }
 
-func draftsBinding(
-	bound bool,
+func boundWatching(
+	bound []intake.Watching,
 ) (
 	watching *late.Late[intake.Watching],
 ) {
 	watching = &late.Late[intake.Watching]{}
-	if bound {
-		watching.Bind(idleDrafts{})
+	for _, value := range bound {
+		watching.Bind(value)
 	}
 	return watching
 }

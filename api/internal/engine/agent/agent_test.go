@@ -1267,9 +1267,9 @@ func TestFollowingRecords_SendLaunchesUnderTheFollowedLevel(t *testing.T) {
 			_, err := w.agent.Runs.Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
 
 			require.NoError(t, err)
-			runner, found := w.built.Live.Table.ByThread("t1")
+			launched, found := w.built.Live.Table.ByThread("t1")
 			require.True(t, found)
-			assert.Equal(t, tt.want, runner.LaunchPermissionLevel)
+			assert.Equal(t, tt.want, launched.LaunchPermissionLevel)
 			require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
 		})
 	}
