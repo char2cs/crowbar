@@ -38,6 +38,7 @@ pub(crate) struct Recorder {
     landing: RefCell<Vec<HostId>>,
     awaited: RefCell<Vec<ProjectId>>,
     pushed: RefCell<Vec<(String, ActionState)>>,
+    locked: Cell<bool>,
 }
 
 impl Recorder {
@@ -62,7 +63,12 @@ impl Recorder {
             landing: RefCell::new(Vec::new()),
             awaited: RefCell::new(Vec::new()),
             pushed: RefCell::new(Vec::new()),
+            locked: Cell::new(false),
         }
+    }
+
+    pub(crate) fn lock_files(&self) {
+        self.locked.set(true);
     }
 
     pub(crate) fn push_state(
@@ -421,7 +427,11 @@ impl FilesSource for Recorder {
 
 impl FileTreeViewSource for Recorder {}
 
-impl FileAccess for Recorder {}
+impl FileAccess for Recorder {
+    fn files_locked(&self) -> bool {
+        self.locked.get()
+    }
+}
 
 impl FolderSource for Recorder {
     fn folder_phase(&self) -> FolderPhase {

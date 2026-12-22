@@ -25,6 +25,7 @@ impl Sidebar {
             root: self.data.workspace_root(),
             chat: self.data.files_chat(),
             local: self.data.files_are_local(),
+            locked: self.data.files_locked(),
             can_generate_image: self.data.can_generate_image(),
             answers: ShellAnswers::of(&self.data),
         }
@@ -164,6 +165,17 @@ mod tests {
             let cut = sidebar.read_with(cx, |this, _| this.cut_paths());
             assert_eq!(cut, want, "{mode:?}");
         }
+    }
+
+    #[gpui::test]
+    fn the_menu_scope_is_locked_while_the_files_are(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
+        let locked = |cx: &mut gpui::VisualTestContext| {
+            sidebar.read_with(cx, |this, _| this.menu_scope().locked)
+        };
+        assert!(!locked(cx));
+        recorder.lock_files();
+        assert!(locked(cx));
     }
 
     const FAR_BELOW_THE_ROWS: f32 = 700.0;
