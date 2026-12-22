@@ -1,23 +1,25 @@
-package app
+package flowset
 
 import (
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/app/dependency"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/provisioning"
 	extsubmit "github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 	extfooter "github.com/char2cs/crowbar/api/internal/engine/extension/submit/footer"
 )
 
-type newthreadFlows struct {
-	flows       newthread.Flows
-	provision   *provisionAsync
-	reprovision *reprovisionAsync
+type Newthread struct {
+	Flows       newthread.Flows
+	Provision   provisioning.Provision
+	Reprovision provisioning.Reprovision
 }
 
 func newNewthread(
-	in Inputs,
+	in dependency.Inputs,
 	running *sync.WaitGroup,
-) newthreadFlows {
+) Newthread {
 	repos := in.Repositories
 	host := in.Engines.Extensions
 	flows := newthread.New(newthread.Deps{
@@ -35,9 +37,9 @@ func newNewthread(
 		Submits:    extsubmit.NewSubmits(host.Space, host.Action),
 		Retries:    extsubmit.NewRetries(host.Space, host.Action),
 	})
-	return newthreadFlows{
-		flows:       flows,
-		provision:   &provisionAsync{flow: flows.Provision, running: running},
-		reprovision: &reprovisionAsync{flow: flows.Reprovision, running: running},
+	return Newthread{
+		Flows:       flows,
+		Provision:   provisioning.NewProvision(flows.Provision, running),
+		Reprovision: provisioning.NewReprovision(flows.Reprovision, running),
 	}
 }

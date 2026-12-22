@@ -1,4 +1,4 @@
-package app
+package dependency
 
 import (
 	"github.com/char2cs/crowbar/api/internal/adapter/extension"

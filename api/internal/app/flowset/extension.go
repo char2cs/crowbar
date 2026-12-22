@@ -1,6 +1,7 @@
-package app
+package flowset
 
 import (
+	"github.com/char2cs/crowbar/api/internal/app/dependency"
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
@@ -9,27 +10,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit/footer"
 )
 
-type extensionFlows struct {
-	life     extensionlife.Flows
+type Extension struct {
+	Life     extensionlife.Flows
 	delivery delivery.Follower
 	relay    delivery.Follower
 	presence delivery.Follower
-	slot     slot.Courier
-	slots    slot.Caller
+	Slot     slot.Courier
 }
 
-func newExtensionFlows(
-	in Inputs,
+func newExtension(
+	in dependency.Inputs,
 ) (
-	flows extensionFlows,
+	flows Extension,
 ) {
 	repos := in.Repositories
 	host := in.Engines.Extensions
 	bench := in.Engines.Workbench
 	events := in.Engines.Bus
-	flows.slots = footer.NewSlotCaller(host.Space, host.Dispatch)
+	slots := footer.NewSlotCaller(host.Space, host.Dispatch)
 	incoming := host.Display.Local()
-	flows.life = extensionlife.New(extensionlife.Deps{
+	flows.Life = extensionlife.New(extensionlife.Deps{
 		Packages: host.Package,
 		Power:    host.Power,
 		Spaces:   repos.Space.Reader,
@@ -54,6 +54,6 @@ func newExtensionFlows(
 	}{host.Dispatch, host.Space, host.Grant}
 	flows.relay = delivery.NewRelay(events, in.Registry.Subscriptions, relayed, repos.Space.Reader, repos.Folder)
 	flows.presence = delivery.NewPresence(events, host.Space)
-	flows.slot = slot.New(repos.Folder, in.Registry.Footing, flows.slots, events, host.Target, in.Clock)
+	flows.Slot = slot.New(repos.Folder, in.Registry.Footing, slots, events, host.Target, in.Clock)
 	return flows
 }

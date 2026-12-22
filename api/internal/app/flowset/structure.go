@@ -1,12 +1,13 @@
-package app
+package flowset
 
 import (
+	"github.com/char2cs/crowbar/api/internal/app/dependency"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
 func newStructure(
-	in Inputs,
+	in dependency.Inputs,
 ) structure.Flows {
 	repos := in.Repositories
 	agents := in.Engines.Agents

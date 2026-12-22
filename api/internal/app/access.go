@@ -7,19 +7,24 @@ import (
 	extuiaccess "github.com/char2cs/crowbar/api/internal/app/access/extui"
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
 	hookaccess "github.com/char2cs/crowbar/api/internal/app/access/hook"
+	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
 	"github.com/char2cs/crowbar/api/internal/app/access/lsp/assistance"
 	"github.com/char2cs/crowbar/api/internal/app/access/lsp/navigation"
 	"github.com/char2cs/crowbar/api/internal/app/access/lsp/server"
 	"github.com/char2cs/crowbar/api/internal/app/access/lsp/tracking"
 	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
+	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
 	"github.com/char2cs/crowbar/api/internal/app/access/terminal/attachment"
 	"github.com/char2cs/crowbar/api/internal/app/access/terminal/launcher"
 	"github.com/char2cs/crowbar/api/internal/app/access/terminal/profile"
 	"github.com/char2cs/crowbar/api/internal/app/access/terminal/reaper"
 	"github.com/char2cs/crowbar/api/internal/app/access/terminal/roster"
 	"github.com/char2cs/crowbar/api/internal/app/access/terminal/theme"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/app/flowset"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
 
 type Access struct {
@@ -54,14 +59,78 @@ type Access struct {
 	Relay              mcpaccess.Access
 	ExtensionFiles     *extuiaccess.Access
 	ExtensionActions   *extuiaccess.Access
-	ExtensionStatuses  interface {
-		Status(
-			id extension.ID,
-		) (
-			extension.Status,
-			error,
-		)
-	}
-	Decorations      decorationaccess.Access
-	DocumentAdmitter documentaccess.Access
+	ExtensionStatuses  Statuses
+	Decorations        decorationaccess.Access
+	DocumentAdmitter   documentaccess.Access
+}
+
+func newAccess(
+	in Inputs,
+	flows *flowset.Flows,
+) (
+	access Access,
+) {
+	access.addFiles(in)
+	access.addWorkbench(in)
+	access.addRunner(in)
+	access.addExtensions(in, flows)
+	return access
+}
+
+func (a *Access) addFiles(
+	in Inputs,
+) {
+	repos := in.Repositories
+	bench := in.Engines.Workbench
+	constraints := view.NewFolderConstraints(in.Engines.Extensions.View)
+	folders := repos.Folder.Access.Folders
+	threads := fileaccess.New(folders, constraints, bench.File, bench.File, bench.File, bench.File)
+	spaces := fileaccess.NewSpace(folders, constraints, bench.File, bench.File, bench.File, bench.File)
+	a.FileViewer, a.FileMaker, a.FileChanger = threads, threads, threads
+	a.SpaceFileViewer, a.SpaceFileMaker, a.SpaceFileChanger = spaces, spaces, spaces
+	a.Search = searchaccess.New(folders, constraints, file.NewMatchers(), bench.Search)
+	documents := documentaccess.New(repos.Folder.Access.Documents, constraints, bench.File, bench.File, in.StateRoot)
+	a.DocumentReader, a.DocumentWriter, a.DocumentAdmitter = documents, documents, documents
+}
+
+func (a *Access) addWorkbench(
+	in Inputs,
+) {
+	bench := in.Engines.Workbench
+	placement := in.Repositories.Folder.Access.Terminal
+	terminal := terminalaccess.New(bench.Terminal, placement)
+	a.TerminalLauncher, a.TerminalRoster, a.TerminalReaper = terminal.Launcher, terminal.Roster, terminal.Reaper
+	a.TerminalAttachment, a.TerminalTheme = terminal.Attachment, terminal.Theme
+	a.TerminalProfiles, a.TerminalEditor = terminal.Profiles, terminal.Editor
+	a.Browser = browseraccess.New(bench.Browser)
+	threads := in.Engines.Agents.ThreadReader
+	servers := lspaccess.New(bench.LSP, threads)
+	a.LSPAssistant, a.LSPActions = servers.Assistant, servers.Actions
+	a.LSPNavigator, a.LSPOutline = servers.Navigator, servers.Outline
+	a.LSPCommander, a.LSPLifecycle = servers.Commander, servers.Lifecycle
+	a.LSPOpener, a.LSPObserver = servers.Opener, servers.Observer
+}
+
+func (a *Access) addRunner(
+	in Inputs,
+) {
+	agents := in.Engines.Agents
+	repos := in.Repositories
+	core := mcpaccess.NewCoreTools(in.Engines.Workbench.Browser, agents.ThreadEditor, agents.ChatReader, agents.ChatReader, repos.Folder)
+	dispatch := mcpaccess.New(in.Engines.MCP, agents.Runners, repos.Folder, repos.Space.Reader, in.Toolset, core,
+		registry.NewCallDirectory(in.Registry), in.Engines.Extensions.Tool, in.Identifiers, in.Engines.Bus)
+	a.RunnerMCP, a.Relay = dispatch, dispatch
+	hooks := hookaccess.New(agents.Runners, agents.Runners)
+	a.RunnerHooks, a.RunnerAnswers = hooks, hooks
+}
+
+func (a *Access) addExtensions(
+	in Inputs,
+	flows *flowset.Flows,
+) {
+	host := in.Engines.Extensions
+	ui := extuiaccess.New(host.Decision, host.Action, host.Display, in.Repositories.Space.Reader, in.Repositories.Folder, flows.Reconcile.Removals)
+	a.ExtensionFiles, a.ExtensionActions = ui, ui
+	a.ExtensionStatuses = view.NewStatuses(host.Registry)
+	a.Decorations = decorationaccess.New(host.View)
 }

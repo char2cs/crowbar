@@ -1,4 +1,4 @@
-package app
+package provisioning
 
 import (
 	"context"
@@ -8,7 +8,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 )
 
-type provisionAsync struct {
+type Provision interface {
+	Submit(
+		ctx context.Context,
+		req newthread.CreateRequest,
+	) error
+}
+
+type provision struct {
 	flow interface {
 		Run(
 			ctx context.Context,
@@ -18,7 +25,19 @@ type provisionAsync struct {
 	running *sync.WaitGroup
 }
 
-func (p *provisionAsync) Submit(
+func NewProvision(
+	flow interface {
+		Run(
+			ctx context.Context,
+			req newthread.CreateRequest,
+		) error
+	},
+	running *sync.WaitGroup,
+) Provision {
+	return &provision{flow: flow, running: running}
+}
+
+func (p *provision) Submit(
 	ctx context.Context,
 	req newthread.CreateRequest,
 ) error {

@@ -94,6 +94,9 @@ func adapterDirs() []string {
 		"internal/adapter/store/sqlite/internal/hook",
 		"internal/app",
 		"internal/app/model",
+		"internal/app/dependency",
+		"internal/app/flowset",
+		"internal/app/flowset/internal/provisioning",
 	}
 }
 

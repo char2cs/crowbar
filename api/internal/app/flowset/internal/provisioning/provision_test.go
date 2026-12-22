@@ -1,4 +1,4 @@
-package app
+package provisioning_test
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/provisioning"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -175,7 +176,7 @@ func TestProvisionAsync_SubmitReturnsBeforeTheFlowRuns(t *testing.T) {
 	}).Provision
 	req := newthread.CreateRequest{ID: "thread-1", Space: "space-1", Folder: "folder-1"}
 
-	err := (&provisionAsync{flow: flow, running: running}).Submit(t.Context(), req)
+	err := provisioning.NewProvision(flow, running).Submit(t.Context(), req)
 	running.Wait()
 
 	require.NoError(t, err)

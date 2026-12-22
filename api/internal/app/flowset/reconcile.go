@@ -1,6 +1,7 @@
-package app
+package flowset
 
 import (
+	"github.com/char2cs/crowbar/api/internal/app/dependency"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -8,7 +9,7 @@ import (
 )
 
 func newReconcile(
-	in Inputs,
+	in dependency.Inputs,
 	flows structure.Flows,
 ) reconcile.Flows {
 	repos := in.Repositories

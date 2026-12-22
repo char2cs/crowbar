@@ -1,4 +1,4 @@
-package app
+package provisioning
 
 import (
 	"context"
@@ -8,7 +8,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
-type reprovisionAsync struct {
+type Reprovision interface {
+	Retry(
+		ctx context.Context,
+		thread thread.ID,
+	) error
+}
+
+type reprovision struct {
 	flow interface {
 		Retry(
 			ctx context.Context,
@@ -18,7 +25,19 @@ type reprovisionAsync struct {
 	running *sync.WaitGroup
 }
 
-func (r *reprovisionAsync) Retry(
+func NewReprovision(
+	flow interface {
+		Retry(
+			ctx context.Context,
+			thread thread.ID,
+		) error
+	},
+	running *sync.WaitGroup,
+) Reprovision {
+	return &reprovision{flow: flow, running: running}
+}
+
+func (r *reprovision) Retry(
 	ctx context.Context,
 	thread thread.ID,
 ) error {

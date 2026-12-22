@@ -1,4 +1,4 @@
-package app
+package provisioning_test
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/provisioning"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
@@ -95,7 +96,7 @@ func TestReprovisionAsync_RetryReturnsBeforeTheFlowRuns(t *testing.T) {
 		Footing:    started,
 	}).Reprovision
 
-	err := (&reprovisionAsync{flow: flow, running: running}).Retry(t.Context(), thread.ID("thread-1"))
+	err := provisioning.NewReprovision(flow, running).Retry(t.Context(), thread.ID("thread-1"))
 	running.Wait()
 
 	require.NoError(t, err)
