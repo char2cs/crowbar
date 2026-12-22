@@ -4,7 +4,7 @@ use protocol::{
 };
 use webview::{ProtocolRequest, ProtocolResponse};
 
-use crate::pane_host::catalog::BundleAsset;
+use crate::catalog::BundleAsset;
 use crate::scheme::guard::status;
 
 pub(crate) const CONTENT_TYPE: &str = "content-type";

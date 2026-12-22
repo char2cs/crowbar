@@ -1,4 +1,4 @@
-use crate::pane_host::catalog::{BundleAsset, BundleSource};
+use crate::catalog::{BundleAsset, BundleSource};
 
 pub(crate) struct Files {
     pub(crate) page: &'static str,

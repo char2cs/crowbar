@@ -10,7 +10,7 @@ use crate::Assignment;
 use crate::OriginTable;
 use crate::PaneProtocol;
 use crate::PaneTables;
-use crate::pane_host::catalog::PaneBundles;
+use crate::catalog::PaneBundles;
 
 pub(crate) struct Fixture {
     pub(crate) protocol: PaneProtocol,

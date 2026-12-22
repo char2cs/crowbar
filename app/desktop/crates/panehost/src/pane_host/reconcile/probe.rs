@@ -53,8 +53,8 @@ mod tests {
     use webview::Call;
 
     use super::*;
+    use crate::catalog::PaneLifecycle;
     use crate::error::Error;
-    use crate::pane_host::catalog::PaneLifecycle;
     use crate::test_support::{Fixture, browser_at, fixture, instance, pane_type};
 
     fn pane(id: &str) -> PaneId {

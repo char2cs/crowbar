@@ -3,7 +3,7 @@ use protocol::PaneId;
 use crate::error::{Error, Result};
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
-use crate::slot::Slot;
+use crate::pane_host::slot::Slot;
 
 impl PaneHost {
     #[must_use]

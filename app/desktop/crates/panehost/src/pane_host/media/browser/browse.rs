@@ -3,8 +3,8 @@ use protocol::PaneId;
 use crate::error::{Error, Result};
 use crate::pane_host::PaneHost;
 use crate::pane_host::media::browser::browse_action::BrowseAction;
-use crate::slot::Slot;
-use crate::slot::is_browser;
+use crate::pane_host::slot::Slot;
+use crate::pane_host::slot::is_browser;
 
 impl PaneHost {
     pub fn browse(
@@ -45,7 +45,7 @@ mod tests {
     use super::*;
     use webview::Call;
 
-    use crate::pane_host::catalog::PaneLifecycle;
+    use crate::catalog::PaneLifecycle;
     use crate::test_support::{browser_at, fixture, instance, pane_type};
 
     #[test]

@@ -1,7 +1,7 @@
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::reconcile::Keyboard;
-use crate::slot::Slot;
+use crate::pane_host::slot::Slot;
 
 impl PaneHost {
     pub fn apply_keyboard(&self) -> Result<()> {
@@ -52,8 +52,8 @@ mod tests {
     use webview::Call;
 
     use super::*;
+    use crate::catalog::{PaneKind, PaneLifecycle};
     use crate::pane_host::Overlays;
-    use crate::pane_host::catalog::{PaneKind, PaneLifecycle};
     use crate::test_support::{browser_at, fixture, instance, pane_type, register};
 
     #[test]

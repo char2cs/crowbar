@@ -1,4 +1,4 @@
-use crate::pane_host::catalog::{ExtensionViews, IdeTabs, Installs};
+use crate::catalog::{ExtensionViews, IdeTabs, Installs};
 use crate::scheme::dropped::dropped_files::DroppedFiles;
 use crate::scheme::guard::origin_table::OriginTable;
 use crate::scheme::menu::pane_menus::PaneMenus;

@@ -6,8 +6,8 @@ use protocol::{
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
-use crate::slot::HostEvent;
-use crate::slot::MAX_MESSAGE_BYTES;
+use crate::pane_host::slot::HostEvent;
+use crate::pane_host::slot::MAX_MESSAGE_BYTES;
 
 const MAX_CONSECUTIVE_VIOLATIONS: u32 = 8;
 const MAX_REASON_CHARS: usize = 256;
@@ -113,7 +113,7 @@ mod tests {
 
     use super::*;
     use crate::pane_host::reconcile::PaneDisplay;
-    use crate::slot::inbox::gate::COALESCABLE_BACKLOG;
+    use crate::pane_host::slot::inbox::gate::COALESCABLE_BACKLOG;
     use crate::test_support::{Fixture, fixture, frames_sent, instance, register};
 
     fn started() -> Fixture {

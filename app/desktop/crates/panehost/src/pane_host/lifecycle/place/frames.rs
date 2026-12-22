@@ -10,7 +10,7 @@ use self::slot_frames::slot_events;
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::context::setting_event;
-use crate::slot::HostEvent;
+use crate::pane_host::slot::HostEvent;
 
 impl PaneHost {
     pub(crate) fn on_frame(
@@ -63,7 +63,7 @@ mod tests {
 
     use super::*;
     use crate::pane_host::reconcile::PaneDisplay;
-    use crate::slot::IpcMessage;
+    use crate::pane_host::slot::IpcMessage;
     use crate::test_support::{Fixture, fixture, instance};
 
     pub(crate) fn started() -> Fixture {

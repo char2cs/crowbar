@@ -2,16 +2,16 @@ use layout::Layout;
 use protocol::{Lifecycle, PaneId, PaneTypeId};
 use webview::Visibility;
 
+use crate::catalog::PaneLifecycle;
+use crate::catalog::{ExtensionView, PaneKind};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::pane_host::catalog::PaneLifecycle;
-use crate::pane_host::catalog::{ExtensionView, PaneKind};
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::panel::sidebar_panel::instance_of;
 use crate::pane_host::reconcile::Failures;
 use crate::pane_host::reconcile::LayoutSnapshot;
-use crate::slot::HostEvent;
+use crate::pane_host::slot::HostEvent;
 
 impl PaneHost {
     pub(crate) fn retire_removed(

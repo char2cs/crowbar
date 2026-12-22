@@ -67,7 +67,7 @@ mod tests {
     use webview::{MenuEntry, ParentWindow, ProtocolHandler};
 
     use super::*;
-    use crate::pane_host::catalog::PaneBundles;
+    use crate::catalog::PaneBundles;
     use crate::scheme::{OriginTable, PaneProtocol, PaneTables};
     use crate::test_support::{Revocations, blank_config};
 
@@ -111,7 +111,7 @@ mod tests {
         origins.set(extension, page("p2", git));
         let menus = declared_git_lock();
         let bundles = PaneBundles {
-            core: Arc::new(crate::pane_host::catalog::DirBundle::new("/nonexistent")),
+            core: Arc::new(crate::catalog::DirBundle::new("/nonexistent")),
             extensions: crate::test_support::no_extension_bundles(),
         };
         let transport = Arc::new(Revocations::default()) as Arc<dyn DaemonTransport>;

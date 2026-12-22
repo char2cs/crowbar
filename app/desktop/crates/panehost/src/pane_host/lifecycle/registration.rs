@@ -6,7 +6,7 @@ use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::panel::sidebar_panel::instance_of;
-use crate::slot::HostEvent;
+use crate::pane_host::slot::HostEvent;
 
 impl PaneHost {
     pub(super) fn registered(

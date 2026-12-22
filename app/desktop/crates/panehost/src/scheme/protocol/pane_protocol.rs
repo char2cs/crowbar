@@ -3,7 +3,7 @@ use std::sync::Arc;
 use protocol::{DaemonRequest, DaemonTransport, ExtensionId, HostId, RelayScope};
 use webview::{ProtocolHandler, ProtocolRequest, ProtocolResponder};
 
-use crate::pane_host::catalog::PaneBundles;
+use crate::catalog::PaneBundles;
 use crate::scheme::dropped::dropped_files::DroppedFiles;
 use crate::scheme::dropped::dropped_route;
 use crate::scheme::guard::access::authorized::Authorized;

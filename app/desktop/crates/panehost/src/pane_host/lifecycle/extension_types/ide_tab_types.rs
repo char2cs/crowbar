@@ -2,9 +2,9 @@ use std::collections::BTreeSet;
 
 use protocol::{ExtensionId, PaneId, PaneTypeId};
 
+use crate::catalog::{IdeTab, IdeTabs, PaneType, Surface};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::pane_host::catalog::{IdeTab, IdeTabs, PaneType, Surface};
 
 impl PaneHost {
     #[must_use]
@@ -94,7 +94,7 @@ mod tests {
     use protocol::ExtensionId;
 
     use super::*;
-    use crate::pane_host::catalog::Offer;
+    use crate::catalog::Offer;
     use crate::test_support::fixture;
 
     fn review_tab() -> IdeTab {

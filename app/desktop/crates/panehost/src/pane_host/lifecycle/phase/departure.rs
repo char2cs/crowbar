@@ -4,12 +4,12 @@ use layout::Layout;
 use protocol::{Lifecycle, PaneId};
 use webview::Visibility;
 
+use crate::catalog::PaneLifecycle;
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::pane_host::catalog::PaneLifecycle;
 use crate::pane_host::lifecycle::phase::stage::Stage;
 use crate::pane_host::media::picture::freeze::Freeze;
-use crate::slot::HostEvent;
+use crate::pane_host::slot::HostEvent;
 
 impl PaneHost {
     pub(crate) fn leave(

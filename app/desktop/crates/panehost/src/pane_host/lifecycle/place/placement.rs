@@ -2,18 +2,18 @@ use layout::Layout;
 use protocol::{PaneId, RelayScope};
 use webview::{ParentWindow, Placement};
 
+use crate::catalog::PaneKind;
+use crate::catalog::PaneType;
+use crate::catalog::install::entry_url::{entry_url, tagged};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::pane_host::catalog::PaneKind;
-use crate::pane_host::catalog::PaneType;
-use crate::pane_host::catalog::install::entry_url::{entry_url, tagged};
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::phase::stage::Stage;
 use crate::pane_host::reconcile::{Keyboard, Overlays, VisiblePane};
+use crate::pane_host::slot::{BLANK_URL, Request};
+use crate::pane_host::slot::{Id, Slot};
+use crate::pane_host::slot::{first_url, is_browser};
 use crate::scheme::Assignment;
-use crate::slot::{BLANK_URL, Request};
-use crate::slot::{Id, Slot};
-use crate::slot::{first_url, is_browser};
 
 impl PaneHost {
     pub(crate) fn release_slot(

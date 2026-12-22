@@ -1,5 +1,5 @@
 use crate::error::Error;
-use crate::slot::HostEvent;
+use crate::pane_host::slot::HostEvent;
 
 #[derive(Debug, Default)]
 pub struct SyncReport {

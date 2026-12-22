@@ -47,7 +47,7 @@ mod tests {
     use protocol::PaneId;
 
     use super::*;
-    use crate::pane_host::catalog::PaneKind;
+    use crate::catalog::PaneKind;
     use crate::pane_host::reconcile::PaneKinds;
     use crate::test_support::{fixture, instance, last_lifecycle, register};
 

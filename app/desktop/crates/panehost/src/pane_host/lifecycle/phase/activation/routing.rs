@@ -72,7 +72,7 @@ mod tests {
     use webview::Call;
 
     use super::*;
-    use crate::slot::IpcMessage;
+    use crate::pane_host::slot::IpcMessage;
     use crate::test_support::{fixture, instance, last_lifecycle, lifecycle_events, register};
 
     fn about(thread: &str) -> Params {

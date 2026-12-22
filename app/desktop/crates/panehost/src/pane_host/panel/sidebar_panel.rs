@@ -3,9 +3,9 @@ use std::collections::BTreeMap;
 use layout::{Layout, PaneInstance};
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
+use crate::catalog::{Multiplicity, PaneKind, PaneLifecycle, PaneType, Surface};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::pane_host::catalog::{Multiplicity, PaneKind, PaneLifecycle, PaneType, Surface};
 use crate::pane_host::reconcile::VisiblePane;
 
 const THREAD_ID: &str = "threadId";

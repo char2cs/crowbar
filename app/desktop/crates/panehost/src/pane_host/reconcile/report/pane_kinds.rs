@@ -1,7 +1,7 @@
 use layout::PaneInstance;
 use protocol::PaneId;
 
-use crate::pane_host::catalog::PaneKind;
+use crate::catalog::PaneKind;
 
 pub trait PaneKinds: std::fmt::Debug {
     fn kind_of(

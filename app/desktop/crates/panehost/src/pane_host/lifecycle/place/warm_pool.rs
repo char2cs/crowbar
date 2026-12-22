@@ -3,9 +3,9 @@ use std::collections::HashMap;
 use layout::Layout;
 use protocol::{Lifecycle, PaneId};
 
+use crate::catalog::{PaneLifecycle, Surface};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::pane_host::catalog::{PaneLifecycle, Surface};
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 
 const WARM_PER_SURFACE: usize = 2;
@@ -61,7 +61,7 @@ impl PaneHost {
 mod tests {
     use protocol::Lifecycle;
 
-    use crate::pane_host::catalog::PaneLifecycle;
+    use crate::catalog::PaneLifecycle;
     use crate::test_support::{Fixture, fixture, instance, lifecycle_events, pane_type, register};
 
     const PAGES: [&str; 4] = ["r1", "r2", "r3", "r4"];

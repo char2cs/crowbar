@@ -5,7 +5,7 @@ use webview::{Bounds, Corners, ParentWindow, Snapshot};
 use crate::error::{Error, Result};
 use crate::pane_host::PaneHost;
 use crate::pane_host::reconcile::{LayoutSnapshot, VisiblePane};
-use crate::slot::is_browser;
+use crate::pane_host::slot::is_browser;
 
 const PARKED_WIDTH: f64 = 1280.0;
 const PARKED_HEIGHT: f64 = 800.0;
@@ -69,7 +69,7 @@ mod tests {
     use webview::{Call, Visibility};
 
     use super::*;
-    use crate::pane_host::catalog::PaneLifecycle;
+    use crate::catalog::PaneLifecycle;
     use crate::test_support::{browser_at, fixture, instance, pane_type};
 
     const WINDOW: ParentWindow = ParentWindow::X11(1);

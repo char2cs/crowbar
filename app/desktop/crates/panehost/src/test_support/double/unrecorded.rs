@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use protocol::{ExtensionId, HostId};
 
-use crate::pane_host::catalog::{ExtensionBundles, Found, UiDigests};
+use crate::catalog::{ExtensionBundles, Found, UiDigests};
 
 struct Unrecorded {
     answer: Option<String>,

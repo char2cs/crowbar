@@ -1,9 +1,9 @@
-pub(crate) mod catalog;
 mod context;
 mod lifecycle;
 mod media;
 mod panel;
 mod reconcile;
+pub(crate) mod slot;
 
 pub use media::browser::BrowseAction;
 pub use media::picture::{FrozenPage, PageNotice, Ticket};
@@ -20,14 +20,14 @@ use protocol::{
     DaemonTransport, KeyBinding, PaneId, PaneTypeId, SettingValues, ShellFrame, ThemeTokens, encode,
 };
 
+use crate::catalog::{ExtensionViews, IdeTabs, Installs, PaneKind, PaneRegistry};
 use crate::error::Result;
-use crate::pane_host::catalog::{ExtensionViews, IdeTabs, Installs, PaneKind, PaneRegistry};
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::media::picture::pictures::Pictures;
 use crate::pane_host::reconcile::report::failures::Failures;
+use crate::pane_host::slot::{Config, Factory, Gate, Inbound, Pool};
 use crate::scheme::{DroppedFiles, OriginTable, PaneMenus, PaneTables};
-use crate::slot::{Config, Factory, Gate, Inbound, Pool};
 
 pub struct PaneHost {
     pub(crate) registry: PaneRegistry,
@@ -226,10 +226,10 @@ mod tests {
     use webview::{Call, Visibility};
 
     use super::*;
+    use crate::catalog::PaneLifecycle;
     use crate::error::Error;
-    use crate::pane_host::catalog::PaneLifecycle;
     use crate::pane_host::media::browser::BrowseAction;
-    use crate::slot::HostEvent;
+    use crate::pane_host::slot::HostEvent;
     use crate::test_support::*;
 
     fn is_mount(frame: &ShellFrame) -> bool {

@@ -3,7 +3,7 @@ use protocol::{PaneId, decode_pane_frame};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::slot::{
+use crate::pane_host::slot::{
     HostEvent, HostReport, Inbound, IpcMessage, Origin, is_browser, is_focus_frame, parse_hover,
 };
 
@@ -90,7 +90,7 @@ mod tests {
     use webview::PageEvent;
 
     use crate::pane_host::reconcile::PaneDisplay;
-    use crate::slot::HostEvent;
+    use crate::pane_host::slot::HostEvent;
     use crate::test_support::{Fixture, fixture, frames_sent, instance};
 
     const FOCUS: &str = r#"{"sdk":1,"kind":"shell.focus"}"#;

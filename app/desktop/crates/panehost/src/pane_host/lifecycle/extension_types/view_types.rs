@@ -2,9 +2,9 @@ use std::collections::BTreeSet;
 
 use protocol::{ExtensionId, PaneTypeId};
 
+use crate::catalog::{ExtensionView, ExtensionViews, PaneType, ViewScope};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::pane_host::catalog::{ExtensionView, ExtensionViews, PaneType, ViewScope};
 
 impl PaneHost {
     #[must_use]
@@ -53,7 +53,7 @@ fn wanted_types(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pane_host::catalog::Surface;
+    use crate::catalog::Surface;
     use crate::test_support::fixture;
 
     fn board() -> ExtensionView {

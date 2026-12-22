@@ -4,7 +4,7 @@ use protocol::{PaneId, ShellFrame};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::slot::HostEvent;
+use crate::pane_host::slot::HostEvent;
 
 impl PaneHost {
     pub(crate) fn hand_drop(

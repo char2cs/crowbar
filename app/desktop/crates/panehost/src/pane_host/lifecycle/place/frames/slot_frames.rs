@@ -1,6 +1,6 @@
 use protocol::{PaneFrame, PaneId};
 
-use crate::slot::HostEvent;
+use crate::pane_host::slot::HostEvent;
 
 pub(crate) fn slot_events(
     pane: PaneId,

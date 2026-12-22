@@ -9,20 +9,20 @@ use protocol::{
 use serde_json::json;
 use webview::{Bounds, Call, MockPlatform, ParentWindow, Visibility};
 
+use crate::catalog::Multiplicity;
+use crate::catalog::PaneKind;
+use crate::catalog::PaneLifecycle;
+use crate::catalog::{PaneType, Surface};
 use crate::pane_host::Keyboard;
 use crate::pane_host::LayoutSnapshot;
 use crate::pane_host::Overlays;
 use crate::pane_host::PaneHost;
 use crate::pane_host::PaneKinds;
 use crate::pane_host::VisiblePane;
-use crate::pane_host::catalog::Multiplicity;
-use crate::pane_host::catalog::PaneKind;
-use crate::pane_host::catalog::PaneLifecycle;
-use crate::pane_host::catalog::{PaneType, Surface};
+use crate::pane_host::slot::Config;
+use crate::pane_host::slot::HostEvent;
+use crate::pane_host::slot::{Inbound, IpcMessage};
 use crate::scheme::{DroppedFiles, PaneTables};
-use crate::slot::Config;
-use crate::slot::HostEvent;
-use crate::slot::{Inbound, IpcMessage};
 use crate::test_support::{MemoryDisk, Revocations};
 
 pub(crate) struct Fixture {
