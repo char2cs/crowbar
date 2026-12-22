@@ -25,7 +25,7 @@ func newTree(t *testing.T) (
 	t.Helper()
 	repo = fake.NewRepo(t)
 	runner := worktreeRunner{git: gitRunner{runner: repo.Process()}}
-	return repo, branch.New(worktree.New(runner, recordedLog{}, func() []string { return []string{filepath.Dir(t.TempDir())} }))
+	return repo, branch.New(worktree.New(runner, recordedLog{}, func() []string { return []string{filepath.Dir(t.TempDir())} }, fake.OwnedWorktrees()))
 }
 
 func requireEqual(

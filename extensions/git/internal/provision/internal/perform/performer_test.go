@@ -62,6 +62,17 @@ func (u *unheld) Check(
 	return nil
 }
 
+func (u *unheld) HolderIn(
+	string,
+	[]checkout.Entry,
+	string,
+) (
+	checkout.Holder,
+	error,
+) {
+	return checkout.Holder{Kind: checkout.Free}, nil
+}
+
 func (u *unheld) ResolveHolder(
 	string,
 	string,

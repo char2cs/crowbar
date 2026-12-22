@@ -1,6 +1,7 @@
 package schedule
 
 import (
+	"errors"
 	"fmt"
 
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
@@ -23,14 +24,15 @@ func (p protector) Protect(
 	err error,
 ) {
 	target := site.Folder{ID: folder.ID, Owner: folder.Key, Kind: scope.Kind(folder.Kind)}
+	var protectErr error
 	if err = p.locks.SyncProtected(target); err != nil {
-		return false, fmt.Errorf("schedule: protect %s: %w", folder.Key, err)
+		protectErr = fmt.Errorf("schedule: protect %s: %w", folder.Key, err)
 	}
 	locked, err = row.Locked(p.locks, folder.Key)
-	if err != nil || !locked || folder.Locked {
-		return locked, err
+	if err != nil || !locked {
+		return locked, errors.Join(protectErr, err)
 	}
-	return locked, p.offer(space, folder.ID)
+	return locked, errors.Join(protectErr, p.offer(space, folder.ID))
 }
 
 func (p protector) offer(

@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	"go.bytecodealliance.org/cm"
+
 	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
 	fakelog "github.com/char2cs/crowbar/extensions/git/tests/fake/log"
@@ -30,6 +32,13 @@ func tableOf(sink *fakelog.Log) log.Imports {
 			msg string,
 		) {
 			sink.Write(levelOf(level), msg)
+		},
+		Status: func(lines cm.List[cm.Tuple[witlog.Tone, string]]) {
+			var mapped []fakelog.StatusLine
+			for _, line := range lines.Slice() {
+				mapped = append(mapped, fakelog.StatusLine{Tone: line.F0.String(), Text: line.F1})
+			}
+			sink.Status(mapped)
 		},
 	}
 }
