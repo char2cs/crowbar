@@ -210,16 +210,19 @@ func (e threading) info(
 		return threadview.Info{}, fmt.Errorf("agent: extension threads: pending move of %s: %w", found.ID, err)
 	}
 	failed, _ := held.FailedMove()
+	live, _ := held.LiveRunner()
 	return threadview.Info{
-		ID:          domainthread.ID(found.ID),
-		SpaceID:     found.SpaceID,
-		FolderID:    folderID,
-		Title:       found.Title,
-		Provider:    found.ProviderID,
-		State:       threadview.State(state),
-		LastTurn:    lastTurn(held),
-		PendingMove: pending,
-		MoveFailed:  failed.Reason,
+		ID:           domainthread.ID(found.ID),
+		SpaceID:      found.SpaceID,
+		FolderID:     folderID,
+		Title:        found.Title,
+		Provider:     found.ProviderID,
+		CreatedAt:    found.CreatedAt,
+		LiveRunnerID: live.RunnerID,
+		State:        threadview.State(state),
+		LastTurn:     lastTurn(held),
+		PendingMove:  pending,
+		MoveFailed:   failed.Reason,
 	}, nil
 }
 
