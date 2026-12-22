@@ -1,0 +1,40 @@
+package port
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+)
+
+type MoveFolders interface {
+	Tree(
+		ctx context.Context,
+		space string,
+	) (
+		folder.Snapshot,
+		error,
+	)
+	Move(
+		ctx context.Context,
+		space string,
+		id string,
+		parent string,
+		index int,
+		working threadview.Working,
+	) (
+		tree.Tree,
+		error,
+	)
+	Reorder(
+		ctx context.Context,
+		space string,
+		id string,
+		index int,
+		working threadview.Working,
+	) (
+		tree.Tree,
+		error,
+	)
+}
