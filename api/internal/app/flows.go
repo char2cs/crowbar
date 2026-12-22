@@ -39,6 +39,7 @@ func (f *Flows) start(
 ) error {
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	f.stop = stop
+	follow := f.Extension.life.Drain.Open(background)
 	err := errors.Join(
 		f.Extension.delivery.Start(ctx),
 		f.Extension.relay.Start(ctx),
@@ -51,7 +52,7 @@ func (f *Flows) start(
 		return fmt.Errorf("app: start flows: %w", err)
 	}
 	f.running.Go(func() {
-		if watchErr := f.Extension.life.Drain.Watch(background); watchErr != nil {
+		if watchErr := follow(); watchErr != nil {
 			slog.Warn("app: extension queue", "err", watchErr)
 		}
 	})

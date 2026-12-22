@@ -5,15 +5,20 @@ import (
 	"errors"
 )
 
-func (q *queue) Watch(
+func (q *queue) Open(
 	ctx context.Context,
-) error {
+) (
+	follow func() error,
+) {
 	changes := q.changes.Changes(ctx)
-	var failures []error
-	for q.awaitChange(ctx, changes) {
-		failures = append(failures, q.Drain(ctx))
+	first := q.Drain(ctx)
+	return func() error {
+		failures := []error{first}
+		for q.awaitChange(ctx, changes) {
+			failures = append(failures, q.Drain(ctx))
+		}
+		return errors.Join(failures...)
 	}
-	return errors.Join(failures...)
 }
 
 func (q *queue) awaitChange(

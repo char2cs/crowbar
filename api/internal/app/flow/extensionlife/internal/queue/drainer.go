@@ -6,7 +6,9 @@ type Drainer interface {
 	Drain(
 		ctx context.Context,
 	) error
-	Watch(
+	Open(
 		ctx context.Context,
-	) error
+	) (
+		follow func() error,
+	)
 }

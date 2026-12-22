@@ -19,14 +19,36 @@ func TestWatchDrainsOnEachChangeUntilTheChannelCloses(t *testing.T) {
 	setup.changes.signals <- struct{}{}
 	close(setup.changes.signals)
 
-	require.NoError(t, setup.queue().Watch(context.Background()))
+	require.NoError(t, setup.queue().Open(context.Background())())
 
 	assert.Equal(t, []string{
 		"install a1",
 		"discard a1",
 		"install a1",
 		"discard a1",
+		"install a1",
+		"discard a1",
 	}, setup.journal.steps)
+}
+
+func TestOpenInstallsAQueuedPackageBeforeReturning(t *testing.T) {
+	t.Parallel()
+	setup := newQueueRig()
+	setup.files.entries = []entry.QueueEntry{packageEntry("a1", "alpha", releaseOne())}
+
+	setup.queue().Open(context.Background())
+
+	assert.Equal(t, []string{"install a1", "discard a1"}, setup.journal.steps)
+}
+
+func TestOpenReportsTheFirstDrainFailureFromFollow(t *testing.T) {
+	t.Parallel()
+	setup := newQueueRig()
+	setup.installer.installs["a1"] = errBoom
+	setup.files.entries = []entry.QueueEntry{packageEntry("a1", "alpha", releaseOne())}
+	close(setup.changes.signals)
+
+	require.ErrorIs(t, setup.queue().Open(context.Background())(), errBoom)
 }
 
 func TestWatchReturnsTheDrainFailuresWhenTheChannelCloses(t *testing.T) {
@@ -38,7 +60,7 @@ func TestWatchReturnsTheDrainFailuresWhenTheChannelCloses(t *testing.T) {
 	setup.changes.signals <- struct{}{}
 	close(setup.changes.signals)
 
-	require.ErrorIs(t, setup.queue().Watch(context.Background()), errBoom)
+	require.ErrorIs(t, setup.queue().Open(context.Background())(), errBoom)
 }
 
 func TestWatchStopsWhenCancelled(t *testing.T) {
@@ -47,6 +69,6 @@ func TestWatchStopsWhenCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	require.NoError(t, setup.queue().Watch(ctx))
+	require.NoError(t, setup.queue().Open(ctx)())
 	assert.Empty(t, setup.journal.steps)
 }
