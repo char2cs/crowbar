@@ -9,13 +9,13 @@ import {
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Route } from '@/routes/_shell/ide/$projectId/$repoId/$wsId'
 import { putLocalOperation } from '@/core/entities/operation/list/operations'
-import { resetOperations } from '@/__tests__/__fixtures__/operations'
+import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
 import {
   markProjectsSynced,
   resetEntities,
   workspaceDTO,
   putEntities,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const WS_PATH = '/ide/p1/r1/w1'
 

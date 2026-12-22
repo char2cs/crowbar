@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RowKind } from '@/features/agent/api/row/row-kind'
-import ledgerKinds from '@/__tests__/__fixtures__/ledger-kinds.json'
+import ledgerKinds from '@/__tests__/__fixtures__/transcript/ledger-kinds.json'
 
 const rowKinds: Record<RowKind, true> = {
   user_message: true,

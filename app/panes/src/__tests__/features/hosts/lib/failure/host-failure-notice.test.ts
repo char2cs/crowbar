@@ -26,13 +26,13 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
-import { markProjectsSynced } from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/remote-host'
+import { markProjectsSynced } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 import { attachFeed } from '@/features/agent/stores/feed/chat-feed'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { wsManager } from '@/core/stream/ws-manager'
-import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
+import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 
 const unreachable = (hostId = 'h1') => proxyMarkerError('host-unreachable', hostId)!
 const changed = (hostId = 'h1') => proxyMarkerError('host-identity-changed', hostId)!

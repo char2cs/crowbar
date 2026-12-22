@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HostNotResolvedError } from '@/lib/host/host-not-resolved-error'
 import { projectAssetURL, projectBase } from '@/lib/project/project-url'
-import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { recordWorkspaceScope, type WorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import * as api from '@/lib/project/api'

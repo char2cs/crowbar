@@ -1,5 +1,9 @@
 import { createElement, useEffect, useLayoutEffect } from 'react'
-import { events, hydrateSpy, rendering } from '@/__tests__/__fixtures__/workspace-host-world'
+import {
+  events,
+  hydrateSpy,
+  rendering,
+} from '@/__tests__/__fixtures__/workspace/workspace-host-world'
 
 function stopRendering() {
   rendering.current = false

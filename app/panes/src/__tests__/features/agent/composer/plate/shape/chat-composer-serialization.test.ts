@@ -5,7 +5,7 @@ import {
   chatValueToMarkdown,
 } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
 import { imageMarkdown } from '@/features/agent/composer/attach/upload/attachment-markdown'
-import { promptCases, sameText } from '@/__tests__/__fixtures__/composer-prompts'
+import { promptCases, sameText } from '@/__tests__/__fixtures__/composer/composer-prompts'
 
 const REF = 'chats/chat-1/attachments/ab12-screenshot.png'
 

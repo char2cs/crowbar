@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { documentSession } from '@/entries/document/document-session'
 import { ShellRichEditor } from '@/entries/buffer/shell-rich-editor'
 import { IS_MAC } from '@/lib/shell/platform'
-import { SHELL_BOOTSTRAP_SOURCE } from '@/__tests__/__fixtures__/shell-bootstrap'
+import { SHELL_BOOTSTRAP_SOURCE } from '@/__tests__/__fixtures__/sdk/shell-bootstrap'
 
 afterEach(() => {
   cleanup()

@@ -8,7 +8,7 @@ import type { EditorTabBase } from '@/features/panes/types/editor/editor-tab-bas
 import type { LayoutNode } from '@/features/panes/types/layout/layout-node'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import { createLeaf } from '@/features/panes/lib/layout/pane-layout'
-import { createSplit } from '@/__tests__/__fixtures__/pane-layout'
+import { createSplit } from '@/__tests__/__fixtures__/panes/pane-layout'
 import type { WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { placeTab } from '@/features/panes/stores/slices/pane-actions/editor-tab-actions'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'

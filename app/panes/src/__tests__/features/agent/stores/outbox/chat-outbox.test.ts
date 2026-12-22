@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
+import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as feeds from '@/features/agent/stores/feed/chat-feed'
 import {
@@ -18,7 +18,11 @@ import * as errors from '@/lib/errors/report'
 import { toastManager } from '@/lib/interaction/toast-manager'
 import { loadPromptStashes } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
 import { readSelect, selectAgentChat } from '@/core/entities/selection/select'
-import { resetChatStore, setChatTerminalWait, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import {
+  resetChatStore,
+  setChatTerminalWait,
+  writeChat,
+} from '@/__tests__/__fixtures__/chat/agent-chat'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
 let submit: MockInstance<typeof commands.submitAgentPrompt>
 let retract: MockInstance<typeof commands.retractPrompt>

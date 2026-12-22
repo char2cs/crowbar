@@ -8,11 +8,11 @@ import {
   openChatPane,
   renderPane,
   seedWorkspace,
-} from '@/__tests__/__fixtures__/agent-chat-pane'
+} from '@/__tests__/__fixtures__/chat/agent-chat-pane'
 
 vi.mock(
   '@/lib/shell/platform',
-  async () => (await import('@/__tests__/__fixtures__/pane-platform')).platformModule,
+  async () => (await import('@/__tests__/__fixtures__/panes/pane-platform')).platformModule,
 )
 
 const prompt = (state: OutboxItem['state']): OutboxItem => ({

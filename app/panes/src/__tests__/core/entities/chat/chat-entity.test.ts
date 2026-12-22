@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { chatEntityOf } from '@/core/entities/chat/chat-entity'
 import type { ChatFrameData } from '@/core/entities/chat/chat-frame-data'
-import { chatEntity } from '@/__tests__/__fixtures__/sidebar-entities'
+import { chatEntity } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const frame = (over: Partial<ChatFrameData>): ChatFrameData => ({
   ...chatEntity({ id: 'c1' }),

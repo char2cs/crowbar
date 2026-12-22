@@ -1,7 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { beforeEach, vi } from 'vitest'
-import { cacheReadsSettled, emptyFeedCache } from '@/__tests__/__fixtures__/feed-cache-reads'
+import {
+  cacheReadsSettled,
+  emptyFeedCache,
+} from '@/__tests__/__fixtures__/entities/feed-cache-reads'
 import { nanoid } from 'nanoid'
 import { useStore } from 'zustand'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
@@ -9,10 +12,10 @@ import type { AgentProvider } from '@/features/agent/api/provider/agent-provider
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
-import { seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
-import { platform } from '@/__tests__/__fixtures__/pane-platform'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
+import { seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
+import { platform } from '@/__tests__/__fixtures__/panes/pane-platform'
 
 export const switchProviderFn = vi.fn()
 export const resumeChatFn = vi.fn()
@@ -60,7 +63,7 @@ vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(
 )
 
 import * as chatMarkdownEditorMod from '@/features/agent/composer/plate/editor/chat-markdown-editor'
-import { TextareaComposerEditor } from '@/__tests__/__fixtures__/composer-editor'
+import { TextareaComposerEditor } from '@/__tests__/__fixtures__/composer/composer-editor'
 vi.spyOn(chatMarkdownEditorMod, 'ChatMarkdownEditor').mockImplementation(TextareaComposerEditor)
 
 import * as providerSwitchDropdownMod from '@/features/agent/components/frame/provider-switch-dropdown'
@@ -100,7 +103,7 @@ import {
   resetChatStore,
   setProviders,
   provider,
-} from '@/__tests__/__fixtures__/agent-chat'
+} from '@/__tests__/__fixtures__/chat/agent-chat'
 
 export function landOnTerminal() {
   useSettingsStore.setState((state) => ({

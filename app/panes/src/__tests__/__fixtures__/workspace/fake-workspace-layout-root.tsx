@@ -4,7 +4,7 @@ import {
   ambientSeen,
   layoutMounts,
   type FakeStore,
-} from '@/__tests__/__fixtures__/workspace-host-world'
+} from '@/__tests__/__fixtures__/workspace/workspace-host-world'
 
 function countLayoutMount() {
   layoutMounts.current++

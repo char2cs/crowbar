@@ -13,7 +13,7 @@ vi.mock('@/features/editor/extensions/builtin/syntax-highlighting', () => ({
   setSyntaxHighlightingFilePath,
 }))
 
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { EditorStatusActions } from '@/features/editor/components/toolbar/editor-status-actions'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

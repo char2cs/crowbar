@@ -1,7 +1,7 @@
 import { fireEvent } from '@testing-library/react'
 import type { PlateEditor } from 'platejs/react'
 import { describe, expect, it } from 'vitest'
-import { TABLE_VALUE, renderTable } from '@/__tests__/__fixtures__/table-editor'
+import { TABLE_VALUE, renderTable } from '@/__tests__/__fixtures__/plate/table-editor'
 
 const MERGED_VALUE = [
   {

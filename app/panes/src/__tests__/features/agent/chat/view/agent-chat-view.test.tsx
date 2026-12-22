@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
+import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as uploadApi from '@/features/agent/api/upload/upload-chat-attachment'
 import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
@@ -13,7 +13,7 @@ import * as transcriptModule from '@/features/agent/transcript/agent-transcript'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { applyFeedFrame, failFeed } from '@/features/agent/stores/feed/feed-folds'
-import { provider, slashCatalog } from '@/__tests__/__fixtures__/agent-chat'
+import { provider, slashCatalog } from '@/__tests__/__fixtures__/chat/agent-chat'
 import {
   box,
   COMPOSER,
@@ -24,7 +24,7 @@ import {
   press,
   submitted,
   type,
-} from '@/__tests__/__fixtures__/agent-chat-view'
+} from '@/__tests__/__fixtures__/chat/agent-chat-view'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
 vi.mock('@/lib/shell/platform', async (importOriginal) => ({

@@ -10,13 +10,17 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 import { toastManager } from '@/lib/interaction/toast-manager'
 import { openPreview } from '@/features/editor/documents/open/open-preview'
 import { workspaceRef } from '@/lib/api/document/documents'
 import { handleMarkdownAnchorContextMenu } from '@/components/ui/link/link-menu'
 import { SETTINGS_FRAME_VERSION } from '@/sdk/sdk-limits'
-import { putEntities, resetEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  putEntities,
+  resetEntities,
+  workspaceDTO,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const shell = vi.hoisted(() => ({ channel: null as PaneChannel | null }))
 vi.mock('@/sdk/shell/shell-channel', () => ({ shellChannel: () => shell.channel }))

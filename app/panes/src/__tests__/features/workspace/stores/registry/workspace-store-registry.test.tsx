@@ -15,8 +15,8 @@ import {
   getActiveWorkspaceId,
 } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { seedRepos, type Repo } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const repoWithChat = (chatId: string, wsId: string): Repo => ({
   id: 'repo-1',

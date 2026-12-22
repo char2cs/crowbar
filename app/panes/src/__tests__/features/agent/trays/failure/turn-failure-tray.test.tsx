@@ -4,9 +4,9 @@ import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { AgentSelectionPicker } from '@/features/agent/controls/model/agent-selection-picker'
 import { TopTray } from '@/features/agent/trays/top-tray'
-import { ledger } from '@/__tests__/__fixtures__/ledger-rows'
-import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
-import { provider, resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
+import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
+import { noRowActions } from '@/__tests__/__fixtures__/transcript/row-actions'
+import { provider, resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 function seed(rows: LedgerRow[]) {
   openFeed('chat-1')

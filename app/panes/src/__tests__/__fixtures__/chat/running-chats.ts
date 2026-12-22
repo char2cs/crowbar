@@ -1,5 +1,5 @@
-import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
-import { chatEntity } from '@/__tests__/__fixtures__/sidebar-entities'
+import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
+import { chatEntity } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 let v = 0
 

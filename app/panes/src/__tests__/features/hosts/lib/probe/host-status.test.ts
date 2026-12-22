@@ -12,7 +12,7 @@ import {
   reportChannelClosed,
   useConnectionStore,
 } from '@/lib/ws/connection/connection-store'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const statusOf = (hostId: string) => getHostRuntime(hostId)?.getState().status
 

@@ -4,7 +4,7 @@ import {
   markProjectsSynced,
   resetEntities,
   seedProjects,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 export function resetHostWorld(): void {
   useHostConfigStore.setState({ hosts: [], remoteEverPaired: false })

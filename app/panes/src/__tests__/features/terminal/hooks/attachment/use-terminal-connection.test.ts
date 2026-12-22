@@ -2,7 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { Terminal } from '@xterm/xterm'
 import type { TerminalConnection } from '@/lib/terminal/terminal-connection'
-import { asText, FakeConnection, FakeTerminal } from '@/__tests__/__fixtures__/terminal-connection'
+import {
+  asText,
+  FakeConnection,
+  FakeTerminal,
+} from '@/__tests__/__fixtures__/terminal/terminal-connection'
 
 const themeReg = vi.hoisted(() => ({ listener: null as (() => void) | null }))
 

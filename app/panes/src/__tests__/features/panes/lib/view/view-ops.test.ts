@@ -13,7 +13,7 @@ import {
   buildViewState,
   editorTab,
   makePaneOnlyStore,
-} from '@/__tests__/__fixtures__/view-state'
+} from '@/__tests__/__fixtures__/panes/view-state'
 import type { WorkspaceLayout } from '@/features/panes/types/layout/workspace-layout'
 import {
   commitViewWrite,

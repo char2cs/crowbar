@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/editor/documents'
 import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { clearDraft, loadDrafts, putDrafts } from '@/features/editor/documents/registry/draft-store'
 import { loadEditorHost, type EditorHost } from '@/features/editor/host/editor-host'

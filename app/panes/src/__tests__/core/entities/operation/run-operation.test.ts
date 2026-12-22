@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/errors/problem/api-error'
-import { streamOperation, resetOperations } from '@/__tests__/__fixtures__/operations'
+import { streamOperation, resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
 import { operationsState, subscribeOperations } from '@/core/entities/operation/list/operations'
 import { type Operation } from '@/core/entities/operation/operation'
 import { runOperation } from '@/core/entities/operation/run-operation'

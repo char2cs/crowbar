@@ -8,7 +8,7 @@ import { applyEntityFrame } from '@/core/entities/entity/entity-store'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import * as lazyTerminalMod from '@/features/terminal/components/view/lazy-xterm-terminal'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import { chatPane, renderChatPane, stubPaneChrome } from '@/__tests__/__fixtures__/agent-pane'
+import { chatPane, renderChatPane, stubPaneChrome } from '@/__tests__/__fixtures__/chat/agent-pane'
 import * as commandsApi from '@/features/agent/api/chat/agent-chat-commands'
 import { useTerminalEscort } from '@/features/agent/components/terminal/use-terminal-escort'
 import {
@@ -29,7 +29,7 @@ import {
   setChatTerminalWait,
   setProviders,
   writeChat,
-} from '@/__tests__/__fixtures__/agent-chat'
+} from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
 vi.mock('@/lib/shell/platform', async (importOriginal) => ({

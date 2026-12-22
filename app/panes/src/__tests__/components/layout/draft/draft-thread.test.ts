@@ -1,8 +1,8 @@
 import { act, createElement, createRef } from 'react'
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import {
   holdDraftFiles,

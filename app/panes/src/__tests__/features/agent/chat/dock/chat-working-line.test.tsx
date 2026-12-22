@@ -2,10 +2,10 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { ChatWorkingLine } from '@/features/agent/chat/dock/chat-working-line'
-import { drawTranscript } from '@/__tests__/__fixtures__/agent-transcript'
-import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
-import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
-import { rect } from '@/__tests__/__fixtures__/transcript-layout'
+import { drawTranscript } from '@/__tests__/__fixtures__/transcript/agent-transcript'
+import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
+import { rect } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 
 const originalRect = HTMLElement.prototype.getBoundingClientRect
 

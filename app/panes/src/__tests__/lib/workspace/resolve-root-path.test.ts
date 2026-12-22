@@ -7,7 +7,7 @@ import {
   resetEntities,
   seedProjects,
   workspaceDTO,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 beforeEach(() => {

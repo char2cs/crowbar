@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NewTabView } from '@/features/panes/components/content/new-tab-view'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import * as openDocumentModule from '@/features/editor/documents/open/open-document'
-import { resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const openUntitled = vi.spyOn(openDocumentModule, 'openUntitledDocument').mockResolvedValue('')

@@ -8,14 +8,14 @@ vi.mock('@/lib/api/fetch', () => ({ apiFetch }))
 
 import { LspClient } from '@/features/editor/lsp/client/lsp-client'
 import { holding, watchScope } from '@/core/stream/stream'
-import { reconnectStream, streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
+import { reconnectStream, streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 import { toastManager } from '@/lib/interaction/toast-manager'
 import {
   forgetWorkspaceScope,

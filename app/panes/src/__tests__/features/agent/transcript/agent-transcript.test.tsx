@@ -1,7 +1,7 @@
 import { Profiler, type ComponentProps, type ReactNode } from 'react'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
+import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
@@ -10,10 +10,10 @@ import {
   measureRows,
   observeResizes,
   rect,
-} from '@/__tests__/__fixtures__/transcript-layout'
+} from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { ThreadNoticesProvider } from '@/features/agent/transcript/rows/thread-notices-provider'
 import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
-import { drawTranscript as draw } from '@/__tests__/__fixtures__/agent-transcript'
+import { drawTranscript as draw } from '@/__tests__/__fixtures__/transcript/agent-transcript'
 
 const { toolRenders } = vi.hoisted(() => ({ toolRenders: new Map<string, number>() }))
 vi.mock('@/features/agent/transcript/rows/work/tool-row', async (importOriginal) => {

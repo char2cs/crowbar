@@ -18,7 +18,7 @@ import type { PairingPending } from '@/features/hosts/types/pairing/pairing-pend
 import {
   pairRemoteHost as seedPairedHost,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 
 const ADDRESS_STEP = { name: 'Homelab', address: 'homelab.lan' }
 

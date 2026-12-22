@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import { seedChats, setProviders, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { seedChats, setProviders, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 import {
   dormantChat,
   landOnTerminal,
@@ -16,7 +16,7 @@ import {
   switchProviderFn,
   switchToTerminalFn,
   toastErrorFn,
-} from '@/__tests__/__fixtures__/agent-chat-pane'
+} from '@/__tests__/__fixtures__/chat/agent-chat-pane'
 import { createElement } from 'react'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
@@ -26,7 +26,7 @@ import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-hand
 
 vi.mock(
   '@/lib/shell/platform',
-  async () => (await import('@/__tests__/__fixtures__/pane-platform')).platformModule,
+  async () => (await import('@/__tests__/__fixtures__/panes/pane-platform')).platformModule,
 )
 
 const idle = liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })

@@ -1,5 +1,5 @@
 import { afterEach } from 'vitest'
-import { releaseOutboxHolds } from '@/__tests__/__fixtures__/agent-chat'
+import { releaseOutboxHolds } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { openHomeChat } from '@/components/layout/action/open-actions'
 import type { NavigateFn } from '@/components/layout/action/navigate-fn'
 import { startThread } from '@/components/layout/action/thread-create'

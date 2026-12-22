@@ -18,7 +18,7 @@ import {
 } from '@/lib/persistence/layout/workspace-layout'
 import type { WorkspaceLayout } from '@/features/panes/types/layout/workspace-layout'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import type { ViewRecord } from '@/features/panes/types/view/view-record'
@@ -31,7 +31,7 @@ import {
   markProjectsSynced,
   putEntities,
   resetEntities,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const WINDOW_SESSION_ID = 'window'
 

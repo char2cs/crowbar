@@ -6,7 +6,10 @@ import { chatStore } from '@/features/agent/stores/chat-store'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import type { ChatEntity } from '@/core/entities/chat/chat-entity'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
-import { forgetEntities, markProjectsSynced } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  forgetEntities,
+  markProjectsSynced,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
 let clock = 1_000

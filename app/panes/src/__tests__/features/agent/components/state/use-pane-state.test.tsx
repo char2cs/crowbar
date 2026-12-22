@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { provider, seedChats } from '@/__tests__/__fixtures__/agent-chat'
+import { provider, seedChats } from '@/__tests__/__fixtures__/chat/agent-chat'
 import {
   dormantChat,
   liveChat,
@@ -10,15 +10,15 @@ import {
   seedWorkspace,
   submitPromptFn,
   toastErrorFn,
-} from '@/__tests__/__fixtures__/agent-chat-pane'
-import { seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
+} from '@/__tests__/__fixtures__/chat/agent-chat-pane'
+import { seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
-import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
+} from '@/__tests__/__fixtures__/entities/remote-host'
+import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import * as providersApi from '@/features/agent/api/provider/agent-providers-api'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
@@ -29,7 +29,7 @@ import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-st
 
 vi.mock(
   '@/lib/shell/platform',
-  async () => (await import('@/__tests__/__fixtures__/pane-platform')).platformModule,
+  async () => (await import('@/__tests__/__fixtures__/panes/pane-platform')).platformModule,
 )
 
 describe('usePaneState', () => {

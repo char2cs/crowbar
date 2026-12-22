@@ -1,4 +1,4 @@
-import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store'
+import { freshWindowPaneStore } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import type { BufferOwnershipState } from '@/features/panes/lib/buffer/buffer-ownership-state'
 import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 

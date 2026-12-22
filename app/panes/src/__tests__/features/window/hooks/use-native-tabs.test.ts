@@ -4,9 +4,9 @@ import type { NativeChromeIntent } from '@/features/window/native-chrome/types/c
 import type { NativeTabs } from '@/features/window/native-chrome/types/screen/native-tabs'
 import { workspaceRef } from '@/lib/api/document/documents'
 import { documentUri } from '@/features/editor/documents/registry/document-ref'
-import { resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 const chrome = vi.hoisted(() => ({
   pushed: [] as NativeTabs[],

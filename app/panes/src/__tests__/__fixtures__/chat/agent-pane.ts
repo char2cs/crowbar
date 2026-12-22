@@ -7,7 +7,7 @@ import * as keymap from '@/features/keymaps/hooks/use-effective-keymap'
 import * as reconnect from '@/features/terminal/lib/session/terminal-reconnect-map'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
-import { cacheReadsSettled } from '@/__tests__/__fixtures__/feed-cache-reads'
+import { cacheReadsSettled } from '@/__tests__/__fixtures__/entities/feed-cache-reads'
 import type { WorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
 export function stubPaneChrome(): void {

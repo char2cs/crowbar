@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { probeHost } from '@/features/hosts/lib/probe/host-probe'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const health = (status: number, headers: Record<string, string> = {}) =>
   new Response(status === 200 ? JSON.stringify({ success: true, data: {} }) : null, {

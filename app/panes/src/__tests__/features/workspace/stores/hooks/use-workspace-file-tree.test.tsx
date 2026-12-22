@@ -9,7 +9,11 @@ import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { setWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import type { AppFile } from '@/features/file-system/types/app-file'
 import { toastManager } from '@/lib/interaction/toast-manager'
-import { heldScopes, reconnectStream, streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
+import {
+  heldScopes,
+  reconnectStream,
+  streamDaemon,
+} from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { holding } from '@/core/stream/stream'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import {
@@ -17,7 +21,7 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const { fetchFileTree, reconcileBuffers } = vi.hoisted(() => ({

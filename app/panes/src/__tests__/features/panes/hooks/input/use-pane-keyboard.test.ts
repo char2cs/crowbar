@@ -121,7 +121,7 @@ const cli = (id: string, displayName: string, over: Partial<AgentProvider> = {})
   ...over,
 })
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
-import { seedChats } from '@/__tests__/__fixtures__/agent-chat'
+import { seedChats } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 afterEach(() => setActiveWorkspaceId(null))
 

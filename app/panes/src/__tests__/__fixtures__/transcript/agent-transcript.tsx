@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { render, type RenderOptions } from '@testing-library/react'
 import { AgentTranscript } from '@/features/agent/transcript/agent-transcript'
-import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
+import { noRowActions } from '@/__tests__/__fixtures__/transcript/row-actions'
 
 export function drawTranscript(
   overrides: Partial<ComponentProps<typeof AgentTranscript>> = {},

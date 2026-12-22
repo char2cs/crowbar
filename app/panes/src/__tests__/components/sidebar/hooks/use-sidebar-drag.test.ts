@@ -8,7 +8,7 @@ import { useDragStore } from '@/features/panes/stores/drag-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import type { DropMode } from '@/components/tree-dnd/policy/drop-mode'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
-import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { seedRepos } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const SIDEBAR_DRAG_THRESHOLD_PX = 8
 

@@ -11,7 +11,7 @@ import {
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 beforeEach(() => {
   useConnectionStore.setState(useConnectionStore.getInitialState())

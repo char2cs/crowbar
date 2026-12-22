@@ -5,7 +5,7 @@ import { AttachFileModal } from '@/features/agent/composer/attach/picker/attach-
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
 import type { UploadedChatAttachment } from '@/features/agent/api/upload/uploaded-chat-attachment'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
-import * as reports from '@/__tests__/__fixtures__/reports'
+import * as reports from '@/__tests__/__fixtures__/daemon/reports'
 
 vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
   uploadChatAttachment: vi.fn(async ({ input }: { input: { file: File } | { path: string } }) => ({

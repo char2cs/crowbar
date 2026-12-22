@@ -1,10 +1,10 @@
 import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { platform } from '@/__tests__/__fixtures__/pane-platform'
+import { platform } from '@/__tests__/__fixtures__/panes/pane-platform'
 import { describe, expect, it, vi } from 'vitest'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { heldScopes } from '@/__tests__/__fixtures__/stream-daemon'
+import { heldScopes } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { wsManager } from '@/core/stream/ws-manager'
 import { AgentChatPaneGate as AgentChatPane } from '@/features/agent/components/pane/agent-chat-pane-gate'
 import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
@@ -14,7 +14,7 @@ import {
   setChatWorking,
   setProviders,
   writeChat,
-} from '@/__tests__/__fixtures__/agent-chat'
+} from '@/__tests__/__fixtures__/chat/agent-chat'
 import {
   dormantChat,
   landOnTerminal,
@@ -35,15 +35,15 @@ import {
   toastErrorFn,
   typeAndSend,
   unseededWorkspace,
-} from '@/__tests__/__fixtures__/agent-chat-pane'
+} from '@/__tests__/__fixtures__/chat/agent-chat-pane'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { chatStore } from '@/features/agent/stores/chat-store'
-import { ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
+import { ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
 
 vi.mock(
   '@/lib/shell/platform',
-  async () => (await import('@/__tests__/__fixtures__/pane-platform')).platformModule,
+  async () => (await import('@/__tests__/__fixtures__/panes/pane-platform')).platformModule,
 )
 
 const mountGate = (

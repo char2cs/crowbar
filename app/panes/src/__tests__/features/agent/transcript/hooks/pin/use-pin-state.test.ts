@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
+import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { usePinRelease, usePinState } from '@/features/agent/transcript/hooks/pin/use-pin-state'
 

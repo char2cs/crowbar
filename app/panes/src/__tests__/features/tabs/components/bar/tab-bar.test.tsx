@@ -9,7 +9,7 @@ import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { useSettingsStore } from '@/features/settings/store'
 
 const sidebar = vi.hoisted(() => ({ open: true }))
@@ -30,7 +30,8 @@ vi.mock('@/features/file-explorer/components/file-explorer-icon', () => ({
 }))
 
 vi.mock('@/features/tabs/components/bar/tab-context-menu', async () => ({
-  default: (await import('@/__tests__/__fixtures__/tab-context-menu-probe')).TabContextMenuProbe,
+  default: (await import('@/__tests__/__fixtures__/tabs/tab-context-menu-probe'))
+    .TabContextMenuProbe,
 }))
 
 import TabBar from '@/features/tabs/components/bar/tab-bar'
@@ -46,9 +47,9 @@ import {
   remainingIds,
   setupStore,
   setupTwoPaneStore,
-} from '@/__tests__/__fixtures__/tab-bar-world'
-import { menuProbe } from '@/__tests__/__fixtures__/tab-context-menu-probe'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+} from '@/__tests__/__fixtures__/tabs/tab-bar-world'
+import { menuProbe } from '@/__tests__/__fixtures__/tabs/tab-context-menu-probe'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 beforeEach(resetChatStore)
 afterEach(() => {
@@ -63,7 +64,7 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 
 function makeChat(overrides: Partial<AgentChat> = {}): AgentChat {
   return {

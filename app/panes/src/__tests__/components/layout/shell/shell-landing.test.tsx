@@ -10,11 +10,11 @@ import {
 } from '@tanstack/react-router'
 import { ShellLanding } from '@/components/layout/shell/shell-landing'
 import { useProjectStore } from '@/core/entities/selection/active-project'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
-import { projectDTO, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
+import { projectDTO, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 
 vi.mock('@/features/hosts/lib/placement/host-resolve-cached', () => ({
   isChatRecalled: (chatId: string) => chatId === 'c-recalled',
