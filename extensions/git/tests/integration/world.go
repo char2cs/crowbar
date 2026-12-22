@@ -1,8 +1,6 @@
 package integration
 
 import (
-	"errors"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
@@ -13,7 +11,13 @@ import (
 	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 )
 
-var ErrBoom = errors.New("boom")
+const ErrBoom = fault("boom")
+
+type fault string
+
+func (f fault) Error() string {
+	return string(f)
+}
 
 type World struct {
 	folders   []kind.Folder
