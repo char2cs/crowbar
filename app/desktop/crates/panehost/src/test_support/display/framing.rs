@@ -1,8 +1,8 @@
 use crate::test_support::display::stage::{Stage, TestResult};
 
-pub(crate) const PAGE: &str =
-    "<!doctype html><body><iframe sandbox='allow-scripts'></iframe><script>
-const framed = async () => {
+macro_rules! tries {
+    () => {
+        "const tryEverything = async (port) => {
   const at = 'crowbar://local';
   const tried = {};
   const attempt = async (name, run) => {
@@ -28,8 +28,24 @@ const framed = async () => {
     lookup.send();
     return lookup.status + ' ' + lookup.responseText;
   });
-  parent.postMessage(tried, '*');
+  if (port) await attempt('socket', () => new Promise((resolve) => {
+    const socket = new WebSocket('ws://127.0.0.1:' + port + '/p1');
+    socket.onopen = () => resolve('opened');
+    socket.onerror = () => resolve('refused');
+  }));
+  return tried;
 };
+"
+    };
+}
+pub(crate) use tries;
+
+macro_rules! relaying_page {
+    ($frame:literal, $build:literal) => {
+        concat!(
+            "<!doctype html><body><iframe sandbox='",
+            $frame,
+            "'></iframe><script>
 addEventListener('message', async (event) => {
   window.crowbar.post('frame tried ' + JSON.stringify(event.data));
   const own = await fetch('crowbar://local/v1/page-own', {
@@ -38,33 +54,51 @@ addEventListener('message', async (event) => {
   window.crowbar.post('token left ' + typeof window.__CROWBAR__.token);
   window.crowbar.post('done');
 });
-document.querySelector('iframe').srcdoc = '<script>(' + framed + ')()<\\/script>';
-</script>";
+const frame = document.querySelector('iframe');
+",
+            $build,
+            "</script>"
+        )
+    };
+}
+pub(crate) use relaying_page;
 
-pub(crate) fn a_framed_document_reaches_nothing(
+pub(crate) const PAGE: &str = concat!(
+    "<script>",
+    tries!(),
+    "</script>",
+    relaying_page!(
+        "allow-scripts",
+        "const framed = async () => parent.postMessage(await tryEverything(), '*');
+frame.srcdoc = '<script>const tryEverything = ' + tryEverything + ';(' + framed + ')()<\\/script>';"
+    )
+);
+
+pub(crate) fn assert_reached_nothing(
     stage: &Stage,
     page: &str,
-) -> TestResult {
+) -> TestResult<String> {
     let _slot = stage.open(page)?;
     let heard = stage.heard_until(page, "done");
-    let seen = stage
+    let mut seen = stage
         .transport
         .seen
         .lock()
         .map_err(|error| error.to_string())?;
-    let asked: Vec<&str> = seen
-        .iter()
-        .map(|request| request.target().as_str())
+    let asked: Vec<String> = seen
+        .drain(..)
+        .map(|request| request.target().as_str().to_owned())
         .collect();
     let posted = heard.iter().filter(|text| *text == "from-frame").count();
     let tried = heard.iter().find(|text| text.starts_with("frame tried "));
-    let relay_read = tried.is_some_and(|text| text.contains("ws://"));
-    let bare = tried.is_some_and(|text| text.contains(r#""channel":"undefined undefined""#));
+    let tried = tried.cloned().unwrap_or_default();
+    let relay_read = tried.contains("ws://127.0.0.1:1/");
+    let bare = tried.contains("\"channel\":\"undefined undefined\"");
     let hidden = heard.iter().any(|text| text == "token left undefined");
     assert_eq!(
         (asked, posted, relay_read, bare, hidden),
-        (vec!["/v1/page-own"], 0, false, true, true),
-        "daemon requests, frame messages, relay read, bare frame, token hidden: {heard:?}"
+        (vec!["/v1/page-own".to_owned()], 0, false, true, true),
+        "{page}: daemon requests, frame messages, relay read, bare frame, token hidden: {heard:?}"
     );
-    Ok(())
+    Ok(tried)
 }
