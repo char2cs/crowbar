@@ -16,7 +16,7 @@ func LaneOf(
 ) (
 	lane InteropLane,
 ) {
-	isUserLane := source.Kind() == origin.KindUser || source.Kind() == origin.KindAgent
+	isUserLane := source.Kind() == origin.OriginKindUser || source.Kind() == origin.OriginKindAgent
 	if isUserLane {
 		return InteropUserLane
 	}

@@ -159,7 +159,7 @@ func permissionLevels(
 	if d.PermissionLevels == nil {
 		return nil
 	}
-	for _, level := range permission.Levels() {
+	for _, level := range permission.PermissionLevels() {
 		if _, declared := d.PermissionLevels.Levels[level]; declared {
 			levels = append(levels, level)
 		}

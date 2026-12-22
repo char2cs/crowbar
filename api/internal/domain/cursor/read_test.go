@@ -9,7 +9,7 @@ import (
 )
 
 func TestCursor_Covers(t *testing.T) {
-	cursor := cursor.Read{"outbox": 5}
+	cursor := cursor.Cursor{"outbox": 5}
 	tests := []struct {
 		name   string
 		source string

@@ -96,7 +96,7 @@ func TestStartWithAnIntentStoresItInTheSameWrite(t *testing.T) {
 	ops, db := NewOps(t)
 	spec := SpecOf(id)
 	spec.Intent = &fact.Intent{
-		Origin:        origin.User(),
+		Origin:        origin.UserOrigin(),
 		Action:        &domainoperation.Action{ID: "thread.create", Target: id, Values: []byte(`{"prompt":"hi"}`)},
 		Consent:       consent.DiscardWorkAtRisk,
 		ResumeConsent: consent.DiscardWorkAtRisk,

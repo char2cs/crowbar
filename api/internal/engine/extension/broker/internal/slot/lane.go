@@ -16,7 +16,7 @@ func LaneOf(
 ) (
 	lane Lane,
 ) {
-	if source.Kind() == origin.KindUser || source.Kind() == origin.KindAgent {
+	if source.Kind() == origin.OriginKindUser || source.Kind() == origin.OriginKindAgent {
 		return Foreground
 	}
 	return Background

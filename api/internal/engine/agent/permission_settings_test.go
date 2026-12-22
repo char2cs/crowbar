@@ -34,8 +34,8 @@ func worldDefaulting(
 	t.Helper()
 	w := newWorld(t)
 	if stored != "" {
-		w.defaults.rows[permission.DefaultLevelKey] = permission.Default{
-			ID: permission.DefaultLevelKey, Level: stored,
+		w.defaults.rows[permission.PermissionDefaultLevelKey] = permission.PermissionDefault{
+			ID: permission.PermissionDefaultLevelKey, Level: stored,
 		}
 	}
 	return w

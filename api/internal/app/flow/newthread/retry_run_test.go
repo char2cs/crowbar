@@ -29,7 +29,7 @@ func TestRetryRun_FirstAttemptCallCarriesTheStoredOriginAndConsent(t *testing.T)
 	assert.Empty(t, call.RetryOf)
 	assert.Empty(t, call.RetryState)
 	assert.Equal(t, idempotency.AttemptKey(threadID, 2), call.Key)
-	assert.Equal(t, origin.User(), call.Origin)
+	assert.Equal(t, origin.UserOrigin(), call.Origin)
 	assert.Equal(t, consent.DiscardWorkAtRisk, call.Consent)
 	assert.JSONEq(t, `{"where":"new"}`, string(call.Values))
 }

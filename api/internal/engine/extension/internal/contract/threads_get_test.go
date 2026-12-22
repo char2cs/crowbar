@@ -79,7 +79,7 @@ func TestThreadsGetNeedsNoGrant(t *testing.T) {
 	rig.know(rigThread)
 	rig.created[rigThread] = true
 
-	result, err := rig.api().Get(rig.ctx(origin.User(), ""), string(rigThread))
+	result, err := rig.api().Get(rig.ctx(origin.UserOrigin(), ""), string(rigThread))
 
 	require.NoError(t, err)
 	require.False(t, result.Failed)

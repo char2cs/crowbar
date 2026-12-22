@@ -49,7 +49,7 @@ type Ports struct {
 	HTTP                *http.Client
 	ProviderPreferences port.ProviderPreferences
 	ManifestFetch       port.Store[agent.ModelManifestFetch, string]
-	PermissionDefaults  port.Store[permission.Default, string]
+	PermissionDefaults  port.Store[permission.PermissionDefault, string]
 	ChatTelemetry       port.ChatTelemetry
 	DaemonHost          string
 	CrowbarBin          string

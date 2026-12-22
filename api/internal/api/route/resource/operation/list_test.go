@@ -23,7 +23,7 @@ func TestListAnswers(t *testing.T) {
 		{
 			name: "lists operations as views",
 			fake: &fake{ops: []domainoperation.Operation{
-				{ID: "o1", Kind: domainoperation.ThreadCreate, Space: "s1", Origin: origin.User()},
+				{ID: "o1", Kind: domainoperation.ThreadCreate, Space: "s1", Origin: origin.UserOrigin()},
 			}},
 			wantStatus: http.StatusOK,
 			wantBody:   `"id":"o1"`,

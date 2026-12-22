@@ -1,12 +1,12 @@
 package permission
 
-type Default struct {
+type PermissionDefault struct {
 	ID    string `gorm:"primaryKey"`
 	Level string
 }
 
-const DefaultLevelKey = "default"
+const PermissionDefaultLevelKey = "default"
 
-func Levels() []string { return []string{"guarded", "trusted", "full-auto"} }
+func PermissionLevels() []string { return []string{"guarded", "trusted", "full-auto"} }
 
-func (Default) TableName() string { return "agent_permission_defaults" }
+func (PermissionDefault) TableName() string { return "agent_permission_defaults" }

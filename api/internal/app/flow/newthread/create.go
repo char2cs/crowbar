@@ -73,8 +73,8 @@ func (f *Newthread) record(
 		Kind:    domainoperation.ThreadCreate,
 		Label:   operationLabel,
 		Subject: fact.Subject{Space: req.Space, Folder: req.Folder, Thread: domainthread.ID(req.ID)},
-		Origin:  origin.User(),
-		Intent:  &fact.Intent{Origin: origin.User(), Action: action},
+		Origin:  origin.UserOrigin(),
+		Intent:  &fact.Intent{Origin: origin.UserOrigin(), Action: action},
 	}
 	if _, err := f.starter.Start(ctx, spec); err != nil {
 		return fmt.Errorf("start operation: %w", err)

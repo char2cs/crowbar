@@ -23,7 +23,7 @@ func agentStores(
 	if ports.ManifestFetch, err = data.OpenRows[domainagent.ModelManifestFetch](db); err != nil {
 		return err
 	}
-	if ports.PermissionDefaults, err = data.OpenRows[permission.Default](db); err != nil {
+	if ports.PermissionDefaults, err = data.OpenRows[permission.PermissionDefault](db); err != nil {
 		return err
 	}
 	ports.ChatTelemetry, err = data.OpenRows[domainagent.ChatTelemetry](db)

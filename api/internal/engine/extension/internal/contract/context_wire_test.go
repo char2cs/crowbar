@@ -30,10 +30,10 @@ func TestWireOrigin(t *testing.T) {
 		origin origin.Origin
 		want   wittypes.Origin
 	}{
-		{name: "user", origin: origin.User(), want: wittypes.OriginUser{}},
-		{name: "agent", origin: mustOrigin(t, origin.KindAgent, "claude"), want: wittypes.OriginAgent{Value: "claude"}},
-		{name: "event", origin: mustOrigin(t, origin.KindEvent, "slot"), want: wittypes.OriginEvent{Value: "slot"}},
-		{name: "page", origin: mustOrigin(t, origin.KindPage, "review"), want: wittypes.OriginPage{Value: "review"}},
+		{name: "user", origin: origin.UserOrigin(), want: wittypes.OriginUser{}},
+		{name: "agent", origin: mustOrigin(t, origin.OriginKindAgent, "claude"), want: wittypes.OriginAgent{Value: "claude"}},
+		{name: "event", origin: mustOrigin(t, origin.OriginKindEvent, "slot"), want: wittypes.OriginEvent{Value: "slot"}},
+		{name: "page", origin: mustOrigin(t, origin.OriginKindPage, "review"), want: wittypes.OriginPage{Value: "review"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -62,7 +62,7 @@ func TestWireContextFields(t *testing.T) {
 			call.Consent = tt.consent
 			call.Params = []model.Param{{Name: "mode", Value: "x"}}
 			call.RetryState = []byte(`{"n":1}`)
-			built := newContract().Action(call, origin.User())
+			built := newContract().Action(call, origin.UserOrigin())
 
 			wired := wireOf(t, built)
 

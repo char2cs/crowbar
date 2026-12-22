@@ -117,7 +117,7 @@ func TestCallStateReplaysKeyedWritesOnARepeatedCall(t *testing.T) {
 			instance.inspect = probe.create(t, contract.NewCallStates())
 			call := sampleCall()
 			call.IdempotencyKey = tt.key
-			built := newContract().Action(call, origin.User())
+			built := newContract().Action(call, origin.UserOrigin())
 			exports := newExports(instance)
 
 			require.NoError(t, runAction(exports, built))
@@ -144,7 +144,7 @@ func TestCallStateKeepsTheOpenOperationAndPrepareMark(t *testing.T) {
 			instance.inspect = marks.read(contract.NewCallStates())
 			call := sampleCall()
 			call.Operation = "op-9"
-			built := newContract().Action(call, origin.User())
+			built := newContract().Action(call, origin.UserOrigin())
 
 			require.NoError(t, tt.run(newExports(instance), built))
 

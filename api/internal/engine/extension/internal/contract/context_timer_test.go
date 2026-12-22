@@ -21,7 +21,7 @@ func TestTimerContext(t *testing.T) {
 			built, err := newContract().Timer(sampleCall(), tt.timer)
 
 			require.NoError(t, err)
-			require.Equal(t, mustOrigin(t, origin.KindEvent, tt.want), built.Origin)
+			require.Equal(t, mustOrigin(t, origin.OriginKindEvent, tt.want), built.Origin)
 			require.False(t, built.Origin.IsUser())
 		})
 	}

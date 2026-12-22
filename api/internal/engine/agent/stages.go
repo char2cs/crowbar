@@ -62,7 +62,7 @@ func newStages(
 	root.descriptors = descriptor.New(ports.Home)
 	root.lookup = descriptorLookup{registry: root.descriptors}
 	root.agents = hookAgents{descriptors: root.lookup}
-	root.levels = permission.NewLevels(domainpermission.Levels())
+	root.levels = permission.NewLevels(domainpermission.PermissionLevels())
 	root.live = newLiveStages(snapshotTouch{root: root})
 	tools := provider.NewToolSwitch(ports.ProviderPreferences)
 	root.spawn = newSpawnStages(ports, root.lookup, tools)

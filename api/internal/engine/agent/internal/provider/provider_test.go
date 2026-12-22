@@ -36,7 +36,7 @@ func TestNewToolSwitchReadsStoredPreferences(t *testing.T) {
 }
 
 func TestNewLevelDefaultsToFullAuto(t *testing.T) {
-	store := memory.NewStore(func(p permission.Default) string { return p.ID })
+	store := memory.NewStore(func(p permission.PermissionDefault) string { return p.ID })
 
 	got, err := provider.NewLevel(store).Get(t.Context())
 

@@ -14,8 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-func newLevelStore() *memory.Store[permission.Default] {
-	return memory.NewStore(func(p permission.Default) string { return p.ID })
+func newLevelStore() *memory.Store[permission.PermissionDefault] {
+	return memory.NewStore(func(p permission.PermissionDefault) string { return p.ID })
 }
 
 func TestLevelGet_DefaultsToFullAuto(t *testing.T) {

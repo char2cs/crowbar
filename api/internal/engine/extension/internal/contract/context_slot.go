@@ -11,5 +11,5 @@ func (c *Contract) Slot(
 	built model.Context,
 	err error,
 ) {
-	return c.named(call, origin.KindEvent, slotOrigin, model.SlotHardStop)
+	return c.named(call, origin.OriginKindEvent, slotOrigin, model.SlotHardStop)
 }

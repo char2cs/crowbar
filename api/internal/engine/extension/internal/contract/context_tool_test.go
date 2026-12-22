@@ -22,7 +22,7 @@ func TestToolContext(t *testing.T) {
 			built, err := newContract().Tool(sampleCall(), tt.provider)
 
 			require.NoError(t, err)
-			require.Equal(t, mustOrigin(t, origin.KindAgent, tt.provider), built.Origin)
+			require.Equal(t, mustOrigin(t, origin.OriginKindAgent, tt.provider), built.Origin)
 			require.Equal(t, epoch().Add(model.CallWallClock), built.Deadline)
 		})
 	}

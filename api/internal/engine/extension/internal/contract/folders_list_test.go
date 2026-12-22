@@ -55,7 +55,7 @@ func TestFoldersListFailure(t *testing.T) {
 			w := newWorld()
 			w.listErr = tt.err
 
-			result, err := w.api().List(w.ctx(t, origin.User(), nil), spaceID)
+			result, err := w.api().List(w.ctx(t, origin.UserOrigin(), nil), spaceID)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, wiredError(t, result.Err))

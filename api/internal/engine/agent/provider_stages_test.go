@@ -36,12 +36,12 @@ func TestProviderStages_DefaultPermissionLevelRoundTripsThroughItsStore(t *testi
 	w := newWorld(t)
 	stages := agent.StagesOf(w.agent)
 
-	require.NoError(t, stages.Defaults.Set(t.Context(), permission.Levels()[0]))
+	require.NoError(t, stages.Defaults.Set(t.Context(), permission.PermissionLevels()[0]))
 
 	got, err := stages.Defaults.Get(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, permission.Levels()[0], got)
-	assert.Equal(t, permission.Levels()[0], w.defaults.rows[permission.DefaultLevelKey].Level)
+	assert.Equal(t, permission.PermissionLevels()[0], got)
+	assert.Equal(t, permission.PermissionLevels()[0], w.defaults.rows[permission.PermissionDefaultLevelKey].Level)
 }
 
 func TestProviderStages_OffersListTheProvidersOfTheHome(t *testing.T) {

@@ -1,8 +1,8 @@
 package cursor
 
-type Read map[string]int64
+type Cursor map[string]int64
 
-func (c Read) Covers(
+func (c Cursor) Covers(
 	source string,
 	seq int64,
 ) (

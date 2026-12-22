@@ -14,8 +14,8 @@ import (
 
 func TestRetryAnswers(t *testing.T) {
 	known := []domainoperation.Operation{
-		{ID: "o1", Space: "s1", Folder: "f1", Origin: origin.User()},
-		{ID: "o2", Space: "s2", Folder: "f2", Origin: origin.User()},
+		{ID: "o1", Space: "s1", Folder: "f1", Origin: origin.UserOrigin()},
+		{ID: "o2", Space: "s2", Folder: "f2", Origin: origin.UserOrigin()},
 	}
 	tests := []struct {
 		name        string

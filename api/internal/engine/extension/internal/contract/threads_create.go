@@ -87,7 +87,7 @@ func (t *Threads) hops(
 	depth int,
 	err error,
 ) {
-	if call.Origin.Kind() != origin.KindAgent {
+	if call.Origin.Kind() != origin.OriginKindAgent {
 		return 0, nil
 	}
 	depth = t.ports.Chain.Depth(ctx, call.ThreadID) + 1

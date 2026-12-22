@@ -24,7 +24,7 @@ func (s *Space) Delete(
 		Kind:    SpaceDeleteKind,
 		Label:   spaceDeleteLabel,
 		Subject: fact.Subject{Space: space},
-		Origin:  origin.User(),
+		Origin:  origin.UserOrigin(),
 	})
 	if err != nil {
 		return fmt.Errorf("structure: delete space %s: start: %w", space, err)

@@ -62,7 +62,7 @@ func (r *Retry) Run(
 		return fmt.Errorf("reconcile: retry %s: %w", id, err)
 	}
 	if last == nil {
-		return r.runner.Run(ctx, owned.Task{Folder: held, Origin: origin.User()})
+		return r.runner.Run(ctx, owned.Task{Folder: held, Origin: origin.UserOrigin()})
 	}
 	return r.attempt(ctx, held, *last)
 }

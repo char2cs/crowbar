@@ -16,10 +16,10 @@ func TestLaneOf(t *testing.T) {
 		origin origin.Origin
 		want   contract.InteropLane
 	}{
-		{name: "user", origin: origin.User(), want: contract.InteropUserLane},
-		{name: "agent", origin: mustOrigin(t, origin.KindAgent, "claude"), want: contract.InteropUserLane},
-		{name: "event", origin: mustOrigin(t, origin.KindEvent, "thread.opened"), want: contract.InteropBackgroundLane},
-		{name: "page", origin: mustOrigin(t, origin.KindPage, "view"), want: contract.InteropBackgroundLane},
+		{name: "user", origin: origin.UserOrigin(), want: contract.InteropUserLane},
+		{name: "agent", origin: mustOrigin(t, origin.OriginKindAgent, "claude"), want: contract.InteropUserLane},
+		{name: "event", origin: mustOrigin(t, origin.OriginKindEvent, "thread.opened"), want: contract.InteropBackgroundLane},
+		{name: "page", origin: mustOrigin(t, origin.OriginKindPage, "view"), want: contract.InteropBackgroundLane},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

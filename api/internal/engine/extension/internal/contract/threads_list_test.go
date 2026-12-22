@@ -60,7 +60,7 @@ func (tt testThreadsListCase) run(t *testing.T) {
 	rig := newThreadsRig()
 	rig.held[rigFolderKey] = tt.held
 
-	result, err := rig.api().List(rig.ctx(origin.User(), ""), tt.folder)
+	result, err := rig.api().List(rig.ctx(origin.UserOrigin(), ""), tt.folder)
 
 	require.NoError(t, err)
 	if tt.err != nil {

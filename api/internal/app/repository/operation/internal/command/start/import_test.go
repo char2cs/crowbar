@@ -44,7 +44,7 @@ func TestImport(t *testing.T) {
 	open.State = domainoperation.Running
 	lapsed := carriedFailure(OtherID)
 	lapsed.State = domainoperation.Lapsed
-	lapsed.Origin = origin.User()
+	lapsed.Origin = origin.UserOrigin()
 	lapsed.Action = &domainoperation.Action{ID: "space.delete", Target: "s1"}
 	unattributed := lapsed
 	unattributed.Origin = origin.Origin{}

@@ -59,7 +59,7 @@ func TestSpaceDelete_StoresTheConfirmedOperationBeforeAnyOwnerRuns(t *testing.T)
 	requireKeepConsent(t, w.intents[0])
 	assertLog(t, w.log, []string{"remove:git:repo", "forget", "record", "finish"})
 	removal := w.removals[0]
-	if removal.Consent != consent.KeepWorkAtRisk || !removal.Origin.Equal(origin.User()) {
+	if removal.Consent != consent.KeepWorkAtRisk || !removal.Origin.Equal(origin.UserOrigin()) {
 		t.Fatalf("removal = %+v", removal)
 	}
 }

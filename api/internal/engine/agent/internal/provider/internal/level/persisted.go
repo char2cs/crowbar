@@ -13,11 +13,11 @@ import (
 const unsetLevel = "full-auto"
 
 type persisted struct {
-	store port.Store[domainpermission.Default, string]
+	store port.Store[domainpermission.PermissionDefault, string]
 }
 
 func New(
-	store port.Store[domainpermission.Default, string],
+	store port.Store[domainpermission.PermissionDefault, string],
 ) Store {
 	return &persisted{store: store}
 }
@@ -28,7 +28,7 @@ func (l *persisted) Get(
 	level string,
 	err error,
 ) {
-	row, err := l.store.FindByKey(ctx, domainpermission.DefaultLevelKey)
+	row, err := l.store.FindByKey(ctx, domainpermission.PermissionDefaultLevelKey)
 	if err != nil {
 		return "", fmt.Errorf("agent: default permission level: %w", err)
 	}
@@ -42,10 +42,10 @@ func (l *persisted) Set(
 	ctx context.Context,
 	level string,
 ) error {
-	if !slices.Contains(domainpermission.Levels(), level) {
+	if !slices.Contains(domainpermission.PermissionLevels(), level) {
 		return fmt.Errorf("%w: unknown permission level %q", problem.ErrInvalidArgument, level)
 	}
-	row := domainpermission.Default{ID: domainpermission.DefaultLevelKey, Level: level}
+	row := domainpermission.PermissionDefault{ID: domainpermission.PermissionDefaultLevelKey, Level: level}
 	if err := l.store.Save(ctx, row); err != nil {
 		return fmt.Errorf("agent: set default permission level: %w", err)
 	}

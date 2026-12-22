@@ -55,7 +55,7 @@ func (c findCase) run(
 	}
 	assert.Equal(t, extension.DueMove{
 		Thread: "t1", RequestID: requestID, Target: targetKey, Owner: "git",
-		Origin: origin.User(), Values: `{"a":1}`,
+		Origin: origin.UserOrigin(), Values: `{"a":1}`,
 	}, move)
 }
 

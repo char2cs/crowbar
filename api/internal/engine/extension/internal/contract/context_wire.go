@@ -64,13 +64,13 @@ func wireOrigin(
 	err error,
 ) {
 	switch source.Kind() {
-	case origin.KindUser:
+	case origin.OriginKindUser:
 		return wittypes.OriginUser{}, nil
-	case origin.KindAgent:
+	case origin.OriginKindAgent:
 		return wittypes.OriginAgent{Value: source.Name()}, nil
-	case origin.KindEvent:
+	case origin.OriginKindEvent:
 		return wittypes.OriginEvent{Value: source.Name()}, nil
-	case origin.KindPage:
+	case origin.OriginKindPage:
 		return wittypes.OriginPage{Value: source.Name()}, nil
 	}
 	return nil, model.Invalid{Reason: fmt.Sprintf(originWireFailure, source.Kind())}

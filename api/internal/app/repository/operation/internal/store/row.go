@@ -135,7 +135,7 @@ func originOf(
 	if r.OriginKind == "" {
 		return domainorigin.Origin{}, nil
 	}
-	return domainorigin.New(r.OriginKind, r.OriginName)
+	return domainorigin.NewOrigin(r.OriginKind, r.OriginName)
 }
 
 func retryStateOf(

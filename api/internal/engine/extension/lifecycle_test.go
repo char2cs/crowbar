@@ -707,12 +707,12 @@ func TestDrain(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			_, err := r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, err := r.ext.Action(t.Context(), demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
 			require.NoError(t, err)
 			require.Equal(t, 1, r.guest.instances())
 
 			require.NoError(t, r.ext.Drain(t.Context(), demoID))
-			_, err = r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, err = r.ext.Action(t.Context(), demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
 
 			require.NoError(t, err)
 			require.Equal(t, 2, r.guest.instances())
@@ -741,7 +741,7 @@ func TestShutdown(t *testing.T) {
 
 	require.NoError(t, r.ext.Shutdown(t.Context()))
 
-	_, err := r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+	_, err := r.ext.Action(t.Context(), demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
 	require.ErrorIs(t, err, model.ErrUnavailable)
 }
 

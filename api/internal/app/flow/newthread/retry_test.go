@@ -250,7 +250,7 @@ func newRetryRig(
 			Space:      spaceID,
 			State:      domainoperation.Failed,
 			Attempt:    1,
-			Origin:     origin.User(),
+			Origin:     origin.UserOrigin(),
 			Consent:    consent.DiscardWorkAtRisk,
 			RetryState: json.RawMessage(`{"step":"added"}`),
 			Action:     &domainoperation.Action{ID: domainoperation.ThreadCreate.String(), Target: threadID, Values: values},

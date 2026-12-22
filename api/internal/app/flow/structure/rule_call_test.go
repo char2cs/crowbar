@@ -34,7 +34,7 @@ func TestRename_OwnedFolderIsHandedToTheOwner(t *testing.T) {
 	call := w.extensions.calls[0]
 	assert.Equal(t, gitOwner, call.owner)
 	assert.Equal(t, renameAction, call.action)
-	assert.Equal(t, origin.User(), call.origin)
+	assert.Equal(t, origin.UserOrigin(), call.origin)
 	assert.Equal(t, "repo", call.call.FolderID)
 	assert.Equal(t, shape.FolderKey("repo:/r"), call.call.FolderKey)
 	assert.Equal(t, map[string]any{"name": "crowbar"}, mustJSON(t, call.values))

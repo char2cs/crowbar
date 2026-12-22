@@ -33,7 +33,7 @@ func pendingOperation(
 		Folder:        subject.folder,
 		State:         operation.Accepted,
 		Items:         []operation.Item{},
-		Origin:        origin.User(),
+		Origin:        origin.UserOrigin(),
 		Action:        &operation.Action{ID: kind.action, Target: subject.target()},
 		Consent:       kind.consent,
 		ResumeConsent: kind.consent,

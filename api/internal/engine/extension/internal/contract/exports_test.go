@@ -64,7 +64,7 @@ func userContext(
 	t *testing.T,
 ) model.Context {
 	t.Helper()
-	return newContract().Action(sampleCall(), origin.User())
+	return newContract().Action(sampleCall(), origin.UserOrigin())
 }
 
 func wiredArg(

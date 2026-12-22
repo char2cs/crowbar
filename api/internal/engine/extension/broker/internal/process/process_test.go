@@ -122,7 +122,7 @@ func (fx fixture) shell(
 		Args:     append([]string{"-c", script, "sh"}, args...),
 		Dir:      fx.dir,
 		Roots:    []string{fx.dir},
-		Origin:   origin.User(),
+		Origin:   origin.UserOrigin(),
 	}
 }
 

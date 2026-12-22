@@ -38,7 +38,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			result, err := r.ext.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			result, err := r.ext.Action(ctx, demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
 			require.Equal(t, "done", result.Value)
 			return err
 		}},
@@ -47,7 +47,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			result, err := r.ext.Prepare(ctx, demoID, "demo.prepare", origin.User(), inSpaceOne(), "{}")
+			result, err := r.ext.Prepare(ctx, demoID, "demo.prepare", origin.UserOrigin(), inSpaceOne(), "{}")
 			require.Equal(t, "done", result.Value)
 			return err
 		}},
@@ -111,7 +111,7 @@ func TestCalls_Refusals(t *testing.T) {
 			t.Helper()
 			r.install(t)
 		}, func(r *rig) error {
-			_, err := r.ext.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, err := r.ext.Action(ctx, demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
 			return err
 		}, model.ErrUnavailable},
 		{"a slot with no context", func(

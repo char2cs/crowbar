@@ -7,10 +7,10 @@ import (
 )
 
 const (
-	KindUser  = "user"
-	KindAgent = "agent"
-	KindEvent = "event"
-	KindPage  = "page"
+	OriginKindUser  = "user"
+	OriginKindAgent = "agent"
+	OriginKindEvent = "event"
+	OriginKindPage  = "page"
 )
 
 type Origin struct {
@@ -18,11 +18,11 @@ type Origin struct {
 	name string
 }
 
-func User() Origin {
-	return Origin{kind: KindUser}
+func UserOrigin() Origin {
+	return Origin{kind: OriginKindUser}
 }
 
-func New(
+func NewOrigin(
 	kind string,
 	name string,
 ) (
@@ -30,9 +30,9 @@ func New(
 	error,
 ) {
 	switch kind {
-	case KindUser:
-		return userOrigin(name)
-	case KindAgent, KindEvent, KindPage:
+	case OriginKindUser:
+		return checkedUserOrigin(name)
+	case OriginKindAgent, OriginKindEvent, OriginKindPage:
 		return namedOrigin(kind, name)
 	default:
 		return Origin{}, problem.New(
@@ -42,7 +42,7 @@ func New(
 	}
 }
 
-func userOrigin(
+func checkedUserOrigin(
 	name string,
 ) (
 	Origin,
@@ -51,7 +51,7 @@ func userOrigin(
 	if name != "" {
 		return Origin{}, problem.New(problem.InvalidArgument, "origin user takes no name")
 	}
-	return User(), nil
+	return UserOrigin(), nil
 }
 
 func namedOrigin(
@@ -71,6 +71,6 @@ func (o Origin) Kind() string { return o.kind }
 
 func (o Origin) Name() string { return o.name }
 
-func (o Origin) IsUser() bool { return o.kind == KindUser }
+func (o Origin) IsUser() bool { return o.kind == OriginKindUser }
 
 func (o Origin) Equal(other Origin) bool { return o == other }

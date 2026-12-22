@@ -9,14 +9,14 @@ import (
 )
 
 func TestLaneOf(t *testing.T) {
-	event, err := origin.New(origin.KindEvent, "tick")
+	event, err := origin.NewOrigin(origin.OriginKindEvent, "tick")
 	require.NoError(t, err)
 	tests := []struct {
 		name   string
 		origin origin.Origin
 		want   Lane
 	}{
-		{name: "user", origin: origin.User(), want: Foreground},
+		{name: "user", origin: origin.UserOrigin(), want: Foreground},
 		{name: "event", origin: event, want: Background},
 	}
 	for _, tt := range tests {

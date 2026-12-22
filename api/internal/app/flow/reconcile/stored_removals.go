@@ -260,7 +260,7 @@ func (s *StoredRemovals) Hold(
 		Kind:    domainoperation.Kind(req.Action),
 		Label:   req.Action,
 		Subject: fact.Subject{Space: req.Space, Folder: req.Folder},
-		Origin:  origin.User(),
+		Origin:  origin.UserOrigin(),
 	})
 	if err != nil {
 		return fmt.Errorf("reconcile: hold %s: start: %w", req.Action, err)

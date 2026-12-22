@@ -41,7 +41,7 @@ func (f *fake) Cancel(
 	error,
 ) {
 	f.cancelled = append(f.cancelled, id)
-	return domainoperation.Operation{ID: id, State: domainoperation.Cancelled, Origin: origin.User()}, f.err
+	return domainoperation.Operation{ID: id, State: domainoperation.Cancelled, Origin: origin.UserOrigin()}, f.err
 }
 
 func (f *fake) Retry(
@@ -61,7 +61,7 @@ func (f *fake) Dismiss(
 	error,
 ) {
 	f.dismissed = append(f.dismissed, id)
-	return domainoperation.Operation{ID: id, Dismissed: true, Origin: origin.User()}, f.err
+	return domainoperation.Operation{ID: id, Dismissed: true, Origin: origin.UserOrigin()}, f.err
 }
 
 func serve(
@@ -95,7 +95,7 @@ func TestRegisterMountsOperationRoutes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			f := &fake{ops: []domainoperation.Operation{{ID: "o1", Space: "s1", Folder: "f1", Origin: origin.User()}}}
+			f := &fake{ops: []domainoperation.Operation{{ID: "o1", Space: "s1", Folder: "f1", Origin: origin.UserOrigin()}}}
 			rec := serve(t, f, tt.method, tt.path)
 			require.Equal(t, tt.wantStatus, rec.Code)
 		})

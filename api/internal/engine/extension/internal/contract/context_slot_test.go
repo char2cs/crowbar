@@ -15,7 +15,7 @@ func TestSlotContext(t *testing.T) {
 		name   string
 		origin origin.Origin
 	}{
-		{name: "pulled slot is an event origin", origin: mustOrigin(t, origin.KindEvent, "slot")},
+		{name: "pulled slot is an event origin", origin: mustOrigin(t, origin.OriginKindEvent, "slot")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

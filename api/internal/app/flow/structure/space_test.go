@@ -192,7 +192,7 @@ func (w *spaceWorld) space() *structure.Space {
 
 func (w *spaceWorld) task() owned.Task {
 	return owned.Task{
-		Operation: domainoperation.Operation{ID: opID, Kind: structure.SpaceDeleteKind, Space: spaceID, Origin: origin.User()},
+		Operation: domainoperation.Operation{ID: opID, Kind: structure.SpaceDeleteKind, Space: spaceID, Origin: origin.UserOrigin()},
 		Key:       "op-1/attempt-1",
 		Consent:   consent.KeepWorkAtRisk,
 	}

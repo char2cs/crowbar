@@ -198,7 +198,7 @@ func newHarness(
 	call := sampleCall()
 	call.SpaceRoot = space
 	call.TraceID = importTrace
-	built := newContract().Action(call, origin.User())
+	built := newContract().Action(call, origin.UserOrigin())
 	return &harness{
 		space:  space,
 		home:   home,

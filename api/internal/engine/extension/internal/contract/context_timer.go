@@ -14,5 +14,5 @@ func (c *Contract) Timer(
 	built model.Context,
 	err error,
 ) {
-	return c.named(call, origin.KindEvent, timerPrefix+timerID, model.CallWallClock)
+	return c.named(call, origin.OriginKindEvent, timerPrefix+timerID, model.CallWallClock)
 }

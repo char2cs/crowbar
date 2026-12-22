@@ -16,9 +16,9 @@ func TestActionContext(t *testing.T) {
 		name   string
 		origin origin.Origin
 	}{
-		{name: "user action", origin: origin.User()},
-		{name: "page action", origin: mustOrigin(t, origin.KindPage, "tab")},
-		{name: "stored agent origin of a queued move", origin: mustOrigin(t, origin.KindAgent, "claude")},
+		{name: "user action", origin: origin.UserOrigin()},
+		{name: "page action", origin: mustOrigin(t, origin.OriginKindPage, "tab")},
+		{name: "stored agent origin of a queued move", origin: mustOrigin(t, origin.OriginKindAgent, "claude")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

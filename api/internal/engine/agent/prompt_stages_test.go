@@ -21,7 +21,7 @@ func TestPromptStages_PromptSentRightAfterConstructionReachesTheTerminal(t *test
 	stages := agent.StagesOf(w.agent)
 	require.NoError(t, stages.Live.Table.Add(model.Runner{
 		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
-		LaunchPermissionLevel: permission.Levels()[2],
+		LaunchPermissionLevel: permission.PermissionLevels()[2],
 	}))
 
 	_, err := stages.Prompt.Send(t.Context(), "t1", "second", promptRequestID)

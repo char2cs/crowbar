@@ -46,10 +46,10 @@ func (fakeBus) Subscribe(
 func (fakeBus) Head(
 	context.Context,
 ) (
-	cursor domaincursor.Read,
+	cursor domaincursor.Cursor,
 	err error,
 ) {
-	return domaincursor.Read{}, nil
+	return domaincursor.Cursor{}, nil
 }
 
 type fakeRuns struct{}

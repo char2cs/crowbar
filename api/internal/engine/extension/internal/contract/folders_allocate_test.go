@@ -27,7 +27,7 @@ func allocateEach(
 	results []witabi.Result[string, wittypes.Error],
 ) {
 	t.Helper()
-	ctx := w.ctx(t, origin.User(), edit)
+	ctx := w.ctx(t, origin.UserOrigin(), edit)
 	for _, hint := range hints {
 		result, err := w.api().AllocatePath(ctx, spaceID, hint)
 		require.NoError(t, err)

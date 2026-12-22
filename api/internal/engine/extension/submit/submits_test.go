@@ -49,7 +49,7 @@ func TestSubmitsSubmit(t *testing.T) {
 			ran := host.actions[0]
 			assert.Equal(t, "demo.new-thread", ran.action)
 			assert.JSONEq(t, `{"branch":"x"}`, ran.values)
-			assert.Equal(t, origin.User(), ran.origin)
+			assert.Equal(t, origin.UserOrigin(), ran.origin)
 			assert.Equal(t, "/spaces/one", ran.call.SpaceRoot)
 			assert.Equal(t, "folder-1", ran.call.FolderID)
 			assert.EqualValues(t, "repo:/work", ran.call.FolderKey)

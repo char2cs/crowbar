@@ -112,7 +112,7 @@ func TestImportsKeepPerCallStateAcrossRepeatedCalls(t *testing.T) {
 		require.False(t, got.Failed)
 	}
 	exports := rig.contract.Exports(instance)
-	built := rig.contract.Action(sampleCall(), origin.User())
+	built := rig.contract.Action(sampleCall(), origin.UserOrigin())
 
 	for range 2 {
 		_, err := exports.Action(context.Background(), "a", built, "{}")

@@ -21,7 +21,7 @@ func TestStoreIntent(t *testing.T) {
 
 	tests := []storeIntentCase{
 		{name: "stores the intent on a running operation"},
-		{name: "stores an intent with no action", intent: fact.Intent{Origin: origin.User()}, noAction: true},
+		{name: "stores an intent with no action", intent: fact.Intent{Origin: origin.UserOrigin()}, noAction: true},
 		{name: "unknown operation", missing: true, wantCode: problem.NotFound},
 		{name: "refused once cancelled", cancelled: true, wantCode: problem.Conflict},
 	}

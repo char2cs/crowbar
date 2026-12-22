@@ -44,19 +44,19 @@ func TestAction(t *testing.T) {
 		{
 			name:       "page call runs with page origin",
 			req:        extui.ActionRequest{Extension: gitID, Action: "git.status", Values: "{}", Caller: pageOfGit},
-			wantOrigin: mustOrigin(t, origin.KindPage, "git"),
+			wantOrigin: mustOrigin(t, origin.OriginKindPage, "git"),
 			wantCalls:  1,
 		},
 		{
 			name:       "direct call runs as the user",
 			req:        extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: direct},
-			wantOrigin: origin.User(),
+			wantOrigin: origin.UserOrigin(),
 			wantCalls:  1,
 		},
 		{
 			name:       "direct call reaches any extension",
 			req:        extui.ActionRequest{Extension: otherID, Action: "notes.open", Caller: direct},
-			wantOrigin: origin.User(),
+			wantOrigin: origin.UserOrigin(),
 			wantCalls:  1,
 		},
 		{
@@ -249,7 +249,7 @@ func mustOrigin(
 	name string,
 ) origin.Origin {
 	t.Helper()
-	origin, err := origin.New(kind, name)
+	origin, err := origin.NewOrigin(kind, name)
 	require.NoError(t, err)
 	return origin
 }

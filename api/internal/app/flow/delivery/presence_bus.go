@@ -11,7 +11,7 @@ type PresenceBus interface {
 	Head(
 		ctx context.Context,
 	) (
-		heads cursor.Read,
+		heads cursor.Cursor,
 		err error,
 	)
 	Subscribe(

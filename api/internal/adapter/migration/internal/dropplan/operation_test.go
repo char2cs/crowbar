@@ -36,7 +36,7 @@ func TestDropImpl_KeepsTheKindOpaqueAndTheLabelAndError(t *testing.T) {
 			assert.Equal(t, tt.space, op.Space)
 			assert.Equal(t, tt.chat, op.Thread)
 			assert.Equal(t, dropfix.DropFailure(), op.Error)
-			assert.Equal(t, origin.User(), op.Origin)
+			assert.Equal(t, origin.UserOrigin(), op.Origin)
 		})
 	}
 }

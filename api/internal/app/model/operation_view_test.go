@@ -16,7 +16,7 @@ import (
 
 func TestOperationViewOf(t *testing.T) {
 	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	agent, err := origin.New(origin.KindAgent, "claude")
+	agent, err := origin.NewOrigin(origin.OriginKindAgent, "claude")
 	require.NoError(t, err)
 	tests := []struct {
 		name   string
@@ -25,7 +25,7 @@ func TestOperationViewOf(t *testing.T) {
 	}{
 		{
 			"minimal",
-			operation.Operation{ID: "o1", Origin: origin.User()},
+			operation.Operation{ID: "o1", Origin: origin.UserOrigin()},
 			model.OperationView{ID: "o1", Items: []model.OperationItemView{}, OriginKind: "user"},
 		},
 		{

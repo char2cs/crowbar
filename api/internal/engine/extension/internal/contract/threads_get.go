@@ -54,7 +54,7 @@ func (t *Threads) readable(
 	readable bool,
 	err error,
 ) {
-	own := call.ThreadID != "" && call.ThreadID == info.ID && call.Origin.Kind() != origin.KindPage
+	own := call.ThreadID != "" && call.ThreadID == info.ID && call.Origin.Kind() != origin.OriginKindPage
 	if own || t.ports.Creations.CreatedThread(ctx, info.ID) {
 		return true, nil
 	}

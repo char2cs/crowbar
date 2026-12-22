@@ -16,7 +16,7 @@ func TestWithinCarriesTheDeadlineToTheCall(t *testing.T) {
 		name   string
 		origin origin.Origin
 	}{
-		{name: "user action", origin: origin.User()},
+		{name: "user action", origin: origin.UserOrigin()},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

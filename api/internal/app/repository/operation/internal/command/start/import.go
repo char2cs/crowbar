@@ -55,6 +55,6 @@ func unfinishedDelete(
 ) bool {
 	return imported.State == domainoperation.Lapsed &&
 		imported.Action != nil &&
-		imported.Origin == origin.User() &&
+		imported.Origin == origin.UserOrigin() &&
 		imported.Consent == imported.ResumeConsent
 }

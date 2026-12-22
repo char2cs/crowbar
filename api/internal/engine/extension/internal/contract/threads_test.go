@@ -226,14 +226,14 @@ func migrateOriginOf(
 	t *testing.T,
 ) origin.Origin {
 	t.Helper()
-	return mustOrigin(t, origin.KindEvent, "migrate")
+	return mustOrigin(t, origin.OriginKindEvent, "migrate")
 }
 
 func pageOrigin(
 	t *testing.T,
 ) origin.Origin {
 	t.Helper()
-	return mustOrigin(t, origin.KindPage, "panel")
+	return mustOrigin(t, origin.OriginKindPage, "panel")
 }
 
 func wantRefused(
@@ -292,7 +292,7 @@ func (tt testThreadsNeedACallContextCase) run(t *testing.T) {
 	rig := newThreadsRig()
 	rig.grants = tt.grants
 	api := rig.api()
-	ctx := rig.ctx(origin.User(), "")
+	ctx := rig.ctx(origin.UserOrigin(), "")
 
 	created, _ := api.Create(ctx, wittypes.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey})
 	posted, _ := api.Post(ctx, string(rigThread), "hi")

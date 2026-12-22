@@ -29,7 +29,7 @@ func carriedOperation(
 		Items:         carriedItems(legacy.Items),
 		Error:         carriedProblem(legacy.Error),
 		Version:       legacy.Version,
-		Origin:        origin.User(),
+		Origin:        origin.UserOrigin(),
 		Consent:       consent.KeepWorkAtRisk,
 		ResumeConsent: consent.KeepWorkAtRisk,
 		Attempt:       carriedAttempt,

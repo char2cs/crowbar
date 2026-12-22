@@ -76,5 +76,5 @@ func (m *ExportMigrator) context(
 	err error,
 ) {
 	key := idempotency.Key(fmt.Sprintf(migrateKey, from))
-	return m.contract.named(ContextCall{IdempotencyKey: key}, origin.KindEvent, migrateOrigin, model.MigrateWallClock)
+	return m.contract.named(ContextCall{IdempotencyKey: key}, origin.OriginKindEvent, migrateOrigin, model.MigrateWallClock)
 }

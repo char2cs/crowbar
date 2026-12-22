@@ -115,7 +115,7 @@ func movedThread(
 func TestThreadsMoveReportsAMissingThread(t *testing.T) {
 	rig := newThreadsRig()
 
-	result, err := rig.api().Move(rig.ctx(origin.User(), ""), string(rigThread), rigFolderKey, nil, nil)
+	result, err := rig.api().Move(rig.ctx(origin.UserOrigin(), ""), string(rigThread), rigFolderKey, nil, nil)
 
 	require.NoError(t, err)
 	require.Equal(t, wittypes.ErrorNotFound{Value: "thread " + string(rigThread)}, failedWith(t, result))

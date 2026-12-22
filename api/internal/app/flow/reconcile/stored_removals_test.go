@@ -181,7 +181,7 @@ func storedOperation(
 		Space:         spaceID,
 		Folder:        folderID,
 		State:         state,
-		Origin:        origin.User(),
+		Origin:        origin.UserOrigin(),
 		Action:        &domainoperation.Action{ID: "git.discard-done", Target: folderID},
 		Consent:       consent.DiscardWorkAtRisk,
 		ResumeConsent: consent.KeepWorkAtRisk,
@@ -309,7 +309,7 @@ func TestStoredRemovalsRunUsesTheStoredOriginConsentAndAttempt(t *testing.T) {
 	require.Len(t, fake.runs, 1)
 	assert.Equal(t, consent.DiscardWorkAtRisk, fake.runs[0].Consent)
 	assert.Equal(t, idempotency.AttemptKey("rm", 1), fake.runs[0].Key)
-	assert.Equal(t, origin.User(), fake.runs[0].Operation.Origin)
+	assert.Equal(t, origin.UserOrigin(), fake.runs[0].Operation.Origin)
 	assert.Equal(t, []string{"rm"}, fake.finished)
 }
 
@@ -505,10 +505,10 @@ func TestStoredRemovalsHoldStoresTheOwnerActionOnTheFolder(t *testing.T) {
 		Kind:    "git.discard",
 		Label:   "git.discard",
 		Subject: fact.Subject{Space: spaceID, Folder: "wt"},
-		Origin:  origin.User(),
+		Origin:  origin.UserOrigin(),
 	}, fake.started[0])
 	assert.Equal(t, fact.Intent{
-		Origin:        origin.User(),
+		Origin:        origin.UserOrigin(),
 		Action:        &domainoperation.Action{ID: "git.discard", Target: "wt", Values: []byte(`{"x":1}`)},
 		Consent:       consent.KeepWorkAtRisk,
 		ResumeConsent: consent.DiscardWorkAtRisk,

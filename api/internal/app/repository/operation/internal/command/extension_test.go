@@ -35,7 +35,7 @@ func startedExtension(
 	ctx := context.Background()
 	repo, _ = NewRepo(t)
 	extension = repo.Roles.Extension
-	id, err := extension.Start(ctx, gitExtension, "space-1", Kind, "Adding worktree", "wt-key", ThreadID, origin.User())
+	id, err := extension.Start(ctx, gitExtension, "space-1", Kind, "Adding worktree", "wt-key", ThreadID, origin.UserOrigin())
 	require.NoError(t, err)
 	return repo, extension, id
 }
@@ -62,7 +62,7 @@ func TestExtensionOperationsStartRefusesTheSameWorkTwice(t *testing.T) {
 
 	_, extension, _ := startedExtension(t)
 
-	_, err := extension.Start(context.Background(), gitExtension, "space-1", Kind, "again", "wt-key", ThreadID, origin.User())
+	_, err := extension.Start(context.Background(), gitExtension, "space-1", Kind, "again", "wt-key", ThreadID, origin.UserOrigin())
 
 	require.Error(t, err)
 }

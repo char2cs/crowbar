@@ -42,7 +42,7 @@ func TestRetriesSubmit(t *testing.T) {
 				RetryState: []byte(`{"sha":"abc"}`),
 				Key:        "attempt-2",
 				Operation:  "op-1",
-				Origin:     origin.User(),
+				Origin:     origin.UserOrigin(),
 				Consent:    tt.consent,
 			})
 
@@ -73,7 +73,7 @@ func TestRetriesSubmit_Refuses(t *testing.T) {
 			host := newHost()
 			tt.edit(host)
 
-			_, err := submit.NewRetries(host).Submit(t.Context(), call.RetryCall{Ext: "demo", Submit: "demo.new-thread", Space: "space-1", Origin: origin.User()})
+			_, err := submit.NewRetries(host).Submit(t.Context(), call.RetryCall{Ext: "demo", Submit: "demo.new-thread", Space: "space-1", Origin: origin.UserOrigin()})
 
 			require.Error(t, err)
 		})

@@ -12,7 +12,7 @@ import (
 )
 
 func TestBindCarriesTheCallContextToImports(t *testing.T) {
-	built := newContract().Action(sampleCall(), origin.User())
+	built := newContract().Action(sampleCall(), origin.UserOrigin())
 
 	got, found := contract.Bound(contract.Bind(context.Background(), built))
 

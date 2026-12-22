@@ -62,7 +62,7 @@ func (c *Contract) named(
 	built model.Context,
 	err error,
 ) {
-	origin, err := origin.New(kind, name)
+	origin, err := origin.NewOrigin(kind, name)
 	if err != nil {
 		return model.Context{}, fmt.Errorf(originFailure, kind, err)
 	}

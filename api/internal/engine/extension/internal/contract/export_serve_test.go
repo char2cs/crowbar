@@ -25,7 +25,7 @@ func TestServeCarriesTheCallerAndItsKey(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := newContract()
-			caller := c.Action(sampleCall(), origin.User())
+			caller := c.Action(sampleCall(), origin.UserOrigin())
 			served, _, err := c.Serve(caller, "other", tt.ordinal, contract.ContextChain{})
 			require.NoError(t, err)
 			instance := &fakeInstance{results: []any{witabi.Result[string, wittypes.Error]{Ok: `{"ok":true}`}}}

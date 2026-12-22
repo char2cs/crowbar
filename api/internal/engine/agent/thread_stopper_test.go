@@ -19,7 +19,7 @@ func TestThreadStopper_StopsTheThreadThroughTheStopStage(t *testing.T) {
 	stages := agent.StagesOf(w.agent)
 	require.NoError(t, stages.Live.Table.Add(model.Runner{
 		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
-		LaunchPermissionLevel: permission.Levels()[2],
+		LaunchPermissionLevel: permission.PermissionLevels()[2],
 	}))
 
 	require.NoError(t, agent.NewThreadStopper(w.agent).Stop(t.Context(), "t1"))

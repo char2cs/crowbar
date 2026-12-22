@@ -95,7 +95,7 @@ func MustStart(
 
 func ConfirmedDelete() fact.Intent {
 	return fact.Intent{
-		Origin: origin.User(),
+		Origin: origin.UserOrigin(),
 		Action: &domainoperation.Action{
 			ID:     "git.remove-done",
 			Target: TestFolder,

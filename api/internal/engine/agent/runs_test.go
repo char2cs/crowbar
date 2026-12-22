@@ -157,7 +157,7 @@ func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T)
 	w.create(t, "t1")
 	require.NoError(t, agent.StagesOf(w.agent).Live.Table.Add(model.Runner{
 		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
-		LaunchPermissionLevel: permission.Levels()[2],
+		LaunchPermissionLevel: permission.PermissionLevels()[2],
 	}))
 	w.busy(t, "t1")
 

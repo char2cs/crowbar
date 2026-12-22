@@ -41,7 +41,7 @@ func TestOnEvent(t *testing.T) {
 			require.Equal(t, "on-event", call.export)
 			require.Equal(t, []any{"evt-1", "fs.changed", "{}"}, call.args[:3])
 			require.Equal(t, wittypes.OriginEvent{Value: "fs.changed"}, wiredArg(t, call, 3).Origin)
-			require.Equal(t, origin.KindEvent, call.bound.Origin.Kind())
+			require.Equal(t, origin.OriginKindEvent, call.bound.Origin.Kind())
 		})
 	}
 }

@@ -49,7 +49,7 @@ func (s *submits) Submit(
 	built.PendingThreadID = call.Thread
 	built.IdempotencyKey = call.Key
 	built.Operation = call.Operation
-	return submitted(ctx, s.host, call.Ext, call.Submit, origin.User(), built, call.Values)
+	return submitted(ctx, s.host, call.Ext, call.Submit, origin.UserOrigin(), built, call.Values)
 }
 
 func submitted(

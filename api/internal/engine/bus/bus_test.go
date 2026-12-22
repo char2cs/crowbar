@@ -591,7 +591,7 @@ func TestHeadAndOffsetReportEachSourceLogHead(
 
 	empty, err := b.Head(ctx)
 	require.NoError(t, err)
-	require.Equal(t, cursor.Read{"presence": 0, folderSource: 0, threadSource: 0}, empty)
+	require.Equal(t, cursor.Cursor{"presence": 0, folderSource: 0, threadSource: 0}, empty)
 
 	publishAll(t, b, "a", "b")
 	require.NoError(t, threads.write(ctx, nil, []byte(threadFactJSON)))

@@ -98,7 +98,7 @@ func TestDisable(t *testing.T) {
 			r.turnOn(t)
 			require.NoError(t, r.ext.Disable(context.Background(), demoID))
 
-			_, err := r.ext.Action(context.Background(), demoID, "act", origin.User(), shape.CallContext{}, "{}")
+			_, err := r.ext.Action(context.Background(), demoID, "act", origin.UserOrigin(), shape.CallContext{}, "{}")
 
 			require.ErrorIs(t, err, model.ErrUnavailable)
 			require.ErrorContains(t, err, "demo is off")
@@ -214,14 +214,14 @@ func TestGrants(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			_, err := r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, err := r.ext.Action(t.Context(), demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
 			require.NoError(t, err)
 			grantID := firstGrant(t, r)
 			require.NoError(t, r.ext.Approve(t.Context(), grantID, decision()))
 
 			require.NoError(t, r.ext.Revoke(t.Context(), grantID, decision()))
 
-			_, err = r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, err = r.ext.Action(t.Context(), demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
 			require.NoError(t, err)
 			require.Equal(t, 2, r.guest.instances())
 		}},
@@ -381,7 +381,7 @@ func TestStatus(t *testing.T) {
 func TestStatus_LatencyIsReportedAfterCalls(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
-	_, err := r.ext.Action(context.Background(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+	_, err := r.ext.Action(context.Background(), demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
 	require.NoError(t, err)
 
 	status, err := r.ext.Status(demoID)
@@ -394,7 +394,7 @@ func TestStatus_LatencyIsReportedAfterCalls(t *testing.T) {
 func TestImportPorts_EveryImportIsBound(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
-	_, err := r.ext.Action(context.Background(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+	_, err := r.ext.Action(context.Background(), demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
 	require.NoError(t, err)
 	require.Len(t, r.guest.hosts, 1)
 	imports := reflect.ValueOf(r.guest.hosts[0])

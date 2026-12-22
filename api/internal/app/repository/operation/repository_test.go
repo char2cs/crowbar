@@ -66,7 +66,7 @@ func TestIntentRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	_, _, intents := intentRepo(t)
 	want := fact.Intent{
-		Origin:        origin.User(),
+		Origin:        origin.UserOrigin(),
 		Action:        &domainoperation.Action{ID: "git.remove-done", Target: "folder-1", Values: []byte(`{"force":true}`)},
 		Consent:       consent.DiscardWorkAtRisk,
 		ResumeConsent: consent.KeepWorkAtRisk,
@@ -127,7 +127,7 @@ func TestLapsedThreadCreateStaysOpen(t *testing.T) {
 	_, err := repo.Start(ctx, create)
 	require.NoError(t, err)
 	require.NoError(t, intents.Store(ctx, SecondID, fact.Intent{
-		Origin: origin.User(),
+		Origin: origin.UserOrigin(),
 		Action: &domainoperation.Action{ID: "git.remove-done", Target: "folder-2"},
 	}))
 	_, err = keeper.Lapse(ctx, SecondID, "Crowbar restarted")

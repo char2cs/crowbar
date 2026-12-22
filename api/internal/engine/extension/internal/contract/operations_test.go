@@ -134,7 +134,7 @@ func (r *opsRig) api() *contract.Operations {
 }
 
 func (r *opsRig) ctx() context.Context {
-	built := model.Context{SpaceID: spaceID, Origin: origin.User(), IdempotencyKey: callKey}
+	built := model.Context{SpaceID: spaceID, Origin: origin.UserOrigin(), IdempotencyKey: callKey}
 	return contract.Bind(context.Background(), built)
 }
 
@@ -165,9 +165,9 @@ func TestOperationsStart(t *testing.T) {
 		{
 			name: "an own kind with a folder and a thread",
 			kind: "git.worktree-add", folder: &folder, thread: &thread,
-			opened: []startedOp{{space: spaceID, kind: "git.worktree-add", label: "Adding", folder: rigFolderKey, thread: rigThread, origin: origin.User()}},
+			opened: []startedOp{{space: spaceID, kind: "git.worktree-add", label: "Adding", folder: rigFolderKey, thread: rigThread, origin: origin.UserOrigin()}},
 		},
-		{name: "an own kind alone", kind: "git.fetch", opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: origin.User()}}},
+		{name: "an own kind alone", kind: "git.fetch", opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: origin.UserOrigin()}}},
 		{name: "another extension's kind", kind: "other.fetch", want: wittypes.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
 		{name: "a kind with no name", kind: "git.", want: wittypes.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
 		{name: "no prefix", kind: "fetch", want: wittypes.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
@@ -175,7 +175,7 @@ func TestOperationsStart(t *testing.T) {
 			name: "the starter fails",
 			kind: "git.fetch", fail: assertErr("busy"),
 			want:   wittypes.ErrorFailed{Value: "contract: operations start git.fetch: busy"},
-			opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: origin.User()}},
+			opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: origin.UserOrigin()}},
 		},
 	}
 	for _, tt := range tests {

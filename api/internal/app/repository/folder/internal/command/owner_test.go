@@ -48,7 +48,7 @@ func TestWriter_RemoveDeletesAReadyFolder(t *testing.T) {
 		Space:   TestSpace,
 		Owner:   ExtensionOwner(t, GitOwner),
 		Key:     "key",
-		Removal: commandowner.Removal{Origin: origin.User()},
+		Removal: commandowner.Removal{Origin: origin.UserOrigin()},
 		Working: idleThreads{},
 	})
 

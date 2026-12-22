@@ -49,7 +49,7 @@ func TestMoveFolder_RunEffectCallsOnlyTheThenAction(t *testing.T) {
 			call := w.extensions.calls[0]
 			assert.Equal(t, gitOwner, call.owner)
 			assert.Equal(t, reparentRule, call.action)
-			assert.Equal(t, origin.User(), call.origin)
+			assert.Equal(t, origin.UserOrigin(), call.origin)
 			assert.Equal(t, spaceID, call.call.SpaceID)
 			assert.Equal(t, "wt", call.call.FolderID)
 			assert.Equal(t, shape.FolderKey("wt:/w"), call.call.FolderKey)

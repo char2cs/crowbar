@@ -31,7 +31,7 @@ func agentOrigin(
 	t *testing.T,
 ) domainorigin.Origin {
 	t.Helper()
-	origin, err := domainorigin.New(domainorigin.KindAgent, "claude")
+	origin, err := domainorigin.NewOrigin(domainorigin.OriginKindAgent, "claude")
 	require.NoError(t, err)
 	return origin
 }

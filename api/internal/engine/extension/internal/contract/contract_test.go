@@ -47,7 +47,7 @@ func mustOrigin(
 	name string,
 ) origin.Origin {
 	t.Helper()
-	origin, err := origin.New(kind, name)
+	origin, err := origin.NewOrigin(kind, name)
 	require.NoError(t, err)
 	return origin
 }

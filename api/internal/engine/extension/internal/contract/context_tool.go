@@ -12,5 +12,5 @@ func (c *Contract) Tool(
 	built model.Context,
 	err error,
 ) {
-	return c.named(call, origin.KindAgent, provider, model.CallWallClock)
+	return c.named(call, origin.OriginKindAgent, provider, model.CallWallClock)
 }

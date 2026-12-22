@@ -20,7 +20,7 @@ func TestSignalContext(t *testing.T) {
 			built, err := newContract().Signal(sampleCall(), tt.signal)
 
 			require.NoError(t, err)
-			require.Equal(t, mustOrigin(t, origin.KindEvent, tt.signal), built.Origin)
+			require.Equal(t, mustOrigin(t, origin.OriginKindEvent, tt.signal), built.Origin)
 			require.False(t, built.Origin.IsUser())
 		})
 	}

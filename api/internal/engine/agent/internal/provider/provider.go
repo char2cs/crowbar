@@ -30,7 +30,7 @@ func NewDescriptors(
 }
 
 func NewLevel(
-	store port.Store[permission.Default, string],
+	store port.Store[permission.PermissionDefault, string],
 ) Level {
 	return level.New(store)
 }

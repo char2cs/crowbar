@@ -186,7 +186,7 @@ func TestSpaceRun_OtherKindsRunTheOwnerActionOnTheFolder(t *testing.T) {
 		Folder:    w.folders[2],
 		Action:    "git.discard",
 		Values:    `{"a":1}`,
-		Origin:    origin.User(),
+		Origin:    origin.UserOrigin(),
 		Key:       "op-1/attempt-1",
 		Consent:   consent.DiscardWorkAtRisk,
 		Operation: opID,

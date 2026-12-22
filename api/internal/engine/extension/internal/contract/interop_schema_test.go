@@ -47,7 +47,7 @@ func TestInteropCallValidatesPayload(t *testing.T) {
 			providers := &fakeProviders{}
 			c := newContract()
 			interop := contract.NewInterop(c, schemaDirectory(tt.input), approved(), providers)
-			caller := c.Action(sampleCall(), origin.User())
+			caller := c.Action(sampleCall(), origin.UserOrigin())
 			request := contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: tt.args}
 
 			_, err := interop.Call(context.Background(), caller, contract.ContextChain{}, request)

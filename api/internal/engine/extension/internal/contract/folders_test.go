@@ -375,7 +375,7 @@ func (w *world) userCtx(
 	t *testing.T,
 ) context.Context {
 	t.Helper()
-	return w.ctx(t, origin.User(), nil)
+	return w.ctx(t, origin.UserOrigin(), nil)
 }
 
 func storedFolder(
@@ -483,21 +483,21 @@ func userOrigin(
 	t *testing.T,
 ) origin.Origin {
 	t.Helper()
-	return origin.User()
+	return origin.UserOrigin()
 }
 
 func eventOrigin(
 	t *testing.T,
 ) origin.Origin {
 	t.Helper()
-	return mustOrigin(t, origin.KindEvent, "fs.changed")
+	return mustOrigin(t, origin.OriginKindEvent, "fs.changed")
 }
 
 func agentOrigin(
 	t *testing.T,
 ) origin.Origin {
 	t.Helper()
-	return mustOrigin(t, origin.KindAgent, "claude")
+	return mustOrigin(t, origin.OriginKindAgent, "claude")
 }
 
 type plainError string

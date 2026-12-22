@@ -46,5 +46,5 @@ func StartOperation(
 	string,
 	error,
 ) {
-	return ext.(*extension).operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", origin.User())
+	return ext.(*extension).operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", origin.UserOrigin())
 }

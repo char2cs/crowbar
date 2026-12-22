@@ -205,7 +205,7 @@ func (c removeCase) check(t *testing.T) {
 	removal := owned.Removal{
 		Owner:   "demo",
 		Folder:  folder.Folder{ID: "folder-1", Space: "space-1", OwnerKey: "repo"},
-		Origin:  origin.User(),
+		Origin:  origin.UserOrigin(),
 		Key:     "key/folder-1",
 		Consent: consent.DiscardWorkAtRisk,
 	}
@@ -261,7 +261,7 @@ func (c actCase) check(t *testing.T) {
 		Folder:    folder.Folder{ID: "folder-1", Space: "space-1", OwnerKey: "repo"},
 		Action:    "demo.discard",
 		Values:    c.values,
-		Origin:    origin.User(),
+		Origin:    origin.UserOrigin(),
 		Key:       "key/folder-1",
 		Consent:   consent.DiscardWorkAtRisk,
 		Operation: "op-1",

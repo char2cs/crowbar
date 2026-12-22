@@ -173,7 +173,7 @@ func (s *Submit) store(
 		return fmt.Errorf("newthread: submit %s: intent: %w", req.ID, err)
 	}
 	action := &domainoperation.Action{ID: domainoperation.ThreadCreate.String(), Target: req.ID, Values: intent}
-	if err := s.intents.Store(ctx, req.ID, fact.Intent{Origin: origin.User(), Action: action}); err != nil {
+	if err := s.intents.Store(ctx, req.ID, fact.Intent{Origin: origin.UserOrigin(), Action: action}); err != nil {
 		return fmt.Errorf("newthread: submit %s: store intent: %w", req.ID, err)
 	}
 	return nil

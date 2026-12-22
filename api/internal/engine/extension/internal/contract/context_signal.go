@@ -12,5 +12,5 @@ func (c *Contract) Signal(
 	built model.Context,
 	err error,
 ) {
-	return c.named(call, origin.KindEvent, name, model.CallWallClock)
+	return c.named(call, origin.OriginKindEvent, name, model.CallWallClock)
 }

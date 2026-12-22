@@ -20,7 +20,7 @@ func TestEventContext(t *testing.T) {
 			built, err := newContract().Event(sampleCall(), tt.event)
 
 			require.NoError(t, err)
-			require.Equal(t, mustOrigin(t, origin.KindEvent, tt.event), built.Origin)
+			require.Equal(t, mustOrigin(t, origin.OriginKindEvent, tt.event), built.Origin)
 			require.False(t, built.Origin.IsUser())
 			require.Equal(t, sampleCall().IdempotencyKey, built.IdempotencyKey)
 		})

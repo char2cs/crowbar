@@ -122,7 +122,7 @@ func (m *Mover) requestMove(
 		To:        at.Folder,
 		ParentID:  at.ParentThread.String(),
 		Order:     &order,
-		By:        origin.KindUser,
+		By:        origin.OriginKindUser,
 	})
 	if err != nil {
 		return fmt.Errorf("structure: request move of thread %s: %w", req.ID, err)

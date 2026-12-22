@@ -28,7 +28,7 @@ func (f *fake) Dismiss(
 	error,
 ) {
 	f.dismissed = append(f.dismissed, id)
-	return domainoperation.Operation{ID: id, Dismissed: true, Origin: origin.User()}, f.err
+	return domainoperation.Operation{ID: id, Dismissed: true, Origin: origin.UserOrigin()}, f.err
 }
 
 func serve(

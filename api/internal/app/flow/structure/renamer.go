@@ -73,7 +73,7 @@ func (r *Renamer) handOver(
 		return fmt.Errorf("structure: rename folder %s: values: %w", stored.ID, err)
 	}
 	call := folderCall(ctx, space, stored)
-	if _, err = r.extensions.Action(ctx, owner, action, origin.User(), call, string(values)); err != nil {
+	if _, err = r.extensions.Action(ctx, owner, action, origin.UserOrigin(), call, string(values)); err != nil {
 		return fmt.Errorf("structure: rename folder %s: %s %s: %w", stored.ID, owner, action, err)
 	}
 	return nil

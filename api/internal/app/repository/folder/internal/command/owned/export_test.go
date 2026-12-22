@@ -87,7 +87,7 @@ func RemoveOf(
 		Space:   TestSpace,
 		Owner:   ExtensionOwner(t, "git"),
 		Key:     WorktreeKey,
-		Removal: commandowner.Removal{Origin: origin.User()},
+		Removal: commandowner.Removal{Origin: origin.UserOrigin()},
 		Working: WorkingSet{},
 	}
 	change(&cmd)

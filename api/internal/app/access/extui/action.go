@@ -62,7 +62,7 @@ func originOf(
 ) {
 	switch req.Caller.Kind {
 	case CallerDirect:
-		return origin.User(), nil
+		return origin.UserOrigin(), nil
 	case CallerPage:
 		return pageOrigin(req)
 	}
@@ -78,7 +78,7 @@ func pageOrigin(
 	if req.Caller.Page != req.Extension {
 		return source, problem.New(problem.Forbidden, fmt.Sprintf(foreignPage, req.Caller.Page, req.Extension))
 	}
-	return origin.New(origin.KindPage, req.Caller.Page.String())
+	return origin.NewOrigin(origin.OriginKindPage, req.Caller.Page.String())
 }
 
 func (a *Access) callOf(

@@ -111,7 +111,7 @@ func startsFromUserOrAgent(
 	call model.Context,
 ) bool {
 	kind := call.Origin.Kind()
-	return kind == origin.KindUser || kind == origin.KindAgent
+	return kind == origin.OriginKindUser || kind == origin.OriginKindAgent
 }
 
 func startsFromUser(
@@ -123,7 +123,7 @@ func startsFromUser(
 func inMigrate(
 	call model.Context,
 ) bool {
-	return call.Origin.Kind() == origin.KindEvent && call.Origin.Name() == migrateOrigin
+	return call.Origin.Kind() == origin.OriginKindEvent && call.Origin.Name() == migrateOrigin
 }
 
 func movesFrom(

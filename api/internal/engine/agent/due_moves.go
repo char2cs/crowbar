@@ -163,7 +163,7 @@ func dueMoveOf(
 		Thread:    threadID,
 		RequestID: move.RequestID,
 		Target:    move.To,
-		Origin:    origin.User(),
+		Origin:    origin.UserOrigin(),
 		Values:    move.PrepareValues,
 		Note:      move.Note,
 		Parked:    move.Parked,

@@ -183,7 +183,7 @@ func newDueRig(
 			open: true,
 			found: structure.DueMove{
 				Thread: dueThread, RequestID: dueRequest, Target: dueTarget, Owner: gitOwner,
-				Origin: origin.User(), Values: dueValues,
+				Origin: origin.UserOrigin(), Values: dueValues,
 			},
 		},
 		threads:    &dueThreads{},
@@ -349,7 +349,7 @@ func TestDueMoveDueCall(t *testing.T) {
 	call := rig.extensions.calls[0]
 	assert.Equal(t, []extension.ID{gitOwner}, rig.extensions.owners)
 	assert.Equal(t, []string{dueAction}, rig.extensions.action)
-	assert.Equal(t, []origin.Origin{origin.User()}, rig.extensions.origin)
+	assert.Equal(t, []origin.Origin{origin.UserOrigin()}, rig.extensions.origin)
 	assert.Equal(t, []string{dueValues}, rig.extensions.values)
 	assert.Equal(t, thread.ID(dueThread), call.ThreadID)
 	assert.Equal(t, spaceID, call.SpaceID)

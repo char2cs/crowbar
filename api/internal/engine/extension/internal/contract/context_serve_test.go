@@ -14,7 +14,7 @@ import (
 )
 
 func TestServeContext(t *testing.T) {
-	root := mustOrigin(t, origin.KindAgent, "claude")
+	root := mustOrigin(t, origin.OriginKindAgent, "claude")
 	tests := []struct {
 		name     string
 		consumer extension.ID
@@ -62,7 +62,7 @@ func TestServeContextRefusesLoops(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := newContract()
-			caller := c.Action(sampleCall(), origin.User())
+			caller := c.Action(sampleCall(), origin.UserOrigin())
 			chain, err := descend(tt.path)
 			require.NoError(t, err)
 

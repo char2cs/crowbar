@@ -78,7 +78,7 @@ func start(
 	owner extension.ID,
 ) string {
 	t.Helper()
-	id, err := ledger.Start(t.Context(), owner, "space", "demo.job", "job", "", "", origin.User())
+	id, err := ledger.Start(t.Context(), owner, "space", "demo.job", "job", "", "", origin.UserOrigin())
 	require.NoError(t, err)
 	return id
 }
@@ -86,7 +86,7 @@ func start(
 func TestLedger_Start(t *testing.T) {
 	ledger := operation.NewLedger(starter{err: errStart}, &finisher{})
 
-	id, err := ledger.Start(t.Context(), "demo", "space", "demo.job", "job", "", "", origin.User())
+	id, err := ledger.Start(t.Context(), "demo", "space", "demo.job", "job", "", "", origin.UserOrigin())
 
 	require.ErrorIs(t, err, errStart)
 	require.Empty(t, id)

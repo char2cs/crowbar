@@ -28,7 +28,7 @@ func (f *fake) Cancel(
 	error,
 ) {
 	f.cancelled = append(f.cancelled, id)
-	return domainoperation.Operation{ID: id, State: domainoperation.Cancelled, Origin: origin.User()}, f.err
+	return domainoperation.Operation{ID: id, State: domainoperation.Cancelled, Origin: origin.UserOrigin()}, f.err
 }
 
 func serve(
