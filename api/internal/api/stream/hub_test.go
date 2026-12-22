@@ -2,6 +2,7 @@ package stream_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -15,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
@@ -37,6 +39,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type fakeBus struct{}
@@ -435,6 +438,12 @@ func wireFeed(
 
 type wireArtifacts struct{ artifact.Artifact }
 
+const wireReport = `{"Source":"claude",
+	"Context":{"CapacityTokens":200000,"UsedTokens":5000,"UsedPercent":2.5,"RemainingPercent":97.5},
+	"RateLimits":[{"ID":"5h","Label":"5 hours","UsedPercent":2.5,"ResetsAt":"2026-12-22T12:00:50Z"}],
+	"Cost":{"TotalUSD":0.25,"APIDurationMS":1200},
+	"Model":{"ID":"m-1","DisplayName":"Model One"}}`
+
 func (wireArtifacts) Telemetry(
 	_ context.Context,
 	id string,
@@ -442,19 +451,11 @@ func (wireArtifacts) Telemetry(
 	view model.ThreadTelemetryView,
 	found bool,
 ) {
-	if id != "c1" {
+	report := agent.Telemetry{ObservedAt: wireAt(8)}
+	if id != "c1" || json.Unmarshal([]byte(wireReport), &report) != nil {
 		return view, false
 	}
-	capacity, used, percent, left, cost, spent := 200000, 5000, 2.5, 97.5, 0.25, 1200
-	resets := wireAt(50)
-	return model.ThreadTelemetryView{
-		ObservedAt: wireAt(8),
-		Source:     "claude",
-		Context:    &model.ThreadContextUsageView{CapacityTokens: &capacity, UsedTokens: &used, UsedPercent: &percent, RemainingPercent: &left},
-		RateLimits: []model.ThreadRateLimitView{{ID: "5h", Label: "5 hours", UsedPercent: &percent, ResetsAt: &resets}},
-		Cost:       &model.ThreadSessionCostView{TotalUSD: &cost, APIDurationMS: &spent},
-		Model:      &model.ThreadModelIdentityView{ID: "m-1", DisplayName: "Model One"},
-	}, true
+	return threadmapper.TelemetryView(report), true
 }
 
 type wireReads struct{ read.Read }
