@@ -161,7 +161,7 @@ func manifestRoutes(text string) (routes guest.Routes) {
 }
 
 func dispatchedActions(
-	router *guest.Router,
+	router guest.Router,
 	ids []string,
 ) (values []string) {
 	for _, id := range ids {
@@ -172,7 +172,7 @@ func dispatchedActions(
 }
 
 func dispatchedTools(
-	router *guest.Router,
+	router guest.Router,
 	names []string,
 ) (values []string) {
 	for _, name := range names {
@@ -183,7 +183,7 @@ func dispatchedTools(
 }
 
 func dispatchedEvents(
-	router *guest.Router,
+	router guest.Router,
 	names []string,
 ) (values []string) {
 	for _, name := range names {
@@ -225,7 +225,7 @@ func TestRouterRoutesEveryManifestID(t *testing.T) {
 }
 
 func unroutedError(
-	router *guest.Router,
+	router guest.Router,
 	kind string,
 ) error {
 	switch kind {

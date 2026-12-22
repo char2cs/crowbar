@@ -11,7 +11,7 @@ import (
 )
 
 type exports struct {
-	router *guest.Router
+	router guest.Router
 }
 
 func (e exports) activate(witguest.Context) cm.Result[string, struct{}, string] {

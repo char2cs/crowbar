@@ -5,7 +5,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
-func Bind(router *guest.Router) *guest.Router {
+func Bind(router guest.Router) guest.Router {
 	bound := exports{router: router}
 	witguest.Exports.Activate = bound.activate
 	witguest.Exports.Deactivate = bound.deactivate
