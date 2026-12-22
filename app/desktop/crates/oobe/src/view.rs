@@ -8,18 +8,14 @@ use crate::chosen_folder::ChosenFolder;
 use crate::event::Event;
 use crate::look::{fill, ink};
 use crate::parts::{Adding, Parts};
-use crate::screen::Screen;
-use crate::view::step_motion::StepMotion;
+use crate::view::motion::step_motion::StepMotion;
+use crate::view::screen::Screen;
 
-mod add_space;
 mod departure;
-mod letter_pose;
-mod letter_rise;
-mod pick_colors;
-mod step_motion;
-mod step_poses;
+mod motion;
+mod page;
+mod screen;
 mod steps;
-mod welcome;
 
 const DRAG_STRIP_HEIGHT: f32 = 32.0;
 

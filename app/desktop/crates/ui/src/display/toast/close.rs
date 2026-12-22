@@ -12,10 +12,10 @@ use crate::foundation::Pose;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
 use crate::foundation::Tween;
+use crate::foundation::design::tokens::timing;
 use crate::foundation::mix;
-use crate::foundation::motion::hover;
+use crate::foundation::motion::state::hover;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::timing;
 
 const INSET: f32 = 12.0;
 const PADDING: f32 = 2.0;

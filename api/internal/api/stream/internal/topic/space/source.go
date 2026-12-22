@@ -82,7 +82,7 @@ func (s *Source) FolderRemoved(
 
 func (s *Source) ThreadPlaced(
 	ctx context.Context,
-	seq int64,
+	fact event.Fact,
 	view model.TreeThreadView,
 ) (
 	delta topic.Delta,
@@ -92,16 +92,15 @@ func (s *Source) ThreadPlaced(
 	if err != nil {
 		return topic.Delta{}, err
 	}
-	return topic.Delta{Source: threadSource, Seq: seq, Frame: frame}, nil
+	return topic.Delta{Source: fact.Source, Seq: fact.Seq, Frame: frame}, nil
 }
 
 func (s *Source) ThreadRemoved(
-	seq int64,
-	id string,
+	fact event.Fact,
 ) (
 	delta topic.Delta,
 ) {
-	return topic.Delta{Source: threadSource, Seq: seq, Frame: goneFrame(string(wire.KindThread), id)}
+	return topic.Delta{Source: fact.Source, Seq: fact.Seq, Frame: goneFrame(string(wire.KindThread), fact.Target)}
 }
 
 func (s *Source) Signalled(

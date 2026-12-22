@@ -37,7 +37,7 @@ func (s *deltas) Deltas(
 	case fact.Name == event.FolderDeleted:
 		return []topic.Delta{s.source.FolderRemoved(fact.Seq, fact.Target)}, nil
 	case fact.Name == event.ThreadDeleted:
-		return []topic.Delta{s.source.ThreadRemoved(fact.Seq, fact.Target)}, nil
+		return []topic.Delta{s.source.ThreadRemoved(fact)}, nil
 	case fact.Name == event.FolderCreated || fact.Name == event.FolderChanged:
 		return s.folder(ctx, scope, fact)
 	case slices.Contains(threadUpserts(), fact.Name):
@@ -87,15 +87,15 @@ func (s *deltas) thread(
 		if view.Thread != fact.Target {
 			continue
 		}
-		delta, err := s.source.ThreadPlaced(ctx, fact.Seq, view)
+		delta, err := s.source.ThreadPlaced(ctx, fact, view)
 		if err != nil {
 			return nil, err
 		}
 		return []topic.Delta{delta}, nil
 	}
-	return []topic.Delta{s.source.ThreadRemoved(fact.Seq, fact.Target)}, nil
+	return []topic.Delta{s.source.ThreadRemoved(fact)}, nil
 }
 
 func threadUpserts() []event.Name {
-	return []event.Name{event.ThreadCreated, event.ThreadChanged, event.ThreadMoved}
+	return []event.Name{event.ThreadCreated, event.ThreadChanged, event.ThreadMoved, event.ThreadPlaced}
 }

@@ -1,7 +1,3 @@
-mod adapters;
-
-pub(crate) use adapters::DiskFiles;
-
 use std::io;
 use std::path::{Path, PathBuf};
 pub(crate) trait FileStore: std::fmt::Debug + Send + Sync {

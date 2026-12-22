@@ -19,8 +19,12 @@ type Config struct {
 	OperationLister  operation.Lister
 	OperationReader  operation.Reader
 	SpaceLister      roster.Lister
-	FileRoots        file.Roots
+	ThreadDirs       roster.Threads
+	SpaceRoots       roster.Spaces
+	ThreadFiles      file.Viewer
+	SpaceFiles       file.Viewer
 	DocumentAdmitter doc.Admitter
+	DocumentWatcher  doc.Watcher
 	Diagnostics      lsp.Diagnostics
 	Threads          usecase.Usecase
 }

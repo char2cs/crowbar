@@ -5,8 +5,8 @@ use ui::{Motion, StagePanel};
 
 use super::View;
 use crate::event::Event;
-use crate::screen::Screen;
-use crate::view::step_motion::StepMotion;
+use crate::view::motion::step_motion::StepMotion;
+use crate::view::screen::Screen;
 
 impl View {
     pub(super) fn advance(

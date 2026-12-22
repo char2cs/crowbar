@@ -28,7 +28,7 @@ type Layers struct {
 	Sessions  storerow.Writer[sessionrow.Row]
 	Mcp       *mcp.Engine
 	Registry  registry.Registry
-	Toolset   *toolset.Lister
+	Toolset   toolset.Lister
 	Agent     *agent.Agent
 	State     *os.Root
 	Broker    broker.Broker

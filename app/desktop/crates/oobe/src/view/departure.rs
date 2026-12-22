@@ -3,7 +3,7 @@ use ui::Motion;
 
 use super::View;
 use crate::event::Event;
-use crate::view::step_motion::{DEPARTURE, StepMotion};
+use crate::view::motion::step_motion::{DEPARTURE, StepMotion};
 
 impl View {
     pub fn leave(
@@ -40,7 +40,7 @@ mod tests {
     use ui::Motion;
 
     use super::*;
-    use crate::screen::Screen;
+    use crate::view::screen::Screen;
     use crate::view::tests::{events, open, wait};
 
     #[gpui::test]

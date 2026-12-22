@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/google/uuid"
+
 	witevents "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/events"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -21,6 +23,7 @@ import (
 
 const (
 	undeclared  = "event %s is not declared"
+	reserved    = "event %s is reserved by the engine"
 	rateLimited = "rate"
 )
 
@@ -65,6 +68,9 @@ func (e *events) emit(
 	if !inCall {
 		return fault.Failed{Reason: bound.NoCallContext}
 	}
+	if event.Name(name).IsEngine() {
+		return verdict.Denied{Denial: verdict.Refuse(fmt.Sprintf(reserved, name))}
+	}
 	schema, declared := e.schemas.Schema(e.owner, name)
 	if !declared {
 		return verdict.Denied{Denial: verdict.Refuse(fmt.Sprintf(undeclared, name))}
@@ -76,7 +82,9 @@ func (e *events) emit(
 		return fault.Unavailable{Reason: rateLimited}
 	}
 	fact := event.Fact{
+		ID:      uuid.NewString(),
 		Name:    event.Name(name),
+		Target:  e.owner.String(),
 		Space:   built.SpaceID,
 		Payload: json.RawMessage(payload),
 		Trace:   built.TraceID,

@@ -217,6 +217,81 @@ func TestRunsSend_ToACLIThatExitsDuringStartupLosesTheSession(t *testing.T) {
 	assert.Contains(t, w.terminal.created[1], "--resume")
 }
 
+type replacement struct {
+	name   string
+	broken error
+	output func(sessionID string) string
+	want   problem.Code
+}
+
+func TestRunsSend_AfterAKillStartsANewRunner(t *testing.T) {
+	cases := []replacement{
+		{name: "the replacement starts"},
+		{name: "the replacement cannot be spawned", broken: assert.AnError, want: problem.RequestOutcomeUncertain},
+		{
+			name:   "the replacement exits before its launch is recorded",
+			output: func(string) string { return "panic: out of memory" },
+			want:   problem.RequestOutcomeUncertain,
+		},
+		{
+			name:   "the replacement refuses the session before its launch is recorded",
+			output: func(sessionID string) string { return "No conversation found with session ID: " + sessionID },
+			want:   problem.SessionLost,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func (tc replacement) run(t *testing.T) {
+	w, sessionID := killedAfterATurn(t)
+	w.terminal.broken = tc.broken
+	if tc.output != nil {
+		w.terminal.refusal = tc.output(sessionID)
+	}
+
+	sent, err := w.agent.Runs.Send(t.Context(), "t1", "carry on", uuid.NewString(), "", nil)
+
+	if tc.want == "" {
+		require.NoError(t, err)
+		assert.NotEmpty(t, sent.RunnerID)
+		assert.Len(t, w.terminal.created, 2)
+		return
+	}
+	require.Equal(t, tc.want, problem.CodeOf(err))
+	w.terminal.broken, w.terminal.refusal = nil, ""
+	again, err := w.agent.Runs.Send(t.Context(), "t1", "once more", uuid.NewString(), "", nil)
+	require.NoError(t, err)
+	assert.NotEmpty(t, again.RunnerID)
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+}
+
+func killedAfterATurn(
+	t *testing.T,
+) (
+	w world,
+	sessionID string,
+) {
+	t.Helper()
+	w = newWorld(t)
+	w.create(t, "t1")
+	_, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
+	require.NoError(t, err)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	conversation, assigned := state.Conversation(claude)
+	require.True(t, assigned)
+	turned, err := modelledger.NewRow(modelledger.KindTurnStarted, "", "turn-1", session.TurnStarted{
+		Provider: claude, SessionID: conversation.SessionID,
+	})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", turned)
+	require.NoError(t, err)
+	require.NoError(t, w.agent.Runs.Kill(t.Context(), "t1"))
+	return w, conversation.SessionID
+}
+
 func TestRunsRetract_RefusesAPromptThatWasNeverSent(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
