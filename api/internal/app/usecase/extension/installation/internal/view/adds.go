@@ -1,33 +1,9 @@
-package installation
+package view
 
 import (
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
-
-func viewOf(
-	record *registry.Record,
-	entry registry.Entry,
-) (
-	view extensionview.View,
-) {
-	view = extensionview.View{
-		ID:        record.ID.String(),
-		Desired:   string(record.Desired),
-		State:     string(record.State),
-		Reason:    record.Reason,
-		Version:   record.Current.Version.String(),
-		Digest:    record.Current.Digest,
-		InstallID: record.InstallID,
-		Author:    entry.Author,
-		Adds:      addsOf(entry.Contributions),
-		Tools:     toolsOf(entry.Contributions.Tools),
-	}
-	if record.Staged != nil {
-		view.StagedVersion = record.Staged.Version.String()
-	}
-	return view
-}
 
 const (
 	kindFolder          = "folder"
@@ -46,7 +22,7 @@ const (
 	declaredAddCapacity = 8
 )
 
-func addsOf(
+func Adds(
 	declared registry.Set,
 ) (
 	adds []extensionview.Add,
@@ -89,16 +65,4 @@ func addsOf(
 		adds = append(adds, extensionview.Add{Kind: kindSettingPage, Title: declared.SettingsPage})
 	}
 	return adds
-}
-
-func toolsOf(
-	declared []registry.Tool,
-) (
-	tools []extensionview.Tool,
-) {
-	tools = make([]extensionview.Tool, 0, len(declared))
-	for _, item := range declared {
-		tools = append(tools, extensionview.Tool{Name: item.Name, Description: item.Description})
-	}
-	return tools
 }

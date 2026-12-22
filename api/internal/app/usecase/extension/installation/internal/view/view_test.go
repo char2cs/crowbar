@@ -1,13 +1,12 @@
-package installation_test
+package view_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation/internal/view"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -24,44 +23,34 @@ func TestListMapsEveryRecord(t *testing.T) {
 	record := &registry.Record{ID: "demo", Desired: "enabled", State: "idle", Reason: "why", Staged: &staged, InstallID: "install-1"}
 	record.Current.Version = "1.0.0"
 	record.Current.Digest = "abc"
-	installs := newInstalls(&fakeLife{Record: record})
+	got := view.Of(record, registry.Entry{})
 
-	views, err := installs.List(context.Background())
-
-	require.NoError(t, err)
-	require.Len(t, views, 1)
-	assert.Equal(t, "demo", views[0].ID)
-	assert.Equal(t, "enabled", views[0].Desired)
-	assert.Equal(t, "idle", views[0].State)
-	assert.Equal(t, "why", views[0].Reason)
-	assert.Equal(t, "1.0.0", views[0].Version)
-	assert.Equal(t, "abc", views[0].Digest)
-	assert.Equal(t, "install-1", views[0].InstallID)
-	assert.Equal(t, "2.0.0", views[0].StagedVersion)
+	assert.Equal(t, "demo", got.ID)
+	assert.Equal(t, "enabled", got.Desired)
+	assert.Equal(t, "idle", got.State)
+	assert.Equal(t, "why", got.Reason)
+	assert.Equal(t, "1.0.0", got.Version)
+	assert.Equal(t, "abc", got.Digest)
+	assert.Equal(t, "install-1", got.InstallID)
+	assert.Equal(t, "2.0.0", got.StagedVersion)
 }
 
 func TestListWithoutStagedLeavesItEmpty(t *testing.T) {
 	t.Parallel()
-	installs := newInstalls(&fakeLife{Record: &registry.Record{ID: "demo"}})
+	got := view.Of(&registry.Record{ID: "demo"}, registry.Entry{})
 
-	views, err := installs.List(context.Background())
-
-	require.NoError(t, err)
-	assert.Empty(t, views[0].StagedVersion)
+	assert.Empty(t, got.StagedVersion)
 }
 
 func TestListWithoutADeclaredEntryHasEmptyAuthorAddsAndTools(t *testing.T) {
 	t.Parallel()
-	installs := newInstalls(&fakeLife{Record: &registry.Record{ID: "demo"}})
+	got := view.Of(&registry.Record{ID: "demo"}, registry.Entry{})
 
-	views, err := installs.List(context.Background())
-
-	require.NoError(t, err)
-	assert.Empty(t, views[0].Author)
-	assert.NotNil(t, views[0].Adds)
-	assert.Empty(t, views[0].Adds)
-	assert.NotNil(t, views[0].Tools)
-	assert.Empty(t, views[0].Tools)
+	assert.Empty(t, got.Author)
+	assert.NotNil(t, got.Adds)
+	assert.Empty(t, got.Adds)
+	assert.NotNil(t, got.Tools)
+	assert.Empty(t, got.Tools)
 }
 
 func TestListCarriesTheRegistryEntry(t *testing.T) {
@@ -88,12 +77,9 @@ func TestListCarriesTheRegistryEntry(t *testing.T) {
 	set.Settings = []registry.Setting{{Key: "demo.on", Title: "On"}}
 	set.SettingsPage = "ui/index.html#settings"
 	set.Tools = []registry.Tool{{Name: "demo_run", Description: "Runs demo"}}
-	installs := newInstalls(&fakeLife{Record: &registry.Record{ID: "demo"}, Declared: &entry})
+	got := view.Of(&registry.Record{ID: "demo"}, entry)
 
-	views, err := installs.List(context.Background())
-
-	require.NoError(t, err)
-	assert.Equal(t, "Crowbar", views[0].Author)
+	assert.Equal(t, "Crowbar", got.Author)
 	assert.Equal(t, []extensionview.Add{
 		{Kind: "folder", Title: "owner"},
 		{Kind: "decoration", Title: "badge"},
@@ -107,6 +93,6 @@ func TestListCarriesTheRegistryEntry(t *testing.T) {
 		{Kind: "block-renderer", Title: "mermaid"},
 		{Kind: "setting", Title: "On"},
 		{Kind: "setting-page", Title: "ui/index.html#settings"},
-	}, views[0].Adds)
-	assert.Equal(t, []extensionview.Tool{{Name: "demo_run", Description: "Runs demo"}}, views[0].Tools)
+	}, got.Adds)
+	assert.Equal(t, []extensionview.Tool{{Name: "demo_run", Description: "Runs demo"}}, got.Tools)
 }

@@ -30,5 +30,6 @@ type (
 	Dispatch = call.Dispatch
 	Grant    = read.Grant
 	Package  = admin.Package
+	Registry = read.Registry
 	Space    = call.Space
 )
