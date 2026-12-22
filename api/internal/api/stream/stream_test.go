@@ -87,6 +87,14 @@ func (b *wireBus) Subscribe(
 	return b.Bus.Subscribe(ctx, subscriber, from, handler)
 }
 
+func discardWrite(
+	context.Context,
+	any,
+	[]byte,
+) error {
+	return nil
+}
+
 func newWireBus(
 	t *testing.T,
 ) *wireBus {
@@ -95,8 +103,7 @@ func newWireBus(
 	require.NoError(t, err)
 	held, err := log.New(db)
 	require.NoError(t, err)
-	write := func(context.Context, any, []byte) error { return nil }
-	opened := bus.New(held, held, wireSpaceIDs{}, map[string]port.Source{}, write, wireClock{})
+	opened := bus.New(held, held, wireSpaceIDs{}, map[string]port.Source{}, discardWrite, wireClock{})
 	t.Cleanup(func() { require.NoError(t, opened.Close()) })
 	return &wireBus{Bus: opened}
 }
