@@ -8,7 +8,7 @@ use gpui::{
 
 use crate::display::scroll_area::thumb::Thumb;
 use crate::display::scroll_area::thumb_drag::{Held, ThumbDrag};
-use crate::foundation::tokens::radius;
+use crate::foundation::design::tokens::space::radius;
 
 const WIDTH: f32 = 6.0;
 const MARGIN: f32 = 4.0;
@@ -117,7 +117,7 @@ mod tests {
     use gpui::{ParentElement, ScrollHandle, Styled, TestAppContext, div, hsla, px};
 
     use super::*;
-    use crate::test_support::probe::measure;
+    use crate::testing::test_support::probe::measure;
 
     #[gpui::test]
     fn overlay_does_not_change_layout(cx: &mut TestAppContext) {

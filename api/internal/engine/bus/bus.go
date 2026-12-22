@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"strconv"
 	"sync"
 	"time"
 
@@ -32,6 +33,7 @@ const (
 	retentionInterval = time.Hour
 	liveCapacity      = 4096
 	readPage          = 500
+	revisionBase      = 10
 )
 
 var (
@@ -143,6 +145,7 @@ func (b *Bus) Signal(
 		Kind:     string(sig.Name),
 		Target:   sig.Target,
 		Revision: int64(sig.Revision & math.MaxInt64),
+		Payload:  sig.Payload,
 	})
 }
 
@@ -326,7 +329,7 @@ func (b *Bus) fanOutSignal(
 	ctx context.Context,
 	sig signal.Signal,
 ) {
-	payload, err := json.Marshal(map[string]int64{"revision": sig.Revision})
+	payload, err := signalPayload(sig)
 	if err != nil {
 		slog.ErrorContext(ctx, "bus: signal payload", "kind", sig.Kind, "err", err)
 		return
@@ -338,6 +341,29 @@ func (b *Bus) fanOutSignal(
 		return
 	}
 	b.live.Publish(fanout.Event{Name: sig.Kind, Payload: raw})
+}
+
+func signalPayload(
+	sig signal.Signal,
+) (
+	payload json.RawMessage,
+	err error,
+) {
+	fields := map[string]json.RawMessage{}
+	if len(sig.Payload) > 0 {
+		if err := json.Unmarshal(sig.Payload, &fields); err != nil {
+			return nil, fmt.Errorf("bus: signal %s: decode payload: %w", sig.Kind, err)
+		}
+	}
+	if fields == nil {
+		return nil, fmt.Errorf("bus: signal %s: payload is not an object: %w", sig.Kind, problem.ErrInvalidArgument)
+	}
+	fields["revision"] = strconv.AppendInt(nil, sig.Revision, revisionBase)
+	payload, err = json.Marshal(fields)
+	if err != nil {
+		return nil, fmt.Errorf("bus: signal %s: encode payload: %w", sig.Kind, err)
+	}
+	return payload, nil
 }
 
 func acceptAll(

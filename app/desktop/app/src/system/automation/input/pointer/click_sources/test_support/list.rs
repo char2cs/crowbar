@@ -100,8 +100,8 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
         include_str!("../../../../../../../../crates/oobe/src/view.rs"),
     ),
     (
-        "crates/oobe/src/view/add_space.rs",
-        include_str!("../../../../../../../../crates/oobe/src/view/add_space.rs"),
+        "crates/oobe/src/view/page/add_space.rs",
+        include_str!("../../../../../../../../crates/oobe/src/view/page/add_space.rs"),
     ),
     (
         "crates/pairing/src/offer_view.rs",
@@ -400,16 +400,20 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
         include_str!("../../../../../../../../crates/ui/src/control/drag/window_drag.rs"),
     ),
     (
-        "crates/ui/src/control/editor/text_area/render.rs",
-        include_str!("../../../../../../../../crates/ui/src/control/editor/text_area/render.rs"),
+        "crates/ui/src/control/editor/text_area/view/render.rs",
+        include_str!(
+            "../../../../../../../../crates/ui/src/control/editor/text_area/view/render.rs"
+        ),
     ),
     (
-        "crates/ui/src/control/editor/text_input/render.rs",
-        include_str!("../../../../../../../../crates/ui/src/control/editor/text_input/render.rs"),
+        "crates/ui/src/control/editor/text_input/view/render.rs",
+        include_str!(
+            "../../../../../../../../crates/ui/src/control/editor/text_input/view/render.rs"
+        ),
     ),
     (
-        "crates/ui/src/control/icon_button.rs",
-        include_str!("../../../../../../../../crates/ui/src/control/icon_button.rs"),
+        "crates/ui/src/control/button/icon_button.rs",
+        include_str!("../../../../../../../../crates/ui/src/control/button/icon_button.rs"),
     ),
     (
         "crates/ui/src/control/tabs/cell.rs",
@@ -424,8 +428,10 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
         include_str!("../../../../../../../../crates/ui/src/control/toggle/switch.rs"),
     ),
     (
-        "crates/ui/src/display/stage_panel/stage_action.rs",
-        include_str!("../../../../../../../../crates/ui/src/display/stage_panel/stage_action.rs"),
+        "crates/ui/src/display/stage_panel/action/stage_action.rs",
+        include_str!(
+            "../../../../../../../../crates/ui/src/display/stage_panel/action/stage_action.rs"
+        ),
     ),
     (
         "crates/ui/src/display/stage_panel/stage_header.rs",
@@ -440,30 +446,32 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
         include_str!("../../../../../../../../crates/ui/src/display/toast/toast_queue/view.rs"),
     ),
     (
-        "crates/ui/src/floating/dialog.rs",
-        include_str!("../../../../../../../../crates/ui/src/floating/dialog.rs"),
+        "crates/ui/src/display/floating/modal/dialog.rs",
+        include_str!("../../../../../../../../crates/ui/src/display/floating/modal/dialog.rs"),
     ),
     (
-        "crates/ui/src/floating/dialog/close_button.rs",
-        include_str!("../../../../../../../../crates/ui/src/floating/dialog/close_button.rs"),
-    ),
-    (
-        "crates/ui/src/floating/menu/native_menu.rs",
-        include_str!("../../../../../../../../crates/ui/src/floating/menu/native_menu.rs"),
-    ),
-    (
-        "crates/ui/src/floating/menu/trigger/dropdown_menu.rs",
+        "crates/ui/src/display/floating/modal/dialog/chrome/close_button.rs",
         include_str!(
-            "../../../../../../../../crates/ui/src/floating/menu/trigger/dropdown_menu.rs"
+            "../../../../../../../../crates/ui/src/display/floating/modal/dialog/chrome/close_button.rs"
         ),
     ),
     (
-        "crates/ui/src/floating/popover.rs",
-        include_str!("../../../../../../../../crates/ui/src/floating/popover.rs"),
+        "crates/ui/src/display/floating/menu/native_menu.rs",
+        include_str!("../../../../../../../../crates/ui/src/display/floating/menu/native_menu.rs"),
     ),
     (
-        "crates/ui/src/floating/popup.rs",
-        include_str!("../../../../../../../../crates/ui/src/floating/popup.rs"),
+        "crates/ui/src/display/floating/menu/trigger/dropdown_menu.rs",
+        include_str!(
+            "../../../../../../../../crates/ui/src/display/floating/menu/trigger/dropdown_menu.rs"
+        ),
+    ),
+    (
+        "crates/ui/src/display/floating/anchored/popover.rs",
+        include_str!("../../../../../../../../crates/ui/src/display/floating/anchored/popover.rs"),
+    ),
+    (
+        "crates/ui/src/display/floating/anchored/popup.rs",
+        include_str!("../../../../../../../../crates/ui/src/display/floating/anchored/popup.rs"),
     ),
     (
         "crates/viewtabs/src/tab.rs",

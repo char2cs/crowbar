@@ -1,15 +1,11 @@
-mod binding;
-mod editing;
-mod enter_key;
 mod fields;
+pub(crate) mod handler;
 mod input_method;
-mod layout;
-mod mouse;
-mod render;
-mod wrapped_element;
+pub(crate) mod view;
+pub(crate) mod wrapped_element;
 
-pub(crate) use binding::bindings;
-pub use render::{TextAreaCondition, TextAreaSize};
+pub(crate) use handler::binding::bindings;
+pub use view::render::{TextAreaCondition, TextAreaSize};
 
 use gpui::AppContext as _;
 use gpui::{
@@ -17,12 +13,12 @@ use gpui::{
     SharedString, Task, Window, px,
 };
 
-use crate::control::editor::buffer::Buffer;
+use crate::control::editor::document::buffer::Buffer;
+use crate::control::editor::document::history::History;
 use crate::control::editor::field::Blink;
-use crate::control::editor::history::History;
-use crate::control::editor::text_area::enter_key::EnterKey;
-use crate::control::editor::text_area::layout::Layout;
-use crate::control::editor::text_input_event::TextInputEvent;
+use crate::control::editor::text_area::handler::enter_key::EnterKey;
+use crate::control::editor::text_area::view::layout::Layout;
+use crate::control::editor::text_input::text_input_event::TextInputEvent;
 use crate::foundation::Surface;
 use crate::foundation::opaque_debug;
 

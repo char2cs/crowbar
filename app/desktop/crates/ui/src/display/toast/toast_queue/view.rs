@@ -1,5 +1,3 @@
-mod selection;
-
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -9,18 +7,16 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
-use crate::display::toast::toast_queue::toast_id::ToastId;
+use crate::display::toast::Toast;
+use crate::display::toast::toast_queue::ToastQueue;
+use crate::display::toast::toast_queue::record::entry::Entry;
+use crate::display::toast::toast_queue::record::toast_id::ToastId;
+use crate::display::toast::toast_queue::record::toast_placement::ToastPlacement;
+use crate::display::toast::toast_queue::surface::toast_side::ToastSide;
 use crate::foundation::ClickTarget as _;
 use crate::foundation::CloseHandler;
 use crate::foundation::Pose;
-
-use crate::display::toast::Toast;
-use crate::display::toast::toast_queue::ToastQueue;
-use crate::display::toast::toast_queue::entry::Entry;
-use crate::display::toast::toast_queue::toast_placement::ToastPlacement;
-use crate::display::toast::toast_queue::toast_placement::toast_side::ToastSide;
-use crate::display::toast::toast_queue::view::selection::visible;
-use crate::foundation::tokens::spacing;
+use crate::foundation::design::tokens::space::spacing;
 
 const FLOATING_WIDTH: f32 = 288.0;
 const FLOATING_INSET: f32 = 16.0;
@@ -114,6 +110,25 @@ impl Render for ToastQueue {
     }
 }
 
+fn visible(
+    entries: &[Entry],
+    limit: Option<usize>,
+) -> Vec<&Entry> {
+    let Some(limit) = limit else {
+        return entries.iter().collect();
+    };
+    let pinned = entries.iter().filter(|entry| entry.is_pinned()).count();
+    let transient = entries.iter().filter(|entry| !entry.is_pinned());
+    let shown: Vec<_> = transient
+        .take(limit.saturating_sub(pinned))
+        .map(|entry| entry.id)
+        .collect();
+    entries
+        .iter()
+        .filter(|entry| entry.is_pinned() || shown.contains(&entry.id))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
@@ -122,10 +137,11 @@ mod tests {
 
     use super::*;
     use crate::display::toast::toast_kind::ToastKind;
-    use crate::display::toast::toast_queue::toast_content::ToastContent;
-    use crate::display::toast::toast_queue::toast_lifetime::ToastLifetime;
-    use crate::display::toast::toast_queue::toast_placement::ToastPlacement;
-    use crate::test_support::probe::open;
+    use crate::display::toast::toast_queue::record::toast_content::ToastContent;
+    use crate::display::toast::toast_queue::record::toast_id::ToastId;
+    use crate::display::toast::toast_queue::record::toast_lifetime::ToastLifetime;
+    use crate::display::toast::toast_queue::record::toast_placement::ToastPlacement;
+    use crate::testing::test_support::probe::open;
 
     const WIDTH: f32 = 272.0;
     const HEIGHT: f32 = 300.0;
@@ -211,5 +227,50 @@ mod tests {
             Modifiers::none(),
         );
         assert_eq!(leaving(&queue, cx), [true]);
+    }
+
+    fn entries(lifetimes: &[ToastLifetime]) -> Vec<Entry> {
+        lifetimes
+            .iter()
+            .zip(0..)
+            .map(|(&lifetime, id)| Entry {
+                id: ToastId(id),
+                key: None,
+                kind: ToastKind::Info,
+                title: None,
+                message: "m".into(),
+                lifetime,
+                updates: 0,
+                leaving: false,
+                timer: None,
+                due: None,
+                left: None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn pinned_toasts_are_always_kept_and_transient_ones_fill_the_rest_newest_first() {
+        use ToastLifetime::{Auto, Pinned};
+        type Case = (&'static [ToastLifetime], Option<usize>, &'static [u64]);
+        const CASES: &[Case] = &[
+            (&[Auto, Auto, Auto, Auto, Auto], Some(3), &[0, 1, 2]),
+            (&[Auto, Pinned, Auto, Auto], Some(3), &[0, 1, 2]),
+            (&[Auto, Auto, Pinned, Pinned, Auto], Some(3), &[0, 2, 3]),
+            (
+                &[Pinned, Pinned, Pinned, Pinned, Auto],
+                Some(3),
+                &[0, 1, 2, 3],
+            ),
+            (&[Auto, Auto, Auto, Auto, Auto], None, &[0, 1, 2, 3, 4]),
+        ];
+        for &(lifetimes, limit, want) in CASES {
+            let held = entries(lifetimes);
+            let got: Vec<u64> = visible(&held, limit)
+                .iter()
+                .map(|entry| entry.id.0)
+                .collect();
+            assert_eq!(got, want, "{lifetimes:?} {limit:?}");
+        }
     }
 }

@@ -2,7 +2,6 @@ mod chosen_folder;
 mod event;
 mod look;
 mod parts;
-mod screen;
 mod view;
 
 pub use chosen_folder::ChosenFolder;

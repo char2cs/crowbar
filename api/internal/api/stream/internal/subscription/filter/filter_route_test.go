@@ -26,6 +26,9 @@ func TestFilter_MatchingDeliversAFactOnlyToTheClientsOfItsScopes(t *testing.T) {
 	first := clientHolding(
 		subscription.Scope{Kind: subscription.Space, Key: "s1"},
 		subscription.Scope{Kind: subscription.Chat, Key: "t1"},
+		subscription.Scope{Kind: subscription.Spaces},
+		subscription.Scope{Kind: subscription.Files, Key: "t1"},
+		subscription.Scope{Kind: subscription.Doc, Key: "/h/notes.md"},
 	)
 	second := clientHolding(
 		subscription.Scope{Kind: subscription.Space, Key: "s2"},
@@ -45,6 +48,12 @@ func TestFilter_MatchingDeliversAFactOnlyToTheClientsOfItsScopes(t *testing.T) {
 		{"operation change", event.Fact{Name: event.OperationChanged, Space: "s2", Target: "o1"}, nil, []string{"space:s2", "operations"}},
 		{"decorations signal names its space as target", event.Fact{Name: event.DecorationsChanged, Target: "s1"}, []string{"space:s1"}, nil},
 		{"slot signal names its space as target", event.Fact{Name: event.SlotChanged, Target: "s1"}, []string{"space:s1"}, nil},
+		{"space change reaches the space and the roster", event.Fact{Name: event.SpaceChanged, Space: "s1", Target: "s1"}, []string{"space:s1", "spaces"}, nil},
+		{"space deletion reaches the space and the roster", event.Fact{Name: event.SpaceDeleted, Space: "s2", Target: "s2"}, []string{"spaces"}, []string{"space:s2"}},
+		{"extension change has no space", event.Fact{Name: event.ExtensionChanged, Target: "git"}, []string{"spaces"}, nil},
+		{"file signal reaches the files of its target", event.Fact{Name: event.FsChanged, Target: "t1"}, []string{"files:t1"}, nil},
+		{"host file signal reaches its document", event.Fact{Name: event.FsChanged, Target: "/h/notes.md"}, []string{"doc:/h/notes.md"}, nil},
+		{"file signal of another target", event.Fact{Name: event.FsChanged, Target: "t9"}, nil, nil},
 		{"fact of no scope", event.Fact{Name: event.SettingChanged}, nil, nil},
 	}
 	for _, tt := range tests {
@@ -53,4 +62,14 @@ func TestFilter_MatchingDeliversAFactOnlyToTheClientsOfItsScopes(t *testing.T) {
 			assert.Equal(t, tt.second, second.Matching(tt.fact))
 		})
 	}
+}
+
+func TestFilter_DiagnosticsAreOfferedToEveryHeldLspScope(t *testing.T) {
+	held := clientHolding(
+		subscription.Scope{Kind: subscription.Lsp, Key: "t2"},
+		subscription.Scope{Kind: subscription.Space, Key: "s1"},
+		subscription.Scope{Kind: subscription.Lsp, Key: "s1"},
+	)
+
+	assert.Equal(t, []string{"lsp:s1", "lsp:t2"}, held.Matching(event.Fact{Name: event.Diagnostics, Target: "/w/a"}))
 }
