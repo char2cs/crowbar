@@ -47,27 +47,27 @@ func (f *fakeAccess) Set(
 
 func (f *fakeAccess) Create(
 	_ context.Context,
-	profile model.TerminalProfileView,
+	terminalProfile model.TerminalProfileView,
 ) (
 	model.TerminalProfileView,
 	error,
 ) {
-	f.written = profile
-	if profile.ID == "" {
-		profile.ID = "generated"
+	f.written = terminalProfile
+	if terminalProfile.ID == "" {
+		terminalProfile.ID = "generated"
 	}
-	return profile, f.writeErr
+	return terminalProfile, f.writeErr
 }
 
 func (f *fakeAccess) Update(
 	_ context.Context,
-	profile model.TerminalProfileView,
+	terminalProfile model.TerminalProfileView,
 ) (
 	model.TerminalProfileView,
 	error,
 ) {
-	f.written = profile
-	return profile, f.writeErr
+	f.written = terminalProfile
+	return terminalProfile, f.writeErr
 }
 
 func (f *fakeAccess) Delete(

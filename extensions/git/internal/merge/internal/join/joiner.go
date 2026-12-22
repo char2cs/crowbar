@@ -40,6 +40,7 @@ func (m joiner) Merge(req plan.Request) (
 
 func (m joiner) apply(req plan.Request) error {
 	switch req.Strategy {
+	case plan.StrategyMerge:
 	case plan.StrategySquash:
 		return m.mergeSquash(req.ParentPath, req.ChildBranch, req.Subject)
 	case plan.StrategyRebase:

@@ -6,8 +6,8 @@ import (
 
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 const readChunkBytes = 1 << 20
@@ -26,7 +26,7 @@ func (p port) Read(
 ) {
 	result := p.imports.Read(path, offset, length)
 	if witErr := result.Err(); witErr != nil {
-		return nil, fmt.Errorf("fs: read %s: %w", path, wit.Error(*witErr))
+		return nil, fmt.Errorf("fs: read %s: %w", path, host.Error(*witErr))
 	}
 	return slices.Clone(result.OK().Slice()), nil
 }
@@ -53,7 +53,7 @@ func (p port) ReadDir(path string) (
 ) {
 	result := p.imports.List(path)
 	if witErr := result.Err(); witErr != nil {
-		return nil, fmt.Errorf("fs: list %s: %w", path, wit.Error(*witErr))
+		return nil, fmt.Errorf("fs: list %s: %w", path, host.Error(*witErr))
 	}
 	for _, entryValue := range result.OK().Slice() {
 		entries = append(entries, entry.Entry{Name: entryValue.Name, Dir: entryValue.Dir})
@@ -62,12 +62,12 @@ func (p port) ReadDir(path string) (
 }
 
 func (p port) Stat(path string) (
-	entry file.Entry,
+	listed file.Entry,
 	err error,
 ) {
 	result := p.imports.Stat(path)
 	if witErr := result.Err(); witErr != nil {
-		return file.Entry{}, fmt.Errorf("fs: stat %s: %w", path, wit.Error(*witErr))
+		return file.Entry{}, fmt.Errorf("fs: stat %s: %w", path, host.Error(*witErr))
 	}
 	return file.Entry{ModifiedMs: result.OK().ModifiedMs}, nil
 }
@@ -75,7 +75,7 @@ func (p port) Stat(path string) (
 func (p port) Remove(path string) error {
 	result := p.imports.Remove(path, witfs.DepthSingle)
 	if witErr := result.Err(); witErr != nil {
-		return fmt.Errorf("fs: remove %s: %w", path, wit.Error(*witErr))
+		return fmt.Errorf("fs: remove %s: %w", path, host.Error(*witErr))
 	}
 	return nil
 }

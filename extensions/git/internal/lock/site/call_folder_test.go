@@ -4,13 +4,14 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/lockhost"
 )
 
 func TestCallFolderKeepsTheEngineFolderIdForPresentation(t *testing.T) {
-	r := rig.New(t)
-	call := invocation.Call{FolderID: rig.FolderID, FolderKey: rig.WorktreeKey}
-	rig.RequireNoError(t, rig.Invoke(t, r, keeper.ActionLock, call))
-	rig.RequireEqual(t, r.ActionIDs(), []string{keeper.ActionUnlock})
+	r := lockhost.New(t)
+	call := invocation.Call{FolderID: lockhost.FolderID, FolderKey: lockhost.WorktreeKey}
+	assertion.RequireNoError(t, lockhost.Invoke(t, r, keeper.ActionLock, call))
+	assertion.RequireEqual(t, len(r.Badges()), 1)
 }

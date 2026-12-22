@@ -1,5 +1,0 @@
-package fault
-
-import "errors"
-
-var ErrNoFilter = errors.New("fanout: subscriber needs a filter")

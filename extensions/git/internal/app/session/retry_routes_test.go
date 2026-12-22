@@ -58,7 +58,7 @@ func TestRetryDispatchesOnTheKindOfTheRetryState(t *testing.T) {
 		{name: "unknown kind", state: `{"kind":"other"}`, wantKind: problem.KindInvalid},
 		{name: "state without a kind", state: `{"checked":true}`, wantKind: problem.KindInvalid},
 		{name: "unreadable state", state: "{", wantKind: problem.KindInvalid},
-		{name: "no state", wantKind: problem.KindInvalid},
+		{name: "no state", want: "provision"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

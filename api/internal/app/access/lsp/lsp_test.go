@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp"
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 )
 
 var errUnknownThread = errors.New("unknown thread")
@@ -26,14 +26,14 @@ type session struct {
 }
 
 type fakeEngine struct {
-	workbench.Assistant
-	workbench.Navigator
-	workbench.Actions
-	workbench.Outline
-	workbench.Commander
-	workbench.Opener
-	workbench.Observer
-	workbench.Lifecycle
+	lsp.AssistantEngine
+	lsp.NavigatorEngine
+	lsp.ActionsEngine
+	lsp.OutlineEngine
+	lsp.CommanderEngine
+	lsp.OpenerEngine
+	lsp.ObserverEngine
+	lsp.LifecycleEngine
 	seen []session
 }
 

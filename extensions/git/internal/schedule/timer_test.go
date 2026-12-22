@@ -14,7 +14,7 @@ type timerCase struct {
 }
 
 func (tc timerCase) run(t *testing.T) {
-	w := newWorld(worktree("a", "feat-a"))
+	w := newWorld(worktree())
 	if err := w.service().Timer(space, tc.id); err != nil {
 		t.Fatalf("timer = %v", err)
 	}

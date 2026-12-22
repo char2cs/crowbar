@@ -117,6 +117,8 @@ func witError(err error) types.Error {
 		return types.ErrorCancelled()
 	case fault.KindFull:
 		return types.ErrorFull()
+	case fault.KindFailed:
+		return types.ErrorFailed(failure.Message)
 	}
 	return types.ErrorFailed(failure.Message)
 }

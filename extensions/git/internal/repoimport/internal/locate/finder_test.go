@@ -4,18 +4,18 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/tests/importworld"
 )
 
 func TestOnlyARepoFolderCanBeRenamedOrRestyled(t *testing.T) {
 	emoji := "🚀"
-	keys := []string{rig.RepoKey + "/wt:/x", "repo:/work/none", "other"}
+	keys := []string{importworld.RepoKey + "/wt:/x", "repo:/work/none", "other"}
 	for _, key := range keys {
-		w := rig.NewWorld()
+		w := importworld.NewWorld()
 		w.Repo(t, "")
-		renamed := w.Renamer().Rename(rig.Space, key, "Shop")
-		restyled := w.IconChanger().ChangeIcon(rig.Space, key, emblem.IconChange{Icon: &emoji})
-		rig.RequireRefusal(t, renamed, "no such repository in this Space")
-		rig.RequireRefusal(t, restyled, "no such repository in this Space")
+		renamed := newRenamer(w).Rename(importworld.Space, key, "Shop")
+		restyled := newIconChanger(w).ChangeIcon(importworld.Space, key, emblem.IconChange{Icon: &emoji})
+		RequireRefusal(t, renamed, "no such repository in this Space")
+		RequireRefusal(t, restyled, "no such repository in this Space")
 	}
 }

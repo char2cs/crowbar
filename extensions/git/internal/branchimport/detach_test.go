@@ -3,7 +3,6 @@ package branchimport_test
 import (
 	"testing"
 
-	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
@@ -23,7 +22,6 @@ func (w *world) hold(
 	stored := w.folders[key]
 	stored.Spec.State = state
 	w.folders[key] = stored
-	w.actions[stored.ID] = []action.State{{ID: "git.detach", Enabled: true}, {ID: "git.lock", Enabled: true}}
 }
 
 type detachCase struct {
@@ -45,7 +43,6 @@ func (c detachCase) run(t *testing.T) {
 	stored := w.get(c.key)
 	expect(t, "phase", stored.Spec.State.Phase, record.PhaseReady)
 	expect(t, "path", deref(stored.Spec.Path), pathOf(feature))
-	expectDeep(t, "pushed actions", w.pushed(c.key), []string{"git.lock"})
 	expectDeep(t, "operations", w.started, []started{{kind: "git.worktree-add", label: "Creating worktree", folder: c.key}})
 	expect(t, "succeeded", w.succeeded, 1)
 	expect(t, "failed", len(w.failed), 0)

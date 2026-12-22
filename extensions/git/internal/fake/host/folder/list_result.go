@@ -9,6 +9,7 @@ import (
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 )
 
 type (
@@ -22,17 +23,21 @@ func NewPort(dir string) (
 	host *fake.Host,
 ) {
 	host = fake.NewHost(dir)
-	reader, writer, reviser = folder.New(TableOver(host.Folders))
+	reader, writer, reviser = folder.New(TableOver(host.Folders), unobserved{})
 	return reader, writer, reviser, host
 }
+
+type unobserved struct{}
+
+func (unobserved) Written(spec.Folder) {}
 
 func TableOver(store *domainfolder.Fake) folder.Imports {
 	return folder.Imports{
 		Upsert: func(
-			spec types.FolderSpec,
+			wire types.FolderSpec,
 			expectedRev cm.Option[uint64],
 		) cm.Result[witfolders.FolderShape, types.Folder, types.Error] {
-			stored, err := store.Upsert(toFakeSpec(spec), expectedRev.Some())
+			stored, err := store.Upsert(toFakeSpec(wire), expectedRev.Some())
 			if err != nil {
 				return cm.Err[cm.Result[witfolders.FolderShape, types.Folder, types.Error]](fault.Wire(err))
 			}

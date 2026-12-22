@@ -69,21 +69,32 @@ func TestInSpaceGuardsEveryThreadRoute(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			gin.SetMode(gin.TestMode)
-			engine := gin.New()
-			passed := false
-			engine.GET(scope.Thread, func(c *gin.Context) {
-				passed = scope.InSpace(c, tt.reads)
-				if passed {
-					c.Status(http.StatusOK)
-				}
-			})
-			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/spaces/"+spaceID+"/threads/"+threadID, nil)
-			rec := httptest.NewRecorder()
-			engine.ServeHTTP(rec, req)
+			status, passed := serveInSpace(t, tt.reads)
 
-			require.Equal(t, tt.wantStatus, rec.Code)
+			require.Equal(t, tt.wantStatus, status)
 			require.Equal(t, tt.wantPassed, passed)
 		})
 	}
+}
+
+func serveInSpace(
+	t *testing.T,
+	reads fakeReads,
+) (
+	status int,
+	passed bool,
+) {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.GET(scope.Thread, func(c *gin.Context) {
+		passed = scope.InSpace(c, reads)
+		if passed {
+			c.Status(http.StatusOK)
+		}
+	})
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/spaces/"+spaceID+"/threads/"+threadID, nil)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	return rec.Code, passed
 }

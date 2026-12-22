@@ -7,7 +7,7 @@ import (
 )
 
 type Themer interface {
-	Set(
+	SetTheme(
 		ctx context.Context,
 		theme palette.Theme,
 	) error

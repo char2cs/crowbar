@@ -39,7 +39,7 @@ func CORSHandler(
 
 func answerCORS(
 	policy interface {
-		Allowed(origin string, requestHost string) bool
+		Allowed(origin, requestHost string) bool
 	},
 	w http.ResponseWriter,
 	r *http.Request,

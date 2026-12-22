@@ -24,7 +24,7 @@ func (tc setCase) run(t *testing.T) {
 	if tc.inject {
 		faults.Inject(fault.CallDecorationsSet, fault.NewError(fault.KindFull, "quota"), 1)
 	}
-	client := surface.Client{Imports: decoration.Table(source)}
+	client := surface.New(decoration.Table(source))
 	badge := types.DecorationBadge(types.Badge{Tone: types.ToneNeutral})
 	err := client.Set(types.TargetFolder("f1"), "badges", []types.Decoration{badge})
 	expect.Equal(t, err != nil, tc.wantErr)
@@ -44,7 +44,7 @@ func TestTableRoundTripsDecorationsAndSurfacesFaults(t *testing.T) {
 
 func TestClearRemovesTheSurface(t *testing.T) {
 	source := decoration.NewDecorations(fault.NewFaults())
-	client := surface.Client{Imports: decoration.Table(source)}
+	client := surface.New(decoration.Table(source))
 	badge := types.DecorationBadge(types.Badge{Tone: types.ToneNeutral})
 	expect.NoError(t, client.Set(types.TargetFolder("f1"), "badges", []types.Decoration{badge}))
 	expect.NoError(t, client.Clear(types.TargetFolder("f1"), "badges"))

@@ -29,5 +29,5 @@ func (r importedReviewReader) List(prefix string) (
 }
 
 func NewReviewReader(imports kv.Imports) ReviewReader {
-	return importedReviewReader{store: kv.Client{Imports: imports}}
+	return importedReviewReader{store: kv.New(imports)}
 }

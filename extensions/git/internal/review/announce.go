@@ -14,7 +14,7 @@ import (
 
 const changedEvent = "git.review-changed"
 
-func (s *Service) committed(
+func (s *reviewService) committed(
 	owner string,
 	thread discussion.Thread,
 	err error,
@@ -32,7 +32,7 @@ func (s *Service) committed(
 	return committed, nil
 }
 
-func (s *Service) announceThreads(owner string) error {
+func (s *reviewService) announceThreads(owner string) error {
 	marks, err := readViewed(s.records, owner)
 	if err != nil {
 		return errors.Join(err, s.wake(owner))
@@ -40,7 +40,7 @@ func (s *Service) announceThreads(owner string) error {
 	return errors.Join(s.emitChanged(owner, marks), s.wake(owner))
 }
 
-func (s *Service) emitChanged(
+func (s *reviewService) emitChanged(
 	owner string,
 	marks map[string]string,
 ) error {
@@ -54,7 +54,7 @@ func (s *Service) emitChanged(
 	return nil
 }
 
-func (s *Service) wake(owner string) error {
+func (s *reviewService) wake(owner string) error {
 	threads, err := record.ListThreads(s.records, owner)
 	if err != nil {
 		return err
@@ -71,7 +71,7 @@ func (s *Service) wake(owner string) error {
 	return errors.Join(failures...)
 }
 
-func (s *Service) complete(
+func (s *reviewService) complete(
 	waitID string,
 	result render.ToolResult,
 ) error {
@@ -81,7 +81,7 @@ func (s *Service) complete(
 	return nil
 }
 
-func (s *Service) withAvatars(threads []discussion.Thread) []discussion.Thread {
+func (s *reviewService) withAvatars(threads []discussion.Thread) []discussion.Thread {
 	avatars := s.fetchAvatars(authorsOf(threads))
 	for i := range threads {
 		attachAvatars(threads[i].Messages, avatars)
@@ -89,7 +89,7 @@ func (s *Service) withAvatars(threads []discussion.Thread) []discussion.Thread {
 	return threads
 }
 
-func (s *Service) fetchAvatars(logins []string) (fetched map[string]string) {
+func (s *reviewService) fetchAvatars(logins []string) (fetched map[string]string) {
 	fetched = make(map[string]string, len(logins))
 	for _, login := range logins {
 		fetched[login] = s.avatarOrNone(login)
@@ -97,7 +97,7 @@ func (s *Service) fetchAvatars(logins []string) (fetched map[string]string) {
 	return fetched
 }
 
-func (s *Service) avatarOrNone(login string) string {
+func (s *reviewService) avatarOrNone(login string) string {
 	dataURL, err := s.avatars.DataURL(login)
 	if err != nil {
 		return ""

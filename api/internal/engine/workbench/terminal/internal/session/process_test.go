@@ -227,8 +227,8 @@ func TestShutdownDeliversThrottledOutput(t *testing.T) {
 		require.NoError(t, s.Write([]byte("\n")))
 
 		var seen strings.Builder
-		for frame := range ch {
-			seen.Write(frame.Data)
+		for out := range ch {
+			seen.Write(out.Data)
 		}
 
 		assert.Contains(t, seen.String(), "last-bytes")

@@ -2,10 +2,12 @@ package signature
 
 import (
 	"go/ast"
+	"go/token"
 	"slices"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule/internal/decl"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule/internal/signature/internal/dictated"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
 )
 
@@ -15,12 +17,25 @@ const (
 	boolParamMessage = "no boolean flag parameters; split into two functions"
 )
 
-func boolParamCheck(file *source.File) (findings []finding.Finding) {
+func BoolParams(packages []*source.Package) (findings []finding.Finding) {
+	excused := dictated.Params(packages)
+	for _, pkg := range packages {
+		for _, file := range pkg.Files {
+			findings = append(findings, boolParamCheck(file, excused)...)
+		}
+	}
+	return findings
+}
+
+func boolParamCheck(
+	file *source.File,
+	excused map[token.Position]struct{},
+) (findings []finding.Finding) {
 	for _, function := range decl.Functions(file.AST) {
-		findings = append(findings, boolParams(file, function.Type)...)
+		findings = append(findings, boolParams(file, function.Type, excused)...)
 	}
 	for _, method := range interfaceMethods(file.AST) {
-		findings = append(findings, boolParams(file, method)...)
+		findings = append(findings, boolParams(file, method, excused)...)
 	}
 	return findings
 }
@@ -35,9 +50,11 @@ func interfaceMethods(tree *ast.File) (methods []*ast.FuncType) {
 func boolParams(
 	file *source.File,
 	signature *ast.FuncType,
+	excused map[token.Position]struct{},
 ) (findings []finding.Finding) {
 	for _, paramType := range decl.ParamTypes(signature.Params) {
-		if carriesBool(paramType) {
+		_, isExcused := excused[dictated.Position(file.Fset, paramType.Pos())]
+		if carriesBool(paramType) && !isExcused {
 			findings = append(findings, file.Finding(paramType.Pos(), boolParamRule, boolParamMessage))
 		}
 	}

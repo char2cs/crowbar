@@ -7,19 +7,17 @@ import (
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/birth"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/ceiling"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/persist"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/reap"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
-	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/profile"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/persist"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/stream"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
 )
 
 type Engine struct {
-	reg     *registry.Registry
+	reg     *lifecycle.Registry
 	life    *lifecycle.Lifecycle
 	birth   *birth.Birth
 	stream  *stream.Stream
@@ -28,26 +26,17 @@ type Engine struct {
 	host    *palette.Host
 }
 
-type Options struct {
-	Sessions SessionStore
-	Home     string
-	Clock    func() time.Time
-	Ticks    <-chan time.Time
-	Limits   Limits
-}
-
 func New(
-	profileReader ProfileReader,
-	profileWriter ProfileWriter,
-	themes ThemeStore,
+	profiles catalog.ProfileStore,
+	themes palette.ThemeStore,
 	opts Options,
 ) *Engine {
-	reg := registry.New()
-	reaps := &reap.Tracker{}
+	reg := lifecycle.NewRegistry()
+	reaps := &lifecycle.Tracker{}
 	store := persist.New(opts.Sessions, opts.Home, opts.Clock)
 	life := lifecycle.New(reg, store, reaps, opts.Clock)
 	host := palette.NewHost(themes)
-	born := birth.New(reg, life, store, reaps, renderer.New(), themes, profileReader, opts.Limits.MaxSessions)
+	born := birth.New(reg, life, store, reaps, renderer.New(), themes, profiles, opts.Limits.MaxSessions)
 	ticks, release := maintenanceTicks(opts)
 	return &Engine{
 		reg:     reg,
@@ -55,7 +44,7 @@ func New(
 		birth:   born,
 		stream:  stream.New(reg, born, store, host),
 		maint:   ceiling.Start(ceiling.New(reg, life, store, opts.Limits), ticks, release),
-		catalog: catalog.New(profileReader, profileWriter),
+		catalog: catalog.New(profiles),
 		host:    host,
 	}
 }
@@ -75,7 +64,7 @@ func maintenanceTicks(
 
 var ErrSessionNotFound = domainterminal.ErrSessionNotFound
 
-var ErrShuttingDown = reap.ErrShuttingDown
+var ErrShuttingDown = lifecycle.ErrShuttingDown
 
 var ErrCommandNotFound = domainterminal.ErrCommandNotFound
 

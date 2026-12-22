@@ -19,7 +19,7 @@ func (tc newQueryFlowsSharesTheSessionCase) run(t *testing.T) {
 
 func TestNewQueryFlowsSharesTheSession(t *testing.T) {
 	s := newStack(t)
-	state := flow.NewState(s.ports, s.core)
+	state := s.state()
 	queries := flow.NewQueryFlows(
 		s.ports,
 		s.core,

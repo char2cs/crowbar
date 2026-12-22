@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/tests/importworld"
 )
 
 type exclusiveCase struct {
@@ -13,10 +13,10 @@ type exclusiveCase struct {
 }
 
 func (c exclusiveCase) run(t *testing.T) {
-	w := rig.NewWorld()
+	w := importworld.NewWorld()
 	w.Repo(t, "")
-	err := w.IconChanger().ChangeIcon(rig.Space, rig.RepoKey, c.change())
-	rig.RequireRefusal(t, err, "choose exactly one icon")
+	err := newIconChanger(w).ChangeIcon(importworld.Space, importworld.RepoKey, c.change())
+	RequireRefusal(t, err, "choose exactly one icon")
 }
 
 func TestIconChangeNeedsExactlyOneChoice(t *testing.T) {

@@ -80,7 +80,7 @@ func (tc errorCase) run(t *testing.T) {
 func TestHostErrorsMapToGuestKinds(t *testing.T) {
 	cases := []errorCase{
 		{"refused", fault.NewError(fault.KindDeniedRefused, "no grant"), problem.Refused("no grant")},
-		{"needs approval", fault.NewError(fault.KindDeniedNeedsApproval, "process:git"), problem.NeedsApproval("process:git")},
+		{"needs approval", fault.NewError(fault.KindDeniedNeedsApproval, "process:git"), problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

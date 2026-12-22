@@ -4,7 +4,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/lockhost"
 )
 
 type overrideCase struct {
@@ -14,18 +15,18 @@ type overrideCase struct {
 }
 
 func (c overrideCase) run(t *testing.T) {
-	r := rig.New(t)
+	r := lockhost.New(t)
 	for _, step := range c.steps {
-		rig.RequireNoError(t, step(r.Service()))
+		assertion.RequireNoError(t, step(r.Service()))
 	}
-	rig.RequireEqual(t, r.Stored(), c.wantStored)
+	assertion.RequireEqual(t, r.Stored(), c.wantStored)
 }
 
 func TestRecordKeepsTheTriStateOverride(t *testing.T) {
 	cases := []overrideCase{
 		{name: "never chosen", steps: nil, wantStored: ""},
-		{name: "locked", steps: []func(lock.Service) error{rig.Protect}, wantStored: `{"lockOverride":true}`},
-		{name: "unlocked", steps: []func(lock.Service) error{rig.Unlock}, wantStored: `{"lockOverride":false}`},
+		{name: "locked", steps: []func(lock.Service) error{lockhost.Protect}, wantStored: `{"lockOverride":true}`},
+		{name: "unlocked", steps: []func(lock.Service) error{lockhost.Unlock}, wantStored: `{"lockOverride":false}`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

@@ -5,7 +5,7 @@ import (
 )
 
 type startedOperation struct {
-	started *hostoperation.Operation
+	started hostoperation.Operation
 }
 
 func (o startedOperation) SaveState(state string) {

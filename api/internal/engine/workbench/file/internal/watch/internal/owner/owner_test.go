@@ -6,8 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/failure"
 )
 
 func TestOwner_SubmitRunsCommandsInOrderOnTheLoop(t *testing.T) {
@@ -34,7 +32,7 @@ func TestOwner_CloseRunsShutdownOnceAndRefusesSubmit(t *testing.T) {
 	o.Close()
 
 	assert.Equal(t, 1, shutdowns)
-	assert.ErrorIs(t, o.Submit(noCommand), failure.ErrClosed)
+	assert.ErrorIs(t, o.Submit(noCommand), ErrClosed)
 }
 
 func noShutdown[S any](

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
-	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/profile"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
 )
 
 var errBackend = errors.New("backend down")
@@ -92,16 +92,43 @@ func (f *fakeBackend) Delete(
 func newCatalog(
 	failed error,
 ) (
-	*catalog.Catalog,
-	*fakeBackend,
+	c *catalog.Catalog,
+	backend *fakeBackend,
 ) {
-	backend := &fakeBackend{
-		rows: map[string]profilerow.Row{
-			"p": {ID: "p", Name: "Build", Shell: "/bin/zsh", StartupDirectory: "/w", StartupCommands: profilerow.Commands{"make"}, Icon: "i", Color: "c"},
-		},
-		failed: failed,
+	backend = &fakeBackend{rows: storedRows(), failed: failed}
+	return catalog.New(backend), backend
+}
+
+func storedRows() map[string]profilerow.Row {
+	return map[string]profilerow.Row{
+		"p": {ID: "p", Name: "Build", Shell: "/bin/zsh", StartupDirectory: "/w", StartupCommands: profilerow.Commands{"make"}, Icon: "i", Color: "c"},
 	}
-	return catalog.New(backend, backend), backend
+}
+
+type outcome struct {
+	value any
+	err   error
+}
+
+func listProfiles(
+	c *catalog.Catalog,
+) outcome {
+	value, err := c.Profiles(context.Background())
+	return outcome{value: value, err: err}
+}
+
+func getKnown(
+	c *catalog.Catalog,
+) outcome {
+	value, err := c.Profile(context.Background(), "p")
+	return outcome{value: value, err: err}
+}
+
+func getMissing(
+	c *catalog.Catalog,
+) outcome {
+	value, err := c.Profile(context.Background(), "missing")
+	return outcome{value: value, err: err}
 }
 
 func TestCatalog_Reads(t *testing.T) {
@@ -111,121 +138,80 @@ func TestCatalog_Reads(t *testing.T) {
 	tests := []struct {
 		name    string
 		failed  error
-		call    func(c *catalog.Catalog) (any, error)
+		call    func(c *catalog.Catalog) outcome
 		want    any
 		wantErr error
 	}{
-		{
-			name: "list maps rows to profiles",
-			call: func(c *catalog.Catalog) (any, error) { return c.List(context.Background()) },
-			want: []catalog.Profile{want},
-		},
-		{
-			name: "get maps a row to a profile",
-			call: func(c *catalog.Catalog) (any, error) { return c.Get(context.Background(), "p") },
-			want: want,
-		},
-		{
-			name:    "get reports an unknown profile",
-			call:    func(c *catalog.Catalog) (any, error) { return c.Get(context.Background(), "missing") },
-			want:    catalog.Profile{},
-			wantErr: catalog.ErrNotFound,
-		},
-		{
-			name:    "list wraps a backend failure",
-			failed:  errBackend,
-			call:    func(c *catalog.Catalog) (any, error) { return c.List(context.Background()) },
-			want:    []catalog.Profile(nil),
-			wantErr: errBackend,
-		},
-		{
-			name:    "get wraps a backend failure",
-			failed:  errBackend,
-			call:    func(c *catalog.Catalog) (any, error) { return c.Get(context.Background(), "p") },
-			want:    catalog.Profile{},
-			wantErr: errBackend,
-		},
+		{name: "list maps rows to profiles", call: listProfiles, want: []catalog.Profile{want}},
+		{name: "get maps a row to a profile", call: getKnown, want: want},
+		{name: "get reports an unknown profile", call: getMissing, want: catalog.Profile{}, wantErr: catalog.ErrNotFound},
+		{name: "list wraps a backend failure", failed: errBackend, call: listProfiles, want: []catalog.Profile(nil), wantErr: errBackend},
+		{name: "get wraps a backend failure", failed: errBackend, call: getKnown, want: catalog.Profile{}, wantErr: errBackend},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c, _ := newCatalog(tt.failed)
 
-			got, err := tt.call(c)
+			got := tt.call(c)
 
-			if tt.wantErr != nil {
-				require.ErrorIs(t, err, tt.wantErr)
-			} else {
-				require.NoError(t, err)
-			}
-			assert.Equal(t, tt.want, got)
+			require.ErrorIs(t, got.err, tt.wantErr)
+			assert.Equal(t, tt.want, got.value)
 		})
 	}
 }
 
+func renamed() catalog.Profile {
+	return catalog.Profile{ID: "p", Name: "Renamed", StartupCommands: []string{"a", "b"}}
+}
+
+func createRenamed(
+	c *catalog.Catalog,
+) error {
+	_, err := c.Create(context.Background(), renamed())
+	return err
+}
+
+func updateRenamed(
+	c *catalog.Catalog,
+) error {
+	_, err := c.Update(context.Background(), renamed())
+	return err
+}
+
+func deleteKnown(
+	c *catalog.Catalog,
+) error {
+	return c.Delete(context.Background(), "p")
+}
+
 func TestCatalog_Writes(t *testing.T) {
-	input := catalog.Profile{ID: "p", Name: "Renamed", StartupCommands: []string{"a", "b"}}
+	renamedRow := profilerow.Row{ID: "p", Name: "Renamed", StartupCommands: profilerow.Commands{"a", "b"}}
 	tests := []struct {
 		name     string
 		failed   error
-		call     func(c *catalog.Catalog) (catalog.Profile, error)
-		wantRow  profilerow.Row
-		wantGone bool
+		call     func(c *catalog.Catalog) error
+		wantRows map[string]profilerow.Row
 		wantErr  error
 	}{
 		{
-			name:    "create stores the row",
-			call:    func(c *catalog.Catalog) (catalog.Profile, error) { return c.Create(context.Background(), input) },
-			wantRow: profilerow.Row{ID: "new", Name: "Renamed", StartupCommands: profilerow.Commands{"a", "b"}},
+			name:     "create stores the row",
+			call:     createRenamed,
+			wantRows: map[string]profilerow.Row{"p": storedRows()["p"], "new": {ID: "new", Name: "Renamed", StartupCommands: profilerow.Commands{"a", "b"}}},
 		},
-		{
-			name:    "update stores the row",
-			call:    func(c *catalog.Catalog) (catalog.Profile, error) { return c.Update(context.Background(), input) },
-			wantRow: profilerow.Row{ID: "p", Name: "Renamed", StartupCommands: profilerow.Commands{"a", "b"}},
-		},
-		{
-			name: "delete removes the row",
-			call: func(c *catalog.Catalog) (catalog.Profile, error) {
-				return catalog.Profile{}, c.Delete(context.Background(), "p")
-			},
-			wantGone: true,
-		},
-		{
-			name:    "create wraps a backend failure",
-			failed:  errBackend,
-			call:    func(c *catalog.Catalog) (catalog.Profile, error) { return c.Create(context.Background(), input) },
-			wantErr: errBackend,
-		},
-		{
-			name:    "update wraps a backend failure",
-			failed:  errBackend,
-			call:    func(c *catalog.Catalog) (catalog.Profile, error) { return c.Update(context.Background(), input) },
-			wantErr: errBackend,
-		},
-		{
-			name:   "delete wraps a backend failure",
-			failed: errBackend,
-			call: func(c *catalog.Catalog) (catalog.Profile, error) {
-				return catalog.Profile{}, c.Delete(context.Background(), "p")
-			},
-			wantErr: errBackend,
-		},
+		{name: "update stores the row", call: updateRenamed, wantRows: map[string]profilerow.Row{"p": renamedRow}},
+		{name: "delete removes the row", call: deleteKnown, wantRows: map[string]profilerow.Row{}},
+		{name: "create wraps a backend failure", failed: errBackend, call: createRenamed, wantRows: storedRows(), wantErr: errBackend},
+		{name: "update wraps a backend failure", failed: errBackend, call: updateRenamed, wantRows: storedRows(), wantErr: errBackend},
+		{name: "delete wraps a backend failure", failed: errBackend, call: deleteKnown, wantRows: storedRows(), wantErr: errBackend},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c, backend := newCatalog(tt.failed)
 
-			_, err := tt.call(c)
+			err := tt.call(c)
 
-			if tt.wantErr != nil {
-				require.ErrorIs(t, err, tt.wantErr)
-				return
-			}
-			require.NoError(t, err)
-			if tt.wantGone {
-				assert.NotContains(t, backend.rows, "p")
-				return
-			}
-			assert.Equal(t, tt.wantRow, backend.rows[tt.wantRow.ID])
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.wantRows, backend.rows)
 		})
 	}
 }

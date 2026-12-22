@@ -252,7 +252,6 @@ func TestImportKeepsGoingWhenABaseFails(t *testing.T) {
 	base := w.get(worktreeKey("feat/a"))
 	expect(t, "base phase", string(base.Spec.State.Phase), "failed")
 	expect(t, "base owns a thread", deref(base.Spec.ForThread) != "", true)
-	expectDeep(t, "base actions", w.pushed(base.Spec.Key), []string{"git.retry"})
 	expect(t, "branch parent", deref(w.get(worktreeKey("feat/b")).Spec.Parent), base.Spec.Key)
 }
 

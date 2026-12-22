@@ -2,31 +2,31 @@ package codec
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
-func EncodeSpec(spec spec.Spec) types.FolderSpec {
+func EncodeSpec(folderSpec spec.Spec) types.FolderSpec {
 	return types.FolderSpec{
-		SpaceID:   spec.SpaceID,
-		Key:       types.FolderKey(spec.Key),
-		Parent:    wit.SomeText[types.FolderKey](spec.Parent),
-		Path:      wit.Some(spec.Path),
-		Style:     encodeStyle(spec.Style),
-		State:     encodeState(spec.State),
-		ForThread: wit.Some(spec.ForThread),
+		SpaceID:   folderSpec.SpaceID,
+		Key:       types.FolderKey(folderSpec.Key),
+		Parent:    host.SomeText[types.FolderKey](folderSpec.Parent),
+		Path:      host.Some(folderSpec.Path),
+		Style:     encodeStyle(folderSpec.Style),
+		State:     encodeState(folderSpec.State),
+		ForThread: host.Some(folderSpec.ForThread),
 	}
 }
 
-func encodeStyle(style style.Style) types.Style {
+func encodeStyle(folderStyle style.Style) types.Style {
 	return types.Style{
-		Icon:      style.Icon,
-		Font:      encodeFont(style.Font),
-		Label:     style.Label,
-		Subtext:   wit.Some(style.Subtext),
-		TitleFrom: encodeTitleFrom(style.TitleFrom),
-		View:      wit.Some(style.View),
+		Icon:      folderStyle.Icon,
+		Font:      encodeFont(folderStyle.Font),
+		Label:     folderStyle.Label,
+		Subtext:   host.Some(folderStyle.Subtext),
+		TitleFrom: encodeTitleFrom(folderStyle.TitleFrom),
+		View:      host.Some(folderStyle.View),
 	}
 }
 
@@ -36,6 +36,7 @@ func encodeFont(font style.Font) types.Font {
 		return types.FontHeading
 	case style.FontMono:
 		return types.FontMono
+	case style.FontText:
 	}
 	return types.FontText
 }
@@ -49,6 +50,7 @@ func encodeTitleFrom(source style.TitleFrom) types.TitleFrom {
 
 func encodeState(state spec.State) types.FolderState {
 	switch state.Phase {
+	case spec.PhaseReady:
 	case spec.PhaseBusy:
 		return types.FolderStateBusy(state.Detail)
 	case spec.PhaseFailed:

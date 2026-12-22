@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 func (s *repeater) Retry(
@@ -38,6 +39,11 @@ func (s *repeater) Retry(
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
+	if state == (trial.RetryState{}) {
+		if err = s.refuseHeld(call.SpaceRoot, prepared); err != nil {
+			return answer.ActionResult{}, err
+		}
+	}
 	prepared.Space = call.SpaceID
 	path, err := s.allocator.AllocatePath(call.SpaceID, setup.HintOf(prepared.Branch))
 	if err != nil {
@@ -48,6 +54,25 @@ func (s *repeater) Retry(
 		return answer.ActionResult{}, err
 	}
 	return where.FolderResult(stored.Key)
+}
+
+func (s *repeater) refuseHeld(
+	spaceRoot string,
+	attempt trial.Attempt,
+) error {
+	holder, err := s.holders.ResolveHolder(attempt.Repo, attempt.Branch)
+	if err != nil {
+		return fmt.Errorf("provision: resolve holder of %s: %w", attempt.Branch, err)
+	}
+	switch {
+	case holder.Kind == checkout.Free:
+		return nil
+	case holder.Retryable():
+		return problem.Failed(checkout.ReasonHeldManaged)
+	case !holder.Detachable(spaceRoot):
+		return problem.Failed(checkout.ReasonHeldOutside)
+	}
+	return problem.Failed(fmt.Sprintf(checkout.ReasonHeldAt, attempt.Branch, holder.Path))
 }
 
 func (s *repeater) prepare(
@@ -62,6 +87,10 @@ func (s *repeater) prepare(
 		return trial.Attempt{}, problem.Invalid("this row cannot be retried")
 	}
 	prepared = trial.Attempt{Repo: owner.Root, Spec: stored, State: state, Strategy: trial.StrategyConverge, Branch: state.Branch}
+	if state == (trial.RetryState{}) {
+		prepared.Strategy = trial.StrategyExisting
+		prepared.Branch = stored.Style.Label
+	}
 	if owner.Kind == lineage.KindPlaceholder {
 		prepared.Strategy = trial.StrategyExisting
 		prepared.Branch = owner.Branch
@@ -112,6 +141,7 @@ type repeater struct {
 	listing   spec.Listing
 	executor  perform.Executor
 	builder   craft.Builder
+	holders   Holders
 }
 
 func New(
@@ -120,6 +150,7 @@ func New(
 	listing spec.Listing,
 	executor perform.Executor,
 	builder craft.Builder,
+	holders Holders,
 ) Retrier {
-	return &repeater{keys: keys, allocator: allocator, listing: listing, executor: executor, builder: builder}
+	return &repeater{keys: keys, allocator: allocator, listing: listing, executor: executor, builder: builder, holders: holders}
 }

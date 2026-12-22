@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/manager"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/pool"
 )
 
 func (r *Forwarder[S]) rawRequest(
@@ -85,7 +85,7 @@ func (r *Forwarder[S]) Acquire(
 	err error,
 ) {
 	srv, err = r.mgr.ServerForFile(ctx, cwd, worktreePath, filePath)
-	if errors.Is(err, manager.ErrNoServer) {
+	if errors.Is(err, pool.ErrNoServer) {
 		return srv, false, nil
 	}
 	return srv, err == nil, err
@@ -100,7 +100,7 @@ func (r *Forwarder[S]) Running(
 	err error,
 ) {
 	srv, err = r.mgr.RunningServerForFile(cwd, filePath)
-	if errors.Is(err, manager.ErrNoServer) {
+	if errors.Is(err, pool.ErrNoServer) {
 		return srv, false, nil
 	}
 	return srv, err == nil, err

@@ -1,14 +1,11 @@
 package host
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/command"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/diagnostic"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/manager"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/request"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/token"
 )
 
 type Host[S interface {
@@ -18,11 +15,11 @@ type Host[S interface {
 	restorer
 }] struct {
 	*request.Forwarder[S]
-	*document.Sync[S]
-	*token.Tokens[S]
-	*command.Command[S]
+	*request.Sync[S]
+	*request.Tokens[S]
+	*request.Command[S]
 	diag *diagnostic.Store
-	mgr  *manager.Manager[S]
+	mgr  *pool.Servers[S]
 }
 
 func New[S interface {
@@ -33,10 +30,10 @@ func New[S interface {
 }](
 	emitter diagnostic.Emitter,
 	reg registry.Registry,
-	mgr *manager.Manager[S],
+	mgr *pool.Servers[S],
 ) *Host[S] {
 	served := request.New(reg, mgr, request.DefaultTimeout)
-	docs := document.New(served)
+	docs := request.NewSync(served)
 	diag := diagnostic.New()
 	diag.OnDiagnostics(diagnostic.NewPublisher(emitter).Publish)
 	mgr.OnDiagnostics(diag.Record)
@@ -47,8 +44,8 @@ func New[S interface {
 	return &Host[S]{
 		Forwarder: served,
 		Sync:      docs,
-		Tokens:    token.New(served),
-		Command:   command.New(served),
+		Tokens:    request.NewTokens(served),
+		Command:   request.NewCommand(served),
 		diag:      diag,
 		mgr:       mgr,
 	}

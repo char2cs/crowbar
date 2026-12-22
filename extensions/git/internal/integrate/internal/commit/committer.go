@@ -1,9 +1,9 @@
 package commit
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 )
 
 type committer struct {
-	session *lifecycle.Session
+	session run.Session
 }

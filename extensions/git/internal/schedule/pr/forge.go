@@ -6,6 +6,7 @@ type Forge interface {
 		branch string,
 	) (
 		pull *PullRequest,
+		protected bool,
 		err error,
 	)
 }

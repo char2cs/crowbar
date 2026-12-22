@@ -4,8 +4,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/migrate/internal/assert"
 )
 
 func TestRunCarriesLocksAndMergeStrategies(t *testing.T) {
@@ -36,10 +34,10 @@ func requireLockCarried(
 	t.Helper()
 	r := newRig(t)
 	r.provide(entry("locks/"+worktreeKey, value))
-	assert.RequireEqual(t, r.service.Run(), nil)
+	RequireEqual(t, r.service.Run(), nil)
 	got, found := r.stored("locks/" + worktreeKey)
-	assert.RequireEqual(t, found, want != "")
-	assert.RequireEqual(t, got, want)
+	RequireEqual(t, found, want != "")
+	RequireEqual(t, got, want)
 }
 
 func TestRunKeepsEveryRecordDistinct(t *testing.T) {
@@ -53,5 +51,5 @@ func TestRunKeepsEveryRecordDistinct(t *testing.T) {
 	}
 	want := []string{"locks/" + repoKey, "locks/" + worktreeKey}
 	slices.Sort(want)
-	assert.RequireEqual(t, strings.Join(r.keys(), ","), strings.Join(want, ","))
+	RequireEqual(t, strings.Join(r.keys(), ","), strings.Join(want, ","))
 }

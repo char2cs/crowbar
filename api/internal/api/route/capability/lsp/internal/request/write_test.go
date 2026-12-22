@@ -45,13 +45,23 @@ func TestWritersEncodeResults(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rec := written(t, tt.write)
-			require.Equal(t, tt.status, rec.Code, rec.Body.String())
-			if tt.data == "" {
-				require.Contains(t, rec.Body.String(), `"success":false`)
-				return
-			}
-			require.JSONEq(t, `{"success":true,"data":`+tt.data+`}`, rec.Body.String())
+			requireWritten(t, tt.write, tt.status, tt.data)
 		})
 	}
+}
+
+func requireWritten(
+	t *testing.T,
+	write func(c *gin.Context),
+	status int,
+	data string,
+) {
+	t.Helper()
+	rec := written(t, write)
+	require.Equal(t, status, rec.Code, rec.Body.String())
+	if data == "" {
+		require.Contains(t, rec.Body.String(), `"success":false`)
+		return
+	}
+	require.JSONEq(t, `{"success":true,"data":`+data+`}`, rec.Body.String())
 }

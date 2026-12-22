@@ -25,8 +25,8 @@ func requireKind(
 }
 
 func TestNewServesTheCliFiles(t *testing.T) {
-	files, source, _ := fsfake.NewFiles()
-	if err := source.Write("/repo/.git/index.lock", nil); err != nil {
+	files, origin, _ := fsfake.NewFiles()
+	if err := origin.Write("/repo/.git/index.lock", nil); err != nil {
 		t.Fatal(err)
 	}
 	var port file.Disk = files

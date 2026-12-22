@@ -60,6 +60,25 @@ func (s *spawner) NewBranch(
 	return where.FolderResult(key)
 }
 
+func (s *spawner) pending(
+	call invocation.Call,
+	name string,
+) (
+	branch string,
+	path string,
+	found bool,
+	err error,
+) {
+	if name != "" {
+		return "", "", false, nil
+	}
+	stored, found, err := s.pendingWorktree(call)
+	if err != nil || !found {
+		return "", "", false, err
+	}
+	return stored.Style.Label, *stored.Path, true, nil
+}
+
 func (s *spawner) target(
 	call invocation.Call,
 	repo string,
@@ -69,14 +88,9 @@ func (s *spawner) target(
 	path string,
 	err error,
 ) {
-	if name == "" {
-		pending, found, err := s.pendingWorktree(call)
-		if err != nil {
-			return "", "", err
-		}
-		if found {
-			return pending.Style.Label, *pending.Path, nil
-		}
+	branch, path, reused, err := s.pending(call, name)
+	if err != nil || reused {
+		return branch, path, err
 	}
 	branch, err = s.namer.BranchFor(repo, name)
 	if err != nil {

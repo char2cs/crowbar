@@ -17,6 +17,7 @@ func (s *crafter) Build(
 		return err
 	}
 	switch attempt.Strategy {
+	case trial.StrategyCreate:
 	case trial.StrategyExisting:
 		return s.worktrees.AddExisting(attempt.Repo, attempt.Path(), attempt.Branch)
 	case trial.StrategyConverge:

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/cleanup"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
@@ -73,9 +73,9 @@ func TestFolderDeletedReportsFailures(t *testing.T) {
 	}
 }
 
-func newWorld(listed ...row.Folder) *world {
+func newWorld() *world {
 	return &world{
-		folders:     &folders{listed: listed},
+		folders:     &folders{},
 		threads:     &threads{inFolder: map[string][]string{}, known: map[string]chat.Thread{}},
 		forge:       &forge{pulls: map[string]*pr.PullRequest{}},
 		vcs:         &vcs{},
@@ -101,8 +101,8 @@ type world struct {
 	logger      *logger
 }
 
-func (w *world) service() *schedule.Service {
-	return schedule.New(w.deps())
+func (w *world) service() cleanup.Cleaner {
+	return cleanup.New(w.deps())
 }
 
 func (w *world) deps() port.Deps {
@@ -175,10 +175,11 @@ func (f *forge) PollOnView(
 	branch string,
 ) (
 	*pr.PullRequest,
+	bool,
 	error,
 ) {
 	f.asked = append(f.asked, cwd+"@"+branch)
-	return f.pulls[branch], f.err
+	return f.pulls[branch], false, f.err
 }
 
 type vcs struct {

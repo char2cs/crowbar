@@ -39,7 +39,7 @@ const (
 type World struct {
 	Host   *fake.Host
 	Repo   *fake.Repo
-	Router *guest.Router
+	Router guest.Router
 }
 
 func New(t expect.Reporter) *World {

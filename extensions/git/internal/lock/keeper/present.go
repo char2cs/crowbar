@@ -3,9 +3,7 @@ package keeper
 import (
 	"errors"
 	"fmt"
-	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/rule"
@@ -41,15 +39,15 @@ func (s *session) presentFor(
 }
 
 func (s *session) presentLocked(folder site.Folder) error {
-	badge := []badge.Badge{{Icon: lockIcon, Lead: true}}
+	shown := []badge.Badge{{Icon: lockIcon, Lead: true}}
 	err := errors.Join(
-		s.badges.Set(folder.ID, badge),
+		s.badges.Set(folder.ID, shown),
 		s.constrain(folder, []rule.Rule{reparentRule(), writeDenyRule()}),
 	)
 	if err != nil {
 		return fmt.Errorf("lock: present %s: %w", folder.ID, err)
 	}
-	return s.offer(folder, ActionUnlock)
+	return nil
 }
 
 func (s *session) presentUnlocked(folder site.Folder) error {
@@ -60,7 +58,7 @@ func (s *session) presentUnlocked(folder site.Folder) error {
 	if err != nil {
 		return fmt.Errorf("lock: present %s: %w", folder.ID, err)
 	}
-	return s.offer(folder, ActionLock)
+	return nil
 }
 
 func (s *session) constrain(
@@ -73,23 +71,4 @@ func (s *session) constrain(
 		return err
 	}
 	return s.constraints.Set(folder.ID, []rule.Rule{reparentRule()})
-}
-
-func (s *session) offer(
-	folder site.Folder,
-	actionValue string,
-) error {
-	if folder.Kind != scope.KindWorktree {
-		return nil
-	}
-	others := slices.DeleteFunc(s.actions.Get(folder.ID), isLockAction)
-	offered := action.State{ID: actionValue, Enabled: true}
-	if err := s.actions.Set(folder.ID, append(others, offered)); err != nil {
-		return fmt.Errorf("lock: offer %s: %w", folder.ID, err)
-	}
-	return nil
-}
-
-func isLockAction(state action.State) bool {
-	return state.ID == ActionLock || state.ID == ActionUnlock
 }

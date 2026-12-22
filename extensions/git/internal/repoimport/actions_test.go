@@ -4,11 +4,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/tests/importworld"
 )
 
 func TestActionsExposeTheirIds(t *testing.T) {
-	routes := rig.NewWorld().Service().Actions()
+	routes := importworld.NewWorld().Service().Actions()
 	ids := make([]string, 0, len(routes))
 	for id := range routes {
 		ids = append(ids, id)
