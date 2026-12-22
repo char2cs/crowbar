@@ -446,7 +446,8 @@ func (tt sweepCase) run(
 	}
 	r.restart(t, nil)
 	r.turnOnEdited(t, func(manifest string) string {
-		return strings.Replace(manifest, "grants:\n", "grants:\n"+tt.grants, 1)
+		manifest = strings.Replace(manifest, "grants:\n", "grants:\n"+tt.grants, 1)
+		return strings.Replace(manifest, "contributes:\n", "contributes:\n  constraints: [move, file-write]\n", 1)
 	})
 	approveAll(t, r)
 	if tt.alsoWrites {

@@ -5,7 +5,8 @@ import (
 )
 
 type ConstraintsPorts struct {
-	Store   ConstraintsStore
-	Folders folder.Lister
-	Cover   ConstraintsCover
+	Store    ConstraintsStore
+	Folders  folder.Lister
+	Cover    ConstraintsCover
+	Declared ConstraintsDeclared
 }

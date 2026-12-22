@@ -1,12 +1,12 @@
-package decorationhost
+package constraintport
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type DecorationsPanels interface {
-	Owns(
+type ConstraintsDeclared interface {
+	Constrains(
 		owner extension.ID,
-		panel string,
+		op string,
 	) bool
 }

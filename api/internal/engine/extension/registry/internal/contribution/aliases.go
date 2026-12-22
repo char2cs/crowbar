@@ -50,4 +50,7 @@ type (
 	Rejection      = check.Rejection
 )
 
-var ErrRejected = check.ErrRejected
+var (
+	ErrRejected = check.ErrRejected
+	DeclaredIDs = set.DeclaredIDs
+)

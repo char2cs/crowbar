@@ -570,7 +570,7 @@ func newConstraintRig() (
 		}},
 		cover: &fakeCover{paths: map[string]bool{"/home/u/.crowbar/spaces/s/git/feat": true}},
 	}
-	rig.imports = constrainthost.New(owner, constraintport.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
+	rig.imports = constrainthost.New(owner, constraintport.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover, Declared: ownedPanels{}})
 	return rig
 }
 
@@ -653,10 +653,10 @@ func newDecorationRig() (
 		cover: &fakeCover{paths: map[string]bool{"/src/crowbar": true}},
 	}
 	rig.imports = decorationhost.New(owner, decorationhost.DecorationsPorts{
-		Store:   rig.store,
-		Folders: rig.folders,
-		Cover:   rig.cover,
-		Panels:  ownedPanels{"changes": true},
+		Store:    rig.store,
+		Folders:  rig.folders,
+		Cover:    rig.cover,
+		Declared: ownedPanels{"changes": true},
 	})
 	return rig
 }
@@ -707,6 +707,27 @@ func (p ownedPanels) Owns(
 	panel string,
 ) bool {
 	return p[panel]
+}
+
+func (p ownedPanels) Constrains(
+	_ extension.ID,
+	_ string,
+) bool {
+	return true
+}
+
+func (p ownedPanels) Draws(
+	_ extension.ID,
+	_ string,
+) bool {
+	return true
+}
+
+func (p ownedPanels) Names(
+	_ extension.ID,
+	_ string,
+) bool {
+	return true
 }
 
 type fakeSettings struct {
