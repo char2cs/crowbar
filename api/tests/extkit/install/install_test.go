@@ -3,10 +3,11 @@ package install_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/cli"
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/install"
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/cli"
 )
 
 func TestInstall(t *testing.T) {
@@ -31,7 +32,7 @@ func TestListAndUninstall(t *testing.T) {
 	ctx, sess := crowbar.OpenSession(t)
 	held, err := install.List(ctx, sess)
 	require.NoError(t, err)
-	require.Equal(t, []install.Installed{{ID: "sample", Version: "1.0.0", State: "installed"}}, held)
+	require.Equal(t, []install.Record{{ID: "sample", Version: "1.0.0", State: "installed"}}, held)
 	gone, err := install.Uninstall(ctx, sess, "sample")
 	require.NoError(t, err)
 	require.Equal(t, "sample", gone.ID)
@@ -39,7 +40,7 @@ func TestListAndUninstall(t *testing.T) {
 
 func requireInstallOutcome(
 	t *testing.T,
-	installed install.Installed,
+	installed install.Record,
 	err error,
 	wantCode int,
 ) {

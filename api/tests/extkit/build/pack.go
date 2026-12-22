@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/home"
 	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
 )
 
 const (
@@ -34,7 +34,7 @@ func Pack(
 	if err = sealManifest(source, stage); err != nil {
 		return "", fmt.Errorf("pack %s: %w", spec.ID, err)
 	}
-	if err = os.MkdirAll(out, home.DirMode); err != nil {
+	if err = os.MkdirAll(out, config.DirMode); err != nil {
 		return "", fmt.Errorf("pack %s: %w", spec.ID, err)
 	}
 	path = filepath.Join(out, spec.ID+"-"+spec.Version+packageSuffix)
@@ -72,7 +72,7 @@ func sealManifest(
 	if err != nil {
 		return err
 	}
-	return root.WriteFile(manifest.ManifestName, manifest.WithFiles(raw, digests), home.FileMode)
+	return root.WriteFile(manifest.ManifestName, manifest.WithFiles(raw, digests), config.FileMode)
 }
 
 func digestOf(
@@ -100,7 +100,7 @@ func zipStage(
 	if err != nil {
 		return err
 	}
-	file, err := os.OpenFile(filepath.Clean(target), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, home.FileMode)
+	file, err := os.OpenFile(filepath.Clean(target), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, config.FileMode)
 	if err != nil {
 		return err
 	}

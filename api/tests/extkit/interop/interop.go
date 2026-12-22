@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/client"
 	"github.com/char2cs/crowbar/api/tests/extkit/lifecycle"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
 	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )

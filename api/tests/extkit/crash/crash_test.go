@@ -5,11 +5,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/crash"
-	"github.com/char2cs/crowbar/api/tests/extkit/engine"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/engine"
 )
 
 func TestAtRestartsEngine(t *testing.T) {

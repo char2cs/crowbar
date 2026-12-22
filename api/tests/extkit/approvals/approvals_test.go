@@ -3,10 +3,11 @@ package approvals_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/approvals"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
-	"github.com/stretchr/testify/require"
 )
 
 func TestApprovals(t *testing.T) {

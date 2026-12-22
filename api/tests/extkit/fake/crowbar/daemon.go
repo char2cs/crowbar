@@ -12,8 +12,9 @@ import (
 	"sync/atomic"
 	"syscall"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/engine"
 	"github.com/gorilla/websocket"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/session/engine"
 )
 
 func serve() int {

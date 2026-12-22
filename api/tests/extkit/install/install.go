@@ -12,8 +12,8 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/cli"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/cli"
 	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
@@ -36,11 +36,11 @@ func Install(
 	s *session.Session,
 	path string,
 ) (
-	installed Installed,
+	installed Record,
 	err error,
 ) {
 	if err = ext(ctx, s, &installed, installCommand, path, jsonFlag); err != nil {
-		return Installed{}, fmt.Errorf("install %s: %w", path, err)
+		return Record{}, fmt.Errorf("install %s: %w", path, err)
 	}
 	return installed, nil
 }
@@ -50,11 +50,11 @@ func Uninstall(
 	s *session.Session,
 	id string,
 ) (
-	result Installed,
+	result Record,
 	err error,
 ) {
 	if err = ext(ctx, s, &result, uninstallCommand, id, jsonFlag); err != nil {
-		return Installed{}, fmt.Errorf("uninstall %s: %w", id, err)
+		return Record{}, fmt.Errorf("uninstall %s: %w", id, err)
 	}
 	return result, nil
 }
@@ -63,7 +63,7 @@ func List(
 	ctx context.Context,
 	s *session.Session,
 ) (
-	held []Installed,
+	held []Record,
 	err error,
 ) {
 	if err = ext(ctx, s, &held, listCommand, jsonFlag); err != nil {
@@ -101,7 +101,7 @@ func EnsureInstalled(
 	if err != nil {
 		return err
 	}
-	at := slices.IndexFunc(held, func(entry Installed) bool { return entry.ID == subj.ID })
+	at := slices.IndexFunc(held, func(entry Record) bool { return entry.ID == subj.ID })
 	if at < 0 {
 		_, err = Install(ctx, s, subj.Package)
 		return err
@@ -116,7 +116,7 @@ func requireBundled(
 	ctx context.Context,
 	s *session.Session,
 	subj subject.Subject,
-	held Installed,
+	held Record,
 ) error {
 	want, err := packageDigest(subj.Package)
 	if err != nil {

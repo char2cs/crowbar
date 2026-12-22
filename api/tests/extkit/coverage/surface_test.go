@@ -3,9 +3,10 @@ package coverage_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/coverage"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
-	"github.com/stretchr/testify/require"
 )
 
 func TestCoverageNamesEverySurfaceOfAnEmptySample(t *testing.T) {

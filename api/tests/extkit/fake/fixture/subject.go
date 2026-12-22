@@ -9,13 +9,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/build"
-	"github.com/char2cs/crowbar/api/tests/extkit/config"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/world"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
 	"github.com/char2cs/crowbar/api/tests/extkit/subject"
-	"github.com/stretchr/testify/require"
 )
 
 const (

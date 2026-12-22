@@ -7,8 +7,9 @@ import (
 	"net"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/gorilla/websocket"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/session"
 )
 
 const (

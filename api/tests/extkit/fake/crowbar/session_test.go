@@ -3,8 +3,9 @@ package crowbar_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 )
 
 type recorder struct {

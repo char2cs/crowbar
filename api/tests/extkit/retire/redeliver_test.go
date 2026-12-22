@@ -2,14 +2,16 @@ package retire_test
 
 import (
 	"context"
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
 	"github.com/char2cs/crowbar/api/tests/extkit/redeliver"
 	"github.com/char2cs/crowbar/api/tests/extkit/stream"
-	"github.com/stretchr/testify/require"
 )
 
 func TestRedeliverRetiresTheSpacesItOpened(t *testing.T) {

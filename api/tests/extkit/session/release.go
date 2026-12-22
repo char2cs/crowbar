@@ -7,7 +7,7 @@ import (
 	"net"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/client"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
 )
 
 const hooksSuffix = ".hooks"

@@ -7,10 +7,11 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/google/uuid"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
-	"github.com/google/uuid"
 )
 
 const (

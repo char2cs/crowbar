@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/world"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
@@ -13,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/extkit/rerun"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
-	"github.com/stretchr/testify/require"
 )
 
 func TestSeedSurfacesRefusedAction(t *testing.T) {

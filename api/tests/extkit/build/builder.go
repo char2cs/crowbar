@@ -7,9 +7,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/command"
-	"github.com/char2cs/crowbar/api/tests/extkit/home"
 	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/command"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
 )
 
 const (
@@ -56,7 +56,7 @@ func (b Builder) Build(
 	work := filepath.Join(out, workDir, spec.ID)
 	defer func() { err = errors.Join(err, os.RemoveAll(work)) }()
 	stage := filepath.Join(work, stageDir)
-	if err = os.MkdirAll(stage, home.DirMode); err != nil {
+	if err = os.MkdirAll(stage, config.DirMode); err != nil {
 		return "", fmt.Errorf("build %s: %w", guest, err)
 	}
 	wasm, err := b.compile(ctx, guest, work, spec)
@@ -167,7 +167,7 @@ func writeInside(
 		return err
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
-	return root.WriteFile(name, body, home.FileMode)
+	return root.WriteFile(name, body, config.FileMode)
 }
 
 func exists(

@@ -2,19 +2,21 @@ package rerun_test
 
 import (
 	"encoding/json"
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/client"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
+
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
 	"github.com/char2cs/crowbar/api/tests/extkit/rerun"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
 	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
-	"github.com/stretchr/testify/require"
 )
 
 func TestRerun(t *testing.T) {

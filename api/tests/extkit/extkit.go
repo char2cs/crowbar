@@ -3,7 +3,7 @@ package extkit
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/kill"
+	"github.com/char2cs/crowbar/api/tests/extkit/killwrite"
 	"github.com/char2cs/crowbar/api/tests/extkit/offon"
 	"github.com/char2cs/crowbar/api/tests/extkit/redeliver"
 	"github.com/char2cs/crowbar/api/tests/extkit/rerun"
@@ -29,7 +29,7 @@ func Steps(
 	for _, event := range subj.Events {
 		steps = append(steps, Step{Name: "Redeliver/" + event, Run: func(ctx context.Context) error { return redeliver.Redeliver(ctx, sess, eventsOf(subj, event)) }})
 	}
-	return append(steps, Step{Name: "KillWrite", Run: func(ctx context.Context) error { return kill.Write(ctx, sess, subj) }})
+	return append(steps, Step{Name: "KillWrite", Run: func(ctx context.Context) error { return killwrite.Write(ctx, sess, subj) }})
 }
 
 func actionsOf(

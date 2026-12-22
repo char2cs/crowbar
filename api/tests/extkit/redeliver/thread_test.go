@@ -1,12 +1,14 @@
 package redeliver_test
 
 import (
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
 	"github.com/char2cs/crowbar/api/tests/extkit/redeliver"
-	"github.com/stretchr/testify/require"
 )
 
 func TestRedeliverCausesEachThreadEvent(t *testing.T) {

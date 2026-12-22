@@ -3,9 +3,10 @@ package session_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
-	"github.com/stretchr/testify/require"
 )
 
 func TestCallTool(t *testing.T) {

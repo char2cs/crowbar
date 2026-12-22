@@ -6,8 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/session"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/session"
 )
 
 func ReadState(

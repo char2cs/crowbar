@@ -3,10 +3,11 @@ package offon_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
 	"github.com/char2cs/crowbar/api/tests/extkit/offon"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
-	"github.com/stretchr/testify/require"
 )
 
 func TestOffOnReinstallReclaimsFolders(t *testing.T) {

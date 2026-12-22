@@ -7,9 +7,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/build"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
-	"github.com/stretchr/testify/require"
 )
 
 func TestPack(t *testing.T) {

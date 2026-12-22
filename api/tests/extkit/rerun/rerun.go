@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/client"
 	"github.com/char2cs/crowbar/api/tests/extkit/crash"
 	"github.com/char2cs/crowbar/api/tests/extkit/lifecycle"
 	"github.com/char2cs/crowbar/api/tests/extkit/retire"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
 	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"

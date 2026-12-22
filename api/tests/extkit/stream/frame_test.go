@@ -3,8 +3,9 @@ package stream_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/stream"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/stream"
 )
 
 func TestFrameIs(t *testing.T) {

@@ -3,9 +3,10 @@ package interop_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/interop"
-	"github.com/stretchr/testify/require"
 )
 
 func TestInterop(t *testing.T) {

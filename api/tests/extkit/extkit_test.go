@@ -8,16 +8,17 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit"
-	"github.com/char2cs/crowbar/api/tests/extkit/config"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/world"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
 	"github.com/char2cs/crowbar/api/tests/extkit/report"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
 	"github.com/char2cs/crowbar/api/tests/extkit/subject"
-	"github.com/stretchr/testify/require"
 )
 
 func TestPackage(t *testing.T) {

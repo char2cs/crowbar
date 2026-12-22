@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/install"
 	"github.com/char2cs/crowbar/api/tests/extkit/report"
-	"github.com/stretchr/testify/require"
 )
 
 func TestReportRecord(t *testing.T) {

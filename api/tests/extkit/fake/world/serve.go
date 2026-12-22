@@ -12,11 +12,12 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
-	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/daemon"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/internal/daemon"
 	"github.com/char2cs/crowbar/api/tests/extkit/install"
 	"github.com/char2cs/crowbar/api/tests/extkit/subject"
-	"github.com/stretchr/testify/require"
 )
 
 func Main(

@@ -5,16 +5,15 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/cli"
-	"github.com/char2cs/crowbar/api/tests/extkit/client"
-	"github.com/char2cs/crowbar/api/tests/extkit/config"
-	"github.com/char2cs/crowbar/api/tests/extkit/engine"
-	"github.com/char2cs/crowbar/api/tests/extkit/home"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/cli"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/engine"
 )
 
 type Session struct {
 	config config.Config
-	home   home.Home
+	home   config.Home
 	cli    cli.CLI
 	engine *engine.Engine
 	client client.Client
@@ -22,17 +21,17 @@ type Session struct {
 
 func Open(
 	ctx context.Context,
-	config config.Config,
+	cfg config.Config,
 	dir string,
 ) (
 	sess *Session,
 	err error,
 ) {
-	homeDir, err := home.NewHome(dir, config.HomeEnv)
+	homeDir, err := config.NewHome(dir, cfg.HomeEnv)
 	if err != nil {
 		return nil, fmt.Errorf("open session: %w", err)
 	}
-	sess = &Session{config: config, home: homeDir, cli: cli.New(config.Binary, homeDir)}
+	sess = &Session{config: cfg, home: homeDir, cli: cli.New(cfg.Binary, homeDir)}
 	if err = sess.Boot(ctx); err != nil {
 		return nil, fmt.Errorf("open session: %w", err)
 	}
@@ -43,7 +42,7 @@ func (s *Session) Package() string {
 	return s.config.Package
 }
 
-func (s *Session) Home() home.Home {
+func (s *Session) Home() config.Home {
 	return s.home
 }
 

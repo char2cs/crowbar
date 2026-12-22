@@ -9,9 +9,10 @@ import (
 	"os"
 	"path/filepath"
 
+	"gopkg.in/yaml.v3"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
-	"gopkg.in/yaml.v3"
 )
 
 var ErrNoManifest = errors.New("extkit: package holds no manifest")

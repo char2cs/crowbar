@@ -3,10 +3,11 @@ package space_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/fixture"
 	"github.com/char2cs/crowbar/api/tests/extkit/rerun"
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
-	"github.com/stretchr/testify/require"
 )
 
 func TestRerunSameKeyMakesOneEffect(t *testing.T) {

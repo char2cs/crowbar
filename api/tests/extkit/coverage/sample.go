@@ -7,8 +7,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 	"gopkg.in/yaml.v3"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 )
 
 const (

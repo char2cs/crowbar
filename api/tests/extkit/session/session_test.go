@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/extkit/config"
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/install"
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
 )
 
 func TestSessionRestartKeepsHome(t *testing.T) {
@@ -32,7 +33,7 @@ func TestSessionRoundTrip(t *testing.T) {
 	ctx, sess := crowbar.OpenSession(t)
 	installed, err := install.Install(ctx, sess, "sample-1.0.0.crowbar-ext")
 	require.NoError(t, err)
-	require.Equal(t, install.Installed{ID: "sample", Version: "1.0.0", State: "installed"}, installed)
+	require.Equal(t, install.Record{ID: "sample", Version: "1.0.0", State: "installed"}, installed)
 	require.NoError(t, sess.Enable(ctx, installed.ID))
 	value, err := sess.Act(ctx, installed.ID, session.Action{ID: "ping", Origin: session.OriginUser})
 	require.NoError(t, err)
