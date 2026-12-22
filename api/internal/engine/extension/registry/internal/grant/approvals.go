@@ -8,91 +8,86 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/entry"
 )
 
-type Approvals struct {
-	Registering interface {
-		Register(
-			ctx context.Context,
-			owner extension.ID,
-			ask Ask,
-		) error
+type Approvals interface {
+	Register(
+		ctx context.Context,
+		owner extension.ID,
+		ask Ask,
+	) error
 
-		RegisterBundled(
-			ctx context.Context,
-			owner extension.ID,
-			ask Ask,
-			decision Decision,
-		) error
+	RegisterBundled(
+		ctx context.Context,
+		owner extension.ID,
+		ask Ask,
+		decision Decision,
+	) error
 
-		Remove(
-			ctx context.Context,
-			owner extension.ID,
-		) error
-	}
-	Deciding interface {
-		Approve(
-			ctx context.Context,
-			id string,
-			decision Decision,
-		) error
+	Remove(
+		ctx context.Context,
+		owner extension.ID,
+	) error
 
-		Revoke(
-			ctx context.Context,
-			id string,
-			decision Decision,
-		) error
+	Approve(
+		ctx context.Context,
+		id string,
+		decision Decision,
+	) error
 
-		Owner(
-			id string,
-		) (
-			owner extension.ID,
-			err error,
-		)
-	}
-	Checking interface {
-		Check(
-			ctx context.Context,
-			owner extension.ID,
-			capability Capability,
-		) error
+	Revoke(
+		ctx context.Context,
+		id string,
+		decision Decision,
+	) error
 
-		List(
-			ctx context.Context,
-			owner extension.ID,
-		) (
-			grants []Grant,
-			err error,
-		)
+	Owner(
+		id string,
+	) (
+		owner extension.ID,
+		err error,
+	)
 
-		Hosts(
-			ctx context.Context,
-			owner extension.ID,
-		) (
-			hosts []string,
-			err error,
-		)
-	}
-	Updating interface {
-		Update(
-			ctx context.Context,
-			owner extension.ID,
-			next Ask,
-		) (
-			outcome Verdict,
-			err error,
-		)
+	Check(
+		ctx context.Context,
+		owner extension.ID,
+		capability Capability,
+	) error
 
-		Accept(
-			ctx context.Context,
-			owner extension.ID,
-			next Ask,
-			decision Decision,
-		) error
+	List(
+		ctx context.Context,
+		owner extension.ID,
+	) (
+		grants []Grant,
+		err error,
+	)
 
-		TurnOn(
-			ctx context.Context,
-			turn Turn,
-		) error
-	}
+	Hosts(
+		ctx context.Context,
+		owner extension.ID,
+	) (
+		hosts []string,
+		err error,
+	)
+
+	Update(
+		ctx context.Context,
+		owner extension.ID,
+		next Ask,
+	) (
+		outcome Verdict,
+		err error,
+	)
+
+	Accept(
+		ctx context.Context,
+		owner extension.ID,
+		next Ask,
+		decision Decision,
+	) error
+
+	TurnOn(
+		ctx context.Context,
+		turn Turn,
+	) error
 }
 
 func Process(

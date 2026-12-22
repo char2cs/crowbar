@@ -303,5 +303,5 @@ func NewRepository(
 	ids func() string,
 ) Repository {
 	held := newRepository(reads, writes, emitter, ids)
-	return Repository{Finding: held, Writing: held, Marking: held}
+	return held
 }

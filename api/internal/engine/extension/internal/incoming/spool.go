@@ -126,5 +126,5 @@ func New(
 	logger *slog.Logger,
 ) Incoming {
 	held := newSpool(home, logger)
-	return Incoming{Requesting: held, Sweeping: held, Watching: held}
+	return held
 }

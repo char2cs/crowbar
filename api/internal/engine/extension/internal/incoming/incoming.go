@@ -4,32 +4,28 @@ import (
 	"context"
 )
 
-type Incoming struct {
-	Requesting interface {
-		Request(
-			request UninstallRequest,
-		) error
-	}
-	Sweeping interface {
-		Files() (
-			paths []string,
-			err error,
-		)
+type Incoming interface {
+	Request(
+		request UninstallRequest,
+	) error
 
-		Discard(
-			path string,
-		) error
+	Files() (
+		paths []string,
+		err error,
+	)
 
-		Quarantine(
-			path string,
-		) error
-	}
-	Watching interface {
-		Watch(
-			ctx context.Context,
-		) (
-			changes <-chan struct{},
-			err error,
-		)
-	}
+	Discard(
+		path string,
+	) error
+
+	Quarantine(
+		path string,
+	) error
+
+	Watch(
+		ctx context.Context,
+	) (
+		changes <-chan struct{},
+		err error,
+	)
 }

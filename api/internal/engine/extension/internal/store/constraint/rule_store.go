@@ -187,7 +187,7 @@ func New(
 	records store.Keyed[Record, string],
 ) Store {
 	held := newRuleStore(records)
-	return Store{Editing: held, Reading: held, Dropping: held}
+	return held
 }
 
 func (s *ruleStore) load(

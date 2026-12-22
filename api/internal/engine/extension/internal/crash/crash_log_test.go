@@ -38,31 +38,31 @@ func (tt testRecord_StateFollowsTheCrashesCase) run(
 ) {
 	record := crash.NewRecord()
 	for range tt.crashes {
-		record.Failing.Crash(epoch())
+		record.Crash(epoch())
 	}
 
-	require.Equal(t, tt.want, record.Reading.State(epoch().Add(tt.advance)))
+	require.Equal(t, tt.want, record.State(epoch().Add(tt.advance)))
 }
 
 func TestRecord_RestartClearsTheCrashes(t *testing.T) {
 	record := crash.NewRecord()
 	for range ceiling.CrashLimit {
-		record.Failing.Crash(epoch())
+		record.Crash(epoch())
 	}
 
-	record.Failing.Restart(epoch())
+	record.Restart(epoch())
 
-	require.Equal(t, crash.StateHealthy, record.Reading.State(epoch()))
-	require.Equal(t, uint64(ceiling.CrashLimit), record.Reading.Status(epoch()).Counters.Crashes)
+	require.Equal(t, crash.StateHealthy, record.State(epoch()))
+	require.Equal(t, uint64(ceiling.CrashLimit), record.Status(epoch()).Counters.Crashes)
 }
 
 func TestRecord_CountersAccumulate(t *testing.T) {
 	record := crash.NewRecord()
 
-	record.Counting.Called()
-	record.Counting.Called()
-	record.Counting.TimedOut()
-	record.Counting.Limited(crash.LimitCPU)
+	record.Called()
+	record.Called()
+	record.TimedOut()
+	record.Limited(crash.LimitCPU)
 
-	require.Equal(t, crash.Counters{Calls: 2, Timeouts: 1, LastLimit: crash.LimitCPU}, record.Reading.Status(epoch()).Counters)
+	require.Equal(t, crash.Counters{Calls: 2, Timeouts: 1, LastLimit: crash.LimitCPU}, record.Status(epoch()).Counters)
 }

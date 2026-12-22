@@ -64,7 +64,7 @@ func newHoldings(
 		grants:        approvals,
 		catalog:       catalog,
 		tools:         tool.NewCatalogue(),
-		standing:      profile.NewReader(repository.Finding, approvals.Checking, declarations.Looking),
+		standing:      profile.NewReader(repository, approvals, declarations.Looking),
 	}
 }
 
@@ -72,7 +72,7 @@ func (r *holdings) Install(
 	ctx context.Context,
 	offered Candidate,
 ) error {
-	outcome, err := r.records.Finding.Decide(ctx, offered)
+	outcome, err := r.records.Decide(ctx, offered)
 	if err != nil {
 		return err
 	}
@@ -82,7 +82,7 @@ func (r *holdings) Install(
 	if outcome != record.OutcomeInstall {
 		return fault.Invalid{Reason: fmt.Sprintf(reasonOtherVer, offered.ID)}
 	}
-	return r.records.Writing.Put(ctx, record.New(offered))
+	return r.records.Put(ctx, record.New(offered))
 }
 
 func (r *holdings) Declare(
@@ -127,7 +127,7 @@ func (r *holdings) Enable(
 	if err = r.catalog.Enable(entry); err != nil {
 		return err
 	}
-	if err = r.records.Writing.Change(ctx, id, (*Record).Enable); err != nil {
+	if err = r.records.Change(ctx, id, (*Record).Enable); err != nil {
 		r.catalog.Disable(id.String())
 		return err
 	}
@@ -142,7 +142,7 @@ func (r *holdings) Disable(
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
-	if err := r.records.Writing.Change(ctx, id, (*Record).Disable); err != nil {
+	if err := r.records.Change(ctx, id, (*Record).Disable); err != nil {
 		return err
 	}
 	r.catalog.Disable(id.String())
@@ -157,7 +157,7 @@ func (r *holdings) BeginRemoval(
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
-	return r.records.Writing.Change(ctx, id, (*Record).BeginUninstall)
+	return r.records.Change(ctx, id, (*Record).BeginUninstall)
 }
 
 func (r *holdings) Remove(
@@ -166,7 +166,7 @@ func (r *holdings) Remove(
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
-	if err := r.records.Writing.Remove(ctx, id); err != nil {
+	if err := r.records.Remove(ctx, id); err != nil {
 		return err
 	}
 	r.catalog.Disable(id.String())
@@ -291,7 +291,7 @@ func (r *holdings) RenameAction(
 	action string,
 	declared bool,
 ) {
-	return r.contributions.Actions.RenameAction(owner)
+	return r.contributions.RenameAction(owner)
 }
 
 func (r *holdings) RetryAction(
@@ -300,14 +300,14 @@ func (r *holdings) RetryAction(
 	action string,
 	declared bool,
 ) {
-	return r.contributions.Actions.RetryAction(owner)
+	return r.contributions.RetryAction(owner)
 }
 
 func (r *holdings) HeldAction(
 	owner extension.ID,
 	action string,
 ) bool {
-	return r.contributions.Actions.HeldAction(owner, action)
+	return r.contributions.HeldAction(owner, action)
 }
 
 func (r *holdings) DeclaresFooter(
@@ -317,7 +317,7 @@ func (r *holdings) DeclaresFooter(
 	declared bool,
 	err error,
 ) {
-	return r.contributions.Footing.DeclaresFooter(ctx, owner)
+	return r.contributions.DeclaresFooter(ctx, owner)
 }
 
 func (r *holdings) Footers(
@@ -326,7 +326,7 @@ func (r *holdings) Footers(
 	footers []extension.ID,
 	err error,
 ) {
-	return r.contributions.Footing.Footers(ctx)
+	return r.contributions.Footers(ctx)
 }
 
 func (r *holdings) DeclaresSubmit(
@@ -337,13 +337,13 @@ func (r *holdings) DeclaresSubmit(
 	declared bool,
 	err error,
 ) {
-	return r.contributions.Footing.DeclaresSubmit(ctx, owner, submit)
+	return r.contributions.DeclaresSubmit(ctx, owner, submit)
 }
 
 func (r *holdings) Subscribing() (
 	subscribing []extension.ID,
 ) {
-	return r.contributions.Subscriptions.Subscribing()
+	return r.contributions.Subscribing()
 }
 
 func (r *holdings) Subscribes(
@@ -354,7 +354,7 @@ func (r *holdings) Subscribes(
 	subscribed bool,
 	err error,
 ) {
-	return r.contributions.Subscriptions.Subscribes(ctx, id, name)
+	return r.contributions.Subscribes(ctx, id, name)
 }
 
 func (r *holdings) WatchIgnore(
@@ -363,5 +363,5 @@ func (r *holdings) WatchIgnore(
 	globs []string,
 	subscribed bool,
 ) {
-	return r.contributions.Subscriptions.WatchIgnore(owner)
+	return r.contributions.WatchIgnore(owner)
 }

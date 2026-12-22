@@ -366,5 +366,5 @@ func NewToolServers(
 		err error,
 	)
 } {
-	return standing.NewToolServers(registry.Reading, registry.held.declarations.Looking, registry.held.grants.Checking, registry.held.tools)
+	return standing.NewToolServers(registry.Reading, registry.held.declarations.Looking, registry.held.grants, registry.held.tools)
 }

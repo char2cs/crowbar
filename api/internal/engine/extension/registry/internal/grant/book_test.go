@@ -30,9 +30,9 @@ func (tt testBookListCase) run(
 ) {
 	grants, _ := newGrants()
 
-	require.NoError(t, grants.Registering.Register(context.Background(), gitID, grant.Ask{Capabilities: tt.capabilities}))
+	require.NoError(t, grants.Register(context.Background(), gitID, grant.Ask{Capabilities: tt.capabilities}))
 
-	listed, err := grants.Checking.List(context.Background(), gitID)
+	listed, err := grants.List(context.Background(), gitID)
 	require.NoError(t, err)
 	var got []grant.Capability
 	for _, item := range listed {

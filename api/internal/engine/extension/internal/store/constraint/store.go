@@ -4,41 +4,37 @@ import (
 	"context"
 )
 
-type Store struct {
-	Editing interface {
-		Set(
-			ctx context.Context,
-			extension string,
-			folder string,
-			rules []Rule,
-		) error
+type Store interface {
+	Set(
+		ctx context.Context,
+		extension string,
+		folder string,
+		rules []Rule,
+	) error
 
-		Clear(
-			ctx context.Context,
-			extension string,
-			folder string,
-		) error
-	}
-	Reading interface {
-		Constraints(
-			ctx context.Context,
-			extension string,
-			folder string,
-		) (
-			rules []Rule,
-			err error,
-		)
-	}
-	Dropping interface {
-		DropExtension(
-			ctx context.Context,
-			extension string,
-		) error
+	Clear(
+		ctx context.Context,
+		extension string,
+		folder string,
+	) error
 
-		DropFileWrite(
-			ctx context.Context,
-			extension string,
-			covered func(folder string) bool,
-		) error
-	}
+	Constraints(
+		ctx context.Context,
+		extension string,
+		folder string,
+	) (
+		rules []Rule,
+		err error,
+	)
+
+	DropExtension(
+		ctx context.Context,
+		extension string,
+	) error
+
+	DropFileWrite(
+		ctx context.Context,
+		extension string,
+		covered func(folder string) bool,
+	) error
 }

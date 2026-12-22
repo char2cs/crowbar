@@ -36,7 +36,7 @@ func (e *bundledEnroller) Enroll(
 		return fmt.Errorf("enroll: read %s: %w", unpacked.ID, err)
 	}
 	release := record.Release{Version: record.Version(unpacked.Version), Digest: unpacked.Digest}
-	installed, err := e.registry.records.Finding.Find(ctx, unpacked.ID)
+	installed, err := e.registry.records.Find(ctx, unpacked.ID)
 	if err != nil {
 		return err
 	}
@@ -58,14 +58,14 @@ func (e *bundledEnroller) first(
 	storage int,
 	decision grant.Decision,
 ) error {
-	if err := e.registry.grants.Registering.RegisterBundled(ctx, offer.ID, ask, decision); err != nil {
+	if err := e.registry.grants.RegisterBundled(ctx, offer.ID, ask, decision); err != nil {
 		return err
 	}
 	next := record.New(record.Candidate{ID: offer.ID, Release: release, Storage: storage, Compat: record.CompatSupported})
 	if err := next.Enable(); err != nil {
 		return err
 	}
-	if err := e.registry.records.Writing.Put(ctx, next); err != nil {
+	if err := e.registry.records.Put(ctx, next); err != nil {
 		return err
 	}
 	return e.registry.Enable(ctx, offer.ID)
@@ -81,7 +81,7 @@ func (e *bundledEnroller) later(
 ) error {
 	var after record.Entry
 	var moved bool
-	err := e.registry.records.Writing.Change(ctx, offer.ID, func(held *record.Entry) error {
+	err := e.registry.records.Change(ctx, offer.ID, func(held *record.Entry) error {
 		moved = held.Current != release
 		adopt(held, release)
 		held.CheckStorage(storage)
@@ -92,7 +92,7 @@ func (e *bundledEnroller) later(
 		return err
 	}
 	if moved {
-		if err = e.registry.grants.Updating.Accept(ctx, offer.ID, ask, decision); err != nil {
+		if err = e.registry.grants.Accept(ctx, offer.ID, ask, decision); err != nil {
 			return err
 		}
 	}

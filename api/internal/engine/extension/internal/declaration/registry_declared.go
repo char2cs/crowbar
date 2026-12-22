@@ -31,5 +31,5 @@ func New(
 	source Source,
 ) Declared {
 	held := registryDeclared{source: source}
-	return Declared{Schemas: held, Panels: held}
+	return held
 }

@@ -92,14 +92,14 @@ func TestClear(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			store := constraint.New(newMemoryRecords())
 			ctx := context.Background()
-			require.NoError(t, store.Editing.Set(ctx, "git", "f1", []constraint.Rule{lockDeny()}))
-			require.NoError(t, store.Editing.Set(ctx, "git", "f2", []constraint.Rule{reparent()}))
+			require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{lockDeny()}))
+			require.NoError(t, store.Set(ctx, "git", "f2", []constraint.Rule{reparent()}))
 
-			require.NoError(t, store.Editing.Clear(ctx, "git", tt.folder))
+			require.NoError(t, store.Clear(ctx, "git", tt.folder))
 
-			gotF1, err := store.Reading.Constraints(ctx, "git", "f1")
+			gotF1, err := store.Constraints(ctx, "git", "f1")
 			require.NoError(t, err)
-			gotF2, err := store.Reading.Constraints(ctx, "git", "f2")
+			gotF2, err := store.Constraints(ctx, "git", "f2")
 			require.NoError(t, err)
 			require.Equal(t, tt.wantF1, gotF1)
 			require.Equal(t, tt.wantF2, gotF2)
@@ -111,9 +111,9 @@ func TestClearLastFolderDeletesRecord(t *testing.T) {
 	records := newMemoryRecords()
 	store := constraint.New(records)
 	ctx := context.Background()
-	require.NoError(t, store.Editing.Set(ctx, "git", "f1", []constraint.Rule{lockDeny()}))
+	require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{lockDeny()}))
 
-	require.NoError(t, store.Editing.Clear(ctx, "git", "f1"))
+	require.NoError(t, store.Clear(ctx, "git", "f1"))
 
 	require.False(t, records.has("git"))
 }
@@ -133,9 +133,9 @@ func TestConstraints(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			store := constraint.New(newMemoryRecords())
 			ctx := context.Background()
-			require.NoError(t, store.Editing.Set(ctx, "git", "f1", []constraint.Rule{lockDeny(), reparent()}))
+			require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{lockDeny(), reparent()}))
 
-			got, err := store.Reading.Constraints(ctx, tt.extension, tt.folder)
+			got, err := store.Constraints(ctx, tt.extension, tt.folder)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, got)
@@ -147,10 +147,10 @@ func TestDropExtension(t *testing.T) {
 	records := newMemoryRecords()
 	store := constraint.New(records)
 	ctx := context.Background()
-	require.NoError(t, store.Editing.Set(ctx, "git", "f1", []constraint.Rule{lockDeny()}))
-	require.NoError(t, store.Editing.Set(ctx, "notes", "f9", []constraint.Rule{lockDeny()}))
+	require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{lockDeny()}))
+	require.NoError(t, store.Set(ctx, "notes", "f9", []constraint.Rule{lockDeny()}))
 
-	require.NoError(t, store.Dropping.DropExtension(ctx, "git"))
+	require.NoError(t, store.DropExtension(ctx, "git"))
 
 	require.False(t, records.has("git"))
 	require.True(t, records.has("notes"))
@@ -171,14 +171,14 @@ func TestDropFileWrite(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			store := constraint.New(newMemoryRecords())
 			ctx := context.Background()
-			require.NoError(t, store.Editing.Set(ctx, "git", "f1", []constraint.Rule{lockDeny(), reparent()}))
-			require.NoError(t, store.Editing.Set(ctx, "git", "f2", []constraint.Rule{lockDeny()}))
+			require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{lockDeny(), reparent()}))
+			require.NoError(t, store.Set(ctx, "git", "f2", []constraint.Rule{lockDeny()}))
 
-			require.NoError(t, store.Dropping.DropFileWrite(ctx, "git", tt.covered))
+			require.NoError(t, store.DropFileWrite(ctx, "git", tt.covered))
 
-			gotF1, err := store.Reading.Constraints(ctx, "git", "f1")
+			gotF1, err := store.Constraints(ctx, "git", "f1")
 			require.NoError(t, err)
-			gotF2, err := store.Reading.Constraints(ctx, "git", "f2")
+			gotF2, err := store.Constraints(ctx, "git", "f2")
 			require.NoError(t, err)
 			require.Equal(t, tt.wantF1, gotF1)
 			require.Equal(t, tt.wantF2, gotF2)
@@ -189,10 +189,10 @@ func TestDropFileWrite(t *testing.T) {
 func TestSetReplacesFolderList(t *testing.T) {
 	store := constraint.New(newMemoryRecords())
 	ctx := context.Background()
-	require.NoError(t, store.Editing.Set(ctx, "git", "f1", []constraint.Rule{lockDeny(), reparent()}))
-	require.NoError(t, store.Editing.Set(ctx, "git", "f1", []constraint.Rule{reparent()}))
+	require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{lockDeny(), reparent()}))
+	require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{reparent()}))
 
-	got, err := store.Reading.Constraints(ctx, "git", "f1")
+	got, err := store.Constraints(ctx, "git", "f1")
 
 	require.NoError(t, err)
 	require.Equal(t, []constraint.Rule{reparent()}, got)
@@ -202,8 +202,8 @@ func TestSetEmptyListClears(t *testing.T) {
 	records := newMemoryRecords()
 	store := constraint.New(records)
 	ctx := context.Background()
-	require.NoError(t, store.Editing.Set(ctx, "git", "f1", []constraint.Rule{lockDeny()}))
-	require.NoError(t, store.Editing.Set(ctx, "git", "f1", nil))
+	require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{lockDeny()}))
+	require.NoError(t, store.Set(ctx, "git", "f1", nil))
 
 	require.False(t, records.has("git"))
 }
@@ -240,7 +240,7 @@ func setAfter(
 	if prepare != nil {
 		prepare(t, records)
 	}
-	return constraint.New(records).Editing.Set(context.Background(), "git", folder, rules)
+	return constraint.New(records).Set(context.Background(), "git", folder, rules)
 }
 
 func bulkyRules() []constraint.Rule {
@@ -281,7 +281,7 @@ func TestSetValidatesRules(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			store := constraint.New(newMemoryRecords())
 
-			err := store.Editing.Set(context.Background(), "git", "f1", []constraint.Rule{tt.rule})
+			err := store.Set(context.Background(), "git", "f1", []constraint.Rule{tt.rule})
 
 			require.ErrorIs(t, err, tt.wantErr)
 		})
@@ -293,7 +293,7 @@ func TestConstraintsRejectCorruptRecord(t *testing.T) {
 	require.NoError(t, records.Save(context.Background(), constraint.Record{Extension: "git", Folders: []byte("{")}))
 	store := constraint.New(records)
 
-	_, err := store.Reading.Constraints(context.Background(), "git", "f1")
+	_, err := store.Constraints(context.Background(), "git", "f1")
 
 	require.ErrorContains(t, err, "constraint: decode git")
 }

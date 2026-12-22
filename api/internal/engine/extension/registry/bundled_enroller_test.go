@@ -176,7 +176,7 @@ func (e *enrolment) state(
 	capability registry.Capability,
 ) string {
 	t.Helper()
-	listed, err := e.registry.Approvals.Grants().Checking.List(context.Background(), gitID)
+	listed, err := e.registry.Approvals.Grants().List(context.Background(), gitID)
 	require.NoError(t, err)
 	index := slices.IndexFunc(listed, func(item registry.Grant) bool { return item.Capability == capability })
 	if index < 0 {
@@ -196,12 +196,12 @@ func TestEnroll_FirstRun(t *testing.T) {
 	require.Equal(t, registry.Release{Version: "1.0.0", Digest: "d-1.0.0"}, got.Current)
 	assert.Equal(t, approved, e.state(t, capWrite))
 	assert.Empty(t, e.state(t, capMCP))
-	listed, err := e.registry.Approvals.Grants().Checking.List(ctx, gitID)
+	listed, err := e.registry.Approvals.Grants().List(ctx, gitID)
 	require.NoError(t, err)
 	for _, item := range listed {
 		assert.Equal(t, registry.Decision{Client: "engine", At: stamp()}, item.Decision)
 	}
-	require.NoError(t, e.registry.Approvals.Grants().Checking.Check(ctx, gitID, registry.ProcessCapability("gh")))
+	require.NoError(t, e.registry.Approvals.Grants().Check(ctx, gitID, registry.ProcessCapability("gh")))
 }
 
 func TestEnroll_InstallIDSurvivesAnUpdate(t *testing.T) {
@@ -292,7 +292,7 @@ func revokeWrite(
 	e *enrolment,
 ) {
 	t.Helper()
-	require.NoError(t, e.registry.Approvals.Grants().Deciding.Revoke(context.Background(), "git:"+string(capWrite), registry.Decision{}))
+	require.NoError(t, e.registry.Approvals.Grants().Revoke(context.Background(), "git:"+string(capWrite), registry.Decision{}))
 }
 
 func TestEnroll_SameVersionChangesNothing(t *testing.T) {

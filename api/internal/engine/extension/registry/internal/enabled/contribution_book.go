@@ -184,5 +184,5 @@ func New(
 	catalog contribution.Catalog,
 ) Contributions {
 	held := newBook(catalog)
-	return Contributions{Actions: held, Footing: held, Subscriptions: held}
+	return held
 }

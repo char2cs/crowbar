@@ -39,9 +39,9 @@ func TestGormCountsPerOwnerAndClass(t *testing.T) {
 	seedFiles(t, g, quota.MaxDecorationsPerFileKind)
 	items := itemsOf(subject.KindBadge, `{}`)
 
-	over := g.store.Items.Set(context.Background(), fileKey(gitOwner, "extra"), items)
-	otherOwner := g.store.Items.Set(context.Background(), fileKey(other, "extra"), items)
-	folder := g.store.Items.Set(context.Background(), badge(gitOwner, "second-folder"), items)
+	over := g.store.Set(context.Background(), fileKey(gitOwner, "extra"), items)
+	otherOwner := g.store.Set(context.Background(), fileKey(other, "extra"), items)
+	folder := g.store.Set(context.Background(), badge(gitOwner, "second-folder"), items)
 
 	require.ErrorIs(t, over, ceiling.ErrFull)
 	require.NoError(t, otherOwner)

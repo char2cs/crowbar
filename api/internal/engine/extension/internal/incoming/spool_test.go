@@ -53,7 +53,7 @@ func (c filesCase) check(t *testing.T) {
 		queued(t, home, c.queued...)
 	}
 
-	paths, err := incoming.New(home, quiet()).Sweeping.Files()
+	paths, err := incoming.New(home, quiet()).Files()
 
 	require.NoError(t, err)
 	require.Equal(t, c.want, baseNames(paths))
@@ -90,10 +90,10 @@ func (c requestCase) check(t *testing.T) {
 	home := t.TempDir()
 	inbox := incoming.New(home, quiet())
 	if c.prior {
-		require.NoError(t, inbox.Requesting.Request(incoming.UninstallRequest{ID: "quill", Version: "1.0.0", Digest: "abc"}))
+		require.NoError(t, inbox.Request(incoming.UninstallRequest{ID: "quill", Version: "1.0.0", Digest: "abc"}))
 	}
 
-	require.NoError(t, inbox.Requesting.Request(c.request))
+	require.NoError(t, inbox.Request(c.request))
 
 	got, err := incoming.ReadUninstallRequest(filepath.Join(home, "incoming", "uninstall-quill.json"))
 	require.NoError(t, err)
@@ -107,7 +107,7 @@ func TestIncomingRequestFailsWhenTheDirectoryCannotBeMade(t *testing.T) {
 	home := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(home, []byte("x"), 0o600))
 
-	err := incoming.New(home, quiet()).Requesting.Request(incoming.UninstallRequest{ID: "quill"})
+	err := incoming.New(home, quiet()).Request(incoming.UninstallRequest{ID: "quill"})
 
 	require.Error(t, err)
 }
@@ -118,9 +118,9 @@ func TestIncomingDiscard(t *testing.T) {
 	inbox := incoming.New(home, quiet())
 	path := filepath.Join(home, "incoming", "a.crowbar-ext")
 
-	require.NoError(t, inbox.Sweeping.Discard(path))
+	require.NoError(t, inbox.Discard(path))
 	require.NoFileExists(t, path)
-	require.NoError(t, inbox.Sweeping.Discard(path))
+	require.NoError(t, inbox.Discard(path))
 }
 
 func TestIncomingQuarantineMovesTheFileToFailed(t *testing.T) {
@@ -128,7 +128,7 @@ func TestIncomingQuarantineMovesTheFileToFailed(t *testing.T) {
 	queued(t, home, "a.crowbar-ext")
 	path := filepath.Join(home, "incoming", "a.crowbar-ext")
 
-	require.NoError(t, incoming.New(home, quiet()).Sweeping.Quarantine(path))
+	require.NoError(t, incoming.New(home, quiet()).Quarantine(path))
 
 	require.NoFileExists(t, path)
 	require.FileExists(t, filepath.Join(home, "incoming", "failed", "a.crowbar-ext"))
@@ -141,7 +141,7 @@ func TestIncomingRefusesPathsOutsideTheQueue(t *testing.T) {
 	require.NoError(t, os.WriteFile(outside, []byte("x"), 0o600))
 	inbox := incoming.New(home, quiet())
 
-	require.ErrorIs(t, inbox.Sweeping.Discard(outside), fault.ErrInvalid)
-	require.ErrorIs(t, inbox.Sweeping.Quarantine(outside), fault.ErrInvalid)
+	require.ErrorIs(t, inbox.Discard(outside), fault.ErrInvalid)
+	require.ErrorIs(t, inbox.Quarantine(outside), fault.ErrInvalid)
 	require.FileExists(t, outside)
 }

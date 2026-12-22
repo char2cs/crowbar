@@ -137,21 +137,21 @@ func TestRepository_InstallIDLifecycle(t *testing.T) {
 	backend := newBackend()
 	repo := repositoryOn(backend)
 
-	require.NoError(t, repo.Writing.Put(ctx, record.New(candidate("1.0.0", "a"))))
-	installed, err := repo.Finding.Find(ctx, "quill")
+	require.NoError(t, repo.Put(ctx, record.New(candidate("1.0.0", "a"))))
+	installed, err := repo.Find(ctx, "quill")
 	require.NoError(t, err)
 	assert.Equal(t, "install-1", installed.InstallID)
 
-	require.NoError(t, repo.Writing.Change(ctx, "quill", func(held *record.Entry) error {
+	require.NoError(t, repo.Change(ctx, "quill", func(held *record.Entry) error {
 		return held.Upgrade(candidate("1.1.0", "b"))
 	}))
-	updated, err := repo.Finding.Find(ctx, "quill")
+	updated, err := repo.Find(ctx, "quill")
 	require.NoError(t, err)
 	assert.Equal(t, "install-1", updated.InstallID)
 
-	require.NoError(t, repo.Writing.Remove(ctx, "quill"))
-	require.NoError(t, repo.Writing.Put(ctx, record.New(candidate("1.0.0", "a"))))
-	reinstalled, err := repo.Finding.Find(ctx, "quill")
+	require.NoError(t, repo.Remove(ctx, "quill"))
+	require.NoError(t, repo.Put(ctx, record.New(candidate("1.0.0", "a"))))
+	reinstalled, err := repo.Find(ctx, "quill")
 	require.NoError(t, err)
 	assert.Equal(t, "install-2", reinstalled.InstallID)
 }
@@ -162,9 +162,9 @@ func TestRepository_RecordsWithoutAnInstallIDGetOneOnTheirNextWrite(t *testing.T
 	backend.rows["quill"] = record.New(candidate("1.0.0", "a"))
 	repo := repositoryOn(backend)
 
-	require.NoError(t, repo.Writing.Change(ctx, "quill", (*record.Entry).Enable))
+	require.NoError(t, repo.Change(ctx, "quill", (*record.Entry).Enable))
 
-	held, err := repo.Finding.Find(ctx, "quill")
+	held, err := repo.Find(ctx, "quill")
 	require.NoError(t, err)
 	assert.Equal(t, "install-1", held.InstallID)
 }
@@ -173,9 +173,9 @@ func TestRepository_FailedQueueRecordHasNoInstallID(t *testing.T) {
 	ctx := context.Background()
 	repo := repositoryOn(newBackend())
 
-	require.NoError(t, repo.Writing.Put(ctx, record.Failed("quill", "boom")))
+	require.NoError(t, repo.Put(ctx, record.Failed("quill", "boom")))
 
-	held, err := repo.Finding.Find(ctx, "quill")
+	held, err := repo.Find(ctx, "quill")
 	require.NoError(t, err)
 	assert.Empty(t, held.InstallID)
 }
@@ -184,9 +184,9 @@ func TestRepository_PutFindAndAnnounce(t *testing.T) {
 	backend := newBackend()
 	repo := repositoryOn(backend)
 
-	require.NoError(t, repo.Writing.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
+	require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
 
-	found, err := repo.Finding.Find(t.Context(), "quill")
+	found, err := repo.Find(t.Context(), "quill")
 	require.NoError(t, err)
 	require.NotNil(t, found)
 	assert.Equal(t, record.StateOff, found.State)
@@ -201,24 +201,24 @@ func TestRepository_PutFindAndAnnounce(t *testing.T) {
 func TestRepository_Decide(t *testing.T) {
 	repo := repositoryOn(newBackend())
 
-	first, err := repo.Finding.Decide(t.Context(), candidate("1.0.0", "a"))
+	first, err := repo.Decide(t.Context(), candidate("1.0.0", "a"))
 	require.NoError(t, err)
 	assert.Equal(t, record.OutcomeInstall, first)
 
-	require.NoError(t, repo.Writing.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
+	require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
 
-	again, err := repo.Finding.Decide(t.Context(), candidate("1.0.0", "a"))
+	again, err := repo.Decide(t.Context(), candidate("1.0.0", "a"))
 	require.NoError(t, err)
 	assert.Equal(t, record.OutcomeAlreadyInstalled, again)
 
-	_, err = repo.Finding.Decide(t.Context(), candidate("1.0.0", "b"))
+	_, err = repo.Decide(t.Context(), candidate("1.0.0", "b"))
 	require.ErrorIs(t, err, record.ErrDigestMismatch)
 }
 
 func TestRepository_ChangeOfAnUnknownIDIsNotFound(t *testing.T) {
 	repo := repositoryOn(newBackend())
 
-	err := repo.Writing.Change(t.Context(), "ghost", (*record.Entry).Enable)
+	err := repo.Change(t.Context(), "ghost", (*record.Entry).Enable)
 
 	require.ErrorIs(t, err, fault.ErrNotFound)
 }
@@ -226,10 +226,10 @@ func TestRepository_ChangeOfAnUnknownIDIsNotFound(t *testing.T) {
 func TestRepository_ChangeRefusedMutationWritesNothing(t *testing.T) {
 	backend := newBackend()
 	repo := repositoryOn(backend)
-	require.NoError(t, repo.Writing.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
+	require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
 	before := len(backend.facts)
 
-	err := repo.Writing.Change(t.Context(), "quill", (*record.Entry).Accept)
+	err := repo.Change(t.Context(), "quill", (*record.Entry).Accept)
 
 	require.ErrorIs(t, err, fault.ErrInvalid)
 	assert.Len(t, backend.facts, before)
@@ -238,11 +238,11 @@ func TestRepository_ChangeRefusedMutationWritesNothing(t *testing.T) {
 func TestRepository_RemoveDeletesAndAnnounces(t *testing.T) {
 	backend := newBackend()
 	repo := repositoryOn(backend)
-	require.NoError(t, repo.Writing.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
+	require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
 
-	require.NoError(t, repo.Writing.Remove(t.Context(), "quill"))
+	require.NoError(t, repo.Remove(t.Context(), "quill"))
 
-	found, err := repo.Finding.Find(t.Context(), "quill")
+	found, err := repo.Find(t.Context(), "quill")
 	require.NoError(t, err)
 	assert.Nil(t, found)
 	assert.Len(t, backend.facts, 2)
@@ -251,13 +251,13 @@ func TestRepository_RemoveDeletesAndAnnounces(t *testing.T) {
 func TestRepository_RemoveRefusesWhatIsOn(t *testing.T) {
 	backend := newBackend()
 	repo := repositoryOn(backend)
-	require.NoError(t, repo.Writing.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
-	require.NoError(t, repo.Writing.Change(t.Context(), "quill", (*record.Entry).Enable))
+	require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
+	require.NoError(t, repo.Change(t.Context(), "quill", (*record.Entry).Enable))
 
-	err := repo.Writing.Remove(t.Context(), "quill")
+	err := repo.Remove(t.Context(), "quill")
 
 	require.ErrorIs(t, err, record.ErrStillOn)
-	found, findErr := repo.Finding.Find(t.Context(), "quill")
+	found, findErr := repo.Find(t.Context(), "quill")
 	require.NoError(t, findErr)
 	assert.NotNil(t, found)
 }
@@ -310,7 +310,7 @@ func assertAllOrNothing(
 	t.Helper()
 	backend := newBackend()
 	repo := repositoryOn(backend)
-	require.NoError(t, repo.Writing.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
+	require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
 	original := backend.rows["quill"]
 	expected := original
 	require.NoError(t, mutate(&expected))
@@ -318,14 +318,14 @@ func assertAllOrNothing(
 	backend.writes = 0
 	backend.crashAt = crashAt
 
-	err := repo.Writing.Change(t.Context(), "quill", mutate)
+	err := repo.Change(t.Context(), "quill", mutate)
 
 	require.ErrorIs(t, err, errCrash)
 	assert.Equal(t, original, backend.rows["quill"])
 	assert.Len(t, backend.facts, facts)
 
 	backend.crashAt = 0
-	require.NoError(t, repo.Writing.Change(t.Context(), "quill", mutate))
+	require.NoError(t, repo.Change(t.Context(), "quill", mutate))
 	assert.Equal(t, expected, backend.rows["quill"])
 	assert.Len(t, backend.facts, facts+1)
 }
@@ -333,7 +333,7 @@ func assertAllOrNothing(
 func TestRepository_FindFailureIsWrapped(t *testing.T) {
 	repo := record.NewRepository(failingReads{}, newBackend(), newBackend(), sequentialIDs())
 
-	_, err := repo.Finding.Find(t.Context(), "quill")
+	_, err := repo.Find(t.Context(), "quill")
 
 	require.ErrorIs(t, err, errCrash)
 }
@@ -382,7 +382,7 @@ func TestRepository_IdentifyAll(t *testing.T) {
 	backend.rows["failed"] = record.Failed("failed", "boom")
 	repo := repositoryOn(backend)
 
-	require.NoError(t, repo.Marking.IdentifyAll(ctx))
+	require.NoError(t, repo.IdentifyAll(ctx))
 
 	tests := []struct {
 		id   extension.ID
@@ -394,7 +394,7 @@ func TestRepository_IdentifyAll(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(string(tc.id), func(t *testing.T) {
-			held, err := repo.Finding.Find(ctx, tc.id)
+			held, err := repo.Find(ctx, tc.id)
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, held.InstallID)
 		})
@@ -433,10 +433,10 @@ func TestRepositoryList(t *testing.T) {
 	backend := newBackend()
 	repo := repositoryOn(backend)
 	for _, id := range []extension.ID{"alpha", "beta"} {
-		require.NoError(t, repo.Writing.Put(ctx, record.New(record.Candidate{ID: id})))
+		require.NoError(t, repo.Put(ctx, record.New(record.Candidate{ID: id})))
 	}
 
-	listed, err := repo.Finding.List(ctx)
+	listed, err := repo.List(ctx)
 
 	require.NoError(t, err)
 	var ids []extension.ID
@@ -449,7 +449,7 @@ func TestRepositoryList(t *testing.T) {
 func TestRepositoryListWrapsAFailedRead(t *testing.T) {
 	backend := newBackend()
 
-	_, err := record.NewRepository(backend, unreadableStore{fakeBackend: backend}, backend, sequentialIDs()).Finding.List(context.Background())
+	_, err := record.NewRepository(backend, unreadableStore{fakeBackend: backend}, backend, sequentialIDs()).List(context.Background())
 
 	require.ErrorIs(t, err, errListed)
 }
@@ -474,12 +474,12 @@ func TestRepository_FailRecordsAQueueFailureOnlyWhereNothingIsInstalled(t *testi
 func (c failCase) check(t *testing.T) {
 	repo := repositoryOn(newBackend())
 	if c.installed {
-		require.NoError(t, repo.Writing.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
+		require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
 	}
 
-	require.NoError(t, repo.Marking.Fail(t.Context(), "quill", "bad digest"))
+	require.NoError(t, repo.Fail(t.Context(), "quill", "bad digest"))
 
-	found, err := repo.Finding.Find(t.Context(), extension.ID("quill"))
+	found, err := repo.Find(t.Context(), extension.ID("quill"))
 	require.NoError(t, err)
 	require.NotNil(t, found)
 	assert.Equal(t, c.want, found.State)
@@ -490,7 +490,7 @@ func TestRepository_FailReportsAWriteFailure(t *testing.T) {
 	backend := newBackend()
 	backend.crashAt = 1
 
-	err := repositoryOn(backend).Marking.Fail(t.Context(), "quill", "boom")
+	err := repositoryOn(backend).Fail(t.Context(), "quill", "boom")
 
 	require.ErrorIs(t, err, errCrash)
 }

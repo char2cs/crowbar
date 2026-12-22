@@ -141,9 +141,9 @@ func TestDeclared(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			declared := declaration.New(declaredRegistry(t).Declared)
 
-			schema, hasSchema := declared.Schemas.Schema(tt.owner, tt.event)
+			schema, hasSchema := declared.Schema(tt.owner, tt.event)
 
-			require.Equal(t, tt.wantPanel, declared.Panels.Owns(tt.owner, tt.panel))
+			require.Equal(t, tt.wantPanel, declared.Owns(tt.owner, tt.panel))
 			require.Equal(t, tt.wantSchema, hasSchema)
 			require.Equal(t, tt.wantSchema, len(schema) > 0)
 		})

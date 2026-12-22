@@ -7,71 +7,67 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type Contributions struct {
-	Actions interface {
-		RenameAction(
-			owner domainextension.ID,
-		) (
-			action string,
-			declared bool,
-		)
+type Contributions interface {
+	RenameAction(
+		owner domainextension.ID,
+	) (
+		action string,
+		declared bool,
+	)
 
-		RetryAction(
-			owner domainextension.ID,
-		) (
-			action string,
-			declared bool,
-		)
+	RetryAction(
+		owner domainextension.ID,
+	) (
+		action string,
+		declared bool,
+	)
 
-		HeldAction(
-			owner domainextension.ID,
-			action string,
-		) bool
-	}
-	Footing interface {
-		DeclaresFooter(
-			_ context.Context,
-			extension domainextension.ID,
-		) (
-			declared bool,
-			err error,
-		)
+	HeldAction(
+		owner domainextension.ID,
+		action string,
+	) bool
 
-		Footers(
-			_ context.Context,
-		) (
-			footers []domainextension.ID,
-			err error,
-		)
+	DeclaresFooter(
+		_ context.Context,
+		extension domainextension.ID,
+	) (
+		declared bool,
+		err error,
+	)
 
-		DeclaresSubmit(
-			_ context.Context,
-			owner domainextension.ID,
-			submit string,
-		) (
-			declared bool,
-			err error,
-		)
-	}
-	Subscriptions interface {
-		Subscribing() (
-			subscribing []domainextension.ID,
-		)
+	Footers(
+		_ context.Context,
+	) (
+		footers []domainextension.ID,
+		err error,
+	)
 
-		Subscribes(
-			_ context.Context,
-			id domainextension.ID,
-			name event.Name,
-		) (
-			subscribed bool,
-			err error,
-		)
+	DeclaresSubmit(
+		_ context.Context,
+		owner domainextension.ID,
+		submit string,
+	) (
+		declared bool,
+		err error,
+	)
 
-		WatchIgnore(
-			owner string,
-		) (
-			globs []string,
-			subscribed bool,
-		)
-	}
+	Subscribing() (
+		subscribing []domainextension.ID,
+	)
+
+	Subscribes(
+		_ context.Context,
+		id domainextension.ID,
+		name event.Name,
+	) (
+		subscribed bool,
+		err error,
+	)
+
+	WatchIgnore(
+		owner string,
+	) (
+		globs []string,
+		subscribed bool,
+	)
 }

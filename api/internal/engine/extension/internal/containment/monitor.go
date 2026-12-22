@@ -45,7 +45,7 @@ func (c *monitor) Restart(
 ) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.recordLocked(id).Failing.Restart(c.now())
+	c.recordLocked(id).Restart(c.now())
 }
 
 func (c *monitor) Status(
@@ -54,7 +54,7 @@ func (c *monitor) Status(
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	rec := c.recordLocked(id)
-	return rec.Reading.Status(c.now())
+	return rec.Status(c.now())
 }
 
 func (c *monitor) run(
@@ -94,14 +94,14 @@ func (c *monitor) admit(
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	rec := c.recordLocked(id)
-	state := rec.Reading.State(c.now())
+	state := rec.State(c.now())
 	if state == crash.StateCrashed {
 		return fault.Unavailable{Reason: string(id) + " crashed"}
 	}
 	if state == crash.StateBackoff {
 		return fault.Unavailable{Reason: string(id) + " is restarting"}
 	}
-	rec.Counting.Called()
+	rec.Called()
 	return nil
 }
 
@@ -120,15 +120,15 @@ func (c *monitor) settle(
 	defer c.mu.Unlock()
 	rec := c.recordLocked(id)
 	if limit := limitHit(result.err); limit != crash.LimitNone {
-		rec.Counting.Limited(limit)
+		rec.Limited(limit)
 	}
 	if isTimeout(result.err) {
-		rec.Counting.TimedOut()
+		rec.TimedOut()
 	}
 	if !isCrash(result.err, call) {
 		return nil, result.err
 	}
-	rec.Failing.Crash(c.now())
+	rec.Crash(c.now())
 	return nil, fault.Failed{Reason: result.err.Error()}
 }
 

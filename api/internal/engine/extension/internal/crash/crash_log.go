@@ -79,6 +79,5 @@ func backoffFor(
 }
 
 func NewRecord() Record {
-	held := &crashLog{}
-	return Record{Counting: held, Failing: held, Reading: held}
+	return &crashLog{}
 }

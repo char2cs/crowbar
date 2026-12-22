@@ -161,5 +161,5 @@ func New(
 	clock Clock,
 ) Store {
 	held := newJournal(records, clock)
-	return Store{Ledger: held, Calls: held}
+	return held
 }

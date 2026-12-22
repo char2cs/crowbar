@@ -82,7 +82,7 @@ func (c changed) apply(
 ) {
 	t.Helper()
 	if c.revoked {
-		require.NoError(t, e.registry.Approvals.Grants().Deciding.Revoke(ctx, "git:"+string(capWrite), registryDecision()))
+		require.NoError(t, e.registry.Approvals.Grants().Revoke(ctx, "git:"+string(capWrite), registryDecision()))
 	}
 	if c.disabled {
 		require.NoError(t, e.registry.Powering.Disable(ctx, gitID))

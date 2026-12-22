@@ -312,5 +312,5 @@ func New(
 	signals signal.Sender,
 ) Store {
 	held := newItemStore(atomic, signals)
-	return Store{Items: held, Revisions: held, Removing: held}
+	return held
 }

@@ -1,45 +1,49 @@
 package host
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processport"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 )
 
-type Table struct {
-	Serving interface {
-		Ensure(
-			id extension.ID,
-			build func() (*Host, error),
-		) (
-			started *Host,
-			err error,
-		)
+type Table interface {
+	Ensure(
+		id extension.ID,
+		build func() (*Host, error),
+	) (
+		started *Host,
+		err error,
+	)
 
-		Usage(
-			id extension.ID,
-		) (
-			instances int,
-			memory uint64,
-		)
-	}
-	Retiring interface {
-		Suspend(
-			id extension.ID,
-		) (
-			resume func(),
-			err error,
-		)
+	Usage(
+		id extension.ID,
+	) (
+		instances int,
+		memory uint64,
+	)
 
-		Take(
-			id extension.ID,
-		) (
-			taken *Host,
-			found bool,
-		)
+	Suspend(
+		id extension.ID,
+	) (
+		resume func(),
+		err error,
+	)
 
-		TakeAll() (
-			taken map[extension.ID]*Host,
-		)
-	}
-	Leases processport.ProcessLeases
+	Take(
+		id extension.ID,
+	) (
+		taken *Host,
+		found bool,
+	)
+
+	TakeAll() (
+		taken map[extension.ID]*Host,
+	)
+
+	FailCall(
+		ctx context.Context,
+		traceID trace.ID,
+		reason string,
+	) error
 }

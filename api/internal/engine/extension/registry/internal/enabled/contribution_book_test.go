@@ -45,7 +45,7 @@ func TestContributionsSubscribing(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.step(t)
 
-			requireSubscribing(t, held.Subscriptions.Subscribing(), tt.want)
+			requireSubscribing(t, held.Subscribing(), tt.want)
 		})
 	}
 }
@@ -105,8 +105,8 @@ func (tt testFolderActionsCase) run(
 	}
 	held := enabling(t, entries...)
 
-	rename, renames := held.Actions.RenameAction(tt.id)
-	retry, retries := held.Actions.RetryAction(tt.id)
+	rename, renames := held.RenameAction(tt.id)
+	retry, retries := held.RetryAction(tt.id)
 
 	assert.Equal(t, []string{tt.rename, tt.retry}, []string{rename, retry})
 	assert.Equal(t, []bool{tt.declared, tt.declared}, []bool{renames, retries})
@@ -142,7 +142,7 @@ func (tt testHeldActionCase) run(
 		entries = append(entries, owner())
 	}
 
-	assert.Equal(t, tt.want, enabling(t, entries...).Actions.HeldAction(tt.owner, tt.action))
+	assert.Equal(t, tt.want, enabling(t, entries...).HeldAction(tt.owner, tt.action))
 }
 
 func slotted(
@@ -164,7 +164,7 @@ func TestFootersListsEnabledExtensionsDeclaringTheSlotInEnableOrder(t *testing.T
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := enabling(t, tt.entries...).Footing.Footers(context.Background())
+			got, err := enabling(t, tt.entries...).Footers(context.Background())
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -186,7 +186,7 @@ func TestDeclaresFooter(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := enabling(t, tt.entries...).Footing.DeclaresFooter(context.Background(), tt.extension)
+			got, err := enabling(t, tt.entries...).DeclaresFooter(context.Background(), tt.extension)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -218,7 +218,7 @@ func TestDeclaresSubmit(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			entries := []contribution.Entry{entry}[:tt.listed]
 
-			got, err := enabling(t, entries...).Footing.DeclaresSubmit(context.Background(), tt.extension, tt.submit)
+			got, err := enabling(t, entries...).DeclaresSubmit(context.Background(), tt.extension, tt.submit)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -262,7 +262,7 @@ func (tt testSubscribesCase) run(
 		entries = append(entries, subscriber())
 	}
 
-	got, err := enabling(t, entries...).Subscriptions.Subscribes(context.Background(), tt.id, tt.event)
+	got, err := enabling(t, entries...).Subscribes(context.Background(), tt.id, tt.event)
 
 	require.NoError(t, err)
 	assert.Equal(t, tt.want, got)
@@ -271,7 +271,7 @@ func (tt testSubscribesCase) run(
 func TestSubscribingIsTheEnabledExtensions(t *testing.T) {
 	held := enabling(t, subscriber())
 
-	assert.Equal(t, []domainextension.ID{"alpha"}, held.Subscriptions.Subscribing())
+	assert.Equal(t, []domainextension.ID{"alpha"}, held.Subscribing())
 }
 
 func TestWatchIgnore(t *testing.T) {
@@ -293,7 +293,7 @@ func TestWatchIgnore(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			globs, subscribed := enabling(t, watcher, quiet).Subscriptions.WatchIgnore(tt.owner)
+			globs, subscribed := enabling(t, watcher, quiet).WatchIgnore(tt.owner)
 
 			assert.Equal(t, tt.globs, globs)
 			assert.Equal(t, tt.subscribed, subscribed)

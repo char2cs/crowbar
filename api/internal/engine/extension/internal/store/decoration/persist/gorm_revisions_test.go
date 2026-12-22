@@ -26,7 +26,7 @@ func TestGormSetRevisions(t *testing.T) {
 			g.set(t, key, `{"text":"M"}`)
 
 			g.set(t, key, tt.again)
-			snapshot, err := g.store.Revisions.Snapshot(context.Background(), spaceOne)
+			snapshot, err := g.store.Snapshot(context.Background(), spaceOne)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.revision, snapshot.Revision)
@@ -45,9 +45,9 @@ func TestGormSpacesKeepSeparateRevisions(t *testing.T) {
 	elsewhere := keyOf(gitOwner, spaceTwo, subject.TargetFolder, "f1", "row.badges")
 	g.set(t, elsewhere, `{}`)
 
-	one, err := g.store.Revisions.Snapshot(ctx, spaceOne)
+	one, err := g.store.Snapshot(ctx, spaceOne)
 	require.NoError(t, err)
-	two, err := g.store.Revisions.Snapshot(ctx, spaceTwo)
+	two, err := g.store.Snapshot(ctx, spaceTwo)
 	require.NoError(t, err)
 
 	require.Equal(t, uint64(2), one.Revision)

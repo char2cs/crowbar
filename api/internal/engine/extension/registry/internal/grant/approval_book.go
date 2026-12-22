@@ -251,7 +251,7 @@ func New(
 	atomic store.Atomic[Book, extension.ID],
 ) Approvals {
 	held := newApprovals(books, atomic)
-	return Approvals{Registering: held, Deciding: held, Checking: held, Updating: held}
+	return held
 }
 
 func AllApproved(

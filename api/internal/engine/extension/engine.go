@@ -113,7 +113,7 @@ func New(
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
-		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer).Ledger),
+		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer)),
 		containment:   containment.New(timer.Now),
 		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(timer),
@@ -230,7 +230,7 @@ func (e *engine) host(
 	if e.closed.Load() || !e.enabled(id) {
 		return nil, fault.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
 	}
-	return e.hosts.Serving.Ensure(id, func() (
+	return e.hosts.Ensure(id, func() (
 		*host.Host,
 		error,
 	) {

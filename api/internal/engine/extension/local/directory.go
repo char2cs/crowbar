@@ -56,7 +56,7 @@ func (l *directory) RequestUninstall(
 	version string,
 	digest string,
 ) error {
-	if err := l.incoming.Requesting.Request(incoming.UninstallRequest{ID: id, Version: version, Digest: digest}); err != nil {
+	if err := l.incoming.Request(incoming.UninstallRequest{ID: id, Version: version, Digest: digest}); err != nil {
 		return fmt.Errorf(requestFailure, err)
 	}
 	return nil
@@ -83,7 +83,7 @@ func (l *directory) Pending(
 	entries []Entry,
 	err error,
 ) {
-	paths, err := l.incoming.Sweeping.Files()
+	paths, err := l.incoming.Files()
 	if err != nil {
 		return nil, fmt.Errorf(pendingFailure, err)
 	}
@@ -99,13 +99,13 @@ func (l *directory) Pending(
 func (l *directory) Discard(
 	path string,
 ) error {
-	return l.incoming.Sweeping.Discard(path)
+	return l.incoming.Discard(path)
 }
 
 func (l *directory) Quarantine(
 	path string,
 ) error {
-	return l.incoming.Sweeping.Quarantine(path)
+	return l.incoming.Quarantine(path)
 }
 
 func (l *directory) Changes(
@@ -113,7 +113,7 @@ func (l *directory) Changes(
 ) (
 	changes <-chan struct{},
 ) {
-	changes, err := l.incoming.Watching.Watch(ctx)
+	changes, err := l.incoming.Watch(ctx)
 	if err == nil {
 		return changes
 	}

@@ -74,10 +74,10 @@ func TestGrantsAreTheRegistrys(t *testing.T) {
 	e := newEnrolment(t)
 	require.NoError(t, e.enroll("1.0.0"))
 
-	require.NoError(t, e.registry.Approvals.Grants().Checking.Check(ctx, gitID, capWrite))
-	require.ErrorIs(t, e.registry.Approvals.Grants().Checking.Check(ctx, gitID, capMCP), verdict.ErrDenied)
-	require.NoError(t, e.registry.Approvals.Grants().Deciding.Revoke(ctx, "git:"+string(capWrite), registryDecision()))
-	require.ErrorIs(t, e.registry.Approvals.Grants().Checking.Check(ctx, gitID, capWrite), verdict.ErrDenied)
+	require.NoError(t, e.registry.Approvals.Grants().Check(ctx, gitID, capWrite))
+	require.ErrorIs(t, e.registry.Approvals.Grants().Check(ctx, gitID, capMCP), verdict.ErrDenied)
+	require.NoError(t, e.registry.Approvals.Grants().Revoke(ctx, "git:"+string(capWrite), registryDecision()))
+	require.ErrorIs(t, e.registry.Approvals.Grants().Check(ctx, gitID, capWrite), verdict.ErrDenied)
 }
 
 func TestHostsAreTheApprovedNetGrants(t *testing.T) {
@@ -89,7 +89,7 @@ func TestHostsAreTheApprovedNetGrants(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"avatars.githubusercontent.com"}, hosts)
 
-	require.NoError(t, e.registry.Approvals.Grants().Deciding.Revoke(ctx, "git:net:avatars.githubusercontent.com", registryDecision()))
+	require.NoError(t, e.registry.Approvals.Grants().Revoke(ctx, "git:net:avatars.githubusercontent.com", registryDecision()))
 	hosts, err = e.registry.Contributing.Hosts(ctx, gitID)
 	require.NoError(t, err)
 	assert.Empty(t, hosts)

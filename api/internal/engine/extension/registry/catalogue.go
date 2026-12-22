@@ -26,7 +26,7 @@ func (r *holdings) Find(
 	*Record,
 	error,
 ) {
-	return r.records.Finding.Find(ctx, id)
+	return r.records.Find(ctx, id)
 }
 
 func (r *holdings) List(
@@ -35,13 +35,13 @@ func (r *holdings) List(
 	[]*Record,
 	error,
 ) {
-	return r.records.Finding.List(ctx)
+	return r.records.List(ctx)
 }
 
 func (r *holdings) IdentifyAll(
 	ctx context.Context,
 ) error {
-	return r.records.Marking.IdentifyAll(ctx)
+	return r.records.IdentifyAll(ctx)
 }
 
 func (r *holdings) Fail(
@@ -51,7 +51,7 @@ func (r *holdings) Fail(
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
-	return r.records.Marking.Fail(ctx, id, reason)
+	return r.records.Fail(ctx, id, reason)
 }
 
 func (r *holdings) Grants() Grants {
@@ -65,7 +65,7 @@ func (r *holdings) Hosts(
 	[]string,
 	error,
 ) {
-	return r.grants.Checking.Hosts(ctx, id)
+	return r.grants.Hosts(ctx, id)
 }
 
 func (r *holdings) Tools(
@@ -87,14 +87,14 @@ func (r *holdings) Decide(
 	Outcome,
 	error,
 ) {
-	return r.records.Finding.Decide(ctx, offered)
+	return r.records.Decide(ctx, offered)
 }
 
 func (r *holdings) Stage(
 	ctx context.Context,
 	offered Candidate,
 ) error {
-	return r.records.Writing.Change(ctx, offered.ID, func(held *Record) error {
+	return r.records.Change(ctx, offered.ID, func(held *Record) error {
 		return held.Stage(offered)
 	})
 }
@@ -104,7 +104,7 @@ func (r *holdings) Accept(
 	id extension.ID,
 	storageVersion int,
 ) error {
-	return r.records.Writing.Change(ctx, id, func(held *Record) error {
+	return r.records.Change(ctx, id, func(held *Record) error {
 		if err := held.Accept(); err != nil {
 			return err
 		}
@@ -117,7 +117,7 @@ func (r *holdings) Unstage(
 	ctx context.Context,
 	id extension.ID,
 ) error {
-	return r.records.Writing.Change(ctx, id, func(held *Record) error {
+	return r.records.Change(ctx, id, func(held *Record) error {
 		held.Staged = nil
 		return nil
 	})

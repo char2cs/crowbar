@@ -72,8 +72,8 @@ func (e *engine) Disable(
 	return errors.Join(
 		drained,
 		e.operations.Ending.End(ctx, id, name),
-		e.decorations.Removing.DeleteExtension(ctx, id),
-		e.constraints.Dropping.DropExtension(ctx, id.String()),
+		e.decorations.DeleteExtension(ctx, id),
+		e.constraints.DropExtension(ctx, id.String()),
 		e.ignores.Clear(ctx, id),
 	)
 }
@@ -190,7 +190,7 @@ func (e *engine) Grants(
 	grants []registry.Grant,
 	err error,
 ) {
-	return e.registry.Approvals.Grants().Checking.List(ctx, id)
+	return e.registry.Approvals.Grants().List(ctx, id)
 }
 
 func (e *engine) Approve(
@@ -198,7 +198,7 @@ func (e *engine) Approve(
 	grantID string,
 	decision registry.Decision,
 ) error {
-	return e.registry.Approvals.Grants().Deciding.Approve(ctx, grantID, decision)
+	return e.registry.Approvals.Grants().Approve(ctx, grantID, decision)
 }
 
 func (e *engine) Revoke(
@@ -206,11 +206,11 @@ func (e *engine) Revoke(
 	grantID string,
 	decision registry.Decision,
 ) error {
-	id, err := e.registry.Approvals.Grants().Deciding.Owner(grantID)
+	id, err := e.registry.Approvals.Grants().Owner(grantID)
 	if err != nil {
 		return err
 	}
-	if err = e.registry.Approvals.Grants().Deciding.Revoke(ctx, grantID, decision); err != nil {
+	if err = e.registry.Approvals.Grants().Revoke(ctx, grantID, decision); err != nil {
 		return err
 	}
 	return e.Drain(ctx, id)
@@ -280,7 +280,7 @@ func (e *engine) Status(
 		LastLimit:    string(crash.LastLimit),
 	}
 	status.P50, status.P95 = e.containment.Status.Latency(id)
-	status.Instances, status.Memory = e.hosts.Serving.Usage(id)
+	status.Instances, status.Memory = e.hosts.Usage(id)
 	return status, nil
 }
 
@@ -296,8 +296,8 @@ func (e *engine) importPorts(
 		Threads:     threadImports(ports),
 		Operations:  operationImports(ports, e.operations),
 		Storage:     ports.Storage,
-		Constraints: constrainthost.ConstraintsPorts{Store: e.constraints.Editing, Cover: cover},
-		Decorations: decorationhost.DecorationsPorts{Store: e.decorations.Items, Cover: cover, Panels: declared.Panels},
+		Constraints: constrainthost.ConstraintsPorts{Store: e.constraints, Cover: cover},
+		Decorations: decorationhost.DecorationsPorts{Store: e.decorations, Cover: cover, Panels: declared},
 		Broker:      ports.Broker,
 		Random:      rand.Reader,
 		Logger:      ports.Logger,
@@ -307,11 +307,11 @@ func (e *engine) importPorts(
 		Settings:    ports.Settings,
 		Emitter:     ports.Emitter,
 		EmitAtomic:  supplier.NewAtomic(ports.Stores.Revisions),
-		Schemas:     declared.Schemas,
+		Schemas:     declared,
 		Opener:      e.continuations.Waiter,
 		Settler:     e.continuations.Settler,
-		Grants:      ports.Registry.Approvals.Grants().Checking,
-		Leases:      e.hosts.Leases,
+		Grants:      ports.Registry.Approvals.Grants(),
+		Leases:      e.hosts,
 		Allocations: ports.Folders.Allocated,
 		Templates:   ports.Registry.Contributing,
 		Directory:   ports.Registry.Routing,
@@ -333,7 +333,7 @@ func folderImports(
 		Spaces:      ports.Spaces,
 		Paths:       ownership.NewPaths(),
 		Allocations: ports.Folders.Allocations,
-		Grants:      supplier.NewCover(ports.Registry.Approvals.Grants().Checking, ports.Spaces),
+		Grants:      supplier.NewCover(ports.Registry.Approvals.Grants(), ports.Spaces),
 	}
 }
 

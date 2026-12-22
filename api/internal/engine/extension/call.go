@@ -295,7 +295,7 @@ func (e *engine) SpaceClosed(
 ) error {
 	e.opened.Remove(spaceID)
 	e.timers.Spaces.Close(spaceID)
-	return e.decorations.Revisions.CloseSpace(ctx, spaceID)
+	return e.decorations.CloseSpace(ctx, spaceID)
 }
 
 func (e *engine) CallIn(
@@ -317,7 +317,7 @@ func (e *engine) CallIn(
 func (e *engine) Advance(
 	space string,
 ) uint64 {
-	revision, err := e.decorations.Revisions.Advance(context.Background(), space)
+	revision, err := e.decorations.Advance(context.Background(), space)
 	if err != nil {
 		e.logger.Error("extension: advance slot revision", slog.String("space", space), slog.Any("error", err))
 		return 0
@@ -329,7 +329,7 @@ func (e *engine) CloseSpace(
 	ctx context.Context,
 	space string,
 ) error {
-	return e.decorations.Revisions.CloseSpace(ctx, space)
+	return e.decorations.CloseSpace(ctx, space)
 }
 
 func (e *engine) DeleteTarget(
@@ -338,7 +338,7 @@ func (e *engine) DeleteTarget(
 	kind string,
 	id string,
 ) error {
-	return e.decorations.Removing.DeleteTarget(ctx, space, subject.Target{Kind: subject.TargetKind(kind), ID: id})
+	return e.decorations.DeleteTarget(ctx, space, subject.Target{Kind: subject.TargetKind(kind), ID: id})
 }
 
 func (e *engine) Tools(
@@ -358,7 +358,7 @@ func (e *engine) Decorations(
 	snapshot stored.Snapshot,
 	err error,
 ) {
-	return e.decorations.Revisions.Snapshot(ctx, spaceID)
+	return e.decorations.Snapshot(ctx, spaceID)
 }
 
 func (e *engine) Constraints(
@@ -369,7 +369,7 @@ func (e *engine) Constraints(
 	rules []constraint.Rule,
 	err error,
 ) {
-	return e.constraints.Reading.Constraints(ctx, owner.String(), folder)
+	return e.constraints.Constraints(ctx, owner.String(), folder)
 }
 
 func (e *engine) Contributions() registry.Snapshot {

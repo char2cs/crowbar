@@ -8,59 +8,55 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
-type Store struct {
-	Items interface {
-		Get(
-			ctx context.Context,
-			key subject.Key,
-		) (
-			items []stored.Item,
-			err error,
-		)
+type Store interface {
+	Get(
+		ctx context.Context,
+		key subject.Key,
+	) (
+		items []stored.Item,
+		err error,
+	)
 
-		Set(
-			ctx context.Context,
-			key subject.Key,
-			items []stored.Item,
-		) error
+	Set(
+		ctx context.Context,
+		key subject.Key,
+		items []stored.Item,
+	) error
 
-		Clear(
-			ctx context.Context,
-			key subject.Key,
-		) error
-	}
-	Revisions interface {
-		Advance(
-			ctx context.Context,
-			space string,
-		) (
-			revision uint64,
-			err error,
-		)
+	Clear(
+		ctx context.Context,
+		key subject.Key,
+	) error
 
-		Snapshot(
-			ctx context.Context,
-			space string,
-		) (
-			snapshot stored.Snapshot,
-			err error,
-		)
+	Advance(
+		ctx context.Context,
+		space string,
+	) (
+		revision uint64,
+		err error,
+	)
 
-		CloseSpace(
-			ctx context.Context,
-			space string,
-		) error
-	}
-	Removing interface {
-		DeleteTarget(
-			ctx context.Context,
-			space string,
-			target subject.Target,
-		) error
+	Snapshot(
+		ctx context.Context,
+		space string,
+	) (
+		snapshot stored.Snapshot,
+		err error,
+	)
 
-		DeleteExtension(
-			ctx context.Context,
-			owner extension.ID,
-		) error
-	}
+	CloseSpace(
+		ctx context.Context,
+		space string,
+	) error
+
+	DeleteTarget(
+		ctx context.Context,
+		space string,
+		target subject.Target,
+	) error
+
+	DeleteExtension(
+		ctx context.Context,
+		owner extension.ID,
+	) error
 }

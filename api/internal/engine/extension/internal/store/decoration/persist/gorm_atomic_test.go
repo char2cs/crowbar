@@ -144,7 +144,7 @@ func (g gormRig) set(
 	data string,
 ) {
 	t.Helper()
-	require.NoError(t, g.store.Items.Set(context.Background(), key, itemsOf(subject.KindBadge, data)))
+	require.NoError(t, g.store.Set(context.Background(), key, itemsOf(subject.KindBadge, data)))
 }
 
 func (g gormRig) keys(
@@ -153,7 +153,7 @@ func (g gormRig) keys(
 	keys []subject.Key,
 ) {
 	t.Helper()
-	snapshot, err := g.store.Revisions.Snapshot(context.Background(), spaceOne)
+	snapshot, err := g.store.Snapshot(context.Background(), spaceOne)
 	require.NoError(t, err)
 	for _, entry := range snapshot.Entries {
 		keys = append(keys, entry.Key)
@@ -186,7 +186,7 @@ func TestEntryRecordKeepsItemsByteForByte(t *testing.T) {
 			key := badge(gitOwner, "f1")
 			g.set(t, key, tt.data)
 
-			snapshot, err := g.store.Revisions.Snapshot(context.Background(), spaceOne)
+			snapshot, err := g.store.Snapshot(context.Background(), spaceOne)
 
 			require.NoError(t, err)
 			require.Len(t, snapshot.Entries, 1)
@@ -201,7 +201,7 @@ func TestEntryRecordKeysDifferBySurface(t *testing.T) {
 	badges := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges")
 	subtitle := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.subtitle")
 	g.set(t, badges, `{}`)
-	require.NoError(t, g.store.Items.Set(context.Background(), subtitle, itemsOf(subject.KindSubtitle, `{}`)))
+	require.NoError(t, g.store.Set(context.Background(), subtitle, itemsOf(subject.KindSubtitle, `{}`)))
 
 	require.ElementsMatch(t, []subject.Key{badges, subtitle}, g.keys(t))
 }
@@ -212,7 +212,7 @@ func TestRevisionRecordCountsAcrossTransactions(t *testing.T) {
 	g.set(t, badge(gitOwner, "f1"), `{"n":2}`)
 	g.set(t, badge(gitOwner, "f1"), `{"n":3}`)
 
-	snapshot, err := g.store.Revisions.Snapshot(context.Background(), spaceOne)
+	snapshot, err := g.store.Snapshot(context.Background(), spaceOne)
 
 	require.NoError(t, err)
 	require.Equal(t, uint64(3), snapshot.Revision)

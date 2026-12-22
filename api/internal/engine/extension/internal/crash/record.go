@@ -4,32 +4,28 @@ import (
 	"time"
 )
 
-type Record struct {
-	Counting interface {
-		Called()
+type Record interface {
+	Called()
 
-		TimedOut()
+	TimedOut()
 
-		Limited(
-			limit Limit,
-		)
-	}
-	Failing interface {
-		Crash(
-			now time.Time,
-		)
+	Limited(
+		limit Limit,
+	)
 
-		Restart(
-			now time.Time,
-		)
-	}
-	Reading interface {
-		State(
-			now time.Time,
-		) State
+	Crash(
+		now time.Time,
+	)
 
-		Status(
-			now time.Time,
-		) Status
-	}
+	Restart(
+		now time.Time,
+	)
+
+	State(
+		now time.Time,
+	) State
+
+	Status(
+		now time.Time,
+	) Status
 }

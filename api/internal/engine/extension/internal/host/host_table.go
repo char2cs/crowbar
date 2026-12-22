@@ -128,6 +128,5 @@ func (h *hostTable) FailCall(
 }
 
 func NewTable() Table {
-	held := newHostTable()
-	return Table{Serving: held, Retiring: held, Leases: held}
+	return newHostTable()
 }
