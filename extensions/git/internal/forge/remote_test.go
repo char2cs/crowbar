@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/tests/double"
 )
 
@@ -74,4 +75,33 @@ func TestProtectedCacheIsSharedByRemote(t *testing.T) {
 	r.Forge.ProtectedBranches("/repo/one")
 	r.Forge.ProtectedBranches("/repo/two")
 	expect.Equal(t, r.Exec.Count(double.GhBranches), 1)
+}
+
+func TestPollOnViewWithoutAForgeProtectsTheDefaultBranches(t *testing.T) {
+	disabled := []struct {
+		name  string
+		setup func(r *double.Rig)
+	}{
+		{"no remote", func(r *double.Rig) { r.Exec.Exit(double.RemoteCall, "") }},
+		{"unknown remote", func(r *double.Rig) { r.Exec.Ok(double.RemoteCall, "https://bitbucket.org/a/b") }},
+		{"signed out", func(r *double.Rig) {
+			r.Exec.Ok(double.RemoteCall, double.GithubURL)
+			r.Exec.Exit(double.GhAuthCall, "")
+		}},
+	}
+	branches := []struct {
+		name      string
+		protected bool
+	}{{"main", true}, {"develop", true}, {"master", true}, {"feature", false}}
+	for _, forge := range disabled {
+		for _, branch := range branches {
+			t.Run(forge.name+" "+branch.name, func(t *testing.T) {
+				r := double.NewRig()
+				forge.setup(r)
+				state, err := r.Forge.PollOnView(double.Repo, branch.name)
+				expect.Equal(t, err, nil)
+				expect.Equal(t, state, pull.State{Protected: branch.protected})
+			})
+		}
+	}
 }
