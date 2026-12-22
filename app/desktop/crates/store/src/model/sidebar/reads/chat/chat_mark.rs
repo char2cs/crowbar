@@ -21,8 +21,8 @@ fn of(
     let (store, record) = state
         .hosts
         .iter()
-        .find_map(|slot| Some((&slot.store, slot.store.chats.get(chat)?)))?;
-    space_mark(state, store, &record.project_id)
+        .find_map(|slot| Some((&slot.store, slot.store.threads.get(chat)?)))?;
+    space_mark(state, store, &record.space_id)
 }
 
 fn space_mark(
@@ -30,7 +30,7 @@ fn space_mark(
     store: &Entities,
     project: &str,
 ) -> Option<Mark> {
-    let record = store.projects.get(project)?;
+    let record = store.spaces.get(project)?;
     Some(space_icons::mark(state, record)).filter(|mark| *mark != Mark::Fallback)
 }
 
@@ -40,14 +40,14 @@ mod tests {
     use crate::test_support::{state, store_of};
 
     const ENTITIES: [(&str, &str, &str); 4] = [
+        ("space", "p", r#"{"id":"p","name":"A","avatarEmoji":"🌲"}"#),
+        ("space", "bare", r#"{"id":"bare","name":"B"}"#),
+        ("thread", "home", r#"{"thread":"home","spaceId":"p"}"#),
         (
-            "project",
-            "p",
-            r#"{"id":"p","name":"A","avatarEmoji":"🌲"}"#,
+            "thread",
+            "nothing",
+            r#"{"thread":"nothing","spaceId":"bare"}"#,
         ),
-        ("project", "bare", r#"{"id":"bare","name":"B"}"#),
-        ("chat", "home", r#"{"id":"home","projectId":"p"}"#),
-        ("chat", "nothing", r#"{"id":"nothing","projectId":"bare"}"#),
     ];
 
     #[test]

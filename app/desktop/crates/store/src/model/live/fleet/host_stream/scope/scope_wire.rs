@@ -35,7 +35,7 @@ fn space_scopes(
 ) -> Vec<String> {
     let slot = state.hosts.iter().find(|slot| slot.spec.id == host);
     slot.into_iter()
-        .flat_map(|slot| slot.store.projects.values())
+        .flat_map(|slot| slot.store.spaces.values())
         .map(|space| format!("{SPACE_KIND}:{}", space.id))
         .collect()
 }
@@ -49,7 +49,7 @@ pub(crate) fn resubscribe(
         return;
     };
     if is_kind(scope, SPACE_KIND) {
-        hub.edit(|state| state.apply(host, frame.clone()));
+        hub.apply(host, frame.clone());
     }
     send(outgoing, ("sub", scope));
 }
@@ -73,7 +73,7 @@ fn scope_of(
     (host, chat): (&str, &str),
 ) -> Option<String> {
     let slot = state.hosts.iter().find(|slot| slot.spec.id == host)?;
-    slot.store.chats.get(chat)?;
+    slot.store.threads.get(chat)?;
     Some(format!("{kind}:{chat}"))
 }
 

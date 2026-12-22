@@ -201,7 +201,7 @@ mod tests {
         space: &str,
     ) {
         let created = json!({
-            "t": "entity", "scope": "spaces", "kind": "project", "id": space, "v": CREATED_AT,
+            "t": "entity", "scope": "spaces", "kind": "space", "id": space, "v": CREATED_AT,
             "data": {"id": space, "name": "N", "order": -1}
         })
         .to_string();

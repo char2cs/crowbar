@@ -7,8 +7,8 @@ pub(crate) fn of(
     state
         .hosts
         .iter()
-        .find_map(|slot| slot.store.chats.get(chat))
-        .map(|record| record.project_id.clone())
+        .find_map(|slot| slot.store.threads.get(chat))
+        .map(|record| record.space_id.clone())
         .filter(|project| !project.is_empty())
 }
 
@@ -24,12 +24,12 @@ mod tests {
         let (mut state, _) = state();
         let entity = |id: &str, data: &str| {
             let frame = format!(
-                r#"{{"t":"entity","scope":"spaces","kind":"chat","id":"{id}","v":9,"data":{data}}}"#
+                r#"{{"t":"entity","scope":"space:p1","kind":"thread","id":"{id}","v":9,"data":{data}}}"#
             );
             Frame::decode(&frame).unwrap()
         };
-        state.apply("local", entity("a", r#"{"id":"a","projectId":"p1"}"#));
-        state.apply("local", entity("b", r#"{"id":"b"}"#));
+        state.apply("local", entity("a", r#"{"thread":"a","spaceId":"p1"}"#));
+        state.apply("local", entity("b", r#"{"thread":"b"}"#));
         assert_eq!(of(&state, "a").as_deref(), Some("p1"));
         assert_eq!(of(&state, "b"), None);
         assert_eq!(of(&state, "gone"), None);

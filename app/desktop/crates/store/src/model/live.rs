@@ -10,17 +10,17 @@ pub(crate) use fleet::{
 };
 pub use held::HostSpec;
 #[cfg(feature = "fake")]
-pub(crate) use held::PROJECTS_SCOPE;
-pub(crate) use held::{
-    ChatRecord, Entities, FileEntry, FolderRecord, FolderStateKind, HostSlot, IconCache, Item,
-    LinkState, OperationRecord, PanelState, PendingRow, ProjectRecord, SettingScope, SettingsSlot,
-    ThreadRecord, WorkspaceRecord,
-};
+pub(crate) use held::SPACES_SCOPE;
 pub(crate) use held::{DiskFiles, Files, read_text};
+pub(crate) use held::{
+    Entities, FileEntry, FolderRecord, FolderStateKind, FolderStyle, HostSlot, IconCache,
+    LinkState, OperationRecord, PanelState, PendingRow, SettingScope, SettingsSlot, SpaceRecord,
+    ThreadRecord,
+};
 pub(crate) use panel_loader::{DocumentBody, FileTarget, ReloadTarget, load_directory, tree_path};
 pub use results::draft_thread::DraftThread;
 pub use results::outcome::{Outcome, OutcomeSink};
 pub(crate) use results::plan_error::PlanError;
 pub use state::ChangeSignal;
-pub(crate) use state::lookup::{chat_project, workspace_root};
+pub(crate) use state::lookup::{chat_project, thread_folder, workspace_root};
 pub(crate) use state::{Hub, State};

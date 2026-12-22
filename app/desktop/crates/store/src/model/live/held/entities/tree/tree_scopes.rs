@@ -1,11 +1,14 @@
 use std::collections::{HashMap, HashSet};
 
-const TREE_SCOPE_PREFIX: &str = "space:";
+use crate::model::live::held::entities::entity_kind::EntityKind;
 
-pub(crate) type RowKey = (String, String);
+const TREE_SCOPE_PREFIX: &str = "space:";
+pub(crate) const OPERATIONS_SCOPE: &str = "operations";
+
+pub(crate) type RowKey = (EntityKind, String);
 
 pub(crate) fn is_tree_scope(scope: &str) -> bool {
-    scope.starts_with(TREE_SCOPE_PREFIX)
+    scope.starts_with(TREE_SCOPE_PREFIX) || scope == OPERATIONS_SCOPE
 }
 
 #[derive(Debug, Clone, Default)]
@@ -52,6 +55,14 @@ impl TreeScopes {
         stale
     }
 
+    pub(crate) fn forget(
+        &mut self,
+        scope: &str,
+    ) {
+        self.reopen(scope);
+        self.held.remove(scope);
+    }
+
     pub(crate) fn reopen(
         &mut self,
         scope: &str,
@@ -75,7 +86,7 @@ mod tests {
     use Step::{Hold, Land, Release, Reopen};
 
     fn key(id: &str) -> RowKey {
-        ("folder".to_owned(), id.to_owned())
+        (EntityKind::Folder, id.to_owned())
     }
 
     fn last_stale(steps: &[Step]) -> Vec<RowKey> {
@@ -141,10 +152,11 @@ mod tests {
     }
 
     #[test]
-    fn only_a_spaces_scope_carries_a_tree() {
+    fn a_spaces_tree_and_the_operations_land_with_their_own_sync() {
         let cases = [
             ("space:s", true),
             ("spaces", false),
+            ("operations", true),
             ("files:w", false),
             ("", false),
         ];

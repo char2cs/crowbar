@@ -20,12 +20,12 @@ pub(crate) fn git_owned_state() -> (State, Arc<HostExtensions>) {
         state.apply("local", frame);
     }
     let owned = daemonapi::Frame::Entity {
-        scope: "spaces".into(),
+        scope: "space:p".into(),
         kind: "folder".into(),
         id: "f".into(),
         v: 2,
         data: serde_json::from_str(
-            r#"{"id":"f","projectId":"p","repoId":"r","name":"Stuff","owner":"git"}"#,
+            r#"{"id":"f","spaceId":"p","owner":"git","style":{"label":"Stuff"}}"#,
         )
         .ok(),
         gone: false,

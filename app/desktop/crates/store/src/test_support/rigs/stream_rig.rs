@@ -50,7 +50,7 @@ pub(crate) const SYNCED: &str = r#"{"t":"synced","scope":"spaces","unread":[]}"#
 
 pub(crate) fn project(id: &str) -> String {
     format!(
-        r#"{{"t":"entity","scope":"spaces","kind":"project","id":"{id}","v":1,"data":{{"id":"{id}","name":"{id}"}}}}"#
+        r#"{{"t":"entity","scope":"spaces","kind":"space","id":"{id}","v":1,"data":{{"id":"{id}","name":"{id}"}}}}"#
     )
 }
 
@@ -122,7 +122,7 @@ pub(crate) async fn wait_until(
 }
 
 pub(crate) fn old_replaced_by_new(state: &State) -> bool {
-    let projects = &state.hosts[0].store.projects;
+    let projects = &state.hosts[0].store.spaces;
     projects.get("new").is_some() && projects.get("old").is_none()
 }
 

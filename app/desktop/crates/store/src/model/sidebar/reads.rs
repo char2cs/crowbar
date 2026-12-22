@@ -45,8 +45,7 @@ pub(crate) fn tree(
     let Some(slot) = host_of(state, project.as_str()) else {
         return ProjectTree::default();
     };
-    let mut pending = pending_rows::of(&slot.store);
-    pending.extend(state.local_rows.iter().cloned());
+    let pending = pending_rows::drawn(&slot.store, &state.local_rows);
     ProjectTree {
         rows: space_rows::of(
             &slot.store,
@@ -111,7 +110,7 @@ pub(crate) fn move_targets(
 pub(crate) fn files(state: &State) -> Vec<FileRow> {
     file_rows::of(
         &state.panels,
-        files::followed_workspace_id(state),
+        files::followed_thread(state),
         files::followed_decorations(state),
     )
 }
@@ -161,7 +160,7 @@ mod tests {
     }
 
     fn a_home_thread_being_made_shows_only_in_its_own_space(state: &mut State) {
-        let other = r#"{"t":"entity","scope":"spaces","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":1}}"#;
+        let other = r#"{"t":"entity","scope":"spaces","kind":"space","id":"z","v":9,"data":{"id":"z","name":"Z","order":1}}"#;
         state.apply("local", daemonapi::Frame::decode(other).unwrap());
         let own = ProjectId::from("p");
         let plan = crate::model::sidebar::plan::mutation::create::home_thread(

@@ -1,7 +1,7 @@
 use crate::extensions::declaration::views::placement::contributions_view::ContributionsView;
 use crate::extensions::declaration::views::settings_page::list_view::ListView;
 use crate::extensions::runtime::follow::handshake::snapshot::Snapshot;
-use crate::model::live::{FolderRecord, HostSlot, State};
+use crate::model::live::{FolderRecord, FolderStyle, HostSlot, State};
 use crate::store::Store;
 
 impl Store {
@@ -10,14 +10,22 @@ impl Store {
         (project, folder): (&str, &str),
         (contributions, records): (&str, &str),
     ) {
-        let record = FolderRecord {
-            id: folder.to_owned(),
-            project_id: project.to_owned(),
-            name: folder.to_owned(),
-            ..FolderRecord::default()
-        };
+        let record = folder_record((project, folder));
         self.hub
             .edit(|state| put(state, (record.clone(), (contributions, records))));
+    }
+}
+
+fn folder_record((space, folder): (&str, &str)) -> FolderRecord {
+    let style = FolderStyle {
+        label: folder.to_owned(),
+        ..FolderStyle::default()
+    };
+    FolderRecord {
+        id: folder.to_owned(),
+        space_id: space.to_owned(),
+        style,
+        ..FolderRecord::default()
     }
 }
 

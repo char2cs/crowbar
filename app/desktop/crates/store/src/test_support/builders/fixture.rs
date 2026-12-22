@@ -10,29 +10,22 @@ use crate::model::live::State;
 
 use crate::test_support::FakeDaemon;
 
-const ROWS: [(&str, &str, &str); 13] = [
-    ("project", "p", r#"{"id":"p","name":"Demo","order":0}"#),
+const ROWS: [(&str, &str, &str); 8] = [
     (
-        "workspace",
-        "hw",
-        r#"{"id":"hw","projectId":"p","repoId":"","kind":"home"}"#,
+        "space",
+        "p",
+        r#"{"id":"p","name":"Demo","root":"/home/demo","order":0}"#,
     ),
     (
-        "workspace",
-        "b",
-        r#"{"id":"b","projectId":"p","repoId":"r","branch":"feat","owningChatId":"bo"}"#,
-    ),
-    (
-        "chat",
+        "thread",
         "hc",
-        r#"{"id":"hc","projectId":"p","workspaceId":"hw","title":"Hello","createdAt":"2026-01-01T00:00:00Z"}"#,
+        r#"{"thread":"hc","spaceId":"p","title":"Hello","createdAt":"2026-01-01T00:00:00Z"}"#,
     ),
     (
         "folder",
         "r",
-        r#"{"id":"r","spaceId":"p","projectId":"p","name":"crowbar","owner":"git","forThread":"rdo","style":{"titleFrom":"label","label":"crowbar"}}"#,
+        r#"{"id":"r","spaceId":"p","owner":"git","forThread":"rdo","style":{"titleFrom":"label","label":"crowbar"}}"#,
     ),
-    ("chat", "rdo", r#"{"id":"rdo","projectId":"p"}"#),
     (
         "thread",
         "rdo",
@@ -41,39 +34,29 @@ const ROWS: [(&str, &str, &str); 13] = [
     (
         "folder",
         "b",
-        r#"{"id":"b","spaceId":"p","projectId":"p","parentId":"r","owner":"git","forThread":"bo","createdAt":"2026-01-02T00:00:00Z","style":{"titleFrom":"thread","label":"feat"}}"#,
-    ),
-    (
-        "chat",
-        "bo",
-        r#"{"id":"bo","projectId":"p","workspaceId":"b","title":"Idea","liveRunnerId":"run","createdAt":"2026-01-02T00:00:00Z"}"#,
+        r#"{"id":"b","spaceId":"p","parentId":"r","owner":"git","forThread":"bo","style":{"titleFrom":"thread","label":"feat"}}"#,
     ),
     (
         "thread",
         "bo",
-        r#"{"thread":"bo","spaceId":"p","folderId":"b"}"#,
-    ),
-    (
-        "chat",
-        "t",
-        r#"{"id":"t","projectId":"p","workspaceId":"b","title":"Thread","createdAt":"2026-01-03T00:00:00Z"}"#,
+        r#"{"thread":"bo","spaceId":"p","folderId":"b","title":"Idea","liveRunnerId":"run","createdAt":"2026-01-02T00:00:00Z"}"#,
     ),
     (
         "thread",
         "t",
-        r#"{"thread":"t","spaceId":"p","folderId":"b","parentThreadId":"bo"}"#,
+        r#"{"thread":"t","spaceId":"p","folderId":"b","parentThreadId":"bo","title":"Thread","createdAt":"2026-01-03T00:00:00Z"}"#,
     ),
     (
         "folder",
         "f",
-        r#"{"id":"f","spaceId":"p","projectId":"p","parentId":"r","name":"Stuff","createdAt":"2026-01-04T00:00:00Z"}"#,
+        r#"{"id":"f","spaceId":"p","parentId":"r","style":{"label":"Stuff"}}"#,
     ),
 ];
 
 fn entity((kind, id, data): (&str, &str, &str)) -> Frame {
     let scope = match kind {
-        "thread" => "space:p",
-        _ => "spaces",
+        "space" => "spaces",
+        _ => "space:p",
     };
     Frame::Entity {
         scope: scope.into(),
@@ -98,10 +81,9 @@ pub(crate) fn frames() -> Vec<Frame> {
 
 pub(crate) fn store_of(rows: &[(&str, &str, &str)]) -> Entities {
     let mut store = Entities::default();
-    rows.iter()
-        .copied()
-        .map(entity)
-        .for_each(|frame| store.apply(frame));
+    for row in rows {
+        store.apply(entity(*row));
+    }
     store
 }
 

@@ -1,11 +1,10 @@
-use daemonapi::Switch;
 use settings::{Confirm, Line, Record, RecordAction, Tone};
 use sidebar::{HostState, HostTone};
 
-use crate::model::live::ChatRecord;
 use crate::model::live::HostSlot;
 use crate::model::live::LinkState;
 use crate::model::live::State;
+use crate::model::live::ThreadRecord;
 use crate::model::sidebar::rows::title_of;
 
 pub(crate) const KILL: &str = "kill";
@@ -19,36 +18,36 @@ pub(crate) fn sessions(state: &State) -> Vec<Record> {
     let Some(slot) = state.engine_slot() else {
         return Vec::new();
     };
-    let mut chats: Vec<&ChatRecord> = slot
+    let mut chats: Vec<&ThreadRecord> = slot
         .store
-        .chats
+        .threads
         .values()
         .filter(|chat| !chat.live_runner_id.is_empty())
         .collect();
     chats.sort_by(|a, b| {
         a.created_at
             .cmp(&b.created_at)
-            .then_with(|| a.id.cmp(&b.id))
+            .then_with(|| a.thread.cmp(&b.thread))
     });
     chats.into_iter().map(|chat| session(slot, chat)).collect()
 }
 
 fn session(
     slot: &HostSlot,
-    chat: &ChatRecord,
+    chat: &ThreadRecord,
 ) -> Record {
     let title = title_of(&chat.title);
-    Record::new(chat.id.as_str(), title)
+    Record::new(chat.thread.as_str(), title)
         .status(session_tone(chat))
         .line(Line::plain(slot.spec.name.as_str()))
         .action(kill(chat, title))
 }
 
 fn kill(
-    chat: &ChatRecord,
+    chat: &ThreadRecord,
     title: &str,
 ) -> RecordAction {
-    let question = sidebar::Question::kill(sidebar::RowId::from(chat.id.as_str()), title);
+    let question = sidebar::Question::kill(sidebar::RowId::from(chat.thread.as_str()), title);
     let confirm = Confirm::new(question.title, question.body, question.confirm);
     RecordAction::new(KILL, "skull", format!("Kill the agent on {title}"))
         .labelled("Kill")
@@ -62,7 +61,7 @@ pub(crate) fn session_title(
     let record = state
         .hosts
         .iter()
-        .find_map(|slot| slot.store.chats.get(chat));
+        .find_map(|slot| slot.store.threads.get(chat));
     record.map_or_else(
         || chat.to_owned(),
         |record| title_of(&record.title).to_owned(),
@@ -76,15 +75,15 @@ pub(crate) fn session_space(
     state
         .hosts
         .iter()
-        .find_map(|slot| slot.store.chats.get(chat))
-        .map(|record| record.project_id.clone())
+        .find_map(|slot| slot.store.threads.get(chat))
+        .map(|record| record.space_id.clone())
 }
 
-fn session_tone(chat: &ChatRecord) -> Tone {
-    match chat.working {
-        Switch::On => Tone::Pending,
-        Switch::Off => Tone::Success,
+fn session_tone(chat: &ThreadRecord) -> Tone {
+    if chat.is_running() {
+        return Tone::Pending;
     }
+    Tone::Success
 }
 
 pub(crate) fn hosts(state: &State) -> Vec<Record> {

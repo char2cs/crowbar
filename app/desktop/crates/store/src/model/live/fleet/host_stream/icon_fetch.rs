@@ -44,7 +44,10 @@ fn with_images(
 }
 
 fn images_of(store: &Entities) -> Vec<(String, String)> {
-    let projects = store.projects.values().map(|p| (&p.id, &p.avatar_url));
+    let projects = store
+        .spaces
+        .values()
+        .map(|space| (&space.id, &space.avatar_url));
     let folders = store
         .folders
         .values()
@@ -139,7 +142,7 @@ mod tests {
             "local",
             Frame::decode(
                 &format!(
-                    r#"{{"t":"entity","scope":"spaces","kind":"project","id":"p","v":9,"data":{{"id":"p","name":"A","avatarUrl":"{URL}"}}}}"#
+                    r#"{{"t":"entity","scope":"spaces","kind":"space","id":"p","v":9,"data":{{"id":"p","name":"A","avatarUrl":"{URL}"}}}}"#
                 ),
             )
             .unwrap(),
@@ -163,7 +166,7 @@ mod tests {
         let (mut state, _daemon) = state();
         state.icons = IconCache::in_dir(PathBuf::from("/crowbar-test-missing/icons"));
         let frame = format!(
-            r#"{{"t":"entity","scope":"spaces","kind":"project","id":"p","v":9,"data":{{"id":"p","name":"A","avatarUrl":"/v1/spaces/p/icon?v={version}"}}}}"#
+            r#"{{"t":"entity","scope":"spaces","kind":"space","id":"p","v":9,"data":{{"id":"p","name":"A","avatarUrl":"/v1/spaces/p/icon?v={version}"}}}}"#
         );
         state.apply("local", Frame::decode(&frame).unwrap());
         wanted(&hub_of(state), "local").len()

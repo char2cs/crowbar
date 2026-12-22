@@ -59,9 +59,9 @@ impl Taken {
 
 fn titles_of(store: &Entities) -> BTreeMap<String, String> {
     store
-        .chats
+        .threads
         .values()
-        .map(|chat| (chat.id.clone(), chat.title.clone()))
+        .map(|thread| (thread.thread.clone(), thread.title.clone()))
         .collect()
 }
 

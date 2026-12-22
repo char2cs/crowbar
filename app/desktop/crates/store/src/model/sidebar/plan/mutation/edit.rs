@@ -123,16 +123,25 @@ pub(crate) fn dismiss(
     state: &State,
     row: &str,
 ) -> Result<Plan, PlanError> {
-    if state.local_rows.iter().any(|held| held.id == row) {
-        let mut plan = Plan::of("", Vec::new());
-        plan.dropping = Some(row.to_owned());
-        return Ok(plan);
-    }
     state
         .hosts
         .iter()
         .find_map(|slot| dismissal(slot, row))
+        .or_else(|| local_dismissal(state, row))
         .ok_or(PlanError::NothingToDismiss)
+}
+
+fn local_dismissal(
+    state: &State,
+    row: &str,
+) -> Option<Plan> {
+    let mut plan = Plan::of("", Vec::new());
+    plan.dropping = Some(row.to_owned());
+    state
+        .local_rows
+        .iter()
+        .any(|held| held.id == row)
+        .then_some(plan)
 }
 
 fn dismissal(

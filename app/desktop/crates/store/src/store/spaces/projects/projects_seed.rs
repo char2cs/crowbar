@@ -1,13 +1,12 @@
 use daemonapi::Frame;
 
-use crate::model::live::ChatRecord;
 use crate::model::live::HostSlot;
 use crate::model::live::HostSpec;
 use crate::model::live::LinkState;
-use crate::model::live::PROJECTS_SCOPE;
-use crate::model::live::ProjectRecord;
+use crate::model::live::SPACES_SCOPE;
+use crate::model::live::SpaceRecord;
 use crate::model::live::State;
-use crate::model::live::WorkspaceRecord;
+use crate::model::live::ThreadRecord;
 use crate::store::Store;
 
 impl Store {
@@ -34,14 +33,11 @@ impl Store {
         (project, chat): (&str, &str),
         title: &str,
     ) {
-        let record = ChatRecord {
-            id: chat.to_owned(),
-            project_id: project.to_owned(),
-            workspace_id: home_of(project).id,
+        let record = ThreadRecord {
             title: title.to_owned(),
-            ..ChatRecord::default()
+            ..thread((project, chat))
         };
-        self.hub.edit(|state| put_chat(state, record.clone()));
+        self.hub.edit(|state| put_thread(state, record.clone()));
     }
 
     pub fn list_repo_chat(
@@ -49,14 +45,19 @@ impl Store {
         (project, chat): (&str, &str),
         repo: &str,
     ) {
-        let record = ChatRecord {
-            id: chat.to_owned(),
-            project_id: project.to_owned(),
-            workspace_id: home_of(project).id,
-            repo_id: repo.to_owned(),
-            ..ChatRecord::default()
+        let record = ThreadRecord {
+            folder_id: repo.to_owned(),
+            ..thread((project, chat))
         };
-        self.hub.edit(|state| put_chat(state, record.clone()));
+        self.hub.edit(|state| put_thread(state, record.clone()));
+    }
+}
+
+fn thread((space, thread): (&str, &str)) -> ThreadRecord {
+    ThreadRecord {
+        thread: thread.to_owned(),
+        space_id: space.to_owned(),
+        ..ThreadRecord::default()
     }
 }
 
@@ -69,7 +70,7 @@ fn sync(state: &mut State) {
 
 fn synced() -> Frame {
     Frame::Synced {
-        scope: PROJECTS_SCOPE.into(),
+        scope: SPACES_SCOPE.into(),
         unread: Vec::new(),
     }
 }
@@ -96,14 +97,14 @@ fn pair_empty(
     state.add_host(slot);
 }
 
-fn put_chat(
+fn put_thread(
     state: &mut State,
-    record: ChatRecord,
+    record: ThreadRecord,
 ) {
     let Some(host) = state.hosts.first_mut() else {
         return;
     };
-    host.store.chats.put(&record.id.clone(), 1, record);
+    host.store.threads.put(&record.thread.clone(), 1, record);
 }
 
 fn list(
@@ -115,29 +116,19 @@ fn list(
     };
     host.snapshot_failures = 0;
     for (&id, order) in ids.iter().zip(0..) {
-        host.store.projects.put(id, 1, named(id, order));
-        let home = home_of(id);
-        host.store.workspaces.put(&home.id.clone(), 1, home);
-    }
-}
-
-fn home_of(project: &str) -> WorkspaceRecord {
-    WorkspaceRecord {
-        id: format!("{project}-home"),
-        project_id: project.to_owned(),
-        ..WorkspaceRecord::default()
+        host.store.spaces.put(id, 1, named(id, order));
     }
 }
 
 fn named(
     id: &str,
     order: i64,
-) -> ProjectRecord {
-    ProjectRecord {
+) -> SpaceRecord {
+    SpaceRecord {
         id: id.to_owned(),
         name: id.to_owned(),
         order,
-        ..ProjectRecord::default()
+        ..SpaceRecord::default()
     }
 }
 

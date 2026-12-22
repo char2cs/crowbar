@@ -37,20 +37,13 @@ fn resolve_in(
     id: &str,
 ) -> Option<Target> {
     if let Some(folder) = store.folders.get(id) {
-        return Some(of((id, &folder.project_id, id), Kind::Folder));
+        return Some(of((id, &folder.space_id, id), Kind::Folder));
     }
     if let Some(folder) = labelled_owner(store, id) {
-        return Some(of(
-            (&folder.id, &folder.project_id, &folder.id),
-            Kind::Folder,
-        ));
+        return Some(of((&folder.id, &folder.space_id, &folder.id), Kind::Folder));
     }
-    let chat = store.chats.get(id)?;
-    let folder = store
-        .threads
-        .get(id)
-        .map_or_default(|thread| thread.folder_id.clone());
-    Some(of((id, &chat.project_id, &folder), Kind::Chat))
+    let thread = store.threads.get(id)?;
+    Some(of((id, &thread.space_id, &thread.folder_id), Kind::Chat))
 }
 
 fn labelled_owner<'a>(

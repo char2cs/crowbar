@@ -22,7 +22,7 @@ use crate::model::live::fleet::host_stream::scope::scope_hold::ScopeHold;
 use crate::model::live::fleet::host_stream::scope::terminal_offer::read_terminal_support;
 use crate::model::live::fleet::stream::stream_control::StreamControl;
 use crate::model::live::held::LinkState;
-use crate::model::live::held::PROJECTS_SCOPE;
+use crate::model::live::held::SPACES_SCOPE;
 use crate::model::live::panel_loader::followed_ask;
 use crate::model::live::state::Hub;
 
@@ -120,7 +120,7 @@ impl HostStream {
         let host = self.host.as_str();
         match &frame {
             Frame::Ready { .. } => self.on_ready(frame, (outgoing, files)),
-            Frame::Closed { scope, reason, .. } if scope == PROJECTS_SCOPE && reason == RESYNC => {
+            Frame::Closed { scope, reason, .. } if scope == SPACES_SCOPE && reason == RESYNC => {
                 self.subscribe(outgoing);
             },
             Frame::Closed {
@@ -171,7 +171,7 @@ impl HostStream {
         &self,
         frame: Frame,
     ) {
-        self.hub.edit(|state| state.apply(&self.host, frame));
+        self.hub.apply(&self.host, frame);
         let handle = tokio::runtime::Handle::current();
         followed_ask::ask(&self.hub, (&handle, &self.outcome));
         icon_fetch::follow(&self.hub, &self.host, &self.client);
@@ -182,7 +182,7 @@ impl HostStream {
         outgoing: &mpsc::UnboundedSender<String>,
     ) {
         self.hub.edit(|state| state.begin_snapshot(&self.host));
-        let request = json!({"op": "sub", "scope": PROJECTS_SCOPE}).to_string();
+        let request = json!({"op": "sub", "scope": SPACES_SCOPE}).to_string();
         if outgoing.send(request).is_err() {
             tracing::debug!(host = %self.host, "the stream closed before the subscription went out");
         }
@@ -216,7 +216,7 @@ mod tests {
             .await;
         assert!(
             rig.hub
-                .read(|state| state.hosts[0].store.projects.get("p").is_some())
+                .read(|state| state.hosts[0].store.spaces.get("p").is_some())
         );
         assert_eq!(peer.requests.recv().await.unwrap(), TREE_SUB);
         rig.controls.send(StreamControl::Resubscribe).unwrap();
@@ -236,7 +236,7 @@ mod tests {
         one.requests.recv().await.unwrap();
         one.frames.send(project("old")).await.unwrap();
         one.frames.send(SYNCED.into()).await.unwrap();
-        rig.until(|state| state.hosts[0].store.projects.get("old").is_some())
+        rig.until(|state| state.hosts[0].store.spaces.get("old").is_some())
             .await;
         drop(one);
         rig.until(|state| state.hosts[0].link == LinkState::Down)
@@ -283,18 +283,18 @@ mod tests {
     }
 
     const LISTING_DEADLINE: Duration = Duration::from_secs(5);
-    const CHAT: &str = r#"{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":1,"data":{"id":"c","projectId":"p","workspaceId":"w"}}"#;
+    const THREAD: &str = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"c","v":1,"data":{"thread":"c","spaceId":"p"}}"#;
 
     #[tokio::test(start_paused = true)]
-    async fn a_chat_followed_before_its_host_knew_it_is_listed_once_it_arrives() {
+    async fn a_thread_followed_before_its_host_knew_it_is_listed_once_it_arrives() {
         let daemon = FakeDaemon::shared();
-        daemon.ok("GET", "/v0/chats/c/files/tree?path=.", "[]");
+        daemon.ok("GET", "/v1/threads/c/files/tree?path=.", "[]");
         let (connection, mut peer) = pair();
         let rig = start_on(vec![connection], daemon);
         rig.hub.edit(|state| state.panels.follow(Some("c".into())));
         peer.frames.send(READY.into()).await.unwrap();
         peer.requests.recv().await.unwrap();
-        peer.frames.send(CHAT.into()).await.unwrap();
+        peer.frames.send(THREAD.into()).await.unwrap();
         peer.frames.send(SYNCED.into()).await.unwrap();
         let listed = rig.until(|state| state.panels.listings.contains_key(""));
         tokio::time::timeout(LISTING_DEADLINE, listed)

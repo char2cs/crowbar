@@ -9,7 +9,7 @@ impl State {
         let arrived = |id: &str| {
             self.hosts
                 .iter()
-                .any(|slot| slot.store.chats.get(id).is_some())
+                .any(|slot| slot.store.threads.get(id).is_some())
         };
         let live: Vec<PendingRow> = self
             .local_rows

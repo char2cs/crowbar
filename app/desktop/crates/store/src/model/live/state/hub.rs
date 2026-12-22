@@ -1,6 +1,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use daemonapi::Frame;
 use tokio::sync::watch;
 
 use crate::model::live::state::State;
@@ -51,6 +52,16 @@ impl Hub {
             self.revision.fetch_add(1, Ordering::SeqCst);
             result
         })
+    }
+
+    pub(crate) fn apply(
+        &self,
+        host: &str,
+        frame: Frame,
+    ) {
+        for error in self.edit(|state| state.apply(host, frame)) {
+            tracing::warn!(scope = error.scope(), kind = error.kind(), %error, "an entity was not held");
+        }
     }
 
     pub(crate) fn edit_view<R>(

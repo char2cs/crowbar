@@ -4,7 +4,6 @@ use sidebar::{Command, Focus, FolderPhase};
 
 use crate::model::live::HostSlot;
 use crate::model::live::State;
-use crate::model::live::WorkspaceRecord;
 use crate::slots::SlotStore;
 
 pub(crate) fn host_of_followed(state: &State) -> Option<&HostSlot> {
@@ -12,30 +11,25 @@ pub(crate) fn host_of_followed(state: &State) -> Option<&HostSlot> {
     state
         .hosts
         .iter()
-        .find(|slot| slot.store.chats.get(chat).is_some())
-}
-
-pub(crate) fn followed_workspace(state: &State) -> Option<&WorkspaceRecord> {
-    let slot = host_of_followed(state)?;
-    let chat = slot.store.chats.get(state.panels.chat.as_deref()?)?;
-    slot.store.workspaces.get(&chat.workspace_id)
+        .find(|slot| slot.store.threads.get(chat).is_some())
 }
 
 pub(crate) fn followed_decorations(state: &State) -> Option<(&SlotStore, &str)> {
     let slot = host_of_followed(state)?;
-    let chat = slot.store.chats.get(state.panels.chat.as_deref()?)?;
-    Some((&slot.slots, chat.project_id.as_str()))
+    let thread = slot.store.threads.get(state.panels.chat.as_deref()?)?;
+    Some((&slot.slots, thread.space_id.as_str()))
 }
 
 pub(crate) fn panel_stamp(state: &State) -> u64 {
     let mut hasher = DefaultHasher::new();
     state.panels.version().hash(&mut hasher);
-    followed_workspace_id(state).hash(&mut hasher);
+    followed_thread(state).hash(&mut hasher);
     hasher.finish()
 }
 
-pub(crate) fn followed_workspace_id(state: &State) -> &str {
-    followed_workspace(state).map_or("", |workspace| workspace.id.as_str())
+pub(crate) fn followed_thread(state: &State) -> &str {
+    let chat = state.panels.chat.as_deref().unwrap_or_default();
+    host_of_followed(state).map_or("", |_| chat)
 }
 
 pub(crate) fn focus_of(
@@ -45,7 +39,8 @@ pub(crate) fn focus_of(
     let record = state
         .hosts
         .iter()
-        .find_map(|slot| slot.store.chats.get(chat));
+        .find_map(|slot| slot.store.threads.get(chat));
+
     match record {
         None => Focus::Nothing,
         Some(_) => Focus::Workspace,
@@ -57,7 +52,7 @@ pub(crate) fn root(state: &State) -> Option<String> {
 }
 
 pub(crate) fn phase(state: &State) -> FolderPhase {
-    if followed_workspace(state).is_none() {
+    if host_of_followed(state).is_none() {
         return FolderPhase::NoFolder;
     }
     if state.panels.listing_root() {
@@ -82,10 +77,11 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::model::live::FolderRecord;
     use crate::test_support::state;
 
-    fn workspace_at_root() -> WorkspaceRecord {
-        serde_json::from_value(json!({"id": "hw", "localPath": "/w"})).unwrap()
+    fn folder_at_root() -> FolderRecord {
+        serde_json::from_value(json!({"id": "w", "forThread": "hc", "path": "/w"})).unwrap()
     }
 
     #[test]
@@ -98,7 +94,7 @@ mod tests {
     }
 
     #[test]
-    fn a_followed_chat_gives_the_workspace_focus_and_an_unknown_one_nothing() {
+    fn a_followed_thread_gives_the_workspace_focus_and_an_unknown_one_nothing() {
         let (state, _) = state();
         let cases = [
             ("bo", Focus::Workspace),
@@ -111,14 +107,11 @@ mod tests {
     }
 
     #[test]
-    fn the_menu_reads_the_followed_workspaces_root_and_host() {
+    fn the_menu_reads_the_followed_threads_root_and_host() {
         let (mut state, _) = state();
         assert_eq!((root(&state), local(&state)), (None, true));
         state.panels.follow(Some("hc".into()));
-        state.hosts[0]
-            .store
-            .workspaces
-            .put("hw", 99, workspace_at_root());
+        state.hosts[0].store.folders.put("w", 99, folder_at_root());
         assert_eq!((root(&state), local(&state)), (Some("/w".to_owned()), true));
         state.hosts[0].spec.endpoint = Some("far:1".into());
         assert!(!local(&state));

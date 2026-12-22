@@ -76,8 +76,8 @@ mod tests {
     use super::*;
     use crate::test_support::{FakeDaemon, followed_commands};
 
-    const SOURCE_ROUTE: &str = "/v1/documents/content?workspace=hw&path=app/.env";
-    const TARGET_ROUTE: &str = "/v1/documents/content?workspace=hw&path=app/.env.example";
+    const SOURCE_ROUTE: &str = "/v1/documents/content?workspace=hc&path=app/.env";
+    const TARGET_ROUTE: &str = "/v1/documents/content?workspace=hc&path=app/.env.example";
 
     fn commands() -> (SidebarCommands, Arc<FakeDaemon>) {
         let (commands, daemon) = followed_commands(Arc::new(|_| {}), &Arc::default());
@@ -121,7 +121,7 @@ mod tests {
             TemplateOutcome::Created("app/.env.example".into())
         );
         let first =
-            json!({"workspaceId": "hw", "path": "app/.env.example", "content": "KEY= # keep\n"});
+            json!({"workspaceId": "hc", "path": "app/.env.example", "content": "KEY= # keep\n"});
         assert_eq!(writes(&daemon), std::slice::from_ref(&first));
         daemon.ok("GET", TARGET_ROUTE, r#"{"content":"OLD=1"}"#);
         let asked = run(&commands, pair, Overwrite::Ask).await;

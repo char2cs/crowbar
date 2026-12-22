@@ -1,4 +1,4 @@
-use crate::model::sidebar::reads::file::files::followed_workspace_id;
+use crate::model::sidebar::reads::file::files::followed_thread;
 use crate::model::sidebar::sidebar_commands::SidebarCommands;
 
 fn within(
@@ -18,7 +18,7 @@ impl SidebarCommands {
         directory: &str,
     ) {
         self.hub.edit_view(|state| {
-            let workspace = followed_workspace_id(state).to_owned();
+            let workspace = followed_thread(state).to_owned();
             state
                 .panels
                 .expansions
@@ -45,7 +45,7 @@ mod tests {
         state
             .panels
             .expansions
-            .of_mut("hw")
+            .of_mut("hc")
             .extend(directories.iter().map(|open| (*open).to_owned()));
         let transport: Arc<dyn protocol::DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let hub = Hub::new(state, Arc::new(|| {}));
@@ -72,7 +72,7 @@ mod tests {
         commands.collapse_directory(directory);
         let mut now: Vec<String> = commands
             .hub
-            .read(|state| state.panels.expansions.paths("hw"));
+            .read(|state| state.panels.expansions.paths("hc"));
         now.sort();
         now
     }

@@ -80,11 +80,11 @@ pub(crate) fn level(core: &SettingsCore) -> Option<String> {
 }
 
 const BOX_ROWS: [(&str, &str, &str); 2] = [
-    ("project", "bp", r#"{"id":"bp","name":"Far","order":0}"#),
+    ("space", "bp", r#"{"id":"bp","name":"Far","order":0}"#),
     (
-        "chat",
+        "thread",
         "bc",
-        r#"{"id":"bc","projectId":"bp","repoId":"","workspaceId":"w","title":"Remote","liveRunnerId":"run"}"#,
+        r#"{"thread":"bc","spaceId":"bp","title":"Remote","liveRunnerId":"run"}"#,
     ),
 ];
 
