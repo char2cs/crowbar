@@ -1,10 +1,10 @@
 package extension
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 )
 
 type listBody struct {
-	Extensions []model.ExtensionView `json:"extensions"`
-	SafeMode   model.SafeModeView    `json:"safeMode"`
+	Extensions []extensionview.View       `json:"extensions"`
+	SafeMode   extensionview.SafeModeView `json:"safeMode"`
 }

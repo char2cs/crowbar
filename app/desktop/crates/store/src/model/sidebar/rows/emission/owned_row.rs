@@ -1,22 +1,25 @@
 use sidebar::{Font, Operation, OperationPhase, Row, RowKind, Titling};
 use slotview::{Item, Subtitle};
 
-use crate::model::live::ChatRecord;
 use crate::model::live::FolderRecord;
 use crate::model::live::FolderStateKind;
 use crate::model::live::PendingRow;
+use crate::model::live::ThreadRecord;
 use crate::model::sidebar::reads::owner_of::{is_owned, nearest};
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::appearance::level::Level;
 use crate::model::sidebar::rows::appearance::line::Line;
-use crate::model::sidebar::rows::appearance::look::{activity_of, label_of, title_of, titling_of};
+use crate::model::sidebar::rows::appearance::look::{
+    activity_of, label_of, move_label, title_of, titling_of,
+};
 use crate::model::sidebar::rows::emission::emitter::Emitter;
 use crate::model::sidebar::rows::emission::folder_mark;
+use crate::model::sidebar::rows::spaces::pending::operation_shown;
 use crate::slots::{Target, TargetKind};
 
 const TITLE_FROM_LABEL: &str = "label";
 
-type TitledBy<'a> = Option<(Option<&'a ChatRecord>, Option<&'a PendingRow>)>;
+type TitledBy<'a> = Option<(Option<&'a ThreadRecord>, Option<&'a PendingRow>)>;
 
 impl Emitter<'_> {
     pub(crate) fn owned(
@@ -25,8 +28,8 @@ impl Emitter<'_> {
         depth: u8,
     ) -> Row {
         let thread = self.owners.get(&folder.id).filter(|id| !id.is_empty());
-        let chat = thread.and_then(|id| self.store.chats.get(id));
-        let pending = thread.and_then(|id| self.pending.iter().find(|row| &row.id == id));
+        let chat = thread.and_then(|id| self.store.threads.get(id));
+        let pending = thread.and_then(|id| self.pending_for(id));
         let keyed = chat.is_some() || pending.is_some();
         let titled_by = (keyed && !is_labelled(folder)).then_some((chat, pending));
         let id = thread.filter(|_| keyed).unwrap_or(&folder.id);
@@ -34,9 +37,8 @@ impl Emitter<'_> {
         let (label, titling) = headline(folder, titled_by);
         let mut row = Row::new(id.as_str(), kind, depth, label);
         row.titling = titling;
-        row.activity = activity_of(chat.map_or_default(|chat| chat.working));
-        row.pending_move =
-            chat.and_then(|chat| chat.pending_move.as_ref().map(|m| m.label.clone()));
+        row.activity = activity_of(chat);
+        row.pending_move = chat.and_then(|chat| move_label(self.store, chat));
         row.operation = operation_of(folder, pending);
         self.dress(&mut row, (folder, thread.filter(|_| keyed)), self.decor);
         row
@@ -74,6 +76,7 @@ impl Emitter<'_> {
         let level = Level::under(folder, parent);
         row.owner = owned.then(|| owner.to_owned());
         self.decorated(row, &targets);
+        self.decor.offer_retry(&mut row.actions, (folder, &targets));
         row.owner_off = self.off_owner_of(&folder.id);
         row.owned_root = owned && level == Level::Top;
         row.path = Some(folder.path.clone()).filter(|path| !path.is_empty());
@@ -145,35 +148,18 @@ fn operation_of(
         FolderStateKind::Failed => OperationPhase::Failed {
             reason: folder.state.reason.clone(),
         },
-        FolderStateKind::Ready => return pending.map(pending_operation),
+        FolderStateKind::Ready => return pending.map(operation_shown),
     };
     Some(Operation { label, phase })
-}
-
-fn pending_operation(pending: &PendingRow) -> Operation {
-    let phase = match &pending.failure {
-        Some(reason) => OperationPhase::Failed {
-            reason: reason.clone(),
-        },
-        None => OperationPhase::Running,
-    };
-    Operation {
-        label: pending.label.clone(),
-        phase,
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn folder(
-        label: &str,
-        name: &str,
-    ) -> FolderRecord {
+    fn folder(label: &str) -> FolderRecord {
         let mut folder = FolderRecord::default();
         folder.style.label = label.into();
-        folder.name = name.into();
         folder
     }
 
@@ -187,7 +173,7 @@ mod tests {
             failure: Some("no provider".into()),
             operation: None,
         };
-        let mut busy = folder("feat", "");
+        let mut busy = folder("feat");
         busy.state.kind = FolderStateKind::Busy;
         let phase = |folder: &FolderRecord, pending: Option<&PendingRow>| {
             operation_of(folder, pending).map(|op| (op.label, op.phase))
@@ -200,9 +186,9 @@ mod tests {
             reason: "no provider".into(),
         };
         assert_eq!(
-            phase(&folder("feat", ""), Some(&pending)),
+            phase(&folder("feat"), Some(&pending)),
             Some(("New thread".to_owned(), failed))
         );
-        assert_eq!(phase(&folder("feat", ""), None), None);
+        assert_eq!(phase(&folder("feat"), None), None);
     }
 }

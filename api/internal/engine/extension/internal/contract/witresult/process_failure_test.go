@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
@@ -28,7 +30,7 @@ func TestImportsWireEveryFailureKind(t *testing.T) {
 		want wittypes.Error
 	}{
 		{name: "refused", err: verdict.Denied{Denial: verdict.Refuse("nope")}, want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "nope"}}},
-		{name: "needs approval", err: verdict.Denied{Denial: verdict.RequireApproval("fs:read")}, want: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "fs:read"}}},
+		{name: "needs approval", err: verdict.Denied{Denial: verdict.RequireApproval("git", "fs:read")}, want: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "fs:read"}}},
 		{name: "invalid", err: fault.Invalid{Reason: "bad"}, want: wittypes.ErrorInvalid{Value: "bad"}},
 		{name: "unavailable", err: fault.Unavailable{Reason: "no keychain"}, want: wittypes.ErrorUnavailable{Value: "no keychain"}},
 		{name: "not found", err: fault.NotFound{What: "thing"}, want: wittypes.ErrorNotFound{Value: "thing"}},
@@ -39,6 +41,7 @@ func TestImportsWireEveryFailureKind(t *testing.T) {
 		{name: "deadline", err: context.DeadlineExceeded, want: wittypes.ErrorTimeout{}},
 		{name: "full", err: ceiling.ErrFull, want: wittypes.ErrorFull{}},
 		{name: "forbidden broker error", err: denied, want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: denied.Error()}}},
+		{name: "a missing approval stays a denial", err: problem.New(problem.NeedsApproval, "grant missing"), want: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "grant missing"}}},
 		{name: "too large broker error", err: tooLarge, want: wittypes.ErrorInvalid{Value: tooLarge.Error()}},
 		{name: "missing broker program", err: missing, want: wittypes.ErrorNotFound{Value: missing.Error()}},
 		{name: "anything else", err: errors.New("boom"), want: wittypes.ErrorFailed{Value: "boom"}},

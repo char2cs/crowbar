@@ -1,5 +1,3 @@
-mod roster_event;
-
 use std::sync::Arc;
 
 use daemonapi::Call;
@@ -10,7 +8,7 @@ use crate::error::Error;
 use crate::journal_sink::emit;
 use crate::model::live::fleet::Fleet;
 use crate::model::live::fleet::host_desk::HostDesk;
-use crate::model::live::fleet::host_desk::roster::roster_event::RosterEvent;
+use crate::model::live::fleet::host_desk::roster_event::RosterEvent;
 use crate::model::live::results::outcome::{Outcome, OutcomeSink};
 use crate::model::live::state::ChangeSignal;
 

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	slotroute "github.com/char2cs/crowbar/api/internal/api/route/capability/slot"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/slotview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -25,7 +25,7 @@ type call struct {
 type fakeSlots struct {
 	got   call
 	calls int
-	out   []model.SlotView
+	out   []slotview.View
 	err   error
 }
 
@@ -36,7 +36,7 @@ func (f *fakeSlots) Slots(
 	slot string,
 	mode string,
 ) (
-	[]model.SlotView,
+	[]slotview.View,
 	error,
 ) {
 	f.got = call{space: space, folder: folder, slot: slot, mode: mode}
@@ -60,7 +60,7 @@ func TestAnswers(t *testing.T) {
 	cases := []struct {
 		name      string
 		target    string
-		out       []model.SlotView
+		out       []slotview.View
 		err       error
 		wantCode  int
 		wantBody  string
@@ -70,7 +70,7 @@ func TestAnswers(t *testing.T) {
 		{
 			name:      "merged chips are returned",
 			target:    "/v1/slots/new-thread.footer?space=s1&folder=f1&mode=new",
-			out:       []model.SlotView{{Extension: "git", Status: "ready"}},
+			out:       []slotview.View{{Extension: "git", Status: "ready"}},
 			wantCode:  http.StatusOK,
 			wantBody:  `"extension":"git"`,
 			wantCalls: 1,
@@ -95,7 +95,7 @@ func TestAnswers(t *testing.T) {
 		{
 			name:      "Space level: empty folder -> 200 with the views",
 			target:    "/v1/slots/new-thread.footer?space=s1&folder=&mode=new",
-			out:       []model.SlotView{{Extension: "git", Status: "ready"}},
+			out:       []slotview.View{{Extension: "git", Status: "ready"}},
 			wantCode:  http.StatusOK,
 			wantBody:  `"extension":"git"`,
 			wantCalls: 1,

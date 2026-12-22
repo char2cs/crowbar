@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
@@ -15,17 +17,22 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
@@ -38,9 +45,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persist"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/wiring"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	portspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
@@ -57,10 +67,12 @@ type engine struct {
 	broker        broker.Broker
 	contract      contract.Contract
 	containment   containment.Containment
+	crashing      sync.Mutex
 	inflight      inflight.Inflight
 	safemode      safemode.Booter
 	bootBlame     atomic.Pointer[health.SafeMode]
 	continuations continuation.Table
+	admissions    interop.Admitter
 	timers        schedule.Timers
 	decorations   decoration.Store
 	constraints   constraint.Store
@@ -68,16 +80,67 @@ type engine struct {
 	handoff       migrationhost.HandoffStore
 	migrations    migratorport.ExportMigrateStorage
 	operations    supplier.Ledger
+	gate          gate.Gate
+	replays       idempotency.Store
+	statusLines   loghost.LogStatusBook
 	opened        space.Set
 	imports       contract.ImportPorts
 	clock         clock.Clock
 	reporter      report.Sink
 	logger        *slog.Logger
 	spaces        portspace.Reader
+	reach         space.Pruner
 	ignores       space.Clearer
 	stop          context.CancelFunc
 	stopped       chan struct{}
 	closed        atomic.Bool
+}
+
+const crashTeardownFailure = "extension: teardown of crashed extension failed"
+
+func (e *engine) crashObserver(
+	ctx context.Context,
+	signals signal.Sender,
+) (
+	changed func(id domainextension.ID, state crash.State),
+) {
+	return func(
+		id domainextension.ID,
+		state crash.State,
+	) {
+		if state == crash.StateCrashed {
+			e.tearDownCrashed(ctx, id)
+		}
+		signals.Signal(event.Signal{Name: event.ExtensionChanged, Target: id.String()})
+	}
+}
+
+func (e *engine) tearDownCrashed(
+	ctx context.Context,
+	id domainextension.ID,
+) {
+	e.crashing.Lock()
+	defer e.crashing.Unlock()
+	if !e.crashed(id) {
+		return
+	}
+	if err := e.teardown(ctx, id, e.displayName(id), e.stopProcesses); err != nil {
+		e.logger.ErrorContext(ctx, crashTeardownFailure, "extension", id, "error", err)
+	}
+}
+
+func (e *engine) crashed(
+	id domainextension.ID,
+) bool {
+	return e.containment.Status.Status(id).State == crash.StateCrashed
+}
+
+func (e *engine) stopProcesses(
+	ctx context.Context,
+	id domainextension.ID,
+) error {
+	e.broker.Runner.Drain(ctx, launch.StopScope{Owner: id})
+	return nil
 }
 
 func BundledGit() []byte {
@@ -91,9 +154,11 @@ func New(
 	built Extension,
 ) {
 	timer := clock.NewWall()
+	ledger := supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher, ports.Operations.Lease)
 	handoff := migrationhost.NewStore(ports.Stores.Migration)
 	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
+	replays := idempotency.New(ports.Stores.Idempotency, timer)
 	impl := &engine{
 		registry:      ports.Registry,
 		reader:        registry.NewReader(unpacker.Reader),
@@ -105,8 +170,7 @@ func New(
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
-		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer)),
-		containment:   containment.New(timer.Now),
+		contract:      contract.New(timer, replays, ledger),
 		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(timer),
 		decorations:   decoration.New(persist.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
@@ -114,7 +178,9 @@ func New(
 		hosts:         host.NewTable(),
 		handoff:       handoff,
 		migrations:    migrationhost.NewTransaction(handoff),
-		operations:    supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher),
+		operations:    ledger,
+		statusLines:   loghost.NewLogStatuses(ports.Signals),
+		replays:       replays,
 		opened:        space.NewSet(),
 		clock:         timer,
 		reporter:      report.NewSlog(ports.Logger),
@@ -124,7 +190,24 @@ func New(
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}
-	impl.imports = impl.importPorts(ports)
+	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), supplier.Router(impl.serve), impl.countDenial)
+	impl.containment = containment.New(timer.Now, impl.crashObserver(context.WithoutCancel(ctx), ports.Signals))
+	impl.gate = gate.New(impl.On, impl.refusedWrite)
+	cover := wiring.Cover(ports)
+	impl.imports = wiring.Imports(ports, wiring.Parts{
+		Gate:        impl.gate,
+		Operations:  impl.operations,
+		Constraints: impl.constraints,
+		Decorations: impl.decorations,
+		Status:      impl.statusLines,
+		Handoff:     impl.handoff,
+		Opener:      impl.continuations.Waiter,
+		Settler:     impl.continuations.Settler,
+		Leases:      impl.hosts,
+		Providers:   supplier.Router(impl.serve),
+		Denied:      impl.countDenial,
+	}, cover)
+	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
 	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll)
 	go impl.runTimers(background)
@@ -220,7 +303,7 @@ func (e *engine) host(
 	err error,
 ) {
 	if e.closed.Load() || !e.enabled(id) {
-		return nil, fault.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
+		return nil, e.offError(id)
 	}
 	return e.hosts.Ensure(id, func() (
 		*host.Host,
@@ -230,21 +313,44 @@ func (e *engine) host(
 	})
 }
 
+func (e *engine) countDenial(
+	id domainextension.ID,
+) {
+	e.containment.Runner.Denied(id)
+}
+
+func (e *engine) refusedWrite(
+	id domainextension.ID,
+) error {
+	return verdict.Off{Reason: fmt.Sprintf(offReason, e.displayName(id))}
+}
+
+func (e *engine) offError(
+	id domainextension.ID,
+) error {
+	return fault.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
+}
+
 func (e *engine) component(
 	id domainextension.ID,
 ) (
 	wasm []byte,
+	limits guest.Limits,
 	err error,
 ) {
 	manifest, err := e.unpacker.Reader.Manifest(id)
 	if err != nil {
-		return nil, err
+		return nil, guest.Limits{}, err
 	}
 	spec, err := registry.Decode(manifest)
 	if err != nil {
-		return nil, err
+		return nil, guest.Limits{}, err
 	}
-	return e.unpacker.Reader.File(id, spec.Wasm)
+	wasm, err = e.unpacker.Reader.File(id, spec.Wasm)
+	if err != nil {
+		return nil, guest.Limits{}, err
+	}
+	return wasm, guest.Limits{Memory: spec.Memory, CPU: spec.CPU}, nil
 }
 
 func (e *engine) opener(
@@ -254,7 +360,7 @@ func (e *engine) opener(
 	opener instance.Opener,
 	err error,
 ) {
-	component, err := e.component(id)
+	component, limits, err := e.component(id)
 	if err != nil {
 		return nil, fmt.Errorf(startFailure, id, err)
 	}
@@ -262,7 +368,7 @@ func (e *engine) opener(
 	if err != nil {
 		return nil, fmt.Errorf(startFailure, id, err)
 	}
-	return instance.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports)), nil
+	return instance.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports), limits), nil
 }
 
 func (e *engine) start(
@@ -316,11 +422,16 @@ func (e *engine) marked(
 		return nil, fmt.Errorf(inflightFailure, id, err)
 	}
 	results, err = run(ctx, id, invoke)
-	leaveErr := e.inflight.Leave(id)
-	if leaveErr != nil {
-		leaveErr = fmt.Errorf(inflightFailure, id, leaveErr)
+	return results, errors.Join(err, e.leave(id))
+}
+
+func (e *engine) leave(
+	id domainextension.ID,
+) error {
+	if err := e.inflight.Leave(id); err != nil {
+		return fmt.Errorf(inflightFailure, id, err)
 	}
-	return results, errors.Join(err, leaveErr)
+	return nil
 }
 
 func (e *engine) Local() local.Local {
@@ -330,7 +441,7 @@ func (e *engine) Local() local.Local {
 func (e *engine) On(
 	id domainextension.ID,
 ) bool {
-	return e.registry.Reading.On(id) && e.containment.Status.Status(id).State != crash.StateCrashed
+	return e.registry.Reading.On(id) && !e.crashed(id)
 }
 
 func (e *engine) Display(

@@ -108,8 +108,8 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
         include_str!("../../../../../../../../crates/pairing/src/offer_view.rs"),
     ),
     (
-        "crates/pairing/src/stage_widgets.rs",
-        include_str!("../../../../../../../../crates/pairing/src/stage_widgets.rs"),
+        "crates/pairing/src/stage/stage_widgets.rs",
+        include_str!("../../../../../../../../crates/pairing/src/stage/stage_widgets.rs"),
     ),
     (
         "crates/settingsview/src/screen/pages/block/button_block.rs",

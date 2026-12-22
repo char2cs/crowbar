@@ -11,6 +11,7 @@ pub(crate) use hub::Hub;
 use daemonapi::{Frame, Switch};
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::model::live::held::EntityError;
 use crate::model::live::held::HostSlot;
 use crate::model::live::held::IconCache;
 use crate::model::live::held::LeftBehind;
@@ -19,6 +20,7 @@ use crate::model::live::held::PanelState;
 use crate::model::live::held::PendingRow;
 use crate::model::live::held::SettingsSlot;
 use crate::model::live::held::SpaceChoices;
+use crate::model::live::intents::IntentBook;
 
 #[derive(Debug)]
 pub(crate) struct State {
@@ -35,6 +37,7 @@ pub(crate) struct State {
     pub(crate) marking: BTreeSet<sidebar::IconTarget>,
     pub(crate) left: LeftBehind,
     pub(crate) adding: BTreeSet<String>,
+    pub(crate) intents: IntentBook,
 }
 
 impl State {
@@ -53,6 +56,7 @@ impl State {
             marking: BTreeSet::new(),
             left: LeftBehind::default(),
             adding: BTreeSet::new(),
+            intents: IntentBook::default(),
         }
     }
 
@@ -68,11 +72,12 @@ impl State {
         id: &str,
     ) {
         if let Some(slot) = self.host_mut(id) {
-            let (chats, projects) = slot.store.depart_all();
-            self.left.chats.extend(chats);
-            self.left.projects.extend(projects);
+            let (threads, spaces) = slot.store.depart_all();
+            self.left.threads.extend(threads);
+            self.left.spaces.extend(spaces);
         }
         self.hosts.retain(|slot| slot.spec.id != id);
+        self.intents.forget_host(id);
         self.unrevoked.remove(id);
         self.spaces.forget(id);
     }
@@ -83,7 +88,7 @@ impl State {
     ) -> Option<daemonapi::Client> {
         self.hosts
             .iter()
-            .find(|slot| slot.store.chats.get(chat).is_some())
+            .find(|slot| slot.store.threads.get(chat).is_some())
             .map(|slot| slot.client.clone())
     }
 
@@ -105,10 +110,14 @@ impl State {
         &mut self,
         host: &str,
         frame: Frame,
-    ) {
-        if let Some(slot) = self.host_mut(host) {
-            slot.store.apply(frame);
+    ) -> Vec<EntityError> {
+        let errors = self
+            .host_mut(host)
+            .map_or_else(Vec::new, |slot| slot.store.apply(frame));
+        if let Some(slot) = self.hosts.iter().find(|slot| slot.spec.id == host) {
+            self.intents.settle((host, &slot.store));
         }
+        errors
     }
 
     pub(crate) fn set_terminal_threads(

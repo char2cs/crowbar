@@ -2,14 +2,15 @@ use daemonapi::Call;
 use serde_json::json;
 use sidebar::ProjectId;
 
+use crate::model::live::Intent;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
+use crate::model::sidebar::plan::execution::owner::owner_target::ids_of;
 use crate::model::sidebar::plan::mutation::create::{PARENT_ID, host_id};
 use crate::model::sidebar::reads::host_of;
-use crate::model::sidebar::rows::spaces::target::Kind;
-use crate::model::sidebar::rows::spaces::target::{Target, resolve};
+use crate::model::sidebar::rows::spaces::target::resolve;
 
 const NEW_FOLDER: &str = "New folder";
 const NAME: &str = "name";
@@ -29,7 +30,13 @@ pub(crate) fn folder(
         id: id.to_owned(),
         name: NEW_FOLDER.to_owned(),
     };
-    Ok(Plan::of(&host, vec![call]).then(naming))
+    let made = Intent::FolderMade {
+        space,
+        folder: id.to_owned(),
+        parent,
+        name: NEW_FOLDER.to_owned(),
+    };
+    Ok(Plan::of(&host, vec![call]).then(naming).intending(made))
 }
 
 type FolderPlace = (String, String, String);
@@ -39,7 +46,7 @@ fn beside(
     row: &str,
 ) -> Result<FolderPlace, PlanError> {
     let target = resolve(state, row).ok_or(PlanError::RowNotLoaded)?;
-    let parent = folder_parent(&target);
+    let parent = ids_of(state, &target)?.folder.unwrap_or_default();
     let host = host_id(state, &target)?;
     Ok((target.project, parent, host))
 }
@@ -55,13 +62,6 @@ fn at_top(
         String::new(),
         slot.spec.id.clone(),
     ))
-}
-
-fn folder_parent(target: &Target) -> String {
-    match target.kind {
-        Kind::Folder => target.id.clone(),
-        Kind::Chat => String::new(),
-    }
 }
 
 #[cfg(test)]
@@ -96,6 +96,9 @@ mod tests {
             (Some("f"), "f"),
             (Some("b"), "b"),
             (Some("t"), ""),
+            (Some("bo"), "b"),
+            (Some("rdo"), "r"),
+            (Some("hc"), ""),
         ];
         for (row, parent) in cases {
             let plan = folder(&state, row, (Some(&project), "n")).unwrap();

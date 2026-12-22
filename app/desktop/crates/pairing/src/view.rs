@@ -5,13 +5,15 @@ use gpui::{Context, Entity, EventEmitter, Subscription, Window};
 use store::{PairingPending, PairingSession, PairingStage};
 use ui::{TextInput, TextInputEvent};
 
-use crate::action::Action;
-use crate::code_slots::overrun;
 use crate::event::Event;
 use crate::look::{ADDRESS_PLACEHOLDER, NAME_PLACEHOLDER};
-use crate::source::Source;
-use crate::stage_widgets;
+use crate::stage::code_slots::overrun;
+use crate::stage::stage_widgets;
+use crate::view::action::Action;
+use crate::view::source::Source;
 
+mod action;
+mod source;
 mod stage_render;
 
 const FIELDS: usize = 3;

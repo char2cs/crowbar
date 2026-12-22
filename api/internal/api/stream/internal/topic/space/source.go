@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
@@ -59,7 +59,7 @@ func (s *Source) Read(
 
 func (s *Source) FolderUpserted(
 	seq int64,
-	view model.FolderView,
+	view folderview.View,
 ) (
 	delta topic.Delta,
 	err error,
@@ -83,7 +83,7 @@ func (s *Source) FolderRemoved(
 func (s *Source) ThreadPlaced(
 	ctx context.Context,
 	fact event.Fact,
-	view model.TreeThreadView,
+	view folderview.ThreadView,
 ) (
 	delta topic.Delta,
 	err error,
@@ -114,6 +114,27 @@ func (s *Source) Signalled(
 		ID:   fact.Target,
 		Data: fact.Payload,
 	}}
+}
+
+func (s *Source) Emitted(
+	fact event.Fact,
+) (
+	delta topic.Delta,
+	err error,
+) {
+	data, err := json.Marshal(struct {
+		Name    string          `json:"name"`
+		Payload json.RawMessage `json:"payload"`
+	}{Name: string(fact.Name), Payload: fact.Payload})
+	if err != nil {
+		return topic.Delta{}, fmt.Errorf("stream: encode %s of %s: %w", fact.Name, fact.Target, err)
+	}
+	return topic.Delta{Frame: wire.Frame{
+		T:    wire.FrameSignal,
+		Kind: wire.SignalExtensionEvent,
+		ID:   fact.Target,
+		Data: data,
+	}}, nil
 }
 
 func EntityFrame(

@@ -55,6 +55,12 @@ type Store interface {
 		target subject.Target,
 	) error
 
+	DeleteItems(
+		ctx context.Context,
+		owner extension.ID,
+		drop func(key subject.Key, item stored.Item) bool,
+	) error
+
 	DeleteExtension(
 		ctx context.Context,
 		owner extension.ID,

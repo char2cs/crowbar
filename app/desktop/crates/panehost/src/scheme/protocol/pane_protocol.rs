@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use protocol::{DaemonRequest, DaemonTransport, ExtensionId, HostId, RelayScope};
+use protocol::{DaemonRequest, DaemonTransport, ExtensionId, HostId, PaneOrigin, RelayScope};
 use webview::{ProtocolHandler, ProtocolRequest, ProtocolResponder};
 
 use crate::catalog::PaneBundles;
@@ -9,7 +9,7 @@ use crate::scheme::dropped::dropped_route;
 use crate::scheme::guard::access::authorized::Authorized;
 use crate::scheme::guard::access::cross_host;
 use crate::scheme::guard::access::page_caller::PageCaller;
-use crate::scheme::guard::access::policy::{allows, asks_with_json};
+use crate::scheme::guard::access::policy::{admits, frame_loads};
 use crate::scheme::guard::csp;
 use crate::scheme::guard::origin_table::OriginTable;
 use crate::scheme::guard::status;
@@ -75,7 +75,7 @@ impl PaneProtocol {
                 host,
                 extension,
                 path,
-            } => self.extension_bundle(((host, extension), path), respond),
+            } => self.extension_bundle(((host, extension), path), &assignment.origin, respond),
             Route::Relay { host } => {
                 self.relay(
                     RelayScope::new(host, assignment.pane, assignment.origin),
@@ -103,15 +103,17 @@ impl PaneProtocol {
     fn extension_bundle(
         &self,
         (owner, path): ((HostId, ExtensionId), String),
+        origin: &PaneOrigin,
         respond: ProtocolResponder,
     ) {
+        let policy = csp::bundle_policy(&self.scheme, origin, (&owner.0, &owner.1));
         self.bundles.extensions.read(
             &self.transport,
             (owner, path),
             Box::new(move |fetched| {
                 let answer =
                     fetched.map_or_else(|error| daemon_response(Err(error)), bundle_response);
-                respond(csp::secured(answer));
+                respond(csp::secured(answer, policy));
             }),
         );
     }
@@ -145,13 +147,34 @@ impl PaneProtocol {
     }
 }
 
+impl PaneProtocol {
+    fn caller_of(
+        &self,
+        request: &ProtocolRequest,
+    ) -> PageCaller {
+        let caller = cross_host::caller_of(request);
+        if caller != PageCaller::Sandboxed {
+            return caller;
+        }
+        let assignment = self.origins.get(request.web_view);
+        let route = parse(&self.scheme, &request.uri);
+        let loads_a_bundle = assignment
+            .zip(route)
+            .is_some_and(|(assignment, route)| frame_loads(&assignment, &request.method, &route));
+        if loads_a_bundle {
+            return caller;
+        }
+        PageCaller::Stranger
+    }
+}
+
 impl ProtocolHandler for PaneProtocol {
     fn handle(
         &self,
         request: ProtocolRequest,
         respond: ProtocolResponder,
     ) {
-        let caller = cross_host::caller_of(&request);
+        let caller = self.caller_of(&request);
         if caller == PageCaller::Stranger {
             return respond(status::error(status::FORBIDDEN, "origin not allowed"));
         }
@@ -163,7 +186,7 @@ impl ProtocolHandler for PaneProtocol {
         let Some(route) = parse(&self.scheme, &request.uri) else {
             return respond(status::error(status::BAD_REQUEST, "malformed crowbar url"));
         };
-        if !allows(&assignment, &route) || !asks_with_json(&request, &route) {
+        if !admits(&assignment, &request, &route) {
             return respond(status::error(
                 status::FORBIDDEN,
                 "not allowed for this pane",
@@ -249,6 +272,70 @@ mod tests {
             header_of(&preflight, "access-control-allow-headers"),
             Some("content-type, idempotency-key"),
             "a fixed list, never the request's echo"
+        );
+    }
+
+    #[test]
+    fn a_post_from_an_unnamed_origin_needs_a_named_body_type() {
+        const CASES: &[Option<&str>] = &[
+            None,
+            Some("text/plain"),
+            Some("application/x-www-form-urlencoded"),
+            Some("multipart/form-data; boundary=b"),
+        ];
+        let f = fixture();
+        for content_type in CASES {
+            let headers: Vec<(&str, &str)> = content_type
+                .map(|value| ("content-type", value))
+                .into_iter()
+                .collect();
+            let call = ("POST", "crowbar://local/v1/projects");
+            let answer = ask_as(&f, f.core, call, &headers);
+            assert_eq!(answer.status, 403, "{content_type:?}");
+        }
+        assert!(
+            f.transport.seen.lock().unwrap().is_empty(),
+            "nothing reached the daemon"
+        );
+    }
+
+    #[test]
+    fn a_sandboxed_frame_of_the_core_page_loads_an_extension_bundle_and_nothing_else() {
+        const REFUSED: &[(&str, &str)] = &[
+            ("GET", "crowbar://local/v1/projects"),
+            ("GET", "crowbar://local/panes/core/chat/index.html"),
+            ("GET", "crowbar://local/__crowbar/relay"),
+            ("POST", "crowbar://local/__crowbar/menu"),
+            ("POST", "crowbar://local/__crowbar/dropped-file"),
+            ("POST", "crowbar://local/panes/ext/git/ui/block.js"),
+            ("OPTIONS", "crowbar://local/panes/ext/git/ui/block.js"),
+            ("GET", "crowbar://local/__crowbar/menu"),
+            ("GET", "crowbar://local/__crowbar/dropped-file"),
+            ("GET", "crowbar://build-box/panes/ext/git/ui/block.js"),
+        ];
+        let f = fixture();
+        let asked = [("Origin", "null"), ("content-type", "application/json")];
+        let uri = "crowbar://local/panes/ext/git/ui/block.js";
+        let answer = ask_as(&f, f.core, ("GET", uri), &asked);
+        assert_eq!(answer.status, 404, "admitted; the fixture holds no bundle");
+        assert_eq!(header_of(&answer, "access-control-allow-origin"), Some("*"));
+        let policy = header_of(&answer, "content-security-policy").unwrap_or_default();
+        assert!(
+            policy.contains("script-src crowbar://local/panes/ext/git/;"),
+            "{policy}"
+        );
+        let lowercase = ask_as(&f, f.core, ("get", uri), &asked);
+        assert_eq!(lowercase.status, 404, "any case of the method");
+        let own_frame = ask_as(&f, f.ext, ("GET", uri), &asked);
+        assert_eq!(own_frame.status, 403, "a frame of an extension page");
+        for call in REFUSED {
+            let refused = ask_as(&f, f.core, *call, &asked);
+            let granted = header_of(&refused, "access-control-allow-origin");
+            assert_eq!((refused.status, granted), (403, None), "{call:?}");
+        }
+        assert!(
+            f.transport.seen.lock().unwrap().is_empty(),
+            "nothing reached the daemon"
         );
     }
 

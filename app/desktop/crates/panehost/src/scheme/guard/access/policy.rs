@@ -5,13 +5,47 @@ use crate::scheme::guard::assignment::Assignment;
 use crate::scheme::protocol::route::Route;
 
 const ASK_TYPE: &str = "application/json";
+const SENDING_METHOD: &str = "POST";
+const READING_METHOD: &str = "GET";
+const ACCEPTED_TYPES: [&str; 2] = [ASK_TYPE, "application/yaml"];
 
-pub(crate) fn allows(
+pub(crate) fn admits(
+    assignment: &Assignment,
+    request: &ProtocolRequest,
+    route: &Route,
+) -> bool {
+    allows(assignment, route)
+        && names_a_body_type(request, route)
+        && (!is_framed_bundle(assignment, route) || is_read(&request.method))
+}
+
+pub(crate) fn frame_loads(
+    assignment: &Assignment,
+    method: &str,
+    route: &Route,
+) -> bool {
+    is_framed_bundle(assignment, route) && is_read(method) && allows(assignment, route)
+}
+
+fn is_framed_bundle(
+    assignment: &Assignment,
+    route: &Route,
+) -> bool {
+    matches!(assignment.origin, PaneOrigin::Core) && matches!(route, Route::ExtensionBundle { .. })
+}
+
+fn is_read(method: &str) -> bool {
+    method.eq_ignore_ascii_case(READING_METHOD)
+}
+
+fn allows(
     assignment: &Assignment,
     route: &Route,
 ) -> bool {
     match (&assignment.origin, route) {
-        (PaneOrigin::Core, Route::ExtensionBundle { .. }) => false,
+        (PaneOrigin::Core, Route::ExtensionBundle { host, path, .. }) => {
+            *host == assignment.host && is_plain(path)
+        },
         (PaneOrigin::Core, _) => true,
         (PaneOrigin::Extension(own), route) => extension_allows(own, &assignment.host, route),
     }
@@ -45,15 +79,30 @@ fn is_own_call(
     is_plain(path_and_query) && path_and_query.starts_with(&format!("/v1/ext/{own}/"))
 }
 
-pub(crate) fn asks_with_json(
+fn names_a_body_type(
     request: &ProtocolRequest,
     route: &Route,
 ) -> bool {
-    !matches!(route, Route::Menu | Route::DroppedFile)
-        || request
-            .headers
-            .iter()
-            .any(|(key, value)| key.eq_ignore_ascii_case("content-type") && value == ASK_TYPE)
+    let sent = content_type(request);
+    if matches!(route, Route::Menu | Route::DroppedFile) {
+        return sent == Some(ASK_TYPE);
+    }
+    !request.method.eq_ignore_ascii_case(SENDING_METHOD) || sent.is_some_and(is_accepted)
+}
+
+fn content_type(request: &ProtocolRequest) -> Option<&str> {
+    request
+        .headers
+        .iter()
+        .find(|(key, _)| key.eq_ignore_ascii_case("content-type"))
+        .map(|(_, value)| value.as_str())
+}
+
+fn is_accepted(content_type: &str) -> bool {
+    let media_type = content_type.split(';').next().unwrap_or_default().trim();
+    ACCEPTED_TYPES
+        .iter()
+        .any(|accepted| media_type.eq_ignore_ascii_case(accepted))
 }
 
 const TRAVERSAL_MARKERS: [&str; 5] = ["..", "%2e", "%2f", "%5c", "\\"];
@@ -156,12 +205,6 @@ mod tests {
                 true,
             ),
             (
-                "core cannot read an extension bundle",
-                core(),
-                bundle("git"),
-                false,
-            ),
-            (
                 "core may ask for its relay",
                 core(),
                 relay_on("local"),
@@ -173,6 +216,29 @@ mod tests {
                 core(),
                 Route::DroppedFile,
                 true,
+            ),
+        ]
+    }
+
+    fn block_renderer_cases() -> Vec<Case> {
+        vec![
+            (
+                "core reads an extension bundle of its host for a block renderer",
+                core(),
+                bundle("git"),
+                true,
+            ),
+            (
+                "core cannot read an extension bundle of another host",
+                core(),
+                bundle_on("build-box", ("git", "a")),
+                false,
+            ),
+            (
+                "core cannot climb out of an extension bundle",
+                core(),
+                bundle_on("local", ("git", "../draw/a")),
+                false,
             ),
         ]
     }
@@ -349,6 +415,7 @@ mod tests {
     fn cases() -> Vec<Case> {
         [
             core_cases(),
+            block_renderer_cases(),
             extension_bundle_cases(),
             extension_route_cases(),
             extension_refused_cases(),
@@ -356,6 +423,115 @@ mod tests {
             host_cases(),
         ]
         .concat()
+    }
+
+    type Asked = (
+        &'static str,
+        (&'static str, fn() -> Route),
+        Option<&'static str>,
+        bool,
+    );
+
+    fn threads() -> Route {
+        daemon("/v1/threads")
+    }
+
+    fn menu() -> Route {
+        Route::Menu
+    }
+
+    fn dropped_file() -> Route {
+        Route::DroppedFile
+    }
+
+    const CASES: &[Asked] = &[
+        ("no type", ("POST", threads), None, false),
+        ("plain text", ("POST", threads), Some("text/plain"), false),
+        (
+            "a urlencoded form",
+            ("POST", threads),
+            Some("application/x-www-form-urlencoded"),
+            false,
+        ),
+        (
+            "a multipart form",
+            ("POST", threads),
+            Some("multipart/form-data; boundary=b"),
+            false,
+        ),
+        (
+            "a lookalike type",
+            ("POST", threads),
+            Some("application/json-seq"),
+            false,
+        ),
+        ("JSON", ("POST", threads), Some("application/json"), true),
+        ("YAML", ("POST", threads), Some("application/yaml"), true),
+        (
+            "JSON with a charset",
+            ("POST", threads),
+            Some(" Application/JSON ; charset=utf-8"),
+            true,
+        ),
+        ("any case of the method", ("pOsT", threads), None, false),
+        ("the core bundle", ("POST", core_bundle), None, false),
+        ("a read", ("GET", threads), None, true),
+        ("a preflight", ("OPTIONS", threads), None, true),
+        ("an upload", ("PUT", threads), Some("text/plain"), true),
+        ("a menu", ("POST", menu), Some("application/json"), true),
+        (
+            "a menu in YAML",
+            ("POST", menu),
+            Some("application/yaml"),
+            false,
+        ),
+        (
+            "a menu with parameters",
+            ("POST", menu),
+            Some("application/json; charset=utf-8"),
+            false,
+        ),
+        ("an untyped menu read", ("GET", menu), None, false),
+        (
+            "a dropped file",
+            ("POST", dropped_file),
+            Some("application/json"),
+            true,
+        ),
+        (
+            "an untyped dropped file",
+            ("POST", dropped_file),
+            None,
+            false,
+        ),
+    ];
+
+    fn sent(
+        method: &str,
+        content_type: Option<&str>,
+    ) -> ProtocolRequest {
+        ProtocolRequest {
+            web_view: crate::test_support::view_ids(1)[0],
+            uri: String::new(),
+            method: method.into(),
+            headers: content_type
+                .map(|value| ("Content-Type".to_owned(), value.to_owned()))
+                .into_iter()
+                .collect(),
+            body: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_post_is_accepted_only_in_a_named_body_type() {
+        let failed: Vec<&str> = CASES
+            .iter()
+            .filter(|(_, (method, route), content_type, expected)| {
+                names_a_body_type(&sent(method, *content_type), &route()) != *expected
+            })
+            .map(|(name, ..)| *name)
+            .collect();
+        assert!(failed.is_empty(), "failed cases: {failed:?}");
     }
 
     #[test]

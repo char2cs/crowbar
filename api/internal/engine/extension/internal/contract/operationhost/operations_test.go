@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -36,20 +37,20 @@ type startedOp struct {
 }
 
 type opsRig struct {
-	ledger    keyed.Ledger
-	writes    keyed.Writer
-	started   []startedOp
-	recorded  []string
-	startErr  error
-	renewed   []string
-	states    []string
-	stateErr  error
-	renewErr  error
-	cancelled bool
-	cancelErr error
-	succeeded []string
-	failed    []string
-	finishErr error
+	ledger      keyed.Ledger
+	writes      keyed.Writer
+	started     []startedOp
+	recorded    []string
+	startErr    error
+	progressed  []string
+	states      []string
+	stateErr    error
+	progressErr error
+	cancelled   bool
+	cancelErr   error
+	succeeded   []string
+	failed      []string
+	finishErr   error
 }
 
 func newOpsRig() *opsRig {
@@ -73,12 +74,28 @@ func (r *opsRig) Start(
 	return opID, r.startErr
 }
 
-func (r *opsRig) Renew(
+func (r *opsRig) Progress(
 	_ context.Context,
 	id string,
+	percent *uint8,
+	text string,
 ) error {
-	r.renewed = append(r.renewed, id)
-	return r.renewErr
+	r.progressed = append(r.progressed, fmt.Sprintf("%s %d %s", id, *percent, text))
+	return r.progressErr
+}
+
+func (r *opsRig) Hold(
+	string,
+) func() {
+	return func() {}
+}
+
+func (r *opsRig) Lapse(
+	_ context.Context,
+	_ string,
+	_ string,
+) error {
+	return nil
 }
 
 func (r *opsRig) SaveState(

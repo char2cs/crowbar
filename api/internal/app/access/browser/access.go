@@ -3,12 +3,10 @@ package browser
 import (
 	"context"
 	"encoding/json"
-
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/browser"
 )
 
 type Access interface {
-	Attach(peer workbench.Peer) workbench.Session
+	Attach(peer Peer) Session
 	Do(
 		ctx context.Context,
 		threadID string,

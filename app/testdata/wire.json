@@ -687,11 +687,38 @@
       }
     },
     {
+      "name": "signal extension.event",
+      "wire": {
+        "t": "signal",
+        "scope": "space:s1",
+        "kind": "extension.event",
+        "id": "git",
+        "data": {
+          "name": "git.review-changed",
+          "payload": {
+            "thread": "t-ready"
+          }
+        }
+      }
+    },
+    {
       "name": "space closed resync",
       "wire": {
         "t": "closed",
         "scope": "space:s1",
         "reason": "resync"
+      }
+    },
+    {
+      "name": "files closed refused watch limit",
+      "wire": {
+        "t": "closed",
+        "scope": "files:t1",
+        "reason": "refused",
+        "problem": {
+          "code": "watch_limit",
+          "message": "watch: workspace tree"
+        }
       }
     },
     {

@@ -29,9 +29,8 @@ fn focused_folder(
 ) -> Option<String> {
     let chat = state.panels.chat.as_deref()?;
     let slot = host_of(state, project)?;
-    let record = slot.store.chats.get(chat)?;
-    let placed = slot.store.threads.get(&record.id)?;
-    (record.project_id == project).then(|| placed.folder_id.clone())
+    let record = slot.store.threads.get(chat)?;
+    (record.space_id == project).then(|| record.folder_id.clone())
 }
 
 #[cfg(test)]

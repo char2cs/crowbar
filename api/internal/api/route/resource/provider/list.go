@@ -4,7 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/providerview"
 	providercatalog "github.com/char2cs/crowbar/api/internal/app/usecase/provider/catalog"
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
 )
@@ -27,11 +27,11 @@ func list(
 func viewsOf(
 	providers []agent.Provider,
 ) (
-	views []model.ProviderView,
+	views []providerview.View,
 ) {
-	views = make([]model.ProviderView, 0, len(providers))
+	views = make([]providerview.View, 0, len(providers))
 	for _, p := range providers {
-		views = append(views, model.ProviderViewOf(p))
+		views = append(views, providerview.ViewOf(p))
 	}
 	return views
 }

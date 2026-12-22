@@ -37,8 +37,18 @@ func (r *deliverRelay) deliver(
 	if err != nil {
 		return fmt.Errorf("delivery: %s subscription to %s: %w", id, fact.Name, err)
 	}
-	if !subscribed || !addressed(id, fact) {
+	if !subscribed {
 		return nil
+	}
+	admitted, err := r.extensions.Admits(ctx, id, fact.Name.String())
+	if err != nil {
+		return fmt.Errorf("delivery: %s admission to %s: %w", id, fact.Name, err)
+	}
+	if !admitted || !addressed(id, fact) {
+		return nil
+	}
+	if fact.Name == event.PermissionGranted {
+		return r.announce(ctx, id, fact)
 	}
 	fact, err = r.located(ctx, fact)
 	if err != nil {
@@ -53,6 +63,17 @@ func (r *deliverRelay) deliver(
 	}
 	if err = r.send(ctx, id, fact, call); err != nil {
 		return fmt.Errorf("delivery: deliver %s to %s: %w", fact.Name, id, err)
+	}
+	return nil
+}
+
+func (r *deliverRelay) announce(
+	ctx context.Context,
+	id extension.ID,
+	fact event.Fact,
+) error {
+	if err := r.extensions.Announce(ctx, id, fact.ID, fact.Name.String(), payloadOf(fact)); err != nil {
+		return fmt.Errorf("delivery: announce %s to %s: %w", fact.Name, id, err)
 	}
 	return nil
 }

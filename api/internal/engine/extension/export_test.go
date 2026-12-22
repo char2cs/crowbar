@@ -2,6 +2,8 @@ package extension
 
 import (
 	"context"
+	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -10,9 +12,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 )
 
 func engineOf(
@@ -29,9 +33,82 @@ func UseContainmentClock(
 	t *testing.T,
 	ext Extension,
 	now func() time.Time,
+	signals signal.Sender,
 ) {
 	t.Helper()
-	engineOf(t, ext).containment = containment.New(now)
+	impl := engineOf(t, ext)
+	impl.containment = containment.New(now, impl.crashObserver(context.Background(), signals))
+}
+
+func CrashTeardownLocked(
+	t *testing.T,
+	ext Extension,
+) bool {
+	t.Helper()
+	impl := engineOf(t, ext)
+	if !impl.crashing.TryLock() {
+		return true
+	}
+	impl.crashing.Unlock()
+	return false
+}
+
+func TearDownCrashed(
+	t *testing.T,
+	ext Extension,
+	id domainextension.ID,
+) {
+	t.Helper()
+	engineOf(t, ext).tearDownCrashed(context.Background(), id)
+}
+
+type TimerLog struct {
+	mu     sync.Mutex
+	events []string
+	During func()
+}
+
+func (l *TimerLog) Register(
+	id domainextension.ID,
+	_ []schedule.Entry,
+) error {
+	if l.During != nil {
+		l.During()
+	}
+	l.record("register " + id.String())
+	return nil
+}
+
+func (l *TimerLog) Unregister(
+	id domainextension.ID,
+) {
+	l.record("unregister " + id.String())
+}
+
+func (l *TimerLog) Events() []string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return slices.Clone(l.events)
+}
+
+func (l *TimerLog) record(
+	entry string,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.events = append(l.events, entry)
+}
+
+func RecordTimers(
+	t *testing.T,
+	ext Extension,
+) (
+	log *TimerLog,
+) {
+	t.Helper()
+	log = &TimerLog{}
+	engineOf(t, ext).timers.Registrar = log
+	return log
 }
 
 func NewDispatcher(
@@ -61,4 +138,30 @@ func StartOperation(
 ) {
 	t.Helper()
 	return engineOf(t, ext).operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", event.UserOrigin())
+}
+
+func StartLabelled(
+	ctx context.Context,
+	t *testing.T,
+	ext Extension,
+	owner domainextension.ID,
+	label string,
+) (
+	string,
+	error,
+) {
+	t.Helper()
+	return engineOf(t, ext).operations.Start(ctx, owner, "space-1", "demo.job", label, "", "", event.UserOrigin())
+}
+
+func UseContinuationClock(
+	t *testing.T,
+	ext Extension,
+	clock interface {
+		Now() time.Time
+		After(delay time.Duration) <-chan time.Time
+	},
+) {
+	t.Helper()
+	engineOf(t, ext).continuations = continuation.New(clock)
 }

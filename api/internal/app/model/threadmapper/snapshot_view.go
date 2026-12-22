@@ -1,15 +1,15 @@
 package threadmapper
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 func SnapshotView(
 	snapshot agent.ThreadSnapshot,
-) model.ThreadView {
+) threadview.View {
 	conversation, _ := snapshot.Conversation()
-	facts := model.ThreadFacts{
+	facts := threadview.Facts{
 		Space:             snapshot.Record.SpaceID,
 		AttachedSessionID: snapshot.AttachedSessionID,
 		TerminalWait:      snapshot.TerminalWait,
@@ -20,7 +20,7 @@ func SnapshotView(
 		Phase:             string(snapshot.Phase),
 	}
 	if snapshot.Live != nil {
-		facts.LiveRunner = &model.ThreadRunnerFacts{
+		facts.LiveRunner = &threadview.RunnerFacts{
 			ID:              snapshot.Live.ID,
 			ProviderID:      snapshot.Live.ProviderID,
 			TerminalSession: snapshot.Live.TerminalSession,
@@ -30,5 +30,5 @@ func SnapshotView(
 			LaunchEffort:    snapshot.Live.LaunchEffort,
 		}
 	}
-	return model.ThreadViewOf(recordChat(snapshot.Record), facts)
+	return threadview.ViewOf(recordChat(snapshot.Record), facts)
 }

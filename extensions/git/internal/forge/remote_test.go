@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/tests/double"
 )
 
@@ -74,4 +75,34 @@ func TestProtectedCacheIsSharedByRemote(t *testing.T) {
 	r.Forge.ProtectedBranches("/repo/one")
 	r.Forge.ProtectedBranches("/repo/two")
 	expect.Equal(t, r.Exec.Count(double.GhBranches), 1)
+}
+
+type disabledForgeCase struct {
+	name  string
+	setup func(r *double.Rig)
+}
+
+func (tc disabledForgeCase) run(t *testing.T) {
+	protected := map[string]bool{"main": true, "develop": true, "master": true, "feature": false}
+	for branch, want := range protected {
+		r := double.NewRig()
+		tc.setup(r)
+		state, err := r.Forge.PollOnView(double.Repo, branch)
+		expect.Equal(t, err, nil)
+		expect.Equal(t, state, pull.State{Protected: want})
+	}
+}
+
+func TestPollOnViewWithoutAForgeProtectsTheDefaultBranches(t *testing.T) {
+	cases := []disabledForgeCase{
+		{"no remote", func(r *double.Rig) { r.Exec.Exit(double.RemoteCall, "") }},
+		{"unknown remote", func(r *double.Rig) { r.Exec.Ok(double.RemoteCall, "https://bitbucket.org/a/b") }},
+		{"signed out", func(r *double.Rig) {
+			r.Exec.Ok(double.RemoteCall, double.GithubURL)
+			r.Exec.Exit(double.GhAuthCall, "")
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
 }

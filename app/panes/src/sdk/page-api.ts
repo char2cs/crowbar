@@ -8,7 +8,8 @@ export function page(): PaneClient {
   if (shared.client) return shared.client
   const channel = shellChannel()
   if (!channel) throw new Error('crowbar: this page is not hosted by the shell')
-  shared.client = new PaneClient(channel, '')
+  const typeId = new URLSearchParams(window.location.search).get('t') ?? ''
+  shared.client = new PaneClient(channel, typeId)
   return shared.client
 }
 

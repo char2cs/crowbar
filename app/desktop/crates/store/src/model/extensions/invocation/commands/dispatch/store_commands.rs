@@ -3,10 +3,12 @@ use std::sync::Arc;
 use keymap::ExtensionCommand;
 
 use crate::extensions::invocation::actions::action_call::ActionCall;
-use crate::extensions::invocation::actions::request::action_origin::ActionOrigin;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
 use crate::extensions::invocation::commands::dispatch::keymap_commands;
+use crate::model::live::thread_folder::owned_folder;
 use crate::model::live::{HostSlot, State};
+use crate::model::sidebar::plan::execution::outcome::after::After;
+use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
 use crate::model::sidebar::plan::{Plan, execution::runner};
 use crate::model::sidebar::reads::{active_project, file::files, host_of};
 use crate::store::Store;
@@ -48,13 +50,14 @@ fn target_of(
     state: &State,
     when: &str,
 ) -> Option<ActionTarget> {
-    let folder = Some(files::followed_workspace_id(state))
-        .filter(|id| !id.is_empty())
-        .map(str::to_owned);
+    let thread = Some(files::followed_thread(state)).filter(|id| !id.is_empty());
+    let folder = thread
+        .and_then(|id| owned_folder(&files::host_of_followed(state)?.store, id))
+        .map(|folder| folder.id.clone());
     let target = ActionTarget {
         space: active_project(state).map(|project| project.as_str().to_owned()),
         folder,
-        thread: state.panels.chat.clone(),
+        thread: thread.map(str::to_owned),
     };
     let required = match when {
         "thread" => &target.thread,
@@ -77,18 +80,20 @@ fn plan_of(
         .commands
         .iter()
         .find(|decl| decl.id == command)?;
+    let target = target_of(state, &decl.when)?;
+    let followed = Followed::new(extension, target.space.as_deref());
     let call = ActionCall {
         extension: extension.to_owned(),
         action: command.to_owned(),
         values: None,
-        origin: ActionOrigin::User,
-        target: target_of(state, &decl.when)?,
+        target,
         operation: None,
         consent: None,
         resume_consent: None,
     };
     let failure = format!("Failed to run {command}");
-    Some(Plan::of(&slot.spec.id, vec![call.call()]).failing_as(Some(failure)))
+    let plan = Plan::of(&slot.spec.id, vec![call.call()]).then(After::FollowUp(followed));
+    Some(plan.failing_as(Some(failure)))
 }
 
 #[cfg(test)]
@@ -191,14 +196,27 @@ mod tests {
         assert_eq!(body_of(&thread)["threadId"], "hc");
         assert_eq!(body_of(&thread)["origin"], "user");
         assert_eq!(thread.failure.as_deref(), Some("Failed to run git.sync"));
-        let folder = plan_for(&state, PRUNE).expect("the followed chat's folder");
-        assert!(body_of(&folder)["folderId"].is_string());
+        assert!(plan_for(&state, PRUNE).is_none(), "no folder of its own");
+        state.panels.follow(Some("bo".into()));
+        let folder = plan_for(&state, PRUNE).expect("the followed thread's folder");
+        assert_eq!(body_of(&folder)["folderId"], "b");
     }
 
     fn assert_unplanned(state: &State) {
         for asked in CASES {
             assert!(plan_of(state, asked).is_none(), "{asked:?}");
         }
+    }
+
+    #[tokio::test]
+    async fn what_a_command_answers_is_followed_in_the_space_it_ran_in() {
+        let mut state = with_git().await;
+        let space = active_project(&state).map(|project| project.as_str().to_owned());
+        state.panels.follow(Some("hc".into()));
+        let after = [SHOW_CHANGES, SYNC]
+            .map(|command| plan_for(&state, command).expect("a planned command").after);
+        let followed = After::FollowUp(Followed::new(GIT, space.as_deref()));
+        assert_eq!(after, [followed.clone(), followed]);
     }
 
     #[tokio::test]

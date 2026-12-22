@@ -12,7 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/editing"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceview"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrangement"
 	domainread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
@@ -78,12 +79,12 @@ func (f *fakeEngine) Create(
 	_ context.Context,
 	in writing.CreateInput,
 ) (
-	created model.FolderView,
+	created folderview.View,
 	err error,
 ) {
 	f.creates++
 	f.created = in
-	return model.FolderView{ID: "made", Space: in.Space, Parent: in.Parent}, f.createErr
+	return folderview.View{ID: "made", Space: in.Space, Parent: in.Parent}, f.createErr
 }
 
 func (f *fakeEngine) Rename(
@@ -151,7 +152,7 @@ func serve(
 }
 
 func placed() domainread.Snapshot {
-	return domainread.Snapshot{Tree: model.TreeView{Folders: []model.FolderView{{ID: "f1", Parent: "home"}}}}
+	return domainread.Snapshot{Tree: spaceview.Tree{Folders: []folderview.View{{ID: "f1", Parent: "home"}}}}
 }
 
 func TestPatchAnswers(t *testing.T) {

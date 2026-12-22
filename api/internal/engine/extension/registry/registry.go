@@ -119,10 +119,6 @@ type Registry struct {
 		Tools(
 			id extension.ID,
 		) []ToolDefinition
-
-		Hermes(
-			order []string,
-		) ToolSelection
 	}
 	Reading interface {
 		Display(
@@ -177,6 +173,21 @@ type Registry struct {
 		OwnsPanel(
 			id extension.ID,
 			panel string,
+		) bool
+
+		Draws(
+			id extension.ID,
+			surface string,
+		) bool
+
+		Names(
+			id extension.ID,
+			name string,
+		) bool
+
+		Constrains(
+			id extension.ID,
+			op string,
 		) bool
 
 		EventSchema(
@@ -285,6 +296,16 @@ func NetCapability(
 	host string,
 ) Capability {
 	return grant.Net(host)
+}
+
+func ParseGrantID(
+	id string,
+) (
+	owner extension.ID,
+	granted Capability,
+	err error,
+) {
+	return grant.ParseID(id)
 }
 
 func UseCapability(

@@ -42,11 +42,33 @@ func New(
 }
 
 func (r *offeredRows) Offer(facts Facts) {
+	r.offer(facts, r.holders.ResolveHolder)
+}
+
+func (r *offeredRows) OfferListed(
+	facts Facts,
+	listed []checkout.Entry,
+) {
+	r.offer(facts, func(
+		repo string,
+		branch string,
+	) (
+		holder checkout.Holder,
+		err error,
+	) {
+		return r.holders.HolderIn(repo, listed, branch)
+	})
+}
+
+func (r *offeredRows) offer(
+	facts Facts,
+	holderOf port.Resolve,
+) {
 	owned, found := owner.ParseKey(facts.Key)
 	if !found {
 		return
 	}
-	items, err := r.items(facts, owned)
+	items, err := r.items(facts, owned, holderOf)
 	if err == nil {
 		err = r.store.Set(facts.ID, items)
 	}
@@ -58,6 +80,7 @@ func (r *offeredRows) Offer(facts Facts) {
 func (r *offeredRows) items(
 	facts Facts,
 	owned owner.Owner,
+	holderOf port.Resolve,
 ) (
 	items []State,
 	err error,
@@ -69,7 +92,7 @@ func (r *offeredRows) items(
 	if err != nil {
 		return nil, err
 	}
-	held := r.held(facts, owned.Root)
+	held := r.held(facts, owned.Root, holderOf)
 	provisioned := isProvisioned(facts, held)
 	items = []State{}
 	if !locked {
@@ -112,13 +135,14 @@ func (r *offeredRows) locked(key string) (
 func (r *offeredRows) held(
 	facts Facts,
 	repo string,
+	holderOf port.Resolve,
 ) holding {
 	failed := facts.Phase == record.PhaseFailed
 	unplacedReady := facts.Path == "" && facts.Phase == record.PhaseReady
 	if !failed && !unplacedReady {
 		return holding{}
 	}
-	holder, err := r.holders.ResolveHolder(repo, facts.Branch)
+	holder, err := holderOf(repo, facts.Branch)
 	if err != nil {
 		r.warn(facts, fmt.Errorf("resolve holder of %s: %w", facts.Branch, err))
 		return holding{}

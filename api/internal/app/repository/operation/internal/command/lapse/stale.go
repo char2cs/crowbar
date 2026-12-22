@@ -8,8 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-var ErrStale = problem.New(problem.InvalidArgument, "stale")
-
 func UnlessLapsed(
 	apply tx.Change,
 ) tx.Change {
@@ -21,7 +19,7 @@ func UnlessLapsed(
 		error,
 	) {
 		if op.State == domainoperation.Lapsed {
-			return op, ErrStale
+			return op, &problem.Error{Code: problem.InvalidArgument, Message: "stale", Err: problem.ErrConflict}
 		}
 		return apply(op, now)
 	}

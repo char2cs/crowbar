@@ -1,0 +1,24 @@
+package browser
+
+import (
+	"context"
+	"encoding/json"
+)
+
+type Access interface {
+	Do(
+		ctx context.Context,
+		threadID string,
+		op string,
+		tabID string,
+		args json.RawMessage,
+	) (
+		result json.RawMessage,
+		err error,
+	)
+	Tabs(
+		threadID string,
+	) (
+		tabs json.RawMessage,
+	)
+}

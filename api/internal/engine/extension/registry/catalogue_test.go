@@ -109,11 +109,9 @@ func TestToolsFollowEnablement(t *testing.T) {
 	assert.Equal(t, "branch_out", tools[0].Name)
 	assert.JSONEq(t, baseSchema, string(tools[0].Schema))
 	assert.True(t, tools[5].ReadOnly)
-	assert.Equal(t, registry.ToolSelection{Included: []string{"git"}}, e.registry.Cataloguing.Hermes([]string{"git"}))
 
 	require.NoError(t, e.registry.Powering.Disable(ctx, gitID))
 	assert.Empty(t, e.registry.Cataloguing.Tools(gitID))
-	assert.Empty(t, e.registry.Cataloguing.Hermes([]string{"git"}).Included)
 
 	require.NoError(t, e.registry.Powering.Enable(ctx, gitID))
 	assert.Len(t, e.registry.Cataloguing.Tools(gitID), 8)
@@ -122,14 +120,44 @@ func TestToolsFollowEnablement(t *testing.T) {
 	assert.Empty(t, e.registry.Cataloguing.Tools(gitID))
 }
 
+func (e *enrolment) hermes(
+	t *testing.T,
+) (
+	included bool,
+	left bool,
+) {
+	t.Helper()
+	servers := registry.NewToolServers(e.registry)
+	listed, err := servers.Extensions(context.Background())
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	left, err = servers.LeftOut(context.Background(), gitID)
+	require.NoError(t, err)
+	return listed[0].Hermes, left
+}
+
+func TestCatalogueHermes(t *testing.T) {
+	ctx := context.Background()
+	e := newEnrolment(t)
+	require.NoError(t, e.enroll("1.1.0"))
+	on, _ := e.hermes(t)
+
+	require.NoError(t, e.registry.Powering.Disable(ctx, gitID))
+	off, leftOff := e.hermes(t)
+
+	assert.True(t, on)
+	assert.False(t, off)
+	assert.False(t, leftOff)
+}
+
 func TestHermesLeavesWhatDoesNotFit(t *testing.T) {
 	e := newEnrolment(t)
-	require.NoError(t, e.enroll("1.0.0"))
+	require.NoError(t, e.enroll("1.1.0"))
 
-	selection := e.registry.Cataloguing.Hermes([]string{"other", "git"})
+	included, left := e.hermes(t)
 
-	assert.Equal(t, []string{"git"}, selection.Included)
-	assert.Empty(t, selection.Left)
+	assert.True(t, included)
+	assert.False(t, left)
 }
 
 func registryDecision() registry.Decision {

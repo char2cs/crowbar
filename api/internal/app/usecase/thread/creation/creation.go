@@ -3,7 +3,7 @@ package creation
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 )
 
 type Creation interface {
@@ -11,7 +11,7 @@ type Creation interface {
 		ctx context.Context,
 		req CreateRequest,
 	) (
-		view model.ThreadView,
+		view threadview.View,
 		err error,
 	)
 }

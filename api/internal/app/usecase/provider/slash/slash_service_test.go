@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/providerview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/slash"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -47,14 +47,14 @@ func TestSlashCatalogMapsTheEngineCatalogToTheView(t *testing.T) {
 	tests := []struct {
 		name    string
 		catalog agent.SlashCatalog
-		want    model.ProviderSlashCatalogView
+		want    providerview.SlashCatalogView
 	}{
 		{
 			name:    "carries every item field",
 			catalog: withItem,
-			want: model.ProviderSlashCatalogView{
+			want: providerview.SlashCatalogView{
 				ProviderID: "claude", Completeness: "complete", Warnings: []string{"slow"},
-				Items: []model.ProviderSlashItemView{{
+				Items: []providerview.SlashItemView{{
 					ID: "compact", Kind: "builtin", Label: "/compact", Description: "d",
 					InsertText: "/compact ", Source: "builtin", Terminal: true,
 				}},
@@ -63,8 +63,8 @@ func TestSlashCatalogMapsTheEngineCatalogToTheView(t *testing.T) {
 		{
 			name:    "an empty catalogue keeps its lists",
 			catalog: agent.SlashCatalog{ProviderID: "codex"},
-			want: model.ProviderSlashCatalogView{
-				ProviderID: "codex", Items: []model.ProviderSlashItemView{}, Warnings: []string{},
+			want: providerview.SlashCatalogView{
+				ProviderID: "codex", Items: []providerview.SlashItemView{}, Warnings: []string{},
 			},
 		},
 	}

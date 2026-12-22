@@ -152,7 +152,8 @@ func (s *storedRemovals) conclude(
 	if runErr != nil {
 		return s.refuse(ctx, id, runErr)
 	}
-	if _, err := s.settler.Finish(ctx, id); err != nil {
+	_, err := s.settler.Finish(ctx, id)
+	if err != nil && !errors.Is(err, problem.ErrConflict) {
 		return fmt.Errorf("reconcile: stored %s: finish: %w", id, err)
 	}
 	return nil
@@ -179,7 +180,8 @@ func (s *storedRemovals) refuse(
 	id string,
 	cause error,
 ) error {
-	if _, err := s.settler.Fail(ctx, id, cause); err != nil {
+	_, err := s.settler.Fail(ctx, id, cause)
+	if err != nil && !errors.Is(err, problem.ErrConflict) {
 		return fmt.Errorf("reconcile: stored %s: record refusal: %w", id, err)
 	}
 	return nil

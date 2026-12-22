@@ -4,6 +4,7 @@ use crate::slots::slot_sync::change::Change;
 pub(crate) enum SpaceSync {
     Reading(Vec<Change>),
     Live,
+    Unread,
 }
 
 impl Default for SpaceSync {

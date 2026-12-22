@@ -17,4 +17,5 @@ pub(crate) const REVIEW: &str = "review";
 pub(crate) const RESTART: &str = "restart";
 pub(crate) const UNINSTALL: &str = "uninstall";
 pub(crate) const APPROVE: &str = "approve";
+pub(crate) const APPROVE_GRANT: &str = "approve:";
 pub(crate) const REVOKE: &str = "revoke";

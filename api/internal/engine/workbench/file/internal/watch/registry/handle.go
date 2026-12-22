@@ -8,6 +8,35 @@ type handle struct {
 	proc   Proc
 	timer  Timer
 	gen    uint64
+
+	started chan struct{}
+	waiters []chan<- error
+}
+
+func (h *handle) await(
+	waiter chan<- error,
+) {
+	if waiter == nil {
+		return
+	}
+	select {
+	case <-h.started:
+		waiter <- nil
+	default:
+		h.waiters = append(h.waiters, waiter)
+	}
+}
+
+func (h *handle) answer(
+	err error,
+) {
+	for _, waiter := range h.waiters {
+		waiter <- err
+	}
+	h.waiters = nil
+	if err == nil {
+		close(h.started)
+	}
 }
 
 func (h *handle) halt() {

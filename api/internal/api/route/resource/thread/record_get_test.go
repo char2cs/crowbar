@@ -6,20 +6,20 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 )
 
 func TestGet(t *testing.T) {
 	tests := []struct {
 		name       string
-		snapshot   model.ThreadView
+		snapshot   threadview.View
 		err        error
 		wantStatus int
 		wantBody   string
 	}{
 		{
 			"serves the thread with its runtime facts",
-			model.ThreadView{ID: threadID, Space: spaceID, Title: "Fix", Version: 7, Phase: "live"},
+			threadview.View{ID: threadID, Space: spaceID, Title: "Fix", Version: 7, Phase: "live"},
 			nil, http.StatusOK, `"version":7`,
 		},
 		{
@@ -29,10 +29,10 @@ func TestGet(t *testing.T) {
 		},
 		{
 			"thread of another space is not found",
-			model.ThreadView{ID: threadID, Space: "other"},
+			threadview.View{ID: threadID, Space: "other"},
 			nil, http.StatusNotFound, "not_found",
 		},
-		{"failure is reported", model.ThreadView{}, errEngine, http.StatusInternalServerError, "internal"},
+		{"failure is reported", threadview.View{}, errEngine, http.StatusInternalServerError, "internal"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -49,8 +49,8 @@ func TestGet(t *testing.T) {
 }
 
 func busySnapshot() (
-	snapshot model.ThreadView,
+	snapshot threadview.View,
 ) {
-	snapshot = model.ThreadView{ID: threadID, Space: spaceID, Working: true}
+	snapshot = threadview.View{ID: threadID, Space: spaceID, Working: true}
 	return snapshot
 }

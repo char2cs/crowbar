@@ -3,6 +3,7 @@ package containment_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	wasmcrash "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 )
 
@@ -56,7 +58,11 @@ func newFixture() (
 	clock *fakeClock,
 ) {
 	clock = &fakeClock{now: time.Unix(1_000, 0)}
-	return containment.New(clock.Now), clock
+	return containment.New(clock.Now, func(
+		extension.ID,
+		crash.State,
+	) {
+	}), clock
 }
 
 func succeed(
@@ -196,4 +202,169 @@ func TestRestartLeavesCrashed(t *testing.T) {
 
 	require.Equal(t, crash.StateHealthy, c.Status.Status(git).State)
 	require.NoError(t, run(c, git, succeed))
+}
+
+type change struct {
+	id    extension.ID
+	state crash.State
+}
+
+type changeStep struct {
+	advance time.Duration
+	invoke  func(ctx context.Context) ([]any, error)
+	restart bool
+	told    []change
+}
+
+func TestStateChangesAreTold(t *testing.T) {
+	backoff := []change{{id: git, state: crash.StateBackoff}}
+	healthy := []change{{id: git, state: crash.StateHealthy}}
+	crashed := []change{{id: git, state: crash.StateCrashed}}
+	tests := []struct {
+		name  string
+		steps []changeStep
+	}{
+		{name: "ordinary success", steps: []changeStep{{invoke: succeed}, {invoke: succeed}}},
+		{name: "a refused argument is not a change", steps: []changeStep{{invoke: rejectArgument}}},
+		{name: "crash into backoff", steps: []changeStep{{invoke: trap, told: backoff}, {invoke: succeed}}},
+		{
+			name: "crash into crashed",
+			steps: []changeStep{
+				{invoke: trap, told: backoff},
+				{advance: ceiling.CrashBackoffFirst, invoke: trap, told: backoff},
+				{advance: ceiling.CrashBackoffSecond, invoke: trap, told: crashed},
+				{invoke: succeed},
+			},
+		},
+		{name: "restart", steps: []changeStep{{invoke: trap, told: backoff}, {restart: true, told: healthy}, {invoke: succeed}}},
+		{
+			name: "first success after a backoff",
+			steps: []changeStep{
+				{invoke: trap, told: backoff},
+				{advance: ceiling.CrashBackoffFirst, invoke: rejectArgument},
+				{invoke: succeed, told: healthy},
+				{invoke: succeed},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			verifyChanges(t, tt.steps)
+		})
+	}
+}
+
+func verifyChanges(
+	t *testing.T,
+	steps []changeStep,
+) {
+	t.Helper()
+	clock := &fakeClock{now: time.Unix(1_000, 0)}
+	var c containment.Containment
+	var told []change
+	c = containment.New(clock.Now, func(
+		id extension.ID,
+		state crash.State,
+	) {
+		require.Equal(t, state, c.Status.Status(id).State)
+		told = append(told, change{id: id, state: state})
+	})
+	for index, step := range steps {
+		told = nil
+		clock.advance(step.advance)
+		playChange(c, step)
+		require.Equal(t, step.told, told, "step %d", index)
+	}
+}
+
+func playChange(
+	c containment.Containment,
+	step changeStep,
+) {
+	if step.restart {
+		c.Runner.Restart(git)
+		return
+	}
+	_ = run(c, git, step.invoke)
+}
+
+type unapprovedCase struct {
+	name  string
+	cause error
+}
+
+func TestAMissingGrantIsNotACrash(
+	t *testing.T,
+) {
+	tests := []unapprovedCase{
+		{"a trap with a missing grant", &wasmcrash.Error{Action: "call", Cause: verdict.Unapproved{Reason: "needs approval: net:example.org"}}},
+		{"a joined trap and missing grant", errors.Join(&wasmcrash.Error{Action: "call", Cause: errors.New("closed")}, verdict.Unapproved{Reason: "needs approval: secret"})},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (tt unapprovedCase) fail(
+	context.Context,
+) (
+	[]any,
+	error,
+) {
+	return nil, tt.cause
+}
+
+func (tt unapprovedCase) check(t *testing.T) {
+	c, _ := newFixture()
+
+	for range ceiling.CrashLimit + 2 {
+		_, err := c.Runner.Run(context.Background(), git, tt.fail)
+
+		require.ErrorIs(t, err, fault.ErrFailed)
+		var unapproved verdict.Unapproved
+		require.ErrorAs(t, err, &unapproved)
+	}
+
+	held := c.Status.Status(git)
+	require.Equal(t, crash.StateHealthy, held.State)
+	require.Zero(t, held.Counters.Crashes)
+}
+
+func TestDeniedGrantsAreCounted(t *testing.T) {
+	c, _ := newFixture()
+
+	c.Runner.Denied(git)
+	c.Runner.Denied(git)
+
+	require.Equal(t, 2, c.Status.Status(git).Counters.DeniedGrants)
+	require.Zero(t, c.Status.Status(other).Counters.DeniedGrants)
+}
+
+func TestARefusedLateWriteIsNotACrash(t *testing.T) {
+	c, _ := newFixture()
+	refused := &wasmcrash.Error{Action: "call", Cause: fmt.Errorf("status: %w (recovered by wazero)", verdict.Off{Reason: "git is off"})}
+	trap := trapped{failure: refused}.call
+
+	for range ceiling.CrashLimit + 2 {
+		_, err := c.Runner.Run(context.Background(), git, trap)
+
+		require.ErrorIs(t, err, fault.ErrUnavailable)
+	}
+
+	held := c.Status.Status(git)
+	require.Equal(t, crash.StateHealthy, held.State)
+	require.Zero(t, held.Counters.Crashes)
+}
+
+type trapped struct {
+	failure error
+}
+
+func (tr trapped) call(
+	context.Context,
+) (
+	[]any,
+	error,
+) {
+	return nil, tr.failure
 }

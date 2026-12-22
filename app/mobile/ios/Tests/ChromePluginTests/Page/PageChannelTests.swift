@@ -9,30 +9,44 @@ final class PageChannelTests: XCTestCase {
 
   private struct Case {
     let body: [String: Any]
+    let place: StubFrame.Place
     let intercept: Intercept
+    let offered: Int
     let sent: [String]
   }
 
   private let cases = [
-    Case(body: ["type": "tap", "id": "a"], intercept: .pass, sent: ["tap"]),
-    Case(body: ["type": "tap", "id": "a"], intercept: .take, sent: []),
-    Case(body: ["type": "ready"], intercept: .pass, sent: []),
-    Case(body: ["id": "a"], intercept: .pass, sent: []),
+    Case(body: ["type": "tap"], place: .top, intercept: .pass, offered: 1, sent: ["tap"]),
+    Case(body: ["type": "tap"], place: .top, intercept: .take, offered: 1, sent: []),
+    Case(body: ["type": "ready"], place: .top, intercept: .pass, offered: 0, sent: []),
+    Case(body: ["id": "a"], place: .top, intercept: .pass, offered: 0, sent: []),
+    Case(body: ["type": "tap"], place: .nested, intercept: .pass, offered: 0, sent: []),
+    Case(body: ["type": "tap"], place: .nested, intercept: .take, offered: 0, sent: []),
+    Case(body: ["type": "ready"], place: .nested, intercept: .pass, offered: 0, sent: []),
   ]
 
-  func testPageMessagesBecomeIntentsUnlessFedOrIntercepted() {
+  func testOnlyMainFrameMessagesBecomeIntentsUnlessFedOrIntercepted() {
     for item in cases {
-      let log = IntentLog()
-      let channel = PageChannel(
-        handler: "chrome",
-        feeds: ["ready": "setReady"],
-        send: { log.record($0) }
-      )
-      channel.intercept = { _, _, _ in item.intercept == .take }
-      let message = StubMessage(body: item.body, webView: WKWebView())
-      channel.userContentController(WKUserContentController(), didReceive: message)
-      XCTAssertEqual(log.types, item.sent)
+      deliver(item)
     }
+  }
+
+  private func deliver(_ item: Case) {
+    let log = IntentLog()
+    let channel = PageChannel(
+      handler: "chrome",
+      feeds: ["ready": "setReady"],
+      send: { log.record($0) }
+    )
+    var offered = 0
+    channel.intercept = { _, _, _ in
+      offered += 1
+      return item.intercept == .take
+    }
+    let message = StubMessage(body: item.body, webView: WKWebView(), place: item.place)
+    channel.userContentController(WKUserContentController(), didReceive: message)
+    XCTAssertEqual(offered, item.offered)
+    XCTAssertEqual(log.types, item.sent)
   }
 
   func testRenderingBeforeAnyPageIsReadyIsHarmless() {

@@ -7,5 +7,4 @@ type Catalogue interface {
 	)
 	Drop(extensionID string)
 	Tools(extensionID string) []Definition
-	Hermes(installOrder []string) (selection Selection)
 }

@@ -20,6 +20,7 @@ type Runtime interface {
 		ctx context.Context,
 		module loader.Module,
 		imports wit.Imports,
+		limits guest.Limits,
 	) (
 		instance guest.Instance,
 		err error,

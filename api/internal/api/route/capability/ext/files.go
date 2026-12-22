@@ -1,7 +1,7 @@
 package ext
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
@@ -10,7 +10,7 @@ type Files interface {
 		id extension.ID,
 		rel string,
 	) (
-		extui.File,
+		extuiview.File,
 		error,
 	)
 }

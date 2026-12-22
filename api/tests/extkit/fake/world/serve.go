@@ -15,6 +15,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/internal/daemon"
 	"github.com/char2cs/crowbar/api/tests/extkit/install"
@@ -46,7 +47,12 @@ func runEngine(
 func serveFake() (
 	code int,
 ) {
-	homeDir := os.Getenv("CROWBAR_HOME")
+	resolved, err := home.Resolve()
+	if err != nil {
+		slog.Error("fake engine", "error", err)
+		return 1
+	}
+	homeDir := resolved.Root()
 	served := daemon.New(homeDir, os.Getenv(bugEnv))
 	served.Boot()
 	root, err := os.OpenRoot(homeDir)
@@ -94,7 +100,7 @@ func EngineBinary(
 	self, err := os.Executable()
 	require.NoError(t, err)
 	script := filepath.Join(crowbar.ShortDir(t), "crowbar")
-	body := fmt.Sprintf("#!/bin/sh\nGOCOVERDIR=%q %s=1 %s=%s exec %q -test.run='^TestFakeEngine$' \"$@\"\n", flag.Lookup("test.gocoverdir").Value.String(), engineEnv, bugEnv, bug, self)
+	body := fmt.Sprintf("#!/bin/sh\nGOCOVERDIR=%q TMPDIR=%q %s=1 %s=%s exec %q -test.run='^TestFakeEngine$' \"$@\"\n", flag.Lookup("test.gocoverdir").Value.String(), os.TempDir(), engineEnv, bugEnv, bug, self)
 	require.NoError(t, os.WriteFile(script, []byte(body), scriptMode))
 	return script
 }

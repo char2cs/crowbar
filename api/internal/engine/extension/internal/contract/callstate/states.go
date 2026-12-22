@@ -21,6 +21,18 @@ type States interface {
 		id string,
 	)
 
+	TakeOperations(
+		ctx context.Context,
+	) (
+		ids []string,
+	)
+
+	HoldOpen(
+		ctx context.Context,
+	) (
+		release func(),
+	)
+
 	RecordOperation(
 		ctx context.Context,
 		id string,

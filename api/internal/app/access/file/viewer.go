@@ -1,6 +1,10 @@
 package file
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
+)
 
 type Viewer interface {
 	Tree(
@@ -8,7 +12,7 @@ type Viewer interface {
 		id string,
 		dir string,
 	) (
-		nodes []Node,
+		nodes []fileview.Node,
 		err error,
 	)
 	Watch(

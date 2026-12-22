@@ -54,7 +54,7 @@ func TestHubKeepsPerCallStateAcrossRepeatedCalls(t *testing.T) {
 		require.NoError(t, err)
 		require.False(t, got.Failed)
 	}
-	exports := rig.contract.Exports(instance)
+	exports := rig.contract.Exports(instance, "git", "Demo")
 	built := rig.contract.Action(sampleCall(), event.UserOrigin())
 
 	for range 2 {

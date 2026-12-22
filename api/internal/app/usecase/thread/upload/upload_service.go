@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/promptview"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 )
@@ -63,15 +63,15 @@ func (s *uploadService) Complete(
 	fileName string,
 	size int64,
 ) (
-	stored model.ThreadAttachmentView,
+	stored promptview.AttachmentView,
 	err error,
 ) {
 	if err = checkUpload(id, uploadID, fileName); err != nil {
-		return model.ThreadAttachmentView{}, fmt.Errorf("thread: complete upload: %w", err)
+		return promptview.AttachmentView{}, fmt.Errorf("thread: complete upload: %w", err)
 	}
 	kept, err := s.chunker.Complete(id, uploadID, fileName, size)
 	if err != nil {
-		return model.ThreadAttachmentView{}, fmt.Errorf("thread: complete upload %s of %s: %w", uploadID, id, err)
+		return promptview.AttachmentView{}, fmt.Errorf("thread: complete upload %s of %s: %w", uploadID, id, err)
 	}
 	return threadmapper.AttachmentView(kept), nil
 }

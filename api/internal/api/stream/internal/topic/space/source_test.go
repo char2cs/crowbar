@@ -15,7 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/space"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceview"
 	folderread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
@@ -41,13 +42,13 @@ func (f *fakeSpaceTree) Tree(
 func spaceTree() folderread.Snapshot {
 	return folderread.Snapshot{
 		Offsets: structure.ReadOffsets{Folders: 5, Threads: 8},
-		Tree: model.TreeView{
+		Tree: spaceview.Tree{
 			Space: "s1",
-			Folders: []model.FolderView{
+			Folders: []folderview.View{
 				{ID: "f1", Space: "s1", Owner: "user"},
 				{ID: "f2", Space: "s1", Owner: "ext", Parent: "f1"},
 			},
-			Threads: []model.TreeThreadView{{Thread: "t1", Folder: "f1"}},
+			Threads: []folderview.ThreadView{{Thread: "t1", Folder: "f1"}},
 		},
 	}
 }
@@ -141,13 +142,13 @@ func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, joined.Complete(snap))
 
-	covered, err := src.FolderUpserted(5, model.FolderView{ID: "f1"})
+	covered, err := src.FolderUpserted(5, folderview.View{ID: "f1"})
 	require.NoError(t, err)
-	changed, err := src.FolderUpserted(6, model.FolderView{ID: "f1", Owner: "user", Order: 2})
+	changed, err := src.FolderUpserted(6, folderview.View{ID: "f1", Owner: "user", Order: 2})
 	require.NoError(t, err)
-	placed, err := src.ThreadPlaced(t.Context(), agentsFact(9, "t2"), model.TreeThreadView{Thread: "t2", Folder: "f2"})
+	placed, err := src.ThreadPlaced(t.Context(), agentsFact(9, "t2"), folderview.ThreadView{Thread: "t2", Folder: "f2"})
 	require.NoError(t, err)
-	coveredThread, err := src.ThreadPlaced(t.Context(), agentsFact(8, "t1"), model.TreeThreadView{Thread: "t1"})
+	coveredThread, err := src.ThreadPlaced(t.Context(), agentsFact(8, "t1"), folderview.ThreadView{Thread: "t1"})
 	require.NoError(t, err)
 	decorated := src.Signalled(event.Fact{Name: event.DecorationsChanged, Target: "s1", Payload: json.RawMessage(`{"revision":3}`)})
 	for _, d := range []topic.Delta{covered, changed, placed, coveredThread, src.FolderRemoved(7, "f2"), src.ThreadRemoved(agentsFact(10, "t2")), decorated} {

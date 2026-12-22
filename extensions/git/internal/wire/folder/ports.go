@@ -21,6 +21,7 @@ type Ports struct {
 	Lister    repo.Lister
 	Locks     repo.Checker
 	Refresher domainstore.Refresher
+	Rows      folder.Rows
 }
 
 func NewDeps(ports Ports) folder.Deps {
@@ -34,5 +35,6 @@ func NewDeps(ports Ports) folder.Deps {
 		Paths:     file.NewPaths(ports.Files),
 		Files:     file.NewFiles(ports.Files),
 		Refresher: ports.Refresher,
+		Rows:      ports.Rows,
 	}
 }

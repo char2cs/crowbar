@@ -1,5 +1,3 @@
-mod departed;
-
 use crate::Store;
 use crate::model::sidebar::reads::owner_of::OwnerOf;
 use crate::model::sidebar::rows::emission::chat_member;
@@ -45,9 +43,8 @@ impl Store {
             state
                 .hosts
                 .iter()
-                .find_map(|slot| slot.store.chats.get(chat))
-                .map(|record| record.workspace_id.clone())
-                .filter(|workspace| !workspace.is_empty())
+                .find_map(|slot| slot.store.threads.get(chat))
+                .map(|thread| thread.thread.clone())
         })
     }
 
@@ -57,9 +54,9 @@ impl Store {
         chat: &str,
     ) -> bool {
         self.hub.read(|state| {
-            let mut chats = state.hosts.iter();
-            let record = chats.find_map(|slot| slot.store.chats.get(chat));
-            record.is_some_and(|record| record.working.is_on() || !record.title.is_empty())
+            let mut hosts = state.hosts.iter();
+            let record = hosts.find_map(|slot| slot.store.threads.get(chat));
+            record.is_some_and(|record| record.is_running() || !record.title.is_empty())
         })
     }
 
@@ -100,7 +97,7 @@ impl Store {
             state
                 .hosts
                 .iter()
-                .find_map(|slot| chat_member::of(&slot.store, chat))
+                .find_map(|slot| chat_member::of(&state.intents.view(slot), chat))
         })
     }
 }
@@ -112,15 +109,15 @@ mod tests {
     use crate::test_support::local_store;
 
     #[tokio::test]
-    async fn a_loaded_chat_reads_its_project_and_its_tab_row() {
+    async fn a_loaded_thread_reads_its_project_and_its_tab_row() {
         let data = local_store(1);
         let frame = Frame::decode(
-            r#"{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":1,"data":{"id":"c","projectId":"p","workspaceId":"w","working":true}}"#,
+            r#"{"t":"entity","scope":"space:p","kind":"thread","id":"c","v":1,"data":{"thread":"c","spaceId":"p","state":"running"}}"#,
         )
         .unwrap();
         data.hub.edit(|state| state.apply("local", frame));
         assert_eq!(data.chat_project("c").as_deref(), Some("p"));
-        assert_eq!(data.chat_workspace("c").as_deref(), Some("w"));
+        assert_eq!(data.chat_workspace("c").as_deref(), Some("c"));
         assert_eq!(data.chat_workspace("gone"), None);
         let row = data.chat_row("c").unwrap();
         assert_eq!(row.activity, sidebar::Activity::Working, "its turn runs");
@@ -136,7 +133,7 @@ mod tests {
         (version, fields): (u64, &str),
     ) {
         let frame = format!(
-            r#"{{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":{version},"data":{{"id":"c","projectId":"p",{fields}}}}}"#
+            r#"{{"t":"entity","scope":"space:p","kind":"thread","id":"c","v":{version},"data":{{"thread":"c","spaceId":"p",{fields}}}}}"#
         );
         let frame = Frame::decode(&frame).unwrap();
         data.hub.edit(|state| state.apply("local", frame));
@@ -146,8 +143,8 @@ mod tests {
 
     const CASES: [Started; 4] = [
         ("listed, nothing sent", (1, r#""title":"""#), false),
-        ("its first turn runs", (2, r#""working":true"#), true),
-        ("that turn left no title", (3, r#""working":false"#), false),
+        ("its first turn runs", (2, r#""state":"running""#), true),
+        ("that turn left no title", (3, r#""state":"ready""#), false),
         ("titled", (4, r#""title":"Fix the build""#), true),
     ];
 

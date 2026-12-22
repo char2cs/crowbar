@@ -9,12 +9,13 @@ import (
 	"testing"
 	"time"
 
+	browseraccess "github.com/char2cs/crowbar/api/internal/app/access/browser"
+
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/browser"
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/browser"
 )
 
 const (
@@ -38,7 +39,7 @@ func newFakeAccess() *fakeAccess {
 	}
 }
 
-func (a *fakeAccess) Attach(peer workbench.Peer) workbench.Session {
+func (a *fakeAccess) Attach(peer browseraccess.Peer) browseraccess.Session {
 	a.session.peer = peer
 	a.attached <- a.session
 	return a.session
@@ -62,7 +63,7 @@ func (a *fakeAccess) Tabs(threadID string) json.RawMessage {
 }
 
 type fakeSession struct {
-	peer     workbench.Peer
+	peer     browseraccess.Peer
 	received chan []byte
 	closed   chan struct{}
 }

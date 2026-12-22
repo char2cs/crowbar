@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/document/internal/view"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	access "github.com/char2cs/crowbar/api/internal/app/access/document"
+	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
 )
 
 func readHandler(reader Reader) gin.HandlerFunc {
@@ -14,8 +14,8 @@ func readHandler(reader Reader) gin.HandlerFunc {
 		if !requirePath(c, path) {
 			return
 		}
-		target := targetOf(c.Query(workspaceQuery), path)
-		doc, err := reader.Read(c.Request.Context(), target, access.TransportOf(c.Request.Context()))
+		target := targetOf(c.Query(workspaceQuery), c.Query(spaceQuery), path)
+		doc, err := reader.Read(c.Request.Context(), target, documentview.TransportOf(c.Request.Context()))
 		if err != nil {
 			response.Fail(c, err)
 			return

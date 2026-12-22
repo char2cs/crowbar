@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 
@@ -21,6 +22,7 @@ type fakeRuntime struct {
 	instance guest.Instance
 	err      error
 	imports  wit.Imports
+	limits   guest.Limits
 }
 
 func (f *fakeRuntime) Compile(
@@ -37,11 +39,13 @@ func (f *fakeRuntime) Instantiate(
 	_ context.Context,
 	_ loader.Module,
 	imports wit.Imports,
+	limits guest.Limits,
 ) (
 	guest.Instance,
 	error,
 ) {
 	f.imports = imports
+	f.limits = limits
 	return f.instance, f.err
 }
 
@@ -75,12 +79,14 @@ func TestRuntimeOpenerOpen(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			engine := &fakeRuntime{instance: tt.instance, err: tt.err}
 			imports := wit.Imports{}
-			opener := instance.NewRuntimeOpener(engine, nil, imports)
+			limits := guest.Limits{Memory: 1 << 27, CPU: map[string]time.Duration{"action": time.Second}}
+			opener := instance.NewRuntimeOpener(engine, nil, imports, limits)
 
 			running, err := opener.Open(context.Background())
 
 			require.ErrorIs(t, err, tt.err)
 			require.Equal(t, imports, engine.imports)
+			require.Equal(t, limits, engine.limits)
 			require.Equal(t, tt.err == nil, running != nil)
 		})
 	}

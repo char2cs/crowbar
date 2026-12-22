@@ -3,7 +3,9 @@ package inventory
 import (
 	"context"
 	"fmt"
+	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domaintool "github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
@@ -34,11 +36,28 @@ func (s *grantedToolServers) Extensions(
 		servers = append(servers, domaintool.Server{
 			ID:      id.String(),
 			Enabled: held.Available,
-			Granted: grant.AllApproved(grants),
+			Granted: grant.IsApproved(grants, grant.MCP),
 			Tools:   toolsOf(s.registrations.Tools(id)),
 		})
 	}
+	selectHermes(servers)
 	return servers, nil
+}
+
+func (s *grantedToolServers) LeftOut(
+	ctx context.Context,
+	id extension.ID,
+) (
+	left bool,
+	err error,
+) {
+	servers, err := s.Extensions(ctx)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(servers, func(held domaintool.Server) bool {
+		return held.ID == id.String() && eligible(held) && !held.Hermes
+	}), nil
 }
 
 func toolsOf(

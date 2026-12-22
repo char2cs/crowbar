@@ -1,6 +1,7 @@
 mod host_stream_event;
 mod icon_ask;
 mod icon_fetch;
+mod icon_fetch_event;
 pub(crate) mod link;
 pub(crate) mod scope;
 
@@ -10,6 +11,7 @@ use daemonapi::{Connection, Dial, Frame};
 use serde_json::json;
 use tokio::sync::{Notify, mpsc};
 
+use crate::extensions::Announcement;
 use crate::footer::Footers;
 use crate::journal_sink::emit;
 use crate::model::live::OutcomeSink;
@@ -17,11 +19,12 @@ use crate::model::live::fleet::host_stream::host_stream_event::HostStreamEvent;
 use crate::model::live::fleet::host_stream::link::backoff::Backoff;
 use crate::model::live::fleet::host_stream::link::ended::Ended;
 use crate::model::live::fleet::host_stream::link::step::{Step, next_step};
+use crate::model::live::fleet::host_stream::scope::extension_reads;
 use crate::model::live::fleet::host_stream::scope::scope_hold::ScopeHold;
 use crate::model::live::fleet::host_stream::scope::terminal_offer::read_terminal_support;
 use crate::model::live::fleet::stream::stream_control::StreamControl;
 use crate::model::live::held::LinkState;
-use crate::model::live::held::PROJECTS_SCOPE;
+use crate::model::live::held::SPACES_SCOPE;
 use crate::model::live::panel_loader::followed_ask;
 use crate::model::live::state::Hub;
 
@@ -104,6 +107,9 @@ impl HostStream {
         if matches!(frame, Frame::Ready { .. }) {
             backoff.reset();
         }
+        if let Some(change) = Announcement::change(text) {
+            extension_reads::hear(&self.hub, (&self.host, change));
+        }
         self.react(frame, wire);
     }
 
@@ -119,8 +125,9 @@ impl HostStream {
         let host = self.host.as_str();
         match &frame {
             Frame::Ready { .. } => self.on_ready(frame, (outgoing, files)),
-            Frame::Closed { scope, reason, .. } if scope == PROJECTS_SCOPE && reason == RESYNC => {
+            Frame::Closed { scope, reason, .. } if scope == SPACES_SCOPE && reason == RESYNC => {
                 self.subscribe(outgoing);
+                extension_reads::read(&self.hub, &self.host);
             },
             Frame::Closed {
                 scope,
@@ -155,6 +162,7 @@ impl HostStream {
         ));
         held.sync(outgoing);
         self.learn_providers();
+        extension_reads::read(&self.hub, &self.host);
     }
 
     fn learn_providers(&self) {
@@ -170,7 +178,7 @@ impl HostStream {
         &self,
         frame: Frame,
     ) {
-        self.hub.edit(|state| state.apply(&self.host, frame));
+        self.hub.apply(&self.host, frame);
         let handle = tokio::runtime::Handle::current();
         followed_ask::ask(&self.hub, (&handle, &self.outcome));
         icon_fetch::follow(&self.hub, &self.host, &self.client);
@@ -181,7 +189,7 @@ impl HostStream {
         outgoing: &mpsc::UnboundedSender<String>,
     ) {
         self.hub.edit(|state| state.begin_snapshot(&self.host));
-        let request = json!({"op": "sub", "scope": PROJECTS_SCOPE}).to_string();
+        let request = json!({"op": "sub", "scope": SPACES_SCOPE}).to_string();
         if outgoing.send(request).is_err() {
             tracing::debug!(host = %self.host, "the stream closed before the subscription went out");
         }
@@ -200,7 +208,7 @@ mod tests {
     use super::*;
     use crate::model::live::state::State;
     use crate::test_support::FakeDaemon;
-    use crate::test_support::stream_rig::*;
+    use crate::test_support::rigs::stream_rig::*;
 
     #[tokio::test(start_paused = true)]
     async fn ready_subscribes_and_the_snapshot_syncs_the_host() {
@@ -209,13 +217,14 @@ mod tests {
         peer.frames.send(READY.into()).await.unwrap();
         let request = peer.requests.recv().await.unwrap();
         assert_eq!(request, r#"{"op":"sub","scope":"spaces"}"#);
+        assert_eq!(peer.requests.recv().await.unwrap(), OPERATIONS_SUB);
         peer.frames.send(project("p")).await.unwrap();
         peer.frames.send(SYNCED.into()).await.unwrap();
         rig.until(|state| state.hosts[0].store.synced() && state.hosts[0].link == LinkState::Live)
             .await;
         assert!(
             rig.hub
-                .read(|state| state.hosts[0].store.projects.get("p").is_some())
+                .read(|state| state.hosts[0].store.spaces.get("p").is_some())
         );
         assert_eq!(peer.requests.recv().await.unwrap(), TREE_SUB);
         rig.controls.send(StreamControl::Resubscribe).unwrap();
@@ -235,7 +244,7 @@ mod tests {
         one.requests.recv().await.unwrap();
         one.frames.send(project("old")).await.unwrap();
         one.frames.send(SYNCED.into()).await.unwrap();
-        rig.until(|state| state.hosts[0].store.projects.get("old").is_some())
+        rig.until(|state| state.hosts[0].store.spaces.get("old").is_some())
             .await;
         drop(one);
         rig.until(|state| state.hosts[0].link == LinkState::Down)
@@ -252,6 +261,7 @@ mod tests {
     const TREE_SYNCED: &str = r#"{"t":"synced","scope":"space:p"}"#;
     const TREE_RESYNC: &str = r#"{"t":"closed","scope":"space:p","reason":"resync"}"#;
     const TREE_SUB: &str = r#"{"op":"sub","scope":"space:p"}"#;
+    const OPERATIONS_SUB: &str = r#"{"op":"sub","scope":"operations"}"#;
 
     fn folder_ids(state: &State) -> Vec<String> {
         let mut ids: Vec<String> = state.hosts[0]
@@ -270,6 +280,7 @@ mod tests {
         let rig = start(vec![connection]);
         peer.frames.send(READY.into()).await.unwrap();
         peer.requests.recv().await.unwrap();
+        assert_eq!(peer.requests.recv().await.unwrap(), OPERATIONS_SUB);
         peer.frames.send(project("p")).await.unwrap();
         peer.frames.send(SYNCED.into()).await.unwrap();
         assert_eq!(peer.requests.recv().await.unwrap(), TREE_SUB);
@@ -281,19 +292,61 @@ mod tests {
         rig.until(|state| folder_ids(state) == ["g"]).await;
     }
 
-    const LISTING_DEADLINE: Duration = Duration::from_secs(5);
-    const CHAT: &str = r#"{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":1,"data":{"id":"c","projectId":"p","workspaceId":"w"}}"#;
+    const TREE_THREAD: &str = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"t","v":1,"data":{"thread":"t","spaceId":"p"}}"#;
+
+    fn tree_ids(state: &State) -> (Vec<String>, bool) {
+        let thread = state.hosts[0].store.threads.get("t").is_some();
+        (folder_ids(state), thread)
+    }
+
+    async fn synced_tree(
+        peer: &mut Peer,
+        rows: &[&str],
+    ) {
+        peer.frames.send(READY.into()).await.unwrap();
+        peer.frames.send(project("p")).await.unwrap();
+        peer.frames.send(SYNCED.into()).await.unwrap();
+        while peer.requests.recv().await.unwrap() != TREE_SUB {}
+        for row in rows {
+            peer.frames.send((*row).into()).await.unwrap();
+        }
+        peer.frames.send(TREE_SYNCED.into()).await.unwrap();
+    }
 
     #[tokio::test(start_paused = true)]
-    async fn a_chat_followed_before_its_host_knew_it_is_listed_once_it_arrives() {
+    async fn rows_resent_after_a_lost_link_stay_and_one_not_resent_goes() {
+        let (first, mut one) = pair();
+        let (second, mut two) = pair();
+        let rig = start(vec![first, second]);
+        synced_tree(&mut one, &[TREE_FOLDER, OTHER_FOLDER, TREE_THREAD]).await;
+        rig.until(|state| tree_ids(state) == (vec!["f".into(), "g".into()], true))
+            .await;
+        drop(one);
+        rig.until(|state| state.hosts[0].link == LinkState::Down)
+            .await;
+        synced_tree(&mut two, &[TREE_FOLDER, TREE_THREAD]).await;
+        two.frames.send(SECOND_SYNC.into()).await.unwrap();
+        rig.until(|state| state.hosts[0].store.spaces.get("q").is_some())
+            .await;
+        assert_eq!(rig.hub.read(tree_ids), (vec!["f".into()], true));
+    }
+
+    const SECOND_SYNC: &str =
+        r#"{"t":"entity","scope":"spaces","kind":"space","id":"q","v":1,"data":{"id":"q"}}"#;
+
+    const LISTING_DEADLINE: Duration = Duration::from_secs(5);
+    const THREAD: &str = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"c","v":1,"data":{"thread":"c","spaceId":"p"}}"#;
+
+    #[tokio::test(start_paused = true)]
+    async fn a_thread_followed_before_its_host_knew_it_is_listed_once_it_arrives() {
         let daemon = FakeDaemon::shared();
-        daemon.ok("GET", "/v0/chats/c/files/tree?path=.", "[]");
+        daemon.ok("GET", "/v1/threads/c/files/tree?path=.", "[]");
         let (connection, mut peer) = pair();
         let rig = start_on(vec![connection], daemon);
         rig.hub.edit(|state| state.panels.follow(Some("c".into())));
         peer.frames.send(READY.into()).await.unwrap();
         peer.requests.recv().await.unwrap();
-        peer.frames.send(CHAT.into()).await.unwrap();
+        peer.frames.send(THREAD.into()).await.unwrap();
         peer.frames.send(SYNCED.into()).await.unwrap();
         let listed = rig.until(|state| state.panels.listings.contains_key(""));
         tokio::time::timeout(LISTING_DEADLINE, listed)
@@ -318,6 +371,7 @@ mod tests {
         let (connection, mut peer) = pair();
         let rig = start(vec![connection]);
         peer.frames.send(READY.into()).await.unwrap();
+        peer.requests.recv().await.unwrap();
         peer.requests.recv().await.unwrap();
         drop(rig.controls);
         peer.requests.recv().await.is_none()
@@ -428,5 +482,133 @@ mod tests {
             rig.hub.read(|state| state.hosts[0].link),
             LinkState::UpdateRequired
         );
+    }
+
+    const CONTRIBUTIONS_PATH: &str = "/v1/extensions/contributions";
+    const GIT: &str = r#"{"extensions":[{"id":"git","name":"Git"}]}"#;
+    const GIT_AND_DW: &str =
+        r#"{"extensions":[{"id":"git","name":"Git"},{"id":"dw","name":"Flows"}]}"#;
+    const NEWER_GIT: &str =
+        r#"{"extensions":[{"id":"git","name":"Git 2"},{"id":"dw","name":"Flows"}]}"#;
+    const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
+    const BUSY: &str = r#"{"success":false,"error":"busy","code":"daemon_migrating"}"#;
+    const CHANGE: &str =
+        r#"{"t":"signal","scope":"spaces","kind":"extension.changed","data":{"id":"git"}}"#;
+    const RESYNCED: &str = r#"{"t":"closed","scope":"spaces","reason":"resync"}"#;
+    const YIELDS: usize = 1000;
+
+    #[derive(Clone, Copy, Debug)]
+    enum Moment {
+        Redialled,
+        Resynced,
+        Changed,
+    }
+
+    fn serve(
+        daemon: &FakeDaemon,
+        contributions: &str,
+    ) {
+        daemon.ok("GET", CONTRIBUTIONS_PATH, contributions);
+        daemon.ok("GET", "/v1/extensions", RECORDS);
+        daemon.ok("GET", "/v1/permissions", "[]");
+        daemon.ok("GET", "/v1/settings", "[]");
+    }
+
+    fn names(rig: &Rig) -> Vec<String> {
+        let entries = rig.hub.read(|state| state.hosts[0].extensions.entries());
+        entries.into_iter().map(|entry| entry.name).collect()
+    }
+
+    async fn named(
+        rig: &Rig,
+        expected: &[&str],
+    ) {
+        let mut left = YIELDS;
+        while names(rig) != expected && left > 0 {
+            left -= 1;
+            tokio::task::yield_now().await;
+        }
+        assert_eq!(names(rig), expected);
+    }
+
+    async fn redialled(
+        rig: &Rig,
+        first: Peer,
+        second: &Peer,
+    ) {
+        drop(first);
+        rig.until(|state| state.hosts[0].link == LinkState::Down)
+            .await;
+        second.frames.send(READY.into()).await.unwrap();
+        rig.until(|state| state.hosts[0].link == LinkState::Live)
+            .await;
+    }
+
+    async fn happens(
+        moment: Moment,
+        (rig, first): (&Rig, Peer),
+        second: &Peer,
+    ) -> Option<Peer> {
+        match moment {
+            Moment::Redialled => {
+                redialled(rig, first, second).await;
+                None
+            },
+            Moment::Resynced => {
+                first.frames.send(RESYNCED.into()).await.unwrap();
+                Some(first)
+            },
+            Moment::Changed => {
+                first.frames.send(CHANGE.into()).await.unwrap();
+                Some(first)
+            },
+        }
+    }
+
+    type Reread = (Moment, &'static str, &'static [&'static str]);
+
+    const REREADS: [Reread; 3] = [
+        (Moment::Redialled, GIT_AND_DW, &["Git", "Flows"]),
+        (Moment::Resynced, GIT_AND_DW, &["Git", "Flows"]),
+        (Moment::Changed, NEWER_GIT, &["Git 2"]),
+    ];
+
+    async fn reads_again_at((moment, served, expected): Reread) {
+        let daemon = FakeDaemon::shared();
+        serve(&daemon, GIT);
+        let (first, one) = pair();
+        let (second, two) = pair();
+        let rig = start_on(vec![first, second], Arc::clone(&daemon));
+        one.frames.send(READY.into()).await.unwrap();
+        named(&rig, &["Git"]).await;
+        serve(&daemon, served);
+        let _open = happens(moment, (&rig, one), &two).await;
+        named(&rig, expected).await;
+    }
+
+    async fn reads_again_at_each(rereads: [Reread; 3]) {
+        for reread in rereads {
+            reads_again_at(reread).await;
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn extensions_are_read_on_every_connect_and_one_on_its_change() {
+        reads_again_at_each(REREADS).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_read_that_failed_is_made_again_by_the_next_connect() {
+        let daemon = FakeDaemon::shared();
+        daemon.answer(("GET", "/v1/extensions"), 503, BUSY);
+        let (first, one) = pair();
+        let (second, two) = pair();
+        let rig = start_on(vec![first, second], Arc::clone(&daemon));
+        one.frames.send(READY.into()).await.unwrap();
+        asked(&daemon, "/v1/extensions").await;
+        assert_eq!(names(&rig).len(), 0);
+        serve(&daemon, GIT);
+        redialled(&rig, one, &two).await;
+        named(&rig, &["Git"]).await;
     }
 }

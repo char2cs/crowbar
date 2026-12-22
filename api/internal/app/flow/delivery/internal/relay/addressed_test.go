@@ -39,7 +39,7 @@ func TestAddressedFacts(t *testing.T) {
 
 			require.NoError(t, rig.bus.subscriptions[gitName].handler(t.Context(), tc.fact))
 
-			assert.Equal(t, tc.want, len(rig.extensions.sent) == 1)
+			assert.Equal(t, tc.want, len(rig.extensions.sent)+len(rig.extensions.announced) == 1)
 		})
 	}
 }

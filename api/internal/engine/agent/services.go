@@ -96,6 +96,7 @@ func newRunners(
 		Lookup:   lookup.NewRunners(stage.Live.Table, ports.LedgerOwners, lookup.NewPresence(stage.Records.Get)),
 		Owners:   ports.LedgerOwners,
 		Records:  stage.Records,
+		Tools:    stage.Provider.Choices,
 	})
 }
 

@@ -1,6 +1,7 @@
 use sidebar::{FileAccess, FileRow, FileTreeViewSource, FilesSource, FolderPhase, FolderSource};
 
 use crate::model::live::State;
+use crate::model::sidebar::reads::chat::read_only;
 use crate::model::sidebar::reads::{self, file::files as files_reads};
 use crate::model::sidebar::sidebar_view::SidebarView;
 
@@ -37,7 +38,15 @@ impl FolderSource for SidebarView {
     }
 }
 
+fn followed_is_read_only(state: &State) -> bool {
+    read_only::of(state, files_reads::followed_thread(state)).is_some()
+}
+
 impl FileAccess for SidebarView {
+    fn files_locked(&self) -> bool {
+        self.hub.read(followed_is_read_only)
+    }
+
     fn files_are_local(&self) -> bool {
         self.hub.read(files_reads::local)
     }
@@ -50,7 +59,7 @@ mod tests {
     use super::*;
     use crate::model::live::Hub;
     use crate::model::live::SettingsSlot;
-    use crate::model::live::WorkspaceRecord;
+    use crate::model::live::ThreadRecord;
     use crate::test_support::state;
 
     fn followed(chat: &str) -> (SidebarView, Arc<Hub>) {
@@ -61,11 +70,33 @@ mod tests {
         (view, hub)
     }
 
+    fn put_locked_thread(state: &mut State) {
+        let folder = serde_json::json!({"id": "w", "owner": "git", "path": "/w",
+            "writeDeny": {"denied": true, "reason": "locked"}});
+        let thread = serde_json::json!({"thread": "in", "folderId": "w"});
+        let store = &mut state.hosts[0].store;
+        store
+            .folders
+            .put("w", 1, serde_json::from_value(folder).unwrap());
+        store
+            .threads
+            .put("in", 1, serde_json::from_value(thread).unwrap());
+    }
+
+    fn locked_on(chat: &str) -> bool {
+        let (view, hub) = followed(chat);
+        hub.edit(put_locked_thread);
+        view.files_locked()
+    }
+
+    fn the_files_are_locked_while_the_followed_thread_is_read_only() {
+        assert_eq!(["in", "hc"].map(locked_on), [true, false]);
+    }
+
     fn stamp(view: &SidebarView) -> Option<u64> {
         view.files_stamp()
     }
 
-    #[test]
     fn the_stamp_stands_still_for_reads_and_moves_for_every_panel_edit_the_hub_revision_misses() {
         let (view, hub) = followed("hc");
         let revision = hub.revision();
@@ -76,7 +107,7 @@ mod tests {
         let edits: [fn(&mut State); 2] = [
             |state| state.panels.list("hc", "", Vec::new()),
             |state| {
-                state.panels.expansions.toggle("hw", "src");
+                state.panels.expansions.toggle("hc", "src");
             },
         ];
         for (nth, edit) in edits.iter().enumerate() {
@@ -90,15 +121,16 @@ mod tests {
             revision,
             "edit_view never moves the revision"
         );
-        hub.edit(|state| state.hosts[0].store.workspaces.remove("hw"));
+        hub.edit(|state| state.hosts[0].store.threads.remove("hc"));
         let before = stamp(&view);
-        let workspace: WorkspaceRecord =
-            serde_json::from_value(serde_json::json!({"id": "hw", "localPath": "/w"})).unwrap();
-        hub.edit(|state| state.hosts[0].store.workspaces.put("hw", 99, workspace));
-        assert_ne!(stamp(&view), before, "files after the workspace arrives");
+        let thread = ThreadRecord {
+            thread: "hc".into(),
+            ..ThreadRecord::default()
+        };
+        hub.edit(|state| state.hosts[0].store.threads.put("hc", 99, thread));
+        assert_ne!(stamp(&view), before, "files after the thread arrives");
     }
 
-    #[test]
     fn the_folder_follows_the_hub_from_no_workspace_to_listed() {
         let (state, _) = state();
         let hub = Hub::new(state, Arc::new(|| {}));
@@ -114,5 +146,18 @@ mod tests {
         assert_eq!(view.folder_phase(), FolderPhase::Loading);
         hub.edit(|state| state.panels.list("hc", "", Vec::new()));
         assert_eq!(view.folder_phase(), FolderPhase::Listed);
+    }
+
+    const CASES: [fn(); 3] = [
+        the_files_are_locked_while_the_followed_thread_is_read_only,
+        the_stamp_stands_still_for_reads_and_moves_for_every_panel_edit_the_hub_revision_misses,
+        the_folder_follows_the_hub_from_no_workspace_to_listed,
+    ];
+
+    #[test]
+    fn the_panels_read_what_the_followed_thread_shows() {
+        for case in CASES {
+            case();
+        }
     }
 }

@@ -25,4 +25,19 @@ type DeliverExtensions interface {
 		payload string,
 		call shape.CallContext,
 	) error
+	Announce(
+		ctx context.Context,
+		id extension.ID,
+		eventID string,
+		name string,
+		payload string,
+	) error
+	Admits(
+		ctx context.Context,
+		subscriber extension.ID,
+		name string,
+	) (
+		bool,
+		error,
+	)
 }

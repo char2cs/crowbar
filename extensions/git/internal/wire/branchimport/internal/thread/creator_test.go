@@ -64,7 +64,7 @@ func newRig(t *testing.T) (r *rig) {
 	host := fake.NewHost(t.TempDir())
 	runner := execRunner{exec: repo.Process()}
 	log := &recorder{}
-	service := worktree.New(wiregit.NewWorktree(runner), log, func() []string { return nil })
+	service := worktree.New(wiregit.NewWorktree(runner), log, func() []string { return nil }, fake.OwnedWorktrees())
 	folders := hostFolders{host: host}
 	r = &rig{t: t, repo: repo, host: host, locks: &recordingLocks{}, log: log}
 	r.deps = wire.NewDeps(wire.Ports{

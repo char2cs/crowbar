@@ -20,6 +20,17 @@ impl Route {
         Self::at(format!("{}/{thread}", Self::threads(space)))
     }
 
+    pub fn thread_retry(
+        space: &str,
+        thread: &str,
+    ) -> Self {
+        Self::at(format!("{}/retry", Self::thread(space, thread)))
+    }
+
+    pub fn decorations(space: &str) -> Self {
+        Self::at(format!("{}/decorations", Self::space(space)))
+    }
+
     pub fn folders(space: &str) -> Self {
         Self::at(format!("{}/folders", Self::space(space)))
     }
@@ -29,6 +40,13 @@ impl Route {
         folder: &str,
     ) -> Self {
         Self::at(format!("{}/{folder}", Self::folders(space)))
+    }
+
+    pub fn folder_retry(
+        space: &str,
+        folder: &str,
+    ) -> Self {
+        Self::at(format!("{}/retry", Self::folder(space, folder)))
     }
 }
 
@@ -43,8 +61,17 @@ mod tests {
             (Route::space("p"), "/v1/spaces/p"),
             (Route::threads("p"), "/v1/spaces/p/threads"),
             (Route::thread("p", "t"), "/v1/spaces/p/threads/t"),
+            (
+                Route::thread_retry("p", "t"),
+                "/v1/spaces/p/threads/t/retry",
+            ),
             (Route::folders("p"), "/v1/spaces/p/folders"),
+            (Route::decorations("p"), "/v1/spaces/p/decorations"),
             (Route::folder("p", "f"), "/v1/spaces/p/folders/f"),
+            (
+                Route::folder_retry("p", "f"),
+                "/v1/spaces/p/folders/f/retry",
+            ),
         ];
         for (route, path) in cases {
             assert_eq!(String::from(route), path);

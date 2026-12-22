@@ -106,6 +106,44 @@ func TestCheck5LinearMemoryCapTrapsGrowth(t *testing.T) {
 	requirePing(ctx, t, spawn(ctx, t, engine, module, benchHost()))
 }
 
+func TestDeclaredMemoryLimitAppliesToTheInstance(t *testing.T) {
+	cases := []struct {
+		name    string
+		memory  uint64
+		atLeast uint64
+		atMost  uint64
+	}{
+		{name: "no declaration keeps the default", atMost: 64 * mebibyte},
+		{name: "declared 128 MiB admits an 80 MiB grow", memory: 128 * mebibyte, atLeast: 80 * mebibyte, atMost: 128 * mebibyte},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			requireGrowthWithin(t, tc.memory, tc.atLeast, tc.atMost)
+		})
+	}
+}
+
+func requireGrowthWithin(
+	t *testing.T,
+	declared uint64,
+	atLeast uint64,
+	atMost uint64,
+) {
+	t.Helper()
+	ctx := context.Background()
+	engine := defaultEngine(ctx, t)
+	module := compileFixture(ctx, t, engine, benchFixture)
+	instance, err := engine.Instantiate(ctx, module, benchHost(), guest.Limits{Memory: declared})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, instance.Close(ctx)) })
+
+	_, err = act(ctx, instance, "grow", "")
+
+	requireCrash(t, err)
+	require.GreaterOrEqual(t, instance.Usage().Memory, atLeast)
+	require.LessOrEqual(t, instance.Usage().Memory, atMost)
+}
+
 func TestCheck8InstancesShareStorage(t *testing.T) {
 	ctx := context.Background()
 	engine := defaultEngine(ctx, t)
@@ -166,7 +204,7 @@ func TestWacogoInstantiateRefusesWhenBudgetFull(t *testing.T) {
 	module, err := engine.Compile(ctx, benchWasm(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
-	_, err = engine.Instantiate(ctx, module, benchHost())
+	_, err = engine.Instantiate(ctx, module, benchHost(), guest.Limits{})
 	require.ErrorIs(t, err, memory.ErrUnavailable)
 }
 
@@ -395,7 +433,7 @@ func requireInstantiatesTwice(
 ) {
 	t.Helper()
 	for range 2 {
-		instance, err := engine.Instantiate(ctx, module, benchHost())
+		instance, err := engine.Instantiate(ctx, module, benchHost(), guest.Limits{})
 		require.NoError(t, err)
 		require.NoError(t, instance.Close(ctx))
 	}
@@ -435,7 +473,7 @@ func instantiateAndClose(
 ) (
 	err error,
 ) {
-	instance, err := engine.Instantiate(ctx, module, benchHost())
+	instance, err := engine.Instantiate(ctx, module, benchHost(), guest.Limits{})
 	if err != nil {
 		return err
 	}

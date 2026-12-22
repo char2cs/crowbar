@@ -19,7 +19,7 @@ func newInteropImport(
 	providers *fakeProviders,
 	directory fakeDirectory,
 ) witinterop.Host {
-	return interop.New("deploy", directory, approved(), providers, callstate.NewCallStates())
+	return interop.New("deploy", directory, approved(), providers, callstate.NewCallStates(), func(extension.ID) {})
 }
 
 func BoundCall(
@@ -61,7 +61,7 @@ func TestInteropImportNumbersItsCallsWithinOneCall(t *testing.T) {
 	providers := &fakeProviders{result: `{}`}
 	imported := newInteropImport(providers, forgeDirectory())
 	var keys []idempotency.Key
-	ctx := callstate.WithState(BoundCall(t), callstate.New(nil, ""))
+	ctx := callstate.WithState(BoundCall(t), callstate.New(nil, nil, ""))
 	for range 2 {
 		_, err := imported.Call(ctx, forge, "pull-request-for", `{}`)
 		require.NoError(t, err)
@@ -135,4 +135,41 @@ func descend(
 		}
 	}
 	return chain, nil
+}
+
+type refusedCallCase struct {
+	name  string
+	iface string
+	want  []extension.ID
+}
+
+func TestInteropImportCountsARefusedCall(t *testing.T) {
+	tests := []refusedCallCase{
+		{name: "an interface it does not use", iface: "nobody:offers/this", want: []extension.ID{"deploy"}},
+		{name: "a function that does not exist is no denial", iface: forge},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+type countedIDs struct {
+	ids []extension.ID
+}
+
+func (c *countedIDs) add(
+	id extension.ID,
+) {
+	c.ids = append(c.ids, id)
+}
+
+func (tt refusedCallCase) check(t *testing.T) {
+	counted := &countedIDs{}
+	host := interop.New("deploy", forgeDirectory(), approved(), &fakeProviders{}, callstate.NewCallStates(), counted.add)
+
+	result, err := host.Call(BoundCall(t), tt.iface, "nope", "{}")
+
+	require.NoError(t, err)
+	require.True(t, result.Failed)
+	require.Equal(t, tt.want, counted.ids)
 }

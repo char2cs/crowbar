@@ -3,7 +3,7 @@ package runner
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/hookview"
 )
 
 type Answers interface {
@@ -14,7 +14,7 @@ type Answers interface {
 		ctx context.Context,
 		askID string,
 	) (
-		answer model.HookAnswerView,
+		answer hookview.AnswerView,
 		err error,
 	)
 }

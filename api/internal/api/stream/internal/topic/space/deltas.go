@@ -42,6 +42,8 @@ func (s *deltas) Deltas(
 		return s.folder(ctx, scope, fact)
 	case slices.Contains(threadUpserts(), fact.Name):
 		return s.thread(ctx, scope, fact)
+	case !fact.Name.IsEngine() && fact.Target != "":
+		return s.emitted(fact)
 	}
 	return nil, nil
 }
@@ -94,6 +96,19 @@ func (s *deltas) thread(
 		return []topic.Delta{delta}, nil
 	}
 	return []topic.Delta{s.source.ThreadRemoved(fact)}, nil
+}
+
+func (s *deltas) emitted(
+	fact event.Fact,
+) (
+	deltas []topic.Delta,
+	err error,
+) {
+	delta, err := s.source.Emitted(fact)
+	if err != nil {
+		return nil, err
+	}
+	return []topic.Delta{delta}, nil
 }
 
 func threadUpserts() []event.Name {

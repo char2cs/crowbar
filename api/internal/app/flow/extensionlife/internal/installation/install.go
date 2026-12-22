@@ -50,7 +50,7 @@ func (l *install) Install(
 	installed *registry.Record,
 	err error,
 ) {
-	installed, err = l.packages.Install(ctx, path)
+	installed, _, err = l.packages.Install(ctx, path)
 	if err != nil {
 		return nil, fmt.Errorf("extensionlife: install %s: %w", path, err)
 	}

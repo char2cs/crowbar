@@ -1,13 +1,13 @@
 use sidebar::{Host, HostId, HostKind, Project, ProjectId};
 
-use crate::model::live::{HostSlot, ProjectRecord, State};
+use crate::model::live::{HostSlot, SpaceRecord, State};
 use crate::model::sidebar::reads::project::selection::{shown, slot_of, sorted_projects};
 use crate::model::sidebar::reads::space_icons;
 
 pub(crate) fn project_of(
     state: &State,
     slot: &HostSlot,
-    record: &ProjectRecord,
+    record: &SpaceRecord,
 ) -> Project {
     Project {
         id: ProjectId::from(record.id.as_str()),
@@ -46,7 +46,8 @@ pub(crate) fn projects_among(
     let Some(slot) = shown(state) else {
         return Vec::new();
     };
-    let listed = sorted_projects(&slot.store).into_iter().enumerate();
+    let store = state.intents.view(slot);
+    let listed = sorted_projects(&store).into_iter().enumerate();
     listed
         .filter(|(at, record)| {
             *at < leading || named.iter().any(|id| id.as_str() == record.id.as_str())
@@ -66,7 +67,7 @@ fn listed_on(
     state: &State,
     slot: &HostSlot,
 ) -> Vec<Project> {
-    sorted_projects(&slot.store)
+    sorted_projects(&state.intents.view(slot))
         .into_iter()
         .map(|record| project_of(state, slot, record))
         .collect()

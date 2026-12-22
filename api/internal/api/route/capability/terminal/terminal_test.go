@@ -13,16 +13,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	terminalroute "github.com/char2cs/crowbar/api/internal/api/route/capability/terminal"
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/attachment"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/roster"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
-	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
 var errBoom = errors.New("boom")
 
 type fakeAccess struct {
-	roster     []terminalaccess.Session
+	roster     []roster.Session
 	created    string
 	createErr  error
 	killErr    error
@@ -32,12 +32,12 @@ type fakeAccess struct {
 	owner      string
 	profileID  string
 	killedID   string
-	theme      model.TerminalThemeView
-	profiles   []model.TerminalProfileView
+	theme      terminalview.ThemeView
+	profiles   []terminalview.ProfileView
 	readErr    error
 	writeErr   error
-	savedTheme model.TerminalThemeView
-	written    model.TerminalProfileView
+	savedTheme terminalview.ThemeView
+	written    terminalview.ProfileView
 	deletedID  string
 }
 
@@ -65,11 +65,11 @@ func (f *fakeAccess) CreateForSpace(
 	return f.created, f.createErr
 }
 
-func (f *fakeAccess) ForThread(string) []terminalaccess.Session {
+func (f *fakeAccess) ForThread(string) []roster.Session {
 	return f.roster
 }
 
-func (f *fakeAccess) ForSpace(string) []terminalaccess.Session {
+func (f *fakeAccess) ForSpace(string) []roster.Session {
 	return f.roster
 }
 
@@ -91,8 +91,8 @@ func (f *fakeAccess) Exists(
 func (f *fakeAccess) Attach(
 	_ context.Context,
 	sessionID string,
-	_ wire.Reader,
-	_ wire.Writer,
+	_ attachment.Reader,
+	_ attachment.Writer,
 ) error {
 	if f.attached != nil {
 		f.attached <- sessionID
@@ -103,7 +103,7 @@ func (f *fakeAccess) Attach(
 func (f *fakeAccess) Get(
 	_ context.Context,
 ) (
-	model.TerminalThemeView,
+	terminalview.ThemeView,
 	error,
 ) {
 	return f.theme, f.readErr
@@ -111,7 +111,7 @@ func (f *fakeAccess) Get(
 
 func (f *fakeAccess) Set(
 	_ context.Context,
-	theme model.TerminalThemeView,
+	theme terminalview.ThemeView,
 ) error {
 	f.savedTheme = theme
 	return f.writeErr
@@ -119,9 +119,9 @@ func (f *fakeAccess) Set(
 
 func (f *fakeAccess) Create(
 	_ context.Context,
-	profile model.TerminalProfileView,
+	profile terminalview.ProfileView,
 ) (
-	model.TerminalProfileView,
+	terminalview.ProfileView,
 	error,
 ) {
 	f.written = profile
@@ -133,9 +133,9 @@ func (f *fakeAccess) Create(
 
 func (f *fakeAccess) Update(
 	_ context.Context,
-	profile model.TerminalProfileView,
+	profile terminalview.ProfileView,
 ) (
-	model.TerminalProfileView,
+	terminalview.ProfileView,
 	error,
 ) {
 	f.written = profile
@@ -153,7 +153,7 @@ func (f *fakeAccess) Delete(
 func (f *fakeAccess) List(
 	_ context.Context,
 ) (
-	[]model.TerminalProfileView,
+	[]terminalview.ProfileView,
 	error,
 ) {
 	return f.profiles, f.readErr
@@ -163,18 +163,18 @@ func (f *fakeAccess) Profile(
 	_ context.Context,
 	id string,
 ) (
-	model.TerminalProfileView,
+	terminalview.ProfileView,
 	error,
 ) {
 	if f.readErr != nil {
-		return model.TerminalProfileView{}, f.readErr
+		return terminalview.ProfileView{}, f.readErr
 	}
 	for _, p := range f.profiles {
 		if p.ID == id {
 			return p, nil
 		}
 	}
-	return model.TerminalProfileView{}, workbench.ErrProfileNotFound
+	return terminalview.ProfileView{}, workbench.ErrProfileNotFound
 }
 
 func newRouter(f *fakeAccess) *gin.Engine {

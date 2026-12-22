@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/registry/entry"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
@@ -39,12 +40,24 @@ func surfaceCases(
 	cases []verdict.Case,
 ) {
 	cases = []verdict.Case{{ID: declared.ID, Surface: surface, Variant: condition.VariantSteady}}
+	drivesApp := surface == kind.SurfaceShell || surface == kind.SurfacePane
+	appOwned := drivesApp && arrange.AppOwnsEngine(declared.Given)
 	for _, variant := range slices.Compact(slices.Clone(declared.Variants)) {
 		restartsElsewhere := variant == condition.VariantShellRestart && surface != kind.SurfaceShell
-		if variant == condition.VariantSteady || restartsElsewhere {
+		faultsOwned := appOwned && faultsEngine(variant)
+		refused := restartsElsewhere || faultsOwned
+		if variant == condition.VariantSteady || refused {
 			continue
 		}
 		cases = append(cases, verdict.Case{ID: declared.ID, Surface: surface, Variant: variant})
 	}
 	return cases
+}
+
+func faultsEngine(
+	variant condition.Variant,
+) bool {
+	_, killed := variant.Kill9Step()
+	_, shutDown := variant.ShutdownStep()
+	return killed || shutDown
 }

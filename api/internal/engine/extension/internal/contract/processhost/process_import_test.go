@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -43,7 +44,7 @@ func (h *harness) process(
 ) (
 	process witprocess.Host,
 ) {
-	return processhost.New(importOwner, h.gate(grants), h.roots(allocated...), shellTemplates(), h.broker)
+	return processhost.New(importOwner, h.gate(grants), h.roots(allocated...), shellTemplates(), h.broker, callstate.NewCallStates())
 }
 
 func (h *harness) shell(
@@ -354,4 +355,55 @@ func revoke(
 	})
 	require.True(t, ok)
 	drainer.Drain(ctx, capability)
+}
+
+type countingCalls struct {
+	held     int
+	released int
+}
+
+func (c *countingCalls) HoldOpen(
+	context.Context,
+) (
+	release func(),
+) {
+	c.held++
+	return func() { c.released++ }
+}
+
+type launchRecorder struct {
+	spec launch.Spec
+}
+
+func (r *launchRecorder) Run(
+	_ context.Context,
+	spec launch.Spec,
+) (
+	broker.Process,
+	error,
+) {
+	r.spec = spec
+	return nil, nil
+}
+
+func (r *launchRecorder) Drain(
+	context.Context,
+	launch.StopScope,
+) {
+}
+
+func TestProcessRunHoldsTheOperationUntilTheChildExits(t *testing.T) {
+	h := newHarness(t, http.DefaultClient)
+	runner := &launchRecorder{}
+	h.broker.Runner = runner
+	calls := &countingCalls{}
+	host := processhost.New(importOwner, h.gate(grantBook{processGrant: nil}), h.roots(), shellTemplates(), h.broker, calls)
+
+	_, err := host.Run(h.ctx(), h.shell("exit 0"))
+
+	require.NoError(t, err)
+	require.Equal(t, 1, calls.held)
+	require.Zero(t, calls.released)
+	runner.spec.OnExit()
+	require.Equal(t, 1, calls.released)
 }

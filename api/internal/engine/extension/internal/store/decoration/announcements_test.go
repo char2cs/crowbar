@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
@@ -68,4 +69,79 @@ func TestChangesAreSignalsNeverFacts(t *testing.T) {
 	for _, sig := range backing.signals {
 		require.Equal(t, event.DecorationsChanged, sig.Name)
 	}
+}
+
+func TestAnnouncementsCarryWhatChanged(t *testing.T) {
+	const keyJSON = `{"owner":"git","space":"space-1","target":{"kind":"folder","id":"f1"},"surface":"row.badges"}`
+	const fileJSON = `{"owner":"git","space":"space-1","target":{"kind":"file","id":"/a"},"surface":"row.badges"}`
+	folder := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges")
+	muted := itemsOf(subject.KindBadge, `{"tone":1}`)[0]
+	lettered := itemsOf(subject.KindBadge, `{"text":"M"}`)[0]
+	tests := []announcementCase{
+		{
+			name: "set",
+			run: func(store decoration.Store) error {
+				return store.Set(context.Background(), folder, []stored.Item{lettered})
+			},
+			want: `{"changed":[{"key":` + keyJSON + `,"items":[{"kind":"badge","data":{"text":"M"}}]}],"removed":[]}`,
+		},
+		{
+			name:   "clear",
+			seeded: []subject.Key{folder},
+			run: func(store decoration.Store) error {
+				return store.Clear(context.Background(), folder)
+			},
+			want: `{"changed":[],"removed":[` + keyJSON + `]}`,
+		},
+		{
+			name:   "scope removal",
+			seeded: []subject.Key{folder},
+			run: func(store decoration.Store) error {
+				return store.DeleteExtension(context.Background(), gitOwner)
+			},
+			want: `{"changed":[],"removed":[` + fileJSON + `,` + keyJSON + `]}`,
+		},
+		{
+			name:   "items dropped",
+			seeded: []subject.Key{folder},
+			run: func(store decoration.Store) error {
+				return store.DeleteItems(context.Background(), gitOwner, func(
+					key subject.Key,
+					item stored.Item,
+				) bool {
+					return key.Target.Kind == subject.TargetFolder || string(item.Data) == string(muted.Data)
+				})
+			},
+			want: `{"changed":[{"key":` + fileJSON + `,"items":[{"kind":"badge","data":{"text":"M"}}]}],"removed":[` + keyJSON + `]}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+type announcementCase struct {
+	name   string
+	seeded []subject.Key
+	run    func(store decoration.Store) error
+	want   string
+}
+
+func (c announcementCase) check(t *testing.T) {
+	store, backing := newStore()
+	file := keyOf(gitOwner, spaceOne, subject.TargetFile, "/a", "row.badges")
+	muted := itemsOf(subject.KindBadge, `{"tone":1}`)[0]
+	lettered := itemsOf(subject.KindBadge, `{"text":"M"}`)[0]
+	require.NoError(t, store.Set(context.Background(), file, []stored.Item{muted, lettered}))
+	for _, key := range c.seeded {
+		require.NoError(t, store.Set(context.Background(), key, []stored.Item{lettered}))
+	}
+	before := len(backing.signals)
+
+	require.NoError(t, c.run(store))
+
+	require.Len(t, backing.signals, before+1)
+	sent := backing.signals[before]
+	require.Equal(t, spaceOne, sent.Target)
+	require.Equal(t, c.want, string(sent.Payload))
 }

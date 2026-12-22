@@ -34,7 +34,7 @@ func (h *hub) Imports(
 ) (
 	host wit.Imports,
 ) {
-	gate := processgate.NewGate(owner, ports.Grants, ports.Leases)
+	gate := processgate.NewGate(owner, ports.Grants, ports.Leases, ports.Denied)
 	roots := processgate.NewRoots(owner, ports.Allocations)
 	states := callstate.NewCallStates()
 	return wit.Imports{
@@ -46,12 +46,12 @@ func (h *hub) Imports(
 		Events:      eventhost.New(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, h.clock),
 		Folders:     folderhost.New(owner, folderPorts(ports, states)),
 		Fs:          filesystemhost.New(gate, roots, ports.Broker),
-		Interop:     interop.New(owner, ports.Directory, ports.Grants, ports.Providers, states),
+		Interop:     interop.New(owner, ports.Directory, ports.Grants, ports.Providers, states, ports.Denied),
 		Log:         loghost.New(owner, ports.Logger, h.clock, ports.Status),
 		Migration:   migrationhost.New(owner, ports.Handoff),
 		Net:         networkhost.New(owner, gate, ports.Hosts, ports.Broker),
 		Operations:  operationhost.New(owner, operationPorts(ports, states)),
-		Process:     processhost.New(owner, gate, roots, ports.Templates, ports.Broker),
+		Process:     processhost.New(owner, gate, roots, ports.Templates, ports.Broker, states),
 		Secret:      confighost.NewSecret(owner, gate, ports.Broker),
 		Settings:    confighost.NewSettings(owner, ports.Settings),
 		Spaces:      spacehost.New(ports.Folders.Spaces),

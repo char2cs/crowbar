@@ -29,6 +29,7 @@ import (
 	folderusecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
@@ -304,6 +305,10 @@ func (r *wireRig) rosterFrames() {
 func (r *wireRig) diskFrames() {
 	c := r.connect()
 	c.next()
+	r.threads.refuse(problem.New(problem.WatchLimit, "watch: workspace tree"))
+	c.send(wire.OpSub, "files:t1")
+	c.record("files closed refused watch limit")
+	r.threads.refuse(nil)
 	c.send(wire.OpSub, "files:t1")
 	c.record("files synced")
 	r.bus.Signal(event.Signal{Name: event.FsChanged, Target: "t1", Revision: 6, Payload: []byte(
@@ -357,6 +362,8 @@ func (r *wireRig) spaceFrames() {
 	c.record("signal slot.changed")
 	r.inject(event.Fact{Name: event.ThreadPlaced, Target: "t-pending", Space: "s1", Source: "folder", Seq: 20})
 	c.record("thread upsert from thread.placed")
+	r.inject(event.Fact{Name: "git.review-changed", Target: "git", Source: "extension", Space: "s1", Seq: 21, Payload: []byte(`{"thread":"t-ready"}`)})
+	c.record("signal extension.event")
 	r.inject(event.Fact{Name: event.Resync, Space: "s1"})
 	c.record("space closed resync")
 }

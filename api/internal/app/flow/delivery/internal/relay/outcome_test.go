@@ -23,7 +23,11 @@ func TestDeliveryOutcome(t *testing.T) {
 		{name: "success is acknowledged"},
 		{name: "denied counts as acknowledged", failure: denied},
 		{name: "denied wrapped by the call counts as acknowledged", failure: fmt.Errorf("call: %w", denied)},
+		{name: "a missing approval counts as acknowledged", failure: problem.New(problem.NeedsApproval, "needs approval")},
 		{name: "another failure goes back to the bus", failure: boom, wantErr: boom},
+		{name: "refusals in every space count as acknowledged", failure: fmt.Errorf("call: %w", errors.Join(denied, fmt.Errorf("space: %w", denied)))},
+		{name: "a refusal does not hide another space's failure", failure: fmt.Errorf("call: %w", errors.Join(denied, boom)), wantErr: boom},
+		{name: "a refusal does not hide a nested failure", failure: errors.Join(denied, errors.Join(denied, boom)), wantErr: boom},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

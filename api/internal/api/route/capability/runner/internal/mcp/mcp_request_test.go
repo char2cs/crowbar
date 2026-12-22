@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
+	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
 )
 
 func TestNewRequest_CarriesTokenRunnerServerAndSession(t *testing.T) {
@@ -20,7 +20,7 @@ func TestNewRequest_CarriesTokenRunnerServerAndSession(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			access := &fakeMCP{resp: mcpaccess.DispatchResponse{Send: true}, notices: make(chan []byte)}
+			access := &fakeMCP{resp: mcpview.Response{Send: true}, notices: make(chan []byte)}
 			close(access.notices)
 			router := newRouter(access)
 

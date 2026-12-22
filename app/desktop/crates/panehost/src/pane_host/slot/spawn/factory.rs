@@ -7,6 +7,7 @@ use crate::error::Result;
 use crate::pane_host::slot::Slot;
 use crate::pane_host::slot::holder::id::Id;
 use crate::pane_host::slot::holder::owner::Owner;
+use crate::pane_host::slot::holder::token::Token;
 use crate::pane_host::slot::inbox::Gate;
 use crate::pane_host::slot::inbox::drop_handler;
 use crate::pane_host::slot::inbox::open_envelope;
@@ -73,7 +74,7 @@ impl Factory {
         } = request;
         let id = Id(self.next.get());
         self.next.set(id.0 + 1);
-        let owner = Owner::default();
+        let owner = Owner::new(Token::random()?);
         let config = self.config_for(&kind, placement.clip, &owner);
         let handle = self.webviews.create_in(parent, config)?;
         Ok(Slot {
@@ -132,7 +133,11 @@ impl Factory {
             kind,
             visibility: Visibility::Hidden,
             background: self.background.get(),
-            initialization_script: Some(bootstrap_script(&self.config.scheme, &self.config.host)),
+            initialization_script: Some(bootstrap_script(
+                &self.config.scheme,
+                &self.config.host,
+                owner.token(),
+            )),
             on_ipc: self.ipc_for(owner),
             on_page: Some(press_handler(
                 Some(drop_handler(
@@ -161,10 +166,10 @@ fn deliver(
     gate: &Gate,
     text: &str,
 ) {
-    let Some((generation, frame)) = open_envelope(text) else {
+    let Some((sent, generation, frame)) = open_envelope(text) else {
         return;
     };
-    let Some(pane) = owner.resolve(generation) else {
+    let Some(pane) = owner.resolve((sent, generation)) else {
         return;
     };
     gate.admit(pane, frame);
@@ -309,8 +314,11 @@ mod tests {
         };
         let paths = [path.display().to_string()];
         let forged = serde_json::json!({ "sdk": 1, "kind": "shell.files-dropped", "paths": paths, "x": 1, "y": 2 });
-        mock.simulate_ipc(slot.handle.id(), &format!("{generation}:{forged}"))
-            .unwrap();
+        mock.simulate_ipc(
+            slot.handle.id(),
+            &format!("{}.{generation}:{forged}", slot.owner.token().as_str()),
+        )
+        .unwrap();
         let from_host = inbox
             .try_recv()
             .is_ok_and(|inbound| matches!(inbound.0, Origin::Host { .. }));
@@ -332,6 +340,15 @@ mod tests {
             ((false, false), (true, false), (true, true)),
             "a posted drop, a browser drop, a pane drop"
         );
+    }
+
+    fn post(
+        mock: &MockPlatform,
+        slot: &Slot,
+        (generation, frame): (u64, &str),
+    ) {
+        let posted = format!("{}.{generation}:{frame}", slot.owner.token().as_str());
+        mock.simulate_ipc(slot.handle.id(), &posted).unwrap();
     }
 
     enum Page {
@@ -371,8 +388,7 @@ mod tests {
             slot.owner.clear();
         }
         let generation = generation_for(page, stale, current);
-        mock.simulate_ipc(slot.handle.id(), &format!("{generation}:hello"))
-            .unwrap();
+        post(&mock, &slot, (generation, "hello"));
         inbox.try_recv().is_ok()
     }
 
@@ -380,6 +396,33 @@ mod tests {
     fn only_the_current_page_of_the_owner_is_delivered() {
         for (name, page, expected) in CASES {
             assert_eq!(delivered(page), *expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_message_is_delivered_only_with_the_token_of_its_own_view() {
+        let mock = Rc::new(MockPlatform::default());
+        let (factory, inbox) = factory(&mock);
+        let slot = factory.create(request()).unwrap();
+        let other = factory.create(request()).unwrap();
+        let generation = slot.owner.assign(PaneId::new("p1").unwrap());
+        let cases = [
+            ("no token", format!("{generation}:hello"), false),
+            ("an empty token", format!(".{generation}:hello"), false),
+            (
+                "another view's token",
+                format!("{}.{generation}:hello", other.owner.token().as_str()),
+                false,
+            ),
+            (
+                "its own token",
+                format!("{}.{generation}:hello", slot.owner.token().as_str()),
+                true,
+            ),
+        ];
+        for (name, posted, expected) in cases {
+            mock.simulate_ipc(slot.handle.id(), &posted).unwrap();
+            assert_eq!(inbox.try_recv().is_ok(), expected, "{name}");
         }
     }
 
@@ -396,8 +439,7 @@ mod tests {
         let (factory, inbox) = factory(&mock);
         let slot = factory.create(request()).unwrap();
         let first = slot.owner.assign(PaneId::new("p1").unwrap());
-        mock.simulate_ipc(slot.handle.id(), &format!("{first}:hello"))
-            .unwrap();
+        post(&mock, &slot, (first, "hello"));
         let message = page_message(&inbox);
         assert_eq!(
             (message.pane.as_str(), message.text.as_str()),
@@ -405,14 +447,12 @@ mod tests {
             "owner"
         );
         let second = slot.owner.assign(PaneId::new("p2").unwrap());
-        mock.simulate_ipc(slot.handle.id(), &format!("{first}:from the old page"))
-            .unwrap();
+        post(&mock, &slot, (first, "from the old page"));
         assert!(
             inbox.try_recv().is_err(),
             "the previous pane's page is stale"
         );
-        mock.simulate_ipc(slot.handle.id(), &format!("{second}:again"))
-            .unwrap();
+        post(&mock, &slot, (second, "again"));
         assert_eq!(page_message(&inbox).pane.as_str(), "p2", "the new page");
     }
 }

@@ -3,20 +3,16 @@ use serde_json::{Value, json};
 use sidebar::{ProjectId, RowId};
 
 use crate::model::live::HostSlot;
+use crate::model::live::Intent;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
-use crate::model::sidebar::plan::execution::owner::owner_rename as plan_owner_rename;
-use crate::model::sidebar::plan::mutation::removal::Taken;
+use crate::model::sidebar::plan::mutation::taken::Taken;
 use crate::model::sidebar::reads::host_of;
+use crate::model::sidebar::rows::spaces::kind::Kind;
 use crate::model::sidebar::rows::spaces::pending as pending_rows;
-use crate::model::sidebar::rows::spaces::target::Kind;
 use crate::model::sidebar::rows::spaces::target::{Target, resolve};
-
-mod operation_retry;
-
-pub(crate) use operation_retry::retry_operation;
 
 pub(crate) fn locate(
     state: &State,
@@ -34,26 +30,29 @@ pub(crate) fn rename(
     (row, name): (&str, &str),
 ) -> Result<Plan, PlanError> {
     let (target, host) = locate(state, row)?;
-    let project = &target.project;
-    let call = match &target.kind {
-        Kind::Folder => folder_rename(state, &target, name),
-        Kind::Chat => Call::post(format!(
-            "{}/rename",
-            daemonapi::Route::thread(project, target.chat()?)
-        ))
-        .json(json!({"title": name})),
-    };
-    Ok(Plan::of(&host, vec![call]))
+    let (call, intent) = renamed(&target, name)?;
+    Ok(Plan::of(&host, vec![call]).intending(intent))
 }
 
-fn folder_rename(
-    state: &State,
+fn renamed(
     target: &Target,
     name: &str,
-) -> Call {
-    let folder = &target.id;
-    plan_owner_rename::call(state, (&target.project, folder), name).unwrap_or_else(|| {
-        Call::patch(daemonapi::Route::folder(&target.project, folder)).json(named(name))
+) -> Result<(Call, Intent), PlanError> {
+    let project = &target.project;
+    let (name, id) = (name.to_owned(), target.id.clone());
+    Ok(match &target.kind {
+        Kind::Folder => (
+            Call::patch(daemonapi::Route::folder(project, &id)).json(named(&name)),
+            Intent::FolderNamed { folder: id, name },
+        ),
+        Kind::Chat => (
+            Call::post(format!(
+                "{}/rename",
+                daemonapi::Route::thread(project, target.chat()?)
+            ))
+            .json(json!({"title": name})),
+            Intent::ThreadNamed { thread: id, name },
+        ),
     })
 }
 
@@ -98,7 +97,11 @@ pub(crate) fn rename_project(
 ) -> Result<Plan, PlanError> {
     let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
     let call = Call::patch(daemonapi::Route::space(project.as_str())).json(named(name));
-    Ok(Plan::of(&slot.spec.id, vec![call]))
+    let intent = Intent::SpaceNamed {
+        space: project.as_str().to_owned(),
+        name: name.to_owned(),
+    };
+    Ok(Plan::of(&slot.spec.id, vec![call]).intending(intent))
 }
 
 pub(crate) fn remove_project(
@@ -116,41 +119,54 @@ pub(crate) fn cancel_move(
     row: &str,
 ) -> Result<Plan, PlanError> {
     let (target, host) = locate(state, row)?;
+    let thread = target.chat()?;
     let path = format!(
         "{}/move/cancel",
-        daemonapi::Route::thread(&target.project, target.chat()?)
+        daemonapi::Route::thread(&target.project, thread)
     );
-    Ok(Plan::of(&host, vec![Call::post(path)]))
+    let intent = Intent::MoveCancelled {
+        thread: thread.to_owned(),
+    };
+    Ok(Plan::of(&host, vec![Call::post(path)]).intending(intent))
 }
 
 pub(crate) fn dismiss(
     state: &State,
     row: &str,
 ) -> Result<Plan, PlanError> {
-    if state.local_rows.iter().any(|held| held.id == row) {
-        let mut plan = Plan::of("", Vec::new());
-        plan.dropping = Some(row.to_owned());
-        return Ok(plan);
-    }
     state
         .hosts
         .iter()
-        .find_map(|slot| dismissal(slot, row))
+        .find_map(|slot| dismissal(state, slot, row))
+        .or_else(|| local_dismissal(state, row))
         .ok_or(PlanError::NothingToDismiss)
 }
 
+fn local_dismissal(
+    state: &State,
+    row: &str,
+) -> Option<Plan> {
+    let mut plan = Plan::of("", Vec::new());
+    plan.dropping = Some(row.to_owned());
+    state.holds_row(row).then_some(plan)
+}
+
 fn dismissal(
+    state: &State,
     slot: &HostSlot,
     row: &str,
 ) -> Option<Plan> {
-    let operation = pending_rows::of(&slot.store)
+    let operation = pending_rows::drawn(&slot.store, &state.local_rows)
         .into_iter()
         .find(|held| held.id == row)
         .and_then(|held| held.operation)?;
-    Some(Plan::of(
+    let mut plan = Plan::of(
         &slot.spec.id,
         vec![Call::delete(format!("/v1/operations/{operation}"))],
-    ))
+    )
+    .intending(Intent::Dismissed { operation });
+    plan.dropping = state.holds_row(row).then(|| row.to_owned());
+    Some(plan)
 }
 
 #[cfg(test)]
@@ -182,15 +198,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_owned_folder_is_renamed_through_its_owners_declared_action() {
+    async fn an_owned_folder_is_renamed_under_its_own_route_even_if_its_owner_declares_a_rename() {
         let (state, extensions) = crate::test_support::git_owned_state();
-        let direct = rename(&state, ("f", "new")).unwrap();
-        assert_eq!(sent(&direct), ("PATCH", "/v1/spaces/p/folders/f"));
         extensions.connect().await.unwrap();
-        let handed = rename(&state, ("f", "new")).unwrap();
-        assert_eq!(sent(&handed), ("POST", "/v1/ext/git/action"));
-        let wanted = json!({"id": "git.rename", "origin": "user", "values": {"name": "new"}});
-        assert_eq!(handed.calls[0].body, Some(wanted));
+        let plan = rename(&state, ("f", "new")).unwrap();
+        assert_eq!(sent(&plan), ("PATCH", "/v1/spaces/p/folders/f"));
+        assert_eq!(plan.calls[0].body, Some(serde_json::json!({"name": "new"})));
     }
 
     #[test]
@@ -228,6 +241,26 @@ mod tests {
         let plan = cancel_move(&state, "bo").unwrap();
         assert_eq!(sent(&plan), ("POST", "/v1/spaces/p/threads/bo/move/cancel"));
         assert!(cancel_move(&state, "f").is_err());
+    }
+
+    #[test]
+    fn one_dismiss_removes_a_create_both_the_shell_and_the_daemon_refused() {
+        let (mut state, _) = state();
+        state.add_local(PendingRow {
+            id: "x".into(),
+            label: "New".into(),
+            project: "p".into(),
+            parent: String::new(),
+            failure: Some("refused".into()),
+            operation: None,
+        });
+        let failed = json!({"id": "op", "kind": "thread.create", "state": "failed",
+            "spaceId": "p", "threadId": "x", "label": "New"});
+        let failed = serde_json::from_value(failed).unwrap();
+        state.hosts[0].store.operations.put("op", 1, failed);
+        let plan = dismiss(&state, "x").unwrap();
+        assert_eq!(sent(&plan), ("DELETE", "/v1/operations/op"));
+        assert_eq!(plan.dropping.as_deref(), Some("x"));
     }
 
     #[test]

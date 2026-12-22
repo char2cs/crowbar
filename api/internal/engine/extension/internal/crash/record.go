@@ -7,6 +7,8 @@ import (
 type Record interface {
 	Called()
 
+	Denied()
+
 	TimedOut()
 
 	Limited(
@@ -15,6 +17,13 @@ type Record interface {
 
 	Crash(
 		now time.Time,
+		reason string,
+	)
+
+	Succeeded(
+		now time.Time,
+	) (
+		recovered bool,
 	)
 
 	Restart(

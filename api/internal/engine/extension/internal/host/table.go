@@ -44,6 +44,6 @@ type Table interface {
 	FailCall(
 		ctx context.Context,
 		traceID trace.ID,
-		reason string,
+		cause error,
 	) error
 }

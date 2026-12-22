@@ -9,18 +9,6 @@ tool_path() {
 	command -v "$1" || die "the app journeys need $1 on PATH"
 }
 
-require_every_case_ran() {
-	local report=$1
-	[[ -s $report ]] || die "no report: $report"
-	local id
-	for id in ${journeys//,/ }; do
-		grep -q "classname=\"$id\" name=\"shell/" "$report" || die "no shell case ran for $id"
-	done
-	if grep -B1 '<skipped ' "$report" >&2; then
-		die "a selected case was skipped"
-	fi
-}
-
 CROWBAR_FLOWS_XVFB=$(tool_path Xvfb)
 CROWBAR_FLOWS_WM=$(tool_path "${CROWBAR_FLOWS_WM:-xfwm4}")
 CROWBAR_FLOWS_XPROP=$(tool_path xprop)
@@ -39,9 +27,11 @@ export CROWBAR_FLOWS_SHELL="$CARGO_TARGET_DIR/debug/crowbar"
 export CROWBAR_FLOWS_PANES_DIR="$app_root/panes/dist-panes"
 export CROWBAR_FLOWS_IDS=$journeys
 export CROWBAR_FLOWS_SMOKE=$journeys
+unset CROWBAR_FLOWS_DEVELOP_DEV CROWBAR_FLOWS_DEVELOP_RELEASE
 
 failed=0
 flows_suite "$bin" pr 1/1 1 "$out" app 20m || failed=1
 cat "$out/app.log"
-require_every_case_ran "$out/app.xml"
+(cd "$api_root" && go run -tags noEmbed ./tests/flows/registry/junit/ran -report "$out/app.xml" -surface shell -journeys "$journeys") ||
+	die "the app journeys did not all run: see $out"
 report_outcome "$out" "$failed"

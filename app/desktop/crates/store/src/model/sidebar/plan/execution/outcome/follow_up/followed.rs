@@ -56,6 +56,16 @@ impl Followed {
         }
     }
 
+    pub(crate) fn opening(
+        &self,
+        opens: keymap::Opens,
+    ) -> Outcome {
+        match opens {
+            keymap::Opens::IdeTab(tab) => self.tab(tab, Vec::new()),
+            keymap::Opens::Sidebar(panel) => self.panel(panel),
+        }
+    }
+
     fn tab(
         &self,
         tab: String,

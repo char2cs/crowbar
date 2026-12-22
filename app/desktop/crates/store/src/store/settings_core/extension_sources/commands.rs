@@ -3,7 +3,7 @@ use settings::{ExtensionSection, RecordCommand};
 use super::source::Source;
 use crate::extensions::Command;
 use crate::extensions::declaration::settings_lists::{
-    APPROVE, ENABLED, RESTART, REVOKE, UNINSTALL,
+    APPROVE, APPROVE_GRANT, ENABLED, RESTART, REVOKE, UNINSTALL,
 };
 
 pub(super) fn extension_command(
@@ -12,7 +12,9 @@ pub(super) fn extension_command(
     command: &RecordCommand,
 ) -> Option<Command> {
     match (source, command) {
-        (Source::Overview, command) => switched(record, command),
+        (Source::Overview, command) => {
+            switched(record, command).or_else(|| approved(record, command))
+        },
         (Source::Section(section, id), command) => section_command(*section, id, record, command),
         _ => None,
     }
@@ -32,6 +34,20 @@ fn switched(
         },
         _ => None,
     }
+}
+
+fn approved(
+    extension: &str,
+    command: &RecordCommand,
+) -> Option<Command> {
+    let RecordCommand::Run { action } = command else {
+        return None;
+    };
+    let capability = action.strip_prefix(APPROVE_GRANT)?;
+    Some(Command::Approve {
+        extension: extension.to_owned(),
+        capability: capability.to_owned(),
+    })
 }
 
 fn section_command(
@@ -119,6 +135,14 @@ mod tests {
                 Some(Command::Uninstall(id("dw"))),
             ),
             (&Source::Overview, run("review"), None),
+            (
+                &Source::Overview,
+                run("approve:agents:start"),
+                Some(Command::Approve {
+                    extension: id("dw"),
+                    capability: id("agents:start"),
+                }),
+            ),
             (&Source::SafeMode, run("revoke"), None),
         ];
         for (source, command, expected) in cases {

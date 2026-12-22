@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 )
 
 func TestRenameRoute(t *testing.T) {
@@ -42,7 +42,7 @@ func TestRenameRoute(t *testing.T) {
 			name:   "refusal",
 			target: threadURL,
 			body:   `{"path":"a","newPath":"b"}`,
-			access: fakeAccess{err: fileaccess.Refused{Extension: "lint", Reason: "locked"}},
+			access: fakeAccess{err: fileview.Refused{Extension: "lint", Reason: "locked"}},
 			status: http.StatusForbidden,
 			want:   refusedBody,
 			calls:  []string{"rename t1 a b"},

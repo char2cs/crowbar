@@ -161,3 +161,15 @@ func TestJoin_OfferAfterOpenReportsAFullLiveQueue(t *testing.T) {
 
 	assert.False(t, joined.Offer(delta(2)))
 }
+
+func TestJoinSendsNothingOnceDiscarded(t *testing.T) {
+	out := &recordingPusher{}
+	joined := join.NewJoin(spaceScope(), out)
+	require.True(t, joined.Offer(delta(1)))
+
+	joined.Discard()
+
+	require.True(t, joined.Complete(topic.Snapshot{Frames: []wire.Frame{entity("a")}}))
+	require.True(t, joined.Offer(delta(2)))
+	require.Empty(t, out.ids())
+}

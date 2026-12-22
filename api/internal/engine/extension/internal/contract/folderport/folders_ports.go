@@ -1,6 +1,7 @@
 package folderport
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/thread"
@@ -17,7 +18,8 @@ type FoldersPorts struct {
 	Spaces      space.Reader
 	Paths       FoldersPaths
 	Allocations FoldersAllocations
-	Grants      FoldersGrants
+	CrowbarHome string
+	Cover       constraintport.ConstraintsCover
 	Call        FoldersCall
 	Creations   FoldersCreations
 }

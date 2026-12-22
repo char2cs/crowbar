@@ -1,16 +1,17 @@
 use std::collections::HashMap;
 
-use sidebar::{Operation, OperationPhase, Row, RowKind};
+use sidebar::{Row, RowKind};
 
 use crate::model::live::Entities;
 use crate::model::live::PendingRow;
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::appearance::look::{
-    activity_of, label_of, nesting_of, title_of, titling_of,
+    activity_of, label_of, move_label, nesting_of, title_of, titling_of,
 };
 use crate::model::sidebar::rows::emission::row_decoration::decorate;
 use crate::model::sidebar::rows::forest::ItemKind;
 use crate::model::sidebar::rows::forest::Tree;
+use crate::model::sidebar::rows::spaces::pending::operation_shown;
 use crate::slots::{Target, TargetKind};
 
 pub(crate) struct Emitter<'a> {
@@ -61,14 +62,19 @@ impl Emitter<'_> {
         tree: &Tree,
         depth: u8,
     ) -> Row {
-        let label = self.store.folders.get(&tree.id).map(label_of);
+        let held = self.store.folders.get(&tree.id);
+        let label = held.map(label_of);
         let mut row = Row::new(
             tree.id.as_str(),
             RowKind::Folder,
             depth,
             label.unwrap_or_default(),
         );
-        self.decorated(&mut row, &[Target::new(TargetKind::Folder, &tree.id)]);
+        let targets = [Target::new(TargetKind::Folder, &tree.id)];
+        self.decorated(&mut row, &targets);
+        if let Some(folder) = held {
+            self.decor.offer_retry(&mut row.actions, (folder, &targets));
+        }
         row.greyed = self.inside_off_view(&tree.id);
         row
     }
@@ -78,24 +84,30 @@ impl Emitter<'_> {
         tree: &Tree,
         depth: u8,
     ) -> Row {
-        let Some(chat) = self.store.chats.get(&tree.id) else {
+        let Some(thread) = self.store.threads.get(&tree.id) else {
             return self.operation(tree, depth);
         };
         let mut row = Row::new(
             tree.id.as_str(),
             RowKind::Chat,
             depth,
-            title_of(&chat.title),
+            title_of(&thread.title),
         );
-        row.titling = titling_of(&chat.title);
-        row.activity = activity_of(chat.working);
-        row.pending_move = chat.pending_move.as_ref().map(|moved| moved.label.clone());
+        row.titling = titling_of(&thread.title);
+        row.activity = activity_of(Some(thread));
+        row.pending_move = move_label(self.store, thread);
+        row.operation = self.pending_for(&tree.id).map(operation_shown);
         self.decorated(&mut row, &[Target::new(TargetKind::Thread, &tree.id)]);
-        row.owner_off = self.off_owner_of(&chat.parent_id);
-        row.greyed = self.inside_off_view(&chat.parent_id);
+        row.owner_off = self.off_owner_of(&thread.folder_id);
+        row.greyed = self.inside_off_view(&thread.folder_id);
         row
     }
-
+    pub(crate) fn pending_for(
+        &self,
+        thread: &str,
+    ) -> Option<&PendingRow> {
+        self.pending.iter().find(|row| row.id == thread)
+    }
     pub(crate) fn decorated(
         &self,
         row: &mut Row,
@@ -120,17 +132,10 @@ impl Emitter<'_> {
         tree: &Tree,
         depth: u8,
     ) -> Row {
-        let pending = self.pending.iter().find(|row| row.id == tree.id);
+        let pending = self.pending_for(&tree.id);
         let label = pending.map_or("", |row| row.label.as_str());
         let mut row = Row::new(tree.id.as_str(), RowKind::Chat, depth, label);
-        let phase = match pending.and_then(|row| row.failure.clone()) {
-            Some(reason) => OperationPhase::Failed { reason },
-            None => OperationPhase::Running,
-        };
-        row.operation = Some(Operation {
-            label: label.to_owned(),
-            phase,
-        });
+        row.operation = pending.map(operation_shown);
         row
     }
 }
@@ -148,6 +153,7 @@ mod tests {
     use crate::model::sidebar::rows::appearance::look::UNTITLED_CHAT;
     use crate::model::sidebar::rows::forest::SiblingKey;
     use crate::slots::SlotStore;
+    use sidebar::OperationPhase;
 
     fn put(
         store: &mut Entities,
@@ -167,17 +173,26 @@ mod tests {
     fn store() -> Entities {
         let mut store = Entities::default();
         let rows = [
-            ("folder", "f", json!({"id": "f", "name": "Stuff"})),
+            (
+                "folder",
+                "f",
+                json!({"id": "f", "style": {"label": "Stuff"}}),
+            ),
             (
                 "folder",
                 "w",
-                json!({"id": "w", "parentId": "f", "forThread": "owner", "name": "feat"}),
+                json!({"id": "w", "parentId": "f", "forThread": "owner", "ownerKey": "wt",
+                    "style": {"label": "feat"}}),
             ),
-            ("chat", "owner", json!({"id": "owner", "title": "Fix it"})),
             (
-                "chat",
+                "thread",
+                "owner",
+                json!({"thread": "owner", "title": "Fix it"}),
+            ),
+            (
+                "thread",
                 "blank",
-                json!({"id": "blank", "pendingMove": {"label": "feat"}}),
+                json!({"thread": "blank", "pendingMove": "wt"}),
             ),
         ];
         for (kind, id, data) in rows {
@@ -219,7 +234,6 @@ mod tests {
 
     type Line<'a> = (&'a str, RowKind, u8, &'a str);
 
-    #[test]
     fn rows_carry_kind_label_depth_state_and_nesting() {
         let store = store();
         let owners = HashMap::from([("w".to_owned(), "owner".to_owned())]);
@@ -251,7 +265,6 @@ mod tests {
         assert_eq!(rows[2].pending_move.as_deref(), Some("feat"));
     }
 
-    #[test]
     fn an_unknown_chat_is_an_operation_row_with_its_failure() {
         let pending = [PendingRow {
             id: "c".into(),
@@ -273,5 +286,45 @@ mod tests {
                 reason: "no provider".into()
             })
         );
+    }
+
+    fn marked(thread: serde_json::Value) -> (bool, Option<String>) {
+        let mut store = Entities::default();
+        let owned = json!({"id": "o", "owner": "git", "style": {"view": "board"}});
+        put(&mut store, ("folder", "o"), owned);
+        put(&mut store, ("thread", "c"), thread);
+        let (slots, icons) = (SlotStore::default(), IconCache::default());
+        let off = BTreeSet::from(["git".to_owned()]);
+        let decor = Decor::new(("p", &slots, &icons), off);
+        let emitter = Emitter {
+            store: &store,
+            pending: &[],
+            owners: &HashMap::new(),
+            decor: &decor,
+        };
+        let row = emitter
+            .rows(&[node("c", ItemKind::Chat, vec![])], 0)
+            .remove(0);
+        (row.greyed, row.owner_off)
+    }
+
+    fn a_thread_reads_the_off_extension_from_the_folder_it_is_in_not_from_its_parent_thread() {
+        let inside = json!({"thread": "c", "folderId": "o", "parentThreadId": "top"});
+        let outside = json!({"thread": "c", "parentThreadId": "o"});
+        let found = [inside, outside].map(marked);
+        assert_eq!(found, [(true, Some("git".to_owned())), (false, None)]);
+    }
+
+    const CASES: [fn(); 3] = [
+        rows_carry_kind_label_depth_state_and_nesting,
+        an_unknown_chat_is_an_operation_row_with_its_failure,
+        a_thread_reads_the_off_extension_from_the_folder_it_is_in_not_from_its_parent_thread,
+    ];
+
+    #[test]
+    fn rows_are_emitted_as_their_records_say() {
+        for case in CASES {
+            case();
+        }
     }
 }

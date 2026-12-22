@@ -211,7 +211,7 @@ func (r *threadsRig) Names(
 
 func (r *threadsRig) api() witthreads.Host {
 	r.writes = keyed.New(r.ledger, callKey)
-	gate := processgate.NewGate(gitOwner, grantBook(r.grants), &failedCalls{})
+	gate := processgate.NewGate(gitOwner, grantBook(r.grants), &failedCalls{}, func(extension.ID) {})
 	return threadhost.New(gitOwner, gate, threadport.ThreadsPorts{
 		Lister: rigFolders{rig: r}, Reader: r, Creator: r, Poster: r, Mover: r, Deleter: r,
 		Call: r, Creations: r, Chain: r, Handoffs: r,
@@ -457,10 +457,10 @@ type failedCalls struct {
 func (f *failedCalls) FailCall(
 	_ context.Context,
 	traceID trace.ID,
-	reason string,
+	cause error,
 ) error {
 	f.traces = append(f.traces, traceID)
-	f.reasons = append(f.reasons, reason)
+	f.reasons = append(f.reasons, cause.Error())
 	return f.err
 }
 
@@ -478,7 +478,7 @@ func mustOrigin(
 func needsApproval(
 	capability string,
 ) error {
-	return verdict.Denied{Denial: verdict.RequireApproval(capability)}
+	return verdict.Denied{Denial: verdict.RequireApproval("git", capability)}
 }
 
 type plainError string
@@ -655,6 +655,15 @@ func (w *world) Move(
 	return w.moveErr
 }
 
+func (w *world) Readlink(
+	string,
+) (
+	string,
+	error,
+) {
+	return "", fs.ErrNotExist
+}
+
 func (w *world) EvalSymlinks(
 	path string,
 ) (
@@ -687,12 +696,16 @@ func (w *world) Allocated(
 	return w.allocatedDirs[path], nil
 }
 
-func (w *world) CoversPath(
+func (w *world) Covers(
 	_ context.Context,
 	_ extension.ID,
+	_ string,
 	path string,
-) bool {
-	return w.granted[path]
+) (
+	bool,
+	error,
+) {
+	return w.granted[path] || w.allocatedDirs[path], nil
 }
 
 func (w *world) Writes(
@@ -744,7 +757,7 @@ func (w *world) apiWithPaths(
 	return folderhost.New(gitOwner, folderport.FoldersPorts{
 		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
 		Threads: threadReader{world: w}, Mover: w, Spaces: spaceReader{world: w},
-		Paths: paths, Allocations: w, Grants: w, Call: w, Creations: w,
+		Paths: paths, Allocations: w, Cover: w, Call: w, Creations: w,
 	})
 }
 

@@ -1,12 +1,8 @@
-use sidebar::{OperationId, OperationPhase, SpaceOperation};
+use sidebar::{OperationId, SpaceOperation};
 
 use crate::model::live::Entities;
 use crate::model::live::OperationRecord;
-
-const DRAWN_KINDS: [&str; 3] = ["chat.create", "branch.create", "branch.import"];
-const RUNNING: &str = "running";
-const FAILED: &str = "failed";
-const NOT_SAID: &str = "the daemon did not say why";
+use crate::model::sidebar::rows::spaces::pending::{THREAD_CREATE, phase_of};
 
 pub(crate) fn of(
     store: &Entities,
@@ -15,31 +11,18 @@ pub(crate) fn of(
     store
         .operations
         .values()
-        .filter(|op| op.project_id == project && is_space_level(op))
+        .filter(|op| op.space_id == project && is_space_level(op))
         .find_map(operation)
 }
 
 fn is_space_level(op: &OperationRecord) -> bool {
-    let drawn_on_a_row = DRAWN_KINDS.contains(&op.kind.as_str()) || !op.subject.id.is_empty();
-    !op.dismissed && !drawn_on_a_row
+    !op.dismissed && op.kind != THREAD_CREATE && op.folder_id.is_empty()
 }
 
 fn operation(op: &OperationRecord) -> Option<SpaceOperation> {
-    let phase = match op.state.as_str() {
-        RUNNING => OperationPhase::Running,
-        FAILED => OperationPhase::Failed {
-            reason: failure_reason(op),
-        },
-        _ => return None,
-    };
+    let phase = phase_of(op)?;
     let id = OperationId::from(op.id.as_str());
     Some(SpaceOperation::new(id, op.label.clone(), phase))
-}
-
-fn failure_reason(op: &OperationRecord) -> String {
-    op.error
-        .as_ref()
-        .map_or_else(|| NOT_SAID.to_owned(), |problem| problem.message.clone())
 }
 
 #[cfg(test)]
@@ -48,6 +31,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use sidebar::OperationPhase;
 
     fn operation_frame(
         at: usize,
@@ -75,7 +59,7 @@ mod tests {
         kind: &str,
         state: &str,
     ) -> serde_json::Value {
-        json!({"id": "op", "kind": kind, "state": state, "projectId": "p", "label": "Import a repo"})
+        json!({"id": "op", "kind": kind, "state": state, "spaceId": "p", "label": "Import a repo"})
     }
 
     #[test]
@@ -92,13 +76,40 @@ mod tests {
     }
 
     #[test]
+    fn every_state_is_shown_running_failed_or_not_at_all() {
+        let failed = || OperationPhase::Failed {
+            reason: "no disk".to_owned(),
+        };
+        let cases = [
+            ("accepted", Some(OperationPhase::Running)),
+            ("running", Some(OperationPhase::Running)),
+            ("succeeded", None),
+            ("failed", Some(failed())),
+            ("lapsed", Some(failed())),
+            ("cancelled", None),
+        ];
+        for (state, expected) in cases {
+            let mut held = op("git.import", state);
+            held["error"] = json!({"code": "x", "message": "no disk"});
+            let shown = of(&store_with(&[held]), "p").map(|op| op.operation.phase);
+            assert_eq!(shown, expected, "{state}");
+        }
+    }
+
+    #[test]
+    fn a_space_delete_is_the_headers_own_operation() {
+        let running = of(&store_with(&[op("space.delete", "running")]), "p").unwrap();
+        assert_eq!(running.operation.phase, OperationPhase::Running);
+    }
+
+    #[test]
     fn what_a_row_already_shows_or_what_is_over_or_elsewhere_is_not_a_space_line() {
         let mut on_a_folder = op("git.lock", "running");
-        on_a_folder["subject"] = json!({"kind": "folder", "id": "f"});
+        on_a_folder["folderId"] = json!("f");
         let mut dismissed = op("git.import", "failed");
         dismissed["dismissed"] = json!(true);
         let cases = [
-            ("a thread create", op("chat.create", "running")),
+            ("a thread create", op("thread.create", "running")),
             ("a row's operation", on_a_folder),
             ("a dismissed one", dismissed),
             ("a finished one", op("git.import", "succeeded")),

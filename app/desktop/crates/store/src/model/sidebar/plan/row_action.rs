@@ -1,13 +1,17 @@
 use sidebar::{Command, ModalClose, RowId};
 
-use crate::extensions::{ActionCall, ActionOrigin, ActionTarget, ModalOpening, RowOpening};
+use crate::extensions::declaration::views::entry_view::{EntryView, ROW_SURFACE, shell_opens};
+use crate::extensions::{ActionCall, ActionTarget, ModalOpening, RowOpening};
 use crate::footer::Mode;
-use crate::model::live::{DraftThread, PlanError, State};
+use crate::model::live::{DraftThread, Intent, PlanError, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
-use crate::model::sidebar::plan::mutation::edit::locate;
-use crate::model::sidebar::rows::spaces::target::{Kind, Target};
+use crate::model::sidebar::plan::execution::owner::owner_retry;
+use crate::model::sidebar::plan::execution::owner::owner_target::{ids_of, on_row, target_of};
+use crate::model::sidebar::plan::execution::owner::tracked_action::tracked;
+use crate::model::sidebar::reads::slot_of;
+use crate::model::sidebar::rows::spaces::target::Target;
 
 const KEEP: &str = "keep-work-at-risk";
 
@@ -20,7 +24,7 @@ pub(crate) fn run(
             row,
             extension,
             action,
-        } => planned(state, row, call_of((extension, action), None)),
+        } => run_row(state, row, (extension, action)),
         Command::RunHeldRowAction {
             row,
             extension,
@@ -29,6 +33,23 @@ pub(crate) fn run(
         Command::CloseModal(close) => closed(state, close),
         other => Err(PlanError::NotADataCommand(format!("{other:?}"))),
     }
+}
+
+fn run_row(
+    state: &State,
+    row: &RowId,
+    (extension, action): (&str, &str),
+) -> Result<Plan, PlanError> {
+    let (target, _) = target_of(state, row)?;
+    let call = ActionCall {
+        target,
+        ..call_of((extension, action), None)
+    };
+    let plan = planned(state, row, call.clone())?;
+    if plan.intent.is_some() {
+        return Ok(plan);
+    }
+    Ok(tracked(state, plan, (&call, Some(row.as_str()))))
 }
 
 fn held(
@@ -72,7 +93,6 @@ fn call_of(
         extension: extension.to_owned(),
         action: action.to_owned(),
         values,
-        origin: ActionOrigin::User,
         target: ActionTarget::default(),
         operation: None,
         consent: None,
@@ -88,14 +108,27 @@ fn planned(
     let (target, host) = target_of(state, row)?;
     let followed = Followed::new(&call.extension, target.space.as_deref());
     let call = ActionCall { target, ..call };
-    Ok(Plan::of(&host, vec![call.call()]).then(After::FollowUp(followed)))
+    let plan = retried(state, &host, &call).unwrap_or_else(|| Plan::of(&host, vec![call.call()]));
+    Ok(plan.then(After::FollowUp(followed)))
+}
+
+fn retried(
+    state: &State,
+    host: &str,
+    call: &ActionCall,
+) -> Option<Plan> {
+    let slot = slot_of(state, host)?;
+    let named = (call.extension.as_str(), call.action.as_str());
+    let sent = owner_retry::call(&slot.extensions, named, &call.target)?;
+    let folder = call.target.folder.clone()?;
+    Some(Plan::of(host, vec![sent]).intending(Intent::FolderRetried { folder }))
 }
 
 pub(crate) fn opening(
     state: &State,
     (row, extension, action): (&RowId, &str, &str),
 ) -> Result<RowOpening, sidebar::Error> {
-    let (target, host) = locate(state, row.as_str()).map_err(sidebar::Error::from)?;
+    let (target, host) = on_row(state, row).map_err(sidebar::Error::from)?;
     let Some(slot) = state.hosts.iter().find(|slot| slot.spec.id == host) else {
         return Ok(RowOpening::Call);
     };
@@ -103,10 +136,22 @@ pub(crate) fn opening(
     if let Some(mode) = RowOpening::new_thread_mode(&entries, (extension, action)) {
         return draft(&target, mode);
     }
-    let opening = ModalOpening::declared(&entries, (extension, action), &ids_of(&target))?;
-    Ok(opening.map_or(RowOpening::Call, |opening| {
-        RowOpening::Modal(Box::new(opening.on(&slot.spec)))
-    }))
+    let ids = ids_of(state, &target).map_err(sidebar::Error::from)?;
+    if let Some(opening) = ModalOpening::declared(&entries, (extension, action), &ids)? {
+        return Ok(RowOpening::Modal(Box::new(opening.on(&slot.spec))));
+    }
+    let opens = shell_opens(&entries, (extension, action), ROW_SURFACE);
+    Ok(opens.map_or_else(|| unopened(&entries, (extension, action)), RowOpening::from))
+}
+
+fn unopened(
+    entries: &[EntryView],
+    named: (&str, &str),
+) -> RowOpening {
+    if RowOpening::holds(entries, named) {
+        return RowOpening::Held;
+    }
+    RowOpening::Call
 }
 
 fn draft(
@@ -125,26 +170,6 @@ fn draft(
     }))
 }
 
-pub(crate) fn target_of(
-    state: &State,
-    row: &RowId,
-) -> Result<(ActionTarget, String), PlanError> {
-    let (target, host) = locate(state, row.as_str())?;
-    Ok((ids_of(&target), host))
-}
-
-fn ids_of(target: &Target) -> ActionTarget {
-    let (folder, thread) = match &target.kind {
-        Kind::Folder => (Some(target.id.clone()), None),
-        Kind::Chat => (None, target.chat().ok().map(str::to_owned)),
-    };
-    ActionTarget {
-        space: Some(target.project.clone()),
-        folder,
-        thread,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -153,10 +178,21 @@ mod tests {
     use super::*;
     use crate::test_support::state;
 
-    fn run_on(row: &str) -> Result<Plan, PlanError> {
-        let (state, _) = state();
+    fn with_detached_owner() -> State {
+        let (mut state, _) = state();
+        let folder = json!({"id": "old", "spaceId": "p", "owner": "git", "forThread": "hc",
+            "detached": true});
+        let folder = serde_json::from_value(folder).unwrap();
+        state.hosts[0].store.folders.put("old", 1, folder);
+        state
+    }
+
+    fn run_in(
+        state: &State,
+        row: &str,
+    ) -> Result<Plan, PlanError> {
         run(
-            &state,
+            state,
             &Command::RunRowAction {
                 row: RowId::from(row),
                 extension: "git".into(),
@@ -165,30 +201,87 @@ mod tests {
         )
     }
 
+    fn run_on(row: &str) -> Result<Plan, PlanError> {
+        run_in(&state().0, row)
+    }
+
+    fn detached_body(
+        folder: Option<&str>,
+        thread: Option<&str>,
+    ) -> serde_json::Value {
+        let mut body = json!({"id": "git.detach", "origin": "user", "spaceId": "p"});
+        let named = [("folderId", folder), ("threadId", thread)];
+        for (key, id) in named.into_iter().filter(|(_, id)| id.is_some()) {
+            body[key] = json!(id);
+        }
+        body
+    }
+
+    type Targeted = (
+        &'static str,
+        &'static str,
+        Option<&'static str>,
+        Option<&'static str>,
+    );
+
+    const CASES: [Targeted; 5] = [
+        ("a plain folder row", "f", Some("f"), None),
+        ("a labelled owned folder row", "rdo", Some("r"), None),
+        ("a thread-keyed owned row", "bo", Some("b"), Some("bo")),
+        ("a thread of its own", "t", None, Some("t")),
+        ("a thread whose folder is detached", "hc", None, Some("hc")),
+    ];
+
     #[test]
-    fn a_row_runs_the_owners_action_on_its_folder_or_thread() {
-        let cases = [
-            ("f", json!({"spaceId": "p", "folderId": "f"})),
-            ("t", json!({"spaceId": "p", "threadId": "t"})),
-        ];
-        for (row, target) in cases {
-            let plan = run_on(row).unwrap();
+    fn a_row_runs_the_owners_action_on_its_space_folder_and_thread() {
+        let state = with_detached_owner();
+        for (name, row, folder, thread) in CASES {
+            let plan = run_in(&state, row).unwrap();
             let call = &plan.calls[0];
             assert_eq!(
                 (plan.host.as_str(), call.method, call.path.as_str()),
                 ("local", "POST", "/v1/ext/git/action"),
-                "{row}"
+                "{name}"
             );
-            let mut wanted = json!({"id": "git.detach", "origin": "user"});
-            wanted
-                .as_object_mut()
-                .unwrap()
-                .extend(target.as_object().unwrap().clone());
-            assert_eq!(call.body, Some(wanted), "{row}");
+            let wanted = detached_body(folder, thread);
+            assert_eq!(call.body, Some(wanted), "{name}");
         }
         let after = After::FollowUp(Followed::new("git", Some("p")));
         assert_eq!(run_on("f").unwrap().after, after);
         assert!(run_on("ghost").is_err());
+    }
+
+    fn git_run(
+        row: &str,
+        action: &str,
+    ) -> Command {
+        Command::RunRowAction {
+            row: RowId::from(row),
+            extension: "git".into(),
+            action: action.into(),
+        }
+    }
+
+    fn assert_posts(state: &State) {
+        let cases = [
+            ("rdo", "git.retry", "/v1/spaces/p/folders/r/retry"),
+            ("bo", "git.retry", "/v1/spaces/p/folders/b/retry"),
+            ("rdo", "git.plain", "/v1/ext/git/action"),
+        ];
+        for (row, action, path) in cases {
+            let command = git_run(row, action);
+            let call = run(state, &command).unwrap().calls.remove(0);
+            let sent = (call.method, call.path.as_str());
+            assert_eq!(sent, ("POST", path), "{row} {action}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_retry_action_posts_the_folder_retry_route_and_no_action() {
+        let (state, _) = crate::test_support::rigs::modal_rig::rig("enabled:running", None)
+            .await
+            .unwrap();
+        assert_posts(&state);
     }
 
     fn close(
@@ -273,10 +366,9 @@ mod tests {
         action: &str,
         endpoint: Option<&str>,
     ) -> Result<RowOpening, sidebar::Error> {
-        let (state, _) =
-            crate::extensions::test_support::modal_rig::rig("enabled:running", endpoint)
-                .await
-                .unwrap();
+        let (state, _) = crate::test_support::rigs::modal_rig::rig("enabled:running", endpoint)
+            .await
+            .unwrap();
         opening(&state, (&RowId::from(row), "git", action))
     }
 
@@ -303,6 +395,32 @@ mod tests {
         assert_eq!(modal.when.as_deref(), Some("work-at-risk"));
     }
 
+    fn assert_modal_folders(state: &State) {
+        let cases = [("f", "f"), ("bo", "b"), ("rdo", "r")];
+        for (row, folder) in cases {
+            let asked = (&RowId::from(row), "git", "git.discard");
+            let modal = modal_of(opening(state, asked).unwrap()).unwrap();
+            let wanted = [("folderId".to_owned(), folder.to_owned())];
+            assert_eq!(modal.params, wanted, "{row}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_thread_keyed_rows_modal_is_given_the_folder_of_the_row() {
+        let (state, _) = crate::test_support::rigs::modal_rig::rig("enabled:running", None)
+            .await
+            .unwrap();
+        assert_modal_folders(&state);
+    }
+
+    #[tokio::test]
+    async fn a_menu_item_that_opens_a_modal_never_sends_its_action_itself() {
+        let opened_now = opened("f", "git.discard-now", None).await.unwrap();
+        assert!(modal_of(opened_now).is_some());
+        let refused = opened("f", "git.delete", None).await.unwrap_err();
+        assert!(refused.to_string().contains("gone"), "{refused}");
+    }
+
     #[tokio::test]
     async fn an_item_that_opens_nothing_or_sits_on_an_unknown_row_calls_the_extension() {
         assert_eq!(
@@ -314,6 +432,36 @@ mod tests {
             RowOpening::Call
         );
         assert!(opened("ghost", "git.discard", None).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn an_item_that_opens_a_tab_or_a_panel_says_which_and_calls_nothing() {
+        let found = [
+            opened("f", "git.review", None).await.unwrap(),
+            opened("f", "git.changes", None).await.unwrap(),
+            opened("f", "git.space-review", None).await.unwrap(),
+        ];
+        let wanted = [
+            RowOpening::IdeTab("review".into()),
+            RowOpening::Sidebar("changes".into()),
+            RowOpening::Call,
+        ];
+        assert_eq!(found, wanted);
+    }
+
+    #[tokio::test]
+    async fn a_held_item_is_held_unless_it_opens_a_modal_a_thread_a_tab_or_a_panel() {
+        let held = [
+            opened("f", "git.prune", None).await.unwrap(),
+            opened("f", "git.wipe", None).await.unwrap(),
+        ];
+        assert_eq!(held, [RowOpening::Held, RowOpening::Held]);
+        let modal = opened("f", "git.ask", None).await.unwrap();
+        assert!(modal_of(modal).is_some());
+        let drafted = opened("f", "git.bring", None).await.unwrap();
+        assert!(draft_of(drafted).is_some());
+        let tab = opened("f", "git.review", None).await.unwrap();
+        assert_eq!(tab, RowOpening::IdeTab("review".into()));
     }
 
     #[tokio::test]
@@ -332,10 +480,9 @@ mod tests {
 
     #[tokio::test]
     async fn an_unknown_new_thread_mode_is_refused_with_its_reason_and_calls_nothing() {
-        let (state, daemon) =
-            crate::extensions::test_support::modal_rig::rig("enabled:running", None)
-                .await
-                .unwrap();
+        let (state, daemon) = crate::test_support::rigs::modal_rig::rig("enabled:running", None)
+            .await
+            .unwrap();
         let seen = daemon.seen().len();
         let refused = opening(&state, (&RowId::from("f"), "git", "git.clone")).unwrap_err();
         assert!(refused.to_string().contains("clone"), "{refused}");

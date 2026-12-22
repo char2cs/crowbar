@@ -1,5 +1,8 @@
 use std::collections::BTreeMap;
 
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+
 #[derive(Debug, Clone)]
 pub(crate) struct Table<T> {
     rows: BTreeMap<String, (u64, T)>,
@@ -23,6 +26,29 @@ impl<T> Table<T> {
         let stale = self.rows.get(id).is_some_and(|(held, _)| version < *held);
         if !stale {
             self.rows.insert(id.to_owned(), (version, row));
+        }
+    }
+
+    pub(crate) fn read(
+        &mut self,
+        (id, version): (&str, u64),
+        data: Value,
+    ) -> Result<(), serde_json::Error>
+    where
+        T: DeserializeOwned,
+    {
+        let row = serde_json::from_value(data)?;
+        self.put(id, version, row);
+        Ok(())
+    }
+
+    pub(crate) fn alter(
+        &mut self,
+        id: &str,
+        change: impl FnOnce(&mut T),
+    ) {
+        if let Some((_, row)) = self.rows.get_mut(id) {
+            change(row);
         }
     }
 
@@ -92,7 +118,6 @@ mod tests {
         }
     }
 
-    #[test]
     fn versions_decide_which_write_a_row_keeps() {
         check(vec![
             (
@@ -113,7 +138,13 @@ mod tests {
         ]);
     }
 
-    #[test]
+    fn a_read_holds_what_decodes_and_reports_what_does_not() {
+        let mut table: Table<u32> = Table::default();
+        assert!(table.read(("a", 1), Value::from(7)).is_ok());
+        assert!(table.read(("b", 1), Value::from("seven")).is_err());
+        assert_eq!(table.values().copied().collect::<Vec<_>>(), [7]);
+    }
+
     fn epochs_removal_and_retention_decide_what_a_table_holds() {
         check(vec![
             (
@@ -132,5 +163,27 @@ mod tests {
                 vec!["one"],
             ),
         ]);
+    }
+
+    fn altering_changes_only_a_held_row() {
+        let mut table = Table::default();
+        table.put("a", 1, "one");
+        table.alter("a", |row| *row = "two");
+        table.alter("b", |row| *row = "three");
+        assert_eq!(table.values().copied().collect::<Vec<_>>(), ["two"]);
+    }
+
+    const CASES: [fn(); 4] = [
+        altering_changes_only_a_held_row,
+        versions_decide_which_write_a_row_keeps,
+        epochs_removal_and_retention_decide_what_a_table_holds,
+        a_read_holds_what_decodes_and_reports_what_does_not,
+    ];
+
+    #[test]
+    fn every_write_leaves_the_rows_it_should() {
+        for case in CASES {
+            case();
+        }
     }
 }

@@ -1,6 +1,8 @@
 use settings::{Line, Record, RecordAction, RecordFlag, Tone};
 
-use crate::extensions::declaration::settings_lists::{ENABLED, REVIEW};
+use crate::extensions::declaration::permissions::grant_state::GrantState;
+use crate::extensions::declaration::permissions::permission_label::permission_label;
+use crate::extensions::declaration::settings_lists::{APPROVE_GRANT, ENABLED, REVIEW};
 use crate::extensions::declaration::views::row::Row;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
@@ -21,7 +23,26 @@ fn entry(row: &Row) -> Record {
         .then(|| Line::plain("Update waiting for review").toned(Tone::Pending));
     let record = review.into_iter().fold(record, Record::action);
     let record = switch.into_iter().fold(record, Record::flag);
-    waiting.into_iter().fold(record, Record::update_waiting)
+    let record = waiting.into_iter().fold(record, Record::update_waiting);
+    with_approval(record, row)
+}
+
+fn with_approval(
+    record: Record,
+    row: &Row,
+) -> Record {
+    let wanted = row
+        .grants
+        .iter()
+        .find(|grant| grant.state == GrantState::NeedsApproval);
+    let Some(grant) = wanted.filter(|_| !row.unreviewed) else {
+        return record;
+    };
+    let asks = format!("Needs approval · {}", permission_label(&grant.capability));
+    let approve = format!("{APPROVE_GRANT}{}", grant.capability);
+    record
+        .line(Line::plain(asks).toned(Tone::Warning))
+        .action(RecordAction::new(approve, "check", "Approve").labelled("Approve"))
 }
 
 pub(super) fn identity(row: &Row) -> String {
@@ -61,11 +82,10 @@ pub(super) fn switch(row: &Row) -> RecordFlag {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extensions::declaration::settings_lists::test_support::row;
+    use crate::extensions::declaration::settings_lists::test_support::{grant, row};
 
     type Fact<'a> = (&'a str, Option<&'a str>, usize, bool);
 
-    #[test]
     fn a_listed_extension_shows_its_state_and_a_switch_or_review() {
         let mut crashed = row("dw", RunState::Crashed);
         crashed.last_error = Some("boom".to_owned());
@@ -96,7 +116,41 @@ mod tests {
         assert_eq!(listed[0].lines()[0].text(), "1.0.0 · Crowbar");
     }
 
-    #[test]
+    type Asked = (Vec<String>, Option<String>);
+
+    fn with_grants() -> Row {
+        let mut extension = row("dw", RunState::Running);
+        extension.grants = vec![
+            grant("mcp", GrantState::Revoked, ""),
+            grant("process:git", GrantState::Approved, ""),
+            grant("agents:start", GrantState::NeedsApproval, ""),
+            grant("secret", GrantState::NeedsApproval, ""),
+        ];
+        extension
+    }
+
+    fn asked(extension: Row) -> Asked {
+        let record = overview(&[extension]).remove(0);
+        let lines = record.lines().iter().skip(2);
+        let lines = lines.map(|line| line.text().to_owned()).collect();
+        let action = record.offered_action().map(|held| held.id().to_owned());
+        (lines, action)
+    }
+
+    fn a_reviewed_extension_asks_for_its_first_unapproved_grant_and_an_unreviewed_one_only_for_review()
+     {
+        let reviewed = (
+            vec!["Needs approval · Start and move agents".to_owned()],
+            Some("approve:agents:start".to_owned()),
+        );
+        let unreviewed = (Vec::new(), Some("review".to_owned()));
+        let waiting = Row {
+            unreviewed: true,
+            ..with_grants()
+        };
+        assert_eq!([with_grants(), waiting].map(asked), [reviewed, unreviewed]);
+    }
+
     fn states_read_as_the_page_words_them() {
         let mut failed = row("dw", RunState::QueueFailed);
         failed.last_error = Some("no disk".to_owned());
@@ -108,5 +162,18 @@ mod tests {
         let mut nameless = row("dw", RunState::Off);
         nameless.author.clear();
         assert_eq!(identity(&nameless), "1.0.0 · unknown author");
+    }
+
+    const CASES: [fn(); 3] = [
+        a_listed_extension_shows_its_state_and_a_switch_or_review,
+        a_reviewed_extension_asks_for_its_first_unapproved_grant_and_an_unreviewed_one_only_for_review,
+        states_read_as_the_page_words_them,
+    ];
+
+    #[test]
+    fn each_extension_is_listed_with_what_it_shows_and_asks() {
+        for case in CASES {
+            case();
+        }
     }
 }

@@ -112,21 +112,30 @@ impl ShellView {
             DataOutcome::RemovalRefused { row, reason } => {
                 self.removal_refused(&row, reason, (window, cx));
             },
-            DataOutcome::AlsoRemoved { titles } => self
-                .sidebar
-                .update(cx, |sidebar, cx| sidebar.also_removed(&titles, cx)),
+            DataOutcome::AlsoRemoved { titles } => self.tell_also_removed(&titles, cx),
             followed @ (DataOutcome::OpenIdeTab { .. }
             | DataOutcome::ShowPanel(_)
             | DataOutcome::EnterFolder(_)
             | DataOutcome::RevealFolder(_)) => self.run_follow_up(followed, cx),
             attached @ DataOutcome::Attach { .. } => self.attach_followed(attached),
             DataOutcome::Added(folder) => self.folder_added(&folder, cx),
+            DataOutcome::NeedsApproval { message, .. } => self.ask_approval(message, cx),
+            DataOutcome::RowKept(row) => self.row_kept(&row, cx),
             DataOutcome::Footer {
                 pane,
                 space,
                 contributors,
             } => self.relay_footer((&pane, &space), &contributors),
         }
+    }
+
+    fn tell_also_removed(
+        &self,
+        titles: &[String],
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.sidebar
+            .update(cx, |sidebar, cx| sidebar.also_removed(titles, cx));
     }
 
     fn name_new_row(

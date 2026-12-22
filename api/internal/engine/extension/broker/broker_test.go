@@ -12,8 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
@@ -26,6 +24,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/argument"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
@@ -35,6 +34,7 @@ const (
 	shortDrain = 50 * time.Millisecond
 	shortGrace = 50 * time.Millisecond
 	secretName = "token"
+	exitWait   = 5 * time.Second
 )
 
 var (
@@ -115,13 +115,12 @@ func (fx fixture) scope() (
 }
 
 func (fx fixture) shell(
-	name string,
 	script string,
 ) (
 	spec launch.Spec,
 ) {
 	return launch.Spec{
-		Owner:    extension.ID(name),
+		Owner:    owner,
 		Template: "sh",
 		Program:  "sh",
 		Args:     []string{"-c", script},
@@ -164,7 +163,7 @@ func TestBrokerRunsPrograms(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t, http.DefaultClient)
-			proc, err := fx.broker.Runner.Run(context.Background(), fx.shell(owner, tt.script))
+			proc, err := fx.broker.Runner.Run(context.Background(), fx.shell(tt.script))
 			require.NoError(t, err)
 			stdout := collect(t, proc)
 			code, err := proc.Wait(context.Background())
@@ -177,7 +176,7 @@ func TestBrokerRunsPrograms(t *testing.T) {
 
 func TestBrokerRunRefusesWorkingDirectoriesOutsideTheRoots(t *testing.T) {
 	fx := newFixture(t, http.DefaultClient)
-	spec := fx.shell(owner, `exit 0`)
+	spec := fx.shell(`exit 0`)
 	spec.Dir = fx.home
 
 	_, err := fx.broker.Runner.Run(context.Background(), spec)
@@ -199,7 +198,7 @@ func TestBrokerDrainStopsCoveredProcessesOnly(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t, http.DefaultClient)
-			proc, err := fx.broker.Runner.Run(context.Background(), fx.shell(owner, `exec sleep 30`))
+			proc, err := fx.broker.Runner.Run(context.Background(), fx.shell(`exec sleep 30`))
 			require.NoError(t, err)
 
 			fx.broker.Runner.Drain(context.Background(), tt.scope)
@@ -365,4 +364,137 @@ func TestBrokerSecrets(t *testing.T) {
 	_, found, err = fx.broker.Secrets.Get(owner, secretName)
 	require.NoError(t, err)
 	require.False(t, found)
+}
+
+func TestBrokerReportsEveryExitOnce(t *testing.T) {
+	tests := []exitCase{
+		{name: "normal exit", run: exitNormally},
+		{name: "drop", run: dropRunning},
+		{name: "timeout", run: timeOut},
+		{name: "drain", run: drainRunning},
+		{name: "spawn failure", run: failToSpawn},
+		{name: "refused working directory", run: failToPrepare},
+		{name: "no slot", run: failToGetASlot},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+type exitCase struct {
+	name string
+	run  func(t *testing.T, fx fixture, spec launch.Spec)
+}
+
+func (c exitCase) check(t *testing.T) {
+	fx := newFixture(t, http.DefaultClient)
+	exits := make(chan struct{}, 4)
+	spec := fx.shell(`exec sleep 30`)
+	spec.OnExit = func() { exits <- struct{}{} }
+
+	c.run(t, fx, spec)
+
+	requireOneExit(t, fx, exits)
+}
+
+func requireOneExit(
+	t *testing.T,
+	fx fixture,
+	exits chan struct{},
+) {
+	t.Helper()
+	select {
+	case <-exits:
+	case <-time.After(exitWait):
+		require.FailNow(t, "the exit was not reported")
+	}
+	fx.broker.Runner.Drain(context.Background(), launch.StopScope{})
+	require.Empty(t, exits)
+}
+
+func exitNormally(
+	t *testing.T,
+	fx fixture,
+	spec launch.Spec,
+) {
+	t.Helper()
+	spec.Args = []string{"-c", `exit 0`}
+	proc, err := fx.broker.Runner.Run(context.Background(), spec)
+	require.NoError(t, err)
+	_, err = proc.Wait(context.Background())
+	require.NoError(t, err)
+}
+
+func dropRunning(
+	t *testing.T,
+	fx fixture,
+	spec launch.Spec,
+) {
+	t.Helper()
+	proc, err := fx.broker.Runner.Run(context.Background(), spec)
+	require.NoError(t, err)
+	proc.Drop()
+	proc.Drop()
+}
+
+func timeOut(
+	t *testing.T,
+	fx fixture,
+	spec launch.Spec,
+) {
+	t.Helper()
+	spec.Timeout = shortDrain
+	proc, err := fx.broker.Runner.Run(context.Background(), spec)
+	require.NoError(t, err)
+	_, err = proc.Wait(context.Background())
+	require.ErrorIs(t, err, fault.ErrTimeout)
+}
+
+func drainRunning(
+	t *testing.T,
+	fx fixture,
+	spec launch.Spec,
+) {
+	t.Helper()
+	_, err := fx.broker.Runner.Run(context.Background(), spec)
+	require.NoError(t, err)
+	fx.broker.Runner.Drain(context.Background(), launch.StopScope{Owner: owner})
+}
+
+func failToSpawn(
+	t *testing.T,
+	fx fixture,
+	spec launch.Spec,
+) {
+	t.Helper()
+	spec.Program = "crowbar-no-such-program"
+	_, err := fx.broker.Runner.Run(context.Background(), spec)
+	require.ErrorIs(t, err, argument.ErrProgramNotFound)
+}
+
+func failToPrepare(
+	t *testing.T,
+	fx fixture,
+	spec launch.Spec,
+) {
+	t.Helper()
+	spec.Dir = fx.home
+	_, err := fx.broker.Runner.Run(context.Background(), spec)
+	require.ErrorIs(t, err, argument.ErrWorkdirOutsideRoots)
+}
+
+func failToGetASlot(
+	t *testing.T,
+	fx fixture,
+	spec launch.Spec,
+) {
+	t.Helper()
+	for range quota.ProcessesPerExtension {
+		_, err := fx.broker.Runner.Run(context.Background(), fx.shell(`exec sleep 30`))
+		require.NoError(t, err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := fx.broker.Runner.Run(ctx, spec)
+	require.ErrorIs(t, err, context.Canceled)
 }

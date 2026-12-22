@@ -7,10 +7,10 @@ pub(crate) fn of(
     store: &Entities,
     chat: &str,
 ) -> Option<Row> {
-    let record = store.chats.get(chat)?;
+    let record = store.threads.get(chat)?;
     let mut row = Row::new(chat, RowKind::Chat, 0, title_of(&record.title));
     row.titling = titling_of(&record.title);
-    row.activity = activity_of(record.working);
+    row.activity = activity_of(Some(record));
     Some(row)
 }
 
@@ -26,8 +26,16 @@ mod tests {
     fn store() -> Entities {
         let mut store = Entities::default();
         let rows = [
-            ("chat", "owner", json!({"id": "owner", "working": true})),
-            ("chat", "thread", json!({"id": "thread", "title": "Perf"})),
+            (
+                "thread",
+                "owner",
+                json!({"thread": "owner", "state": "running"}),
+            ),
+            (
+                "thread",
+                "thread",
+                json!({"thread": "thread", "title": "Perf"}),
+            ),
         ];
         for (kind, id, data) in rows {
             store.apply(entity(kind, id, data));

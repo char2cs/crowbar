@@ -3,7 +3,7 @@ mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 mod page_lockdown;
-mod wry_builder;
+pub(crate) mod wry_builder;
 
 #[cfg(target_os = "linux")]
 pub(crate) use linux::GtkPlatform;

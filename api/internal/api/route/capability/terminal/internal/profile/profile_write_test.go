@@ -6,13 +6,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 )
 
 func TestWriteProfiles(t *testing.T) {
 	t.Parallel()
-	zsh := model.TerminalProfileView{ID: "p1", Name: "zsh", StartupCommands: []string{}}
-	known := []model.TerminalProfileView{zsh}
+	zsh := terminalview.ProfileView{ID: "p1", Name: "zsh", StartupCommands: []string{}}
+	known := []terminalview.ProfileView{zsh}
 	cases := []struct {
 		name        string
 		fake        fakeAccess
@@ -21,7 +21,7 @@ func TestWriteProfiles(t *testing.T) {
 		body        string
 		status      int
 		wantBody    string
-		wantWritten model.TerminalProfileView
+		wantWritten terminalview.ProfileView
 		wantDeleted string
 	}{
 		{
@@ -31,7 +31,7 @@ func TestWriteProfiles(t *testing.T) {
 			body:        `{"name":"zsh","startupCommands":[]}`,
 			status:      http.StatusCreated,
 			wantBody:    `{"success":true,"data":{"id":"generated","name":"zsh","startupCommands":[]}}`,
-			wantWritten: model.TerminalProfileView{Name: "zsh", StartupCommands: []string{}},
+			wantWritten: terminalview.ProfileView{Name: "zsh", StartupCommands: []string{}},
 		},
 		{
 			name:        "create keeps an explicit id",
@@ -40,7 +40,7 @@ func TestWriteProfiles(t *testing.T) {
 			body:        `{"id":"p7","name":"zsh","startupCommands":[]}`,
 			status:      http.StatusCreated,
 			wantBody:    `{"success":true,"data":{"id":"p7","name":"zsh","startupCommands":[]}}`,
-			wantWritten: model.TerminalProfileView{ID: "p7", Name: "zsh", StartupCommands: []string{}},
+			wantWritten: terminalview.ProfileView{ID: "p7", Name: "zsh", StartupCommands: []string{}},
 		},
 		{
 			name:   "create rejects a malformed body",
@@ -56,7 +56,7 @@ func TestWriteProfiles(t *testing.T) {
 			path:        "/v1/terminal/profiles",
 			body:        `{"name":"zsh"}`,
 			status:      http.StatusInternalServerError,
-			wantWritten: model.TerminalProfileView{Name: "zsh"},
+			wantWritten: terminalview.ProfileView{Name: "zsh"},
 		},
 		{
 			name:        "update takes the id from the path",
@@ -66,7 +66,7 @@ func TestWriteProfiles(t *testing.T) {
 			body:        `{"id":"other","name":"bash","startupCommands":[]}`,
 			status:      http.StatusOK,
 			wantBody:    `{"success":true,"data":{"id":"p1","name":"bash","startupCommands":[]}}`,
-			wantWritten: model.TerminalProfileView{ID: "p1", Name: "bash", StartupCommands: []string{}},
+			wantWritten: terminalview.ProfileView{ID: "p1", Name: "bash", StartupCommands: []string{}},
 		},
 		{
 			name:   "update of a missing profile is not found",
@@ -90,7 +90,7 @@ func TestWriteProfiles(t *testing.T) {
 			path:        "/v1/terminal/profiles/p1",
 			body:        `{"name":"bash"}`,
 			status:      http.StatusInternalServerError,
-			wantWritten: model.TerminalProfileView{ID: "p1", Name: "bash"},
+			wantWritten: terminalview.ProfileView{ID: "p1", Name: "bash"},
 		},
 		{
 			name:        "delete removes the profile",

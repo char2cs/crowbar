@@ -65,7 +65,7 @@ func activateOverflowing() (code int) {
 	if err != nil {
 		return 1
 	}
-	instance, err := engine.Instantiate(ctx, module, benchHost())
+	instance, err := engine.Instantiate(ctx, module, benchHost(), guest.Limits{})
 	if err != nil {
 		return 1
 	}
@@ -152,7 +152,7 @@ func spawn(
 	instance guest.Instance,
 ) {
 	t.Helper()
-	instance, err := engine.Instantiate(ctx, module, host)
+	instance, err := engine.Instantiate(ctx, module, host, guest.Limits{})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = instance.Close(ctx) })
 	return instance

@@ -2,7 +2,7 @@ use daemonapi::{Call, Route};
 use serde_json::{Map, Value, json};
 use sidebar::Row;
 
-use crate::model::live::{Entities, FolderRecord, PlanError, State};
+use crate::model::live::{Entities, FolderRecord, Intent, Placing, PlanError, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::mutation::relocate::dropped::Dropped;
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
@@ -14,16 +14,28 @@ pub(super) fn plan(
     slot: &Slot,
 ) -> Option<Result<Plan, PlanError>> {
     let held = host_of(state, dropped.project.as_str())?;
-    let folder = folder_of(&held.store, dropped.row)?;
+    let store = state.intents.view(held);
+    let folder = folder_of(&store, dropped.row)?;
     let mut body = Map::new();
     body.insert("order".into(), json!(slot.index));
+    let mut parent = folder.parent_id.clone();
     if slot.parent != slot.from {
-        let parent = parent_id(&held.store, dropped.rows, &slot.parent);
-        body.insert("parentId".into(), Value::String(parent));
+        parent = parent_id(&store, dropped.rows, &slot.parent);
+        body.insert("parentId".into(), Value::String(parent.clone()));
     }
     let path = Route::folder(dropped.project.as_str(), &folder.id);
     let call = Call::patch(path).json(Value::Object(body));
-    Some(Ok(Plan::of(&held.spec.id, vec![call])))
+    let placing = Placing {
+        row: dropped.row.to_owned(),
+        under: slot.parent.clone(),
+        parent,
+        index: slot.index,
+    };
+    let intent = Intent::FolderPlaced {
+        folder: folder.id.clone(),
+        placing,
+    };
+    Some(Ok(Plan::of(&held.spec.id, vec![call]).intending(intent)))
 }
 
 fn folder_of<'a>(
@@ -108,16 +120,10 @@ mod tests {
             entity(
                 "space:p",
                 ("thread", id),
-                json!({"thread": id, "folderId": folder}),
+                json!({"thread": id, "spaceId": "p", "folderId": folder}),
             )
         };
-        let chat = |id: &str| entity("spaces", ("chat", id), json!({"id": id, "projectId": "p"}));
-        vec![
-            held("main", "repo"),
-            held("owner", "wt"),
-            chat("main"),
-            chat("owner"),
-        ]
+        vec![held("main", "repo"), held("owner", "wt")]
     }
 
     fn space() -> (State, Arc<FakeDaemon>) {
@@ -129,11 +135,7 @@ mod tests {
         let daemon = FakeDaemon::shared();
         let client = daemonapi::Client::new(Arc::<FakeDaemon>::clone(&daemon), local());
         let mut state = State::new(vec![slot_on(spec, client)]);
-        let project = entity(
-            "spaces",
-            ("project", "p"),
-            json!({"id": "p", "name": "Demo"}),
-        );
+        let project = entity("spaces", ("space", "p"), json!({"id": "p", "name": "Demo"}));
         let synced = Frame::Synced {
             scope: "space:p".into(),
             unread: Vec::new(),

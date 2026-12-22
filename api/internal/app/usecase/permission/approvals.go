@@ -3,14 +3,14 @@ package permission
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/settingsview"
 )
 
 type Approvals interface {
 	List(
 		ctx context.Context,
 	) (
-		views []model.GrantView,
+		views []settingsview.GrantView,
 		err error,
 	)
 	Approve(

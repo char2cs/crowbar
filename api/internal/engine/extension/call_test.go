@@ -3,6 +3,7 @@ package extension_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -14,10 +15,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
@@ -203,6 +209,7 @@ func TestCrashIsCountedAndTheExtensionKeepsServing(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), status.Crashes)
 	require.True(t, r.ext.Registry.On(demoID))
+	require.Contains(t, r.signals.named(event.ExtensionChanged), event.Signal{Name: event.ExtensionChanged, Target: demoID.String()})
 	require.NoError(t, r.callTimes(t, 1))
 }
 
@@ -245,7 +252,7 @@ func (r *rig) turnOnEdited(
 	edit func(manifest string) string,
 ) {
 	t.Helper()
-	_, err := r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, edit))
+	_, _, err := r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, edit))
 	require.NoError(t, err)
 	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
 }
@@ -486,4 +493,376 @@ func TestAdvance_CountsRevisionsPerSpace(t *testing.T) {
 	other := r.ext.Target.Advance(spaceTwo)
 
 	assert.Equal(t, []uint64{1, 2, 1}, []uint64{first, second, other})
+}
+
+const grantedEvent = "permission.granted"
+
+type announced struct {
+	event string
+	name  string
+	space string
+	key   string
+}
+
+func announcements(
+	t *testing.T,
+	calls []guestCall,
+) (
+	held []announced,
+) {
+	t.Helper()
+	for _, call := range calls {
+		wired, ok := call.args[3].(wittypes.Context)
+		require.True(t, ok)
+		eventID, ok := call.args[0].(string)
+		require.True(t, ok)
+		name, ok := call.args[1].(string)
+		require.True(t, ok)
+		held = append(held, announced{
+			event: eventID,
+			name:  name,
+			space: wired.SpaceId,
+			key:   scope.Text(wired.IdempotencyKey),
+		})
+	}
+	return held
+}
+
+type announceCase struct {
+	name    string
+	on      bool
+	spaces  []string
+	eventID string
+	want    []announced
+}
+
+func TestAnnounce(t *testing.T) {
+	tests := []announceCase{
+		{name: "once per open space", on: true, spaces: []string{spaceOne, spaceTwo}, eventID: "evt-1", want: []announced{
+			{event: "evt-1", name: grantedEvent, space: spaceOne, key: "evt-1/" + spaceOne},
+			{event: "evt-1", name: grantedEvent, space: spaceTwo, key: "evt-1/" + spaceTwo},
+		}},
+		{name: "no key without an event id", on: true, spaces: []string{spaceOne}, want: []announced{
+			{name: grantedEvent, space: spaceOne},
+		}},
+		{name: "no space is open", on: true, eventID: "evt-1"},
+		{name: "the extension is off", spaces: []string{spaceOne}, eventID: "evt-1"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (c announceCase) check(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	c.turnOn(t, r)
+	for _, id := range c.spaces {
+		r.ext.Space.SpaceOpened(id)
+	}
+
+	require.NoError(t, r.ext.Space.Announce(t.Context(), demoID, c.eventID, grantedEvent, "{}"))
+
+	require.Equal(t, c.want, announcements(t, r.guest.called("on-event")))
+}
+
+func (c announceCase) turnOn(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	if c.on {
+		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	}
+}
+
+type unreadableSpaces struct {
+	Set
+}
+
+func (s unreadableSpaces) Get(
+	ctx context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	if strings.HasPrefix(id, "gone") {
+		return space.Space{}, fault.NotFound{What: id}
+	}
+	return s.Set.Get(ctx, id)
+}
+
+func TestAnnounceReportsEverySpaceItCannotReach(t *testing.T) {
+	r := newRig(t)
+	r.ports.Spaces = unreadableSpaces{Set: Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}}}}
+	r.restart(t, nil)
+	r.turnOn(t)
+	r.ext.Space.SpaceOpened("gone-1")
+	r.ext.Space.SpaceOpened("gone-2")
+	r.ext.Space.SpaceOpened(spaceOne)
+
+	err := r.ext.Space.Announce(t.Context(), demoID, "evt-1", grantedEvent, "{}")
+
+	require.ErrorContains(t, err, "gone-1")
+	require.ErrorContains(t, err, "gone-2")
+	require.Len(t, r.guest.called("on-event"), 1)
+}
+
+func TestADeadActionLapsesItsOperation(t *testing.T) {
+	tests := []struct {
+		name    string
+		failure error
+		want    string
+	}{
+		{"a wall clock trap", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, "timed out"},
+		{"a plain trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, "failed: action crashed: unreachable"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.guest.failure = tt.failure
+			call := inSpaceOne()
+			call.Operation = "op-1"
+
+			_, err := r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), call, "{}")
+
+			require.ErrorIs(t, err, fault.ErrFailed)
+			require.Equal(t, map[string]string{"op-1": tt.want}, r.lease.reasons())
+		})
+	}
+}
+
+type deathCase struct {
+	name    string
+	failure error
+	during  func()
+	want    string
+}
+
+func goPanic() {
+	var none []int
+	_ = none[len(none)]
+}
+
+func TestTheThirdCrashTellsTheDeadCallWhyItDied(t *testing.T) {
+	tests := []deathCase{
+		{name: "a trap", failure: &crash.Error{Action: "action", Cause: errors.New("unreachable")}, want: "failed: action crashed: unreachable"},
+		{name: "a wall clock stop", failure: &crash.Error{Action: "action", Cause: budget.ErrWallClock}, want: "timed out"},
+		{name: "a go panic", during: goPanic, want: "failed: call crashed: panic: runtime error: index out of range [0] with length 0"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (tt deathCase) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	now := time.Unix(1_000, 0)
+	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
+	r.guest.failure = tt.failure
+	r.guest.during = tt.during
+	for range ceiling.CrashLimit - 1 {
+		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
+		now = now.Add(ceiling.CrashBackoffSecond)
+	}
+	dead, err := extension.StartLabelled(t.Context(), t, r.ext, demoID, "op-dead")
+	require.NoError(t, err)
+	idle, err := extension.StartLabelled(t.Context(), t, r.ext, demoID, "op-idle")
+	require.NoError(t, err)
+	call := inSpaceOne()
+	call.Operation = dead
+
+	_, err = r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), call, "{}")
+
+	require.ErrorIs(t, err, fault.ErrFailed)
+	require.Equal(t, map[string]string{dead: tt.want}, r.lease.reasons())
+	require.Empty(t, r.finish.reasonOf(dead))
+	require.Equal(t, "Demo is off", r.finish.reasonOf(idle))
+}
+
+type toolAnswer struct {
+	result wittypes.ToolResult
+	err    error
+}
+
+func callTool(
+	ctx context.Context,
+	r *rig,
+	id domainextension.ID,
+	provider string,
+	key idempotency.Key,
+) (
+	answered chan toolAnswer,
+) {
+	answered = make(chan toolAnswer, 1)
+	call := inSpaceOne()
+	call.IdempotencyKey = key
+	go func() {
+		result, err := r.ext.Tool.Tool(ctx, id, "demo_tool", "{}", provider, call)
+		answered <- toolAnswer{result: result, err: err}
+	}()
+	return answered
+}
+
+func done(
+	text string,
+) wittypes.ToolOutcome {
+	return wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: text}}
+}
+
+func requireAnswered(
+	t *testing.T,
+	answered chan toolAnswer,
+	text string,
+) {
+	t.Helper()
+	held := <-answered
+	require.NoError(t, held.err)
+	require.Equal(t, text, held.result.Text)
+}
+
+func TestARepeatedToolCallRunsOnce(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.guest.outcome = done("first")
+	started, release := make(chan struct{}, 8), make(chan struct{})
+	r.guest.within = func(context.Context) {
+		started <- struct{}{}
+		<-release
+	}
+
+	one := callTool(t.Context(), r, demoID, "claude", "session-1/1")
+	<-started
+	two := callTool(t.Context(), r, demoID, "claude", "session-1/1")
+	close(release)
+
+	requireAnswered(t, one, "first")
+	requireAnswered(t, two, "first")
+	r.guest.within = nil
+	r.guest.outcome = done("second")
+	repeat := <-callTool(t.Context(), r, demoID, "claude", "session-1/1")
+	require.NoError(t, repeat.err)
+	require.Equal(t, "first", repeat.result.Text)
+	require.Len(t, r.guest.called("mcp-call"), 1)
+}
+
+type secondCall struct {
+	name  string
+	first idempotency.Key
+	next  idempotency.Key
+	other bool
+}
+
+func TestToolCallsThatAreNotRepeatsRun(t *testing.T) {
+	tests := []secondCall{
+		{name: "another key", first: "s/1", next: "s/2"},
+		{name: "no key"},
+		{name: "another extension with the same key", first: "s/1", next: "s/1", other: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func renamedToOther(
+	manifest string,
+) string {
+	manifest = strings.Replace(manifest, "id: demo\nname: Demo\n", "id: other\nname: Other\n", 1)
+	return strings.Replace(manifest, "emit: [demo.changed]", "emit: [other.changed]", 1)
+}
+
+func (tt secondCall) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	second := demoID
+	if tt.other {
+		second = "other"
+		_, err := r.installAt(t, demoVersion, renamedToOther)
+		require.NoError(t, err)
+		require.NoError(t, r.ext.Power.Enable(t.Context(), second))
+	}
+	require.NoError(t, (<-callTool(t.Context(), r, demoID, "claude", tt.first)).err)
+
+	require.NoError(t, (<-callTool(t.Context(), r, second, "claude", tt.next)).err)
+
+	require.Len(t, r.guest.called("mcp-call"), 2)
+}
+
+type parkedCall struct {
+	name string
+	end  func(t *testing.T, r *rig)
+}
+
+func turnDemoOff(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+}
+
+func shutEngineDown(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Process.Shutdown(t.Context()))
+}
+
+func TestAParkedToolCallStillEnds(t *testing.T) {
+	tests := []parkedCall{
+		{name: "when the extension is turned off", end: turnDemoOff},
+		{name: "when the engine shuts down", end: shutEngineDown},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (tt parkedCall) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	clock := newFakeClock()
+	extension.UseContinuationClock(t, r.ext, clock)
+	r.guest.outcome = wittypes.ToolOutcomePending{Value: r.ext.Wait.Pending(demoID, time.Hour, []byte(`{}`), "review")}
+	answered := callTool(t.Context(), r, demoID, "claude", "s/1")
+	clock.awaitArmed(t, time.Hour)
+
+	tt.end(t, r)
+
+	require.Error(t, (<-answered).err)
+}
+
+type waitCase struct {
+	provider string
+	armed    time.Duration
+}
+
+func TestAWaitIsCappedForHermes(t *testing.T) {
+	tests := []waitCase{
+		{provider: "hermes", armed: 25 * time.Second},
+		{provider: "claude", armed: 50 * time.Second},
+	}
+	for _, tt := range tests {
+		t.Run(tt.provider, tt.check)
+	}
+}
+
+func (tt waitCase) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	clock := newFakeClock()
+	extension.UseContinuationClock(t, r.ext, clock)
+	r.guest.outcome = wittypes.ToolOutcomePending{Value: r.ext.Wait.Pending(demoID, 50*time.Second, []byte(`{"Text":"late"}`), "review")}
+	answered := callTool(t.Context(), r, demoID, tt.provider, "")
+
+	require.Equal(t, tt.armed, clock.nextArmed(t))
+	clock.advance(tt.armed)
+
+	held := <-answered
+	require.NoError(t, held.err)
+	require.Equal(t, "late", held.result.Text)
 }

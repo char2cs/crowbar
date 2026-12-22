@@ -7,19 +7,23 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 func (s *reconciliation) restyle(
 	space string,
 	m owner.Member,
 	worktrees []repo.Worktree,
-) error {
+) (
+	restyled store.Entry,
+	err error,
+) {
 	if m.Spec.State.Phase != record.PhaseReady {
-		return nil
+		return m.Entry, nil
 	}
 	locked, err := s.deps.Locks.Locked(m.Spec.Key)
 	if err != nil {
-		return fmt.Errorf("folder: lock state %s: %w", m.Spec.Key, err)
+		return m.Entry, fmt.Errorf("folder: lock state %s: %w", m.Spec.Key, err)
 	}
 	next := m.Spec
 	next.Style = unlockedStyle(labelled(m.Spec.Style, branchOf(m, worktrees)))

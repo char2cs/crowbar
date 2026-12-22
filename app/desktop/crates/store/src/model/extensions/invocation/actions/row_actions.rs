@@ -2,18 +2,27 @@ use serde_json::{Value, json};
 use slotview::Action;
 
 use crate::extensions::declaration::declared::command::action_decl::ActionDecl;
-use crate::extensions::declaration::views::entry_view::EntryView;
-
-const ROW_SURFACE: &str = "row";
+use crate::extensions::declaration::views::entry_view::{EntryView, ROW_SURFACE};
 
 pub(crate) fn declared(entries: &[EntryView]) -> Vec<Action> {
+    declared_where(entries, |_| true)
+}
+
+pub(crate) fn retries(entries: &[EntryView]) -> Vec<Action> {
+    declared_where(entries, |decl| decl.retry)
+}
+
+fn declared_where(
+    entries: &[EntryView],
+    wanted: fn(&ActionDecl) -> bool,
+) -> Vec<Action> {
     entries
         .iter()
         .flat_map(|entry| {
             entry
                 .actions
                 .iter()
-                .filter(|decl| decl.surface == ROW_SURFACE)
+                .filter(|decl| decl.surface == ROW_SURFACE && wanted(decl))
                 .filter_map(|decl| action_of(decl, entry))
         })
         .collect()
@@ -72,7 +81,7 @@ mod tests {
             {"id":"git.space","surface":"space","placement":"menu","on":"always","label":"Import a Repo"},
             {"id":"git.bad","surface":"row","placement":"toolbar","on":"always","label":"Bad"}
         ]},
-        {"id":"flow","actions":[{"id":"flow.run","surface":"row","placement":"hover","on":"always","label":"Run"}]}
+        {"id":"flow","actions":[{"id":"flow.run","surface":"row","placement":"hover","on":"always","label":"Run","retry":true}]}
     ]"#;
 
     fn entries() -> Vec<EntryView> {
@@ -96,6 +105,11 @@ mod tests {
             .map(|(id, owner, name)| ((*id).to_owned(), (*owner).to_owned(), (*name).to_owned()))
             .collect();
         assert_eq!(shown, expected);
+        let retried: Vec<String> = retries(&entries())
+            .into_iter()
+            .map(|action| action.id)
+            .collect();
+        assert_eq!(retried, ["flow.run"]);
     }
 
     #[test]

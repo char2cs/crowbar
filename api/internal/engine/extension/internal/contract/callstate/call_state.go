@@ -11,40 +11,49 @@ import (
 type callState struct {
 	writes  keyed.Writer
 	prepare bool
+	holder  Holder
 
-	mu      sync.Mutex
-	opened  string
-	threads map[thread.ID]struct{}
-	folders map[model.FolderKey]struct{}
-	ordinal int
+	mu       sync.Mutex
+	opened   []string
+	threads  map[thread.ID]struct{}
+	folders  map[model.FolderKey]struct{}
+	releases []func()
+	ordinal  int
 }
 
 func New(
+	holder Holder,
 	writes keyed.Writer,
 	operation string,
 ) State {
-	return newState(writes, operation)
+	return newState(holder, writes, operation)
 }
 
 func NewPrepare(
+	holder Holder,
 	writes keyed.Writer,
 	operation string,
 ) State {
-	state := newState(writes, operation)
+	state := newState(holder, writes, operation)
 	state.prepare = true
 	return state
 }
 
 func newState(
+	holder Holder,
 	writes keyed.Writer,
 	operation string,
-) *callState {
-	return &callState{
+) (
+	state *callState,
+) {
+	state = &callState{
 		writes:  writes,
-		opened:  operation,
+		holder:  holder,
 		threads: map[thread.ID]struct{}{},
 		folders: map[model.FolderKey]struct{}{},
 	}
+	state.recordOperation(operation)
+	return state
 }
 
 func (s *callState) recordThread(
@@ -92,7 +101,21 @@ func (s *callState) nextOrdinal() (ordinal int) {
 func (s *callState) openOperation() (id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.opened
+	return s.latestLocked()
+}
+
+func (s *callState) latestLocked() (id string) {
+	if len(s.opened) == 0 {
+		return ""
+	}
+	return s.opened[len(s.opened)-1]
+}
+
+func (s *callState) takeOperations() (ids []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ids, s.opened = s.opened, nil
+	return ids
 }
 
 func (s *callState) recordOperation(
@@ -100,7 +123,30 @@ func (s *callState) recordOperation(
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.opened = id
+	if id == "" {
+		return
+	}
+	s.opened = append(s.opened, id)
+	s.releases = append(s.releases, s.holder.Hold(id))
+}
+
+func (s *callState) Release() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, release := range s.releases {
+		release()
+	}
+	s.releases = nil
+}
+
+func (s *callState) holdOpen() (release func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	latest := s.latestLocked()
+	if latest == "" {
+		return nil
+	}
+	return s.holder.Hold(latest)
 }
 
 func (s *callState) prepared() bool {

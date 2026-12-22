@@ -1,6 +1,8 @@
 package folderwire
 
 import (
+	"path/filepath"
+
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
@@ -27,11 +29,20 @@ func ModelSpec(
 		SpaceID:   wired.SpaceId,
 		Key:       model.FolderKey(wired.Key),
 		Parent:    model.FolderKey(scope.Text(wired.Parent)),
-		Path:      scope.Text(wired.Path),
+		Path:      heldPath(scope.Text(wired.Path)),
 		Style:     style,
 		State:     state,
 		ForThread: thread.ID(scope.Text(wired.ForThread)),
 	}, nil
+}
+
+func heldPath(
+	path string,
+) string {
+	if path == "" {
+		return ""
+	}
+	return filepath.Clean(path)
 }
 
 func Folder(

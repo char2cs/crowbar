@@ -106,6 +106,27 @@ func TestRelay_ForwardsEachLineAndWritesTheReply(
 	require.JSONEq(t, `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25"}}`, lines[0])
 }
 
+func TestRelay_HandsOnTheSessionItWasGiven(
+	t *testing.T,
+) {
+	calls, post := recorder(
+		`{"success":true,"data":{"rpc":{"id":0},"session":"s-1"}}`,
+		`{"success":true,"data":{"rpc":{"id":1}}}`,
+		`{"success":true,"data":{}}`,
+		`{"success":true,"data":{"rpc":{"id":0},"session":"s-2"}}`,
+	)
+	message := `{"jsonrpc":"2.0","id":1,"method":"ping"}` + "\n"
+	var out bytes.Buffer
+
+	require.NoError(t, runMCPRelay(strings.NewReader(strings.Repeat(message, 5)), &out, post, "/p", testToken))
+
+	sent := make([]any, 0, len(*calls))
+	for _, call := range *calls {
+		sent = append(sent, call.body["session"])
+	}
+	require.Equal(t, []any{"", "s-1", "s-1", "s-1", "s-2"}, sent)
+}
+
 func TestRelay_SkipsBlankLines(
 	t *testing.T,
 ) {

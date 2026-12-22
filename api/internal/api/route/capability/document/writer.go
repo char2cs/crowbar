@@ -3,18 +3,18 @@ package document
 import (
 	"context"
 
-	access "github.com/char2cs/crowbar/api/internal/app/access/document"
+	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
 )
 
 type Writer interface {
 	Write(
 		ctx context.Context,
-		target access.Ref,
+		target documentview.Ref,
 		text string,
 		encoding string,
-		transport access.Transport,
+		transport documentview.Transport,
 	) (
-		ref access.Ref,
+		ref documentview.Ref,
 		err error,
 	)
 }

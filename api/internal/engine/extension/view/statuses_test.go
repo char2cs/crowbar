@@ -29,9 +29,9 @@ func TestStatusesStatus(t *testing.T) {
 		{"an extension that never ran", health.Status{CacheEntries: 3}, nil, extension.Status{CacheEntries: 3}},
 		{
 			"an extension that served calls",
-			health.Status{Instances: 1, Memory: 4096, Calls: 2, Timeouts: 1, Crashes: 1, CacheEntries: 3, LastLimit: "memory", P50: 1500 * time.Microsecond, P95: 2 * time.Second},
+			health.Status{Instances: 1, Memory: 4096, Calls: 2, Timeouts: 1, Crashes: 1, CacheEntries: 3, DeniedGrants: 4, LastLimit: "memory", P50: 1500 * time.Microsecond, P95: 2 * time.Second},
 			nil,
-			extension.Status{Instances: 1, MemoryBytes: 4096, Calls: 2, Timeouts: 1, Crashes: 1, CacheEntries: 3, LastLimit: "memory", P50Millis: 1, P95Millis: 2000},
+			extension.Status{Instances: 1, MemoryBytes: 4096, Calls: 2, Timeouts: 1, Crashes: 1, CacheEntries: 3, DeniedGrants: 4, LastLimit: "memory", P50Millis: 1, P95Millis: 2000},
 		},
 		{"a failing status", health.Status{Calls: 9}, errors.New("refused"), extension.Status{}},
 	}

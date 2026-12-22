@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/slotview"
 )
 
 type slotter struct {
@@ -20,7 +20,7 @@ func (s *slotter) Slots(
 	surface string,
 	mode string,
 ) (
-	views []model.SlotView,
+	views []slotview.View,
 	err error,
 ) {
 	if surface != NewThreadFooter {
@@ -36,7 +36,7 @@ func (s *slotter) Slots(
 	if err != nil {
 		return nil, fmt.Errorf("extension: slots %s: %w", surface, err)
 	}
-	views = make([]model.SlotView, 0, len(contributions))
+	views = make([]slotview.View, 0, len(contributions))
 	for _, contribution := range contributions {
 		views = append(views, slotViewOf(contribution))
 	}

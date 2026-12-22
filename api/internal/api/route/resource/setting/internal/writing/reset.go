@@ -4,7 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/settingsview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/reading"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/writing"
 )
@@ -28,6 +28,6 @@ func reset(
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, model.SettingViewOf(value))
+		response.WriteQueryOK(c, settingsview.SettingViewOf(value))
 	}
 }

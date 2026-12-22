@@ -146,7 +146,7 @@ func (d *watch) apply(
 		d.files.Unwatch(held.ID)
 		return nil
 	}
-	if err := d.files.Watch(held.Path, held.ID, globs, patterns); err != nil {
+	if err := d.files.WatchFolder(held.Path, held.ID, globs, patterns); err != nil {
 		return fmt.Errorf("delivery: watch folder %s: %w", held.ID, err)
 	}
 	return nil

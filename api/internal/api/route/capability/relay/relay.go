@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
+	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
 )
 
 const (
@@ -35,10 +36,11 @@ func serve(access Access) gin.HandlerFunc {
 			response.WriteErr(c, http.StatusBadRequest, rpcRequired)
 			return
 		}
-		out, err := access.Relay(c.Request.Context(), mcpaccess.DispatchRequest{
-			Token:  in.Token,
-			Server: c.Param(serverParam),
-			Body:   in.RPC,
+		out, err := access.Relay(c.Request.Context(), mcpview.Request{
+			Token:     in.Token,
+			Server:    c.Param(serverParam),
+			SessionID: in.Session,
+			Body:      in.RPC,
 		})
 		if errors.Is(err, mcpaccess.ErrUnauthorized) {
 			response.WriteErr(c, http.StatusUnauthorized, badToken)
@@ -52,6 +54,6 @@ func serve(access Access) gin.HandlerFunc {
 			response.WriteNoContent(c)
 			return
 		}
-		response.WriteQueryOK(c, reply{RPC: out.Body})
+		response.WriteQueryOK(c, reply{RPC: out.Body, Session: out.SessionID})
 	}
 }

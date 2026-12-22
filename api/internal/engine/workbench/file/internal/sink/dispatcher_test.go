@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/document"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/filechange"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 )
 
 type recordingEmitter struct {
@@ -57,6 +58,31 @@ func TestDispatcher_OnFileChange(t *testing.T) {
 			assert.Equal(t, tt.payload, string(rec.signals[1].Payload))
 			assert.Equal(t, uint64(1), rec.signals[0].Revision)
 			assert.Equal(t, uint64(2), rec.signals[1].Revision)
+		})
+	}
+}
+
+func TestDispatcher_OnTreeChange(t *testing.T) {
+	evt := filechange.Event{Type: filechange.Modified, Authority: document.AuthorityWorkspace, Path: "a.go", WsID: "f1"}
+	tests := []struct {
+		name    string
+		report  model.Report
+		payload string
+	}{
+		{name: "changes are named", report: model.ReportChanges, payload: `{"type":"modified","authority":"workspace","path":"a.go","wsId":"f1"}`},
+		{name: "a stale folder names nothing", report: model.ReportStale},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := &recordingEmitter{}
+
+			New(rec).OnTreeChange(context.Background(), tt.report, evt)
+
+			require.Len(t, rec.signals, 1)
+			assert.Equal(t, event.FsChanged, rec.signals[0].Name)
+			assert.Equal(t, "f1", rec.signals[0].Target)
+			assert.Equal(t, uint64(1), rec.signals[0].Revision)
+			assert.Equal(t, tt.payload, string(rec.signals[0].Payload))
 		})
 	}
 }

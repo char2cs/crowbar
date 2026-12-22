@@ -72,7 +72,6 @@ func TestExtensionOperationsLease(t *testing.T) {
 	t.Parallel()
 
 	tests := []extensionLeaseCase{
-		{name: "renew keeps it running", act: "renew"},
 		{name: "save-state keeps what a retry needs", act: "save", wantRetry: `{"branch":"feat-x"}`},
 	}
 	for _, tc := range tests {
@@ -92,10 +91,7 @@ func (c extensionLeaseCase) check(t *testing.T) {
 	ctx := context.Background()
 	repo, extension, id := startedExtension(t)
 
-	switch c.act {
-	case "renew":
-		require.NoError(t, extension.Renew(ctx, id))
-	case "save":
+	if c.act == "save" {
 		require.NoError(t, extension.SaveState(ctx, id, json.RawMessage(c.wantRetry)))
 	}
 

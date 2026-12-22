@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	portoperation "github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
@@ -20,6 +21,7 @@ const (
 )
 
 type openOperations struct {
+	portoperation.Lease
 	starter  portoperation.Starter
 	finisher portoperation.Finisher
 	mu       sync.Mutex
@@ -29,8 +31,9 @@ type openOperations struct {
 func NewLedger(
 	starter portoperation.Starter,
 	finisher portoperation.Finisher,
+	lease portoperation.Lease,
 ) Ledger {
-	return &openOperations{starter: starter, finisher: finisher, active: map[string]extension.ID{}}
+	return &openOperations{Lease: lease, starter: starter, finisher: finisher, active: map[string]extension.ID{}}
 }
 
 func (l *openOperations) Start(
@@ -74,6 +77,18 @@ func (l *openOperations) Fail(
 	return l.finisher.Fail(ctx, id, reason)
 }
 
+func (l *openOperations) Lapse(
+	ctx context.Context,
+	id string,
+	reason string,
+) error {
+	err := l.Lease.Lapse(ctx, id, reason)
+	if err == nil || problem.CodeOf(err) == problem.Conflict {
+		l.release(id)
+	}
+	return err
+}
+
 func (l *openOperations) End(
 	ctx context.Context,
 	owner extension.ID,
@@ -81,7 +96,8 @@ func (l *openOperations) End(
 ) error {
 	var failures []error
 	for _, id := range l.Take(owner) {
-		if err := l.finisher.Fail(ctx, id, fmt.Sprintf(endReason, name)); err != nil {
+		err := l.finisher.Fail(ctx, id, fmt.Sprintf(endReason, name))
+		if err != nil && !errors.Is(err, problem.ErrConflict) {
 			failures = append(failures, fmt.Errorf(operationFailed, id, err))
 		}
 	}

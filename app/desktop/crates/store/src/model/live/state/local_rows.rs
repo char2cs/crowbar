@@ -9,7 +9,7 @@ impl State {
         let arrived = |id: &str| {
             self.hosts
                 .iter()
-                .any(|slot| slot.store.chats.get(id).is_some())
+                .any(|slot| slot.store.threads.get(id).is_some())
         };
         let live: Vec<PendingRow> = self
             .local_rows
@@ -31,10 +31,20 @@ impl State {
         }
     }
 
+    pub(crate) fn holds_row(
+        &self,
+        id: &str,
+    ) -> bool {
+        let local = self.local_rows.iter().any(|held| held.id == id);
+        let mut actions = self.intents.actions();
+        local || actions.any(|(_, action)| action.is_dismissed_by(id))
+    }
+
     pub(crate) fn drop_local(
         &mut self,
         id: &str,
     ) -> bool {
+        self.intents.forget(|_, action| action.is_dismissed_by(id));
         let before = self.local_rows.len();
         self.local_rows.retain(|row| row.id != id);
         self.local_rows.len() != before

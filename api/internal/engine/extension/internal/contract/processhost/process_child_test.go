@@ -109,7 +109,7 @@ func (h *harness) gate(
 ) (
 	gate processgate.Requirer,
 ) {
-	return processgate.NewGate(importOwner, grants, h.leases)
+	return processgate.NewGate(importOwner, grants, h.leases, func(extension.ID) {})
 }
 
 func (h *harness) roots(
@@ -129,10 +129,10 @@ type failedCalls struct {
 func (f *failedCalls) FailCall(
 	_ context.Context,
 	traceID trace.ID,
-	reason string,
+	cause error,
 ) error {
 	f.traces = append(f.traces, traceID)
-	f.reasons = append(f.reasons, reason)
+	f.reasons = append(f.reasons, cause.Error())
 	return f.err
 }
 
@@ -163,7 +163,7 @@ func (a allocatedDirs) Allocated(
 func needsApproval(
 	capability string,
 ) error {
-	return verdict.Denied{Denial: verdict.RequireApproval(capability)}
+	return verdict.Denied{Denial: verdict.RequireApproval("git", capability)}
 }
 
 func refused(

@@ -36,6 +36,10 @@ impl Route {
         Self::at(document::host_content(path))
     }
 
+    pub fn operation_cancel(operation: &str) -> Self {
+        Self::at(format!("/v1/operations/{operation}/cancel"))
+    }
+
     pub fn browse(path: &str) -> Self {
         Self::at(format!("/v1/system/browse?path={}", encode(path)))
     }
@@ -66,5 +70,11 @@ mod tests {
             String::from(Route::browse("/my docs")),
             "/v1/system/browse?path=/my%20docs"
         );
+    }
+
+    #[test]
+    fn an_operation_is_cancelled_under_its_own_id() {
+        let route = String::from(Route::operation_cancel("o1"));
+        assert_eq!(route, "/v1/operations/o1/cancel");
     }
 }

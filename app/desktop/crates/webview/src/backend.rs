@@ -2,7 +2,7 @@ mod desktop;
 mod host_config;
 #[cfg(feature = "mock")]
 mod mock;
-mod native;
+pub(crate) mod native;
 mod platform;
 mod view_driver;
 

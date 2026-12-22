@@ -9,3 +9,11 @@ func Check(
 ) error {
 	return set.Check(contributions)
 }
+
+func DeclaredIDs(
+	declared Set,
+) (
+	ids []string,
+) {
+	return set.DeclaredIDs(declared)
+}

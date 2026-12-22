@@ -3,12 +3,16 @@ package interop
 import (
 	"context"
 	"errors"
+	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
+
+const ownedSeparator = "."
 
 func (i *served) Available(
 	consumer extension.ID,
@@ -43,8 +47,8 @@ func entryOf(
 		functions = append(functions, function.Name)
 	}
 	events := make([]string, 0, len(provision.Events))
-	for _, event := range provision.Events {
-		events = append(events, event.Name)
+	for _, emitted := range provision.Events {
+		events = append(events, emitted.Name)
 	}
 	return interopport.InteropEntry{
 		Iface:     provision.Interface,
@@ -58,14 +62,37 @@ func entryOf(
 func (i *served) Admits(
 	ctx context.Context,
 	subscriber extension.ID,
-	event string,
+	name string,
 ) (
 	admitted bool,
 	err error,
 ) {
-	provision, provided := i.providing(event)
-	if !provided {
-		return false, nil
+	if event.Name(name).IsEngine() {
+		return true, nil
+	}
+	provisions := i.providing(name)
+	if len(provisions) == 0 {
+		return strings.HasPrefix(name, subscriber.String()+ownedSeparator), nil
+	}
+	for _, provision := range provisions {
+		admitted, err = i.entitled(ctx, subscriber, provision)
+		if admitted || err != nil {
+			return admitted, err
+		}
+	}
+	return false, nil
+}
+
+func (i *served) entitled(
+	ctx context.Context,
+	subscriber extension.ID,
+	provision registry.Provision,
+) (
+	entitled bool,
+	err error,
+) {
+	if provision.Provider == subscriber {
+		return true, nil
 	}
 	if _, listed := i.usedRef(subscriber, provision.Interface); !listed {
 		return false, nil
@@ -82,27 +109,26 @@ func (i *served) Admits(
 }
 
 func (i *served) providing(
-	event string,
+	name string,
 ) (
-	provision registry.Provision,
-	found bool,
+	provisions []registry.Provision,
 ) {
 	for _, candidate := range i.directory.Catalogue().Interfaces {
-		if candidate.Available && declares(candidate, event) {
-			return candidate, true
+		if candidate.Available && declares(candidate, name) {
+			provisions = append(provisions, candidate)
 		}
 	}
-	return provision, false
+	return provisions
 }
 
 func declares(
 	provision registry.Provision,
-	event string,
+	name string,
 ) (
 	declared bool,
 ) {
 	for _, held := range provision.Events {
-		if held.Name == event {
+		if held.Name == name {
 			return true
 		}
 	}

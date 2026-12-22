@@ -374,6 +374,7 @@ func (f fakeWasm) Instantiate(
 	_ context.Context,
 	_ loader.Module,
 	imports wit.Imports,
+	_ runguest.Limits,
 ) (
 	runguest.Instance,
 	error,
@@ -421,13 +422,15 @@ func (o Set) List(
 }
 
 type ignoreCall struct {
-	space string
-	key   shape.FolderKey
+	space    string
+	key      shape.FolderKey
+	patterns []string
 }
 
 type recordingIgnore struct {
-	mu    sync.Mutex
-	calls []ignoreCall
+	mu     sync.Mutex
+	calls  []ignoreCall
+	during func()
 }
 
 func (r *recordingIgnore) SetIgnorePatterns(
@@ -435,11 +438,14 @@ func (r *recordingIgnore) SetIgnorePatterns(
 	_ domainextension.ID,
 	spaceID string,
 	key shape.FolderKey,
-	_ []string,
+	patterns []string,
 ) error {
+	if r.during != nil {
+		r.during()
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.calls = append(r.calls, ignoreCall{space: spaceID, key: key})
+	r.calls = append(r.calls, ignoreCall{space: spaceID, key: key, patterns: patterns})
 	return nil
 }
 
@@ -510,6 +516,20 @@ func (unusedAllocations) Allocated(
 	return false, nil
 }
 
+type allocatedUnder string
+
+func (a allocatedUnder) Allocated(
+	_ context.Context,
+	_ domainextension.ID,
+	_ string,
+	path string,
+) (
+	bool,
+	error,
+) {
+	return path == string(a), nil
+}
+
 type unusedPaths struct{}
 
 func (unusedPaths) Allocated(
@@ -544,12 +564,15 @@ type rig struct {
 	guest   *guest
 	ignore  *recordingIgnore
 	finish  *operationFinisher
+	lease   *operationLease
 	state   *os.Root
 	records *memory[registry.Record, domainextension.ID]
 	books   *memory[registry.Book, domainextension.ID]
 	rules   *memory[record.Constraint, string]
 	home    string
 	emits   *txEmitter
+	signals *signaler
+	grants  portsignal.Emitter
 }
 
 func newRig(
@@ -563,6 +586,7 @@ func newRig(
 	require.NoError(t, decoration.Migrate(db))
 	home := t.TempDir()
 	emits := &txEmitter{}
+	signals := &signaler{}
 	state, err := os.OpenRoot(t.TempDir())
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, state.Close()) })
@@ -576,6 +600,7 @@ func newRig(
 	spaces := Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignored := &recordingIgnore{}
 	finisher := &operationFinisher{failed: map[string]string{}}
+	lease := &operationLease{lapsed: map[string]string{}}
 	taken := &guest{outcome: wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
 	ports := wire.Ports{
@@ -584,6 +609,7 @@ func newRig(
 		Broker:   engine,
 		Logger:   logger,
 		Home:     home,
+		UserHome: t.TempDir(),
 		State:    state,
 		Folders: wire.FolderPorts{
 			Lister:      ownedFolders{folders: []folder.Folder{{OwnerKey: "worktree-a"}}},
@@ -603,7 +629,7 @@ func newRig(
 		},
 		Operations: port.OperationPorts{
 			Starter:  operationStarter{},
-			Lease:    operationLease{},
+			Lease:    lease,
 			Cancel:   operationCancel{},
 			Finisher: finisher,
 		},
@@ -624,9 +650,9 @@ func newRig(
 		Spaces:   spaces,
 		Settings: settingReader{},
 		Emitter:  emits,
-		Signals:  signaler{},
+		Signals:  signals,
 	}
-	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, state: state, records: records, books: books, rules: rules, home: home, emits: emits}
+	r = &rig{grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, lease: lease, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals}
 	r.restart(t, nil)
 	return r
 }
@@ -636,7 +662,7 @@ func (r *rig) restart(
 	bundled []byte,
 ) {
 	t.Helper()
-	r.reg = registry.New(r.records, r.books, emitter{})
+	r.reg = registry.New(r.records, r.books, r.grants)
 	ports := r.ports
 	ports.Registry = r.reg
 	ports.Bundled = bundled
@@ -753,6 +779,7 @@ func releaseFiles(
 		demoWasmName:                 []byte("wasm-" + version),
 		"ui/index.html":              []byte("<html></html>"),
 		"events/changed.schema.json": []byte(`{"type":"object"}`),
+		"tools/tidy_up.schema.json":  []byte(`{"type":"object"}`),
 	}
 	var listed []string
 	for name, content := range files {
@@ -780,16 +807,27 @@ func packageAt(
 	path string,
 ) {
 	t.Helper()
+	return zipped(t, "demo-"+version+".crowbar-ext", releaseFiles(version, edit))
+}
+
+func zipped(
+	t *testing.T,
+	name string,
+	files map[string][]byte,
+) (
+	path string,
+) {
+	t.Helper()
 	var buffer bytes.Buffer
 	writer := zip.NewWriter(&buffer)
-	for name, content := range releaseFiles(version, edit) {
-		member, err := writer.Create(name)
+	for member, content := range files {
+		entry, err := writer.Create(member)
 		require.NoError(t, err)
-		_, err = member.Write(content)
+		_, err = entry.Write(content)
 		require.NoError(t, err)
 	}
 	require.NoError(t, writer.Close())
-	path = filepath.Join(t.TempDir(), "demo-"+version+".crowbar-ext")
+	path = filepath.Join(t.TempDir(), name)
 	require.NoError(t, os.WriteFile(path, buffer.Bytes(), 0o600))
 	return path
 }
@@ -822,7 +860,7 @@ func (r *rig) install(
 	t *testing.T,
 ) {
 	t.Helper()
-	_, err := r.ext.Package.Install(t.Context(), packageOf(t))
+	_, _, err := r.ext.Package.Install(t.Context(), packageOf(t))
 	require.NoError(t, err)
 }
 
@@ -1426,7 +1464,7 @@ func TestOn(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			extension.UseContainmentClock(t, r.ext, r.clock.Now)
+			extension.UseContainmentClock(t, r.ext, r.clock.Now, r.signals)
 			tt.run(t, r)
 
 			require.Equal(t, tt.want, r.ext.Registry.On(demoID))
@@ -1593,11 +1631,32 @@ func (e *txEmitter) transactions() []any {
 	return append([]any(nil), e.txs...)
 }
 
-type signaler struct{}
+type signaler struct {
+	mu   sync.Mutex
+	sent []event.Signal
+}
 
-func (signaler) Signal(
-	_ event.Signal,
+func (s *signaler) Signal(
+	sig event.Signal,
 ) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sent = append(s.sent, sig)
+}
+
+func (s *signaler) named(
+	name event.Name,
+) (
+	sent []event.Signal,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, sig := range s.sent {
+		if sig.Name == name {
+			sent = append(sent, sig)
+		}
+	}
+	return sent
 }
 
 type entryReader struct{}
@@ -1753,16 +1812,44 @@ func (f *operationFinisher) reasonOf(
 	return f.failed[id]
 }
 
-type operationLease struct{}
+type operationLease struct {
+	mu     sync.Mutex
+	lapsed map[string]string
+}
 
-func (operationLease) Renew(
+func (*operationLease) Hold(
+	string,
+) func() {
+	return func() {}
+}
+
+func (l *operationLease) Lapse(
 	_ context.Context,
+	id string,
+	reason string,
+) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.lapsed[id] = reason
+	return nil
+}
+
+func (l *operationLease) reasons() map[string]string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return maps.Clone(l.lapsed)
+}
+
+func (*operationLease) Progress(
+	_ context.Context,
+	_ string,
+	_ *uint8,
 	_ string,
 ) error {
 	return nil
 }
 
-func (operationLease) SaveState(
+func (*operationLease) SaveState(
 	_ context.Context,
 	_ string,
 	_ json.RawMessage,
@@ -1777,7 +1864,7 @@ func (operationStarter) Start(
 	_ domainextension.ID,
 	_ string,
 	_ operation.Kind,
-	_ string,
+	label string,
 	_ model.FolderKey,
 	_ thread.ID,
 	_ event.Origin,
@@ -1785,7 +1872,10 @@ func (operationStarter) Start(
 	string,
 	error,
 ) {
-	return "op-1", nil
+	if label == "job" {
+		return "op-1", nil
+	}
+	return label, nil
 }
 
 type pathAllocator struct{}
@@ -1962,7 +2052,7 @@ var (
 	_ portstorage.BlobReader                  = blobReader{}
 	_ portstorage.BlobWriter                  = blobWriter{}
 	_ portsignal.Emitter                      = emitter{}
-	_ portsignal.Sender                       = signaler{}
+	_ portsignal.Sender                       = (*signaler)(nil)
 	_ portstorage.EntryReader                 = entryReader{}
 	_ portstorage.EntryWriter                 = entryWriter{}
 	_ portfolder.Lister                       = folderLister{}
@@ -1971,7 +2061,7 @@ var (
 	_ portfolder.IgnoreSetter                 = ignoreSetter{}
 	_ portoperation.Canceller                 = operationCancel{}
 	_ portoperation.Finisher                  = (*operationFinisher)(nil)
-	_ portoperation.Lease                     = operationLease{}
+	_ portoperation.Lease                     = &operationLease{}
 	_ portoperation.Starter                   = operationStarter{}
 	_ portfolder.PathAllocator                = pathAllocator{}
 	_ portspace.SettingReader                 = settingReader{}

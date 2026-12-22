@@ -22,6 +22,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/spacehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -34,7 +35,8 @@ const (
 	gitOwner    extension.ID    = "git"
 	spaceID                     = "space-1"
 	spaceRoot                   = "/work"
-	allocated                   = "/home/u/.crowbar/spaces/space-1/git/feat.1"
+	crowbarHome                 = "/home/u/.crowbar"
+	allocated                   = crowbarHome + "/spaces/space-1/git/feat.1"
 	callKey     idempotency.Key = "call-1"
 	openedOp                    = "op-1"
 	repoKey                     = "repo:/work/a"
@@ -59,6 +61,7 @@ type allocateCall struct {
 }
 
 type world struct {
+	links          map[string]string
 	folders        []folder.Folder
 	listErr        error
 	upserts        []model.FolderSpec
@@ -228,6 +231,19 @@ func (w *world) Move(
 	return w.moveErr
 }
 
+func (w *world) Readlink(
+	path string,
+) (
+	string,
+	error,
+) {
+	target, found := w.links[path]
+	if !found {
+		return "", fs.ErrNotExist
+	}
+	return target, nil
+}
+
 func (w *world) EvalSymlinks(
 	path string,
 ) (
@@ -260,12 +276,17 @@ func (w *world) Allocated(
 	return w.allocatedDirs[path], nil
 }
 
-func (w *world) CoversPath(
-	_ context.Context,
-	_ extension.ID,
+func (w *world) Covers(
+	ctx context.Context,
+	owner extension.ID,
+	spaceID string,
 	path string,
-) bool {
-	return w.granted[path]
+) (
+	bool,
+	error,
+) {
+	allocated, err := ownership.Allocated(ctx, w, w, crowbarHome, owner, spaceID, path)
+	return allocated || w.granted[path], err
 }
 
 func (w *world) Writes(
@@ -362,7 +383,7 @@ func (w *world) apiWithPaths(
 	return folderhost.New(gitOwner, folderport.FoldersPorts{
 		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
 		Threads: threadReader{world: w}, Mover: w, Spaces: spaceReader{world: w},
-		Paths: paths, Allocations: w, Grants: w, Call: w, Creations: w,
+		Paths: paths, Allocations: w, CrowbarHome: crowbarHome, Cover: w, Call: w, Creations: w,
 	})
 }
 
@@ -442,6 +463,18 @@ func withResolves(
 	resolves map[string]string,
 ) func(*world) {
 	return func(w *world) { maps.Copy(w.resolves, resolves) }
+}
+
+func withLinks(
+	links map[string]string,
+) func(*world) {
+	return func(w *world) { w.links = links }
+}
+
+func withAllocated(
+	path string,
+) func(*world) {
+	return func(w *world) { w.allocatedDirs[path] = true }
 }
 
 func withGranted(

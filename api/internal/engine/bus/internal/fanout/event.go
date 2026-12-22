@@ -9,4 +9,6 @@ type Event struct {
 	Trace     string
 	Causation []string
 	Payload   []byte
+
+	Replaceable bool
 }

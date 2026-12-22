@@ -11,7 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	documentroute "github.com/char2cs/crowbar/api/internal/api/route/capability/document"
-	access "github.com/char2cs/crowbar/api/internal/app/access/document"
+	documentaccess "github.com/char2cs/crowbar/api/internal/app/access/document"
+	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
 )
 
 const (
@@ -20,36 +21,43 @@ const (
 )
 
 type fakeAccess struct {
-	doc   access.Document
-	ref   access.Ref
+	doc   documentview.Document
+	ref   documentview.Ref
 	err   error
 	calls []string
 }
 
 func (f *fakeAccess) Read(
 	_ context.Context,
-	target access.Ref,
-	_ access.Transport,
+	target documentview.Ref,
+	_ documentview.Transport,
 ) (
-	access.Document,
+	documentview.Document,
 	error,
 ) {
-	f.calls = append(f.calls, "read "+string(target.Authority)+" "+target.ThreadID+" "+target.Path)
+	f.calls = append(f.calls, "read "+string(target.Authority)+" "+target.ThreadID+" "+target.Path+spaceOf(target))
 	return f.doc, f.err
 }
 
 func (f *fakeAccess) Write(
 	_ context.Context,
-	target access.Ref,
+	target documentview.Ref,
 	text string,
 	encoding string,
-	_ access.Transport,
+	_ documentview.Transport,
 ) (
-	access.Ref,
+	documentview.Ref,
 	error,
 ) {
-	f.calls = append(f.calls, "write "+string(target.Authority)+" "+target.ThreadID+" "+target.Path+" "+text+" "+encoding)
+	f.calls = append(f.calls, "write "+string(target.Authority)+" "+target.ThreadID+" "+target.Path+" "+text+" "+encoding+spaceOf(target))
 	return f.ref, f.err
+}
+
+func spaceOf(target documentview.Ref) string {
+	if target.SpaceID == "" {
+		return ""
+	}
+	return " space=" + target.SpaceID
 }
 
 func newRouter(fake *fakeAccess) *gin.Engine {
@@ -103,6 +111,22 @@ func (tc routeCase) run(method string) func(*testing.T) {
 			require.JSONEq(t, tc.want, rec.Body.String())
 		}
 		require.Equal(t, tc.calls, fake.calls)
+	}
+}
+
+func TestBothAWorkspaceAndASpaceAreRefused(t *testing.T) {
+	t.Parallel()
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	service := documentaccess.New(nil, nil, nil, nil, nil, "")
+	documentroute.Register(engine.Group("/v1"), service, service)
+
+	for _, rec := range []*httptest.ResponseRecorder{
+		send(engine, http.MethodGet, contentURL+"?workspace=t1&space=s1&path=a", ""),
+		send(engine, http.MethodPut, contentURL, `{"workspaceId":"t1","space":"s1","path":"a"}`),
+	} {
+		require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), `"code":"invalid_argument"`)
 	}
 }
 

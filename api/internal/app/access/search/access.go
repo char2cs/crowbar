@@ -3,21 +3,21 @@ package search
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/searchview"
 )
 
 type Access interface {
 	Search(
 		ctx context.Context,
 		threadID string,
-		req model.SearchRequestView,
+		req searchview.RequestView,
 	) (
-		result model.SearchResultView,
+		result searchview.ResultView,
 		err error,
 	)
 	Replace(
 		ctx context.Context,
 		threadID string,
-		req model.ReplaceRequestView,
+		req searchview.ReplaceRequestView,
 	) error
 }

@@ -76,6 +76,9 @@ func (w *World) SeedWorktree(
 	t.Helper()
 	path := filepath.Join(t.TempDir(), branch)
 	w.Repo.Git("worktree", "add", path, "-b", branch)
+	if err := w.Host.Fs.Mkdir(path); err != nil {
+		t.Fatalf("mirror worktree %s: %v", branch, err)
+	}
 	repoKey := w.RepoKey()
 	key = repoKey + "/wt:" + path
 	return key, w.SeedFolder(t, key, path, &repoKey)

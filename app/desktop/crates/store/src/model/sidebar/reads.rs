@@ -19,13 +19,31 @@ use sidebar::{
 use crate::model::live::{HostSlot, LinkState, State};
 use crate::model::sidebar::reads::file::{file_rows, files};
 use crate::model::sidebar::rows::appearance::decor::Decor;
+use crate::model::sidebar::rows::spaces::held_actions;
 use crate::model::sidebar::rows::spaces::{pending as pending_rows, space_operation, space_rows};
 
 pub(crate) fn sync_on(
     state: &State,
     host: &str,
 ) -> ScopeSync {
-    if slot_of(state, host).is_some_and(|slot| slot.store.synced()) {
+    if slot_of(state, host).is_some_and(holds_every_tree) {
+        return ScopeSync::Ready;
+    }
+    ScopeSync::Pending
+}
+
+fn holds_every_tree(slot: &HostSlot) -> bool {
+    let store = &slot.store;
+    let mut spaces = store.spaces.values();
+    store.synced() && spaces.all(|space| store.tree_landed(&space.id))
+}
+
+fn sync_of(
+    slot: &HostSlot,
+    project: &str,
+) -> ScopeSync {
+    let refused = slot.store.unread().iter().any(|owner| owner == project);
+    if refused || slot.store.tree_landed(project) {
         return ScopeSync::Ready;
     }
     ScopeSync::Pending
@@ -45,18 +63,26 @@ pub(crate) fn tree(
     let Some(slot) = host_of(state, project.as_str()) else {
         return ProjectTree::default();
     };
-    let mut pending = pending_rows::of(&slot.store);
-    pending.extend(state.local_rows.iter().cloned());
+    let store = state.intents.view(slot);
+    let pending = pending_rows::drawn(&store, &state.local_rows);
+    let mut rows = space_rows::of(
+        &store,
+        (&pending, &state.intents.placings(&slot.spec.id)),
+        &Decor::of(slot, project.as_str(), &state.icons),
+    );
+    let actions: Vec<_> = state
+        .intents
+        .actions()
+        .filter_map(|(host, action)| (host == slot.spec.id).then_some(action))
+        .collect();
+    held_actions::mark(&mut rows, &actions);
     ProjectTree {
-        rows: space_rows::of(
-            &slot.store,
-            project.as_str(),
-            &pending,
-            &Decor::of(slot, project.as_str(), &state.icons),
-        ),
+        rows,
         notice: notice(slot, project.as_str()),
-        operation: space_operation::of(&slot.store, project.as_str()),
+        operation: space_operation::of(&store, project.as_str())
+            .or_else(|| held_actions::header(&actions, project.as_str())),
         reach: reach_of(slot),
+        sync: sync_of(slot, project.as_str()),
     }
 }
 
@@ -90,6 +116,9 @@ pub(crate) fn move_targets(
     let Some(at) = rows.iter().position(|candidate| &candidate.id == row) else {
         return Vec::new();
     };
+    if rows.get(at).is_some_and(stays_put) {
+        return Vec::new();
+    }
     let depth = rows.get(at).map_or(0, |moved| moved.depth);
     let inside = rows
         .iter()
@@ -100,6 +129,7 @@ pub(crate) fn move_targets(
         .enumerate()
         .filter(|(index, _)| *index < at || *index > at + inside)
         .filter(|(_, candidate)| candidate.kind == RowKind::Folder || candidate.owner.is_some())
+        .filter(|(_, candidate)| candidate.owner_off.is_none())
         .map(|(_, candidate)| MoveTarget {
             id: candidate.id.clone(),
             label: candidate.label.clone(),
@@ -108,10 +138,14 @@ pub(crate) fn move_targets(
         .collect()
 }
 
+fn stays_put(row: &sidebar::Row) -> bool {
+    row.kind == RowKind::Folder && row.owner_off.is_some()
+}
+
 pub(crate) fn files(state: &State) -> Vec<FileRow> {
     file_rows::of(
         &state.panels,
-        files::followed_workspace_id(state),
+        files::followed_thread(state),
         files::followed_decorations(state),
     )
 }
@@ -123,6 +157,7 @@ mod tests {
     use super::*;
     use crate::model::live::Entities;
     use crate::model::live::LinkState;
+    use crate::model::live::PendingRow;
     use crate::test_support::state;
 
     type Check = fn(&mut State);
@@ -137,6 +172,37 @@ mod tests {
         assert_eq!(tree(state, &ProjectId::from("p")).reach, Reach::Reachable);
         state.hosts[0].link = LinkState::Down;
         assert_eq!(tree(state, &ProjectId::from("p")).reach, Reach::Unreachable);
+    }
+
+    fn space_frame(id: &str) -> daemonapi::Frame {
+        let data = serde_json::json!({"id": id, "name": id});
+        daemonapi::Frame::Entity {
+            scope: "spaces".into(),
+            kind: "space".into(),
+            id: id.into(),
+            v: 1,
+            data: Some(data),
+            gone: false,
+        }
+    }
+
+    fn a_tree_is_pending_until_its_own_landed_unless_its_space_was_refused(state: &mut State) {
+        let sync = |state: &State, space: &str| tree(state, &ProjectId::from(space)).sync;
+        state.apply("local", space_frame("q"));
+        assert_eq!(
+            sync(state, "p"),
+            ScopeSync::Ready,
+            "another space does not wait"
+        );
+        assert_eq!(sync(state, "q"), ScopeSync::Pending);
+        state.apply(
+            "local",
+            daemonapi::Frame::Synced {
+                scope: "spaces".into(),
+                unread: vec!["q".into()],
+            },
+        );
+        assert_eq!(sync(state, "q"), ScopeSync::Ready);
     }
 
     fn a_chat_decides_focus(state: &mut State) {
@@ -154,6 +220,27 @@ mod tests {
         assert!(!ids.contains(&"t"));
     }
 
+    async fn targets_while_git_is_off(row: &str) -> Vec<String> {
+        let (state, _) = crate::test_support::rigs::modal_rig::rig("disabled:stopped", None)
+            .await
+            .unwrap();
+        let targets = move_targets(&state, &RowId::from(row));
+        targets
+            .iter()
+            .map(|target| target.id.as_str().to_owned())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn an_extension_that_is_off_takes_no_row_and_its_folders_stay_put() {
+        let thread = targets_while_git_is_off("hc").await;
+        assert_eq!(thread, ["f"], "no folder of an off extension");
+        let folder = targets_while_git_is_off("rdo").await;
+        assert_eq!(folder, Vec::<String>::new(), "its folder stays put");
+        let inside = targets_while_git_is_off("bo").await;
+        assert_eq!(inside, ["f"], "a thread row inside one still moves");
+    }
+
     fn an_unsynced_store_is_pending(state: &mut State) {
         state.hosts[0].store = Entities::default();
         assert_eq!(sync_on(state, "local"), ScopeSync::Pending);
@@ -161,7 +248,7 @@ mod tests {
     }
 
     fn a_home_thread_being_made_shows_only_in_its_own_space(state: &mut State) {
-        let other = r#"{"t":"entity","scope":"spaces","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":1}}"#;
+        let other = r#"{"t":"entity","scope":"spaces","kind":"space","id":"z","v":9,"data":{"id":"z","name":"Z","order":1}}"#;
         state.apply("local", daemonapi::Frame::decode(other).unwrap());
         let own = ProjectId::from("p");
         let plan = crate::model::sidebar::plan::mutation::create::home_thread(
@@ -178,7 +265,66 @@ mod tests {
         assert_eq!(listed, [true, false]);
     }
 
-    const CASES: [Check; 6] = [
+    fn create_of(
+        state: &mut State,
+        thread: &str,
+    ) {
+        let frame = format!(
+            r#"{{"t":"entity","scope":"operations","kind":"operation","id":"op-{thread}","v":1,"data":{{"id":"op-{thread}","kind":"thread.create","state":"running","spaceId":"p","folderId":"f","threadId":"{thread}","label":"New chat"}}}}"#
+        );
+        state.apply("local", daemonapi::Frame::decode(&frame).unwrap());
+        state.add_local(PendingRow {
+            id: thread.into(),
+            label: "New thread".into(),
+            project: "p".into(),
+            parent: String::new(),
+            failure: None,
+            operation: None,
+        });
+    }
+
+    type Drawn = (u8, String, Option<String>);
+
+    fn drawn_as(
+        state: &State,
+        thread: &str,
+    ) -> Vec<Drawn> {
+        tree(state, &ProjectId::from("p"))
+            .rows
+            .into_iter()
+            .filter(|row| row.id == RowId::from(thread))
+            .map(|row| (row.depth, row.label, row.operation.map(|op| op.label)))
+            .collect()
+    }
+
+    fn a_thread_being_created_is_one_row_wearing_the_daemons_operation(state: &mut State) {
+        create_of(state, "new");
+        create_of(state, "hc");
+        let preparing = Some("Preparing…".to_owned());
+        assert_eq!(
+            drawn_as(state, "new"),
+            [(2, "New chat".to_owned(), preparing.clone())],
+            "no record yet: at its folder, under its label"
+        );
+        assert_eq!(drawn_as(state, "hc"), [(0, "Hello".to_owned(), preparing)]);
+    }
+
+    fn a_host_is_ready_once_every_space_tree_has_landed_and_stays_so(state: &mut State) {
+        let listed =
+            r#"{"t":"entity","scope":"spaces","kind":"space","id":"z","v":9,"data":{"id":"z"}}"#;
+        state.apply("local", daemonapi::Frame::decode(listed).unwrap());
+        assert_eq!(sync_on(state, "local"), ScopeSync::Pending);
+        let landed = r#"{"t":"synced","scope":"space:z"}"#;
+        state.apply("local", daemonapi::Frame::decode(landed).unwrap());
+        assert_eq!(sync_on(state, "local"), ScopeSync::Ready);
+        state.lose_snapshot("local");
+        assert_eq!(sync_on(state, "local"), ScopeSync::Ready, "a lost link");
+    }
+
+    const CASES: [Check; 9] = [
+        a_tree_is_pending_until_its_own_landed_unless_its_space_was_refused,
+        a_host_is_ready_once_every_space_tree_has_landed_and_stays_so,
+        a_thread_being_created_is_one_row_wearing_the_daemons_operation,
         a_home_thread_being_made_shows_only_in_its_own_space,
         synced_host_lists_spaces,
         tree_reach_follows_the_stream,

@@ -10,6 +10,7 @@ pub(crate) use execution::outcome::failure_title::failure_title;
 use daemonapi::Call;
 use sidebar::RowId;
 
+use crate::model::live::Intent;
 use crate::model::live::PendingRow;
 use crate::model::live::Surface;
 use crate::model::sidebar::plan::execution::outcome::after::After;
@@ -28,6 +29,7 @@ pub(crate) struct Plan {
     pub(crate) removal: Option<RowId>,
     pub(crate) failure: Option<String>,
     pub(crate) alerting: Option<String>,
+    pub(crate) intent: Option<Intent>,
 }
 
 impl Plan {
@@ -48,7 +50,17 @@ impl Plan {
             removal: None,
             failure: None,
             alerting: None,
+            intent: None,
         }
+    }
+
+    #[must_use]
+    pub(crate) fn intending(
+        mut self,
+        intent: Intent,
+    ) -> Self {
+        self.intent = Some(intent);
+        self
     }
 
     #[must_use]

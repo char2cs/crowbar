@@ -1,6 +1,7 @@
 package space_test
 
 import (
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/space"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 func TestSpaceDeltas_FactsBecomeDeltas(t *testing.T) {
@@ -40,6 +42,56 @@ func TestSpaceDeltas_FactsBecomeDeltas(t *testing.T) {
 			assert.Equal(t, tt.want, summaries(got))
 		})
 	}
+}
+
+func TestSpaceDeltas_ExtensionEvents(t *testing.T) {
+	scope := subscription.Scope{Kind: subscription.Space, Key: "s1"}
+	payload := json.RawMessage(`{"thread":"t1"}`)
+	tests := []struct {
+		name string
+		fact event.Fact
+		want []topic.Delta
+	}{
+		{
+			name: "an emitted event is signalled to the space",
+			fact: event.Fact{Name: "git.review-changed", Target: "git", Source: "extension", Space: "s1", Seq: 3, Payload: payload},
+			want: []topic.Delta{{Frame: wire.Frame{
+				T:    wire.FrameSignal,
+				Kind: wire.SignalExtensionEvent,
+				ID:   "git",
+				Data: json.RawMessage(`{"name":"git.review-changed","payload":{"thread":"t1"}}`),
+			}}},
+		},
+		{
+			name: "an event that names no extension yields nothing",
+			fact: event.Fact{Name: "git.review-changed", Source: "extension", Space: "s1", Seq: 4, Payload: payload},
+		},
+		{
+			name: "an engine fact is never sent as an extension event",
+			fact: event.Fact{Name: event.SettingChanged, Target: "git", Space: "s1", Seq: 5, Payload: payload},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tree := &fakeSpaceTree{snapshot: spaceTree()}
+			got, err := space.NewDeltas(space.NewSource(tree, &fakeThreadInfos{}), tree).Deltas(t.Context(), scope, tt.fact)
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestSpaceDeltas_AnEventWithAnUnreadablePayloadFails(t *testing.T) {
+	tree := &fakeSpaceTree{snapshot: spaceTree()}
+	deltas := space.NewDeltas(space.NewSource(tree, &fakeThreadInfos{}), tree)
+	scope := subscription.Scope{Kind: subscription.Space, Key: "s1"}
+	fact := event.Fact{Name: "git.review-changed", Target: "git", Payload: json.RawMessage(`{`)}
+
+	_, err := deltas.Deltas(t.Context(), scope, fact)
+
+	var syntax *json.SyntaxError
+	require.ErrorAs(t, err, &syntax)
 }
 
 type deltaSummary struct {

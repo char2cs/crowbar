@@ -7,15 +7,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/decorationview"
 )
 
 const benchRows = 2000
 
-func benchView() (view model.DecorationSnapshotView) {
+func benchView() (view decorationview.SnapshotView) {
 	view.Revision = 1
 	for i := range benchRows {
-		view.Entries = append(view.Entries, model.DecorationEntryView{
+		view.Entries = append(view.Entries, decorationview.EntryView{
 			Owner:      "git",
 			Space:      "s1",
 			TargetKind: "thread",

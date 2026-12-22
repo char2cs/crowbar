@@ -11,8 +11,8 @@ type bridgeAccess struct {
 	bridge workbench.Bridge
 }
 
-func (a bridgeAccess) Attach(peer workbench.Peer) (
-	session workbench.Session,
+func (a bridgeAccess) Attach(peer Peer) (
+	session Session,
 ) {
 	return a.bridge.Attach(peer)
 }

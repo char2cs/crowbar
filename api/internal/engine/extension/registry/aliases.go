@@ -30,6 +30,7 @@ type (
 	Ask            = grant.Ask
 	Book           = grant.Book
 	Capability     = grant.Capability
+	Change         = grant.Change
 	Decision       = grant.Decision
 	Grant          = grant.Grant
 	Grants         = grant.Approvals
@@ -40,7 +41,7 @@ type (
 	Record         = record.Entry
 	Release        = record.Release
 	ToolDefinition = tool.Definition
-	ToolSelection  = tool.Selection
+	Turn           = grant.Turn
 	FolderOwner    = directory.FolderOwner
 	Provision      = directory.Provision
 )

@@ -2,10 +2,10 @@ use std::collections::HashMap;
 
 use sidebar::Row;
 
-use crate::model::live::ChatRecord;
 use crate::model::live::Entities;
 use crate::model::live::FolderRecord;
 use crate::model::live::PendingRow;
+use crate::model::live::Placing;
 use crate::model::live::ThreadRecord;
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::emission::emitter::Emitter;
@@ -13,13 +13,16 @@ use crate::model::sidebar::rows::forest::{self, Item, ItemKind};
 
 pub(crate) fn of(
     store: &Entities,
-    space: &str,
-    pending: &[PendingRow],
+    (pending, placings): (&[PendingRow], &[&Placing]),
     decor: &Decor<'_>,
 ) -> Vec<Row> {
+    let space = decor.space();
     let owners = owners_of(store, space);
     let items = items_of(store, space, pending);
-    let trees = forest::fold_owners(forest::build(&items), &owners);
+    let built = forest::fold_owners(forest::build(&items), &owners);
+    let trees = placings.iter().fold(built, |trees, placing| {
+        forest::placed(trees, &owners, placing)
+    });
     let emitter = Emitter {
         store,
         pending,
@@ -36,7 +39,7 @@ fn drawn_folders<'a>(
     store
         .folders
         .values()
-        .filter(move |folder| folder.space_id == space || folder.project_id == space)
+        .filter(move |folder| folder.space_id == space)
         .filter(|folder| !folder.detached)
 }
 
@@ -57,13 +60,13 @@ fn items_of(
 ) -> Vec<Item> {
     let folders = drawn_folders(store, space).map(folder_item);
     let chats = store
-        .chats
+        .threads
         .values()
-        .filter(|chat| chat.project_id == space)
-        .map(|chat| chat_item(chat, store.threads.get(&chat.id)));
+        .filter(|thread| thread.space_id == space)
+        .map(thread_item);
     let waiting = pending
         .iter()
-        .filter(|row| row.project == space && store.chats.get(&row.id).is_none())
+        .filter(|row| row.project == space && store.threads.get(&row.id).is_none())
         .map(pending_item);
     folders.chain(chats).chain(waiting).collect()
 }
@@ -73,7 +76,7 @@ fn folder_item(folder: &FolderRecord) -> Item {
         id: folder.id.clone(),
         kind: kind_of(folder),
         order: folder.order,
-        created: folder.created_at.clone(),
+        created: String::new(),
         filed: folder.parent_id.clone(),
         ground: String::new(),
     }
@@ -86,27 +89,23 @@ fn kind_of(folder: &FolderRecord) -> ItemKind {
     ItemKind::Owned
 }
 
-fn chat_item(
-    chat: &ChatRecord,
-    placed: Option<&ThreadRecord>,
-) -> Item {
-    let (filed, ground, order) = match placed {
-        Some(thread) if !thread.parent_thread_id.is_empty() => (
-            thread.parent_thread_id.clone(),
-            thread.folder_id.clone(),
-            thread.order,
-        ),
-        Some(thread) => (thread.folder_id.clone(), String::new(), thread.order),
-        None => (chat.parent_id.clone(), String::new(), chat.order),
-    };
+fn thread_item(thread: &ThreadRecord) -> Item {
+    let (filed, ground) = filed_under(thread);
     Item {
-        id: chat.id.clone(),
+        id: thread.thread.clone(),
         kind: ItemKind::Chat,
-        order,
-        created: chat.created_at.clone(),
+        order: thread.order,
+        created: thread.created_at.clone(),
         filed,
         ground,
     }
+}
+
+fn filed_under(thread: &ThreadRecord) -> (String, String) {
+    if thread.parent_thread_id.is_empty() {
+        return (thread.folder_id.clone(), String::new());
+    }
+    (thread.parent_thread_id.clone(), thread.folder_id.clone())
 }
 
 fn pending_item(row: &PendingRow) -> Item {
@@ -141,7 +140,7 @@ mod tests {
         let slots = SlotStore::default();
         let icons = IconCache::default();
         let decor = Decor::new((space, &slots, &icons), BTreeSet::new());
-        of(store, space, pending, &decor)
+        of(store, (pending, &[]), &decor)
     }
 
     fn tree_row(
@@ -152,20 +151,6 @@ mod tests {
         Frame::Entity {
             scope: "space:p".into(),
             kind: kind.into(),
-            id: id.into(),
-            v: 1,
-            data: Some(data),
-            gone: false,
-        }
-    }
-
-    fn chat_row(
-        id: &str,
-        data: Value,
-    ) -> Frame {
-        Frame::Entity {
-            scope: "spaces".into(),
-            kind: "chat".into(),
             id: id.into(),
             v: 1,
             data: Some(data),
@@ -219,34 +204,25 @@ mod tests {
         ]
     }
 
+    fn thread_row(data: Value) -> Frame {
+        let id = data["thread"].as_str().unwrap_or_default().to_owned();
+        let mut data = data;
+        if data["spaceId"].is_null() {
+            data["spaceId"] = json!("p");
+        }
+        tree_row("thread", &id, data)
+    }
+
     fn threads() -> Vec<Frame> {
         vec![
-            tree_row(
-                "thread",
-                "main",
-                json!({"thread": "main", "folderId": "repo"}),
+            thread_row(json!({"thread": "main", "folderId": "repo"})),
+            thread_row(
+                json!({"thread": "owner", "folderId": "wt", "title": "Fix it", "state": "running"}),
             ),
-            tree_row(
-                "thread",
-                "owner",
-                json!({"thread": "owner", "folderId": "wt"}),
+            thread_row(
+                json!({"thread": "talk", "folderId": "wt", "parentThreadId": "owner", "title": "Idea"}),
             ),
-            tree_row(
-                "thread",
-                "talk",
-                json!({"thread": "talk", "folderId": "wt", "parentThreadId": "owner"}),
-            ),
-            tree_row("thread", "loose", json!({"thread": "loose", "order": 9})),
-            chat_row("main", json!({"id": "main", "projectId": "p"})),
-            chat_row(
-                "owner",
-                json!({"id": "owner", "projectId": "p", "title": "Fix it", "working": true}),
-            ),
-            chat_row(
-                "talk",
-                json!({"id": "talk", "projectId": "p", "title": "Idea"}),
-            ),
-            chat_row("loose", json!({"id": "loose", "projectId": "p"})),
+            thread_row(json!({"thread": "loose", "order": 9})),
         ]
     }
 
@@ -337,7 +313,7 @@ mod tests {
     }
 
     fn another_space_frames() -> Vec<Frame> {
-        plus([chat_row("far", json!({"id": "far", "projectId": "q"}))])
+        plus([thread_row(json!({"thread": "far", "spaceId": "q"}))])
     }
 
     type Scenario = (
@@ -354,11 +330,10 @@ mod tests {
         ("notes", RowKind::Folder, 0, "Notes"),
         ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
     ];
-    const FOLDER_ALONE: [Line<'static>; 6] = [
+    const FOLDER_ALONE: [Line<'static>; 5] = [
         ("main", RowKind::Folder, 0, "crowbar"),
         ("wt", RowKind::Folder, 1, "feat"),
-        ("owner", RowKind::Chat, 0, "Fix it"),
-        ("talk", RowKind::Chat, 1, "Idea"),
+        ("talk", RowKind::Chat, 2, "Idea"),
         ("notes", RowKind::Folder, 0, "Notes"),
         ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
     ];
@@ -453,7 +428,7 @@ mod tests {
         let icons = IconCache::default();
         let off = BTreeSet::from(["git".to_owned()]);
         let decor = Decor::new(("p", &slots, &icons), off);
-        let rows = of(&held(frames), "p", &[], &decor);
+        let rows = of(&held(frames), (&[], &[]), &decor);
         let repo = &rows[0];
         assert_eq!(repo.owner.as_deref(), Some("git"));
         assert_eq!(repo.mark, Some(sidebar::Mark::Emoji("🦀".into())));
