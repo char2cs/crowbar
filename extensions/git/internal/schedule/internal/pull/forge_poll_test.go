@@ -71,7 +71,7 @@ type pulled struct {
 }
 
 type world struct {
-	locks       *locks
+	protector   *protector
 	folders     *folders
 	threads     *threads
 	forge       *forge
@@ -96,7 +96,7 @@ func (w *world) deps() port.Deps {
 		Chips:       w.chips,
 		Decorations: w.decorations,
 		Marked:      w.marked,
-		Locks:       w.locks,
+		Protector:   w.protector,
 		Storage:     w.storage,
 		Logger:      w.logger,
 	}
@@ -300,13 +300,13 @@ type placed struct {
 	threads []string
 }
 
-type locks struct {
+type protector struct {
 	unlocked  bool
 	failure   error
 	protected []string
 }
 
-func (l *locks) Protect(folder row.Folder) (
+func (l *protector) Protect(folder row.Folder) (
 	bool,
 	error,
 ) {

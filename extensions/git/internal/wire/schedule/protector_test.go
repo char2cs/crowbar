@@ -43,7 +43,7 @@ type protectCase struct {
 
 func (tc protectCase) run(t *testing.T) {
 	lock := tc.lock
-	locked, err := wire.NewDeps(wire.Ports{Locks: &lock}).Locks.Protect(row.Folder{ID: "f1", Key: "wt:/a", Kind: row.KindWorktree})
+	locked, err := wire.NewDeps(wire.Ports{Locks: &lock}).Protector.Protect(row.Folder{ID: "f1", Key: "wt:/a", Kind: row.KindWorktree})
 	if locked != tc.want || !errors.Is(err, tc.lock.failure) {
 		t.Fatalf("locked = %v, %v", locked, err)
 	}

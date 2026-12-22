@@ -16,7 +16,7 @@ type Deps struct {
 	Chips       pr.Chips
 	Decorations badge.Decorations
 	Marked      badge.Marked
-	Locks       Locks
+	Protector   Protector
 	Storage     badge.Storage
 	Logger      Logger
 }
