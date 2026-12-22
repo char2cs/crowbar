@@ -38,7 +38,7 @@ type fakeFiles struct {
 	failPaths map[string]error
 }
 
-func (f *fakeFiles) Watch(
+func (f *fakeFiles) WatchFolder(
 	path string,
 	key string,
 	ignoreGlobs []string,

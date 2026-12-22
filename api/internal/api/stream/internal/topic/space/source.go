@@ -116,6 +116,27 @@ func (s *Source) Signalled(
 	}}
 }
 
+func (s *Source) Emitted(
+	fact event.Fact,
+) (
+	delta topic.Delta,
+	err error,
+) {
+	data, err := json.Marshal(struct {
+		Name    string          `json:"name"`
+		Payload json.RawMessage `json:"payload"`
+	}{Name: string(fact.Name), Payload: fact.Payload})
+	if err != nil {
+		return topic.Delta{}, fmt.Errorf("stream: encode %s of %s: %w", fact.Name, fact.Target, err)
+	}
+	return topic.Delta{Frame: wire.Frame{
+		T:    wire.FrameSignal,
+		Kind: wire.SignalExtensionEvent,
+		ID:   fact.Target,
+		Data: data,
+	}}, nil
+}
+
 func EntityFrame(
 	kind string,
 	id string,

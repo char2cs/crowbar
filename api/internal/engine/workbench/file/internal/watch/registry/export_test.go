@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/filechange"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 )
 
 type Recorder struct {
@@ -20,8 +21,9 @@ func NewRecorder() *Recorder {
 	return &Recorder{pulse: make(chan struct{}, 1)}
 }
 
-func (r *Recorder) OnFileChange(
+func (r *Recorder) OnTreeChange(
 	_ context.Context,
+	_ model.Report,
 	evt filechange.Event,
 ) {
 	r.mu.Lock()
