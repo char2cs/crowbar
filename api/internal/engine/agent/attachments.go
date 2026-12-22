@@ -3,6 +3,8 @@ package agent
 import (
 	"io"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/attachment"
 )
 
@@ -11,9 +13,9 @@ type Attachments struct {
 }
 
 func newAttachments(
-	stage *stages,
+	stage *graph.Built,
 ) *Attachments {
-	return &Attachments{service: stage.spawn.Attachments}
+	return &Attachments{service: stage.Spawn.Attachments}
 }
 
 func (a *Attachments) Upload(

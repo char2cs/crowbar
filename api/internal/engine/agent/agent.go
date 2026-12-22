@@ -6,12 +6,14 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 )
 
 type Agent struct {
-	stages      *stages
+	stages      *graph.Built
 	threads     *Threads
 	runs        *Runs
 	attachments *Attachments
@@ -40,13 +42,13 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
-	stage, err := newStages(ctx, ports, records)
+	stage, err := graph.Build(ctx, ports, records)
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
-	records.Subscribe(stage.snapshot.Changes.Changed)
+	records.Subscribe(stage.Snapshot.Changes.Changed)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
-	stage.termwait.Run(background)
+	stage.Termwait.Run(background)
 	ports.LedgerFeed.Subscribe(newLedgerSubscriber(stage, ports.Emitter, ports.DB).Changed)
 	threads := newThreads(ports, stage)
 	runs := newRuns(stage)
@@ -125,7 +127,7 @@ func (a *Agent) WarmCatalog(
 }
 
 func (a *Agent) LogDescriptorFindings(ctx context.Context) {
-	a.stages.descriptors.LogAll(ctx)
+	a.stages.Descriptors.LogAll(ctx)
 }
 
 func (a *Agent) Shutdown(
@@ -134,9 +136,9 @@ func (a *Agent) Shutdown(
 	a.stop()
 	a.warmStop()
 	a.warm.Wait()
-	a.stages.live.Table.ExitAll(model.AgentExitDaemonRestart)
-	a.stages.live.Background.Stop()
-	a.stages.live.Conns.CloseAll()
-	a.stages.discovery.Live.Close()
-	return a.stages.records.Shutdown(ctx)
+	a.stages.Live.Table.ExitAll(model.AgentExitDaemonRestart)
+	a.stages.Live.Background.Stop()
+	a.stages.Live.Conns.CloseAll()
+	a.stages.Discovery.Live.Close()
+	return a.stages.Records.Shutdown(ctx)
 }

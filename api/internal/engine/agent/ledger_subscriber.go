@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
@@ -33,16 +35,16 @@ type ledgerSubscriber struct {
 }
 
 func newLedgerSubscriber(
-	stage *stages,
+	stage *graph.Built,
 	emitter eventport.Emitter,
 	db *sql.DB,
 ) ledgerSubscriber {
 	return ledgerSubscriber{
-		threads:  stage.snapshot.Changes,
-		feed:     stage.feeds.Publishing,
-		unviewed: stage.unviewed,
-		moves:    stage.moves.Watch,
-		running:  stage.live.Running,
+		threads:  stage.Snapshot.Changes,
+		feed:     stage.Feeds.Publishing,
+		unviewed: stage.Unviewed,
+		moves:    stage.Moves.Watch,
+		running:  stage.Live.Running,
 		emitter:  emitter,
 		db:       db,
 	}

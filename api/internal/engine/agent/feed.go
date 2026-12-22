@@ -3,6 +3,8 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
@@ -22,15 +24,15 @@ type Feed struct {
 }
 
 func newFeed(
-	stage *stages,
+	stage *graph.Built,
 ) *Feed {
 	return &Feed{
-		threads:   stage.snapshot.Threads,
-		streaming: stage.feeds.Streaming,
-		reading:   stage.feeds.Reading,
-		telemetry: stage.feeds.Telemetry,
-		handoff:   stage.feeds.Handoff,
-		surface:   stage.capabilities.Telemetry,
+		threads:   stage.Snapshot.Threads,
+		streaming: stage.Feeds.Streaming,
+		reading:   stage.Feeds.Reading,
+		telemetry: stage.Feeds.Telemetry,
+		handoff:   stage.Feeds.Handoff,
+		surface:   stage.Capabilities.Telemetry,
 	}
 }
 

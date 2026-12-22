@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
@@ -20,9 +22,9 @@ type DueMoves struct {
 
 func newDueMoves(
 	ports Ports,
-	stage *stages,
+	stage *graph.Built,
 ) *DueMoves {
-	return &DueMoves{ledger: ports.Ledger, records: stage.records}
+	return &DueMoves{ledger: ports.Ledger, records: stage.Records}
 }
 
 func (d *DueMoves) Find(

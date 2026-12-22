@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/creator"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/creation"
@@ -16,9 +18,9 @@ type Importer struct {
 }
 
 func newImporter(
-	stage *stages,
+	stage *graph.Built,
 ) *Importer {
-	return &Importer{thread: stage.thread}
+	return &Importer{thread: stage.Thread}
 }
 
 func (i *Importer) Put(

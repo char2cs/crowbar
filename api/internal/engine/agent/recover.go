@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
@@ -23,15 +25,15 @@ type Recover struct {
 }
 
 func newRecover(
-	stage *stages,
+	stage *graph.Built,
 	parked *ParkedReports,
 ) *Recover {
 	return &Recover{
-		thread:    stage.thread,
-		reconcile: stage.moves.Reconcile,
-		moves:     stage.moves.Watch,
-		prompt:    stage.prompt.Prompt,
-		records:   stage.records,
+		thread:    stage.Thread,
+		reconcile: stage.Moves.Reconcile,
+		moves:     stage.Moves.Watch,
+		prompt:    stage.Prompt.Prompt,
+		records:   stage.Records,
 		parked:    parked,
 	}
 }

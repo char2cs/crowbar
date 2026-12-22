@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
@@ -18,11 +20,11 @@ type ChatReader struct {
 }
 
 func newChatReader(
-	stage *stages,
+	stage *graph.Built,
 ) *ChatReader {
 	return &ChatReader{
-		records: stage.records,
-		log:     chatlog.NewRead(lookup.NewPresence(stage.records.Get), stage.transcript.Turns),
+		records: stage.Records,
+		log:     chatlog.NewRead(lookup.NewPresence(stage.Records.Get), stage.Transcript.Turns),
 	}
 }
 

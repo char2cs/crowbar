@@ -3,6 +3,8 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
@@ -20,16 +22,16 @@ type Providers struct {
 }
 
 func newProviders(
-	stage *stages,
+	stage *graph.Built,
 ) *Providers {
 	return &Providers{
-		offers:   stage.provider.Offers,
-		choices:  stage.provider.Choices,
-		defaults: stage.provider.Defaults,
-		gate:     stage.provider.Gate,
-		live:     stage.discovery.Live,
-		manifest: stage.discovery.Manifest,
-		slash:    slashCatalogs{records: stage.records, lookup: stage.lookup, prober: stage.discovery.Slash},
+		offers:   stage.Provider.Offers,
+		choices:  stage.Provider.Choices,
+		defaults: stage.Provider.Defaults,
+		gate:     stage.Provider.Gate,
+		live:     stage.Discovery.Live,
+		manifest: stage.Discovery.Manifest,
+		slash:    slashCatalogs{records: stage.Records, lookup: stage.Lookup, prober: stage.Discovery.Slash},
 	}
 }
 

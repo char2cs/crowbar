@@ -3,6 +3,8 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
 
 	promptanswer "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
@@ -33,20 +35,20 @@ type Runs struct {
 }
 
 func newRuns(
-	stage *stages,
+	stage *graph.Built,
 ) *Runs {
 	return &Runs{
-		prompt:     stage.prompt.Prompt,
-		answer:     stage.prompt.Answer,
-		waitAnswer: stage.prompt.TermwaitAnswer,
-		stop:       stage.stop.Thread,
-		kill:       stage.stop.Kill,
-		shellstop:  stage.compact.Shellstop,
-		resume:     stage.switching.Resume,
-		switching:  stage.switching.Provider,
-		compact:    stage.compact.Compact,
-		unviewed:   stage.unviewed,
-		ingest:     stage.ingest.Committing,
+		prompt:     stage.Prompt.Prompt,
+		answer:     stage.Prompt.Answer,
+		waitAnswer: stage.Prompt.TermwaitAnswer,
+		stop:       stage.Stop.Thread,
+		kill:       stage.Stop.Kill,
+		shellstop:  stage.Compact.Shellstop,
+		resume:     stage.Switching.Resume,
+		switching:  stage.Switching.Provider,
+		compact:    stage.Compact.Compact,
+		unviewed:   stage.Unviewed,
+		ingest:     stage.Ingest.Committing,
 	}
 }
 

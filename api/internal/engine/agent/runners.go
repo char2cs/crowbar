@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+
 	runnerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
@@ -28,15 +30,15 @@ type Runners struct {
 
 func newRunners(
 	ports Ports,
-	stage *stages,
+	stage *graph.Built,
 ) *Runners {
 	return &Runners{
-		injector: stage.spawn.Injector,
-		hook:     stage.ingest.Hook,
-		desk:     stage.promptBasics.desk,
-		lookup:   lookup.NewRunners(stage.live.Table, ports.LedgerOwners, lookup.NewPresence(stage.records.Get)),
+		injector: stage.Spawn.Injector,
+		hook:     stage.Ingest.Hook,
+		desk:     stage.Desk,
+		lookup:   lookup.NewRunners(stage.Live.Table, ports.LedgerOwners, lookup.NewPresence(stage.Records.Get)),
 		owners:   ports.LedgerOwners,
-		records:  stage.records,
+		records:  stage.Records,
 	}
 }
 

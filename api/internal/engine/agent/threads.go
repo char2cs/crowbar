@@ -5,9 +5,15 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
@@ -22,31 +28,35 @@ import (
 )
 
 type Threads struct {
-	thread  *thread.Thread
-	prompt  *prompt.Prompt
-	records *store.Store
-	request command.Request
-	cancel  command.Cancel
-	stop    halt.Thread
-	native  native.View
-	live    live.Live
-	offset  threadport.Offset
+	thread   *thread.Thread
+	prompt   *prompt.Prompt
+	records  *store.Store
+	request  command.Request
+	cancel   command.Cancel
+	stop     halt.Thread
+	native   native.View
+	table    table.Table[runnerexit.Exit]
+	attached binding.Attached[*spawn.AliasDescriptor]
+	running  presence.Running
+	offset   threadport.Offset
 }
 
 func newThreads(
 	ports Ports,
-	stage *stages,
+	stage *graph.Built,
 ) *Threads {
 	return &Threads{
-		thread:  stage.thread,
-		prompt:  stage.prompt.Prompt,
-		records: stage.records,
-		request: stage.moves.Request,
-		cancel:  stage.stop.Moves,
-		stop:    stage.stop.Thread,
-		native:  stage.native,
-		live:    stage.live,
-		offset:  ports.ThreadOffset,
+		thread:   stage.Thread,
+		prompt:   stage.Prompt.Prompt,
+		records:  stage.Records,
+		request:  stage.Moves.Request,
+		cancel:   stage.Stop.Moves,
+		stop:     stage.Stop.Thread,
+		native:   stage.Native,
+		table:    stage.Live.Table,
+		attached: stage.Live.Attached,
+		running:  stage.Live.Running,
+		offset:   ports.ThreadOffset,
 	}
 }
 
@@ -225,11 +235,11 @@ func (t *Threads) SetSurface(
 func (t *Threads) terminalSession(
 	id string,
 ) string {
-	runner, ok := t.live.Table.ByThread(id)
+	runner, ok := t.table.ByThread(id)
 	if !ok {
 		return ""
 	}
-	attached, _ := screen.NewTerminalAttached(t.live.Attached).TerminalSession(runner.ID)
+	attached, _ := screen.NewTerminalAttached(t.attached).TerminalSession(runner.ID)
 	return cmp.Or(attached, runner.TerminalSession)
 }
 
@@ -245,7 +255,7 @@ func (t *Threads) SetSelection(
 func (t *Threads) IsWorking(
 	id domainthread.ID,
 ) bool {
-	return t.live.Running.Is(id.String())
+	return t.running.Is(id.String())
 }
 
 func (t *Threads) Cwd(
