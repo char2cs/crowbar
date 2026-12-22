@@ -3,6 +3,7 @@ package sidebar
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/budget/internal/limit"
@@ -65,7 +66,7 @@ func judged(
 	err error,
 ) limit.Verdict {
 	if err != nil {
-		return limit.Verdict{Row: row, Failure: err}
+		return limit.Verdict{Row: row, Failure: fmt.Errorf("sidebar: %s: %w", row.Name, err)}
 	}
 	return verdict
 }

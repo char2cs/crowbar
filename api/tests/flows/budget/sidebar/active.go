@@ -72,7 +72,7 @@ func gitActive(
 			return verdict, fmt.Errorf("git active: %w", err)
 		}
 	}
-	peak := gitStatus{}
+	peak, resident := gitStatus{}, int64(0)
 	err = session.Until(ctx, "every worktree subtitle", func(
 		ctx context.Context,
 	) (
@@ -84,6 +84,11 @@ func gitActive(
 			return false, statusErr
 		}
 		peak = highest(peak, status)
+		now, residentErr := held.open.Resident()
+		if residentErr != nil {
+			return false, residentErr
+		}
+		resident = max(resident, now)
 		decorated, readErr := session.ReadDecorations(ctx, held.open, held.where.Space)
 		if readErr != nil {
 			return false, readErr
@@ -91,10 +96,6 @@ func gitActive(
 		said, sayErr := decorated.Saying(oneLine)
 		return covers(said, held.trees), sayErr
 	})
-	if err != nil {
-		return verdict, fmt.Errorf("git active: %w", err)
-	}
-	resident, err := held.open.Resident()
 	if err != nil {
 		return verdict, fmt.Errorf("git active: %w", err)
 	}
