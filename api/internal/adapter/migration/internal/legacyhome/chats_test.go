@@ -23,7 +23,8 @@ func writeLegacyChats(
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(
 		"CREATE TABLE agent_chats_read (id TEXT PRIMARY KEY, data BLOB);"+
-			`INSERT INTO agent_chats_read VALUES ('c1', '{"id":"c1","title":"Hello"}')`).Error)
+			`INSERT INTO agent_chats_read VALUES ('c1', '{"id":"c1","title":"Hello"}')`,
+	).Error)
 	require.NoError(t, location.Close(db))
 }
 

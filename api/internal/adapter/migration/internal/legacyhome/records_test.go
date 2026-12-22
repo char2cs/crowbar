@@ -34,13 +34,16 @@ func TestLegacyStoreRecords_ReadsEveryRecordKind(t *testing.T) {
 	require.NoError(t, view.Exec(
 		"CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT, path TEXT, last_activity DATETIME, `order` INTEGER,"+
 			" avatar_has_icon NUMERIC, avatar_version INTEGER, avatar_emoji TEXT, deleting NUMERIC);"+
-			"INSERT INTO projects (id, name, path, `order`, deleting) VALUES ('p2','Two','/two',1,1),('p1','One','/one',0,0)").Error)
+			"INSERT INTO projects (id, name, path, `order`, deleting) VALUES ('p2','Two','/two',1,1),('p1','One','/one',0,0)",
+	).Error)
 	require.NoError(t, view.Exec(
 		"CREATE TABLE repositories (id TEXT PRIMARY KEY, project_id TEXT, name TEXT, path TEXT, default_branch TEXT);"+
-			"INSERT INTO repositories (id, project_id, name, path) VALUES ('r1','p1','Repo','/one/repo')").Error)
+			"INSERT INTO repositories (id, project_id, name, path) VALUES ('r1','p1','Repo','/one/repo')",
+	).Error)
 	require.NoError(t, workspaces.Exec(
 		"CREATE TABLE read_workspaces (id TEXT PRIMARY KEY, data BLOB);"+
-			`INSERT INTO read_workspaces VALUES ('w1', '{"id":"w1","projectId":"p1","kind":"home"}')`).Error)
+			`INSERT INTO read_workspaces VALUES ('w1', '{"id":"w1","projectId":"p1","kind":"home"}')`,
+	).Error)
 	records := newRecords(view, workspaces)
 
 	projects, projectErr := records.Projects(context.Background())
@@ -76,7 +79,8 @@ func TestLegacyStoreRecords_AFreshHomeHoldsNothing(t *testing.T) {
 func TestLegacyStoreRecords_AWorkspaceRowThatDoesNotDecodeFailsNamingIt(t *testing.T) {
 	workspaces := openView(t)
 	require.NoError(t, workspaces.Exec(
-		"CREATE TABLE read_workspaces (id TEXT PRIMARY KEY, data BLOB);INSERT INTO read_workspaces VALUES ('w9', 'nope')").Error)
+		"CREATE TABLE read_workspaces (id TEXT PRIMARY KEY, data BLOB);INSERT INTO read_workspaces VALUES ('w9', 'nope')",
+	).Error)
 
 	_, err := newRecords(openView(t), workspaces).Workspaces(context.Background())
 
