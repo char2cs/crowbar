@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/watch"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/stream"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
 
@@ -63,7 +65,7 @@ type stages struct {
 	moves        moveStages
 	unviewed     unviewed.Unviewing
 	prompt       promptStages
-	snapshot     snapshotStages
+	snapshot     watch.SnapshotStages
 	changes      late.Late[snapshotstore.Changes]
 	send         late.Late[func(
 		ctx context.Context,
@@ -111,7 +113,10 @@ func newStages(
 	)
 	root.ingest = newIngestStages(ports, root, presence, lookup.NewDirs(records.Get))
 	root.watching.Bind(root.ingest.watching)
-	root.termwait = newTermwait(ports, root)
+	root.termwait = watch.NewTermwait(
+		root.live.table, ports.Ledger, ports.TerminalScreen, root.lookup.Get, relay.NewWaitPublisher(&root.changes),
+		root.live.locks, root.ingest.watching,
+	)
 	root.runner = newRunnerStages(ports, root)
 	root.stop = newStopStages(ports, root)
 	root.sessions = newSessionStages(ports, root)
@@ -126,7 +131,10 @@ func newStages(
 	root.unviewed = newUnviewedEnd(ports, root)
 	root.prompt = newPromptStages(ports, root)
 	root.send.Bind(root.prompt.prompt.Send)
-	root.snapshot = newSnapshot(ports, root)
-	root.changes.Bind(root.snapshot.changes)
+	root.snapshot = watch.NewSnapshotStages(
+		ports.Now().UnixMicro(), root.records, ports.LedgerReader, root.live.phases, root.termwait, root.live.table,
+		root.live.attached, root.feeds.Publishing.Announce,
+	)
+	root.changes.Bind(root.snapshot.Changes)
 	return root, nil
 }

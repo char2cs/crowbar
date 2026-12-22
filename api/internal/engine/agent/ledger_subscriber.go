@@ -38,7 +38,7 @@ func newLedgerSubscriber(
 	db *sql.DB,
 ) ledgerSubscriber {
 	return ledgerSubscriber{
-		threads:  stage.snapshot.changes,
+		threads:  stage.snapshot.Changes,
 		feed:     stage.feeds.Publishing,
 		unviewed: stage.unviewed,
 		moves:    stage.moves.watch,

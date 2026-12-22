@@ -44,7 +44,7 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
-	records.Subscribe(stage.snapshot.changes.Changed)
+	records.Subscribe(stage.snapshot.Changes.Changed)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	stage.termwait.Run(background)
 	ports.LedgerFeed.Subscribe(newLedgerSubscriber(stage, ports.Emitter, ports.DB).Changed)

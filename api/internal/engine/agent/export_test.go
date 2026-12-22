@@ -163,7 +163,7 @@ func StagesOf(
 		Resume: s.switching.resume, Compact: s.compact.compact, Shellstop: s.compact.shellstop,
 		MoveRequest: s.moves.request, MoveCancel: s.moves.cancel, DueWatch: s.moves.watch,
 		Reconcile: s.moves.reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Revive: s.prompt.revive, Answer: s.prompt.answer,
-		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot.threads, Records: s.records,
+		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot.Threads, Records: s.records,
 	}
 }
 
@@ -178,10 +178,6 @@ func SpawnInput(
 	in modeldelivery.SpawnInput,
 ) step.Input {
 	return spawnInput(in)
-}
-
-func NewNoticeFailer(a *Agent) noticeFailer {
-	return noticeFailer{locks: a.stages.live.locks, ingest: a.stages.ingest.watching}
 }
 
 func NewOffLockEnder(a *Agent) offLockEnder {
@@ -261,10 +257,6 @@ func NewSelectionPlan(a *Agent) selectionPlan {
 
 func NewSpawnTokens(a *Agent) spawnTokens {
 	return spawnTokens{injector: a.stages.spawn.Injector}
-}
-
-func NewTerminalWaits(a *Agent) terminalWaits {
-	return terminalWaits{termwait: a.stages.termwait}
 }
 
 func NewThreadContexts(a *Agent) threadContexts {

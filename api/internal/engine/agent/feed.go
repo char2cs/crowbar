@@ -25,7 +25,7 @@ func newFeed(
 	stage *stages,
 ) *Feed {
 	return &Feed{
-		threads:   stage.snapshot.threads,
+		threads:   stage.snapshot.Threads,
 		streaming: stage.feeds.Streaming,
 		reading:   stage.feeds.Reading,
 		telemetry: stage.feeds.Telemetry,
