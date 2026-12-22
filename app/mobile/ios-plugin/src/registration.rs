@@ -5,7 +5,7 @@ use std::error::Error;
 use tauri::plugin::PluginApi;
 use tauri::Runtime;
 
-use super::SwiftPlugin;
+use crate::swift_plugin::SwiftPlugin;
 
 #[cfg(target_os = "ios")]
 tauri::ios_plugin_binding!(init_plugin_crowbar_chrome);
