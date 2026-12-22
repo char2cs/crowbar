@@ -1,8 +1,8 @@
 mod capture;
 #[cfg(target_os = "linux")]
-mod dialog;
+mod channels;
 #[cfg(target_os = "linux")]
-mod failure;
+mod dialog;
 #[cfg(target_os = "linux")]
 mod gtk_platform;
 #[cfg(target_os = "linux")]
