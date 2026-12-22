@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
@@ -32,7 +32,7 @@ func TestFoldersRemoveRule(t *testing.T) {
 	tests := []struct {
 		name    string
 		arrange []func(*world)
-		origin  func(*testing.T) origin.Origin
+		origin  func(*testing.T) event.Origin
 		want    wittypes.Error
 		removed int
 	}{

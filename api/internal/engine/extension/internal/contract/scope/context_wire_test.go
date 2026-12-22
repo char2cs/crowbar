@@ -6,8 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
@@ -28,13 +28,13 @@ func wireOf(
 func TestWireOrigin(t *testing.T) {
 	tests := []struct {
 		name   string
-		origin origin.Origin
+		origin event.Origin
 		want   wittypes.Origin
 	}{
-		{name: "user", origin: origin.User(), want: wittypes.OriginUser{}},
-		{name: "agent", origin: mustOrigin(t, origin.KindAgent, "claude"), want: wittypes.OriginAgent{Value: "claude"}},
-		{name: "event", origin: mustOrigin(t, origin.KindEvent, "slot"), want: wittypes.OriginEvent{Value: "slot"}},
-		{name: "page", origin: mustOrigin(t, origin.KindPage, "review"), want: wittypes.OriginPage{Value: "review"}},
+		{name: "user", origin: event.UserOrigin(), want: wittypes.OriginUser{}},
+		{name: "agent", origin: mustOrigin(t, event.OriginKindAgent, "claude"), want: wittypes.OriginAgent{Value: "claude"}},
+		{name: "event", origin: mustOrigin(t, event.OriginKindEvent, "slot"), want: wittypes.OriginEvent{Value: "slot"}},
+		{name: "page", origin: mustOrigin(t, event.OriginKindPage, "review"), want: wittypes.OriginPage{Value: "review"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -59,7 +59,7 @@ func TestWireContextFields(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built := contextFor(origin.User())
+			built := contextFor(event.UserOrigin())
 			built.Consent = tt.consent
 			built.Params = []model.Param{{Name: "mode", Value: "x"}}
 			built.RetryState = []byte(`{"n":1}`)
@@ -87,7 +87,7 @@ func consentOf(
 }
 
 func contextFor(
-	source origin.Origin,
+	source event.Origin,
 ) model.Context {
 	return model.Context{
 		HostID:         "host",
@@ -109,9 +109,9 @@ func mustOrigin(
 	t *testing.T,
 	kind string,
 	name string,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	source, err := origin.New(kind, name)
+	source, err := event.NewOrigin(kind, name)
 	require.NoError(t, err)
 	return source
 }

@@ -3,6 +3,10 @@ package prompt_test
 import (
 	"testing"
 
+	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 
 	"github.com/stretchr/testify/assert"
@@ -17,8 +21,8 @@ func pendingState(
 	st ledger.State,
 ) {
 	t.Helper()
-	row, err := ledger.NewRow(ledger.KindUserMessage, "U-1", "", ledger.UserMessage{
-		RequestID: "req-1", Text: "hello", Origin: ledger.OriginCrowbar, Delivery: ledger.DeliveryRestart, RunnerID: "r1",
+	row, err := ledgerrow.NewRow(ledgerrow.KindUserMessage, "U-1", "", ledgerprompt.UserMessage{
+		RequestID: "req-1", Text: "hello", Origin: ledgerprompt.OriginCrowbar, Delivery: ledgerprompt.DeliveryRestart, RunnerID: "r1",
 	})
 	require.NoError(t, err)
 	row.Seq = 1
@@ -27,9 +31,9 @@ func pendingState(
 }
 
 func kinds(
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 ) (
-	kinds []ledger.Kind,
+	kinds []ledgerrow.Kind,
 ) {
 	for _, row := range rows {
 		kinds = append(kinds, row.Kind)
@@ -42,49 +46,49 @@ func TestSettleWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 	st := pendingState(t)
 	cases := []struct {
 		name string
-		got  func() ([]ledger.Row, error)
-		want func() ([]ledger.Row, error)
+		got  func() ([]ledgerrow.Row, error)
+		want func() ([]ledgerrow.Row, error)
 	}{
 		{
 			"settle",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return prompt.Settle(st, any, prompt.ReasonRetracted)
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
-				return ledger.Settle(st, any, ledger.ReasonRetracted)
+				return ledger.Settle(st, any, ledgerprompt.ReasonRetracted)
 			},
 		},
 		{
 			"settle consumed",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return prompt.SettleConsumed(st, any, prompt.ReasonProviderBuiltin)
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
-				return ledger.SettleConsumed(st, any, ledger.ReasonProviderBuiltin)
+				return ledger.SettleConsumed(st, any, ledgerprompt.ReasonProviderBuiltin)
 			},
 		},
 		{
 			"settle orphaned",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return prompt.SettleOrphaned(st, func(string) bool { return false })
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return ledger.SettleOrphaned(st, func(string) bool { return false })
@@ -93,13 +97,13 @@ func TestSettleWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 		{
 			"end compaction",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return prompt.EndCompaction(st)
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return ledger.EndCompaction(st)
@@ -108,31 +112,31 @@ func TestSettleWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 		{
 			"end turn",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return prompt.EndTurn(st, prompt.TurnStatusDone, "")
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
-				return ledger.EndTurn(st, ledger.TurnStatusDone, "")
+				return ledger.EndTurn(st, ledgerturn.StatusDone, "")
 			},
 		},
 		{
 			"resolve ask",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return prompt.ResolveAsk(st, "ask-1", prompt.ResolutionAnswered, nil)
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
-				return ledger.ResolveAsk(st, "ask-1", ledger.ResolutionAnswered, nil)
+				return ledger.ResolveAsk(st, "ask-1", ledgerask.ResolutionAnswered, nil)
 			},
 		},
 	}

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -42,21 +42,21 @@ const (
 const CloseResync = 4000
 
 type Frame struct {
-	T       string            `json:"t"`
-	Scope   string            `json:"scope,omitempty"`
-	Epoch   string            `json:"epoch,omitempty"`
-	Kind    string            `json:"kind,omitempty"`
-	ID      string            `json:"id,omitempty"`
-	V       uint64            `json:"v,omitempty"`
-	Data    json.RawMessage   `json:"data,omitempty"`
-	Gone    bool              `json:"gone,omitempty"`
-	Seq     int64             `json:"seq,omitempty"`
-	From    int64             `json:"from,omitempty"`
-	Row     *ledger.Row       `json:"row,omitempty"`
-	Delta   *ledger.FeedDelta `json:"delta,omitempty"`
-	Reason  string            `json:"reason,omitempty"`
-	Problem *problem.Problem  `json:"problem,omitempty"`
-	Unread  []string          `json:"unread,omitempty"`
+	T       string           `json:"t"`
+	Scope   string           `json:"scope,omitempty"`
+	Epoch   string           `json:"epoch,omitempty"`
+	Kind    string           `json:"kind,omitempty"`
+	ID      string           `json:"id,omitempty"`
+	V       uint64           `json:"v,omitempty"`
+	Data    json.RawMessage  `json:"data,omitempty"`
+	Gone    bool             `json:"gone,omitempty"`
+	Seq     int64            `json:"seq,omitempty"`
+	From    int64            `json:"from,omitempty"`
+	Row     *row.Row         `json:"row,omitempty"`
+	Delta   *ledger.Delta    `json:"delta,omitempty"`
+	Reason  string           `json:"reason,omitempty"`
+	Problem *problem.Problem `json:"problem,omitempty"`
+	Unread  []string         `json:"unread,omitempty"`
 }
 
 func Ready(

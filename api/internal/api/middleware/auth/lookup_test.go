@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
 )
 
@@ -16,8 +15,8 @@ func revokedStore() *memoryClients {
 
 func otherClientsStore() *memoryClients {
 	return &memoryClients{clients: []domainclient.Client{
-		{ID: "c0", Name: "tablet", TokenHash: pairing.HashToken("tablet-token")},
-		{ID: pairedID, Name: pairedName, TokenHash: pairing.HashToken(token)},
+		{ID: "c0", Name: "tablet", TokenHash: domainclient.HashToken("tablet-token")},
+		{ID: pairedID, Name: pairedName, TokenHash: domainclient.HashToken(token)},
 	}}
 }
 

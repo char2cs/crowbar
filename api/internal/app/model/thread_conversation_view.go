@@ -1,7 +1,7 @@
 package model
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerconversation "github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
 )
 
 type ThreadConversationView struct {
@@ -11,9 +11,9 @@ type ThreadConversationView struct {
 }
 
 func ThreadConversationViewOf(
-	source ledger.Conversation,
+	source ledgerconversation.Conversation,
 ) *ThreadConversationView {
-	if source.State == "" || source.State == ledger.ConversationUnbound {
+	if source.State == "" || source.State == ledgerconversation.Unbound {
 		return nil
 	}
 	return &ThreadConversationView{

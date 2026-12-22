@@ -1,9 +1,12 @@
+mod desktop;
+mod launch;
+
 use std::path::Path;
 
-use crate::desktop::Desktop;
 use crate::error::Error;
-use crate::launch::Launch;
-use crate::link_target::{LinkTarget, classify};
+use crate::intent::link_target::{LinkTarget, classify};
+use crate::platform::desktop::Desktop;
+use crate::platform::launch::Launch;
 
 pub fn open_external(link: &str) -> Result<(), Error> {
     if classify(link, None) != LinkTarget::SystemBrowser {

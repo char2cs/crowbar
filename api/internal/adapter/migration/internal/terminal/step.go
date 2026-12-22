@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 const terminalScope = "terminal-sessions"
@@ -17,17 +20,17 @@ type terminalStep struct {
 func Impl(
 	destination Destination,
 ) (
-	impl migrate.Impl,
+	impl migrateapply.Routine,
 ) {
-	return migrate.Impl{Apply: terminalStep{destination: destination}.apply}
+	return migrateapply.Routine{Apply: terminalStep{destination: destination}.apply}
 }
 
 func (s terminalStep) apply(
 	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
+	env migratestep.Env,
+	cp *savepoint.Checkpoints,
 ) (
-	total migrate.Counts,
+	total tally.Counts,
 	err error,
 ) {
 	sessions, err := readLegacyTerminalSessions(ctx, env.Home)
@@ -50,7 +53,7 @@ func (s terminalStep) apply(
 func putTerminalSession(
 	ctx context.Context,
 	writer Writer,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	session Session,
 ) error {
 	key := terminalScope + "#" + session.SessionID
@@ -60,7 +63,7 @@ func putTerminalSession(
 	if err := writer.PutSession(ctx, session.record()); err != nil {
 		return fmt.Errorf("migration: %s: write %s: %w", terminalScope, key, err)
 	}
-	if err := cp.Mark(key, migrate.Counts{terminalSessionsImported: 1}); err != nil {
+	if err := cp.Mark(key, tally.Counts{terminalSessionsImported: 1}); err != nil {
 		return fmt.Errorf("migration: %s: checkpoint %s: %w", terminalScope, key, err)
 	}
 	return nil

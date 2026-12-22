@@ -1,24 +1,26 @@
 package runner
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	ledgerrunner "github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/session"
 )
 
 const (
-	CauseAssigned = ledger.CauseAssigned
-	CauseCleared  = ledger.CauseCleared
+	CauseAssigned = session.CauseAssigned
+	CauseCleared  = session.CauseCleared
 )
 
-type Move = ledger.Move
+type Move = move.Move
 
 const (
-	MoveApplying  = ledger.MoveApplying
-	MoveCancelled = ledger.MoveCancelled
-	MoveRequested = ledger.MoveRequested
+	MoveApplying  = move.Applying
+	MoveCancelled = move.Cancelled
+	MoveRequested = move.Requested
 )
 
 type (
-	ExitRecord = ledger.RunnerExit
-	Exited     = ledger.RunnerExited
-	Started    = ledger.RunnerStarted
+	ExitRecord = ledgerrunner.Exit
+	Exited     = ledgerrunner.Exited
+	Started    = ledgerrunner.Started
 )

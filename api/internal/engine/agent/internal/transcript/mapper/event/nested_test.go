@@ -6,7 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgersubagent "github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -38,9 +39,9 @@ func TestMap_ANestedConversationsEndIsItsStopWithItsReply(
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, Message: "done"}, NestedSource())
 
-	require.Equal(t, []modelledger.Kind{ledger.KindSubagent}, Kinds(rows))
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindSubagent}, Kinds(rows))
 	assert.Equal(t, turnID, rows[0].TurnID)
-	assert.Equal(t, ledger.SubagentBody{Phase: ledger.SubagentStop, Result: "done"}, BodyOf[ledger.SubagentBody](t, rows[0]))
+	assert.Equal(t, ledgersubagent.Body{Phase: ledgersubagent.Stop, Result: "done"}, BodyOf[ledgersubagent.Body](t, rows[0]))
 	_, running := c.St.RunningTurn()
 	assert.True(t, running, "the chat's own turn runs on")
 
@@ -56,7 +57,7 @@ func TestMap_ANestedEndOfAnUnknownScopeIsStillRecorded(
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, Message: "done"}, NestedSource())
 
-	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText, ledger.KindSubagent}, Kinds(rows))
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindAssistantText, ledgerrow.KindSubagent}, Kinds(rows))
 	for _, r := range rows {
 		assert.Equal(t, turnID, r.TurnID)
 		assert.Equal(t, "child", r.Scope)

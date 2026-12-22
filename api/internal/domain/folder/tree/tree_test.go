@@ -26,9 +26,9 @@ const (
 type workingSet map[thread.ID]bool
 
 func (w workingSet) IsWorking(
-	thread thread.ID,
+	threadID thread.ID,
 ) bool {
-	return w[thread]
+	return w[threadID]
 }
 
 func owner(
@@ -105,8 +105,8 @@ func fixture(t *testing.T) tree.Tree {
 
 func ids(rows []row.Row) (out []string) {
 	out = make([]string, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, row.ID)
+	for _, listed := range rows {
+		out = append(out, listed.ID)
 	}
 	return out
 }
@@ -117,8 +117,8 @@ func requireDense(
 	parent string,
 ) {
 	t.Helper()
-	for want, row := range current.Children(parent) {
-		assert.Equal(t, want, row.Order, "%s under %q", row.ID, parent)
+	for want, child := range current.Children(parent) {
+		assert.Equal(t, want, child.Order, "%s under %q", child.ID, parent)
 	}
 }
 

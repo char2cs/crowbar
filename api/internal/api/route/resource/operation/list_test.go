@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 
@@ -23,7 +23,7 @@ func TestListAnswers(t *testing.T) {
 		{
 			name: "lists operations as views",
 			fake: &fake{ops: []domainoperation.Operation{
-				{ID: "o1", Kind: domainoperation.ThreadCreate, Space: "s1", Origin: origin.User()},
+				{ID: "o1", Kind: domainoperation.ThreadCreate, Space: "s1", Origin: event.UserOrigin()},
 			}},
 			wantStatus: http.StatusOK,
 			wantBody:   `"id":"o1"`,

@@ -1,7 +1,7 @@
-use crate::panes::surface::editor::document::document_request::DocumentRequest;
-use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
 use crate::panes::surface::content::source::ide_menu::ide_menu_action::IdeMenuAction;
+use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::panes::surface::terminals::link::link_choice;
+use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum ShellRequest {
     Sidebar(sidebar::Command),

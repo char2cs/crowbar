@@ -3,8 +3,7 @@ package feed
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -32,7 +31,7 @@ type Pages interface {
 		threadID string,
 		seq int64,
 	) (
-		ledger.Row,
+		ledgerrow.Row,
 		error,
 	)
 }

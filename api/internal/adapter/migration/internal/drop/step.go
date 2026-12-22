@@ -9,7 +9,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/dropplan"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/split"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type dropStep struct {
@@ -21,17 +24,17 @@ func Impl(
 	source Source,
 	destination Destination,
 ) (
-	impl migrate.Impl,
+	impl migrateapply.Routine,
 ) {
-	return migrate.Impl{Apply: dropStep{source: source, destination: destination}.apply}
+	return migrateapply.Routine{Apply: dropStep{source: source, destination: destination}.apply}
 }
 
 func (s dropStep) apply(
 	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
+	env step.Env,
+	cp *savepoint.Checkpoints,
 ) (
-	total migrate.Counts,
+	total tally.Counts,
 	err error,
 ) {
 	present, err := place.Live(env.Home)
@@ -60,7 +63,7 @@ func (s dropStep) apply(
 func writeDropItems(
 	ctx context.Context,
 	session Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	items []dropplan.Item,
 ) error {
 	for _, item := range items {
@@ -74,7 +77,7 @@ func writeDropItems(
 func writeDropItem(
 	ctx context.Context,
 	session Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	item dropplan.Item,
 ) error {
 	if cp.Done(item.Key) {
@@ -94,7 +97,7 @@ func writeDropItem(
 func dropLegacyState(
 	ctx context.Context,
 	session Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 ) error {
 	if cp.Done(count.DropLegacyKey) {
 		return nil
@@ -102,7 +105,7 @@ func dropLegacyState(
 	if err := session.DropLegacy(ctx); err != nil {
 		return fmt.Errorf("migration: drop: legacy git state: %w", err)
 	}
-	if err := cp.Mark(count.DropLegacyKey, migrate.Counts{}); err != nil {
+	if err := cp.Mark(count.DropLegacyKey, tally.Counts{}); err != nil {
 		return fmt.Errorf("migration: drop: checkpoint %s: %w", count.DropLegacyKey, err)
 	}
 	return nil

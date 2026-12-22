@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -13,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -29,7 +29,7 @@ func leftFolderWrite(
 	}
 	kind, target, cwd := aim(st, ev)
 	switch kind {
-	case ledger.ToolKindEdit:
+	case ledgertool.KindEdit:
 		return within(left, target, cwd)
 	case executeKind:
 		return commandWithin(left, target)
@@ -78,7 +78,7 @@ func permissionAim(
 	if st.ScopeOpen(ev.SessionID) {
 		scope = ev.SessionID
 	}
-	id, _, _ := st.OpenTool(scope, ev.Choice.ToolName, ledger.InputKey(ev.Choice.ToolInput))
+	id, _, _ := st.OpenTool(scope, ev.Choice.ToolName, ledgertool.InputKey(ev.Choice.ToolInput))
 	kind, aimed := st.ToolAim(scope, id)
 	return kind, cmp.Or(ev.Choice.ToolTarget, aimed), ""
 }

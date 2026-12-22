@@ -2,12 +2,12 @@
 mod tests {
     use gpui::TestAppContext;
 
-    use std::sync::Arc;
     use super::super::Driver;
     use crate::system::automation::drive::driven_clock::DrivenClock;
     use crate::system::automation::drive::outcome::Outcome;
     use crate::system::automation::input::keyboard::page_key;
     use crate::system::automation::report::wire::request::Request;
+    use std::sync::Arc;
 
     #[gpui::test]
     fn text_the_window_leaves_unhandled_is_replayed_in_the_page_and_answered_by_it(

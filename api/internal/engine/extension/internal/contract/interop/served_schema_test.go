@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
@@ -47,7 +47,7 @@ func TestInteropCallValidatesPayload(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			providers := &fakeProviders{}
 			served := interop.NewServed(schemaDirectory(tt.input), approved(), providers)
-			caller := contextFor(origin.User())
+			caller := contextFor(event.UserOrigin())
 			request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: tt.args}
 
 			_, err := served.Call(context.Background(), caller, bound.ContextChain{}, request)

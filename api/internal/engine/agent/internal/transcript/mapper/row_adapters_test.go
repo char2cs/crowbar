@@ -8,6 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
@@ -20,7 +22,7 @@ import (
 func TestMap_ANotificationOrAWarningIsAMarker(
 	t *testing.T,
 ) {
-	said := map[string]string{canonical.HookNotification: ledger.MarkerNotification, canonical.HookWarning: session.MarkerWarning}
+	said := map[string]string{canonical.HookNotification: ledgermarker.Notification, canonical.HookWarning: session.MarkerWarning}
 	for hook, marker := range said {
 		c := LiveChatRows(t)
 		turnID := c.Typed("go")
@@ -93,7 +95,7 @@ func (c *ChatRows) Typed(
 ) string {
 	c.T.Helper()
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Text: text, Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: text, Origin: prompt.OriginProvider}
 	c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 	turn, ok := c.St.RunningTurn()
 	require.True(c.T, ok)

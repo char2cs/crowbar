@@ -7,7 +7,8 @@ import (
 	rowpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
 	snapshotpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
@@ -41,7 +42,7 @@ func projectItems(
 				},
 				Order: p.Order,
 			},
-			migrate.Counts{count.Spaces: 1},
+			migratetally.Counts{count.Spaces: 1},
 		))
 	}
 	return items
@@ -78,7 +79,7 @@ func repoItems(
 	for i, r := range repos {
 		items = append(items, spaceItemOf(
 			space.Space{ID: r.ID, Name: r.Name, Root: r.Path, Order: next + i},
-			migrate.Counts{count.Spaces: 1, count.RepoSpaces: 1},
+			migratetally.Counts{count.Spaces: 1, count.RepoSpaces: 1},
 		))
 	}
 	return items
@@ -94,7 +95,7 @@ func Shown(
 
 func spaceItemOf(
 	s space.Space,
-	counts migrate.Counts,
+	counts migratetally.Counts,
 ) (
 	item Item,
 ) {

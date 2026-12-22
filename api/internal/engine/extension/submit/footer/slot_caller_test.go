@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	domainslot "github.com/char2cs/crowbar/api/internal/domain/slot"
+	domainslot "github.com/char2cs/crowbar/api/internal/domain/extension/slot"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"

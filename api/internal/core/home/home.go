@@ -77,6 +77,10 @@ func (h Home) Root() string {
 	return h.root
 }
 
+func (h Home) Extensions() string {
+	return filepath.Join(h.root, "extensions")
+}
+
 func (h Home) State() string {
 	return filepath.Join(h.root, "state")
 }

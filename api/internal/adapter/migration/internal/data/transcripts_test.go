@@ -7,7 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/data"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -18,5 +19,5 @@ func TestThreadDataImpl_ALedgerStoreWithoutTheTableRewritesNothing(t *testing.T)
 
 	require.NoError(t, runThreadData(t, h, data.Impl()))
 
-	assert.Equal(t, migrate.Counts{"moved_files": 5, "rewritten_refs": 0}, lastCounts(t, h))
+	assert.Equal(t, migratetally.Counts{"moved_files": 5, "rewritten_refs": 0}, lastCounts(t, h))
 }

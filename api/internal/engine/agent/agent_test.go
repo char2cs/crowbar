@@ -19,7 +19,7 @@ import (
 	modelterminal "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/assert"
@@ -319,7 +319,7 @@ func (fakeSubtrees) Ancestors(
 }
 
 type fakeDefaults struct {
-	rows map[string]permission.Default
+	rows map[string]setting.PermissionDefault
 	err  error
 }
 
@@ -327,7 +327,7 @@ func (d *fakeDefaults) FindByKey(
 	_ context.Context,
 	id string,
 ) (
-	*permission.Default,
+	*setting.PermissionDefault,
 	error,
 ) {
 	if d.err != nil {
@@ -342,7 +342,7 @@ func (d *fakeDefaults) FindByKey(
 
 func (d *fakeDefaults) Save(
 	_ context.Context,
-	item permission.Default,
+	item setting.PermissionDefault,
 ) error {
 	d.rows[item.ID] = item
 	return nil
@@ -418,7 +418,7 @@ func newWorldWith(
 		threadsAt:   &fakeThreadFolders{},
 		owned:       &fakeOwnedFolders{},
 		subtrees:    fakeSubtrees{},
-		defaults:    &fakeDefaults{rows: map[string]permission.Default{}},
+		defaults:    &fakeDefaults{rows: map[string]setting.PermissionDefault{}},
 		onEmit:      &atomic.Pointer[func(fact event.Fact)]{},
 	}
 	w.agent, err = agent.New(t.Context(), agent.Ports{
@@ -487,7 +487,7 @@ func TestNew_BuildsTheThreadsRoleOverItsPorts(t *testing.T) {
 	record := w.create(t, "t1")
 
 	assert.Equal(t, folderDir, record.Cwd)
-	assert.Equal(t, permission.Levels()[2], record.PermissionLevel)
+	assert.Equal(t, setting.PermissionLevels()[2], record.PermissionLevel)
 }
 
 func TestShutdown_ClosesTheThreadRecords(t *testing.T) {

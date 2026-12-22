@@ -4,19 +4,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestOperationViewOf(t *testing.T) {
 	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	agent, err := origin.New(origin.KindAgent, "claude")
+	agent, err := event.NewOrigin(event.OriginKindAgent, "claude")
 	require.NoError(t, err)
 	tests := []struct {
 		name   string
@@ -25,7 +26,7 @@ func TestOperationViewOf(t *testing.T) {
 	}{
 		{
 			"minimal",
-			operation.Operation{ID: "o1", Origin: origin.User()},
+			operation.Operation{ID: "o1", Origin: event.UserOrigin()},
 			model.OperationView{ID: "o1", Items: []model.OperationItemView{}, OriginKind: "user"},
 		},
 		{
@@ -44,7 +45,7 @@ func TestOperationViewOf(t *testing.T) {
 				Dismissed: true,
 				Version:   4,
 				Origin:    agent,
-				Action:    &operation.Action{ID: "retry"},
+				Action:    &call.Action{ID: "retry"},
 				Attempt:   2,
 				CreatedAt: now,
 				UpdatedAt: now,

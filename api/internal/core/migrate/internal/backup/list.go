@@ -13,8 +13,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/archive"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/run"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/tree"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/hometree"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/outcome"
 )
 
 func List(
@@ -33,7 +33,7 @@ func List(
 	}
 	for _, entry := range entries {
 		runID := strings.TrimSuffix(entry.Name(), archive.Ext)
-		if _, err := time.Parse(run.IDLayout, runID); err != nil || entry.IsDir() == (runID != entry.Name()) {
+		if _, err := time.Parse(outcome.IDLayout, runID); err != nil || entry.IsDir() == (runID != entry.Name()) {
 			continue
 		}
 		out = append(out, entry.Name())
@@ -60,7 +60,7 @@ func Prune(
 	}
 	var failures []error
 	for _, path := range backups[:len(backups)-1] {
-		size := tree.Size(path)
+		size := hometree.Size(path)
 		if err := RemoveTree(path); err != nil {
 			failures = append(failures, err)
 			continue

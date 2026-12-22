@@ -1,8 +1,8 @@
 package fact
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 )
 
 type Spec struct {
@@ -10,7 +10,7 @@ type Spec struct {
 	Kind    domainoperation.Kind
 	Label   string
 	Subject Subject
-	Origin  origin.Origin
+	Origin  event.Origin
 	Items   []domainoperation.Item
 	Intent  *Intent
 }

@@ -3,6 +3,7 @@ package stop
 import (
 	"cmp"
 
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
@@ -33,7 +34,7 @@ func MapFailure(
 		return nil, ingest.Effects{}, err
 	}
 	if fresh {
-		settled, err := ledger.SettleCarried(st, src.RunnerID, ledger.ReasonTurnFailed)
+		settled, err := ledger.SettleCarried(st, src.RunnerID, ledgerturn.ReasonTurnFailed)
 		return append([]modelledger.Row{failed}, settled...), ingest.Effects{}, err
 	}
 	rows, err := closingRows(st, failed.TurnID, reply, src)
@@ -54,7 +55,7 @@ func turnFailure(
 	fail session.TurnFailed,
 	reply string,
 ) {
-	fail = session.TurnFailed{Reason: ledger.ReasonTurnFailed, Detail: ev.Message}
+	fail = session.TurnFailed{Reason: ledgerturn.ReasonTurnFailed, Detail: ev.Message}
 	if ev.Failure == nil {
 		return fail, ""
 	}

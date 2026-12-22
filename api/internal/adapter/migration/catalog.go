@@ -5,10 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratecatalog "github.com/char2cs/crowbar/api/internal/core/migrate/catalog"
 )
 
 func Catalog() (
-	*migrate.Catalog,
+	*migratecatalog.Catalog,
 	error,
 ) {
 	cat, err := migrate.NewCatalog(catalog.Steps()...)

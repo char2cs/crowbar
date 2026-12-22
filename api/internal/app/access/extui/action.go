@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
@@ -57,12 +57,12 @@ func (a *Access) Action(
 func originOf(
 	req ActionRequest,
 ) (
-	source origin.Origin,
+	source event.Origin,
 	err error,
 ) {
 	switch req.Caller.Kind {
 	case CallerDirect:
-		return origin.User(), nil
+		return event.UserOrigin(), nil
 	case CallerPage:
 		return pageOrigin(req)
 	}
@@ -72,13 +72,13 @@ func originOf(
 func pageOrigin(
 	req ActionRequest,
 ) (
-	source origin.Origin,
+	source event.Origin,
 	err error,
 ) {
 	if req.Caller.Page != req.Extension {
 		return source, problem.New(problem.Forbidden, fmt.Sprintf(foreignPage, req.Caller.Page, req.Extension))
 	}
-	return origin.New(origin.KindPage, req.Caller.Page.String())
+	return event.NewOrigin(event.OriginKindPage, req.Caller.Page.String())
 }
 
 func (a *Access) callOf(

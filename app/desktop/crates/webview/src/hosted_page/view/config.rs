@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use crate::hosted_page::view::color::Color;
 use crate::hosted_page::view::geometry::bounds::Bounds;
-use crate::hosted_page::view::view_status::kind::Kind;
-use crate::hosted_page::view::view_status::page_event::PageHandler;
-use crate::hosted_page::view::view_status::visibility::Visibility;
+use crate::hosted_page::view::status::kind::Kind;
+use crate::hosted_page::view::status::page_event::PageHandler;
+use crate::hosted_page::view::status::visibility::Visibility;
 
 pub type IpcHandler = Arc<dyn Fn(String) + Send + Sync + 'static>;
 

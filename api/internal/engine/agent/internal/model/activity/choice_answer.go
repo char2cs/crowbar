@@ -1,7 +1,7 @@
 package activity
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/activity"
+	"github.com/char2cs/crowbar/api/internal/domain/choice"
 )
 
-type ChoiceAnswer = activity.ChoiceAnswer
+type ChoiceAnswer = choice.Answer

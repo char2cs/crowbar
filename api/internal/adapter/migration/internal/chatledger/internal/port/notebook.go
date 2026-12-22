@@ -1,10 +1,10 @@
 package port
 
 import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type Notebook interface {
-	Noted(key string) (migrate.Note, bool)
-	Note(key string, n migrate.Note) error
+	Noted(key string) (migratetally.Note, bool)
+	Note(key string, n migratetally.Note) error
 }

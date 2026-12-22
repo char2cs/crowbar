@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -48,7 +48,7 @@ func TestWriter_RemoveDeletesAReadyFolder(t *testing.T) {
 		Space:   TestSpace,
 		Owner:   ExtensionOwner(t, GitOwner),
 		Key:     "key",
-		Removal: commandowner.Removal{Origin: origin.User()},
+		Removal: commandowner.Removal{Origin: event.UserOrigin()},
 		Working: idleThreads{},
 	})
 

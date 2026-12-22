@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/refusal"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -97,10 +96,10 @@ func (t Tree) setOrder(
 		t.folders[item.ID] = stored
 		return
 	}
-	thread := thread.ID(item.ID)
-	placed := t.threads[thread]
+	threadID := thread.ID(item.ID)
+	placed := t.threads[threadID]
 	placed.Order = order
-	t.threads[thread] = placed
+	t.threads[threadID] = placed
 }
 
 func (t Tree) subtreeOf(
@@ -116,7 +115,7 @@ func (t Tree) refuseWorking(
 ) error {
 	for _, member := range t.subtreeOf(item) {
 		if member.Kind == row.Thread && working.IsWorking(thread.ID(member.ID)) {
-			return refusal.SubtreeWorking(operation)
+			return row.SubtreeWorking(operation)
 		}
 	}
 	return nil

@@ -3,6 +3,8 @@ package turn
 import (
 	"github.com/google/uuid"
 
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -37,7 +39,7 @@ func OpenProviderTurn(
 	case known:
 		started.ProviderTurnID = ""
 	}
-	rows, err := prompt.EndTurn(st, prompt.TurnStatusDone, ledger.ReasonSuperseded)
+	rows, err := prompt.EndTurn(st, prompt.TurnStatusDone, ledgerturn.ReasonSuperseded)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +58,7 @@ func openRows(
 	switch src.Prompt.Origin {
 	case "":
 		return bareTurn(started)
-	case ledger.OriginProvider:
+	case ledgerprompt.OriginProvider:
 		return openProviderPrompt(st, started, src)
 	}
 	return providerPromptTurn(started, src)

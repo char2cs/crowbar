@@ -10,7 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/feed"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
@@ -98,10 +99,10 @@ func (f *fakeEngine) Row(
 	threadID string,
 	seq int64,
 ) (
-	ledger.Row,
+	ledgerrow.Row,
 	error,
 ) {
-	return ledger.Row{}, f.record("row %s %d", threadID, seq)
+	return ledgerrow.Row{}, f.record("row %s %d", threadID, seq)
 }
 
 func newService(

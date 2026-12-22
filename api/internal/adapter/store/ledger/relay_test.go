@@ -4,19 +4,20 @@ import (
 	"context"
 	"testing"
 
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func relayBound(
 	t *testing.T,
 	cause,
 	from string,
-) ledger.Row {
+) ledgerrow.Row {
 	t.Helper()
-	return mustRow(t, ledger.KindSessionBound, "", ledger.SessionBound{
+	return mustRow(t, ledgerrow.KindSessionBound, "", ledgersession.Bound{
 		Provider: "p", SessionID: "S", Cause: cause, From: from, RelayID: "R1",
 	})
 }
@@ -24,7 +25,7 @@ func relayBound(
 func TestStore_ARelayIdNamesTheChatWhoseBindingHoldsIt(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
-	_, _, err := s.Append(ctx, "c1", relayBound(t, ledger.CauseAnnounced, ""))
+	_, _, err := s.Append(ctx, "c1", relayBound(t, ledgersession.CauseAnnounced, ""))
 	require.NoError(t, err)
 
 	owner, ok, err := s.RelayOwner(ctx, "R1")
@@ -40,11 +41,11 @@ func TestStore_ARelayIdNamesTheChatWhoseBindingHoldsIt(t *testing.T) {
 func TestStore_AMovedSessionTakesItsRelayIdToTheChatThatTookIt(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
-	_, _, err := s.Append(ctx, "c1", relayBound(t, ledger.CauseAnnounced, ""))
+	_, _, err := s.Append(ctx, "c1", relayBound(t, ledgersession.CauseAnnounced, ""))
 	require.NoError(t, err)
 	_, _, err = s.Append(ctx, "c1", gaveUpS(t, "p", "c2"))
 	require.NoError(t, err)
-	_, _, err = s.Append(ctx, "c2", relayBound(t, ledger.CauseMoved, "c1"))
+	_, _, err = s.Append(ctx, "c2", relayBound(t, ledgersession.CauseMoved, "c1"))
 	require.NoError(t, err)
 
 	owner, _, err := s.RelayOwner(ctx, "R1")
@@ -55,10 +56,10 @@ func TestStore_AMovedSessionTakesItsRelayIdToTheChatThatTookIt(t *testing.T) {
 func TestStore_AnotherChatCannotTakeARelayIdWithoutAMove(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
-	_, _, err := s.Append(ctx, "c1", relayBound(t, ledger.CauseAnnounced, ""))
+	_, _, err := s.Append(ctx, "c1", relayBound(t, ledgersession.CauseAnnounced, ""))
 	require.NoError(t, err)
-	_, _, err = s.Append(ctx, "c2", mustRow(t, ledger.KindSessionBound, "", ledger.SessionBound{
-		Provider: "p", SessionID: "other", Cause: ledger.CauseAnnounced, RelayID: "R1",
+	_, _, err = s.Append(ctx, "c2", mustRow(t, ledgerrow.KindSessionBound, "", ledgersession.Bound{
+		Provider: "p", SessionID: "other", Cause: ledgersession.CauseAnnounced, RelayID: "R1",
 	}))
 	require.NoError(t, err)
 
@@ -70,7 +71,7 @@ func TestStore_AnotherChatCannotTakeARelayIdWithoutAMove(t *testing.T) {
 func TestStore_AForgottenChatHoldsNoRelayId(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
-	_, _, err := s.Append(ctx, "c1", relayBound(t, ledger.CauseAnnounced, ""))
+	_, _, err := s.Append(ctx, "c1", relayBound(t, ledgersession.CauseAnnounced, ""))
 	require.NoError(t, err)
 	require.NoError(t, s.Forget(ctx, "c1"))
 

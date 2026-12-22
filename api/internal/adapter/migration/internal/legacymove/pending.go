@@ -1,7 +1,7 @@
 package legacymove
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 const (
@@ -18,7 +18,7 @@ func Open(
 }
 
 func Pending[M any](
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 	decode func(body []byte) (M, bool),
 	phase func(move M) string,
 	requestID func(move M) string,
@@ -27,7 +27,7 @@ func Pending[M any](
 	found bool,
 ) {
 	for _, row := range rows {
-		if row.Kind != ledger.KindMove {
+		if row.Kind != ledgerrow.KindMove {
 			continue
 		}
 		move, ok := decode(row.Body)
@@ -47,7 +47,7 @@ func Pending[M any](
 }
 
 func PendingDecoded(
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 ) (
 	pending Decoded,
 	found bool,

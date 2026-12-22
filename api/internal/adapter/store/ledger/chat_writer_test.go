@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -31,7 +32,7 @@ func TestStore_WatchIsWokenByTheNextCommitToThatChatOnly(t *testing.T) {
 	_, _, err = s.Append(ctx, "c2", prompt(t, "r2", "b"))
 	require.NoError(t, err)
 	_, _, err = s.Do(ctx, "c1", func(ledger.State) (
-		[]ledger.Row,
+		[]ledgerrow.Row,
 		error,
 	) {
 		return nil, nil

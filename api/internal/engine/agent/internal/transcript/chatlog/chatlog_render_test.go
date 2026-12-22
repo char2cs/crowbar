@@ -6,7 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
+
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 )
@@ -15,7 +16,7 @@ func TestRenderTurnsReadsTextFromLedgerRows(t *testing.T) {
 	b := &RowBook{T: t}
 	b.Open("T1", "what is two and two")
 	b.Say("", "m1", "four")
-	b.Add(modelledger.KindTurnEnded, "T1", "", ledger.TurnEnded{Status: "done", RunnerID: "run-1"})
+	b.Add(modelledger.KindTurnEnded, "T1", "", ledgerturn.Ended{Status: "done", RunnerID: "run-1"})
 
 	got := chatlog.RenderTurns(b.Turns())
 

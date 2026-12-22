@@ -4,10 +4,11 @@ import (
 	"cmp"
 	"slices"
 
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 const noteSpeaker = "crowbar"
@@ -60,18 +61,18 @@ func (f *turnFold) userTurn(
 			return turnShown{}, false
 		}
 		lt.ID, lt.At, seq = u.body.RequestID, t.startAt, t.startSeq
-	case ledger.OriginHarness:
+	case ledgerprompt.OriginHarness:
 		lt.Role = chat.TurnRoleHarness
 	}
 	lt = f.ledgerTurn(u.turnID, lt)
-	if u.body.Origin == ledger.OriginNote {
+	if u.body.Origin == ledgerprompt.OriginNote {
 		lt.Provider = noteSpeaker
 	}
 	return turnShown{order: seq, seq: seq, turn: lt}, true
 }
 
 func (f *turnFold) agentTurn(
-	m ledger.MessageText,
+	m ledgermessage.Content,
 ) turnShown {
 	lt := f.ledgerTurn(m.Key.TurnID, chat.LedgerTurn{
 		ID: "msg-" + m.Key.MessageID, Role: chat.TurnRoleAssistant, Text: m.Text, At: m.At,
@@ -93,7 +94,7 @@ func (f *turnFold) ledgerTurn(
 }
 
 func isSaid(
-	m ledger.MessageText,
+	m ledgermessage.Content,
 ) bool {
 	topLevel := m.Key.Scope == ""
 	return topLevel && m.Settled && m.Text != ""

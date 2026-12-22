@@ -5,11 +5,12 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 )
 
 const SpaceDeleteKind domainoperation.Kind = "space.delete"
@@ -24,14 +25,14 @@ func (s *Space) Delete(
 		Kind:    SpaceDeleteKind,
 		Label:   spaceDeleteLabel,
 		Subject: fact.Subject{Space: space},
-		Origin:  origin.User(),
+		Origin:  event.UserOrigin(),
 	})
 	if err != nil {
 		return fmt.Errorf("structure: delete space %s: start: %w", space, err)
 	}
 	intent := fact.Intent{
 		Origin:        op.Origin,
-		Action:        &domainoperation.Action{ID: SpaceDeleteKind.String(), Target: space},
+		Action:        &call.Action{ID: SpaceDeleteKind.String(), Target: space},
 		Consent:       consent.KeepWorkAtRisk,
 		ResumeConsent: consent.KeepWorkAtRisk,
 	}

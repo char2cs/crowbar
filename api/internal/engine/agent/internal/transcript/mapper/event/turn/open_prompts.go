@@ -5,10 +5,10 @@ import (
 	"strings"
 	"unicode"
 
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelprompt "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 )
 
@@ -70,7 +70,7 @@ func settleJoined(
 		return slices.ContainsFunc(taken, func(prompt modelprompt.Prompt) bool {
 			return prompt.RequestID == other.RequestID
 		})
-	}, ledger.ReasonJoinedTurn)
+	}, ledgerprompt.ReasonJoinedTurn)
 }
 
 func handOver(
@@ -90,7 +90,7 @@ func awaitsWords(
 	st modelledger.State,
 	src ingest.Source,
 ) bool {
-	if src.Prompt.Origin != ledger.OriginProvider || src.Prompt.Text == "" {
+	if src.Prompt.Origin != ledgerprompt.OriginProvider || src.Prompt.Text == "" {
 		return false
 	}
 	return len(receivedFor(st, src)) > 0

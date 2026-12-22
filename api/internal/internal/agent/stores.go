@@ -2,7 +2,7 @@ package agent
 
 import (
 	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/internal/data"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 
@@ -23,7 +23,7 @@ func agentStores(
 	if ports.ManifestFetch, err = data.OpenRows[domainagent.ModelManifestFetch](db); err != nil {
 		return err
 	}
-	if ports.PermissionDefaults, err = data.OpenRows[permission.Default](db); err != nil {
+	if ports.PermissionDefaults, err = data.OpenRows[setting.PermissionDefault](db); err != nil {
 		return err
 	}
 	ports.ChatTelemetry, err = data.OpenRows[domainagent.ChatTelemetry](db)

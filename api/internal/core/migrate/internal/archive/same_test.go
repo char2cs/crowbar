@@ -15,7 +15,7 @@ func TestSameInBackup_ComparesTheLiveFilesWithTheBackup(t *testing.T) {
 	testutil.WriteFile(t, h, "state/kept.db", "unchanged")
 	testutil.WriteFile(t, h, "state/moved.db", "before")
 	path := filepath.Join(t.TempDir(), "b.tar.gz")
-	_, err := Write(path, func(a *Archiver) error {
+	_, err := Write(path, func(a *Writer) error {
 		if err := a.AddBytes("state/kept.db", []byte("unchanged")); err != nil {
 			return err
 		}

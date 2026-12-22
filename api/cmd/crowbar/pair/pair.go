@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/cmd/crowbar/client"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
-	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
+	"github.com/char2cs/crowbar/api/internal/core/gateway"
 )
 
 func Command() *cobra.Command {
@@ -21,7 +21,7 @@ func Command() *cobra.Command {
 			_ *cobra.Command,
 			_ []string,
 		) error {
-			socket, err := transport.SocketPath("unix://")
+			socket, err := gateway.SocketPath("unix://")
 			if err != nil {
 				return err
 			}

@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
+	ledgerconversation "github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 
 	"github.com/stretchr/testify/assert"
@@ -78,9 +78,9 @@ func TestThreadViewOf(t *testing.T) {
 			conversation,
 			model.ThreadFacts{
 				Space:        "s1",
-				Conversation: ledger.Conversation{Provider: "claude", SessionID: "c1", State: "bound"},
+				Conversation: ledgerconversation.Conversation{Provider: "claude", SessionID: "c1", State: "bound"},
 				TerminalWait: terminal.Wait{Waiting: true, Kind: terminal.WaitTrust},
-				PendingMove:  &ledger.Move{RequestID: "r9", To: "f2"},
+				PendingMove:  &ledgermove.Move{RequestID: "r9", To: "f2"},
 			},
 			model.ThreadView{
 				ID: "t1", Space: "s1", Title: "Fix", Surface: "chat", ActiveProviderID: "claude",
