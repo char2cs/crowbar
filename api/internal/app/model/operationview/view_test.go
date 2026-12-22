@@ -19,6 +19,9 @@ func TestOperationViewOf(t *testing.T) {
 	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	agent, err := event.NewOrigin(event.OriginKindAgent, "claude")
 	require.NoError(t, err)
+	percent := uint8(40)
+	needs := problem.Problem{Code: problem.NeedsApproval, Message: "approve it", Extension: "git"}
+	needsView := operationview.ProblemView{Code: "needs_approval", Message: "approve it", Extension: "git"}
 	tests := []struct {
 		name   string
 		source operation.Operation
@@ -69,6 +72,33 @@ func TestOperationViewOf(t *testing.T) {
 				Attempt:    2,
 				CreatedAt:  now,
 				UpdatedAt:  now,
+			},
+		},
+		{
+			"progress and a needs_approval problem",
+			operation.Operation{
+				ID:       "o3",
+				Origin:   event.UserOrigin(),
+				Progress: operation.Progress{Percent: &percent, Text: "cloning"},
+				Items:    []operation.Item{{ID: "i1", Error: &needs}},
+				Error:    &needs,
+			},
+			operationview.View{
+				ID:         "o3",
+				OriginKind: "user",
+				Progress:   &operationview.ProgressView{Percent: &percent, Text: "cloning"},
+				Items:      []operationview.ItemView{{ID: "i1", Error: &needsView}},
+				Error:      &needsView,
+			},
+		},
+		{
+			"progress text without percent",
+			operation.Operation{ID: "o4", Origin: event.UserOrigin(), Progress: operation.Progress{Text: "waiting"}},
+			operationview.View{
+				ID:         "o4",
+				OriginKind: "user",
+				Items:      []operationview.ItemView{},
+				Progress:   &operationview.ProgressView{Text: "waiting"},
 			},
 		},
 	}

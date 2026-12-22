@@ -20,4 +20,7 @@ type Deps struct {
 	Records  interface {
 		Get(ctx context.Context, id string) (record.Record, error)
 	}
+	Tools interface {
+		MCPEnabled(ctx context.Context, providerID string) (bool, error)
+	}
 }

@@ -25,6 +25,13 @@ type Runner interface {
 		caller agentdomain.Caller,
 		err error,
 	)
+	ToolsEnabled(
+		ctx context.Context,
+		providerID string,
+	) (
+		bool,
+		error,
+	)
 	VerifyHook(
 		token string,
 		runnerID string,
@@ -68,5 +75,6 @@ func New(
 		lookup:   deps.Lookup,
 		owners:   deps.Owners,
 		records:  deps.Records,
+		tools:    deps.Tools,
 	}
 }

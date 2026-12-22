@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+
 	browseraccess "github.com/char2cs/crowbar/api/internal/app/access/browser"
 	decorationaccess "github.com/char2cs/crowbar/api/internal/app/access/decoration"
 	documentaccess "github.com/char2cs/crowbar/api/internal/app/access/document"
@@ -69,16 +71,19 @@ func newAccess(
 	flows *flowset.Flows,
 ) (
 	access Access,
+	starts []func(ctx context.Context) error,
 ) {
-	access.addFiles(in)
+	files := access.addFiles(in)
 	access.addWorkbench(in)
-	access.addRunner(in)
+	notices := access.addRunner(in)
 	access.addExtensions(in, flows)
-	return access
+	return access, append([]func(ctx context.Context) error{notices}, files...)
 }
 
 func (a *Access) addFiles(
 	in Inputs,
+) (
+	starts []func(ctx context.Context) error,
 ) {
 	repos := in.Repositories
 	bench := in.Engines.Workbench
@@ -86,11 +91,17 @@ func (a *Access) addFiles(
 	folders := repos.Folder.Access.Folders
 	threads := fileaccess.New(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	spaces := fileaccess.NewSpace(folders, constraints, bench.File, bench.File, bench.File, bench.File)
+	for _, files := range []fileaccess.Access{threads, spaces} {
+		starts = append(starts, func(ctx context.Context) error {
+			return files.Start(ctx, in.Engines.Bus)
+		})
+	}
 	a.FileViewer, a.FileMaker, a.FileChanger = threads, threads, threads
 	a.SpaceFileViewer, a.SpaceFileMaker, a.SpaceFileChanger = spaces, spaces, spaces
 	a.Search = searchaccess.New(folders, constraints, file.NewMatchers(), bench.Search)
-	documents := documentaccess.New(repos.Folder.Access.Documents, constraints, bench.File, bench.File, in.StateRoot)
+	documents := documentaccess.New(repos.Folder.Access.Documents, constraints, bench.File, bench.File, repos.Space.Reader, in.StateRoot)
 	a.DocumentReader, a.DocumentWriter, a.DocumentAdmitter = documents, documents, documents
+	return starts
 }
 
 func (a *Access) addWorkbench(
@@ -113,6 +124,8 @@ func (a *Access) addWorkbench(
 
 func (a *Access) addRunner(
 	in Inputs,
+) (
+	start func(ctx context.Context) error,
 ) {
 	agents := in.Engines.Agents
 	repos := in.Repositories
@@ -122,6 +135,7 @@ func (a *Access) addRunner(
 	a.RunnerMCP, a.Relay = dispatch, dispatch
 	hooks := hookaccess.New(agents.Runners, agents.Runners)
 	a.RunnerHooks, a.RunnerAnswers = hooks, hooks
+	return dispatch.Start
 }
 
 func (a *Access) addExtensions(

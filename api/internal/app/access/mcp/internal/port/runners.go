@@ -7,6 +7,13 @@ import (
 )
 
 type Runners interface {
+	ToolsEnabled(
+		ctx context.Context,
+		providerID string,
+	) (
+		bool,
+		error,
+	)
 	Verify(
 		ctx context.Context,
 		token string,
