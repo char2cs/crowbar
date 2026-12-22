@@ -25,7 +25,7 @@ type observation struct {
 	info    *types.Info
 	module  string
 	healthy map[string]bool
-	called  map[string]bool
+	called  map[string]struct{}
 	slots   map[string][]*types.Signature
 }
 
@@ -35,12 +35,13 @@ func Params(checked []*source.Package) (excused map[token.Position]struct{}) {
 	if len(candidates) == 0 {
 		return excused
 	}
-	seen := observe(candidates, checked)
-	for name, found := range candidates {
-		if seen.called[name] || !seen.isHealthy(reach(found, checked)) {
+	reached := reaches(candidates, checked)
+	seen := observe(reached)
+	for name, dirs := range reached {
+		if _, isCalled := seen.called[name]; isCalled || !seen.isHealthy(dirs) {
 			continue
 		}
-		seen.excuse(excused, name, found)
+		seen.excuse(excused, name, candidates[name])
 	}
 	return excused
 }
@@ -75,18 +76,15 @@ func (seen *observation) dictates(
 	})
 }
 
-func observe(
-	candidates map[string]candidate,
-	checked []*source.Package,
-) (seen *observation) {
+func observe(reached map[string]map[string]struct{}) (seen *observation) {
 	byModule := map[string][]string{}
-	for _, found := range candidates {
-		for dir := range reach(found, checked) {
+	for _, dirs := range reached {
+		for dir := range dirs {
 			root := moduleRoot(dir)
 			byModule[root] = append(byModule[root], dir)
 		}
 	}
-	seen = &observation{fset: token.NewFileSet(), healthy: map[string]bool{}, called: map[string]bool{}, slots: map[string][]*types.Signature{}}
+	seen = &observation{fset: token.NewFileSet(), healthy: map[string]bool{}, called: map[string]struct{}{}, slots: map[string][]*types.Signature{}}
 	for root, dirs := range byModule {
 		slices.Sort(dirs)
 		seen.load(root, slices.Compact(dirs))
@@ -126,13 +124,22 @@ func (seen *observation) read(pkg *packages.Package) {
 func (seen *observation) visit(node ast.Node) bool {
 	switch typed := node.(type) {
 	case *ast.CallExpr:
-		seen.called[seen.functionKey(typed.Fun)] = true
+		seen.called[seen.functionKey(seen.unconverted(typed.Fun))] = struct{}{}
 	case *ast.CompositeLit:
 		seen.literal(typed)
 	case *ast.AssignStmt:
 		seen.assignment(typed)
 	}
 	return true
+}
+
+func (seen *observation) unconverted(expr ast.Expr) ast.Expr {
+	call, ok := ast.Unparen(expr).(*ast.CallExpr)
+	isSingle := ok && len(call.Args) == 1
+	if !isSingle || !seen.info.Types[call.Fun].IsType() {
+		return expr
+	}
+	return seen.unconverted(call.Args[0])
 }
 
 func (seen *observation) functionKey(expr ast.Expr) string {
@@ -167,6 +174,9 @@ func (seen *observation) fieldOf(
 	index int,
 ) (field *types.Var) {
 	pair, isKeyed := element.(*ast.KeyValueExpr)
+	if !isKeyed && index >= structure.NumFields() {
+		return nil
+	}
 	if !isKeyed {
 		return structure.Field(index)
 	}

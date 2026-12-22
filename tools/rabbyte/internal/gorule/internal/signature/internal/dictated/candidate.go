@@ -1,15 +1,21 @@
 package dictated
 
 import (
+	"errors"
+	"fmt"
 	"go/ast"
+	"go/parser"
 	"go/token"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
 
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/gomod"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule/internal/decl"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/walk"
 )
 
 type candidate struct {
@@ -28,10 +34,10 @@ func Position(
 	return position
 }
 
-func absolute(path string) string {
-	resolved, err := filepath.Abs(path)
+func absolute(name string) string {
+	resolved, err := filepath.Abs(name)
 	if err != nil {
-		return path
+		return name
 	}
 	return resolved
 }
@@ -122,41 +128,88 @@ func nameOf(expr ast.Expr) *ast.Ident {
 	return nil
 }
 
-func reach(
-	found candidate,
+func reaches(
+	candidates map[string]candidate,
 	checked []*source.Package,
-) (dirs map[string]struct{}) {
-	dirs = map[string]struct{}{absolute(found.pkg.Dir): {}}
-	if found.decl.Name.IsExported() {
-		follow(dirs, found.pkg.ImportPath, checked)
+) (reached map[string]map[string]struct{}) {
+	importers, err := importGraph(checked)
+	reached = map[string]map[string]struct{}{}
+	for name, found := range candidates {
+		dir := absolute(found.pkg.Dir)
+		isExported := found.decl.Name.IsExported()
+		if isExported && err != nil {
+			continue
+		}
+		reached[name] = map[string]struct{}{dir: {}}
+		if isExported {
+			follow(reached[name], dir, importers)
+		}
 	}
-	return dirs
+	return reached
+}
+
+func importGraph(checked []*source.Package) (
+	importers map[string][]string,
+	err error,
+) {
+	var roots []string
+	for _, pkg := range checked {
+		roots = append(roots, moduleRoot(absolute(pkg.Dir)))
+	}
+	slices.Sort(roots)
+	files, err := walk.GoFiles(slices.Compact(roots))
+	if err != nil {
+		return nil, fmt.Errorf("walk modules: %w", err)
+	}
+	importers = map[string][]string{}
+	for _, file := range files {
+		if err := addImports(importers, file); err != nil {
+			return nil, err
+		}
+	}
+	return importers, nil
+}
+
+func addImports(
+	importers map[string][]string,
+	file string,
+) (err error) {
+	tree, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ImportsOnly)
+	if err != nil {
+		return fmt.Errorf("parse imports: %w", err)
+	}
+	for _, spec := range tree.Imports {
+		imported, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			return fmt.Errorf("unquote import in %s: %w", file, err)
+		}
+		importers[imported] = append(importers[imported], filepath.Dir(file))
+	}
+	return nil
 }
 
 func follow(
 	dirs map[string]struct{},
-	path string,
-	checked []*source.Package,
+	dir string,
+	importers map[string][]string,
 ) {
-	quoted := strconv.Quote(path)
-	for _, pkg := range checked {
-		dir := absolute(pkg.Dir)
-		_, isFollowed := dirs[dir]
-		if isFollowed || !imports(pkg, quoted) {
+	for _, importer := range importers[importPathOf(dir)] {
+		if _, isFollowed := dirs[importer]; isFollowed {
 			continue
 		}
-		dirs[dir] = struct{}{}
-		follow(dirs, pkg.ImportPath, checked)
+		dirs[importer] = struct{}{}
+		follow(dirs, importer, importers)
 	}
 }
 
-func imports(
-	pkg *source.Package,
-	quoted string,
-) bool {
-	return slices.ContainsFunc(pkg.Files, func(file *source.File) bool {
-		return slices.ContainsFunc(file.AST.Imports, func(spec *ast.ImportSpec) bool { return spec.Path.Value == quoted })
-	})
+func importPathOf(dir string) string {
+	root := moduleRoot(dir)
+	module, moduleErr := gomod.Module(root)
+	relative, relativeErr := filepath.Rel(root, dir)
+	if errors.Join(moduleErr, relativeErr) != nil {
+		return ""
+	}
+	return path.Join(module, filepath.ToSlash(relative))
 }
 
 func moduleRoot(dir string) string {
