@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -130,4 +132,54 @@ func payloadOf(
 	}
 	require.NoError(t, json.Unmarshal([]byte(raw), &decoded))
 	return string(decoded.Payload)
+}
+
+func shifted(
+	rows int,
+	by int,
+) ledger.Aggregate {
+	held := make([]record.PlacementRecord, 0, rows)
+	for index := range rows {
+		held = append(held, placed(fmt.Sprintf("t%05d", index), "a", index+by))
+	}
+	return holding(held...)
+}
+
+func TestProject_WritesEveryShiftedRowAndFact(t *testing.T) {
+	for _, rows := range []int{1, 100, 101, 2001} {
+		t.Run(fmt.Sprint(rows), func(t *testing.T) {
+			f := Open(t)
+			require.NoError(t, f.Project(t, ledger.NewAggregate(TestSpace), shifted(rows, 0), 1))
+			require.NoError(t, f.Project(t, shifted(rows, 0), shifted(rows, 1), 2))
+			require.NoError(t, f.Project(t, shifted(rows, 1), ledger.NewAggregate(TestSpace), 3))
+
+			entries, err := f.Box.ReadFrom(context.Background(), 0, 3*rows+10)
+
+			require.NoError(t, err)
+			positions := []string{}
+			for _, entry := range entries {
+				if strings.Contains(string(entry.Fact), `/2/`) {
+					positions = append(positions, string(entry.Fact))
+				}
+			}
+			require.Len(t, positions, rows)
+			assert.Contains(t, positions[0], `t00000`)
+			assert.Contains(t, positions[rows-1], fmt.Sprintf("t%05d", rows-1))
+			snapshot, err := f.Store.Get(context.Background(), TestSpace)
+			require.NoError(t, err)
+			assert.Empty(t, snapshot.Tree.Placements())
+		})
+	}
+}
+
+func BenchmarkProjectShiftingEveryThread(b *testing.B) {
+	f := Open(b)
+	require.NoError(b, f.Project(b, ledger.NewAggregate(TestSpace), shifted(2000, 0), 1))
+	version := int64(1)
+	b.ReportAllocs()
+	for b.Loop() {
+		version++
+		before, after := shifted(2000, int(version%2)), shifted(2000, int((version+1)%2))
+		require.NoError(b, f.Project(b, before, after, version))
+	}
 }

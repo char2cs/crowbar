@@ -6,6 +6,8 @@ import (
 
 	"github.com/char2cs/asynx/models"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
+
 	recordpkg "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
@@ -35,6 +37,7 @@ func AppendThreadPlacements(
 	version int64,
 	shifted []recordpkg.PlacementRecord,
 ) error {
+	encoded := make([][]byte, 0, len(shifted))
 	for _, record := range shifted {
 		head := journal.Envelope{Name: event.ThreadPlaced, Target: record.Thread, Space: &space}
 		body := placementPayload{
@@ -43,9 +46,14 @@ func AppendThreadPlacements(
 			Parent: record.ParentThread,
 			Order:  record.Order,
 		}
-		if err := appendFact(ctx, tx, version, head, body); err != nil {
+		fact, err := encodeFact(version, head, body)
+		if err != nil {
 			return fmt.Errorf("thread %s: %w", record.Thread, err)
 		}
+		encoded = append(encoded, fact)
+	}
+	if err := outbox.AppendAll(ctx, tx, encoded); err != nil {
+		return fmt.Errorf("%d thread placements: %w", len(encoded), err)
 	}
 	return nil
 }

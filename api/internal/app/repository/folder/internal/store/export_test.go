@@ -30,7 +30,7 @@ type Fixture struct {
 }
 
 func Open(
-	t *testing.T,
+	t testing.TB,
 ) Fixture {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "folder.db")
@@ -54,7 +54,7 @@ func Open(
 }
 
 func (f Fixture) Project(
-	t *testing.T,
+	t testing.TB,
 	before ledger.Aggregate,
 	after ledger.Aggregate,
 	version int64,
@@ -72,7 +72,7 @@ func (f Fixture) Project(
 }
 
 func (f Fixture) Facts(
-	t *testing.T,
+	t testing.TB,
 ) (
 	out []string,
 ) {
@@ -86,7 +86,7 @@ func (f Fixture) Facts(
 }
 
 func UserFolder(
-	t *testing.T,
+	t testing.TB,
 	id string,
 ) folder.Folder {
 	t.Helper()
@@ -97,7 +97,7 @@ func UserFolder(
 }
 
 func AggregateOf(
-	t *testing.T,
+	t testing.TB,
 	folders ...folder.Folder,
 ) ledger.Aggregate {
 	t.Helper()
