@@ -42,7 +42,7 @@ func (e *Executor[T]) Create(
 			return nil
 		}
 		created = space.Space{ID: id, Name: name, Root: root, Order: nextOrder(all)}
-		return write(ctx, tx, created)
+		return publish(ctx, tx, created)
 	})
 	return created, err
 }
@@ -158,7 +158,7 @@ func (e *Executor[T]) Reorder(
 			return err
 		}
 		arranged := arrange(all, id, order)
-		if err := writeAll(ctx, tx, changedAmong(all, arranged)); err != nil {
+		if err := publishAll(ctx, tx, changedAmong(all, arranged)); err != nil {
 			return err
 		}
 		moved, err = find(arranged, id)
@@ -176,13 +176,11 @@ func (e *Executor[T]) Delete(
 		if err != nil {
 			return fmt.Errorf("space: delete %s: %w", id, err)
 		}
-		if _, err := find(all, id); err != nil {
+		current, err := find(all, id)
+		if err != nil {
 			return err
 		}
-		if err := tx.Delete(ctx, id); err != nil {
-			return fmt.Errorf("space: delete %s: %w", id, err)
-		}
-		return nil
+		return remove(ctx, tx, current)
 	})
 }
 
@@ -207,7 +205,7 @@ func (e *Executor[T]) edit(
 		if err != nil || updated == current {
 			return err
 		}
-		return write(ctx, tx, updated)
+		return publish(ctx, tx, updated)
 	})
 	return updated, err
 }

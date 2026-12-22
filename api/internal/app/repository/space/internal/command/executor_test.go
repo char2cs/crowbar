@@ -9,12 +9,24 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/space/internal/command"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
 type memory struct {
-	rows []space.Space
+	rows      []space.Space
+	announced []string
+	silent    error
+}
+
+func (m *memory) Announce(
+	_ context.Context,
+	name event.Name,
+	s space.Space,
+) error {
+	m.announced = append(m.announced, name.String()+" "+s.ID)
+	return m.silent
 }
 
 func (m *memory) All(
@@ -56,12 +68,15 @@ func (u *unit) Atomically(
 	fn func(tx *memory) error,
 ) error {
 	work := &memory{
-		rows: slices.Clone(u.committed.rows),
+		rows:      slices.Clone(u.committed.rows),
+		announced: slices.Clone(u.committed.announced),
+		silent:    u.committed.silent,
 	}
 	if err := fn(work); err != nil {
 		return err
 	}
 	u.committed.rows = work.rows
+	u.committed.announced = work.announced
 	return nil
 }
 
@@ -292,4 +307,43 @@ func (c importCase) check(t *testing.T) {
 	}
 	require.NoError(t, err)
 	assert.Equal(t, c.want, store.rows)
+}
+
+func TestAnnouncements(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name string
+		act  func(exec *command.Executor[*memory]) error
+		want []string
+	}{
+		{"delete", func(exec *command.Executor[*memory]) error {
+			return exec.Delete(ctx, "s1")
+		}, []string{"space.deleted s1"}},
+		{"reorder announces every shifted space", func(exec *command.Executor[*memory]) error {
+			_, err := exec.Reorder(ctx, "s2", 0)
+			return err
+		}, []string{"space.changed s2", "space.changed s1"}},
+		{"import is silent", func(exec *command.Executor[*memory]) error {
+			return exec.Import(ctx, space.Space{ID: "s9"})
+		}, nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			exec, mem := newExecutor(space.Space{ID: "s1"}, space.Space{ID: "s2", Order: 1})
+
+			require.NoError(t, tc.act(exec))
+
+			assert.Equal(t, tc.want, mem.announced)
+		})
+	}
+}
+
+func TestAnnouncements_ARefusedAnnouncementLeavesNothingWritten(t *testing.T) {
+	exec, mem := newExecutor(space.Space{ID: "s1", Name: "Work"})
+	mem.silent = assert.AnError
+
+	_, err := exec.Rename(context.Background(), "s1", "Home")
+
+	require.ErrorIs(t, err, assert.AnError)
+	assert.Equal(t, "Work", mem.rows[0].Name)
 }
