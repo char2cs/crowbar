@@ -274,6 +274,23 @@ func TestRefreshRepoFansOutToEveryWorktree(t *testing.T) {
 	}
 }
 
+func TestRefreshOfARepoReadsTheSameListsHoweverManyWorktreesItHas(t *testing.T) {
+	for _, worktrees := range []int{1, 40} {
+		w := newWorld()
+		repo := w.addRepo()
+		for index := range worktrees {
+			path := fmt.Sprintf("/trees/%d", index)
+			w.addWorktree(path, "feat")
+			w.worktrees = append(w.worktrees, folderrepo.Worktree{Path: path, Branch: "feat"})
+		}
+		requireNoError(t, w.service().Refresh(space, repo.Spec.Key))
+		costs := []int{w.reads, w.batches, w.listings, len(w.refreshed)}
+		if want := []int{2, 1, 1, worktrees + 1}; !slices.Equal(costs, want) {
+			t.Fatalf("%d worktrees: folder reads, batches, worktree listings, refreshed = %v, want %v", worktrees, costs, want)
+		}
+	}
+}
+
 func TestRefreshWorktreeTouchesOnlyItself(t *testing.T) {
 	w := newWorld()
 	w.addRepo()
@@ -332,6 +349,8 @@ type world struct {
 	pushErr   error
 	offered   []offer
 	listings  int
+	reads     int
+	batches   int
 	syncs     func(key string)
 }
 
@@ -403,6 +422,7 @@ func (w *world) List(string) (
 	folders []store.Entry,
 	err error,
 ) {
+	w.reads++
 	keys := slices.Sorted(maps.Keys(w.folders))
 	for _, key := range keys {
 		folders = append(folders, w.folders[key])
@@ -507,11 +527,14 @@ func (w *world) ReadDir(dir string) (
 
 func (w *world) Refresh(
 	_ string,
-	target store.Entry,
+	targets ...store.Entry,
 ) error {
-	w.refreshed = append(w.refreshed, target.Spec.Key)
-	if w.syncs != nil {
-		w.syncs(target.Spec.Key)
+	w.batches++
+	for _, target := range targets {
+		w.refreshed = append(w.refreshed, target.Spec.Key)
+		if w.syncs != nil {
+			w.syncs(target.Spec.Key)
+		}
 	}
 	return nil
 }

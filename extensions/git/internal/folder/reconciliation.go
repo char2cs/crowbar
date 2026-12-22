@@ -191,6 +191,14 @@ func (s *reconciliation) Refresh(
 	space string,
 	key string,
 ) error {
+	return s.refresh(space, key, "")
+}
+
+func (s *reconciliation) refresh(
+	space string,
+	key string,
+	changed string,
+) error {
 	members, err := s.members(space)
 	if err != nil {
 		return err
@@ -207,43 +215,58 @@ func (s *reconciliation) Refresh(
 	if source.Owner.Kind == folderowner.KindRepo {
 		targets = append(targets, treeOf(members, source)...)
 	}
-	var failures []error
+	placed, failures := s.refreshPlaced(space, s.reached(changed, targets, worktrees))
+	current := members
+	if len(placed) > 0 {
+		if current, err = s.members(space); err != nil {
+			return errors.Join(append(failures, err)...)
+		}
+	}
 	for _, target := range targets {
-		failures = append(failures, s.refreshOne(space, target, worktrees))
+		failures = append(failures, s.show(space, target, current, worktrees))
 	}
 	return errors.Join(failures...)
 }
 
-func (s *reconciliation) refreshOne(
+func (s *reconciliation) refreshPlaced(
 	space string,
-	m folderowner.Member,
+	targets []folderowner.Member,
+) (
+	placed []store.Entry,
+	failures []error,
+) {
+	for _, target := range targets {
+		if _, found := pathOf(target); !found {
+			continue
+		}
+		failures = append(failures, s.pushIgnores(space, target))
+		placed = append(placed, target.Entry)
+	}
+	if len(placed) == 0 {
+		return nil, failures
+	}
+	return placed, append(failures, s.deps.Refresher.Refresh(space, placed...))
+}
+
+func (s *reconciliation) show(
+	space string,
+	target folderowner.Member,
+	current []folderowner.Member,
 	worktrees []repo.Worktree,
 ) error {
-	if _, placed := pathOf(m); !placed {
-		restyled, err := s.restyle(space, m, worktrees)
+	if _, placed := pathOf(target); !placed {
+		restyled, err := s.restyle(space, target, worktrees)
 		s.deps.Rows.OfferListed(space, restyled, worktrees)
 		return err
 	}
-	failures := []error{s.pushIgnores(space, m), s.deps.Refresher.Refresh(space, m.Entry)}
-	return errors.Join(append(failures, s.showRefreshed(space, m.Spec.Key, worktrees))...)
-}
-
-func (s *reconciliation) showRefreshed(
-	space string,
-	key string,
-	worktrees []repo.Worktree,
-) error {
-	members, err := s.members(space)
-	if err != nil {
-		return err
-	}
-	current, found := find(members, key)
+	held, found := find(current, target.Spec.Key)
 	if !found {
 		return nil
 	}
-	shown := current.Entry
-	if current.Owner.Kind != folderowner.KindRepo {
-		shown, err = s.restyle(space, current, worktrees)
+	var err error
+	shown := held.Entry
+	if held.Owner.Kind != folderowner.KindRepo {
+		shown, err = s.restyle(space, held, worktrees)
 	}
 	s.deps.Rows.OfferListed(space, shown, worktrees)
 	return err

@@ -255,9 +255,11 @@ type refreshedFolders struct {
 
 func (r *refreshedFolders) Refresh(
 	_ string,
-	stored store.Entry,
+	stored ...store.Entry,
 ) error {
-	r.keys = append(r.keys, stored.Spec.Key)
+	for _, entry := range stored {
+		r.keys = append(r.keys, entry.Spec.Key)
+	}
 	return r.failure
 }
 
