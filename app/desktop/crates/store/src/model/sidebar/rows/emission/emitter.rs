@@ -75,6 +75,7 @@ impl Emitter<'_> {
         if let Some(folder) = held {
             self.decor.offer_retry(&mut row.actions, (folder, &targets));
         }
+        row.owner_off = self.off_owner_of(&tree.id);
         row.greyed = self.inside_off_view(&tree.id);
         row
     }
@@ -315,7 +316,41 @@ mod tests {
         assert_eq!(found, [(true, Some("git".to_owned())), (false, None)]);
     }
 
-    const CASES: [fn(); 3] = [
+    fn a_users_folder_reads_the_off_extension_it_lies_in_and_stays_the_users() {
+        let mut store = Entities::default();
+        let folders = [
+            ("o", json!({"id": "o", "owner": "git"})),
+            ("u", json!({"id": "u", "parentId": "o"})),
+            ("deep", json!({"id": "deep", "parentId": "u"})),
+            ("mine", json!({"id": "mine"})),
+        ];
+        for (id, data) in folders {
+            put(&mut store, ("folder", id), data);
+        }
+        let (slots, icons) = (SlotStore::default(), IconCache::default());
+        let off = BTreeSet::from(["git".to_owned()]);
+        let decor = Decor::new(("p", &slots, &icons), off);
+        let emitter = Emitter {
+            store: &store,
+            pending: &[],
+            owners: &HashMap::new(),
+            decor: &decor,
+        };
+        let cases = [("u", Some("git")), ("deep", Some("git")), ("mine", None)];
+        for (id, expected) in cases {
+            let row = emitter
+                .rows(&[node(id, ItemKind::Folder, vec![])], 0)
+                .remove(0);
+            assert_eq!(
+                (row.owner, row.owner_off.as_deref()),
+                (None, expected),
+                "{id}"
+            );
+        }
+    }
+
+    const CASES: [fn(); 4] = [
+        a_users_folder_reads_the_off_extension_it_lies_in_and_stays_the_users,
         rows_carry_kind_label_depth_state_and_nesting,
         an_unknown_chat_is_an_operation_row_with_its_failure,
         a_thread_reads_the_off_extension_from_the_folder_it_is_in_not_from_its_parent_thread,
