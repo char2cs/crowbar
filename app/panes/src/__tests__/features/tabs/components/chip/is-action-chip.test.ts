@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isActionChip } from '@/features/tabs/components/chip/is-action-chip'
-import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
+import type { SlotChip } from '@/sdk/slot/slot-chip'
 
 function chip(overrides: Partial<SlotChip>): SlotChip {
   return { extensionId: 'ext', segments: [], ...overrides }

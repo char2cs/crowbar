@@ -1,4 +1,4 @@
-import type { SlotUnanswered } from '../composer/slot-unanswered'
+import type { SlotUnanswered } from '../slot-unanswered'
 
 export interface SlotFooterState {
   waiting: string[]

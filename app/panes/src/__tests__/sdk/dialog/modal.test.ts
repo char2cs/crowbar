@@ -21,7 +21,7 @@ describe('modal SDK', () => {
   })
 
   it('takes its params from the lifecycle frame', async () => {
-    const { modal } = await import('@/sdk/modal')
+    const { modal } = await import('@/sdk/dialog/modal')
     expect(modal.params()).toEqual({})
     modal.setBusy(true)
     channel.onmessage?.(
@@ -57,7 +57,7 @@ describe('modal SDK', () => {
       },
     ],
   ])('closes with %s', async (_name, result, frame) => {
-    const { modal } = await import('@/sdk/modal')
+    const { modal } = await import('@/sdk/dialog/modal')
     modal.close(result as never)
     expect(sent(channel)).toEqual([{ sdk: 1, ...frame }])
   })
@@ -69,13 +69,13 @@ describe('modal SDK', () => {
     ['an unknown consent', { consent: 'discard-everything' }],
     ['an unknown resume consent', { 'resume-consent': 'x' }],
   ])('refuses a result with %s', async (_name, result) => {
-    const { modal } = await import('@/sdk/modal')
+    const { modal } = await import('@/sdk/dialog/modal')
     expect(() => modal.close(result as never)).toThrow(TypeError)
     expect(sent(channel)).toEqual([])
   })
 
   it('sends busy and title', async () => {
-    const { modal } = await import('@/sdk/modal')
+    const { modal } = await import('@/sdk/dialog/modal')
     modal.setBusy(true)
     modal.setTitle('Delete repository?')
     expect(sent(channel)).toEqual([
@@ -89,7 +89,7 @@ describe('modal SDK', () => {
     ['lets it close', () => Promise.resolve(true), true],
     ['closes when the handler throws', () => Promise.reject(new Error('x')), true],
   ])('answers a dismissal: %s', async (_name, handler, close) => {
-    const { modal } = await import('@/sdk/modal')
+    const { modal } = await import('@/sdk/dialog/modal')
     modal.onDismissRequest(handler)
     channel.onmessage?.(JSON.stringify({ kind: 'modal.dismissRequest' }))
     await vi.waitFor(() =>

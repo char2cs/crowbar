@@ -1,5 +1,5 @@
 export * from './events'
-export * from './modal'
+export * from './dialog/modal'
 export * from './pane/pane-client'
 export * from './pane/pane-request-error'
 export * from './toast/pane-toast'

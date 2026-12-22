@@ -1,4 +1,4 @@
-import type { SlotSegment } from '../field/slot-segment'
+import type { SlotSegment } from './field/slot-segment'
 
 export interface SlotChip {
   extensionId: string

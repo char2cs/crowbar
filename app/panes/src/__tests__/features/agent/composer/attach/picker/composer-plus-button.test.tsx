@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ComposerPlusButton } from '@/features/agent/composer/attach/picker/composer-plus-button'
 import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
-import type { SlotComposerAction } from '@/sdk/slot/composer/slot-composer-action'
+import type { SlotComposerAction } from '@/sdk/slot/slot-composer-action'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
 vi.mock('@/lib/shell/platform', async (importOriginal) => ({
