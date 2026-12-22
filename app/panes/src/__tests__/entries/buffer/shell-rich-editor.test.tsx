@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { documentSession } from '@/entries/document/document-session'
 import { ShellRichEditor } from '@/entries/buffer/shell-rich-editor'
-import { IS_MAC } from '@/lib/bridge/platform'
+import { IS_MAC } from '@/lib/shell/platform'
 import { SHELL_BOOTSTRAP_SOURCE } from '@/__tests__/__fixtures__/shell-bootstrap'
 
 afterEach(() => {

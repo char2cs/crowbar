@@ -11,7 +11,7 @@ import {
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import { openPreview } from '@/features/editor/documents/open/open-preview'
 import { workspaceRef } from '@/lib/api/document/documents'
 import { handleMarkdownAnchorContextMenu } from '@/components/ui/link/link-menu'

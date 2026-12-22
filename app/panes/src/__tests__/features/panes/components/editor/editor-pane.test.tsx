@@ -33,7 +33,7 @@ import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { putDrafts } from '@/features/editor/documents/registry/draft-store'
 import { setDocumentUnavailable } from '@/features/editor/documents/open/open-document'
 import * as openDocumentModule from '@/features/editor/documents/open/open-document'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import { ApiError } from '@/lib/errors/problem/api-error'
 
 const open = (path: string, opts: { isPreview?: boolean } = {}) =>

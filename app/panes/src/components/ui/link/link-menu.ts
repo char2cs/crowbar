@@ -1,7 +1,7 @@
-import type { ContextMenuItem } from '@/lib/menu/context-menu-item'
+import type { ContextMenuItem } from '@/lib/interaction/context-menu-item'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/context-menu/native-menu'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { isExternalUrl, reportLinkFailure } from '@/lib/file/markdown-link'
+import { isExternalUrl, reportLinkFailure } from '@/lib/markdown/markdown-link'
 import {
   isWebLink,
   openWorkspaceLink,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { roundToTenth } from '@/lib/round-to-tenth'
+import { roundToTenth } from '@/lib/styling/round-to-tenth'
 
 describe('roundToTenth', () => {
   it.each([

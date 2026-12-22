@@ -10,7 +10,7 @@ async function loadAppearance(userAgent: string) {
   vi.stubGlobal('navigator', { userAgent, maxTouchPoints: 0 })
   vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
   vi.resetModules()
-  return { invoke, appearance: await import('@/lib/bridge/window-appearance') }
+  return { invoke, appearance: await import('@/lib/shell/window-appearance') }
 }
 
 describe('setMacOSWindowAppearance', () => {

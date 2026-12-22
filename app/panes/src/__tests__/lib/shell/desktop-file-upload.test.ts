@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { encodeMultipart, fileNameOf, readDesktopFile } from '@/lib/bridge/desktop-file-upload'
+import { encodeMultipart, fileNameOf, readDesktopFile } from '@/lib/shell/desktop-file-upload'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 
 const runtime = vi.hoisted(() => ({ tauri: false }))

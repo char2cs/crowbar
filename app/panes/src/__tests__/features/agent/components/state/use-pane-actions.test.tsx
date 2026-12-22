@@ -25,7 +25,7 @@ import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/works
 import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 
 vi.mock(
-  '@/lib/bridge/platform',
+  '@/lib/shell/platform',
   async () => (await import('@/__tests__/__fixtures__/pane-platform')).platformModule,
 )
 

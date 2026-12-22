@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isImeKey } from '@/lib/keyboard/is-ime-key'
+import { isImeKey } from '@/lib/interaction/is-ime-key'
 
 describe('isImeKey', () => {
   it.each([

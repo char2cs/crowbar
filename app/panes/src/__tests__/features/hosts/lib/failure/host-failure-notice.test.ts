@@ -8,7 +8,7 @@ import {
   toastHostFailure,
 } from '@/features/hosts/lib/failure/host-failure-notice'
 import { report } from '@/lib/errors/report'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import {
   destroyHostRuntime,

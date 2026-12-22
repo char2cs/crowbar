@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useTerminalStore } from '../../stores/terminal-store'
 import { XtermTerminal } from './terminal'

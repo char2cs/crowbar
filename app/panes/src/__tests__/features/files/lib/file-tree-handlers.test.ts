@@ -6,7 +6,7 @@ import {
 } from '@/features/files/lib/file-tree-handlers'
 import * as fileTreeApi from '@/features/files/lib/file-tree-api'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import {
   expectMigratingShown,
   migratingRefusal,

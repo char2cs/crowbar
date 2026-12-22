@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { useIconDataUris } from '@/lib/icon/icon-data-uri'
+import { useIconDataUris } from '@/lib/shell/icon-data-uri'
 
 const MAX_BYTES = 256 * 1024
 

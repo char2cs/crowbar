@@ -7,8 +7,8 @@ import { BottomTray } from '@/features/agent/trays/bottom-tray'
 import { ledger } from '@/__tests__/__fixtures__/ledger-rows'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

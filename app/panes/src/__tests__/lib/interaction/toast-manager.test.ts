@@ -7,7 +7,7 @@ type Emitted = {
 
 async function freshManager() {
   vi.resetModules()
-  const { toastManager } = await import('@/lib/toast/toast-manager')
+  const { toastManager } = await import('@/lib/interaction/toast-manager')
   const emitted: Emitted[] = []
   return { toastManager, emitted, listener: (data: unknown) => emitted.push(data as Emitted) }
 }

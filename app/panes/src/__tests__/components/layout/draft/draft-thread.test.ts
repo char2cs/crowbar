@@ -12,7 +12,7 @@ import { pickForDraft, useDraftPickStore } from '@/features/agent/composer/draft
 import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 
 const { sendPrompt, setChatPermissionLevel, uploadDraftFiles } = vi.hoisted(() => ({
   sendPrompt: vi.fn(),

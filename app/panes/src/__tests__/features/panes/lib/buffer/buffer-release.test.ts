@@ -22,7 +22,7 @@ import { releaseUnreferencedBuffers } from '@/features/panes/lib/buffer/buffer-r
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { workspaceRef } from '@/lib/api/document/documents'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import { ApiError } from '@/lib/errors/problem/api-error'
 
 function killed(): string[] {

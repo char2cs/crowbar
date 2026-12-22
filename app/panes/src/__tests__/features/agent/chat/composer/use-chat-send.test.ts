@@ -5,7 +5,7 @@ import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import { useChatSend } from '@/features/agent/chat/composer/use-chat-send'
 import { ApiError } from '@/lib/errors/problem/api-error'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 
 const withProvider = new ApiError('agent: retract: with its provider', 409, 'prompt_with_provider')
 

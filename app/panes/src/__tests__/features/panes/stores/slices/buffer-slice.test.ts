@@ -7,7 +7,7 @@ import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { useMarkdownViewStore } from '@/features/editor/markdown/plate/view/markdown-view-store'
 import { workspaceRef } from '@/lib/api/document/documents'
 import * as openDocumentModule from '@/features/editor/documents/open/open-document'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import { ApiError } from '@/lib/errors/problem/api-error'
 
 const { killTerminalSession } = vi.hoisted(() => ({

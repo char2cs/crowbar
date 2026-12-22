@@ -11,7 +11,7 @@ import {
 } from '@/__tests__/__fixtures__/agent-chat-pane'
 
 vi.mock(
-  '@/lib/bridge/platform',
+  '@/lib/shell/platform',
   async () => (await import('@/__tests__/__fixtures__/pane-platform')).platformModule,
 )
 

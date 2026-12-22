@@ -3,11 +3,11 @@ import { isValidElement, type ReactNode } from 'react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useFileExplorerContextMenu } from '@/features/file-explorer/hooks/action/use-file-explorer-context-menu'
 import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
-import type { ContextMenuItem } from '@/lib/menu/context-menu-item'
+import type { ContextMenuItem } from '@/lib/interaction/context-menu-item'
 import { joinPath } from '@/lib/file/file-paths'
 import * as documents from '@/lib/api/document/documents'
 import { ApiError } from '@/lib/errors/problem/api-error'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 
 const ROOT = '/root'
 

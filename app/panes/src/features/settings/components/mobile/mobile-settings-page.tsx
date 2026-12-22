@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { SettingsTab } from '@/features/window/stores/ui/settings-tab'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
-import { receiveShellSnapshots } from '@/lib/bridge/shell-page-bridge'
+import { receiveShellSnapshots } from '@/lib/shell/shell-page-bridge'
 
 const PHONE_TABS = {
   appearance: lazy(() =>

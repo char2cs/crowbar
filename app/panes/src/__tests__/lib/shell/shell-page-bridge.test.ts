@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { postToShell, receiveShellSnapshots } from '@/lib/bridge/shell-page-bridge'
+import { postToShell, receiveShellSnapshots } from '@/lib/shell/shell-page-bridge'
 
 type ShellWindow = Window & { webkit?: unknown; [receiver: string]: unknown }
 const shell = () => window as unknown as ShellWindow

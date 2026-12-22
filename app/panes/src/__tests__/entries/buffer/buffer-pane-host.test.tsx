@@ -22,7 +22,7 @@ vi.mock('@/features/editor/lib/buffer/buffer-save', () => ({
 }))
 
 import type { OpenBuffer } from '@/entries/buffer/open-buffer'
-import { IS_MAC } from '@/lib/bridge/platform'
+import { IS_MAC } from '@/lib/shell/platform'
 
 const { BufferPaneHost } = await import('@/entries/buffer/buffer-pane-host')
 

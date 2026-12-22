@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { createSelectors } from '@/lib/store/zustand-selectors'
-import { roundToTenth } from '@/lib/round-to-tenth'
+import { roundToTenth } from '@/lib/styling/round-to-tenth'
 
 interface ZoomActions {
   zoomIn: () => void

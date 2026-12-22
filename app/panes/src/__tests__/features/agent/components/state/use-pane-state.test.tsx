@@ -28,7 +28,7 @@ import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 vi.mock(
-  '@/lib/bridge/platform',
+  '@/lib/shell/platform',
   async () => (await import('@/__tests__/__fixtures__/pane-platform')).platformModule,
 )
 

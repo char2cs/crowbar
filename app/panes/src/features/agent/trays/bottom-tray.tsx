@@ -3,7 +3,7 @@ import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react'
 import { summarizeRows, windowRows } from '@/features/agent/trays/row/tray-rows'
 import { TrayRowView } from '@/features/agent/trays/row/tray-row-view'
 import { useWorkRows } from '@/features/agent/trays/row/use-work-rows'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 
 const CARET_PX = 12
 

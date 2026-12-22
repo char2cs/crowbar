@@ -1,5 +1,5 @@
 import type { ThemeDefinition } from '@/extensions/themes/theme-definition'
-import { currentPlatform } from '@/lib/bridge/platform'
+import { currentPlatform } from '@/lib/shell/platform'
 import {
   DEFAULT_HEADING_FONT_FAMILY,
   DEFAULT_MONO_FONT_FAMILY,

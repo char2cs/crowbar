@@ -6,7 +6,7 @@ import { problemOf } from '@/lib/errors/problem/problem'
 import type { ProblemCode } from '@/lib/errors/problem/problem-code'
 import { UnreachableError } from '@/lib/errors/unreachable-error'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import { reportDaemonRefusal } from '@/lib/ws/connection/connection-store'
 
 interface BackgroundContext {

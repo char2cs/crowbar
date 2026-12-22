@@ -42,7 +42,7 @@ import { ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows
 import { deferred } from '@/__tests__/__fixtures__/deferred'
 
 vi.mock(
-  '@/lib/bridge/platform',
+  '@/lib/shell/platform',
   async () => (await import('@/__tests__/__fixtures__/pane-platform')).platformModule,
 )
 

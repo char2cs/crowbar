@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 async function loadWithUserAgent(userAgent: string, maxTouchPoints = 0) {
   vi.stubGlobal('navigator', { userAgent, maxTouchPoints })
   vi.resetModules()
-  return import('@/lib/bridge/platform')
+  return import('@/lib/shell/platform')
 }
 
 afterEach(() => {

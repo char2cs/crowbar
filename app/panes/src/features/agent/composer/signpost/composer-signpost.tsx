@@ -1,7 +1,7 @@
 import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
 import { StopIcon, TerminalIcon } from '@/features/agent/shared/agent-icons'
 import { Button } from '@/components/ui/button/button'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 import type { AgentTerminalAnswer } from '@/features/agent/api/prompt/agent-terminal-answer'
 import type { SignpostReason } from '@/features/agent/composer/signpost/signpost-reason'
 
