@@ -46,12 +46,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 func BindLaunch(
 	ctx context.Context,
 	launch delivery.SessionLaunch,
-	store port.Ledger,
+	store ledgerport.Ledger,
 	threadID string,
 ) error {
 	return bindLaunch(ctx, launch, store, threadID)
@@ -60,7 +62,7 @@ func BindLaunch(
 func BindHandingRecord(
 	ctx context.Context,
 	launch delivery.SessionLaunch,
-	store port.Ledger,
+	store ledgerport.Ledger,
 	threadID string,
 ) error {
 	return bindHandingRecord(ctx, launch, store, threadID)
@@ -196,7 +198,7 @@ func (h *spawnHarness) serveFork() func(
 	protocol.JSONRPCStdio,
 	error,
 ) {
-	var bin port.BinPath = FakeBinPath{}
+	var bin env.BinPath = FakeBinPath{}
 	if h.ApiTransport {
 		bin = SelfBinPath{}
 	}
@@ -281,7 +283,7 @@ func (FakeHooks) Hook(
 }
 
 type shippedDescriptors struct {
-	source *descriptor.Registry
+	source descriptor.Registry
 }
 
 func (s shippedDescriptors) Get(

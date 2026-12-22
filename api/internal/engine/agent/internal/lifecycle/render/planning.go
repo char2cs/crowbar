@@ -13,19 +13,19 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	envport "github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 const workingDirectoryEnv = "PWD="
 
 type planning struct {
 	inject func(ctx context.Context, req mcpinject.Request) (mcpinject.Injection, error)
-	bin    port.BinPath
+	bin    envport.BinPath
 }
 
 func NewPlanner(
 	inject func(ctx context.Context, req mcpinject.Request) (mcpinject.Injection, error),
-	bin port.BinPath,
+	bin envport.BinPath,
 ) Planner {
 	return &planning{inject: inject, bin: bin}
 }

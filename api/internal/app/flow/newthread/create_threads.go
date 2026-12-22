@@ -14,18 +14,4 @@ type CreateThreads interface {
 		agent.Thread,
 		error,
 	)
-	Create(
-		ctx context.Context,
-		spec agent.ThreadSpec,
-	) (
-		agent.Thread,
-		error,
-	)
-	Start(
-		ctx context.Context,
-		id string,
-	) (
-		agent.Thread,
-		error,
-	)
 }

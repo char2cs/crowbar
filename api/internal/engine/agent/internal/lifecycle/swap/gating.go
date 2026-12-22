@@ -7,20 +7,20 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type gating struct {
 	settled     Settled
 	settleStale func(ctx context.Context, threadID string) error
-	store       port.Ledger
+	store       ledger.Ledger
 	waitOut     func(ctx context.Context, hold lease.Hold, threadID string) (waited bool, err error)
 }
 
 func NewGate(
 	settled Settled,
 	settleStale func(ctx context.Context, threadID string) error,
-	store port.Ledger,
+	store ledger.Ledger,
 	waitOut func(ctx context.Context, hold lease.Hold, threadID string) (waited bool, err error),
 ) Gate {
 	return &gating{settled: settled, settleStale: settleStale, store: store, waitOut: waitOut}

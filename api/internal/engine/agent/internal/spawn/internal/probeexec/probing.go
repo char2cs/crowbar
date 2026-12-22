@@ -12,7 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/procenv"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 const (
@@ -22,17 +23,17 @@ const (
 )
 
 type probing struct {
-	bin       port.BinPath
+	bin       env.BinPath
 	acquire   spawnarg.Acquire
 	call      Call
-	newRunner func(spawnarg.RunnerOptions) port.ProbeRunner
+	newRunner func(spawnarg.RunnerOptions) process.Probe
 }
 
 func NewExecutor(
-	bin port.BinPath,
+	bin env.BinPath,
 	acquire spawnarg.Acquire,
 	call Call,
-	newRunner func(spawnarg.RunnerOptions) port.ProbeRunner,
+	newRunner func(spawnarg.RunnerOptions) process.Probe,
 ) Executor {
 	return &probing{bin: bin, acquire: acquire, call: call, newRunner: newRunner}
 }
@@ -48,7 +49,7 @@ func (e *probing) Command(
 	cwd string,
 	opts spawn.ProbeOptions,
 	maxStdout int,
-) port.ProbeRunner {
+) process.Probe {
 	return e.newRunner(spawnarg.RunnerOptions{
 		Executable: procenv.ResolveExecutable(d.Spawn.Cmd, probeBaseEnv(opts), binpath.Resolve),
 		Cwd:        cwd,

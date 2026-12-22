@@ -11,7 +11,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/prompt"
 )
 
 const sectionSeparator = "\n\n"
@@ -19,17 +21,17 @@ const sectionSeparator = "\n\n"
 type rendering struct {
 	cfg     environment.Config
 	tokens  Tokens
-	paths   port.Paths
-	hookURL port.HookURL
-	prompts port.PromptTexts
+	paths   env.Paths
+	hookURL hook.URL
+	prompts prompt.Texts
 }
 
 func NewRender(
 	cfg environment.Config,
 	tokens Tokens,
-	paths port.Paths,
-	hookURL port.HookURL,
-	prompts port.PromptTexts,
+	paths env.Paths,
+	hookURL hook.URL,
+	prompts prompt.Texts,
 ) Render {
 	return &rendering{cfg: cfg, tokens: tokens, paths: paths, hookURL: hookURL, prompts: prompts}
 }

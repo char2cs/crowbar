@@ -14,19 +14,4 @@ type BootOpThreads interface {
 		agent.Thread,
 		error,
 	)
-	Create(
-		ctx context.Context,
-		spec agent.ThreadSpec,
-	) (
-		agent.Thread,
-		error,
-	)
-	Fail(
-		ctx context.Context,
-		id string,
-		reason string,
-	) (
-		agent.Thread,
-		error,
-	)
 }

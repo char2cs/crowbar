@@ -8,7 +8,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiproc"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/require"
 
@@ -18,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
@@ -215,7 +215,7 @@ func NewConns() registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]
 }
 
 func ForkWith(
-	bin port.BinPath,
+	bin env.BinPath,
 ) func([]string) (func(), protocol.JSONRPCStdio, error) {
 	return func(
 		argv []string,

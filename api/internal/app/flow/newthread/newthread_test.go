@@ -214,7 +214,7 @@ func newRig(
 		order: order,
 	}
 	r.failer = &recordedFailer{}
-	r.flow = newthread.New(r.threads, r.operations, r.operations, fakeFolders{tree: tree}, r.extensions, r.failer)
+	r.flow = newthread.New(r.threads, r.threads, r.operations, r.operations, fakeFolders{tree: tree}, r.extensions, r.failer)
 	return r
 }
 

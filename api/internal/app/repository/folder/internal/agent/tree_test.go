@@ -8,10 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/agent"
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
 )
 
-var _ agentport.PlacementTree = (*agent.Tree)(nil)
+var _ placement.Tree = (*agent.Tree)(nil)
 
 func TestThreadTree_Subtree(t *testing.T) {
 	tests := []struct {

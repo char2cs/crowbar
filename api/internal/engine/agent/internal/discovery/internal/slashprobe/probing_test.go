@@ -20,7 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/probe"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 const claudePluginList = `[
@@ -73,7 +73,7 @@ func (e *scriptedExecutor) Command(
 	string,
 	spawn.ProbeOptions,
 	int,
-) port.ProbeRunner {
+) process.Probe {
 	return scriptedRunner{exec: e}
 }
 
@@ -123,7 +123,7 @@ func (blockingExecutor) Command(
 	string,
 	spawn.ProbeOptions,
 	int,
-) port.ProbeRunner {
+) process.Probe {
 	return blockingRunner{}
 }
 

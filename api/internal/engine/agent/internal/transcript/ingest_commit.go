@@ -23,6 +23,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/stop"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 )
 
 func (r *ingester) Commit(
@@ -32,7 +33,7 @@ func (r *ingester) Commit(
 	ev canonical.Event,
 	src ingest.Source,
 	refs ingest.Refs,
-	asked port.AnswerPrompt,
+	asked answerport.Prompt,
 ) (
 	ingest.Effects,
 	error,
@@ -55,7 +56,7 @@ func (r *ingester) write(
 	ev canonical.Event,
 	src ingest.Source,
 	refs ingest.Refs,
-	asked port.AnswerPrompt,
+	asked answerport.Prompt,
 ) (
 	done commit.IngestCommitted,
 	err error,
@@ -85,7 +86,7 @@ func (r *ingester) write(
 func unheld() {}
 
 func (r *ingester) hold(
-	asked port.AnswerPrompt,
+	asked answerport.Prompt,
 	choiceID string,
 ) (
 	keep func(),
@@ -192,7 +193,7 @@ func (r *ingester) prepare(
 	case canonical.HookPermission, canonical.HookElicitation:
 		var ok bool
 		capability, ok = agent.Answers.AnswerCapability(ev.Kind)
-		src.Answerable = ok && len(frame.Raw) <= port.MaxAnswerPayload && !r.deps.Surface.ShowingNativeView(runner.ID)
+		src.Answerable = ok && len(frame.Raw) <= answerport.MaxAnswerPayload && !r.deps.Surface.ShowingNativeView(runner.ID)
 	case canonical.HookCompactPre, canonical.HookCompactPost:
 		src.CompactCommand = compactCommand(agent)
 		src.Manual = ev.Kind == canonical.HookCompactPre && r.manual.Consume(chatID)

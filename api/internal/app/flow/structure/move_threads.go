@@ -4,17 +4,9 @@ import (
 	"context"
 
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type MoveThreads interface {
-	Get(
-		ctx context.Context,
-		id string,
-	) (
-		agent.Thread,
-		error,
-	)
 	Move(
 		ctx context.Context,
 		id string,

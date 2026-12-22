@@ -9,10 +9,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnarg"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/probeexec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 type binPathStub map[string]string
@@ -40,8 +41,8 @@ func (r *recordedRunner) Run(
 
 func recording(
 	into *recordedRunner,
-) func(spawnarg.RunnerOptions) port.ProbeRunner {
-	return func(options spawnarg.RunnerOptions) port.ProbeRunner {
+) func(spawnarg.RunnerOptions) process.Probe {
+	return func(options spawnarg.RunnerOptions) process.Probe {
 		into.options = options
 		return into
 	}

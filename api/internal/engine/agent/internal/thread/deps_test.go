@@ -18,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type footers bool
@@ -139,7 +139,7 @@ func (operations) OpenCreates(
 	return []string{threadID}, nil
 }
 
-type emptyLedger struct{ port.Ledger }
+type emptyLedger struct{ ledgerport.Ledger }
 
 func (emptyLedger) State(
 	context.Context,

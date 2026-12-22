@@ -4,11 +4,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject/internal/inject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject/internal/relay"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject/internal/secret"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 func New(
-	servers port.Servers,
+	servers env.Servers,
 	tools ToolSwitch,
 	listener Listener,
 	relays RelayServers,

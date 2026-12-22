@@ -7,13 +7,12 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/modelshape"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/probe"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slashrow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 type sectioned struct {
@@ -27,7 +26,7 @@ func NewSection(paths modelshape.Paths) Section {
 func (t sectioned) Probe(
 	ctx context.Context,
 	s *descriptor.SlashCatalogSpec,
-	runner port.ProbeRunner,
+	runner process.Probe,
 ) (
 	slashrow.Result,
 	error,

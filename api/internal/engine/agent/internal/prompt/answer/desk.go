@@ -4,13 +4,13 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/desk"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type Desk = desk.Desk
 
 func NewDesk(
-	ledger port.Ledger,
+	ledger ledgerport.Ledger,
 	now func() time.Time,
 	after func(time.Duration) <-chan time.Time,
 ) *Desk {
