@@ -77,6 +77,19 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 	}
 }
 
+func TestDeliverRelayDeliversADeletedSpace(t *testing.T) {
+	rig := newDeliverRig()
+	rig.roster.subs[gitID] = []event.Name{event.SpaceDeleted}
+	rig.spaces.err = errors.New("space: not found")
+	require.NoError(t, rig.relay.Start(t.Context()))
+	fact := event.Fact{ID: "d1", Name: event.SpaceDeleted, Target: testSpace, Space: testSpace, Payload: []byte(`{"root":"/spaces/s1"}`), Trace: "tr1"}
+
+	require.NoError(t, rig.bus.subscriptions[gitName].handler(t.Context(), fact))
+
+	want := sentCall{id: gitID, eventID: "d1", name: "space.deleted", payload: `{"root":"/spaces/s1"}`, call: scoped("d1", "", "")}
+	assert.Equal(t, []sentCall{want}, rig.extensions.sent)
+}
+
 func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 	boom := errors.New("boom")
 	fact := event.Fact{ID: "f1", Name: event.FolderChanged, Target: "repo", Space: testSpace, Payload: []byte(`{"owner":"git"}`)}
@@ -92,6 +105,11 @@ func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 			name:  "the spaces cannot be listed for a signal",
 			fact:  event.Fact{Name: event.FsChanged, Target: "repo"},
 			spoil: func(rig deliverRig) { rig.spaces.err = boom },
+		},
+		{
+			name:  "a deleted space carries no readable root",
+			fact:  event.Fact{ID: "d1", Name: event.SpaceDeleted, Target: testSpace, Space: testSpace, Payload: []byte(`{`)},
+			spoil: func(rig deliverRig) { rig.roster.subs[gitID] = []event.Name{event.SpaceDeleted} },
 		},
 		{name: "the folder cannot be read", fact: fact, spoil: func(rig deliverRig) { rig.folders.err = boom }},
 		{

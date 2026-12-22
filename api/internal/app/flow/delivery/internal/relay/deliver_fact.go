@@ -87,6 +87,9 @@ func (r *deliverRelay) callOf(
 	if fact.Space == "" {
 		return call, nil
 	}
+	if fact.Name == event.SpaceDeleted {
+		return deletedSpace(call, fact)
+	}
 	held, err := r.spaces.Get(ctx, fact.Space)
 	if err != nil {
 		return call, fmt.Errorf("delivery: read space %s: %w", fact.Space, err)
@@ -94,6 +97,24 @@ func (r *deliverRelay) callOf(
 	call.SpaceID = held.ID
 	call.SpaceRoot = held.Root
 	return r.placed(ctx, id, call)
+}
+
+func deletedSpace(
+	call shape.CallContext,
+	fact event.Fact,
+) (
+	gone shape.CallContext,
+	err error,
+) {
+	var record struct {
+		Root string `json:"root"`
+	}
+	if err := json.Unmarshal(fact.Payload, &record); err != nil {
+		return call, fmt.Errorf("delivery: read root of %s: %w", fact.Space, err)
+	}
+	call.SpaceID = fact.Space
+	call.SpaceRoot = record.Root
+	return call, nil
 }
 
 func (r *deliverRelay) located(
