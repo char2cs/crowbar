@@ -4,9 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
-
 	domainedit "github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/wire"
 )

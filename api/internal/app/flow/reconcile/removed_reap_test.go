@@ -4,12 +4,11 @@ import (
 	"errors"
 	"testing"
 
-	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )

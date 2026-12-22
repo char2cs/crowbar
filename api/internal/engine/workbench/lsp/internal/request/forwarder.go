@@ -5,13 +5,12 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
-
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 	domainedit "github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/client"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"

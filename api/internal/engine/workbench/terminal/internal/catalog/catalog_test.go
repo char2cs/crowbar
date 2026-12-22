@@ -96,7 +96,7 @@ func newCatalog(
 	backend *fakeBackend,
 ) {
 	backend = &fakeBackend{rows: storedRows(), failed: failed}
-	return catalog.New(backend, backend), backend
+	return catalog.New(backend), backend
 }
 
 func storedRows() map[string]profilerow.Row {

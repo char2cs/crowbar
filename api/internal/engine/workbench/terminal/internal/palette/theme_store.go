@@ -6,7 +6,7 @@ import (
 	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
 )
 
-type source interface {
+type ThemeStore interface {
 	Get(
 		ctx context.Context,
 	) (

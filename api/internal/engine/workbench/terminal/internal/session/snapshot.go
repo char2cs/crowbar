@@ -1,10 +1,9 @@
 package session
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
-
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/capability"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
 )
 
 const exitAlternateScreen = "\x1b[?1049l\x1b[?47l\x1b[?1047l"

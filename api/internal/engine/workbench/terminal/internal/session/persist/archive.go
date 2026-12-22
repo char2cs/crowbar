@@ -5,9 +5,8 @@ import (
 	"log/slog"
 	"time"
 
-	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-
 	"github.com/char2cs/crowbar/api/internal/core/paths"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/entry"
 	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"

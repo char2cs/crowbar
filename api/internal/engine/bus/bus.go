@@ -10,8 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/track"
-
 	"golang.org/x/sync/errgroup"
 
 	"github.com/char2cs/crowbar/api/internal/domain/cursor"
@@ -24,6 +22,7 @@ import (
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/outbox"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/track"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 

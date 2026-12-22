@@ -8,20 +8,17 @@ import (
 	"maps"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/track"
-
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
-
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/page"
-
 	"golang.org/x/sync/errgroup"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/page"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/track"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 const catchUpRetry = time.Second

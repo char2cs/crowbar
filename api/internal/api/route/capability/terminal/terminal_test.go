@@ -9,8 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
-
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
@@ -18,6 +16,7 @@ import (
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
 var errBoom = errors.New("boom")

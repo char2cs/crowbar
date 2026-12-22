@@ -5,9 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 

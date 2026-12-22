@@ -48,21 +48,6 @@ func (r *Recorder) Find(
 	return r.changes[i], true
 }
 
-func (r *Recorder) Count(
-	match func(filechange.Event) bool,
-) (
-	n int,
-) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	for _, evt := range r.changes {
-		if match(evt) {
-			n++
-		}
-	}
-	return n
-}
-
 func (r *Recorder) WaitFor(
 	match func(filechange.Event) bool,
 ) filechange.Event {
@@ -79,14 +64,6 @@ func PathIs(
 ) func(filechange.Event) bool {
 	return func(evt filechange.Event) bool {
 		return evt.Path == rel
-	}
-}
-
-func Under(
-	rel string,
-) func(filechange.Event) bool {
-	return func(evt filechange.Event) bool {
-		return strings.HasPrefix(evt.Path, rel+string(filepath.Separator))
 	}
 }
 

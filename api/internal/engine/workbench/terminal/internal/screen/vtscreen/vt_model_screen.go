@@ -3,10 +3,10 @@ package vtscreen
 import (
 	"strings"
 
+	uv "github.com/charmbracelet/ultraviolet"
+
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/decmode"
-
-	uv "github.com/charmbracelet/ultraviolet"
 )
 
 func (m *vtModel) ScreenText() string {

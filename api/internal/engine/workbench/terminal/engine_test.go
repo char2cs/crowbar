@@ -13,18 +13,17 @@ import (
 	"testing"
 	"time"
 
-	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
-	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
-	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
-	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
-
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/paths"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
+	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
 	"github.com/char2cs/crowbar/api/internal/testutil/process"
 )
 

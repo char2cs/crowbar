@@ -14,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/persist"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/stream"
 	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
-	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
 )
 
 type Engine struct {
@@ -28,8 +27,8 @@ type Engine struct {
 }
 
 func New(
-	profiles *profilerow.Store,
-	themes *themerow.Store,
+	profiles catalog.ProfileStore,
+	themes palette.ThemeStore,
 	opts Options,
 ) *Engine {
 	reg := lifecycle.NewRegistry()
@@ -45,7 +44,7 @@ func New(
 		birth:   born,
 		stream:  stream.New(reg, born, store, host),
 		maint:   ceiling.Start(ceiling.New(reg, life, store, opts.Limits), ticks, release),
-		catalog: catalog.New(profiles, profiles),
+		catalog: catalog.New(profiles),
 		host:    host,
 	}
 }

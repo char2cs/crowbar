@@ -6,7 +6,6 @@ import (
 	"sync"
 
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/entry"
 )

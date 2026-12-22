@@ -3,10 +3,9 @@ package lifecycle
 import (
 	"testing"
 
-	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-
 	"github.com/stretchr/testify/assert"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/entry"
 )
 

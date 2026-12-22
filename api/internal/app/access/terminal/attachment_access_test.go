@@ -5,13 +5,12 @@ import (
 	"testing"
 	"time"
 
-	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	accessterminal "github.com/char2cs/crowbar/api/internal/app/access/terminal"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
 type fakeStream struct {

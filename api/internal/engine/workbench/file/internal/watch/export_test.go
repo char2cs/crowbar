@@ -2,9 +2,7 @@ package watch
 
 import (
 	"context"
-	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/filechange"
@@ -79,14 +77,6 @@ func PathIs(
 ) func(filechange.Event) bool {
 	return func(evt filechange.Event) bool {
 		return evt.Path == rel
-	}
-}
-
-func Under(
-	rel string,
-) func(filechange.Event) bool {
-	return func(evt filechange.Event) bool {
-		return strings.HasPrefix(evt.Path, rel+string(filepath.Separator))
 	}
 }
 

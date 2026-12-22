@@ -4,10 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"sync"
-	"testing"
 	"time"
-
-	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
@@ -16,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/request"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok"
 )
 
 type Emitter struct {
@@ -42,91 +38,34 @@ func Pos() span.Position {
 	return span.Position{Line: 2, Character: 5}
 }
 
-func As[T any](
-	t *testing.T,
-	v any,
-) (got T) {
-	t.Helper()
-	got, ok := v.(T)
-	require.Truef(t, ok, "got %T, want %T", v, got)
-	return got
-}
-
-func MethodsOf(
-	calls []Call,
-) (methods []string) {
-	for _, c := range calls {
-		methods = append(methods, c.Method)
-	}
-	return methods
-}
-
-func FilePaths(
-	locs []span.Location,
-) (paths []string) {
-	for _, loc := range locs {
-		paths = append(paths, loc.FilePath)
-	}
-	return paths
-}
-
 const (
-	Cwd            = "/threads/one"
-	OtherCwd       = "/threads/two"
-	Tree           = "/tree"
-	GoFile         = "/tree/main.go"
-	RelGoFile      = "pkg/util.go"
-	UnknownFile    = "/tree/notes.unknownext"
-	TestTimeout    = 5 * time.Second
-	WedgedTimeout  = time.Millisecond
-	NullResult     = `null`
-	LocationOneRaw = `[{"uri":"file:///tree/pkg/target.go","range":{"start":{"line":1,"character":0},"end":{"line":1,"character":4}}}]`
+	Cwd         = "/threads/one"
+	OtherCwd    = "/threads/two"
+	Tree        = "/tree"
+	GoFile      = "/tree/main.go"
+	TestTimeout = 5 * time.Second
+	NullResult  = `null`
 )
 
 type Rig struct {
-	Server   *Server
 	Requests *request.Forwarder[*Server]
-	Docs     *request.Sync[*Server]
 	Diag     *diagnostic.Store
-	Tokens   *request.Tokens[*Server]
-	Commands *request.Command[*Server]
-	mu       sync.Mutex
-	spawns   int
-}
-
-func (r *Rig) SpawnCount() int {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.spawns
 }
 
 func NewRig(
 	server *Server,
 ) *Rig {
-	return NewTimedRig(server, TestTimeout)
-}
-
-func NewTimedRig(
-	server *Server,
-	timeout time.Duration,
-) (rg *Rig) {
-	rg = &Rig{Server: server}
 	reg := registry.New(nil)
-	mgr := pool.New(reg, rg.spawn, FoundOnPath)
-	rg.Requests = request.New(reg, mgr, timeout)
-	rg.Docs = request.NewSync(rg.Requests)
-	rg.Diag = diagnostic.New()
-	rg.Tokens = request.NewTokens(rg.Requests)
-	rg.Commands = request.NewCommand(rg.Requests)
+	mgr := pool.New(reg, spawnOf(server), foundOnPath)
+	rg := &Rig{
+		Requests: request.New(reg, mgr, TestTimeout),
+		Diag:     diagnostic.New(),
+	}
 	mgr.OnDiagnostics(rg.Diag.Record)
-	mgr.OnReleaseEmpty(func(emptied string) {
-		rg.Diag.Evict(emptied)
-		rg.Docs.Evict(emptied)
-	})
 	return rg
 }
 
-func FoundOnPath(
+func foundOnPath(
 	command string,
 ) (
 	path string,
@@ -135,109 +74,35 @@ func FoundOnPath(
 	return "/usr/bin/" + command, nil
 }
 
-func (r *Rig) spawn(
-	_ context.Context,
-	_ registry.ServerSpec,
-	_ string,
-) (
-	srv *Server,
-	err error,
-) {
-	r.mu.Lock()
-	r.spawns++
-	r.mu.Unlock()
-	if r.Server.SpawnErr != nil {
-		return nil, r.Server.SpawnErr
+func spawnOf(
+	server *Server,
+) func(context.Context, registry.ServerSpec, string) (*Server, error) {
+	return func(context.Context, registry.ServerSpec, string) (*Server, error) {
+		return server, nil
 	}
-	return r.Server, nil
-}
-
-type Call struct {
-	Method string
-	Params any
 }
 
 type Server struct {
-	mu          sync.Mutex
-	Result      json.RawMessage
-	ReqErr      error
-	NotErr      error
-	SpawnErr    error
-	Wedged      bool
-	ReqCalls    []Call
-	NotCalls    []Call
-	DiagFn      func(domlsp.DiagnosticsEvent)
-	ClosedN     int
-	ReplayN     int
-	ReplayErr   error
-	ByMethod    map[string]json.RawMessage
-	ErrByMethod map[string]error
-	SemTok      semtok.Support
-	Commands    map[string]bool
-	CmdEdits    []json.RawMessage
+	mu     sync.Mutex
+	result json.RawMessage
+	diagFn func(domlsp.DiagnosticsEvent)
 }
 
 func NewServer(
-	Result string,
+	result string,
 ) *Server {
-	return &Server{Result: json.RawMessage(Result)}
+	return &Server{result: json.RawMessage(result)}
 }
 
 func (f *Server) Request(
-	ctx context.Context,
-	method string,
-	params any,
-) (
-	raw json.RawMessage,
-	err error,
-) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.ReqCalls = append(f.ReqCalls, Call{Method: method, Params: params})
-	if f.Wedged {
-		<-ctx.Done()
-		return nil, ctx.Err()
-	}
-	if err, ok := f.ErrByMethod[method]; ok {
-		return nil, err
-	}
-	if raw, ok := f.ByMethod[method]; ok {
-		return raw, f.ReqErr
-	}
-	return f.Result, f.ReqErr
-}
-
-func (f *Server) SemanticTokens() semtok.Support {
-	return f.SemTok
-}
-
-func (f *Server) CanExecute(
-	command string,
-) bool {
-	return f.Commands[command]
-}
-
-func (f *Server) ExecuteCommand(
-	ctx context.Context,
-	params any,
-) (
-	Result json.RawMessage,
-	edits []json.RawMessage,
-	err error,
-) {
-	Result, err = f.Request(ctx, "workspace/executeCommand", params)
-	return Result, f.CmdEdits, err
-}
-
-func (f *Server) Notify(
 	_ context.Context,
-	method string,
-	params any,
-) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.NotCalls = append(f.NotCalls, Call{Method: method, Params: params})
-	return f.NotErr
+	_ string,
+	_ any,
+) (
+	json.RawMessage,
+	error,
+) {
+	return f.result, nil
 }
 
 func (f *Server) Initialize(
@@ -252,22 +117,7 @@ func (f *Server) OnDiagnostics(
 ) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.DiagFn = fn
-}
-
-func (f *Server) Replay(
-	_ context.Context,
-) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.ReplayN++
-	return f.ReplayErr
-}
-
-func (f *Server) ReplayCount() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.ReplayN
+	f.diagFn = fn
 }
 
 func (f *Server) OnExit(
@@ -276,32 +126,11 @@ func (f *Server) OnExit(
 }
 
 func (f *Server) Close() error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.ClosedN++
 	return nil
-}
-
-func (f *Server) Requests() []Call {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return append([]Call(nil), f.ReqCalls...)
-}
-
-func (f *Server) Notifies() []Call {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return append([]Call(nil), f.NotCalls...)
 }
 
 func (f *Server) DiagCallback() func(domlsp.DiagnosticsEvent) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.DiagFn
-}
-
-func (f *Server) CloseCount() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.ClosedN
+	return f.diagFn
 }

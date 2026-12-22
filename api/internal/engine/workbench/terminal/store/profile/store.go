@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
-
 	"github.com/google/uuid"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
 )
 
 type Store struct {

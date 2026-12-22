@@ -52,11 +52,9 @@ func FilePaths(
 
 const (
 	Cwd            = "/threads/one"
-	OtherCwd       = "/threads/two"
 	Tree           = "/tree"
 	GoFile         = "/tree/main.go"
 	RelGoFile      = "pkg/util.go"
-	UnknownFile    = "/tree/notes.unknownext"
 	TestTimeout    = 5 * time.Second
 	WedgedTimeout  = time.Millisecond
 	NullResult     = `null`
@@ -148,8 +146,6 @@ type Server struct {
 	NotCalls    []Call
 	DiagFn      func(domlsp.DiagnosticsEvent)
 	ClosedN     int
-	ReplayN     int
-	ReplayErr   error
 	ByMethod    map[string]json.RawMessage
 	ErrByMethod map[string]error
 	SemTok      semtok.Support
@@ -238,16 +234,7 @@ func (f *Server) OnDiagnostics(
 func (f *Server) Replay(
 	_ context.Context,
 ) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.ReplayN++
-	return f.ReplayErr
-}
-
-func (f *Server) ReplayCount() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.ReplayN
+	return nil
 }
 
 func (f *Server) OnExit(

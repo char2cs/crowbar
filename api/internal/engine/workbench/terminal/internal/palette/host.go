@@ -13,11 +13,11 @@ var ErrUnparseable = problem.New(
 )
 
 type Host struct {
-	themes source
+	themes ThemeStore
 }
 
 func NewHost(
-	themes source,
+	themes ThemeStore,
 ) *Host {
 	return &Host{themes: themes}
 }
