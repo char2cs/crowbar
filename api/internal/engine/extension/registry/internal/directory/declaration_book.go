@@ -7,7 +7,6 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -111,7 +110,7 @@ func (d *declarationBook) Installed() []domainextension.ID {
 }
 
 func (d *declarationBook) Template(
-	id extension.ID,
+	id domainextension.ID,
 	name string,
 ) (
 	command launch.Command,
@@ -131,7 +130,7 @@ func (d *declarationBook) Template(
 }
 
 func (d *declarationBook) OwnsPanel(
-	id extension.ID,
+	id domainextension.ID,
 	panel string,
 ) bool {
 	held, _ := d.Lookup(id)
@@ -156,7 +155,7 @@ func panelIDs(
 }
 
 func (d *declarationBook) EventSchema(
-	id extension.ID,
+	id domainextension.ID,
 	name string,
 ) (
 	schema json.RawMessage,
@@ -175,7 +174,7 @@ func (d *declarationBook) EventSchema(
 }
 
 func (d *declarationBook) Entry(
-	id extension.ID,
+	id domainextension.ID,
 ) (
 	entry contribution.Entry,
 	declared bool,
@@ -188,21 +187,21 @@ func (d *declarationBook) Entry(
 }
 
 func (d *declarationBook) Settings(
-	id extension.ID,
+	id domainextension.ID,
 ) []contribution.Setting {
 	held, _ := d.Lookup(id)
 	return slices.Clone(held.Offer.Entry.Contributions.Settings)
 }
 
 func (d *declarationBook) Uses(
-	id extension.ID,
+	id domainextension.ID,
 ) []string {
 	held, _ := d.Lookup(id)
 	return slices.Clone(held.Offer.Uses)
 }
 
 func (d *declarationBook) Display(
-	id extension.ID,
+	id domainextension.ID,
 ) (
 	name string,
 	enabled bool,
@@ -212,8 +211,13 @@ func (d *declarationBook) Display(
 }
 
 func (d *declarationBook) On(
-	id extension.ID,
+	id domainextension.ID,
 ) bool {
 	held, declared := d.Lookup(id)
 	return declared && held.Available
+}
+
+func New() Declarations {
+	held := newBook()
+	return Declarations{Registering: held, Activating: held, Looking: held, Routing: held, Viewing: held, Reading: held, Showing: held}
 }

@@ -295,3 +295,13 @@ func decideSameVersion(
 	}
 	return "", DigestMismatch{Version: current.Version}
 }
+
+func NewRepository(
+	reads store.Keyed[Entry, domainextension.ID],
+	writes store.Atomic[Entry, domainextension.ID],
+	emitter signal.Emitter,
+	ids func() string,
+) Repository {
+	held := newRepository(reads, writes, emitter, ids)
+	return Repository{Finding: held, Writing: held, Marking: held}
+}

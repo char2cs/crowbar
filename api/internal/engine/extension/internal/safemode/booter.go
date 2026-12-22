@@ -23,7 +23,14 @@ func NewBoot(
 	root *os.Root,
 	now func() time.Time,
 	disableAll func(ctx context.Context) error,
-) Boot {
+) interface {
+	Boot(
+		ctx context.Context,
+	) (
+		blamed []extension.ID,
+		err error,
+	)
+} {
 	return &booter{root: root, now: now, disableAll: disableAll}
 }
 

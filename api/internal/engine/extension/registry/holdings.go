@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/held"
+
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -13,12 +15,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/enabled"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
@@ -34,13 +36,13 @@ type holdings struct {
 	grants        grant.Approvals
 	catalog       *contribution.Catalog
 	tools         *tool.Catalogue
-	standing      standing.Reader
+	standing      held.Reader
 	writer        sync.Mutex
 }
 
 func newHoldings(
-	records Store,
-	grants GrantStore,
+	records store.Backend[Record, extension.ID],
+	grants store.Backend[Book, extension.ID],
 	emitter signal.Emitter,
 ) *holdings {
 	repository := record.NewRepository(records, records, emitter, uuid.NewString)
@@ -54,7 +56,7 @@ func newHoldings(
 		grants:        approvals,
 		catalog:       catalog,
 		tools:         tool.NewCatalogue(),
-		standing:      standing.NewReader(repository.Finding, approvals.Checking, declarations.Looking),
+		standing:      held.NewReader(repository.Finding, approvals.Checking, declarations.Looking),
 	}
 }
 

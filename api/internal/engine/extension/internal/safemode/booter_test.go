@@ -87,7 +87,14 @@ type bootFixture struct {
 	root  *os.Root
 	clock *fakeClock
 	off   *disabler
-	boot  safemode.Boot
+	boot  interface {
+		Boot(
+			ctx context.Context,
+		) (
+			blamed []extension.ID,
+			err error,
+		)
+	}
 }
 
 func newBoot(

@@ -5,7 +5,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
@@ -62,11 +61,4 @@ const (
 var (
 	ErrBundled = record.ErrBundled
 	ErrStillOn = record.ErrStillOn
-)
-
-type (
-	BootOwners    = standing.BootOwners
-	CallDirectory = standing.CallDirectory
-	RecordList    = standing.RecordList
-	ToolServers   = standing.ToolServers
 )

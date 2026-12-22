@@ -2,8 +2,6 @@ package constraint
 
 import (
 	"context"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 type Store struct {
@@ -43,11 +41,4 @@ type Store struct {
 			covered func(folder string) bool,
 		) error
 	}
-}
-
-func New(
-	records store.Keyed[Record, string],
-) Store {
-	held := newRuleStore(records)
-	return Store{Editing: held, Reading: held, Dropping: held}
 }

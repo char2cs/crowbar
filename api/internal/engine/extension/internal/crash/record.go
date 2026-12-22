@@ -1,6 +1,8 @@
 package crash
 
-import "time"
+import (
+	"time"
+)
 
 type Record struct {
 	Counting interface {
@@ -30,9 +32,4 @@ type Record struct {
 			now time.Time,
 		) Status
 	}
-}
-
-func NewRecord() Record {
-	held := &crashLog{}
-	return Record{Counting: held, Failing: held, Reading: held}
 }

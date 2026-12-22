@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 type Store struct {
@@ -36,12 +35,4 @@ type Store struct {
 			error,
 		)
 	}
-}
-
-func New(
-	records store.Keyed[Record, string],
-	clock Clock,
-) Store {
-	held := newJournal(records, clock)
-	return Store{Ledger: held, Calls: held}
 }

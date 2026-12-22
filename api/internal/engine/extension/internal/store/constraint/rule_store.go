@@ -84,7 +84,7 @@ func (s *ruleStore) DropFileWrite(
 }
 
 func withoutFileWrite(
-	kept folders,
+	kept map[string][]Rule,
 	folder string,
 	rules []Rule,
 ) {
@@ -179,6 +179,62 @@ func validateRun(
 	}
 	if rule.Then == "" {
 		return fault.Invalid{Reason: "run needs then"}
+	}
+	return nil
+}
+
+func New(
+	records store.Keyed[Record, string],
+) Store {
+	held := newRuleStore(records)
+	return Store{Editing: held, Reading: held, Dropping: held}
+}
+
+func (s *ruleStore) load(
+	ctx context.Context,
+	extension string,
+) (
+	loaded map[string][]Rule,
+	err error,
+) {
+	record, err := s.records.FindByKey(ctx, extension)
+	if err != nil {
+		return nil, fmt.Errorf("constraint: find %s: %w", extension, err)
+	}
+	loaded = map[string][]Rule{}
+	if record == nil {
+		return loaded, nil
+	}
+	if err = json.Unmarshal(record.Folders, &loaded); err != nil {
+		return nil, fmt.Errorf("constraint: decode %s: %w", extension, err)
+	}
+	return loaded, nil
+}
+
+func (s *ruleStore) store(
+	ctx context.Context,
+	extension string,
+	kept map[string][]Rule,
+) error {
+	if len(kept) == 0 {
+		return s.delete(ctx, extension)
+	}
+	encoded, err := json.Marshal(kept)
+	if err != nil {
+		return fmt.Errorf("constraint: encode %s: %w", extension, err)
+	}
+	if err = s.records.Save(ctx, Record{Extension: extension, Folders: encoded}); err != nil {
+		return fmt.Errorf("constraint: save %s: %w", extension, err)
+	}
+	return nil
+}
+
+func (s *ruleStore) delete(
+	ctx context.Context,
+	extension string,
+) error {
+	if err := s.records.Delete(ctx, extension); err != nil {
+		return fmt.Errorf("constraint: delete %s: %w", extension, err)
 	}
 	return nil
 }

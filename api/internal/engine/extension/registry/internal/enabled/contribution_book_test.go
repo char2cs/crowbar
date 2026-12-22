@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/enabled"
@@ -32,15 +31,15 @@ func TestContributionsSubscribing(t *testing.T) {
 	tests := []struct {
 		name string
 		step func(t *testing.T)
-		want []extension.ID
+		want []domainextension.ID
 	}{
 		{"empty catalog", func(*testing.T) {}, nil},
 		{"two enabled", func(t *testing.T) {
 			t.Helper()
 			require.NoError(t, catalog.Enable(contribution.Entry{ID: "alpha"}))
 			require.NoError(t, catalog.Enable(contribution.Entry{ID: "beta"}))
-		}, []extension.ID{"alpha", "beta"}},
-		{"one disabled", func(*testing.T) { catalog.Disable("alpha") }, []extension.ID{"beta"}},
+		}, []domainextension.ID{"alpha", "beta"}},
+		{"one disabled", func(*testing.T) { catalog.Disable("alpha") }, []domainextension.ID{"beta"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -53,8 +52,8 @@ func TestContributionsSubscribing(t *testing.T) {
 
 func requireSubscribing(
 	t *testing.T,
-	got []extension.ID,
-	want []extension.ID,
+	got []domainextension.ID,
+	want []domainextension.ID,
 ) {
 	t.Helper()
 	if want == nil {

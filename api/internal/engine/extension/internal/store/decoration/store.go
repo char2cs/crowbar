@@ -4,10 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persistport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 )
 
 type Store struct {
@@ -65,12 +63,4 @@ type Store struct {
 			owner extension.ID,
 		) error
 	}
-}
-
-func New(
-	atomic persistport.Atomic,
-	signals signal.Sender,
-) Store {
-	held := newItemStore(atomic, signals)
-	return Store{Items: held, Revisions: held, Removing: held}
 }

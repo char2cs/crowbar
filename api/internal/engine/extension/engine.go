@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"sync/atomic"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
@@ -46,20 +47,27 @@ import (
 )
 
 type engine struct {
-	registry      registry.Registry
-	reader        *registry.Reader
-	unpacker      bundle.Unpacker
-	home          string
-	bundled       []byte
-	bundles       serve.Files
-	local         local.Local
-	wasm          instance.Runtime
-	cache         interface{ CacheEntries() (count int, err error) }
-	broker        broker.Broker
-	contract      contract.Contract
-	containment   containment.Containment
-	inflight      inflight.Inflight
-	safemode      safemode.Boot
+	registry    registry.Registry
+	reader      *registry.Reader
+	unpacker    bundle.Unpacker
+	home        string
+	bundled     []byte
+	bundles     serve.Files
+	local       local.Local
+	wasm        instance.Runtime
+	cache       interface{ CacheEntries() (count int, err error) }
+	broker      broker.Broker
+	contract    contract.Contract
+	containment containment.Containment
+	inflight    inflight.Inflight
+	safemode    interface {
+		Boot(
+			ctx context.Context,
+		) (
+			blamed []extension.ID,
+			err error,
+		)
+	}
 	bootBlame     atomic.Pointer[health.SafeMode]
 	continuations continuation.Table
 	timers        schedule.Timers

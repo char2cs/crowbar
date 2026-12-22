@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 type Approvals struct {
@@ -92,12 +91,4 @@ type Approvals struct {
 			turn Turn,
 		) error
 	}
-}
-
-func New(
-	books Books,
-	atomic store.Atomic[Book, extension.ID],
-) Approvals {
-	held := newApprovals(books, atomic)
-	return Approvals{Registering: held, Deciding: held, Checking: held, Updating: held}
 }

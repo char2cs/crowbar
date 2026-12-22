@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
@@ -120,4 +119,12 @@ func (i *spool) require(
 		return nil
 	}
 	return fault.Invalid{Reason: fmt.Sprintf(reasonNotIncoming, path)}
+}
+
+func New(
+	home string,
+	logger *slog.Logger,
+) Incoming {
+	held := newSpool(home, logger)
+	return Incoming{Requesting: held, Sweeping: held, Watching: held}
 }

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processport"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
@@ -11,12 +13,12 @@ import (
 
 type processRoots struct {
 	owner       extension.ID
-	allocations ProcessAllocations
+	allocations processport.ProcessAllocations
 }
 
 func NewRoots(
 	owner extension.ID,
-	allocations ProcessAllocations,
+	allocations processport.ProcessAllocations,
 ) Scoper {
 	return &processRoots{owner: owner, allocations: allocations}
 }

@@ -2,7 +2,7 @@ package host
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processport"
 )
 
 type Table struct {
@@ -41,10 +41,5 @@ type Table struct {
 			taken map[extension.ID]*Host,
 		)
 	}
-	Leases processgate.ProcessLeases
-}
-
-func NewTable() Table {
-	held := newHostTable()
-	return Table{Serving: held, Retiring: held, Leases: held}
+	Leases processport.ProcessLeases
 }

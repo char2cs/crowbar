@@ -2,7 +2,6 @@ package incoming
 
 import (
 	"context"
-	"log/slog"
 )
 
 type Incoming struct {
@@ -33,12 +32,4 @@ type Incoming struct {
 			err error,
 		)
 	}
-}
-
-func New(
-	home string,
-	logger *slog.Logger,
-) Incoming {
-	held := newSpool(home, logger)
-	return Incoming{Requesting: held, Sweeping: held, Watching: held}
 }

@@ -24,11 +24,3 @@ type Ledger struct {
 		)
 	}
 }
-
-func NewLedger(
-	starter portoperation.Starter,
-	finisher portoperation.Finisher,
-) Ledger {
-	held := newOpenOperations(starter, finisher)
-	return Ledger{Starter: held, Finisher: held, Ending: held}
-}

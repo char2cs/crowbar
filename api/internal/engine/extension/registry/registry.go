@@ -6,12 +6,15 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domaintool "github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
 )
 
@@ -261,8 +264,8 @@ type Registry struct {
 }
 
 func New(
-	records Store,
-	grants GrantStore,
+	records store.Backend[Record, extension.ID],
+	grants store.Backend[Book, extension.ID],
 	emitter signal.Emitter,
 ) Registry {
 	held := newHoldings(records, grants, emitter)
@@ -314,24 +317,54 @@ func ExitOf(
 
 func NewBootOwners(
 	registry Registry,
-) BootOwners {
+) interface {
+	Standing(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		extension.BootOpStanding,
+		error,
+	)
+} {
 	return standing.NewBootOwners(registry.held.standing)
 }
 
 func NewCallDirectory(
 	registry Registry,
-) CallDirectory {
+) interface {
+	Standing(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		extension.ExtcallStanding,
+		error,
+	)
+} {
 	return standing.NewCallDirectory(registry.held.standing)
 }
 
 func NewRecordList(
 	registry Registry,
-) RecordList {
+) interface {
+	List(
+		ctx context.Context,
+	) (
+		records []record.Entry,
+		err error,
+	)
+} {
 	return standing.NewRecordList(registry.held)
 }
 
 func NewToolServers(
 	registry Registry,
-) ToolServers {
+) interface {
+	Extensions(
+		ctx context.Context,
+	) (
+		servers []domaintool.Server,
+		err error,
+	)
+} {
 	return standing.NewToolServers(registry.Reading, registry.held.declarations.Looking, registry.held.grants.Checking, registry.held.tools)
 }

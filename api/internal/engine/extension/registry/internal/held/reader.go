@@ -1,4 +1,4 @@
-package standing
+package held
 
 import (
 	"context"
@@ -6,12 +6,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type BootOwners interface {
-	Standing(
+type Reader interface {
+	Of(
 		ctx context.Context,
 		id extension.ID,
 	) (
-		extension.BootOpStanding,
-		error,
+		held Held,
+		err error,
 	)
 }

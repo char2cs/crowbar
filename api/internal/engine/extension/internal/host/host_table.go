@@ -9,7 +9,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
@@ -126,4 +125,9 @@ func (h *hostTable) FailCall(
 		}
 	}
 	return fault.NotFound{What: callSubject + traceID.String()}
+}
+
+func NewTable() Table {
+	held := newHostTable()
+	return Table{Serving: held, Retiring: held, Leases: held}
 }

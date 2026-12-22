@@ -1,4 +1,4 @@
-package standing_test
+package held_test
 
 import (
 	"context"
@@ -12,8 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/held"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
 )
 
 var errRead = errors.New("read failed")
@@ -94,7 +94,7 @@ type testReaderOfCase struct {
 	records fakeRecords
 	grants  fakeGrants
 	decls   fakeDeclarations
-	want    standing.Held
+	want    held.Held
 	failure bool
 }
 
@@ -105,29 +105,29 @@ func TestReaderOf(t *testing.T) {
 			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
 			grants:  fakeGrants{held: map[domainextension.ID][]grant.Grant{"alpha": approved(grant.Approved)}},
 			decls:   fakeDeclarations{"alpha": declared("Alpha", "does things")},
-			want:    standing.Held{Name: "Alpha", Description: "does things", On: true, Approved: true},
+			want:    held.Held{Name: "Alpha", Description: "does things", On: true, Approved: true},
 		},
 		{
 			name:    "a revoked grant is not approved",
 			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
 			grants:  fakeGrants{held: map[domainextension.ID][]grant.Grant{"alpha": approved(grant.Revoked)}},
 			decls:   fakeDeclarations{"alpha": declared("Alpha", "")},
-			want:    standing.Held{Name: "Alpha", On: true},
+			want:    held.Held{Name: "Alpha", On: true},
 		},
 		{
 			name:    "a disabled extension",
 			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredDisabled}}},
 			decls:   fakeDeclarations{"alpha": declaredUnavailable("Alpha")},
-			want:    standing.Held{Name: "Alpha", Approved: true},
+			want:    held.Held{Name: "Alpha", Approved: true},
 		},
 		{
 			name:    "an undeclared extension is named by its id",
 			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha"}}},
-			want:    standing.Held{Name: "alpha", Approved: true},
+			want:    held.Held{Name: "alpha", Approved: true},
 		},
 		{
 			name: "no stored record",
-			want: standing.Held{Name: "alpha"},
+			want: held.Held{Name: "alpha"},
 		},
 		{
 			name:    "a record read failure",
@@ -149,7 +149,7 @@ func TestReaderOf(t *testing.T) {
 func (tt testReaderOfCase) run(
 	t *testing.T,
 ) {
-	reader := standing.NewReader(tt.records, tt.grants, tt.decls)
+	reader := held.NewReader(tt.records, tt.grants, tt.decls)
 
 	got, err := reader.Of(context.Background(), "alpha")
 

@@ -3,16 +3,26 @@ package standing
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/held"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type callStanding struct {
-	reader Reader
+	reader held.Reader
 }
 
 func NewCallDirectory(
-	reader Reader,
-) CallDirectory {
+	reader held.Reader,
+) interface {
+	Standing(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		extension.ExtcallStanding,
+		error,
+	)
+} {
 	return &callStanding{reader: reader}
 }
 

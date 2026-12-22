@@ -19,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -176,7 +177,7 @@ func (h *harness) ctx() context.Context {
 }
 
 func (h *harness) gate(
-	grants processgate.ProcessGrants,
+	grants processport.ProcessGrants,
 ) (
 	gate processgate.Requirer,
 ) {

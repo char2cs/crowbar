@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -30,7 +31,7 @@ type processImport struct {
 	owner     extension.ID
 	gate      processgate.Requirer
 	roots     processgate.Scoper
-	templates processgate.ProcessTemplates
+	templates processport.ProcessTemplates
 	broker    broker.Broker
 }
 
@@ -38,7 +39,7 @@ func New(
 	owner extension.ID,
 	gate processgate.Requirer,
 	roots processgate.Scoper,
-	templates processgate.ProcessTemplates,
+	templates processport.ProcessTemplates,
 	host broker.Broker,
 ) witprocess.Host {
 	return &processImport{owner: owner, gate: gate, roots: roots, templates: templates, broker: host}

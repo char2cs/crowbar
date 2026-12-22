@@ -117,8 +117,3 @@ type Declarations struct {
 		) bool
 	}
 }
-
-func New() Declarations {
-	held := newBook()
-	return Declarations{Registering: held, Activating: held, Looking: held, Routing: held, Viewing: held, Reading: held, Showing: held}
-}

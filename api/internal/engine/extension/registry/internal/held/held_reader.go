@@ -1,4 +1,4 @@
-package standing
+package held
 
 import (
 	"context"
@@ -7,12 +7,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing/internal/source"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/source"
 )
 
 const standingFailure = "registry: standing of %s: %w"
 
-type standingReader struct {
+type heldReader struct {
 	records      source.Records
 	grants       source.Grants
 	declarations source.Declarations
@@ -23,10 +23,10 @@ func NewReader(
 	grants source.Grants,
 	declarations source.Declarations,
 ) Reader {
-	return &standingReader{records: records, grants: grants, declarations: declarations}
+	return &heldReader{records: records, grants: grants, declarations: declarations}
 }
 
-func (r *standingReader) Of(
+func (r *heldReader) Of(
 	ctx context.Context,
 	id extension.ID,
 ) (
@@ -50,17 +50,6 @@ func (r *standingReader) Of(
 		return held, fmt.Errorf(standingFailure, id, err)
 	}
 	held.On = stored.Desired == record.DesiredEnabled
-	held.Approved = allApproved(grants)
+	held.Approved = grant.AllApproved(grants)
 	return held, nil
-}
-
-func allApproved(
-	grants []grant.Grant,
-) bool {
-	for _, held := range grants {
-		if held.State != grant.Approved {
-			return false
-		}
-	}
-	return true
 }

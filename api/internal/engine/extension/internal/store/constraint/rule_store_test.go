@@ -287,3 +287,13 @@ func TestSetValidatesRules(t *testing.T) {
 		})
 	}
 }
+
+func TestConstraintsRejectCorruptRecord(t *testing.T) {
+	records := newMemoryRecords()
+	require.NoError(t, records.Save(context.Background(), constraint.Record{Extension: "git", Folders: []byte("{")}))
+	store := constraint.New(records)
+
+	_, err := store.Reading.Constraints(context.Background(), "git", "f1")
+
+	require.ErrorContains(t, err, "constraint: decode git")
+}

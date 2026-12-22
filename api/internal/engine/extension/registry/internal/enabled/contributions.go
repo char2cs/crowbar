@@ -6,7 +6,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
 type Contributions struct {
@@ -76,11 +75,4 @@ type Contributions struct {
 			subscribed bool,
 		)
 	}
-}
-
-func New(
-	catalog *contribution.Catalog,
-) Contributions {
-	held := newBook(catalog)
-	return Contributions{Actions: held, Footing: held, Subscriptions: held}
 }

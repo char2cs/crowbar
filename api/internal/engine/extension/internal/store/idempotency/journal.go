@@ -155,3 +155,11 @@ func digest(
 	sum := sha256.Sum256(args)
 	return hex.EncodeToString(sum[:])
 }
+
+func New(
+	records store.Keyed[Record, string],
+	clock Clock,
+) Store {
+	held := newJournal(records, clock)
+	return Store{Ledger: held, Calls: held}
+}

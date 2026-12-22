@@ -5,7 +5,8 @@ import (
 	"fmt"
 
 	domaintool "github.com/char2cs/crowbar/api/internal/domain/tool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing/internal/source"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/source"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
@@ -21,7 +22,14 @@ func NewToolServers(
 	declarations source.Declarations,
 	grants source.Grants,
 	tools source.Tools,
-) ToolServers {
+) interface {
+	Extensions(
+		ctx context.Context,
+	) (
+		servers []domaintool.Server,
+		err error,
+	)
+} {
 	return &serverList{installed: installed, declarations: declarations, grants: grants, tools: tools}
 }
 
@@ -40,7 +48,7 @@ func (s *serverList) Extensions(
 		servers = append(servers, domaintool.Server{
 			ID:      id.String(),
 			Enabled: held.Available,
-			Granted: allApproved(grants),
+			Granted: grant.AllApproved(grants),
 			Tools:   toolsOf(s.tools.Tools(id.String())),
 		})
 	}

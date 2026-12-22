@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
@@ -16,7 +15,7 @@ import (
 )
 
 func offering(
-	id extension.ID,
+	id domainextension.ID,
 	refs ...string,
 ) contribution.Offer {
 	provides := make([]contribution.Interface, 0, len(refs))
@@ -95,9 +94,9 @@ func TestInstalledListsDeclaredIDsSorted(t *testing.T) {
 	held.Registering.Hold(offering("beta"))
 	held.Registering.Hold(offering("alpha"))
 
-	assert.Equal(t, []extension.ID{"alpha", "beta"}, held.Looking.Installed())
+	assert.Equal(t, []domainextension.ID{"alpha", "beta"}, held.Looking.Installed())
 	held.Registering.Forget("alpha")
-	assert.Equal(t, []extension.ID{"beta"}, held.Looking.Installed())
+	assert.Equal(t, []domainextension.ID{"beta"}, held.Looking.Installed())
 }
 
 func requireCode(

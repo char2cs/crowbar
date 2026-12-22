@@ -77,3 +77,8 @@ func backoffFor(
 	}
 	return ceiling.CrashBackoffSecond
 }
+
+func NewRecord() Record {
+	held := &crashLog{}
+	return Record{Counting: held, Failing: held, Reading: held}
+}

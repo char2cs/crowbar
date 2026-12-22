@@ -4,8 +4,6 @@ import (
 	"context"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 type Repository struct {
@@ -61,14 +59,4 @@ type Repository struct {
 			reason string,
 		) error
 	}
-}
-
-func NewRepository(
-	reads store.Keyed[Entry, domainextension.ID],
-	writes store.Atomic[Entry, domainextension.ID],
-	emitter signal.Emitter,
-	ids func() string,
-) Repository {
-	held := newRepository(reads, writes, emitter, ids)
-	return Repository{Finding: held, Writing: held, Marking: held}
 }

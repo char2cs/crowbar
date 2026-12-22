@@ -23,10 +23,3 @@ type Declared struct {
 		) bool
 	}
 }
-
-func New(
-	source Source,
-) Declared {
-	held := registryDeclared{source: source}
-	return Declared{Schemas: held, Panels: held}
-}

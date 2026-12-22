@@ -178,7 +178,7 @@ func TestProcessDrainStopsChildrenStartedUnderTheRevokedGrant(t *testing.T) {
 	result, err := process.Run(h.ctx(), h.shell(`exec sleep 30`))
 	require.NoError(t, err)
 
-	revoke(t, h.ctx(), process, processGrant)
+	revoke(h.ctx(), t, process, processGrant)
 
 	waited, err := result.Ok.Wait(h.ctx())
 	require.NoError(t, err)
@@ -200,7 +200,7 @@ func TestProcessDrainLeavesOtherGrantsChildrenRunning(t *testing.T) {
 			result, err := process.Run(h.ctx(), h.shell(`exec sleep 30`))
 			require.NoError(t, err)
 
-			revoke(t, h.ctx(), process, tt.revoked)
+			revoke(h.ctx(), t, process, tt.revoked)
 
 			waiting, cancel := context.WithTimeout(h.ctx(), shortWait)
 			defer cancel()
@@ -343,8 +343,8 @@ func contextFor(
 }
 
 func revoke(
-	t *testing.T,
 	ctx context.Context,
+	t *testing.T,
 	process witprocess.Host,
 	capability string,
 ) {

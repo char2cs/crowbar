@@ -1,4 +1,4 @@
-package processgate
+package processport
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"

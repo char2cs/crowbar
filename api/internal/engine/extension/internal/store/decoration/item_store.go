@@ -306,3 +306,11 @@ func compareEntries(
 ) int {
 	return cmp.Compare(left.Key.String(), right.Key.String())
 }
+
+func New(
+	atomic persistport.Atomic,
+	signals signal.Sender,
+) Store {
+	held := newItemStore(atomic, signals)
+	return Store{Items: held, Revisions: held, Removing: held}
+}

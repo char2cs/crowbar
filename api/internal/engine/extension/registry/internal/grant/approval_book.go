@@ -245,3 +245,19 @@ func (a *approvalBook) Accept(
 		return nil
 	})
 }
+
+func New(
+	books Books,
+	atomic store.Atomic[Book, extension.ID],
+) Approvals {
+	held := newApprovals(books, atomic)
+	return Approvals{Registering: held, Deciding: held, Checking: held, Updating: held}
+}
+
+func AllApproved(
+	grants []Grant,
+) bool {
+	return !slices.ContainsFunc(grants, func(held Grant) bool {
+		return held.State != Approved
+	})
+}

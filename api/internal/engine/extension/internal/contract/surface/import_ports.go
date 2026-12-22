@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/networkhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
@@ -41,10 +41,10 @@ type ImportPorts struct {
 	Schemas     eventhost.EventsSchemas
 	Opener      callhost.CallsOpener
 	Settler     callhost.CallsSettler
-	Grants      processgate.ProcessGrants
-	Leases      processgate.ProcessLeases
-	Allocations processgate.ProcessAllocations
-	Templates   processgate.ProcessTemplates
+	Grants      processport.ProcessGrants
+	Leases      processport.ProcessLeases
+	Allocations processport.ProcessAllocations
+	Templates   processport.ProcessTemplates
 	Directory   interopport.InteropDirectory
 	Providers   interopport.InteropProviders
 }

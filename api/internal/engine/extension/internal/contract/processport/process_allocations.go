@@ -1,4 +1,4 @@
-package standing
+package processport
 
 import (
 	"context"
@@ -6,12 +6,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type CallDirectory interface {
-	Standing(
+type ProcessAllocations interface {
+	Allocated(
 		ctx context.Context,
-		id extension.ID,
+		extension extension.ID,
+		spaceID string,
 	) (
-		extension.ExtcallStanding,
+		[]string,
 		error,
 	)
 }

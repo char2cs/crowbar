@@ -17,7 +17,13 @@ import (
 type importHost struct {
 	owner    extension.ID
 	interop  *served
-	ordinals interopport.InteropOrdinals
+	ordinals interface {
+		NextOrdinal(
+			ctx context.Context,
+		) (
+			ordinal int,
+		)
+	}
 }
 
 func New(
@@ -25,7 +31,13 @@ func New(
 	directory interopport.InteropDirectory,
 	grants interopport.InteropGrants,
 	providers interopport.InteropProviders,
-	ordinals interopport.InteropOrdinals,
+	ordinals interface {
+		NextOrdinal(
+			ctx context.Context,
+		) (
+			ordinal int,
+		)
+	},
 ) witinterop.Host {
 	return &importHost{owner: owner, interop: newServed(directory, grants, providers), ordinals: ordinals}
 }

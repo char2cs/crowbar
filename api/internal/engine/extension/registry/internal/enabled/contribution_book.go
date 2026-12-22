@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
@@ -35,7 +34,7 @@ func (e *contributionBook) find(
 }
 
 func (e *contributionBook) RenameAction(
-	owner extension.ID,
+	owner domainextension.ID,
 ) (
 	action string,
 	declared bool,
@@ -46,7 +45,7 @@ func (e *contributionBook) RenameAction(
 }
 
 func (e *contributionBook) RetryAction(
-	owner extension.ID,
+	owner domainextension.ID,
 ) (
 	action string,
 	declared bool,
@@ -63,7 +62,7 @@ func (e *contributionBook) RetryAction(
 }
 
 func (e *contributionBook) HeldAction(
-	owner extension.ID,
+	owner domainextension.ID,
 	action string,
 ) bool {
 	entry, found := e.find(owner.String())
@@ -79,12 +78,12 @@ const slotNewThreadFooter = "new-thread.footer"
 
 func (e *contributionBook) DeclaresFooter(
 	_ context.Context,
-	extension domainextension.ID,
+	owner domainextension.ID,
 ) (
 	declared bool,
 	err error,
 ) {
-	entry, found := e.find(extension.String())
+	entry, found := e.find(owner.String())
 	return found && declaresSlot(entry, slotNewThreadFooter), nil
 }
 
@@ -111,7 +110,7 @@ func (e *contributionBook) Footers(
 
 func (e *contributionBook) DeclaresSubmit(
 	_ context.Context,
-	owner extension.ID,
+	owner domainextension.ID,
 	submit string,
 ) (
 	declared bool,
@@ -132,17 +131,17 @@ func declaresHandler(
 }
 
 func (e *contributionBook) Subscribing() (
-	subscribing []extension.ID,
+	subscribing []domainextension.ID,
 ) {
 	for _, entry := range e.catalog.Snapshot().Entries {
-		subscribing = append(subscribing, extension.ID(entry.ID))
+		subscribing = append(subscribing, domainextension.ID(entry.ID))
 	}
 	return subscribing
 }
 
 func (e *contributionBook) Subscribes(
 	_ context.Context,
-	id extension.ID,
+	id domainextension.ID,
 	name event.Name,
 ) (
 	subscribed bool,
@@ -179,4 +178,11 @@ func (e *contributionBook) WatchIgnore(
 	}
 	events := entry.Contributions.Events
 	return slices.Clone(events.WatchIgnore), slices.Contains(events.Subscribe, event.FsChanged.String())
+}
+
+func New(
+	catalog *contribution.Catalog,
+) Contributions {
+	held := newBook(catalog)
+	return Contributions{Actions: held, Footing: held, Subscriptions: held}
 }
