@@ -1,7 +1,7 @@
 package watcher
 
 type Files interface {
-	Watch(
+	WatchFolder(
 		path string,
 		key string,
 		ignoreGlobs []string,

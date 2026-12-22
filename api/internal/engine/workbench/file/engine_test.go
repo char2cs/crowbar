@@ -1,8 +1,10 @@
 package file_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -321,4 +323,57 @@ func TestEngine_WatchHonoursIgnorePatterns(t *testing.T) {
 	}
 
 	assert.False(t, seen["filtered"])
+}
+
+type burstSeen struct {
+	named  map[string]bool
+	folder int
+}
+
+func recordBurst(
+	t *testing.T,
+	seen *burstSeen,
+	sig event.Signal,
+) {
+	t.Helper()
+	if sig.Target == "folder" {
+		assert.Equal(t, event.FsChanged, sig.Name)
+		assert.Empty(t, string(sig.Payload))
+		seen.folder++
+		return
+	}
+	var change struct {
+		Path string `json:"path"`
+	}
+	require.NoError(t, json.Unmarshal(sig.Payload, &change))
+	seen.named[change.Path] = true
+}
+
+func TestEngine_AFolderWatchNamesNoPathAndAnAppWatchNamesEveryPath(t *testing.T) {
+	root := t.TempDir()
+	engine, sink := newEngine(t)
+	require.NoError(t, engine.Watch(root, "app", nil, nil))
+	require.NoError(t, engine.WatchFolder(root, "folder", nil, nil))
+	touch := func() { writeFile(t, root, "probe", time.Now().String()) }
+	touch()
+	awaitTarget(t, sink, "app", touch)
+	awaitTarget(t, sink, "folder", touch)
+	names := []string{"f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7"}
+	seen := burstSeen{named: map[string]bool{}}
+
+	for _, name := range names {
+		writeFile(t, root, name, "x")
+	}
+
+	deadline := time.After(signalDeadline)
+	for !namedAll(seen.named, names) || seen.folder == 0 {
+		recordBurst(t, &seen, nextSignal(t, sink, nil, deadline, touch))
+	}
+}
+
+func namedAll(
+	named map[string]bool,
+	names []string,
+) bool {
+	return !slices.ContainsFunc(names, func(name string) bool { return !named[name] })
 }

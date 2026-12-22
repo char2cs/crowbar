@@ -13,6 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/document"
 	"github.com/char2cs/crowbar/api/internal/domain/filechange"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/owner"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/subtree"
 )
@@ -55,7 +56,7 @@ func startTree(
 ) *subtree.Recorder {
 	t.Helper()
 	rec := subtree.NewRecorder()
-	w, err := subtree.New("key", root, globs, skip, rec)
+	w, err := subtree.New("key", root, globs, skip, model.ReportChanges, rec)
 	require.NoError(t, err)
 	require.NoError(t, w.Start(t.Context()))
 	t.Cleanup(w.Stop)
@@ -68,7 +69,7 @@ func newIdleTree(
 	rec subtree.Dispatcher,
 ) *subtree.Watcher {
 	t.Helper()
-	w, err := subtree.New("key", root, nil, subtree.NamedMatcher{}, rec)
+	w, err := subtree.New("key", root, nil, subtree.NamedMatcher{}, model.ReportChanges, rec)
 	require.NoError(t, err)
 	return w
 }
@@ -255,7 +256,7 @@ func TestTreeWatcher_ReportsDotGitWithoutAMatcherEntry(t *testing.T) {
 }
 
 func TestNewTree_RejectsABadGlob(t *testing.T) {
-	_, err := subtree.New("key", t.TempDir(), []string{"[a"}, subtree.NamedMatcher{}, subtree.NewRecorder())
+	_, err := subtree.New("key", t.TempDir(), []string{"[a"}, subtree.NamedMatcher{}, model.ReportChanges, subtree.NewRecorder())
 
 	require.ErrorIs(t, err, doublestar.ErrBadPattern)
 }
@@ -300,7 +301,7 @@ func TestTreeWatcher_StopWithoutStart(t *testing.T) {
 
 func BenchmarkTreeWatcherWrites(b *testing.B) {
 	root := b.TempDir()
-	w, err := subtree.New("bench", root, nil, subtree.NamedMatcher{}, subtree.NewRecorder())
+	w, err := subtree.New("bench", root, nil, subtree.NamedMatcher{}, model.ReportChanges, subtree.NewRecorder())
 	require.NoError(b, err)
 	require.NoError(b, w.Start(b.Context()))
 	defer w.Stop()

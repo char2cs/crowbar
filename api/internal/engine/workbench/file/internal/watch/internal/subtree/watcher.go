@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/safego"
 	"github.com/char2cs/crowbar/api/internal/domain/document"
 	"github.com/char2cs/crowbar/api/internal/domain/filechange"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/backend"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/owner"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/stream"
@@ -22,6 +23,7 @@ type Watcher struct {
 	root       string
 	globs      []string
 	skip       Matcher
+	report     model.Report
 	dispatcher Dispatcher
 
 	mu       sync.Mutex
@@ -36,6 +38,7 @@ func New(
 	root string,
 	ignoreGlobs []string,
 	skip Matcher,
+	report model.Report,
 	dispatcher Dispatcher,
 ) (
 	w *Watcher,
@@ -51,6 +54,7 @@ func New(
 		root:       root,
 		globs:      ignoreGlobs,
 		skip:       skip,
+		report:     report,
 		dispatcher: dispatcher,
 		loopDone:   make(chan struct{}),
 	}, nil
@@ -164,7 +168,7 @@ func (w *Watcher) handle(
 	if w.ignored(evt.Name) {
 		return
 	}
-	w.dispatcher.OnFileChange(ctx, filechange.Event{
+	w.dispatcher.OnTreeChange(ctx, w.report, filechange.Event{
 		Type:      backend.Classify(evt.Op),
 		Authority: document.AuthorityWorkspace,
 		Path:      w.relPath(evt.Name),
