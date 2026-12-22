@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 )
 
-type lanesCounters struct {
+type counter struct {
 	Instances int    `json:"instances"`
 	Crashes   uint64 `json:"crashes"`
 	LastLimit string `json:"lastLimit"`
@@ -19,15 +19,15 @@ func counters(
 	s *session.Session,
 	extension string,
 ) (
-	counters lanesCounters,
+	counters counter,
 	err error,
 ) {
 	raw, err := s.Status(ctx, extension)
 	if err != nil {
-		return lanesCounters{}, err
+		return counter{}, err
 	}
 	if err = json.Unmarshal(raw, &counters); err != nil {
-		return lanesCounters{}, fmt.Errorf("decode status %s: %w", extension, err)
+		return counter{}, fmt.Errorf("decode status %s: %w", extension, err)
 	}
 	return counters, nil
 }

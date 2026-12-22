@@ -2,7 +2,7 @@ package client
 
 import "encoding/json"
 
-type harnessEnvelope struct {
+type envelope struct {
 	Success bool            `json:"success"`
 	Error   string          `json:"error"`
 	Code    string          `json:"code"`

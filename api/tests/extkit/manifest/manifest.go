@@ -15,9 +15,9 @@ import (
 )
 
 const (
-	ManifestName = "crowbar.extension.yaml"
-	filesKey     = "files:"
-	defaultWasm  = "extension.wasm"
+	FileName    = "crowbar.extension.yaml"
+	filesKey    = "files:"
+	defaultWasm = "extension.wasm"
 )
 
 var ErrIdentity = errors.New("extkit: manifest has no id or version")

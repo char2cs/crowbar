@@ -9,14 +9,14 @@ import (
 	"github.com/char2cs/crowbar/api/tests/extkit/tree"
 )
 
-type offonStep struct {
+type phase struct {
 	name  string
 	run   func(context.Context, *session.Session, manifest.Subject) error
 	check func(tree.Tree, tree.Tree) error
 }
 
-func offonSteps() []offonStep {
-	return []offonStep{
+func offonSteps() []phase {
+	return []phase{
 		{name: "disable", run: install.Disabled, check: unchecked},
 		{name: "enable", run: install.Ensured, check: sameShape},
 		{name: "crash", run: restarted, check: sameShape},

@@ -58,7 +58,7 @@ func isGuestSource(
 	return strings.HasSuffix(path, goExt) && !strings.HasSuffix(path, goTestSuffix)
 }
 
-func (f coverageWit) calledFromGo(
+func (f wit) calledFromGo(
 	guest string,
 ) bool {
 	name := goName(f.name)

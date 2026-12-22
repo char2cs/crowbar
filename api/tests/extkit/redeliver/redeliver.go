@@ -64,16 +64,16 @@ func redeliverEvent(
 ) (
 	err error,
 ) {
-	cause, err := causeOf(event)
+	trigger, err := causeOf(event)
 	if err != nil {
 		return err
 	}
-	clean, err := caused(ctx, s, subj, cause, "")
+	clean, err := caused(ctx, s, subj, trigger, "")
 	if err != nil {
 		return fmt.Errorf("clean run: %w", err)
 	}
 	for _, fact := range fault.WriteFacts() {
-		if factErr := redeliverAt(ctx, s, subj, cause, fact, clean); factErr != nil {
+		if factErr := redeliverAt(ctx, s, subj, trigger, fact, clean); factErr != nil {
 			err = errors.Join(err, fmt.Errorf("killed at %s: %w", fact, factErr))
 		}
 	}
@@ -84,7 +84,7 @@ func caused(
 	ctx context.Context,
 	s *session.Session,
 	subj manifest.Subject,
-	cause redeliverCause,
+	trigger cause,
 	fact string,
 ) (
 	shape map[string]int,
@@ -104,29 +104,29 @@ func caused(
 	}
 	target, _ := layout.FirstOwned(subj.ID)
 	keys := newCauseKeys(target)
-	fire := func(inner context.Context) error { return cause.fire(inner, s, subj, prepared, keys) }
+	fire := func(inner context.Context) error { return trigger.fire(inner, s, subj, prepared, keys) }
 	if fact == "" {
 		if err = fire(ctx); err != nil {
 			return nil, err
 		}
-		return observed(ctx, s, cause, prepared, known)
+		return observed(ctx, s, trigger, prepared, known)
 	}
 	killed, err := fault.KillAt(ctx, s, fact, fire)
 	if err != nil || !killed {
 		return nil, err
 	}
-	if !cause.opensSpace {
+	if !trigger.opensSpace {
 		if err = fire(ctx); err != nil {
 			return nil, fmt.Errorf("fire again after the kill: %w", err)
 		}
 	}
-	return observed(ctx, s, cause, prepared, known)
+	return observed(ctx, s, trigger, prepared, known)
 }
 
 func observed(
 	ctx context.Context,
 	s *session.Session,
-	cause redeliverCause,
+	trigger cause,
 	prepared string,
 	known []string,
 ) (
@@ -134,7 +134,7 @@ func observed(
 	err error,
 ) {
 	target := prepared
-	if cause.opensSpace {
+	if trigger.opensSpace {
 		target, err = openedSince(ctx, s, known)
 		if err != nil || target == "" {
 			return nil, err
@@ -171,11 +171,11 @@ func redeliverAt(
 	ctx context.Context,
 	s *session.Session,
 	subj manifest.Subject,
-	cause redeliverCause,
+	trigger cause,
 	fact string,
 	clean map[string]int,
 ) error {
-	shape, err := caused(ctx, s, subj, cause, fact)
+	shape, err := caused(ctx, s, subj, trigger, fact)
 	if err != nil || shape == nil {
 		return err
 	}

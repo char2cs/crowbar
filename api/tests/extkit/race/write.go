@@ -1,6 +1,6 @@
 package race
 
-type raceWrite struct {
+type write struct {
 	IfRevision uint64 `json:"if-revision"`
 	Value      string `json:"value"`
 }

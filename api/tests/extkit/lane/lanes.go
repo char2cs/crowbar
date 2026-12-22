@@ -85,7 +85,7 @@ func thirdWaits(
 ) (
 	err error,
 ) {
-	calls := make([]*lanesCall, laneThirdCalls)
+	calls := make([]*call, laneThirdCalls)
 	for index := range calls {
 		calls[index] = startCall(ctx, s, extension, slow)
 	}
@@ -118,7 +118,7 @@ func watchInstances(
 	ctx context.Context,
 	s *session.Session,
 	extension string,
-	calls []*lanesCall,
+	calls []*call,
 ) (
 	peak int,
 	err error,

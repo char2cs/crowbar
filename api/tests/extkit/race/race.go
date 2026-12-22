@@ -29,7 +29,7 @@ func StorageRace(
 	ctx context.Context,
 	s *session.Session,
 	subj manifest.Subject,
-	write session.Action,
+	request session.Action,
 	read session.Action,
 ) (
 	err error,
@@ -41,7 +41,7 @@ func StorageRace(
 	if err != nil {
 		return fmt.Errorf("storage race: %w", err)
 	}
-	if err = racedWrites(ctx, s, subj.ID, write, before); err != nil {
+	if err = racedWrites(ctx, s, subj.ID, request, before); err != nil {
 		return fmt.Errorf("storage race: %w", err)
 	}
 	after, err := storedRevision(ctx, s, subj.ID, read)
@@ -77,15 +77,15 @@ func racedWrites(
 	ctx context.Context,
 	s *session.Session,
 	extension string,
-	write session.Action,
+	request session.Action,
 	revision uint64,
 ) (
 	err error,
 ) {
 	results := make(chan error, raceRacers)
 	for _, value := range []string{"first", "second"} {
-		racer := write
-		if racer.Values, err = json.Marshal(raceWrite{IfRevision: revision, Value: value}); err != nil {
+		racer := request
+		if racer.Values, err = json.Marshal(write{IfRevision: revision, Value: value}); err != nil {
 			return fmt.Errorf("encode write: %w", err)
 		}
 		go func() {

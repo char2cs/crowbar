@@ -35,7 +35,7 @@ const (
 	casesUserLane  = 2
 )
 
-type casesEngine struct {
+type cases struct {
 	mu        sync.Mutex
 	mode      string
 	enabled   map[string]bool
@@ -63,7 +63,7 @@ func runCases(
 }
 
 func serveCases() int {
-	daemon := newCasesEngine(os.Getenv(casesModeEnv))
+	daemon := newCases(os.Getenv(casesModeEnv))
 	socket := filepath.Join(os.Getenv("CROWBAR_HOME"), "crowbar.sock")
 	if os.RemoveAll(socket) != nil {
 		return 1
@@ -81,9 +81,9 @@ func serveCases() int {
 	return 0
 }
 
-func newCasesEngine(
+func newCases(
 	mode string,
-) *casesEngine {
+) *cases {
 	capacity := casesUserLane
 	switch mode {
 	case "serial":
@@ -91,7 +91,7 @@ func newCasesEngine(
 	case "wide":
 		capacity = casesUserLane + casesUserLane
 	}
-	return &casesEngine{
+	return &cases{
 		mode:    mode,
 		enabled: map[string]bool{},
 		grants:  map[string]string{},
@@ -117,7 +117,7 @@ func casesCLI(
 	return 0
 }
 
-func (e *casesEngine) routes() http.Handler {
+func (e *cases) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/health", e.send(map[string]string{"status": "ok"}))
 	mux.HandleFunc("POST /v1/extensions/{id}/{verb}", e.power)
@@ -130,7 +130,7 @@ func (e *casesEngine) routes() http.Handler {
 	return mux
 }
 
-func (e *casesEngine) send(
+func (e *cases) send(
 	data any,
 ) http.HandlerFunc {
 	return func(
@@ -142,7 +142,7 @@ func (e *casesEngine) send(
 	}
 }
 
-func (e *casesEngine) fail(
+func (e *cases) fail(
 	w http.ResponseWriter,
 	status int,
 	code string,
@@ -153,7 +153,7 @@ func (e *casesEngine) fail(
 	_, _ = w.Write(raw)
 }
 
-func (e *casesEngine) power(
+func (e *cases) power(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
@@ -174,7 +174,7 @@ func (e *casesEngine) power(
 	e.send(nil)(w, r)
 }
 
-func (e *casesEngine) listGrants(
+func (e *cases) listGrants(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
@@ -188,7 +188,7 @@ func (e *casesEngine) listGrants(
 	e.send(views)(w, r)
 }
 
-func (e *casesEngine) revoke(
+func (e *cases) revoke(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
@@ -200,7 +200,7 @@ func (e *casesEngine) revoke(
 	e.send(nil)(w, r)
 }
 
-func (e *casesEngine) approve(
+func (e *cases) approve(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
@@ -214,7 +214,7 @@ func (e *casesEngine) approve(
 	e.send(nil)(w, r)
 }
 
-func (e *casesEngine) openSpace(
+func (e *cases) openSpace(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
@@ -224,7 +224,7 @@ func (e *casesEngine) openSpace(
 	e.send(map[string]string{"id": fmt.Sprintf("s%d", e.spaces)})(w, r)
 }
 
-func (e *casesEngine) status(
+func (e *cases) status(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
@@ -241,7 +241,7 @@ func (e *casesEngine) status(
 	e.send(map[string]any{"instances": instances, "crashes": e.crashes, "lastLimit": e.lastLimit})(w, r)
 }
 
-func (e *casesEngine) hold(
+func (e *cases) hold(
 	span time.Duration,
 ) {
 	e.lane <- struct{}{}
@@ -256,7 +256,7 @@ func (e *casesEngine) hold(
 	<-e.lane
 }
 
-func (e *casesEngine) action(
+func (e *cases) action(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
@@ -285,7 +285,7 @@ func (e *casesEngine) action(
 	}
 }
 
-func (e *casesEngine) guarded(
+func (e *cases) guarded(
 	w http.ResponseWriter,
 	r *http.Request,
 	extension string,
@@ -303,7 +303,7 @@ func (e *casesEngine) guarded(
 	}
 }
 
-func (e *casesEngine) quick(
+func (e *cases) quick(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
@@ -315,7 +315,7 @@ func (e *casesEngine) quick(
 	e.send(map[string]string{"value": "quick"})(w, r)
 }
 
-func (e *casesEngine) overLimit(
+func (e *cases) overLimit(
 	w http.ResponseWriter,
 	r *http.Request,
 	fault string,
@@ -336,7 +336,7 @@ func (e *casesEngine) overLimit(
 	e.fail(w, http.StatusInternalServerError, "failed", "trap")
 }
 
-func (e *casesEngine) interop(
+func (e *cases) interop(
 	w http.ResponseWriter,
 	r *http.Request,
 	id string,
@@ -363,7 +363,7 @@ func (e *casesEngine) interop(
 	}
 }
 
-func (e *casesEngine) pullRequest(
+func (e *cases) pullRequest(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
@@ -381,7 +381,7 @@ func (e *casesEngine) pullRequest(
 	}
 }
 
-func (e *casesEngine) lastEventOrNull() string {
+func (e *cases) lastEventOrNull() string {
 	if e.lastEvent == "" {
 		return "null"
 	}
@@ -413,7 +413,7 @@ func CasesSubject(
 	return manifest.Subject{ID: id, Package: id + "-1.0.0.crowbar-ext"}
 }
 
-func (e *casesEngine) stored(
+func (e *cases) stored(
 	w http.ResponseWriter,
 	r *http.Request,
 	id string,

@@ -19,7 +19,7 @@ const (
 	nodeModule = "node_modules"
 )
 
-type coverageSample struct {
+type sample struct {
 	manifest manifest.Coverage
 	guest    string
 	goGuest  string
@@ -29,7 +29,7 @@ type coverageSample struct {
 func loadSamples(
 	dirs []string,
 ) (
-	samples []coverageSample,
+	samples []sample,
 	err error,
 ) {
 	for _, dir := range dirs {
@@ -45,27 +45,27 @@ func loadSamples(
 func loadSample(
 	dir string,
 ) (
-	sample coverageSample,
+	loaded sample,
 	err error,
 ) {
 	source := os.DirFS(dir)
-	raw, err := fs.ReadFile(source, manifest.ManifestName)
+	raw, err := fs.ReadFile(source, manifest.FileName)
 	if err != nil {
-		return coverageSample{}, err
+		return sample{}, err
 	}
-	if err = yaml.Unmarshal(raw, &sample.manifest); err != nil {
-		return coverageSample{}, err
+	if err = yaml.Unmarshal(raw, &loaded.manifest); err != nil {
+		return sample{}, err
 	}
-	if sample.guest, err = concatenated(source, guestDir, guestExt); err != nil {
-		return coverageSample{}, err
+	if loaded.guest, err = concatenated(source, guestDir, guestExt); err != nil {
+		return sample{}, err
 	}
-	if sample.goGuest, err = goSources(source); err != nil {
-		return coverageSample{}, err
+	if loaded.goGuest, err = goSources(source); err != nil {
+		return sample{}, err
 	}
-	if sample.ui, err = concatenated(source, uiDir, ""); err != nil {
-		return coverageSample{}, err
+	if loaded.ui, err = concatenated(source, uiDir, ""); err != nil {
+		return sample{}, err
 	}
-	return sample, nil
+	return loaded, nil
 }
 
 func concatenated(

@@ -72,8 +72,8 @@ func overLimit(
 
 func aftermath(
 	limit string,
-	before lanesCounters,
-	after lanesCounters,
+	before counter,
+	after counter,
 ) error {
 	counted := after.Crashes == before.Crashes+1
 	discarded := after.Instances == 0

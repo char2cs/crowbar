@@ -47,7 +47,7 @@ func runStep(
 	subj manifest.Subject,
 	spaceID string,
 	before tree.Tree,
-	step offonStep,
+	step phase,
 ) error {
 	if err := step.run(ctx, s, subj); err != nil {
 		return err

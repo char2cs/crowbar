@@ -61,7 +61,7 @@ func sealManifest(
 	}
 	digests := map[string]string{}
 	for _, name := range names {
-		if name == manifest.ManifestName {
+		if name == manifest.FileName {
 			continue
 		}
 		if digests[name], err = digestOf(root, name); err != nil {
@@ -72,7 +72,7 @@ func sealManifest(
 	if err != nil {
 		return err
 	}
-	return root.WriteFile(manifest.ManifestName, manifest.WithFiles(raw, digests), config.FileMode)
+	return root.WriteFile(manifest.FileName, manifest.WithFiles(raw, digests), config.FileMode)
 }
 
 func digestOf(

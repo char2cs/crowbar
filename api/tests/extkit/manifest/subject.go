@@ -99,7 +99,7 @@ func readPackageManifest(
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, archive.Close()) }()
-	entry, err := archive.Open(ManifestName)
+	entry, err := archive.Open(FileName)
 	if err != nil {
 		return nil, errors.Join(ErrNoManifest, err)
 	}

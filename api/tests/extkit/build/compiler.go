@@ -30,17 +30,17 @@ var (
 	ErrGuestOutput = errors.New("extkit: guest build did not produce exactly one wasm component")
 )
 
-type Builder struct {
+type Compiler struct {
 	run command.Run
 }
 
 func New(
 	run command.Run,
-) Builder {
-	return Builder{run: run}
+) Compiler {
+	return Compiler{run: run}
 }
 
-func (b Builder) Build(
+func (b Compiler) Build(
 	ctx context.Context,
 	guest string,
 	out string,
@@ -48,7 +48,7 @@ func (b Builder) Build(
 	path string,
 	err error,
 ) {
-	source := filepath.Join(guest, manifest.ManifestName)
+	source := filepath.Join(guest, manifest.FileName)
 	spec, err := manifest.ReadManifest(source)
 	if err != nil {
 		return "", fmt.Errorf("build %s: %w", guest, err)
@@ -69,7 +69,7 @@ func (b Builder) Build(
 	return Pack(source, stage, out)
 }
 
-func (b Builder) compile(
+func (b Compiler) compile(
 	ctx context.Context,
 	guest string,
 	work string,
@@ -87,7 +87,7 @@ func (b Builder) compile(
 	return "", ErrNoGuest
 }
 
-func (b Builder) compileRust(
+func (b Compiler) compileRust(
 	ctx context.Context,
 	guest string,
 	work string,
@@ -110,7 +110,7 @@ func (b Builder) compileRust(
 	return built[0], nil
 }
 
-func (b Builder) compileTinyGo(
+func (b Compiler) compileTinyGo(
 	ctx context.Context,
 	guest string,
 	work string,

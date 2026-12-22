@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	SpacesPath  = "/v1/spaces"
+	Dir         = "/v1/spaces"
 	spaceDirTag = "space-"
 	NameKey     = "name"
 	PathKey     = "path"
@@ -65,7 +65,7 @@ func openSpaceDir(
 	var created struct {
 		ID string `json:"id"`
 	}
-	if err = s.Client().Call(ctx, http.MethodPost, SpacesPath, body, &created); err != nil {
+	if err = s.Client().Call(ctx, http.MethodPost, Dir, body, &created); err != nil {
 		return "", "", fmt.Errorf("create space: %w", err)
 	}
 	return created.ID, root, nil

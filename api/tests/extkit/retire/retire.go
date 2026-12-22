@@ -145,7 +145,7 @@ func SpaceIDs(
 	var listed []struct {
 		ID string `json:"id"`
 	}
-	if err = s.Client().Call(ctx, http.MethodGet, space.SpacesPath, nil, &listed); err != nil {
+	if err = s.Client().Call(ctx, http.MethodGet, space.Dir, nil, &listed); err != nil {
 		return nil, fmt.Errorf("list spaces: %w", err)
 	}
 	for _, spaceID := range listed {

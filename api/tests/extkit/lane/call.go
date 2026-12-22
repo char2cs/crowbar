@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/extkit/session"
 )
 
-type lanesCall struct {
+type call struct {
 	done     chan struct{}
 	started  time.Time
 	finished time.Time
@@ -20,22 +20,22 @@ func startCall(
 	extension string,
 	action session.Action,
 ) (
-	call *lanesCall,
+	running *call,
 ) {
-	call = &lanesCall{done: make(chan struct{}), started: time.Now()}
+	running = &call{done: make(chan struct{}), started: time.Now()}
 	go func() {
-		defer close(call.done)
-		_, call.err = s.Act(ctx, extension, action)
-		call.finished = time.Now()
+		defer close(running.done)
+		_, running.err = s.Act(ctx, extension, action)
+		running.finished = time.Now()
 	}()
-	return call
+	return running
 }
 
-func (c *lanesCall) latency() time.Duration {
+func (c *call) latency() time.Duration {
 	return c.finished.Sub(c.started)
 }
 
-func (c *lanesCall) over() bool {
+func (c *call) over() bool {
 	select {
 	case <-c.done:
 		return true
@@ -45,7 +45,7 @@ func (c *lanesCall) over() bool {
 }
 
 func allOver(
-	calls []*lanesCall,
+	calls []*call,
 ) bool {
 	for _, call := range calls {
 		if !call.over() {

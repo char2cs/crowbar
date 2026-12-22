@@ -19,30 +19,30 @@ const (
 	closingBrace   = `^\s*\}`
 )
 
-type coverageWit struct {
+type wit struct {
 	iface  string
 	name   string
 	method bool
 }
 
-func (f coverageWit) String() string {
+func (f wit) String() string {
 	return f.iface + "::" + f.name
 }
 
-func (f coverageWit) exercisedBy(
-	sample coverageSample,
+func (f wit) exercisedBy(
+	s sample,
 ) bool {
 	pattern := `\b` + regexp.QuoteMeta(f.String()) + `_?\b`
 	if f.method {
 		pattern = `\.` + regexp.QuoteMeta(f.name) + `\(`
 	}
-	return regexp.MustCompile(pattern).MatchString(sample.guest) || f.calledFromGo(sample.goGuest)
+	return regexp.MustCompile(pattern).MatchString(s.guest) || f.calledFromGo(s.goGuest)
 }
 
 func importedFunctions(
 	dir string,
 ) (
-	functions []coverageWit,
+	functions []wit,
 	err error,
 ) {
 	source := os.DirFS(dir)
@@ -64,7 +64,7 @@ func interfaceFunctions(
 	source fs.FS,
 	iface string,
 ) (
-	functions []coverageWit,
+	functions []wit,
 	err error,
 ) {
 	body, err := fs.ReadFile(source, iface+witExt)
@@ -79,7 +79,7 @@ func interfaceFunctions(
 		inResource = inResource || resource.MatchString(line)
 		if found := function.FindStringSubmatch(line); found != nil {
 			name := strings.ReplaceAll(found[1], witSeparator, guestSeparator)
-			functions = append(functions, coverageWit{iface: iface, name: name, method: inResource})
+			functions = append(functions, wit{iface: iface, name: name, method: inResource})
 		}
 		inResource = inResource && !closing.MatchString(line)
 	}

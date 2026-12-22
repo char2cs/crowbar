@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/extkit/space"
 )
 
-type redeliverCause struct {
+type cause struct {
 	opensSpace bool
 	fire       func(context.Context, *session.Session, manifest.Subject, string, *causeKeys) error
 }
@@ -17,26 +17,26 @@ type redeliverCause struct {
 func causeOf(
 	event string,
 ) (
-	cause redeliverCause,
+	chosen cause,
 	err error,
 ) {
 	switch event {
 	case eventSpaceOpened:
-		return redeliverCause{opensSpace: true, fire: openSpace}, nil
+		return cause{opensSpace: true, fire: openSpace}, nil
 	case eventThreadCreate:
-		return redeliverCause{fire: createThread}, nil
+		return cause{fire: createThread}, nil
 	case eventThreadChanged:
-		return redeliverCause{fire: renameThread}, nil
+		return cause{fire: renameThread}, nil
 	case eventThreadMoved:
-		return redeliverCause{fire: moveThread}, nil
+		return cause{fire: moveThread}, nil
 	case eventThreadOpened:
-		return redeliverCause{fire: openThread}, nil
+		return cause{fire: openThread}, nil
 	case eventFolderDeleted:
-		return redeliverCause{fire: deleteFolder}, nil
+		return cause{fire: deleteFolder}, nil
 	case eventFsChanged:
-		return redeliverCause{fire: writeFile}, nil
+		return cause{fire: writeFile}, nil
 	default:
-		return redeliverCause{}, fmt.Errorf("event %s: %w", event, ErrNoCause)
+		return cause{}, fmt.Errorf("event %s: %w", event, ErrNoCause)
 	}
 }
 

@@ -120,7 +120,7 @@ func decode(
 	raw []byte,
 	out any,
 ) error {
-	var env harnessEnvelope
+	var env envelope
 	parsed := json.Unmarshal(raw, &env) == nil
 	httpFailed := status >= http.StatusBadRequest
 	envelopeFailed := parsed && !env.Success
