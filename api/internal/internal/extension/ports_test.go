@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -29,7 +27,7 @@ func TestExtensionPorts_CarryTheHomeAndTheBoundLayers(t *testing.T) {
 
 const (
 	emptyComponent = "\x00asm\x0d\x00\x01\x00"
-	coreManifest   = `manifest: 1
+	stateManifest  = `manifest: 1
 id: state
 name: State
 version: 1.0.0
@@ -53,7 +51,7 @@ func packageNamedState(
 	file, err := os.Create(path)
 	require.NoError(t, err)
 	writer := zip.NewWriter(file)
-	manifest := fmt.Sprintf(coreManifest, sha256.Sum256([]byte(emptyComponent)))
+	manifest := fmt.Sprintf(stateManifest, sha256.Sum256([]byte(emptyComponent)))
 	for name, content := range map[string]string{"extension.wasm": emptyComponent, "crowbar.extension.yaml": manifest} {
 		member, err := writer.Create(name)
 		require.NoError(t, err)
@@ -75,7 +73,7 @@ func TestExtensionPorts_RemovingAnExtensionNamedAfterACoreFolderLeavesItAlone(t 
 	require.NoError(t, err)
 
 	require.NoError(t, built.Extension.BeginRemoval(t.Context(), installed.ID))
-	require.NoError(t, built.Extension.Remove(t.Context(), domainextension.ID("state")))
+	require.NoError(t, built.Extension.Remove(t.Context(), installed.ID))
 
 	assert.FileExists(t, kept)
 }
