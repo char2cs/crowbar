@@ -33,7 +33,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	browseraccess "github.com/char2cs/crowbar/api/internal/app/access/browser"
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
-	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/assistance"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/navigation"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/server"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/tracking"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
 	terminalattachment "github.com/char2cs/crowbar/api/internal/app/access/terminal/attachment"
 	"github.com/char2cs/crowbar/api/internal/app/access/terminal/launcher"
@@ -101,14 +104,14 @@ type (
 	stubfolderusecaseArranger      struct{ arrangement.Arranger }
 	stubfolderusecaseReader        struct{ folderread.Reader }
 	stubfolderusecaseWriter        struct{ writing.Writer }
-	stublspaccessActions           struct{ lspaccess.Actions }
-	stublspaccessAssistant         struct{ lspaccess.Assistant }
-	stublspaccessCommander         struct{ lspaccess.Commander }
-	stublspaccessLifecycle         struct{ lspaccess.Lifecycle }
-	stublspaccessNavigator         struct{ lspaccess.Navigator }
-	stublspaccessObserver          struct{ lspaccess.Observer }
-	stublspaccessOpener            struct{ lspaccess.Opener }
-	stublspaccessOutline           struct{ lspaccess.Outline }
+	stublspaccessActions           struct{ assistance.Actions }
+	stublspaccessAssistant         struct{ assistance.Assistant }
+	stublspaccessCommander         struct{ server.Commander }
+	stublspaccessLifecycle         struct{ server.Lifecycle }
+	stublspaccessNavigator         struct{ navigation.Navigator }
+	stublspaccessObserver          struct{ tracking.Observer }
+	stublspaccessOpener            struct{ tracking.Opener }
+	stublspaccessOutline           struct{ navigation.Outline }
 	stuboperationrouteDismisser    struct{ operationroute.Dismisser }
 	stuboperationrouteReader       struct{ operationroute.Reader }
 	stubpairCodes                  struct{ pair.Codes }

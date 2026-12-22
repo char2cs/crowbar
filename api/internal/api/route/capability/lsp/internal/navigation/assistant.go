@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/request"
-	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/assistance"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
@@ -19,7 +19,7 @@ const (
 
 func MountAssistant(
 	rg *gin.RouterGroup,
-	assistant lspaccess.Assistant,
+	assistant assistance.Assistant,
 ) {
 	rg.POST(completionPath, positionRaw(assistant.Completion))
 	rg.POST(hoverPath, positionRaw(assistant.Hover))

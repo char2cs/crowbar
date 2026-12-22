@@ -4,7 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/request"
-	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/server"
 )
 
 const (
@@ -14,13 +14,13 @@ const (
 
 func MountCommander(
 	rg *gin.RouterGroup,
-	commander lspaccess.Commander,
+	commander server.Commander,
 ) {
 	rg.POST(executeCommandPath, executeCommand(commander))
 	rg.POST(formattingPath, formatting(commander))
 }
 
-func executeCommand(commander lspaccess.Commander) gin.HandlerFunc {
+func executeCommand(commander server.Commander) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[executeCommandRequest](c)
 		if !ok {
@@ -31,7 +31,7 @@ func executeCommand(commander lspaccess.Commander) gin.HandlerFunc {
 	}
 }
 
-func formatting(commander lspaccess.Commander) gin.HandlerFunc {
+func formatting(commander server.Commander) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[formattingRequest](c)
 		if !ok {

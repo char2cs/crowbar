@@ -56,14 +56,11 @@ func (a *Access) addWorkbench(
 	a.TerminalProfiles, a.TerminalEditor = terminal.Profiles, terminal.Editor
 	a.Browser = browseraccess.New(bench.Browser)
 	threads := in.Engines.Agents.ThreadReader
-	a.LSPAssistant = lspaccess.NewAssistant(bench.LSP, threads)
-	a.LSPNavigator = lspaccess.NewNavigator(bench.LSP, threads)
-	a.LSPActions = lspaccess.NewActions(bench.LSP, threads)
-	a.LSPOutline = lspaccess.NewOutline(bench.LSP, threads)
-	a.LSPCommander = lspaccess.NewCommander(bench.LSP, threads)
-	a.LSPOpener = lspaccess.NewOpener(bench.LSP, threads)
-	a.LSPObserver = lspaccess.NewObserver(bench.LSP, threads)
-	a.LSPLifecycle = lspaccess.NewLifecycle(bench.LSP, threads)
+	servers := lspaccess.New(bench.LSP, threads)
+	a.LSPAssistant, a.LSPActions = servers.Assistant, servers.Actions
+	a.LSPNavigator, a.LSPOutline = servers.Navigator, servers.Outline
+	a.LSPCommander, a.LSPLifecycle = servers.Commander, servers.Lifecycle
+	a.LSPOpener, a.LSPObserver = servers.Opener, servers.Observer
 }
 
 func (a *Access) addRunner(
