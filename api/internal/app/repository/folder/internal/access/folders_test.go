@@ -16,10 +16,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/place"
 )
 
-var (
-	_                = file.New((*access.Folders)(nil), nil, nil, nil, nil, nil)
-	_ search.Folders = (*access.Folders)(nil)
-)
+var _ search.Folders = (*access.Folders)(nil)
+
+func _(
+	folders *access.Folders,
+) {
+	file.New(folders, nil, nil, nil, nil, nil)
+}
 
 func TestAccessFolders_Place(t *testing.T) {
 	tests := []struct {

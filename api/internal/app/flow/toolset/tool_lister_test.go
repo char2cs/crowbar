@@ -17,10 +17,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
-var (
-	_ env.Servers = toolset.Lister(nil)
-	_             = accessmcp.New(nil, nil, nil, nil, toolset.Lister(nil), nil, nil, nil, nil, nil)
-)
+var _ env.Servers = toolset.Lister(nil)
+
+func _(
+	lister toolset.Lister,
+) {
+	accessmcp.New(nil, nil, nil, nil, lister, nil, nil, nil, nil, nil)
+}
 
 type fakeRegistry struct {
 	extensions []toolset.Extension

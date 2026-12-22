@@ -23,6 +23,7 @@ type core struct {
 	logs    chat.Logs
 	folders internalcaller.Folders
 	metrics *usage.Metrics
+	tools   map[string]tool
 }
 
 func New(
@@ -31,22 +32,22 @@ func New(
 	logs chat.Logs,
 	folders internalcaller.Folders,
 	metrics *usage.Metrics,
-) port.Core {
-	return &core{
+) (
+	access port.Core,
+) {
+	built := &core{
 		titles:  titles,
 		threads: threads,
 		logs:    logs,
 		folders: folders,
 		metrics: metrics,
 	}
-}
-
-func (c *core) tools() map[string]tool {
-	return map[string]tool{
-		toolSetChatTitle: c.setChatTitle,
-		toolListFolders:  c.listFolders,
-		toolGetChatLog:   c.getChatLog,
+	built.tools = map[string]tool{
+		toolSetChatTitle: built.setChatTitle,
+		toolListFolders:  built.listFolders,
+		toolGetChatLog:   built.getChatLog,
 	}
+	return built
 }
 
 func (c *core) Call(
@@ -59,7 +60,7 @@ func (c *core) Call(
 	images []mcp.Image,
 	err error,
 ) {
-	run, known := c.tools()[name]
+	run, known := c.tools[name]
 	defer func() { c.metrics.Record(c.metricLabel(name), err) }()
 	if !known {
 		return "", nil, fmt.Errorf("mcp: unknown tool %q", name)
@@ -74,7 +75,7 @@ func (c *core) Call(
 func (c *core) metricLabel(
 	name string,
 ) string {
-	if _, ok := c.tools()[name]; ok {
+	if _, ok := c.tools[name]; ok {
 		return name
 	}
 	return UnknownToolMetric

@@ -23,11 +23,14 @@ import (
 )
 
 var (
-	_                      = func() file.Access { return file.New(nil, view.NewFolderConstraints(nil), nil, nil, nil, nil) }
 	_ search.Constraints   = view.NewFolderConstraints(nil)
 	_ document.Constraints = view.NewFolderConstraints(nil)
 	_ catalogue.Source     = view.NewCatalogueSource(nilCatalogued{})
 )
+
+func _() {
+	file.New(nil, view.NewFolderConstraints(nil), nil, nil, nil, nil)
+}
 
 type constraintsCase struct {
 	name    string
