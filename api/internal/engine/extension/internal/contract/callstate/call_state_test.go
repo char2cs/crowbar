@@ -171,33 +171,39 @@ func (h *countingHolder) Hold(
 }
 
 func TestAStateHoldsItsOperationsUntilReleased(t *testing.T) {
-	tests := []struct {
-		name     string
-		entry    string
-		records  []string
-		wantHeld []string
-	}{
+	tests := []holdCase{
 		{name: "nothing to hold"},
 		{name: "the operation given at entry", entry: "op-1", wantHeld: []string{"op-1"}},
 		{name: "one recorded during the call", records: []string{"op-2"}, wantHeld: []string{"op-2"}},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			holder := &countingHolder{}
-			states := callstate.NewCallStates()
-			state := callstate.New(holder, keyed.New(nil, ""), tt.entry)
-			ctx := callstate.WithState(context.Background(), state)
-			for _, id := range tt.records {
-				states.RecordOperation(ctx, id)
-			}
-			require.Equal(t, tt.wantHeld, holder.taken)
-			require.Empty(t, holder.released)
-
-			state.Release()
-
-			require.Equal(t, tt.wantHeld, holder.released)
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+type holdCase struct {
+	name     string
+	entry    string
+	records  []string
+	wantHeld []string
+}
+
+func (c holdCase) check(
+	t *testing.T,
+) {
+	holder := &countingHolder{}
+	states := callstate.NewCallStates()
+	state := callstate.New(holder, keyed.New(nil, ""), c.entry)
+	ctx := callstate.WithState(context.Background(), state)
+	for _, id := range c.records {
+		states.RecordOperation(ctx, id)
+	}
+	require.Equal(t, c.wantHeld, holder.taken)
+	require.Empty(t, holder.released)
+
+	state.Release()
+
+	require.Equal(t, c.wantHeld, holder.released)
 }
 
 func TestHoldOpenTakesAHoldOfItsOwn(t *testing.T) {

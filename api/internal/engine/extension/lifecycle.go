@@ -265,7 +265,7 @@ func (e *engine) recoverUpdates(
 	}
 	failures := make([]error, 0, len(ids))
 	for _, id := range ids {
-		failures = append(failures, e.recoverUpdate(ctx, id, slices.Contains(blamed, id)))
+		failures = append(failures, e.recoverUpdate(ctx, id, blamed))
 	}
 	return errors.Join(failures...)
 }
@@ -273,7 +273,7 @@ func (e *engine) recoverUpdates(
 func (e *engine) recoverUpdate(
 	ctx context.Context,
 	id domainextension.ID,
-	blamed bool,
+	blamed []domainextension.ID,
 ) error {
 	held, err := e.registry.Records.Find(ctx, id)
 	if err != nil {
@@ -287,7 +287,7 @@ func (e *engine) recoverUpdate(
 		return err
 	}
 	staged := unpack.Result{ID: id, Version: current, Digest: held.Staged.Digest}
-	if !blamed {
+	if !slices.Contains(blamed, id) {
 		return e.finish(ctx, staged)
 	}
 	return e.finishBlamed(ctx, staged, held.StorageVersion)

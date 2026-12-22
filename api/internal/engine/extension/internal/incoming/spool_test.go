@@ -146,13 +146,41 @@ func TestIncomingRefusesPathsOutsideTheQueue(t *testing.T) {
 	require.FileExists(t, outside)
 }
 
+type sweepCase struct {
+	name   string
+	queued []string
+	kept   []string
+	gone   []string
+}
+
+func (c sweepCase) check(
+	t *testing.T,
+) {
+	home := t.TempDir()
+	if c.queued != nil {
+		queued(t, home, c.queued...)
+	}
+
+	require.NoError(t, incoming.New(home, quiet()).Sweep())
+
+	requireEach(t, require.FileExists, home, c.kept)
+	requireEach(t, require.NoFileExists, home, c.gone)
+}
+
+func requireEach(
+	t *testing.T,
+	assertion func(require.TestingT, string, ...any),
+	home string,
+	names []string,
+) {
+	t.Helper()
+	for _, name := range names {
+		assertion(t, filepath.Join(home, "incoming", name))
+	}
+}
+
 func TestIncomingSweep(t *testing.T) {
-	tests := []struct {
-		name   string
-		queued []string
-		kept   []string
-		gone   []string
-	}{
+	tests := []sweepCase{
 		{name: "no directory yet"},
 		{
 			name:   "only half written files directly in the queue are removed",
@@ -162,20 +190,6 @@ func TestIncomingSweep(t *testing.T) {
 		},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			home := t.TempDir()
-			if tt.queued != nil {
-				queued(t, home, tt.queued...)
-			}
-
-			require.NoError(t, incoming.New(home, quiet()).Sweep())
-
-			for _, name := range tt.kept {
-				require.FileExists(t, filepath.Join(home, "incoming", name))
-			}
-			for _, name := range tt.gone {
-				require.NoFileExists(t, filepath.Join(home, "incoming", name))
-			}
-		})
+		t.Run(tt.name, tt.check)
 	}
 }

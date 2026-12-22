@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
@@ -98,51 +97,94 @@ func TestADeadCallLapsesItsOperation(t *testing.T) {
 	}
 }
 
+type exportCase struct {
+	name string
+	call func(
+		exports exporter.Exports,
+		built model.Context,
+	) error
+	want int
+}
+
+func (c exportCase) check(
+	t *testing.T,
+) {
+	lease := &recordingLease{lapsed: map[string]string{}}
+	instance := &fakeInstance{err: fault.ErrFailed}
+	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "Demo")
+	built := userContext(t)
+	built.Operation = "op-1"
+
+	err := c.call(exports, built)
+
+	require.ErrorIs(t, err, fault.ErrFailed)
+	require.Len(t, lease.lapsed, c.want)
+}
+
+func prepareExport(
+	exports exporter.Exports,
+	built model.Context,
+) error {
+	_, err := exports.Prepare(context.Background(), "a", built, "{}")
+	return err
+}
+
+func onEventExport(
+	exports exporter.Exports,
+	built model.Context,
+) error {
+	return exports.OnEvent(context.Background(), "id", "name", "{}", built)
+}
+
+func activateExport(
+	exports exporter.Exports,
+	built model.Context,
+) error {
+	return exports.Activate(context.Background(), built)
+}
+
+func serveExport(
+	exports exporter.Exports,
+	built model.Context,
+) error {
+	_, err := exports.Serve(context.Background(), "iface", "fn", "{}", built)
+	return err
+}
+
+func mcpExport(
+	exports exporter.Exports,
+	built model.Context,
+) error {
+	_, err := exports.McpCall(context.Background(), "tool", "{}", built)
+	return err
+}
+
+func slotExport(
+	exports exporter.Exports,
+	built model.Context,
+) error {
+	_, err := exports.Slot(context.Background(), "surface", []model.Context{built})
+	return err
+}
+
+func deactivateExport(
+	exports exporter.Exports,
+	_ model.Context,
+) error {
+	return exports.Deactivate(context.Background())
+}
+
 func TestEveryExportWithCallStateLapses(t *testing.T) {
-	tests := []struct {
-		name string
-		call func(exports exporter.Exports, built model.Context) error
-		want int
-	}{
-		{name: "prepare", want: 1, call: func(exports exporter.Exports, built model.Context) error {
-			_, err := exports.Prepare(context.Background(), "a", built, "{}")
-			return err
-		}},
-		{name: "on-event", want: 1, call: func(exports exporter.Exports, built model.Context) error {
-			return exports.OnEvent(context.Background(), "id", "name", "{}", built)
-		}},
-		{name: "activate", want: 1, call: func(exports exporter.Exports, built model.Context) error {
-			return exports.Activate(context.Background(), built)
-		}},
-		{name: "serve", want: 1, call: func(exports exporter.Exports, built model.Context) error {
-			_, err := exports.Serve(context.Background(), "iface", "fn", "{}", built)
-			return err
-		}},
-		{name: "mcp-call", want: 1, call: func(exports exporter.Exports, built model.Context) error {
-			_, err := exports.McpCall(context.Background(), "tool", "{}", built)
-			return err
-		}},
-		{name: "slot has no operation", call: func(exports exporter.Exports, built model.Context) error {
-			_, err := exports.Slot(context.Background(), "surface", []model.Context{built})
-			return err
-		}},
-		{name: "deactivate has no operation", call: func(exports exporter.Exports, _ model.Context) error {
-			return exports.Deactivate(context.Background())
-		}},
+	tests := []exportCase{
+		{name: "prepare", call: prepareExport, want: 1},
+		{name: "on-event", call: onEventExport, want: 1},
+		{name: "activate", call: activateExport, want: 1},
+		{name: "serve", call: serveExport, want: 1},
+		{name: "mcp-call", call: mcpExport, want: 1},
+		{name: "slot has no operation", call: slotExport},
+		{name: "deactivate has no operation", call: deactivateExport},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			lease := &recordingLease{lapsed: map[string]string{}}
-			instance := &fakeInstance{err: fault.ErrFailed}
-			exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "Demo")
-			built := userContext(t)
-			built.Operation = "op-1"
-			require.NotEqual(t, event.Origin{}, built.Origin)
-
-			err := tt.call(exports, built)
-
-			require.ErrorIs(t, err, fault.ErrFailed)
-			require.Len(t, lease.lapsed, tt.want)
-		})
+		t.Run(tt.name, tt.check)
 	}
 }

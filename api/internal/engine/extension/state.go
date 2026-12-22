@@ -195,9 +195,11 @@ func (e *engine) enabled(
 
 func (e *engine) Health(
 	id domainextension.ID,
-) domainhealth.Health {
+) (
+	held domainhealth.Health,
+) {
 	status := e.containment.Status.Status(id)
-	held := domainhealth.Health{State: domainhealth.State(status.State)}
+	held.State = domainhealth.State(status.State)
 	if status.State == crash.StateHealthy {
 		return held
 	}
@@ -325,13 +327,13 @@ func (e *engine) Status(
 	if err != nil {
 		return status, fmt.Errorf(cacheFailure, id, err)
 	}
-	crash := e.containment.Status.Status(id).Counters
+	counters := e.containment.Status.Status(id).Counters
 	status = health.Status{
-		Calls:        crash.Calls,
-		Timeouts:     crash.Timeouts,
-		Crashes:      crash.Crashes,
+		Calls:        counters.Calls,
+		Timeouts:     counters.Timeouts,
+		Crashes:      counters.Crashes,
 		CacheEntries: entries,
-		LastLimit:    string(crash.LastLimit),
+		LastLimit:    string(counters.LastLimit),
 	}
 	status.P50, status.P95 = e.containment.Status.Latency(id)
 	status.Instances, status.Memory = e.hosts.Usage(id)

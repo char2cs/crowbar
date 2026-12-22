@@ -219,11 +219,19 @@ func TestGateRequire(t *testing.T) {
 			requireGateOutcome(t, err, tt.wantErr)
 			require.Equal(t, h.space, call.SpaceRoot)
 			require.Equal(t, repeatTrace(tt.wantLeases), h.leases.traces)
-			for _, cause := range h.leases.causes {
-				var unapproved verdict.Unapproved
-				require.ErrorAs(t, cause, &unapproved)
-			}
+			requireUnapproved(t, h.leases.causes)
 		})
+	}
+}
+
+func requireUnapproved(
+	t *testing.T,
+	causes []error,
+) {
+	t.Helper()
+	for _, cause := range causes {
+		var unapproved verdict.Unapproved
+		require.ErrorAs(t, cause, &unapproved)
 	}
 }
 

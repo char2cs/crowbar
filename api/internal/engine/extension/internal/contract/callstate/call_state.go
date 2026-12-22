@@ -43,8 +43,10 @@ func newState(
 	holder Holder,
 	writes keyed.Writer,
 	operation string,
-) *callState {
-	state := &callState{
+) (
+	state *callState,
+) {
+	state = &callState{
 		writes:  writes,
 		holder:  holder,
 		threads: map[thread.ID]struct{}{},

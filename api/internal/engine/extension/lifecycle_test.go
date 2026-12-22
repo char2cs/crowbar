@@ -507,6 +507,17 @@ func TestRecover_ABlamedMigrationIsNotRunAgain(t *testing.T) {
 	}
 }
 
+func (r *rig) keepMarkers(
+	t *testing.T,
+	seen *[]inflight.Marker,
+) func(context.Context) {
+	return func(context.Context) {
+		marker, err := inflight.ReadMarker(r.state)
+		require.NoError(t, err)
+		*seen = append(*seen, marker)
+	}
+}
+
 func TestMigrate_IsMarkedInFlight(t *testing.T) {
 	tests := []struct {
 		name string
@@ -544,11 +555,7 @@ func TestMigrate_IsMarkedInFlight(t *testing.T) {
 			r := newRig(t)
 			r.install(t)
 			var seen []inflight.Marker
-			r.guest.within = func(context.Context) {
-				marker, err := inflight.ReadMarker(r.state)
-				require.NoError(t, err)
-				seen = append(seen, marker)
-			}
+			r.guest.within = r.keepMarkers(t, &seen)
 
 			tt.run(t, r)
 
