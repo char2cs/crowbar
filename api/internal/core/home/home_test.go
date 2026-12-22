@@ -38,6 +38,7 @@ func TestResolve_RootsEverythingAtCrowbarHome(t *testing.T) {
 	assert.Equal(t, filepath.Join(root, "LAYOUT"), h.LayoutFile())
 	assert.Equal(t, filepath.Join(root, "state", ".lock"), h.LockFile())
 	assert.Equal(t, filepath.Join(root, "migrate"), h.MigrateDir())
+	assert.Equal(t, filepath.Join(root, "extensions"), h.Extensions())
 }
 
 func TestResolve_RejectsARelativeCrowbarHome(t *testing.T) {
@@ -138,21 +139,6 @@ func TestResolveDir_IsAtForADirAndResolveWithout(t *testing.T) {
 
 	_, err = ResolveDir("relative")
 	require.ErrorIs(t, err, errRelative)
-}
-
-func TestOverride_IsTheHomeEnvVarAsGiven(t *testing.T) {
-	cases := map[string]string{
-		"unset":    "",
-		"absolute": filepath.Join(t.TempDir(), "given"),
-		"relative": "rel/dir",
-	}
-	for name, value := range cases {
-		t.Run(name, func(t *testing.T) {
-			t.Setenv(EnvVar, value)
-
-			assert.Equal(t, value, Override())
-		})
-	}
 }
 
 func TestIsDefault_IsTrueOnlyForTheUsersOwnHome(t *testing.T) {

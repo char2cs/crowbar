@@ -54,7 +54,11 @@ func start(
 	if err != nil {
 		return err
 	}
-	return run(ctx, host, assets, option.WithHomeDir(home.Override()), option.WithLogRing(installLogRing()))
+	resolved, err := home.Resolve()
+	if err != nil {
+		return fmt.Errorf("failed to start: %w", err)
+	}
+	return run(ctx, host, assets, option.WithHomeDir(resolved.Root()), option.WithLogRing(installLogRing()))
 }
 
 func run(

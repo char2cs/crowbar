@@ -5,10 +5,10 @@ mod tests {
     use ui::{Surface, Theme};
 
     use super::super::tests::save;
-    use gpui::App;
-    use gradient::SpaceTheme;
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::test_support::{Opened, open_started_shell, register_chat};
+    use gpui::App;
+    use gradient::SpaceTheme;
 
     fn chrome_ink(opened: &mut Opened) -> Hsla {
         opened

@@ -1,8 +1,9 @@
+pub(crate) mod daemon;
 mod event;
 mod lifecycle;
 pub(crate) mod monitoring;
 mod supervise;
-pub(crate) mod supervision;
+pub(crate) mod watchdog;
 
 pub use event::daemon_event::DaemonEvent;
 
@@ -15,11 +16,11 @@ use tokio::task::JoinHandle;
 use crate::boot::config::Config;
 use crate::boot::leftover::{self, HomeClaim};
 use crate::fault::error::Error;
+use crate::supervisor::daemon::Bus;
+use crate::supervisor::daemon::Command;
+use crate::supervisor::daemon::Supervision;
 use crate::supervisor::event::supervisor_event::SupervisorEvent;
 use crate::supervisor::supervise::supervise;
-use crate::supervisor::supervision::Bus;
-use crate::supervisor::supervision::Command;
-use crate::supervisor::supervision::Supervision;
 
 const COMMAND_QUEUE: usize = 8;
 

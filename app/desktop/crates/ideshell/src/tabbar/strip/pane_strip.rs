@@ -10,12 +10,12 @@ use crate::tabbar::action::tab_actions::{StripKeys, TabMove, TabOverflow};
 use crate::tabbar::drag::carried_tab::CarriedTab;
 use crate::tabbar::drag::strip_pointer;
 use crate::tabbar::drag::tab_ghost::TabGhost;
+use crate::tabbar::strip::input_mode::InputMode;
 use crate::tabbar::strip::overflow_entry::OverflowEntry;
+use crate::tabbar::strip::row_button::{RowButton, SIZE as BUTTON_SIZE};
 use crate::tabbar::strip::strip_state::StripState;
-use crate::tabbar::strip::strip_state::input_mode::InputMode;
 use crate::tabbar::tab::strip_tab::StripTab;
 use crate::tabbar::tab::tab_state::TabState;
-use crate::toprow::row_button::{RowButton, SIZE as BUTTON_SIZE};
 
 pub const STRIP_HEIGHT: f32 = 42.0;
 const PAD_X: f32 = 6.0;
@@ -243,7 +243,7 @@ mod tests {
 
     use gpui::{Modifiers, TestAppContext, px};
 
-    use crate::test_support::strip_host::{Asked, Moves, opened, opened_asking, opened_showing};
+    use crate::test_support::{Asked, Moves, opened, opened_asking, opened_showing};
 
     #[gpui::test]
     fn the_more_tabs_caret_appears_only_when_the_tabs_outgrow_the_row(cx: &mut TestAppContext) {

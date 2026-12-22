@@ -27,7 +27,7 @@ func Resolve() (
 	home Home,
 	err error,
 ) {
-	override := Override()
+	override := os.Getenv(EnvVar)
 	if override != "" {
 		return At(override)
 	}
@@ -36,12 +36,6 @@ func Resolve() (
 		return Home{}, err
 	}
 	return newHome(root)
-}
-
-func Override() (
-	root string,
-) {
-	return os.Getenv(EnvVar)
 }
 
 func ResolveDir(
@@ -81,6 +75,10 @@ func (h Home) IsDefault() bool {
 
 func (h Home) Root() string {
 	return h.root
+}
+
+func (h Home) Extensions() string {
+	return filepath.Join(h.root, "extensions")
 }
 
 func (h Home) State() string {
