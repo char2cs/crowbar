@@ -117,7 +117,8 @@ func fsImports() fs.Imports {
 
 func logImports() log.Imports {
 	return log.Imports{
-		Write: witlog.Write,
+		Write:  witlog.Write,
+		Status: witlog.Status,
 	}
 }
 

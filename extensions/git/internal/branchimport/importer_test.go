@@ -144,6 +144,7 @@ func TestImportReturnsALockFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("import succeeded")
 	}
+	expect(t, "offers", len(w.offered), 1)
 }
 
 type nestCase struct {

@@ -5,6 +5,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/identity"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/toolcheck"
 	port "github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
 	reviewport "github.com/char2cs/crowbar/extensions/git/internal/review/port"
 	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
@@ -14,6 +16,7 @@ type Instance struct {
 	forge      forge.Forge
 	avatars    avatar.Source
 	identities identity.Identities
+	exec       run.Exec
 }
 
 func New(deps Deps) *Instance {
@@ -23,6 +26,7 @@ func New(deps Deps) *Instance {
 		forge:      forge.New(forge.Deps{Exec: exec, Clock: deps.Clock, Debug: deps.Debug}),
 		avatars:    avatars,
 		identities: identity.NewIdentities(exec, avatars),
+		exec:       exec,
 	}
 }
 
@@ -48,6 +52,10 @@ func (i *Instance) RepoAvatars() port.Avatars {
 
 func (i *Instance) Pulls() forge.Forge {
 	return i.forge
+}
+
+func (i *Instance) ToolCheck(sink toolcheck.StatusSink) toolcheck.Checker {
+	return toolcheck.NewChecker(i.exec, sink)
 }
 
 func (i *Instance) Identities() identity.Identities {

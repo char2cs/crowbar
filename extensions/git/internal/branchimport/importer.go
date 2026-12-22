@@ -108,10 +108,10 @@ func (s *importer) lockRequested(
 		return nil
 	}
 	err := s.deps.Locks.Lock(site.Folder{ID: stored.ID, Owner: stored.Spec.Key, Kind: scope.KindWorktree})
+	s.deps.Rows.Offer(space, stored)
 	if err != nil {
 		return fmt.Errorf("branchimport: lock %s: %w", stored.Spec.Key, err)
 	}
-	s.deps.Rows.Offer(space, stored)
 	return nil
 }
 

@@ -157,7 +157,7 @@ func newRig(t *testing.T) (r *rig) {
 	}
 	r.ports = wire.Ports{
 		Folders:    hostFolders{host: host},
-		Lister:     worktree.New(worktreeRunner{git: git}, log, func() []string { return nil }),
+		Lister:     worktree.New(worktreeRunner{git: git}, log, func() []string { return nil }, fake.OwnedWorktrees()),
 		Operations: hostOperations{host: host},
 		Merging:    merge.New(git, diskFiles{}, log),
 		Git:        git,
