@@ -1188,7 +1188,7 @@ func TestExtensionThreadsGet_CarriesWhenTheThreadWasCreatedAndItsLiveRunner(t *t
 	w.ownedFolders()
 	found, err := w.agent.ExtensionThreads.Create(t.Context(), owner, threadview.Spec{SpaceID: spaceID, Folder: ownedKey, Provider: claude, Prompt: "hello"})
 	require.NoError(t, err)
-	record, err := w.agent.ThreadReader.Get(t.Context(), found.String())
+	stored, err := w.agent.ThreadReader.Get(t.Context(), found.String())
 	require.NoError(t, err)
 	state, err := w.ledger.State(t.Context(), found.String())
 	require.NoError(t, err)
@@ -1199,7 +1199,7 @@ func TestExtensionThreadsGet_CarriesWhenTheThreadWasCreatedAndItsLiveRunner(t *t
 
 	require.NoError(t, err)
 	require.False(t, info.CreatedAt.IsZero())
-	assert.Equal(t, record.CreatedAt, info.CreatedAt)
+	assert.Equal(t, stored.CreatedAt, info.CreatedAt)
 	assert.Equal(t, live.RunnerID, info.LiveRunnerID)
 }
 

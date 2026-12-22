@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
-	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -605,43 +604,67 @@ func TestNew_WiresEachRoleToItsOwnCollaborator(t *testing.T) {
 		name   string
 		effect func(t *testing.T, w world)
 	}{
-		{name: "runners count the refused hooks of the dead letter store", effect: func(t *testing.T, w world) {
-			require.NoError(t, w.letters.DeadLetter(t.Context(), deadletter.Letter{Reason: "unknown_runner"}))
-
-			count, err := w.agent.Runners.DeadLetterCount(t.Context())
-
-			require.NoError(t, err)
-			assert.Equal(t, 1, count)
-		}},
-		{name: "providers store the default permission level", effect: func(t *testing.T, w world) {
-			level := setting.PermissionLevels()[0]
-
-			err := w.agent.Providers.SetDefaultPermissionLevel(t.Context(), level)
-
-			require.NoError(t, err)
-			assert.Equal(t, level, w.defaults.rows[setting.PermissionDefaultLevelKey].Level)
-		}},
-		{name: "attachments keep an upload under the engine's home", effect: func(t *testing.T, w world) {
-			stored, err := w.agent.Attachments.Upload("t1", "u1", "note.txt", []byte("kept"))
-
-			require.NoError(t, err)
-			assert.Equal(t, []string{"kept"}, contentsNamed(t, w.home, path.Base(stored.Ref)))
-		}},
-		{name: "the chat reader lists the threads of the records", effect: func(t *testing.T, w world) {
-			w.create(t, "t1")
-
-			found, err := w.agent.ChatReader.List(t.Context(), spaceID)
-
-			require.NoError(t, err)
-			require.Len(t, found, 1)
-			assert.EqualValues(t, "t1", found[0].ID)
-		}},
+		{name: "runners count the refused hooks of the dead letter store", effect: countsRefusedHooks},
+		{name: "providers store the default permission level", effect: storesTheDefaultLevel},
+		{name: "attachments keep an upload under the engine's home", effect: keepsAnUploadUnderHome},
+		{name: "the chat reader lists the threads of the records", effect: listsTheRecordedThreads},
 	}
 	for _, role := range roles {
 		t.Run(role.name, func(t *testing.T) {
 			role.effect(t, newWorld(t))
 		})
 	}
+}
+
+func countsRefusedHooks(
+	t *testing.T,
+	w world,
+) {
+	t.Helper()
+	require.NoError(t, w.letters.DeadLetter(t.Context(), deadletter.Letter{Reason: "unknown_runner"}))
+
+	count, err := w.agent.Runners.DeadLetterCount(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, count)
+}
+
+func storesTheDefaultLevel(
+	t *testing.T,
+	w world,
+) {
+	t.Helper()
+	level := setting.PermissionLevels()[0]
+
+	err := w.agent.Providers.SetDefaultPermissionLevel(t.Context(), level)
+
+	require.NoError(t, err)
+	assert.Equal(t, level, w.defaults.rows[setting.PermissionDefaultLevelKey].Level)
+}
+
+func keepsAnUploadUnderHome(
+	t *testing.T,
+	w world,
+) {
+	t.Helper()
+	stored, err := w.agent.Attachments.Upload("t1", "u1", "note.txt", []byte("kept"))
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"kept"}, contentsNamed(t, w.home, filepath.Base(stored.Ref)))
+}
+
+func listsTheRecordedThreads(
+	t *testing.T,
+	w world,
+) {
+	t.Helper()
+	w.create(t, "t1")
+
+	found, err := w.agent.ChatReader.List(t.Context(), spaceID)
+
+	require.NoError(t, err)
+	require.Len(t, found, 1)
+	assert.Equal(t, "t1", found[0].ID)
 }
 
 func contentsNamed(
@@ -657,8 +680,12 @@ func contentsNamed(
 		entry fs.DirEntry,
 		err error,
 	) error {
-		if err != nil || entry.IsDir() || entry.Name() != name {
+		if err != nil {
 			return err
+		}
+		wanted := !entry.IsDir() && entry.Name() == name
+		if !wanted {
+			return nil
 		}
 		data, err := os.ReadFile(filepath.Join(root, file))
 		contents = append(contents, string(data))

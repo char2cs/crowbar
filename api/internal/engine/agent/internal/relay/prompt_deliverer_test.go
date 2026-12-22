@@ -40,19 +40,7 @@ func TestPromptDeliverer_DeliverReportsARefusal(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var send late.Late[deliverFunc]
-			tc.bind(&send, func(
-				context.Context,
-				string,
-				string,
-				string,
-				string,
-				*selection.Chat,
-			) (
-				submission.Submission,
-				error,
-			) {
-				return submission.Submission{}, refused
-			})
+			tc.bind(&send, refusingDelivery(refused))
 
 			require.ErrorIs(t, relay.NewPrompts(&send).Deliver(t.Context(), "t1", "hi"), tc.want)
 		})
@@ -84,4 +72,22 @@ func TestPromptDeliverer_DeliverSendsUnderAFreshRequestID(t *testing.T) {
 	require.Len(t, sent, 3)
 	assert.Equal(t, []string{"t1", "and test it"}, sent[:2])
 	assert.NoError(t, uuid.Validate(sent[2]))
+}
+
+func refusingDelivery(
+	refusal error,
+) deliverFunc {
+	return func(
+		context.Context,
+		string,
+		string,
+		string,
+		string,
+		*selection.Chat,
+	) (
+		submission.Submission,
+		error,
+	) {
+		return submission.Submission{}, refusal
+	}
 }
