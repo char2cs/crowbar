@@ -13,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
@@ -166,7 +165,7 @@ func (n hostNotices) Set(
 		stored.TurnID = &notice.TurnID
 	}
 	for _, param := range notice.Params {
-		stored.Params = append(stored.Params, pair.Pair{Key: param.Key, Value: param.Value})
+		stored.Params = append(stored.Params, view.Pair{Key: param.Key, Value: param.Value})
 	}
 	return n.host.Decorations.Set(noticeTarget(thread), noticeSurface, []decoration.Decoration{{Notice: &stored}})
 }

@@ -1,4 +1,4 @@
-package pair
+package view
 
 type Pair struct {
 	Key   string

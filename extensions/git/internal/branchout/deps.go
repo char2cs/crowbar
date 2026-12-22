@@ -17,7 +17,7 @@ type Deps struct {
 	Keys       owner.Keys
 	Git        port.Git
 	Worktrees  port.Tree
-	Operations operation.Operations
+	Operations operation.Starter
 	Names      naming.Names
 	Locks      port.Locks
 	Chips      port.Chips

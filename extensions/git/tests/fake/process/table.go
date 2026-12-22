@@ -6,7 +6,7 @@ import (
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	hostprocess "github.com/char2cs/crowbar/extensions/git/internal/host/process"
 	fakefault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
-	fakepair "github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type table struct {
@@ -82,7 +82,7 @@ func fakeCommand(cmd witprocess.Command) (converted Command) {
 		TimeoutMs: cmd.TimeoutMs.Some(),
 	}
 	for _, pair := range cmd.Env.Slice() {
-		converted.Env = append(converted.Env, fakepair.Pair{Key: pair[0], Value: pair[1]})
+		converted.Env = append(converted.Env, view.Pair{Key: pair[0], Value: pair[1]})
 	}
 	return converted
 }

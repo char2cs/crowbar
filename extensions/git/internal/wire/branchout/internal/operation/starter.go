@@ -26,7 +26,7 @@ func (s starter) Start(
 
 func New(
 	operations Source,
-) operation.Operations {
+) operation.Starter {
 	return starter{
 		Operations: operations,
 	}

@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
 	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
@@ -21,7 +20,7 @@ func TestActionsSetStoresTheStatesAndParamsOnTheSurface(t *testing.T) {
 	requireEqual(t, source.Get(view.Target{Kind: view.TargetFolder, ID: "f1"}, "row.actions"), []domaindecoration.Decoration{
 		{Actions: []domaindecoration.ActionState{
 			{ID: "git.lock", Enabled: true},
-			{ID: "git.detach", Params: []pair.Pair{{Key: "branch", Value: "feat"}, {Key: "checkout", Value: "/work/app"}}},
+			{ID: "git.detach", Params: []view.Pair{{Key: "branch", Value: "feat"}, {Key: "checkout", Value: "/work/app"}}},
 		}},
 	})
 }

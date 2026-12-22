@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	hostnet "github.com/char2cs/crowbar/extensions/git/internal/host/net"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
-	fakepair "github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 const unroutedRequest = "no response for "
@@ -70,7 +70,7 @@ func encodeFault(err error) types.Error {
 func fakeRequestOf(req witnet.Request) (mapped Request) {
 	mapped = Request{Method: req.Method, URL: req.URL, TimeoutMs: req.TimeoutMs.Some()}
 	for _, header := range req.Headers.Slice() {
-		mapped.Headers = append(mapped.Headers, fakepair.Pair{Key: header[0], Value: header[1]})
+		mapped.Headers = append(mapped.Headers, view.Pair{Key: header[0], Value: header[1]})
 	}
 	return mapped
 }

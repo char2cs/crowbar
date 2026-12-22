@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type Exec struct {
@@ -107,7 +107,7 @@ func outputChunks(
 	return chunks
 }
 
-func envPairs(pairs []pair.Pair) (env []string) {
+func envPairs(pairs []view.Pair) (env []string) {
 	for _, keyValue := range pairs {
 		env = append(env, keyValue.Key+"="+keyValue.Value)
 	}

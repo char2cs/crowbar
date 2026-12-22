@@ -1,7 +1,7 @@
 package decoration
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type ActionState struct {
@@ -10,5 +10,5 @@ type ActionState struct {
 	Checked *bool
 	Label   *string
 	Tooltip *string
-	Params  []pair.Pair
+	Params  []view.Pair
 }

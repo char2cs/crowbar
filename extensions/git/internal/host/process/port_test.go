@@ -9,8 +9,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
 	domainprocess "github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type commandCase struct {
@@ -41,7 +41,7 @@ func TestRunSendsTheCommandToTheHost(t *testing.T) {
 			},
 			want: domainprocess.Command{
 				Template: "sh", Args: []string{"-c", "cat"}, Cwd: "/", Stdin: []byte("in"),
-				Env: []pair.Pair{{Key: "A", Value: "b"}}, TimeoutMs: &fiveSeconds,
+				Env: []view.Pair{{Key: "A", Value: "b"}}, TimeoutMs: &fiveSeconds,
 			},
 		},
 		{

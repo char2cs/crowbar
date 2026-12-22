@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
@@ -21,7 +20,7 @@ func TestBranchOutNoticesSetThenGetRoundTripsTheNotice(t *testing.T) {
 		{
 			"retryable failure",
 			domainnotice.Notice{Text: "Making a branch failed", Tone: domainnotice.ToneNegative, Action: "git.branch-out-retry", TurnID: "turn-1", Params: []domainnotice.Param{{Key: "branch", Value: "feat"}}},
-			view.Notice{Text: "Making a branch failed", Tone: "negative", Action: pointerTo("git.branch-out-retry"), TurnID: pointerTo("turn-1"), Params: []pair.Pair{{Key: "branch", Value: "feat"}}},
+			view.Notice{Text: "Making a branch failed", Tone: "negative", Action: pointerTo("git.branch-out-retry"), TurnID: pointerTo("turn-1"), Params: []view.Pair{{Key: "branch", Value: "feat"}}},
 		},
 		{
 			"plain",

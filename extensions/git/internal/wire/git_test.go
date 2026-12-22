@@ -36,8 +36,8 @@ import (
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	fakefs "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
-	fakepair "github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
 	fakeprocess "github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type (
@@ -57,9 +57,9 @@ type children struct {
 }
 
 func (c *children) run(cmd witprocess.Command) (result runResult) {
-	env := make([]fakepair.Pair, 0, cmd.Env.Len())
+	env := make([]view.Pair, 0, cmd.Env.Len())
 	for _, pair := range cmd.Env.Slice() {
-		env = append(env, fakepair.Pair{Key: pair[0], Value: pair[1]})
+		env = append(env, view.Pair{Key: pair[0], Value: pair[1]})
 	}
 	started, err := c.exec.Run(fakeprocess.Command{
 		Template:  cmd.Template,

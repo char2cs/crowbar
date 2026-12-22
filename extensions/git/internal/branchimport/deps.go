@@ -12,7 +12,7 @@ type Deps struct {
 	Upserts    store.Upserts
 	Allocator  env.Allocator
 	Threads    env.Threads
-	Operations operation.Operations
+	Operations operation.Starter
 	Checkouts  repo.Checkouts
 	Holders    repo.Holders
 	Tips       repo.Tips

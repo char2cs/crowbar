@@ -1,6 +1,6 @@
 package operation
 
-type Operations interface {
+type Starter interface {
 	Start(
 		kind string,
 		label string,

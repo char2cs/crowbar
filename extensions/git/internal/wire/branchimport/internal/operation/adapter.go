@@ -26,7 +26,7 @@ func (o adapter) Start(
 
 func New(
 	starter Starter,
-) operation.Operations {
+) operation.Starter {
 	return adapter{
 		Starter: starter,
 	}

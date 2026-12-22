@@ -9,7 +9,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
-	fakepair "github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
@@ -75,9 +74,9 @@ func segmentsOf(segments cm.List[types.Segment]) (mapped []view.Segment) {
 	return mapped
 }
 
-func pairsOf(params cm.List[[2]string]) (mapped []fakepair.Pair) {
+func pairsOf(params cm.List[[2]string]) (mapped []view.Pair) {
 	for _, param := range params.Slice() {
-		mapped = append(mapped, fakepair.Pair{Key: param[0], Value: param[1]})
+		mapped = append(mapped, view.Pair{Key: param[0], Value: param[1]})
 	}
 	return mapped
 }
@@ -127,7 +126,7 @@ func wireSegments(segments []view.Segment) cm.List[types.Segment] {
 	return cm.ToList(mapped)
 }
 
-func wirePairs(pairs []fakepair.Pair) cm.List[[2]string] {
+func wirePairs(pairs []view.Pair) cm.List[[2]string] {
 	var mapped [][2]string
 	for _, pair := range pairs {
 		mapped = append(mapped, [2]string{pair.Key, pair.Value})

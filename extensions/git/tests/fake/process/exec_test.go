@@ -7,8 +7,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
 	fakeprocess "github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type execCase struct {
@@ -36,7 +36,7 @@ func (c execCase) run(t *testing.T) {
 
 func TestExecRunsRealCommands(t *testing.T) {
 	timeout := uint32(50)
-	env := []pair.Pair{{Key: "FIXTURE", Value: "yes"}}
+	env := []view.Pair{{Key: "FIXTURE", Value: "yes"}}
 	cases := []execCase{
 		{name: "stdout and success", command: fakeprocess.Command{Template: "git", Args: []string{"--version"}}, wantStdout: "git version"},
 		{name: "stdin reaches the process", command: fakeprocess.Command{Template: "cat", Stdin: []byte("piped")}, wantStdout: "piped"},
