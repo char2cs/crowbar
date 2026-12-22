@@ -1,6 +1,9 @@
 package extension
 
 import (
+	"fmt"
+	"os"
+
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
@@ -16,21 +19,27 @@ func extensionPorts(
 	storage adapterextension.Storage,
 	err error,
 ) {
+	userHome, err := os.UserHomeDir()
+	if err != nil {
+		return ports, nil, fmt.Errorf("extension: user home: %w", err)
+	}
 	ports = wire.Ports{
-		State:      in.State,
-		Broker:     in.Broker,
-		Wasm:       in.Wasm,
-		Registry:   in.Registry,
-		Logger:     e.Logger,
-		Home:       e.Home.Extensions(),
-		Bundled:    extension.BundledGit(),
-		Spaces:     in.Repos.Space.Reader,
-		Settings:   in.Repos.SettingExt,
-		Emitter:    in.Bus,
-		Signals:    in.Bus,
-		Folders:    extensionFolders(in),
-		Threads:    extensionThreads(in),
-		Operations: extensionOperations(in),
+		State:       in.State,
+		Broker:      in.Broker,
+		Wasm:        in.Wasm,
+		Registry:    in.Registry,
+		Logger:      e.Logger,
+		Home:        e.Home.Extensions(),
+		UserHome:    userHome,
+		CrowbarHome: e.Home.Root(),
+		Bundled:     extension.BundledGit(),
+		Spaces:      in.Repos.Space.Reader,
+		Settings:    in.Repos.SettingExt,
+		Emitter:     in.Bus,
+		Signals:     in.Bus,
+		Folders:     extensionFolders(in),
+		Threads:     extensionThreads(in),
+		Operations:  extensionOperations(in),
 	}
 	if ports.Storage, storage, err = extensionStorage(in); err != nil {
 		return ports, nil, err

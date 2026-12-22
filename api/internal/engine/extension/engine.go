@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"sync/atomic"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
@@ -39,8 +40,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	portspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
@@ -74,10 +77,24 @@ type engine struct {
 	reporter      report.Sink
 	logger        *slog.Logger
 	spaces        portspace.Reader
+	reach         space.Pruner
 	ignores       space.Clearer
 	stop          context.CancelFunc
 	stopped       chan struct{}
 	closed        atomic.Bool
+}
+
+func announceCrashState(
+	signals signal.Sender,
+) (
+	changed func(id domainextension.ID, state crash.State),
+) {
+	return func(
+		id domainextension.ID,
+		_ crash.State,
+	) {
+		signals.Signal(event.Signal{Name: event.ExtensionChanged, Target: id.String()})
+	}
 }
 
 func BundledGit() []byte {
@@ -106,7 +123,7 @@ func New(
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
 		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer)),
-		containment:   containment.New(timer.Now),
+		containment:   containment.New(timer.Now, announceCrashState(ports.Signals)),
 		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(timer),
 		decorations:   decoration.New(persist.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
@@ -124,7 +141,9 @@ func New(
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}
-	impl.imports = impl.importPorts(ports)
+	cover := coverOf(ports)
+	impl.imports = impl.importPorts(ports, cover)
+	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
 	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll)
 	go impl.runTimers(background)
@@ -234,17 +253,22 @@ func (e *engine) component(
 	id domainextension.ID,
 ) (
 	wasm []byte,
+	limits guest.Limits,
 	err error,
 ) {
 	manifest, err := e.unpacker.Reader.Manifest(id)
 	if err != nil {
-		return nil, err
+		return nil, guest.Limits{}, err
 	}
 	spec, err := registry.Decode(manifest)
 	if err != nil {
-		return nil, err
+		return nil, guest.Limits{}, err
 	}
-	return e.unpacker.Reader.File(id, spec.Wasm)
+	wasm, err = e.unpacker.Reader.File(id, spec.Wasm)
+	if err != nil {
+		return nil, guest.Limits{}, err
+	}
+	return wasm, guest.Limits{Memory: spec.Memory, CPU: spec.CPU}, nil
 }
 
 func (e *engine) opener(
@@ -254,7 +278,7 @@ func (e *engine) opener(
 	opener instance.Opener,
 	err error,
 ) {
-	component, err := e.component(id)
+	component, limits, err := e.component(id)
 	if err != nil {
 		return nil, fmt.Errorf(startFailure, id, err)
 	}
@@ -262,7 +286,7 @@ func (e *engine) opener(
 	if err != nil {
 		return nil, fmt.Errorf(startFailure, id, err)
 	}
-	return instance.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports)), nil
+	return instance.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports), limits), nil
 }
 
 func (e *engine) start(

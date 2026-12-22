@@ -4,19 +4,16 @@ const IMAGE_PREFIX: &str = "image:";
 
 use crate::model::live::held::entities::records::folder::folder_state::FolderState;
 use crate::model::live::held::entities::records::folder::folder_style::FolderStyle;
-use crate::model::live::held::entities::write_deny::WriteDeny;
+use crate::model::live::held::entities::records::folder::write_deny::WriteDeny;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
 #[serde(rename_all = "camelCase", default)]
 pub(crate) struct FolderRecord {
     pub(crate) id: String,
     pub(crate) space_id: String,
-    pub(crate) project_id: String,
-    pub(crate) repo_id: String,
     pub(crate) parent_id: String,
-    pub(crate) name: String,
     pub(crate) order: i64,
-    pub(crate) created_at: String,
     pub(crate) owner: String,
     pub(crate) owner_key: String,
     pub(crate) path: String,

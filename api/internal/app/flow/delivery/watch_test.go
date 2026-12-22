@@ -1,19 +1,25 @@
 package delivery_test
 
 import (
+	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/log"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery/internal/watcher"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	enginebus "github.com/char2cs/crowbar/api/internal/engine/bus"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 func started(
@@ -163,4 +169,83 @@ func TestWatchOnFolderFactReadsTheSpaceOnce(t *testing.T) {
 	require.NoError(t, bus.handler(t.Context(), event.Fact{Name: event.FolderChanged, Target: "repo", Space: spaceID}))
 
 	assert.Equal(t, 1, reads)
+}
+
+type announcingFiles struct {
+	*fakeFiles
+	unwatched chan string
+}
+
+func (f announcingFiles) Unwatch(
+	key string,
+) {
+	f.unwatched <- key
+}
+
+type idleClock struct{}
+
+func (idleClock) After(
+	time.Duration,
+) <-chan time.Time {
+	return nil
+}
+
+func (idleClock) Now() time.Time { return time.Time{} }
+
+type noSpaces struct{}
+
+func (noSpaces) Open(
+	context.Context,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+func discardFact(
+	context.Context,
+	any,
+	[]byte,
+) error {
+	return nil
+}
+
+func openBus(
+	t *testing.T,
+) *enginebus.Bus {
+	t.Helper()
+	db, err := sqlite.OpenDB(":memory:")
+	require.NoError(t, err)
+	held, err := log.New(db)
+	require.NoError(t, err)
+	opened := enginebus.New(held, held, noSpaces{}, map[string]port.Source{}, discardFact, idleClock{})
+	t.Cleanup(func() { require.NoError(t, opened.Close()) })
+	return opened
+}
+
+func TestACrashSignalThroughTheBusResyncsTheWatchesOfItsOwner(t *testing.T) {
+	live := openBus(t)
+	owners := fakeOwners{gitOwner: nil}
+	files := announcingFiles{fakeFiles: &fakeFiles{}, unwatched: make(chan string, 1)}
+	held := fakeFolders{
+		trees: map[string]tree.Tree{spaceID: tree.Load(
+			spaceID,
+			[]domainfolder.Folder{owned(t, "repo", gitOwner, "/work/repo")},
+			map[thread.ID]domainfolder.Placement{},
+		)},
+		patterns: map[string][]string{},
+	}
+	flow := delivery.New(live, files, fakeSpaces{ids: []string{spaceID}}, held, owners)
+	require.NoError(t, flow.Start(t.Context()))
+	delete(owners, gitOwner)
+
+	live.Signal(event.Signal{Name: event.ExtensionChanged, Target: gitOwner})
+
+	select {
+	case key := <-files.unwatched:
+		assert.Equal(t, "repo", key)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the crash signal did not reach the watches")
+	}
 }

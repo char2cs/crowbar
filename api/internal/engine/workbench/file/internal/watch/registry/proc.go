@@ -32,7 +32,7 @@ func NewTreeProcs(
 		error,
 	) {
 		skip := skipFor(spec.Root, spec.IgnorePatterns)
-		w, err := subtree.New(spec.Key, spec.Root, spec.IgnoreGlobs, skip, dispatcher)
+		w, err := subtree.New(spec.Key, spec.Root, spec.IgnoreGlobs, skip, spec.Report, dispatcher)
 		if err != nil {
 			return nil, err
 		}

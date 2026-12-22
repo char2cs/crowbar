@@ -1,16 +1,17 @@
 use std::collections::HashMap;
 
-use sidebar::{Operation, OperationPhase, Row, RowKind};
+use sidebar::{Row, RowKind};
 
 use crate::model::live::Entities;
 use crate::model::live::PendingRow;
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::appearance::look::{
-    activity_of, label_of, nesting_of, title_of, titling_of,
+    activity_of, label_of, move_label, nesting_of, title_of, titling_of,
 };
 use crate::model::sidebar::rows::emission::row_decoration::decorate;
 use crate::model::sidebar::rows::forest::ItemKind;
 use crate::model::sidebar::rows::forest::Tree;
+use crate::model::sidebar::rows::spaces::pending::operation_shown;
 use crate::slots::{Target, TargetKind};
 
 pub(crate) struct Emitter<'a> {
@@ -78,24 +79,30 @@ impl Emitter<'_> {
         tree: &Tree,
         depth: u8,
     ) -> Row {
-        let Some(chat) = self.store.chats.get(&tree.id) else {
+        let Some(thread) = self.store.threads.get(&tree.id) else {
             return self.operation(tree, depth);
         };
         let mut row = Row::new(
             tree.id.as_str(),
             RowKind::Chat,
             depth,
-            title_of(&chat.title),
+            title_of(&thread.title),
         );
-        row.titling = titling_of(&chat.title);
-        row.activity = activity_of(chat.working);
-        row.pending_move = chat.pending_move.as_ref().map(|moved| moved.label.clone());
+        row.titling = titling_of(&thread.title);
+        row.activity = activity_of(Some(thread));
+        row.pending_move = move_label(self.store, thread);
+        row.operation = self.pending_for(&tree.id).map(operation_shown);
         self.decorated(&mut row, &[Target::new(TargetKind::Thread, &tree.id)]);
-        row.owner_off = self.off_owner_of(&chat.parent_id);
-        row.greyed = self.inside_off_view(&chat.parent_id);
+        row.owner_off = self.off_owner_of(&thread.folder_id);
+        row.greyed = self.inside_off_view(&thread.folder_id);
         row
     }
-
+    pub(crate) fn pending_for(
+        &self,
+        thread: &str,
+    ) -> Option<&PendingRow> {
+        self.pending.iter().find(|row| row.id == thread)
+    }
     pub(crate) fn decorated(
         &self,
         row: &mut Row,
@@ -120,17 +127,10 @@ impl Emitter<'_> {
         tree: &Tree,
         depth: u8,
     ) -> Row {
-        let pending = self.pending.iter().find(|row| row.id == tree.id);
+        let pending = self.pending_for(&tree.id);
         let label = pending.map_or("", |row| row.label.as_str());
         let mut row = Row::new(tree.id.as_str(), RowKind::Chat, depth, label);
-        let phase = match pending.and_then(|row| row.failure.clone()) {
-            Some(reason) => OperationPhase::Failed { reason },
-            None => OperationPhase::Running,
-        };
-        row.operation = Some(Operation {
-            label: label.to_owned(),
-            phase,
-        });
+        row.operation = pending.map(operation_shown);
         row
     }
 }
@@ -148,6 +148,7 @@ mod tests {
     use crate::model::sidebar::rows::appearance::look::UNTITLED_CHAT;
     use crate::model::sidebar::rows::forest::SiblingKey;
     use crate::slots::SlotStore;
+    use sidebar::OperationPhase;
 
     fn put(
         store: &mut Entities,
@@ -167,17 +168,26 @@ mod tests {
     fn store() -> Entities {
         let mut store = Entities::default();
         let rows = [
-            ("folder", "f", json!({"id": "f", "name": "Stuff"})),
+            (
+                "folder",
+                "f",
+                json!({"id": "f", "style": {"label": "Stuff"}}),
+            ),
             (
                 "folder",
                 "w",
-                json!({"id": "w", "parentId": "f", "forThread": "owner", "name": "feat"}),
+                json!({"id": "w", "parentId": "f", "forThread": "owner", "ownerKey": "wt",
+                    "style": {"label": "feat"}}),
             ),
-            ("chat", "owner", json!({"id": "owner", "title": "Fix it"})),
             (
-                "chat",
+                "thread",
+                "owner",
+                json!({"thread": "owner", "title": "Fix it"}),
+            ),
+            (
+                "thread",
                 "blank",
-                json!({"id": "blank", "pendingMove": {"label": "feat"}}),
+                json!({"thread": "blank", "pendingMove": "wt"}),
             ),
         ];
         for (kind, id, data) in rows {

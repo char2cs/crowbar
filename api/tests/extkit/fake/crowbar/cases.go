@@ -65,7 +65,7 @@ func runCases(
 
 func serveCases() int {
 	daemon := newCases(os.Getenv(casesModeEnv))
-	socket, err := freeSocket(os.Getenv("CROWBAR_HOME"))
+	socket, err := freeSocket()
 	if err != nil {
 		return 1
 	}

@@ -52,7 +52,7 @@ mod tests {
 
     use super::*;
     use crate::error::Error;
-    use crate::test_support::FakeDaemon;
+    use crate::fake_daemon::FakeDaemon;
 
     const HELLO: (&str, &str) = (
         "GET",

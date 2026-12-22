@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/owner"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/registry"
 )
@@ -162,6 +163,11 @@ func TestRegistry_Watch(t *testing.T) {
 			name:  "globs and patterns",
 			watch: func(r *registry.Registry) error { return r.Watch("/p", "k", []string{"*.log"}, []string{"a"}) },
 			want:  registry.Spec{Key: "k", Root: "/p", IgnoreGlobs: []string{"*.log"}, IgnorePatterns: []string{"a"}},
+		},
+		{
+			name:  "a folder watch reports staleness",
+			watch: func(r *registry.Registry) error { return r.WatchFolder("/p", "k", []string{"*.log"}, []string{"a"}) },
+			want:  registry.Spec{Key: "k", Root: "/p", IgnoreGlobs: []string{"*.log"}, IgnorePatterns: []string{"a"}, Report: model.ReportStale},
 		},
 	}
 	for _, tt := range tests {

@@ -5,6 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
@@ -12,18 +16,63 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
-var ErrStatus = errors.New("budget: unexpected response status")
+const (
+	lookEvery  = 20 * time.Millisecond
+	streamPath = "/v1/stream"
+	spaceScope = "space:"
+
+	statusPathFmt = "/proc/%d/status"
+	residentKey   = "VmRSS:"
+	kibibyte      = 1 << 10
+)
+
+var (
+	ErrStatus     = errors.New("budget: unexpected response status")
+	errNoResident = errors.New("budget: the process reports no resident size")
+)
+
+type Session interface {
+	Call(
+		ctx context.Context,
+		request binding.Request,
+	) (
+		client.Response,
+		error,
+	)
+	Timed(
+		ctx context.Context,
+		request binding.Request,
+	) (
+		time.Duration,
+		error,
+	)
+	Watch(
+		ctx context.Context,
+		space string,
+	) (
+		*client.Stream,
+		error,
+	)
+	Resident() (
+		int64,
+		error,
+	)
+	Close(
+		ctx context.Context,
+	) error
+}
 
 type session struct {
 	process *engine.Process
 	api     *client.Paired
+	logs    string
 }
 
 func OpenSession(
 	ctx context.Context,
 	spec engine.Spec,
 ) (
-	open *session,
+	open Session,
 	err error,
 ) {
 	process, err := engine.Start(ctx, spec)
@@ -37,7 +86,54 @@ func OpenSession(
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("open session: %w", err), process.Stop(ctx))
 	}
-	return &session{process: process, api: client.Local(endpoint)}, nil
+	return &session{process: process, api: client.Local(endpoint), logs: spec.Home.Logs}, nil
+}
+
+func (s *session) Resident() (
+	bytes int64,
+	err error,
+) {
+	return residentOf(s.process.PID())
+}
+
+func residentOf(
+	pid int,
+) (
+	bytes int64,
+	err error,
+) {
+	written, err := os.ReadFile(fmt.Sprintf(statusPathFmt, pid))
+	if err != nil {
+		return 0, fmt.Errorf("resident size: %w", err)
+	}
+	_, after, found := strings.Cut(string(written), residentKey)
+	fields := strings.Fields(after)
+	missing := !found || len(fields) == 0
+	if missing {
+		return 0, fmt.Errorf("resident size of %d: %w", pid, errNoResident)
+	}
+	kib, err := strconv.ParseInt(fields[0], 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("resident size of %d: %w", pid, err)
+	}
+	return kib * kibibyte, nil
+}
+
+func (s *session) Watch(
+	ctx context.Context,
+	space string,
+) (
+	stream *client.Stream,
+	err error,
+) {
+	stream, err = client.OpenStream(ctx, s.api, binding.Request{Path: streamPath}, filepath.Join(s.logs, "budget-"+space+".jsonl"))
+	if err != nil {
+		return nil, fmt.Errorf("watch space %s: %w", space, err)
+	}
+	if err = stream.Subscribe(spaceScope + space); err != nil {
+		return nil, errors.Join(fmt.Errorf("watch space %s: %w", space, err), stream.Close())
+	}
+	return stream, nil
 }
 
 func (s *session) Close(
@@ -59,7 +155,7 @@ func (s *session) Call(
 		return response, err
 	}
 	if response.Status < http.StatusOK || response.Status >= http.StatusMultipleChoices {
-		return response, fmt.Errorf("%s %s: status %d: %w", request.Method, request.Path, response.Status, ErrStatus)
+		return response, fmt.Errorf("%s %s: status %d: %s: %w", request.Method, request.Path, response.Status, response.Body, ErrStatus)
 	}
 	return response, nil
 }
@@ -76,4 +172,27 @@ func (s *session) Timed(
 		return 0, err
 	}
 	return time.Since(start), nil
+}
+
+func Until(
+	ctx context.Context,
+	what string,
+	look func(ctx context.Context) (bool, error),
+) error {
+	ticker := time.NewTicker(lookEvery)
+	defer ticker.Stop()
+	for {
+		seen, err := look(ctx)
+		if err != nil {
+			return fmt.Errorf("await %s: %w", what, errors.Join(err, context.Cause(ctx)))
+		}
+		if seen {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("await %s: %w", what, context.Cause(ctx))
+		case <-ticker.C:
+		}
+	}
 }

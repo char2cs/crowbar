@@ -132,7 +132,7 @@ mod tests {
             [
                 json!({"path": "assets/logo.bin", "type": "file"}),
                 json!({
-                    "workspaceId": "hw",
+                    "workspaceId": "hc",
                     "path": "assets/logo.bin",
                     "content": "AP8K",
                     "encoding": "base64"

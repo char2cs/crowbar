@@ -16,11 +16,12 @@ import (
 
 	"github.com/gorilla/websocket"
 
+	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/tests/extkit/session/engine"
 )
 
 func serve() int {
-	socket, err := freeSocket(os.Getenv("CROWBAR_HOME"))
+	socket, err := freeSocket()
 	if err != nil {
 		return 1
 	}
@@ -45,13 +46,15 @@ func serve() int {
 	}
 }
 
-func freeSocket(
-	homeDir string,
-) (
+func freeSocket() (
 	socket string,
 	err error,
 ) {
-	root, err := os.OpenRoot(homeDir)
+	homeDir, err := home.Resolve()
+	if err != nil {
+		return "", fmt.Errorf("free socket: %w", err)
+	}
+	root, err := os.OpenRoot(homeDir.Root())
 	if err != nil {
 		return "", fmt.Errorf("free socket: %w", err)
 	}
@@ -59,7 +62,7 @@ func freeSocket(
 	if err = root.RemoveAll(fakeSocketName); err != nil {
 		return "", fmt.Errorf("free socket: %w", err)
 	}
-	return filepath.Join(homeDir, fakeSocketName), nil
+	return filepath.Join(homeDir.Root(), fakeSocketName), nil
 }
 
 type daemon struct {

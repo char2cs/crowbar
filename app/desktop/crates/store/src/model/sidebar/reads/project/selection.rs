@@ -1,9 +1,9 @@
 use sidebar::ProjectId;
 
-use crate::model::live::{Entities, HostSlot, ProjectRecord, State};
+use crate::model::live::{Entities, HostSlot, SpaceRecord, State};
 
-pub(crate) fn sorted_projects(store: &Entities) -> Vec<&ProjectRecord> {
-    let mut records: Vec<_> = store.projects.values().collect();
+pub(crate) fn sorted_projects(store: &Entities) -> Vec<&SpaceRecord> {
+    let mut records: Vec<_> = store.spaces.values().collect();
     records.sort_by(|a, b| (a.order, &a.id).cmp(&(b.order, &b.id)));
     records
 }
@@ -35,7 +35,7 @@ pub(crate) fn host_of<'a>(
     state
         .hosts
         .iter()
-        .find(|slot| slot.store.projects.get(project).is_some())
+        .find(|slot| slot.store.spaces.get(project).is_some())
 }
 
 pub(crate) fn visited(state: &State) -> Option<ProjectId> {
@@ -51,7 +51,7 @@ pub(crate) fn chosen_project(state: &State) -> Option<ProjectId> {
     let slot = chosen_host(state)?;
     let store = &slot.store;
     let wanted = state.spaces.on(&slot.spec.id);
-    let chosen = wanted.and_then(|id| store.projects.get(id));
+    let chosen = wanted.and_then(|id| store.spaces.get(id));
     let chosen = chosen.or_else(|| sorted_projects(store).first().copied());
     chosen.map(|record| ProjectId::from(record.id.as_str()))
 }
@@ -74,7 +74,7 @@ mod tests {
     }
 
     fn the_active_space_is_the_chosen_one_or_else_the_first_listed(state: &mut State) {
-        let early = r#"{"t":"entity","scope":"spaces","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":-1}}"#;
+        let early = r#"{"t":"entity","scope":"spaces","kind":"space","id":"z","v":9,"data":{"id":"z","name":"Z","order":-1}}"#;
         state.apply("local", daemonapi::Frame::decode(early).unwrap());
         let cases = [(None, "z"), (Some("p"), "p"), (Some("gone"), "z")];
         for (chosen, active) in cases {
@@ -100,9 +100,9 @@ mod tests {
     #[test]
     fn spaces_are_listed_by_order_then_id() {
         let store = store_of(&[
-            ("project", "b", r#"{"id":"b","name":"Late","order":2}"#),
-            ("project", "c", r#"{"id":"c","name":"Early","order":1}"#),
-            ("project", "a", r#"{"id":"a","name":"Tie","order":1}"#),
+            ("space", "b", r#"{"id":"b","name":"Late","order":2}"#),
+            ("space", "c", r#"{"id":"c","name":"Early","order":1}"#),
+            ("space", "a", r#"{"id":"a","name":"Tie","order":1}"#),
         ]);
         let ids: Vec<&str> = sorted_projects(&store)
             .into_iter()

@@ -74,8 +74,10 @@ func TestLinkOnTheDevelopEngineNeverPairs(t *testing.T) {
 	require.Empty(t, rig.Pairings())
 	_, err = session.Link.ReadUntil(ctx, "ready", time.Now().Add(time.Minute))
 	require.NoError(t, err)
+	require.Eventually(t, func() bool {
+		return slices.Contains(rig.Seen(), "stream:{\"op\":\"sub\",\"scope\":\"projects\"}\n")
+	}, time.Minute, time.Millisecond)
 	require.NoError(t, session.Close(ctx))
-	require.Contains(t, rig.Seen(), "stream:{\"op\":\"sub\",\"scope\":\"projects\"}\n")
 }
 
 func TestLinkSubscribesToEachScopeOnceAndAgainAfterAReopen(t *testing.T) {

@@ -79,6 +79,21 @@ type Declarations struct {
 			panel string,
 		) bool
 
+		Draws(
+			id domainextension.ID,
+			surface string,
+		) bool
+
+		Names(
+			id domainextension.ID,
+			name string,
+		) bool
+
+		Constrains(
+			id domainextension.ID,
+			op string,
+		) bool
+
 		EventSchema(
 			id domainextension.ID,
 			name string,

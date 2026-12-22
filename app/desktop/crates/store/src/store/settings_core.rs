@@ -1,21 +1,14 @@
+mod access;
 mod agents;
 mod devices;
-mod engine_target;
 mod extension_sources;
-pub(crate) mod file_store;
-mod invoke;
-mod loadable;
-pub(crate) mod parts;
-mod reads;
-pub(crate) mod records;
-mod settings_adapter;
-mod system_fonts;
+pub(crate) mod storage;
 
-pub(crate) use file_store::json_file::JsonFile;
-pub(crate) use loadable::Loadable;
-pub(crate) use parts::Parts;
-pub use settings_adapter::SettingsAdapter;
-pub use system_fonts::SystemFonts;
+pub use access::settings_adapter::SettingsAdapter;
+pub(crate) use storage::file_store::json_file::JsonFile;
+pub(crate) use storage::loadable::Loadable;
+pub(crate) use storage::parts::Parts;
+pub use storage::system_fonts::SystemFonts;
 
 use std::collections::BTreeMap;
 use std::sync::atomic::AtomicU64;
@@ -32,11 +25,11 @@ use crate::model::live::Provider;
 use crate::model::live::Roster;
 use crate::model::live::SettingScope;
 use crate::model::live::State;
-use crate::store::settings_core::agents::descriptor_report::DescriptorReport;
-use crate::store::settings_core::agents::permission_key::PERMISSION;
+use crate::store::settings_core::agents::descriptor::descriptor_report::DescriptorReport;
+use crate::store::settings_core::agents::permission::permission_key::PERMISSION;
 use crate::store::settings_core::devices::device::Device;
-use crate::store::settings_core::file_store::settings_writer::SettingsWriter;
-use crate::store::settings_core::system_fonts::choices as font_choices;
+use crate::store::settings_core::storage::file_store::settings_writer::SettingsWriter;
+use crate::store::settings_core::storage::font_choices;
 
 pub(crate) const AGENTS: &str = "agents";
 pub(crate) const SESSIONS: &str = "sessions";
@@ -148,7 +141,8 @@ impl SettingsCore {
         for (key, value) in self.extension_values() {
             values.set(Key::new(key), value);
         }
-        let offered = invoke::CLEARS_BROWSING_DATA.then_some(invoke::CLEAR_BROWSING_DATA);
+        let offered =
+            access::invoke::CLEARS_BROWSING_DATA.then_some(access::invoke::CLEAR_BROWSING_DATA);
         let (hosts, chosen) = self
             .hub
             .read(|state| (state.engine_hosts(), state.engine_id()));

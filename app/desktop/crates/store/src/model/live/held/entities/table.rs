@@ -1,5 +1,8 @@
 use std::collections::BTreeMap;
 
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+
 #[derive(Debug, Clone)]
 pub(crate) struct Table<T> {
     rows: BTreeMap<String, (u64, T)>,
@@ -24,6 +27,19 @@ impl<T> Table<T> {
         if !stale {
             self.rows.insert(id.to_owned(), (version, row));
         }
+    }
+
+    pub(crate) fn read(
+        &mut self,
+        (id, version): (&str, u64),
+        data: Value,
+    ) -> Result<(), serde_json::Error>
+    where
+        T: DeserializeOwned,
+    {
+        let row = serde_json::from_value(data)?;
+        self.put(id, version, row);
+        Ok(())
     }
 
     pub(crate) fn remove(
@@ -92,7 +108,6 @@ mod tests {
         }
     }
 
-    #[test]
     fn versions_decide_which_write_a_row_keeps() {
         check(vec![
             (
@@ -113,7 +128,13 @@ mod tests {
         ]);
     }
 
-    #[test]
+    fn a_read_holds_what_decodes_and_reports_what_does_not() {
+        let mut table: Table<u32> = Table::default();
+        assert!(table.read(("a", 1), Value::from(7)).is_ok());
+        assert!(table.read(("b", 1), Value::from("seven")).is_err());
+        assert_eq!(table.values().copied().collect::<Vec<_>>(), [7]);
+    }
+
     fn epochs_removal_and_retention_decide_what_a_table_holds() {
         check(vec![
             (
@@ -132,5 +153,18 @@ mod tests {
                 vec!["one"],
             ),
         ]);
+    }
+
+    const CASES: [fn(); 3] = [
+        versions_decide_which_write_a_row_keeps,
+        epochs_removal_and_retention_decide_what_a_table_holds,
+        a_read_holds_what_decodes_and_reports_what_does_not,
+    ];
+
+    #[test]
+    fn every_write_leaves_the_rows_it_should() {
+        for case in CASES {
+            case();
+        }
     }
 }

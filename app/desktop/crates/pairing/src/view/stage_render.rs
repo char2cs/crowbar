@@ -2,10 +2,10 @@ use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, Window, div
 use store::{PairingStage, PairingState};
 use ui::{Dialog, DialogSize, Palette, Surface, Theme};
 
-use crate::code_slots::CodeSlots;
 use crate::look::{ADDRESS_HINT, CODE_HINT, GAP, TITLE};
-use crate::stage_copy;
-use crate::stage_widgets;
+use crate::stage::code_slots::CodeSlots;
+use crate::stage::stage_copy;
+use crate::stage::stage_widgets;
 use crate::view::View;
 
 impl View {
@@ -84,8 +84,8 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::action::Action;
-    use crate::source::Source;
+    use crate::view::action::Action;
+    use crate::view::source::Source;
 
     struct AtCode;
 

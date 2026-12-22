@@ -1,13 +1,13 @@
 use sidebar::{Host, HostId, HostKind, Project, ProjectId};
 
-use crate::model::live::{HostSlot, ProjectRecord, State};
+use crate::model::live::{HostSlot, SpaceRecord, State};
 use crate::model::sidebar::reads::project::selection::{shown, slot_of, sorted_projects};
 use crate::model::sidebar::reads::space_icons;
 
 pub(crate) fn project_of(
     state: &State,
     slot: &HostSlot,
-    record: &ProjectRecord,
+    record: &SpaceRecord,
 ) -> Project {
     Project {
         id: ProjectId::from(record.id.as_str()),

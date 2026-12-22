@@ -1,5 +1,3 @@
-mod decode;
-
 const CONTENT: &str = "/v1/documents/content";
 
 use std::sync::Arc;
@@ -10,6 +8,7 @@ use tokio::runtime::Handle;
 
 use crate::Store;
 use crate::error::Error;
+use crate::model::editing::decode;
 use crate::model::live::DocumentBody;
 use crate::model::live::Hub;
 use crate::model::live::State;
@@ -96,8 +95,8 @@ fn owner_of(
             daemonapi::Route::host_document_content(file.as_str()),
         ));
     }
-    let (client, workspace) = workspace_of(state, chat)?;
-    let route = daemonapi::Route::document_content(&workspace, file.as_str());
+    let client = state.client_of_chat(chat)?;
+    let route = daemonapi::Route::document_content(chat, file.as_str());
     Some((client, route))
 }
 
@@ -111,21 +110,9 @@ fn writer_of(
         let client = state.client_of_chat(chat).and(state.local_client())?;
         return Some((client, json!({ "path": path, "content": content })));
     }
-    let (client, workspace) = workspace_of(state, chat)?;
-    let body = json!({ "workspaceId": workspace, "path": path, "content": content });
+    let client = state.client_of_chat(chat)?;
+    let body = json!({ "workspaceId": chat, "path": path, "content": content });
     Some((client, body))
-}
-
-fn workspace_of(
-    state: &State,
-    chat: &str,
-) -> Option<(daemonapi::Client, String)> {
-    let workspace = state
-        .hosts
-        .iter()
-        .find_map(|slot| slot.store.chats.get(chat))
-        .map(|record| record.workspace_id.clone())?;
-    Some((state.client_of_chat(chat)?, workspace))
 }
 
 #[cfg(test)]
@@ -163,11 +150,11 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn a_workspace_file_is_read_from_the_chats_daemon() {
+    async fn a_thread_file_is_read_from_its_daemon() {
         let (documents, daemon) = documents();
         daemon.ok(
             "GET",
-            "/v1/documents/content?workspace=hw&path=src/a.ts",
+            "/v1/documents/content?workspace=hc&path=src/a.ts",
             r#"{"content":"let a = 1"}"#,
         );
         let text = tokio::task::spawn_blocking(move || read(&documents, ("hc", "src/a.ts")));
@@ -203,7 +190,7 @@ mod tests {
         );
         let seen = daemon.seen();
         let put = seen.iter().find(|call| call.method == "PUT").unwrap();
-        let body = serde_json::json!({"workspaceId": "hw", "path": "src/a.ts", "content": "b"});
+        let body = serde_json::json!({"workspaceId": "hc", "path": "src/a.ts", "content": "b"});
         assert_eq!(put.body, Some(body));
     }
 }

@@ -66,3 +66,47 @@ func TestRecord_CountersAccumulate(t *testing.T) {
 
 	require.Equal(t, crash.Counters{Calls: 2, Timeouts: 1, LastLimit: crash.LimitCPU}, record.Status(epoch()).Counters)
 }
+
+func TestRecord_SucceededReportsTheRecoveryOnce(t *testing.T) {
+	tests := []recoveryCase{
+		{name: "never crashed"},
+		{name: "still backing off", crashes: 1},
+		{name: "backoff passed", crashes: 1, advance: ceiling.CrashBackoffFirst, want: true},
+		{name: "crashed", crashes: ceiling.CrashLimit, advance: ceiling.CrashBackoffSecond},
+		{name: "restarted", crashes: 1, advance: ceiling.CrashBackoffFirst, restart: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+type recoveryCase struct {
+	name    string
+	crashes int
+	advance time.Duration
+	restart bool
+	want    bool
+}
+
+func (c recoveryCase) check(t *testing.T) {
+	record := crashedRecord(c.crashes)
+	if c.restart {
+		record.Restart(epoch())
+	}
+	now := epoch().Add(c.advance)
+
+	require.Equal(t, c.want, record.Succeeded(now))
+	require.False(t, record.Succeeded(now))
+}
+
+func crashedRecord(
+	crashes int,
+) (
+	record crash.Record,
+) {
+	record = crash.NewRecord()
+	for range crashes {
+		record.Crash(epoch())
+	}
+	return record
+}

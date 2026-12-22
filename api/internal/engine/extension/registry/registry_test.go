@@ -71,8 +71,9 @@ func TestReaderRefusesAnUnreadablePackage(t *testing.T) {
 }
 
 type changed struct {
-	revoked  bool
-	disabled bool
+	revoked    bool
+	mcpRevoked bool
+	disabled   bool
 }
 
 func (c changed) apply(
@@ -83,6 +84,9 @@ func (c changed) apply(
 	t.Helper()
 	if c.revoked {
 		require.NoError(t, e.registry.Approvals.Grants().Revoke(ctx, "git:"+string(capWrite), registryDecision()))
+	}
+	if c.mcpRevoked {
+		require.NoError(t, e.registry.Approvals.Grants().Revoke(ctx, "git:"+string(capMCP), registryDecision()))
 	}
 	if c.disabled {
 		require.NoError(t, e.registry.Powering.Disable(ctx, gitID))
@@ -132,7 +136,8 @@ type callDirectoryCase struct {
 func TestCallDirectoryStanding(t *testing.T) {
 	tests := []callDirectoryCase{
 		{name: "an enabled extension with every grant approved", id: gitID, want: extension.ExtcallStanding{Name: "Git", Description: gitDescription, Enabled: true, Granted: true}},
-		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: extension.ExtcallStanding{Name: "Git", Description: gitDescription, Enabled: true}},
+		{name: "another grant revoked", changed: changed{revoked: true}, id: gitID, want: extension.ExtcallStanding{Name: "Git", Description: gitDescription, Enabled: true, Granted: true}},
+		{name: "the mcp grant revoked", changed: changed{mcpRevoked: true}, id: gitID, want: extension.ExtcallStanding{Name: "Git", Description: gitDescription, Enabled: true}},
 		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: extension.ExtcallStanding{Name: "Git", Description: gitDescription, Granted: true}},
 		{name: "an extension that is not installed", id: "other", want: extension.ExtcallStanding{Name: "other"}},
 	}
@@ -144,7 +149,7 @@ func TestCallDirectoryStanding(t *testing.T) {
 func (c callDirectoryCase) check(t *testing.T) {
 	ctx := context.Background()
 	e := newEnrolment(t)
-	require.NoError(t, e.enroll("1.0.0"))
+	require.NoError(t, e.enroll("1.1.0"))
 	c.apply(ctx, t, e)
 
 	got, err := registry.NewCallDirectory(e.registry).Standing(ctx, c.id)
@@ -164,7 +169,8 @@ type toolServersCase struct {
 func TestToolServersExtensions(t *testing.T) {
 	tests := []toolServersCase{
 		{name: "an enabled extension with every grant approved", enabled: true, granted: true, tools: 8},
-		{name: "a grant revoked", changed: changed{revoked: true}, enabled: true, tools: 8},
+		{name: "another grant revoked", changed: changed{revoked: true}, enabled: true, granted: true, tools: 8},
+		{name: "the mcp grant revoked", changed: changed{mcpRevoked: true}, enabled: true, tools: 8},
 		{name: "a disabled extension", changed: changed{disabled: true}, granted: true},
 	}
 	for _, tc := range tests {
@@ -175,7 +181,7 @@ func TestToolServersExtensions(t *testing.T) {
 func (c toolServersCase) check(t *testing.T) {
 	ctx := context.Background()
 	e := newEnrolment(t)
-	require.NoError(t, e.enroll("1.0.0"))
+	require.NoError(t, e.enroll("1.1.0"))
 	c.apply(ctx, t, e)
 
 	servers, err := registry.NewToolServers(e.registry).Extensions(ctx)

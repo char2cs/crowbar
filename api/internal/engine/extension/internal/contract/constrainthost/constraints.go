@@ -2,6 +2,7 @@ package constrainthost
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -19,6 +20,7 @@ import (
 
 const (
 	folderTargetOnly = "constraints apply to folder targets only"
+	undeclaredOp     = "%s is not listed in contributes.constraints"
 	writeNotCovered  = "file-write deny needs an allocated path or an approved fs grant"
 )
 
@@ -69,6 +71,9 @@ func (c *constraints) set(
 	converted := make([]constraint.Rule, 0, len(rules))
 	for _, rule := range rules {
 		next := convertConstraint(rule)
+		if !c.ports.Declared.Constrains(c.owner, string(next.On)) {
+			return verdict.Denied{Denial: verdict.Refuse(fmt.Sprintf(undeclaredOp, next.On))}
+		}
 		if err = c.admitWrite(ctx, built, owned, next); err != nil {
 			return err
 		}

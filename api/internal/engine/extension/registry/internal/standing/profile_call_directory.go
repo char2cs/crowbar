@@ -32,6 +32,6 @@ func (d *profileCallDirectory) Standing(
 		Name:        held.Name,
 		Description: held.Description,
 		Enabled:     held.On,
-		Granted:     held.Approved,
+		Granted:     held.MCP,
 	}, nil
 }

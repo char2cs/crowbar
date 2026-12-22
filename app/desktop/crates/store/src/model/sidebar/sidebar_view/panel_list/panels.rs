@@ -50,7 +50,7 @@ mod tests {
     use super::*;
     use crate::model::live::Hub;
     use crate::model::live::SettingsSlot;
-    use crate::model::live::WorkspaceRecord;
+    use crate::model::live::ThreadRecord;
     use crate::test_support::state;
 
     fn followed(chat: &str) -> (SidebarView, Arc<Hub>) {
@@ -76,7 +76,7 @@ mod tests {
         let edits: [fn(&mut State); 2] = [
             |state| state.panels.list("hc", "", Vec::new()),
             |state| {
-                state.panels.expansions.toggle("hw", "src");
+                state.panels.expansions.toggle("hc", "src");
             },
         ];
         for (nth, edit) in edits.iter().enumerate() {
@@ -90,12 +90,14 @@ mod tests {
             revision,
             "edit_view never moves the revision"
         );
-        hub.edit(|state| state.hosts[0].store.workspaces.remove("hw"));
+        hub.edit(|state| state.hosts[0].store.threads.remove("hc"));
         let before = stamp(&view);
-        let workspace: WorkspaceRecord =
-            serde_json::from_value(serde_json::json!({"id": "hw", "localPath": "/w"})).unwrap();
-        hub.edit(|state| state.hosts[0].store.workspaces.put("hw", 99, workspace));
-        assert_ne!(stamp(&view), before, "files after the workspace arrives");
+        let thread = ThreadRecord {
+            thread: "hc".into(),
+            ..ThreadRecord::default()
+        };
+        hub.edit(|state| state.hosts[0].store.threads.put("hc", 99, thread));
+        assert_ne!(stamp(&view), before, "files after the thread arrives");
     }
 
     #[test]

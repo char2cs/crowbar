@@ -5,12 +5,14 @@ mod icon_cache;
 mod panel_state;
 mod pending_row;
 
+pub(crate) use chosen::adapters::DiskFiles;
+pub(crate) use chosen::files::{Files, read_text};
 pub(crate) use chosen::setting_scope::SettingScope;
 pub(crate) use chosen::settings_slot::SettingsSlot;
 pub(crate) use chosen::space_choices::SpaceChoices;
 pub(crate) use entities::{
-    ChatRecord, Entities, FolderRecord, FolderStateKind, Item, OperationRecord, PROJECTS_SCOPE,
-    ProjectRecord, ThreadRecord, WorkspaceRecord,
+    Entities, EntityError, FolderRecord, FolderStateKind, OPERATIONS_SCOPE, OperationRecord,
+    SPACES_SCOPE, SpaceRecord, ThreadRecord,
 };
 pub(crate) use host::host_slot::HostSlot;
 pub use host::host_spec::HostSpec;

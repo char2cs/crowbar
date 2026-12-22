@@ -22,7 +22,10 @@ impl SlotStore {
         &self,
         space: &str,
     ) {
-        self.held().entry(space.to_owned()).or_default();
+        self.held()
+            .entry(space.to_owned())
+            .or_default()
+            .read_again();
     }
 
     pub fn forget_space(
@@ -54,12 +57,6 @@ impl SlotStore {
         }
     }
 
-    pub fn reconnect(&self) -> Vec<String> {
-        let mut spaces = self.held();
-        spaces.values_mut().for_each(SpaceSlots::read_again);
-        spaces.keys().cloned().collect()
-    }
-
     pub fn items(
         &self,
         space: &str,
@@ -86,7 +83,6 @@ mod tests {
         Forget(&'static str),
         Load(&'static str, u64),
         Remove(&'static str, u64),
-        Reconnect,
     }
 
     fn snapshot(revision: u64) -> SnapshotView {
@@ -110,30 +106,24 @@ mod tests {
     fn play(
         store: &SlotStore,
         op: Op,
-    ) -> (Option<Reception>, Vec<String>) {
+    ) -> Option<Reception> {
         match op {
             Open(space) => store.open_space(space),
             Forget(space) => store.forget_space(space),
-            Load(space, revision) => {
-                return (Some(store.load(space, snapshot(revision))), Vec::new());
-            },
-            Remove(space, revision) => {
-                return (Some(store.hear(space, removal(revision))), Vec::new());
-            },
-            Reconnect => return (None, store.reconnect()),
+            Load(space, revision) => return Some(store.load(space, snapshot(revision))),
+            Remove(space, revision) => return Some(store.hear(space, removal(revision))),
         }
-        (None, Vec::new())
+        None
     }
 
     struct Case {
         name: &'static str,
         ops: &'static [Op],
         receptions: &'static [Reception],
-        reconnected: &'static [&'static str],
         drawn: (usize, usize),
     }
 
-    use Op::{Forget, Load, Open, Reconnect, Remove};
+    use Op::{Forget, Load, Open, Remove};
     use Reception::{Applied, Held, Stale};
 
     const CASES: &[Case] = &[
@@ -141,54 +131,46 @@ mod tests {
             name: "a removal empties only its own space",
             ops: &[Open("s"), Open("o"), Load("s", 2), Remove("s", 3)],
             receptions: &[Applied, Applied],
-            reconnected: &[],
             drawn: (0, 0),
         },
         Case {
             name: "reads are synchronous and per space",
             ops: &[Open("s"), Open("o"), Load("s", 2)],
             receptions: &[Applied],
-            reconnected: &[],
             drawn: (1, 0),
         },
         Case {
             name: "an unopened space hears nothing",
             ops: &[Load("s", 1), Remove("s", 2)],
             receptions: &[Stale, Stale],
-            reconnected: &[],
             drawn: (0, 0),
         },
         Case {
             name: "a forgotten space is dropped",
             ops: &[Open("s"), Load("s", 1), Forget("s"), Remove("s", 2)],
             receptions: &[Applied, Stale],
-            reconnected: &[],
             drawn: (0, 0),
         },
         Case {
-            name: "a reconnect keeps the last decorations and asks for every space",
+            name: "opening a space again keeps its decorations and holds what is heard",
             ops: &[
                 Open("o"),
                 Open("s"),
                 Load("s", 2),
-                Reconnect,
+                Open("s"),
                 Remove("s", 3),
             ],
             receptions: &[Applied, Held],
-            reconnected: &["o", "s"],
             drawn: (1, 0),
         },
     ];
 
     #[test]
-    fn spaces_are_independent_and_survive_a_reconnect_until_read_again() {
+    fn spaces_are_independent_and_keep_their_decorations_while_read_again() {
         for case in CASES {
             let store = SlotStore::default();
-            let played: Vec<_> = case.ops.iter().map(|op| play(&store, *op)).collect();
-            let heard: Vec<_> = played.iter().filter_map(|(heard, _)| *heard).collect();
-            let asked: Vec<_> = played.into_iter().flat_map(|(_, asked)| asked).collect();
+            let heard: Vec<_> = case.ops.iter().filter_map(|op| play(&store, *op)).collect();
             assert_eq!(heard, case.receptions, "{}", case.name);
-            assert_eq!(asked, case.reconnected, "{}", case.name);
             let in_spaces = (drawn(&store, "s"), drawn(&store, "o"));
             assert_eq!(in_spaces, case.drawn, "{}", case.name);
         }

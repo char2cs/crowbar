@@ -137,6 +137,30 @@ func (d *declarationBook) OwnsPanel(
 	return slices.Contains(panelIDs(held.Offer.Entry.Contributions), panel)
 }
 
+func (d *declarationBook) Draws(
+	id domainextension.ID,
+	surface string,
+) bool {
+	held, _ := d.Lookup(id)
+	return slices.Contains(held.Offer.Entry.Contributions.Decorations, surface)
+}
+
+func (d *declarationBook) Names(
+	id domainextension.ID,
+	name string,
+) bool {
+	held, _ := d.Lookup(id)
+	return slices.Contains(contribution.DeclaredIDs(held.Offer.Entry.Contributions), name)
+}
+
+func (d *declarationBook) Constrains(
+	id domainextension.ID,
+	op string,
+) bool {
+	held, _ := d.Lookup(id)
+	return slices.Contains(held.Offer.Entry.Contributions.Constraints, op)
+}
+
 func panelIDs(
 	declared contribution.Set,
 ) (

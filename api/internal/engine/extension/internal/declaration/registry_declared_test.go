@@ -114,7 +114,7 @@ func declaredRegistry(
 		emitter{},
 	)
 	var entry registry.Entry
-	require.NoError(t, json.Unmarshal([]byte(`{"Contributions":{"Views":[{"ID":"side","Entry":"ui/index.html","For":"folder"}]}}`), &entry))
+	require.NoError(t, json.Unmarshal([]byte(`{"Contributions":{"Views":[{"ID":"side","Entry":"ui/index.html","For":"folder"}],"Decorations":["row.badges"],"Constraints":["move"],"Actions":[{"ID":"demo.act","Surface":"row","Placement":"menu","Label":"Act","On":"always"}],"Handlers":["demo.rename"],"Commands":[{"ID":"demo.open","Title":"Open","When":"space","Opens":{"Sidebar":"list"}}],"Sidebars":[{"ID":"list","Title":"List","Icon":"list","Entry":"ui/index.html#list"}]}}`), &entry))
 	require.NoError(t, reg.Installing.Install(t.Context(), registry.Candidate{ID: demoID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
 	require.NoError(t, reg.Installing.Declare(registry.Offer{
 		ID:    demoID,
@@ -146,6 +146,34 @@ func TestDeclared(t *testing.T) {
 			require.Equal(t, tt.wantPanel, declared.Owns(tt.owner, tt.panel))
 			require.Equal(t, tt.wantSchema, hasSchema)
 			require.Equal(t, tt.wantSchema, len(schema) > 0)
+		})
+	}
+}
+
+func TestDeclaredContributions(t *testing.T) {
+	tests := []struct {
+		name      string
+		owner     extension.ID
+		surface   string
+		id        string
+		op        string
+		draws     bool
+		named     bool
+		constrain bool
+	}{
+		{"an action", demoID, "row.badges", "demo.act", "move", true, true, true},
+		{"a handler", demoID, "row.subtitle", "demo.rename", "file-write", false, true, false},
+		{"a command", demoID, "thread.notices", "demo.open", "", false, true, false},
+		{"nothing listed", demoID, "row.chips", "demo.nope", "copy", false, false, false},
+		{"an extension that is not installed", "absent", "row.badges", "demo.act", "move", false, false, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			declared := declaration.New(declaredRegistry(t).Declared)
+
+			require.Equal(t, tt.draws, declared.Draws(tt.owner, tt.surface))
+			require.Equal(t, tt.named, declared.Names(tt.owner, tt.id))
+			require.Equal(t, tt.constrain, declared.Constrains(tt.owner, tt.op))
 		})
 	}
 }

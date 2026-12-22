@@ -12,10 +12,13 @@ fn begin(state: &mut State) -> Option<Asked> {
     let chat = state.panels.chat.clone()?;
     let client = state.client_of_chat(&chat)?;
     state.panels.ask()?;
-    let open = state
-        .panels
-        .expansions
-        .paths(crate::model::sidebar::reads::file::files::followed_workspace_id(state));
+    let open =
+        state
+            .panels
+            .expansions
+            .paths(crate::model::sidebar::reads::file::files::followed_thread(
+                state,
+            ));
     Some((chat, client, open))
 }
 

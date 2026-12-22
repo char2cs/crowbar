@@ -113,7 +113,7 @@ func (tc offerCase) run(t *testing.T) {
 func TestLockAndUnlockOfferTheRowAgain(t *testing.T) {
 	cases := []offerCase{
 		{name: "switched", key: "repo:/r/branch:b", want: []string{"s1 repo:/r/branch:b", "s1 repo:/r/branch:b"}},
-		{name: "refused", key: "repo:/r/branch:b", refusal: errListing},
+		{name: "a failed change still offers what the record says", key: "repo:/r/branch:b", refusal: errListing, want: []string{"s1 repo:/r/branch:b", "s1 repo:/r/branch:b"}},
 		{name: "unlisted row", key: "repo:/r/wt:/gone"},
 	}
 	for _, tc := range cases {

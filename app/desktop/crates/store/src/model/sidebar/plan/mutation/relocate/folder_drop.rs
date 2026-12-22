@@ -108,16 +108,10 @@ mod tests {
             entity(
                 "space:p",
                 ("thread", id),
-                json!({"thread": id, "folderId": folder}),
+                json!({"thread": id, "spaceId": "p", "folderId": folder}),
             )
         };
-        let chat = |id: &str| entity("spaces", ("chat", id), json!({"id": id, "projectId": "p"}));
-        vec![
-            held("main", "repo"),
-            held("owner", "wt"),
-            chat("main"),
-            chat("owner"),
-        ]
+        vec![held("main", "repo"), held("owner", "wt")]
     }
 
     fn space() -> (State, Arc<FakeDaemon>) {
@@ -129,11 +123,7 @@ mod tests {
         let daemon = FakeDaemon::shared();
         let client = daemonapi::Client::new(Arc::<FakeDaemon>::clone(&daemon), local());
         let mut state = State::new(vec![slot_on(spec, client)]);
-        let project = entity(
-            "spaces",
-            ("project", "p"),
-            json!({"id": "p", "name": "Demo"}),
-        );
+        let project = entity("spaces", ("space", "p"), json!({"id": "p", "name": "Demo"}));
         let synced = Frame::Synced {
             scope: "space:p".into(),
             unread: Vec::new(),

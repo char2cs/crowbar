@@ -2,6 +2,7 @@ use sidebar::{ExtensionPanel, PanelContext, PanelEntry};
 
 use crate::extensions::SidebarPanelView;
 use crate::model::live::State;
+use crate::model::live::thread_folder::owned_folder;
 use crate::model::sidebar::reads::file::files;
 
 pub(crate) fn panels(state: &State) -> Vec<PanelEntry> {
@@ -25,8 +26,13 @@ pub(crate) fn panels(state: &State) -> Vec<PanelEntry> {
 pub(crate) fn panel_context(state: &State) -> PanelContext {
     PanelContext {
         thread_id: state.panels.chat.clone(),
-        folder_id: files::followed_workspace(state).map(|workspace| workspace.id.clone()),
+        folder_id: followed_folder(state),
     }
+}
+
+fn followed_folder(state: &State) -> Option<String> {
+    let store = &files::host_of_followed(state)?.store;
+    owned_folder(store, files::followed_thread(state)).map(|folder| folder.id.clone())
 }
 
 #[cfg(test)]
@@ -42,11 +48,11 @@ mod tests {
     }
 
     #[test]
-    fn the_context_is_the_followed_chat_and_its_workspace() {
+    fn the_context_is_the_followed_thread_and_its_owned_folder() {
         let (mut state, _) = state();
-        state.panels.follow(Some("hc".into()));
+        state.panels.follow(Some("bo".into()));
         let context = panel_context(&state);
-        assert_eq!(context.thread_id.as_deref(), Some("hc"));
-        assert_eq!(context.folder_id.as_deref(), Some("hw"));
+        assert_eq!(context.thread_id.as_deref(), Some("bo"));
+        assert_eq!(context.folder_id.as_deref(), Some("b"));
     }
 }
