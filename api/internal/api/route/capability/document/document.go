@@ -13,6 +13,7 @@ const contentPath = "/documents/content"
 
 const (
 	workspaceQuery = "workspace"
+	spaceQuery     = "space"
 	pathQuery      = "path"
 )
 
@@ -29,12 +30,13 @@ func Register(
 
 func targetOf(
 	threadID string,
+	spaceID string,
 	path string,
 ) documentview.Ref {
-	if threadID == "" {
+	if threadID == "" && spaceID == "" {
 		return documentview.Ref{Path: path}
 	}
-	return documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: threadID, Path: path}
+	return documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: threadID, SpaceID: spaceID, Path: path}
 }
 
 func requirePath(

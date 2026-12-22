@@ -23,6 +23,7 @@ func New(
 	constraints port.Constraints,
 	contents port.Contents,
 	host port.HostContents,
+	spaces port.Spaces,
 	stateRoot string,
 ) (
 	access Access,
@@ -32,6 +33,7 @@ func New(
 		constraints: constraints,
 		contents:    contents,
 		host:        host,
+		spaces:      spaces,
 		stateRoot:   stateRoot,
 	}
 }
@@ -41,6 +43,7 @@ type service struct {
 	constraints port.Constraints
 	contents    port.Contents
 	host        port.HostContents
+	spaces      port.Spaces
 	stateRoot   string
 }
 
@@ -93,7 +96,7 @@ func (s *service) Host(
 	if transport != documentview.TransportLocal {
 		return documentview.Ref{}, fmt.Errorf("document access: host: %w", ErrHostNeedsLocalTransport)
 	}
-	ref, err = s.resolve(documentview.Ref{Path: path}, transport)
+	ref, err = s.resolveHost(path, transport)
 	if err != nil {
 		return documentview.Ref{}, err
 	}
@@ -110,20 +113,64 @@ func (s *service) resolve(
 	ref documentview.Ref,
 	err error,
 ) {
-	if target.ThreadID != "" {
-		return documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: target.ThreadID, Path: target.Path}, nil
+	if target.ThreadID != "" && target.SpaceID != "" {
+		return documentview.Ref{}, fmt.Errorf("document access: %q: both a thread and a space: %w", target.Path, problem.ErrInvalidArgument)
 	}
-	if !filepath.IsAbs(target.Path) {
-		return documentview.Ref{}, fmt.Errorf("document access: %q: no thread and not absolute: %w", target.Path, problem.ErrInvalidArgument)
+	if target.ThreadID != "" || target.SpaceID != "" {
+		ref = documentview.Ref{
+			Authority: documentview.AuthorityWorkspace,
+			ThreadID:  target.ThreadID,
+			SpaceID:   target.SpaceID,
+			Path:      target.Path,
+		}
+		return ref, nil
 	}
-	canon := workbench.Canonical(target.Path)
-	if hits, _ := workbench.Locate(canon, []string{s.stateRoot}); len(hits) > 0 {
+	return s.resolveHost(target.Path, transport)
+}
+
+func (s *service) resolveHost(
+	path string,
+	transport documentview.Transport,
+) (
+	ref documentview.Ref,
+	err error,
+) {
+	if !filepath.IsAbs(path) {
+		return documentview.Ref{}, fmt.Errorf("document access: %q: no thread and not absolute: %w", path, problem.ErrInvalidArgument)
+	}
+	canon := workbench.Canonical(path)
+	if s.isDaemonState(canon) {
 		return documentview.Ref{}, fmt.Errorf("document access: %s: %w", canon, ErrDaemonState)
 	}
 	if transport != documentview.TransportLocal {
 		return documentview.Ref{}, fmt.Errorf("document access: %s: %w", canon, ErrHostNeedsLocalTransport)
 	}
 	return documentview.Ref{Authority: documentview.AuthorityHost, Path: canon}, nil
+}
+
+func (s *service) isDaemonState(
+	canon string,
+) bool {
+	hits, _ := workbench.Locate(canon, []string{s.stateRoot})
+	return len(hits) > 0
+}
+
+func (s *service) spaceRoot(
+	ctx context.Context,
+	ref documentview.Ref,
+) (
+	root string,
+	err error,
+) {
+	found, err := s.spaces.Get(ctx, ref.SpaceID)
+	if err != nil {
+		return "", fmt.Errorf("space %s: %w", ref.SpaceID, err)
+	}
+	canon := workbench.Canonical(filepath.Join(found.Root, ref.Path))
+	if s.isDaemonState(canon) {
+		return "", fmt.Errorf("%s: %w", canon, ErrDaemonState)
+	}
+	return found.Root, nil
 }
 
 func (s *service) read(
@@ -135,6 +182,9 @@ func (s *service) read(
 ) {
 	if ref.Authority == documentview.AuthorityHost {
 		return s.host.ReadHostContent(ref.Path)
+	}
+	if ref.SpaceID != "" {
+		return s.readSpace(ctx, ref)
 	}
 	place, err := s.folders.Place(ctx, ref.ThreadID)
 	if err != nil {
@@ -152,6 +202,9 @@ func (s *service) write(
 	if ref.Authority == documentview.AuthorityHost {
 		return s.host.WriteHostContent(ref.Path, text, encoding)
 	}
+	if ref.SpaceID != "" {
+		return s.writeSpace(ctx, ref, text, encoding)
+	}
 	place, err := s.folders.Place(ctx, ref.ThreadID)
 	if err != nil {
 		return fmt.Errorf("place of %s: %w", ref.ThreadID, err)
@@ -160,6 +213,33 @@ func (s *service) write(
 		return err
 	}
 	return s.contents.WriteContent(place.Root, ref.Path, text, encoding)
+}
+
+func (s *service) readSpace(
+	ctx context.Context,
+	ref documentview.Ref,
+) (
+	content workbench.Content,
+	err error,
+) {
+	root, err := s.spaceRoot(ctx, ref)
+	if err != nil {
+		return workbench.Content{}, err
+	}
+	return s.contents.ReadContent(root, ref.Path)
+}
+
+func (s *service) writeSpace(
+	ctx context.Context,
+	ref documentview.Ref,
+	text string,
+	encoding string,
+) error {
+	root, err := s.spaceRoot(ctx, ref)
+	if err != nil {
+		return err
+	}
+	return s.contents.WriteContent(root, ref.Path, text, encoding)
 }
 
 func (s *service) checkWritable(

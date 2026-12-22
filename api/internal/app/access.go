@@ -89,7 +89,7 @@ func (a *Access) addFiles(
 	a.FileViewer, a.FileMaker, a.FileChanger = threads, threads, threads
 	a.SpaceFileViewer, a.SpaceFileMaker, a.SpaceFileChanger = spaces, spaces, spaces
 	a.Search = searchaccess.New(folders, constraints, file.NewMatchers(), bench.Search)
-	documents := documentaccess.New(repos.Folder.Access.Documents, constraints, bench.File, bench.File, in.StateRoot)
+	documents := documentaccess.New(repos.Folder.Access.Documents, constraints, bench.File, bench.File, repos.Space.Reader, in.StateRoot)
 	a.DocumentReader, a.DocumentWriter, a.DocumentAdmitter = documents, documents, documents
 }
 
