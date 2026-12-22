@@ -42,17 +42,24 @@ const (
 	probeKey  = "/h/notes.md"
 
 	wireDeadline = 10 * time.Second
+	updateFlag   = "update-wire"
 )
-
-var updateWire = flag.Bool("update-wire", false, "rewrite "+wireFile)
 
 var errWireClosed = errors.New("socket closed")
 
 type wireClock struct{}
 
-func (wireClock) After(time.Duration) <-chan time.Time { return nil }
+func (wireClock) After(
+	time.Duration,
+) <-chan time.Time {
+	return nil
+}
 
-func (wireClock) Now() time.Time { return wireAt(0) }
+func (wireClock) Now() (
+	now time.Time,
+) {
+	return wireAt(0)
+}
 
 type wireSpaceIDs struct{}
 
@@ -130,7 +137,10 @@ func (s *wireSocket) WriteJSON(
 	}
 }
 
-func (s *wireSocket) CloseWith(int, string) error {
+func (s *wireSocket) CloseWith(
+	int,
+	string,
+) error {
 	close(s.closed)
 	return nil
 }
@@ -418,6 +428,11 @@ func requireEveryKindHasACase(
 	}
 }
 
+func TestMain(m *testing.M) {
+	flag.Bool(updateFlag, false, "rewrite "+wireFile)
+	os.Exit(m.Run())
+}
+
 func TestWireExamples(t *testing.T) {
 	rig := newWireRig(t)
 	rig.connectionFrames()
@@ -434,7 +449,7 @@ func TestWireExamples(t *testing.T) {
 		},
 	}, "", "  ")
 	require.NoError(t, err)
-	if *updateWire {
+	if flag.Lookup(updateFlag).Value.String() == "true" {
 		require.NoError(t, os.WriteFile(wireFile, append(got, '\n'), 0o600))
 	}
 	want, err := os.ReadFile(wireFile)
