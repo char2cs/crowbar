@@ -23,6 +23,8 @@ use crate::model::live::held::entities::records::presence_record::PresenceRecord
 use crate::model::live::held::entities::table::Table;
 use crate::model::live::held::entities::tree::tree_scopes::{TreeScopes, is_tree_scope};
 
+pub(crate) use tree::tree_scopes::OPERATIONS_SCOPE;
+
 pub(crate) const SPACES_SCOPE: &str = "spaces";
 
 #[derive(Debug, Clone, Default)]
@@ -58,6 +60,7 @@ impl Entities {
 
     pub(crate) fn abandon_snapshot(&mut self) -> bool {
         self.snapshot_rows.clear();
+        self.trees.reopen_all();
         self.fresh.take().is_some()
     }
 

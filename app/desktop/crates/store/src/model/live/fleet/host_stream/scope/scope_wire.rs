@@ -4,6 +4,7 @@ use daemonapi::Frame;
 use serde_json::json;
 use tokio::sync::mpsc;
 
+use crate::model::live::OPERATIONS_SCOPE;
 use crate::model::live::panel_loader::ReloadTarget;
 use crate::model::live::state::{Hub, State};
 
@@ -26,7 +27,11 @@ pub(crate) fn wanted_scopes(
     let files = watched
         .chain(focused)
         .filter_map(|chat| scope_of(state, FILES_KIND, (host, chat)));
-    files.chain(space_scopes(state, host)).collect()
+    let operations = OPERATIONS_SCOPE.to_owned();
+    files
+        .chain(space_scopes(state, host))
+        .chain(std::iter::once(operations))
+        .collect()
 }
 
 fn space_scopes(
@@ -48,7 +53,7 @@ pub(crate) fn resubscribe(
     let Frame::Closed { scope, .. } = frame else {
         return;
     };
-    if is_kind(scope, SPACE_KIND) {
+    if is_kind(scope, SPACE_KIND) || scope == OPERATIONS_SCOPE {
         hub.apply(host, frame.clone());
     }
     send(outgoing, ("sub", scope));
@@ -131,11 +136,12 @@ mod tests {
         let wanted: Vec<String> = wanted_scopes(&state, "local").into_iter().collect();
         assert_eq!(
             wanted,
-            ["files:bo", "files:hc", "space:p"],
-            "each open chat's files and each space's tree"
+            ["files:bo", "files:hc", "operations", "space:p"],
+            "each open chat's files, the operations and each space's tree"
         );
-        assert!(
-            wanted_scopes(&state, "elsewhere").is_empty(),
+        assert_eq!(
+            wanted_scopes(&state, "elsewhere").len(),
+            1,
             "another host's chats"
         );
         state.panels.list("hc", "src", Vec::new());
@@ -156,7 +162,10 @@ mod tests {
         });
         state.panels.follow(Some("hc".into()));
         let wanted: Vec<String> = wanted_scopes(&state, "box").into_iter().collect();
-        assert_eq!(wanted, ["files:hc", "space:p"]);
-        assert_eq!(wanted_scopes(&state, "local"), BTreeSet::new());
+        assert_eq!(wanted, ["files:hc", "operations", "space:p"]);
+        assert_eq!(
+            wanted_scopes(&state, "local"),
+            BTreeSet::from(["operations".to_owned()])
+        );
     }
 }

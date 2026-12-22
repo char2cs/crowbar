@@ -63,6 +63,11 @@ impl TreeScopes {
         self.held.remove(scope);
     }
 
+    pub(crate) fn reopen_all(&mut self) {
+        self.synced.clear();
+        self.landing.clear();
+    }
+
     pub(crate) fn reopen(
         &mut self,
         scope: &str,
@@ -80,10 +85,11 @@ mod tests {
         Hold(&'static str, &'static str),
         Release(&'static str, &'static str),
         Reopen(&'static str),
+        ReopenAll,
         Land(&'static str),
     }
 
-    use Step::{Hold, Land, Release, Reopen};
+    use Step::{Hold, Land, Release, Reopen, ReopenAll};
 
     fn key(id: &str) -> RowKey {
         (EntityKind::Folder, id.to_owned())
@@ -97,6 +103,7 @@ mod tests {
                 Hold(scope, id) => scopes.hold(scope, key(id)),
                 Release(scope, id) => scopes.release(scope, &key(id)),
                 Reopen(scope) => scopes.reopen(scope),
+                ReopenAll => scopes.reopen_all(),
                 Land(scope) => stale = scopes.land(scope),
             }
         }
@@ -105,8 +112,24 @@ mod tests {
 
     type Case = (&'static str, Vec<Step>, Vec<RowKey>);
 
-    fn cases() -> [Case; 3] {
+    fn lost_link() -> Case {
+        (
+            "a lost link keeps what is held for the next snapshot to prune",
+            vec![
+                Hold("space:s", "a"),
+                Hold("space:s", "b"),
+                Land("space:s"),
+                ReopenAll,
+                Hold("space:s", "a"),
+                Land("space:s"),
+            ],
+            vec![key("b")],
+        )
+    }
+
+    fn cases() -> [Case; 4] {
         [
+            lost_link(),
             (
                 "a second snapshot drops the row it omits",
                 vec![

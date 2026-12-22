@@ -210,6 +210,7 @@ mod tests {
         peer.frames.send(READY.into()).await.unwrap();
         let request = peer.requests.recv().await.unwrap();
         assert_eq!(request, r#"{"op":"sub","scope":"spaces"}"#);
+        assert_eq!(peer.requests.recv().await.unwrap(), OPERATIONS_SUB);
         peer.frames.send(project("p")).await.unwrap();
         peer.frames.send(SYNCED.into()).await.unwrap();
         rig.until(|state| state.hosts[0].store.synced() && state.hosts[0].link == LinkState::Live)
@@ -253,6 +254,7 @@ mod tests {
     const TREE_SYNCED: &str = r#"{"t":"synced","scope":"space:p"}"#;
     const TREE_RESYNC: &str = r#"{"t":"closed","scope":"space:p","reason":"resync"}"#;
     const TREE_SUB: &str = r#"{"op":"sub","scope":"space:p"}"#;
+    const OPERATIONS_SUB: &str = r#"{"op":"sub","scope":"operations"}"#;
 
     fn folder_ids(state: &State) -> Vec<String> {
         let mut ids: Vec<String> = state.hosts[0]
@@ -271,6 +273,7 @@ mod tests {
         let rig = start(vec![connection]);
         peer.frames.send(READY.into()).await.unwrap();
         peer.requests.recv().await.unwrap();
+        assert_eq!(peer.requests.recv().await.unwrap(), OPERATIONS_SUB);
         peer.frames.send(project("p")).await.unwrap();
         peer.frames.send(SYNCED.into()).await.unwrap();
         assert_eq!(peer.requests.recv().await.unwrap(), TREE_SUB);
@@ -281,6 +284,48 @@ mod tests {
         send_all(&peer, [OTHER_FOLDER, TREE_SYNCED]).await;
         rig.until(|state| folder_ids(state) == ["g"]).await;
     }
+
+    const TREE_THREAD: &str = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"t","v":1,"data":{"thread":"t","spaceId":"p"}}"#;
+
+    fn tree_ids(state: &State) -> (Vec<String>, bool) {
+        let thread = state.hosts[0].store.threads.get("t").is_some();
+        (folder_ids(state), thread)
+    }
+
+    async fn synced_tree(
+        peer: &mut Peer,
+        rows: &[&str],
+    ) {
+        peer.frames.send(READY.into()).await.unwrap();
+        peer.frames.send(project("p")).await.unwrap();
+        peer.frames.send(SYNCED.into()).await.unwrap();
+        while peer.requests.recv().await.unwrap() != TREE_SUB {}
+        for row in rows {
+            peer.frames.send((*row).into()).await.unwrap();
+        }
+        peer.frames.send(TREE_SYNCED.into()).await.unwrap();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn rows_resent_after_a_lost_link_stay_and_one_not_resent_goes() {
+        let (first, mut one) = pair();
+        let (second, mut two) = pair();
+        let rig = start(vec![first, second]);
+        synced_tree(&mut one, &[TREE_FOLDER, OTHER_FOLDER, TREE_THREAD]).await;
+        rig.until(|state| tree_ids(state) == (vec!["f".into(), "g".into()], true))
+            .await;
+        drop(one);
+        rig.until(|state| state.hosts[0].link == LinkState::Down)
+            .await;
+        synced_tree(&mut two, &[TREE_FOLDER, TREE_THREAD]).await;
+        two.frames.send(SECOND_SYNC.into()).await.unwrap();
+        rig.until(|state| state.hosts[0].store.spaces.get("q").is_some())
+            .await;
+        assert_eq!(rig.hub.read(tree_ids), (vec!["f".into()], true));
+    }
+
+    const SECOND_SYNC: &str =
+        r#"{"t":"entity","scope":"spaces","kind":"space","id":"q","v":1,"data":{"id":"q"}}"#;
 
     const LISTING_DEADLINE: Duration = Duration::from_secs(5);
     const THREAD: &str = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"c","v":1,"data":{"thread":"c","spaceId":"p"}}"#;
@@ -319,6 +364,7 @@ mod tests {
         let (connection, mut peer) = pair();
         let rig = start(vec![connection]);
         peer.frames.send(READY.into()).await.unwrap();
+        peer.requests.recv().await.unwrap();
         peer.requests.recv().await.unwrap();
         drop(rig.controls);
         peer.requests.recv().await.is_none()

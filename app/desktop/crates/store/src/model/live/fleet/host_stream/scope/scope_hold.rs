@@ -163,8 +163,9 @@ mod tests {
     const HELD: &str = r#"{"t":"closed","scope":"files:hc","reason":"resync"}"#;
     const OTHER: &str = r#"{"t":"synced","scope":"files:elsewhere"}"#;
 
-    const SENT: [&str; 10] = [
+    const SENT: [&str; 11] = [
         r#"{"op":"sub","scope":"files:hc"}"#,
+        r#"{"op":"sub","scope":"operations"}"#,
         r#"{"op":"sub","scope":"space:p"}"#,
         r#"{"op":"sub","scope":"files:hc"}"#,
         r#"{"op":"unsub","scope":"files:hc"}"#,

@@ -431,6 +431,8 @@ mod tests {
     {
         let mut rig = start();
         rig.hear_the_space().await;
+        let operations = Some(r#"{"op":"sub","scope":"operations"}"#.to_owned());
+        assert_eq!(rig.next_request().await, operations);
         let tree = Some(r#"{"op":"sub","scope":"space:p"}"#.to_owned());
         assert_eq!(rig.next_request().await, tree);
         rig.daemon.ok("GET", ROOT, ONE_FILE);
