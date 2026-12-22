@@ -1,8 +1,9 @@
 package migration
 
 import (
-	binding "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/migration"
 	"go.bytecodealliance.org/cm"
+
+	binding "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/migration"
 )
 
 type Imports struct {

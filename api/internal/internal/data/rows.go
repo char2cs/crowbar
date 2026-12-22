@@ -3,10 +3,11 @@ package data
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
+
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store"
-	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 )
 
 func OpenRows[T any](
@@ -15,7 +16,7 @@ func OpenRows[T any](
 	rows store.ScopedStore[T, string],
 	err error,
 ) {
-	rows, err = storesqlite.NewFromDB[T, string](db)
+	rows, err = gormstore.NewFromDB[T, string](db)
 	if err != nil {
 		return nil, fmt.Errorf("rows: %w", err)
 	}

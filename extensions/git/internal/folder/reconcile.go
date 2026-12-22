@@ -143,8 +143,6 @@ func removable(m owner.Member) bool {
 	return settled && m.Owner.Kind == owner.KindWorktree
 }
 
-const notRepositoryReason = "not a git repository"
-
 func (s *Service) markRepo(
 	space string,
 	repo owner.Member,
@@ -154,8 +152,8 @@ func (s *Service) markRepo(
 	var missing failure.NotRepositoryError
 	switch {
 	case errors.As(verified, &missing):
-		next.State = record.State{Phase: record.PhaseFailed, Detail: notRepositoryReason}
-	case next.State == record.State{Phase: record.PhaseFailed, Detail: notRepositoryReason}:
+		next.State = record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}
+	case next.State == record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}:
 		next.State = record.State{Phase: record.PhaseReady}
 	}
 	return s.apply(space, repo.Entry, next)

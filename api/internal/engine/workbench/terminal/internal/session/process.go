@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/internal/tty"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/tty"
 )
 
 func (s *Session) Kill() {

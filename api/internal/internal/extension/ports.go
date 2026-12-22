@@ -13,7 +13,7 @@ func extensionPorts(
 	in stack.Layers,
 ) (
 	ports wire.Ports,
-	storage *adapterextension.Storage,
+	storage adapterextension.Storage,
 	err error,
 ) {
 	ports = wire.Ports{

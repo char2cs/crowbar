@@ -6,8 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/internal/tty"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/capability"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/tty"
 )
 
 func (s *Session) Attach() (
@@ -83,7 +83,7 @@ func (s *Session) applyTheme(
 ) (notify bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	themed, ok := s.model.Input.(trait.ThemeAware)
+	themed, ok := s.model.Input.(capability.ThemeAware)
 	if !ok {
 		return false
 	}

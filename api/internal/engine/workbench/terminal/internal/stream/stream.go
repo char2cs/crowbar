@@ -10,27 +10,27 @@ import (
 	"os"
 	"time"
 
+	"github.com/gorilla/websocket"
+
 	"github.com/char2cs/crowbar/api/internal/core/safego"
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/wire"
-	"github.com/gorilla/websocket"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/entry"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
 type Stream struct {
-	reg      *registry.Registry
+	reg      *lifecycle.Registry
 	restorer Restorer
 	detacher Detacher
 	themer   Themer
 }
 
 func New(
-	reg *registry.Registry,
+	reg *lifecycle.Registry,
 	restorer Restorer,
 	detacher Detacher,
 	themer Themer,
@@ -161,7 +161,7 @@ func (st *Stream) applyTheme(
 	s *session.Session,
 	message wire.Input,
 ) error {
-	hostErr := st.themer.Set(ctx, palette.Theme{Background: message.Bg, Foreground: message.Fg})
+	hostErr := st.themer.SetTheme(ctx, palette.Theme{Background: message.Bg, Foreground: message.Fg})
 	sessionErr := s.SetTheme(palette.ParseHex(message.Bg), palette.ParseHex(message.Fg), modeOf(message))
 	return errors.Join(hostErr, sessionErr)
 }

@@ -8,7 +8,14 @@ final class RowMenu: NSObject {
     let title: String
     let icon: String?
     let destructive: Bool
+    let enabled: Bool
     let confirm: (title: String, message: String)?
+
+    var attributes: UIMenuElement.Attributes {
+      let danger: UIMenuElement.Attributes = destructive ? .destructive : []
+      let blocked: UIMenuElement.Attributes = enabled ? [] : .disabled
+      return danger.union(blocked)
+    }
   }
 
   private final class Anchor: UIButton {
@@ -94,6 +101,7 @@ final class RowMenu: NSObject {
       title: title,
       icon: raw["icon"] as? String,
       destructive: raw["destructive"] as? Bool ?? false,
+      enabled: raw["enabled"] as? Bool ?? true,
       confirm: confirm
     )
   }
@@ -125,7 +133,7 @@ final class RowMenu: NSObject {
       UIAction(
         title: action.title,
         image: action.icon.flatMap(CrowbarIcon.init(named:))?.image(size: IconSize.large),
-        attributes: action.destructive ? .destructive : []
+        attributes: action.attributes
       ) { [weak self] _ in self?.pick(action, row: row) }
     }
     let safe = actions.filter { !$0.destructive }.map(item)

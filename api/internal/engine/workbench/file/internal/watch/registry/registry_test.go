@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/failure"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/owner"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/registry"
 )
 
@@ -351,7 +351,7 @@ func TestRegistry_CloseStopsEverything(t *testing.T) {
 	<-first.stopped
 	<-second.stopped
 	assert.True(t, timer.stopped)
-	require.ErrorIs(t, rig.registry.Watch("/c", "c", nil, nil), failure.ErrClosed)
+	require.ErrorIs(t, rig.registry.Watch("/c", "c", nil, nil), owner.ErrClosed)
 	rig.registry.Unwatch("a")
 	timer.fire()
 }

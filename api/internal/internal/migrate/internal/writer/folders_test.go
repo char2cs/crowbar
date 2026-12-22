@@ -3,10 +3,11 @@ package writer
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/folder/intake"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
@@ -26,8 +27,8 @@ func TestFolders_PutFolderAndMintThread(t *testing.T) {
 	require.NoError(t, err)
 	owned.Style.Label = "Owned"
 
-	require.NoError(t, session.PutFolder(t.Context(), migration.FolderWrite{Folder: owned}))
-	require.NoError(t, session.MintThread(t.Context(), migration.FolderThread{
+	require.NoError(t, session.PutFolder(t.Context(), intake.Write{Folder: owned}))
+	require.NoError(t, session.MintThread(t.Context(), intake.Minted{
 		ID: "folders-thread", Space: "imported-space", Folder: "folders-owned",
 	}))
 

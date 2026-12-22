@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	fault "github.com/char2cs/crowbar/extensions/git/internal/ignore/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/push"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
@@ -30,7 +30,7 @@ type refusalCase struct {
 
 func (tc refusalCase) run(t *testing.T) {
 	err := wire.NewPatterns(&folders{failure: tc.failure}).SetIgnorePatterns("space", "k", nil)
-	var refusal fault.RefusedError
+	var refusal push.RefusedError
 	if err == nil || errors.As(err, &refusal) != tc.refused {
 		t.Fatalf("err = %v, refused want %v", err, tc.refused)
 	}

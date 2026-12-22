@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
-	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	intake "github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 
@@ -142,7 +141,7 @@ type (
 	unitResult  = cm.Result[types.Error, struct{}, types.Error]
 )
 
-func operationPort(host *fake.Host) *hostoperation.Port {
+func operationPort(host *fake.Host) hostoperation.Port {
 	return hostoperation.New(hostoperation.Imports{
 		Start: func(
 			kind string,
@@ -219,22 +218,6 @@ func (l *recordingLocks) Lock(locked site.Folder) error {
 	return nil
 }
 
-type memoryActions struct {
-	states map[string][]action.State
-}
-
-func (a memoryActions) Get(folderKey string) []action.State {
-	return a.states[folderKey]
-}
-
-func (a memoryActions) Set(
-	folderKey string,
-	items []action.State,
-) error {
-	a.states[folderKey] = items
-	return nil
-}
-
 type recorder struct {
 	messages []string
 }
@@ -281,7 +264,7 @@ func newRig(t *testing.T) (r *rig) {
 		Remotes:    service,
 		Forge:      stubForge{},
 		Locks:      r.locks,
-		Actions:    memoryActions{states: map[string][]action.State{}},
+		Rows:       unoffered{},
 		Git:        wiregit.NewGit(runner),
 		Logger:     log,
 	})
@@ -351,4 +334,12 @@ func TestRemoteBranchesListsTheDefaultFirstAndTheRest(t *testing.T) {
 	if !slices.Equal(choices, want) {
 		t.Fatalf("choices = %+v, want %+v", choices, want)
 	}
+}
+
+type unoffered struct{}
+
+func (unoffered) Offer(
+	string,
+	store.Entry,
+) {
 }

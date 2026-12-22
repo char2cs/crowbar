@@ -3,8 +3,10 @@ package signature_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule/internal/ruletest"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule/internal/signature"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
 )
 
 func TestBoolParam(t *testing.T) {
@@ -26,5 +28,13 @@ func TestBoolParam(t *testing.T) {
 		ruletest.Body("interface method param", "type A interface {\n\tRun(on bool)\n}\n", ruletest.At(2)),
 		ruletest.Body("interface method result is fine", "type A interface {\n\tOn() bool\n}\n"),
 		ruletest.Body("non bool params", "func f(a int, b string) {}\n"),
+	})
+}
+
+func TestBoolParams(t *testing.T) {
+	ruletest.RunPackageCases(t, func(pkg *source.Package) []finding.Finding {
+		return signature.BoolParams([]*source.Package{pkg})
+	}, []ruletest.Case{
+		ruletest.Body("reported across a package", "func f(a bool) {}\n", ruletest.At(1)),
 	})
 }

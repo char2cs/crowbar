@@ -32,10 +32,6 @@ func Conflict(reason string) Error {
 	return Error{Kind: KindConflict, Message: reason}
 }
 
-func NeedsApproval(grant string) Error {
-	return Error{Kind: KindNeedsApproval, Message: grant}
-}
-
 func WorkAtRisk(counts string) Error {
 	if counts == "" {
 		return Refused(WorkAtRiskReason)

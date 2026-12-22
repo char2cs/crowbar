@@ -4,11 +4,10 @@ import (
 	"context"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 )
 
 type lifecycleAccessor struct {
-	engine  workbench.Lifecycle
+	engine  lifecycleEngine
 	threads Threads
 }
 

@@ -52,7 +52,7 @@ func TestHostOperationFinishesWithTheOutcome(t *testing.T) {
 	}
 }
 
-func operationPort(host *fake.Host) *hostoperation.Port {
+func operationPort(host *fake.Host) hostoperation.Port {
 	return hostoperation.New(hostoperation.Imports{
 		Start: func(
 			kind string,

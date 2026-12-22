@@ -6,21 +6,19 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/profile"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
 )
 
 var ErrNotFound = problem.New(problem.NotFound, "profile not found")
 
 type Catalog struct {
-	reader Reader
-	writer Writer
+	profiles ProfileStore
 }
 
 func New(
-	reader Reader,
-	writer Writer,
+	profiles ProfileStore,
 ) *Catalog {
-	return &Catalog{reader: reader, writer: writer}
+	return &Catalog{profiles: profiles}
 }
 
 func profileOf(
@@ -51,13 +49,13 @@ func rowOf(
 	}
 }
 
-func (c *Catalog) List(
+func (c *Catalog) Profiles(
 	ctx context.Context,
 ) (
 	profiles []Profile,
 	err error,
 ) {
-	rows, err := c.reader.List(ctx)
+	rows, err := c.profiles.List(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("terminal: list profiles: %w", err)
 	}
@@ -68,14 +66,14 @@ func (c *Catalog) List(
 	return profiles, nil
 }
 
-func (c *Catalog) Get(
+func (c *Catalog) Profile(
 	ctx context.Context,
 	id string,
 ) (
 	profile Profile,
 	err error,
 ) {
-	row, ok, err := c.reader.Get(ctx, id)
+	row, ok, err := c.profiles.Get(ctx, id)
 	if err != nil {
 		return Profile{}, fmt.Errorf("terminal: get profile: %w", err)
 	}
@@ -92,7 +90,7 @@ func (c *Catalog) Create(
 	created Profile,
 	err error,
 ) {
-	row, err := c.writer.Create(ctx, rowOf(profile))
+	row, err := c.profiles.Create(ctx, rowOf(profile))
 	if err != nil {
 		return Profile{}, fmt.Errorf("terminal: create profile: %w", err)
 	}
@@ -106,7 +104,7 @@ func (c *Catalog) Update(
 	updated Profile,
 	err error,
 ) {
-	row, err := c.writer.Update(ctx, rowOf(profile))
+	row, err := c.profiles.Update(ctx, rowOf(profile))
 	if err != nil {
 		return Profile{}, fmt.Errorf("terminal: update profile: %w", err)
 	}
@@ -117,7 +115,7 @@ func (c *Catalog) Delete(
 	ctx context.Context,
 	id string,
 ) error {
-	if err := c.writer.Delete(ctx, id); err != nil {
+	if err := c.profiles.Delete(ctx, id); err != nil {
 		return fmt.Errorf("terminal: delete profile: %w", err)
 	}
 	return nil

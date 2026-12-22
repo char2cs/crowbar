@@ -14,7 +14,7 @@ import (
 	domainturn "github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/migrate/internal/assert"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/thread"
@@ -87,15 +87,15 @@ func (t hostThreads) Get(id string) (
 }
 
 func (t hostThreads) Move(
-	thread string,
+	moved string,
 	folder string,
 	prepare string,
 	values string,
 ) error {
-	if err := t.host.Threads.Move(thread, folder, &prepare, &values); err != nil {
+	if err := t.host.Threads.Move(moved, folder, &prepare, &values); err != nil {
 		return err
 	}
-	t.pending[thread] = folder
+	t.pending[moved] = folder
 	return nil
 }
 
@@ -118,7 +118,7 @@ type hostNotices struct {
 }
 
 func (n hostNotices) Set(
-	thread string,
+	moved string,
 	notice report.Notice,
 ) error {
 	stored := view.Notice{Text: notice.Text, Tone: string(notice.Tone)}
@@ -128,7 +128,7 @@ func (n hostNotices) Set(
 	for _, param := range notice.Params {
 		stored.Params = append(stored.Params, pair.Pair{Key: param.Key, Value: param.Value})
 	}
-	target := view.Target{Kind: view.TargetThread, ID: thread}
+	target := view.Target{Kind: view.TargetThread, ID: moved}
 	return n.host.Decorations.Set(target, noticeLabel, []decoration.Decoration{{Notice: &stored}})
 }
 
@@ -162,7 +162,7 @@ type rig struct {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
-	host := fake.NewHost(t.TempDir())
+	host := fake.NewHost("/migratehost")
 	turn := domainturn.Info{ID: turnID}
 	host.Threads.Seed(domainthread.Info{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
 	threads := hostThreads{host: host, pending: map[string]string{}}
@@ -222,10 +222,10 @@ func TestRunIsIdempotent(t *testing.T) {
 			t.Fatalf("run: %v", err)
 		}
 	}
-	assert.RequireEqual(t, len(r.host.Threads.Moves()), 1)
-	assert.RequireEqual(t, len(r.host.Folders.Allocations()), 1)
+	RequireEqual(t, len(r.host.Threads.Moves()), 1)
+	RequireEqual(t, len(r.host.Folders.Allocations()), 1)
 	got, _ := r.stored("locks/" + worktreeKey)
-	assert.RequireEqual(t, got, `{"lockOverride":true}`)
+	RequireEqual(t, got, `{"lockOverride":true}`)
 }
 
 func TestRunRejectsMalformedRecords(t *testing.T) {
@@ -256,8 +256,8 @@ func requireRecordError(
 	r.provide(handed)
 	var recordErr record.Error
 	err := r.service.Run()
-	assert.RequireEqual(t, errors.As(err, &recordErr), true)
-	assert.RequireEqual(t, recordErr.Key, handed.Name)
+	RequireEqual(t, errors.As(err, &recordErr), true)
+	RequireEqual(t, recordErr.Key, handed.Name)
 }
 
 func TestRunReportsHostFailuresAndLeavesTheRecords(t *testing.T) {
@@ -291,6 +291,6 @@ func requireRetryable(
 	)
 	failure := fault.NewError(fault.KindUnavailable, "down")
 	r.host.Faults.Inject(call, failure, 1)
-	assert.RequireEqual(t, errors.Is(r.service.Run(), failure), true)
-	assert.RequireEqual(t, r.service.Run(), nil)
+	RequireEqual(t, errors.Is(r.service.Run(), failure), true)
+	RequireEqual(t, r.service.Run(), nil)
 }

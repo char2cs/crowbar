@@ -13,7 +13,7 @@ use tokio_rustls::TlsConnector;
 use super::answer::error_response;
 use super::channel::proxy;
 use crate::host::error::HostError;
-use crate::host::registry::Registry;
+use crate::host::registry::Hosts;
 use crate::host::token::{Credential, Store};
 use crate::net::tls_pin::pinned_client_config;
 
@@ -93,7 +93,7 @@ fn handshake_failure(
 }
 
 pub(super) async fn forward_remote(
-    registry: &Registry,
+    registry: &Hosts,
     tokens: &Arc<dyn Store>,
     host_id: &str,
     mut request: http::Request<Vec<u8>>,
@@ -204,7 +204,7 @@ mod tests {
     }
 
     async fn forward_as_paired_with(
-        registry: &Registry,
+        registry: &Hosts,
         cert: &[u8],
     ) -> http::Response<Vec<u8>> {
         forward_remote(registry, &keychain_pinning(cert), HOST_ID, request()).await

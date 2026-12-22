@@ -3,7 +3,7 @@ package setting
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/route/resource/setting/internal/write"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/setting/internal/writing"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/reading"
 	domainwrite "github.com/char2cs/crowbar/api/internal/app/usecase/setting/writing"
 )
@@ -22,5 +22,5 @@ func Register(
 ) {
 	guarded.GET(pathSettings, list(reader))
 	guarded.GET(pathSetting, get(reader))
-	write.Register(guarded, reader, writer)
+	writing.Register(guarded, reader, writer)
 }

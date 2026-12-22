@@ -30,9 +30,20 @@ func TestSchedulePollOnView(t *testing.T) {
 			r := newRig()
 			r.githubSignedIn()
 			tc.setup(r)
-			got, err := r.forge.Schedule().PollOnView(repo, "feature")
+			got, _, err := r.forge.Schedule().PollOnView(repo, "feature")
 			requireEqual(t, err != nil, tc.wantErr)
 			requireEqual(t, got, tc.want)
 		})
 	}
+}
+
+func TestSchedulePollOnViewReportsAProtectedBranch(t *testing.T) {
+	r := newRig()
+	r.githubSignedIn()
+	r.ok(ghBranches, "feature\n")
+	r.ok(ghPRList, "[]")
+	pull, protected, err := r.forge.Schedule().PollOnView(repo, "feature")
+	requireEqual(t, err, nil)
+	requireEqual(t, pull, (*pr.PullRequest)(nil))
+	requireEqual(t, protected, true)
 }

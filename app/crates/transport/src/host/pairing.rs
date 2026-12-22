@@ -1,5 +1,6 @@
 mod pair_request;
 mod probe;
+pub(crate) mod probe_event;
 mod redeemed;
 mod unrecorded;
 

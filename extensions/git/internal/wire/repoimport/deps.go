@@ -23,6 +23,7 @@ func NewDeps(ports Ports) setup.Deps {
 		Avatars:    ports.Avatars,
 		Files:      hostfs.RepoImportView(ports.Files),
 		Locks:      ports.Locks,
+		Rows:       ports.Rows,
 		Reconciler: ports.Reconciler,
 		Logger:     ports.Logger,
 	}

@@ -1,8 +1,8 @@
 mod control;
 mod error;
 mod identity;
-mod port;
 mod protocol;
+mod proxy;
 
 pub use control::{
     AttachmentType, BlockRenderer, Breakpoint, Chip, Choice, ComposerAction, Contribution,
@@ -18,9 +18,9 @@ pub use error::{Error, Result};
 pub use identity::{
     CommandId, ExtensionId, HostId, PaneId, PaneKind, PaneOrigin, PaneTypeId, SpaceId,
 };
-pub use port::{
+pub use protocol::{MAX_FRAME_BYTES, decode_pane_frame, decode_shell_frame, encode};
+pub use proxy::{
     DAEMON_UNAVAILABLE, DaemonRequest, DaemonResponse, DaemonTransport, HOST_IDENTITY_CHANGED,
     HOST_UNREACHABLE, HttpMethod, NO_CREDENTIAL, PROXY_HEADER, RelayEndpoint, RelayScope,
     RequestTarget, Responder, UNKNOWN_HOST,
 };
-pub use protocol::{MAX_FRAME_BYTES, decode_pane_frame, decode_shell_frame, encode};

@@ -6,9 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
+
+	"github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
@@ -25,7 +26,7 @@ type Fixture struct {
 	DB     *gorm.DB
 	Store  store.Store
 	Events models.Store
-	Box    *outbox.Outbox
+	Box    outbox.Outbox
 }
 
 func Open(

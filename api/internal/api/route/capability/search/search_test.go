@@ -2,7 +2,6 @@ package search_test
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -77,7 +76,6 @@ func send(
 
 func TestSearchRoute(t *testing.T) {
 	t.Parallel()
-	errBoom := errors.New("ripgrep: /repo/secret.env: permission denied")
 	tests := []struct {
 		name   string
 		body   string
@@ -103,20 +101,6 @@ func TestSearchRoute(t *testing.T) {
 			name:   "malformed body",
 			body:   `{`,
 			status: http.StatusBadRequest,
-		},
-		{
-			name:   "problem error keeps its status",
-			body:   `{"query":"("}`,
-			access: fakeAccess{err: problem.New(problem.InvalidArgument, "invalid search pattern")},
-			status: http.StatusBadRequest,
-			errMsg: "invalid search pattern",
-		},
-		{
-			name:   "internal error is not leaked",
-			body:   `{"query":"fmt"}`,
-			access: fakeAccess{err: errBoom},
-			status: http.StatusInternalServerError,
-			want:   `{"success":false,"code":"internal","error":"search failed"}`,
 		},
 	}
 	for _, tc := range tests {

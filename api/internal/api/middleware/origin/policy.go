@@ -1,6 +1,6 @@
 package origin
 
-type Policy func(origin string, requestHost string) bool
+type Policy func(origin, requestHost string) bool
 
 func (p Policy) Allowed(
 	origin string,

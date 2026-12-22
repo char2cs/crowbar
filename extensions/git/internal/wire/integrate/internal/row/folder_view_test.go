@@ -355,7 +355,7 @@ func (h hostOperations) Start(
 	key *string,
 	thread *string,
 ) (
-	operation *hostoperation.Operation,
+	operation hostoperation.Operation,
 	err error,
 ) {
 	return hostoperation.New(h.imports()).Start(kind, label, key, thread)

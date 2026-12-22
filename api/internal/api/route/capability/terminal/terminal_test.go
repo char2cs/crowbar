@@ -16,6 +16,7 @@ import (
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
 var errBoom = errors.New("boom")
@@ -90,8 +91,8 @@ func (f *fakeAccess) Exists(
 func (f *fakeAccess) Attach(
 	_ context.Context,
 	sessionID string,
-	_ workbench.InputReader,
-	_ workbench.OutputWriter,
+	_ wire.Reader,
+	_ wire.Writer,
 ) error {
 	if f.attached != nil {
 		f.attached <- sessionID

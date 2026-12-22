@@ -75,7 +75,7 @@ func (trimFails) Trim(
 }
 
 type fixture struct {
-	box  *adapteroutbox.Outbox
+	box  adapteroutbox.Outbox
 	path string
 }
 

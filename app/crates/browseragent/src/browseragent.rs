@@ -1,8 +1,6 @@
-mod attach_event;
-
 use std::time::Duration;
 
-use attach_event::AttachEvent;
+use crate::peer::attach_event::AttachEvent;
 
 use crate::peer::link::Ending;
 use crate::peer::link::PeerConnector;

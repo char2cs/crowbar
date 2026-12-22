@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	domaintarget "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
@@ -347,9 +349,10 @@ func (f *scriptedForge) PollOnView(
 	branch string,
 ) (
 	pull *pr.PullRequest,
+	protected bool,
 	err error,
 ) {
-	return f.pulls[branch], f.err
+	return f.pulls[branch], false, f.err
 }
 
 type scriptedLock struct {
@@ -470,4 +473,8 @@ func requireEqual[T comparable](
 	if got != want {
 		t.Fatalf("got %v, want %v", got, want)
 	}
+}
+
+func (c scriptedLock) SyncProtected(site.Folder) error {
+	return c.failure
 }

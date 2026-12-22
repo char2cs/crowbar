@@ -7,6 +7,8 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/log/internal/table"
 )
 
 const (
@@ -14,15 +16,20 @@ const (
 	retentionCount = 10000
 )
 
-func (l *Log) floor(
+type retention struct {
+	db *gorm.DB
+}
+
+func floorOf(
 	ctx context.Context,
+	db *gorm.DB,
 	source string,
 ) (
 	seq int64,
 	err error,
 ) {
-	var rows []logFloor
-	err = l.db.WithContext(ctx).
+	var rows []table.Floor
+	err = db.WithContext(ctx).
 		Where("source = ?", source).
 		Find(&rows).Error
 	if err != nil {
@@ -34,7 +41,7 @@ func (l *Log) floor(
 	return rows[0].Seq, nil
 }
 
-func (l *Log) Retain(
+func (l *retention) Retain(
 	ctx context.Context,
 	now time.Time,
 ) error {
@@ -52,7 +59,7 @@ func retainAll(
 	now time.Time,
 ) error {
 	var sources []string
-	err := tx.Model(&logFact{}).
+	err := tx.Model(&table.Fact{}).
 		Distinct("source").
 		Pluck("source", &sources).Error
 	if err != nil {
@@ -71,7 +78,7 @@ func pruneCursors(
 ) error {
 	err := tx.Where(
 		"seq < (SELECT seq FROM log_floors WHERE log_floors.source = log_cursors.source)",
-	).Delete(&logCursor{}).Error
+	).Delete(&table.Cursor{}).Error
 	if err != nil {
 		return fmt.Errorf("prune cursors: %w", err)
 	}
@@ -96,7 +103,7 @@ func retainSource(
 		return nil
 	}
 	err = tx.Where("source = ? AND seq <= ?", source, cut).
-		Delete(&logFact{}).Error
+		Delete(&table.Fact{}).Error
 	if err != nil {
 		return fmt.Errorf("delete %s: %w", source, err)
 	}
@@ -111,7 +118,7 @@ func agedSeq(
 	seq int64,
 	err error,
 ) {
-	err = tx.Model(&logFact{}).
+	err = tx.Model(&table.Fact{}).
 		Where("source = ? AND created < ?", source, cutoff.UnixNano()).
 		Select("COALESCE(MAX(seq), 0)").
 		Scan(&seq).Error
@@ -129,7 +136,7 @@ func excessSeq(
 	err error,
 ) {
 	var seqs []int64
-	err = tx.Model(&logFact{}).
+	err = tx.Model(&table.Fact{}).
 		Where("source = ?", source).
 		Order("seq DESC").
 		Offset(retentionCount).
@@ -149,7 +156,7 @@ func raiseFloor(
 	source string,
 	seq int64,
 ) error {
-	row := logFloor{Source: source, Seq: seq}
+	row := table.Floor{Source: source, Seq: seq}
 	err := tx.Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "source"}},
 		DoUpdates: clause.Assignments(map[string]any{

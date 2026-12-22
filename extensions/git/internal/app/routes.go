@@ -1,13 +1,31 @@
 package app
 
 import (
+	"errors"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
-const firstMigration uint32 = 0
+const (
+	firstMigration   uint32 = 0
+	eventSpaceOpened        = "space.opened"
+)
+
+func opened(
+	reopen route.EventFunc,
+	fastForward func(string) error,
+) route.EventFunc {
+	return func(
+		call invocation.Call,
+		event invocation.Event,
+	) error {
+		return errors.Join(reopen(call, event), fastForward(call.SpaceID))
+	}
+}
 
 func assemble(
 	calls *appsession.Session,
@@ -42,7 +60,9 @@ func assemble(
 	if err != nil {
 		return guest.Routes{}, err
 	}
-	events, err := appsession.Union("event", s.Folder.Events(), r.Schedule.Events(), w.Branchout.Events())
+	folderEvents := s.Folder.Events()
+	folderEvents[eventSpaceOpened] = opened(folderEvents[eventSpaceOpened], r.Schedule.SpaceOpened)
+	events, err := appsession.Union("event", folderEvents, r.Schedule.Events(), w.Branchout.Events())
 	if err != nil {
 		return guest.Routes{}, err
 	}

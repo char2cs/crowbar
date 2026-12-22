@@ -63,7 +63,7 @@ func TestErrorsMapToTheContract(t *testing.T) {
 		{"invalid", problem.Invalid("bad"), "invalid:bad"},
 		{"failed", problem.Failed("exit 1"), "failed:exit 1"},
 		{"refused", problem.Refused("loop cap"), "refused:loop cap"},
-		{"needs approval", problem.NeedsApproval("process:git"), "needs-approval:process:git"},
+		{"needs approval", problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}, "needs-approval:process:git"},
 		{"work at risk", problem.WorkAtRisk("1 commit"), "refused:work-at-risk 1 commit"},
 		{"unavailable", problem.Error{Kind: problem.KindUnavailable, Message: "busy"}, "unavailable:busy"},
 		{"not found", problem.Error{Kind: problem.KindNotFound, Message: "gone"}, "not-found:gone"},

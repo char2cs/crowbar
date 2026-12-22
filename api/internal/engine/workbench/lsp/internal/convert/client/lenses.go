@@ -6,7 +6,7 @@ import (
 	"log/slog"
 )
 
-func ClientLenses(
+func Lenses(
 	raw json.RawMessage,
 	canRun func(string) bool,
 ) json.RawMessage {

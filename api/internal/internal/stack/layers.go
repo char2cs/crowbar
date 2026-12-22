@@ -16,15 +16,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 )
 
 type Layers struct {
-	Adapters  *adapter.Container
+	Adapters  adapter.Container
 	Repos     *app.Repositories
 	Bus       *bus.Bus
 	Bench     engine.Workbench
-	Sessions  terminal.StoreWriter[terminal.StoreSession]
+	Sessions  storerow.Writer[sessionrow.Row]
 	Mcp       *mcp.Engine
 	Registry  registry.Registry
 	Toolset   *toolset.Lister
@@ -32,7 +33,7 @@ type Layers struct {
 	State     *os.Root
 	Broker    broker.Broker
 	Wasm      *runtime.Engine
-	Storage   *adapterextension.Storage
+	Storage   adapterextension.Storage
 	Extension extension.Extension
 	Stores    wire.Stores
 	App       *app.Container

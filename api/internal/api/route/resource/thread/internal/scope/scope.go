@@ -8,14 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-const (
-	SpaceParam  = "id"
-	ThreadParam = "threadId"
-
-	Threads = "/spaces/:id/threads"
-	Thread  = Threads + "/:threadId"
-)
-
 func InSpace(
 	c *gin.Context,
 	reads read.Read,

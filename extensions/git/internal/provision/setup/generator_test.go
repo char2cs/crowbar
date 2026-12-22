@@ -5,7 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/provisionrig"
 )
 
 type nameCase struct {
@@ -17,21 +18,21 @@ type nameCase struct {
 }
 
 func (tc nameCase) run(t *testing.T) {
-	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	for _, branch := range tc.branches {
 		r.Repo.Git("branch", branch)
 	}
 	r.Names.Queue = tc.Queue
-	result, err := r.NewThread(r.Call(), `{"where":"new-branch"}`)
+	result, err := newThread(r, r.Call(), `{"where":"new-branch"}`)
 	if tc.wantKind != "" {
-		rig.RequireKind(t, err, tc.wantKind)
+		provisionrig.RequireKind(t, err, tc.wantKind)
 		return
 	}
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
-	path := *r.Folder(rig.FolderOf(t, result)).Spec.Path
-	rig.RequireEqual(t, r.Repo.Git("-C", path, "symbolic-ref", "--short", "HEAD"), tc.want)
+	path := *r.Folder(provisionrig.FolderOf(t, result)).Spec.Path
+	assertion.RequireEqual(t, r.Repo.Git("-C", path, "symbolic-ref", "--short", "HEAD"), tc.want)
 }
 
 func TestAutomaticBranchName(t *testing.T) {
@@ -56,13 +57,13 @@ func TestAutomaticBranchName(t *testing.T) {
 }
 
 func TestAutomaticBranchNameGivesUpAfterTwentyCollisions(t *testing.T) {
-	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Repo.Git("branch", "chat-same")
 	r.Names.Queue = make([]string, 20)
 	for index := range r.Names.Queue {
 		r.Names.Queue[index] = "same"
 	}
-	_, err := r.NewThread(r.Call(), `{"where":"new-branch"}`)
-	rig.RequireKind(t, err, problem.KindFailed)
-	rig.RequireEqual(t, len(r.Host.Folders.Allocations()), 0)
+	_, err := newThread(r, r.Call(), `{"where":"new-branch"}`)
+	provisionrig.RequireKind(t, err, problem.KindFailed)
+	assertion.RequireEqual(t, len(r.Host.Folders.Allocations()), 0)
 }

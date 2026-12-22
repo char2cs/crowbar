@@ -4,9 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	"gorm.io/gorm"
+
 	"github.com/char2cs/asynx"
 	asynxModels "github.com/char2cs/asynx/models"
-	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/access"
@@ -30,7 +31,7 @@ func New(
 	db *gorm.DB,
 	events asynxModels.Store,
 	snapshots asynxModels.SnapshotStore,
-	blobs *blob.Store,
+	blobs blob.Store,
 	home string,
 	roots Roots,
 ) (

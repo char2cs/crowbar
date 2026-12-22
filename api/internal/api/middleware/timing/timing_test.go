@@ -31,7 +31,7 @@ func TestTiming_RecordsRouteTemplateNotConcretePath(
 
 	r := newTimingRouter(ring)
 	for _, ws := range []string{"ws-a", "ws-b"} {
-		req := httptest.NewRequest(http.MethodGet, "/v0/workspaces/"+ws+"/review/files", http.NoBody)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v0/workspaces/"+ws+"/review/files", http.NoBody)
 		r.ServeHTTP(httptest.NewRecorder(), req)
 	}
 
@@ -48,7 +48,7 @@ func TestTiming_RecordsNothingWhenDisabled(
 	ring := perf.New()
 
 	r := newTimingRouter(ring)
-	req := httptest.NewRequest(http.MethodGet, "/v0/workspaces/ws-a/review/files", http.NoBody)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v0/workspaces/ws-a/review/files", http.NoBody)
 	r.ServeHTTP(httptest.NewRecorder(), req)
 
 	assert.Empty(t, ring.Snapshot())
@@ -62,7 +62,7 @@ func TestTiming_RecordsUnmatchedRoutesUnderOneBucket(
 
 	r := newTimingRouter(ring)
 	for _, path := range []string{"/nope", "/also-nope"} {
-		r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, path, http.NoBody))
+		r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, http.NoBody))
 	}
 
 	samples := ring.Snapshot()
@@ -80,7 +80,7 @@ func TestTiming_EmitsServerTimingHeaderOnTheWire(
 
 	r := newTimingRouter(ring)
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/v0/workspaces/ws-a/review/files", http.NoBody)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v0/workspaces/ws-a/review/files", http.NoBody)
 	r.ServeHTTP(rec, req)
 
 	assert.Contains(t, rec.Result().Header.Get("Server-Timing"), "total;dur=")
@@ -93,7 +93,7 @@ func TestTiming_OmitsServerTimingHeaderWhenDisabled(
 
 	r := newTimingRouter(ring)
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/v0/workspaces/ws-a/review/files", http.NoBody)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v0/workspaces/ws-a/review/files", http.NoBody)
 	r.ServeHTTP(rec, req)
 
 	assert.Empty(t, rec.Result().Header.Get("Server-Timing"))

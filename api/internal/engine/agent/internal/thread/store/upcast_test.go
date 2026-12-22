@@ -9,10 +9,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/command"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
-	"github.com/char2cs/asynx"
-	asynxstore "github.com/char2cs/asynx/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/asynx"
+	asynxstore "github.com/char2cs/asynx/store"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 )

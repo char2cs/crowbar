@@ -3,21 +3,21 @@ package collect_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/fake/world"
+	"github.com/char2cs/crowbar/extensions/git/tests/ignorefile"
 )
 
 func TestCollectReadsGitignoreAndExclude(t *testing.T) {
-	tests := []world.PatternCase{
+	tests := []ignorefile.PatternCase{
 		{
 			Name:     "root gitignore and exclude",
-			Checkout: world.Repo(),
-			Files:    map[string]string{world.RepoRoot + "/.gitignore": "# c\n\nnode_modules/\n*.log\r\n", world.RepoRoot + "/.git/info/exclude": "secret\n"},
+			Checkout: ignorefile.Repo(),
+			Files:    map[string]string{ignorefile.RepoRoot + "/.gitignore": "# c\n\nnode_modules/\n*.log\r\n", ignorefile.RepoRoot + "/.git/info/exclude": "secret\n"},
 			Want:     []string{"secret", "node_modules/", "*.log", "!/.git/", "!/.git/**"},
 		},
 		{
 			Name:     "linked worktree has no exclude and its git file is not read",
-			Checkout: world.Tree(),
-			Files:    map[string]string{world.TreeRoot + "/.gitignore": "a\n", world.TreeRoot + "/.git": "gitdir: /x", world.TreeRoot + "/.git/info/exclude": "secret\n"},
+			Checkout: ignorefile.Tree(),
+			Files:    map[string]string{ignorefile.TreeRoot + "/.gitignore": "a\n", ignorefile.TreeRoot + "/.git": "gitdir: /x", ignorefile.TreeRoot + "/.git/info/exclude": "secret\n"},
 			Want:     []string{"a", "!/.git/", "!/.git/**"},
 		},
 	}

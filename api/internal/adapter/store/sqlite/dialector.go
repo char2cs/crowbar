@@ -6,6 +6,8 @@ import (
 
 	glebarez "github.com/glebarez/sqlite"
 	"gorm.io/gorm"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/internal/hook"
 )
 
 func Dialector(
@@ -23,7 +25,7 @@ func Dialector(
 	if err != nil {
 		return nil, fmt.Errorf("sqlite: driver: %w", err)
 	}
-	connector := hookConnector{driver: probe.Driver(), dsn: dsn, hook: cfg.commitHook}
+	connector := hook.NewConnector(probe.Driver(), dsn, cfg.commitHook)
 	if err := probe.Close(); err != nil {
 		return nil, fmt.Errorf("sqlite: driver: %w", err)
 	}

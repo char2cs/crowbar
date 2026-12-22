@@ -34,6 +34,9 @@ func NewRetryRoutes(
 		result answer.ActionResult,
 		err error,
 	) {
+		if call.RetryState == "" {
+			return provisionRetry(call, values)
+		}
 		var state retryKind
 		if err = codec.DecodeJSON([]byte(call.RetryState), &state); err != nil {
 			return answer.ActionResult{}, problem.Invalid(unreadableKind + err.Error())

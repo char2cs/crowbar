@@ -5,7 +5,7 @@ package backend
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/backend/internal/fsevents"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/backend/fsevent"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/stream"
 )
 
@@ -16,5 +16,5 @@ func New(
 	be stream.Backend,
 	err error,
 ) {
-	return fsevents.New(ctx, spec)
+	return fsevent.New(ctx, spec)
 }

@@ -3,7 +3,7 @@ package registry
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/tree"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/subtree"
 )
 
 type Proc interface {
@@ -13,22 +13,26 @@ type Proc interface {
 	Stop()
 }
 
-type ProcFactory func(
-	spec Spec,
-) (Proc, error)
-
 func NewTreeProcs(
-	dispatcher tree.Dispatcher,
-	matchers Matchers,
-) ProcFactory {
+	dispatcher subtree.Dispatcher,
+	skipFor func(
+		root string,
+		patterns []string,
+	) Matcher,
+) func(
+	spec Spec,
+) (
+	Proc,
+	error,
+) {
 	return func(
 		spec Spec,
 	) (
 		Proc,
 		error,
 	) {
-		skip := matchers.Skip(spec.Root, spec.IgnorePatterns)
-		w, err := tree.New(spec.Key, spec.Root, spec.IgnoreGlobs, skip, dispatcher)
+		skip := skipFor(spec.Root, spec.IgnorePatterns)
+		w, err := subtree.New(spec.Key, spec.Root, spec.IgnoreGlobs, skip, dispatcher)
 		if err != nil {
 			return nil, err
 		}

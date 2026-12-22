@@ -3,13 +3,13 @@ package terminal
 import (
 	"context"
 
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 )
 
 type SessionCreator interface {
 	Create(
 		ctx context.Context,
-		owner workbench.Owner,
+		owner domainterminal.Owner,
 		cwd string,
 		profileID string,
 	) (

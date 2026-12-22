@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
+
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -19,7 +20,7 @@ func New(
 	operations Operations,
 	err error,
 ) {
-	rows, err := sqlite.NewFromDB[row, string](db)
+	rows, err := gormstore.NewFromDB[row, string](db)
 	if err != nil {
 		return Operations{}, fmt.Errorf("repository/operation: store: %w", err)
 	}

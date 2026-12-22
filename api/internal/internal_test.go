@@ -44,23 +44,24 @@ import (
 	extensionstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
 
 var (
-	_ busport.Log                                                 = (*buslog.Log)(nil)
-	_ busport.DeadLetters                                         = (*buslog.Log)(nil)
-	_ busport.Source                                              = (*outbox.Outbox)(nil)
+	_ busport.Log                                                 = buslog.Log(nil)
+	_ busport.DeadLetters                                         = buslog.Log(nil)
+	_ busport.Source                                              = outbox.Outbox(nil)
 	_ extensionstore.Backend[registry.Record, domainextension.ID] = adapterstore.Store[registry.Record, domainextension.ID](nil)
 	_ extensionstore.Backend[registry.Book, domainextension.ID]   = adapterstore.Store[registry.Book, domainextension.ID](nil)
 	_ extensionstore.Atomic[record.Revision, string]              = adapterstore.Store[record.Revision, string](nil)
-	_ terminal.StoreAtomicRows[terminal.StoreSession]             = adapterstore.Store[terminal.StoreSession, string](nil)
-	_ busport.Log                                                 = (*buslog.Log)(nil)
-	_ busport.DeadLetters                                         = (*buslog.Log)(nil)
-	_ busport.Source                                              = (*outbox.Outbox)(nil)
+	_ storerow.AtomicRows[sessionrow.Row]                         = adapterstore.Store[sessionrow.Row, string](nil)
+	_ busport.Log                                                 = buslog.Log(nil)
+	_ busport.DeadLetters                                         = buslog.Log(nil)
+	_ busport.Source                                              = outbox.Outbox(nil)
 	_ extensionspace.SettingReader                                = (*reposetting.ExtensionSettings)(nil)
 	_ extensionlife.CommandSettings                               = (*reposetting.Values)(nil)
 	_ usesetting.Store                                            = (*reposetting.Values)(nil)

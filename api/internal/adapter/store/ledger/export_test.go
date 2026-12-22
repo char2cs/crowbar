@@ -1,12 +1,7 @@
 package ledger
 
-const (
-	DeadLetterRetention = deadLetterRetention
-	DeadLetterCountSQL  = deadLetterCountSQL
-)
-
 func (s *Store) WriterIdle(chatID string) bool {
-	w := s.writer(chatID)
+	w := s.chat(chatID)
 	if !w.mu.TryLock() {
 		return false
 	}
@@ -15,5 +10,5 @@ func (s *Store) WriterIdle(chatID string) bool {
 }
 
 func (s *Store) HoldsState(chatID string) bool {
-	return s.writer(chatID).state != nil
+	return s.chat(chatID).state != nil
 }
