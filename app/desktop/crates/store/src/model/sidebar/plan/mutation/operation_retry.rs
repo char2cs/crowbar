@@ -1,6 +1,7 @@
 use daemonapi::{Call, Route};
 use sidebar::OperationId;
 
+use crate::model::live::HostSlot;
 use crate::model::live::Intent;
 use crate::model::live::OperationRecord;
 use crate::model::live::PlanError;
@@ -22,19 +23,38 @@ pub(crate) fn retry_operation(
     if let Some((host, action)) = failed {
         return Ok(tracked_action::again(host, action));
     }
-    let (slot, record) = state
+    let (slot, record) = holder(state, operation)?;
+    let call = retry_of(record).idempotent(&daemonapi::Uuid::random().to_string());
+    let intent = Intent::OperationRetried {
+        operation: record.id.clone(),
+    };
+    Ok(Plan::of(&slot.spec.id, vec![call]).intending(intent))
+}
+
+pub(crate) fn cancel_operation(
+    state: &State,
+    operation: &OperationId,
+) -> Result<Plan, PlanError> {
+    let (slot, record) = holder(state, operation)?;
+    let call = Call::post(Route::operation_cancel(&record.id));
+    let intent = Intent::OperationCancelled {
+        operation: record.id.clone(),
+    };
+    Ok(Plan::of(&slot.spec.id, vec![call]).intending(intent))
+}
+
+fn holder<'a>(
+    state: &'a State,
+    operation: &OperationId,
+) -> Result<(&'a HostSlot, &'a OperationRecord), PlanError> {
+    state
         .hosts
         .iter()
         .find_map(|slot| {
             let record = slot.store.operations.get(operation.as_str());
             record.map(|record| (slot, record))
         })
-        .ok_or(PlanError::SpaceNotLoaded)?;
-    let call = retry_of(record).idempotent(&daemonapi::Uuid::random().to_string());
-    let intent = Intent::OperationRetried {
-        operation: record.id.clone(),
-    };
-    Ok(Plan::of(&slot.spec.id, vec![call]).intending(intent))
+        .ok_or(PlanError::SpaceNotLoaded)
 }
 
 fn retry_of(record: &OperationRecord) -> Call {
@@ -96,5 +116,21 @@ mod tests {
         }
         let unknown = retry_operation(&held(json!({})), &OperationId::from("ghost"));
         assert!(unknown.is_err());
+    }
+
+    #[test]
+    fn cancelling_an_operation_posts_to_it_on_the_host_that_holds_it() {
+        let data = json!({"id": "op", "kind": "thread.create", "state": "running", "spaceId": "p"});
+        let state = held(data);
+        let plan = cancel_operation(&state, &OperationId::from("op")).unwrap();
+        let call = &plan.calls[0];
+        assert_eq!(
+            (plan.host.as_str(), call.method, call.path.as_str()),
+            ("local", "POST", "/v1/operations/op/cancel")
+        );
+        let ghost = OperationId::from("ghost");
+        let cancel = cancel_operation(&state, &ghost).unwrap_err();
+        let retry = retry_operation(&state, &ghost).unwrap_err();
+        assert_eq!(cancel.to_string(), retry.to_string());
     }
 }

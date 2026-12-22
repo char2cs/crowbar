@@ -27,6 +27,10 @@ impl Intent {
                 .operations
                 .get(id)
                 .is_none_or(|operation| !is_retryable(operation)),
+            Self::OperationCancelled { .. } => store
+                .operations
+                .get(id)
+                .is_none_or(|operation| !is_open(operation)),
             Self::FolderRetried { .. } => store
                 .folders
                 .get(id)
@@ -85,6 +89,13 @@ fn is_nth(
     placing: &Placing,
 ) -> bool {
     usize::try_from(order).is_ok_and(|order| order == placing.index)
+}
+
+fn is_open(operation: &OperationRecord) -> bool {
+    matches!(
+        operation.state,
+        OperationState::Accepted | OperationState::Running
+    )
 }
 
 fn is_retryable(operation: &OperationRecord) -> bool {

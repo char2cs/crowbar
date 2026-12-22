@@ -35,6 +35,9 @@ pub(crate) enum Intent {
     OperationRetried {
         operation: String,
     },
+    OperationCancelled {
+        operation: String,
+    },
     FolderRetried {
         folder: String,
     },
@@ -59,9 +62,9 @@ impl Intent {
             | Self::MoveCancelled { thread } => (EntityKind::Thread, thread),
             Self::SpaceNamed { space, .. } => (EntityKind::Space, space),
             Self::ActionRun(action) => (EntityKind::Space, &action.space),
-            Self::OperationRetried { operation } | Self::Dismissed { operation } => {
-                (EntityKind::Operation, operation)
-            },
+            Self::OperationRetried { operation }
+            | Self::OperationCancelled { operation }
+            | Self::Dismissed { operation } => (EntityKind::Operation, operation),
         }
     }
 
@@ -108,6 +111,9 @@ impl Intent {
             },
             Self::FolderMade { .. } => self.show_made(view),
             Self::OperationRetried { .. } => show_retried(view, id),
+            Self::OperationCancelled { .. } => view
+                .operations
+                .alter(id, |operation| operation.state = OperationState::Cancelled),
             Self::FolderRetried { .. } => view
                 .folders
                 .alter(id, |folder| folder.state.kind = FolderStateKind::Busy),
@@ -193,6 +199,19 @@ mod tests {
                 r#"{"id":"o","state":"lapsed","folderId":"f"}"#,
             ),
         ])
+    }
+
+    #[test]
+    fn a_cancelled_operation_is_over_at_once() {
+        let mut view = store_of(&[("operation", "o", r#"{"id":"o","state":"running"}"#)]);
+        let cancelled = Intent::OperationCancelled {
+            operation: "o".into(),
+        };
+        assert!(!cancelled.is_recorded(&view));
+        cancelled.show_on(&mut view);
+        assert!(cancelled.is_recorded(&view));
+        let shown: Value = json!(view.operations.get("o").unwrap().state);
+        assert_eq!(shown, "cancelled");
     }
 
     #[test]
