@@ -56,15 +56,13 @@ func TestProject_RefusesATransactionWithoutASQLHandle(t *testing.T) {
 func placed(
 	thread string,
 	folder string,
-	parent string,
 	order int,
 ) record.PlacementRecord {
 	return record.PlacementRecord{
-		Thread:       thread,
-		Space:        TestSpace,
-		Folder:       folder,
-		ParentThread: parent,
-		Order:        order,
+		Thread: thread,
+		Space:  TestSpace,
+		Folder: folder,
+		Order:  order,
 	}
 }
 
@@ -77,7 +75,7 @@ func holding(
 func TestProject_AMovedThreadWritesItsFact(t *testing.T) {
 	f := Open(t)
 
-	require.NoError(t, f.Project(t, holding(placed("t1", "a", "", 0)), holding(placed("t1", "", "", 0)), 7))
+	require.NoError(t, f.Project(t, holding(placed("t1", "a", 0)), holding(placed("t1", "", 0)), 7))
 
 	facts := f.Facts(t)
 	require.Len(t, facts, 1)
@@ -98,8 +96,8 @@ func TestProject_AMovedThreadWritesItsFact(t *testing.T) {
 
 func TestProject_ASwapWritesOnePlacementFactPerThreadAndNoMove(t *testing.T) {
 	f := Open(t)
-	before := holding(placed("t1", "a", "", 0), placed("t2", "a", "", 1))
-	after := holding(placed("t1", "a", "", 1), placed("t2", "a", "", 0))
+	before := holding(placed("t1", "a", 0), placed("t2", "a", 1))
+	after := holding(placed("t1", "a", 1), placed("t2", "a", 0))
 
 	require.NoError(t, f.Project(t, before, after, 3))
 
