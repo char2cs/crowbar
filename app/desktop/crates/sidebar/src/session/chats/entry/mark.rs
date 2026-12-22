@@ -1,6 +1,4 @@
-mod avatar_tint;
-
-pub use avatar_tint::AvatarTint;
+use crate::session::chats::entry::avatar_tint::AvatarTint;
 
 use std::path::PathBuf;
 
