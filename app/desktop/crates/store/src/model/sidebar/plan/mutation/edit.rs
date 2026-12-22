@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 use sidebar::{ProjectId, RowId};
 
 use crate::model::live::HostSlot;
+use crate::model::live::PendingRow;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
@@ -126,7 +127,7 @@ pub(crate) fn dismiss(
     state
         .hosts
         .iter()
-        .find_map(|slot| dismissal(slot, row))
+        .find_map(|slot| dismissal(slot, &state.local_rows, row))
         .or_else(|| local_dismissal(state, row))
         .ok_or(PlanError::NothingToDismiss)
 }
@@ -146,9 +147,10 @@ fn local_dismissal(
 
 fn dismissal(
     slot: &HostSlot,
+    local: &[PendingRow],
     row: &str,
 ) -> Option<Plan> {
-    let operation = pending_rows::of(&slot.store)
+    let operation = pending_rows::drawn(&slot.store, local)
         .into_iter()
         .find(|held| held.id == row)
         .and_then(|held| held.operation)?;
@@ -161,7 +163,6 @@ fn dismissal(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::live::PendingRow;
     use crate::test_support::state;
 
     fn sent(plan: &Plan) -> (&str, &str) {

@@ -76,6 +76,10 @@ pub(crate) fn frames() -> Vec<Frame> {
     let mut frames = vec![Frame::Ready { epoch: "e".into() }];
     frames.extend(ROWS.into_iter().map(entity));
     frames.push(synced);
+    frames.push(Frame::Synced {
+        scope: "space:p".into(),
+        unread: Vec::new(),
+    });
     frames
 }
 

@@ -65,12 +65,12 @@ fn sync(state: &mut State) {
     let Some(host) = state.hosts.first_mut() else {
         return;
     };
-    host.store.apply(synced());
+    host.store.apply(synced(SPACES_SCOPE));
 }
 
-fn synced() -> Frame {
+fn synced(scope: &str) -> Frame {
     Frame::Synced {
-        scope: SPACES_SCOPE.into(),
+        scope: scope.into(),
         unread: Vec::new(),
     }
 }
@@ -92,7 +92,7 @@ fn pair_empty(
         crate::extensions::Changed::new(|_| {}),
     ));
     let mut slot = HostSlot::new(spec, client, extensions);
-    slot.store.apply(synced());
+    slot.store.apply(synced(SPACES_SCOPE));
     slot.link = LinkState::Live;
     state.add_host(slot);
 }
@@ -117,6 +117,7 @@ fn list(
     host.snapshot_failures = 0;
     for (&id, order) in ids.iter().zip(0..) {
         host.store.spaces.put(id, 1, named(id, order));
+        host.store.apply(synced(&format!("space:{id}")));
     }
 }
 
@@ -136,12 +137,16 @@ fn named(
 mod tests {
     use crate::store::{ProjectsLoad, Store};
     use crate::test_support::local_store;
+    use sidebar::{HostId, HostSpaces as _, ScopeSync};
 
     #[tokio::test]
     async fn listed_projects_lead_with_the_first_until_one_is_chosen() {
         let data = local_store(1);
         data.list_projects(&["b", "a"]);
+        data.sync_projects();
         assert_eq!(data.active_project(), Some("b".to_owned()));
+        let host = HostId::from("local");
+        assert_eq!(data.view().sync_on(&host), ScopeSync::Ready);
     }
 
     type Arrival = fn(&Store);

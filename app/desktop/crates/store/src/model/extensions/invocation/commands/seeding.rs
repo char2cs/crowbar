@@ -1,7 +1,7 @@
 use crate::extensions::declaration::views::placement::contributions_view::ContributionsView;
 use crate::extensions::declaration::views::settings_page::list_view::ListView;
 use crate::extensions::runtime::follow::handshake::snapshot::Snapshot;
-use crate::model::live::{FolderRecord, FolderStyle, HostSlot, State};
+use crate::model::live::{FolderRecord, HostSlot, State};
 use crate::store::Store;
 
 impl Store {
@@ -17,16 +17,13 @@ impl Store {
 }
 
 fn folder_record((space, folder): (&str, &str)) -> FolderRecord {
-    let style = FolderStyle {
-        label: folder.to_owned(),
-        ..FolderStyle::default()
-    };
-    FolderRecord {
+    let mut record = FolderRecord {
         id: folder.to_owned(),
         space_id: space.to_owned(),
-        style,
         ..FolderRecord::default()
-    }
+    };
+    folder.clone_into(&mut record.style.label);
+    record
 }
 
 fn put(

@@ -1,6 +1,5 @@
+use crate::model::live::held::entities::tree::tree_scopes::tree_scope;
 use crate::model::live::held::entities::{Entities, ThreadRecord};
-
-const TREE_OF: &str = "space:";
 
 impl Entities {
     pub(crate) fn take_departed(&mut self) -> Vec<String> {
@@ -60,7 +59,7 @@ impl Entities {
         self.departed_spaces.push(space.to_owned());
         self.prune_threads(|thread| thread.space_id != space);
         self.folders.retain(|_, folder| folder.space_id != space);
-        self.trees.forget(&format!("{TREE_OF}{space}"));
+        self.trees.forget(&tree_scope(space));
     }
 
     fn prune_threads(

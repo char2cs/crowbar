@@ -291,6 +291,7 @@ mod tests {
                 .send(r#"{"t":"synced","scope":"spaces","unread":[]}"#.into())
                 .await
                 .unwrap();
+            self.send(r#"{"t":"synced","scope":"space:p"}"#).await;
             until_ready(&self.data, &self.changed).await;
         }
 

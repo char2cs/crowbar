@@ -25,10 +25,16 @@ pub(crate) fn sync_on(
     state: &State,
     host: &str,
 ) -> ScopeSync {
-    if slot_of(state, host).is_some_and(|slot| slot.store.synced()) {
+    if slot_of(state, host).is_some_and(holds_every_tree) {
         return ScopeSync::Ready;
     }
     ScopeSync::Pending
+}
+
+fn holds_every_tree(slot: &HostSlot) -> bool {
+    let store = &slot.store;
+    let mut spaces = store.spaces.values();
+    store.synced() && spaces.all(|space| store.tree_landed(&space.id))
 }
 
 fn reach_of(slot: &HostSlot) -> Reach {
@@ -222,7 +228,20 @@ mod tests {
         assert_eq!(drawn_as(state, "hc"), [(0, "Hello".to_owned(), preparing)]);
     }
 
-    const CASES: [Check; 7] = [
+    fn a_host_is_ready_once_every_space_tree_has_landed_and_stays_so(state: &mut State) {
+        let listed =
+            r#"{"t":"entity","scope":"spaces","kind":"space","id":"z","v":9,"data":{"id":"z"}}"#;
+        state.apply("local", daemonapi::Frame::decode(listed).unwrap());
+        assert_eq!(sync_on(state, "local"), ScopeSync::Pending);
+        let landed = r#"{"t":"synced","scope":"space:z"}"#;
+        state.apply("local", daemonapi::Frame::decode(landed).unwrap());
+        assert_eq!(sync_on(state, "local"), ScopeSync::Ready);
+        state.lose_snapshot("local");
+        assert_eq!(sync_on(state, "local"), ScopeSync::Ready, "a lost link");
+    }
+
+    const CASES: [Check; 8] = [
+        a_host_is_ready_once_every_space_tree_has_landed_and_stays_so,
         a_thread_being_created_is_one_row_wearing_the_daemons_operation,
         a_home_thread_being_made_shows_only_in_its_own_space,
         synced_host_lists_spaces,

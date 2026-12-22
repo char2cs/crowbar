@@ -7,6 +7,10 @@ pub(crate) const OPERATIONS_SCOPE: &str = "operations";
 
 pub(crate) type RowKey = (EntityKind, String);
 
+pub(crate) fn tree_scope(space: &str) -> String {
+    format!("{TREE_SCOPE_PREFIX}{space}")
+}
+
 pub(crate) fn is_tree_scope(scope: &str) -> bool {
     scope.starts_with(TREE_SCOPE_PREFIX) || scope == OPERATIONS_SCOPE
 }
@@ -24,7 +28,8 @@ impl TreeScopes {
         scope: &str,
         key: RowKey,
     ) {
-        if !self.synced.contains(scope) {
+        let collecting = !self.synced.contains(scope) || self.landing.contains_key(scope);
+        if collecting {
             self.landing
                 .entry(scope.to_owned())
                 .or_default()
@@ -55,25 +60,36 @@ impl TreeScopes {
         stale
     }
 
+    pub(crate) fn has_landed(
+        &self,
+        scope: &str,
+    ) -> bool {
+        self.synced.contains(scope)
+    }
+
     pub(crate) fn forget(
         &mut self,
         scope: &str,
     ) {
-        self.reopen(scope);
+        self.synced.remove(scope);
+        self.landing.remove(scope);
         self.held.remove(scope);
     }
 
     pub(crate) fn reopen_all(&mut self) {
-        self.synced.clear();
-        self.landing.clear();
+        let open = self.synced.iter().chain(self.landing.keys());
+        let open: Vec<String> = open.cloned().collect();
+        self.landing = open
+            .into_iter()
+            .map(|scope| (scope, HashSet::new()))
+            .collect();
     }
 
     pub(crate) fn reopen(
         &mut self,
         scope: &str,
     ) {
-        self.synced.remove(scope);
-        self.landing.remove(scope);
+        self.landing.insert(scope.to_owned(), HashSet::new());
     }
 }
 

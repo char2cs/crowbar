@@ -21,13 +21,30 @@ pub(crate) fn drawn(
     store: &Entities,
     local: &[PendingRow],
 ) -> Vec<PendingRow> {
-    let daemons =
-        |id: &str| store.threads.get(id).is_some() || creates(store).any(|op| op.thread_id == id);
-    let own = local
+    let daemon = of(store);
+    let own: Vec<PendingRow> = local
         .iter()
-        .filter(|row| row.failure.is_some() || !daemons(&row.id))
-        .cloned();
-    of(store).into_iter().chain(own).collect()
+        .filter(|row| outlives_daemon(store, &daemon, row))
+        .cloned()
+        .collect();
+    daemon
+        .into_iter()
+        .filter(|row| !own.iter().any(|held| held.id == row.id))
+        .chain(own.iter().cloned())
+        .collect()
+}
+
+fn outlives_daemon(
+    store: &Entities,
+    daemon: &[PendingRow],
+    local: &PendingRow,
+) -> bool {
+    if local.failure.is_some() {
+        return !daemon
+            .iter()
+            .any(|row| row.id == local.id && row.failure.is_some());
+    }
+    store.threads.get(&local.id).is_none() && !creates(store).any(|op| op.thread_id == local.id)
 }
 
 pub(crate) fn operation_shown(row: &PendingRow) -> Operation {
@@ -165,7 +182,19 @@ mod tests {
         assert_eq!(drawn(&held, &local(None)), Vec::new());
     }
 
-    const CASES: [fn(); 4] = [
+    fn a_refusal_and_a_daemon_record_of_one_thread_draw_one_row() {
+        let refused = local(Some("refused"));
+        let running = drawn(&store_with(create("running")), &refused);
+        assert_eq!(running, refused, "the reason is kept");
+        let mut failed = create("failed");
+        failed["error"] = json!({"code": "x", "message": "no provider"});
+        let rows = drawn(&store_with(failed), &refused);
+        let reasons: Vec<_> = rows.iter().map(|row| row.failure.as_deref()).collect();
+        assert_eq!(reasons, [Some("no provider")]);
+    }
+
+    const CASES: [fn(); 5] = [
+        a_refusal_and_a_daemon_record_of_one_thread_draw_one_row,
         a_running_create_is_preparing_at_its_folder,
         a_failed_create_keeps_the_daemons_reason_or_says_none_was_given,
         a_finished_or_dismissed_create_is_not_drawn_nor_is_its_local_row,

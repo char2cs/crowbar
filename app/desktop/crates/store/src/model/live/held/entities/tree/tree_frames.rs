@@ -1,7 +1,7 @@
 use crate::model::live::held::entities::Entities;
 use crate::model::live::held::entities::entity_change::EntityChange;
 use crate::model::live::held::entities::entity_kind::EntityKind;
-use crate::model::live::held::entities::tree::tree_scopes::is_tree_scope;
+use crate::model::live::held::entities::tree::tree_scopes::{is_tree_scope, tree_scope};
 
 impl Entities {
     pub(crate) fn hold_in_tree(
@@ -35,6 +35,13 @@ impl Entities {
         for (kind, id) in self.trees.land(scope) {
             self.forget(kind, &id);
         }
+    }
+
+    pub(crate) fn tree_landed(
+        &self,
+        space: &str,
+    ) -> bool {
+        self.trees.has_landed(&tree_scope(space))
     }
 
     pub(crate) fn tree_closed(
