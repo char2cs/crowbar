@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
@@ -252,4 +253,62 @@ func (e *Executor[T]) Import(
 		}
 		return write(ctx, tx, imported)
 	})
+}
+
+func saveAllAndAnnounce(
+	ctx context.Context,
+	tx Tx,
+	spaces []space.Space,
+) error {
+	for _, s := range spaces {
+		if err := saveAndAnnounce(ctx, tx, s); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func write(
+	ctx context.Context,
+	tx Tx,
+	s space.Space,
+) error {
+	if err := tx.Save(ctx, s); err != nil {
+		return fmt.Errorf("space: write %s: %w", s.ID, err)
+	}
+	return nil
+}
+
+func saveAndAnnounce(
+	ctx context.Context,
+	tx Tx,
+	s space.Space,
+) error {
+	if err := write(ctx, tx, s); err != nil {
+		return err
+	}
+	return announce(ctx, tx, event.SpaceChanged, s)
+}
+
+func deleteAndAnnounce(
+	ctx context.Context,
+	tx Tx,
+	s space.Space,
+) error {
+	if err := tx.Delete(ctx, s.ID); err != nil {
+		return fmt.Errorf("space: delete %s: %w", s.ID, err)
+	}
+	return announce(ctx, tx, event.SpaceDeleted, s)
+}
+
+func announce(
+	ctx context.Context,
+	tx Tx,
+	name event.Name,
+	s space.Space,
+) error {
+	if err := tx.Announce(ctx, name, s); err != nil {
+		return fmt.Errorf("space: announce %s: %w", s.ID, err)
+	}
+	return nil
 }
