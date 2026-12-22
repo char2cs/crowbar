@@ -8,6 +8,12 @@ import (
 	"reflect"
 	"strings"
 	"time"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/install"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
+	"github.com/char2cs/crowbar/api/tests/extkit/session"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
+	"github.com/char2cs/crowbar/api/tests/extkit/space"
 )
 
 const (
@@ -33,35 +39,36 @@ var (
 	ErrNotUnavailable = errors.New("extkit: a call to a provider that is off did not fail at once as unavailable")
 )
 
-func (s *HarnessSession) Interop(
+func Interop(
 	ctx context.Context,
-	provider RerunSubject,
-	consumer RerunSubject,
+	s *session.Session,
+	provider manifest.Subject,
+	consumer manifest.Subject,
 ) (
 	err error,
 ) {
-	for _, subject := range []RerunSubject{provider, consumer} {
-		if err = s.ensureOn(ctx, subject); err != nil {
+	for _, subj := range []manifest.Subject{provider, consumer} {
+		if err = install.EnsureOn(ctx, s, subj); err != nil {
 			return fmt.Errorf("interop: %w", err)
 		}
 	}
-	space, err := s.createSpace(ctx)
+	spaceID, err := space.CreateSpace(ctx, s)
 	if err != nil {
 		return fmt.Errorf("interop: %w", err)
 	}
-	if err = s.interopLive(ctx, provider.ID, consumer.ID, space, folderLive); err != nil {
+	if err = interopLive(ctx, s, provider.ID, consumer.ID, spaceID, folderLive); err != nil {
 		return fmt.Errorf("interop: provider on: %w", err)
 	}
 	if err = s.Disable(ctx, provider.ID); err != nil {
 		return fmt.Errorf("interop: %w", err)
 	}
-	if err = s.interopOff(ctx, provider.ID, consumer.ID, space); err != nil {
+	if err = interopOff(ctx, s, provider.ID, consumer.ID, spaceID); err != nil {
 		return fmt.Errorf("interop: provider off: %w", err)
 	}
 	if err = s.Enable(ctx, provider.ID); err != nil {
 		return fmt.Errorf("interop: %w", err)
 	}
-	if err = s.interopLive(ctx, provider.ID, consumer.ID, space, folderRestored); err != nil {
+	if err = interopLive(ctx, s, provider.ID, consumer.ID, spaceID, folderRestored); err != nil {
 		return fmt.Errorf("interop: provider on again: %w", err)
 	}
 	return nil
@@ -69,53 +76,55 @@ func (s *HarnessSession) Interop(
 
 func interopAction(
 	id string,
-	space string,
+	spaceID string,
 	folder string,
-) HarnessAction {
-	repo := json.RawMessage(fmt.Sprintf(repoFormat, space, folder))
-	return HarnessAction{ID: id, Values: repo, Origin: OriginUser, SpaceID: space}
+) session.Action {
+	repo := json.RawMessage(fmt.Sprintf(repoFormat, spaceID, folder))
+	return session.Action{ID: id, Values: repo, Origin: session.OriginUser, SpaceID: spaceID}
 }
 
-func (s *HarnessSession) interopLive(
+func interopLive(
 	ctx context.Context,
+	s *session.Session,
 	provider string,
 	consumer string,
-	space string,
+	spaceID string,
 	folder string,
 ) (
 	err error,
 ) {
-	if err = s.expectAvailable(ctx, consumer, space, availableYes); err != nil {
+	if err = expectAvailable(ctx, s, consumer, spaceID, availableYes); err != nil {
 		return err
 	}
-	answer, err := s.Act(ctx, consumer, interopAction(actionPullRequest, space, folder))
+	answer, err := s.Act(ctx, consumer, interopAction(actionPullRequest, spaceID, folder))
 	if err != nil {
 		return err
 	}
 	if !strings.Contains(answer, pullRequestNumber) {
 		return fmt.Errorf("answer %q: %w", answer, ErrInteropAnswer)
 	}
-	payload, err := s.Act(ctx, provider, interopAction(actionChange, space, folder))
+	payload, err := s.Act(ctx, provider, interopAction(actionChange, spaceID, folder))
 	if err != nil {
 		return err
 	}
-	return s.awaitEvent(ctx, consumer, space, payload)
+	return awaitEvent(ctx, s, consumer, spaceID, payload)
 }
 
-func (s *HarnessSession) interopOff(
+func interopOff(
 	ctx context.Context,
+	s *session.Session,
 	provider string,
 	consumer string,
-	space string,
+	spaceID string,
 ) (
 	err error,
 ) {
-	if err = s.expectAvailable(ctx, consumer, space, availableNo); err != nil {
+	if err = expectAvailable(ctx, s, consumer, spaceID, availableNo); err != nil {
 		return err
 	}
 	started := time.Now()
-	_, err = s.Act(ctx, consumer, interopAction(actionPullRequest, space, folderLive))
-	var refused *HarnessCallError
+	_, err = s.Act(ctx, consumer, interopAction(actionPullRequest, spaceID, folderLive))
+	var refused *client.CallError
 	named := errors.As(err, &refused) && strings.Contains(refused.Message, provider)
 	if !named || time.Since(started) > unavailableWindow {
 		return errors.Join(ErrNotUnavailable, err)
@@ -123,13 +132,14 @@ func (s *HarnessSession) interopOff(
 	return nil
 }
 
-func (s *HarnessSession) expectAvailable(
+func expectAvailable(
 	ctx context.Context,
+	s *session.Session,
 	consumer string,
-	space string,
+	spaceID string,
 	want string,
 ) error {
-	got, err := s.Act(ctx, consumer, interopAction(actionAvailable, space, folderLive))
+	got, err := s.Act(ctx, consumer, interopAction(actionAvailable, spaceID, folderLive))
 	if err != nil {
 		return err
 	}
@@ -139,10 +149,11 @@ func (s *HarnessSession) expectAvailable(
 	return nil
 }
 
-func (s *HarnessSession) awaitEvent(
+func awaitEvent(
 	ctx context.Context,
+	s *session.Session,
 	consumer string,
-	space string,
+	spaceID string,
 	payload string,
 ) error {
 	window, cancel := context.WithTimeout(ctx, deliveryWindow)
@@ -150,7 +161,7 @@ func (s *HarnessSession) awaitEvent(
 	ticker := time.NewTicker(deliveryInterval)
 	defer ticker.Stop()
 	for {
-		recorded, err := s.Act(window, consumer, interopAction(actionLastEvent, space, folderLive))
+		recorded, err := s.Act(window, consumer, interopAction(actionLastEvent, spaceID, folderLive))
 		if err != nil && window.Err() == nil {
 			return err
 		}

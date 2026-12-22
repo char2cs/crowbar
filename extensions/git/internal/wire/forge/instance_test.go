@@ -8,12 +8,12 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/net"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	wireforge "github.com/char2cs/crowbar/extensions/git/internal/wire/forge"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/net"
 )
 
 const (

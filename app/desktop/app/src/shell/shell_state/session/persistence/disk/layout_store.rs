@@ -8,6 +8,7 @@ use crate::error::{Error, Result};
 use crate::shell::ports::device::clock::Clock;
 use crate::shell::shell_state::session::persistence::disk::layout_files::LayoutFiles;
 use crate::shell::shell_state::session::persistence::disk::loaded_layout::LoadedLayout;
+use crate::shell::shell_state::session::persistence::disk::saved_reviews;
 use crate::shell::shell_state::session::persistence::save::layout_snapshot::LayoutSnapshot;
 use crate::system::adapters::desktop::system_clock::SystemClock;
 use crate::system::adapters::storage::disk_files::DiskFiles;
@@ -44,7 +45,10 @@ impl LayoutStore {
             },
             Err(source) => return Err(Error::Read(self.path.clone(), source)),
         };
-        layout::load(text.as_bytes()).map_err(|source| Error::Parse(self.path.clone(), source))
+        let parsed = saved_reviews::as_git_tabs(text.as_bytes())
+            .map_err(|source| layout::Error::Unreadable(source.to_string()))
+            .and_then(|stored| layout::load(&stored));
+        parsed.map_err(|source| Error::Parse(self.path.clone(), source))
     }
 
     pub(crate) fn load_or_quarantine(&self) -> Result<LoadedLayout> {

@@ -9,10 +9,10 @@ import (
 
 	witevents "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/events"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	domainevent "github.com/char2cs/crowbar/extensions/git/internal/fake/event"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	event "github.com/char2cs/crowbar/extensions/git/internal/host/event"
+	domainevent "github.com/char2cs/crowbar/extensions/git/tests/fake/event"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
 type emitResult = cm.Result[witevents.Error, struct{}, witevents.Error]

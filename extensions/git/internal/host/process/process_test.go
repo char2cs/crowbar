@@ -10,12 +10,12 @@ import (
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainpair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	domainprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainprocess "github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type (
@@ -88,7 +88,7 @@ func fakeCommand(cmd witprocess.Command) (converted domainprocess.Command) {
 		TimeoutMs: cmd.TimeoutMs.Some(),
 	}
 	for _, pair := range cmd.Env.Slice() {
-		converted.Env = append(converted.Env, domainpair.Pair{Key: pair[0], Value: pair[1]})
+		converted.Env = append(converted.Env, view.Pair{Key: pair[0], Value: pair[1]})
 	}
 	return converted
 }

@@ -12,11 +12,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -25,6 +20,11 @@ import (
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	domainthread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 )
 
 type tipCase struct {
@@ -66,7 +66,7 @@ type rig struct {
 	host    *fake.Host
 	locks   *recordingLocks
 	log     *recorder
-	service *branchimport.Service
+	service branchimport.Service
 	deps    branchimport.Deps
 }
 

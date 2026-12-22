@@ -15,14 +15,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
-
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal"
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
@@ -30,6 +29,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 	"github.com/char2cs/crowbar/api/tests/migration"
+	corpusplan "github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
+	"github.com/char2cs/crowbar/api/tests/migration/destination"
 	"github.com/char2cs/crowbar/api/tests/migration/world"
 )
 
@@ -70,7 +72,7 @@ func talliesOf(
 }
 
 func TestMigration_CountsMatchBeforeAndAfter(t *testing.T) {
-	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	u := migration.NewMigration(t, t.TempDir(), corpusplan.Spec{Seed: corpusSeed, Threads: probe.SmallThreads})
 
 	require.NoError(t, u.Run(t.Context(), t))
 
@@ -103,12 +105,12 @@ func moveOf(
 }
 
 func TestMigration_ThreadDataSurvivesTheMove(t *testing.T) {
-	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
-	before := digest(t, u.Home.Root())
+	u := migration.NewMigration(t, t.TempDir(), corpusplan.Spec{Seed: corpusSeed, Threads: probe.SmallThreads})
+	before := probe.Digest(t, u.Home.Root())
 
 	require.NoError(t, u.Run(t.Context(), t))
 
-	after := digest(t, u.Home.Root())
+	after := probe.Digest(t, u.Home.Root())
 	seen := map[string]int{}
 	for rel, sum := range before {
 		move, ok := moveOf(rel)
@@ -127,30 +129,30 @@ func TestMigration_ThreadDataSurvivesTheMove(t *testing.T) {
 }
 
 func TestMigration_TranscriptsPointAtThreads(t *testing.T) {
-	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	u := migration.NewMigration(t, t.TempDir(), corpusplan.Spec{Seed: corpusSeed, Threads: probe.SmallThreads})
 
 	require.NoError(t, u.Run(t.Context(), t))
 
 	agents := filepath.Join(u.Home.Root(), "state", "store", "agents.db")
 	refs := "SELECT COUNT(*) FROM chat_ledger WHERE INSTR(CAST(body AS TEXT), ?) > 0"
-	assert.Zero(t, count(t, agents, refs, chatsDir+"/"))
-	assert.Equal(t, u.Want.Attachments, count(t, agents, refs, threadsDir+"/"))
+	assert.Zero(t, probe.Count(t, agents, refs, chatsDir+"/"))
+	assert.Equal(t, u.Want.Attachments, probe.Count(t, agents, refs, threadsDir+"/"))
 }
 
 const splitViewDBStep = 17
 
 func lockOverrides(
 	t *testing.T,
-	r *migration.Recorder,
+	r *destination.Recorder,
 ) (
 	locked int,
 ) {
 	t.Helper()
-	for _, key := range r.Keys(migration.HandoffPrefix + migration.HandoffLocks) {
+	for _, key := range r.Keys(destination.HandoffPrefix + destination.HandoffLocks) {
 		var lock struct {
 			LockOverride *bool `json:"lockOverride"`
 		}
-		require.NoError(t, json.Unmarshal(r.Values[strings.TrimPrefix(key, migration.HandoffPrefix)], &lock))
+		require.NoError(t, json.Unmarshal(r.Values[strings.TrimPrefix(key, destination.HandoffPrefix)], &lock))
 		if lock.LockOverride != nil && *lock.LockOverride {
 			locked++
 		}
@@ -159,18 +161,18 @@ func lockOverrides(
 }
 
 func TestMigration_HandsOverWhatOwnersNeed(t *testing.T) {
-	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	u := migration.NewMigration(t, t.TempDir(), corpusplan.Spec{Seed: corpusSeed, Threads: probe.SmallThreads})
 
 	require.NoError(t, u.Run(t.Context(), t))
 
 	assert.GreaterOrEqual(t, lockOverrides(t, u.Recorder), u.Want.ImportLocked)
-	assert.Len(t, u.Recorder.Keys(migration.HandoffPrefix+migration.HandoffMoves), u.Want.PendingBranchOuts)
+	assert.Len(t, u.Recorder.Keys(destination.HandoffPrefix+destination.HandoffMoves), u.Want.PendingBranchOuts)
 	assert.Len(t, u.Recorder.Keys("operation:failed:"), u.Want.FailedOperations)
 	assert.Len(t, u.Recorder.Keys("drop-legacy"), 1)
 }
 
 func TestMigration_ResumesAfterAKillAtEachWrite(t *testing.T) {
-	clean := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	clean := migration.NewMigration(t, t.TempDir(), corpusplan.Spec{Seed: corpusSeed, Threads: probe.SmallThreads})
 	require.NoError(t, clean.Run(t.Context(), t))
 	cases := []struct {
 		name string
@@ -185,12 +187,12 @@ func TestMigration_ResumesAfterAKillAtEachWrite(t *testing.T) {
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
-			u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+			u := migration.NewMigration(t, t.TempDir(), corpusplan.Spec{Seed: corpusSeed, Threads: probe.SmallThreads})
 			u.Recorder.KillAt = tt.at(clean.Recorder.Seen)
 
 			var halt *migratehalt.Halt
 			require.ErrorAs(t, u.Run(t.Context(), t), &halt)
-			require.ErrorContains(t, halt, migration.ErrKilled.Error())
+			require.ErrorContains(t, halt, destination.ErrKilled.Error())
 			require.NoError(t, u.Run(t.Context(), t))
 
 			assert.Equal(t, clean.Keys(), u.Keys())
@@ -200,12 +202,12 @@ func TestMigration_ResumesAfterAKillAtEachWrite(t *testing.T) {
 }
 
 func writtenTwice(
-	r *migration.Recorder,
+	r *destination.Recorder,
 ) (
 	keys []string,
 ) {
 	for key, n := range r.Puts {
-		if n > 1 && !strings.HasPrefix(key, migration.HandoffPrefix) {
+		if n > 1 && !strings.HasPrefix(key, destination.HandoffPrefix) {
 			keys = append(keys, key)
 		}
 	}
@@ -223,7 +225,7 @@ func fileSum(
 }
 
 func TestMigration_AFailingStepHaltsAndLeavesTheBackupUntouched(t *testing.T) {
-	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	u := migration.NewMigration(t, t.TempDir(), corpusplan.Spec{Seed: corpusSeed, Threads: probe.SmallThreads})
 	u.Recorder.KillAt = 10
 
 	var halt *migratehalt.Halt
@@ -250,13 +252,13 @@ func restoreBackup(
 }
 
 func TestMigration_TheBackupRestoresTheHome(t *testing.T) {
-	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
-	before := digest(t, u.Home.Root())
+	u := migration.NewMigration(t, t.TempDir(), corpusplan.Spec{Seed: corpusSeed, Threads: probe.SmallThreads})
+	before := probe.Digest(t, u.Home.Root())
 	require.NoError(t, u.Run(t.Context(), t))
 
 	restoreBackup(t, u)
 
-	after := digest(t, u.Home.Root())
+	after := probe.Digest(t, u.Home.Root())
 	for rel, sum := range before {
 		assert.Equal(t, sum, after[rel], rel)
 	}
@@ -286,14 +288,14 @@ func budget() time.Duration {
 }
 
 func TestMigration_TenThousandThreadsWithinTheBudget(t *testing.T) {
-	u := migration.NewMigration(t, memoryDir(t), migration.CorpusSpec{Seed: corpusSeed, Threads: bigThreads})
+	u := migration.NewMigration(t, memoryDir(t), corpusplan.Spec{Seed: corpusSeed, Threads: probe.BigThreads})
 	ctx, cancel := context.WithTimeout(t.Context(), budget())
 	defer cancel()
 
 	started := time.Now()
 	require.NoError(t, u.Run(ctx, t))
 
-	assert.Less(t, time.Since(started), budget(), "%d threads", bigThreads)
+	assert.Less(t, time.Since(started), budget(), "%d threads", probe.BigThreads)
 	assert.Equal(t, expected(u), talliesOf(u.Reported(t)))
 }
 
@@ -309,8 +311,8 @@ func boot(
 }
 
 func TestMigration_BootRunsTheCorpusThroughTheRealStores(t *testing.T) {
-	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
-	before := digest(t, u.Home.Root())
+	u := migration.NewMigration(t, t.TempDir(), corpusplan.Spec{Seed: corpusSeed, Threads: probe.SmallThreads})
+	before := probe.Digest(t, u.Home.Root())
 
 	boot(t, u)
 
@@ -321,12 +323,12 @@ func TestMigration_BootRunsTheCorpusThroughTheRealStores(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, plan.Steps)
 	reported := talliesOf(u.Reported(t))
-	state := digest(t, filepath.Join(u.Home.Root(), "migrate"))
+	state := probe.Digest(t, filepath.Join(u.Home.Root(), "migrate"))
 	boot(t, u)
 	assert.Equal(t, reported, talliesOf(u.Reported(t)))
-	assert.Equal(t, state, digest(t, filepath.Join(u.Home.Root(), "migrate")))
+	assert.Equal(t, state, probe.Digest(t, filepath.Join(u.Home.Root(), "migrate")))
 	restoreBackup(t, u)
-	after := digest(t, u.Home.Root())
+	after := probe.Digest(t, u.Home.Root())
 	for rel, sum := range before {
 		assert.Equal(t, sum, after[rel], rel)
 	}
@@ -406,7 +408,7 @@ func TestMigration_SplitRoutesNeverLandOnATableAnOwnerCreated(t *testing.T) {
 	c.Close()
 	owners := shapes(t, inDir(fresh.Store(), splitTargets()))
 	require.Len(t, owners, len(splitTargets()))
-	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	u := migration.NewMigration(t, t.TempDir(), corpusplan.Spec{Seed: corpusSeed, Threads: probe.SmallThreads})
 	legacyShapes := map[string][]string{}
 	for _, tables := range shapes(t, inDir(u.Home.Root(), splitSources())) {
 		maps.Copy(legacyShapes, tables)
@@ -436,7 +438,7 @@ func assertSameShape(
 }
 
 func TestMigration_BootCarriesEveryTerminalSessionToItsThread(t *testing.T) {
-	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	u := migration.NewMigration(t, t.TempDir(), corpusplan.Spec{Seed: corpusSeed, Threads: probe.SmallThreads})
 	require.Positive(t, u.Want.TerminalThreads)
 
 	boot(t, u)

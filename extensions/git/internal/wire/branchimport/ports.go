@@ -3,7 +3,6 @@ package branchimport
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/env"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/repo"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport/internal/branch"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport/internal/operation"
@@ -13,7 +12,7 @@ import (
 type Ports struct {
 	Listing    store.Listing
 	Upserts    store.Upserts
-	Allocator  work.Allocator
+	Allocator  env.Allocator
 	Threads    thread.Source
 	Operations operation.Starter
 	Checkouts  repo.Checkouts
@@ -21,7 +20,7 @@ type Ports struct {
 	Detacher   repo.Detacher
 	Remotes    repo.Remotes
 	Forge      repo.Forge
-	Locks      work.Locks
+	Locks      env.Locks
 	Rows       env.Rows
 	Git        branch.Git
 	Logger     env.Logger

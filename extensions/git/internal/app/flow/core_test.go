@@ -9,24 +9,24 @@ import (
 	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
 	wirerowaction "github.com/char2cs/crowbar/extensions/git/internal/wire/rowaction"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/tests/world"
 )
 
 type stack struct {
 	world *world.World
 	ports port.Set
-	calls *appsession.Session
+	calls appsession.Session
 	core  flow.Core
 }
 
 func newStack(t *testing.T) stack {
 	t.Helper()
 	w := world.New(t)
-	calls := &appsession.Session{}
+	calls := appsession.New()
 	calls.Enter(invocation.Call{SpaceID: world.Space})
 	p := port.New(world.ImportsOver(w.Host, w.Repo))
 	return stack{world: w, ports: p, calls: calls, core: flow.NewCore(p, calls)}

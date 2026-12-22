@@ -6,7 +6,7 @@ import (
 )
 
 type scheduleView struct {
-	forge *forge.Forge
+	forge forge.Forge
 }
 
 func (v scheduleView) PollOnView(

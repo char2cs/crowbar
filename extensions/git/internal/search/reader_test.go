@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/search"
 	"github.com/char2cs/crowbar/extensions/git/internal/search/hunk"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
 type searchCase struct {

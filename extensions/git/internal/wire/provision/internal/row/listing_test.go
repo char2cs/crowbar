@@ -7,12 +7,12 @@ import (
 	spec "github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/provision/style"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 )
 
 func TestListingReturnsTheSpecsOfTheSpace(t *testing.T) {

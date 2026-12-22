@@ -4,10 +4,11 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainthread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 )
 
 type runningCase struct {
@@ -17,7 +18,7 @@ type runningCase struct {
 }
 
 func (c runningCase) run(t *testing.T) {
-	_, reader, _, host := threadfake.NewPort(t.TempDir())
+	_, reader, _, host := fake.NewThreadPort(t.TempDir())
 	for index, state := range c.states {
 		host.Threads.Seed(domainthread.Info{ID: "t" + strconv.Itoa(index), SpaceID: "s1", State: state}, "wt:/a")
 	}
@@ -40,7 +41,7 @@ func TestRunning(t *testing.T) {
 }
 
 func TestRunningReturnsListFailures(t *testing.T) {
-	_, reader, _, host := threadfake.NewPort(t.TempDir())
+	_, reader, _, host := fake.NewThreadPort(t.TempDir())
 	host.Faults.Inject(fault.CallThreadsList, fault.NewError(fault.KindUnavailable, "down"), 1)
 	_, err := reader.Running("wt:/a")
 	requireKind(t, err, problem.KindUnavailable)

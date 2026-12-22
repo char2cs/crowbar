@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
 func TestOperationsStartCarriesTheScope(t *testing.T) {

@@ -1,20 +1,12 @@
 package fault_test
 
 import (
-	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/fault"
 )
-
-func exitOf(err error) (exit *fault.ExitError) {
-	if !errors.As(err, &exit) {
-		return nil
-	}
-	return exit
-}
 
 func TestExitErrorMessage(t *testing.T) {
 	cases := []struct {

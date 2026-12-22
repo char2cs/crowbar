@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 )
 
 const (
@@ -23,7 +23,7 @@ type Git interface {
 		err error,
 	)
 	Stat(path string) (
-		entry file.Entry,
+		entry port.Entry,
 		err error,
 	)
 	Calls() []string
@@ -99,11 +99,11 @@ func (g *scriptedGit) finishAbort() cli.Result {
 }
 
 func (g *scriptedGit) Stat(path string) (
-	entry file.Entry,
+	entry port.Entry,
 	err error,
 ) {
 	if g.present[path] {
-		return file.Entry{}, nil
+		return port.Entry{}, nil
 	}
-	return file.Entry{}, fs.ErrNotExist
+	return port.Entry{}, fs.ErrNotExist
 }

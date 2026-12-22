@@ -4,11 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/event"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/event"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
 func TestWaitsOfTheOwnerAreAnsweredByAnUnresolvedUserMessage(t *testing.T) {

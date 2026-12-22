@@ -13,7 +13,6 @@ fixtures = []
 
 [dependencies]
 atomicfile.workspace = true
-indexmap = "2"
 serde.workspace = true
 serde_json.workspace = true
 slotview.workspace = true

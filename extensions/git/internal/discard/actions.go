@@ -14,7 +14,7 @@ const (
 	ActionRemoveDone  = "git.remove-done"
 )
 
-func (s *Service) Actions() map[string]route.ActionFunc {
+func (s *discarding) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
 		ActionDiscard:     s.discardAction,
 		ActionDiscardDone: s.discardAction,

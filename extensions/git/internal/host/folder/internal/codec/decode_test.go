@@ -4,15 +4,16 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+
 	hostfolderspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	hostfolderstyle "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 )
 
 func TestListDecodesEverySpecField(t *testing.T) {
-	reader, _, _, host := folderfake.NewPort(t.TempDir())
+	reader, _, _, host := fake.NewFolderPort(t.TempDir())
 	seeded := domainfolder.Spec{
 		SpaceID: "s1", Key: "wt:/b", Parent: text("repo:/a"), Path: text("/work/b"), ForThread: text("thread-1"),
 		Style: domainfolder.Style{Icon: "git", Font: "heading", Label: "b", Subtext: text("main"), TitleFrom: "thread", View: text("tree")},

@@ -6,8 +6,8 @@ import (
 	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
 func TestFilesSatisfyTheSideAndMergeDependencies(t *testing.T) {

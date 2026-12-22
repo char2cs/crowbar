@@ -4,7 +4,7 @@ use gpui::Context;
 use keymap::ShellCommand;
 use layout::Command;
 use layoutview::LayoutView;
-use protocol::{CommandId, PaneId, Params};
+use protocol::{CommandId, ExtensionId, PaneId, Params};
 
 use crate::shell::shell_view::ShellView;
 
@@ -17,6 +17,8 @@ use crate::shell::inbox::signal::request_queue::send;
 use crate::shell::shell_state::bridge::host::event::outcome::Outcome;
 
 type Hovers = Vec<(PaneId, bool)>;
+
+const EXTENSION_SETTINGS: &str = "settings.extensions.";
 
 impl ShellView {
     fn focus_pages(
@@ -178,7 +180,7 @@ impl ShellView {
         id: &CommandId,
     ) {
         if let Some(command) = ShellCommand::parse(id.as_str()) {
-            self.queue_command(command);
+            send(&self.requests, ShellRequest::Command(command));
         }
         if let Some(slot) = keymap::project_slot_of_command(id.as_str()) {
             send(&self.requests, ShellRequest::SelectProject(slot));
@@ -186,14 +188,18 @@ impl ShellView {
         if let Some(command) = keymap::ContextualCommand::parse(id.as_str()) {
             send(&self.requests, ShellRequest::Contextual(command));
         }
+        if let Some(extension) = settings_target(id.as_str()) {
+            let request = ShellRequest::ExtensionSettings(extension.into());
+            send(&self.requests, request);
+        }
     }
+}
 
-    fn queue_command(
-        &self,
-        command: ShellCommand,
-    ) {
-        send(&self.requests, ShellRequest::Command(command));
-    }
+fn settings_target(command: &str) -> Option<ExtensionId> {
+    let named = command.strip_prefix(EXTENSION_SETTINGS)?;
+    ExtensionId::new(named)
+        .inspect_err(|error| tracing::debug!(%error, "a page named no extension's settings"))
+        .ok()
 }
 
 #[cfg(test)]
@@ -208,6 +214,7 @@ mod tests {
     use crate::shell::shell_view::test_support::{
         Opened, PLACED, open_started_shell, own_keyboard_by_page,
     };
+    use crate::shell::shell_view::test_support::{SPACE, listed, tell_shell};
     use crate::shell::shell_view::test_support::{keys_after, panes_of};
     use crate::system::test_support::GIT_REVIEW;
     use crate::system::test_support::{open_chat_beside, sync_shown};
@@ -415,5 +422,45 @@ mod tests {
             group.chat().cloned()
         });
         assert_eq!(chat, Some(first));
+    }
+
+    const GIT_CONTRIBUTIONS: &str = r#"{"extensions":[{"id":"git","name":"Git"}]}"#;
+    const GIT_RECORDS: &str = r#"{"extensions":[{"id":"git","desired":"enabled","state":"running"}],"safeMode":{"active":false,"blamed":[]}}"#;
+
+    const CASES: [(&str, bool); 4] = [
+        ("settings.extensions.git", true),
+        ("settings.extensions.", false),
+        ("settings.extensions.Git", false),
+        ("settings.extensions.git.more", false),
+    ];
+
+    fn settings_after_a_page_runs(
+        cx: &mut TestAppContext,
+        command: &str,
+    ) -> (bool, bool) {
+        let mut opened = listed(cx);
+        opened.shell.update(&mut opened.window, |shell, _| {
+            let registry = (GIT_CONTRIBUTIONS, GIT_RECORDS);
+            shell.data.list_extension_folder((SPACE, "f"), registry);
+        });
+        opened.window.run_until_parked();
+        let tabs = |opened: &Opened| {
+            let read = |shell: &ShellView, _: &gpui::App| shell.state.layout().tabs().to_vec();
+            opened.shell.read_with(&opened.window, read)
+        };
+        let before = tabs(&opened);
+        let pane = opened.pane.clone();
+        let command = CommandId::new(command).unwrap();
+        tell_shell(&mut opened, (&pane, PaneFrame::RunCommand { command }));
+        let page = opened.window.debug_bounds("settings-page-extension-git");
+        (page.is_some(), tabs(&opened) != before)
+    }
+
+    #[gpui::test]
+    fn a_page_opens_only_the_settings_page_of_a_well_named_extension(cx: &mut TestAppContext) {
+        for (command, opens) in CASES {
+            let seen = settings_after_a_page_runs(cx, command);
+            assert_eq!(seen, (opens, opens), "{command}");
+        }
     }
 }

@@ -3,10 +3,10 @@ package lockhost
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/rule"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/constraint"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
 type constraints struct {

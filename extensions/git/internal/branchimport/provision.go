@@ -6,8 +6,8 @@ import (
 	trial "github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 
@@ -19,29 +19,29 @@ const (
 	busyLabel     = "Creating worktree"
 )
 
-func (s *Service) provisionBranch(a plan.Attempt) (
+func (s *importer) provisionBranch(a plan.Attempt) (
 	stored store.Entry,
 	err error,
 ) {
-	operation, err := s.deps.Operations.Start(operationKind, busyLabel, &a.Key, a.Thread)
+	started, err := s.deps.Operations.Start(operationKind, busyLabel, &a.Key, a.Thread)
 	if err != nil {
 		return store.Entry{}, fmt.Errorf("branchimport: start operation: %w", err)
 	}
 	busy, err := s.upsert(a.Space, a.Spec(record.State{Phase: record.PhaseBusy, Detail: busyLabel}), a.Rev)
 	if err != nil {
-		return s.abandon(operation, a, store.Entry{Rev: a.Rev}, err)
+		return s.abandon(started, a, store.Entry{Rev: a.Rev}, err)
 	}
-	if err = s.save(operation, a); err != nil {
-		return s.abandon(operation, a, busy, err)
+	if err = s.save(started, a); err != nil {
+		return s.abandon(started, a, busy, err)
 	}
 	if _, err = s.deps.Checkouts.Create(a.Repo, a.Path, a.Branch, checkout.Parent{}); err != nil {
-		return s.abandon(operation, a, busy, err)
+		return s.abandon(started, a, busy, err)
 	}
-	return s.settled(operation, a, busy)
+	return s.settled(started, a, busy)
 }
 
-func (s *Service) settled(
-	operation work.Operation,
+func (s *importer) settled(
+	started operation.Operation,
 	a plan.Attempt,
 	busy store.Entry,
 ) (
@@ -50,14 +50,14 @@ func (s *Service) settled(
 ) {
 	stored, err = s.upsert(a.Space, a.Spec(record.State{Phase: record.PhaseReady}), busy.Rev)
 	if err != nil {
-		return s.abandon(operation, a, busy, err)
+		return s.abandon(started, a, busy, err)
 	}
-	s.warn(operation.Succeed())
+	s.warn(started.Succeed())
 	return stored, nil
 }
 
-func (s *Service) save(
-	operation work.Operation,
+func (s *importer) save(
+	started operation.Operation,
 	a plan.Attempt,
 ) error {
 	sha, err := s.deps.Tips.LocalTip(a.Repo, a.Branch)
@@ -68,11 +68,11 @@ func (s *Service) save(
 	if err != nil {
 		return fmt.Errorf("branchimport: encode retry state: %w", err)
 	}
-	operation.SaveState(string(encoded))
+	started.SaveState(string(encoded))
 	return nil
 }
 
-func (s *Service) mint(
+func (s *importer) mint(
 	space string,
 	stored store.Entry,
 ) error {
@@ -86,7 +86,7 @@ func (s *Service) mint(
 	return err
 }
 
-func (s *Service) upsert(
+func (s *importer) upsert(
 	space string,
 	spec record.Spec,
 	rev uint64,

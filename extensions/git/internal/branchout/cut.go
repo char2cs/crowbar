@@ -25,7 +25,7 @@ const (
 		"if its name does not say what the work is, rename it with set_branch_name to a short descriptive one."
 )
 
-func (s *Service) Cut(
+func (s *branchOut) Cut(
 	call invocation.Call,
 	raw string,
 ) (
@@ -43,7 +43,7 @@ func (s *Service) Cut(
 	return branchoutcutting.NoteResult(note)
 }
 
-func (s *Service) prepare(
+func (s *branchOut) prepare(
 	call invocation.Call,
 	raw string,
 ) (
@@ -84,7 +84,7 @@ func (s *Service) prepare(
 	}, nil
 }
 
-func (s *Service) run(c branchoutcutting.Cutting) (
+func (s *branchOut) run(c branchoutcutting.Cutting) (
 	note string,
 	err error,
 ) {
@@ -101,7 +101,7 @@ func (s *Service) run(c branchoutcutting.Cutting) (
 	return fmt.Sprintf(noteTemplate, c.Branch, sha), nil
 }
 
-func (s *Service) build(c branchoutcutting.Cutting) (
+func (s *branchOut) build(c branchoutcutting.Cutting) (
 	sha string,
 	err error,
 ) {
@@ -116,7 +116,7 @@ func (s *Service) build(c branchoutcutting.Cutting) (
 	return sha, nil
 }
 
-func (s *Service) publish(c branchoutcutting.Cutting) error {
+func (s *branchOut) publish(c branchoutcutting.Cutting) error {
 	if err := s.deps.Folders.Upsert(c.Space, c.Spec()); err != nil {
 		return fmt.Errorf("branchout: upsert folder: %w", err)
 	}
@@ -127,7 +127,7 @@ func (s *Service) publish(c branchoutcutting.Cutting) error {
 	return nil
 }
 
-func (s *Service) fail(
+func (s *branchOut) fail(
 	c branchoutcutting.Cutting,
 	cause error,
 ) error {
@@ -139,14 +139,14 @@ func (s *Service) fail(
 	return problem.Failed(cause.Error())
 }
 
-func (s *Service) warn(err error) {
+func (s *branchOut) warn(err error) {
 	if err == nil {
 		return
 	}
 	s.deps.Logger.Warn("branchout: " + err.Error())
 }
 
-func (s *Service) Retry(
+func (s *branchOut) Retry(
 	call invocation.Call,
 	raw string,
 ) (

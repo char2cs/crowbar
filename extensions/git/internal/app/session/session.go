@@ -7,20 +7,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 )
 
-type Session struct {
-	call invocation.Call
-}
-
-func (s *Session) Current() invocation.Call {
-	return s.call
-}
-
-func (s *Session) Enter(call invocation.Call) {
-	s.call = call
+type Session interface {
+	Current() invocation.Call
+	Enter(call invocation.Call)
 }
 
 func Entering[F any](
-	calls *Session,
+	calls Session,
 	routes map[string]F,
 	wrap func(handler F, enter func(invocation.Call)) F,
 ) (entered map[string]F) {

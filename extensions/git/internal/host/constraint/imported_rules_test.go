@@ -13,11 +13,11 @@ import (
 
 	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	domainconstraint "github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	constraint "github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
+	domainconstraint "github.com/char2cs/crowbar/extensions/git/tests/fake/constraint"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type outcome = cm.Result[witconstraints.Error, struct{}, witconstraints.Error]

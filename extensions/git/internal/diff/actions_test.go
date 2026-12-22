@@ -13,10 +13,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/commit"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
 var errBase = errors.New("no base")
@@ -103,6 +103,7 @@ func requireKind(
 	err error,
 	kind problem.ErrorKind,
 ) {
+	t.Helper()
 	var failure problem.Error
 	if !errors.As(err, &failure) || failure.Kind != kind {
 		t.Fatalf("error = %v, want kind %s", err, kind)
@@ -238,7 +239,7 @@ func TestFailuresMapToGuestKinds(t *testing.T) {
 }
 
 func readFiles(
-	reader *diff.Reader,
+	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
@@ -247,7 +248,7 @@ func readFiles(
 }
 
 func readRangeFiles(
-	reader *diff.Reader,
+	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
@@ -256,7 +257,7 @@ func readRangeFiles(
 }
 
 func readOutline(
-	reader *diff.Reader,
+	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
@@ -265,7 +266,7 @@ func readOutline(
 }
 
 func readRangeOutline(
-	reader *diff.Reader,
+	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
@@ -274,7 +275,7 @@ func readRangeOutline(
 }
 
 func readPatch(
-	reader *diff.Reader,
+	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
@@ -283,7 +284,7 @@ func readPatch(
 }
 
 type read func(
-	reader *diff.Reader,
+	reader diff.Reader,
 	dir string,
 	ref string,
 ) error

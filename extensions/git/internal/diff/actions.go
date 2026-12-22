@@ -21,12 +21,12 @@ const (
 )
 
 type actions struct {
-	reader *Reader
+	reader Reader
 	refs   arg.Refs
 	sides  port.Sides
 }
 
-func (r *Reader) Actions(
+func (r *gitReader) Actions(
 	refs arg.Refs,
 	sides port.Sides,
 ) map[string]route.ActionFunc {

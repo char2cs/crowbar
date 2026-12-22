@@ -16,7 +16,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/extkit"
+	"github.com/char2cs/crowbar/api/tests/extkit/build"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/command"
 	flow "github.com/char2cs/crowbar/api/tests/flows"
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
@@ -389,13 +390,13 @@ func developBuilds(
 		arrange.BuildDevelopRelease: daemon.LocateDevelopRelease,
 	}
 	builds = map[arrange.HostBuild]daemon.Binary{}
-	for build, locate := range locators {
+	for hostBuild, locate := range locators {
 		binary, err := locate(os.Getenv)
 		if errors.Is(err, daemon.ErrNoBinary) {
 			continue
 		}
 		require.NoError(t, err)
-		builds[build] = binary
+		builds[hostBuild] = binary
 	}
 	return builds
 }
@@ -437,7 +438,7 @@ func stageTestdata(
 	if bundled.NeedsSamples(jobs) {
 		guests, err := filepath.Abs(filepath.Join("..", "extkit", "testdata"))
 		require.NoError(t, err)
-		builder := extkit.NewHarnessBuilder(extkit.ExecRun)
+		builder := build.New(command.ExecRun)
 		require.NoError(t, bundled.BuildSamples(
 			context.Background(),
 			builder.Build,

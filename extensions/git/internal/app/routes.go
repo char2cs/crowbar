@@ -28,7 +28,7 @@ func opened(
 }
 
 func assemble(
-	calls *appsession.Session,
+	calls appsession.Session,
 	c flow.Core,
 	s flow.State,
 	w flow.WorktreeFlows,
@@ -39,7 +39,7 @@ func assemble(
 	err error,
 ) {
 	integrateActions, integrateRetry := w.Integrate.Actions()
-	retry := appsession.NewRetryRoutes(w.Provision.Retry, route.ActionFunc(integrateRetry), r.Discard.Retry)
+	retry := appsession.NewRetryRoutes(w.Provision.Retry, integrateRetry, r.Discard.Retry)
 	actions, err := appsession.Union(
 		"action",
 		w.Branchimport.Actions(),

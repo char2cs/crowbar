@@ -4,14 +4,14 @@ import (
 	"os"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 const gitTemplate = "git"
 
 type diskFiles func(path string) (
-	entry file.Entry,
+	entry port.Entry,
 	err error,
 )
 
@@ -20,7 +20,7 @@ type execGit struct {
 }
 
 func (f diskFiles) Stat(path string) (
-	entry file.Entry,
+	entry port.Entry,
 	err error,
 ) {
 	return f(path)
@@ -43,9 +43,9 @@ func (g execGit) Run(
 }
 
 func osStat(path string) (
-	entry file.Entry,
+	entry port.Entry,
 	err error,
 ) {
 	_, err = os.Stat(path)
-	return file.Entry{}, err
+	return port.Entry{}, err
 }
