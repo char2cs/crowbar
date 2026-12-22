@@ -4,7 +4,7 @@ import type { TerminalConnection } from '@/lib/terminal/terminal-connection'
 import {
   chatTerminalsBaseForWorkspace,
   terminalsBaseForWorkspace,
-} from '@/lib/workspace/scope/workspace-scope-url'
+} from '@/lib/workspace/capability-url'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import {
   hostIdForWorkspace,
@@ -148,9 +148,7 @@ class TerminalAttacher {
     const mine = ++this.generation
     this.release()
     if (!this.resolved()) {
-      this.stopWatching = subscribeHostResolution(this.params.workspaceId, () =>
-        this.retryResolved(),
-      )
+      this.stopWatching = subscribeHostResolution(() => this.retryResolved())
       return
     }
     const target = this.address()
@@ -182,9 +180,7 @@ class TerminalAttacher {
     if (!connection) return
     this.current = connection
     connection.onDrop(() => this.reattach(connection))
-    this.stopWatching = subscribeHostResolution(this.params.workspaceId, () =>
-      this.hostLost(connection),
-    )
+    this.stopWatching = subscribeHostResolution(() => this.hostLost(connection))
     this.publish({ connection, created: result.created })
   }
 

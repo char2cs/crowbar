@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import { hostSources } from '@/lib/host/host-sources'
 import {
   hostUnavailability,
@@ -19,17 +19,11 @@ function paneUnavailability(key: HostKey): HostUnavailable | null {
   return unreached ? 'host-unavailable' : null
 }
 
+function subscribe(onChange: () => void): () => void {
+  const stops = [subscribeHostResolution(onChange), hostSources().subscribeStatuses(onChange)]
+  return () => stops.forEach((stop) => stop())
+}
+
 export function useHostUnavailable(key: HostKey | null): HostUnavailable | null {
-  const wsId = key?.wsId
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      const stops = [
-        subscribeHostResolution(wsId, onChange),
-        hostSources().subscribeStatuses(onChange),
-      ]
-      return () => stops.forEach((stop) => stop())
-    },
-    [wsId],
-  )
   return useSyncExternalStore(subscribe, () => (key === null ? null : paneUnavailability(key)))
 }

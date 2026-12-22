@@ -21,7 +21,7 @@ vi.mock('@/features/hosts/lib/placement/host-resolve-cached', () => ({
 }))
 
 function ProjectHome() {
-  const { projectId } = useParams({ strict: false })
+  const { spaceId: projectId } = useParams({ strict: false })
   return <p>project home {projectId}</p>
 }
 
@@ -30,7 +30,7 @@ function renderLanding() {
   const landing = createRoute({ getParentRoute: () => root, path: '/', component: ShellLanding })
   const home = createRoute({
     getParentRoute: () => root,
-    path: '/ide/$projectId/home',
+    path: '/ide/$spaceId',
     component: ProjectHome,
   })
   const addHost = createRoute({

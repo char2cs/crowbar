@@ -3,18 +3,12 @@ import { HostNotResolvedError } from '@/lib/host/host-not-resolved-error'
 import { projectAssetURL, projectBase } from '@/lib/project/project-url'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { recordWorkspaceScope, type WorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import * as api from '@/lib/project/api'
 import { apiUrl } from '@/lib/api/fetch'
 import type { Host } from '@/features/hosts/types/host'
 import type { HostedSpace } from '@/core/entities/wire/space'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const P = 'p1'
-const R = 'r1'
-const W = 'ws-1'
-const C = 'c1'
-const SCOPE: WorkspaceScope = { projectId: P, repoId: R, wsId: W, owningChatId: C }
 
 const host = (id: string): Host => ({
   id,
@@ -47,8 +41,6 @@ function resolution(call: () => unknown): HostNotResolvedError {
 beforeEach(() => {
   useHostConfigStore.setState({ hosts: [], remoteEverPaired: false })
   resetEntities()
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  recordWorkspaceScope(SCOPE)
 })
 
 afterEach(() => {
@@ -174,7 +166,6 @@ describe.each([
     ;(window as { __CROWBAR__?: unknown }).__CROWBAR__ = { api: base }
     const mods: Mods = { api: await import('@/lib/project/api') }
     await (await import('@/features/hosts/lib/transport/install-host-hooks')).installHostHooks()
-    ;(await import('@/lib/workspace/scope/workspace-scope')).recordWorkspaceScope(SCOPE)
     expect((await import('@/lib/api/fetch')).apiBaseFor('local')).toBe(base)
     expect(await requested(() => call(mods))).toEqual([`${base}${path}`, method])
   })

@@ -403,3 +403,8 @@ export function seedHome(projectId: string, wsId: string, over: Partial<Workspac
 export function seedProjects(projects: readonly HostedSpace[]): void {
   replaceEntities({ space: () => true }, { space: projects })
 }
+
+export function threadAt(id: string, path: string, spaceId = 'p1'): void {
+  putEntities('folder', [folderRecord({ id: `f-${id}`, spaceId, path })])
+  putEntities('thread', [threadRecord({ thread: id, spaceId, folderId: `f-${id}` })])
+}

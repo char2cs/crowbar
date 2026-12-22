@@ -85,16 +85,7 @@ afterEach(() => {
 describe('focused workspace context — published where the active workspace is resolved', () => {
   it('home route, branch pane focused: context is the branch repo workspace', () => {
     openSplit()
-    renderHook(() =>
-      useIdeShellWorkspaceRetention({
-        activeWorkspaceId: undefined,
-        homeWorkspaceId: 'ws-home',
-        activeProjectIdFromRoute: 'p1',
-        isHomeRoute: true,
-        homeWorkspacePath: HOME_PATH,
-        projectPath: HOME_PATH,
-      }),
-    )
+    renderHook(() => useIdeShellWorkspaceRetention({ spaceId: 'p1' }))
     expect(getFocusedWorkspaceContext()).toEqual({
       projectId: 'p1',
       workspaceId: 'branch-chat',
@@ -105,16 +96,7 @@ describe('focused workspace context — published where the active workspace is 
 
   it('focus moves to a thread at the Space root: its root path is the Space’s', () => {
     const { homePane } = openSplit()
-    renderHook(() =>
-      useIdeShellWorkspaceRetention({
-        activeWorkspaceId: undefined,
-        homeWorkspaceId: 'ws-home',
-        activeProjectIdFromRoute: 'p1',
-        isHomeRoute: true,
-        homeWorkspacePath: HOME_PATH,
-        projectPath: HOME_PATH,
-      }),
-    )
+    renderHook(() => useIdeShellWorkspaceRetention({ spaceId: 'p1' }))
     act(() => windowPaneStore.getState().paneActions.setActivePane(homePane))
     expect(getFocusedWorkspaceContext()).toEqual({
       projectId: 'p1',
@@ -124,38 +106,8 @@ describe('focused workspace context — published where the active workspace is 
     })
   })
 
-  it.each([
-    {
-      name: 'no split, repo route: context is the routed workspace',
-      arrange: () => {
-        seedRepos([])
-        windowPaneStore.getState().paneActions.openChat('routed-chat', { workspaceId: 'ws-routed' })
-      },
-      input: { activeWorkspaceId: 'ws-routed', homeWorkspaceId: 'ws-home', isHomeRoute: false },
-      context: { workspaceId: 'ws-routed', isProjectHome: false },
-    },
-    {
-      name: 'repo route, empty stage: no workspace is focused',
-      arrange: () => undefined,
-      input: { activeWorkspaceId: 'ws-default', homeWorkspaceId: 'ws-home', isHomeRoute: false },
-      context: { workspaceId: null },
-    },
-    {
-      name: 'home route, nothing focused and home unresolved: still project home, no repo',
-      arrange: () => undefined,
-      input: { activeWorkspaceId: undefined, homeWorkspaceId: null, isHomeRoute: true },
-      context: { workspaceId: null, isProjectHome: true },
-    },
-  ])('$name', ({ arrange, input, context }) => {
-    arrange()
-    renderHook(() =>
-      useIdeShellWorkspaceRetention({
-        ...input,
-        activeProjectIdFromRoute: 'p1',
-        homeWorkspacePath: input.homeWorkspaceId ? HOME_PATH : null,
-        projectPath: HOME_PATH,
-      }),
-    )
-    expect(getFocusedWorkspaceContext()).toMatchObject(context)
+  it('publishes no focused thread on the empty stage', () => {
+    renderHook(() => useIdeShellWorkspaceRetention({ spaceId: 'p1' }))
+    expect(getFocusedWorkspaceContext()).toMatchObject({ workspaceId: null })
   })
 })

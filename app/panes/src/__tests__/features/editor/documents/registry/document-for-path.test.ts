@@ -1,9 +1,9 @@
+import { resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { documentForPath } from '@/features/editor/documents/registry/document-for-path'
 import { workspaceRef } from '@/lib/api/document/documents'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
-import { seedRepos, type Repo } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { putEntities, threadAt } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import {
   loadProjects,
   pairRemoteHost,
@@ -15,22 +15,11 @@ function workspaceOn(hostId: string) {
   resetHostWorld()
   if (hostId !== 'local') pairRemoteHost(hostId)
   loadProjects(projectOn('p1', hostId))
-  if (hostId !== 'local') return
-  seedRepos([
-    {
-      id: 'r1',
-      defaultWorkspaceId: 'ws1',
-      localPath: '/disk/repo',
-      workspaces: [{ id: 'ws1', branch: 'ws1', localPath: '/disk/ws1' }],
-    } as unknown as Repo,
-  ])
+  if (hostId === 'local') threadAt('ws1', '/disk/ws1')
+  else putEntities('thread', [threadRecord({ thread: 'ws1', spaceId: 'p1' })], hostId)
 }
 
-beforeEach(() => {
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
-  recordWorkspaceScope({ projectId: 'p1', repoId: '', wsId: 'home' })
-})
+beforeEach(() => resetKnownThreads())
 
 describe('documentForPath', () => {
   it.each([
@@ -61,8 +50,8 @@ describe('documentForPath', () => {
       'a path inside a remote project home',
       'host-1',
       '/work/p1/notes.md',
-      'home',
-      workspaceRef('home', 'notes.md'),
+      'p1',
+      workspaceRef('p1', 'notes.md'),
     ],
     ['a path outside a remote workspace', 'host-1', '/etc/hosts', 'ws1', null],
   ])('resolves %s on %s', (_name, hostId, path, wsId, doc) => {

@@ -25,8 +25,8 @@ describe('openChatRoute', () => {
     openChatRoute('c-home', navigate as never)
     await vi.waitFor(() => expect(openChatInOwnPane).toHaveBeenCalled())
     expect(navigate).toHaveBeenCalledWith({
-      to: '/ide/$projectId/home',
-      params: { projectId: 'p1' },
+      to: '/ide/$spaceId',
+      params: { spaceId: 'p1' },
     })
   })
 

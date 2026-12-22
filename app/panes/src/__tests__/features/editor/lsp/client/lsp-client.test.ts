@@ -1,3 +1,8 @@
+import {
+  forgetThread,
+  knowThread,
+  resetKnownThreads,
+} from '@/__tests__/__fixtures__/workspace/known-threads'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const { apiFetch } = vi.hoisted(() => ({
@@ -6,6 +11,7 @@ const { apiFetch } = vi.hoisted(() => ({
 
 vi.mock('@/lib/api/fetch', () => ({ apiFetch }))
 
+import * as hostResolve from '@/lib/host/host-resolve'
 import { LspClient } from '@/features/editor/lsp/client/lsp-client'
 import { holding, watchScope } from '@/core/stream/stream'
 import { reconnectStream, streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
@@ -17,17 +23,9 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
 import { toastManager } from '@/lib/interaction/toast-manager'
-import {
-  forgetWorkspaceScope,
-  recordWorkspaceScope,
-  recordWorkspaceScopeFromPath,
-  setWorkspaceScope,
-  subscribeToWorkspaceScope,
-} from '@/lib/workspace/scope/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
-const SCOPE_1 = 'lsp:chat-1'
-const SCOPE_2 = 'lsp:chat-2'
+const SCOPE_1 = 'lsp:w1'
+const SCOPE_2 = 'lsp:w2'
 
 const posts = () => apiFetch.mock.calls.map((c) => String(c[0]))
 const postsTo = (suffix: string) => posts().filter((p) => p.endsWith(suffix))
@@ -37,9 +35,7 @@ const bodyOf = (index: number) =>
 const signal = (scope: string, data: unknown) =>
   streamDaemon.deliver({ t: 'signal', scope, kind: 'diagnostics', data })
 const lspHeld = () =>
-  ['lsp:chat-1', 'lsp:chat-2', 'lsp:chat-3', 'lsp:chat-9', 'lsp:home-ws'].filter((scope) =>
-    holding('local', scope),
-  )
+  ['lsp:w1', 'lsp:w2', 'lsp:w3', 'lsp:home-ws'].filter((scope) => holding('local', scope))
 
 const diag = (filePath: string) => ({
   filePath,
@@ -48,16 +44,25 @@ const diag = (filePath: string) => ({
   message: 'boom',
 })
 
+const subscribed: (() => void)[] = []
+const subscribe = hostResolve.subscribeHostResolution
+vi.spyOn(hostResolve, 'subscribeHostResolution').mockImplementation((onChange) => {
+  const stop = subscribe(onChange)
+  subscribed.push(stop)
+  return stop
+})
+
 afterEach(() => {
-  for (const wsId of ['w1', 'w2', 'w3']) forgetWorkspaceScope(wsId)
+  for (const wsId of ['w1', 'w2', 'w3']) forgetThread(wsId)
+  for (const stop of subscribed.splice(0)) stop()
 })
 
 beforeEach(() => {
   apiFetch.mockReset()
   apiFetch.mockResolvedValue(null)
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  setWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w1', owningChatId: 'chat-1' })
-  recordWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w2', owningChatId: 'chat-2' })
+  resetKnownThreads()
+  knowThread({ projectId: 'p', repoId: 'r', wsId: 'w1' })
+  knowThread({ projectId: 'p', repoId: 'r', wsId: 'w2' })
 })
 
 describe('LspClient document sync', () => {
@@ -69,10 +74,10 @@ describe('LspClient document sync', () => {
     await client.documentClose('w1', 'src/a.ts')
 
     expect(posts()).toEqual([
-      '/v1/threads/chat-1/lsp/didOpen',
-      '/v1/threads/chat-2/lsp/didOpen',
-      '/v1/threads/chat-2/lsp/didSave',
-      '/v1/threads/chat-1/lsp/didClose',
+      '/v1/threads/w1/lsp/didOpen',
+      '/v1/threads/w2/lsp/didOpen',
+      '/v1/threads/w2/lsp/didSave',
+      '/v1/threads/w1/lsp/didClose',
     ])
     expect(bodyOf(1)).toEqual({ path: 'src/a.ts', languageId: 'typescript', text: 'two' })
   })
@@ -100,8 +105,7 @@ describe('LspClient document sync', () => {
     },
   )
 
-  it('defers didOpen until the owning chat is recorded, with the latest text', async () => {
-    setWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w3' })
+  it('defers didOpen until the thread is listed, with the latest text', async () => {
     const client = new LspClient()
     await client.documentOpen('w3', 'a.ts', () => 'old', 'typescript')
     client.scheduleChange('w3', 'a.ts', () => 'new')
@@ -109,27 +113,26 @@ describe('LspClient document sync', () => {
     expect(apiFetch).not.toHaveBeenCalled()
     expect(lspHeld()).toEqual([])
 
-    recordWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w3', owningChatId: 'chat-3' })
+    knowThread({ projectId: 'p', repoId: 'r', wsId: 'w3' })
 
-    expect(posts()).toEqual(['/v1/threads/chat-3/lsp/didOpen'])
+    expect(posts()).toEqual(['/v1/threads/w3/lsp/didOpen'])
     expect(bodyOf(0)).toEqual({ path: 'a.ts', languageId: 'typescript', text: 'new' })
-    expect(lspHeld()).toEqual(['lsp:chat-3'])
+    expect(lspHeld()).toEqual(['lsp:w3'])
     await client.documentClose('w3', 'a.ts')
     expect(lspHeld()).toEqual([])
   })
 
   it('a document closed before its deferred didOpen went out is never sent', async () => {
-    setWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w3' })
     const client = new LspClient()
     await client.documentOpen('w3', 'a.ts', () => 'code', 'typescript')
     await client.documentClose('w3', 'a.ts')
-    recordWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w3', owningChatId: 'chat-3' })
+    knowThread({ projectId: 'p', repoId: 'r', wsId: 'w3' })
     expect(apiFetch).not.toHaveBeenCalled()
     expect(lspHeld()).toEqual([])
   })
 
   it('the home workspace has no LSP surface', async () => {
-    setWorkspaceScope({ projectId: 'p', repoId: '', wsId: 'home-ws' })
+    knowThread({ projectId: 'p', repoId: '', wsId: 'home-ws' })
     const client = new LspClient()
     client.onDiagnosticsUpdate('home-ws', () => {})
     await client.documentOpen('home-ws', 'a.md', () => 'x', 'markdown')
@@ -190,7 +193,7 @@ describe('LspClient didChange debounce and flush', () => {
     await vi.advanceTimersByTimeAsync(1000)
 
     expect(changes()).toHaveLength(1)
-    expect(String(changes()[0]?.[0])).toBe('/v1/threads/chat-2/lsp/didChange')
+    expect(String(changes()[0]?.[0])).toBe('/v1/threads/w2/lsp/didChange')
     expect(JSON.parse(String((changes()[0]?.[1] as RequestInit).body)).text).toBe('abc')
   })
 
@@ -267,17 +270,6 @@ describe('LspClient diagnostics subscription', () => {
     expect(lspHeld()).toEqual([SCOPE_1, SCOPE_2])
   })
 
-  it('moves to the new owning chat’s scope when the workspace changes hands', () => {
-    const client = new LspClient()
-    const handler = vi.fn()
-    client.onDiagnosticsUpdate('w1', handler)
-    recordWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w1', owningChatId: 'chat-9' })
-
-    expect(lspHeld()).toEqual(['lsp:chat-9'])
-    signal('lsp:chat-9', { wsId: 'w1', diagnostics: [diag('a.ts')] })
-    expect(handler).toHaveBeenCalledWith('a.ts', [diag('a.ts')])
-  })
-
   it('lets the scope go when the workspace is deleted, and never holds it again', async () => {
     const client = new LspClient()
     const handler = vi.fn()
@@ -285,7 +277,7 @@ describe('LspClient diagnostics subscription', () => {
     await client.documentOpen('w2', 'a.ts', () => 'x', 'typescript')
     signal(SCOPE_2, { wsId: 'w2', diagnostics: [diag('a.ts')] })
 
-    forgetWorkspaceScope('w2')
+    forgetThread('w2')
 
     expect(lspHeld()).toEqual([])
     expect(handler).toHaveBeenLastCalledWith('a.ts', [])
@@ -309,7 +301,7 @@ describe('LspClient.request', () => {
     })
 
     expect(result).toEqual([{ filePath: 'src/lib/target.ts', range }])
-    expect(posts()).toEqual(['/v1/threads/chat-2/lsp/definition'])
+    expect(posts()).toEqual(['/v1/threads/w2/lsp/definition'])
     expect((apiFetch.mock.calls[0]?.[1] as RequestInit).method).toBe('POST')
     expect(bodyOf(0)).toEqual({ path: 'src/app.ts', position: { line: 12, character: 4 } })
   })
@@ -320,8 +312,7 @@ describe('LspClient.request', () => {
     expect((apiFetch.mock.calls[0]?.[1] as RequestInit).signal).toBe(controller.signal)
   })
 
-  it('resolves null without a request when the workspace has no owning chat yet', async () => {
-    setWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w3' })
+  it('resolves null without a request for a key nothing lists yet', async () => {
     await expect(new LspClient().request('w3', 'hover', {})).resolves.toBeNull()
     expect(apiFetch).not.toHaveBeenCalled()
   })
@@ -340,10 +331,10 @@ describe('LspClient.request', () => {
       command: 'gopls',
       languageId: 'go',
     })
-    expect(posts()[0]).toBe('/v1/threads/chat-1/lsp/status?path=src%2Fmain%20go.go')
+    expect(posts()[0]).toBe('/v1/threads/w1/lsp/status?path=src%2Fmain%20go.go')
 
     await client.restart('w1', 'main.go')
-    expect(posts()[1]).toBe('/v1/threads/chat-1/lsp/restart')
+    expect(posts()[1]).toBe('/v1/threads/w1/lsp/restart')
     expect(bodyOf(1)).toEqual({ path: 'main.go' })
   })
 })
@@ -359,35 +350,35 @@ async function synced(scope: string) {
 describe('LspClient across a stream drop', () => {
   it('opens what is open, with its text now, once the stream is back, and only then', async () => {
     const client = new LspClient()
-    recordWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w-drop', owningChatId: 'chat-d' })
+    knowThread({ projectId: 'p', repoId: 'r', wsId: 'w-drop' })
     let text = 'a1'
     for (const path of ['a.ts', 'b.ts', 'closed.ts'])
       await client.documentOpen('w-drop', path, () => (path === 'a.ts' ? text : path), 'ts')
     await client.documentClose('w-drop', 'closed.ts')
-    await synced('lsp:chat-d')
-    expect(postsTo('/chat-d/lsp/didOpen')).toHaveLength(3)
+    await synced('lsp:w-drop')
+    expect(postsTo('/w-drop/lsp/didOpen')).toHaveLength(3)
 
     apiFetch.mockClear()
     text = 'a2'
     reconnectStream()
-    await synced('lsp:chat-d')
+    await synced('lsp:w-drop')
 
-    const mine = apiFetch.mock.calls.filter(([url]) => String(url).includes('/threads/chat-d/'))
+    const mine = apiFetch.mock.calls.filter(([url]) => String(url).includes('/threads/w-drop/'))
     expect(mine.map(([url]) => url)).toEqual([
-      '/v1/threads/chat-d/lsp/didOpen',
-      '/v1/threads/chat-d/lsp/didOpen',
+      '/v1/threads/w-drop/lsp/didOpen',
+      '/v1/threads/w-drop/lsp/didOpen',
     ])
     expect(mine.map(([, init]) => JSON.parse(String((init as RequestInit).body)))).toMatchObject([
       { path: 'a.ts', text: 'a2' },
       { path: 'b.ts', text: 'b.ts' },
     ])
-    forgetWorkspaceScope('w-drop')
+    forgetThread('w-drop')
   })
 })
 
 describe('LspClient on a remote host', () => {
   let n = 0
-  let remoteScope = { projectId: 'p-r', repoId: 'r', wsId: 'w-remote', owningChatId: 'chat-4' }
+  let remoteScope = { projectId: 'p-r', repoId: 'r', wsId: 'w-remote' }
   let REMOTE_BASE = ''
   let REMOTE_SCOPE = ''
   const remoteProject = () => projectOn('p-r', 'host-1')
@@ -397,12 +388,12 @@ describe('LspClient on a remote host', () => {
   beforeEach(() => {
     resetHostWorld()
     n += 1
-    remoteScope = { ...remoteScope, wsId: `w-remote-${n}`, owningChatId: `chat-r${n}` }
-    REMOTE_BASE = `crowbar://host-1/v1/threads/chat-r${n}/lsp`
-    REMOTE_SCOPE = `lsp:chat-r${n}`
+    remoteScope = { ...remoteScope, wsId: `w-remote-${n}` }
+    REMOTE_BASE = `crowbar://host-1/v1/threads/w-remote-${n}/lsp`
+    REMOTE_SCOPE = `lsp:w-remote-${n}`
   })
   afterEach(() => {
-    forgetWorkspaceScope(remoteScope.wsId)
+    forgetThread(remoteScope.wsId)
     resetHostWorld()
   })
 
@@ -410,11 +401,11 @@ describe('LspClient on a remote host', () => {
     const client = new LspClient()
     const ws = remoteScope.wsId
     pairHost()
-    recordWorkspaceScope(remoteScope)
+    knowThread(remoteScope)
     let text = 'x'
 
     await expect(client.documentOpen(ws, 'a.ts', () => text, 'typescript')).resolves.toBeUndefined()
-    expect(() => recordWorkspaceScope(remoteScope)).not.toThrow()
+    expect(() => knowThread(remoteScope)).not.toThrow()
     expect(apiFetch).not.toHaveBeenCalled()
     expect(holding('host-1', REMOTE_SCOPE)).toBe(false)
 
@@ -422,7 +413,7 @@ describe('LspClient on a remote host', () => {
 
     expect(holding('host-1', REMOTE_SCOPE)).toBe(true)
     expect(posts()).toEqual([`${REMOTE_BASE}/didOpen`])
-    recordWorkspaceScope(remoteScope)
+    knowThread(remoteScope)
     expect(postsTo('/didOpen')).toHaveLength(1)
 
     removeHost()
@@ -440,7 +431,7 @@ describe('LspClient on a remote host', () => {
     const client = new LspClient()
     const ws = remoteScope.wsId
     pairHost()
-    recordWorkspaceScope(remoteScope)
+    knowThread(remoteScope)
     await expect(client.request(ws, 'hover', {})).resolves.toBeNull()
     await expect(client.status(ws, 'a.ts')).resolves.toBeNull()
     expect(apiFetch).not.toHaveBeenCalled()
@@ -448,25 +439,5 @@ describe('LspClient on a remote host', () => {
     loadProjects(remoteProject())
     await client.request(ws, 'hover', {})
     expect(posts()).toEqual([`${REMOTE_BASE}/hover`])
-  })
-
-  it('lets the scope go when the host is revoked, and a later scope write neither throws nor starves a listener', async () => {
-    const client = new LspClient()
-    const ws = remoteScope.wsId
-    pairHost()
-    loadProjects(remoteProject())
-    recordWorkspaceScope(remoteScope)
-    client.onDiagnosticsUpdate(ws, () => {})
-    expect(holding('host-1', REMOTE_SCOPE)).toBe(true)
-
-    removeHost()
-    expect(holding('host-1', REMOTE_SCOPE)).toBe(false)
-    loadProjects()
-
-    const later = vi.fn()
-    subscribeToWorkspaceScope(ws, later)
-    expect(() => recordWorkspaceScopeFromPath(`/ide/p-r/r2/${ws}`)).not.toThrow()
-    expect(later).toHaveBeenCalledTimes(1)
-    expect(holding('host-1', REMOTE_SCOPE)).toBe(false)
   })
 })

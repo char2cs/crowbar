@@ -17,7 +17,7 @@ import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/works
 import { toast } from '@/features/window/stores/notice/toast-store'
 import wrappedLinksFixture from '@/__tests__/__fixtures__/terminal/xterm-wrapped-links.json'
 import { IS_MAC } from '@/lib/shell/platform'
-import { seedRepos, type Repo } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { threadAt } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const WRAP_URL = 'https://example.com/docs/guide/getting-started?ref=crowbar'
 
@@ -411,15 +411,8 @@ describe('terminalLinksFor', () => {
     revealInEditor.mockReset()
     showTerminalUrlMenu.mockClear()
     setActiveWorkspaceId('ws-a')
-    const ws = (id: string, localPath: string) => ({ id, branch: id, localPath })
-    seedRepos([
-      {
-        id: 'r1',
-        defaultWorkspaceId: 'ws-main',
-        localPath: '/disk/repo',
-        workspaces: [ws('ws-a', '/disk/a'), ws('ws-b', '/disk/b')],
-      } as unknown as Repo,
-    ])
+    threadAt('ws-a', '/disk/a')
+    threadAt('ws-b', '/disk/b')
   })
 
   async function clickIn(text: string, workspaceId: string | undefined) {

@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { isHostSynced } from '@/core/entities/selection/host-synced'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
@@ -24,11 +24,7 @@ function cachedHost(wsId: string, chatId: string): string | null {
 
 export function useChatPaneHost(wsId: string, chatId: string): string | null {
   const resolved = useResolvedHost({ wsId })
-  const subscribe = useCallback(
-    (onChange: () => void) => subscribeHostResolution(wsId, onChange),
-    [wsId],
-  )
-  const cached = useSyncExternalStore(subscribe, () => cachedHost(wsId, chatId))
+  const cached = useSyncExternalStore(subscribeHostResolution, () => cachedHost(wsId, chatId))
   return resolved ?? cached
 }
 
@@ -42,10 +38,6 @@ export function feedHostOf(chatId: string): string | null {
 
 export function useFeedHost(chatId: string): string | null {
   const resolved = useChatHost(chatId)
-  const subscribe = useCallback(
-    (onChange: () => void) => subscribeHostResolution(undefined, onChange),
-    [],
-  )
-  const cached = useSyncExternalStore(subscribe, () => cachedHost('', chatId))
+  const cached = useSyncExternalStore(subscribeHostResolution, () => cachedHost('', chatId))
   return resolved ?? cached
 }

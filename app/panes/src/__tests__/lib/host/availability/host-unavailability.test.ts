@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { hostUnavailability } from '@/lib/host/host-resolve'
@@ -8,11 +9,9 @@ import {
   destroyHostRuntime,
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
 import type { Host } from '@/features/hosts/types/host'
 import type { HostedSpace } from '@/core/entities/wire/space'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const host = (id: string): Host => ({
   id,
@@ -42,7 +41,7 @@ function loadProjects(...projects: HostedSpace[]): void {
 }
 
 function recordScope(wsId: string, projectId: string): void {
-  recordWorkspaceScope({ projectId, repoId: `repo-of-${projectId}`, wsId })
+  knowThread({ projectId, repoId: `repo-of-${projectId}`, wsId })
 }
 
 function setStatus(hostId: string, status: HostStatus): void {
@@ -52,7 +51,7 @@ function setStatus(hostId: string, status: HostStatus): void {
 beforeEach(() => {
   useHostConfigStore.setState({ hosts: [], remoteEverPaired: false })
   resetEntities()
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+  resetKnownThreads()
 })
 
 afterEach(() => {

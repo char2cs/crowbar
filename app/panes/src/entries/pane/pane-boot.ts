@@ -10,7 +10,6 @@ import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote
 import { installGlobalReporting } from '@/lib/errors/report'
 import { startStream } from '@/core/stream/stream'
 import { followSpaces } from '@/core/stream/scope/follow-spaces'
-import { followWorkspaceScopes } from '@/lib/workspace/scope/follow-workspace-scopes'
 import { shellChannel } from '@/sdk/shell/shell-channel'
 import { PaneClient } from '@/sdk/pane/pane-client'
 import { followTheme } from '@/sdk/theme/theme'
@@ -37,7 +36,6 @@ export function bootPane(typeId: string): BootedPane {
   installHostHooks()
   installRemoteLoopbackNotice()
   installGlobalReporting()
-  followWorkspaceScopes()
   startStream()
   followSpaces()
   connectDaemonEvents()

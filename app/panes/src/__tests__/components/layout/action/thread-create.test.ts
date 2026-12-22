@@ -243,8 +243,8 @@ describe('starting a thread on a real workspace', () => {
     await Promise.resolve()
 
     expect(navigate).toHaveBeenCalledWith({
-      to: '/ide/$projectId/home',
-      params: { projectId: 'p1' },
+      to: '/ide/$spaceId',
+      params: { spaceId: 'p1' },
     })
     await vi.waitFor(() =>
       expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe(mintedChatId()),

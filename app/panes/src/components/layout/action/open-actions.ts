@@ -36,6 +36,6 @@ export async function openHomeChat(
   navigate: NavigateFn,
 ): Promise<void> {
   if (openChatInOwnView(chatId, homeWorkspaceId)) return
-  await navigate({ to: '/ide/$projectId/home', params: { projectId } })
+  await navigate({ to: '/ide/$spaceId', params: { spaceId: projectId } })
   openChatInOwnPane(paneOpenSubject(chatId, isDraftChatId(chatId) ? homeWorkspaceId : chatId))
 }

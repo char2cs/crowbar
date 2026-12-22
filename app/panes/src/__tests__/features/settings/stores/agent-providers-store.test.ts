@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { listProvidersFn, listGlobalProvidersFn } = vi.hoisted(() => ({
@@ -15,7 +16,6 @@ import {
   useAgentProvidersStore,
 } from '@/features/settings/stores/agent-providers-store'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import {
   loadProjects,
@@ -24,7 +24,6 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const provider = (id: string, enabled = true): AgentProvider => ({
   id,
@@ -181,9 +180,9 @@ describe('agent providers store across hosts', () => {
   beforeEach(() => {
     resetHostWorld()
     pairRemoteHost('host-1')
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
-    recordWorkspaceScope({ projectId: 'p-local', repoId: 'r', wsId: 'w-local' })
+    resetKnownThreads()
+    knowThread({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-local', repoId: 'r', wsId: 'w-local' })
     loadProjects(projectOn('p-remote', 'host-1'), projectOn('p-local', 'local'))
   })
 

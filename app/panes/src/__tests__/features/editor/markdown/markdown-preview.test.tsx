@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { fireEvent, render, waitFor } from '@testing-library/react'
 import { createElement, StrictMode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -31,14 +32,12 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const MARKDOWN = Array.from({ length: 10 }, (_, i) => `# Heading ${i}\n\nBody ${i}\n`).join('\n')
 
@@ -243,12 +242,12 @@ describe('MarkdownPreview links to a loopback address', () => {
     installRemoteLoopbackNotice()
     vi.clearAllMocks()
     resetHostWorld()
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+    resetKnownThreads()
     vi.spyOn(toast, 'info').mockReturnValue('')
     pairRemoteHost('h1', 'Build box')
     loadProjects(projectOn('p-remote', 'h1'), projectOn('p-local', 'local'))
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
-    recordWorkspaceScope({ projectId: 'p-local', repoId: 'r', wsId: 'w-local' })
+    knowThread({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-local', repoId: 'r', wsId: 'w-local' })
   })
   afterEach(() => {
     vi.restoreAllMocks()

@@ -12,7 +12,7 @@ import {
 } from '@/__tests__/__fixtures__/entities/remote-host'
 
 vi.mock('@tanstack/react-router', () => ({
-  useParams: () => ({ projectId: 'p1' }),
+  useParams: () => ({ spaceId: 'p1' }),
 }))
 
 import { ProjectHomeNotice } from '@/features/workspace/components/project-home-notice'

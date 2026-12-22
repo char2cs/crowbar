@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import type { ReactNode } from 'react'
 import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -6,7 +7,6 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/work
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { setWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import type { AppFile } from '@/features/file-system/types/app-file'
 import { toastManager } from '@/lib/interaction/toast-manager'
 import {
@@ -22,7 +22,6 @@ import {
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const { fetchFileTree, reconcileBuffers } = vi.hoisted(() => ({
   fetchFileTree: vi.fn(),
@@ -64,7 +63,7 @@ const fileChange = (data: unknown) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
-  setWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-test', owningChatId: 'chat-test' })
+  knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws-test' })
   fetchFileTree.mockResolvedValue(rootTree)
   useFileTreeStore.setState({ expandedPathsByWorkspace: {} })
 })
@@ -270,18 +269,16 @@ describe('on an install that has paired a remote host', () => {
   beforeEach(() => {
     resetHostWorld()
     pairRemoteHost('host-1')
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-    setWorkspaceScope({
+    resetKnownThreads()
+    knowThread({
       projectId: 'p-remote',
       repoId: 'r1',
       wsId: 'ws-remote',
-      owningChatId: 'chat-remote',
     })
-    setWorkspaceScope({
+    knowThread({
       projectId: 'p-local',
       repoId: 'r1',
       wsId: 'ws-local',
-      owningChatId: 'chat-local',
     })
   })
 

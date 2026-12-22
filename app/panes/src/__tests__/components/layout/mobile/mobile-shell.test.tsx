@@ -37,7 +37,7 @@ const project = { id: 'p1', name: 'crowbar', path: '/c', hostId: 'h1' } as unkno
 
 beforeEach(() => {
   chrome.native = false
-  router.pathname = '/ide/p1/r1/ws-1'
+  router.pathname = '/ide/p1'
   useMobileScreenStore.setState({ screen: 'chat', chatListOpen: false })
   useUIState.setState({ isSettingsOpen: false })
   resetEntities()
@@ -45,9 +45,9 @@ beforeEach(() => {
 })
 
 describe('MobileShell', () => {
-  it('shows the routed workspace as the one pane', () => {
+  it('shows the routed Space’s root as the one pane', () => {
     render(<MobileShell />)
-    expect(screen.getByTestId('workspace-content')).toHaveAttribute('data-ws', 'ws-1')
+    expect(screen.getByTestId('workspace-content')).toHaveAttribute('data-ws', 'p1')
   })
 
   it('pushes the focused chat’s IDE, and back returns to the chat', () => {

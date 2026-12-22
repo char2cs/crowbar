@@ -17,10 +17,7 @@ const SHOWN_CHAT_HOSTS: ProbeScope = {
     return held.includes(hostId) || held.includes(null)
   },
   follow: (onChange) => {
-    const stops = [
-      windowPaneStore.subscribe(onChange),
-      subscribeHostResolution(undefined, onChange),
-    ]
+    const stops = [windowPaneStore.subscribe(onChange), subscribeHostResolution(onChange)]
     return () => stops.forEach((stop) => stop())
   },
 }

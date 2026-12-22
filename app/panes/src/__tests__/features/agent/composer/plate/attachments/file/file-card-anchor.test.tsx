@@ -1,17 +1,16 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/image/chat-markdown-asset-provider'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 import { resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const LINK = '[report.pdf](chats/c1/attachments/report.pdf)'
 
 beforeEach(() => {
   resetHostWorld()
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
+  resetKnownThreads()
+  knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
 })
 
 function card() {

@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
@@ -20,7 +21,6 @@ import { HostNotConfiguredError } from '@/lib/api/host-not-configured-error'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { HostNotResolvedError } from '@/lib/host/host-not-resolved-error'
 import { hostIdForProject, hostIdForWorkspace } from '@/lib/host/host-resolve'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
@@ -28,7 +28,6 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
 import { markProjectsSynced } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 import { attachFeed } from '@/features/agent/stores/feed/chat-feed'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { wsManager } from '@/core/stream/ws-manager'
@@ -129,7 +128,7 @@ describe('an action whose host could not be told yet', () => {
     throw new Error('expected the host not to resolve')
   }
   const unresolved = (projectId = 'p-remote') => thrown(() => hostIdForProject(projectId))
-  afterEach(() => useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState()))
+  afterEach(() => resetKnownThreads())
 
   it('says the projects are still loading while the list has not been read', () => {
     toastHostFailure(unresolved())
@@ -151,7 +150,7 @@ describe('an action whose host could not be told yet', () => {
   it('places a workspace through the project its scope names', () => {
     loadProjects(projectOn('p-gone', 'h2'))
     markProjectsSynced('h1')
-    recordWorkspaceScope({ projectId: 'p-gone', repoId: 'r1', wsId: 'ws-1' })
+    knowThread({ projectId: 'p-gone', repoId: 'r1', wsId: 'ws-1' })
     const err = thrown(() => hostIdForWorkspace('ws-1'))
 
     toastHostFailure(err)

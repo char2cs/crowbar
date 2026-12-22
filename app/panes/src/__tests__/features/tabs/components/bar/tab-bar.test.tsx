@@ -1,3 +1,4 @@
+import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createElement } from 'react'
@@ -58,7 +59,6 @@ afterEach(() => {
 })
 import * as fileTreeHandlers from '@/features/files/lib/file-tree-handlers'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
@@ -363,7 +363,7 @@ describe('TabBar context menu', () => {
     resetHostWorld()
     pairRemoteHost('host-1')
     loadProjects(projectOn('p-remote', 'host-1'))
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
     const store = setupPaneStore({ buffers: [{ ...makeEditorBuffer(0), workspaceId: 'w-remote' }] })
     renderTabBar(store, { wsId: 'w-remote' })
 

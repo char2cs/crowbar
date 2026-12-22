@@ -9,14 +9,14 @@ import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import type { HostedSpace } from '@/core/entities/wire/space'
 
 const ADD_HOST_ROUTE = '/add-host'
-const PROJECT_HOME_ROUTE = '/ide/$projectId/home'
+const SPACE_ROUTE = '/ide/$spaceId'
 
 type Landing =
-  { to: typeof ADD_HOST_ROUTE } | { to: typeof PROJECT_HOME_ROUTE; params: { projectId: string } }
+  { to: typeof ADD_HOST_ROUTE } | { to: typeof SPACE_ROUTE; params: { spaceId: string } }
 
 export function landingFor(projects: HostedSpace[], activeId: string): Landing | null {
   const project = projects.find((p) => p.id === activeId) ?? projects[0]
-  if (project) return { to: PROJECT_HOME_ROUTE, params: { projectId: project.id } }
+  if (project) return { to: SPACE_ROUTE, params: { spaceId: project.id } }
   return useHostConfigStore.getState().hosts.length === 0 ? { to: ADD_HOST_ROUTE } : null
 }
 
@@ -33,7 +33,7 @@ export function ShellLanding() {
   return (
     <HostProjectsPending
       onProject={(projectId) =>
-        void navigate({ to: PROJECT_HOME_ROUTE, params: { projectId }, replace: true })
+        void navigate({ to: SPACE_ROUTE, params: { spaceId: projectId }, replace: true })
       }
       onAddHost={() => void navigate({ to: ADD_HOST_ROUTE })}
     />

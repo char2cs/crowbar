@@ -2,30 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useProjectStore } from '@/core/entities/selection/active-project'
 import { selectSpaces, useSelect } from '@/core/entities/selection/select'
-import {
-  recordWorkspaceScopeFromPath,
-  setWorkspaceScope,
-} from '@/lib/workspace/scope/workspace-scope'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useIdeShellWorkspaceRetention } from '../workspace/use-ide-shell-workspace-retention'
 import { useRedirectIfProjectMissing } from './use-redirect-if-project-missing'
 
-const HOME_ROUTE = /\/ide\/([^/]+)\/home$/
+const SPACE_ROUTE = /\/ide\/([^/]+)$/
 
-function useRouteIds() {
+function useRouteSpace(): string | undefined {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const routeScope = recordWorkspaceScopeFromPath(pathname)
-  const homeRouteMatch = routeScope ? null : pathname.match(HOME_ROUTE)
-  return {
-    activeProjectId: routeScope?.projectId ?? homeRouteMatch?.[1],
-    activeRepoId: routeScope?.repoId,
-    activeWorkspaceId: routeScope?.wsId,
-    isHomeRoute: Boolean(homeRouteMatch),
-  }
-}
-
-function recordHomeScope(projectId: string): void {
-  setWorkspaceScope({ projectId, repoId: '', wsId: projectId })
+  return pathname.match(SPACE_ROUTE)?.[1]
 }
 
 function useSpaceCreation(navigate: ReturnType<typeof useNavigate>) {
@@ -34,7 +19,7 @@ function useSpaceCreation(navigate: ReturnType<typeof useNavigate>) {
   const handleSelectProject = useCallback(
     (projectId: string) => {
       setCreatingSpace(false)
-      void navigate({ to: '/ide/$projectId/home', params: { projectId } })
+      void navigate({ to: '/ide/$spaceId', params: { spaceId: projectId } })
     },
     [navigate],
   )
@@ -59,19 +44,10 @@ function syncActiveProject(projectId: string): void {
 
 export function useShellRouteState() {
   const navigate = useNavigate()
-  const { activeProjectId, activeWorkspaceId, isHomeRoute } = useRouteIds()
-  if (isHomeRoute && activeProjectId) recordHomeScope(activeProjectId)
+  const activeProjectId = useRouteSpace()
   const homeWorkspaceId = activeProjectId ?? null
   const allProjects = useSelect(selectSpaces)
-  const projectPath = allProjects.find((p) => p.id === activeProjectId)?.root ?? ''
-  const retention = useIdeShellWorkspaceRetention({
-    activeWorkspaceId,
-    homeWorkspaceId,
-    activeProjectIdFromRoute: activeProjectId,
-    isHomeRoute,
-    homeWorkspacePath: projectPath || null,
-    projectPath,
-  })
+  const retention = useIdeShellWorkspaceRetention({ spaceId: homeWorkspaceId })
   const spaceCreation = useSpaceCreation(navigate)
 
   useEffect(() => {
@@ -82,7 +58,6 @@ export function useShellRouteState() {
 
   return {
     activeProjectId,
-    activeWorkspaceId,
     homeWorkspaceId,
     allProjects,
     ...retention,

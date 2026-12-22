@@ -1,22 +1,25 @@
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import {
+  projectDTO,
+  putEntities,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const apiFetch = vi.fn()
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
-vi.mock('@/lib/workspace/scope/workspace-scope', () => ({
-  bindActiveWorkspaceId: () => {},
-  getWorkspaceScope: (id: string) => {
-    if (id === 'w1') return { projectId: 'p1', repoId: 'r1', wsId: 'w1' }
-    if (id === 'ws-home') return { projectId: 'p1', repoId: '', wsId: 'ws-home' }
-    return null
-  },
-  getOwningChatId: (id: string) => (id === 'w1' ? 'chat-w1' : null),
-}))
 
 import * as api from '@/features/agent/api/chat/agent-chat-creates'
 
 type Born = { parentId?: string; surface?: 'terminal' }
 
 const CREATE = { id: 'c9', opId: 'op1', wsId: 'w1', provider: 'codex' }
+
+beforeEach(() => {
+  resetEntities()
+  putEntities('space', [projectDTO({ id: 'p1' })])
+  putEntities('thread', [threadRecord({ thread: 'w1', spaceId: 'p1' })])
+})
 
 describe('agent-chat-creates', () => {
   beforeEach(() => apiFetch.mockReset())

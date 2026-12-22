@@ -27,16 +27,12 @@ beforeEach(() => {
 })
 
 describe('useShellRouteState', () => {
-  it.each([
-    ['a workspace route', '/ide/p1/r1/ws-1', 'ws-1'],
-    ['a home route', '/ide/p1/home', undefined],
-  ])('reads the project and workspace off %s', (_name, pathname, workspaceId) => {
-    router.pathname = pathname
+  it('reads the Space off its route', () => {
+    router.pathname = '/ide/p1'
 
     const { result } = renderHook(() => useShellRouteState())
 
     expect(result.current.activeProjectId).toBe('p1')
-    expect(result.current.activeWorkspaceId).toBe(workspaceId)
   })
 
   it('has no active project off any project route', () => {
@@ -49,7 +45,7 @@ describe('useShellRouteState', () => {
   })
 
   it('makes the routed project the active one', () => {
-    router.pathname = '/ide/p1/r1/ws-1'
+    router.pathname = '/ide/p1'
 
     renderHook(() => useShellRouteState())
 
@@ -78,8 +74,8 @@ describe('useShellRouteState', () => {
     act(() => result.current.handleSelectProject('p1'))
 
     expect(router.navigate).toHaveBeenCalledWith({
-      to: '/ide/$projectId/home',
-      params: { projectId: 'p1' },
+      to: '/ide/$spaceId',
+      params: { spaceId: 'p1' },
     })
     expect(result.current.creatingSpace).toBe(false)
   })

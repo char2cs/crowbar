@@ -1,7 +1,7 @@
+import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
 import { CHUNK_BYTES } from '@/features/agent/api/upload/upload-chunked'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 
 const BASE = '/v1/spaces/p1/threads/c1/attachments'
 
@@ -55,7 +55,7 @@ const chunkOffsets = (chunks: number) =>
 const bigFile = (chunks: number, extra = 5) =>
   new File([new Uint8Array(chunks * CHUNK_BYTES + extra)], 'a.bin')
 
-beforeEach(() => recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' }))
+beforeEach(() => knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' }))
 afterEach(() => vi.unstubAllGlobals())
 
 describe('uploadChatAttachment in chunks', () => {

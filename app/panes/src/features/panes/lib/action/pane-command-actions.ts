@@ -1,6 +1,6 @@
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
-import { getOwningChatId } from '@/lib/workspace/scope/workspace-scope'
+import { isSpaceKey } from '@/core/entities/entity/space-of-key'
 
 export function ensurePaneChatThenOpen(
   wsId: string,
@@ -18,8 +18,8 @@ export function ensurePaneChatThenOpen(
     return
   }
 
-  const owningChatId = getOwningChatId(wsId)
-  if (!owningChatId) return
+  if (isSpaceKey(wsId)) return
+  const owningChatId = wsId
 
   const existingPaneId = chatPaneIndex(windowPaneStore.getState().panes).get(owningChatId)
   if (existingPaneId) {

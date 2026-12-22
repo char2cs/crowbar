@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,7 +9,7 @@ import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { openExternalUrl } from '@/lib/native/external-open'
 import { IS_MAC } from '@/lib/shell/platform'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { seedRepos, type Repo } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { threadAt } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
@@ -19,13 +20,11 @@ import {
   projectOn as remoteProject,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 beforeEach(() => {
   resetHostWorld()
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
+  resetKnownThreads()
+  knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
 })
 
 describe('chat attachment file card', () => {
@@ -349,14 +348,7 @@ describe('chat links', () => {
     opened.mockClear()
     vi.mocked(openExternalUrl).mockClear()
     installPreviewOpener(opened)
-    seedRepos([
-      {
-        id: 'r1',
-        defaultWorkspaceId: 'ws1',
-        localPath: '/disk/repo',
-        workspaces: [{ id: 'ws1', branch: 'ws1', localPath: '/disk/ws1' }],
-      } as unknown as Repo,
-    ])
+    threadAt('ws1', '/disk/ws1')
     loadProjects(remoteProject('p1', 'local'))
   })
 

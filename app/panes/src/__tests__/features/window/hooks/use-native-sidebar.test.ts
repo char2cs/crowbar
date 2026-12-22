@@ -133,8 +133,8 @@ describe('useNativeSidebar', () => {
     mount()
     send({ type: 'selectRow', id: 'c-a' })
     expect(navigate).toHaveBeenCalledWith({
-      to: '/ide/$projectId/home',
-      params: { projectId: 'p1' },
+      to: '/ide/$spaceId',
+      params: { spaceId: 'p1' },
     })
     expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
   })
@@ -143,8 +143,8 @@ describe('useNativeSidebar', () => {
     mount()
     send({ type: 'newThread' })
     expect(navigate).toHaveBeenCalledWith({
-      to: '/ide/$projectId/home',
-      params: { projectId: 'p1' },
+      to: '/ide/$spaceId',
+      params: { spaceId: 'p1' },
     })
   })
 

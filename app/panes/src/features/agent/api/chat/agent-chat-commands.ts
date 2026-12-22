@@ -6,7 +6,7 @@ import type { AgentChatFolder } from '@/features/agent/api/folder/agent-chat-fol
 import type { FolderShift } from '@/features/agent/api/folder/folder-shift'
 import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
-import { chatBaseOn } from '@/lib/workspace/scope/workspace-scope-url'
+import { chatBaseOn } from '@/lib/workspace/capability-url'
 import type { AgentPromptResult } from '@/features/agent/api/prompt/agent-prompt-result'
 import type { SubmitAgentPromptOptions } from '@/features/agent/api/prompt/submit-agent-prompt-options'
 import type { RetractAnswer } from '@/features/agent/api/choice/retract-answer'

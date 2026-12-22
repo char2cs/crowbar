@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/api/fetch', async () => {
@@ -8,20 +9,18 @@ vi.mock('@/lib/api/fetch', async () => {
 import { apiFetch } from '@/lib/api/fetch'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { exists, moveFile, readDirectory } from '@/features/file-system/controllers/platform'
-import { setWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const mockFetch = apiFetch as ReturnType<typeof vi.fn>
 
-const CHAT_BASE = '/v1/threads/chat-1'
+const CHAT_BASE = '/v1/threads/ws-1'
 
 beforeEach(() => {
   vi.clearAllMocks()
-  setWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-1', owningChatId: 'chat-1' })
+  knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws-1' })
 })
 
 afterEach(() => {
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+  resetKnownThreads()
 })
 
 describe('readDirectory', () => {
@@ -106,15 +105,15 @@ describe('exists', () => {
 
 describe('the workspace a file operation addresses', () => {
   it('is the one the caller names, never the active one', async () => {
-    setWorkspaceScope({ projectId: 'p1', repoId: 'r2', wsId: 'ws-2', owningChatId: 'chat-2' })
+    knowThread({ projectId: 'p1', repoId: 'r2', wsId: 'ws-2' })
     mockFetch.mockResolvedValue([{ name: 'a.md', path: 'a.md', type: 'file' }])
 
     await expect(exists('ws-2', 'a.md')).resolves.toBe(true)
     await moveFile('ws-2', 'a.md', 'b.md')
 
     expect(mockFetch.mock.calls.map((c) => c[0])).toEqual([
-      '/v1/threads/chat-2/files/tree',
-      '/v1/threads/chat-2/files',
+      '/v1/threads/ws-2/files/tree',
+      '/v1/threads/ws-2/files',
     ])
   })
 })

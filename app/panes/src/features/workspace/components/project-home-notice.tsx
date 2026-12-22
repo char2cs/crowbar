@@ -3,7 +3,7 @@ import { selectSpaces, useSelect } from '@/core/entities/selection/select'
 import { useHostUnavailable } from '@/lib/host/availability/host-unavailability'
 
 export function ProjectHomeNotice() {
-  const { projectId } = useParams({ from: '/_shell/ide/$projectId/home' })
+  const { spaceId: projectId } = useParams({ from: '/_shell/ide/$spaceId' })
   const listed = useSelect((s) => selectSpaces(s).some((space) => space.id === projectId))
   const unavailable = useHostUnavailable({ projectId })
 
