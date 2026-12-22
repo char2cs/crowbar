@@ -321,7 +321,9 @@ mod tests {
             let mut f = review(&[]);
             let git = ExtensionId::new("git").unwrap();
             let status = protocol::ExtensionStatus::new(git, kind, None);
-            f.host.extension_status(&status, &f.layout).unwrap();
+            f.host
+                .extension_status(&status, &|_| true, &f.layout)
+                .unwrap();
             let events = post(&mut f, "r", &request(3));
             assert!(
                 !events

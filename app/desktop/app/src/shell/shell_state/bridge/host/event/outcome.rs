@@ -26,5 +26,6 @@ pub(crate) struct Outcome {
     pub(crate) toasts: Vec<PaneToastChange>,
     pub(crate) dropped: Vec<(PaneId, Vec<PathBuf>)>,
     pub(crate) modal: Vec<HostEvent>,
+    pub(crate) asked: Vec<HostEvent>,
     pub(crate) slots: SlotRequests,
 }

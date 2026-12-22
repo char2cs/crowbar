@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use keymap::ExtensionCommand;
 
+use crate::extensions::ActionOrigin;
 use crate::extensions::invocation::actions::action_call::ActionCall;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
 use crate::extensions::invocation::commands::dispatch::keymap_commands;
@@ -83,6 +84,7 @@ fn plan_of(
     let target = target_of(state, &decl.when)?;
     let followed = Followed::new(extension, target.space.as_deref());
     let call = ActionCall {
+        origin: ActionOrigin::User,
         extension: extension.to_owned(),
         action: command.to_owned(),
         values: None,

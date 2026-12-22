@@ -57,9 +57,7 @@ impl ShellView {
             window.focus(&self.focus, cx);
         }
         let pointer = outcome.pointer.take();
-        self.show_pane_toasts(std::mem::take(&mut outcome.toasts), cx);
-        self.serve_pane_modal(std::mem::take(&mut outcome.modal), window, cx);
-        self.apply_outcome(outcome, cx);
+        self.serve_host_outcome(outcome, window, cx);
         self.replay_pointer(pointer, window, cx);
         if page_took_focus {
             self.state.apply_keyboard();

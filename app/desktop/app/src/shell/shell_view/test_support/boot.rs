@@ -1,6 +1,9 @@
+use daemonapi::FakeDaemon;
 use gpui::TestAppContext;
 use protocol::PaneId;
 use std::rc::Rc;
+use std::sync::Arc;
+use store::extensions::HostExtensionSet;
 
 use crate::panes::surface::kinds::core::core_panes::TERMINAL;
 use crate::shell::shell_view::test_support::opened::Opened;
@@ -25,6 +28,15 @@ pub(in crate::shell::shell_view) fn ready(opened: &mut Opened) {
         gate.update(&mut opened.window, |gate, cx| gate.apply(input, cx));
     }
     opened.window.run_until_parked();
+}
+
+pub(in crate::shell::shell_view) fn open_shell_to(
+    cx: &mut TestAppContext,
+    daemon: &Arc<FakeDaemon>,
+) -> (Opened, Arc<HostExtensionSet>) {
+    let mut rig = shell_rig(cx);
+    let extensions = rig.follow_daemon(daemon);
+    (placed(settled(window_over(rig, cx))), extensions)
 }
 
 pub(crate) fn open_shell(cx: &mut TestAppContext) -> Opened {

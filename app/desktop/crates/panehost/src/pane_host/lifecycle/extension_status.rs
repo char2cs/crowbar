@@ -100,7 +100,9 @@ mod tests {
             StatusKind::Unavailable,
             Some(DisplayText::new("crashed").unwrap()),
         );
-        f.host.extension_status(&down, &f.layout).unwrap();
+        f.host
+            .extension_status(&down, &|_| true, &f.layout)
+            .unwrap();
         assert_eq!(
             f.host.display(&PaneId::new("r").unwrap()),
             PaneDisplay::Error {
@@ -109,7 +111,9 @@ mod tests {
             "error in frame"
         );
         let back = ExtensionStatus::new(git, StatusKind::Back, None);
-        f.host.extension_status(&back, &f.layout).unwrap();
+        f.host
+            .extension_status(&back, &|_| true, &f.layout)
+            .unwrap();
         assert_eq!(
             f.host.display(&PaneId::new("r").unwrap()),
             PaneDisplay::Web,

@@ -54,7 +54,7 @@ impl ShellState {
         }
     }
 
-    fn react(
+    pub(super) fn react(
         &mut self,
         events: Vec<HostEvent>,
     ) -> Outcome {
@@ -191,6 +191,10 @@ fn note_report(
             | HostEvent::ModalDismissAnswered { .. }
     ) {
         outcome.modal.push(event);
+        return;
+    }
+    if matches!(event, HostEvent::PageRequested { .. }) {
+        outcome.asked.push(event);
         return;
     }
     if let HostEvent::Mounted { pane } = event {

@@ -15,6 +15,7 @@ use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 use crate::shell::shell_state::bridge::host::event::outcome::Outcome;
+use crate::shell::shell_state::bridge::host::event::slot_requests::SlotRequests;
 
 type Hovers = Vec<(PaneId, bool)>;
 
@@ -57,9 +58,10 @@ impl ShellView {
     fn serve_mounted(
         &mut self,
         mounted: &[PaneId],
-        documents: Vec<DocumentRequest>,
+        (slots, documents): (SlotRequests, Vec<DocumentRequest>),
         cx: &mut Context<'_, Self>,
     ) {
+        self.serve_slots(mounted, slots);
         self.serve_page_documents(mounted, documents, cx);
     }
 
@@ -97,10 +99,10 @@ impl ShellView {
             heights,
             dropped,
             slots,
+            asked,
             ..
         } = outcome;
-        self.serve_slots(&mounted, slots);
-        self.serve_mounted(&mounted, documents, cx);
+        self.serve_mounted(&mounted, (slots, documents), cx);
         self.store_pane_settings(settings);
         self.finish_picks(picks, cx);
         self.show_addresses(pages, cx);
@@ -109,6 +111,7 @@ impl ShellView {
         self.fit_modals(&heights, cx);
         self.serve_page_commands(commands, cx);
         self.open_dropped(dropped, cx);
+        self.post_page_calls(asked);
         if dirty_changed {
             send(&self.requests, ShellRequest::ResumeClosing);
         }

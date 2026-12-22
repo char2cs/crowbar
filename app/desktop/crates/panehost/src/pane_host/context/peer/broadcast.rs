@@ -43,6 +43,7 @@ impl PaneHost {
     pub fn extension_status(
         &mut self,
         status: &ExtensionStatus,
+        reaches: &dyn Fn(&PaneId) -> bool,
         layout: &Layout,
     ) -> Result<()> {
         let owned: Vec<PaneId> = self
@@ -51,6 +52,7 @@ impl PaneHost {
             .filter(|(_, runtime)| {
                 runtime.type_id.extension().as_ref() == Some(status.extension_id())
             })
+            .filter(|(id, _)| reaches(id))
             .map(|(id, _)| id.clone())
             .collect();
         let mut failures = Failures::default();
@@ -129,6 +131,10 @@ mod tests {
         f.host.display(&PaneId::new(pane).unwrap())
     }
 
+    fn every(_: &PaneId) -> bool {
+        true
+    }
+
     fn error(message: &str) -> PaneDisplay {
         PaneDisplay::Error {
             message: message.into(),
@@ -159,11 +165,25 @@ mod tests {
             let mut f = pages();
             let reason = reason.map(|text| DisplayText::new(text).unwrap());
             let status = ExtensionStatus::new(ExtensionId::new("git").unwrap(), kind, reason);
-            f.host.extension_status(&status, &f.layout).unwrap();
+            f.host.extension_status(&status, &every, &f.layout).unwrap();
             assert_eq!(status_frames(&f), 2, "{name}: one frame per open page");
             assert_eq!(shown(&f, "a"), display, "{name}: page a");
             assert_eq!(shown(&f, "b"), display, "{name}: page b");
             assert_eq!(shown(&f, "c"), PaneDisplay::Web, "{name}: others untouched");
         }
+    }
+
+    #[test]
+    fn a_status_touches_only_the_pages_it_reaches() {
+        let mut f = pages();
+        let id = ExtensionId::new("git").unwrap();
+        let status = ExtensionStatus::new(id, StatusKind::Disabled, None);
+        let only_b = |pane: &PaneId| pane.as_str() == "b";
+        f.host
+            .extension_status(&status, &only_b, &f.layout)
+            .unwrap();
+        assert_eq!(status_frames(&f), 1);
+        assert_eq!(shown(&f, "a"), PaneDisplay::Web);
+        assert_eq!(shown(&f, "b"), error("extension Disabled"));
     }
 }

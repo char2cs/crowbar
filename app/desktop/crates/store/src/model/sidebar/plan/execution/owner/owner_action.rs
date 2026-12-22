@@ -2,6 +2,7 @@ use keymap::Opens;
 use serde_json::Value;
 use sidebar::{Command, IconTarget, OwnerValues, RowId};
 
+use crate::extensions::ActionOrigin;
 use crate::extensions::declaration::views::entry_view::{SPACE_SURFACE, shell_opens};
 use crate::extensions::{ActionCall, ActionTarget};
 use crate::model::live::State;
@@ -37,6 +38,7 @@ pub(crate) fn run(
     }
     let sent = values_of(files, (action, values.as_ref()))?;
     let call = ActionCall {
+        origin: ActionOrigin::User,
         extension: extension.clone(),
         action: action.clone(),
         values: Some(sent).filter(|values| !values.is_null()),

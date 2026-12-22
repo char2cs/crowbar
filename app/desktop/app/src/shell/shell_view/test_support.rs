@@ -7,8 +7,8 @@ mod space;
 
 pub(crate) use boot::open_shell;
 pub(super) use boot::{
-    PLACED, open_shell_over, open_shell_unsettled, open_started_shell, own_keyboard_by_page,
-    placed, ready, start, with_terminal,
+    PLACED, open_shell_over, open_shell_to, open_shell_unsettled, open_started_shell,
+    own_keyboard_by_page, placed, ready, start, with_terminal,
 };
 pub(super) use command::{keys_of, review_command, run, run_extension};
 pub(crate) use opened::Opened;

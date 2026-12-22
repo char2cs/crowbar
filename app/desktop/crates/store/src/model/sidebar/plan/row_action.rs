@@ -1,5 +1,6 @@
 use sidebar::{Command, ModalClose, RowId};
 
+use crate::extensions::ActionOrigin;
 use crate::extensions::declaration::views::entry_view::{EntryView, ROW_SURFACE, shell_opens};
 use crate::extensions::{ActionCall, ActionTarget, ModalOpening, RowOpening};
 use crate::footer::Mode;
@@ -90,6 +91,7 @@ fn call_of(
     values: Option<serde_json::Value>,
 ) -> ActionCall {
     ActionCall {
+        origin: ActionOrigin::User,
         extension: extension.to_owned(),
         action: action.to_owned(),
         values,
