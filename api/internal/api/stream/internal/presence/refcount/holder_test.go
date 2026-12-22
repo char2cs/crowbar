@@ -148,3 +148,115 @@ func holdAndRelease(
 	}
 	return nil
 }
+
+type gatedResource struct {
+	err     error
+	entered chan context.Context
+	gate    chan struct{}
+	stopped chan string
+}
+
+func newGatedResource() *gatedResource {
+	return &gatedResource{
+		entered: make(chan context.Context, 8),
+		gate:    make(chan struct{}),
+		stopped: make(chan string, 8),
+	}
+}
+
+func (g *gatedResource) Start(
+	ctx context.Context,
+	_ string,
+) error {
+	g.entered <- ctx
+	<-g.gate
+	return g.err
+}
+
+func (g *gatedResource) Stop(
+	_ context.Context,
+	key string,
+) {
+	g.stopped <- key
+}
+
+func gated() (
+	rc *refcount.Holder,
+	res *gatedResource,
+) {
+	res = newGatedResource()
+	return refcount.New(map[subscription.Kind][]refcount.Resource{subscription.Chat: {res}}), res
+}
+
+func holding(
+	ctx context.Context,
+	rc *refcount.Holder,
+) <-chan error {
+	result := make(chan error, 1)
+	go func() { result <- rc.Hold(ctx, threadScope("a")) }()
+	return result
+}
+
+func TestRefcount_AHolderThatLeavesDuringTheStartDoesNotEndItForTheOthers(t *testing.T) {
+	rc, res := gated()
+	ctx, leave := context.WithCancel(t.Context())
+	first := holding(ctx, rc)
+	startCtx := <-res.entered
+	second := holding(t.Context(), rc)
+
+	leave()
+	require.ErrorIs(t, <-first, context.Canceled)
+	require.NoError(t, startCtx.Err())
+	close(res.gate)
+
+	require.NoError(t, <-second)
+	require.Empty(t, res.stopped)
+	rc.Release(t.Context(), threadScope("a"))
+	require.Equal(t, "a", <-res.stopped)
+	require.Empty(t, res.entered)
+}
+
+func TestRefcount_AResourceNobodyWaitsForIsStoppedOnceStarted(t *testing.T) {
+	rc, res := gated()
+	ctx, leave := context.WithCancel(t.Context())
+	first := holding(ctx, rc)
+	<-res.entered
+
+	leave()
+	require.ErrorIs(t, <-first, context.Canceled)
+	require.Empty(t, res.stopped)
+	close(res.gate)
+
+	require.Equal(t, "a", <-res.stopped)
+}
+
+func TestRefcount_AHolderThatComesBackDuringTheStartJoinsIt(t *testing.T) {
+	rc, res := gated()
+	ctx, leave := context.WithCancel(t.Context())
+	first := holding(ctx, rc)
+	<-res.entered
+	leave()
+	require.ErrorIs(t, <-first, context.Canceled)
+
+	again := holding(t.Context(), rc)
+	close(res.gate)
+
+	require.NoError(t, <-again)
+	rc.Release(t.Context(), threadScope("a"))
+	require.Equal(t, "a", <-res.stopped)
+}
+
+func TestRefcount_AFailedStartReachesEveryHolderAndIsTriedAgain(t *testing.T) {
+	rc, res := gated()
+	res.err = errors.New("refused")
+	first := holding(t.Context(), rc)
+	<-res.entered
+	close(res.gate)
+	require.ErrorIs(t, <-first, res.err)
+
+	second := holding(t.Context(), rc)
+
+	require.ErrorIs(t, <-second, res.err)
+	<-res.entered
+	require.Empty(t, res.stopped)
+}

@@ -1,12 +1,16 @@
 package presence_test
 
 import (
+	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence/refcount"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
@@ -72,4 +76,134 @@ func TestPresenceMember_FailedJoinIsNotRemembered(t *testing.T) {
 	require.NoError(t, member.Join(t.Context(), spaceOne()))
 
 	assert.Equal(t, []event.Name{event.SpaceOpened}, rig.emitter.names())
+}
+
+type slowWatch struct {
+	err     error
+	entered chan string
+	gates   map[string]chan struct{}
+	stopped chan string
+}
+
+func (w *slowWatch) Start(
+	_ context.Context,
+	key string,
+) error {
+	w.entered <- key
+	<-w.gates[key]
+	return w.err
+}
+
+func (w *slowWatch) Stop(
+	_ context.Context,
+	key string,
+) {
+	w.stopped <- key
+}
+
+func slowMember() (
+	member *presence.Member,
+	watch *slowWatch,
+) {
+	watch = &slowWatch{
+		entered: make(chan string, 8),
+		gates:   map[string]chan struct{}{"t1": make(chan struct{}), "t2": make(chan struct{})},
+		stopped: make(chan string, 8),
+	}
+	holder := refcount.New(map[subscription.Kind][]refcount.Resource{subscription.Files: {watch}})
+	return presence.NewMember(presence.New(holder, &fakeEmitter{}, &fakeSink{})), watch
+}
+
+func filesScope(
+	key string,
+) subscription.Scope {
+	return subscription.Scope{Kind: subscription.Files, Key: key}
+}
+
+func joining(
+	ctx context.Context,
+	member *presence.Member,
+	key string,
+) <-chan error {
+	result := make(chan error, 1)
+	go func() { result <- member.Join(ctx, filesScope(key)) }()
+	return result
+}
+
+func TestPresenceMember_ASlowJoinDoesNotHoldUpAnotherScope(t *testing.T) {
+	member, watch := slowMember()
+	first := joining(t.Context(), member, "t1")
+	require.Equal(t, "t1", <-watch.entered)
+	close(watch.gates["t2"])
+
+	require.NoError(t, <-joining(t.Context(), member, "t2"))
+
+	close(watch.gates["t1"])
+	require.NoError(t, <-first)
+}
+
+func TestPresenceMember_AJoinThatWasLeftDuringItsStartHoldsNothing(t *testing.T) {
+	tests := []struct {
+		name  string
+		leave func(ctx context.Context, member *presence.Member)
+		want  error
+	}{
+		{
+			name:  "left",
+			leave: func(ctx context.Context, member *presence.Member) { member.Leave(ctx, filesScope("t1")) },
+			want:  context.Canceled,
+		},
+		{
+			name:  "closed",
+			leave: func(ctx context.Context, member *presence.Member) { member.Close(ctx) },
+			want:  presence.ErrMemberClosed,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			member, watch := slowMember()
+			first := joining(t.Context(), member, "t1")
+			<-watch.entered
+
+			tt.leave(t.Context(), member)
+			close(watch.gates["t1"])
+
+			require.ErrorIs(t, <-first, tt.want)
+			require.Equal(t, "t1", <-watch.stopped)
+			require.Empty(t, watch.stopped)
+		})
+	}
+}
+
+func TestPresenceMember_AJoinAfterALeaveIsItsOwnWhileTheOldOneStillStarts(t *testing.T) {
+	member, watch := slowMember()
+	first := joining(t.Context(), member, "t1")
+	<-watch.entered
+	member.Leave(t.Context(), filesScope("t1"))
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	require.ErrorIs(t, member.Join(ctx, filesScope("t1")), context.Canceled)
+
+	second := joining(t.Context(), member, "t1")
+	close(watch.gates["t1"])
+
+	require.ErrorIs(t, <-first, context.Canceled)
+	require.NoError(t, <-second)
+	require.NoError(t, member.Join(t.Context(), filesScope("t1")))
+	member.Leave(t.Context(), filesScope("t1"))
+	require.Equal(t, "t1", <-watch.stopped)
+}
+
+func TestPresenceMember_ASecondJoinOfAJoiningScopeGetsItsOwnAnswer(t *testing.T) {
+	member, watch := slowMember()
+	watch.err = errors.New("refused")
+	first := joining(t.Context(), member, "t1")
+	<-watch.entered
+	second := joining(t.Context(), member, "t1")
+
+	close(watch.gates["t1"])
+
+	require.ErrorIs(t, <-first, watch.err)
+	require.ErrorIs(t, <-second, watch.err)
+	require.Empty(t, watch.stopped)
 }
