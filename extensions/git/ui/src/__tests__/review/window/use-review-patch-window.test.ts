@@ -92,6 +92,23 @@ describe('useReviewPatchWindow', () => {
     await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1))
   })
 
+  it('reloads finished patches when the status of a folder changes', async () => {
+    const handle = fakeHandle()
+    const { result } = renderHook(() => useReviewPatchWindow(options()))
+    act(() => result.current.handleRef(handle as never))
+    act(() => result.current.runWindow())
+    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
+    patchMock.mockClear()
+
+    act(() =>
+      onMock.mock.calls
+        .filter(([name]) => name === 'git.status-changed')
+        .forEach(([, announce]) => announce({ folderKey: 'k', folderId: 'f' })),
+    )
+
+    await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1))
+  })
+
   it('does not follow review changes while one commit is shown', () => {
     renderHook(() => useReviewPatchWindow(options('abc')))
 
