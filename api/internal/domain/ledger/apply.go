@@ -22,74 +22,33 @@ func (s *State) Apply(r ledgerrow.Row) {
 	if r.Seq > s.head {
 		s.head = r.Seq
 	}
-	if apply, ok := applier(r.Kind); ok {
+	if apply, ok := appliers()[r.Kind]; ok {
 		apply(s, r)
 	}
 	s.agents.Apply(r)
 }
 
-func applier(kind ledgerrow.Kind) (
-	func(*State, ledgerrow.Row),
-	bool,
-) {
-	if apply, ok := lifecycleApplier(kind); ok {
-		return apply, true
+func appliers() map[ledgerrow.Kind]func(*State, ledgerrow.Row) {
+	return map[ledgerrow.Kind]func(*State, ledgerrow.Row){
+		ledgerrow.KindUserMessage:   (*State).receivePrompt,
+		ledgerrow.KindTurnStarted:   (*State).startTurn,
+		ledgerrow.KindTurnEnded:     (*State).endTurn,
+		ledgerrow.KindTurnFailed:    (*State).failTurn,
+		ledgerrow.KindPromptSettled: (*State).settlePrompt,
+		ledgerrow.KindSessionBound:  (*State).bindConversation,
+		ledgerrow.KindSessionLost:   (*State).loseConversation,
+		ledgerrow.KindMarker:        (*State).applyMarker,
+		ledgerrow.KindRunnerStarted: (*State).startRunner,
+		ledgerrow.KindRunnerExited:  (*State).exitRunner,
+		ledgerrow.KindAssistantText: (*State).applyMessage,
+		ledgerrow.KindToolCall:      (*State).applyTool,
+		ledgerrow.KindAsk:           (*State).openAsk,
+		ledgerrow.KindAskResolved:   (*State).resolveAsk,
+		ledgerrow.KindSubagent:      (*State).stopScope,
+		ledgerrow.KindPlan:          (*State).applyPlan,
+		ledgerrow.KindMove:          (*State).applyMove,
+		ledgerrow.KindShell:         (*State).applyShell,
 	}
-	return contentApplier(kind)
-}
-
-func lifecycleApplier(kind ledgerrow.Kind) (
-	func(*State, ledgerrow.Row),
-	bool,
-) {
-	switch string(kind) {
-	case string(ledgerrow.KindUserMessage):
-		return (*State).receivePrompt, true
-	case string(ledgerrow.KindTurnStarted):
-		return (*State).startTurn, true
-	case string(ledgerrow.KindTurnEnded):
-		return (*State).endTurn, true
-	case string(ledgerrow.KindTurnFailed):
-		return (*State).failTurn, true
-	case string(ledgerrow.KindPromptSettled):
-		return (*State).settlePrompt, true
-	case string(ledgerrow.KindSessionBound):
-		return (*State).bindConversation, true
-	case string(ledgerrow.KindSessionLost):
-		return (*State).loseConversation, true
-	case string(ledgerrow.KindMarker):
-		return (*State).applyMarker, true
-	case string(ledgerrow.KindRunnerStarted):
-		return (*State).startRunner, true
-	case string(ledgerrow.KindRunnerExited):
-		return (*State).exitRunner, true
-	}
-	return nil, false
-}
-
-func contentApplier(kind ledgerrow.Kind) (
-	func(*State, ledgerrow.Row),
-	bool,
-) {
-	switch string(kind) {
-	case string(ledgerrow.KindAssistantText):
-		return (*State).applyMessage, true
-	case string(ledgerrow.KindToolCall):
-		return (*State).applyTool, true
-	case string(ledgerrow.KindAsk):
-		return (*State).openAsk, true
-	case string(ledgerrow.KindAskResolved):
-		return (*State).resolveAsk, true
-	case string(ledgerrow.KindSubagent):
-		return (*State).stopScope, true
-	case string(ledgerrow.KindPlan):
-		return (*State).applyPlan, true
-	case string(ledgerrow.KindMove):
-		return (*State).applyMove, true
-	case string(ledgerrow.KindShell):
-		return (*State).applyShell, true
-	}
-	return nil, false
 }
 
 func (s *State) startTurn(r ledgerrow.Row) {

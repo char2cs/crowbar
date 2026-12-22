@@ -12,7 +12,7 @@ import (
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/legacyworld"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
@@ -50,7 +50,7 @@ func (u Migration) Run(
 	t *testing.T,
 ) error {
 	t.Helper()
-	sess, err := legacy.Begin(ctx, u.Home, migratesetting.Options{Version: "v-test"})
+	sess, err := legacy.Begin(ctx, u.Home, migrateapply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := u.world.Impls(sessionsOf(u.Recorder))

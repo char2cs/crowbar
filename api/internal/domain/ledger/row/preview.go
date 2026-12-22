@@ -6,18 +6,13 @@ import (
 	"unicode/utf8"
 )
 
-func previewedFields(kind Kind) []string {
-	switch string(kind) {
-	case string(KindToolCall):
-		return []string{"diff", "output"}
-	case string(KindTurnEnded):
-		return []string{"diff"}
-	case string(KindReasoning):
-		return []string{"text"}
-	case string(KindSubagent):
-		return []string{"result"}
+func previewedFields() map[Kind][]string {
+	return map[Kind][]string{
+		KindToolCall:  {"diff", "output"},
+		KindTurnEnded: {"diff"},
+		KindReasoning: {"text"},
+		KindSubagent:  {"result"},
 	}
-	return nil
 }
 
 func PreviewKinds() []Kind {
@@ -28,7 +23,7 @@ func Preview(
 	r Row,
 	limit int,
 ) Row {
-	fields := previewedFields(r.Kind)
+	fields := previewedFields()[r.Kind]
 	if len(fields) == 0 || len(r.Body) <= limit {
 		return r
 	}

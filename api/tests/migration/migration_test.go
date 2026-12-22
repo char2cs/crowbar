@@ -25,7 +25,7 @@ import (
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
@@ -316,7 +316,7 @@ func TestMigration_BootRunsTheCorpusThroughTheRealStores(t *testing.T) {
 	assert.Equal(t, expected(u), talliesOf(u.Reported(t)))
 	cat, err := legacy.Catalog()
 	require.NoError(t, err)
-	plan, err := migrate.Inspect(t.Context(), u.Home, cat, legacy.Implemented, migratesetting.Options{})
+	plan, err := migrate.Inspect(t.Context(), u.Home, cat, legacy.Implemented, migrateapply.Options{})
 	require.NoError(t, err)
 	assert.Empty(t, plan.Steps)
 	reported := talliesOf(u.Reported(t))

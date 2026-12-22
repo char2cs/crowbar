@@ -10,12 +10,12 @@ type Book struct {
 	items []Item
 }
 
-func (f *Book) Apply(r ledgerrow.Row) {
+func (b *Book) Apply(r ledgerrow.Row) {
 	if body, err := ledgerrow.DecodeBody[Plan](r); err == nil && r.Scope == "" {
-		f.items = Fold(f.items, body)
+		b.items = Fold(b.items, body)
 	}
 }
 
-func (f Book) Items() []Item { return slices.Clone(f.items) }
+func (b Book) Items() []Item { return slices.Clone(b.items) }
 
-func (f Book) Clone() Book { return Book{items: slices.Clone(f.items)} }
+func (b Book) Clone() Book { return Book{items: slices.Clone(b.items)} }

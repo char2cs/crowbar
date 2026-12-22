@@ -18,25 +18,18 @@ type Book struct {
 
 func spawnKey(toolID string) string { return "\x00" + toolID }
 
-func applier(kind ledgerrow.Kind) (
-	func(*Book, ledgerrow.Row),
-	bool,
-) {
-	switch string(kind) {
-	case string(ledgerrow.KindTurnStarted):
-		return (*Book).startTurn, true
-	case string(ledgerrow.KindTurnEnded), string(ledgerrow.KindTurnFailed):
-		return (*Book).endTurn, true
-	case string(ledgerrow.KindRunnerExited):
-		return (*Book).exitRunner, true
-	case string(ledgerrow.KindSubagent):
-		return (*Book).applyBody, true
+func appliers() map[ledgerrow.Kind]func(*Book, ledgerrow.Row) {
+	return map[ledgerrow.Kind]func(*Book, ledgerrow.Row){
+		ledgerrow.KindTurnStarted:  (*Book).startTurn,
+		ledgerrow.KindTurnEnded:    (*Book).endTurn,
+		ledgerrow.KindTurnFailed:   (*Book).endTurn,
+		ledgerrow.KindRunnerExited: (*Book).exitRunner,
+		ledgerrow.KindSubagent:     (*Book).applyBody,
 	}
-	return nil, false
 }
 
 func (b *Book) Apply(r ledgerrow.Row) {
-	if apply, ok := applier(r.Kind); ok {
+	if apply, ok := appliers()[r.Kind]; ok {
 		b.init()
 		apply(b, r)
 	}

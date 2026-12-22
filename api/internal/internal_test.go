@@ -34,7 +34,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -287,7 +287,7 @@ func TestNew_HaltsWhenAPlanFails(t *testing.T) {
 	assert.Equal(t, migratehalt.PlanFailed, halt.Reason)
 	require.NotNil(t, halt.Step)
 	assert.Equal(t, "chat-ledger", halt.Step.Name)
-	sess, err := migration.Begin(t.Context(), h, migratesetting.Options{})
+	sess, err := migration.Begin(t.Context(), h, migrateapply.Options{})
 	if sess != nil {
 		require.NoError(t, sess.Close())
 	}
@@ -351,7 +351,7 @@ func assertHomeStillLocked(
 	h home.Home,
 ) {
 	t.Helper()
-	sess, err := migration.Begin(t.Context(), h, migratesetting.Options{})
+	sess, err := migration.Begin(t.Context(), h, migrateapply.Options{})
 	if sess != nil {
 		require.NoError(t, sess.Close())
 	}
@@ -375,7 +375,7 @@ func TestNew_HaltsOnAHomeItCannotLock(t *testing.T) {
 	cancel()
 	assert.NoError(t, d.Run(cancelled))
 	require.NoError(t, os.Remove(filepath.Join(h.Root(), "state")))
-	sess, err := migration.Begin(t.Context(), h, migratesetting.Options{})
+	sess, err := migration.Begin(t.Context(), h, migrateapply.Options{})
 	require.NoError(t, err, "the halted daemon holds no lock")
 	require.NoError(t, sess.Close())
 }
@@ -639,7 +639,7 @@ func requireHomeFree(
 	h home.Home,
 ) {
 	t.Helper()
-	sess, err := migration.Begin(t.Context(), h, migratesetting.Options{})
+	sess, err := migration.Begin(t.Context(), h, migrateapply.Options{})
 	require.NoError(t, err, "the home is free")
 	require.NoError(t, sess.Close())
 }
