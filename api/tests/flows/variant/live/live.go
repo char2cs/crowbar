@@ -317,10 +317,21 @@ func (l Live) keeper(
 	return func() error {
 		return errors.Join(
 			artifacts.KeepFile(engineLogName, home.LogPath()),
+			keepShellLog(artifacts, shell),
 			artifacts.KeepFile(channel.StreamCaptureName, filepath.Join(home.Logs, channel.StreamCaptureName)),
 			look.KeepScreenshot(ctx, artifacts, shell),
 		)
 	}
+}
+
+func keepShellLog(
+	artifacts domainstage.Artifacts,
+	shell desk.Shell,
+) error {
+	if shell.Log == "" {
+		return nil
+	}
+	return artifacts.KeepFile(filepath.Base(shell.Log), shell.Log)
 }
 
 func jobDirName(

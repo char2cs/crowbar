@@ -204,6 +204,31 @@ func TestLiveKeepPreservesTheEngineLogAndStreamCapture(t *testing.T) {
 	require.NoError(t, session.Close(context.Background()))
 }
 
+func TestLiveKeepPreservesTheShellLog(t *testing.T) {
+	rig := liverig.NewLiveRig(t)
+	cfg := rig.Config()
+	cfg.Launch = func(
+		_ context.Context,
+		_ string,
+		home sandbox.Home,
+	) (
+		desk.Shell,
+		func(context.Context) error,
+		error,
+	) {
+		log := filepath.Join(home.Logs, "shell.log")
+		stop := func(context.Context) error { return nil }
+		return desk.Shell{Log: log}, stop, os.WriteFile(log, []byte("shell log"), 0o600)
+	}
+	session, err := live.NewLive(cfg).Open(context.Background(), liverig.LiveJob(kind.SurfaceShell, condition.VariantSteady))
+	require.NoError(t, err)
+	require.NoError(t, session.Keep())
+	log, err := os.ReadFile(filepath.Join(rig.Artifact, "UF-THR-03-shell-steady-1", "shell.log"))
+	require.NoError(t, err)
+	require.Equal(t, "shell log", string(log))
+	require.NoError(t, session.Close(context.Background()))
+}
+
 type openFailure struct {
 	name       string
 	startErr   error

@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"syscall"
 )
 
@@ -106,6 +107,9 @@ func stubXWD() []byte {
 func runStubShell() {
 	socket := os.Getenv("CROWBAR_DRIVER_SOCKET")
 	if err := appendLine(StartsFile, "DISPLAY="+os.Getenv("DISPLAY")+" BUS="+os.Getenv("DBUS_SESSION_BUS_ADDRESS")); err != nil {
+		os.Exit(1)
+	}
+	if err := appendLine(EnvFile, strings.Join(os.Environ(), "\n")); err != nil {
 		os.Exit(1)
 	}
 	if err := removeFile(socket); err != nil && !errors.Is(err, os.ErrNotExist) {

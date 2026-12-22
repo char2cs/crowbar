@@ -30,6 +30,7 @@ const (
 	StubBusAddress = "unix:path=/stub-bus"
 	OpsFile        = "ops.log"
 	StartsFile     = "starts.log"
+	EnvFile        = "env.log"
 	StubDisplay    = "99"
 )
 

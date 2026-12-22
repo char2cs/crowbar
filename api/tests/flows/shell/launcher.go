@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"os/exec"
 	"path/filepath"
 
@@ -55,6 +54,9 @@ func NewLauncher(
 		if config.Binary == "" {
 			return desk.Shell{}, nil, fmt.Errorf("launch shell: set %s: %w: %w", EnvBinary, verdict.ErrSkipped, desk.ErrNoShell)
 		}
+		if err = makePrivateDirs(home); err != nil {
+			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
+		}
 		bus, releaseBus, err := openBus(ctx, config)
 		if err != nil {
 			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
@@ -64,6 +66,7 @@ func NewLauncher(
 			return desk.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus())
 		}
 		env := environment(config, home, display, bus)
+		log := filepath.Join(home.Logs, logFileName)
 		instance, err := desktop.OpenInstance(ctx, startShell(config, home, env), config.Timeouts.Stop, func() error { return errors.Join(releaseBus(), release()) })
 		if err != nil {
 			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
@@ -79,7 +82,8 @@ func NewLauncher(
 			Restarter:   instance,
 			Screenshots: screenshotsOf(config, display),
 			Snapshots:   view.NewSnapshots(instance),
-			Supervision: proc.NewSupervision(filepath.Join(home.Logs, logFileName), config.Timeouts.Poll, config.Timeouts.Health),
+			Supervision: proc.NewSupervision(log, config.Timeouts.Poll, config.Timeouts.Health),
+			Log:         log,
 		}, instance.Stop, nil
 	}
 }
@@ -153,33 +157,6 @@ func openBus(
 		return "", nil, err
 	}
 	return bus.Address(), bus.Stop, nil
-}
-
-func environment(
-	config Config,
-	home sandbox.Home,
-	display string,
-	bus string,
-) []string {
-	extra := map[string]string{envSocket: socketPath(home)}
-	for key, value := range map[string]string{
-		envDisplay:    display,
-		envBusAddress: bus,
-		envAPIBinary:  config.APIBinary,
-		envPanesDir:   config.PanesDir,
-	} {
-		if value != "" {
-			extra[key] = value
-		}
-	}
-	maps.Copy(extra, config.Env)
-	return home.Env(extra)
-}
-
-func socketPath(
-	home sandbox.Home,
-) string {
-	return filepath.Join(home.Logs, socketFileName)
 }
 
 func startShell(
