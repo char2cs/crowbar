@@ -1,4 +1,4 @@
-package corpus
+package history
 
 import (
 	"fmt"
@@ -12,7 +12,7 @@ import (
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
-func requestBranchOut(
+func RequestBranchOut(
 	b *draft.Builder,
 	chat thread.ChatRecord,
 	from legacy.Workspace,
@@ -25,7 +25,7 @@ func requestBranchOut(
 	b.Row(chat.ID, ledgerrow.KindMove, "", body)
 }
 
-func requestMove(
+func RequestMove(
 	b *draft.Builder,
 	chat thread.ChatRecord,
 	from legacy.Workspace,
@@ -38,7 +38,7 @@ func requestMove(
 	b.Row(chat.ID, ledgerrow.KindMove, "", body)
 }
 
-func completeMove(
+func CompleteMove(
 	b *draft.Builder,
 	chat thread.ChatRecord,
 	from legacy.Workspace,

@@ -3,6 +3,8 @@ package corpus
 import (
 	"strconv"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
@@ -37,6 +39,6 @@ func addBulk(
 		if index%corpusNestEvery == 0 && last[target.ID] != "" {
 			parent = last[target.ID]
 		}
-		last[target.ID] = addChat(b, corpusChatSpec{Workspace: target, ParentID: parent}).ID
+		last[target.ID] = history.AddChat(b, history.ChatSpec{Workspace: target, ParentID: parent}).ID
 	}
 }

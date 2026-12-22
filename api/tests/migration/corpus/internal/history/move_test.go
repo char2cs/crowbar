@@ -1,4 +1,4 @@
-package corpus_test
+package history_test
 
 import (
 	"testing"

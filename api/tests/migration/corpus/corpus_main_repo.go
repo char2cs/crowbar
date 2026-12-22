@@ -1,6 +1,8 @@
 package corpus
 
 import (
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
@@ -14,7 +16,7 @@ func addBranchShapes(
 	plain := addProvisioned(project, repo, "feature/plain")
 	plain.Strategy = legacy.MergeStrategySquash
 	plainWS, plainOwner := addBranch(b, plain)
-	addChat(b, corpusChatSpec{Workspace: plainWS, ParentID: plainOwner.ID})
+	history.AddChat(b, history.ChatSpec{Workspace: plainWS, ParentID: plainOwner.ID})
 
 	rebase := addProvisioned(project, repo, "feature/rebase")
 	rebase.Strategy = legacy.MergeStrategyRebase
@@ -91,7 +93,7 @@ func addTombstoneShapes(
 	provisioned := addProvisioned(project, repo, "feature/purging")
 	provisioned.Status = legacy.StatusDeleted
 	ws, owner := addBranch(b, provisioned)
-	addChat(b, corpusChatSpec{Workspace: ws, ParentID: owner.ID})
+	history.AddChat(b, history.ChatSpec{Workspace: ws, ParentID: owner.ID})
 
 	addBranch(b, corpusWorkspaceSpec{
 		Project:      project,

@@ -1,4 +1,4 @@
-package corpus
+package history
 
 import (
 	"path/filepath"
@@ -12,7 +12,7 @@ import (
 
 const corpusTerminalState = "running"
 
-func addTerminalProfiles(
+func AddTerminalProfiles(
 	b *draft.Builder,
 ) {
 	b.World.Profiles = append(b.World.Profiles,
@@ -33,13 +33,13 @@ func addTerminalProfiles(
 	)
 }
 
-func addTerminalThread(
+func AddTerminalThread(
 	b *draft.Builder,
 	project legacy.Project,
 	repo legacy.Repository,
 	workspace legacy.Workspace,
 ) {
-	chat := addChat(b, corpusChatSpec{
+	chat := AddChat(b, ChatSpec{
 		Workspace: workspace,
 		ParentID:  repo.ID,
 		Surface:   thread.SurfaceTerminal,

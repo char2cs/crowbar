@@ -3,6 +3,8 @@ package corpus
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -13,7 +15,7 @@ var ErrTooSmall = problem.New(problem.InvalidArgument, "corpus: the thread count
 func populate(
 	b *draft.Builder,
 ) error {
-	addTerminalProfiles(b)
+	history.AddTerminalProfiles(b)
 	addMainSpace(b)
 	addDeletingSpace(b)
 	addScratchSpace(b)

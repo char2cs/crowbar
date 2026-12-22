@@ -1,4 +1,4 @@
-package corpus
+package history
 
 import (
 	"cmp"
@@ -16,9 +16,9 @@ const (
 	corpusProvider = "claude"
 )
 
-func addChat(
+func AddChat(
 	b *draft.Builder,
-	spec corpusChatSpec,
+	spec ChatSpec,
 ) (
 	chat thread.ChatRecord,
 ) {

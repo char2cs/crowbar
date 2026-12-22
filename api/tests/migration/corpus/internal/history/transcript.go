@@ -1,4 +1,4 @@
-package corpus
+package history
 
 import (
 	"fmt"
@@ -22,7 +22,7 @@ const (
 func addTranscript(
 	b *draft.Builder,
 	chat thread.ChatRecord,
-	spec corpusChatSpec,
+	spec ChatSpec,
 ) {
 	session := b.ID("session")
 	relay := ""

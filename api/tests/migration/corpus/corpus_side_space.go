@@ -1,6 +1,8 @@
 package corpus
 
 import (
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
@@ -11,9 +13,9 @@ func addDeletingSpace(
 	b *draft.Builder,
 ) {
 	project, home := addProject(b, legacy.Project{Name: "retiring", Deleting: true})
-	addChat(b, corpusChatSpec{Workspace: home})
+	history.AddChat(b, history.ChatSpec{Workspace: home})
 	repo, checkout := addRepo(b, corpusRepoSpec{Project: project, Name: "legacy"})
-	addChat(b, corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
+	history.AddChat(b, history.ChatSpec{Workspace: checkout, ParentID: repo.ID})
 	addBranch(b, addProvisioned(project, repo, "feature/retiring"))
 }
 
@@ -21,14 +23,14 @@ func addScratchSpace(
 	b *draft.Builder,
 ) {
 	_, home := addProject(b, legacy.Project{Name: "scratch", AvatarHasIcon: true, AvatarVersion: 1})
-	addChat(b, corpusChatSpec{Workspace: home})
+	history.AddChat(b, history.ChatSpec{Workspace: home})
 }
 
 func addUnplaced(
 	b *draft.Builder,
 ) {
 	stray := legacy.Workspace{ID: b.ID("workspace"), Provisioning: legacy.Provisioned}
-	addChat(b, corpusChatSpec{Workspace: stray, Tree: tree.Unplaced})
+	history.AddChat(b, history.ChatSpec{Workspace: stray, Tree: tree.Unplaced})
 	dropped := b.ID("dropped")
 	b.TreeFor(tree.Unplaced).Nodes[dropped] = tree.Node{ID: dropped, Kind: tree.KindWorkspace, Order: b.Order("")}
 }

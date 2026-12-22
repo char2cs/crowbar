@@ -1,6 +1,8 @@
 package corpus
 
 import (
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
@@ -15,7 +17,7 @@ func addBranch(
 	owner thread.ChatRecord,
 ) {
 	ws = addWorkspace(b, spec)
-	owner = addChat(b, corpusChatSpec{
+	owner = history.AddChat(b, history.ChatSpec{
 		Workspace:     ws,
 		ParentID:      ws.ID,
 		Type:          thread.ChatTypeBranch,

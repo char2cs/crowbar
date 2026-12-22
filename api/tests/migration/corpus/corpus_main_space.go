@@ -3,6 +3,8 @@ package corpus
 import (
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
@@ -12,11 +14,11 @@ func addMainSpace(
 	b *draft.Builder,
 ) {
 	project, home := addProject(b, legacy.Project{Name: "main", AvatarEmoji: "rocket"})
-	first := addChat(b, corpusChatSpec{Workspace: home})
-	addChat(b, corpusChatSpec{Workspace: home, ParentID: first.ID})
+	first := history.AddChat(b, history.ChatSpec{Workspace: home})
+	history.AddChat(b, history.ChatSpec{Workspace: home, ParentID: first.ID})
 	notes := addSpaceFolder(b, project, home, "Notes", "")
-	addChat(b, corpusChatSpec{Workspace: home, ParentID: notes})
-	addTerminalThread(b, project, legacy.Repository{}, home)
+	history.AddChat(b, history.ChatSpec{Workspace: home, ParentID: notes})
+	history.AddTerminalThread(b, project, legacy.Repository{}, home)
 
 	alpha, checkout := addRepo(b, corpusRepoSpec{
 		Project: project,
@@ -44,21 +46,21 @@ func addNestedRepos(
 		NodeParent: folder,
 		HasIcon:    true,
 	})
-	addChat(b, corpusChatSpec{Workspace: betaCheckout, ParentID: beta.ID})
+	history.AddChat(b, history.ChatSpec{Workspace: betaCheckout, ParentID: beta.ID})
 	gamma, gammaCheckout := addRepo(b, corpusRepoSpec{
 		Project: project,
 		Name:    "gamma",
 		HasIcon: true,
 		Label:   "GA",
 	})
-	addChat(b, corpusChatSpec{Workspace: gammaCheckout, ParentID: gamma.ID})
+	history.AddChat(b, history.ChatSpec{Workspace: gammaCheckout, ParentID: gamma.ID})
 
 	doomed, doomedCheckout := addRepo(b, corpusRepoSpec{
 		Project:  project,
 		Name:     "delta",
 		Deleting: true,
 	})
-	addChat(b, corpusChatSpec{Workspace: doomedCheckout, ParentID: doomed.ID})
+	history.AddChat(b, history.ChatSpec{Workspace: doomedCheckout, ParentID: doomed.ID})
 	addBranch(b, addProvisioned(project, doomed, "feature/doomed"))
 }
 
@@ -71,6 +73,6 @@ func addOutsideRepo(
 		Name:    "epsilon",
 		Path:    filepath.Join(b.Home, "elsewhere", "epsilon"),
 	})
-	addChat(b, corpusChatSpec{Workspace: checkout, ParentID: outside.ID})
+	history.AddChat(b, history.ChatSpec{Workspace: checkout, ParentID: outside.ID})
 	addBranch(b, addProvisioned(project, outside, "feature/outside"))
 }

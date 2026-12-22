@@ -1,10 +1,10 @@
-package corpus
+package history
 
 import (
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 )
 
-type corpusChatSpec struct {
+type ChatSpec struct {
 	Workspace     legacy.Workspace
 	Tree          string
 	ParentID      string
