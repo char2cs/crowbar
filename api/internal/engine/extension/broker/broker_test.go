@@ -12,8 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
@@ -117,13 +115,12 @@ func (fx fixture) scope() (
 }
 
 func (fx fixture) shell(
-	name string,
 	script string,
 ) (
 	spec launch.Spec,
 ) {
 	return launch.Spec{
-		Owner:    extension.ID(name),
+		Owner:    owner,
 		Template: "sh",
 		Program:  "sh",
 		Args:     []string{"-c", script},
@@ -166,7 +163,7 @@ func TestBrokerRunsPrograms(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t, http.DefaultClient)
-			proc, err := fx.broker.Runner.Run(context.Background(), fx.shell(owner, tt.script))
+			proc, err := fx.broker.Runner.Run(context.Background(), fx.shell(tt.script))
 			require.NoError(t, err)
 			stdout := collect(t, proc)
 			code, err := proc.Wait(context.Background())
@@ -179,7 +176,7 @@ func TestBrokerRunsPrograms(t *testing.T) {
 
 func TestBrokerRunRefusesWorkingDirectoriesOutsideTheRoots(t *testing.T) {
 	fx := newFixture(t, http.DefaultClient)
-	spec := fx.shell(owner, `exit 0`)
+	spec := fx.shell(`exit 0`)
 	spec.Dir = fx.home
 
 	_, err := fx.broker.Runner.Run(context.Background(), spec)
@@ -201,7 +198,7 @@ func TestBrokerDrainStopsCoveredProcessesOnly(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t, http.DefaultClient)
-			proc, err := fx.broker.Runner.Run(context.Background(), fx.shell(owner, `exec sleep 30`))
+			proc, err := fx.broker.Runner.Run(context.Background(), fx.shell(`exec sleep 30`))
 			require.NoError(t, err)
 
 			fx.broker.Runner.Drain(context.Background(), tt.scope)
@@ -385,7 +382,7 @@ func TestBrokerReportsEveryExitOnce(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t, http.DefaultClient)
 			exits := make(chan struct{}, 4)
-			spec := fx.shell(owner, `exec sleep 30`)
+			spec := fx.shell(`exec sleep 30`)
 			spec.OnExit = func() { exits <- struct{}{} }
 
 			tt.run(t, fx, spec)
@@ -466,7 +463,7 @@ func failToGetASlot(
 ) {
 	t.Helper()
 	for range quota.ProcessesPerExtension {
-		_, err := fx.broker.Runner.Run(context.Background(), fx.shell(owner, `exec sleep 30`))
+		_, err := fx.broker.Runner.Run(context.Background(), fx.shell(`exec sleep 30`))
 		require.NoError(t, err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())

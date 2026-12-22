@@ -24,7 +24,7 @@ func Decode(
 		Version: parsed.Version,
 		Wasm:    parsed.Wasm,
 		Files:   parsed.Files,
-		Memory:  uint64(parsed.Limits.MemoryMiB) * bytesPerMiB,
+		Memory:  uint64(max(parsed.Limits.MemoryMiB, 0)) * bytesPerMiB,
 		CPU:     cpuBudgets(parsed.Limits.CPUMs),
 	}, nil
 }

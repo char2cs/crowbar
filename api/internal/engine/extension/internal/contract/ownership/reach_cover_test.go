@@ -21,8 +21,8 @@ import (
 
 const (
 	coverOwner extension.ID = "git"
-	coverSpace              = "space-1"
-	userHome                = "/home/user"
+	coverSpace string       = "space-1"
+	userHome   string       = "/home/user"
 )
 
 type allocatedPaths struct {
