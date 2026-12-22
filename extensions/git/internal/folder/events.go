@@ -14,6 +14,7 @@ const (
 	eventExtensionActive   = "extension.activated"
 	eventPermissionGranted = "permission.granted"
 	eventFsChanged         = "fs.changed"
+	eventSettingChanged    = "setting.changed"
 )
 
 func (s *reconciliation) Events() map[string]route.EventFunc {
@@ -22,6 +23,7 @@ func (s *reconciliation) Events() map[string]route.EventFunc {
 		eventExtensionActive:   s.reopened,
 		eventPermissionGranted: s.reopened,
 		eventFsChanged:         s.signalled,
+		eventSettingChanged:    s.configured,
 	}
 }
 
@@ -33,6 +35,16 @@ func (s *reconciliation) reopened(
 		return problem.Invalid("event carries no space")
 	}
 	return errors.Join(s.Reconcile(call.SpaceID), s.refreshRepos(call.SpaceID))
+}
+
+func (s *reconciliation) configured(
+	call invocation.Call,
+	_ invocation.Event,
+) error {
+	if call.SpaceID == "" {
+		return problem.Invalid("event carries no space")
+	}
+	return s.refreshRepos(call.SpaceID)
 }
 
 func (s *reconciliation) signalled(
