@@ -9,7 +9,7 @@ use crate::scheme::dropped::dropped_route;
 use crate::scheme::guard::access::authorized::Authorized;
 use crate::scheme::guard::access::cross_host;
 use crate::scheme::guard::access::page_caller::PageCaller;
-use crate::scheme::guard::access::policy::{admits, frame_loads};
+use crate::scheme::guard::access::policy::{allows, names_a_body_type};
 use crate::scheme::guard::csp;
 use crate::scheme::guard::origin_table::OriginTable;
 use crate::scheme::guard::status;
@@ -145,34 +145,13 @@ impl PaneProtocol {
     }
 }
 
-impl PaneProtocol {
-    fn caller_of(
-        &self,
-        request: &ProtocolRequest,
-    ) -> PageCaller {
-        let caller = cross_host::caller_of(request);
-        if caller != PageCaller::Sandboxed {
-            return caller;
-        }
-        let assignment = self.origins.get(request.web_view);
-        let route = parse(&self.scheme, &request.uri);
-        let loads_a_bundle = assignment
-            .zip(route)
-            .is_some_and(|(assignment, route)| frame_loads(&assignment, &request.method, &route));
-        if loads_a_bundle {
-            return caller;
-        }
-        PageCaller::Stranger
-    }
-}
-
 impl ProtocolHandler for PaneProtocol {
     fn handle(
         &self,
         request: ProtocolRequest,
         respond: ProtocolResponder,
     ) {
-        let caller = self.caller_of(&request);
+        let caller = cross_host::caller_of(&request);
         if caller == PageCaller::Stranger {
             return respond(status::error(status::FORBIDDEN, "origin not allowed"));
         }
@@ -184,7 +163,7 @@ impl ProtocolHandler for PaneProtocol {
         let Some(route) = parse(&self.scheme, &request.uri) else {
             return respond(status::error(status::BAD_REQUEST, "malformed crowbar url"));
         };
-        if !admits(&assignment, &request, &route) {
+        if !allows(&assignment, &route) || !names_a_body_type(&request, &route) {
             return respond(status::error(
                 status::FORBIDDEN,
                 "not allowed for this pane",
@@ -290,36 +269,6 @@ mod tests {
             let call = ("POST", "crowbar://local/v1/projects");
             let answer = ask_as(&f, f.core, call, &headers);
             assert_eq!(answer.status, 403, "{content_type:?}");
-        }
-        assert!(
-            f.transport.seen.lock().unwrap().is_empty(),
-            "nothing reached the daemon"
-        );
-    }
-
-    #[test]
-    fn a_sandboxed_frame_of_the_core_page_loads_an_extension_bundle_and_nothing_else() {
-        const REFUSED: &[(&str, &str)] = &[
-            ("GET", "crowbar://local/v1/projects"),
-            ("GET", "crowbar://local/panes/core/chat/index.html"),
-            ("GET", "crowbar://local/__crowbar/relay"),
-            ("POST", "crowbar://local/__crowbar/menu"),
-            ("POST", "crowbar://local/__crowbar/dropped-file"),
-            ("POST", "crowbar://local/panes/ext/git/ui/block.js"),
-            ("OPTIONS", "crowbar://local/panes/ext/git/ui/block.js"),
-        ];
-        let f = fixture();
-        let asked = [("Origin", "null"), ("content-type", "application/json")];
-        let uri = "crowbar://local/panes/ext/git/ui/block.js";
-        let answer = ask_as(&f, f.core, ("GET", uri), &asked);
-        assert_eq!(answer.status, 404, "admitted; the fixture holds no bundle");
-        assert_eq!(header_of(&answer, "access-control-allow-origin"), Some("*"));
-        assert_eq!(
-            header_of(&answer, "content-security-policy"),
-            Some(crate::scheme::guard::csp::EXTENSION_POLICY)
-        );
-        for call in REFUSED {
-            assert_eq!(ask_as(&f, f.core, *call, &asked).status, 403, "{call:?}");
         }
         assert!(
             f.transport.seen.lock().unwrap().is_empty(),

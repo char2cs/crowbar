@@ -5,10 +5,9 @@ use protocol::{DaemonTransport, HostId, PaneId, PaneOrigin};
 use webview::{Bounds, Host, HostConfig, Kind, ParentWindow, Placement, Visibility};
 use x11rb::rust_connection::RustConnection;
 
-use crate::catalog::{BundleAsset, BundleSource, ExtensionBundles, PaneBundles};
+use crate::catalog::{BundleAsset, BundleSource, PaneBundles};
 use crate::pane_host::slot::{Config, Factory, Gate, Inbound, IpcMessage, Origin, Request, Slot};
 use crate::scheme::{Assignment, DroppedFiles, OriginTable, PaneProtocol, PaneTables};
-use crate::test_support::display::bundle_daemon::{BundleDaemon, Digests};
 use crate::test_support::display::parent_window::parent_window;
 use crate::test_support::double::recording_transport::Recording;
 
@@ -17,7 +16,7 @@ pub(crate) type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 const WAIT: Duration = Duration::from_secs(30);
 const SIDE: u16 = 100;
 
-struct Pages(Vec<(&'static str, String)>);
+struct Pages(&'static [(&'static str, &'static str)]);
 
 impl BundleSource for Pages {
     fn read(
@@ -57,7 +56,7 @@ fn forwarded(inbox: async_channel::Receiver<Inbound>) -> mpsc::Receiver<IpcMessa
 }
 
 impl Stage {
-    pub(crate) fn new(pages: Vec<(&'static str, String)>) -> TestResult<Self> {
+    pub(crate) fn new(pages: &'static [(&'static str, &'static str)]) -> TestResult<Self> {
         let transport = Arc::new(Recording {
             seen: Mutex::default(),
             answer: Mutex::default(),
@@ -65,13 +64,13 @@ impl Stage {
         let origins = OriginTable::default();
         let bundles = PaneBundles {
             core: Arc::new(Pages(pages)),
-            extensions: ExtensionBundles::new(Arc::new(Digests)),
+            extensions: crate::test_support::no_extension_bundles(),
         };
         let tables = PaneTables {
             origins: origins.clone(),
             ..PaneTables::default()
         };
-        let daemon = Arc::new(BundleDaemon(Arc::clone(&transport))) as Arc<dyn DaemonTransport>;
+        let daemon = Arc::clone(&transport) as Arc<dyn DaemonTransport>;
         let protocol = PaneProtocol::new("crowbar", daemon, bundles, tables);
         let webviews = Host::native(HostConfig {
             scheme: "crowbar".into(),

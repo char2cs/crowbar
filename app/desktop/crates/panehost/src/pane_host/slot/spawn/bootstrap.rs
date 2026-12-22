@@ -47,8 +47,6 @@ mod tests {
     }
 
     #[cfg(target_os = "linux")]
-    use crate::test_support::display::bundle_frames::Frames;
-    #[cfg(target_os = "linux")]
     use crate::test_support::display::framing;
     #[cfg(target_os = "linux")]
     use crate::test_support::display::stage::{Stage, TestResult};
@@ -135,38 +133,16 @@ window.crowbar.post('pressed');";
     }
 
     #[cfg(target_os = "linux")]
-    fn framed_documents_reach_nothing(
-        stage: &Stage,
-        frames: &Frames,
-    ) -> TestResult {
-        framing::assert_reached_nothing(stage, "framing")?;
-        let block = framing::assert_reached_nothing(stage, "block")?;
-        assert!(Frames::echoed(&block), "the block text arrived: {block}");
-        let preview = framing::assert_reached_nothing(stage, "preview")?;
-        assert_eq!(
-            preview.matches("\"channel\":").count(),
-            2,
-            "both ran: {preview}"
-        );
-        assert!(preview.contains("told by the preview"), "{preview}");
-        assert!(frames.was_never_dialled(), "a frame opened a socket");
-        Ok(())
-    }
-
-    #[cfg(target_os = "linux")]
     #[test]
     #[ignore = "needs display"]
     fn bootstrapped_pages_on_x11() -> TestResult {
-        let mut frames = Frames::listening()?;
-        let mut pages = std::mem::take(&mut frames.pages);
-        pages.extend([
-            ("chords", PAGE.to_owned()),
-            ("press", PAGE.to_owned()),
-            ("framing", framing::PAGE.to_owned()),
-        ]);
-        let stage = Stage::new(pages)?;
+        let stage = Stage::new(&[
+            ("chords", PAGE),
+            ("press", PAGE),
+            ("framing", framing::PAGE),
+        ])?;
         a_page_that_handles_a_chord_keeps_it_from_the_shell(&stage)?;
         only_a_press_on_the_page_reports_that_it_took_the_keyboard(&stage)?;
-        framed_documents_reach_nothing(&stage, &frames)
+        framing::a_framed_document_reaches_nothing(&stage, "framing")
     }
 }
