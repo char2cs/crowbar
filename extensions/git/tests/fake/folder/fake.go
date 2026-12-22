@@ -200,17 +200,17 @@ func Table(store *Fake) hostfolder.Imports {
 			spec types.FolderSpec,
 			expectedRev cm.Option[uint64],
 		) cm.Result[witfolders.FolderShape, types.Folder, types.Error] {
-			stored, err := store.Upsert(tfolderToFakeSpec(spec), expectedRev.Some())
+			stored, err := store.Upsert(toFakeSpec(spec), expectedRev.Some())
 			if err != nil {
 				return cm.Err[cm.Result[witfolders.FolderShape, types.Folder, types.Error]](fault.Wire(err))
 			}
-			return cm.OK[cm.Result[witfolders.FolderShape, types.Folder, types.Error]](tfolderToBindingFolder(stored))
+			return cm.OK[cm.Result[witfolders.FolderShape, types.Folder, types.Error]](toBindingFolder(stored))
 		},
 		Remove: func(
 			spaceID string,
 			key types.FolderKey,
 		) cm.Result[types.Error, struct{}, types.Error] {
-			return tfolderToUnit(store.Remove(spaceID, string(key)))
+			return toUnit(store.Remove(spaceID, string(key)))
 		},
 		List: func(spaceID string) cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error] {
 			listed, err := store.List(spaceID)
@@ -219,7 +219,7 @@ func Table(store *Fake) hostfolder.Imports {
 			}
 			bound := make([]types.Folder, 0, len(listed))
 			for _, folder := range listed {
-				bound = append(bound, tfolderToBindingFolder(folder))
+				bound = append(bound, toBindingFolder(folder))
 			}
 			return cm.OK[cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error]](cm.ToList(bound))
 		},
@@ -227,29 +227,29 @@ func Table(store *Fake) hostfolder.Imports {
 			spaceID string,
 			hint string,
 		) cm.Result[witfolders.ErrorShape, string, types.Error] {
-			return tfolderToText(store.AllocatePath(spaceID, hint))
+			return toText(store.AllocatePath(spaceID, hint))
 		},
 		PutIcon: func(image cm.List[uint8]) cm.Result[witfolders.ErrorShape, string, types.Error] {
-			return tfolderToText(store.PutIcon(image.Slice()))
+			return toText(store.PutIcon(image.Slice()))
 		},
 		SetIgnorePatterns: func(
 			spaceID string,
 			key types.FolderKey,
 			patterns cm.List[string],
 		) cm.Result[types.Error, struct{}, types.Error] {
-			return tfolderToUnit(store.SetIgnorePatterns(spaceID, string(key), patterns.Slice()))
+			return toUnit(store.SetIgnorePatterns(spaceID, string(key), patterns.Slice()))
 		},
 	}
 }
 
-func tfolderToUnit(err error) cm.Result[types.Error, struct{}, types.Error] {
+func toUnit(err error) cm.Result[types.Error, struct{}, types.Error] {
 	if err != nil {
 		return cm.Err[cm.Result[types.Error, struct{}, types.Error]](fault.Wire(err))
 	}
 	return cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})
 }
 
-func tfolderToText(
+func toText(
 	text string,
 	err error,
 ) cm.Result[witfolders.ErrorShape, string, types.Error] {
@@ -259,28 +259,28 @@ func tfolderToText(
 	return cm.OK[cm.Result[witfolders.ErrorShape, string, types.Error]](text)
 }
 
-func tfolderToFakeSpec(spec types.FolderSpec) Spec {
+func toFakeSpec(spec types.FolderSpec) Spec {
 	return Spec{
 		SpaceID:   spec.SpaceID,
 		Key:       string(spec.Key),
-		Parent:    tfolderToFakeKey(spec.Parent),
+		Parent:    toFakeKey(spec.Parent),
 		Path:      spec.Path.Some(),
-		Style:     tfolderToFakeStyle(spec.Style),
-		State:     tfolderToFakeState(spec.State),
+		Style:     toFakeStyle(spec.Style),
+		State:     toFakeState(spec.State),
 		ForThread: spec.ForThread.Some(),
 	}
 }
 
-func tfolderToFakeKey(key cm.Option[types.FolderKey]) *string {
+func toFakeKey(key cm.Option[types.FolderKey]) *string {
 	held := key.Some()
 	if held == nil {
 		return nil
 	}
-	tfolderText := string(*held)
-	return &tfolderText
+	text := string(*held)
+	return &text
 }
 
-func tfolderToFakeStyle(style types.Style) Style {
+func toFakeStyle(style types.Style) Style {
 	return Style{
 		Icon:      style.Icon,
 		Font:      style.Font.String(),
@@ -291,7 +291,7 @@ func tfolderToFakeStyle(style types.Style) Style {
 	}
 }
 
-func tfolderToFakeState(state types.FolderState) State {
+func toFakeState(state types.FolderState) State {
 	if detail := state.Busy(); detail != nil {
 		return State{Phase: PhaseBusy, Detail: *detail}
 	}
@@ -301,53 +301,53 @@ func tfolderToFakeState(state types.FolderState) State {
 	return State{Phase: PhaseReady}
 }
 
-func tfolderToBindingFolder(folder Folder) types.Folder {
+func toBindingFolder(folder Folder) types.Folder {
 	return types.Folder{
-		Spec:     tfolderToBindingSpec(folder.Spec),
+		Spec:     toBindingSpec(folder.Spec),
 		ID:       folder.ID,
 		Rev:      folder.Rev,
 		Detached: folder.Detached,
 	}
 }
 
-func tfolderToBindingSpec(spec Spec) types.FolderSpec {
+func toBindingSpec(spec Spec) types.FolderSpec {
 	return types.FolderSpec{
 		SpaceID:   spec.SpaceID,
 		Key:       types.FolderKey(spec.Key),
-		Parent:    tfolderToBindingKey(spec.Parent),
-		Path:      tfolderToOption(spec.Path),
-		Style:     tfolderToBindingStyle(spec.Style),
-		State:     tfolderToBindingState(spec.State),
-		ForThread: tfolderToOption(spec.ForThread),
+		Parent:    toBindingKey(spec.Parent),
+		Path:      toOption(spec.Path),
+		Style:     toBindingStyle(spec.Style),
+		State:     toBindingState(spec.State),
+		ForThread: toOption(spec.ForThread),
 	}
 }
 
-func tfolderToOption(value *string) cm.Option[string] {
+func toOption(value *string) cm.Option[string] {
 	if value == nil {
 		return cm.None[string]()
 	}
 	return cm.Some(*value)
 }
 
-func tfolderToBindingKey(key *string) cm.Option[types.FolderKey] {
+func toBindingKey(key *string) cm.Option[types.FolderKey] {
 	if key == nil {
 		return cm.None[types.FolderKey]()
 	}
 	return cm.Some(types.FolderKey(*key))
 }
 
-func tfolderToBindingStyle(style Style) types.Style {
+func toBindingStyle(style Style) types.Style {
 	return types.Style{
 		Icon:      style.Icon,
-		Font:      tfolderToBindingFont(style.Font),
+		Font:      toBindingFont(style.Font),
 		Label:     style.Label,
-		Subtext:   tfolderToOption(style.Subtext),
-		TitleFrom: tfolderToBindingTitleFrom(style.TitleFrom),
-		View:      tfolderToOption(style.View),
+		Subtext:   toOption(style.Subtext),
+		TitleFrom: toBindingTitleFrom(style.TitleFrom),
+		View:      toOption(style.View),
 	}
 }
 
-func tfolderToBindingFont(font string) types.Font {
+func toBindingFont(font string) types.Font {
 	switch font {
 	case "heading":
 		return types.FontHeading
@@ -357,14 +357,14 @@ func tfolderToBindingFont(font string) types.Font {
 	return types.FontText
 }
 
-func tfolderToBindingTitleFrom(source string) types.TitleFrom {
+func toBindingTitleFrom(source string) types.TitleFrom {
 	if source == "thread" {
 		return types.TitleFromThread
 	}
 	return types.TitleFromLabel
 }
 
-func tfolderToBindingState(state State) types.FolderState {
+func toBindingState(state State) types.FolderState {
 	switch state.Phase {
 	case PhaseBusy:
 		return types.FolderStateBusy(state.Detail)

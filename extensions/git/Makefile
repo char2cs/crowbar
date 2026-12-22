@@ -80,7 +80,7 @@ no-reflect-json:
 	! grep -rln '"encoding/json"' --include='*.go' --exclude='*_test.go' --exclude='json_decode.go' --exclude-dir=$(notdir $(BINDINGS)) internal
 
 test-lists:
-	@for dir in $$(find internal -name '*_test.go' -printf '%h\n' | sort -u | sed 's|^internal/||' | grep -Ev '^(wire|fake|host|bindings)(/|$$)'); do \
+	@for dir in $$(find internal -name '*_test.go' -printf '%h\n' | sort -u | sed 's|^internal/||' | grep -Ev '^(wire|host|bindings)(/|$$)'); do \
 		hits=0; \
 		for entry in $(WASM_PACKAGES) $(WASM_GITLESS_PACKAGES) $(NATIVE_PACKAGES); do \
 			case "$$entry" in \

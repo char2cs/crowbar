@@ -115,7 +115,7 @@ func compareWaitIDs(
 	return strings.Compare(left, right)
 }
 
-func tcallDecodeResult(value witcalls.ToolResult) (decoded turn.ToolResult) {
+func decodeResult(value witcalls.ToolResult) (decoded turn.ToolResult) {
 	decoded = turn.ToolResult{Text: value.Text, IsError: value.IsError}
 	for _, image := range value.Images.Slice() {
 		decoded.Images = append(decoded.Images, turn.ToolImage{Name: image.F0, Data: image.F1.Slice()})
@@ -123,7 +123,7 @@ func tcallDecodeResult(value witcalls.ToolResult) (decoded turn.ToolResult) {
 	return decoded
 }
 
-func tcallEncodeFault(err error) types.Error {
+func encodeFault(err error) types.Error {
 	var failure fault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
@@ -144,15 +144,15 @@ func Table(source *Fake) hostcall.Imports {
 			onTimeout witcalls.ToolResult,
 			topic string,
 		) string {
-			return source.Pending(timeoutMs, tcallDecodeResult(onTimeout), topic)
+			return source.Pending(timeoutMs, decodeResult(onTimeout), topic)
 		},
 		Complete: func(
 			waitID string,
 			value witcalls.ToolResult,
 		) cm.Result[witcalls.Error, struct{}, witcalls.Error] {
-			err := source.Complete(waitID, tcallDecodeResult(value))
+			err := source.Complete(waitID, decodeResult(value))
 			if err != nil {
-				return cm.Err[cm.Result[witcalls.Error, struct{}, witcalls.Error]](tcallEncodeFault(err))
+				return cm.Err[cm.Result[witcalls.Error, struct{}, witcalls.Error]](encodeFault(err))
 			}
 			return cm.OK[cm.Result[witcalls.Error, struct{}, witcalls.Error]](struct{}{})
 		},

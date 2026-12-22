@@ -184,7 +184,7 @@ func Table(store *Fake) hostthread.Imports {
 			}
 			infos := make([]types.ThreadInfo, 0, len(listed))
 			for _, info := range listed {
-				infos = append(infos, tthreadToBindingInfo(info))
+				infos = append(infos, toBindingInfo(info))
 			}
 			return cm.OK[cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error]](cm.ToList(infos))
 		},
@@ -196,65 +196,65 @@ func Table(store *Fake) hostthread.Imports {
 		) cm.Result[types.Error, struct{}, types.Error] {
 			var values *string
 			if held := prepareValues.Some(); held != nil {
-				tthreadText := string(*held)
-				values = &tthreadText
+				text := string(*held)
+				values = &text
 			}
-			return tthreadToUnit(store.Move(id, string(placement), prepare.Some(), values))
+			return toUnit(store.Move(id, string(placement), prepare.Some(), values))
 		},
 		Get: func(id string) cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error] {
 			info, err := store.Get(id)
 			if err != nil {
 				return cm.Err[cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error]](fault.Wire(err))
 			}
-			return cm.OK[cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error]](tthreadToBindingInfo(info))
+			return cm.OK[cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error]](toBindingInfo(info))
 		},
 		Post: func(
 			id string,
 			text string,
 		) cm.Result[types.Error, struct{}, types.Error] {
-			return tthreadToUnit(store.Post(id, text))
+			return toUnit(store.Post(id, text))
 		},
 		Delete: func(id string) cm.Result[types.Error, struct{}, types.Error] {
-			return tthreadToUnit(store.Delete(id))
+			return toUnit(store.Delete(id))
 		},
 	}
 }
 
-func tthreadToUnit(err error) cm.Result[types.Error, struct{}, types.Error] {
+func toUnit(err error) cm.Result[types.Error, struct{}, types.Error] {
 	if err != nil {
 		return cm.Err[cm.Result[types.Error, struct{}, types.Error]](fault.Wire(err))
 	}
 	return cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})
 }
 
-func tthreadToBindingInfo(info Info) (bound types.ThreadInfo) {
+func toBindingInfo(info Info) (bound types.ThreadInfo) {
 	bound = types.ThreadInfo{
 		ID:         info.ID,
 		SpaceID:    info.SpaceID,
-		FolderID:   tthreadToOption(info.FolderID),
+		FolderID:   toOption(info.FolderID),
 		Title:      info.Title,
 		Provider:   info.Provider,
-		State:      tthreadToBindingState(info.State),
+		State:      toBindingState(info.State),
 		LastTurn:   cm.None[types.TurnInfo](),
-		MoveFailed: tthreadToOption(info.MoveFailed),
+		MoveFailed: toOption(info.MoveFailed),
 	}
 	if info.PendingMove != nil {
 		bound.PendingMove = cm.Some(types.FolderKey(*info.PendingMove))
 	}
 	if info.LastTurn != nil {
-		bound.LastTurn = cm.Some(types.TurnInfo{ID: info.LastTurn.ID, Status: tthreadToBindingStatus(info.LastTurn.Status), Text: tthreadToOption(info.LastTurn.Text)})
+		bound.LastTurn = cm.Some(types.TurnInfo{ID: info.LastTurn.ID, Status: toBindingStatus(info.LastTurn.Status), Text: toOption(info.LastTurn.Text)})
 	}
 	return bound
 }
 
-func tthreadToOption(value *string) cm.Option[string] {
+func toOption(value *string) cm.Option[string] {
 	if value == nil {
 		return cm.None[string]()
 	}
 	return cm.Some(*value)
 }
 
-func tthreadToBindingState(state string) types.ThreadState {
+func toBindingState(state string) types.ThreadState {
 	switch state {
 	case "ready":
 		return types.ThreadStateReady
@@ -266,7 +266,7 @@ func tthreadToBindingState(state string) types.ThreadState {
 	return types.ThreadStatePending
 }
 
-func tthreadToBindingStatus(status string) types.TurnStatus {
+func toBindingStatus(status string) types.TurnStatus {
 	switch status {
 	case "done":
 		return types.TurnStatusDone

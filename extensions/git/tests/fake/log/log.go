@@ -26,7 +26,7 @@ func (l *Log) Entries() []Entry {
 	return slices.Clone(l.entries)
 }
 
-func tlogLevelOf(level witlog.Level) Level {
+func levelOf(level witlog.Level) Level {
 	switch level {
 	case witlog.LevelDebug:
 		return LevelDebug
@@ -46,7 +46,7 @@ func Table(sink *Log) hostlog.Imports {
 			level witlog.Level,
 			msg string,
 		) {
-			sink.Write(tlogLevelOf(level), msg)
+			sink.Write(levelOf(level), msg)
 		},
 	}
 }

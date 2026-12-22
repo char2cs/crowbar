@@ -10,12 +10,12 @@ import (
 	fakeoperation "github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
 )
 
-type toperationHarness struct {
+type operationHarness struct {
 	host  *Host
 	drops map[witoperations.Operation]int
 }
 
-func (h *toperationHarness) imports() operation.Imports {
+func (h *operationHarness) imports() operation.Imports {
 	return operation.Imports{
 		Start: func(
 			kind string,
@@ -57,7 +57,7 @@ func (h *toperationHarness) imports() operation.Imports {
 			handle witoperations.Operation,
 			outcome witoperations.Outcome,
 		) cm.Result[types.Error, struct{}, types.Error] {
-			err := h.operation(handle).Finish(toperationToFakeOutcome(outcome))
+			err := h.operation(handle).Finish(toFakeOutcome(outcome))
 			if err != nil {
 				return cm.Err[cm.Result[types.Error, struct{}, types.Error]](fakefault.Wire(err))
 			}
@@ -69,11 +69,11 @@ func (h *toperationHarness) imports() operation.Imports {
 	}
 }
 
-func (h *toperationHarness) operation(handle witoperations.Operation) *fakeoperation.Operation {
+func (h *operationHarness) operation(handle witoperations.Operation) *fakeoperation.Operation {
 	return h.host.Operations.Started()[int(handle)-1]
 }
 
-func toperationToFakeOutcome(outcome witoperations.Outcome) fakeoperation.Outcome {
+func toFakeOutcome(outcome witoperations.Outcome) fakeoperation.Outcome {
 	if failed := outcome.Failed(); failed != nil {
 		return fakeoperation.Outcome{Succeeded: false, Text: *failed}
 	}
@@ -85,6 +85,6 @@ func toperationToFakeOutcome(outcome witoperations.Outcome) fakeoperation.Outcom
 }
 
 func OperationTable(host *Host) operation.Imports {
-	harness := &toperationHarness{host: host, drops: map[witoperations.Operation]int{}}
+	harness := &operationHarness{host: host, drops: map[witoperations.Operation]int{}}
 	return harness.imports()
 }

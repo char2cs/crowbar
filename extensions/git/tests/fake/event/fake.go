@@ -36,7 +36,7 @@ func (e *Fake) Emitted() []Event {
 	return slices.Clone(e.emitted)
 }
 
-func teventEncodeFault(err error) types.Error {
+func encodeFault(err error) types.Error {
 	var failure fault.Error
 	if errors.As(err, &failure) && failure.Kind == fault.KindFull {
 		return types.ErrorFull()
@@ -54,7 +54,7 @@ func Table(source *Fake) hostevent.Imports {
 			if err == nil {
 				return cm.OK[cm.Result[witevents.Error, struct{}, witevents.Error]](struct{}{})
 			}
-			return cm.Err[cm.Result[witevents.Error, struct{}, witevents.Error]](teventEncodeFault(err))
+			return cm.Err[cm.Result[witevents.Error, struct{}, witevents.Error]](encodeFault(err))
 		},
 	}
 }

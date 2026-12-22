@@ -48,14 +48,14 @@ func (d *Fake) Clear(
 	return nil
 }
 
-func tdecorationSettled(err error) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
+func settled(err error) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
 	if err == nil {
 		return cm.OK[cm.Result[witdecorations.Error, struct{}, witdecorations.Error]](struct{}{})
 	}
 	return cm.Err[cm.Result[witdecorations.Error, struct{}, witdecorations.Error]](fault.Wire(err))
 }
 
-func tdecorationTargetOf(target witdecorations.Target) view.Target {
+func targetOf(target witdecorations.Target) view.Target {
 	switch {
 	case target.Folder() != nil:
 		return view.Target{Kind: view.TargetFolder, ID: *target.Folder()}
@@ -68,42 +68,42 @@ func tdecorationTargetOf(target witdecorations.Target) view.Target {
 	return view.Target{Kind: view.TargetFile, ID: file[0], Path: file[1]}
 }
 
-func tdecorationSegmentsOf(segments cm.List[types.Segment]) (mapped []view.Segment) {
+func segmentsOf(segments cm.List[types.Segment]) (mapped []view.Segment) {
 	for _, segment := range segments.Slice() {
 		mapped = append(mapped, view.Segment{Text: segment.Text, Tone: segment.Tone.String(), Mono: segment.Mono})
 	}
 	return mapped
 }
 
-func tdecorationPairsOf(params cm.List[[2]string]) (mapped []fakepair.Pair) {
+func pairsOf(params cm.List[[2]string]) (mapped []fakepair.Pair) {
 	for _, param := range params.Slice() {
 		mapped = append(mapped, fakepair.Pair{Key: param[0], Value: param[1]})
 	}
 	return mapped
 }
 
-func tdecorationFakeOf(item types.Decoration) Decoration {
+func fakeOf(item types.Decoration) Decoration {
 	switch {
 	case item.Subtitle() != nil:
-		return Decoration{Subtitle: &view.Subtitle{Segments: tdecorationSegmentsOf(item.Subtitle().Segments), Priority: item.Subtitle().Priority}}
+		return Decoration{Subtitle: &view.Subtitle{Segments: segmentsOf(item.Subtitle().Segments), Priority: item.Subtitle().Priority}}
 	case item.Badge() != nil:
 		badge := item.Badge()
 		return Decoration{Badge: &Badge{Icon: badge.Icon.Some(), Text: badge.Text.Some(), Tone: badge.Tone.String(), Tooltip: badge.Tooltip.Some(), Lead: badge.Lead, Compact: badge.Compact}}
 	case item.Chip() != nil:
 		chip := item.Chip()
-		return Decoration{Chip: &Chip{Icon: chip.Icon.Some(), Segments: tdecorationSegmentsOf(chip.Segments), Tooltip: chip.Tooltip.Some(), Action: chip.Action.Some()}}
+		return Decoration{Chip: &Chip{Icon: chip.Icon.Some(), Segments: segmentsOf(chip.Segments), Tooltip: chip.Tooltip.Some(), Action: chip.Action.Some()}}
 	case item.Notice() != nil:
 		notice := item.Notice()
-		return Decoration{Notice: &view.Notice{Text: notice.Text, Tone: notice.Tone.String(), Action: notice.Action.Some(), TurnID: notice.TurnID.Some(), Params: tdecorationPairsOf(notice.Params)}}
+		return Decoration{Notice: &view.Notice{Text: notice.Text, Tone: notice.Tone.String(), Action: notice.Action.Some(), TurnID: notice.TurnID.Some(), Params: pairsOf(notice.Params)}}
 	}
 	var states []ActionState
 	for _, state := range item.Actions().Slice() {
-		states = append(states, ActionState{ID: state.ID, Enabled: state.Enabled, Checked: state.Checked.Some(), Label: state.Label.Some(), Tooltip: state.Tooltip.Some(), Params: tdecorationPairsOf(state.Params)})
+		states = append(states, ActionState{ID: state.ID, Enabled: state.Enabled, Checked: state.Checked.Some(), Label: state.Label.Some(), Tooltip: state.Tooltip.Some(), Params: pairsOf(state.Params)})
 	}
 	return Decoration{Actions: states}
 }
 
-func tdecorationToneNamed(name string) types.Tone {
+func toneNamed(name string) types.Tone {
 	for tone := types.ToneNeutral; tone <= types.ToneAccent; tone++ {
 		if tone.String() == name {
 			return tone
@@ -112,22 +112,22 @@ func tdecorationToneNamed(name string) types.Tone {
 	return types.ToneNeutral
 }
 
-func tdecorationOptionOf(value *string) cm.Option[string] {
+func optionOf(value *string) cm.Option[string] {
 	if value == nil {
 		return cm.None[string]()
 	}
 	return cm.Some(*value)
 }
 
-func tdecorationWireSegments(segments []view.Segment) cm.List[types.Segment] {
+func wireSegments(segments []view.Segment) cm.List[types.Segment] {
 	var mapped []types.Segment
 	for _, segment := range segments {
-		mapped = append(mapped, types.Segment{Text: segment.Text, Tone: tdecorationToneNamed(segment.Tone), Mono: segment.Mono})
+		mapped = append(mapped, types.Segment{Text: segment.Text, Tone: toneNamed(segment.Tone), Mono: segment.Mono})
 	}
 	return cm.ToList(mapped)
 }
 
-func tdecorationWirePairs(pairs []fakepair.Pair) cm.List[[2]string] {
+func wirePairs(pairs []fakepair.Pair) cm.List[[2]string] {
 	var mapped [][2]string
 	for _, pair := range pairs {
 		mapped = append(mapped, [2]string{pair.Key, pair.Value})
@@ -135,21 +135,21 @@ func tdecorationWirePairs(pairs []fakepair.Pair) cm.List[[2]string] {
 	return cm.ToList(mapped)
 }
 
-func tdecorationWireOf(item Decoration) types.Decoration {
+func wireOf(item Decoration) types.Decoration {
 	switch {
 	case item.Chip != nil:
 		chip := item.Chip
-		return types.DecorationChip(types.Chip{Icon: tdecorationOptionOf(chip.Icon), Segments: tdecorationWireSegments(chip.Segments), Tooltip: tdecorationOptionOf(chip.Tooltip), Action: tdecorationOptionOf(chip.Action)})
+		return types.DecorationChip(types.Chip{Icon: optionOf(chip.Icon), Segments: wireSegments(chip.Segments), Tooltip: optionOf(chip.Tooltip), Action: optionOf(chip.Action)})
 	case item.Notice != nil:
 		notice := item.Notice
-		return types.DecorationNotice(types.Notice{Text: notice.Text, Tone: tdecorationToneNamed(notice.Tone), Action: tdecorationOptionOf(notice.Action), TurnID: tdecorationOptionOf(notice.TurnID), Params: tdecorationWirePairs(notice.Params)})
+		return types.DecorationNotice(types.Notice{Text: notice.Text, Tone: toneNamed(notice.Tone), Action: optionOf(notice.Action), TurnID: optionOf(notice.TurnID), Params: wirePairs(notice.Params)})
 	case item.Badge != nil:
 		badge := item.Badge
-		return types.DecorationBadge(types.Badge{Icon: tdecorationOptionOf(badge.Icon), Text: tdecorationOptionOf(badge.Text), Tone: tdecorationToneNamed(badge.Tone), Tooltip: tdecorationOptionOf(badge.Tooltip), Lead: badge.Lead, Compact: badge.Compact})
+		return types.DecorationBadge(types.Badge{Icon: optionOf(badge.Icon), Text: optionOf(badge.Text), Tone: toneNamed(badge.Tone), Tooltip: optionOf(badge.Tooltip), Lead: badge.Lead, Compact: badge.Compact})
 	}
 	var states []types.ActionState
 	for _, state := range item.Actions {
-		states = append(states, types.ActionState{ID: state.ID, Enabled: state.Enabled, Checked: cm.None[bool](), Label: tdecorationOptionOf(state.Label), Tooltip: tdecorationOptionOf(state.Tooltip), Params: tdecorationWirePairs(state.Params)})
+		states = append(states, types.ActionState{ID: state.ID, Enabled: state.Enabled, Checked: cm.None[bool](), Label: optionOf(state.Label), Tooltip: optionOf(state.Tooltip), Params: wirePairs(state.Params)})
 	}
 	return types.DecorationActions(cm.ToList(states))
 }
@@ -161,8 +161,8 @@ func Table(source *Fake) surface.Imports {
 			screen string,
 		) cm.List[witdecorations.Decoration] {
 			var items []types.Decoration
-			for _, item := range source.Get(tdecorationTargetOf(target), screen) {
-				items = append(items, tdecorationWireOf(item))
+			for _, item := range source.Get(targetOf(target), screen) {
+				items = append(items, wireOf(item))
 			}
 			return cm.ToList(items)
 		},
@@ -173,15 +173,15 @@ func Table(source *Fake) surface.Imports {
 		) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
 			var mapped []Decoration
 			for _, item := range items.Slice() {
-				mapped = append(mapped, tdecorationFakeOf(item))
+				mapped = append(mapped, fakeOf(item))
 			}
-			return tdecorationSettled(source.Set(tdecorationTargetOf(target), screen, mapped))
+			return settled(source.Set(targetOf(target), screen, mapped))
 		},
 		Clear: func(
 			target witdecorations.Target,
 			screen string,
 		) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
-			return tdecorationSettled(source.Clear(tdecorationTargetOf(target), screen))
+			return settled(source.Clear(targetOf(target), screen))
 		},
 	}
 }

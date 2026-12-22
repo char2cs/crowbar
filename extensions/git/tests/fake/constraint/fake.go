@@ -45,7 +45,7 @@ func (c *Fake) Rules(target view.Target) []Constraint {
 	return slices.Clone(c.stored[target])
 }
 
-func tconstraintEncodeFault(err error) types.Error {
+func encodeFault(err error) types.Error {
 	var failure fault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
@@ -59,21 +59,21 @@ func tconstraintEncodeFault(err error) types.Error {
 	return types.ErrorFailed(failure.Message)
 }
 
-func tconstraintSettled(err error) cm.Result[witconstraints.Error, struct{}, witconstraints.Error] {
+func settled(err error) cm.Result[witconstraints.Error, struct{}, witconstraints.Error] {
 	if err == nil {
 		return cm.OK[cm.Result[witconstraints.Error, struct{}, witconstraints.Error]](struct{}{})
 	}
-	return cm.Err[cm.Result[witconstraints.Error, struct{}, witconstraints.Error]](tconstraintEncodeFault(err))
+	return cm.Err[cm.Result[witconstraints.Error, struct{}, witconstraints.Error]](encodeFault(err))
 }
 
-func tconstraintTargetOf(target witconstraints.Target) view.Target {
+func targetOf(target witconstraints.Target) view.Target {
 	if folder := target.Folder(); folder != nil {
 		return view.Target{Kind: view.TargetFolder, ID: *folder}
 	}
 	return view.Target{}
 }
 
-func tconstraintFakeRulesOf(rules []witconstraints.Constraint) (mapped []Constraint) {
+func fakeRulesOf(rules []witconstraints.Constraint) (mapped []Constraint) {
 	for _, rule := range rules {
 		mapped = append(mapped, Constraint{On: rule.On.String(), Effect: rule.Effect.String(), Reason: rule.Reason, Then: rule.Then.Some()})
 	}
@@ -86,10 +86,10 @@ func Table(source *Fake) hostconstraint.Imports {
 			target witconstraints.Target,
 			rules cm.List[witconstraints.Constraint],
 		) cm.Result[witconstraints.Error, struct{}, witconstraints.Error] {
-			return tconstraintSettled(source.Set(tconstraintTargetOf(target), tconstraintFakeRulesOf(rules.Slice())))
+			return settled(source.Set(targetOf(target), fakeRulesOf(rules.Slice())))
 		},
 		Clear: func(target witconstraints.Target) cm.Result[witconstraints.Error, struct{}, witconstraints.Error] {
-			return tconstraintSettled(source.Clear(tconstraintTargetOf(target)))
+			return settled(source.Clear(targetOf(target)))
 		},
 	}
 }

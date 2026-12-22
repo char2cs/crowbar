@@ -12,7 +12,7 @@ import (
 	fakepair "github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
 )
 
-type tprocessTable struct {
+type table struct {
 	exec     *Exec
 	children map[uint32]*Child
 	dropped  []uint32
@@ -20,14 +20,14 @@ type tprocessTable struct {
 }
 
 func Table(exec *Exec) hostprocess.Imports {
-	table := &tprocessTable{
+	table := &table{
 		exec:     exec,
 		children: map[uint32]*Child{},
 	}
 	return table.imports()
 }
 
-func (tb *tprocessTable) imports() hostprocess.Imports {
+func (tb *table) imports() hostprocess.Imports {
 	return hostprocess.Imports{
 		Run:  tb.run,
 		Read: tb.read,
@@ -37,10 +37,10 @@ func (tb *tprocessTable) imports() hostprocess.Imports {
 	}
 }
 
-func (tb *tprocessTable) run(cmd witprocess.Command) (result cm.Result[witprocess.ErrorShape, uint32, witprocess.Error]) {
-	started, err := tb.exec.Run(tprocessFakeCommand(cmd))
+func (tb *table) run(cmd witprocess.Command) (result cm.Result[witprocess.ErrorShape, uint32, witprocess.Error]) {
+	started, err := tb.exec.Run(fakeCommand(cmd))
 	if err != nil {
-		result.SetErr(tprocessWitError(err))
+		result.SetErr(witError(err))
 		return result
 	}
 	tb.next++
@@ -49,7 +49,7 @@ func (tb *tprocessTable) run(cmd witprocess.Command) (result cm.Result[witproces
 	return result
 }
 
-func (tb *tprocessTable) read(handle uint32) (result cm.Result[witprocess.ErrorShape, cm.Option[witprocess.Chunk], witprocess.Error]) {
+func (tb *table) read(handle uint32) (result cm.Result[witprocess.ErrorShape, cm.Option[witprocess.Chunk], witprocess.Error]) {
 	chunk, found, _ := tb.children[handle].Read()
 	switch {
 	case !found:
@@ -62,13 +62,13 @@ func (tb *tprocessTable) read(handle uint32) (result cm.Result[witprocess.ErrorS
 	return result
 }
 
-func (tb *tprocessTable) wait(handle uint32) (result cm.Result[witprocess.ErrorShape, int32, witprocess.Error]) {
+func (tb *table) wait(handle uint32) (result cm.Result[witprocess.ErrorShape, int32, witprocess.Error]) {
 	exit, _ := tb.children[handle].Wait()
 	result.SetOK(exit)
 	return result
 }
 
-func tprocessFakeCommand(cmd witprocess.Command) (converted Command) {
+func fakeCommand(cmd witprocess.Command) (converted Command) {
 	converted = Command{
 		Template:  cmd.Template,
 		Args:      cmd.Args.Slice(),
@@ -82,7 +82,7 @@ func tprocessFakeCommand(cmd witprocess.Command) (converted Command) {
 	return converted
 }
 
-func tprocessWitError(err error) types.Error {
+func witError(err error) types.Error {
 	var failure fakefault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())

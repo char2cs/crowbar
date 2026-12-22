@@ -59,7 +59,7 @@ func routeOf(
 	return method + " " + url
 }
 
-func tnetEncodeFault(err error) types.Error {
+func encodeFault(err error) types.Error {
 	var failure fault.Error
 	if errors.As(err, &failure) && failure.Kind == fault.KindUnavailable {
 		return types.ErrorUnavailable(failure.Message)
@@ -67,7 +67,7 @@ func tnetEncodeFault(err error) types.Error {
 	return types.ErrorFailed(err.Error())
 }
 
-func tnetFakeRequestOf(req witnet.Request) (mapped Request) {
+func fakeRequestOf(req witnet.Request) (mapped Request) {
 	mapped = Request{Method: req.Method, URL: req.URL, TimeoutMs: req.TimeoutMs.Some()}
 	for _, header := range req.Headers.Slice() {
 		mapped.Headers = append(mapped.Headers, fakepair.Pair{Key: header[0], Value: header[1]})
@@ -75,7 +75,7 @@ func tnetFakeRequestOf(req witnet.Request) (mapped Request) {
 	return mapped
 }
 
-func tnetWireResponseOf(response Response) witnet.Response {
+func wireResponseOf(response Response) witnet.Response {
 	var headers [][2]string
 	for _, header := range response.Headers {
 		headers = append(headers, [2]string{header.Key, header.Value})
@@ -89,12 +89,12 @@ func Table(source *Net) hostnet.Imports {
 			response witnet.Response,
 			failure *witnet.Error,
 		) {
-			fetched, err := source.Fetch(tnetFakeRequestOf(req))
+			fetched, err := source.Fetch(fakeRequestOf(req))
 			if err != nil {
-				failure := tnetEncodeFault(err)
+				failure := encodeFault(err)
 				return witnet.Response{}, &failure
 			}
-			return tnetWireResponseOf(fetched), nil
+			return wireResponseOf(fetched), nil
 		},
 	}
 }

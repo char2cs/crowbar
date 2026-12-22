@@ -182,14 +182,14 @@ func entryOf(
 
 func Table(source *Fs) hostfs.Imports {
 	return hostfs.Imports{
-		Read:   tfsReadOver(source),
-		List:   tfsListOver(source),
-		Stat:   tfsStatOver(source),
-		Remove: tfsRemoveOver(source),
+		Read:   readOver(source),
+		List:   listOver(source),
+		Stat:   statOver(source),
+		Remove: removeOver(source),
 	}
 }
 
-func tfsReadOver(source *Fs) func(string, uint64, uint32) cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error] {
+func readOver(source *Fs) func(string, uint64, uint32) cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error] {
 	return func(
 		location string,
 		offset uint64,
@@ -203,7 +203,7 @@ func tfsReadOver(source *Fs) func(string, uint64, uint32) cm.Result[witfs.ErrorS
 	}
 }
 
-func tfsListOver(source *Fs) func(string) cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error] {
+func listOver(source *Fs) func(string) cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error] {
 	return func(location string) cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error] {
 		entries, err := source.List(location)
 		if err != nil {
@@ -211,23 +211,23 @@ func tfsListOver(source *Fs) func(string) cm.Result[witfs.ErrorShape, cm.List[wi
 		}
 		listed := make([]witfs.Entry, 0, len(entries))
 		for _, entry := range entries {
-			listed = append(listed, tfsWitEntry(entry))
+			listed = append(listed, witEntry(entry))
 		}
 		return cm.OK[cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error]](cm.ToList(listed))
 	}
 }
 
-func tfsStatOver(source *Fs) func(string) cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error] {
+func statOver(source *Fs) func(string) cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error] {
 	return func(location string) cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error] {
 		entry, err := source.Stat(location)
 		if err != nil {
 			return cm.Err[cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error]](fault.Wire(err))
 		}
-		return cm.OK[cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error]](tfsWitEntry(entry))
+		return cm.OK[cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error]](witEntry(entry))
 	}
 }
 
-func tfsRemoveOver(source *Fs) func(string, witfs.Depth) cm.Result[witfs.Error, struct{}, witfs.Error] {
+func removeOver(source *Fs) func(string, witfs.Depth) cm.Result[witfs.Error, struct{}, witfs.Error] {
 	return func(
 		location string,
 		depth witfs.Depth,
@@ -239,6 +239,6 @@ func tfsRemoveOver(source *Fs) func(string, witfs.Depth) cm.Result[witfs.Error, 
 	}
 }
 
-func tfsWitEntry(entry Entry) witfs.Entry {
+func witEntry(entry Entry) witfs.Entry {
 	return witfs.Entry{Name: entry.Name, Dir: entry.Dir, Size: entry.Size, ModifiedMs: entry.ModifiedMs}
 }
