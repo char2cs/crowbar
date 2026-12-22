@@ -106,7 +106,7 @@ mod tests {
         });
         assert_eq!(
             navigated.as_deref(),
-            Some("crowbar://local/panes/ext/git/ui/discard.html?g=1")
+            Some("crowbar://local/panes/ext/git/ui/discard.html?t=ext.git.discard&g=1")
         );
         register(&mut f, "modal:git.discard", "ext.git.discard");
         let (_, params) = last_lifecycle(&f.mock).unwrap();
