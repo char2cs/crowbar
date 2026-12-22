@@ -162,8 +162,17 @@ func TestNew_RefusesASecondDaemonOnTheSameHome(t *testing.T) {
 	assert.NoFileExists(t, sock)
 }
 
-func TestNew_RunsThePreOpenStepsBeforeServing(t *testing.T) {
+func olderHome(
+	t *testing.T,
+) home.Home {
+	t.Helper()
 	h := testutil.FixtureHome(t)
+	require.NoError(t, os.MkdirAll(h.State(), 0o700))
+	return h
+}
+
+func TestNew_RunsThePreOpenStepsBeforeServing(t *testing.T) {
+	h := olderHome(t)
 
 	d, err := bootDaemon(t.Context(), t, h)
 	require.NoError(t, err)
@@ -231,7 +240,7 @@ func TestNew_AHaltedDaemonAnswersTheWebview(t *testing.T) {
 }
 
 func TestNew_AMigratingDaemonShowsABrowserAPageThatReloads(t *testing.T) {
-	h := testutil.FixtureHome(t)
+	h := olderHome(t)
 	sock := testutil.ShortSocket(t)
 	client := testutil.UnixClient(t, sock)
 	type ask struct{ method, path, accept string }
@@ -381,7 +390,7 @@ func TestNew_HaltsOnAHomeItCannotLock(t *testing.T) {
 }
 
 func TestNew_CancelledDuringMigrationReturnsTheContextError(t *testing.T) {
-	h := testutil.FixtureHome(t)
+	h := olderHome(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	sock := testutil.ShortSocket(t)
@@ -397,7 +406,7 @@ func TestNew_CancelledDuringMigrationReturnsTheContextError(t *testing.T) {
 }
 
 func TestNew_CancelledDuringAStepStopsWhatItStarted(t *testing.T) {
-	h := testutil.FixtureHome(t)
+	h := olderHome(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	cancelPostOpen := slog.New(testutil.OnLog("migrate: step started", func(r slog.Record) {
@@ -799,7 +808,7 @@ type progress struct {
 }
 
 func TestReport_NamesTheStepThatIsRunning(t *testing.T) {
-	h := testutil.FixtureHome(t)
+	h := olderHome(t)
 	sock := testutil.ShortSocket(t)
 	client := testutil.UnixClient(t, sock)
 	var healths, refusals []answer

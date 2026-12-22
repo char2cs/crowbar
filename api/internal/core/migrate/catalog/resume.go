@@ -29,6 +29,11 @@ func (c *Catalog) Pending(
 	v outcome.View,
 	again Rerun,
 ) []step.Step {
+	_, ran := v.LastRun()
+	stampedNew := layout > 0 && layout == c.known && !ran
+	if stampedNew {
+		return nil
+	}
 	return c.Order(layout, func(s step.Step) bool {
 		return !s.Bumps() && v.Applied(s.Number, s.Name) && !again[s.Number]
 	})

@@ -55,6 +55,7 @@ func healthStatus(
 
 func TestServe_ACancelledBootExitsCleanly(t *testing.T) {
 	h := testutil.FixtureHome(t)
+	require.NoError(t, os.MkdirAll(h.State(), 0o700))
 	interrupted := testutil.CaptureLog(t, testutil.Message("daemon: boot interrupted"))
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

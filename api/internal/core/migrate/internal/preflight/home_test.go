@@ -47,6 +47,27 @@ func TestHome(t *testing.T) {
 	}
 }
 
+func TestUnused(t *testing.T) {
+	tests := []struct {
+		name  string
+		files map[string]string
+		want  bool
+	}{
+		{name: "an empty home", want: true},
+		{name: "logs and a runtime directory", files: map[string]string{"logs/daemon.log": "x", "run/pid": "1"}, want: true},
+		{name: "a layout", files: map[string]string{"LAYOUT": "1\n"}},
+		{name: "a ledger", files: map[string]string{"migrate/ledger.jsonl": ""}},
+		{name: "state", files: map[string]string{"state/view.db": "x"}},
+		{name: "projects", files: map[string]string{"projects/p/a": "x"}},
+		{name: "chats", files: map[string]string{"chats/c/a": "x"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, Unused(homeWith(t, tc.files)))
+		})
+	}
+}
+
 func homeWith(
 	t *testing.T,
 	files map[string]string,

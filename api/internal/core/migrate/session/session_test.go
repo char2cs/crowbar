@@ -63,6 +63,62 @@ func TestBegin_NothingPendingWritesNothing(t *testing.T) {
 	})
 }
 
+func TestBegin_ANewHomeStartsAtTheKnownLayoutAndRunsNothing(t *testing.T) {
+	b := newBench(t, newStep(1, "a", step.PreOpen, 0, 1), newStep(2, "b", step.PostOpen, 1, 1))
+	b.home = testutil.FixtureHome(t)
+	var order []int
+
+	s := b.begin()
+
+	require.NoError(t, s.RunPreOpen(context.Background(), tracing(&order, 1, 2)))
+	require.NoError(t, s.RunPostOpen(context.Background(), tracing(&order, 1, 2)))
+	assert.Empty(t, order)
+	assert.Equal(t, step.Progress{}, s.Progress())
+	layout, err := os.ReadFile(b.home.LayoutFile())
+	require.NoError(t, err)
+	assert.Equal(t, "1\n", string(layout))
+	assert.NoDirExists(t, b.home.MigrateDir())
+}
+
+func TestBegin_ANewHomeThatCannotBeStampedHalts(t *testing.T) {
+	b := newBench(t, newStep(1, "a", step.PreOpen, 0, 1))
+	b.home = testutil.FixtureHome(t)
+	require.NoError(t, os.Mkdir(b.home.LayoutFile()+".tmp", 0o700))
+	require.NoError(t, os.Mkdir(filepath.Join(b.home.LayoutFile()+".tmp", "held"), 0o700))
+
+	s := b.begin()
+
+	require.NotNil(t, s.Halt())
+	assert.Equal(t, halt.IOFailed, s.Halt().Reason)
+}
+
+func TestBegin_AHomeThatHoldsDataStillRunsItsSteps(t *testing.T) {
+	for _, dir := range []string{"state", "projects", "chats"} {
+		t.Run(dir, func(t *testing.T) {
+			b := newBench(t, newStep(1, "a", step.PreOpen, 0, 1))
+			b.home = testutil.FixtureHome(t)
+			require.NoError(t, os.Mkdir(filepath.Join(b.home.Root(), dir), 0o700))
+			var order []int
+
+			require.NoError(t, b.begin().RunPreOpen(context.Background(), tracing(&order, 1)))
+
+			assert.Equal(t, []int{1}, order)
+		})
+	}
+}
+
+func TestBegin_AnUpgradedHomeStillRunsItsPendingPostOpenSteps(t *testing.T) {
+	b := newBench(t, newStep(1, "a", step.PreOpen, 0, 1), newStep(2, "b", step.PostOpen, 1, 1))
+	var order []int
+	boot(t, b, tracing(&order, 1, 2))
+	s := b.begin()
+
+	require.NoError(t, s.RunPreOpen(context.Background(), tracing(&order, 1, 2)))
+	require.NoError(t, s.RunPostOpen(context.Background(), tracing(&order, 1, 2)))
+
+	assert.Equal(t, []int{1, 2}, order)
+}
+
 func TestBegin_RefusesAHomeAnotherSessionHolds(t *testing.T) {
 	b := newBench(t)
 	first := b.begin()

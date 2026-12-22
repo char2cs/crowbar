@@ -49,6 +49,10 @@ func Begin(
 		return nil, err
 	}
 	session = &Session{home: h, cat: cat, opts: opts.WithDefaults()}
+	prepare := session.load
+	if preflight.Unused(h) {
+		prepare = session.adopt
+	}
 	held, err := lock.Lock(h)
 	switch {
 	case errors.Is(err, lock.ErrHomeLocked):
@@ -57,7 +61,7 @@ func Begin(
 		session.refuse(halt.IOFailed, session.opts.Plain(err).Error())
 	default:
 		session.lock = held
-		session.load(ctx)
+		prepare(ctx)
 	}
 	return session, nil
 }
@@ -125,6 +129,16 @@ func (s *Session) now() time.Time {
 
 func (s *Session) pending() []step.Step {
 	return s.cat.Pending(s.layout, s.view(), s.again)
+}
+
+func (s *Session) adopt(
+	ctx context.Context,
+) {
+	if err := durable.WriteLayout(s.home, s.cat.Known()); err != nil {
+		s.refuse(halt.IOFailed, s.opts.Plain(err).Error())
+		return
+	}
+	s.load(ctx)
 }
 
 func (s *Session) load(

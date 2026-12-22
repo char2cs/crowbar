@@ -1,7 +1,12 @@
 package preflight
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/catalog"
@@ -10,6 +15,28 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/outcome"
 )
+
+const (
+	projectsDirName = "projects"
+	chatsDirName    = "chats"
+)
+
+func Unused(
+	h home.Home,
+) bool {
+	traces := []string{
+		h.LayoutFile(), ledger.Path(h), h.State(),
+		filepath.Join(h.Root(), projectsDirName), filepath.Join(h.Root(), chatsDirName),
+	}
+	return !slices.ContainsFunc(traces, mayExist)
+}
+
+func mayExist(
+	path string,
+) bool {
+	_, err := os.Lstat(path)
+	return !errors.Is(err, fs.ErrNotExist)
+}
 
 func Home(
 	h home.Home,

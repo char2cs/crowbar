@@ -21,6 +21,7 @@ func BootLegacy(
 	h home.Home,
 ) *session.Session {
 	t.Helper()
+	require.NoError(t, os.MkdirAll(h.State(), 0o700))
 	sess, err := migration.Begin(context.Background(), h, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })

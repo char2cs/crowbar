@@ -59,8 +59,10 @@ func newBench(
 	tb.Helper()
 	cat, err := catalog.New(steps...)
 	require.NoError(tb, err)
+	h := testutil.FixtureHome(tb)
+	require.NoError(tb, os.Mkdir(filepath.Join(h.Root(), "projects"), 0o700))
 	return &bench{
-		tb: tb, home: testutil.FixtureHome(tb), cat: cat, clock: tickingClock(),
+		tb: tb, home: h, cat: cat, clock: tickingClock(),
 		free: plentyOfDisk, implemented: func(int) bool { return true },
 	}
 }

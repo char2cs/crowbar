@@ -139,7 +139,7 @@ func TestInspect_IsReadOnly(t *testing.T) {
 
 	t.Run("a home directory that does not exist", func(t *testing.T) {
 		b := newBench(t, steps...)
-		require.NoError(t, os.Remove(b.home.Root()))
+		require.NoError(t, os.RemoveAll(b.home.Root()))
 
 		got, err := b.inspect()
 

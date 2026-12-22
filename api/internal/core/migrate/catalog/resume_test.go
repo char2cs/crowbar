@@ -46,14 +46,16 @@ func startRecord(
 func TestCatalog_PendingSkipsAppliedStepsUnlessTheyRunAgain(t *testing.T) {
 	c, err := New(chain()...)
 	require.NoError(t, err)
-	applied := outcome.Of([]ledger.Record{doneRecord(3, "c")})
+	started := outcome.Of([]ledger.Record{startRecord(3, 4)})
+	applied := outcome.Of([]ledger.Record{startRecord(3, 4), doneRecord(3, "c")})
 	cases := []struct {
 		name  string
 		v     outcome.View
 		again Rerun
 		want  []int
 	}{
-		{name: "nothing applied", v: outcome.Of(nil), want: []int{3, 4}},
+		{name: "nothing applied", v: started, want: []int{3, 4}},
+		{name: "a new home stamped at the known layout", v: outcome.Of(nil), want: []int{}},
 		{name: "an applied step is left out", v: applied, want: []int{4}},
 		{name: "an applied step that runs again stays", v: applied, again: Rerun{3: true}, want: []int{3, 4}},
 	}
