@@ -10,7 +10,7 @@ use crate::catalog::{Found, UiDigests};
 use crate::test_support::display::bundle_frames::FILES;
 use crate::test_support::double::recording_transport::Recording;
 
-const BUNDLE: &str = "/v1/ext/git/ui/";
+const BUNDLES: [&str; 2] = ["/v1/ext/git/ui/", "/v1/ext/draw/ui/"];
 
 pub(crate) struct BundleDaemon(pub(crate) Arc<Recording>);
 
@@ -18,7 +18,10 @@ fn file_asked(request: &DaemonRequest) -> Option<&'static str> {
     if request.method().as_str() != "GET" {
         return None;
     }
-    let path = request.target().as_str().strip_prefix(BUNDLE)?;
+    let target = request.target().as_str();
+    let path = BUNDLES
+        .iter()
+        .find_map(|bundle| target.strip_prefix(bundle))?;
     let (_, body) = FILES.iter().find(|(name, _)| *name == path)?;
     Some(body)
 }

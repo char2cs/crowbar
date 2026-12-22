@@ -143,6 +143,7 @@ window.crowbar.post('pressed');";
         framing::assert_reached_nothing(stage, "preview")?;
         let block = framing::assert_reached_nothing(stage, "block")?;
         assert!(Frames::echoed(&block), "the block text arrived: {block}");
+        assert!(Frames::kept_to_its_folder(&block), "{block}");
         let embedding = framing::assert_reached_nothing(stage, "embedding")?;
         assert_eq!(
             embedding.matches("\"channel\":").count(),

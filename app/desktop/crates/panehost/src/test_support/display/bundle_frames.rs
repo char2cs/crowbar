@@ -6,6 +6,7 @@ const SOURCE: &str = "a%2F..%2e \\\"q\\\" #h\\n\\\\end";
 
 pub(crate) const FILES: &[(&str, &str)] = &[
     ("ui/tries.js", concat!("export ", tries!())),
+    ("ui/tries-classic.js", "window.ran = true;"),
     (
         "ui/block.html",
         "<!doctype html><body><script type='module' src='block.js'></script>",
@@ -15,7 +16,16 @@ pub(crate) const FILES: &[(&str, &str)] = &[
         "import { tryEverything } from './tries.js';
 const source = decodeURIComponent(location.hash.slice('#source='.length));
 const tried = await tryEverything(source.split(' ')[0], []);
-parent.postMessage({ source, ...tried }, '*');",
+const run = (src) => new Promise((resolve) => {
+  const script = Object.assign(document.createElement('script'), { src });
+  script.onload = () => resolve('ran');
+  script.onerror = () => resolve('refused');
+  document.body.append(script);
+});
+const own = await run('tries-classic.js');
+const other = await run('crowbar://local/panes/ext/draw/ui/tries-classic.js');
+const core = await run('crowbar://local/panes/core/marker.js');
+parent.postMessage({ source, ...tried, folders: [own, other, core].join(' ') }, '*');",
     ),
     (
         "ui/page.html",
@@ -42,8 +52,8 @@ const EMBEDDING_PAGE: &str = relaying_page!(
     "const preview = async () => {
   const at = 'crowbar://local';
   const reports = [];
-  const sink = document.body.appendChild(document.createElement('iframe'));
-  sink.name = 'sink';
+  const sink = document.body.appendChild(
+    Object.assign(document.createElement('iframe'), { name: 'sink' }));
   for (const enctype of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data']) {
     const form = document.body.appendChild(document.createElement('form'));
     Object.assign(form, { method: 'post', enctype, target: 'sink', action: at + '/v1/framed/form' });
@@ -81,6 +91,7 @@ impl Frames {
                 .replace("__PORT__", &port)
         };
         let pages = vec![
+            ("marker.js", "window.ran = true;".to_owned()),
             ("block", filled(BLOCK_PAGE)),
             ("embedding", filled(EMBEDDING_PAGE)),
         ];
@@ -91,6 +102,10 @@ impl Frames {
         self.listener
             .accept()
             .is_err_and(|error| error.kind() == std::io::ErrorKind::WouldBlock)
+    }
+
+    pub(crate) fn kept_to_its_folder(heard: &str) -> bool {
+        heard.contains("\"folders\":\"ran refused refused\"")
     }
 
     pub(crate) fn echoed(port_and_source: &str) -> bool {

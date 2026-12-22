@@ -75,7 +75,11 @@ impl PaneProtocol {
                 host,
                 extension,
                 path,
-            } => self.extension_bundle(((host, extension), path), respond),
+            } => {
+                let policy =
+                    csp::bundle_policy(&self.scheme, &assignment.origin, (&host, &extension));
+                self.extension_bundle(((host, extension), path), policy, respond);
+            },
             Route::Relay { host } => {
                 self.relay(
                     RelayScope::new(host, assignment.pane, assignment.origin),
@@ -103,6 +107,7 @@ impl PaneProtocol {
     fn extension_bundle(
         &self,
         (owner, path): ((HostId, ExtensionId), String),
+        policy: String,
         respond: ProtocolResponder,
     ) {
         self.bundles.extensions.read(
@@ -111,7 +116,7 @@ impl PaneProtocol {
             Box::new(move |fetched| {
                 let answer =
                     fetched.map_or_else(|error| daemon_response(Err(error)), bundle_response);
-                respond(csp::secured(answer));
+                respond(csp::secured(answer, policy));
             }),
         );
     }
@@ -314,9 +319,10 @@ mod tests {
         let answer = ask_as(&f, f.core, ("GET", uri), &asked);
         assert_eq!(answer.status, 404, "admitted; the fixture holds no bundle");
         assert_eq!(header_of(&answer, "access-control-allow-origin"), Some("*"));
-        assert_eq!(
-            header_of(&answer, "content-security-policy"),
-            Some(crate::scheme::guard::csp::EXTENSION_POLICY)
+        let policy = header_of(&answer, "content-security-policy").unwrap_or_default();
+        assert!(
+            policy.contains("script-src crowbar://local/panes/ext/git/;"),
+            "{policy}"
         );
         for call in REFUSED {
             assert_eq!(ask_as(&f, f.core, *call, &asked).status, 403, "{call:?}");
