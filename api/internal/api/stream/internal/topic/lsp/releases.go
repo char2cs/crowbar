@@ -8,10 +8,11 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence/refcount"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/file"
 )
 
 type releases struct {
-	locator     Locator
+	locator     file.Locator
 	diagnostics Diagnostics
 
 	mu   sync.Mutex
@@ -19,7 +20,7 @@ type releases struct {
 }
 
 func NewReleases(
-	locator Locator,
+	locator file.Locator,
 	diagnostics Diagnostics,
 ) refcount.Resource {
 	return &releases{locator: locator, diagnostics: diagnostics, held: map[string]string{}}

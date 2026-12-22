@@ -13,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/doc"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/file"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/location"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/lsp"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/operation"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/roster"
@@ -34,7 +33,7 @@ func NewHub(
 	error,
 ) {
 	sessions := hub.NewSessions()
-	locator := location.NewResolver(cfg.ThreadDirs, cfg.SpaceRoots)
+	locator := roster.NewResolver(cfg.ThreadDirs, cfg.SpaceRoots)
 	holder := refcount.New(map[subscription.Kind][]refcount.Resource{
 		subscription.Chat:  {viewer.New(cfg.Runs, cfg.Bus)},
 		subscription.Files: {file.NewWatches(locator, cfg.ThreadFiles, cfg.SpaceFiles)},

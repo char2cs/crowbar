@@ -1,4 +1,4 @@
-package location
+package file
 
 type Location struct {
 	Thread bool

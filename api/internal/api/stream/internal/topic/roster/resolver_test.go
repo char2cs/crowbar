@@ -1,4 +1,4 @@
-package location_test
+package roster_test
 
 import (
 	"context"
@@ -7,16 +7,17 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/location"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/file"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/roster"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-type fakeDirs struct {
+type fakeDirectories struct {
 	held map[string]string
 	err  error
 }
 
-func (f fakeDirs) lookup(
+func (f fakeDirectories) lookup(
 	id string,
 ) (
 	string,
@@ -32,7 +33,7 @@ func (f fakeDirs) lookup(
 	return dir, nil
 }
 
-func (f fakeDirs) Cwd(
+func (f fakeDirectories) Cwd(
 	_ context.Context,
 	id string,
 ) (
@@ -42,7 +43,7 @@ func (f fakeDirs) Cwd(
 	return f.lookup(id)
 }
 
-func (f fakeDirs) Root(
+func (f fakeDirectories) Root(
 	_ context.Context,
 	id string,
 ) (
@@ -58,23 +59,23 @@ func TestResolver_LocatesAThreadOrASpace(t *testing.T) {
 	spaces := map[string]string{"s1": "/w"}
 	tests := []struct {
 		name    string
-		threads fakeDirs
-		spaces  fakeDirs
+		threads fakeDirectories
+		spaces  fakeDirectories
 		id      string
-		want    location.Location
+		want    file.Location
 		err     error
 	}{
-		{name: "a thread is where it works", id: "t1", want: location.Location{Thread: true, Root: "/w/feat"}},
-		{name: "a space is its root", id: "s1", want: location.Location{Root: "/w"}},
+		{name: "a thread is where it works", id: "t1", want: file.Location{Thread: true, Root: "/w/feat"}},
+		{name: "a space is its root", id: "s1", want: file.Location{Root: "/w"}},
 		{name: "an unknown id is not found", id: "nope", err: problem.ErrNotFound},
-		{name: "a failing thread lookup fails", id: "s1", threads: fakeDirs{err: boom}, err: boom},
-		{name: "a failing space lookup fails", id: "s1", spaces: fakeDirs{err: boom}, err: boom},
+		{name: "a failing thread lookup fails", id: "s1", threads: fakeDirectories{err: boom}, err: boom},
+		{name: "a failing space lookup fails", id: "s1", spaces: fakeDirectories{err: boom}, err: boom},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.threads.held, tt.spaces.held = threads, spaces
 
-			got, err := location.NewResolver(tt.threads, tt.spaces).Locate(t.Context(), tt.id)
+			got, err := roster.NewResolver(tt.threads, tt.spaces).Locate(t.Context(), tt.id)
 
 			assert.ErrorIs(t, err, tt.err)
 			assert.Equal(t, tt.want, got)

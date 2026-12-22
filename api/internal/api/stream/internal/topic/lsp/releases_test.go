@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence/refcount"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/lsp"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -26,17 +27,26 @@ func TestReleases_ADirectoryIsReleasedWithItsLastScope(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			held := diagnosed()
-			resource := lsp.NewReleases(located(), held)
-			for _, id := range tt.start {
-				require.NoError(t, resource.Start(t.Context(), id))
-			}
 
-			for _, id := range tt.stop {
-				resource.Stop(t.Context(), id)
-			}
+			startThenStop(t, lsp.NewReleases(located(), held), tt.start, tt.stop)
 
 			assert.Equal(t, tt.want, held.released)
 		})
+	}
+}
+
+func startThenStop(
+	t *testing.T,
+	resource refcount.Resource,
+	start []string,
+	stop []string,
+) {
+	t.Helper()
+	for _, id := range start {
+		require.NoError(t, resource.Start(t.Context(), id))
+	}
+	for _, id := range stop {
+		resource.Stop(t.Context(), id)
 	}
 }
 

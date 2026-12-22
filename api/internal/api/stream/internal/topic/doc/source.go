@@ -8,17 +8,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
 )
 
-type Source struct {
+type source struct {
 	admitter Admitter
 }
 
 func New(
 	admitter Admitter,
-) *Source {
-	return &Source{admitter: admitter}
+) Reader {
+	return &source{admitter: admitter}
 }
 
-func (s *Source) Admit(
+func (s *source) Admit(
 	ctx context.Context,
 	scope subscription.Scope,
 ) (
@@ -30,7 +30,7 @@ func (s *Source) Admit(
 	return nil
 }
 
-func (s *Source) Read(
+func (s *source) Read(
 	context.Context,
 	string,
 ) (

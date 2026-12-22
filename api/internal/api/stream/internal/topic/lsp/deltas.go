@@ -7,17 +7,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/file"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type deltas struct {
-	locator     Locator
+	locator     file.Locator
 	diagnostics Diagnostics
 }
 
 func NewDeltas(
-	locator Locator,
+	locator file.Locator,
 	diagnostics Diagnostics,
 ) join.Deltas {
 	return &deltas{locator: locator, diagnostics: diagnostics}

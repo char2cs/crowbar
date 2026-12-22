@@ -6,17 +6,18 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/file"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
 )
 
 type source struct {
-	locator     Locator
+	locator     file.Locator
 	diagnostics Diagnostics
 }
 
 func New(
-	locator Locator,
+	locator file.Locator,
 	diagnostics Diagnostics,
 ) topic.Source {
 	return &source{locator: locator, diagnostics: diagnostics}

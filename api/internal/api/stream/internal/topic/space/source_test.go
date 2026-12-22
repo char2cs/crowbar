@@ -145,13 +145,12 @@ func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	require.NoError(t, err)
 	changed, err := src.FolderUpserted(6, model.FolderView{ID: "f1", Owner: "user", Order: 2})
 	require.NoError(t, err)
-	agents := func(seq int64, id string) event.Fact { return event.Fact{Source: "agents", Seq: seq, Target: id} }
-	placed, err := src.ThreadPlaced(t.Context(), agents(9, "t2"), model.TreeThreadView{Thread: "t2", Folder: "f2"})
+	placed, err := src.ThreadPlaced(t.Context(), agentsFact(9, "t2"), model.TreeThreadView{Thread: "t2", Folder: "f2"})
 	require.NoError(t, err)
-	coveredThread, err := src.ThreadPlaced(t.Context(), agents(8, "t1"), model.TreeThreadView{Thread: "t1"})
+	coveredThread, err := src.ThreadPlaced(t.Context(), agentsFact(8, "t1"), model.TreeThreadView{Thread: "t1"})
 	require.NoError(t, err)
 	decorated := src.Signalled(event.Fact{Name: event.DecorationsChanged, Target: "s1", Payload: json.RawMessage(`{"revision":3}`)})
-	for _, d := range []topic.Delta{covered, changed, placed, coveredThread, src.FolderRemoved(7, "f2"), src.ThreadRemoved(agents(10, "t2")), decorated} {
+	for _, d := range []topic.Delta{covered, changed, placed, coveredThread, src.FolderRemoved(7, "f2"), src.ThreadRemoved(agentsFact(10, "t2")), decorated} {
 		require.True(t, joined.Offer(d))
 	}
 
@@ -174,7 +173,6 @@ func TestSourceSpace_FolderThreadFactsPassTheAgentsCursor(t *testing.T) {
 	tree.snapshot.Offsets = structure.ReadOffsets{Folders: 5, Threads: 100}
 	src := space.NewSource(tree, &fakeThreadInfos{})
 	deltas := space.NewDeltas(src, tree)
-	scope := subscription.Scope{Kind: subscription.Space, Key: "s1"}
 	tests := []struct {
 		name string
 		fact event.Fact
@@ -186,17 +184,7 @@ func TestSourceSpace_FolderThreadFactsPassTheAgentsCursor(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			out := &recordingPusher{}
-			joined := join.NewJoin(scope, out)
-			snap, err := src.Read(t.Context(), "s1")
-			require.NoError(t, err)
-			require.True(t, joined.Complete(snap))
-			held, err := deltas.Deltas(t.Context(), scope, tt.fact)
-			require.NoError(t, err)
-
-			for _, d := range held {
-				require.True(t, joined.Offer(d))
-			}
+			out := joinedThrough(t, src, deltas, tt.fact)
 
 			require.Equal(t, []string{"entity:" + tt.fact.Target}, wantedIDs(out.live))
 			assert.Equal(t, tt.gone, out.live[0].Gone)
@@ -227,4 +215,34 @@ func wantedKinds(
 		kinds = append(kinds, f.Kind)
 	}
 	return kinds
+}
+
+func agentsFact(
+	seq int64,
+	id string,
+) event.Fact {
+	return event.Fact{Source: "agents", Seq: seq, Target: id}
+}
+
+func joinedThrough(
+	t *testing.T,
+	src *space.Source,
+	deltas join.Deltas,
+	fact event.Fact,
+) (
+	out *recordingPusher,
+) {
+	t.Helper()
+	scope := subscription.Scope{Kind: subscription.Space, Key: "s1"}
+	out = &recordingPusher{}
+	joined := join.NewJoin(scope, out)
+	snap, err := src.Read(t.Context(), scope.Key)
+	require.NoError(t, err)
+	require.True(t, joined.Complete(snap))
+	held, err := deltas.Deltas(t.Context(), scope, fact)
+	require.NoError(t, err)
+	for _, d := range held {
+		require.True(t, joined.Offer(d))
+	}
+	return out
 }

@@ -4,7 +4,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence/viewer"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/doc"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/file"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/location"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/lsp"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/operation"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/roster"
@@ -20,8 +19,8 @@ type Config struct {
 	OperationLister  operation.Lister
 	OperationReader  operation.Reader
 	SpaceLister      roster.Lister
-	ThreadDirs       location.Threads
-	SpaceRoots       location.Spaces
+	ThreadDirs       roster.Threads
+	SpaceRoots       roster.Spaces
 	ThreadFiles      file.Viewer
 	SpaceFiles       file.Viewer
 	DocumentAdmitter doc.Admitter

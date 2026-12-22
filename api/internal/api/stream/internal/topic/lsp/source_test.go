@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/location"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/file"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/lsp"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	domainlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
@@ -23,17 +23,17 @@ func (f fakeLocator) Locate(
 	_ context.Context,
 	id string,
 ) (
-	at location.Location,
+	at file.Location,
 	err error,
 ) {
 	if f.err != nil {
-		return location.Location{}, f.err
+		return file.Location{}, f.err
 	}
 	root, found := f.roots[id]
 	if !found {
-		return location.Location{}, problem.ErrNotFound
+		return file.Location{}, problem.ErrNotFound
 	}
-	return location.Location{Root: root}, nil
+	return file.Location{Root: root}, nil
 }
 
 type fakeDiagnostics struct {

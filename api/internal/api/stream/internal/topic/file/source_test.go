@@ -10,22 +10,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/file"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/location"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-type fakeLocator map[string]location.Location
+type fakeLocator map[string]file.Location
 
 func (f fakeLocator) Locate(
 	_ context.Context,
 	id string,
 ) (
-	at location.Location,
+	at file.Location,
 	err error,
 ) {
 	at, found := f[id]
 	if !found {
-		return location.Location{}, problem.New(problem.NotFound, "nothing there")
+		return file.Location{}, problem.New(problem.NotFound, "nothing there")
 	}
 	return at, nil
 }
