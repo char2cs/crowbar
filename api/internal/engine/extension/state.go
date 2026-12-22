@@ -284,15 +284,27 @@ func (e *engine) Status(
 	return status, nil
 }
 
+func coverOf(
+	ports wire.Ports,
+) constraintport.ConstraintsCover {
+	return ownership.NewCover(ownership.CoverPorts{
+		Paths:       ownership.NewPaths(),
+		Allocations: ports.Folders.Allocations,
+		Grants:      ports.Registry.Approvals.Grants(),
+		Spaces:      ports.Spaces,
+		Home:        ports.UserHome,
+	})
+}
+
 func (e *engine) importPorts(
 	ports wire.Ports,
+	cover constraintport.ConstraintsCover,
 ) (
 	wired contract.ImportPorts,
 ) {
 	declared := declaration.New(ports.Registry.Declared)
-	cover := ownership.NewCover(ports.Folders.Lister)
 	return contract.ImportPorts{
-		Folders:     folderImports(ports),
+		Folders:     folderImports(ports, cover),
 		Threads:     threadImports(ports),
 		Operations:  operationImports(ports, e.operations),
 		Storage:     ports.Storage,
@@ -321,6 +333,7 @@ func (e *engine) importPorts(
 
 func folderImports(
 	ports wire.Ports,
+	cover constraintport.ConstraintsCover,
 ) folderport.FoldersPorts {
 	return folderport.FoldersPorts{
 		Lister:      ports.Folders.Lister,
@@ -333,7 +346,7 @@ func folderImports(
 		Spaces:      ports.Spaces,
 		Paths:       ownership.NewPaths(),
 		Allocations: ports.Folders.Allocations,
-		Grants:      supplier.NewCover(ports.Registry.Approvals.Grants(), ports.Spaces),
+		Cover:       cover,
 	}
 }
 

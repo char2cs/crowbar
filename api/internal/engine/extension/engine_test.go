@@ -587,6 +587,7 @@ func newRig(
 		Broker:   engine,
 		Logger:   logger,
 		Home:     home,
+		UserHome: t.TempDir(),
 		State:    state,
 		Folders: wire.FolderPorts{
 			Lister:      ownedFolders{folders: []folder.Folder{{OwnerKey: "worktree-a"}}},

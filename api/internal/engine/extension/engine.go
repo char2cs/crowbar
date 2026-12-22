@@ -137,7 +137,7 @@ func New(
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}
-	impl.imports = impl.importPorts(ports)
+	impl.imports = impl.importPorts(ports, coverOf(ports))
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
 	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll)
 	go impl.runTimers(background)

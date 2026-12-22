@@ -22,6 +22,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/spacehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -260,12 +261,17 @@ func (w *world) Allocated(
 	return w.allocatedDirs[path], nil
 }
 
-func (w *world) CoversPath(
-	_ context.Context,
-	_ extension.ID,
+func (w *world) Covers(
+	ctx context.Context,
+	owner extension.ID,
+	spaceID string,
 	path string,
-) bool {
-	return w.granted[path]
+) (
+	bool,
+	error,
+) {
+	allocated, err := ownership.Allocated(ctx, w, owner, spaceID, path)
+	return allocated || w.granted[path], err
 }
 
 func (w *world) Writes(
@@ -362,7 +368,7 @@ func (w *world) apiWithPaths(
 	return folderhost.New(gitOwner, folderport.FoldersPorts{
 		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
 		Threads: threadReader{world: w}, Mover: w, Spaces: spaceReader{world: w},
-		Paths: paths, Allocations: w, Grants: w, Call: w, Creations: w,
+		Paths: paths, Allocations: w, Cover: w, Call: w, Creations: w,
 	})
 }
 

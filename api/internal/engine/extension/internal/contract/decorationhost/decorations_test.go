@@ -484,12 +484,16 @@ func (w *world) Allocated(
 	return w.allocatedDirs[path], nil
 }
 
-func (w *world) CoversPath(
+func (w *world) Covers(
 	_ context.Context,
 	_ extension.ID,
+	_ string,
 	path string,
-) bool {
-	return w.granted[path]
+) (
+	bool,
+	error,
+) {
+	return w.granted[path] || w.allocatedDirs[path], nil
 }
 
 func (w *world) Writes(
@@ -541,7 +545,7 @@ func (w *world) apiWithPaths(
 	return folderhost.New(gitOwner, folderport.FoldersPorts{
 		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
 		Threads: threadReader{world: w}, Mover: w, Spaces: spaceReader{world: w},
-		Paths: paths, Allocations: w, Grants: w, Call: w, Creations: w,
+		Paths: paths, Allocations: w, Cover: w, Call: w, Creations: w,
 	})
 }
 

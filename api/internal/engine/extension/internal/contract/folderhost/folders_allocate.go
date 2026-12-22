@@ -81,7 +81,7 @@ func (f *folders) checkPath(
 	if err != nil || inside {
 		return err
 	}
-	allocated, err := f.insideAllocation(ctx, space, resolved)
+	allocated, err := ownership.Allocated(ctx, f.ports.Allocations, f.owner, space, resolved)
 	if err != nil {
 		return err
 	}
@@ -108,23 +108,4 @@ func (f *folders) insideSpace(
 		return false, fault.Failed{Reason: err.Error()}
 	}
 	return ownership.Within(root, resolved), nil
-}
-
-func (f *folders) insideAllocation(
-	ctx context.Context,
-	space string,
-	resolved string,
-) (
-	allocated bool,
-	err error,
-) {
-	for dir := resolved; ; dir = filepath.Dir(dir) {
-		allocated, err = f.ports.Allocations.Allocated(ctx, f.owner, space, dir)
-		if err != nil || allocated {
-			return allocated, err
-		}
-		if filepath.Dir(dir) == dir {
-			return false, nil
-		}
-	}
 }
