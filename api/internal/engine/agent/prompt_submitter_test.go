@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
 	"github.com/char2cs/crowbar/api/internal/domain/permission"
 
@@ -49,4 +51,29 @@ func TestPromptSubmitter_DeliverLaunchesARunnerForANewThread(t *testing.T) {
 	assert.Equal(t, claude, runner.ProviderID)
 	require.Len(t, w.terminal.created, 1)
 	assert.Contains(t, strings.Join(w.terminal.created[0], " "), "hello")
+}
+
+func TestPromptSubmitter_DeliverToACLIThatExitsDuringStartupLosesTheSession(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	_, err := w.agent.Threads().Start(t.Context(), "t1")
+	require.NoError(t, err)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	conversation, assigned := state.Conversation(claude)
+	require.True(t, assigned)
+	turned, err := modelledger.NewRow(modelledger.KindTurnStarted, "", "turn-1", session.TurnStarted{
+		Provider: claude, SessionID: conversation.SessionID,
+	})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", turned)
+	require.NoError(t, err)
+	w.terminal.exits["session-1"](0, "")
+	w.terminal.refusal = "No conversation found with session ID: " + conversation.SessionID
+
+	err = agent.NewPromptSubmitter(w.agent).Deliver(t.Context(), "t1", "carry on")
+
+	require.ErrorIs(t, err, agent.ErrSessionLost)
+	require.Len(t, w.terminal.created, 2)
+	assert.Contains(t, w.terminal.created[1], "--resume")
 }

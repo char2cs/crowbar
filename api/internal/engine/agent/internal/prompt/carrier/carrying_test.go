@@ -7,24 +7,18 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	asynxModels "github.com/char2cs/asynx/models"
-
-	lifecyclerecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/carrier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -44,11 +38,7 @@ type calls struct {
 }
 
 func (c *calls) carrier() carrier.Carrier {
-	return carrier.NewCarrier(c.deps())
-}
-
-func (c *calls) deps() carrier.Deps {
-	return carrier.Deps{
+	return carrier.NewCarrier(carrier.Deps{
 		BeginLaunch: func(string) func() { return func() {} },
 		ByRunner: func(runnerID string) (
 			model.Runner,
@@ -100,23 +90,12 @@ func (c *calls) deps() carrier.Deps {
 			c.displaced++
 			return planned, nil
 		},
-	}
+	})
 }
 
 func launch(
 	t *testing.T,
 	c *calls,
-) (
-	submission.Submission,
-	error,
-) {
-	t.Helper()
-	return launchWith(t, c.carrier())
-}
-
-func launchWith(
-	t *testing.T,
-	carrying carrier.Carrier,
 ) (
 	submission.Submission,
 	error,
@@ -129,7 +108,7 @@ func launchWith(
 	planned := delivery.Plan[*mapping.AliasDescriptor]{
 		Provider: "claude", Steps: []spawn.Step{{}}, Conversation: "earlier talk",
 	}
-	return carrying.Launch(t.Context(), held, sending, planned)
+	return c.carrier().Launch(t.Context(), held, sending, planned)
 }
 
 func TestCarrierLaunch_RestartsTheProviderWithTheCarrier(t *testing.T) {
@@ -192,95 +171,4 @@ func TestCarrierLaunch_ASpawnFailureIsClassifiedBeforeItSettlesThePrompt(t *test
 			assert.ErrorIs(t, c.failed[0], tc.want)
 		})
 	}
-}
-
-func TestCarrierLaunch_AProviderThatRefusesTheSessionDuringStartupLosesIt(t *testing.T) {
-	c := &calls{}
-	live := table.NewTable[runnerexit.Exit]()
-	deps := c.deps()
-	deps.Spawn = func(
-		ctx context.Context,
-		thread,
-		providerID string,
-		in delivery.SpawnInput,
-	) (
-		string,
-		error,
-	) {
-		spawned := model.Runner{ID: in.RunnerID, ProviderID: providerID, CurrentChatID: thread, TerminalSession: "pty-1"}
-		if err := live.Add(spawned); err != nil {
-			return "", err
-		}
-		live.ExitBeforeStart(in.RunnerID)
-		return in.RunnerID, newRecorder(live).Record(ctx, spawned, "lost-session", nil)
-	}
-
-	_, err := launchWith(t, carrier.NewCarrier(deps))
-
-	assert.Equal(t, submission.ErrSessionLost, err)
-	require.Len(t, c.failed, 1)
-}
-
-func newRecorder(
-	live table.Table[runnerexit.Exit],
-) lifecyclerecord.Record {
-	quiet := &startup{}
-	return lifecyclerecord.NewRecord(lifecyclerecord.Deps{
-		Store:   quiet,
-		Live:    live,
-		Records: quiet,
-		Retirer: quiet,
-		Divide: func(
-			context.Context,
-			string,
-			string,
-			string,
-		) {
-		},
-		Wake:  func() {},
-		Touch: quiet,
-		Exits: quiet,
-	})
-}
-
-type startup struct {
-	port.Ledger
-	supplier.Records
-	runner.TurnRetirer
-	runner.Exits
-}
-
-func (*startup) Append(
-	_ context.Context,
-	_ string,
-	rows ...ledger.Row,
-) (
-	[]ledger.Row,
-	ledger.State,
-	error,
-) {
-	return rows, ledger.State{}, nil
-}
-
-func (*startup) Apply(
-	context.Context,
-	asynxModels.Command[record.Record],
-) (
-	record.Record,
-	error,
-) {
-	return record.Record{}, asynxModels.ErrValidation
-}
-
-func (*startup) Touch(
-	context.Context,
-	string,
-) {
-}
-
-func (*startup) Reconcile(
-	context.Context,
-	string,
-) string {
-	return model.AgentExitResumeFailed
 }
