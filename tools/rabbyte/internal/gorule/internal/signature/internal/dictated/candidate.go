@@ -137,7 +137,8 @@ func reaches(
 	for name, found := range candidates {
 		dir := absolute(found.pkg.Dir)
 		isExported := found.decl.Name.IsExported()
-		if isExported && err != nil {
+		isUntraceable := err != nil || importPathOf(dir) == ""
+		if isExported && isUntraceable {
 			continue
 		}
 		reached[name] = map[string]struct{}{dir: {}}

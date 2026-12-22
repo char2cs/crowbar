@@ -2,6 +2,7 @@ package dictated_test
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule/internal/signature/internal/dictated"
@@ -64,6 +65,14 @@ func TestParamsDirectCalls(t *testing.T) {
 		{
 			name:  "more values than the struct has fields",
 			files: one(header + screen + "var _ = vt.Callbacks{screen, nil, nil, nil, nil}\n"),
+		},
+		{
+			name: "module path the importers cannot be traced from",
+			files: map[string]string{
+				"go.mod":         strings.Replace(appModule, "module github.com/char2cs/crowbar/api", "module (\n\tgithub.com/char2cs/crowbar/api\n)", 1),
+				"model/model.go": exported,
+				"app/app.go":     importer + "func f(m *model.Model) {\n\tm.Screen(true)\n}\n",
+			},
 		},
 		{name: "never used as a value", files: map[string]string{"model/model.go": header + screen}},
 	}
