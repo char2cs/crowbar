@@ -109,27 +109,15 @@ func TestToolsFollowEnablement(t *testing.T) {
 	assert.Equal(t, "branch_out", tools[0].Name)
 	assert.JSONEq(t, baseSchema, string(tools[0].Schema))
 	assert.True(t, tools[5].ReadOnly)
-	assert.Equal(t, registry.ToolSelection{Included: []string{"git"}}, e.registry.Cataloguing.Hermes([]string{"git"}))
 
 	require.NoError(t, e.registry.Powering.Disable(ctx, gitID))
 	assert.Empty(t, e.registry.Cataloguing.Tools(gitID))
-	assert.Empty(t, e.registry.Cataloguing.Hermes([]string{"git"}).Included)
 
 	require.NoError(t, e.registry.Powering.Enable(ctx, gitID))
 	assert.Len(t, e.registry.Cataloguing.Tools(gitID), 8)
 
 	require.NoError(t, e.registry.Powering.Disable(ctx, gitID))
 	assert.Empty(t, e.registry.Cataloguing.Tools(gitID))
-}
-
-func TestHermesLeavesWhatDoesNotFit(t *testing.T) {
-	e := newEnrolment(t)
-	require.NoError(t, e.enroll("1.0.0"))
-
-	selection := e.registry.Cataloguing.Hermes([]string{"other", "git"})
-
-	assert.Equal(t, []string{"git"}, selection.Included)
-	assert.Empty(t, selection.Left)
 }
 
 func registryDecision() registry.Decision {

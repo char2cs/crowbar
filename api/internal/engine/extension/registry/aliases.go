@@ -41,7 +41,6 @@ type (
 	Record         = record.Entry
 	Release        = record.Release
 	ToolDefinition = tool.Definition
-	ToolSelection  = tool.Selection
 	Turn           = grant.Turn
 	FolderOwner    = directory.FolderOwner
 	Provision      = directory.Provision

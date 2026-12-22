@@ -119,10 +119,6 @@ type Registry struct {
 		Tools(
 			id extension.ID,
 		) []ToolDefinition
-
-		Hermes(
-			order []string,
-		) ToolSelection
 	}
 	Reading interface {
 		Display(

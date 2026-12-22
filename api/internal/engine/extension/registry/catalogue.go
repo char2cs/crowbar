@@ -94,12 +94,6 @@ func (r *holdings) Tools(
 	return r.tools.Tools(id.String())
 }
 
-func (r *holdings) Hermes(
-	order []string,
-) ToolSelection {
-	return r.tools.Hermes(order)
-}
-
 func (r *holdings) Decide(
 	ctx context.Context,
 	offered Candidate,

@@ -1098,3 +1098,13 @@ func TestTurningACrashedExtensionOffAndOnLeavesItCrashed(t *testing.T) {
 	require.Len(t, r.guest.called("on-event"), before+1)
 	require.Equal(t, domainhealth.StateHealthy, r.ext.Registry.Health(demoID).State)
 }
+
+func TestAnExtensionHermesHasNoRoomForIsNamed(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+
+	left, err := r.ext.Registry.LeftOutOfHermes(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.False(t, left)
+}

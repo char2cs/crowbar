@@ -265,6 +265,16 @@ func (e *engine) Grants(
 	return e.registry.Approvals.Grants().List(ctx, id)
 }
 
+func (e *engine) LeftOutOfHermes(
+	ctx context.Context,
+	id domainextension.ID,
+) (
+	left bool,
+	err error,
+) {
+	return registry.NewToolServers(e.registry).LeftOut(ctx, id)
+}
+
 func (e *engine) Waiting(
 	ctx context.Context,
 	id domainextension.ID,

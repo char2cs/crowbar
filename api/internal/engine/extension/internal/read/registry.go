@@ -1,6 +1,8 @@
 package read
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
@@ -17,6 +19,13 @@ type Registry interface {
 	On(
 		id extension.ID,
 	) bool
+	LeftOutOfHermes(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		left bool,
+		err error,
+	)
 	Health(
 		id extension.ID,
 	) domainhealth.Health
