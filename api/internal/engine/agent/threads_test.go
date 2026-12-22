@@ -41,7 +41,6 @@ var (
 
 func (w world) requestMove(
 	t *testing.T,
-	id string,
 ) {
 	t.Helper()
 	order := 3
@@ -49,7 +48,7 @@ func (w world) requestMove(
 		Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: targetDir,
 	})
 	require.NoError(t, err)
-	_, _, err = w.ledger.Append(t.Context(), id, row)
+	_, _, err = w.ledger.Append(t.Context(), "t1", row)
 	require.NoError(t, err)
 }
 
@@ -190,7 +189,7 @@ func TestThreadsDelete_RemovesTheSubtreeAndRefusesNothingIdle(t *testing.T) {
 func TestThreadsApplyMove_PlacesTheThreadAndSetsItsCwd(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
-	w.requestMove(t, "t1")
+	w.requestMove(t)
 
 	require.NoError(t, w.agent.Threads().ApplyMove(t.Context(), "t1", requestID, "note"))
 
@@ -219,7 +218,7 @@ func TestThreadsApplyMove_AParentThatIsTheFolderPlacesItInThatFolder(t *testing.
 func TestThreadsFailMove_ClosesTheRequestAndKeepsTheThreadWhereItIs(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
-	w.requestMove(t, "t1")
+	w.requestMove(t)
 
 	require.NoError(t, w.agent.Threads().FailMove(t.Context(), "t1", requestID, "boom"))
 

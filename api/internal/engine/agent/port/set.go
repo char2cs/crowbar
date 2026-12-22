@@ -25,7 +25,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/window"
 )
 
-type Ports struct {
+type Set struct {
 	Home                string
 	DB                  *sql.DB
 	Events              asynxModels.Store

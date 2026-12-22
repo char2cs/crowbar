@@ -15,4 +15,4 @@ const (
 	SurfaceTerminal = model.SurfaceTerminal
 )
 
-type Ports = port.Ports
+type Ports = port.Set

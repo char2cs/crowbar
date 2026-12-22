@@ -79,7 +79,7 @@ func TestLedgerSubscriber_AMoveRequestedWhileTheThreadWorksAppliesWhenTheTurnEnd
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), "t1", started)
 	require.NoError(t, err)
-	w.requestMove(t, "t1")
+	w.requestMove(t)
 
 	_, _, err = w.ledger.Append(t.Context(), "t1", ended)
 	require.NoError(t, err)

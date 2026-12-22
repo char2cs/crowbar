@@ -37,19 +37,19 @@ func (f *fakeParkedOperations) Fail(
 	_ context.Context,
 	kind operation.Kind,
 	label string,
-	thread thread.ID,
+	threadID thread.ID,
 	cause error,
 ) error {
-	f.fails = append(f.fails, recordedFail{kind: kind, label: label, thread: thread, cause: cause})
+	f.fails = append(f.fails, recordedFail{kind: kind, label: label, thread: threadID, cause: cause})
 	return nil
 }
 
 func (f *fakeParkedOperations) Dismiss(
 	_ context.Context,
 	kind operation.Kind,
-	thread thread.ID,
+	threadID thread.ID,
 ) error {
-	f.dismisses = append(f.dismisses, recordedDismiss{kind: kind, thread: thread})
+	f.dismisses = append(f.dismisses, recordedDismiss{kind: kind, thread: threadID})
 	return f.dismissErr
 }
 

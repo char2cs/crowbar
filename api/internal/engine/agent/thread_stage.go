@@ -2,14 +2,13 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	threadthread "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func newThread(
 	ports Ports,
 	root *stages,
-) *threadthread.Thread {
-	return threadthread.New(thread.Deps{
+) *thread.Thread {
+	return thread.New(thread.Deps{
 		Records:   root.records,
 		Running:   root.live.running,
 		Placement: ports.Placement,

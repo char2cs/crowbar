@@ -55,13 +55,13 @@ func (r *Runs) Send(
 	threadID string,
 	text string,
 	requestID string,
-	provider string,
+	providerID string,
 	selection *ChatSelection,
 ) (
 	PromptSubmission,
 	error,
 ) {
-	return r.prompt.SendWithSwitch(ctx, threadID, text, requestID, provider, selection)
+	return r.prompt.SendWithSwitch(ctx, threadID, text, requestID, providerID, selection)
 }
 
 func (r *Runs) Retract(

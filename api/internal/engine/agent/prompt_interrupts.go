@@ -16,10 +16,10 @@ func (p promptInterrupts) Interrupt(
 	ctx context.Context,
 	runner model.Runner,
 ) bool {
-	interrupt := p.interrupter.For(ctx, runner)
-	if interrupt == nil {
+	cancel := p.interrupter.For(ctx, runner)
+	if cancel == nil {
 		return false
 	}
-	interrupt(ctx)
+	cancel(ctx)
 	return true
 }

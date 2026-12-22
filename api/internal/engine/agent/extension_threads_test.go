@@ -92,7 +92,7 @@ func TestExtensionThreadsGet_ReadsTheThreadTheLedgerAndItsMove(t *testing.T) {
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), "t1", started, ended)
 	require.NoError(t, err)
-	w.requestMove(t, "t1")
+	w.requestMove(t)
 
 	info, err := w.agent.ExtensionThreads().Get(t.Context(), "t1")
 
@@ -126,7 +126,7 @@ func TestExtensionThreadsGet_ReportsWhyAMoveFailed(t *testing.T) {
 	w := newWorld(t)
 	w.ownedFolders()
 	w.create(t, "t1")
-	w.requestMove(t, "t1")
+	w.requestMove(t)
 	require.NoError(t, w.agent.Threads().FailMove(t.Context(), "t1", requestID, "boom"))
 
 	info, err := w.agent.ExtensionThreads().Get(t.Context(), "t1")

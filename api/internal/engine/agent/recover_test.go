@@ -103,7 +103,7 @@ func TestRecoverRun_DeletesALeftoverMCPConfigCarryingABearerToken(t *testing.T) 
 func TestRecoverRun_AppliesAMoveThatWasLeftPending(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
-	w.requestMove(t, "t1")
+	w.requestMove(t)
 
 	require.NoError(t, w.agent.Recover().Run(t.Context()))
 

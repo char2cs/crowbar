@@ -20,7 +20,7 @@ func spawnInput(
 		MoveNote:      in.MoveNote,
 	}
 	if in.Launch != nil {
-		launch := delivery.SessionLaunch(*in.Launch)
+		launch := *in.Launch
 		out.Launch = &launch
 	}
 	if in.Selection != nil {
