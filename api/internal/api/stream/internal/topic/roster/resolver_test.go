@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/file"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/roster"
@@ -77,7 +78,7 @@ func TestResolver_LocatesAThreadOrASpace(t *testing.T) {
 
 			got, err := roster.NewResolver(tt.threads, tt.spaces).Locate(t.Context(), tt.id)
 
-			assert.ErrorIs(t, err, tt.err)
+			require.ErrorIs(t, err, tt.err)
 			assert.Equal(t, tt.want, got)
 		})
 	}

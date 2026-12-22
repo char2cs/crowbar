@@ -31,12 +31,13 @@ func (d *deltas) Deltas(
 	held []topic.Delta,
 	err error,
 ) {
-	switch fact.Name {
-	case event.ExtensionChanged:
+	if fact.Name == event.ExtensionChanged {
 		return []topic.Delta{signalled(fact)}, nil
-	case event.SpaceDeleted:
+	}
+	if fact.Name == event.SpaceDeleted {
 		return []topic.Delta{sequenced(fact, d.source.Removed(fact.Target))}, nil
-	case event.SpaceChanged:
+	}
+	if fact.Name == event.SpaceChanged {
 		return d.changed(ctx, fact)
 	}
 	return nil, nil

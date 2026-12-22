@@ -33,6 +33,7 @@ const (
 	retentionInterval = time.Hour
 	liveCapacity      = 4096
 	readPage          = 500
+	revisionBase      = 10
 )
 
 var (
@@ -357,7 +358,7 @@ func signalPayload(
 	if fields == nil {
 		return nil, fmt.Errorf("bus: signal %s: payload is not an object: %w", sig.Kind, problem.ErrInvalidArgument)
 	}
-	fields["revision"] = strconv.AppendInt(nil, sig.Revision, 10)
+	fields["revision"] = strconv.AppendInt(nil, sig.Revision, revisionBase)
 	payload, err = json.Marshal(fields)
 	if err != nil {
 		return nil, fmt.Errorf("bus: signal %s: encode payload: %w", sig.Kind, err)
