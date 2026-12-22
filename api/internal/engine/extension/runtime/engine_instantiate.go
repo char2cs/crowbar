@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 
@@ -17,11 +18,12 @@ func (runtime *Engine) Instantiate(
 	ctx context.Context,
 	module loader.Module,
 	imports wit.Imports,
+	limits guest.Limits,
 ) (
 	built guest.Instance,
 	err error,
 ) {
-	account, err := runtime.memory.Admit(runtime.config.InstanceMemory)
+	account, err := runtime.memory.Admit(cmp.Or(limits.Memory, runtime.config.InstanceMemory))
 	if err != nil {
 		return nil, fmt.Errorf(admitFailure, err)
 	}
@@ -31,5 +33,5 @@ func (runtime *Engine) Instantiate(
 		account.Close()
 		return nil, err
 	}
-	return guest.New(inner, metered, runtime.config.Limits, account), nil
+	return guest.New(inner, metered, runtime.config.Limits, limits.CPU, account), nil
 }

@@ -99,7 +99,7 @@ func TestGuestCall(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built := New(tt.inner, budgetFake{err: tt.budgetErr}, budget.Limits{}, &accountFake{})
+			built := New(tt.inner, budgetFake{err: tt.budgetErr}, budget.Limits{}, nil, &accountFake{})
 
 			results, err := built.Call(context.Background(), "action")
 
@@ -121,7 +121,7 @@ func TestGuestUsage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built := New(&innerFake{held: tt.held}, budgetFake{}, budget.Limits{}, &accountFake{used: tt.used})
+			built := New(&innerFake{held: tt.held}, budgetFake{}, budget.Limits{}, nil, &accountFake{used: tt.used})
 
 			require.Equal(t, Usage{Held: tt.held, Memory: tt.used}, built.Usage())
 		})
@@ -131,7 +131,7 @@ func TestGuestUsage(t *testing.T) {
 func TestGuestCloseReleasesTheInstanceAndItsMemory(t *testing.T) {
 	inner := &innerFake{}
 	account := &accountFake{}
-	built := New(inner, budgetFake{}, budget.Limits{}, account)
+	built := New(inner, budgetFake{}, budget.Limits{}, nil, account)
 
 	require.NoError(t, built.Close(context.Background()))
 
@@ -220,22 +220,26 @@ func TestGuestCallCPUPerExport(t *testing.T) {
 		PerExport: map[string]time.Duration{"migrate": 0, "serve": time.Minute},
 	}
 	tests := []struct {
-		name    string
-		export  string
-		elapsed time.Duration
-		wantErr error
+		name     string
+		export   string
+		elapsed  time.Duration
+		declared map[string]time.Duration
+		wantErr  error
 	}{
 		{name: "export without an entry keeps the default", export: "action", elapsed: 2 * time.Second, wantErr: budget.ErrCPUBudget},
 		{name: "migrate has no cpu limit", export: "migrate", elapsed: 10 * time.Minute},
 		{name: "migrate keeps the wall clock", export: "migrate", elapsed: 2 * time.Hour, wantErr: budget.ErrWallClock},
 		{name: "an entry below its limit", export: "serve", elapsed: 2 * time.Second},
 		{name: "an entry past its limit", export: "serve", elapsed: 2 * time.Minute, wantErr: budget.ErrCPUBudget},
+		{name: "declared value raises the default", export: "action", elapsed: 2 * time.Second, declared: map[string]time.Duration{"action": 5 * time.Second}},
+		{name: "declared value wins over the entry", export: "serve", elapsed: 2 * time.Second, declared: map[string]time.Duration{"serve": time.Second}, wantErr: budget.ErrCPUBudget},
+		{name: "declaration for another export is ignored", export: "action", elapsed: 2 * time.Second, declared: map[string]time.Duration{"slot": time.Hour}, wantErr: budget.ErrCPUBudget},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			clock := &spinClock{}
 			inner := &spinFake{clock: clock, elapsed: tt.elapsed}
-			built := New(inner, budget.New(clock), limits, &accountFake{})
+			built := New(inner, budget.New(clock), limits, tt.declared, &accountFake{})
 
 			_, err := built.Call(context.Background(), tt.export)
 

@@ -374,6 +374,7 @@ func (f fakeWasm) Instantiate(
 	_ context.Context,
 	_ loader.Module,
 	imports wit.Imports,
+	_ runguest.Limits,
 ) (
 	runguest.Instance,
 	error,

@@ -41,6 +41,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	portspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
@@ -234,17 +235,22 @@ func (e *engine) component(
 	id domainextension.ID,
 ) (
 	wasm []byte,
+	limits guest.Limits,
 	err error,
 ) {
 	manifest, err := e.unpacker.Reader.Manifest(id)
 	if err != nil {
-		return nil, err
+		return nil, guest.Limits{}, err
 	}
 	spec, err := registry.Decode(manifest)
 	if err != nil {
-		return nil, err
+		return nil, guest.Limits{}, err
 	}
-	return e.unpacker.Reader.File(id, spec.Wasm)
+	wasm, err = e.unpacker.Reader.File(id, spec.Wasm)
+	if err != nil {
+		return nil, guest.Limits{}, err
+	}
+	return wasm, guest.Limits{Memory: spec.Memory, CPU: spec.CPU}, nil
 }
 
 func (e *engine) opener(
@@ -254,7 +260,7 @@ func (e *engine) opener(
 	opener instance.Opener,
 	err error,
 ) {
-	component, err := e.component(id)
+	component, limits, err := e.component(id)
 	if err != nil {
 		return nil, fmt.Errorf(startFailure, id, err)
 	}
@@ -262,7 +268,7 @@ func (e *engine) opener(
 	if err != nil {
 		return nil, fmt.Errorf(startFailure, id, err)
 	}
-	return instance.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports)), nil
+	return instance.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports), limits), nil
 }
 
 func (e *engine) start(
