@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
@@ -14,7 +14,7 @@ import (
 
 type testThreadsDeleteCase struct {
 	name    string
-	origin  func(*testing.T) origin.Origin
+	origin  func(*testing.T) event.Origin
 	listed  bool
 	failure error
 	want    wittypes.Error

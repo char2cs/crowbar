@@ -47,9 +47,9 @@ func installedOnDisk(
 	manifest string,
 ) {
 	t.Helper()
-	require.NoError(t, os.MkdirAll(filepath.Join(home, id, version), 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(home, id, ".current"), []byte(version+"\n\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(home, id, version, "crowbar.extension.yaml"), []byte(manifest), 0o600))
+	require.NoError(t, os.MkdirAll(filepath.Join(home, "extensions", id, version), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(home, "extensions", id, ".current"), []byte(version+"\n\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(home, "extensions", id, version, "crowbar.extension.yaml"), []byte(manifest), 0o600))
 }
 
 type listCase struct {

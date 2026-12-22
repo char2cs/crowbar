@@ -3,8 +3,8 @@ use std::sync::{Arc, Mutex, mpsc};
 use protocol::{DaemonResponse, DaemonTransport, ExtensionId, HostId, PaneId, PaneOrigin};
 use webview::{ProtocolHandler, ProtocolRequest, ProtocolResponse};
 
-use super::core_files::Files;
-use super::recording_transport::Recording;
+use super::double::core_files::Files;
+use super::double::recording_transport::Recording;
 use super::view_ids;
 use crate::Assignment;
 use crate::OriginTable;

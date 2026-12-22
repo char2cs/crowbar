@@ -4,12 +4,11 @@ import (
 	"context"
 	"fmt"
 
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func (o *moving) FailMove(
@@ -22,7 +21,7 @@ func (o *moving) FailMove(
 	if err != nil {
 		return err
 	}
-	row, err := modelledger.NewRow(modelledger.KindMove, "", "", closedMove(move, ledger.MoveFailed, reason))
+	row, err := modelledger.NewRow(modelledger.KindMove, "", "", closedMove(move, ledgermove.Failed, reason))
 	if err != nil {
 		return fmt.Errorf("thread: fail move %s: %w", id, err)
 	}

@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffrecord"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 const viewedFile = "review-viewed.json"
@@ -64,7 +64,7 @@ func ViewedRecords(
 		records = append(records, handoffrecord.Record{
 			Key:    handoffrecord.ReviewPrefix + key,
 			Value:  files,
-			Counts: migrate.Counts{handoffrecord.Viewed: int64(len(files))},
+			Counts: migratetally.Counts{handoffrecord.Viewed: int64(len(files))},
 		})
 	}
 	return records

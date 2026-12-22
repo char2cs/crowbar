@@ -145,16 +145,6 @@ func only(
 	return out
 }
 
-func backedUpView(
-	tb testing.TB,
-	path string,
-) string {
-	tb.Helper()
-	entry, ok := readBackup(tb, path)["state/view.db"]
-	require.True(tb, ok, "the backup holds state/view.db")
-	return entry.Content
-}
-
 func startedRun(
 	tb testing.TB,
 	h home.Home,
@@ -203,9 +193,9 @@ func TestState_ArchivesTheTreeByteForByteAsOwnerOnly(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Join(h.State(), "store"), 0o700))
 	require.NoError(t, os.Chmod(filepath.Join(h.State(), "view.db"), 0o664))
 	startedRun(t, h)
-	lock, err := lock.Lock(h)
+	held, err := lock.Lock(h)
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, lock.Close()) })
+	t.Cleanup(func() { require.NoError(t, held.Close()) })
 	var probed string
 
 	got, err := State(h, "run-1", 0, nil, func(path string) (
@@ -295,9 +285,9 @@ func TestState_EmptyOrMissingStateMakesNoBackup(t *testing.T) {
 	t.Run("only the home lock and empty directories", func(t *testing.T) {
 		h := testutil.FixtureHome(t)
 		require.NoError(t, os.MkdirAll(filepath.Join(h.State(), "events"), 0o700))
-		lock, err := lock.Lock(h)
+		held, err := lock.Lock(h)
 		require.NoError(t, err)
-		t.Cleanup(func() { require.NoError(t, lock.Close()) })
+		t.Cleanup(func() { require.NoError(t, held.Close()) })
 
 		got, err := State(h, "run-1", 0, nil, plentyOfDisk)
 
@@ -428,9 +418,9 @@ func TestState_FollowsASymlinkedStateRoot(t *testing.T) {
 	}
 	symlinkOrSkip(t, elsewhere, h.State())
 	startedRun(t, h)
-	lock, err := lock.Lock(h)
+	held, err := lock.Lock(h)
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, lock.Close()) })
+	t.Cleanup(func() { require.NoError(t, held.Close()) })
 	var probed string
 
 	stats, statsErr := measureState(h.State())

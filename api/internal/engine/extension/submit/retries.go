@@ -3,8 +3,9 @@ package submit
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension/submit"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
-	"github.com/char2cs/crowbar/api/internal/domain/submit"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 

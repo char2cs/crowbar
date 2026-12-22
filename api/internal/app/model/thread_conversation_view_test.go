@@ -6,20 +6,20 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerconversation "github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
 )
 
 func TestThreadConversationViewOf(t *testing.T) {
 	tests := []struct {
 		name   string
-		source ledger.Conversation
+		source ledgerconversation.Conversation
 		want   *model.ThreadConversationView
 	}{
-		{"empty state", ledger.Conversation{}, nil},
-		{"unbound", ledger.Conversation{State: ledger.ConversationUnbound}, nil},
+		{"empty state", ledgerconversation.Conversation{}, nil},
+		{"unbound", ledgerconversation.Conversation{State: ledgerconversation.Unbound}, nil},
 		{
 			"bound",
-			ledger.Conversation{Provider: "claude", SessionID: "s1", State: "bound"},
+			ledgerconversation.Conversation{Provider: "claude", SessionID: "s1", State: "bound"},
 			&model.ThreadConversationView{Provider: "claude", SessionID: "s1", State: "bound"},
 		},
 	}

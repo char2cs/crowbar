@@ -9,11 +9,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
@@ -167,7 +168,7 @@ func (d *Due) resolve(
 		return d.fail(ctx, move, state.Reason)
 	}
 	err := d.threads.ApplyMove(ctx, move.Thread, move.RequestID, move.Note)
-	if errors.Is(err, ledger.ErrMoveWaits) {
+	if errors.Is(err, ledgermove.ErrWaits) {
 		return nil
 	}
 	if err != nil {

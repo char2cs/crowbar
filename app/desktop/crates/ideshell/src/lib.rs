@@ -1,7 +1,6 @@
 mod tabbar;
 #[cfg(test)]
 mod test_support;
-mod toprow;
 
 pub use tabbar::action::path_action::PathAction;
 pub use tabbar::action::tab_action::TabAction;

@@ -4,6 +4,7 @@ import (
 	"os"
 	"testing"
 
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -18,7 +19,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
@@ -70,7 +70,7 @@ func (w world) seedTurnedSession(
 	w.seedSession(t, threadID)
 	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{Provider: codex, SessionID: "S1"})
 	require.NoError(t, err)
-	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(prompt.TurnStatusDone)})
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), threadID, started, ended)
 	require.NoError(t, err)

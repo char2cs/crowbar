@@ -3,9 +3,9 @@ use protocol::{ExtensionStatus, Lifecycle, PaneId, ShellFrame, StatusKind};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
-use crate::pane_host::lifecycle::stage::Stage;
+use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
+use crate::pane_host::lifecycle::phase::stage::Stage;
 
 impl PaneHost {
     pub(crate) fn fail(

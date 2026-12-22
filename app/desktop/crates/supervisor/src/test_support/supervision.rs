@@ -7,10 +7,10 @@ use tokio::sync::broadcast;
 use crate::boot::config::Config;
 use crate::boot::config::DaemonPaths;
 use crate::supervisor::DaemonEvent;
-use crate::supervisor::supervision::Supervision;
-use crate::supervisor::supervision::adapters::system_clock::system_clock;
-use crate::supervisor::supervision::exchange::bus::Bus;
-use crate::supervisor::supervision::restart_state::restart_budget::RestartBudget;
+use crate::supervisor::daemon::Supervision;
+use crate::supervisor::daemon::adapters::system_clock::system_clock;
+use crate::supervisor::daemon::exchange::bus::Bus;
+use crate::supervisor::daemon::restart_state::restart_budget::RestartBudget;
 
 pub(crate) fn supervision() -> Supervision {
     let paths = DaemonPaths {

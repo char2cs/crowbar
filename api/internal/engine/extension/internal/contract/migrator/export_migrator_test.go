@@ -8,9 +8,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
@@ -141,7 +141,7 @@ func TestMigrateRunsUnderTheEngineContext(t *testing.T) {
 	require.Equal(t, "migrate", call.export)
 	require.Equal(t, []any{uint32(3)}, call.args)
 	require.True(t, call.wasBound)
-	require.Equal(t, mustOrigin(t, origin.KindEvent, "migrate"), call.bound.Origin)
+	require.Equal(t, mustOrigin(t, event.OriginKindEvent, "migrate"), call.bound.Origin)
 	require.Equal(t, idempotency.Key("migrate/3"), call.bound.IdempotencyKey)
 	require.Empty(t, call.bound.SpaceID)
 	require.Empty(t, call.bound.SpaceRoot)
@@ -219,9 +219,9 @@ func mustOrigin(
 	t *testing.T,
 	kind string,
 	name string,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	source, err := origin.New(kind, name)
+	source, err := event.NewOrigin(kind, name)
 	require.NoError(t, err)
 	return source
 }

@@ -11,7 +11,8 @@ import (
 	snapshotpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -101,7 +102,7 @@ func (p pendingPlan) projectItem(
 	if err != nil {
 		return Item{}, err
 	}
-	return Item{Key: key, Counts: migrate.Counts{count.DeletingProjects: 1}, Op: &op}, nil
+	return Item{Key: key, Counts: migratetally.Counts{count.DeletingProjects: 1}, Op: &op}, nil
 }
 
 func (p pendingPlan) repoItem(
@@ -127,7 +128,7 @@ func (p pendingPlan) repoItem(
 	if err != nil {
 		return Item{}, err
 	}
-	return Item{Key: key, Counts: migrate.Counts{count.DeletingRepos: 1}, Op: &op}, nil
+	return Item{Key: key, Counts: migratetally.Counts{count.DeletingRepos: 1}, Op: &op}, nil
 }
 
 func (p pendingPlan) tombstoneItem(
@@ -137,7 +138,7 @@ func (p pendingPlan) tombstoneItem(
 	err error,
 ) {
 	key := pendingTombstonePrefix + row.ID
-	counts := migrate.Counts{count.Tombstones: 1}
+	counts := migratetally.Counts{count.Tombstones: 1}
 	w := p.folders.Works[row.ID]
 	written, err := p.folders.ItemOf(row)
 	if err != nil {
@@ -168,5 +169,5 @@ func skippedPending(
 ) (
 	item Item,
 ) {
-	return Item{Key: key, Counts: migrate.Counts{count.Skipped: 1}}
+	return Item{Key: key, Counts: migratetally.Counts{count.Skipped: 1}}
 }

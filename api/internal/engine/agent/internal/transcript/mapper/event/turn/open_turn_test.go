@@ -6,7 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
@@ -20,7 +22,7 @@ func TestMap_ATypedPromptOpensATurnWithItsWords(
 ) {
 	c := LiveChatRows(t)
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Text: "hello", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "hello", Origin: ledgerprompt.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 
@@ -38,7 +40,7 @@ func TestMap_ARepeatedUserPromptOpensNoSecondTurn(
 	c := LiveChatRows(t)
 	c.Typed("hello")
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Text: "hello", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "hello", Origin: ledgerprompt.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 
@@ -52,13 +54,13 @@ func TestMap_ThePendingPromptsWordsInTheRunningTurnHandItOverToThatTurn(
 	running := c.Typed("count to ten")
 	c.Commit(CrowbarPrompt(t, "req-2", "then say hi", modelprompt.DeliveryType))
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Text: "then say hi", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "then say hi", Origin: ledgerprompt.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 
-	require.Equal(t, []modelledger.Kind{ledger.KindPromptSettled}, Kinds(rows))
-	assert.Equal(t, ledger.PromptSettled{RequestID: "req-2", Consumed: true, Reason: ledger.ReasonJoinedTurn},
-		BodyOf[ledger.PromptSettled](t, rows[0]))
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindPromptSettled}, Kinds(rows))
+	assert.Equal(t, ledgerprompt.Settled{RequestID: "req-2", Consumed: true, Reason: ledgerprompt.ReasonJoinedTurn},
+		BodyOf[ledgerprompt.Settled](t, rows[0]))
 	turn, ok := c.St.RunningTurn()
 	require.True(t, ok, "the running turn goes on")
 	assert.Equal(t, running, turn.ID)
@@ -98,13 +100,13 @@ func TestMap_APromptSupersedesTheRunningTurn(
 	c := LiveChatRows(t)
 	first := c.Typed("one")
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Text: "two", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "two", Origin: ledgerprompt.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-2"}, s)
 
 	require.Equal(t, []modelledger.Kind{modelledger.KindTurnEnded, modelledger.KindUserMessage, modelledger.KindTurnStarted}, Kinds(rows))
 	assert.Equal(t, first, rows[0].TurnID)
-	assert.Equal(t, ledger.ReasonSuperseded, BodyOf[ledger.TurnEnded](t, rows[0]).Reason)
+	assert.Equal(t, ledgerturn.ReasonSuperseded, BodyOf[ledgerturn.Ended](t, rows[0]).Reason)
 }
 
 func TestMap_TypedWordsOfACrowbarPromptStartItsTurn(
@@ -113,7 +115,7 @@ func TestMap_TypedWordsOfACrowbarPromptStartItsTurn(
 	c := LiveChatRows(t)
 	c.Commit(CrowbarPrompt(t, "req-1", "do it", modelprompt.DeliveryRestart))
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Text: "do it", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "do it", Origin: ledgerprompt.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt}, s)
 
@@ -128,7 +130,7 @@ func TestMap_AWordlessTurnStartClaimsTheOldestPendingPrompt(
 	c := LiveChatRows(t)
 	c.Commit(CrowbarPrompt(t, "req-1", "first", modelprompt.DeliveryRestart), CrowbarPrompt(t, "req-2", "second", modelprompt.DeliveryRestart))
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Origin: ledgerprompt.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 
@@ -142,7 +144,7 @@ func TestMap_AWordlessTurnStartWithNothingPendingOpensNoEmptyRow(
 ) {
 	c := LiveChatRows(t)
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Origin: ledgerprompt.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 
@@ -157,7 +159,7 @@ func TestMap_TypedWordsOfAnotherRunnersPromptAreItsOwn(
 		RequestID: "req-1", Text: "do it", Origin: modelprompt.OriginCrowbar, Delivery: modelprompt.DeliveryRestart, RunnerID: "run-0",
 	}))
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Text: "do it", Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: "do it", Origin: ledgerprompt.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt}, s)
 
@@ -177,7 +179,7 @@ func TestMap_ATypedPromptIsReceivedAsARestartedOneIs(
 			c := LiveChatRows(t)
 			c.Commit(CrowbarPrompt(t, "req-1", text, delivery))
 			s := HooksSource()
-			s.Prompt = ingest.Prompt{Text: text, Origin: ledger.OriginProvider}
+			s.Prompt = ingest.Prompt{Text: text, Origin: ledgerprompt.OriginProvider}
 
 			rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 
@@ -193,8 +195,8 @@ func TestMap_ATypedPromptIsReceivedAsARestartedOneIs(
 
 			rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookIdle}, HooksSource())
 
-			require.Equal(t, []modelledger.Kind{ledger.KindPromptSettled}, Kinds(rows))
-			assert.Equal(t, ledger.ReasonNotAcknowledged, BodyOf[ledger.PromptSettled](t, rows[0]).Reason)
+			require.Equal(t, []modelledger.Kind{ledgerrow.KindPromptSettled}, Kinds(rows))
+			assert.Equal(t, ledgerprompt.ReasonNotAcknowledged, BodyOf[ledgerprompt.Settled](t, rows[0]).Reason)
 		})
 	}
 }
@@ -207,7 +209,7 @@ func TestRegression_OpenProviderTurn_ATypedPromptNamingTheEndedTurnOpensItsOwn(
 	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1"}, HooksSource())
 	c.Commit(CrowbarPrompt(t, "req-2", "R2", modelprompt.DeliveryType))
 	stale := HooksSource()
-	stale.Prompt = ingest.Prompt{Text: "R2", Origin: ledger.OriginProvider}
+	stale.Prompt = ingest.Prompt{Text: "R2", Origin: ledgerprompt.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, stale)
 
@@ -231,7 +233,7 @@ func TestOpenProviderTurn_ARetryAfterTheTurnEndedOpensNothing(
 	c.Typed("R1")
 	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1"}, HooksSource())
 	again := HooksSource()
-	again.Prompt = ingest.Prompt{Text: "R1", Origin: ledger.OriginProvider}
+	again.Prompt = ingest.Prompt{Text: "R1", Origin: ledgerprompt.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, again)
 
@@ -246,12 +248,12 @@ func TestRegression_OpenProviderTurn_ATypedPromptNamingAnEndedTurnsOwnEndId(
 	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1"}, HooksSource())
 	c.Commit(CrowbarPrompt(t, "req-2", "R2", modelprompt.DeliveryType))
 	stale := HooksSource()
-	stale.Prompt = ingest.Prompt{Text: "R2", Origin: ledger.OriginProvider}
+	stale.Prompt = ingest.Prompt{Text: "R2", Origin: ledgerprompt.OriginProvider}
 	c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, stale)
 	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-2"}, HooksSource())
 	c.Commit(CrowbarPrompt(t, "req-3", "R3", modelprompt.DeliveryType))
 	stale3 := HooksSource()
-	stale3.Prompt = ingest.Prompt{Text: "R3", Origin: ledger.OriginProvider}
+	stale3.Prompt = ingest.Prompt{Text: "R3", Origin: ledgerprompt.OriginProvider}
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-2"}, stale3)
 
@@ -273,7 +275,7 @@ func TestRegression_Map_AnAnswerUnderATurnIdTheChatNeverHadOpensThatTurn(
 
 	rows, _ := c.Mapped(AnswerIn("pt-2", "m2", "MANGO"), OpensTurns())
 
-	require.Equal(t, []modelledger.Kind{modelledger.KindTurnStarted, ledger.KindAssistantText}, Kinds(rows))
+	require.Equal(t, []modelledger.Kind{modelledger.KindTurnStarted, ledgerrow.KindAssistantText}, Kinds(rows))
 	started := BodyOf[session.TurnStarted](t, rows[0])
 	assert.Equal(t, "pt-2", started.ProviderTurnID)
 	assert.Equal(t, "run-1", started.RunnerID)
@@ -305,7 +307,7 @@ func TestRegression_Map_AnEndUnderATurnIdTheChatNeverHadOpensAndEndsThatTurn(
 
 	late, _ := c.Mapped(AnswerIn("pt-2", "m2", "MANGO"), OpensTurns())
 
-	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText}, Kinds(late), "a late answer of the ended turn opens nothing")
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindAssistantText}, Kinds(late), "a late answer of the ended turn opens nothing")
 	assert.Equal(t, rows[0].TurnID, late[0].TurnID)
 	_, ok := c.St.RunningTurn()
 	assert.False(t, ok)
@@ -321,7 +323,7 @@ func TestRegression_Map_ALateEventOfAnEndedTurnOpensNothing(
 	late, _ := c.Mapped(AnswerIn("pt-1", "m1", "1, 2, 3"), OpensTurns())
 	stop, _ := c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1", Message: "1, 2, 3"}, OpensTurns())
 
-	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText}, Kinds(late))
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindAssistantText}, Kinds(late))
 	assert.Equal(t, first, late[0].TurnID, "its own turn's")
 	for _, r := range stop {
 		assert.NotEqual(t, modelledger.KindTurnStarted, r.Kind)
@@ -340,7 +342,7 @@ func TestMap_AnEventUnderAnotherTurnIdWhileATurnRunsIsThatTurns(
 	rows, _ := c.Mapped(AnswerIn("pt-2", "m2", "MANGO"), OpensTurns())
 	stop, _ := c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-9"}, OpensTurns())
 
-	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText}, Kinds(rows))
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindAssistantText}, Kinds(rows))
 	assert.Equal(t, first, rows[0].TurnID)
 	for _, r := range stop {
 		assert.NotEqual(t, modelledger.KindTurnStarted, r.Kind)
@@ -357,7 +359,7 @@ func TestMap_OnlyAnEventTheDescriptorNamesOpensATurn(
 
 	rows, _ := c.Mapped(AnswerIn("pt-2", "m2", "MANGO"), HooksSource())
 
-	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText}, Kinds(rows))
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindAssistantText}, Kinds(rows))
 	assert.Equal(t, first, rows[0].TurnID)
 
 	notLive := OpensTurns()

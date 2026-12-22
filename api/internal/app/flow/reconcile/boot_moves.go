@@ -5,10 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -110,7 +109,7 @@ func (m *BootMoves) move(
 	target string,
 ) error {
 	requestID := fmt.Sprintf("boot/%s/%s", thread, target)
-	ready, err := m.threads.Move(ctx, thread, ledger.Move{RequestID: requestID, To: target})
+	ready, err := m.threads.Move(ctx, thread, ledgermove.Move{RequestID: requestID, To: target})
 	if err != nil {
 		return fmt.Errorf("reconcile: moves: move thread %s into %s: %w", thread, target, err)
 	}

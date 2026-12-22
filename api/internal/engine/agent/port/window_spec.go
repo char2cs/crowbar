@@ -1,7 +1,7 @@
 package port
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
-type WindowSpec = ledger.WindowSpec
+type WindowSpec = ledgerrow.WindowSpec

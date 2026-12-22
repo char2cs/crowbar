@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
@@ -120,7 +120,7 @@ func startsFromUserOrAgent(
 	call model.Context,
 ) bool {
 	kind := call.Origin.Kind()
-	return kind == origin.KindUser || kind == origin.KindAgent
+	return kind == event.OriginKindUser || kind == event.OriginKindAgent
 }
 
 func startsFromUser(
@@ -132,7 +132,7 @@ func startsFromUser(
 func inMigrate(
 	call model.Context,
 ) bool {
-	return call.Origin.Kind() == origin.KindEvent && call.Origin.Name() == scope.MigrateOrigin
+	return call.Origin.Kind() == event.OriginKindEvent && call.Origin.Name() == scope.MigrateOrigin
 }
 
 func movesFrom(

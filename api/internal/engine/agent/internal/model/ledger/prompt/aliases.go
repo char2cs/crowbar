@@ -1,36 +1,38 @@
 package prompt
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
 const (
-	DeliveryAPI     = ledger.DeliveryAPI
-	DeliveryRestart = ledger.DeliveryRestart
-	DeliveryType    = ledger.DeliveryType
-	OriginCrowbar   = ledger.OriginCrowbar
+	DeliveryAPI     = ledgerprompt.DeliveryAPI
+	DeliveryRestart = ledgerprompt.DeliveryRestart
+	DeliveryType    = ledgerprompt.DeliveryType
+	OriginCrowbar   = ledgerprompt.OriginCrowbar
 )
 
 type (
-	Prompt = ledger.Prompt
-	Status = ledger.PromptStatus
+	Prompt = ledgerprompt.Prompt
+	Status = ledgerprompt.Status
 )
 
 const (
-	StatusDelivered       = ledger.PromptStatusDelivered
-	StatusPending         = ledger.PromptStatusPending
-	StatusSettled         = ledger.PromptStatusSettled
-	ReasonDaemonRestart   = ledger.ReasonDaemonRestart
-	ReasonDeliveryFailed  = ledger.ReasonDeliveryFailed
-	ReasonProviderBuiltin = ledger.ReasonProviderBuiltin
-	ReasonRetracted       = ledger.ReasonRetracted
-	ReasonRunnerExited    = ledger.ReasonRunnerExited
-	ReasonSessionLost     = ledger.ReasonSessionLost
-	ReasonStopped         = ledger.ReasonStopped
-	ResolutionAnswered    = ledger.ResolutionAnswered
-	ResolutionProceeded   = ledger.ResolutionProceeded
-	TurnStatusDone        = ledger.TurnStatusDone
-	TurnStatusInterrupted = ledger.TurnStatusInterrupted
+	StatusDelivered       = ledgerprompt.StatusDelivered
+	StatusPending         = ledgerprompt.StatusPending
+	StatusSettled         = ledgerprompt.StatusSettled
+	ReasonDaemonRestart   = ledgerprompt.ReasonDaemonRestart
+	ReasonDeliveryFailed  = ledgerprompt.ReasonDeliveryFailed
+	ReasonProviderBuiltin = ledgerprompt.ReasonProviderBuiltin
+	ReasonRetracted       = ledgerprompt.ReasonRetracted
+	ReasonRunnerExited    = ledgerprompt.ReasonRunnerExited
+	ReasonSessionLost     = ledgerprompt.ReasonSessionLost
+	ReasonStopped         = turn.ReasonStopped
+	ResolutionAnswered    = ask.ResolutionAnswered
+	ResolutionProceeded   = ask.ResolutionProceeded
+	TurnStatusDone        = turn.StatusDone
+	TurnStatusInterrupted = turn.StatusInterrupted
 )
 
-type UserMessage = ledger.UserMessage
+type UserMessage = ledgerprompt.UserMessage

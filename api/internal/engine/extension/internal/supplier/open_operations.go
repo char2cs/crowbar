@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	portoperation "github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
@@ -41,7 +41,7 @@ func (l *openOperations) Start(
 	label string,
 	folder model.FolderKey,
 	threadID thread.ID,
-	source origin.Origin,
+	source event.Origin,
 ) (
 	id string,
 	err error,

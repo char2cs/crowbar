@@ -4,7 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 func tallyTrees(
@@ -111,15 +112,15 @@ func tallyMoves(
 }
 
 func pendingMove(
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 ) (
 	pending *stagedMove,
 ) {
 	for _, row := range rows {
-		if row.Kind != ledger.KindMove {
+		if row.Kind != ledgerrow.KindMove {
 			continue
 		}
-		body, err := ledger.DecodeBody[stagedMove](row)
+		body, err := ledgerrow.DecodeBody[stagedMove](row)
 		if err != nil {
 			continue
 		}
@@ -132,7 +133,7 @@ func nextPending(
 	pending *stagedMove,
 	body stagedMove,
 ) *stagedMove {
-	if body.Phase == ledger.MoveRequested {
+	if body.Phase == ledgermove.Requested {
 		return &body
 	}
 	if pending != nil && pending.RequestID == body.RequestID {

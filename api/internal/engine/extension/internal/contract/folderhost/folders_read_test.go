@@ -6,9 +6,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
@@ -57,7 +57,7 @@ func TestFoldersListFailure(t *testing.T) {
 			w := newWorld()
 			w.listErr = tt.err
 
-			result, err := w.api().List(w.ctx(t, origin.User(), nil), spaceID)
+			result, err := w.api().List(w.ctx(t, event.UserOrigin(), nil), spaceID)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, wiredError(t, result.Err))
@@ -115,7 +115,7 @@ func TestFoldersUpsertForThreadRule(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newWorld().arrange(tt.arrange...)
 
-			result, err := w.api().Upsert(w.ctx(t, origin.User(), tt.context), drawing(tt.thread), nil)
+			result, err := w.api().Upsert(w.ctx(t, event.UserOrigin(), tt.context), drawing(tt.thread), nil)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want != nil, result.Failed)
@@ -189,7 +189,7 @@ func TestFoldersUpsertPlacesThreads(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newWorld().arrange(tt.arrange...)
 
-			result, err := w.api().Upsert(w.ctx(t, origin.User(), tt.context), drawing(tt.thread), nil)
+			result, err := w.api().Upsert(w.ctx(t, event.UserOrigin(), tt.context), drawing(tt.thread), nil)
 
 			require.NoError(t, err)
 			require.False(t, result.Failed)

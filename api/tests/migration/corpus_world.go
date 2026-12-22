@@ -1,7 +1,7 @@
 package migration
 
 import (
-	modelledger "github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 type corpusWorld struct {
@@ -10,7 +10,7 @@ type corpusWorld struct {
 	workspaces  []legacyWorkspace
 	chats       []corpusChat
 	trees       map[string]legacyTree
-	ledger      map[string][]modelledger.Row
+	ledger      map[string][]ledgerrow.Row
 	operations  []legacyOperation
 	reviews     []legacyReviewThread
 	profiles    []legacyTerminalProfile

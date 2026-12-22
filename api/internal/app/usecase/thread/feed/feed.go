@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 type Feed interface {
@@ -31,7 +31,7 @@ type Feed interface {
 		id string,
 		seq int64,
 	) (
-		row ledger.Row,
+		row ledgerrow.Row,
 		err error,
 	)
 }

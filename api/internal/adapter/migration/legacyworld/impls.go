@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 )
 
 type Sessions struct {
@@ -33,7 +33,7 @@ type Sessions struct {
 func (w World) Impls(
 	s Sessions,
 ) (
-	impls migrate.Impls,
+	impls apply.Routines,
 ) {
 	impls = migration.Impls(migration.ImplArgs{})
 	impls[step.Spaces] = space.Impl(w, opener[migration.SpaceSession]{s.Space})

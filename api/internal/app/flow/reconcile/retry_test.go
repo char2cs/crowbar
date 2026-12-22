@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,6 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -121,7 +122,7 @@ func attemptOf(
 		Kind:       "git.merge",
 		Folder:     "wt",
 		State:      state,
-		Origin:     origin.User(),
+		Origin:     event.UserOrigin(),
 		RetryState: []byte(`{"branch":"b"}`),
 		UpdatedAt:  time.Unix(0, 0).Add(age),
 	}
@@ -129,7 +130,7 @@ func attemptOf(
 
 func TestRetryRefusals(t *testing.T) {
 	removal := attemptOf("rm", domainoperation.Failed, time.Hour)
-	removal.Action = &domainoperation.Action{ID: "git.discard-done", Target: "wt"}
+	removal.Action = &call.Action{ID: "git.discard-done", Target: "wt"}
 	create := attemptOf("create", domainoperation.Failed, 0)
 	create.Kind = domainoperation.ThreadCreate
 	create.Folder = ""
@@ -174,7 +175,7 @@ func TestRetryRunsTheDeclaredActionWithTheSavedState(t *testing.T) {
 	assert.Equal(t, "wt", fake.runs[0].Folder.ID)
 	assert.Equal(t, idempotency.AttemptKey("new", 2), fake.runs[0].Key)
 	assert.JSONEq(t, `{"branch":"b"}`, string(fake.runs[0].State))
-	assert.Equal(t, origin.User(), fake.runs[0].Origin)
+	assert.Equal(t, event.UserOrigin(), fake.runs[0].Origin)
 	assert.Equal(t, []string{"new"}, fake.finished)
 }
 
@@ -187,7 +188,7 @@ func TestRetryWithoutAFailingOperationRunsWithUserOrigin(t *testing.T) {
 	require.NoError(t, fake.retry().Run(t.Context(), spaceID, "wt"))
 
 	require.Len(t, fake.runs, 1)
-	assert.Equal(t, origin.User(), fake.runs[0].Origin)
+	assert.Equal(t, event.UserOrigin(), fake.runs[0].Origin)
 	assert.Empty(t, fake.runs[0].Key)
 	assert.Empty(t, fake.runs[0].State)
 	assert.Empty(t, fake.finished)

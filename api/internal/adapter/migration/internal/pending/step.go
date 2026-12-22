@@ -9,7 +9,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/pendingplan"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type pendingStep struct {
@@ -25,18 +28,18 @@ func Impl(
 	destination Destination,
 	clock Clock,
 ) (
-	impl migrate.Impl,
+	impl migrateapply.Routine,
 ) {
 	step := pendingStep{source: source, chats: chats, destination: destination, clock: clock}
-	return migrate.Impl{Apply: step.apply}
+	return migrateapply.Routine{Apply: step.apply}
 }
 
 func (s pendingStep) apply(
 	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
+	env migratestep.Env,
+	cp *savepoint.Checkpoints,
 ) (
-	total migrate.Counts,
+	total tally.Counts,
 	err error,
 ) {
 	present, err := viewdb.Present(env.Home)
@@ -66,7 +69,7 @@ func (s pendingStep) apply(
 func writePendingItems(
 	ctx context.Context,
 	session Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	items []pendingplan.Item,
 ) error {
 	for _, item := range items {
@@ -80,7 +83,7 @@ func writePendingItems(
 func writePendingItem(
 	ctx context.Context,
 	session Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	item pendingplan.Item,
 ) error {
 	if cp.Done(item.Key) {
@@ -98,7 +101,7 @@ func writePendingItem(
 func putPendingItem(
 	ctx context.Context,
 	session Session,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	item pendingplan.Item,
 ) error {
 	if err := folder.PutFolderItem(ctx, session, cp, item.Key, item.Folder); err != nil {

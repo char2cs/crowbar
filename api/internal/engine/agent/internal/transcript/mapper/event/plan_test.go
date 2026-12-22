@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerplan "github.com/char2cs/crowbar/api/internal/domain/ledger/plan"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/plan"
 )
@@ -23,8 +23,8 @@ func TestMap_APlanIsRestatedWhole(
 	}, HooksSource())
 
 	assert.Equal(t, turnID, rows[0].TurnID)
-	assert.Equal(t, ledger.Plan{Op: ledger.PlanReplace, Items: []ledger.PlanItem{{Text: "read", Status: "done"}}},
-		BodyOf[ledger.Plan](t, rows[0]))
+	assert.Equal(t, ledgerplan.Plan{Op: ledgerplan.Replace, Items: []ledgerplan.Item{{Text: "read", Status: "done"}}},
+		BodyOf[ledgerplan.Plan](t, rows[0]))
 }
 
 func TestMap_APlanStepIsAnUpsertInItsScope(
@@ -39,8 +39,8 @@ func TestMap_APlanStepIsAnUpsertInItsScope(
 
 	require.Len(t, rows, 1)
 	assert.Equal(t, turnID, rows[0].TurnID)
-	assert.Equal(t, ledger.Plan{Op: ledger.PlanUpsert, Items: []ledger.PlanItem{{ID: "1", Text: "read", Status: "active"}}},
-		BodyOf[ledger.Plan](t, rows[0]))
+	assert.Equal(t, ledgerplan.Plan{Op: ledgerplan.Upsert, Items: []ledgerplan.Item{{ID: "1", Text: "read", Status: "active"}}},
+		BodyOf[ledgerplan.Plan](t, rows[0]))
 	none, _ := c.Mapped(canonical.Event{Kind: canonical.HookPlanStep, Step: &plan.StepEvent{}}, HooksSource())
 	assert.Empty(t, none, "a step names its id")
 }

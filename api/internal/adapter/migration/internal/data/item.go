@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 const (
@@ -29,10 +29,10 @@ func (i dataItem) copyAcross(
 	ctx context.Context,
 	transcripts dataTranscripts,
 ) (
-	counts migrate.Counts,
+	counts tally.Counts,
 	err error,
 ) {
-	counts = migrate.Counts{}
+	counts = tally.Counts{}
 	for _, source := range i.sources {
 		copied, err := copyTree(source.from, source.to)
 		if err != nil {

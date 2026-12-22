@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -23,7 +23,7 @@ func TestEventContext(t *testing.T) {
 			built, err := newContract().Event(sampleCall(), tt.event)
 
 			require.NoError(t, err)
-			require.Equal(t, mustOrigin(t, origin.KindEvent, tt.event), built.Origin)
+			require.Equal(t, mustOrigin(t, event.OriginKindEvent, tt.event), built.Origin)
 			require.False(t, built.Origin.IsUser())
 			require.Equal(t, sampleCall().IdempotencyKey, built.IdempotencyKey)
 		})
@@ -55,7 +55,7 @@ func TestHubKeepsPerCallStateAcrossRepeatedCalls(t *testing.T) {
 		require.False(t, got.Failed)
 	}
 	exports := rig.contract.Exports(instance)
-	built := rig.contract.Action(sampleCall(), origin.User())
+	built := rig.contract.Action(sampleCall(), event.UserOrigin())
 
 	for range 2 {
 		_, err := exports.Action(context.Background(), "a", built, "{}")

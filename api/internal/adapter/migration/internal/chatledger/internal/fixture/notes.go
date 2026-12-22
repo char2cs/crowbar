@@ -1,16 +1,16 @@
 package fixture
 
 import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type Notes struct {
 	Marks
-	Notes map[string]migrate.Note
+	Notes map[string]migratetally.Note
 }
 
 func (n Notes) Noted(key string) (
-	migrate.Note,
+	migratetally.Note,
 	bool,
 ) {
 	v, ok := n.Notes[key]
@@ -19,7 +19,7 @@ func (n Notes) Noted(key string) (
 
 func (n Notes) Note(
 	key string,
-	v migrate.Note,
+	v migratetally.Note,
 ) error {
 	n.Notes[key] = v
 	return nil

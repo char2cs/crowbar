@@ -15,7 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/spaceplan"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -339,9 +340,9 @@ func CountsOf(
 	item Item,
 	kind string,
 ) (
-	counts migrate.Counts,
+	counts migratetally.Counts,
 ) {
-	counts = migrate.Counts{kind: 1}
+	counts = migratetally.Counts{kind: 1}
 	flags := map[string]bool{
 		count.MintedThreads:   item.Mint != "",
 		count.Allocations:     item.Allocation != "",
@@ -361,7 +362,7 @@ func skippedOwnedItem(
 ) (
 	item Item,
 ) {
-	return Item{Key: spaceplan.SkippedKeyPrefix + id, Counts: migrate.Counts{count.Skipped: 1}}
+	return Item{Key: spaceplan.SkippedKeyPrefix + id, Counts: migratetally.Counts{count.Skipped: 1}}
 }
 
 func orderedOwnedItems(

@@ -11,7 +11,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/threadplan"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type moveStep struct {
@@ -27,17 +30,17 @@ func Impl(
 	ledger Ledger,
 	threads Threads,
 ) (
-	impl migrate.Impl,
+	impl migrateapply.Routine,
 ) {
-	return migrate.Impl{Apply: moveStep{source: source, chats: chats, ledger: ledger, threads: threads}.apply}
+	return migrateapply.Routine{Apply: moveStep{source: source, chats: chats, ledger: ledger, threads: threads}.apply}
 }
 
 func (s moveStep) apply(
 	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
+	env step.Env,
+	cp *savepoint.Checkpoints,
 ) (
-	total migrate.Counts,
+	total tally.Counts,
 	err error,
 ) {
 	items, err := s.plan(ctx, env)
@@ -54,7 +57,7 @@ func (s moveStep) apply(
 
 func (s moveStep) plan(
 	ctx context.Context,
-	env migrate.Env,
+	env step.Env,
 ) (
 	items []moveplan.Entry,
 	err error,
@@ -116,7 +119,7 @@ func (s moveStep) pending(
 
 func (s moveStep) write(
 	ctx context.Context,
-	cp *migrate.Checkpoints,
+	cp *savepoint.Checkpoints,
 	item moveplan.Entry,
 ) error {
 	if cp.Done(item.Key) {

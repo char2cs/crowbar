@@ -6,7 +6,7 @@ import (
 	"math/rand/v2"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 
 	"github.com/google/uuid"
 )
@@ -34,7 +34,7 @@ func newCorpusBuilder(
 		home: home,
 		world: corpusWorld{
 			trees:  map[string]legacyTree{},
-			ledger: map[string][]ledger.Row{},
+			ledger: map[string][]ledgerrow.Row{},
 			absent: map[string]bool{},
 		},
 		rng:     rand.New(rand.NewPCG(spec.Seed, rngStream)),

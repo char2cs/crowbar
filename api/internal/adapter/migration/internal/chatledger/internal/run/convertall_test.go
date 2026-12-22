@@ -17,7 +17,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/plan"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/port"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/run"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -27,8 +30,8 @@ type fakeLedger struct {
 	onOwner   func()
 	onImport  func(chatID string) error
 	imported  []string
-	importing map[string][]ledger.Row
-	landed    map[string][]ledger.Row
+	importing map[string][]ledgerrow.Row
+	landed    map[string][]ledgerrow.Row
 	folds     int
 }
 
@@ -50,7 +53,7 @@ func (f *fakeLedger) SessionOwner(
 func (f *fakeLedger) Import(
 	_ context.Context,
 	chatID string,
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 ) error {
 	if f.onImport != nil {
 		if err := f.onImport(chatID); err != nil {
@@ -59,7 +62,7 @@ func (f *fakeLedger) Import(
 	}
 	f.imported = append(f.imported, chatID)
 	if f.importing == nil {
-		f.importing = map[string][]ledger.Row{}
+		f.importing = map[string][]ledgerrow.Row{}
 	}
 	f.importing[chatID] = rows
 	return nil
@@ -83,7 +86,7 @@ func (f *fakeLedger) Read(
 	_ int64,
 	_ int,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return append(slices.Clone(f.importing[chatID]), f.landed[chatID]...), nil
@@ -92,9 +95,9 @@ func (f *fakeLedger) Read(
 func (f *fakeLedger) Append(
 	context.Context,
 	string,
-	...ledger.Row,
+	...ledgerrow.Row,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	ledger.State,
 	error,
 ) {
@@ -105,7 +108,7 @@ func (f *fakeLedger) ImportAfter(
 	context.Context,
 	string,
 	int64,
-	[]ledger.Row,
+	[]ledgerrow.Row,
 ) error {
 	return nil
 }
@@ -159,7 +162,7 @@ func TestConvertAll_AConversionThatPanicsSkipsOnlyItsChat(t *testing.T) {
 	n, err := run.ConvertAll(context.Background(), log, port.Store{History: store, Writer: store}, port.Checkpoints{Marks: cp, Notebook: cp}, inMemory(t, fixture.ChatB(), fixture.ChatA()))
 
 	require.NoError(t, err)
-	assert.Equal(t, migrate.Counts{"skipped_chats": 1}, n)
+	assert.Equal(t, migratetally.Counts{"skipped_chats": 1}, n)
 	assert.Equal(t, []string{"chat-a"}, store.imported)
 	require.Len(t, *got, 1)
 	assert.Contains(t, testutil.Attrs((*got)[0])["stack"].String(), "convertSafely")
@@ -170,14 +173,14 @@ func TestConvertAll_AChatWhoseImportFailsSkipsOnlyThatChat(t *testing.T) {
 		name  string
 		fail  func()
 		retry bool
-		want  migrate.Counts
+		want  migratetally.Counts
 	}{
-		{"fails", func() {}, true, migrate.Counts{"skipped_chats": 1, plan.RetryingChats: 1}},
-		{"panics", crash, false, migrate.Counts{"skipped_chats": 1}},
+		{"fails", func() {}, true, migratetally.Counts{"skipped_chats": 1, plan.RetryingChats: 1}},
+		{"panics", crash, false, migratetally.Counts{"skipped_chats": 1}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &fakeLedger{onImport: failingImport("chat-b", tc.fail)}
-			cp := fixture.Notes{Marks: fixture.Marks{}, Notes: map[string]migrate.Note{}}
+			cp := fixture.Notes{Marks: fixture.Marks{}, Notes: map[string]migratetally.Note{}}
 
 			n, err := run.ConvertAll(context.Background(), slog.Default(), port.Store{History: store, Writer: store}, port.Checkpoints{Marks: cp, Notebook: cp}, inMemory(t, fixture.ChatB(), fixture.ChatA()))
 
@@ -210,7 +213,7 @@ func failingImport(
 func TestConvertAll_EveryImportFailingFailsTheStep(t *testing.T) {
 	full := errors.New("database or disk is full")
 	store := &fakeLedger{onImport: func(string) error { return full }}
-	cp := fixture.Notes{Marks: fixture.Marks{}, Notes: map[string]migrate.Note{}}
+	cp := fixture.Notes{Marks: fixture.Marks{}, Notes: map[string]migratetally.Note{}}
 
 	_, err := run.ConvertAll(context.Background(), slog.Default(), port.Store{History: store, Writer: store}, port.Checkpoints{Marks: cp, Notebook: cp}, inMemory(t, fixture.ChatB(), fixture.ChatA()))
 
@@ -219,17 +222,17 @@ func TestConvertAll_EveryImportFailingFailsTheStep(t *testing.T) {
 }
 
 func TestConvertAll_AnImportThatDidNotLandAsConvertedIsSkippedForGood(t *testing.T) {
-	stray, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerStopped})
+	stray, err := ledgerrow.NewRow(ledgerrow.KindMarker, "", "", ledgermarker.Marker{Kind: ledgermarker.Stopped})
 	require.NoError(t, err)
 	stray.Seq = int64(len(fixture.Convert(t, fixture.ChatB(), fixture.Nobody).Rows) + 1)
-	store := &fakeLedger{landed: map[string][]ledger.Row{"chat-b": {stray}}}
-	cp := fixture.Notes{Marks: fixture.Marks{}, Notes: map[string]migrate.Note{}}
+	store := &fakeLedger{landed: map[string][]ledgerrow.Row{"chat-b": {stray}}}
+	cp := fixture.Notes{Marks: fixture.Marks{}, Notes: map[string]migratetally.Note{}}
 	log, warned := fixture.Capture(func(r slog.Record) bool { return strings.HasPrefix(r.Message, "chatledger: skipped a chat") })
 
 	n, err := run.ConvertAll(context.Background(), log, port.Store{History: store, Writer: store}, port.Checkpoints{Marks: cp, Notebook: cp}, inMemory(t, fixture.ChatB(), fixture.ChatA()))
 
 	require.NoError(t, err)
-	assert.Equal(t, migrate.Counts{"skipped_chats": 1}, n)
+	assert.Equal(t, migratetally.Counts{"skipped_chats": 1}, n)
 	assert.Equal(t, int64(plan.ConverterVersion), cp.Notes[plan.SkippedKey("chat-b")].Counts["converter"], "not tried again")
 	require.Len(t, *warned, 1)
 	assert.Equal(t, "chatledger: skipped a chat whose import did not land as converted; its rows are kept, it is not tried again", (*warned)[0].Message)
@@ -249,7 +252,7 @@ func TestConvertAll_AStoreFaultStopsTheStepAndCostsNoAttempt(t *testing.T) {
 		}
 		return nil
 	}}
-	cp := fixture.Notes{Marks: fixture.Marks{}, Notes: map[string]migrate.Note{}}
+	cp := fixture.Notes{Marks: fixture.Marks{}, Notes: map[string]migratetally.Note{}}
 	legacy := inMemory(t, fixture.ChatB(), fixture.ChatA())
 
 	_, err := run.ConvertAll(context.Background(), slog.Default(), port.Store{History: store, Writer: store}, port.Checkpoints{Marks: cp, Notebook: cp}, legacy)
@@ -287,7 +290,7 @@ func inMemory(
 
 func TestConvertAll_ReadsOnlyTheChatsItConverts(t *testing.T) {
 	store := &fakeLedger{}
-	cp := fixture.Notes{Marks: fixture.Marks{"chat-a": {plan.LegacyRecords: 1}}, Notes: map[string]migrate.Note{}}
+	cp := fixture.Notes{Marks: fixture.Marks{"chat-a": {plan.LegacyRecords: 1}}, Notes: map[string]migratetally.Note{}}
 	legacy := inMemory(t, fixture.ChatB(), fixture.ChatA())
 	load := legacy.Load
 	var read []string

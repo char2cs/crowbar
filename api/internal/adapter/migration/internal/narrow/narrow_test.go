@@ -10,7 +10,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
@@ -72,7 +73,7 @@ func TestOwnerOnly_NarrowsWhatAnOlderBuildLeftOpenButNotTheWayToACheckout(t *tes
 	assert.Equal(t, os.FileMode(0o644), mode(t, root, "projects/p1/acme-app/main/worktree/README.md"))
 	assert.Equal(t, os.FileMode(0o700), mode(t, root, "projects/p1/acme-app/main/chats"), "chat state is Crowbar's")
 	assert.Equal(t, os.FileMode(0o600), mode(t, root, "projects/p1/acme-app/main/chats/c1/state.json"))
-	assert.Equal(t, []migrate.Counts{{"narrowed": 5}}, migratetest.Applied(t, h)[step.OwnerOnly])
+	assert.Equal(t, []migratetally.Counts{{"narrowed": 5}}, migratetest.Applied(t, h)[step.OwnerOnly])
 }
 
 func TestOwnerOnly_LeavesWhatItCannotReachAndStillBoots(t *testing.T) {
@@ -90,7 +91,7 @@ func TestOwnerOnly_LeavesWhatItCannotReachAndStillBoots(t *testing.T) {
 	fixture.FinishLegacy(t, sess)
 
 	assert.Equal(t, os.FileMode(0o600), mode(t, root, "model-manifest-cache/m.json"))
-	assert.Equal(t, []migrate.Counts{{"narrowed": 1, "unreachable": 1}}, migratetest.Applied(t, h)[step.OwnerOnly])
+	assert.Equal(t, []migratetally.Counts{{"narrowed": 1, "unreachable": 1}}, migratetest.Applied(t, h)[step.OwnerOnly])
 }
 
 func TestOwnerOnly_HasNothingToDoOnAHomeThatIsOwnerOnly(t *testing.T) {
@@ -98,5 +99,5 @@ func TestOwnerOnly_HasNothingToDoOnAHomeThatIsOwnerOnly(t *testing.T) {
 
 	fixture.FinishLegacy(t, fixture.BootLegacy(t, h))
 
-	assert.Equal(t, []migrate.Counts{{"narrowed": 0}}, migratetest.Applied(t, h)[step.OwnerOnly])
+	assert.Equal(t, []migratetally.Counts{{"narrowed": 0}}, migratetest.Applied(t, h)[step.OwnerOnly])
 }

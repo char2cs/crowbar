@@ -6,9 +6,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
@@ -26,7 +26,7 @@ func BoundCall(
 	t *testing.T,
 ) context.Context {
 	t.Helper()
-	return bound.Bind(context.Background(), contextFor(origin.User()))
+	return bound.Bind(context.Background(), contextFor(event.UserOrigin()))
 }
 
 func TestInteropImportCall(t *testing.T) {

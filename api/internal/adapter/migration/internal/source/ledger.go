@@ -7,12 +7,11 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 type Rows struct {
@@ -29,7 +28,7 @@ func (l *Rows) Rows(
 	ctx context.Context,
 	chatID string,
 ) (
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 	err error,
 ) {
 	path, err := firstExisting(

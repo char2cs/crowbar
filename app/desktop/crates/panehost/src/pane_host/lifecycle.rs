@@ -1,12 +1,6 @@
-mod activation;
-mod departure;
 mod extension_status;
-mod frames;
-mod mounted;
-pub(crate) mod pane_phase;
+pub(crate) mod extension_types;
 pub(crate) mod pane_runtime;
-mod placement;
+pub(crate) mod phase;
+mod place;
 mod registration;
-mod stage;
-mod visibility;
-mod warm_pool;

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
@@ -38,7 +38,7 @@ func TestSubagentScope_NamesTheSubagentOfAnEventAndNothingElse(t *testing.T) {
 func TestStopStatus_OnlyAnUnfinishedStopIsInterrupted(t *testing.T) {
 	for name, tc := range map[string]struct {
 		provider string
-		want     ledger.TurnStatus
+		want     ledgerturn.Status
 	}{
 		"no status":     {"", prompt.TurnStatusDone},
 		"completed":     {"completed", prompt.TurnStatusDone},

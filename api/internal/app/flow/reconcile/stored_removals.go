@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
@@ -14,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	domainconsent "github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -260,7 +260,7 @@ func (s *StoredRemovals) Hold(
 		Kind:    domainoperation.Kind(req.Action),
 		Label:   req.Action,
 		Subject: fact.Subject{Space: req.Space, Folder: req.Folder},
-		Origin:  origin.User(),
+		Origin:  event.UserOrigin(),
 	})
 	if err != nil {
 		return fmt.Errorf("reconcile: hold %s: start: %w", req.Action, err)
@@ -270,7 +270,7 @@ func (s *StoredRemovals) Hold(
 	}
 	intent := fact.Intent{
 		Origin:        op.Origin,
-		Action:        &domainoperation.Action{ID: req.Action, Target: req.Folder, Values: req.Values},
+		Action:        &call.Action{ID: req.Action, Target: req.Folder, Values: req.Values},
 		Consent:       req.Consent,
 		ResumeConsent: req.ResumeConsent,
 	}

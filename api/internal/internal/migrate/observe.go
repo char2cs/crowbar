@@ -4,19 +4,22 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func Observe(
 	hook func(string),
-	impls migrate.Impls,
+	impls migrateapply.Routines,
 ) (
-	observed migrate.Impls,
+	observed migrateapply.Routines,
 ) {
 	if hook == nil {
 		return impls
 	}
-	observed = make(migrate.Impls, len(impls))
+	observed = make(migrateapply.Routines, len(impls))
 	for number, impl := range impls {
 		observed[number] = observedImpl(hook, number, impl)
 	}
@@ -26,15 +29,15 @@ func Observe(
 func observedImpl(
 	hook func(string),
 	number int,
-	impl migrate.Impl,
-) migrate.Impl {
+	impl migrateapply.Routine,
+) migrateapply.Routine {
 	apply := impl.Apply
 	impl.Apply = func(
 		ctx context.Context,
-		env migrate.Env,
-		cp *migrate.Checkpoints,
+		env step.Env,
+		cp *savepoint.Checkpoints,
 	) (
-		migrate.Counts,
+		tally.Counts,
 		error,
 	) {
 		counts, err := apply(ctx, env, cp)

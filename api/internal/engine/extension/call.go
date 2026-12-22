@@ -9,8 +9,8 @@ import (
 	"math"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
@@ -36,7 +36,7 @@ func (e *engine) Action(
 	ctx context.Context,
 	id domainextension.ID,
 	action string,
-	source origin.Origin,
+	source event.Origin,
 	call scope.ContextCall,
 	values string,
 ) (
@@ -54,7 +54,7 @@ func (e *engine) Prepare(
 	ctx context.Context,
 	id domainextension.ID,
 	action string,
-	source origin.Origin,
+	source event.Origin,
 	call scope.ContextCall,
 	values string,
 ) (

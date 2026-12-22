@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/cursor"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,7 +15,7 @@ import (
 )
 
 type presenceBus struct {
-	heads   cursor.Read
+	heads   journal.Cursor
 	headErr error
 	subErr  error
 	from    map[string]int64
@@ -25,7 +25,7 @@ type presenceBus struct {
 func (b *presenceBus) Head(
 	context.Context,
 ) (
-	cursor.Read,
+	journal.Cursor,
 	error,
 ) {
 	return b.heads, b.headErr
@@ -79,7 +79,7 @@ func TestDeliverPresence(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			bus := &presenceBus{heads: cursor.Read{"presence": 7}}
+			bus := &presenceBus{heads: journal.Cursor{"presence": 7}}
 			held := &presenceExtensions{closedErr: tc.closedErr}
 			require.NoError(t, delivery.NewDeliverPresence(bus, held).Start(t.Context()))
 
@@ -93,7 +93,7 @@ func TestDeliverPresence(t *testing.T) {
 }
 
 func TestDeliverPresence_BootIgnoresEarlierPresence(t *testing.T) {
-	bus := &presenceBus{heads: cursor.Read{"presence": 7}}
+	bus := &presenceBus{heads: journal.Cursor{"presence": 7}}
 
 	require.NoError(t, delivery.NewDeliverPresence(bus, &presenceExtensions{}).Start(t.Context()))
 

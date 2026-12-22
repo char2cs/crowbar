@@ -27,7 +27,9 @@ import (
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -61,7 +63,8 @@ func writeHandedOffLegacy(
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(
 		"CREATE TABLE read_workspaces (id TEXT PRIMARY KEY, data BLOB);"+
-			`INSERT INTO read_workspaces VALUES ('w1', '{"id":"w1","repoId":"r1","branch":"main","lockOverride":true}')`).Error)
+			`INSERT INTO read_workspaces VALUES ('w1', '{"id":"w1","repoId":"r1","branch":"main","lockOverride":true}')`,
+	).Error)
 	require.NoError(t, viewdb.Close(db))
 }
 
@@ -70,12 +73,12 @@ func applyHandoff(
 	h home.Home,
 	store *recordedHandoff,
 ) (
-	migrate.Counts,
+	migratetally.Counts,
 	error,
 ) {
 	t.Helper()
 	impl := migration.Impls(migration.ImplArgs{Handoff: store})[step.HandOff]
-	return impl.Apply(t.Context(), migrate.Env{Home: h, Log: slog.Default()}, nil)
+	return impl.Apply(t.Context(), migratestep.Env{Home: h, Log: slog.Default()}, nil)
 }
 
 func TestHandoffStep_AHomeWithoutALegacyStoreHandsNothingOff(t *testing.T) {
@@ -114,7 +117,8 @@ func writeSplitHandoffLegacy(
 	require.NoError(t, db.Exec(
 		"CREATE TABLE read_workspaces (id TEXT PRIMARY KEY, data BLOB);"+
 			`INSERT INTO read_workspaces VALUES ('w1', '{"id":"w1","repoId":"r1","branch":"a","worktreePath":"/wt/a","lockOverride":true}');`+
-			`INSERT INTO read_workspaces VALUES ('w2', '{"id":"w2","repoId":"r1","branch":"b","worktreePath":"/wt/b","mergeStrategy":"squash"}')`).Error)
+			`INSERT INTO read_workspaces VALUES ('w2', '{"id":"w2","repoId":"r1","branch":"b","worktreePath":"/wt/b","mergeStrategy":"squash"}')`,
+	).Error)
 	require.NoError(t, viewdb.Close(db))
 	handofffix.WriteViewed(t, h, `{"w1":{"a.go":"s"}}`)
 	placementsfix.WriteLogAt(t, filepath.Join(h.Events(), "agent_chat.db"), map[string][]placementsfix.ChatDoc{"c1": {{ID: "c1", Workspace: "w1"}}})
@@ -143,7 +147,7 @@ func TestHandoffStep_ACrashAfterTheSplitStillHandsEverythingOff(t *testing.T) {
 	assert.JSONEq(t, `{"lockOverride":true}`, store.records[handoffrecord.LockPrefix+"repo:/repo/wt:/wt/a"])
 	assert.JSONEq(t, `{"mergeStrategy":"squash"}`, store.records[handoffrecord.LockPrefix+"repo:/repo/wt:/wt/b"])
 	assert.JSONEq(t, `{"threadId":"c1","branch":"feat","base":"abc"}`, store.records[handoffrecord.MovePrefix+"repo:/repo/wt:/wt/a/c1"])
-	assert.Equal(t, migrate.Counts{"lock-overrides": 1, "merge-strategies": 1, "viewed-marks": 1, "pending-moves": 1}, counts)
+	assert.Equal(t, migratetally.Counts{"lock-overrides": 1, "merge-strategies": 1, "viewed-marks": 1, "pending-moves": 1}, counts)
 }
 
 func TestHandoffStep_ARerunAfterTheSplitWritesTheSameRecordsOnce(t *testing.T) {

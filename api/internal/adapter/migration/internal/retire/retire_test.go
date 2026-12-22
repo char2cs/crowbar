@@ -18,6 +18,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
@@ -73,14 +76,14 @@ func bootLedgerSteps(
 ) {
 	t.Helper()
 	keep := []int{step.ChatLedger, step.LedgerLayout, step.RetireLegacy}
-	steps := slices.DeleteFunc(catalog.Steps(), func(s migrate.Step) bool { return !slices.Contains(keep, s.Number) })
+	steps := slices.DeleteFunc(catalog.Steps(), func(s migratestep.Step) bool { return !slices.Contains(keep, s.Number) })
 	cat, err := migrate.NewCatalog(steps...)
 	require.NoError(t, err)
-	impls := migrate.Impls{}
+	impls := migrateapply.Routines{}
 	for _, n := range keep {
 		impls[n] = migration.PreOpenImpls()[n]
 	}
-	sess, err := migrate.Begin(context.Background(), h, cat, migrate.Options{Version: "v-test"})
+	sess, err := migrate.Begin(context.Background(), h, cat, migrateapply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	require.NoError(t, sess.RunPreOpen(context.Background(), impls))
 	require.NoError(t, sess.RunPostOpen(context.Background(), impls))
@@ -145,16 +148,16 @@ func TestRetireLegacy_KeepsAFileTheBackupDoesNotHoldAsItIs(t *testing.T) {
 func TestLedgerLayout_ABuildThatKnowsOnlyLayoutZeroHaltsOnAMigratedHome(t *testing.T) {
 	h := legacyHome(t)
 	bootLedgerSteps(t, h)
-	older, err := migrate.NewCatalog(migrate.Step{Number: step.ChatLedger, Name: "chat-ledger", Phase: migrate.PreOpen, Plan: chatledger.Plan, Recurs: true})
+	older, err := migrate.NewCatalog(migratestep.Step{Number: step.ChatLedger, Name: "chat-ledger", Phase: migratestep.PreOpen, Plan: chatledger.Plan, Recurs: true})
 	require.NoError(t, err)
 	before := testutil.TreeSnapshot(t, h)
 
-	sess, err := migrate.Begin(context.Background(), h, older, migrate.Options{Version: "older"})
+	sess, err := migrate.Begin(context.Background(), h, older, migrateapply.Options{Version: "older"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
 	require.NotNil(t, sess.Halt())
-	assert.Equal(t, migrate.HaltLayoutNewer, sess.Halt().Reason)
+	assert.Equal(t, halt.LayoutNewer, sess.Halt().Reason)
 	assert.Contains(t, sess.Halt().Message, "run a newer Crowbar")
 	assert.Equal(t, before, testutil.TreeSnapshot(t, h))
 }

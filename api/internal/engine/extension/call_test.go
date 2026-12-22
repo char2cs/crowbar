@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
@@ -38,7 +38,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			result, err := r.ext.Action.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			result, err := r.ext.Action.Action(ctx, demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 			require.Equal(t, "done", result.Value)
 			return err
 		}},
@@ -47,7 +47,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			result, err := r.ext.Action.Prepare(ctx, demoID, "demo.prepare", origin.User(), inSpaceOne(), "{}")
+			result, err := r.ext.Action.Prepare(ctx, demoID, "demo.prepare", event.UserOrigin(), inSpaceOne(), "{}")
 			require.Equal(t, "done", result.Value)
 			return err
 		}},
@@ -111,7 +111,7 @@ func TestCalls_Refusals(t *testing.T) {
 			t.Helper()
 			r.install(t)
 		}, func(r *rig) error {
-			_, err := r.ext.Action.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, err := r.ext.Action.Action(ctx, demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 			return err
 		}, fault.ErrUnavailable},
 		{"a slot with no context", func(

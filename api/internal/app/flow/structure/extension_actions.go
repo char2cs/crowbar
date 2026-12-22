@@ -3,8 +3,8 @@ package structure
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
@@ -15,7 +15,7 @@ type ExtensionActions interface {
 		ctx context.Context,
 		id extension.ID,
 		action string,
-		origin origin.Origin,
+		origin event.Origin,
 		call shape.CallContext,
 		values string,
 	) (
