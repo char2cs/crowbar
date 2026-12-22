@@ -1123,6 +1123,33 @@ func TestWaitingAnswersNothingWhenTheStagedPackageIsGone(t *testing.T) {
 	require.False(t, found)
 }
 
+func TestWaitingSurvivesARemovalWhileItReads(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+	r.books.found = func() {
+		r.books.found = nil
+		require.NoError(t, r.records.Delete(context.Background(), demoID))
+	}
+
+	_, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.True(t, found)
+}
+
+func TestWaitingAnswersNothingWhenTheStagedManifestIsGone(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+	require.NoError(t, os.Remove(filepath.Join(r.home, string(demoID), nextVersion, "crowbar.extension.yaml")))
+
+	_, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.False(t, found)
+}
+
 var errRetire = errors.New("retire refused")
 
 type retirement struct {

@@ -312,7 +312,7 @@ func (e *engine) Waiting(
 	found bool,
 	err error,
 ) {
-	staged, err := e.staged(ctx, id)
+	held, staged, err := e.staged(ctx, id)
 	var missing fault.NotFound
 	if errors.As(err, &missing) {
 		return review, false, nil
@@ -321,7 +321,7 @@ func (e *engine) Waiting(
 		return review, false, fmt.Errorf(waitingFailure, id, err)
 	}
 	offer, ask, _, err := e.offerOf(staged)
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) || errors.As(err, &missing) {
 		return review, false, nil
 	}
 	if err != nil {
@@ -333,10 +333,6 @@ func (e *engine) Waiting(
 	}
 	if change.Empty() {
 		return review, false, nil
-	}
-	held, err := e.registry.Records.Find(ctx, id)
-	if err != nil {
-		return review, false, fmt.Errorf(waitingFailure, id, err)
 	}
 	current, err := e.currentOffer(held)
 	if err != nil {
@@ -471,4 +467,14 @@ func (e *engine) Status(
 	status.P50, status.P95 = e.containment.Status.Latency(id)
 	status.Instances, status.Memory = e.hosts.Usage(id)
 	return status, nil
+}
+
+func wrapRemoval(
+	id domainextension.ID,
+	err error,
+) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf(removeFailure, id, err)
 }

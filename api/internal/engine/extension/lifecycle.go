@@ -114,36 +114,6 @@ func (e *engine) Remove(
 	)
 }
 
-func wrapRemoval(
-	id domainextension.ID,
-	err error,
-) error {
-	if err == nil {
-		return nil
-	}
-	return fmt.Errorf(removeFailure, id, err)
-}
-
-func candidateOf(
-	unpacked unpack.Result,
-	storage int,
-) (
-	offered registry.Candidate,
-) {
-	offered.ID = unpacked.ID
-	offered.Release.Version = typed(offered.Release.Version, unpacked.Version)
-	offered.Release.Digest = unpacked.Digest
-	offered.Storage = storage
-	return offered
-}
-
-func typed[T ~string](
-	_ T,
-	raw string,
-) T {
-	return T(raw)
-}
-
 const (
 	acceptFailure = "extension: accept update of %s: %w"
 	noStagedFmt   = "staged update of %s"
@@ -154,7 +124,7 @@ func (e *engine) Accept(
 	id domainextension.ID,
 	decision registry.Decision,
 ) error {
-	staged, err := e.staged(ctx, id)
+	_, staged, err := e.staged(ctx, id)
 	if err != nil {
 		return fmt.Errorf(acceptFailure, id, err)
 	}
@@ -175,17 +145,18 @@ func (e *engine) staged(
 	ctx context.Context,
 	id domainextension.ID,
 ) (
+	held *registry.Record,
 	unpacked unpack.Result,
 	err error,
 ) {
-	held, err := e.registry.Records.Find(ctx, id)
+	held, err = e.registry.Records.Find(ctx, id)
 	if err != nil {
-		return unpacked, err
+		return nil, unpacked, err
 	}
 	if held == nil || held.Staged == nil {
-		return unpacked, fault.NotFound{What: fmt.Sprintf(noStagedFmt, id)}
+		return nil, unpacked, fault.NotFound{What: fmt.Sprintf(noStagedFmt, id)}
 	}
-	return unpack.Result{ID: id, Version: held.Staged.Version.String(), Digest: held.Staged.Digest}, nil
+	return held, unpack.Result{ID: id, Version: held.Staged.Version.String(), Digest: held.Staged.Digest}, nil
 }
 
 func (e *engine) apply(

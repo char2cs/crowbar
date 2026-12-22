@@ -119,6 +119,7 @@ type memory[T any, K comparable] struct {
 	mu    sync.Mutex
 	items map[K]T
 	key   func(T) K
+	found func()
 }
 
 func newMemory[T any, K comparable](
@@ -134,6 +135,9 @@ func (m *memory[T, K]) FindByKey(
 	*T,
 	error,
 ) {
+	if m.found != nil {
+		m.found()
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	item, found := m.items[id]
