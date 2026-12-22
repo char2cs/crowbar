@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/toolcheck"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
@@ -14,8 +15,10 @@ import (
 )
 
 const (
-	firstMigration   uint32 = 0
-	eventSpaceOpened        = "space.opened"
+	firstMigration         uint32 = 0
+	eventSpaceOpened              = "space.opened"
+	eventExtensionActive          = "extension.activated"
+	eventPermissionGranted        = "permission.granted"
 )
 
 func opened(
@@ -51,6 +54,20 @@ func refreshing(
 	}
 }
 
+func checked(
+	handle route.EventFunc,
+	tools toolcheck.Checker,
+) route.EventFunc {
+	return func(
+		call invocation.Call,
+		event invocation.Event,
+	) error {
+		err := handle(call, event)
+		tools.Publish(call.SpaceRoot)
+		return err
+	}
+}
+
 func assemble(
 	calls appsession.Session,
 	c flow.Core,
@@ -58,6 +75,7 @@ func assemble(
 	w flow.WorktreeFlows,
 	r flow.RecordFlows,
 	q flow.QueryFlows,
+	tools toolcheck.Checker,
 ) (
 	routes guest.Routes,
 	err error,
@@ -89,6 +107,9 @@ func assemble(
 		return guest.Routes{}, err
 	}
 	folderEvents := s.Folder.Events()
+	for _, name := range []string{eventSpaceOpened, eventExtensionActive, eventPermissionGranted} {
+		folderEvents[name] = checked(folderEvents[name], tools)
+	}
 	folderEvents[eventSpaceOpened] = opened(folderEvents[eventSpaceOpened], r.Schedule.SpaceOpened)
 	events, err := appsession.Union("event", folderEvents, r.Schedule.Events(), w.Branchout.Events())
 	if err != nil {

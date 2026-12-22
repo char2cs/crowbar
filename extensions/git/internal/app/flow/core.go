@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/toolcheck"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"github.com/char2cs/crowbar/extensions/git/internal/search"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
@@ -30,6 +31,10 @@ type Core struct {
 	Diff      diff.Reader
 	Search    *search.Reader
 	Sides     *side.Reader
+}
+
+func (c Core) ToolCheck(sink toolcheck.StatusSink) toolcheck.Checker {
+	return c.forge.ToolCheck(sink)
 }
 
 func NewCore(

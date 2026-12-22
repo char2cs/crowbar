@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -347,5 +348,22 @@ func TestARefusedLockRefreshesNothing(t *testing.T) {
 	shown, found := w.Host.Folders.Find(world.Space, key)
 	if !found || shown.Spec.Style.Label != key {
 		t.Fatalf("style = %+v", shown.Spec.Style)
+	}
+}
+
+func TestOpeningEventsReportTheToolsOfTheSpace(t *testing.T) {
+	for _, name := range []string{"space.opened", "extension.activated", "permission.granted"} {
+		t.Run(name, func(t *testing.T) {
+			w := world.New(t)
+			w.SeedRepo(t)
+			call := invocation.Call{SpaceID: world.Space, SpaceRoot: filepath.Dir(w.Repo.Dir())}
+			if err := w.Router.Event(call, invocation.Event{Name: name}); err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			lines := w.Host.Log.CurrentStatus()
+			if len(lines) != 3 || lines[0].Tone != "positive" {
+				t.Fatalf("status = %+v", lines)
+			}
+		})
 	}
 }
