@@ -8,7 +8,6 @@ import {
   projectDTO,
   putEntities,
   resetEntities,
-  workspaceDTO,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
@@ -17,10 +16,6 @@ const views = () => viewsFromEntities(entityStore.getState())
 beforeEach(() => {
   resetEntities()
   putEntities('space', [projectDTO({ id: 'p1', order: 1 }), projectDTO({ id: 'p0', order: 0 })])
-  putEntities('workspace', [
-    workspaceDTO({ id: 'ws-main', repoId: 'r1', isDefault: true, localPath: '/r1' }),
-    workspaceDTO({ id: 'ws-home', owningChatId: 'c-home' }),
-  ])
   putEntities('chat', [
     chatEntity({ id: 'c-fork', workspaceId: 'ws-main', liveRunnerId: 'run-1' }),
     chatEntity({ id: 'c-thread', workspaceId: 'ws-main', parentId: 'c-fork' }),

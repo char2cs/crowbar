@@ -14,10 +14,7 @@ export const entityStore = createStore<EntityState>()(() => ({
   epochs: {},
   byKind: {
     operation: {},
-    review_thread: {},
     space: {},
-    repo: {},
-    workspace: {},
     chat: {},
     thread: {},
     folder: {},
@@ -264,8 +261,6 @@ registerScopeKind('operations', {
     forgetStreamedReplies()
   },
 })
-
-registerScopeKind('ws', snapshotHandler)
 
 export function entityOf<K extends StoredKind>(
   s: EntityState,

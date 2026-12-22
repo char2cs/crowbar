@@ -213,34 +213,6 @@ describe('entity store', () => {
     expect(Object.keys(useLocalOperationsStore.getState().ops)).toEqual(['mine'])
   })
 
-  it('a ws scope carries review threads: snapshot, live change, gone, and pruning at synced', () => {
-    const thread = (id: string, v: number, body: string, gone?: true) =>
-      socket.deliver({
-        t: 'entity',
-        scope: 'ws:w1',
-        kind: 'review_thread',
-        id,
-        v,
-        ...(gone ? { gone } : { data: { id, workspaceId: 'w1', body } }),
-      })
-    const threads = () => entityStore.getState().byKind.review_thread
-    const stop = holdScope('local', 'ws:w1')
-    reconnect(`e${epochs}`)
-    thread('t1', 2, 'first')
-    thread('t2', 2, 'second')
-    socket.deliver({ t: 'synced', scope: 'ws:w1' })
-    thread('t1', 3, 'edited')
-    expect(threads().t1?.data).toMatchObject({ body: 'edited' })
-
-    thread('t2', 4, '', true)
-    expect(threads().t2).toBeUndefined()
-
-    reconnect(`e${epochs}`)
-    socket.deliver({ t: 'synced', scope: 'ws:w1' })
-    expect(threads().t1).toBeUndefined()
-    stop()
-  })
-
   it('the projects snapshot marks the store loaded, and a later resubscribe keeps it so', () => {
     expect(entityStore.getState().loaded.spaces).toBe(true)
     reconnect(`e${epochs}`)

@@ -6,10 +6,7 @@ import type { LiveChat } from '@/core/entities/wire/chat'
 import type { Folder as FolderRecord } from '@/core/entities/wire/folder'
 import type { Thread } from '@/core/entities/wire/thread'
 import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
-import type { ChatType } from '@/lib/dto/chat/chat-type'
-import type { RepoDto } from '@/lib/dto/repo-dto'
 import type { HostedSpace } from '@/core/entities/wire/space'
-import type { WorkspaceDto } from '@/lib/dto/workspace/workspace-dto'
 
 type WorkspaceStatus =
   'new' | 'locked' | 'pr-conflicts' | 'deleted' | 'pr-merged' | 'pr-open' | 'pr-closed'
@@ -26,7 +23,6 @@ export interface Folder {
 export interface Chat {
   id: string
   repoId?: string
-  type?: ChatType
   parentId?: string
   workspaceId?: string
   ownsFolder?: boolean
@@ -51,7 +47,7 @@ export interface Workspace {
   prUrl?: string
   localPath?: string
   heldByPath?: string
-  provisioning?: WorkspaceDto['provisioning']
+  provisioning?: string
   owningChatId?: string
 }
 
@@ -201,23 +197,6 @@ export function projectDTO(over: Partial<HostedSpace> & { id: string }): HostedS
   return { name: over.id, root: `/${over.id}`, order: 0, hostId: 'local', ...over }
 }
 
-export function workspaceDTO(over: Partial<WorkspaceDto> & { id: string }): WorkspaceDto {
-  return {
-    repoId: '',
-    projectId: 'p1',
-    parentId: '',
-    status: '' as WorkspaceDto['status'],
-    working: false,
-    added: 0,
-    deleted: 0,
-    mergeConflicts: false,
-    prUrl: '',
-    prTitle: '',
-    provisioning: 'provisioned',
-    ...over,
-  }
-}
-
 export function chatEntity(over: Partial<ChatEntity> & { id: string }): ChatEntity {
   return {
     projectId: 'p1',
@@ -236,28 +215,6 @@ export function chatEntity(over: Partial<ChatEntity> & { id: string }): ChatEnti
     order: 0,
     ...over,
   }
-}
-
-function fromWorkspace(repo: Repo, ws: Workspace): WorkspaceDto {
-  return workspaceDTO({
-    id: ws.id,
-    repoId: repo.id,
-    projectId: repo.projectId ?? '',
-    parentId: ws.parentId ?? '',
-    status: (ws.status ?? '') as WorkspaceDto['status'],
-    working: ws.working ?? false,
-    added: ws.added ?? 0,
-    deleted: ws.deleted ?? 0,
-    mergeConflicts: ws.mergeConflicts ?? false,
-    prUrl: ws.prUrl ?? '',
-    ...(ws.provisioning && { provisioning: ws.provisioning }),
-    ...(ws.localPath && { localPath: ws.localPath }),
-    ...(ws.heldByPath && { heldByPath: ws.heldByPath }),
-    folderId: ws.folderId ?? '',
-    order: ws.order ?? 0,
-    ...(ws.createdAt && { createdAt: ws.createdAt }),
-    owningChatId: ws.owningChatId ?? '',
-  })
 }
 
 function fromFolder(projectId: string, f: Folder): FolderRow {
@@ -284,46 +241,9 @@ function fromChat(projectId: string, repoId: string, c: Chat): ChatEntity {
   })
 }
 
-function fromRepo(repo: Repo): {
-  repo: RepoDto
-  workspaces: WorkspaceDto[]
-  folders: FolderRow[]
-  chats: ChatEntity[]
-} {
+function fromRepo(repo: Repo): { folders: FolderRow[]; chats: ChatEntity[] } {
   const projectId = repo.projectId ?? ''
-  const workspaces = repo.workspaces.map((ws) => fromWorkspace(repo, ws))
-  if (repo.defaultWorkspaceId && !workspaces.some((w) => w.id === repo.defaultWorkspaceId)) {
-    workspaces.push(
-      workspaceDTO({
-        id: repo.defaultWorkspaceId,
-        repoId: repo.id,
-        projectId,
-        isDefault: true,
-        status: (repo.defaultWorkspaceStatus ?? '') as WorkspaceDto['status'],
-        working: repo.defaultWorking ?? false,
-        owningChatId: repo.defaultOwningChatId ?? '',
-      }),
-    )
-  }
-  for (const c of repo.chats ?? []) {
-    const ws = workspaces.find((w) => w.id === c.workspaceId)
-    if (c.ownsFolder && ws && !ws.owningChatId) ws.owningChatId = c.id
-  }
   return {
-    repo: {
-      id: repo.id,
-      projectId,
-      name: repo.name ?? repo.id,
-      path: repo.localPath ?? '',
-      avatarLabel: repo.avatarLabel ?? '',
-      avatarColor: repo.avatarColor ?? '',
-      avatarUrl: '',
-      avatarEmoji: '',
-      order: repo.order ?? 0,
-      folderId: repo.folderId ?? '',
-      ...(repo.deleting && { deleting: true }),
-    },
-    workspaces,
     folders: (repo.folders ?? []).map((f) => fromFolder(projectId, f)),
     chats: (repo.chats ?? []).map((c) => fromChat(projectId, repo.id, c)),
   }
@@ -357,19 +277,8 @@ function replaceEntities(
 export function seedRepos(repos: readonly Repo[]): void {
   const parts = repos.map(fromRepo)
   replaceEntities(
-    {
-      repo: () => true,
-      workspace: (w) => !!w.repoId,
-      folder: () => true,
-      chat: () => true,
-      thread: () => true,
-    },
-    {
-      repo: parts.map((p) => p.repo),
-      workspace: parts.flatMap((p) => p.workspaces),
-      folder: parts.flatMap((p) => p.folders),
-      chat: parts.flatMap((p) => p.chats),
-    },
+    { folder: () => true, chat: () => true, thread: () => true },
+    { folder: parts.flatMap((p) => p.folders), chat: parts.flatMap((p) => p.chats) },
   )
 }
 
@@ -390,13 +299,6 @@ export function seedHomeTree(
       chat: (tree.chats ?? []).map((c) => fromChat(projectId, '', c)),
     },
     hostId,
-  )
-}
-
-export function seedHome(projectId: string, wsId: string, over: Partial<WorkspaceDto> = {}): void {
-  replaceEntities(
-    { workspace: (w) => w.projectId === projectId && !w.repoId },
-    { workspace: [workspaceDTO({ id: wsId, projectId, ...over })] },
   )
 }
 

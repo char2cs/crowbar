@@ -13,7 +13,6 @@ import { useSettingsStore } from '@/features/settings/store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import {
   projectDTO,
-  seedHome,
   seedHomeTree,
   seedProjects,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
@@ -51,7 +50,6 @@ beforeEach(() => {
   resetHostWorld()
   resetOperations()
   seedProjects(projects)
-  seedHome('p1', 'home-1')
   seedHomeTree('p1', {
     folders: [{ id: 'f-1', repoId: '', name: 'Ideas', order: 0 }],
     chats: [

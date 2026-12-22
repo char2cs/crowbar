@@ -59,7 +59,7 @@ describe('followStreamFailures', () => {
   it('counts each failure once: a later probe’s answer stands', () => {
     stop = followStreamFailures()
     reportChannelFailure(STREAM, unreachable())
-    reportChannelFailure('crowbar://h1/v1/projects/p/repos', unreachable())
+    reportChannelFailure('crowbar://h1/v1/spaces/p/tree', unreachable())
     expect(statusOf('h1')).toBe('down')
     getHostRuntime('h1')!.getState().setStatus('up')
 

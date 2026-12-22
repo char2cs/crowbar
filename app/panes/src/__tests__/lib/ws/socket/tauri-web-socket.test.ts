@@ -85,7 +85,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('invokes ws_open with the conn id, path, and Channel, then fires onopen and goes OPEN', async () => {
-    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/spaces/p/threads')
     const onopen = vi.fn()
     sock.onopen = onopen
 
@@ -94,7 +94,7 @@ describe('TauriWebSocket', () => {
 
     expect(invoke).toHaveBeenCalledWith('ws_open', {
       connId: 'conn-fixed-id',
-      path: '/v1/projects/p/repos/r/workspaces',
+      path: '/v1/spaces/p/threads',
       onMessage: channels[0],
       idleTimeoutMs: null,
     })
@@ -103,7 +103,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('forwards a raw DTO frame from the Channel to onmessage without extracting .data', async () => {
-    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/spaces/p/threads')
     const onmessage = vi.fn()
     sock.onmessage = onmessage
 
@@ -115,7 +115,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('treats the close sentinel as a close (fires onclose, goes CLOSED) — not a message', async () => {
-    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/spaces/p/threads')
     const events = record(sock)
 
     await opened(sock)
@@ -127,7 +127,7 @@ describe('TauriWebSocket', () => {
 
   it.each([
     ['a read-idle timeout', '/v1/chats/c/terminals/s/ws', { idleTimeoutMs: 90_000 }],
-    ['a non-local hostId', '/v1/projects/p/repos/r/workspaces', { hostId: 'h1' }],
+    ['a non-local hostId', '/v1/spaces/p/threads', { hostId: 'h1' }],
   ])('passes %s through to ws_open', async (_name, path, options) => {
     new TauriWebSocket(path, options)
     await vi.waitFor(() =>
@@ -136,11 +136,11 @@ describe('TauriWebSocket', () => {
   })
 
   it('omits hostId from ws_open when the host is "local" (the default)', async () => {
-    new TauriWebSocket('/v1/projects/p/repos/r/workspaces', { hostId: 'local' })
+    new TauriWebSocket('/v1/spaces/p/threads', { hostId: 'local' })
     await vi.waitFor(() =>
       expect(invoke).toHaveBeenCalledWith('ws_open', {
         connId: 'conn-fixed-id',
-        path: '/v1/projects/p/repos/r/workspaces',
+        path: '/v1/spaces/p/threads',
         onMessage: expect.anything(),
         idleTimeoutMs: null,
       }),
@@ -223,7 +223,7 @@ describe('TauriWebSocket', () => {
         await vi.waitFor(() => expect(getHostRuntime('h1')?.getState().status).toBe('needs-repair'))
 
         await vi.advanceTimersByTimeAsync(120_000)
-        mgr.subscribe('crowbar://h1/v1/projects/p/repos', vi.fn())
+        mgr.subscribe('crowbar://h1/v1/spaces/p/tree', vi.fn())
         expect(opensOf()).toBe(1)
 
         getHostRuntime('h1')!.getState().setStatus('up')
@@ -246,7 +246,7 @@ describe('TauriWebSocket', () => {
       try {
         await vi.waitFor(() => expect(status()).toBe('up'))
         const frames = vi.fn()
-        stops.push(createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects/p/repos', frames))
+        stops.push(createWSManager(hostPorts).subscribe('crowbar://h1/v1/spaces/p/tree', frames))
         await vi.waitFor(() => expect(channels).toHaveLength(1))
 
         host.goDown()
@@ -282,7 +282,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('send() invokes ws_send with the conn id and raw data', async () => {
-    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/spaces/p/threads')
     await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('ws_open', expect.anything()))
     invoke.mockClear()
 
@@ -292,7 +292,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('close() invokes ws_close, fires onclose, and goes CLOSED', async () => {
-    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/spaces/p/threads')
     const onclose = vi.fn()
     sock.onclose = onclose
     await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('ws_open', expect.anything()))
@@ -406,7 +406,7 @@ describe('the stream over the desktop transport', () => {
 
   const SUBS = [
     { op: 'sub', scope: 'spaces' },
-    { op: 'sub', scope: 'ws:w1' },
+    { op: 'sub', scope: 'space:w1' },
     { op: 'sub', scope: 'operations' },
   ]
 
@@ -451,7 +451,7 @@ describe('the stream over the desktop transport', () => {
       stream.registerScopeKind('spaces', { frame: (_h, f) => void frames.push(f.t) }),
       stream.registerScopeKind('ws', { frame: () => {} }),
       stream.holdScope('local', 'spaces'),
-      stream.holdScope('local', 'ws:w1'),
+      stream.holdScope('local', 'space:w1'),
     ]
     const synced = vi.fn()
     releases.push(stream.watchScope('local', 'spaces', { synced }))

@@ -4,14 +4,9 @@ import type { Frame } from '@/core/stream/frame/frame'
 const KINDS = new Set<string>([
   'space',
   'thread',
-  'project',
-  'repo',
-  'workspace',
   'chat',
   'folder',
-  'tree',
   'operation',
-  'review_thread',
   'telemetry',
   'presence',
 ])

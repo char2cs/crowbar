@@ -12,11 +12,11 @@ const golden = (
 ).frames
 
 const rejected: [string, unknown][] = [
-  ['an unknown t', { t: 'gossip', scope: 'projects' }],
+  ['an unknown t', { t: 'gossip', scope: 'spaces' }],
   ['a non-object', 'not a frame'],
   [
     'a non-numeric version',
-    { t: 'entity', scope: 'projects', kind: 'operation', id: 'op1', v: 'one' },
+    { t: 'entity', scope: 'spaces', kind: 'operation', id: 'op1', v: 'one' },
   ],
   ['a row frame without its row', { t: 'row', scope: 'chat:c1' }],
   ['a delta frame with a malformed delta', { t: 'delta', scope: 'chat:c1', delta: 'he' }],
@@ -54,10 +54,10 @@ describe('decodeFrame', () => {
 
   it('names the scope of a frame it cannot decode', () => {
     try {
-      decodeFrame({ t: 'synced', scope: 'projects', seq: 'x' })
+      decodeFrame({ t: 'synced', scope: 'spaces', seq: 'x' })
       expect.unreachable()
     } catch (err) {
-      expect((err as FrameError).scope).toBe('projects')
+      expect((err as FrameError).scope).toBe('spaces')
     }
   })
 })

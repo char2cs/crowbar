@@ -129,14 +129,14 @@ describe('the one stream', () => {
   it('re-sends sub for every held scope after a reconnect, with since from the kind handler', () => {
     register('chat', { since: (_h, key) => (key === 'a' ? 42 : 0), frame: () => {} })
     hold('chat:a')
-    hold('ws:w1')
+    hold('space:w1')
     socket.sent.length = 0
 
     reconnect()
 
     expect(sentBesidesProjects()).toEqual([
       { op: 'sub', scope: 'chat:a', since: 42 },
-      { op: 'sub', scope: 'ws:w1' },
+      { op: 'sub', scope: 'space:w1' },
     ])
   })
 
@@ -386,9 +386,9 @@ describe('one stream per host', () => {
 
   it('a scope held on host-1 is subscribed on crowbar://host-1/v1/stream, bare', () => {
     pairHost1()
-    hold('ws:w1', 'host-1')
+    hold('space:w1', 'host-1')
 
-    expect(host1.sent).toEqual([{ op: 'sub', scope: 'ws:w1' }])
+    expect(host1.sent).toEqual([{ op: 'sub', scope: 'space:w1' }])
     expect(sentBesidesProjects()).toEqual([])
   })
 
@@ -428,8 +428,8 @@ describe('one stream per host', () => {
 
   it("host-1's ready resubscribes only host-1's holds", () => {
     pairHost1()
-    hold('ws:w1', 'host-1')
-    hold('ws:w2')
+    hold('space:w1', 'host-1')
+    hold('space:w2')
     host1.sent.length = 0
     socket.sent.length = 0
 
@@ -439,7 +439,7 @@ describe('one stream per host', () => {
     expect(host1.sent).toEqual([
       { op: 'sub', scope: 'spaces' },
       { op: 'sub', scope: 'operations' },
-      { op: 'sub', scope: 'ws:w1' },
+      { op: 'sub', scope: 'space:w1' },
     ])
     expect(socket.sent).toEqual([])
   })

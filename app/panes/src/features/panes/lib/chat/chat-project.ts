@@ -20,5 +20,5 @@ function resolveWorkspaceProjectId(wsId: string): string | null {
   if (!hostId) return null
   const s = entityStore.getState()
   if (entityOf(s, 'space', hostId, wsId)) return wsId
-  return spaceOfThread(hostId, wsId) ?? entityOf(s, 'workspace', hostId, wsId)?.projectId ?? null
+  return spaceOfThread(hostId, wsId) ?? null
 }
