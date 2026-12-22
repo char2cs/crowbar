@@ -12,7 +12,7 @@ type owner struct {
 	all    []row.Folder
 }
 
-func (s *Place) ownerOf(
+func (s *placement) ownerOf(
 	space string,
 	thread string,
 ) (

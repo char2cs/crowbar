@@ -88,7 +88,7 @@ type world struct {
 	logger      *logger
 }
 
-func (w *world) service() *schedule.Service {
+func (w *world) service() schedule.Service {
 	return schedule.New(port.Deps{
 		Folders:     w.folders,
 		Threads:     w.threads,

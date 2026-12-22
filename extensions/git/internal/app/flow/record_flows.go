@@ -20,7 +20,7 @@ type RecordFlows struct {
 	Review     review.Service
 	Discard    *discard.Service
 	Repoimport repoimport.Service
-	Schedule   *schedule.Service
+	Schedule   schedule.Service
 	Migrate    migrate.Migrator
 }
 

@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
@@ -23,7 +25,7 @@ func (tc adoptCase) run(t *testing.T) {
 	w := newWorld(tc.folders...)
 	w.forge.pulls[tc.folders[0].Branch] = tc.pull
 	w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: tc.folders[0].Key}
-	if err := w.service().ThreadOpened(space, "t1"); err != nil {
+	if err := w.service().Events()["thread.opened"](invocation.Call{SpaceID: space, ThreadID: "t1"}, invocation.Event{Name: "thread.opened"}); err != nil {
 		t.Fatalf("opened = %v", err)
 	}
 	if !slices.Equal(w.folders.reparented, tc.want) {

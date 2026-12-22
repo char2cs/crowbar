@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pull"
 )
 
-func (s *Place) ThreadOpened(
+func (s *placement) ThreadOpened(
 	space string,
 	thread string,
 ) error {
@@ -18,21 +18,21 @@ func (s *Place) ThreadOpened(
 	return s.pulls.Poll(space, found.all, found.folder)
 }
 
-func (s *Place) ThreadCreated(
+func (s *placement) ThreadCreated(
 	space string,
 	thread string,
 ) error {
 	return s.placeChips(space, thread)
 }
 
-func (s *Place) ThreadMoved(
+func (s *placement) ThreadMoved(
 	space string,
 	thread string,
 ) error {
 	return s.placeChips(space, thread)
 }
 
-func (s *Place) placeChips(
+func (s *placement) placeChips(
 	space string,
 	thread string,
 ) error {
@@ -49,7 +49,7 @@ func (s *Place) placeChips(
 	return nil
 }
 
-func (s *Place) release(thread string) error {
+func (s *placement) release(thread string) error {
 	if err := s.deps.Chips.Release(thread); err != nil {
 		return fmt.Errorf("schedule: release chips of %s: %w", thread, err)
 	}

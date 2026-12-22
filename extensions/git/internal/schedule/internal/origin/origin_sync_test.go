@@ -168,7 +168,7 @@ type world struct {
 	logger      *logger
 }
 
-func (w *world) service() *schedule.Service {
+func (w *world) service() schedule.Service {
 	return schedule.New(w.deps())
 }
 

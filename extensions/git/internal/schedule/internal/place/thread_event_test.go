@@ -6,20 +6,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/place"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 )
 
-type threadEvent func(*schedule.Service, string, string) error
+type threadEvent func(place.Handler, string, string) error
 
 func threadEvents() map[string]threadEvent {
 	return map[string]threadEvent{
-		"created": (*schedule.Service).ThreadCreated,
-		"moved":   (*schedule.Service).ThreadMoved,
+		"created": place.Handler.ThreadCreated,
+		"moved":   place.Handler.ThreadMoved,
 	}
 }
 
@@ -177,8 +178,8 @@ type world struct {
 	logger      *logger
 }
 
-func (w *world) service() *schedule.Service {
-	return schedule.New(w.deps())
+func (w *world) service() place.Handler {
+	return place.New(w.deps(), pull.New(w.deps()))
 }
 
 func (w *world) deps() port.Deps {

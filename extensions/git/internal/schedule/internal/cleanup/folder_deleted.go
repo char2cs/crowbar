@@ -15,7 +15,7 @@ const (
 	surfaceBadges   = "row.badges"
 )
 
-func (s *Cleaner) FolderDeleted(
+func (s *folderCleaner) FolderDeleted(
 	space string,
 	id string,
 	key string,
@@ -27,7 +27,7 @@ func (s *Cleaner) FolderDeleted(
 	)
 }
 
-func (s *Cleaner) dropStorage(key string) error {
+func (s *folderCleaner) dropStorage(key string) error {
 	reviews, err := s.deps.Storage.List(reviewPrefix + key + reviewSeparator)
 	if err != nil {
 		return fmt.Errorf("schedule: list review records of %s: %w", key, err)
@@ -39,7 +39,7 @@ func (s *Cleaner) dropStorage(key string) error {
 	return errors.Join(failures...)
 }
 
-func (s *Cleaner) clearFolder(id string) error {
+func (s *folderCleaner) clearFolder(id string) error {
 	target := row.Target{Kind: row.TargetFolder, ID: id}
 	return errors.Join(
 		s.deps.Decorations.Clear(target, surfaceSubtitle),
@@ -47,7 +47,7 @@ func (s *Cleaner) clearFolder(id string) error {
 	)
 }
 
-func (s *Cleaner) clearBadges(
+func (s *folderCleaner) clearBadges(
 	space string,
 	id string,
 ) error {

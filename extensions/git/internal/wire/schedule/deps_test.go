@@ -173,7 +173,7 @@ func (r *rig) deps() port.Deps {
 	return wire.NewDeps(r.ports)
 }
 
-func (r *rig) service() *schedule.Service {
+func (r *rig) service() schedule.Service {
 	return schedule.New(r.deps())
 }
 

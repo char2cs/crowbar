@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/cleanup"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
@@ -101,8 +101,8 @@ type world struct {
 	logger      *logger
 }
 
-func (w *world) service() *schedule.Service {
-	return schedule.New(w.deps())
+func (w *world) service() cleanup.Cleaner {
+	return cleanup.New(w.deps())
 }
 
 func (w *world) deps() port.Deps {

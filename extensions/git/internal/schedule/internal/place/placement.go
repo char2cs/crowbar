@@ -5,14 +5,14 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
 )
 
-type Place struct {
+type placement struct {
 	deps  port.Deps
-	pulls *pull.Pull
+	pulls pull.Poller
 }
 
 func New(
 	deps port.Deps,
-	pulls *pull.Pull,
-) *Place {
-	return &Place{deps: deps, pulls: pulls}
+	pulls pull.Poller,
+) Handler {
+	return &placement{deps: deps, pulls: pulls}
 }
