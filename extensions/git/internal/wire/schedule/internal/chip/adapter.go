@@ -141,7 +141,7 @@ func (c Adapter) pullOf(entry domaincheckout.Checkout) domaincheckout.Pull {
 	if entry.Place.Branch == "" {
 		return domaincheckout.PullNone
 	}
-	request, err := c.Forge.PollOnView(entry.Path, entry.Place.Branch)
+	request, _, err := c.Forge.PollOnView(entry.Path, entry.Place.Branch)
 	if err != nil || request == nil {
 		return domaincheckout.PullNone
 	}

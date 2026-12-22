@@ -240,10 +240,11 @@ func (f *forge) PollOnView(
 	branch string,
 ) (
 	*pr.PullRequest,
+	bool,
 	error,
 ) {
 	f.asked = append(f.asked, cwd+"@"+branch)
-	return f.pulls[branch], f.err
+	return f.pulls[branch], false, f.err
 }
 
 type chips struct {

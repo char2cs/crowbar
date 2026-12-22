@@ -13,9 +13,14 @@ func (s *forgePoller) Poll(
 	all []row.Folder,
 	target row.Folder,
 ) error {
-	request, err := s.deps.Forge.PollOnView(target.Path, target.Branch)
+	request, protected, err := s.deps.Forge.PollOnView(target.Path, target.Branch)
 	if err != nil {
 		return fmt.Errorf("schedule: poll %s: %w", target.Key, err)
+	}
+	if protected {
+		if target.Locked, err = s.deps.Locks.Protect(target); err != nil {
+			return fmt.Errorf("schedule: lock %s: %w", target.Key, err)
+		}
 	}
 	return errors.Join(
 		s.pushPull(space, target.Key, pullOf(request)),
