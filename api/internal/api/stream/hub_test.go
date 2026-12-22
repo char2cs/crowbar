@@ -263,3 +263,81 @@ func TestNewHub_ReleasesTheServersOfADirectoryWithItsLastLspScope(t *testing.T) 
 	c.settle()
 	assert.Equal(t, []string{"release /w"}, rig.diagnostics.released.entries())
 }
+
+func emitted(
+	id string,
+	spaceID string,
+) event.Fact {
+	return event.Fact{ID: id, Name: "git.review-changed", Target: "git", Space: spaceID, Payload: []byte(`{"thread":"` + id + `"}`)}
+}
+
+func extensionEvent(
+	scope string,
+	id string,
+) wire.Frame {
+	return wire.Frame{
+		T:     wire.FrameSignal,
+		Scope: scope,
+		Kind:  wire.SignalExtensionEvent,
+		ID:    "git",
+		Data:  json.RawMessage(`{"name":"git.review-changed","payload":{"thread":"` + id + `"}}`),
+	}
+}
+
+func (c *wireClient) follow(
+	scope string,
+) {
+	c.send(wire.OpSub, scope)
+	for c.frame().T != wire.FrameSynced {
+		continue
+	}
+}
+
+func TestNewHub_AnExtensionEventReachesItsSpaceOnly(t *testing.T) {
+	tests := []struct {
+		name  string
+		sent  []event.Fact
+		here  []wire.Frame
+		there []wire.Frame
+	}{
+		{
+			name: "two events of one extension both arrive in order",
+			sent: []event.Fact{emitted("a", "s1"), emitted("b", "s1"), emitted("end", "s2")},
+			here: []wire.Frame{extensionEvent("space:s1", "a"), extensionEvent("space:s1", "b")},
+		},
+		{
+			name:  "another space receives neither",
+			sent:  []event.Fact{emitted("a", "s1"), emitted("b", "s1"), emitted("end", "s2")},
+			here:  []wire.Frame{extensionEvent("space:s1", "a"), extensionEvent("space:s1", "b")},
+			there: []wire.Frame{extensionEvent("space:s2", "end")},
+		},
+		{
+			name:  "an event with no space reaches no scope",
+			sent:  []event.Fact{emitted("lost", ""), emitted("end", "s2"), emitted("last", "s1")},
+			here:  []wire.Frame{extensionEvent("space:s1", "last")},
+			there: []wire.Frame{extensionEvent("space:s2", "end")},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newWireRig(t)
+			here, there := rig.connect(), rig.connect()
+			here.next()
+			there.next()
+			here.follow("spaces")
+			here.follow("space:s1")
+			there.follow("space:s2")
+
+			for _, fact := range tt.sent {
+				require.NoError(t, rig.bus.Append(t.Context(), fact))
+			}
+
+			for _, want := range tt.here {
+				assert.Equal(t, want, here.frame())
+			}
+			for _, want := range tt.there {
+				assert.Equal(t, want, there.frame())
+			}
+		})
+	}
+}
