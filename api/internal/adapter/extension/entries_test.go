@@ -3,6 +3,7 @@ package extension_test
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"testing"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/extension"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	portstorage "github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
 )
 
@@ -246,4 +248,14 @@ func TestEntries_BatchAppliesEveryOpOrNone(t *testing.T) {
 			assert.Equal(t, tt.keys, keys)
 		})
 	}
+}
+
+func TestNewEntriesKeepsTheStoredSchemaNames(t *testing.T) {
+	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "entries.db"))
+	require.NoError(t, err)
+
+	_, err = extension.NewEntries(db)
+
+	require.NoError(t, err)
+	require.Equal(t, []string{"extension_entries"}, schemaNames(t, db))
 }

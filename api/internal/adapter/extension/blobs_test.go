@@ -178,3 +178,20 @@ func TestBlobs_ListReturnsTheOwnersKeysUnderAPrefixInOrder(t *testing.T) {
 		})
 	}
 }
+
+func schemaNames(
+	t *testing.T,
+	db *gorm.DB,
+) (
+	names []string,
+) {
+	t.Helper()
+	require.NoError(t, db.Raw("SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name").Scan(&names).Error)
+	return names
+}
+
+func TestNewBlobsKeepsTheStoredSchemaNames(t *testing.T) {
+	r := open(t)
+
+	require.Equal(t, []string{"extension_blobs", "idx_extension_blobs_ref"}, schemaNames(t, r.db))
+}

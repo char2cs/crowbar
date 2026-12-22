@@ -206,3 +206,15 @@ func TestIdempotencyExpire(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, store.IdempotencyPending, again.State)
 }
+
+func TestNewIdempotencyStoreKeepsTheStoredSchemaNames(t *testing.T) {
+	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "idem.db"))
+	require.NoError(t, err)
+
+	_, err = store.NewIdempotencyStore(db, &fakeClock{})
+
+	require.NoError(t, err)
+	var names []string
+	require.NoError(t, db.Raw("SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name").Scan(&names).Error)
+	require.Equal(t, []string{"idempotency_records", "idx_idempotency_records_expires_at"}, names)
+}
