@@ -1,5 +1,5 @@
 use sidebar::{Intent, ProjectId};
-use slotview::{Action, Menu, SpaceAction};
+use slotview::{Action, ActionState, Menu, SpaceAction};
 
 use crate::chrome::MenuEntry;
 
@@ -8,9 +8,37 @@ type Core = (&'static str, MenuEntry);
 pub(crate) fn space_menu(
     project: &ProjectId,
     declared: &[SpaceAction],
+    states: &[(String, ActionState)],
 ) -> Vec<MenuEntry> {
+    let resolved: Vec<SpaceAction> = declared
+        .iter()
+        .filter_map(|item| resolved_item(item, states))
+        .collect();
+    let shown = SpaceAction::actions(&resolved);
+    Menu::compose(core_entries(project), &shown, |(key, _)| key)
+        .into_iter()
+        .map(|entry| entry_of(entry, (project, &resolved)))
+        .collect()
+}
+
+fn resolved_item(
+    item: &SpaceAction,
+    states: &[(String, ActionState)],
+) -> Option<SpaceAction> {
+    let own: Vec<ActionState> = states
+        .iter()
+        .filter(|(extension, _)| *extension == item.action.extension)
+        .map(|(_, state)| state.clone())
+        .collect();
+    let action = Action::resolve_all(std::slice::from_ref(&item.action), &own, None).pop()?;
+    let mut shown = item.clone();
+    shown.action = action;
+    Some(shown)
+}
+
+fn core_entries(project: &ProjectId) -> Vec<Core> {
     let id = || project.clone();
-    let core: Vec<Core> = vec![
+    vec![
         (
             "rename",
             MenuEntry::action("Rename", Intent::RenameSpace(id())),
@@ -28,12 +56,7 @@ pub(crate) fn space_menu(
             "delete",
             MenuEntry::action("Delete Space…", Intent::RequestProjectRemoval(id())),
         ),
-    ];
-    let shown = Action::resolve_all(&SpaceAction::actions(declared), &[], None);
-    Menu::compose(core, &shown, |(key, _)| key)
-        .into_iter()
-        .map(|entry| entry_of(entry, (project, declared)))
-        .collect()
+    ]
 }
 
 pub(super) fn changes_icon(entry: &MenuEntry) -> bool {
@@ -66,7 +89,10 @@ fn declared_entry(
     action: &Action,
     (project, declared): (&ProjectId, &[SpaceAction]),
 ) -> MenuEntry {
-    let item = declared.iter().find(|item| item.action.id == action.id);
+    let item = declared.iter().find(|item| {
+        let found = &item.action;
+        found.id == action.id && found.extension == action.extension
+    });
     match item {
         Some(item) if action.enabled => MenuEntry::action(
             &action.label,
@@ -108,7 +134,7 @@ mod tests {
 
     #[test]
     fn a_space_with_nothing_declared_offers_its_four_actions() {
-        let entries = space_menu(&ProjectId::from("p"), &[]);
+        let entries = space_menu(&ProjectId::from("p"), &[], &[]);
         let wanted = ["Rename", "Change icon…", "New Folder", "-", "Delete Space…"];
         assert_eq!(labels(&entries), wanted);
     }
@@ -145,7 +171,7 @@ mod tests {
             ),
         ];
         for (items, wanted) in cases {
-            let entries = space_menu(&ProjectId::from("p"), &items);
+            let entries = space_menu(&ProjectId::from("p"), &items, &[]);
             assert_eq!(labels(&entries), wanted);
         }
     }
@@ -153,13 +179,108 @@ mod tests {
     #[test]
     fn a_declared_item_acts_on_its_space_with_the_item() {
         let items = declared(PLAIN);
-        let entries = space_menu(&ProjectId::from("p"), &items);
+        let entries = space_menu(&ProjectId::from("p"), &items, &[]);
         let sent = entries.iter().find_map(|entry| match entry {
             MenuEntry::Action { intent, label, .. } if label == "First" => Some(intent.clone()),
             _ => None,
         });
         let wanted = Intent::OwnerActionIn(ProjectId::from("p"), Box::new(items[0].clone()));
         assert_eq!(sent, Some(wanted));
+    }
+
+    const STATED: &str = r#"{"id":"git.prune","placement":"menu","on":"stated","label":"Prune",
+        "confirm":{"title":"Prune {repo}?","confirmLabel":"Prune"}}"#;
+
+    type Stated = (&'static str, &'static str, &'static [(&'static str, bool)]);
+
+    const STATES: &[Stated] = &[
+        ("git", r#"[]"#, &[]),
+        ("git", r#"[{"id":"git.prune"}]"#, &[("Prune", true)]),
+        (
+            "git",
+            r#"[{"id":"git.prune","label":"Prune all","enabled":false}]"#,
+            &[("Prune all", false)],
+        ),
+        ("flows", r#"[{"id":"git.prune"}]"#, &[]),
+    ];
+
+    fn stated_items() -> Vec<SpaceAction> {
+        declared(&format!("[{STATED}]"))
+            .into_iter()
+            .map(|item| item.of_extension("git", "Git"))
+            .collect()
+    }
+
+    fn pushed(
+        extension: &str,
+        json: &str,
+    ) -> Vec<(String, ActionState)> {
+        ActionState::read_all(json)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|state| (extension.to_owned(), state))
+            .collect()
+    }
+
+    fn declared_shown(entries: &[MenuEntry]) -> Vec<(&str, bool)> {
+        entries
+            .iter()
+            .filter_map(|entry| match entry {
+                MenuEntry::Action { label, .. } => Some((label.as_str(), true)),
+                MenuEntry::Unavailable { label, .. } => Some((label.as_str(), false)),
+                _ => None,
+            })
+            .filter(|(label, _)| label.starts_with("Prune"))
+            .collect()
+    }
+
+    #[test]
+    fn a_stated_item_follows_the_states_of_its_own_extension() {
+        for (extension, json, wanted) in STATES {
+            let states = pushed(extension, json);
+            let entries = space_menu(&ProjectId::from("p"), &stated_items(), &states);
+            assert_eq!(declared_shown(&entries), *wanted, "{extension} {json}");
+        }
+    }
+
+    #[test]
+    fn a_chosen_item_carries_its_resolved_confirm_and_label() {
+        let pushed = pushed(
+            "git",
+            r#"[{"id":"git.prune","label":"Prune all","params":[["repo","api"]]}]"#,
+        );
+        let entries = space_menu(&ProjectId::from("p"), &stated_items(), &pushed);
+        let sent = entries.iter().find_map(|entry| match entry {
+            MenuEntry::Action {
+                intent: Intent::OwnerActionIn(_, item),
+                ..
+            } => Some((item.action.label.clone(), item.action.confirm.clone())),
+            _ => None,
+        });
+        let (label, confirm) = sent.expect("the item is listed");
+        assert_eq!(label, "Prune all");
+        assert_eq!(
+            confirm.map(|confirm| confirm.title).as_deref(),
+            Some("Prune api?")
+        );
+    }
+
+    #[gpui::test]
+    fn a_stated_item_shows_once_its_own_extension_pushes_it(cx: &mut TestAppContext) {
+        let popped = answer_menus_with(cx, None);
+        let shell = DemoShell::reference().with_space_actions(stated_items());
+        let (recorder, sidebar, cx) = open(cx, shell);
+        recorder.push_state("git", r#"[{"id":"git.prune","label":"Prune all"}]"#);
+        sidebar.update_in(cx, |this, window, cx| {
+            let at = point(px(10.0), px(10.0));
+            this.open_space_menu((&ProjectId::from("inv"), at), window, cx);
+        });
+        let labels: Vec<_> = popped
+            .borrow()
+            .iter()
+            .map(|request| menu_labels(&request.entries))
+            .collect();
+        assert!(labels[0].contains(&"Prune all".into()), "{labels:?}");
     }
 
     #[gpui::test]

@@ -210,6 +210,15 @@ impl DemoShell {
     }
 
     #[must_use]
+    pub fn with_space_actions(
+        mut self,
+        actions: Vec<SpaceAction>,
+    ) -> Self {
+        self.space_actions = actions;
+        self
+    }
+
+    #[must_use]
     pub fn with_git_owned_folder(mut self) -> Self {
         if let Some(repo) = self.rows.get_mut().first_mut() {
             repo.owner = Some("git".to_owned());
