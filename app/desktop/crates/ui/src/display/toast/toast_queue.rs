@@ -1,24 +1,10 @@
-use gpui::{Context, EventEmitter, Pixels, Point, SharedString};
+use gpui::{Context, EventEmitter, SharedString};
 
 use crate::display::toast::toast_queue::record::entry::Entry;
-use crate::display::toast::toast_queue::swipe::Swipe;
+use crate::display::toast::toast_queue::surface::swipe::Swipe;
 use crate::display::toast::toast_queue::toast_hold::ToastHold;
 use crate::foundation::design::tokens::timing;
 use crate::foundation::opaque_debug;
-
-pub(crate) mod record;
-mod swipe;
-mod timer;
-mod toast_hold;
-pub(crate) mod toast_side;
-pub(crate) mod view;
-
-pub use record::toast_content::ToastContent;
-pub use record::toast_id::ToastId;
-pub use record::toast_lifetime::ToastLifetime;
-pub use record::toast_placement::ToastPlacement;
-pub use record::toast_queue_event::ToastQueueEvent;
-pub use toast_side::ToastSide;
 
 const MAX_TOASTS: usize = 8;
 
@@ -29,6 +15,19 @@ pub struct ToastQueue {
     pub(crate) holds: Vec<ToastHold>,
     next: u64,
 }
+
+pub(crate) mod record;
+mod surface;
+mod timer;
+mod toast_hold;
+pub(crate) mod view;
+
+pub use record::toast_content::ToastContent;
+pub use record::toast_id::ToastId;
+pub use record::toast_lifetime::ToastLifetime;
+pub use record::toast_placement::ToastPlacement;
+pub use record::toast_queue_event::ToastQueueEvent;
+pub use surface::toast_side::ToastSide;
 
 impl EventEmitter<ToastQueueEvent> for ToastQueue {}
 
@@ -220,67 +219,20 @@ impl ToastQueue {
     }
 }
 
-impl ToastQueue {
-    pub(crate) fn begin_swipe(
-        &mut self,
-        toast: ToastId,
-        origin: Point<Pixels>,
-    ) {
-        self.swipe = Some(Swipe { toast, origin });
-    }
-
-    pub(crate) fn drag_swipe(
-        &mut self,
-        position: Point<Pixels>,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(swipe) = self.swipe else {
-            return;
-        };
-        if !swipe.dismisses(position, self.placement.side()) {
-            return;
-        }
-        self.swipe = None;
-        self.dismiss(swipe.toast, cx);
-    }
-
-    pub fn set_placement(
-        &mut self,
-        placement: ToastPlacement,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.placement = placement;
-        cx.notify();
-    }
-
-    pub fn placement(&self) -> ToastPlacement {
-        self.placement
-    }
-
-    pub fn len(&self) -> usize {
-        self.entries.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
-    }
-}
-
 opaque_debug!(ToastQueue);
 
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
+
     use std::time::Duration;
 
-    use gpui::{AppContext as _, Entity, TestAppContext};
+    use gpui::{Entity, TestAppContext};
 
     use super::*;
     use crate::display::toast::test_support::{advance, push, queue};
     use crate::display::toast::toast_kind::ToastKind;
-    use crate::display::toast::toast_queue::record::toast_content::ToastContent;
-    use crate::display::toast::toast_queue::record::toast_lifetime::ToastLifetime;
 
     fn show_daemon(
         queue: &Entity<ToastQueue>,
@@ -449,32 +401,5 @@ mod tests {
         });
         let shown = queue.read_with(cx, |queue, _| queue.shown());
         assert_eq!(shown, [("error", "down".to_owned())]);
-    }
-
-    #[gpui::test]
-    fn a_swipe_past_the_threshold_dismisses_the_toast(cx: &mut TestAppContext) {
-        let queue = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
-        let id = queue.update(cx, |queue, cx| {
-            queue.push(
-                ToastContent::new(ToastKind::Info, "Saved"),
-                ToastLifetime::Pinned,
-                cx,
-            )
-        });
-        queue.update(cx, |queue, cx| {
-            queue.begin_swipe(id, gpui::point(gpui::px(200.0), gpui::px(10.0)));
-            queue.drag_swipe(gpui::point(gpui::px(180.0), gpui::px(10.0)), cx);
-        });
-        let leaving = queue.read_with(cx, |queue, _| {
-            queue.entries.first().is_some_and(|e| e.leaving)
-        });
-        assert!(!leaving, "20px is below the threshold");
-        queue.update(cx, |queue, cx| {
-            queue.drag_swipe(gpui::point(gpui::px(150.0), gpui::px(10.0)), cx);
-        });
-        let leaving = queue.read_with(cx, |queue, _| {
-            queue.entries.first().is_some_and(|e| e.leaving)
-        });
-        assert!(leaving);
     }
 }

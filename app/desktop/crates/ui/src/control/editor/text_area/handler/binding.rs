@@ -1,5 +1,6 @@
 mod actions;
 mod caret_motion;
+mod edges;
 mod paging;
 
 use actions::SUBMITTING_CONTEXT;

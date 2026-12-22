@@ -12,7 +12,7 @@ use crate::display::toast::toast_queue::ToastQueue;
 use crate::display::toast::toast_queue::record::entry::Entry;
 use crate::display::toast::toast_queue::record::toast_id::ToastId;
 use crate::display::toast::toast_queue::record::toast_placement::ToastPlacement;
-use crate::display::toast::toast_queue::toast_side::ToastSide;
+use crate::display::toast::toast_queue::surface::toast_side::ToastSide;
 use crate::foundation::ClickTarget as _;
 use crate::foundation::CloseHandler;
 use crate::foundation::Pose;

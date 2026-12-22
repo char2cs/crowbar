@@ -1,4 +1,4 @@
-use crate::display::toast::toast_queue::toast_side::ToastSide;
+use crate::display::toast::toast_queue::surface::toast_side::ToastSide;
 
 const DOCKED_LIMIT: usize = 3;
 
