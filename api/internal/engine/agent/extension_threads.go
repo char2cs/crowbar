@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
+
 	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -27,7 +29,7 @@ import (
 
 type ExtensionThreads struct {
 	threads *Threads
-	runs    *Runs
+	runs    run.Run
 	ledger  ledgerport.Ledger
 	folders placement.Threads
 	owned   placement.Owned
@@ -36,7 +38,7 @@ type ExtensionThreads struct {
 func newExtensionThreads(
 	ports Ports,
 	threads *Threads,
-	runs *Runs,
+	runs run.Run,
 ) *ExtensionThreads {
 	return &ExtensionThreads{
 		threads: threads,

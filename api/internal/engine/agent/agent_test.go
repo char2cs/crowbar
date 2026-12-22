@@ -17,24 +17,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
-
-	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
-	"github.com/char2cs/crowbar/api/internal/testutil/peer"
-
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -46,15 +28,33 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	modelterminal "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 const (
@@ -1532,4 +1532,175 @@ func TestFeedTelemetryOnSurface(t *testing.T) {
 			assert.Equal(t, tt.want, w.agent.Feed().TelemetryOnSurface(t.Context(), "t1"))
 		})
 	}
+}
+
+func TestRunsSend_RefusesARequestIDThatIsNotAUUID(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	_, err := w.agent.Runs().Send(t.Context(), "t1", "hi", "r1", "", nil)
+
+	require.Error(t, err)
+}
+
+func TestRunsSend_LaunchesARunnerForAThreadWithoutOne(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	submission, err := w.agent.Runs().Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
+
+	require.NoError(t, err)
+	assert.NotEmpty(t, submission.RunnerID)
+	require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+}
+
+func TestRunsRetract_RefusesAPromptThatWasNeverSent(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	_, err := w.agent.Runs().Retract(t.Context(), "t1", "r1")
+
+	require.Error(t, err)
+}
+
+func TestRunsAnswer_RefusesWhenNothingIsWaiting(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	choice := w.agent.Runs().Answer(t.Context(), "t1", "c1", []string{"yes"}, "", nil)
+	wait := w.agent.Runs().AnswerTerminalWait(t.Context(), "t1", "a1")
+
+	require.ErrorIs(t, choice, agent.ErrNotWaiting)
+	assert.ErrorIs(t, wait, agent.ErrNoPromptWaiting)
+}
+
+func TestRunsStopAndKill_LeaveAnIdleThreadAlone(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+	require.NoError(t, w.agent.Runs().Kill(t.Context(), "t1"))
+}
+
+func TestRunsStopShell_RefusesAShellThatIsNotRunning(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	err := w.agent.Runs().StopShell(t.Context(), "t1", "sh1")
+
+	require.Error(t, err)
+}
+
+func TestRunsResume_LaunchesARunnerThatStopEnds(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	runnerID, err := w.agent.Runs().Resume(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.NotEmpty(t, runnerID)
+	require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+}
+
+func TestRunsSwitch_RefusesAnUnknownProvider(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	_, err := w.agent.Runs().Switch(t.Context(), "t1", "nope", agent.SurfaceChat)
+
+	require.Error(t, err)
+}
+
+func TestRunsCompact_RefusesWithoutALiveProviderSession(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	err := w.agent.Runs().Compact(t.Context(), "t1")
+
+	require.Error(t, err)
+}
+
+func TestRunsViewedAndUnviewed_TrackAThreadsViewers(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	w.agent.Runs().Viewed("t1")
+	w.agent.Runs().Unviewed(t.Context(), "t1")
+
+	require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+}
+
+func TestRunsSend_ARepeatedRequestIDReturnsTheFirstSubmission(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	key := uuid.NewString()
+
+	first, err := w.agent.Runs().Send(t.Context(), "t1", "hi", key, "", nil)
+	require.NoError(t, err)
+	again, againErr := w.agent.Runs().Send(t.Context(), "t1", "hi", key, "", nil)
+
+	require.NoError(t, againErr)
+	assert.Equal(t, first, again)
+	require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+}
+
+func TestRunsMethods_RefuseAThreadThatDoesNotExist(t *testing.T) {
+	tests := []struct {
+		name string
+		call func(runs run.Run) error
+	}{
+		{"send", func(runs run.Run) error {
+			_, err := runs.Send(context.Background(), "nope", "hi", uuid.NewString(), "", nil)
+			return err
+		}},
+		{"resume", func(runs run.Run) error {
+			_, err := runs.Resume(context.Background(), "nope")
+			return err
+		}},
+		{"compact", func(runs run.Run) error {
+			return runs.Compact(context.Background(), "nope")
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(t)
+
+			require.Error(t, tc.call(w.agent.Runs()))
+		})
+	}
+}
+
+func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	require.NoError(t, agent.StagesOf(w.agent).Live.Table.Add(model.Runner{
+		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
+		LaunchPermissionLevel: setting.PermissionLevels()[2],
+	}))
+	w.busy(t, "t1")
+
+	requestID := uuid.NewString()
+
+	submission, err := w.agent.Runs().Send(t.Context(), "t1", "then say hi", requestID, "", nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, "r1", submission.RunnerID)
+	assert.Contains(t, w.terminal.wrote("s1"), "then say hi")
+	_, retractErr := w.agent.Runs().Retract(t.Context(), "t1", requestID)
+	var refusal *problem.Error
+	require.ErrorAs(t, retractErr, &refusal)
+	assert.Equal(t, problem.PromptWithProvider, refusal.Code)
+}
+
+func TestRunsRetract_TakesBackAPromptBeforeTheCLIReceivesIt(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	requestID := uuid.NewString()
+	_, err := w.agent.Runs().Send(t.Context(), "t1", "one", requestID, "", nil)
+	require.NoError(t, err)
+
+	got, err := w.agent.Runs().Retract(t.Context(), "t1", requestID)
+
+	require.NoError(t, err)
+	assert.Equal(t, agent.RetractResult{State: "retracted", Text: "one"}, got)
 }

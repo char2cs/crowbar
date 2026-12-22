@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/feed"
 
 	providers "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/provider"
@@ -24,7 +26,7 @@ import (
 type Agent struct {
 	stages      *graph.Built
 	threads     *Threads
-	runs        *Runs
+	runs        run.Run
 	attachments attachment.Attachment
 	runners     runner.Runner
 	providers   providers.Provider
@@ -60,7 +62,19 @@ func New(
 	stage.Termwait.Run(background)
 	ports.LedgerFeed.Subscribe(newLedgerSubscriber(stage, ports.Emitter, ports.DB).Changed)
 	threads := newThreads(ports, stage)
-	runs := newRuns(stage)
+	runs := run.New(run.Deps{
+		Prompt:     stage.Prompt.Prompt,
+		Answer:     stage.Prompt.Answer,
+		WaitAnswer: stage.Prompt.TermwaitAnswer,
+		Stop:       stage.Stop.Thread,
+		Kill:       stage.Stop.Kill,
+		ShellStop:  stage.Compact.Shellstop,
+		Resume:     stage.Switching.Resume,
+		Switching:  stage.Switching.Provider,
+		Compact:    stage.Compact.Compact,
+		Unviewed:   stage.Unviewed,
+		Ingest:     stage.Ingest.Committing,
+	})
 	return &Agent{
 		stages:      stage,
 		threads:     threads,
@@ -107,7 +121,7 @@ func (a *Agent) Threads() *Threads {
 	return a.threads
 }
 
-func (a *Agent) Runs() *Runs {
+func (a *Agent) Runs() run.Run {
 	return a.runs
 }
 
