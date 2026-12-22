@@ -8,6 +8,7 @@ import (
 type Spec struct {
 	Binary   daemon.Binary
 	Home     sandbox.Home
+	Dir      string
 	Env      map[string]string
 	Version  daemon.APIVersion
 	Timeouts Timeouts
@@ -20,4 +21,11 @@ func (s Spec) HostFlag() string {
 		return hostUnix
 	}
 	return s.Host
+}
+
+func (s Spec) workingDir() string {
+	if s.Dir == "" {
+		return s.Home.Root
+	}
+	return s.Dir
 }

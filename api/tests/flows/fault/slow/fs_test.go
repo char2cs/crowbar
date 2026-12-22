@@ -70,6 +70,7 @@ func TestSlowFSNeverStallsAnEngineStart(t *testing.T) {
 		process, err := engine.Start(ctx, engine.Spec{
 			Binary:   daemon.Binary{Path: binary},
 			Home:     home,
+			Dir:      sandbox.LaunchDir,
 			Timeouts: engine.DefaultTimeouts(),
 		})
 		require.NoError(t, err)

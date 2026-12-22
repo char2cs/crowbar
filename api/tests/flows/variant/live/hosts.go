@@ -78,7 +78,7 @@ func (l Live) startHost(
 	if err != nil {
 		return endpoint.Host{}, err
 	}
-	spec := engine.Spec{Binary: binary, Home: home, Version: version, Timeouts: l.config.Timeouts}
+	spec := engine.Spec{Binary: binary, Home: home, Dir: sandbox.LaunchDir, Version: version, Timeouts: l.config.Timeouts}
 	url, err := l.hostEndpoint(ctx, remote, &spec)
 	if err != nil {
 		return endpoint.Host{}, err

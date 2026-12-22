@@ -76,7 +76,7 @@ func serveCommandFor(
 	return &exec.Cmd{
 		Path:        spec.Binary.Path,
 		Args:        []string{spec.Binary.Path, serveCommand, hostFlag, spec.HostFlag()},
-		Dir:         sandbox.LaunchDir,
+		Dir:         spec.workingDir(),
 		Env:         spec.Home.Env(tagged(spec.Env, tag)),
 		Stdout:      stdout,
 		Stderr:      stderr,

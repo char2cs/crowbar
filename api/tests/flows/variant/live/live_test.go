@@ -499,6 +499,7 @@ func checkMounts(
 	require.Equal(t, tc.slowHit, slow.released)
 	require.Equal(t, tc.slowHit, slow.armed)
 	require.Equal(t, tc.diskHit, disk.armed)
+	require.Equal(t, sandbox.LaunchDir, rig.Specs[0].Dir)
 	require.Empty(t, rig.Leftovers())
 }
 

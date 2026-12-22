@@ -301,6 +301,7 @@ func (l Live) specFor(
 	spec = engine.Spec{
 		Binary:   l.config.Binary,
 		Home:     home,
+		Dir:      sandbox.LaunchDir,
 		Env:      env,
 		Version:  l.config.Version,
 		Timeouts: l.config.Timeouts,
