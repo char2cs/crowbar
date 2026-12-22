@@ -1,10 +1,10 @@
-package value_test
+package input_test
 
 import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/input"
 )
 
 type ownedKeyCase struct {
@@ -14,7 +14,7 @@ type ownedKeyCase struct {
 }
 
 func (tc ownedKeyCase) run(t *testing.T) {
-	if got := value.OwnedKey(tc.call); got != tc.want {
+	if got := input.OwnedKey(tc.call); got != tc.want {
 		t.Fatalf("OwnedKey = %q, want %q", got, tc.want)
 	}
 }

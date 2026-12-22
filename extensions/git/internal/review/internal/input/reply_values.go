@@ -1,4 +1,4 @@
-package value
+package input
 
 type ReplyValues struct {
 	ThreadValues

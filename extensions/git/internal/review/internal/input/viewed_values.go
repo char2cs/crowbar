@@ -1,4 +1,4 @@
-package value
+package input
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"

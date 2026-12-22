@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/draft"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/input"
 )
 
 const (
@@ -31,14 +31,14 @@ func (s *Service) Actions() map[string]route.ActionFunc {
 	}
 }
 
-func (s *Service) list(values value.Target) (
+func (s *Service) list(values input.Target) (
 	reply any,
 	err error,
 ) {
 	return s.List(values.Workspace)
 }
 
-func (s *Service) post(values value.PostValues) (
+func (s *Service) post(values input.PostValues) (
 	reply any,
 	err error,
 ) {
@@ -52,7 +52,7 @@ func (s *Service) post(values value.PostValues) (
 	})
 }
 
-func (s *Service) reply(values value.ReplyValues) (
+func (s *Service) reply(values input.ReplyValues) (
 	reply any,
 	err error,
 ) {
@@ -63,7 +63,7 @@ func (s *Service) reply(values value.ReplyValues) (
 	})
 }
 
-func (s *Service) resolve(values value.ResolveValues) (
+func (s *Service) resolve(values input.ResolveValues) (
 	reply any,
 	err error,
 ) {
@@ -73,7 +73,7 @@ func (s *Service) resolve(values value.ResolveValues) (
 	return s.Unresolve(values.Workspace, values.Thread)
 }
 
-func (s *Service) deleteThread(values value.ThreadValues) (
+func (s *Service) deleteThread(values input.ThreadValues) (
 	reply any,
 	err error,
 ) {

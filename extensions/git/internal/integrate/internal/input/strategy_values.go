@@ -1,4 +1,4 @@
-package value
+package input
 
 import (
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"

@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/input"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
@@ -202,13 +202,13 @@ func (s *reparenter) ReparentAction(
 	result answer.ActionResult,
 	err error,
 ) {
-	values, err := value.DecodeValues[reparentValues](raw)
+	values, err := input.DecodeValues[reparentValues](raw)
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
 	_, err = s.Reparent(Request{
 		Space:      call.SpaceID,
-		Key:        value.OwnedKey(call),
+		Key:        input.OwnedKey(call),
 		ToOwnedKey: values.ToOwnedKey,
 	})
 	if err != nil {

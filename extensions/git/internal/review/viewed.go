@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/input"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/record"
 )
 
@@ -109,7 +109,7 @@ func applied(
 
 const markAndClear = "review: viewed takes marks or clears, not both"
 
-func (s *Service) touchViewed(values value.ViewedValues) (
+func (s *Service) touchViewed(values input.ViewedValues) (
 	reply any,
 	err error,
 ) {
