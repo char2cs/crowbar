@@ -5,6 +5,16 @@ use crate::test_support::display::framing::{relaying_page, tries};
 const SOURCE: &str = "a%2F..%2e \\\"q\\\" #h\\n\\\\end";
 
 pub(crate) const FILES: &[(&str, &str)] = &[
+    (
+        "ui/stream.html",
+        "<!doctype html><body><script type='module' src='stream.js'></script>",
+    ),
+    (
+        "ui/stream.js",
+        "const tell = () => parent.postMessage(location.hash, '*');
+addEventListener('hashchange', tell);
+tell();",
+    ),
     ("ui/tries.js", concat!("export ", tries!())),
     ("ui/tries-classic.js", "window.ran = true;"),
     (
@@ -41,6 +51,27 @@ addEventListener('message', async (event) => {
 });",
     ),
 ];
+
+const STREAMED_PAGE: &str = "<!doctype html><body><iframe sandbox='allow-scripts'></iframe><script>
+const frame = document.querySelector('iframe');
+const channel = new MessageChannel();
+let latest = 0;
+let loaded = false;
+const show = () => { frame.src = 'crowbar://local/panes/ext/git/ui/stream.html#source=' + latest; };
+addEventListener('message', (event) => {
+  if (event.data !== '#source=500') return;
+  window.crowbar.post('newest shown');
+  window.crowbar.post('done');
+});
+frame.onload = () => { loaded = true; show(); };
+channel.port1.onmessage = () => {
+  latest += 1;
+  if (loaded) show();
+  if (latest < 500) channel.port2.postMessage(0);
+};
+show();
+channel.port2.postMessage(0);
+</script>";
 
 const BLOCK_PAGE: &str = relaying_page!(
     "allow-scripts",
@@ -92,6 +123,7 @@ impl Frames {
         };
         let pages = vec![
             ("marker.js", "window.ran = true;".to_owned()),
+            ("streamed", STREAMED_PAGE.to_owned()),
             ("block", filled(BLOCK_PAGE)),
             ("embedding", filled(EMBEDDING_PAGE)),
         ];

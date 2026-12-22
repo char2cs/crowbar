@@ -156,6 +156,14 @@ window.crowbar.post('pressed');";
     }
 
     #[cfg(target_os = "linux")]
+    fn a_block_whose_text_streams_in_ends_with_the_newest(stage: &Stage) -> TestResult {
+        let _slot = stage.open("streamed")?;
+        let heard = stage.heard_until("streamed", "done");
+        assert_eq!(heard, ["newest shown"]);
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
     #[test]
     #[ignore = "needs display"]
     fn bootstrapped_pages_on_x11() -> TestResult {
@@ -166,6 +174,7 @@ window.crowbar.post('pressed');";
         let stage = Stage::new(pages)?;
         a_page_that_handles_a_chord_keeps_it_from_the_shell(&stage)?;
         only_a_press_on_the_page_reports_that_it_took_the_keyboard(&stage)?;
+        a_block_whose_text_streams_in_ends_with_the_newest(&stage)?;
         framed_documents_reach_nothing(&stage, &frames)
     }
 }
