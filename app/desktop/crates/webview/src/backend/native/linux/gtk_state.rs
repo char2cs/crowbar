@@ -469,7 +469,7 @@ mod tests {
 
     fn a_view_shows_the_background_it_is_given() {
         let mut state = state_serving(Arc::new(Silent));
-        let (_window, parent) = x11_parent();
+        let (window, parent) = x11_parent();
         let config = Config {
             background: Some(DARK),
             ..config_at("about:blank", rect(0.0, 0.0, 10.0, 10.0))
@@ -480,6 +480,7 @@ mod tests {
         assert!(shows(&state, DARK), "the background it was created with");
         state.set_background(Id(1), LIGHT).unwrap();
         assert!(shows(&state, LIGHT), "the background it was given later");
+        window.hide();
     }
 
     type Case = (&'static str, fn());
