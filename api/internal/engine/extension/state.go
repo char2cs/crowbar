@@ -99,15 +99,29 @@ func (e *engine) restart(
 	ctx context.Context,
 	id domainextension.ID,
 ) {
-	crashed := e.containment.Status.Status(id).State == crash.StateCrashed
+	if !e.revive(ctx, id) {
+		return
+	}
+	e.activate(ctx, id)
+}
+
+func (e *engine) revive(
+	ctx context.Context,
+	id domainextension.ID,
+) (
+	revived bool,
+) {
+	e.crashing.Lock()
+	defer e.crashing.Unlock()
+	crashed := e.crashed(id)
 	e.containment.Runner.Restart(id)
 	if !crashed || !e.enabled(id) {
-		return
+		return false
 	}
 	if err := e.register(id); err != nil {
 		e.logger.WarnContext(ctx, activateWarning, "extension", id, "error", err)
 	}
-	e.activate(ctx, id)
+	return true
 }
 
 func (e *engine) declare(

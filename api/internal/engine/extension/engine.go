@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -61,7 +62,7 @@ type engine struct {
 	broker        broker.Broker
 	contract      contract.Contract
 	containment   containment.Containment
-	observer      func(id domainextension.ID, state crash.State)
+	crashing      sync.Mutex
 	inflight      inflight.Inflight
 	safemode      safemode.Booter
 	bootBlame     atomic.Pointer[health.SafeMode]
@@ -109,9 +110,20 @@ func (e *engine) tearDownCrashed(
 	ctx context.Context,
 	id domainextension.ID,
 ) {
+	e.crashing.Lock()
+	defer e.crashing.Unlock()
+	if !e.crashed(id) {
+		return
+	}
 	if err := e.teardown(ctx, id, e.displayName(id), e.stopProcesses); err != nil {
 		e.logger.ErrorContext(ctx, crashTeardownFailure, "extension", id, "error", err)
 	}
+}
+
+func (e *engine) crashed(
+	id domainextension.ID,
+) bool {
+	return e.containment.Status.Status(id).State == crash.StateCrashed
 }
 
 func (e *engine) stopProcesses(
@@ -133,6 +145,7 @@ func New(
 	built Extension,
 ) {
 	timer := clock.NewWall()
+	ledger := supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher, ports.Operations.Lease)
 	handoff := migrationhost.NewStore(ports.Stores.Migration)
 	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
@@ -147,7 +160,7 @@ func New(
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
-		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer), ports.Operations.Lease),
+		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer), ledger),
 		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(timer),
 		decorations:   decoration.New(persist.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
@@ -155,7 +168,7 @@ func New(
 		hosts:         host.NewTable(),
 		handoff:       handoff,
 		migrations:    migrationhost.NewTransaction(handoff),
-		operations:    supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher),
+		operations:    ledger,
 		opened:        space.NewSet(),
 		clock:         timer,
 		reporter:      report.NewSlog(ports.Logger),
@@ -165,8 +178,7 @@ func New(
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}
-	impl.observer = impl.crashObserver(context.WithoutCancel(ctx), ports.Signals)
-	impl.containment = containment.New(timer.Now, impl.observer)
+	impl.containment = containment.New(timer.Now, impl.crashObserver(context.WithoutCancel(ctx), ports.Signals))
 	cover := coverOf(ports)
 	impl.imports = impl.importPorts(ports, cover)
 	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
@@ -385,7 +397,7 @@ func (e *engine) Local() local.Local {
 func (e *engine) On(
 	id domainextension.ID,
 ) bool {
-	return e.registry.Reading.On(id) && e.containment.Status.Status(id).State != crash.StateCrashed
+	return e.registry.Reading.On(id) && !e.crashed(id)
 }
 
 func (e *engine) Display(

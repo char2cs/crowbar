@@ -220,7 +220,7 @@ func (e *engine) redeclare(
 	if err := e.registry.Installing.Redeclare(offer); err != nil {
 		return err
 	}
-	if !e.enabled(id) {
+	if !e.enabled(id) || e.crashed(id) {
 		return nil
 	}
 	return e.register(id)

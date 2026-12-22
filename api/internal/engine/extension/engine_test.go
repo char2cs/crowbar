@@ -428,8 +428,9 @@ type ignoreCall struct {
 }
 
 type recordingIgnore struct {
-	mu    sync.Mutex
-	calls []ignoreCall
+	mu     sync.Mutex
+	calls  []ignoreCall
+	during func()
 }
 
 func (r *recordingIgnore) SetIgnorePatterns(
@@ -439,6 +440,9 @@ func (r *recordingIgnore) SetIgnorePatterns(
 	key shape.FolderKey,
 	patterns []string,
 ) error {
+	if r.during != nil {
+		r.during()
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.calls = append(r.calls, ignoreCall{space: spaceID, key: key, patterns: patterns})
@@ -1447,7 +1451,7 @@ func TestOn(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			extension.UseContainmentClock(t, r.ext, r.clock.Now)
+			extension.UseContainmentClock(t, r.ext, r.clock.Now, r.signals)
 			tt.run(t, r)
 
 			require.Equal(t, tt.want, r.ext.Registry.On(demoID))
