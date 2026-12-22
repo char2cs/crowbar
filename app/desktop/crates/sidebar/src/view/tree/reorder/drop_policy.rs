@@ -84,6 +84,7 @@ mod tests {
             label: "New folder".into(),
             phase: OperationPhase::Running,
             id: None,
+            detail: None,
         });
     }
 

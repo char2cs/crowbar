@@ -1,6 +1,7 @@
 use sidebar::{Font, Operation, OperationId, OperationPhase, Row, RowKind, Titling};
 use slotview::{Item, Subtitle};
 
+use crate::model::live::Entities;
 use crate::model::live::FolderRecord;
 use crate::model::live::FolderStateKind;
 use crate::model::live::PendingRow;
@@ -14,7 +15,7 @@ use crate::model::sidebar::rows::appearance::look::{
 };
 use crate::model::sidebar::rows::emission::emitter::Emitter;
 use crate::model::sidebar::rows::emission::folder_mark;
-use crate::model::sidebar::rows::spaces::pending::operation_shown;
+use crate::model::sidebar::rows::spaces::pending::{operation_shown, progress_of};
 use crate::slots::{Target, TargetKind};
 
 const TITLE_FROM_LABEL: &str = "label";
@@ -39,7 +40,7 @@ impl Emitter<'_> {
         row.titling = titling;
         row.activity = activity_of(chat);
         row.pending_move = chat.and_then(|chat| move_label(self.store, chat));
-        row.operation = operation_of(folder, pending);
+        row.operation = operation_of(self.store, folder, pending);
         self.dress(&mut row, (folder, thread.filter(|_| keyed)), self.decor);
         row
     }
@@ -139,19 +140,28 @@ fn headline(
 }
 
 fn operation_of(
+    store: &Entities,
     folder: &FolderRecord,
     pending: Option<&PendingRow>,
 ) -> Option<Operation> {
     let label = label_of(folder);
-    let (phase, id) = match folder.state.kind {
-        FolderStateKind::Busy => (OperationPhase::Running, busy_with(folder)),
+    let (phase, id, detail) = match folder.state.kind {
+        FolderStateKind::Busy => {
+            let detail = progress_of(store, &folder.state.operation);
+            (OperationPhase::Running, busy_with(folder), detail)
+        },
         FolderStateKind::Failed => {
             let reason = folder.state.reason.clone();
-            (OperationPhase::Failed { reason }, None)
+            (OperationPhase::Failed { reason }, None, None)
         },
-        FolderStateKind::Ready => return pending.map(operation_shown),
+        FolderStateKind::Ready => return pending.map(|row| operation_shown(store, row)),
     };
-    Some(Operation { label, phase, id })
+    Some(Operation {
+        label,
+        phase,
+        id,
+        detail,
+    })
 }
 
 fn busy_with(folder: &FolderRecord) -> Option<OperationId> {
@@ -184,7 +194,7 @@ mod tests {
         let mut busy = folder("feat");
         busy.state.kind = FolderStateKind::Busy;
         let phase = |folder: &FolderRecord, pending: Option<&PendingRow>| {
-            operation_of(folder, pending).map(|op| (op.label, op.phase))
+            operation_of(&Entities::default(), folder, pending).map(|op| (op.label, op.phase))
         };
         assert_eq!(
             phase(&busy, Some(&pending)),
@@ -211,7 +221,7 @@ mod tests {
             let mut held = folder("feat");
             held.state.kind = kind;
             held.state.operation = operation.into();
-            let id = operation_of(&held, None).and_then(|shown| shown.id);
+            let id = operation_of(&Entities::default(), &held, None).and_then(|shown| shown.id);
             assert_eq!(id, expected, "{operation}");
         }
     }

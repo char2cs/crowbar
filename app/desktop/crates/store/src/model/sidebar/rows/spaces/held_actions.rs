@@ -41,6 +41,7 @@ fn mark_row(
         label: row.label.clone(),
         phase,
         id: Some(OperationId::from(action.id.as_str())),
+        detail: None,
     });
 }
 
@@ -103,6 +104,7 @@ mod tests {
             label: "Stuff".into(),
             phase: OperationPhase::Running,
             id: None,
+            detail: None,
         };
         let cases = [
             (vec![&running], None, (Activity::Working, None)),

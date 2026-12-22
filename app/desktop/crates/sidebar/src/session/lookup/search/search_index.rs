@@ -198,6 +198,7 @@ mod tests {
             label: pending.label.clone(),
             phase: OperationPhase::Running,
             id: None,
+            detail: None,
         });
         vec![
             owned(row(("repo", RowKind::Folder, 0), "acme"), ""),

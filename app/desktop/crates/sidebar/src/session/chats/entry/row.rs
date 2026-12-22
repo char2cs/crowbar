@@ -137,6 +137,7 @@ mod tests {
             label: "r".into(),
             phase: OperationPhase::Running,
             id: Some(OperationId::from("op")),
+            detail: None,
         };
         for (kind, expected) in [(RowKind::Folder, true), (RowKind::Chat, false)] {
             let mut row = Row::new("r", kind, 0, "r");

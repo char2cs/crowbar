@@ -34,6 +34,9 @@ fn operation(op: &OperationRecord) -> Option<SpaceOperation> {
     let id = OperationId::from(op.id.as_str());
     let mut shown = SpaceOperation::new(id.clone(), op.label.clone(), phase);
     shown.operation.id = Some(id);
+    if shown.operation.phase == OperationPhase::Running {
+        shown.operation.detail = op.progress.detail();
+    }
     Some(shown)
 }
 
@@ -106,6 +109,14 @@ mod tests {
             let shown = of(&store_with(&[held]), "p").map(|op| op.operation.phase);
             assert_eq!(shown, expected, "{state}");
         }
+    }
+
+    #[test]
+    fn a_running_space_operation_says_how_far_it_is() {
+        let mut held = op("git.import", "running");
+        held["progress"] = json!({"text": "cloning"});
+        let shown = of(&store_with(&[held]), "p").unwrap();
+        assert_eq!(shown.operation.detail.as_deref(), Some("cloning"));
     }
 
     #[test]

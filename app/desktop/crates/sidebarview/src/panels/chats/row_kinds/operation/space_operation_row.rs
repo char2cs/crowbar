@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClickEvent, InteractiveElement, IntoElement, ParentElement, RenderOnce,
+    AnyElement, App, ClickEvent, Div, InteractiveElement, IntoElement, ParentElement, RenderOnce,
     Styled, Window, div, px,
 };
 use sidebar::{Command, Intent, OperationId, OperationPhase, RowId, SpaceOperation};
@@ -52,7 +52,7 @@ impl RenderOnce for SpaceOperationRow {
             .text_size(TEXT_SMALL)
             .text_color(palette.muted_foreground())
             .child(lead)
-            .child(div().flex_1().child(self.operation.text()))
+            .child(header_text(&self.operation))
             .children(cancel)
             .children(retry)
             .children(dismiss)
@@ -72,6 +72,17 @@ fn dismiss_button(
         .items_center()
         .child(button)
         .into_any_element()
+}
+
+fn header_text(shown: &SpaceOperation) -> Div {
+    let text = div().flex_1().min_w_0();
+    let Some(detail) = shown.operation.detail.as_ref() else {
+        return text.child(shown.text());
+    };
+    let line = format!("{} · {detail}", shown.text());
+    text.truncate()
+        .debug_selector(|| "space-operation-detail".into())
+        .child(line)
 }
 
 fn retry_button(
@@ -116,7 +127,7 @@ fn ghost_button(
         .into_any_element()
 }
 
-fn failed_mark(palette: &Palette) -> gpui::Div {
+fn failed_mark(palette: &Palette) -> Div {
     div().mt(px(2.0)).child(
         Icon::new(IconName::WarningCircle)
             .size(ICON_MEDIUM)
@@ -162,6 +173,29 @@ mod tests {
         press(cx, "space-operation-cancel");
         let cancelled = Intent::Send(Command::CancelOperation(OperationId::from("op")));
         assert_eq!(*seen.borrow(), [RowAction::Intent(cancelled)]);
+    }
+
+    #[gpui::test]
+    fn progress_follows_the_label_without_making_the_header_taller(cx: &mut TestAppContext) {
+        let cases = [
+            None,
+            Some("42% · cloning".to_owned()),
+            Some("cloning ".repeat(80)),
+        ];
+        let mut heights = Vec::new();
+        for detail in cases {
+            let (handler, _) = recording_handler();
+            let mut shown = daemon(OperationPhase::Running);
+            shown.operation.detail.clone_from(&detail);
+            let cx = mount(&mut *cx, move |_, _| SpaceOperationRow {
+                operation: shown.clone(),
+                handler: Rc::clone(&handler),
+            });
+            let drawn = cx.debug_bounds("space-operation-detail");
+            assert_eq!(drawn.is_some(), detail.is_some(), "{detail:?}");
+            heights.push(cx.debug_bounds("probe").unwrap_or_default().size.height);
+        }
+        assert_eq!(heights, [heights[0]; 3]);
     }
 
     #[gpui::test]

@@ -19,6 +19,7 @@ impl SpaceOperation {
                 label,
                 phase,
                 id: None,
+                detail: None,
             },
         }
     }

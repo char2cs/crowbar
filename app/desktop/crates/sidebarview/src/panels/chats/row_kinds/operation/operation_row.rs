@@ -50,6 +50,7 @@ impl RenderOnce for OperationRow {
         answering_cancel(shell, &self.row, &self.handler)
             .opacity(DISABLED_OPACITY)
             .child(label(operation.label, Theme::of(cx).mono_family(), palette))
+            .children(operation.detail.map(|detail| progress(detail, palette)))
             .child(tail)
             .into_any_element()
     }
@@ -80,6 +81,19 @@ fn label(
         .text_size(TEXT_SMALL)
         .text_color(palette.muted_foreground())
         .child(text)
+}
+
+fn progress(
+    detail: String,
+    palette: &Palette,
+) -> Div {
+    div()
+        .debug_selector(|| "operation-detail".into())
+        .max_w(LABEL_MAX_WIDTH)
+        .truncate()
+        .text_size(TEXT_SMALL)
+        .text_color(palette.muted_foreground())
+        .child(detail)
 }
 
 fn failure(
@@ -195,6 +209,7 @@ mod tests {
             label: "New thread".into(),
             phase,
             id: None,
+            detail: None,
         });
         row
     }
@@ -283,6 +298,37 @@ mod tests {
             });
             context_press(cx, "row-label");
             assert_eq!(seen.borrow().len(), menus);
+        }
+    }
+
+    fn telling(detail: Option<String>) -> Row {
+        let mut row = row_with(OperationPhase::Running);
+        if let Some(operation) = row.operation.as_mut() {
+            operation.detail = detail;
+        }
+        row
+    }
+
+    #[gpui::test]
+    fn progress_is_drawn_on_one_line_of_the_running_row(cx: &mut TestAppContext) {
+        let cases = [
+            ("absent", None),
+            ("present", Some("42% · cloning".to_owned())),
+            ("very long", Some("cloning ".repeat(80))),
+        ];
+        for (name, detail) in cases {
+            let (handler, _) = recording_handler();
+            let row = telling(detail.clone());
+            let cx = mount(&mut *cx, move |_, _| OperationRow {
+                row: row.clone(),
+                handler: Rc::clone(&handler),
+            });
+            let drawn = cx.debug_bounds("operation-detail");
+            assert_eq!(drawn.is_some(), detail.is_some(), "{name}");
+            let width = drawn.map_or(0.0, |bounds| f32::from(bounds.size.width));
+            assert!(width <= f32::from(LABEL_MAX_WIDTH), "{name}: {width}");
+            let height = cx.debug_bounds("probe").unwrap_or_default().size.height;
+            assert_eq!(f32::from(height), 40.0, "{name}");
         }
     }
 

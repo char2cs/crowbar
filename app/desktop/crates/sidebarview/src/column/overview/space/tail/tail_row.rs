@@ -203,6 +203,7 @@ mod tests {
             label: "New thread".into(),
             phase: OperationPhase::Running,
             id: None,
+            detail: None,
         });
         row
     }

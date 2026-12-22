@@ -215,6 +215,7 @@ mod tests {
             label: "w".into(),
             phase,
             id: None,
+            detail: None,
         });
         row
     }

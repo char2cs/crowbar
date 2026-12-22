@@ -97,7 +97,8 @@ impl Emitter<'_> {
         row.titling = titling_of(&thread.title);
         row.activity = activity_of(Some(thread));
         row.pending_move = move_label(self.store, thread);
-        row.operation = self.pending_for(&tree.id).map(operation_shown);
+        let pending = self.pending_for(&tree.id);
+        row.operation = pending.map(|row| operation_shown(self.store, row));
         self.decorated(&mut row, &[Target::new(TargetKind::Thread, &tree.id)]);
         row.owner_off = self.off_owner_of(&thread.folder_id);
         row.greyed = self.inside_off_view(&thread.folder_id);
@@ -136,7 +137,7 @@ impl Emitter<'_> {
         let pending = self.pending_for(&tree.id);
         let label = pending.map_or("", |row| row.label.as_str());
         let mut row = Row::new(tree.id.as_str(), RowKind::Chat, depth, label);
-        row.operation = pending.map(operation_shown);
+        row.operation = pending.map(|row| operation_shown(self.store, row));
         row
     }
 }
@@ -349,7 +350,28 @@ mod tests {
         }
     }
 
-    const CASES: [fn(); 4] = [
+    fn a_busy_folder_says_how_far_its_operation_is() {
+        let mut store = Entities::default();
+        let folder =
+            json!({"id": "w", "owner": "git", "state": {"kind": "busy", "operation": "op"}});
+        put(&mut store, ("folder", "w"), folder);
+        let operation = json!({"id": "op", "state": "running", "progress": {"percent": 7}});
+        put(&mut store, ("operation", "op"), operation);
+        let rows = emit(
+            &store,
+            &[],
+            &HashMap::new(),
+            &[node("w", ItemKind::Owned, vec![])],
+        );
+        let detail = rows[0]
+            .operation
+            .as_ref()
+            .and_then(|op| op.detail.as_deref());
+        assert_eq!(detail, Some("7%"));
+    }
+
+    const CASES: [fn(); 5] = [
+        a_busy_folder_says_how_far_its_operation_is,
         a_users_folder_reads_the_off_extension_it_lies_in_and_stays_the_users,
         rows_carry_kind_label_depth_state_and_nesting,
         an_unknown_chat_is_an_operation_row_with_its_failure,

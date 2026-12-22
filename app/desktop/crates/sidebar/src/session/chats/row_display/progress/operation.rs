@@ -6,6 +6,7 @@ pub struct Operation {
     pub label: String,
     pub phase: OperationPhase,
     pub id: Option<OperationId>,
+    pub detail: Option<String>,
 }
 
 impl Operation {
@@ -34,6 +35,7 @@ mod tests {
                 label: "Import".into(),
                 phase,
                 id: id.map(OperationId::from),
+                detail: None,
             };
             assert_eq!(operation.cancellable(), expected.map(OperationId::from));
         }

@@ -126,6 +126,7 @@ mod tests {
             label: "feature".into(),
             phase: refused(),
             id: None,
+            detail: None,
         });
         row
     }

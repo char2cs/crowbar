@@ -228,6 +228,7 @@ mod tests {
             label: "Release".into(),
             phase: sidebar::OperationPhase::Running,
             id: Some(OperationId::from("op")),
+            detail: None,
         });
         (row, context)
     }
