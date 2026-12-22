@@ -162,7 +162,7 @@ type rig struct {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
-	host := fake.NewHost(t.TempDir())
+	host := fake.NewHost("/migratehost")
 	turn := domainturn.Info{ID: turnID}
 	host.Threads.Seed(domainthread.Info{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
 	threads := hostThreads{host: host, pending: map[string]string{}}

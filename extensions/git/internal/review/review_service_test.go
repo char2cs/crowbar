@@ -123,7 +123,7 @@ type rig struct {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
-	host := fake.NewHost(t.TempDir())
+	host := fake.NewHost("/reviewhost")
 	avatars := &scriptedAvatars{urls: map[string]string{}, failing: map[string]bool{}}
 	service := review.New(port.Deps{
 		Reader:  storageAdapter{storage: host.Storage},
