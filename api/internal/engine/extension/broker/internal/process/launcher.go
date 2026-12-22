@@ -49,6 +49,21 @@ func (r *launcher) Run(
 	proc Process,
 	err error,
 ) {
+	proc, err = r.admit(ctx, spec)
+	if err != nil {
+		notifyExit(spec)
+		return nil, err
+	}
+	return proc, nil
+}
+
+func (r *launcher) admit(
+	ctx context.Context,
+	spec launch.Spec,
+) (
+	proc Process,
+	err error,
+) {
 	timeout, dir, err := r.prepare(spec)
 	if err != nil {
 		return nil, err

@@ -20,4 +20,5 @@ type Spec struct {
 	Timeout  time.Duration
 	Origin   event.Origin
 	TraceID  trace.ID
+	OnExit   func()
 }
