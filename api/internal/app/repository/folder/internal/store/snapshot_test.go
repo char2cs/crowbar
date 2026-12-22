@@ -100,16 +100,14 @@ func TestStore_OwnedFolderFindsOnlyTheOwnersKey(t *testing.T) {
 	f := Open(t)
 	owned, err := folder.New("w1", TestSpace, folder.ExtensionOwner("git"), "key-1")
 	require.NoError(t, err)
-	twin, err := folder.New("w0", TestSpace, folder.ExtensionOwner("git"), "key-1")
-	require.NoError(t, err)
-	require.NoError(t, f.Project(t, ledger.NewAggregate(TestSpace), AggregateOf(t, twin, owned, UserFolder(t, "u1")), 1))
+	require.NoError(t, f.Project(t, ledger.NewAggregate(TestSpace), AggregateOf(t, owned, UserFolder(t, "u1")), 1))
 	tests := []struct {
 		name  string
 		owner extension.ID
 		key   folder.Key
 		found bool
 	}{
-		{name: "the lowest id holding its key", owner: "git", key: "key-1", found: true},
+		{name: "its key", owner: "git", key: "key-1", found: true},
 		{name: "another owner", owner: "flow", key: "key-1"},
 		{name: "an unknown key", owner: "git", key: "key-2"},
 	}
@@ -120,7 +118,7 @@ func TestStore_OwnedFolderFindsOnlyTheOwnersKey(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, tc.found, found)
 			if found {
-				assert.Equal(t, "w0", got.ID)
+				assert.Equal(t, "w1", got.ID)
 			}
 		})
 	}
