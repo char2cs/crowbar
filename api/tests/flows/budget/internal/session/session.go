@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
@@ -12,18 +13,53 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
+const (
+	lookEvery  = 20 * time.Millisecond
+	streamPath = "/v1/stream"
+	spaceScope = "space:"
+)
+
 var ErrStatus = errors.New("budget: unexpected response status")
+
+type Session interface {
+	Call(
+		ctx context.Context,
+		request binding.Request,
+	) (
+		client.Response,
+		error,
+	)
+	Timed(
+		ctx context.Context,
+		request binding.Request,
+	) (
+		time.Duration,
+		error,
+	)
+	Watch(
+		ctx context.Context,
+		space string,
+	) (
+		*client.Stream,
+		error,
+	)
+	PID() int
+	Close(
+		ctx context.Context,
+	) error
+}
 
 type session struct {
 	process *engine.Process
 	api     *client.Paired
+	logs    string
 }
 
 func OpenSession(
 	ctx context.Context,
 	spec engine.Spec,
 ) (
-	open *session,
+	open Session,
 	err error,
 ) {
 	process, err := engine.Start(ctx, spec)
@@ -37,7 +73,28 @@ func OpenSession(
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("open session: %w", err), process.Stop(ctx))
 	}
-	return &session{process: process, api: client.Local(endpoint)}, nil
+	return &session{process: process, api: client.Local(endpoint), logs: spec.Home.Logs}, nil
+}
+
+func (s *session) PID() int {
+	return s.process.PID()
+}
+
+func (s *session) Watch(
+	ctx context.Context,
+	space string,
+) (
+	stream *client.Stream,
+	err error,
+) {
+	stream, err = client.OpenStream(ctx, s.api, binding.Request{Path: streamPath}, filepath.Join(s.logs, "budget-"+space+".jsonl"))
+	if err != nil {
+		return nil, fmt.Errorf("watch space %s: %w", space, err)
+	}
+	if err = stream.Subscribe(spaceScope + space); err != nil {
+		return nil, errors.Join(fmt.Errorf("watch space %s: %w", space, err), stream.Close())
+	}
+	return stream, nil
 }
 
 func (s *session) Close(
@@ -59,7 +116,7 @@ func (s *session) Call(
 		return response, err
 	}
 	if response.Status < http.StatusOK || response.Status >= http.StatusMultipleChoices {
-		return response, fmt.Errorf("%s %s: status %d: %w", request.Method, request.Path, response.Status, ErrStatus)
+		return response, fmt.Errorf("%s %s: status %d: %s: %w", request.Method, request.Path, response.Status, response.Body, ErrStatus)
 	}
 	return response, nil
 }
@@ -76,4 +133,27 @@ func (s *session) Timed(
 		return 0, err
 	}
 	return time.Since(start), nil
+}
+
+func Until(
+	ctx context.Context,
+	what string,
+	look func(ctx context.Context) (bool, error),
+) error {
+	ticker := time.NewTicker(lookEvery)
+	defer ticker.Stop()
+	for {
+		seen, err := look(ctx)
+		if err != nil {
+			return fmt.Errorf("await %s: %w", what, errors.Join(err, context.Cause(ctx)))
+		}
+		if seen {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("await %s: %w", what, context.Cause(ctx))
+		case <-ticker.C:
+		}
+	}
 }

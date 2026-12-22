@@ -107,6 +107,9 @@ func serve(
 		if launch.Session.Joining() {
 			line += launch.Input.Drain()
 		}
+		if err := launch.Heard(line); err != nil {
+			return err
+		}
 		if err := launch.Session.Prompt(ctx, line); err != nil {
 			return err
 		}

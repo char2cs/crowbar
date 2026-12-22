@@ -26,7 +26,8 @@ func TestConfigFromEnv(t *testing.T) {
 		{name: "not dedicated", env: map[string]string{"CROWBAR_FLOWS_BIN": binary, limit.EnvPackage: "git.crowbar-ext"}, wantErr: limit.ErrNotDedicated},
 		{name: "no binary", env: map[string]string{limit.EnvDedicated: "1", limit.EnvPackage: "git.crowbar-ext"}, wantErr: daemon.ErrNoBinary},
 		{name: "no package", env: map[string]string{limit.EnvDedicated: "1", "CROWBAR_FLOWS_BIN": binary}, wantErr: limit.ErrNoPackage},
-		{name: "complete", env: map[string]string{limit.EnvDedicated: "1", "CROWBAR_FLOWS_BIN": binary, limit.EnvPackage: "git.crowbar-ext"}, want: limit.Config{Binary: daemon.Binary{Path: binary}, Package: "git.crowbar-ext"}},
+		{name: "no fakes", env: map[string]string{limit.EnvDedicated: "1", "CROWBAR_FLOWS_BIN": binary, limit.EnvPackage: "git.crowbar-ext"}, wantErr: limit.ErrNoFakes},
+		{name: "complete", env: map[string]string{limit.EnvDedicated: "1", "CROWBAR_FLOWS_BIN": binary, limit.EnvPackage: "git.crowbar-ext", "CROWBAR_FLOWS_FAKES": "/fakes"}, want: limit.Config{Binary: daemon.Binary{Path: binary}, Package: "git.crowbar-ext", Fakes: "/fakes"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

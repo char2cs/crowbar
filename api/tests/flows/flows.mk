@@ -59,7 +59,7 @@ flows-killwrite:
 flows-budgets:
 	@test -n "$(BIN)" || (echo 'usage: make flows-budgets BIN=<crowbar binary> PACKAGE=<non-bundled extension package> (dedicated runner only)' && exit 1)
 	@test -n "$(PACKAGE)" || (echo 'usage: make flows-budgets BIN=<crowbar binary> PACKAGE=<non-bundled extension package> (dedicated runner only)' && exit 1)
-	@cd $(FLOWS_REPO) && CROWBAR_BUDGET_DEDICATED=1 CROWBAR_FLOWS_BIN="$(abspath $(BIN))" CROWBAR_BUDGET_PACKAGE="$(abspath $(PACKAGE))" go test -tags noEmbed -count=1 -run TestBudgets ./tests/flows/budget/
+	@$(FLOWS_RUN)/budgets.sh "$(abspath $(BIN))" "$(abspath $(PACKAGE))"
 
 SOAK_DURATION ?= 5m
 SOAK_BACKSTOP ?= 15m

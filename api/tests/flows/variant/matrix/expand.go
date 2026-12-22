@@ -45,7 +45,8 @@ func surfaceCases(
 	for _, variant := range slices.Compact(slices.Clone(declared.Variants)) {
 		restartsElsewhere := variant == condition.VariantShellRestart && surface != kind.SurfaceShell
 		faultsOwned := appOwned && faultsEngine(variant)
-		if variant == condition.VariantSteady || restartsElsewhere || faultsOwned {
+		refused := restartsElsewhere || faultsOwned
+		if variant == condition.VariantSteady || refused {
 			continue
 		}
 		cases = append(cases, verdict.Case{ID: declared.ID, Surface: surface, Variant: variant})
