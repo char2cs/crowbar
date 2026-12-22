@@ -98,15 +98,11 @@ pub(crate) struct GtkState {
     browser_context: WebContext,
     extension_contexts: HashMap<(HostId, ExtensionId, String), WebContext>,
     keyboard: InputFocus,
-    shape: PageShape,
+    pub(crate) shape: PageShape,
     pub(crate) views: HashMap<Id, LiveView>,
 }
 
 impl GtkState {
-    pub(crate) fn page_shape(&self) -> &PageShape {
-        &self.shape
-    }
-
     pub(crate) fn new(
         config: HostConfig,
         (keyboard, shape): (InputFocus, PageShape),
@@ -203,6 +199,18 @@ impl GtkState {
         }
     }
 
+    pub(crate) fn ask(
+        &self,
+        id: Id,
+        script: &str,
+        reply: Box<dyn Fn(String) + Send>,
+    ) -> Result<()> {
+        Ok(self
+            .live(id)?
+            .view
+            .evaluate_script_with_callback(script, reply)?)
+    }
+
     pub(crate) fn live(
         &self,
         id: Id,
@@ -266,7 +274,6 @@ mod tests {
 
     use super::*;
     use crate::backend::native::linux::gtk_platform::outlive_webkit;
-    use crate::backend::native::linux::gtk_state::page::page_script::tests::a_page_answers_the_script_asked_of_it_and_an_unknown_view_is_refused;
     use crate::backend::native::linux::surface::desktop_settings::follow_animations;
     use crate::hosted_page::scheme::ProtocolRequest;
     use crate::hosted_page::scheme::ProtocolResponse;
@@ -274,8 +281,8 @@ mod tests {
     use crate::hosted_page::view::Bounds;
     use crate::hosted_page::view::Color;
     use crate::hosted_page::view::Visibility;
+    use crate::test_support::real_infra::x11_windows::{transient_for, xid};
     use crate::test_support::request_bodies::every_kind_of_body_arrives_byte_for_byte;
-    use crate::test_support::x11_windows::{transient_for, xid};
 
     const SAVE_PAGE: &str =
         "<script>fetch('crowbar://app/save', { method: 'PUT', body: 'payload' })</script>";
@@ -481,6 +488,42 @@ mod tests {
         state.set_background(Id(1), LIGHT).unwrap();
         assert!(shows(&state, LIGHT), "the background it was given later");
         window.hide();
+    }
+
+    fn finished_loading(state: &GtkState) -> bool {
+        use webkit2gtk::WebViewExt as _;
+        let view = state.live(Id(1)).unwrap().view.webview();
+        !view.is_loading() && view.estimated_load_progress() >= 1.0
+    }
+
+    fn a_page_answers_the_script_asked_of_it_and_an_unknown_view_is_refused() {
+        let mut state = state_serving(Arc::new(Silent));
+        let (_window, parent) = x11_parent();
+        let config = config_at("data:text/html,<p>x</p>", rect(0.0, 0.0, 10.0, 10.0));
+        state
+            .create(Id(1), ParentWindow::X11(parent), &config)
+            .unwrap();
+        let loaded = Instant::now() + PAGE_WAIT;
+        while !finished_loading(&state) && Instant::now() < loaded {
+            gtk::main_iteration_do(false);
+        }
+        let (sink, answers) = mpsc::channel();
+        let reply = Box::new(move |text| sink.send(text).unwrap_or_default());
+        state.ask(Id(1), "1+1", reply).unwrap();
+        let deadline = Instant::now() + PAGE_WAIT;
+        let answer = std::iter::repeat_with(|| {
+            gtk::main_iteration_do(true);
+            answers.try_recv().ok()
+        })
+        .take_while(|_| Instant::now() < deadline)
+        .flatten()
+        .next();
+        assert_eq!(answer.as_deref(), Some("2"));
+        let refused = state.ask(Id(2), "1", Box::new(drop));
+        assert!(
+            matches!(refused, Err(Error::UnknownWebView(_))),
+            "{refused:?}"
+        );
     }
 
     type Case = (&'static str, fn());

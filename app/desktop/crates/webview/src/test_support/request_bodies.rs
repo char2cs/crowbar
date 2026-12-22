@@ -1,4 +1,3 @@
-use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
@@ -12,47 +11,9 @@ use crate::hosted_page::scheme::{
     ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse,
 };
 use crate::hosted_page::view::{Bounds, Config, IpcHandler, Kind, Visibility};
+use crate::test_support::real_infra::picked_file::Picked;
 
-const PAGE: &str = "<!doctype html><meta charset=utf-8><input type=file id=pick><iframe sandbox='allow-scripts'></iframe><script>
-const send = async (who, file, tell) => {
-  const bytes = new Uint8Array(3 * 1024 * 1024);
-  bytes.forEach((_, at) => { bytes[at] = at % 251; });
-  const fields = new FormData();
-  fields.append('name', 'a');
-  const cases = [
-    ['empty', ''],
-    ['string', 'payload \\u2603'],
-    ['bytes', bytes],
-    ['params', new URLSearchParams({ a: '1', b: 'x y' })],
-    ['fields', fields],
-  ];
-  if (file) {
-    const form = new FormData();
-    form.append('name', 'a');
-    form.append('file', file);
-    form.append('after', 'z');
-    cases.push(['file', form]);
-  }
-  for (const [kind, body] of cases) {
-    try {
-      const answer = await fetch('crowbar://app/body/' + who + '/' + kind, { method: 'PUT', body });
-      tell(who + ' ' + kind + ' ' + answer.status);
-    } catch (error) {
-      tell(who + ' ' + kind + ' ' + error);
-    }
-  }
-  tell(who + ' done');
-};
-const post = (text) => window.ipc.postMessage(text);
-addEventListener('message', (event) => post(event.data));
-pick.onchange = async () => {
-  await send('page', pick.files[0], post);
-  const frame = document.querySelector('iframe');
-  frame.onload = () => frame.contentWindow.postMessage(pick.files[0], '*');
-  frame.srcdoc = '<script>addEventListener(\"message\", (event) => (' + send + ')(\"frame\", event.data, (text) => parent.postMessage(text, \"*\")))<\\/script>';
-};
-addEventListener('load', () => post('ready'));
-</script>";
+const PAGE: &str = include_str!("request_bodies.html");
 const PATIENCE: Duration = Duration::from_secs(60);
 const LARGE: usize = 3 * 1024 * 1024;
 
@@ -137,26 +98,6 @@ impl ProtocolHandler for Bodies {
     }
 }
 
-struct Picked {
-    path: PathBuf,
-    name: String,
-}
-
-impl Picked {
-    fn written() -> std::io::Result<Self> {
-        let name = format!("crowbar-body-{}.bin", std::process::id());
-        let path = std::env::temp_dir().join(&name);
-        std::fs::write(&path, large())?;
-        Ok(Self { path, name })
-    }
-}
-
-impl Drop for Picked {
-    fn drop(&mut self) {
-        std::fs::remove_file(&self.path).unwrap();
-    }
-}
-
 fn shown(
     picked: &Picked,
     on_ipc: IpcHandler,
@@ -209,7 +150,7 @@ fn heard_until(
 }
 
 pub(crate) fn every_kind_of_body_arrives_byte_for_byte() {
-    let picked = Picked::written().unwrap();
+    let picked = Picked::written(&large()).unwrap();
     let (sender, messages) = mpsc::channel();
     let on_ipc: IpcHandler = Arc::new(move |text| sender.send(text).unwrap());
     let (_window, view) = shown(&picked, on_ipc);

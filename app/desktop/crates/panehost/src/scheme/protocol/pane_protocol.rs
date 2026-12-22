@@ -309,6 +309,9 @@ mod tests {
             ("POST", "crowbar://local/__crowbar/dropped-file"),
             ("POST", "crowbar://local/panes/ext/git/ui/block.js"),
             ("OPTIONS", "crowbar://local/panes/ext/git/ui/block.js"),
+            ("GET", "crowbar://local/__crowbar/menu"),
+            ("GET", "crowbar://local/__crowbar/dropped-file"),
+            ("GET", "crowbar://build-box/panes/ext/git/ui/block.js"),
         ];
         let f = fixture();
         let asked = [("Origin", "null"), ("content-type", "application/json")];
@@ -321,6 +324,10 @@ mod tests {
             policy.contains("script-src crowbar://local/panes/ext/git/;"),
             "{policy}"
         );
+        let lowercase = ask_as(&f, f.core, ("get", uri), &asked);
+        assert_eq!(lowercase.status, 404, "any case of the method");
+        let own_frame = ask_as(&f, f.ext, ("GET", uri), &asked);
+        assert_eq!(own_frame.status, 403, "a frame of an extension page");
         for call in REFUSED {
             assert_eq!(ask_as(&f, f.core, *call, &asked).status, 403, "{call:?}");
         }

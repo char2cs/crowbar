@@ -57,7 +57,7 @@ macro_rules! tries {
 pub(crate) use tries;
 
 macro_rules! relaying_page {
-    ($frame:literal, $build:literal) => {
+    ($frame:literal, $build:expr) => {
         concat!(
             "<!doctype html><body><iframe sandbox='",
             $frame,

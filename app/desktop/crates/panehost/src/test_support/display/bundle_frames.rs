@@ -1,6 +1,5 @@
-use std::net::TcpListener;
-
 use crate::test_support::display::framing::{relaying_page, tries};
+use crate::test_support::display::real_infra::socket_watch::SocketWatch;
 
 const SOURCE: &str = "a%2F..%2e \\\"q\\\" #h\\n\\\\end";
 
@@ -52,26 +51,7 @@ addEventListener('message', async (event) => {
     ),
 ];
 
-const STREAMED_PAGE: &str = "<!doctype html><body><iframe sandbox='allow-scripts'></iframe><script>
-const frame = document.querySelector('iframe');
-const channel = new MessageChannel();
-let latest = 0;
-let loaded = false;
-const show = () => { frame.src = 'crowbar://local/panes/ext/git/ui/stream.html#source=' + latest; };
-addEventListener('message', (event) => {
-  if (event.data !== '#source=500') return;
-  window.crowbar.post('newest shown');
-  window.crowbar.post('done');
-});
-frame.onload = () => { loaded = true; show(); };
-channel.port1.onmessage = () => {
-  latest += 1;
-  if (loaded) show();
-  if (latest < 500) channel.port2.postMessage(0);
-};
-show();
-channel.port2.postMessage(0);
-</script>";
+const STREAMED_PAGE: &str = include_str!("pages/streamed.html");
 
 const BLOCK_PAGE: &str = relaying_page!(
     "allow-scripts",
@@ -80,42 +60,18 @@ const BLOCK_PAGE: &str = relaying_page!(
 
 const EMBEDDING_PAGE: &str = relaying_page!(
     "allow-scripts allow-forms allow-popups allow-modals",
-    "const preview = async () => {
-  const at = 'crowbar://local';
-  const reports = [];
-  const sink = document.body.appendChild(
-    Object.assign(document.createElement('iframe'), { name: 'sink' }));
-  for (const enctype of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data']) {
-    const form = document.body.appendChild(document.createElement('form'));
-    Object.assign(form, { method: 'post', enctype, target: 'sink', action: at + '/v1/framed/form' });
-    const answered = new Promise((resolve) => sink.addEventListener('load', resolve, { once: true }));
-    form.submit();
-    await answered;
-  }
-  addEventListener('message', (event) => {
-    reports.push(event.data);
-    if (reports.length === 2) parent.postMessage(reports, '*');
-  });
-  ['page', 'block'].forEach((name) => {
-    const inner = document.createElement('iframe');
-    inner.onload = () => inner.contentWindow.postMessage('told by the preview', '*');
-    inner.src = at + '/panes/ext/git/ui/' + name + '.html#source=' + encodeURIComponent('__SOURCE__');
-    document.body.append(inner);
-  });
-};
-frame.srcdoc = '<body><script>(' + preview + ')()<\\/script>';"
+    include_str!("pages/embedding.js")
 );
 
 pub(crate) struct Frames {
-    pub(crate) listener: TcpListener,
+    watch: SocketWatch,
     pub(crate) pages: Vec<(&'static str, String)>,
 }
 
 impl Frames {
     pub(crate) fn listening() -> std::io::Result<Self> {
-        let listener = TcpListener::bind("127.0.0.1:0")?;
-        listener.set_nonblocking(true)?;
-        let port = listener.local_addr()?.port().to_string();
+        let watch = SocketWatch::listening()?;
+        let port = watch.port()?.to_string();
         let source = format!("{port} {SOURCE}");
         let filled = |page: &str| {
             page.replace("__SOURCE__", &source)
@@ -127,13 +83,11 @@ impl Frames {
             ("block", filled(BLOCK_PAGE)),
             ("embedding", filled(EMBEDDING_PAGE)),
         ];
-        Ok(Self { listener, pages })
+        Ok(Self { watch, pages })
     }
 
     pub(crate) fn was_never_dialled(&self) -> bool {
-        self.listener
-            .accept()
-            .is_err_and(|error| error.kind() == std::io::ErrorKind::WouldBlock)
+        self.watch.was_never_dialled()
     }
 
     pub(crate) fn kept_to_its_folder(heard: &str) -> bool {

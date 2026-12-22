@@ -534,53 +534,6 @@ mod tests {
         assert!(failed.is_empty(), "failed cases: {failed:?}");
     }
 
-    type Load = (
-        &'static str,
-        (fn() -> Assignment, &'static str, fn() -> Route),
-        bool,
-    );
-
-    fn git_page() -> Assignment {
-        extension("git")
-    }
-
-    fn git_bundle() -> Route {
-        bundle("git")
-    }
-
-    fn relay() -> Route {
-        relay_on("local")
-    }
-
-    const LOADS: &[Load] = &[
-        ("its block renderer", (core, "GET", git_bundle), true),
-        ("any case of the method", (core, "get", git_bundle), true),
-        ("a write to a bundle", (core, "POST", git_bundle), false),
-        ("a bundle preflight", (core, "OPTIONS", git_bundle), false),
-        ("the daemon", (core, "GET", threads), false),
-        ("the core bundle", (core, "GET", core_bundle), false),
-        ("the relay", (core, "GET", relay), false),
-        ("a menu", (core, "GET", menu), false),
-        ("a dropped file", (core, "GET", dropped_file), false),
-        (
-            "an extension page's frame",
-            (git_page, "GET", git_bundle),
-            false,
-        ),
-    ];
-
-    #[test]
-    fn a_sandboxed_frame_of_the_core_page_reads_only_an_extension_bundle() {
-        let failed: Vec<&str> = LOADS
-            .iter()
-            .filter(|(_, (assignment, method, route), expected)| {
-                frame_loads(&assignment(), method, &route()) != *expected
-            })
-            .map(|(name, ..)| *name)
-            .collect();
-        assert!(failed.is_empty(), "failed cases: {failed:?}");
-    }
-
     #[test]
     fn every_origin_reaches_exactly_what_it_owns() {
         let failed: Vec<&str> = cases()

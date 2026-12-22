@@ -52,9 +52,7 @@ impl DaemonTransport for BundleDaemon {
     }
 }
 
-pub(crate) struct Digests;
-
-impl UiDigests for Digests {
+impl UiDigests for BundleDaemon {
     fn digest(
         &self,
         _owner: (HostId, ExtensionId),
