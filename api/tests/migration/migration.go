@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus"
 
@@ -31,9 +30,7 @@ type Migration struct {
 	world    world.World
 }
 
-const (
-	homeToken = "<home>"
-)
+const homeToken = "<home>"
 
 func NewMigration(
 	t *testing.T,
@@ -98,33 +95,4 @@ func (u Migration) Keys() (
 	}
 	slices.Sort(keys)
 	return keys
-}
-
-func ReadWorld(
-	t *testing.T,
-	h home.Home,
-) (
-	w world.World,
-) {
-	t.Helper()
-	w, err := world.Read(t.Context(), h)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, w.Close()) })
-	return w
-}
-
-func sessionsOf(
-	r *destination.Recorder,
-) world.Sessions {
-	return world.Sessions{
-		Space:     destination.SpaceSession{Recorder: r},
-		Folder:    r,
-		Pending:   r,
-		Thread:    r,
-		Drop:      r,
-		Terminals: r,
-		Handoff:   r,
-		Moves:     r,
-		Clock:     destination.FixedClock{At: time.Date(2026, time.December, 8, 9, 0, 0, 0, time.UTC)},
-	}
 }
