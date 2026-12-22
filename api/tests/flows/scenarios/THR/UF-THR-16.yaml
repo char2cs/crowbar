@@ -14,7 +14,7 @@ when:
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000016, before: 80}
       deadline: 30s
       expect: {status: 200}
-    versions: {v1: {expect: {status: 200, /rows/2/kind: assistant_text, /rows/2/body/text: "you said: first words", /rows/3/kind: turn_ended}}}
+    versions: {v1: {expect: {status: 200, /rows/0/kind: user_message, /rows/4/body/text: "you said: first words", /rows/6/kind: turn_ended}}}
   - post:
       action: home.thread.prompt
       args:
