@@ -1,5 +1,3 @@
-mod daemon_log_event;
-
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -7,11 +5,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::fault::error::Error;
+use crate::supervisor::daemon::adapters::private_dir::private_dir;
 use crate::supervisor::daemon::exchange::reply::reply;
-use crate::supervisor::daemon::log::daemon_log::daemon_log_event::DaemonLogEvent;
+use crate::supervisor::daemon::log::adapters::Writer;
+use crate::supervisor::daemon::log::daemon_log_event::DaemonLogEvent;
 use crate::supervisor::daemon::log::message::Message;
 use crate::supervisor::daemon::log::sink::Sink;
-use crate::supervisor::{daemon::log::adapters::Writer, lifecycle::spawn::private_dir};
 
 const QUEUE_LINES: usize = 512;
 

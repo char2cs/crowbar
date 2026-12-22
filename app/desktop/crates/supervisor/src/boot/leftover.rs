@@ -1,4 +1,3 @@
-mod adapters;
 mod command_line;
 mod home_claim;
 mod leftover_event;

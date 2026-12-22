@@ -1,6 +1,7 @@
 pub(crate) mod adapters;
 pub(crate) mod failure;
 pub(crate) mod process_cpu;
+mod ps_event;
 mod watch;
 
 pub(crate) use watch::guard::Guard;

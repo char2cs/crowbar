@@ -1,8 +1,7 @@
-mod adapters;
 mod fill;
 mod output_pump;
 
-pub(crate) use adapters::private_dir;
+use crate::supervisor::daemon::adapters::private_dir::private_dir;
 
 use std::path::Path;
 use std::process::Stdio;

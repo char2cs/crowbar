@@ -1,6 +1,7 @@
 mod adapters;
 mod crash_report;
 mod daemon_log;
+mod daemon_log_event;
 mod message;
 pub(crate) mod sink;
 

@@ -1,8 +1,6 @@
-mod bus_event;
-
 use tokio::sync::{broadcast, watch};
 
-use crate::supervisor::daemon::exchange::bus::bus_event::BusEvent;
+use crate::supervisor::daemon::exchange::bus_event::BusEvent;
 use crate::supervisor::event::daemon_event::DaemonEvent;
 
 #[derive(Debug)]

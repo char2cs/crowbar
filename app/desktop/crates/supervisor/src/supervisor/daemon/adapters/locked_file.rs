@@ -2,15 +2,15 @@ use std::fs::{File, OpenOptions};
 use std::io;
 use std::path::Path;
 
-pub(in crate::boot::leftover) type LockedFile = File;
+pub(crate) type LockedFile = File;
 
-pub(in crate::boot::leftover) fn locked_file(path: &Path) -> io::Result<LockedFile> {
+pub(crate) fn locked_file(path: &Path) -> io::Result<LockedFile> {
     let file = lock_file(path)?;
     file.try_lock()?;
     Ok(file)
 }
 
-pub(in crate::boot::leftover) fn locked_once_free(path: &Path) -> io::Result<LockedFile> {
+pub(crate) fn locked_once_free(path: &Path) -> io::Result<LockedFile> {
     let file = lock_file(path)?;
     file.lock()?;
     Ok(file)
