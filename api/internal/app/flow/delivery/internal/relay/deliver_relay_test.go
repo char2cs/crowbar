@@ -85,9 +85,28 @@ type sentCall struct {
 	call    shape.CallContext
 }
 
+type announcement struct {
+	id      domainextension.ID
+	eventID string
+	name    string
+	payload string
+}
+
 type deliverExtensions struct {
-	sent []sentCall
-	err  error
+	sent      []sentCall
+	announced []announcement
+	err       error
+}
+
+func (e *deliverExtensions) Announce(
+	_ context.Context,
+	id domainextension.ID,
+	eventID string,
+	name string,
+	payload string,
+) error {
+	e.announced = append(e.announced, announcement{id: id, eventID: eventID, name: name, payload: payload})
+	return e.err
 }
 
 func (e *deliverExtensions) Event(

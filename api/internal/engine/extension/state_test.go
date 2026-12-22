@@ -293,12 +293,14 @@ func states(
 	return held
 }
 
+type turnOnCase struct {
+	name   string
+	revoke string
+	want   map[registry.Capability]string
+}
+
 func TestEnableApprovesWhatWasListed(t *testing.T) {
-	tests := []struct {
-		name   string
-		revoke string
-		want   map[registry.Capability]string
-	}{
+	tests := []turnOnCase{
 		{name: "listed grants and a provided use", want: map[registry.Capability]string{
 			"net:example.org": "approved",
 			hostingUse:        "approved",
@@ -311,21 +313,31 @@ func TestEnableApprovesWhatWasListed(t *testing.T) {
 		}},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t)
-			_, err := r.ext.Package.Install(t.Context(), providerPackage(t))
-			require.NoError(t, err)
-			require.NoError(t, r.ext.Power.Enable(t.Context(), "forge"))
-			_, err = r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, using))
-			require.NoError(t, err)
-			if tt.revoke != "" {
-				require.NoError(t, r.ext.Grant.Revoke(t.Context(), tt.revoke, decision()))
-			}
+		t.Run(tt.name, tt.check)
+	}
+}
 
-			require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+func (c turnOnCase) check(t *testing.T) {
+	r := newRig(t)
+	_, err := r.ext.Package.Install(t.Context(), providerPackage(t))
+	require.NoError(t, err)
+	require.NoError(t, r.ext.Power.Enable(t.Context(), "forge"))
+	_, err = r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, using))
+	require.NoError(t, err)
+	c.revokeFirst(t, r)
 
-			require.Equal(t, tt.want, states(t, r))
-		})
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+
+	require.Equal(t, c.want, states(t, r))
+}
+
+func (c turnOnCase) revokeFirst(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	if c.revoke != "" {
+		require.NoError(t, r.ext.Grant.Revoke(t.Context(), c.revoke, decision()))
 	}
 }
 

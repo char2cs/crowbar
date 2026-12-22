@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit/footer"
 )
@@ -46,7 +47,11 @@ func newExtensionFlows(
 		Listing:  registry.NewRecordList(in.Registry),
 	})
 	flows.delivery = delivery.New(events, bench.File, repos.Space.Reader, repos.Folder, in.Registry.Subscriptions)
-	flows.relay = delivery.NewRelay(events, in.Registry.Subscriptions, host.Dispatch, repos.Space.Reader, repos.Folder)
+	relayed := struct {
+		extension.Dispatch
+		extension.Space
+	}{host.Dispatch, host.Space}
+	flows.relay = delivery.NewRelay(events, in.Registry.Subscriptions, relayed, repos.Space.Reader, repos.Folder)
 	flows.presence = delivery.NewPresence(events, host.Space)
 	flows.slot = slot.New(repos.Folder, in.Registry.Footing, flows.slots, events, host.Target, in.Clock)
 	return flows

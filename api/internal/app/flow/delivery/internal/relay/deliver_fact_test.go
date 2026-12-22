@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
@@ -98,6 +99,14 @@ func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 		spoil func(rig deliverRig)
 	}{
 		{name: "the extension fails", fact: fact, spoil: func(rig deliverRig) { rig.extensions.err = boom }},
+		{
+			name: "the announcement fails",
+			fact: event.Fact{ID: "g1", Name: event.PermissionGranted, Target: "git"},
+			spoil: func(rig deliverRig) {
+				rig.roster.subs[gitID] = []event.Name{event.PermissionGranted}
+				rig.extensions.err = boom
+			},
+		},
 		{name: "the roster cannot answer", fact: fact, spoil: func(rig deliverRig) { rig.roster.err = boom }},
 		{name: "the space cannot be read", fact: fact, spoil: func(rig deliverRig) { rig.spaces.err = boom }},
 		{
@@ -126,6 +135,34 @@ func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 			err := rig.bus.subscriptions[gitName].handler(t.Context(), tc.fact)
 
 			require.Error(t, err)
+		})
+	}
+}
+
+func TestDeliverRelayAnnouncesAnApprovalToItsExtensionOnly(t *testing.T) {
+	granted := event.Fact{ID: "g1", Name: event.PermissionGranted, Target: "git", Payload: []byte(`{"extension":"git"}`)}
+	tests := []struct {
+		name       string
+		subscriber string
+		want       []announcement
+	}{
+		{name: "the extension that was granted", subscriber: gitName, want: []announcement{
+			{id: gitID, eventID: "g1", name: "permission.granted", payload: `{"extension":"git"}`},
+		}},
+		{name: "another subscriber", subscriber: otherName},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newDeliverRig()
+			rig.roster.ids = []domainextension.ID{gitID, otherID}
+			rig.roster.subs[gitID] = []event.Name{event.PermissionGranted}
+			rig.roster.subs[otherID] = []event.Name{event.PermissionGranted}
+			require.NoError(t, rig.relay.Start(t.Context()))
+
+			require.NoError(t, rig.bus.subscriptions[tc.subscriber].handler(t.Context(), granted))
+
+			assert.Equal(t, tc.want, rig.extensions.announced)
+			assert.Empty(t, rig.extensions.sent)
 		})
 	}
 }

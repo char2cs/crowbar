@@ -820,15 +820,23 @@ func TestGrantChangesAreAnnounced(t *testing.T) {
 			require.NoError(t, tt.run(grants))
 
 			require.Equal(t, tt.want, announcements(stored))
-			ids := map[string]struct{}{}
-			for index, fact := range stored.facts {
-				require.NotEmpty(t, fact.ID)
-				require.Same(t, stored, stored.natives[index])
-				ids[fact.ID] = struct{}{}
-			}
-			require.Len(t, ids, len(stored.facts))
+			requireIdentified(t, stored)
 		})
 	}
+}
+
+func requireIdentified(
+	t *testing.T,
+	stored *memory,
+) {
+	t.Helper()
+	ids := map[string]struct{}{}
+	for index, fact := range stored.facts {
+		require.NotEmpty(t, fact.ID)
+		require.Same(t, stored, stored.natives[index])
+		ids[fact.ID] = struct{}{}
+	}
+	require.Len(t, ids, len(stored.facts))
 }
 
 func TestGrantChangesThatDoNotPersist(t *testing.T) {
