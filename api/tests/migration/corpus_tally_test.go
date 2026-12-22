@@ -3,15 +3,15 @@ package migration_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 
-	"github.com/char2cs/crowbar/api/tests/migration"
+	"github.com/stretchr/testify/require"
 )
 
 func TestTallyReportsEveryRowTableShape(t *testing.T) {
 	t.Parallel()
 	_, counts := smallCorpus(t)
-	require.Equal(t, migration.CorpusCounts{
+	require.Equal(t, plan.Counts{
 		Spaces:             5,
 		DeletingSpaces:     1,
 		OutsidePathRepos:   1,

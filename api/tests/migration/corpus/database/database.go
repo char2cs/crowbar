@@ -1,4 +1,4 @@
-package migration
+package database
 
 import (
 	"context"
@@ -14,17 +14,17 @@ import (
 )
 
 const (
-	corpusDirMode  os.FileMode = 0o700
-	corpusFileMode os.FileMode = 0o600
-	insertChunk                = 500
+	DirMode     os.FileMode = 0o700
+	FileMode    os.FileMode = 0o600
+	insertChunk             = 500
 )
 
-func withCorpusDB(
+func Write(
 	ctx context.Context,
 	path string,
 	write func(db *gorm.DB) error,
 ) (err error) {
-	if err = os.MkdirAll(filepath.Dir(path), corpusDirMode); err != nil {
+	if err = os.MkdirAll(filepath.Dir(path), DirMode); err != nil {
 		return fmt.Errorf("corpus: create %s: %w", filepath.Dir(path), err)
 	}
 	db, err := gorm.Open(glebarez.Open(path), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
@@ -35,9 +35,9 @@ func withCorpusDB(
 	if err != nil {
 		return fmt.Errorf("corpus: handle %s: %w", path, err)
 	}
-	defer func() { err = errors.Join(err, sqlDB.Close(), os.Chmod(path, corpusFileMode)) }()
+	defer func() { err = errors.Join(err, sqlDB.Close(), os.Chmod(path, FileMode)) }()
 	sqlDB.SetMaxOpenConns(1)
-	if err = execAll(db, []string{"PRAGMA synchronous=OFF", "PRAGMA journal_mode=MEMORY"}); err != nil {
+	if err = Exec(db, []string{"PRAGMA synchronous=OFF", "PRAGMA journal_mode=MEMORY"}); err != nil {
 		return err
 	}
 	if err = db.WithContext(ctx).Transaction(write); err != nil {
@@ -46,7 +46,7 @@ func withCorpusDB(
 	return nil
 }
 
-func execAll(
+func Exec(
 	db *gorm.DB,
 	statements []string,
 ) error {
@@ -58,7 +58,7 @@ func execAll(
 	return nil
 }
 
-func insertRows(
+func Insert(
 	db *gorm.DB,
 	table string,
 	columns string,

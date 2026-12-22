@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 )
 
@@ -12,7 +14,7 @@ const marksPerViewedWorkspace = 2
 func tallyCorpus(
 	world corpusWorld,
 ) (
-	counts CorpusCounts,
+	counts plan.Counts,
 ) {
 	tallySpaces(&counts, world)
 	tallyWorkspaces(&counts, world)
@@ -29,7 +31,7 @@ func tallyCorpus(
 }
 
 func tallySpaces(
-	counts *CorpusCounts,
+	counts *plan.Counts,
 	world corpusWorld,
 ) {
 	paths := map[string]string{}
@@ -56,7 +58,7 @@ func tallySpaces(
 }
 
 func tallyWorkspaces(
-	counts *CorpusCounts,
+	counts *plan.Counts,
 	world corpusWorld,
 ) {
 	for _, ws := range world.workspaces {
@@ -73,7 +75,7 @@ func tallyWorkspaces(
 }
 
 func tallyTombstone(
-	counts *CorpusCounts,
+	counts *plan.Counts,
 	ws legacy.Workspace,
 ) {
 	counts.Tombstones++
@@ -83,7 +85,7 @@ func tallyTombstone(
 }
 
 func tallyLive(
-	counts *CorpusCounts,
+	counts *plan.Counts,
 	world corpusWorld,
 	ws legacy.Workspace,
 ) {
@@ -107,7 +109,7 @@ func tallyLive(
 }
 
 func tallyPlaceholder(
-	counts *CorpusCounts,
+	counts *plan.Counts,
 	ws legacy.Workspace,
 ) {
 	if ws.HeldByPath != "" {

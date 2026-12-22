@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
+
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
@@ -26,7 +28,7 @@ func OpenRealCopy(
 		return RealcopyStore{}, err
 	}
 	root := filepath.Join(scratch, "home")
-	if err = os.MkdirAll(root, corpusDirMode); err != nil {
+	if err = os.MkdirAll(root, database.DirMode); err != nil {
 		return RealcopyStore{}, fmt.Errorf("realcopy: create %s: %w", root, err)
 	}
 	if err = cloneStore(ctx, source, root); err != nil {

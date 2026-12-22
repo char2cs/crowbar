@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
+
 	"github.com/char2cs/crowbar/api/tests/migration/destination"
 
 	"github.com/stretchr/testify/require"
@@ -22,7 +24,7 @@ import (
 
 type Migration struct {
 	Home     home.Home
-	Want     CorpusCounts
+	Want     plan.Counts
 	Recorder *destination.Recorder
 	world    world.World
 }
@@ -34,7 +36,7 @@ const (
 func NewMigration(
 	t *testing.T,
 	root string,
-	spec CorpusSpec,
+	spec plan.Spec,
 ) Migration {
 	t.Helper()
 	want, err := GenerateCorpus(t.Context(), root, spec)

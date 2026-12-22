@@ -1,6 +1,6 @@
-package migration
+package plan
 
-type CorpusCounts struct {
+type Counts struct {
 	Spaces             int
 	DeletingSpaces     int
 	OutsidePathRepos   int

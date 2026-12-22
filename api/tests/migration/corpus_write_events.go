@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
@@ -48,11 +50,11 @@ func writeEventsFile(
 	path string,
 	rows [][]any,
 ) error {
-	return withCorpusDB(ctx, path, func(db *gorm.DB) error {
-		if err := execAll(db, eventLogTables()); err != nil {
+	return database.Write(ctx, path, func(db *gorm.DB) error {
+		if err := database.Exec(db, eventLogTables()); err != nil {
 			return err
 		}
-		return insertRows(db, "events", eventColumns, rows)
+		return database.Insert(db, "events", eventColumns, rows)
 	})
 }
 
@@ -60,22 +62,22 @@ func writeSnapshotsFile(
 	ctx context.Context,
 	path string,
 ) error {
-	return withCorpusDB(ctx, path, func(db *gorm.DB) error {
-		return execAll(db, snapshotTables())
+	return database.Write(ctx, path, func(db *gorm.DB) error {
+		return database.Exec(db, snapshotTables())
 	})
 }
 
 func writeReadFile(
 	ctx context.Context,
 	path string,
-	table corpusReadTable,
+	table database.ReadTable,
 	rows [][]any,
 ) error {
-	return withCorpusDB(ctx, path, func(db *gorm.DB) error {
-		if err := execAll(db, table.ddl); err != nil {
+	return database.Write(ctx, path, func(db *gorm.DB) error {
+		if err := database.Exec(db, table.DDL); err != nil {
 			return err
 		}
-		return insertRows(db, table.name, table.columns, rows)
+		return database.Insert(db, table.Name, table.Columns, rows)
 	})
 }
 
@@ -130,7 +132,7 @@ func writeWorkspaceStreams(
 	return errors.Join(
 		writeEventsFile(ctx, filepath.Join(eventsDir, "workspace.db"), events),
 		writeSnapshotsFile(ctx, filepath.Join(eventsDir, "workspace_snapshots.db")),
-		writeReadFile(ctx, filepath.Join(storeDir, "workspace.db"), workspaceTable(), read),
+		writeReadFile(ctx, filepath.Join(storeDir, "workspace.db"), database.Workspaces(), read),
 	)
 }
 
@@ -200,7 +202,7 @@ func writeChatStreams(
 	return errors.Join(
 		writeEventsFile(ctx, filepath.Join(eventsDir, "agent_chat.db"), events),
 		writeSnapshotsFile(ctx, filepath.Join(eventsDir, "agent_chat_snapshots.db")),
-		writeReadFile(ctx, filepath.Join(storeDir, "agent_chat.db"), chatTable(), read),
+		writeReadFile(ctx, filepath.Join(storeDir, "agent_chat.db"), database.Chats(), read),
 	)
 }
 
@@ -242,6 +244,6 @@ func writeReviewStreams(
 	return errors.Join(
 		writeEventsFile(ctx, filepath.Join(eventsDir, "review_thread.db"), events),
 		writeSnapshotsFile(ctx, filepath.Join(eventsDir, "review_thread_snapshots.db")),
-		writeReadFile(ctx, filepath.Join(storeDir, "review_thread.db"), reviewTable(), read),
+		writeReadFile(ctx, filepath.Join(storeDir, "review_thread.db"), database.Reviews(), read),
 	)
 }

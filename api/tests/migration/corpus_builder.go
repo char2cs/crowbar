@@ -6,6 +6,8 @@ import (
 	"math/rand/v2"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
 
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
@@ -19,7 +21,7 @@ const (
 )
 
 type corpusBuilder struct {
-	spec    CorpusSpec
+	spec    plan.Spec
 	home    string
 	world   corpusWorld
 	rng     *rand.Rand
@@ -28,7 +30,7 @@ type corpusBuilder struct {
 }
 
 func newCorpusBuilder(
-	spec CorpusSpec,
+	spec plan.Spec,
 	home string,
 ) *corpusBuilder {
 	return &corpusBuilder{

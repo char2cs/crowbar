@@ -6,6 +6,8 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
+
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
 
@@ -45,7 +47,7 @@ func writeCorpusLedger(
 	if err != nil {
 		return err
 	}
-	return withCorpusDB(ctx, path, loaded.insertInto)
+	return database.Write(ctx, path, loaded.insertInto)
 }
 
 func ledgerRowsOf(
@@ -97,17 +99,17 @@ func (r *corpusLedgerRows) addSession(
 func (r corpusLedgerRows) insertInto(
 	db *gorm.DB,
 ) error {
-	if err := execAll(db, ledgerTables()); err != nil {
+	if err := database.Exec(db, ledgerTables()); err != nil {
 		return err
 	}
-	if err := insertRows(db, "chat_ledger", "chat_id, seq, kind, turn_id, scope, at, body", r.rows); err != nil {
+	if err := database.Insert(db, "chat_ledger", "chat_id, seq, kind, turn_id, scope, at, body", r.rows); err != nil {
 		return err
 	}
-	if err := insertRows(db, "chat_ledger_heads", "chat_id, last_seq, open", r.heads); err != nil {
+	if err := database.Insert(db, "chat_ledger_heads", "chat_id, last_seq, open", r.heads); err != nil {
 		return err
 	}
-	if err := insertRows(db, "chat_ledger_sessions", "provider, session_id, chat_id", r.sessions); err != nil {
+	if err := database.Insert(db, "chat_ledger_sessions", "provider, session_id, chat_id", r.sessions); err != nil {
 		return err
 	}
-	return insertRows(db, "chat_ledger_relays", "relay_id, chat_id", r.relays)
+	return database.Insert(db, "chat_ledger_relays", "relay_id, chat_id", r.relays)
 }

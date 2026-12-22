@@ -4,22 +4,24 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 )
 
 func GenerateCorpus(
 	ctx context.Context,
 	home string,
-	spec CorpusSpec,
+	spec plan.Spec,
 ) (
-	counts CorpusCounts,
+	counts plan.Counts,
 	err error,
 ) {
 	builder := newCorpusBuilder(spec, home)
 	if err = populate(builder); err != nil {
-		return CorpusCounts{}, err
+		return plan.Counts{}, err
 	}
 	if err = writeCorpus(ctx, home, builder.world); err != nil {
-		return CorpusCounts{}, fmt.Errorf("corpus: write %s: %w", home, err)
+		return plan.Counts{}, fmt.Errorf("corpus: write %s: %w", home, err)
 	}
 	return tallyCorpus(builder.world), nil
 }

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/agent"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/operation"
@@ -20,7 +22,7 @@ func writeCorpusView(
 	path string,
 	world corpusWorld,
 ) error {
-	return withCorpusDB(ctx, path, func(db *gorm.DB) error {
+	return database.Write(ctx, path, func(db *gorm.DB) error {
 		models := []any{
 			&legacy.Project{}, &legacy.Repository{}, &legacy.Client{}, &terminal.Profile{},
 			&terminal.Session{}, &agent.ProviderPreference{}, &agent.PermissionDefault{},

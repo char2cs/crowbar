@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/migration"
@@ -14,7 +16,7 @@ func TestGenerateFailsWhenTheHomeCannotBeWritten(t *testing.T) {
 	t.Parallel()
 	blocker := filepath.Join(t.TempDir(), "occupied")
 	require.NoError(t, os.WriteFile(blocker, []byte("file"), 0o600))
-	_, err := migration.GenerateCorpus(t.Context(), blocker, migration.CorpusSpec{Seed: 1, Threads: smallThreads})
+	_, err := migration.GenerateCorpus(t.Context(), blocker, plan.Spec{Seed: 1, Threads: smallThreads})
 	require.Error(t, err)
 }
 

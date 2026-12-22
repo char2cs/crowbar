@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"os"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
+
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -60,7 +62,7 @@ func cloneEntry(
 	if err != nil {
 		return fmt.Errorf("realcopy: read %s: %w", path, err)
 	}
-	if err := to.WriteFile(path, data, corpusFileMode); err != nil {
+	if err := to.WriteFile(path, data, database.FileMode); err != nil {
 		return fmt.Errorf("realcopy: write %s: %w", path, err)
 	}
 	return nil
@@ -73,5 +75,5 @@ func mkdirAll(
 	if path == "." {
 		return nil
 	}
-	return root.MkdirAll(path, corpusDirMode)
+	return root.MkdirAll(path, database.DirMode)
 }

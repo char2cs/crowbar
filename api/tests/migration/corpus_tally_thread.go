@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
+
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/operation"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
@@ -14,7 +16,7 @@ import (
 )
 
 func tallyTrees(
-	counts *CorpusCounts,
+	counts *plan.Counts,
 	world corpusWorld,
 ) {
 	known := []tree.NodeKind{tree.KindFolder, tree.KindRepo, tree.KindWorkspace, tree.KindChat}
@@ -33,7 +35,7 @@ func tallyTrees(
 }
 
 func tallyPlacements(
-	counts *CorpusCounts,
+	counts *plan.Counts,
 	t tree.Tree,
 ) {
 	for _, p := range t.Chats {
@@ -44,7 +46,7 @@ func tallyPlacements(
 }
 
 func tallyNode(
-	counts *CorpusCounts,
+	counts *plan.Counts,
 	t tree.Tree,
 	n tree.Node,
 	known []tree.NodeKind,
@@ -71,7 +73,7 @@ func hangsOffNothing(
 }
 
 func tallyThreads(
-	counts *CorpusCounts,
+	counts *plan.Counts,
 	world corpusWorld,
 ) {
 	status := map[string]string{}
@@ -100,7 +102,7 @@ func tallyThreads(
 }
 
 func tallyMoves(
-	counts *CorpusCounts,
+	counts *plan.Counts,
 	world corpusWorld,
 ) {
 	for _, rows := range world.ledger {
@@ -148,7 +150,7 @@ func nextPending(
 }
 
 func tallyFiles(
-	counts *CorpusCounts,
+	counts *plan.Counts,
 	world corpusWorld,
 ) {
 	for _, file := range world.files {
@@ -166,7 +168,7 @@ func tallyFiles(
 }
 
 func tallyOperations(
-	counts *CorpusCounts,
+	counts *plan.Counts,
 	world corpusWorld,
 ) {
 	for _, op := range world.operations {

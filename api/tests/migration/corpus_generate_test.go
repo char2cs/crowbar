@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
+
 	_ "github.com/glebarez/go-sqlite"
 	"github.com/stretchr/testify/require"
 
@@ -23,10 +25,10 @@ const (
 
 func generated(
 	t *testing.T,
-	spec migration.CorpusSpec,
+	spec plan.Spec,
 ) (
 	home string,
-	counts migration.CorpusCounts,
+	counts plan.Counts,
 ) {
 	t.Helper()
 	home = t.TempDir()
@@ -39,10 +41,10 @@ func smallCorpus(
 	t *testing.T,
 ) (
 	home string,
-	counts migration.CorpusCounts,
+	counts plan.Counts,
 ) {
 	t.Helper()
-	return generated(t, migration.CorpusSpec{Seed: 1, Threads: smallThreads})
+	return generated(t, plan.Spec{Seed: 1, Threads: smallThreads})
 }
 
 func stateFile(
@@ -137,12 +139,12 @@ func TestGenerateCorpus(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		name  string
-		first migration.CorpusSpec
-		again migration.CorpusSpec
+		first plan.Spec
+		again plan.Spec
 		same  bool
 	}{
-		{"same seed", migration.CorpusSpec{Seed: 7, Threads: smallThreads}, migration.CorpusSpec{Seed: 7, Threads: smallThreads}, true},
-		{"other seed", migration.CorpusSpec{Seed: 7, Threads: smallThreads}, migration.CorpusSpec{Seed: 8, Threads: smallThreads}, false},
+		{"same seed", plan.Spec{Seed: 7, Threads: smallThreads}, plan.Spec{Seed: 7, Threads: smallThreads}, true},
+		{"other seed", plan.Spec{Seed: 7, Threads: smallThreads}, plan.Spec{Seed: 8, Threads: smallThreads}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -177,7 +179,7 @@ func equalDigest(
 
 func TestGenerateCorpusScalesByThreads(t *testing.T) {
 	t.Parallel()
-	home, counts := generated(t, migration.CorpusSpec{Seed: 2, Threads: bigThreads})
+	home, counts := generated(t, plan.Spec{Seed: 2, Threads: bigThreads})
 	require.Equal(t, bigThreads, counts.Threads)
 	require.Equal(t, bigThreads, count(t, filepath.Join(home, "state", "store", "agent_chat.db"), "SELECT COUNT(*) FROM agent_chats_read")-counts.Skipped)
 }

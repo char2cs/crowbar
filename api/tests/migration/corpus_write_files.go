@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
 )
 
 const corpusLayout = 1
@@ -14,21 +16,21 @@ func writeCorpusFiles(
 	world corpusWorld,
 ) error {
 	for _, dir := range world.dirs {
-		if err := os.MkdirAll(dir, corpusDirMode); err != nil {
+		if err := os.MkdirAll(dir, database.DirMode); err != nil {
 			return fmt.Errorf("corpus: create %s: %w", dir, err)
 		}
 	}
 	for _, file := range world.files {
 		path := filepath.Join(home, file.path)
-		if err := os.MkdirAll(filepath.Dir(path), corpusDirMode); err != nil {
+		if err := os.MkdirAll(filepath.Dir(path), database.DirMode); err != nil {
 			return fmt.Errorf("corpus: create %s: %w", filepath.Dir(path), err)
 		}
-		if err := os.WriteFile(path, file.data, corpusFileMode); err != nil {
+		if err := os.WriteFile(path, file.data, database.FileMode); err != nil {
 			return fmt.Errorf("corpus: write %s: %w", path, err)
 		}
 	}
 	layout := []byte(strconv.Itoa(corpusLayout) + "\n")
-	if err := os.WriteFile(filepath.Join(home, "LAYOUT"), layout, corpusFileMode); err != nil {
+	if err := os.WriteFile(filepath.Join(home, "LAYOUT"), layout, database.FileMode); err != nil {
 		return fmt.Errorf("corpus: write LAYOUT: %w", err)
 	}
 	return nil

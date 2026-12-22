@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
+
 	_ "github.com/glebarez/go-sqlite"
 )
 
@@ -26,16 +28,16 @@ func CountLegacy(
 	err error,
 ) {
 	store := filepath.Join(root, "state", "store")
-	workspaces := workspaceTable()
-	threads := chatTable()
-	reviews := reviewTable()
-	if counts.Workspaces, err = countTable(ctx, filepath.Join(store, "workspace.db"), workspaces.name); err != nil {
+	workspaces := database.Workspaces()
+	threads := database.Chats()
+	reviews := database.Reviews()
+	if counts.Workspaces, err = countTable(ctx, filepath.Join(store, "workspace.db"), workspaces.Name); err != nil {
 		return RealcopyLegacyCounts{}, err
 	}
-	if counts.Threads, err = countTable(ctx, filepath.Join(store, "agent_chat.db"), threads.name); err != nil {
+	if counts.Threads, err = countTable(ctx, filepath.Join(store, "agent_chat.db"), threads.Name); err != nil {
 		return RealcopyLegacyCounts{}, err
 	}
-	if counts.ReviewThreads, err = countTable(ctx, filepath.Join(store, "review_thread.db"), reviews.name); err != nil {
+	if counts.ReviewThreads, err = countTable(ctx, filepath.Join(store, "review_thread.db"), reviews.Name); err != nil {
 		return RealcopyLegacyCounts{}, err
 	}
 	return counts, nil

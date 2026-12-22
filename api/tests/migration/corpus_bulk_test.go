@@ -3,9 +3,9 @@ package migration_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 
-	"github.com/char2cs/crowbar/api/tests/migration"
+	"github.com/stretchr/testify/require"
 )
 
 func TestBulkFillsTheRequestedThreadCount(t *testing.T) {
@@ -22,7 +22,7 @@ func TestBulkFillsTheRequestedThreadCount(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			_, counts := generated(t, migration.CorpusSpec{Seed: 3, Threads: tc.threads})
+			_, counts := generated(t, plan.Spec{Seed: 3, Threads: tc.threads})
 			require.Equal(t, tc.threads, counts.Threads)
 			require.Equal(t, counts.Threads, counts.Placements)
 		})
