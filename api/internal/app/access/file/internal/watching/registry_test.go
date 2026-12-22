@@ -27,6 +27,7 @@ type fakeFolders struct {
 	sources map[string][]ignore.Source
 	err     error
 	reads   []string
+	reading func()
 }
 
 func (f *fakeFolders) Place(
@@ -57,6 +58,9 @@ func (f *fakeFolders) IgnoreSources(
 	error,
 ) {
 	f.reads = append(f.reads, space)
+	if f.reading != nil {
+		f.reading()
+	}
 	return f.sources[space], f.err
 }
 
@@ -73,6 +77,7 @@ type watched struct {
 }
 
 type fakeWatcher struct {
+	ops       []string
 	calls     []watched
 	unwatched []string
 	failures  map[string]error
@@ -84,6 +89,7 @@ func (w *fakeWatcher) Watch(
 	_ []string,
 	patterns []string,
 ) error {
+	w.ops = append(w.ops, "watch "+key)
 	w.calls = append(w.calls, watched{key: key, patterns: patterns})
 	return w.failures[key]
 }
@@ -91,6 +97,7 @@ func (w *fakeWatcher) Watch(
 func (w *fakeWatcher) Unwatch(
 	key string,
 ) {
+	w.ops = append(w.ops, "unwatch "+key)
 	w.unwatched = append(w.unwatched, key)
 }
 
@@ -205,6 +212,24 @@ func TestRegistry_Close(t *testing.T) {
 	assert.Equal(t, []string{"k1"}, r.watcher.unwatched)
 	assert.Empty(t, r.watcher.calls)
 	assert.Empty(t, r.folders.reads)
+}
+
+func TestRegistry_ACloseDuringAReissueStaysClosed(t *testing.T) {
+	r := started(t)
+	r.watch(t, "k1", spaceOne)
+	r.folders.ignore(spaceOne, "dist")
+	closed := make(chan struct{})
+	r.folders.reading = func() {
+		go func() {
+			defer close(closed)
+			r.open.Close("k1")
+		}()
+	}
+
+	require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
+	<-closed
+
+	assert.Equal(t, "unwatch k1", r.watcher.ops[len(r.watcher.ops)-1])
 }
 
 func TestRegistry_StartFailure(t *testing.T) {

@@ -45,6 +45,9 @@ func (q *queue) settleInstall(
 	item entry.QueueEntry,
 ) error {
 	if _, err := q.installer.Install(ctx, item.Path); err != nil {
+		if ctx.Err() != nil {
+			return fmt.Errorf(settleFailure, item.Path, err)
+		}
 		return q.reject(ctx, item, err)
 	}
 	return q.settler.Discard(item.Path)
@@ -62,12 +65,21 @@ func (q *queue) settleUninstall(
 		return q.settler.Discard(item.Path)
 	}
 	if err = q.installer.Uninstall(ctx, item.ID); err != nil {
-		return errors.Join(
-			fmt.Errorf(settleFailure, item.Path, err),
-			q.settler.Quarantine(item.Path),
-		)
+		return q.keepOrQuarantine(ctx, item, err)
 	}
 	return q.settler.Discard(item.Path)
+}
+
+func (q *queue) keepOrQuarantine(
+	ctx context.Context,
+	item entry.QueueEntry,
+	cause error,
+) error {
+	failure := fmt.Errorf(settleFailure, item.Path, cause)
+	if ctx.Err() != nil {
+		return failure
+	}
+	return errors.Join(failure, q.settler.Quarantine(item.Path))
 }
 
 func (q *queue) stillMatches(

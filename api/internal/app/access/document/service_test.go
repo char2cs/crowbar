@@ -488,12 +488,6 @@ func TestService_SpaceRefusals(
 			require.ErrorIs(t, err, tt.want)
 		})
 	}
-}
-
-func TestService_SpaceWriteThroughADanglingLink(
-	t *testing.T,
-) {
-	r := newSpaceRig(t)
 	for _, link := range []string{"dangling", "stateward"} {
 		_, err := r.service.Write(context.Background(), documentview.Ref{SpaceID: spaceID, Path: link}, "changed", "", documentview.TransportRemote)
 
