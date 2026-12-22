@@ -1074,3 +1074,27 @@ func TestAnExtensionThatIsNotOnCannotWrite(t *testing.T) {
 		})
 	}
 }
+
+func TestTurningACrashedExtensionOffAndOnLeavesItCrashed(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.ext.Space.SpaceOpened(spaceOne)
+	now := time.Unix(1_000, 0)
+	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
+	crashDemo(t, r, &now)
+	timers := extension.RecordTimers(t, r.ext)
+	before := len(r.guest.called("on-event"))
+
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+
+	require.Equal(t, domainhealth.StateCrashed, r.ext.Registry.Health(demoID).State)
+	require.NotContains(t, timers.Events(), "register demo")
+	require.Len(t, r.guest.called("on-event"), before)
+
+	r.ext.Power.Restart(demoID)
+
+	require.Contains(t, timers.Events(), "register demo")
+	require.Len(t, r.guest.called("on-event"), before+1)
+	require.Equal(t, domainhealth.StateHealthy, r.ext.Registry.Health(demoID).State)
+}

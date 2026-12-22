@@ -44,6 +44,9 @@ func (e *engine) Enable(
 	if err := e.registry.Powering.Enable(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
+	if e.crashed(id) {
+		return nil
+	}
 	if err := e.register(id); err != nil {
 		return errors.Join(fmt.Errorf(enableFailure, id, err), e.registry.Powering.Disable(ctx, id))
 	}
