@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use layout::{Command, TabId};
 
-use crate::strip_facts::span::Span;
+use crate::strip::span::Span;
 
 const HYSTERESIS: f32 = 6.0;
 

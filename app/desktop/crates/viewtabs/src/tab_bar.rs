@@ -18,7 +18,7 @@ use layout::TabId;
 use ui::{CubicBezier, timing};
 
 use crate::gesture::{DragSession, HeldGap, IncomingDrop, NewTab, Press, Settle};
-use crate::strip_facts::event::Event;
+use crate::strip::event::Event;
 use crate::tab::TabView;
 use crate::tab_bar::motion::easing::merge_ease::MergeEase;
 use crate::tab_bar::motion::easing::tab_fades::TabFades;

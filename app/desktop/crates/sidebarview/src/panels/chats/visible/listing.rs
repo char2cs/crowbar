@@ -1,12 +1,10 @@
-mod listed_space;
-
 use std::rc::Rc;
 
 use gpui::App;
 use sidebar::{Command, Error, HostId, Project, ProjectTree, ScopeSync};
 
+use crate::panels::chats::visible::listed_space::ListedSpace;
 use crate::sidebar::Sidebar;
-use listed_space::ListedSpace;
 
 pub(crate) type Listed = Rc<[(Project, ProjectTree)]>;
 

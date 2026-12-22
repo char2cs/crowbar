@@ -2,13 +2,11 @@ use slotview::SpaceAction;
 use std::cell::RefCell;
 
 use crate::error::Error;
-use crate::shell::{
+use crate::session::{
     Activity, AvatarTint, Command, FileRow, Focus, FolderIcon, HostId, HostState, IconSource,
     IconTarget, Mark, Nesting, PanelContext, PanelEntry, ProjectId, Row, RowId, RowKind, ScopeSync,
     Sink, Titling,
 };
-
-mod impls;
 
 pub(super) const MAIN: &str = "main";
 const RICH_COUNTS: (usize, usize) = (3, 2);
@@ -20,24 +18,24 @@ const GIT_SPACE_ACTIONS: &str = r#"[
 
 #[derive(Debug)]
 pub struct DemoShell {
-    rows: RefCell<Vec<Row>>,
-    active: RefCell<ProjectId>,
-    spaces: usize,
-    hosts: usize,
-    shown: HostId,
-    remote: HostState,
-    sync: ScopeSync,
-    focus: Focus,
-    refused: Vec<Command>,
-    removable: Vec<String>,
-    busy_icons: Vec<IconTarget>,
-    adding: Vec<String>,
-    space_actions: Vec<SpaceAction>,
-    folder_icon: Option<FolderIcon>,
-    files: Option<Vec<FileRow>>,
-    panels: Vec<PanelEntry>,
-    panel_context: PanelContext,
-    review_waits: bool,
+    pub(super) rows: RefCell<Vec<Row>>,
+    pub(super) active: RefCell<ProjectId>,
+    pub(super) spaces: usize,
+    pub(super) hosts: usize,
+    pub(super) shown: HostId,
+    pub(super) remote: HostState,
+    pub(super) sync: ScopeSync,
+    pub(super) focus: Focus,
+    pub(super) refused: Vec<Command>,
+    pub(super) removable: Vec<String>,
+    pub(super) busy_icons: Vec<IconTarget>,
+    pub(super) adding: Vec<String>,
+    pub(super) space_actions: Vec<SpaceAction>,
+    pub(super) folder_icon: Option<FolderIcon>,
+    pub(super) files: Option<Vec<FileRow>>,
+    pub(super) panels: Vec<PanelEntry>,
+    pub(super) panel_context: PanelContext,
+    pub(super) review_waits: bool,
 }
 
 impl DemoShell {

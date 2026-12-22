@@ -1,4 +1,4 @@
-use crate::shell::DropMode;
+use crate::session::DropMode;
 use crate::view::tree::reorder::folder_target::FolderTarget;
 
 const BEFORE: u8 = 1;

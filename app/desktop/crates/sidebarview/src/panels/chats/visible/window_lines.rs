@@ -11,9 +11,9 @@ use std::time::Instant;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use sidebar::{Editing, Nesting, OperationPhase, Presence, Row, VisibleRow};
 
-use crate::panels::chats::kinds::{OperationRow, TreeRow, removing_element};
-use crate::panels::chats::parts::{RowGestures, RowInput, Trailing};
 use crate::panels::chats::reorder::RowDrag;
+use crate::panels::chats::row_elements::{RowGestures, RowInput, Trailing};
+use crate::panels::chats::row_kinds::{OperationRow, TreeRow, removing_element};
 use crate::panels::chats::tree::{FoldLine, GLIDE_ROWS, nest, resting_share};
 use crate::panels::chats::visible::region::widen;
 use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, ROW_PITCH, Sidebar};

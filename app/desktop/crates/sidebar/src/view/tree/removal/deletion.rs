@@ -1,13 +1,12 @@
 mod confirmation;
-pub(crate) mod deadline;
-mod hold;
+mod owned;
 mod removal_kind;
-mod removal_tray;
 pub(crate) mod removals;
+pub(crate) mod tray;
 
 pub use confirmation::Confirmation;
-pub use deadline::Deadline;
-pub use hold::Hold;
 pub use removal_kind::RemovalKind;
-pub use removal_tray::RemovalTray;
 pub use removals::Removals;
+pub use tray::deadline::Deadline;
+pub use tray::hold::Hold;
+pub use tray::removal_tray::RemovalTray;

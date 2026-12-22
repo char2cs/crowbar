@@ -1,5 +1,3 @@
-mod steering;
-
 use gpui::{
     App, Context, DispatchPhase, Entity, Hitbox, HitboxBehavior, IntoElement, MouseDownEvent,
     MouseEvent, MouseMoveEvent, ScrollDelta, ScrollEvent, Styled, TouchPhase, Window, canvas,
@@ -69,7 +67,7 @@ fn cancel_on<E: MouseEvent>(
     window.on_mouse_event(move |_: &E, _, window, cx| cancel_gestures(&sidebar, window, cx));
 }
 
-fn cancel_gestures(
+pub(super) fn cancel_gestures(
     sidebar: &Entity<Sidebar>,
     window: &mut Window,
     cx: &mut App,
