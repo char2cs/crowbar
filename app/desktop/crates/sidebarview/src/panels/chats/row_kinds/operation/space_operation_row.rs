@@ -2,13 +2,14 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClickEvent, Div, InteractiveElement, IntoElement, ParentElement, RenderOnce,
-    Styled, Window, div, px,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, Intent, OperationId, OperationPhase, RowId, SpaceOperation};
 use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, Surface, Theme};
 
+use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::spinner_of;
-use crate::panels::chats::row_kinds::operation::operation_row::glyph_button;
+use crate::panels::chats::row_kinds::operation::operation_row::{glyph_button, sending};
 use crate::sidebar::{ICON_MEDIUM, SPACE_LG, SPACE_MD, SPACE_SM, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
@@ -65,7 +66,8 @@ fn dismiss_button(
 ) -> AnyElement {
     let id = format!("space-operation-dismiss-{}", operation.as_str());
     let command = Command::Dismiss(RowId::from(operation.as_str()));
-    let button = glyph_button((id, IconName::XBold), command, (handler, palette));
+    let button =
+        glyph_button((id, IconName::XBold), palette).on_click(report(handler, sending(command)));
     div()
         .debug_selector(|| "space-operation-dismiss".into())
         .flex()
@@ -139,10 +141,21 @@ fn failed_mark(palette: &Palette) -> Div {
 mod tests {
     use super::*;
     use crate::test_support::{mount, press, recording_handler};
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, VisualTestContext};
 
     fn held(phase: OperationPhase) -> SpaceOperation {
         SpaceOperation::new(OperationId::from("op"), "Import".into(), phase)
+    }
+
+    fn drawn(
+        cx: &mut TestAppContext,
+        operation: SpaceOperation,
+    ) -> &mut VisualTestContext {
+        let (handler, _) = recording_handler();
+        mount(cx, move |_, _| SpaceOperationRow {
+            operation: operation.clone(),
+            handler: Rc::clone(&handler),
+        })
     }
 
     #[gpui::test]
@@ -184,13 +197,9 @@ mod tests {
         ];
         let mut heights = Vec::new();
         for detail in cases {
-            let (handler, _) = recording_handler();
             let mut shown = daemon(OperationPhase::Running);
             shown.operation.detail.clone_from(&detail);
-            let cx = mount(&mut *cx, move |_, _| SpaceOperationRow {
-                operation: shown.clone(),
-                handler: Rc::clone(&handler),
-            });
+            let cx = drawn(&mut *cx, shown);
             let drawn = cx.debug_bounds("space-operation-detail");
             assert_eq!(drawn.is_some(), detail.is_some(), "{detail:?}");
             heights.push(cx.debug_bounds("probe").unwrap_or_default().size.height);
@@ -204,11 +213,7 @@ mod tests {
             reason: "no".into(),
         });
         for operation in [failed, held(OperationPhase::Running)] {
-            let (handler, _) = recording_handler();
-            let cx = mount(&mut *cx, move |_, _| SpaceOperationRow {
-                operation: operation.clone(),
-                handler: Rc::clone(&handler),
-            });
+            let cx = drawn(&mut *cx, operation);
             assert!(cx.debug_bounds("space-operation-cancel").is_none());
         }
     }

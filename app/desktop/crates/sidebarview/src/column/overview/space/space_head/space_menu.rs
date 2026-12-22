@@ -116,8 +116,15 @@ mod tests {
         {"id":"x.hover","placement":"hover","on":"always","label":"Hover"}
     ]"#;
 
+    const GIT: &str = "git";
+    const RELABELED: &str = "Prune all";
+
     fn declared(json: &str) -> Vec<SpaceAction> {
-        SpaceAction::read_all(json).unwrap_or_default()
+        SpaceAction::read_all(json)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|item| item.of_extension(GIT, "Git"))
+            .collect()
     }
 
     fn labels(entries: &[MenuEntry]) -> Vec<&str> {
@@ -188,28 +195,22 @@ mod tests {
         assert_eq!(sent, Some(wanted));
     }
 
-    const STATED: &str = r#"{"id":"git.prune","placement":"menu","on":"stated","label":"Prune",
-        "confirm":{"title":"Prune {repo}?","confirmLabel":"Prune"}}"#;
+    const STATED_LIST: &str = r#"[
+        {"id":"git.prune","placement":"menu","on":"stated","label":"Prune","confirm":{"title":"Prune {repo}?","confirmLabel":"Prune"}}
+    ]"#;
 
     type Stated = (&'static str, &'static str, &'static [(&'static str, bool)]);
 
     const STATES: &[Stated] = &[
-        ("git", r#"[]"#, &[]),
-        ("git", r#"[{"id":"git.prune"}]"#, &[("Prune", true)]),
+        (GIT, r#"[]"#, &[]),
+        (GIT, r#"[{"id":"git.prune"}]"#, &[("Prune", true)]),
         (
-            "git",
+            GIT,
             r#"[{"id":"git.prune","label":"Prune all","enabled":false}]"#,
-            &[("Prune all", false)],
+            &[(RELABELED, false)],
         ),
         ("flows", r#"[{"id":"git.prune"}]"#, &[]),
     ];
-
-    fn stated_items() -> Vec<SpaceAction> {
-        declared(&format!("[{STATED}]"))
-            .into_iter()
-            .map(|item| item.of_extension("git", "Git"))
-            .collect()
-    }
 
     fn pushed(
         extension: &str,
@@ -238,7 +239,7 @@ mod tests {
     fn a_stated_item_follows_the_states_of_its_own_extension() {
         for (extension, json, wanted) in STATES {
             let states = pushed(extension, json);
-            let entries = space_menu(&ProjectId::from("p"), &stated_items(), &states);
+            let entries = space_menu(&ProjectId::from("p"), &declared(STATED_LIST), &states);
             assert_eq!(declared_shown(&entries), *wanted, "{extension} {json}");
         }
     }
@@ -246,10 +247,10 @@ mod tests {
     #[test]
     fn a_chosen_item_carries_its_resolved_confirm_and_label() {
         let pushed = pushed(
-            "git",
+            GIT,
             r#"[{"id":"git.prune","label":"Prune all","params":[["repo","api"]]}]"#,
         );
-        let entries = space_menu(&ProjectId::from("p"), &stated_items(), &pushed);
+        let entries = space_menu(&ProjectId::from("p"), &declared(STATED_LIST), &pushed);
         let sent = entries.iter().find_map(|entry| match entry {
             MenuEntry::Action {
                 intent: Intent::OwnerActionIn(_, item),
@@ -258,7 +259,7 @@ mod tests {
             _ => None,
         });
         let (label, confirm) = sent.expect("the item is listed");
-        assert_eq!(label, "Prune all");
+        assert_eq!(label, RELABELED);
         assert_eq!(
             confirm.map(|confirm| confirm.title).as_deref(),
             Some("Prune api?")
@@ -268,19 +269,20 @@ mod tests {
     #[gpui::test]
     fn a_stated_item_shows_once_its_own_extension_pushes_it(cx: &mut TestAppContext) {
         let popped = answer_menus_with(cx, None);
-        let shell = DemoShell::reference().with_space_actions(stated_items());
+        let shell = DemoShell::reference().with_space_actions(declared(STATED_LIST));
         let (recorder, sidebar, cx) = open(cx, shell);
-        recorder.push_state("git", r#"[{"id":"git.prune","label":"Prune all"}]"#);
+        recorder.push_state(GIT, r#"[{"id":"git.prune","label":"Prune all"}]"#);
         sidebar.update_in(cx, |this, window, cx| {
-            let at = point(px(10.0), px(10.0));
-            this.open_space_menu((&ProjectId::from("inv"), at), window, cx);
+            let project = sidebar::ActiveSpace::active_project(this.data.as_ref());
+            let project = project.expect("a shown space");
+            this.open_space_menu((&project, gpui::Point::default()), window, cx);
         });
         let labels: Vec<_> = popped
             .borrow()
             .iter()
             .map(|request| menu_labels(&request.entries))
             .collect();
-        assert!(labels[0].contains(&"Prune all".into()), "{labels:?}");
+        assert!(labels[0].contains(&RELABELED.into()), "{labels:?}");
     }
 
     #[gpui::test]

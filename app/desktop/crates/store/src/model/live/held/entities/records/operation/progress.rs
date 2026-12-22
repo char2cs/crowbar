@@ -34,13 +34,18 @@ mod tests {
         (None, "cloning\n  objects\r", Some("cloning objects")),
     ];
 
+    fn said(
+        percent: Option<u8>,
+        text: &str,
+    ) -> Progress {
+        let text = text.to_owned();
+        Progress { percent, text }
+    }
+
     #[test]
     fn progress_reads_as_one_line_of_what_the_daemon_said() {
         for (percent, text, expected) in CASES {
-            let progress = Progress {
-                percent,
-                text: text.to_owned(),
-            };
+            let progress = said(percent, text);
             assert_eq!(progress.detail().as_deref(), expected, "{text:?}");
         }
     }

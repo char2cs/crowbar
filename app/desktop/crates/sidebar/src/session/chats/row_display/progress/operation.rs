@@ -20,6 +20,18 @@ impl Operation {
 mod tests {
     use super::*;
 
+    fn held(
+        phase: OperationPhase,
+        id: Option<&str>,
+    ) -> Operation {
+        Operation {
+            label: "Import".into(),
+            phase,
+            id: id.map(OperationId::from),
+            detail: None,
+        }
+    }
+
     #[test]
     fn only_a_running_operation_with_an_id_can_be_cancelled() {
         let failed = OperationPhase::Failed {
@@ -31,12 +43,7 @@ mod tests {
             (failed, Some("op"), None),
         ];
         for (phase, id, expected) in cases {
-            let operation = Operation {
-                label: "Import".into(),
-                phase,
-                id: id.map(OperationId::from),
-                detail: None,
-            };
+            let operation = held(phase, id);
             assert_eq!(operation.cancellable(), expected.map(OperationId::from));
         }
     }

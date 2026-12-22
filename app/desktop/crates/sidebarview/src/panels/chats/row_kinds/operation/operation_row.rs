@@ -101,11 +101,10 @@ fn failure(
     reason: &str,
     (handler, palette): (&RowHandler, &Palette),
 ) -> Div {
-    let dismiss = glyph_button(
-        (format!("dismiss-{}", row.id.as_str()), IconName::XBold),
-        Command::Dismiss(row.id.clone()),
-        (handler, palette),
-    );
+    let id = format!("dismiss-{}", row.id.as_str());
+    let command = Command::Dismiss(row.id.clone());
+    let dismiss =
+        glyph_button((id, IconName::XBold), palette).on_click(report(handler, sending(command)));
     div()
         .flex()
         .flex_none()
@@ -140,15 +139,10 @@ fn retry_button(
     operation: OperationId,
     (handler, palette): (&RowHandler, &Palette),
 ) -> AnyElement {
-    let button = glyph_button(
-        (
-            format!("retry-{}", row.id.as_str()),
-            IconName::ArrowClockwiseBold,
-        ),
-        Command::RetryOperation(operation),
-        (handler, palette),
-    );
-    button
+    let id = format!("retry-{}", row.id.as_str());
+    let command = Command::RetryOperation(operation);
+    glyph_button((id, IconName::ArrowClockwiseBold), palette)
+        .on_click(report(handler, sending(command)))
         .debug_selector(|| "operation-retry".into())
         .into_any_element()
 }
@@ -175,8 +169,7 @@ fn own_retry(
 
 pub(super) fn glyph_button(
     (id, icon): (String, IconName),
-    command: Command,
-    (handler, palette): (&RowHandler, &Palette),
+    palette: &Palette,
 ) -> Stateful<Div> {
     let strong = palette.foreground();
     div()
@@ -186,12 +179,17 @@ pub(super) fn glyph_button(
         .hover(move |style| style.text_color(strong))
         .child(Icon::new(icon).size(ICON_SMALL))
         .click_target()
-        .on_click(report(handler, RowAction::Intent(Intent::Send(command))))
+}
+
+pub(super) fn sending(command: Command) -> RowAction {
+    RowAction::Intent(Intent::Send(command))
 }
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use std::cell::RefCell;
+
+    use gpui::{TestAppContext, VisualTestContext};
 
     use super::*;
     use sidebar::{Operation, RowId, RowKind};
@@ -261,14 +259,24 @@ mod tests {
         }),
     ];
 
+    type Seen = Rc<RefCell<Vec<RowAction>>>;
+
+    fn drawn(
+        cx: &mut TestAppContext,
+        row: Row,
+    ) -> (Seen, &mut VisualTestContext) {
+        let (handler, seen) = recording_handler();
+        let cx = mount(cx, move |_, _| OperationRow {
+            row: row.clone(),
+            handler: Rc::clone(&handler),
+        });
+        (seen, cx)
+    }
+
     #[gpui::test]
     fn a_failed_row_sends_what_its_buttons_say(cx: &mut TestAppContext) {
         for (name, build, button, command) in PRESSES {
-            let (handler, seen) = recording_handler();
-            let cx = mount(&mut *cx, move |_, _| OperationRow {
-                row: build(),
-                handler: Rc::clone(&handler),
-            });
+            let (seen, cx) = drawn(&mut *cx, build());
             press(cx, button);
             let wanted = RowAction::Intent(Intent::Send(command()));
             assert_eq!(*seen.borrow(), [wanted], "{name}");
@@ -291,11 +299,7 @@ mod tests {
         let unnamed = || row_with(OperationPhase::Running);
         let cases: [(fn() -> Row, usize); 3] = [(folder, 1), (thread, 0), (unnamed, 0)];
         for (build, menus) in cases {
-            let (handler, seen) = recording_handler();
-            let cx = mount(&mut *cx, move |_, _| OperationRow {
-                row: build(),
-                handler: Rc::clone(&handler),
-            });
+            let (seen, cx) = drawn(&mut *cx, build());
             context_press(cx, "row-label");
             assert_eq!(seen.borrow().len(), menus);
         }
@@ -317,12 +321,7 @@ mod tests {
             ("very long", Some("cloning ".repeat(80))),
         ];
         for (name, detail) in cases {
-            let (handler, _) = recording_handler();
-            let row = telling(detail.clone());
-            let cx = mount(&mut *cx, move |_, _| OperationRow {
-                row: row.clone(),
-                handler: Rc::clone(&handler),
-            });
+            let (_, cx) = drawn(&mut *cx, telling(detail.clone()));
             let drawn = cx.debug_bounds("operation-detail");
             assert_eq!(drawn.is_some(), detail.is_some(), "{name}");
             let width = drawn.map_or(0.0, |bounds| f32::from(bounds.size.width));
@@ -341,11 +340,7 @@ mod tests {
             (running, false, false),
         ];
         for (build, by_id, by_action) in cases {
-            let (handler, _) = recording_handler();
-            let cx = mount(&mut *cx, move |_, _| OperationRow {
-                row: build(),
-                handler: Rc::clone(&handler),
-            });
+            let (_, cx) = drawn(&mut *cx, build());
             let retry = cx.debug_bounds("operation-retry").is_some();
             let actions = cx.debug_bounds("operation-actions").is_some();
             assert_eq!((retry, actions), (by_id, by_action));

@@ -20,7 +20,11 @@ fn directory_items(
 ) {
     let path = || entry.path.clone();
     if !scope.locked {
-        creation_items(lines, entry);
+        let create = |entry| Intent::StartFileCreate { dir: path(), entry };
+        lines.run("New File", create(NewEntry::File));
+        lines.run("New Folder", create(NewEntry::Folder));
+        let upload = Command::UploadFile { path: path() };
+        lines.send("Upload File", upload);
     }
     let refresh = Command::RefreshDirectory { path: path() };
     lines.send("Refresh", refresh);
@@ -35,18 +39,6 @@ fn directory_items(
         lines.send("Generate Image", generate);
     }
     lines.rule();
-}
-
-fn creation_items(
-    lines: &mut MenuLines,
-    entry: &FileTreeEntry,
-) {
-    let path = || entry.path.clone();
-    let create = |entry| Intent::StartFileCreate { dir: path(), entry };
-    lines.run("New File", create(NewEntry::File));
-    lines.run("New Folder", create(NewEntry::Folder));
-    let upload = Command::UploadFile { path: path() };
-    lines.send("Upload File", upload);
 }
 
 fn is_env_file(name: &str) -> bool {

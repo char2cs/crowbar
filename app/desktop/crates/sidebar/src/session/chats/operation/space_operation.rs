@@ -13,15 +13,13 @@ impl SpaceOperation {
         label: String,
         phase: OperationPhase,
     ) -> Self {
-        Self {
-            id,
-            operation: Operation {
-                label,
-                phase,
-                id: None,
-                detail: None,
-            },
-        }
+        let operation = Operation {
+            label,
+            phase,
+            id: None,
+            detail: None,
+        };
+        Self { id, operation }
     }
 
     pub fn retry(&self) -> Option<OperationId> {

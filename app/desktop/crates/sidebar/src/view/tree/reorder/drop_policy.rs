@@ -11,7 +11,8 @@ impl DropModes {
             return DropModes::NONE;
         };
         let blocked = subject == target || is_busy(dragged) || is_busy(over);
-        if blocked || is_inside(rows, subject, target) || dragged.is_folder_of_off_extension() {
+        let stays = is_inside(rows, subject, target) || dragged.is_folder_of_off_extension();
+        if blocked || stays {
             return DropModes::NONE;
         }
         let into = modes_while_on(Some(over), DropModes::INTO);
