@@ -16,4 +16,14 @@ export default tseslint.config(
       'react-hooks/exhaustive-deps': 'warn',
     },
   },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/__tests__/**'],
+    rules: {
+      'max-depth': ['error', 2],
+      'max-params': ['error', 4],
+      'no-else-return': 'error',
+      'max-lines': ['error', 500],
+    },
+  },
 )
