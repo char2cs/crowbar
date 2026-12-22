@@ -30,7 +30,7 @@ func install(
 	handler gin.HandlerFunc,
 ) {
 	return func(c *gin.Context) {
-		var in installBody
+		var in installationBody
 		if err := c.ShouldBindJSON(&in); err != nil {
 			response.Fail(c, problem.New(problem.InvalidArgument, "install body must be {path}"))
 			return

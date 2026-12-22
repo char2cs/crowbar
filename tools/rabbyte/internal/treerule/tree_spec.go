@@ -256,6 +256,19 @@ func apiDirs() []string {
 		"internal/api/stream/internal/transport/connection",
 		"internal/api/stream/internal/transport/keepalive",
 		"internal/api/stream/internal/transport/upgrade",
+		"internal/api/middleware/idempotency/internal/capture",
+		"internal/api/middleware/idempotency/internal/flight",
+		"internal/api/middleware/paired",
+		"internal/api/middleware/timing",
+		"internal/api/route/capability/document/internal/view",
+		"internal/api/route/capability/ext/internal/action",
+		"internal/api/route/capability/file/internal/change",
+		"internal/api/route/capability/lsp/internal/command",
+		"internal/api/route/capability/lsp/internal/navigation",
+		"internal/api/route/capability/lsp/internal/request",
+		"internal/api/route/capability/lsp/internal/session",
+		"internal/api/route/capability/runner/internal/mcp",
+		"internal/api/route/capability/terminal/internal/profile",
 	}
 }
 
