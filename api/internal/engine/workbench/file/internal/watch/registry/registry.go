@@ -186,9 +186,12 @@ func (r *Registry) start(
 		slog.WarnContext(ctx, "watch: start failed", "key", h.spec.Key, "err", err)
 	}
 	r.post(func(
-		_ context.Context,
+		closing context.Context,
 		handles map[string]*handle,
 	) {
+		if closing.Err() != nil {
+			return
+		}
 		r.finish(handles, h, err)
 	})
 }

@@ -258,16 +258,22 @@ func TestRefcount_AHolderThatComesBackDuringTheStartJoinsIt(t *testing.T) {
 }
 
 func TestRefcount_AFailedStartReachesEveryHolderAndIsTriedAgain(t *testing.T) {
-	rc, res := gated()
-	res.err = errors.New("refused")
-	first := holding(t.Context(), rc)
-	<-res.entered
-	close(res.gate)
-	require.ErrorIs(t, <-first, res.err)
+	synctest.Test(t, func(t *testing.T) {
+		rc, res := gated()
+		res.err = errors.New("refused")
+		first := holding(t.Context(), rc)
+		<-res.entered
+		second := holding(t.Context(), rc)
+		synctest.Wait()
+		close(res.gate)
+		require.ErrorIs(t, <-first, res.err)
+		require.ErrorIs(t, <-second, res.err)
+		require.Empty(t, res.entered)
 
-	second := holding(t.Context(), rc)
+		third := holding(t.Context(), rc)
 
-	require.ErrorIs(t, <-second, res.err)
-	<-res.entered
-	require.Empty(t, res.stopped)
+		require.ErrorIs(t, <-third, res.err)
+		<-res.entered
+		require.Empty(t, res.stopped)
+	})
 }
