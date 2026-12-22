@@ -138,34 +138,24 @@ func follow(
 	path string,
 	checked []*source.Package,
 ) {
-	for _, importer := range importers(checked, path) {
-		dir := absolute(importer.Dir)
-		if dirs[dir] {
+	quoted := strconv.Quote(path)
+	for _, pkg := range checked {
+		dir := absolute(pkg.Dir)
+		if dirs[dir] || !imports(pkg, quoted) {
 			continue
 		}
 		dirs[dir] = true
-		follow(dirs, importer.ImportPath, checked)
+		follow(dirs, pkg.ImportPath, checked)
 	}
-}
-
-func importers(
-	checked []*source.Package,
-	path string,
-) (found []*source.Package) {
-	quoted := strconv.Quote(path)
-	for _, pkg := range checked {
-		if slices.ContainsFunc(pkg.Files, func(file *source.File) bool { return imports(file, quoted) }) {
-			found = append(found, pkg)
-		}
-	}
-	return found
 }
 
 func imports(
-	file *source.File,
+	pkg *source.Package,
 	quoted string,
 ) bool {
-	return slices.ContainsFunc(file.AST.Imports, func(spec *ast.ImportSpec) bool { return spec.Path.Value == quoted })
+	return slices.ContainsFunc(pkg.Files, func(file *source.File) bool {
+		return slices.ContainsFunc(file.AST.Imports, func(spec *ast.ImportSpec) bool { return spec.Path.Value == quoted })
+	})
 }
 
 func moduleRoot(dir string) string {

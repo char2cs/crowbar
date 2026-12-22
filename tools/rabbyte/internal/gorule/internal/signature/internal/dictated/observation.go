@@ -17,7 +17,7 @@ import (
 const (
 	ownModules = "github.com/char2cs/crowbar/"
 	loadMode   = packages.NeedName | packages.NeedFiles | packages.NeedImports | packages.NeedModule |
-		packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo
+		packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo | packages.NeedDeps
 )
 
 type observation struct {
