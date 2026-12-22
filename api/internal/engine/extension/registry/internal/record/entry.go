@@ -56,7 +56,7 @@ func (r *Entry) Identify(
 }
 
 func (r *Entry) Position() Position {
-	return Position{ID: r.ID, Sequence: r.Sequence}
+	return Position{ID: r.ID, Sequence: r.Sequence, Released: r.hasRelease()}
 }
 
 func (r *Entry) Place(

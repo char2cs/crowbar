@@ -382,11 +382,13 @@ type recordsCase struct {
 func TestRecords(t *testing.T) {
 	enabled := registry.Record{ID: "quill", Desired: "enabled", State: "idle", Current: registry.Release{Version: "1.2.0", Digest: "d1"}}
 	disabled := registry.Record{ID: "demo", Desired: "disabled", State: "off", Current: registry.Release{Version: "1.0.0", Digest: "d2"}}
+	broken := registry.Record{ID: "broken", Desired: "disabled", State: "queue-failed", Reason: "bad"}
 	tests := []recordsCase{
 		{name: "no database yet"},
 		{name: "a database without the records table", table: "other"},
 		{name: "every record the engine keeps", table: "registry_records", seeded: []registry.Record{enabled, disabled}, want: []registry.Record{disabled, enabled}},
 		{name: "bundled git first, then install order", table: "registry_records", seeded: placed("c", "a", "git", "b"), want: placed("git", "c", "a", "b")},
+		{name: "installed records without a sequence before a queue failure", table: "registry_records", seeded: []registry.Record{broken, enabled, disabled}, want: []registry.Record{disabled, enabled, broken}},
 		{name: "a file that is not a database", garbage: true, fails: true},
 	}
 	for _, tc := range tests {

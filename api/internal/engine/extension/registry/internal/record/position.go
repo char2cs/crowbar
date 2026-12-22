@@ -9,12 +9,14 @@ import (
 const (
 	groupBundled = iota
 	groupPlaced
-	groupUnplaced
+	groupReleased
+	groupUnreleased
 )
 
 type Position struct {
 	ID       extension.ID
 	Sequence int
+	Released bool
 }
 
 func (p Position) Compare(
@@ -34,5 +36,8 @@ func (p Position) group() int {
 	if p.Sequence > 0 {
 		return groupPlaced
 	}
-	return groupUnplaced
+	if p.Released {
+		return groupReleased
+	}
+	return groupUnreleased
 }
