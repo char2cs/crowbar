@@ -89,6 +89,7 @@ type engine struct {
 	reporter      report.Sink
 	logger        *slog.Logger
 	spaces        portspace.Reader
+	retirer       portspace.SettingRetirer
 	reach         space.Pruner
 	ignores       space.Clearer
 	stop          context.CancelFunc
@@ -186,6 +187,7 @@ func New(
 		reporter:      report.NewSlog(ports.Logger),
 		logger:        ports.Logger,
 		spaces:        ports.Spaces,
+		retirer:       ports.Retirer,
 		ignores:       space.NewClearer(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore),
 		stop:          stop,
 		stopped:       make(chan struct{}),

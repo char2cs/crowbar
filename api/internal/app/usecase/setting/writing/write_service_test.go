@@ -38,8 +38,26 @@ type cell struct {
 }
 
 type fakeStore struct {
-	values map[cell]domainsetting.Value
-	setErr error
+	values    map[cell]domainsetting.Value
+	setErr    error
+	listErr   error
+	deleteErr error
+}
+
+func (f *fakeStore) ListByPrefix(
+	_ context.Context,
+	id domainextension.ID,
+) (
+	[]domainsetting.Value,
+	error,
+) {
+	var held []domainsetting.Value
+	for _, value := range f.values {
+		if value.Key.OwnedBy(id) {
+			held = append(held, value)
+		}
+	}
+	return held, f.listErr
 }
 
 func (f *fakeStore) Set(
@@ -57,6 +75,9 @@ func (f *fakeStore) Delete(
 	_ context.Context,
 	key domainsetting.Key,
 ) error {
+	if f.deleteErr != nil {
+		return f.deleteErr
+	}
 	for stored := range f.values {
 		if stored.key == key {
 			delete(f.values, stored)

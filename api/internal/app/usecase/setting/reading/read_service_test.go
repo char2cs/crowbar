@@ -226,3 +226,15 @@ func TestStoreFailuresAreWrapped(t *testing.T) {
 
 	require.ErrorIs(t, err, errStore)
 }
+
+func TestAResetMarkerReadsAsTheDeclaredDefault(t *testing.T) {
+	t.Parallel()
+	store := &fakeStore{values: map[cell]domainsetting.Value{
+		{key: gitTree}: {Key: gitTree, Reset: true},
+	}}
+
+	value, err := newReader(store, gitDeclarations()).Get(context.Background(), gitTree, "")
+
+	require.NoError(t, err)
+	assert.Equal(t, domainsetting.Value{Key: gitTree, Raw: "true", Reset: true}, value)
+}

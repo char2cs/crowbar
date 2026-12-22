@@ -29,6 +29,16 @@ type fakeStore struct {
 	values map[storeKey]domainsetting.Value
 }
 
+func (f *fakeStore) ListByPrefix(
+	_ context.Context,
+	_ extension.ID,
+) (
+	[]domainsetting.Value,
+	error,
+) {
+	return nil, nil
+}
+
 func (f *fakeStore) Get(
 	_ context.Context,
 	key domainsetting.Key,

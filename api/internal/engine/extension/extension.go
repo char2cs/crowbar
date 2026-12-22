@@ -24,3 +24,9 @@ type Extension struct {
 	Process      admin.Process
 	Power        admin.Power
 }
+
+type (
+	Dispatch = call.Dispatch
+	Grant    = read.Grant
+	Space    = call.Space
+)

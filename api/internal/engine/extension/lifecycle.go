@@ -222,6 +222,9 @@ func (e *engine) finish(
 			return err
 		}
 	}
+	if err = e.retire(ctx, held, offer); err != nil {
+		return err
+	}
 	if err = e.registry.Accepting.Accept(ctx, staged.ID, storage); err != nil {
 		return err
 	}

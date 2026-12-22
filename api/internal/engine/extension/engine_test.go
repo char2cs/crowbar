@@ -573,6 +573,7 @@ type rig struct {
 	emits   *txEmitter
 	signals *signaler
 	grants  portsignal.Emitter
+	retirer *settingRetirer
 }
 
 func newRig(
@@ -603,6 +604,7 @@ func newRig(
 	lease := &operationLease{lapsed: map[string]string{}}
 	taken := &guest{outcome: wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
+	retirer := &settingRetirer{}
 	ports := wire.Ports{
 		Registry: reg,
 		Wasm:     fakeWasm{guest: taken, entries: 3},
@@ -649,10 +651,11 @@ func newRig(
 		},
 		Spaces:   spaces,
 		Settings: settingReader{},
+		Retirer:  retirer,
 		Emitter:  emits,
 		Signals:  signals,
 	}
-	r = &rig{grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, lease: lease, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals}
+	r = &rig{grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, lease: lease, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals, retirer: retirer}
 	r.restart(t, nil)
 	return r
 }
