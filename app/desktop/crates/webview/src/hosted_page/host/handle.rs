@@ -1,5 +1,3 @@
-mod page;
-
 use std::rc::Rc;
 
 use crate::backend::Platform;

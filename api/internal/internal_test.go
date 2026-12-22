@@ -178,8 +178,8 @@ func TestNew_RunsThePreOpenStepsBeforeServing(t *testing.T) {
 	require.NoError(t, err)
 
 	applied := migratetest.Applied(t, h)
-	for _, step := range []int{6, 9, 10, 11, 21} {
-		assert.Len(t, applied[step], 1, "step %d", step)
+	for _, number := range []int{6, 9, 10, 11, 21} {
+		assert.Len(t, applied[number], 1, "step %d", number)
 	}
 	health := d.get(t, "/v1/health")
 	assert.Equal(t, http.StatusOK, health.status)

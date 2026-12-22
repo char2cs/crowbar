@@ -1,5 +1,3 @@
-mod supervise_event;
-
 use std::sync::Arc;
 
 use tokio::sync::mpsc;
@@ -7,21 +5,21 @@ use tokio_util::sync::CancellationToken;
 
 use crate::boot::leftover::{self, HomeClaim};
 use crate::health::HaltDetail;
+use crate::supervisor::daemon::Command;
+use crate::supervisor::daemon::Phase;
+use crate::supervisor::daemon::Startup;
+use crate::supervisor::daemon::Supervision;
 use crate::supervisor::event::daemon_event::DaemonEvent;
+use crate::supervisor::event::supervise_event::SuperviseEvent;
 use crate::supervisor::lifecycle::readiness::{await_ready, pid_mismatch};
 use crate::supervisor::lifecycle::recovery::{idle, recover, stop_idle};
 use crate::supervisor::lifecycle::spawn::spawn_daemon;
-use crate::supervisor::monitoring::Guard;
 use crate::supervisor::monitoring::Running;
-use crate::supervisor::monitoring::WatchContext;
 use crate::supervisor::monitoring::refuse;
-use crate::supervisor::monitoring::watch;
 use crate::supervisor::monitoring::{monitor, stop_child};
-use crate::supervisor::supervise::supervise_event::SuperviseEvent;
-use crate::supervisor::supervision::Command;
-use crate::supervisor::supervision::Phase;
-use crate::supervisor::supervision::Startup;
-use crate::supervisor::supervision::Supervision;
+use crate::supervisor::watchdog::Guard;
+use crate::supervisor::watchdog::WatchContext;
+use crate::supervisor::watchdog::watch;
 
 type Commands = mpsc::Receiver<Command>;
 

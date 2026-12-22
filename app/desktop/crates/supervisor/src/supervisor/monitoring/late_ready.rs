@@ -1,10 +1,10 @@
 use super::running::Running;
 use super::stale_daemon::refuse;
+use crate::supervisor::daemon::Phase;
+use crate::supervisor::daemon::Supervision;
 use crate::supervisor::event::daemon_event::DaemonEvent;
 use crate::supervisor::lifecycle::readiness::pid_mismatch;
 use crate::supervisor::lifecycle::served_now::served_now;
-use crate::supervisor::supervision::Phase;
-use crate::supervisor::supervision::Supervision;
 
 pub(super) async fn answered(
     supervision: &Supervision,
@@ -34,7 +34,7 @@ mod tests {
     use tokio_util::sync::CancellationToken;
 
     use super::*;
-    use crate::supervisor::monitoring::Guard;
+    use crate::supervisor::watchdog::Guard;
     use crate::test_support::supervision;
 
     #[ignore = "real-infra: spawns a real sleeping child process"]
