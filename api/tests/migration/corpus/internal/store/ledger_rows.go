@@ -1,4 +1,4 @@
-package corpus
+package store
 
 type corpusLedgerRows struct {
 	rows     [][]any

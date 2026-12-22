@@ -1,4 +1,4 @@
-package corpus
+package store
 
 import (
 	"context"
@@ -40,7 +40,7 @@ func ledgerTables() []string {
 	}
 }
 
-func writeCorpusLedger(
+func WriteLedger(
 	ctx context.Context,
 	path string,
 	world draft.World,

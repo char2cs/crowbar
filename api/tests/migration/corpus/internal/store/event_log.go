@@ -1,4 +1,4 @@
-package corpus
+package store
 
 import (
 	"crypto/sha256"

@@ -1,4 +1,4 @@
-package corpus
+package store
 
 import (
 	"fmt"
@@ -13,7 +13,7 @@ import (
 
 const corpusLayout = 1
 
-func writeCorpusFiles(
+func WriteFiles(
 	home string,
 	world draft.World,
 ) error {

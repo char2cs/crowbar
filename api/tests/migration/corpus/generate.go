@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/store"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/tally"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
@@ -36,14 +38,14 @@ func writeCorpus(
 	world draft.World,
 ) error {
 	state := filepath.Join(home, "state")
-	if err := writeCorpusFiles(home, world); err != nil {
+	if err := store.WriteFiles(home, world); err != nil {
 		return err
 	}
-	if err := writeCorpusEvents(ctx, filepath.Join(state, "events"), filepath.Join(state, "store"), world); err != nil {
+	if err := store.WriteEvents(ctx, filepath.Join(state, "events"), filepath.Join(state, "store"), world); err != nil {
 		return err
 	}
-	if err := writeCorpusLedger(ctx, filepath.Join(state, "store", "chat_ledger.db"), world); err != nil {
+	if err := store.WriteLedger(ctx, filepath.Join(state, "store", "chat_ledger.db"), world); err != nil {
 		return err
 	}
-	return writeCorpusView(ctx, filepath.Join(state, "view.db"), world)
+	return store.WriteView(ctx, filepath.Join(state, "view.db"), world)
 }

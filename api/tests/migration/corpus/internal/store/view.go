@@ -1,4 +1,4 @@
-package corpus
+package store
 
 import (
 	"context"
@@ -19,7 +19,7 @@ import (
 
 const corpusBatch = 200
 
-func writeCorpusView(
+func WriteView(
 	ctx context.Context,
 	path string,
 	world draft.World,

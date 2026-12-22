@@ -1,4 +1,4 @@
-package corpus
+package store
 
 import (
 	"context"
@@ -27,7 +27,7 @@ const (
 	reviewSchema    = 1
 )
 
-func writeCorpusEvents(
+func WriteEvents(
 	ctx context.Context,
 	eventsDir string,
 	storeDir string,
