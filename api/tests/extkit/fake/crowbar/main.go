@@ -47,7 +47,7 @@ func runWithCasesScript(
 		return 1
 	}
 	script := filepath.Join(dir, "crowbar")
-	body := fmt.Sprintf("#!/bin/sh\nGOCOVERDIR=%q %s=1 %s=\"$(cat \"$CROWBAR_HOME/%s\")\" exec %q -test.run='^TestFakeCases$' \"$@\"\n", flag.Lookup("test.gocoverdir").Value.String(), casesEnv, casesModeEnv, casesModeFile, self)
+	body := fmt.Sprintf("#!/bin/sh\nGOCOVERDIR=%q TMPDIR=%q %s=1 %s=\"$(cat \"$%s/%s\")\" exec %q -test.run='^TestFakeCases$' \"$@\"\n", flag.Lookup("test.gocoverdir").Value.String(), os.TempDir(), casesEnv, casesModeEnv, HomeEnvName, casesModeFile, self)
 	if os.WriteFile(script, []byte(body), scriptMode) != nil || os.Setenv(casesScriptEnv, script) != nil {
 		return 1
 	}
