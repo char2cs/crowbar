@@ -1,4 +1,4 @@
-use crate::shell::Row;
+use crate::session::Row;
 
 #[derive(Debug, Clone, Copy)]
 pub struct RowTree<'a> {
@@ -32,7 +32,7 @@ impl<'a> RowTree<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::RowKind;
+    use crate::session::RowKind;
 
     fn rows() -> Vec<Row> {
         vec![

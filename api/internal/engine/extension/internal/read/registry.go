@@ -2,7 +2,7 @@ package read
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 )
 
 type Registry interface {
@@ -10,7 +10,7 @@ type Registry interface {
 	Status(
 		id extension.ID,
 	) (
-		status model.Status,
+		status health.Status,
 		err error,
 	)
 	On(

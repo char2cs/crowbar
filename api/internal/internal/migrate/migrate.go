@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/internal/migrate/internal/legacy"
 	"github.com/char2cs/crowbar/api/internal/internal/migrate/internal/writer"
 )
@@ -51,7 +52,7 @@ func importArgs(
 		Threads:   writer.Threads{Importer: in.Agent.Importer()},
 		Pending:   writer.Pending{Folders: folders, ImportOperation: importOperation},
 		Drop:      legacy.Drop{ImportOperation: importOperation},
-		Handoff:   in.Stores.Handoff(handoffOwner),
+		Handoff:   wire.Handoff(in.Stores, handoffOwner),
 		Terminals: legacy.Terminals{Sessions: in.Sessions},
 		Moves:     writer.Moves{Threads: in.Agent.Threads()},
 		Clock:     e.Clock,

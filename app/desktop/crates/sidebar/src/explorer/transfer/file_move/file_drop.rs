@@ -1,5 +1,5 @@
 use crate::explorer::transfer::file_move::drop_spot::DropSpot;
-use crate::shell::{Expansion, FileKind};
+use crate::session::{Expansion, FileKind};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileDrop {

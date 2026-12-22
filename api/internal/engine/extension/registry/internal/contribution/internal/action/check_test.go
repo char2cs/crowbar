@@ -14,45 +14,47 @@ func valid() action.Declaration {
 	return action.Declaration{ID: "a.x", Surface: "row", Placement: "menu", Label: "X", On: "always"}
 }
 
+type testCheckCase struct {
+	name   string
+	change func(*action.Declaration)
+	want   error
+}
+
 func TestCheck(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*action.Declaration)
-		bad    bool
-	}{
-		{"valid", func(*action.Declaration) {}, false},
-		{"bad id", func(a *action.Declaration) { a.ID = "a x" }, true},
-		{"bad surface", func(a *action.Declaration) { a.Surface = "nowhere" }, true},
-		{"bad placement", func(a *action.Declaration) { a.Placement = "float" }, true},
-		{"bad on", func(a *action.Declaration) { a.On = "never" }, true},
-		{"missing label", func(a *action.Declaration) { a.Label = "" }, true},
-		{"order on a row", func(a *action.Declaration) { a.Order = "before:rename" }, true},
-		{"order on a space item", func(a *action.Declaration) { a.Surface = "space"; a.Order = "before:rename" }, false},
-		{"order with an unknown core entry", func(a *action.Declaration) { a.Surface = "space"; a.Order = "before:nothing" }, true},
-		{"input without a title", func(a *action.Declaration) { a.Input = &action.DirectoryInput{Submit: "a.go"} }, true},
-		{"confirm without a body", func(a *action.Declaration) { a.Confirm = &action.Confirm{Title: "T", ConfirmLabel: "Go"} }, true},
-		{"hover with a parent", func(a *action.Declaration) { a.Placement = "hover"; a.Parent = "a.root" }, true},
-		{"parent that is not declared", func(a *action.Declaration) { a.Parent = "a.root" }, true},
+	tests := []testCheckCase{
+		{"valid", func(*action.Declaration) {}, nil},
+		{"bad id", func(a *action.Declaration) { a.ID = "a x" }, check.ErrRejected},
+		{"bad surface", func(a *action.Declaration) { a.Surface = "nowhere" }, check.ErrRejected},
+		{"bad placement", func(a *action.Declaration) { a.Placement = "float" }, check.ErrRejected},
+		{"bad on", func(a *action.Declaration) { a.On = "never" }, check.ErrRejected},
+		{"missing label", func(a *action.Declaration) { a.Label = "" }, check.ErrRejected},
+		{"order on a row", func(a *action.Declaration) { a.Order = "before:rename" }, check.ErrRejected},
+		{"order on a space item", func(a *action.Declaration) { a.Surface = "space"; a.Order = "before:rename" }, nil},
+		{"order with an unknown core entry", func(a *action.Declaration) { a.Surface = "space"; a.Order = "before:nothing" }, check.ErrRejected},
+		{"input without a title", func(a *action.Declaration) { a.Input = &action.DirectoryInput{Submit: "a.go"} }, check.ErrRejected},
+		{"confirm without a body", func(a *action.Declaration) { a.Confirm = &action.Confirm{Title: "T", ConfirmLabel: "Go"} }, check.ErrRejected},
+		{"hover with a parent", func(a *action.Declaration) { a.Placement = "hover"; a.Parent = "a.root" }, check.ErrRejected},
+		{"parent that is not declared", func(a *action.Declaration) { a.Parent = "a.root" }, check.ErrRejected},
 		{"modal from a space item", func(a *action.Declaration) {
 			a.Surface = "space"
-			a.Opens = &open.Opens{Modal: "m"}
-		}, true},
-		{"modal from a row item", func(a *action.Declaration) { a.Opens = &open.Opens{Modal: "m"} }, false},
+			a.Opens = &open.Contribution{Modal: "m"}
+		}, check.ErrRejected},
+		{"modal from a row item", func(a *action.Declaration) { a.Opens = &open.Contribution{Modal: "m"} }, nil},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			declared := valid()
-			tt.change(&declared)
-
-			err := action.Check([]action.Declaration{declared}, []string{declared.ID}, open.Targets{Modals: []string{"m"}})
-
-			if tt.bad {
-				require.ErrorIs(t, err, check.ErrRejected)
-				return
-			}
-			require.NoError(t, err)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckCase) run(
+	t *testing.T,
+) {
+	declared := valid()
+	tt.change(&declared)
+
+	err := action.Check([]action.Declaration{declared}, []string{declared.ID}, open.Targets{Modals: []string{"m"}})
+
+	require.ErrorIs(t, err, tt.want)
 }
 
 func TestCheckAcceptsADeclaredParentMenu(t *testing.T) {
@@ -74,24 +76,20 @@ func TestCheckRejectsADuplicateID(t *testing.T) {
 
 func TestCheckClose(t *testing.T) {
 	opening := valid()
-	opening.Opens = &open.Opens{Modal: "m", OnClose: "a.closed"}
+	opening.Opens = &open.Contribution{Modal: "m", OnClose: "a.closed"}
 	tests := []struct {
 		name     string
 		declared []string
-		bad      bool
+		want     error
 	}{
-		{"on-close is declared", []string{"a.closed"}, false},
-		{"on-close is not declared", nil, true},
+		{"on-close is declared", []string{"a.closed"}, nil},
+		{"on-close is not declared", nil, check.ErrRejected},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := action.CheckClose([]action.Declaration{valid(), opening}, tt.declared)
 
-			if tt.bad {
-				require.ErrorIs(t, err, check.ErrRejected)
-				return
-			}
-			require.NoError(t, err)
+			require.ErrorIs(t, err, tt.want)
 		})
 	}
 }

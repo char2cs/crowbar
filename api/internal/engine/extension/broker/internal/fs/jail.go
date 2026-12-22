@@ -9,7 +9,7 @@ import (
 
 	corehome "github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs/internal/place"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 )
 
@@ -59,10 +59,10 @@ func (files *jail) resolve(
 	err error,
 ) {
 	if !filepath.IsAbs(path) {
-		return place.Target{}, fmt.Errorf("fs: resolve %q: %w", path, model.ErrPathNotAbsolute)
+		return place.Target{}, fmt.Errorf("fs: resolve %q: %w", path, rejection.ErrPathNotAbsolute)
 	}
 	clean := filepath.Clean(path)
-	miss := model.ErrPathOutsideRoots
+	miss := rejection.ErrPathOutsideRoots
 	for _, root := range place.Candidates(scope) {
 		canonical, evalErr := filepath.EvalSymlinks(root.Path)
 		if evalErr != nil {
@@ -73,7 +73,7 @@ func (files *jail) resolve(
 			continue
 		}
 		if !root.Allocated && files.refuses(canonical) {
-			miss = model.ErrRootRefused
+			miss = rejection.ErrRootRefused
 			continue
 		}
 		if len(canonical) >= len(found.Root) {
@@ -95,7 +95,7 @@ func (files *jail) checked(
 		return place.Target{}, fmt.Errorf("fs: resolve %q: %w", clean, miss)
 	}
 	if !found.Allocated && files.denies(filepath.Join(found.Root, found.Rel)) {
-		return place.Target{}, fmt.Errorf("fs: resolve %q: %w", clean, model.ErrPathDenied)
+		return place.Target{}, fmt.Errorf("fs: resolve %q: %w", clean, rejection.ErrPathDenied)
 	}
 	return found, nil
 }

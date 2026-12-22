@@ -3,7 +3,7 @@ use gpui::{App, Div, ParentElement, Stateful, Styled, canvas, div, px};
 use sidebar::{DropMode, RowId};
 use ui::{Palette, Theme, ThemeMode, radius, shadow};
 
-use crate::panels::chats::parts::RowBounds;
+use crate::panels::chats::row_elements::RowBounds;
 
 const SOURCE_OPACITY: f32 = 0.4;
 const GHOST_SHADOW: f32 = 0.15;

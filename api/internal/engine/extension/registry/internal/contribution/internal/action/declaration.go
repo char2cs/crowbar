@@ -17,6 +17,6 @@ type Declaration struct {
 	Input     *DirectoryInput
 	Hold      bool
 	Retry     bool
-	Opens     *open.Opens
+	Opens     *open.Contribution
 	Confirm   *Confirm
 }

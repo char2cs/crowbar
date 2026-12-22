@@ -111,7 +111,7 @@ func (w world) tree(
 	error,
 ) {
 	t.Helper()
-	return structure.New(w.folders, w.threads, w.extensions, w.operations).Tree(context.Background(), spaceID)
+	return structure.New(w.folders, w.threads, w.extensions, w.extensions, w.operations).Tree(context.Background(), spaceID)
 }
 
 func ownedFixture(

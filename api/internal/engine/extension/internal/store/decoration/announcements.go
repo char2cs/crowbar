@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persistport"
 )
 
 type announcements []event.Signal
@@ -19,12 +20,12 @@ func (a *announcements) add(
 	})
 }
 
-func (s *Store) transact(
+func (s *itemStore) transact(
 	ctx context.Context,
-	fn func(session Session, announced *announcements) error,
+	fn func(session persistport.Session, announced *announcements) error,
 ) error {
 	var announced announcements
-	err := s.atomic.Atomically(ctx, func(session Session) error {
+	err := s.atomic.Atomically(ctx, func(session persistport.Session) error {
 		announced = nil
 		return fn(session, &announced)
 	})

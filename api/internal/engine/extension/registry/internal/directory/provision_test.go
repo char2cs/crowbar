@@ -29,14 +29,16 @@ func codeOf(
 	return problem.CodeOf(err)
 }
 
+type testRouteCase struct {
+	name      string
+	requested string
+	serve     bool
+	provider  extension.ID
+	code      problem.Code
+}
+
 func TestRoute(t *testing.T) {
-	tests := []struct {
-		name      string
-		requested string
-		serve     bool
-		provider  extension.ID
-		code      problem.Code
-	}{
+	tests := []testRouteCase{
 		{"compatible minor", forge10, true, "alpha", ""},
 		{"requested minor too new", forge + "@1.3.0", true, "", problem.NotFound},
 		{"other major", forge20, true, "", problem.NotFound},
@@ -45,28 +47,32 @@ func TestRoute(t *testing.T) {
 		{"provider off", forge10, false, "", problem.Unavailable},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			held := directory.New()
-			if tt.serve {
-				held.Serve(offering("alpha", forge12))
-			} else {
-				held.Hold(offering("alpha", forge12))
-			}
-
-			got, err := held.Route(tt.requested)
-
-			assert.Equal(t, tt.code, codeOf(t, err))
-			assert.Equal(t, tt.provider, got.Provider)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testRouteCase) run(
+	t *testing.T,
+) {
+	held := directory.New()
+	declare := held.Registering.Hold
+	if tt.serve {
+		declare = held.Activating.Serve
+	}
+	declare(offering("alpha", forge12))
+
+	got, err := held.Routing.Route(tt.requested)
+
+	assert.Equal(t, tt.code, codeOf(t, err))
+	assert.Equal(t, tt.provider, got.Provider)
 }
 
 func TestProvisionsAreSortedByInterfaceThenProvider(t *testing.T) {
 	held := directory.New()
-	held.Serve(offering("beta", forge12))
-	held.Hold(offering("alpha", forge10, "crowbar:aaa/x@1.0.0"))
+	held.Activating.Serve(offering("beta", forge12))
+	held.Registering.Hold(offering("alpha", forge10, "crowbar:aaa/x@1.0.0"))
 
-	got := held.Provisions()
+	got := held.Routing.Provisions()
 
 	require.Len(t, got, 3)
 	assert.Equal(t, "crowbar:aaa/x", got[0].Interface)
@@ -74,36 +80,42 @@ func TestProvisionsAreSortedByInterfaceThenProvider(t *testing.T) {
 	assert.Equal(t, []bool{false, true}, []bool{got[1].Available, got[2].Available})
 }
 
+type testRequireFreeCase struct {
+	name  string
+	serve []string
+	offer []string
+	code  problem.Code
+}
+
 func TestRequireFree(t *testing.T) {
-	tests := []struct {
-		name  string
-		serve []string
-		offer []string
-		code  problem.Code
-	}{
+	tests := []testRequireFreeCase{
 		{"nothing served", nil, []string{forge10}, ""},
 		{"same major served by another", []string{forge10}, []string{forge12}, problem.Forbidden},
 		{"other major served", []string{forge10}, []string{forge20}, ""},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			held := directory.New()
-			if tt.serve != nil {
-				held.Serve(offering("alpha", tt.serve...))
-			}
-
-			err := held.RequireFree(offering("beta", tt.offer...))
-
-			assert.Equal(t, tt.code, codeOf(t, err))
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testRequireFreeCase) run(
+	t *testing.T,
+) {
+	held := directory.New()
+	if tt.serve != nil {
+		held.Activating.Serve(offering("alpha", tt.serve...))
+	}
+
+	err := held.Looking.RequireFree(offering("beta", tt.offer...))
+
+	assert.Equal(t, tt.code, codeOf(t, err))
 }
 
 func TestRequireFreeIgnoresTheOfferingExtension(t *testing.T) {
 	held := directory.New()
-	held.Serve(offering("alpha", forge10))
+	held.Activating.Serve(offering("alpha", forge10))
 
-	require.NoError(t, held.RequireFree(offering("alpha", forge12)))
+	require.NoError(t, held.Looking.RequireFree(offering("alpha", forge12)))
 }
 
 func TestValidateRefs(t *testing.T) {

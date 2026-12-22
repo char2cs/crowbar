@@ -7,6 +7,5 @@ import (
 
 type Source interface {
 	Contributions() registry.Snapshot
-	Catalogue() registry.Catalogue
 	SafeMode() shape.SafeMode
 }

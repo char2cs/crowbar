@@ -1,7 +1,7 @@
 package record
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persisted"
 )
 
-type Revision = decoration.RevisionRecord
+type Revision = persisted.RevisionRecord

@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/argument"
 )
 
 func (files *jail) Read(
@@ -24,10 +24,10 @@ func (files *jail) Read(
 	err error,
 ) {
 	if offset < 0 || length < 0 {
-		return nil, model.ErrInvalidRange
+		return nil, argument.ErrInvalidRange
 	}
 	if length > tree.MaxReadLength {
-		return nil, model.ErrReadTooLarge
+		return nil, argument.ErrReadTooLarge
 	}
 	err = files.with(scope, path, func(
 		root *os.Root,

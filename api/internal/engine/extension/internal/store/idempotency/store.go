@@ -1,24 +1,35 @@
 package idempotency
 
 import (
-	"time"
+	"context"
 
-	"golang.org/x/sync/singleflight"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 )
 
-const Retention = 24 * time.Hour
+type Store interface {
+	Replay(
+		ctx context.Context,
+		key WriteKey,
+		args []byte,
+	) (
+		result []byte,
+		found bool,
+		err error,
+	)
 
-type Store struct {
-	records store.Keyed[Record, string]
-	clock   Clock
-	flights singleflight.Group
-}
+	Remember(
+		ctx context.Context,
+		key WriteKey,
+		args []byte,
+		result []byte,
+	) error
 
-func New(
-	records store.Keyed[Record, string],
-	clock Clock,
-) *Store {
-	return &Store{records: records, clock: clock}
+	Call(
+		ctx context.Context,
+		key idempotency.Key,
+		run Run,
+	) (
+		[]byte,
+		error,
+	)
 }

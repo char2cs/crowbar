@@ -126,7 +126,7 @@ func (s *Structure) folderViews(
 		}
 		views = append(views, ReadFolder{
 			Folder:       stored,
-			OwnerEnabled: stored.Owner().IsUser() || s.extensions.On(ownerOf(stored)),
+			OwnerEnabled: stored.Owner().IsUser() || s.owners.On(ownerOf(stored)),
 			FileWrite:    denies[nearestOwned(tree, stored, known).ID],
 		})
 	}

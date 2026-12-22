@@ -1,10 +1,8 @@
-mod hidden_pattern;
-
-use crate::explorer::path::file_filter::hidden_pattern::matches;
-use crate::shell::FileKind;
-use crate::shell::FileRow;
-use crate::shell::FileTreeFlag;
-use crate::shell::FileTreeView;
+use crate::explorer::path::hidden_pattern::matches;
+use crate::session::FileKind;
+use crate::session::FileRow;
+use crate::session::FileTreeFlag;
+use crate::session::FileTreeView;
 use slotview::Badges;
 
 const ALWAYS_HIDDEN: &str = ".ds_store";
@@ -80,7 +78,7 @@ mod tests {
     use slotview::{Badge, Tone};
 
     use super::*;
-    use crate::shell::Expansion;
+    use crate::session::Expansion;
 
     fn badge(
         text: Option<&str>,

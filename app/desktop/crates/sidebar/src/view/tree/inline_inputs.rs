@@ -1,7 +1,7 @@
-use crate::shell::NewEntry;
-use crate::shell::ProjectId;
-use crate::shell::Row;
-use crate::shell::RowId;
+use crate::session::NewEntry;
+use crate::session::ProjectId;
+use crate::session::Row;
+use crate::session::RowId;
 use crate::view::tree::Tree;
 use crate::view::tree::editing::Editing;
 
@@ -54,7 +54,7 @@ impl Tree {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::RowKind;
+    use crate::session::RowKind;
 
     #[test]
     fn renaming_marks_the_row_until_editing_stops() {

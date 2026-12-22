@@ -9,5 +9,5 @@ type Declaration struct {
 	Title      string
 	When       string
 	Keybinding string
-	Opens      *open.Opens
+	Opens      *open.Contribution
 }

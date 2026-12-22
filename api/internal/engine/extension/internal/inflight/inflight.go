@@ -1,68 +1,15 @@
 package inflight
 
-import (
-	"maps"
-	"os"
-	"slices"
-	"sync"
+import "github.com/char2cs/crowbar/api/internal/domain/extension"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-)
+type Inflight interface {
+	Enter(
+		id extension.ID,
+	) error
 
-const File = "inflight"
+	Leave(
+		id extension.ID,
+	) error
 
-type Inflight struct {
-	root   *os.Root
-	mu     sync.Mutex
-	counts map[extension.ID]int
-	sealed bool
-}
-
-func New(
-	root *os.Root,
-) *Inflight {
-	return &Inflight{root: root, counts: map[extension.ID]int{}}
-}
-
-func (f *Inflight) Enter(
-	id extension.ID,
-) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.counts[id]++
-	if f.counts[id] != 1 {
-		return nil
-	}
-	return f.rewriteLocked()
-}
-
-func (f *Inflight) Leave(
-	id extension.ID,
-) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.counts[id] == 0 {
-		return nil
-	}
-	f.counts[id]--
-	if f.counts[id] != 0 {
-		return nil
-	}
-	delete(f.counts, id)
-	return f.rewriteLocked()
-}
-
-func (f *Inflight) MarkClean() error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.sealed = true
-	return WriteMarker(f.root, Marker{Clean: true})
-}
-
-func (f *Inflight) rewriteLocked() error {
-	if f.sealed {
-		return nil
-	}
-	ids := slices.Collect(maps.Keys(f.counts))
-	return WriteMarker(f.root, Marker{IDs: ids})
+	MarkClean() error
 }

@@ -29,7 +29,7 @@ func agentCore(
 		Home:             e.Home.Root(),
 		Emitter:          in.Bus,
 		ThreadOffset:     in.Bus,
-		FooterDeclarer:   in.Registry,
+		FooterDeclarer:   in.Registry.Footing,
 		Operations:       in.Repos.Operation.Agent,
 		ParkedOperations: in.Repos.Operation.Agent,
 		Terminal:         in.Bench.Terminal,

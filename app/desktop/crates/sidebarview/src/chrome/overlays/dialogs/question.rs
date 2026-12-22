@@ -1,7 +1,9 @@
 use gpui::{Context, Task, TaskExt as _, Window};
 use sidebar::{Command, Question, Stakes};
+use slotview::Confirm;
 use ui::{AlertButton, AlertRequest, AlertRole, NativeAlert};
 
+use crate::chrome::confirm_request;
 use crate::sidebar::Sidebar;
 
 impl Sidebar {
@@ -12,6 +14,15 @@ impl Sidebar {
     ) {
         let answer = NativeAlert::ask(question_request(&question), window, cx);
         Self::send_when_accepted((answer, question.command), window, cx);
+    }
+
+    pub(crate) fn send_confirmed(
+        (confirm, command): (Confirm, Command),
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let answer = NativeAlert::ask(confirm_request(&confirm), window, cx);
+        Self::send_when_accepted((answer, command), window, cx);
     }
 
     pub(crate) fn send_when_accepted(
@@ -58,6 +69,24 @@ mod tests {
     use sidebar::{Intent, RowId};
 
     use crate::test_support::prelude::*;
+
+    #[gpui::test]
+    fn a_confirmed_item_is_sent_only_when_the_native_confirm_is_accepted(cx: &mut TestAppContext) {
+        let command = Command::CancelMove(RowId::from("chat"));
+        let confirm = Confirm {
+            title: "Prune?".into(),
+            ..Confirm::default()
+        };
+        let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
+        for (pressed, sent) in [(Some(AlertRequest::GO), 1), (None, 0)] {
+            crate::test_support::answer_alerts_with(cx, pressed);
+            let before = recorder.sent().len();
+            let intent = Intent::SendOnceConfirmed(Box::new((confirm.clone(), command.clone())));
+            sidebar.update_in(cx, |this, window, cx| this.apply(intent, window, cx));
+            cx.run_until_parked();
+            assert_eq!(recorder.sent().len() - before, sent, "{pressed:?}");
+        }
+    }
 
     #[gpui::test]
     fn without_a_native_dialog_the_kill_question_is_cancelled_and_nothing_is_drawn(

@@ -7,14 +7,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/serve"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/local/internal/role"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local/internal/inbox"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local/internal/queue"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type Local interface {
-	role.Queueing
-	role.Inbox
-	role.History
+	queue.Requests
+	inbox.Inbox
+	History
 }
 
 func New(
