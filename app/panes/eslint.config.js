@@ -7,17 +7,12 @@ import globals from 'globals'
 
 const MAX_LINES_BASELINE = [
   'src/__tests__/components/sidebar/hooks/use-sidebar-drag.test.ts',
-  'src/__tests__/components/sidebar/drop/sidebar-drop-policy.test.ts',
-  'src/__tests__/components/sidebar/row/sidebar-row.test.tsx',
   'src/__tests__/features/agent/transcript/plate/stream/streaming-value-patch.test.ts',
   'src/__tests__/features/panes/components/frame/pane-container.test.tsx',
   'src/__tests__/features/settings/components/tabs/provider/providers-settings.test.tsx',
 ]
 
-const UNDESCRIBED_DIRECTIVE_BASELINE = [
-  'src/features/tabs/hooks/bar/use-pane-top-row-edges.ts',
-  'src/features/terminal/hooks/attachment/use-terminal-connection.ts',
-]
+const UNDESCRIBED_DIRECTIVE_BASELINE = []
 
 export const BASELINES = [
   { rule: 'max-lines', files: MAX_LINES_BASELINE },

@@ -2,13 +2,13 @@
 mod tests {
     use gpui::TestAppContext;
 
+    use super::super::save_failure;
+    use crate::panes::strip::tracking::focus::open_chats;
+    use crate::panes::surface::kinds::core::core_panes;
+    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
+    use crate::shell::shell_view::ShellView;
     use layout::Command;
     use protocol::PaneId;
-    use super::super::save_failure;
-    use crate::panes::surface::kinds::core::core_panes;
-    use crate::shell::shell_view::ShellView;
-    use crate::panes::strip::tracking::focus::open_chats;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 
     use crate::shell::shell_view::test_support::{Opened, open_started_shell};
 
