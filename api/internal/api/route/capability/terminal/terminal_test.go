@@ -14,7 +14,7 @@ import (
 
 	terminalroute "github.com/char2cs/crowbar/api/internal/api/route/capability/terminal"
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
@@ -32,12 +32,12 @@ type fakeAccess struct {
 	owner      string
 	profileID  string
 	killedID   string
-	theme      model.TerminalThemeView
-	profiles   []model.TerminalProfileView
+	theme      terminalview.ThemeView
+	profiles   []terminalview.ProfileView
 	readErr    error
 	writeErr   error
-	savedTheme model.TerminalThemeView
-	written    model.TerminalProfileView
+	savedTheme terminalview.ThemeView
+	written    terminalview.ProfileView
 	deletedID  string
 }
 
@@ -103,7 +103,7 @@ func (f *fakeAccess) Attach(
 func (f *fakeAccess) Get(
 	_ context.Context,
 ) (
-	model.TerminalThemeView,
+	terminalview.ThemeView,
 	error,
 ) {
 	return f.theme, f.readErr
@@ -111,7 +111,7 @@ func (f *fakeAccess) Get(
 
 func (f *fakeAccess) Set(
 	_ context.Context,
-	theme model.TerminalThemeView,
+	theme terminalview.ThemeView,
 ) error {
 	f.savedTheme = theme
 	return f.writeErr
@@ -119,9 +119,9 @@ func (f *fakeAccess) Set(
 
 func (f *fakeAccess) Create(
 	_ context.Context,
-	profile model.TerminalProfileView,
+	profile terminalview.ProfileView,
 ) (
-	model.TerminalProfileView,
+	terminalview.ProfileView,
 	error,
 ) {
 	f.written = profile
@@ -133,9 +133,9 @@ func (f *fakeAccess) Create(
 
 func (f *fakeAccess) Update(
 	_ context.Context,
-	profile model.TerminalProfileView,
+	profile terminalview.ProfileView,
 ) (
-	model.TerminalProfileView,
+	terminalview.ProfileView,
 	error,
 ) {
 	f.written = profile
@@ -153,7 +153,7 @@ func (f *fakeAccess) Delete(
 func (f *fakeAccess) List(
 	_ context.Context,
 ) (
-	[]model.TerminalProfileView,
+	[]terminalview.ProfileView,
 	error,
 ) {
 	return f.profiles, f.readErr
@@ -163,18 +163,18 @@ func (f *fakeAccess) Profile(
 	_ context.Context,
 	id string,
 ) (
-	model.TerminalProfileView,
+	terminalview.ProfileView,
 	error,
 ) {
 	if f.readErr != nil {
-		return model.TerminalProfileView{}, f.readErr
+		return terminalview.ProfileView{}, f.readErr
 	}
 	for _, p := range f.profiles {
 		if p.ID == id {
 			return p, nil
 		}
 	}
-	return model.TerminalProfileView{}, workbench.ErrProfileNotFound
+	return terminalview.ProfileView{}, workbench.ErrProfileNotFound
 }
 
 func newRouter(f *fakeAccess) *gin.Engine {

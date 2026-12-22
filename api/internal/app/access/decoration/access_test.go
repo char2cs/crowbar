@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/decoration"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/decorationview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -49,14 +49,14 @@ func TestAccessSnapshot(t *testing.T) {
 		name    string
 		raw     string
 		err     error
-		want    model.DecorationSnapshotView
+		want    decorationview.SnapshotView
 		wantErr error
 	}{
 		{
 			"empty space keeps its revision",
 			`{"revision":3,"entries":[]}`,
 			nil,
-			model.DecorationSnapshotView{Revision: 3, Entries: []model.DecorationEntryView{}},
+			decorationview.SnapshotView{Revision: 3, Entries: []decorationview.EntryView{}},
 			nil,
 		},
 		{
@@ -67,9 +67,9 @@ func TestAccessSnapshot(t *testing.T) {
 				"revision":9
 			}]}`,
 			nil,
-			model.DecorationSnapshotView{
+			decorationview.SnapshotView{
 				Revision: 9,
-				Entries: []model.DecorationEntryView{
+				Entries: []decorationview.EntryView{
 					{
 						Owner:      "git",
 						Space:      "s1",
@@ -86,7 +86,7 @@ func TestAccessSnapshot(t *testing.T) {
 			"source failure is wrapped",
 			`{"revision":0,"entries":[]}`,
 			errStore,
-			model.DecorationSnapshotView{},
+			decorationview.SnapshotView{},
 			errStore,
 		},
 	}

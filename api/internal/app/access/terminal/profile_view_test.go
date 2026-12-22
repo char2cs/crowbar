@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	accessterminal "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
@@ -25,12 +25,12 @@ func TestProfileViewMapping(t *testing.T) {
 	tests := []struct {
 		name   string
 		stored []workbench.Profile
-		want   []model.TerminalProfileView
+		want   []terminalview.ProfileView
 	}{
 		{
 			name:   "every field is copied",
 			stored: []workbench.Profile{full},
-			want: []model.TerminalProfileView{{
+			want: []terminalview.ProfileView{{
 				ID:               "p1",
 				Name:             "zsh",
 				Shell:            "/bin/zsh",
@@ -43,12 +43,12 @@ func TestProfileViewMapping(t *testing.T) {
 		{
 			name:   "empty list maps to an empty slice",
 			stored: nil,
-			want:   []model.TerminalProfileView{},
+			want:   []terminalview.ProfileView{},
 		},
 		{
 			name:   "keeps the engine's order",
 			stored: []workbench.Profile{{ID: "b", Name: "bash"}, {ID: "a", Name: "zsh"}},
-			want:   []model.TerminalProfileView{{ID: "b", Name: "bash"}, {ID: "a", Name: "zsh"}},
+			want:   []terminalview.ProfileView{{ID: "b", Name: "bash"}, {ID: "a", Name: "zsh"}},
 		},
 	}
 	for _, tt := range tests {

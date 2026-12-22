@@ -1,7 +1,7 @@
 package extui
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/followupview"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -9,26 +9,26 @@ import (
 func followUpOf(
 	then *wittypes.FollowUp,
 ) (
-	view *model.ActionFollowUp,
+	view *followupview.View,
 ) {
 	if then == nil {
 		return nil
 	}
 	switch f := (*then).(type) {
 	case wittypes.FollowUpOpenIdeTab:
-		return &model.ActionFollowUp{Kind: model.FollowUpOpenIDETab, Tab: f.Value.F0, Params: paramsOf(f.Value.F1)}
+		return &followupview.View{Kind: followupview.OpenIDETab, Tab: f.Value.F0, Params: paramsOf(f.Value.F1)}
 	case wittypes.FollowUpOpenThread:
-		return &model.ActionFollowUp{Kind: model.FollowUpOpenThread, Thread: f.Value}
+		return &followupview.View{Kind: followupview.OpenThread, Thread: f.Value}
 	case wittypes.FollowUpEnterFolder:
-		return &model.ActionFollowUp{Kind: model.FollowUpEnterFolder, Folder: f.Value}
+		return &followupview.View{Kind: followupview.EnterFolder, Folder: f.Value}
 	case wittypes.FollowUpRevealFolder:
-		return &model.ActionFollowUp{Kind: model.FollowUpRevealFolder, Folder: f.Value}
+		return &followupview.View{Kind: followupview.RevealFolder, Folder: f.Value}
 	case wittypes.FollowUpShowPanel:
-		return &model.ActionFollowUp{Kind: model.FollowUpShowPanel, Panel: f.Value}
+		return &followupview.View{Kind: followupview.ShowPanel, Panel: f.Value}
 	case wittypes.FollowUpOpenNewThread:
-		return &model.ActionFollowUp{Kind: model.FollowUpOpenNewThread, Parent: f.Value.Parent, Mode: f.Value.Mode}
+		return &followupview.View{Kind: followupview.OpenNewThread, Parent: f.Value.Parent, Mode: f.Value.Mode}
 	case wittypes.FollowUpAttach:
-		return &model.ActionFollowUp{Kind: model.FollowUpAttach, AttachmentType: f.Value.F0, Blob: f.Value.F1}
+		return &followupview.View{Kind: followupview.Attach, AttachmentType: f.Value.F0, Blob: f.Value.F1}
 	}
 	return nil
 }
@@ -36,10 +36,10 @@ func followUpOf(
 func paramsOf(
 	pairs []witabi.Tuple2[string, string],
 ) (
-	params []model.ActionFollowUpParam,
+	params []followupview.ParamView,
 ) {
 	for _, pair := range pairs {
-		params = append(params, model.ActionFollowUpParam{ID: pair.F0, Value: pair.F1})
+		params = append(params, followupview.ParamView{ID: pair.F0, Value: pair.F1})
 	}
 	return params
 }

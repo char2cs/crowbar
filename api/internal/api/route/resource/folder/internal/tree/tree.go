@@ -36,8 +36,8 @@ func tree(
 			return
 		}
 		response.WriteQueryOK(c, treeBody{
-			TreeView: snapshot.Tree,
-			Rev:      snapshot.Rev,
+			Tree: snapshot.Tree,
+			Rev:  snapshot.Rev,
 			Offsets: offsetsBody{
 				Folders: snapshot.Offsets.Folders,
 				Threads: snapshot.Offsets.Threads,

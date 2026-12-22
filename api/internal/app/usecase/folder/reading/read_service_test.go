@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/model/folderargument"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -80,13 +80,13 @@ func TestTreeMapsTheSnapshot(t *testing.T) {
 	assert.Equal(t, int64(7), got.Rev)
 	assert.Equal(t, structure.ReadOffsets{Folders: 11, Threads: 13}, got.Offsets)
 	assert.Equal(t, "s1", got.Tree.Space)
-	byID := map[string]model.FolderView{}
+	byID := map[string]folderview.View{}
 	for _, view := range got.Tree.Folders {
 		byID[view.ID] = view
 	}
 	require.Len(t, byID, 2)
 	assert.True(t, byID["repo"].Enabled)
-	assert.Equal(t, model.FolderWriteDenyView{Denied: true, Reason: "locked"}, byID["repo"].WriteDeny)
+	assert.Equal(t, folderview.WriteDenyView{Denied: true, Reason: "locked"}, byID["repo"].WriteDeny)
 	assert.True(t, byID["group"].Enabled)
 	order := []string{}
 	for _, view := range got.Tree.Threads {

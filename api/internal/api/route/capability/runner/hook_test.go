@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	hookaccess "github.com/char2cs/crowbar/api/internal/app/access/hook"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/hookview"
 )
 
 var errBoom = errors.New("boom")
@@ -28,7 +28,7 @@ func TestServeHook_ReplyShapes(t *testing.T) {
 	}{
 		{
 			name:       "reply body is returned as json",
-			hooks:      &fakeHooks{reply: model.HookReplyView{Body: []byte(`{"decision":"allow"}`)}},
+			hooks:      &fakeHooks{reply: hookview.ReplyView{Body: []byte(`{"decision":"allow"}`)}},
 			answers:    &fakeAnswers{},
 			wantStatus: http.StatusOK,
 			wantBody:   `{"decision":"allow"}`,
@@ -41,13 +41,13 @@ func TestServeHook_ReplyShapes(t *testing.T) {
 		},
 		{
 			name:       "an ask nobody holds is an empty 200",
-			hooks:      &fakeHooks{reply: model.HookReplyView{AskID: "a1"}},
+			hooks:      &fakeHooks{reply: hookview.ReplyView{AskID: "a1"}},
 			answers:    &fakeAnswers{},
 			wantStatus: http.StatusOK,
 		},
 		{
 			name:       "a held ask waits and returns its answer",
-			hooks:      &fakeHooks{reply: model.HookReplyView{AskID: "a1"}},
+			hooks:      &fakeHooks{reply: hookview.ReplyView{AskID: "a1"}},
 			answers:    &fakeAnswers{held: true, stdout: []byte(`{"ok":true}`)},
 			wantStatus: http.StatusOK,
 			wantBody:   `{"ok":true}`,
@@ -55,14 +55,14 @@ func TestServeHook_ReplyShapes(t *testing.T) {
 		},
 		{
 			name:       "a held ask answered with nothing is an empty 200",
-			hooks:      &fakeHooks{reply: model.HookReplyView{AskID: "a1"}},
+			hooks:      &fakeHooks{reply: hookview.ReplyView{AskID: "a1"}},
 			answers:    &fakeAnswers{held: true},
 			wantStatus: http.StatusOK,
 			wantAsked:  []string{"a1"},
 		},
 		{
 			name:       "a failed wait is an error",
-			hooks:      &fakeHooks{reply: model.HookReplyView{AskID: "a1"}},
+			hooks:      &fakeHooks{reply: hookview.ReplyView{AskID: "a1"}},
 			answers:    &fakeAnswers{held: true, err: errBoom},
 			wantStatus: http.StatusInternalServerError,
 			wantBody:   `{"success":false,"error":"boom","code":"internal"}`,
@@ -121,17 +121,17 @@ func (b blockingAnswers) Await(
 	ctx context.Context,
 	_ string,
 ) (
-	model.HookAnswerView,
+	hookview.AnswerView,
 	error,
 ) {
 	close(b.entered)
 	<-ctx.Done()
-	return model.HookAnswerView{}, ctx.Err()
+	return hookview.AnswerView{}, ctx.Err()
 }
 
 func TestServeHook_HeldHookEndsWithTheClient(t *testing.T) {
 	answers := blockingAnswers{entered: make(chan struct{})}
-	router := newRouter(&fakeMCP{}, &fakeHooks{reply: model.HookReplyView{AskID: "a1"}}, answers)
+	router := newRouter(&fakeMCP{}, &fakeHooks{reply: hookview.ReplyView{AskID: "a1"}}, answers)
 	ctx, cancel := context.WithCancel(t.Context())
 	req := httptest.NewRequestWithContext(ctx, http.MethodPost, hookURL, strings.NewReader(`{}`))
 	req.Header.Set("X-Crowbar-Runner-Token", "tok")

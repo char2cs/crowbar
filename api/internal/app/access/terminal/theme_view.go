@@ -1,12 +1,12 @@
 package terminal
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 func themeOf(
-	source model.TerminalThemeView,
+	source terminalview.ThemeView,
 ) workbench.Theme {
 	return workbench.Theme{
 		Background: source.Background,
@@ -16,8 +16,8 @@ func themeOf(
 
 func themeViewOf(
 	source workbench.Theme,
-) model.TerminalThemeView {
-	return model.TerminalThemeView{
+) terminalview.ThemeView {
+	return terminalview.ThemeView{
 		Background: source.Background,
 		Foreground: source.Foreground,
 	}

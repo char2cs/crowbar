@@ -6,18 +6,20 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/actionview"
+	"github.com/char2cs/crowbar/api/internal/app/model/contributioncatalog"
+	"github.com/char2cs/crowbar/api/internal/app/model/contributionview"
 )
 
 func TestContributionsCarryTheStreamCursor(t *testing.T) {
 	tests := []struct {
 		name     string
-		snapshot model.ContributionsView
+		snapshot contributioncatalog.Catalog
 		want     []string
 	}{
 		{
 			name:     "empty registry still answers a cursor",
-			snapshot: model.ContributionsView{Cursor: 9, Extensions: []model.ExtensionContributionsView{}},
+			snapshot: contributioncatalog.Catalog{Cursor: 9, Extensions: []contributioncatalog.Extension{}},
 			want:     []string{`"cursor":9`, `"extensions":[]`},
 		},
 		{
@@ -43,11 +45,11 @@ func TestContributionsCarryTheStreamCursor(t *testing.T) {
 	}
 }
 
-func gitSnapshot() model.ContributionsView {
-	return model.ContributionsView{Cursor: 3, Extensions: []model.ExtensionContributionsView{{
+func gitSnapshot() contributioncatalog.Catalog {
+	return contributioncatalog.Catalog{Cursor: 3, Extensions: []contributioncatalog.Extension{{
 		ID: "git", Name: "Git", UIDigest: "abc", Slots: []string{"git.badge"},
-		IDETabs: []model.ContributionIDETab{{ID: "tab", Title: "Git", Entry: "e.html"}},
-		Actions: []model.ContributionAction{{ID: "a", Confirm: &model.ContributionConfirm{ConfirmLabel: "Go"}}},
+		IDETabs: []contributionview.IDETab{{ID: "tab", Title: "Git", Entry: "e.html"}},
+		Actions: []actionview.Action{{ID: "a", Confirm: &actionview.Confirm{ConfirmLabel: "Go"}}},
 	}}}
 }
 

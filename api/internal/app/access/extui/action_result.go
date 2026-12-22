@@ -1,10 +1,10 @@
 package extui
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/followupview"
 )
 
 type ActionResult struct {
 	Value string
-	Then  *model.ActionFollowUp
+	Then  *followupview.View
 }

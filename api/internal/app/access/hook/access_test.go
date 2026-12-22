@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/hook"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/hookview"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -87,13 +87,13 @@ func TestHandle(t *testing.T) {
 		runners   *fakeRunners
 		wantErr   error
 		wantHooks []hookCall
-		wantReply model.HookReplyView
+		wantReply hookview.ReplyView
 	}{
 		{
 			name:      "verified token forwards the event",
 			runners:   &fakeRunners{reply: agent.HookReply{Body: []byte("ok"), Ask: "ask-1"}},
 			wantHooks: forwarded,
-			wantReply: model.HookReplyView{Body: []byte("ok"), AskID: "ask-1"},
+			wantReply: hookview.ReplyView{Body: []byte("ok"), AskID: "ask-1"},
 		},
 		{
 			name:    "refused token never reaches the engine",
@@ -125,13 +125,13 @@ func TestAnswers(t *testing.T) {
 		runners   *fakeRunners
 		wantHeld  bool
 		wantErr   error
-		wantReply model.HookAnswerView
+		wantReply hookview.AnswerView
 	}{
 		{
 			name:      "held ask yields its answer",
 			runners:   &fakeRunners{held: map[string][]byte{"ask-1": []byte("yes")}},
 			wantHeld:  true,
-			wantReply: model.HookAnswerView{Stdout: []byte("yes")},
+			wantReply: hookview.AnswerView{Stdout: []byte("yes")},
 		},
 		{
 			name:     "await failure is returned",

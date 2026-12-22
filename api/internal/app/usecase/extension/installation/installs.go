@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 )
 
 var ErrPathNotAbsolute = problem.New(problem.InvalidArgument, "extension package path must be absolute")
@@ -14,14 +14,14 @@ type Installs interface {
 	List(
 		ctx context.Context,
 	) (
-		views []model.ExtensionView,
+		views []extensionview.View,
 		err error,
 	)
 	Install(
 		ctx context.Context,
 		path string,
 	) (
-		view model.ExtensionView,
+		view extensionview.View,
 		err error,
 	)
 	Uninstall(

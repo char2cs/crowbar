@@ -3,7 +3,7 @@ package writing
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
 )
 
 type Writer interface {
@@ -11,7 +11,7 @@ type Writer interface {
 		ctx context.Context,
 		in CreateInput,
 	) (
-		created model.FolderView,
+		created folderview.View,
 		err error,
 	)
 	Rename(

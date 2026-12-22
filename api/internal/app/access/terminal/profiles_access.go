@@ -3,7 +3,7 @@ package terminal
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 )
 
 type profilesAccess struct {
@@ -19,7 +19,7 @@ func NewProfiles(
 func (p profilesAccess) List(
 	ctx context.Context,
 ) (
-	[]model.TerminalProfileView,
+	[]terminalview.ProfileView,
 	error,
 ) {
 	profiles, err := p.engine.ListProfiles(ctx)
@@ -33,12 +33,12 @@ func (p profilesAccess) Profile(
 	ctx context.Context,
 	id string,
 ) (
-	model.TerminalProfileView,
+	terminalview.ProfileView,
 	error,
 ) {
 	profile, err := p.engine.GetProfile(ctx, id)
 	if err != nil {
-		return model.TerminalProfileView{}, err
+		return terminalview.ProfileView{}, err
 	}
 	return profileViewOf(profile), nil
 }

@@ -3,7 +3,7 @@ package terminal
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 )
 
 type profileEditorAccess struct {
@@ -18,28 +18,28 @@ func NewProfileEditor(
 
 func (p profileEditorAccess) Create(
 	ctx context.Context,
-	profile model.TerminalProfileView,
+	profile terminalview.ProfileView,
 ) (
-	model.TerminalProfileView,
+	terminalview.ProfileView,
 	error,
 ) {
 	created, err := p.engine.CreateProfile(ctx, profileOf(profile))
 	if err != nil {
-		return model.TerminalProfileView{}, err
+		return terminalview.ProfileView{}, err
 	}
 	return profileViewOf(created), nil
 }
 
 func (p profileEditorAccess) Update(
 	ctx context.Context,
-	profile model.TerminalProfileView,
+	profile terminalview.ProfileView,
 ) (
-	model.TerminalProfileView,
+	terminalview.ProfileView,
 	error,
 ) {
 	updated, err := p.engine.UpdateProfile(ctx, profileOf(profile))
 	if err != nil {
-		return model.TerminalProfileView{}, err
+		return terminalview.ProfileView{}, err
 	}
 	return profileViewOf(updated), nil
 }

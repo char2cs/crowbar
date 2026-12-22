@@ -10,7 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/feed"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/feedview"
+	"github.com/char2cs/crowbar/api/internal/app/model/telemetryview"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
@@ -23,18 +25,18 @@ const (
 )
 
 type fakeThreads struct {
-	created   map[string]model.ThreadView
-	records   map[string]model.ThreadView
-	snapshots map[string]model.ThreadView
+	created   map[string]threadview.View
+	records   map[string]threadview.View
+	snapshots map[string]threadview.View
 	err       error
 }
 
 func newFake() *fakeThreads {
-	view := model.ThreadView{ID: threadID, Space: spaceID, Title: "Fix"}
+	view := threadview.View{ID: threadID, Space: spaceID, Title: "Fix"}
 	return &fakeThreads{
-		created:   map[string]model.ThreadView{},
-		records:   map[string]model.ThreadView{threadID: view},
-		snapshots: map[string]model.ThreadView{threadID: view},
+		created:   map[string]threadview.View{},
+		records:   map[string]threadview.View{threadID: view},
+		snapshots: map[string]threadview.View{threadID: view},
 	}
 }
 
@@ -42,11 +44,11 @@ func (f *fakeThreads) Get(
 	_ context.Context,
 	id string,
 ) (
-	view model.ThreadView,
+	view threadview.View,
 	err error,
 ) {
 	if f.err != nil {
-		return model.ThreadView{}, f.err
+		return threadview.View{}, f.err
 	}
 	return f.records[id], nil
 }
@@ -55,7 +57,7 @@ func (f *fakeThreads) List(
 	_ context.Context,
 	_ string,
 ) (
-	views []model.ThreadView,
+	views []threadview.View,
 	err error,
 ) {
 	if f.err != nil {
@@ -71,11 +73,11 @@ func (f *fakeThreads) Snapshot(
 	_ context.Context,
 	id string,
 ) (
-	snapshot model.ThreadView,
+	snapshot threadview.View,
 	err error,
 ) {
 	if f.err != nil {
-		return model.ThreadView{}, f.err
+		return threadview.View{}, f.err
 	}
 	return f.snapshots[id], nil
 }
@@ -94,7 +96,7 @@ func serve(
 }
 
 type fakeFeeds struct {
-	page  model.FeedRowsPageView
+	page  feedview.RowsPage
 	row   ledgerrow.Row
 	asked [2]int64
 	seq   int64
@@ -107,7 +109,7 @@ func (f *fakeFeeds) Subscribe(
 	_ int64,
 	_ int64,
 ) (
-	frames <-chan model.FeedFrameView,
+	frames <-chan feedview.Frame,
 	err error,
 ) {
 	return nil, f.err
@@ -119,7 +121,7 @@ func (f *fakeFeeds) Rows(
 	before int64,
 	bytes int64,
 ) (
-	page model.FeedRowsPageView,
+	page feedview.RowsPage,
 	err error,
 ) {
 	f.asked = [2]int64{before, bytes}
@@ -139,7 +141,7 @@ func (f *fakeFeeds) Row(
 }
 
 type fakeArtifacts struct {
-	report  model.ThreadTelemetryView
+	report  telemetryview.View
 	found   bool
 	handoff string
 	blob    []byte
@@ -150,7 +152,7 @@ func (f *fakeArtifacts) Telemetry(
 	_ context.Context,
 	_ string,
 ) (
-	telemetry model.ThreadTelemetryView,
+	telemetry telemetryview.View,
 	found bool,
 ) {
 	return f.report, f.found
@@ -232,7 +234,7 @@ func TestFeedRoutesRefuseThreadOfAnotherSpace(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			reads := newFake()
-			reads.records[threadID] = model.ThreadView{ID: threadID, Space: "other"}
+			reads.records[threadID] = threadview.View{ID: threadID, Space: "other"}
 			engine := mount(t, usecase.Usecase{
 				Reads:     reads,
 				Feeds:     &fakeFeeds{},

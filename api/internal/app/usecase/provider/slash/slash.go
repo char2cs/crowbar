@@ -3,7 +3,7 @@ package slash
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/providerview"
 )
 
 type Slash interface {
@@ -11,7 +11,7 @@ type Slash interface {
 		ctx context.Context,
 		threadID string,
 	) (
-		view model.ProviderSlashCatalogView,
+		view providerview.SlashCatalogView,
 		err error,
 	)
 }

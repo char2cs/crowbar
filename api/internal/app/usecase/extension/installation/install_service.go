@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
@@ -17,14 +17,14 @@ type installService struct {
 func (s *installService) List(
 	ctx context.Context,
 ) (
-	views []model.ExtensionView,
+	views []extensionview.View,
 	err error,
 ) {
 	held, err := s.records.List(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("extension: list: %w", err)
 	}
-	views = make([]model.ExtensionView, 0, len(held))
+	views = make([]extensionview.View, 0, len(held))
 	for _, record := range held {
 		entry, _ := s.records.Entry(record.ID)
 		views = append(views, viewOf(record, entry))
@@ -36,7 +36,7 @@ func (s *installService) Install(
 	ctx context.Context,
 	path string,
 ) (
-	view model.ExtensionView,
+	view extensionview.View,
 	err error,
 ) {
 	if !filepath.IsAbs(path) {

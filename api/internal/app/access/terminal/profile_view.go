@@ -3,12 +3,12 @@ package terminal
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 func profileOf(
-	source model.TerminalProfileView,
+	source terminalview.ProfileView,
 ) workbench.Profile {
 	return workbench.Profile{
 		ID:               source.ID,
@@ -23,8 +23,8 @@ func profileOf(
 
 func profileViewOf(
 	source workbench.Profile,
-) model.TerminalProfileView {
-	return model.TerminalProfileView{
+) terminalview.ProfileView {
+	return terminalview.ProfileView{
 		ID:               source.ID,
 		Name:             source.Name,
 		Shell:            source.Shell,
@@ -38,9 +38,9 @@ func profileViewOf(
 func profileViewsOf(
 	sources []workbench.Profile,
 ) (
-	views []model.TerminalProfileView,
+	views []terminalview.ProfileView,
 ) {
-	views = make([]model.TerminalProfileView, 0, len(sources))
+	views = make([]terminalview.ProfileView, 0, len(sources))
 	for _, source := range sources {
 		views = append(views, profileViewOf(source))
 	}

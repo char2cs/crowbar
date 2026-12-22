@@ -3,7 +3,7 @@ package terminal
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 )
 
 type themeAccess struct {
@@ -19,19 +19,19 @@ func NewTheme(
 func (t themeAccess) Get(
 	ctx context.Context,
 ) (
-	model.TerminalThemeView,
+	terminalview.ThemeView,
 	error,
 ) {
 	theme, err := t.engine.HostTheme(ctx)
 	if err != nil {
-		return model.TerminalThemeView{}, err
+		return terminalview.ThemeView{}, err
 	}
 	return themeViewOf(theme), nil
 }
 
 func (t themeAccess) Set(
 	ctx context.Context,
-	value model.TerminalThemeView,
+	value terminalview.ThemeView,
 ) error {
 	return t.engine.SetHostTheme(ctx, themeOf(value))
 }

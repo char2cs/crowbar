@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -94,7 +94,7 @@ func TestListCarriesTheRegistryEntry(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "Crowbar", views[0].Author)
-	assert.Equal(t, []model.ExtensionAdd{
+	assert.Equal(t, []extensionview.Add{
 		{Kind: "folder", Title: "owner"},
 		{Kind: "decoration", Title: "badge"},
 		{Kind: "action", Title: "Go"},
@@ -108,5 +108,5 @@ func TestListCarriesTheRegistryEntry(t *testing.T) {
 		{Kind: "setting", Title: "On"},
 		{Kind: "setting-page", Title: "ui/index.html#settings"},
 	}, views[0].Adds)
-	assert.Equal(t, []model.ExtensionTool{{Name: "demo_run", Description: "Runs demo"}}, views[0].Tools)
+	assert.Equal(t, []extensionview.Tool{{Name: "demo_run", Description: "Runs demo"}}, views[0].Tools)
 }

@@ -11,7 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/thread"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/feedview"
+	"github.com/char2cs/crowbar/api/internal/app/model/telemetryview"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
+	"github.com/char2cs/crowbar/api/internal/app/model/waitview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
 	domainfeed "github.com/char2cs/crowbar/api/internal/app/usecase/thread/feed"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
@@ -23,7 +26,7 @@ import (
 
 type fakeThreadFeeds struct {
 	domainfeed.Feed
-	frames []model.FeedFrameView
+	frames []feedview.Frame
 	err    error
 	opened []string
 }
@@ -34,14 +37,14 @@ func (f *fakeThreadFeeds) Subscribe(
 	since int64,
 	_ int64,
 ) (
-	frames <-chan model.FeedFrameView,
+	frames <-chan feedview.Frame,
 	err error,
 ) {
 	f.opened = append(f.opened, fmt.Sprintf("%s since %d bytes %d", id, since, wire.WindowBytes(ctx)))
 	if f.err != nil {
 		return nil, f.err
 	}
-	out := make(chan model.FeedFrameView, len(f.frames))
+	out := make(chan feedview.Frame, len(f.frames))
 	for _, fr := range f.frames {
 		out <- fr
 	}
@@ -51,14 +54,14 @@ func (f *fakeThreadFeeds) Subscribe(
 
 type fakeThreadArtifacts struct {
 	artifact.Artifact
-	held map[string]model.ThreadTelemetryView
+	held map[string]telemetryview.View
 }
 
 func (f fakeThreadArtifacts) Telemetry(
 	_ context.Context,
 	id string,
 ) (
-	telemetry model.ThreadTelemetryView,
+	telemetry telemetryview.View,
 	found bool,
 ) {
 	telemetry, found = f.held[id]
@@ -69,7 +72,7 @@ func observedTelemetry(
 	t *testing.T,
 	raw string,
 ) (
-	report model.ThreadTelemetryView,
+	report telemetryview.View,
 ) {
 	t.Helper()
 	require.NoError(t, json.Unmarshal([]byte(raw), &report))
@@ -78,19 +81,19 @@ func observedTelemetry(
 
 type fakeThreadReads struct {
 	read.Read
-	held map[string]model.ThreadView
+	held map[string]threadview.View
 }
 
 func (f fakeThreadReads) Snapshot(
 	_ context.Context,
 	id string,
 ) (
-	view model.ThreadView,
+	view threadview.View,
 	err error,
 ) {
 	view, found := f.held[id]
 	if !found {
-		return model.ThreadView{}, problem.New(problem.NotFound, "no snapshot")
+		return threadview.View{}, problem.New(problem.NotFound, "no snapshot")
 	}
 	return view, nil
 }
@@ -113,19 +116,19 @@ func TestSourceThread_AttachMapsEveryFeedFrame(t *testing.T) {
 	delta := ledger.Delta{ID: "m1", N: 1, Text: "he"}
 	tests := []struct {
 		name string
-		in   model.FeedFrameView
+		in   feedview.Frame
 		want wire.Frame
 	}{
-		{"row", model.FeedFrameView{Type: "row", Row: &row, From: 2}, wire.Frame{T: wire.FrameRow, Row: &row, From: 2}},
-		{"delta", model.FeedFrameView{Type: "delta", Delta: &delta}, wire.Frame{T: wire.FrameDelta, Delta: &delta}},
-		{"ready", model.FeedFrameView{Type: "ready", Seq: 4}, wire.Frame{T: wire.FrameSynced, Seq: 4}},
-		{"deleted", model.FeedFrameView{Type: "deleted"}, wire.Closed("", wire.ReasonDeleted, nil)},
-		{"live", model.FeedFrameView{Type: "live", Live: &model.ThreadView{ID: "t1", Phase: "live", Version: 7}}, liveEntity(t, model.ThreadView{ID: "t1", Phase: "live", Version: 7})},
-		{"resync", model.FeedFrameView{Type: "resync", Seq: 3}, wire.Frame{T: wire.FrameClosed, Reason: wire.ReasonResync, Seq: 3}},
+		{"row", feedview.Frame{Type: "row", Row: &row, From: 2}, wire.Frame{T: wire.FrameRow, Row: &row, From: 2}},
+		{"delta", feedview.Frame{Type: "delta", Delta: &delta}, wire.Frame{T: wire.FrameDelta, Delta: &delta}},
+		{"ready", feedview.Frame{Type: "ready", Seq: 4}, wire.Frame{T: wire.FrameSynced, Seq: 4}},
+		{"deleted", feedview.Frame{Type: "deleted"}, wire.Closed("", wire.ReasonDeleted, nil)},
+		{"live", feedview.Frame{Type: "live", Live: &threadview.View{ID: "t1", Phase: "live", Version: 7}}, liveEntity(t, threadview.View{ID: "t1", Phase: "live", Version: 7})},
+		{"resync", feedview.Frame{Type: "resync", Seq: 3}, wire.Frame{T: wire.FrameClosed, Reason: wire.ReasonResync, Seq: 3}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := attachThread(t, &fakeThreadFeeds{frames: []model.FeedFrameView{tt.in}}, fakeThreadArtifacts{})
+			got, err := attachThread(t, &fakeThreadFeeds{frames: []feedview.Frame{tt.in}}, fakeThreadArtifacts{})
 
 			require.NoError(t, err)
 			assert.Equal(t, []wire.Frame{tt.want}, got)
@@ -135,7 +138,7 @@ func TestSourceThread_AttachMapsEveryFeedFrame(t *testing.T) {
 
 func liveEntity(
 	t *testing.T,
-	view model.ThreadView,
+	view threadview.View,
 ) wire.Frame {
 	t.Helper()
 	data, err := json.Marshal(view)
@@ -144,12 +147,12 @@ func liveEntity(
 }
 
 func TestSourceThread_AttachEmitsTheLiveStateBeforeTheRows(t *testing.T) {
-	view := model.ThreadView{ID: "t1", Phase: "live", Version: 3, TerminalWait: &model.ThreadTerminalWaitView{Kind: "workspace_trust"}}
+	view := threadview.View{ID: "t1", Phase: "live", Version: 3, TerminalWait: &waitview.View{Kind: "workspace_trust"}}
 	row := ledgerrow.Row{ChatID: "t1", Seq: 1}
-	feeds := &fakeThreadFeeds{frames: []model.FeedFrameView{{Type: "row", Row: &row}}}
+	feeds := &fakeThreadFeeds{frames: []feedview.Frame{{Type: "row", Row: &row}}}
 	var got []wire.Frame
 
-	err := thread.NewSource(feeds, fakeThreadArtifacts{}, fakeThreadReads{held: map[string]model.ThreadView{"t1": view}}).
+	err := thread.NewSource(feeds, fakeThreadArtifacts{}, fakeThreadReads{held: map[string]threadview.View{"t1": view}}).
 		Attach(t.Context(), "t1", 0, func(f wire.Frame) { got = append(got, f) })
 
 	require.NoError(t, err)
@@ -170,8 +173,8 @@ func TestSourceThread_AttachOpensTheFeedFromTheCursorWithTheWindow(t *testing.T)
 
 func TestSourceThread_AttachEmitsTheTelemetryBeforeTheRows(t *testing.T) {
 	row := ledgerrow.Row{ChatID: "t1", Seq: 1}
-	feeds := &fakeThreadFeeds{frames: []model.FeedFrameView{{Type: "row", Row: &row}, {Type: "ready", Seq: 1}}}
-	artifacts := fakeThreadArtifacts{held: map[string]model.ThreadTelemetryView{"t1": observedTelemetry(t, `{
+	feeds := &fakeThreadFeeds{frames: []feedview.Frame{{Type: "row", Row: &row}, {Type: "ready", Seq: 1}}}
+	artifacts := fakeThreadArtifacts{held: map[string]telemetryview.View{"t1": observedTelemetry(t, `{
 		"source":"probe",
 		"context":{"usedTokens":10},
 		"rateLimits":[{"id":"5h","label":"Five hours"}],
@@ -210,7 +213,7 @@ func TestSourceThread_AttachRefusals(t *testing.T) {
 	}{
 		{"unknown thread", &fakeThreadFeeds{err: problem.New(problem.NotFound, "nope")}, problem.NotFound},
 		{"unreadable feed", &fakeThreadFeeds{err: errors.New("disk")}, problem.Unavailable},
-		{"feed fails midway", &fakeThreadFeeds{frames: []model.FeedFrameView{{Type: "failed"}}}, problem.Unavailable},
+		{"feed fails midway", &fakeThreadFeeds{frames: []feedview.Frame{{Type: "failed"}}}, problem.Unavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

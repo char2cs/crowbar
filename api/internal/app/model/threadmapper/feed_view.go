@@ -3,16 +3,16 @@ package threadmapper
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/feedview"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 func feedFrameView(
 	frame agent.Frame,
 ) (
-	view model.FeedFrameView,
+	view feedview.Frame,
 ) {
-	view = model.FeedFrameView{
+	view = feedview.Frame{
 		Type:  string(frame.Type),
 		Row:   frame.Row,
 		Seq:   frame.Seq,
@@ -28,17 +28,17 @@ func feedFrameView(
 
 func FeedRowsPageView(
 	page agent.RowsPage,
-) model.FeedRowsPageView {
-	return model.FeedRowsPageView{Rows: page.Rows, From: page.From}
+) feedview.RowsPage {
+	return feedview.RowsPage{Rows: page.Rows, From: page.From}
 }
 
 func FeedFrameViews(
 	ctx context.Context,
 	frames <-chan agent.Frame,
 ) (
-	views chan model.FeedFrameView,
+	views chan feedview.Frame,
 ) {
-	views = make(chan model.FeedFrameView)
+	views = make(chan feedview.Frame)
 	go forwardFrames(ctx, frames, views)
 	return views
 }
@@ -46,7 +46,7 @@ func FeedFrameViews(
 func forwardFrames(
 	ctx context.Context,
 	frames <-chan agent.Frame,
-	views chan<- model.FeedFrameView,
+	views chan<- feedview.Frame,
 ) {
 	defer close(views)
 	for frame := range frames {
@@ -58,8 +58,8 @@ func forwardFrames(
 
 func sendFrame(
 	ctx context.Context,
-	views chan<- model.FeedFrameView,
-	view model.FeedFrameView,
+	views chan<- feedview.Frame,
+	view feedview.Frame,
 ) bool {
 	select {
 	case views <- view:

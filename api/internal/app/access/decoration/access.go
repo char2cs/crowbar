@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/decorationview"
 )
 
 type Access struct {
@@ -21,7 +21,7 @@ func (a *Access) Snapshot(
 	ctx context.Context,
 	spaceID string,
 ) (
-	view model.DecorationSnapshotView,
+	view decorationview.SnapshotView,
 	err error,
 ) {
 	snapshot, err := a.source.Decorations(ctx, spaceID)
@@ -29,9 +29,9 @@ func (a *Access) Snapshot(
 		return view, fmt.Errorf("decoration: snapshot %s: %w", spaceID, err)
 	}
 	view.Revision = snapshot.Revision
-	view.Entries = make([]model.DecorationEntryView, 0, len(snapshot.Entries))
+	view.Entries = make([]decorationview.EntryView, 0, len(snapshot.Entries))
 	for _, entry := range snapshot.Entries {
-		view.Entries = append(view.Entries, model.DecorationEntryView{
+		view.Entries = append(view.Entries, decorationview.EntryView{
 			Owner:      entry.Key.Owner.String(),
 			Space:      entry.Key.Space,
 			TargetKind: string(entry.Key.Target.Kind),

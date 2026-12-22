@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	hookaccess "github.com/char2cs/crowbar/api/internal/app/access/hook"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/hookview"
 )
 
 const (
@@ -55,7 +55,7 @@ func serveHook(
 
 func answerHook(
 	c *gin.Context,
-	reply model.HookReplyView,
+	reply hookview.ReplyView,
 	answers Answers,
 ) {
 	if len(reply.Body) > 0 {

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	accessterminal "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
@@ -53,13 +53,13 @@ func TestProfiles_List(t *testing.T) {
 	tests := []struct {
 		name    string
 		reader  fakeProfileReader
-		want    []model.TerminalProfileView
+		want    []terminalview.ProfileView
 		wantErr error
 	}{
 		{
 			name:   "maps the engine's profiles to views",
 			reader: fakeProfileReader{profiles: stored},
-			want:   []model.TerminalProfileView{{ID: "p1", Name: "zsh"}},
+			want:   []terminalview.ProfileView{{ID: "p1", Name: "zsh"}},
 		},
 		{name: "store failure is returned", reader: fakeProfileReader{err: errStore}, wantErr: errStore},
 	}
@@ -79,14 +79,14 @@ func TestProfiles_Profile(t *testing.T) {
 		name    string
 		reader  fakeProfileReader
 		id      string
-		want    model.TerminalProfileView
+		want    terminalview.ProfileView
 		wantErr error
 	}{
 		{
 			name:   "returns the profile with the id",
 			reader: fakeProfileReader{profiles: stored},
 			id:     "p1",
-			want:   model.TerminalProfileView{ID: "p1", Name: "zsh", StartupCommands: []string{"clear"}},
+			want:   terminalview.ProfileView{ID: "p1", Name: "zsh", StartupCommands: []string{"clear"}},
 		},
 		{name: "store failure is returned", reader: fakeProfileReader{err: errStore}, id: "p1", wantErr: errStore},
 	}

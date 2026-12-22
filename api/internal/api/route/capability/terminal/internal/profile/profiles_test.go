@@ -4,12 +4,12 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 )
 
 func TestReadProfiles(t *testing.T) {
 	t.Parallel()
-	zsh := model.TerminalProfileView{ID: "p1", Name: "zsh", StartupCommands: []string{}}
+	zsh := terminalview.ProfileView{ID: "p1", Name: "zsh", StartupCommands: []string{}}
 	cases := []struct {
 		name     string
 		fake     fakeAccess
@@ -19,7 +19,7 @@ func TestReadProfiles(t *testing.T) {
 	}{
 		{
 			name:     "list returns the profiles",
-			fake:     fakeAccess{profiles: []model.TerminalProfileView{zsh}},
+			fake:     fakeAccess{profiles: []terminalview.ProfileView{zsh}},
 			path:     "/v1/terminal/profiles",
 			status:   http.StatusOK,
 			wantBody: `{"success":true,"data":[{"id":"p1","name":"zsh","startupCommands":[]}]}`,
@@ -32,7 +32,7 @@ func TestReadProfiles(t *testing.T) {
 		},
 		{
 			name:     "get returns the profile",
-			fake:     fakeAccess{profiles: []model.TerminalProfileView{zsh}},
+			fake:     fakeAccess{profiles: []terminalview.ProfileView{zsh}},
 			path:     "/v1/terminal/profiles/p1",
 			status:   http.StatusOK,
 			wantBody: `{"success":true,"data":{"id":"p1","name":"zsh","startupCommands":[]}}`,

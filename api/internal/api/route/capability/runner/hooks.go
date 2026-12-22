@@ -4,7 +4,7 @@ import (
 	"context"
 
 	hookaccess "github.com/char2cs/crowbar/api/internal/app/access/hook"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/hookview"
 )
 
 type Hooks interface {
@@ -12,7 +12,7 @@ type Hooks interface {
 		ctx context.Context,
 		req hookaccess.Request,
 	) (
-		model.HookReplyView,
+		hookview.ReplyView,
 		error,
 	)
 }

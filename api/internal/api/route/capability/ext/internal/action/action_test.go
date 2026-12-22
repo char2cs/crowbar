@@ -13,7 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/ext/internal/action"
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/followupview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -147,7 +147,7 @@ func TestActionReturnsTheFollowUpOnlyToAUserOrigin(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := newHarness(t)
-			h.actions.result = extui.ActionResult{Value: `{}`, Then: &model.ActionFollowUp{Kind: "open-thread", Thread: "t9"}}
+			h.actions.result = extui.ActionResult{Value: `{}`, Then: &followupview.View{Kind: "open-thread", Thread: "t9"}}
 			rec := h.send(t, "/ext/git/action", `{"id":"git.diff","origin":"`+tt.origin+`"}`)
 			require.Equal(t, tt.wantCode, rec.Code)
 			requireThen(t, rec, tt.wantThen)

@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceview"
 	spacecreate "github.com/char2cs/crowbar/api/internal/app/usecase/space/creation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -30,7 +30,7 @@ func create(
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryWithStatus(c, http.StatusCreated, model.SpaceViewOf(created))
+		response.WriteQueryWithStatus(c, http.StatusCreated, spaceview.ViewOf(created))
 	}
 }
 

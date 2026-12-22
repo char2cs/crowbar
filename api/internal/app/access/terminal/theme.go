@@ -3,18 +3,18 @@ package terminal
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 )
 
 type Theme interface {
 	Get(
 		ctx context.Context,
 	) (
-		model.TerminalThemeView,
+		terminalview.ThemeView,
 		error,
 	)
 	Set(
 		ctx context.Context,
-		theme model.TerminalThemeView,
+		theme terminalview.ThemeView,
 	) error
 }

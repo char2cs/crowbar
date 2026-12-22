@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/hookview"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -24,17 +24,17 @@ func (a *Access) Handle(
 	ctx context.Context,
 	req Request,
 ) (
-	reply model.HookReplyView,
+	reply hookview.ReplyView,
 	err error,
 ) {
 	if err = a.runners.VerifyHook(req.Token, req.RunnerID); err != nil {
-		return model.HookReplyView{}, fmt.Errorf("hook: verify token: %w", err)
+		return hookview.ReplyView{}, fmt.Errorf("hook: verify token: %w", err)
 	}
 	raw, err := a.runners.Hook(ctx, req.RunnerID, req.Provider, req.Event, req.Body, agent.ChannelHooks)
 	if err != nil {
-		return model.HookReplyView{}, err
+		return hookview.ReplyView{}, err
 	}
-	return model.HookReplyView{Body: raw.Body, AskID: raw.Ask}, nil
+	return hookview.ReplyView{Body: raw.Body, AskID: raw.Ask}, nil
 }
 
 func (a *Access) Holds(
@@ -47,12 +47,12 @@ func (a *Access) Await(
 	ctx context.Context,
 	askID string,
 ) (
-	answer model.HookAnswerView,
+	answer hookview.AnswerView,
 	err error,
 ) {
 	stdout, err := a.answers.Await(ctx, askID)
 	if err != nil {
-		return model.HookAnswerView{}, err
+		return hookview.AnswerView{}, err
 	}
-	return model.HookAnswerView{Stdout: stdout}, nil
+	return hookview.AnswerView{Stdout: stdout}, nil
 }

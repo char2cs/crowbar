@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 )
 
 func TestGetTheme(t *testing.T) {
@@ -20,7 +20,7 @@ func TestGetTheme(t *testing.T) {
 	}{
 		{
 			name:     "returns the host theme",
-			fake:     fakeAccess{theme: model.TerminalThemeView{Background: "#000", Foreground: "#fff"}},
+			fake:     fakeAccess{theme: terminalview.ThemeView{Background: "#000", Foreground: "#fff"}},
 			status:   http.StatusOK,
 			wantBody: `{"success":true,"data":{"bg":"#000","fg":"#fff"}}`,
 		},
@@ -47,13 +47,13 @@ func TestSetTheme(t *testing.T) {
 		fake      fakeAccess
 		body      string
 		status    int
-		wantTheme model.TerminalThemeView
+		wantTheme terminalview.ThemeView
 	}{
 		{
 			name:      "saves the theme",
 			body:      `{"bg":"#000","fg":"#fff"}`,
 			status:    http.StatusNoContent,
-			wantTheme: model.TerminalThemeView{Background: "#000", Foreground: "#fff"},
+			wantTheme: terminalview.ThemeView{Background: "#000", Foreground: "#fff"},
 		},
 		{
 			name:   "malformed body is rejected",
@@ -65,7 +65,7 @@ func TestSetTheme(t *testing.T) {
 			fake:      fakeAccess{writeErr: errors.New("boom")},
 			body:      `{"bg":"#000"}`,
 			status:    http.StatusInternalServerError,
-			wantTheme: model.TerminalThemeView{Background: "#000"},
+			wantTheme: terminalview.ThemeView{Background: "#000"},
 		},
 	}
 	for _, tc := range cases {

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	accessterminal "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
@@ -42,7 +42,7 @@ func TestTheme_SetMapsToWorkbench(t *testing.T) {
 
 	err := accessterminal.NewTheme(engine).Set(
 		context.Background(),
-		model.TerminalThemeView{Background: "#101010", Foreground: "#eeeeee"},
+		terminalview.ThemeView{Background: "#101010", Foreground: "#eeeeee"},
 	)
 
 	require.NoError(t, err)
@@ -53,20 +53,20 @@ func TestTheme(t *testing.T) {
 	tests := []struct {
 		name    string
 		engine  *fakeHostTheme
-		set     model.TerminalThemeView
-		want    model.TerminalThemeView
+		set     terminalview.ThemeView
+		want    terminalview.ThemeView
 		wantErr error
 	}{
 		{
 			name:   "set is read back",
 			engine: &fakeHostTheme{},
-			set:    model.TerminalThemeView{Background: "#000000", Foreground: "#ffffff"},
-			want:   model.TerminalThemeView{Background: "#000000", Foreground: "#ffffff"},
+			set:    terminalview.ThemeView{Background: "#000000", Foreground: "#ffffff"},
+			want:   terminalview.ThemeView{Background: "#000000", Foreground: "#ffffff"},
 		},
 		{
 			name:    "unparseable theme is refused",
 			engine:  &fakeHostTheme{err: workbench.ErrThemeUnparseable},
-			set:     model.TerminalThemeView{Background: "nope"},
+			set:     terminalview.ThemeView{Background: "nope"},
 			wantErr: workbench.ErrThemeUnparseable,
 		},
 	}

@@ -3,7 +3,7 @@ package upload
 import (
 	"io"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/promptview"
 )
 
 type Upload interface {
@@ -31,7 +31,7 @@ type Upload interface {
 		fileName string,
 		size int64,
 	) (
-		stored model.ThreadAttachmentView,
+		stored promptview.AttachmentView,
 		err error,
 	)
 }

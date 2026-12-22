@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 )
 
 func getTheme(theme terminalaccess.Theme) gin.HandlerFunc {
@@ -23,7 +23,7 @@ func getTheme(theme terminalaccess.Theme) gin.HandlerFunc {
 
 func setTheme(theme terminalaccess.Theme) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var view model.TerminalThemeView
+		var view terminalview.ThemeView
 		if err := c.ShouldBindJSON(&view); err != nil {
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return

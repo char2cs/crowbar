@@ -7,12 +7,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 )
 
 func createProfile(editor terminalaccess.ProfileEditor) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var view model.TerminalProfileView
+		var view terminalview.ProfileView
 		if err := c.ShouldBindJSON(&view); err != nil {
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return
@@ -36,7 +36,7 @@ func updateProfile(
 			response.Fail(c, err)
 			return
 		}
-		var view model.TerminalProfileView
+		var view terminalview.ProfileView
 		if err := c.ShouldBindJSON(&view); err != nil {
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return

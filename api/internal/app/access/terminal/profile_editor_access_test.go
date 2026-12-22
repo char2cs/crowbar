@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	accessterminal "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
@@ -53,17 +53,17 @@ func (w *fakeProfileWriter) DeleteProfile(
 func TestProfileEditor_Create(t *testing.T) {
 	tests := []struct {
 		name string
-		view model.TerminalProfileView
+		view terminalview.ProfileView
 		want workbench.Profile
 	}{
 		{
 			name: "every field maps to the workbench profile",
-			view: model.TerminalProfileView{Name: "zsh", Shell: "/bin/zsh", StartupDirectory: "/work", StartupCommands: []string{"clear"}, Icon: "terminal", Color: "#ff0000"},
+			view: terminalview.ProfileView{Name: "zsh", Shell: "/bin/zsh", StartupDirectory: "/work", StartupCommands: []string{"clear"}, Icon: "terminal", Color: "#ff0000"},
 			want: workbench.Profile{Name: "zsh", Shell: "/bin/zsh", StartupDirectory: "/work", StartupCommands: []string{"clear"}, Icon: "terminal", Color: "#ff0000"},
 		},
 		{
 			name: "an explicit id is passed through to the engine upsert",
-			view: model.TerminalProfileView{ID: "chosen", Name: "bash"},
+			view: terminalview.ProfileView{ID: "chosen", Name: "bash"},
 			want: workbench.Profile{ID: "chosen", Name: "bash"},
 		},
 	}
@@ -83,7 +83,7 @@ func TestProfileEditor_Create(t *testing.T) {
 
 func TestProfileEditor_Update(t *testing.T) {
 	writer := &fakeProfileWriter{}
-	view := model.TerminalProfileView{ID: "p1", Name: "zsh", Shell: "/bin/zsh"}
+	view := terminalview.ProfileView{ID: "p1", Name: "zsh", Shell: "/bin/zsh"}
 
 	got, err := accessterminal.NewProfileEditor(writer).Update(context.Background(), view)
 
@@ -104,8 +104,8 @@ func TestProfileEditor_Delete(t *testing.T) {
 func TestProfileEditor_ReturnsEngineFailure(t *testing.T) {
 	editor := accessterminal.NewProfileEditor(&fakeProfileWriter{err: workbench.ErrProfileNotFound})
 
-	_, createErr := editor.Create(context.Background(), model.TerminalProfileView{Name: "x"})
-	_, updateErr := editor.Update(context.Background(), model.TerminalProfileView{ID: "missing"})
+	_, createErr := editor.Create(context.Background(), terminalview.ProfileView{Name: "x"})
+	_, updateErr := editor.Update(context.Background(), terminalview.ProfileView{ID: "missing"})
 	deleteErr := editor.Delete(context.Background(), "missing")
 
 	require.ErrorIs(t, createErr, workbench.ErrProfileNotFound)

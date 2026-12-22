@@ -1,47 +1,49 @@
 package contribution
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/actionview"
+	"github.com/char2cs/crowbar/api/internal/app/model/contributioncatalog"
+	"github.com/char2cs/crowbar/api/internal/app/model/contributionview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 func entryViewOf(
 	entry registry.Entry,
 ) (
-	view model.ExtensionContributionsView,
+	view contributioncatalog.Extension,
 ) {
 	set := entry.Contributions
-	view = model.ExtensionContributionsView{
+	view = contributioncatalog.Extension{
 		ID:           entry.ID,
 		Name:         entry.Name,
 		UIDigest:     entry.UIDigest,
-		IDETabs:      make([]model.ContributionIDETab, 0, len(set.IDETabs)),
-		Views:        make([]model.ContributionView, 0, len(set.Views)),
-		Modals:       make([]model.ContributionModal, 0, len(set.Modals)),
-		Commands:     make([]model.ContributionCommand, 0, len(set.Commands)),
-		Actions:      make([]model.ContributionAction, 0, len(set.Actions)),
+		IDETabs:      make([]contributionview.IDETab, 0, len(set.IDETabs)),
+		Views:        make([]contributionview.View, 0, len(set.Views)),
+		Modals:       make([]contributionview.Modal, 0, len(set.Modals)),
+		Commands:     make([]actionview.Command, 0, len(set.Commands)),
+		Actions:      make([]actionview.Action, 0, len(set.Actions)),
 		Slots:        append([]string{}, set.Slots...),
 		Folders:      foldersViewOf(set.Folders),
-		Settings:     make([]model.ContributionSetting, 0, len(set.Settings)),
+		Settings:     make([]contributionview.Setting, 0, len(set.Settings)),
 		SettingsPage: set.SettingsPage,
 	}
 	for _, setting := range set.Settings {
-		view.Settings = append(view.Settings, model.ContributionSetting(setting))
+		view.Settings = append(view.Settings, contributionview.Setting(setting))
 	}
 	for _, tab := range set.IDETabs {
-		view.IDETabs = append(view.IDETabs, model.ContributionIDETab(tab))
+		view.IDETabs = append(view.IDETabs, contributionview.IDETab(tab))
 	}
 	for _, held := range set.Views {
-		view.Views = append(view.Views, model.ContributionView(held))
+		view.Views = append(view.Views, contributionview.View(held))
 	}
 	for _, modal := range set.Modals {
-		view.Modals = append(view.Modals, model.ContributionModal{
+		view.Modals = append(view.Modals, contributionview.Modal{
 			ID: modal.ID, Title: modal.Title, Entry: modal.Entry, Size: modal.Size,
 			Params: append([]string{}, modal.Params...),
 		})
 	}
 	for _, command := range set.Commands {
-		view.Commands = append(view.Commands, model.ContributionCommand{
+		view.Commands = append(view.Commands, actionview.Command{
 			ID: command.ID, Title: command.Title, When: command.When,
 			Keybinding: command.Keybinding, Opens: opensViewOf(command.Opens),
 		})
@@ -55,14 +57,14 @@ func entryViewOf(
 func foldersViewOf(
 	folders registry.Folders,
 ) (
-	view model.ContributionFolders,
+	view contributionview.Folders,
 ) {
-	view = model.ContributionFolders{
+	view = contributionview.Folders{
 		Owner: folders.Owner, Rename: folders.Rename, Icon: folders.Icon, Remove: folders.Remove,
-		IconSources: make([]model.ContributionIconSource, 0, len(folders.IconSources)),
+		IconSources: make([]contributionview.IconSource, 0, len(folders.IconSources)),
 	}
 	for _, source := range folders.IconSources {
-		view.IconSources = append(view.IconSources, model.ContributionIconSource(source))
+		view.IconSources = append(view.IconSources, contributionview.IconSource(source))
 	}
 	return view
 }
@@ -70,20 +72,20 @@ func foldersViewOf(
 func actionViewOf(
 	action registry.Action,
 ) (
-	view model.ContributionAction,
+	view actionview.Action,
 ) {
-	view = model.ContributionAction{
+	view = actionview.Action{
 		ID: action.ID, Surface: action.Surface, Placement: action.Placement,
 		Label: action.Label, Icon: action.Icon, Tooltip: action.Tooltip,
 		Order: action.Order, Parent: action.Parent, On: action.On,
 		Hold: action.Hold, Retry: action.Retry, Opens: opensViewOf(action.Opens),
 	}
 	if action.Input != nil {
-		input := model.ContributionDirectoryInput(*action.Input)
+		input := actionview.DirectoryInput(*action.Input)
 		view.Input = &input
 	}
 	if action.Confirm != nil {
-		confirm := model.ContributionConfirm(*action.Confirm)
+		confirm := actionview.Confirm(*action.Confirm)
 		view.Confirm = &confirm
 	}
 	return view
@@ -92,17 +94,17 @@ func actionViewOf(
 func opensViewOf(
 	opens *registry.Opens,
 ) (
-	view *model.ContributionOpens,
+	view *actionview.Opens,
 ) {
 	if opens == nil {
 		return nil
 	}
-	view = &model.ContributionOpens{
+	view = &actionview.Opens{
 		Modal: opens.Modal, OnClose: opens.OnClose, When: opens.When,
 		IDETab: opens.IDETab, Sidebar: opens.Sidebar,
 	}
 	if opens.NewThread != nil {
-		view.NewThread = &model.ContributionNewThread{Mode: opens.NewThread.Mode}
+		view.NewThread = &actionview.NewThread{Mode: opens.NewThread.Mode}
 	}
 	return view
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/searchview"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 )
 
@@ -29,18 +29,18 @@ type service struct {
 func (s *service) Search(
 	ctx context.Context,
 	threadID string,
-	req model.SearchRequestView,
+	req searchview.RequestView,
 ) (
-	result model.SearchResultView,
+	result searchview.ResultView,
 	err error,
 ) {
 	place, skip, err := s.scope(ctx, threadID)
 	if err != nil {
-		return model.SearchResultView{}, err
+		return searchview.ResultView{}, err
 	}
 	resp, err := s.engine.Search(ctx, place.Root, searchRequest(req), skip)
 	if err != nil {
-		return model.SearchResultView{}, err
+		return searchview.ResultView{}, err
 	}
 	return resultView(resp), nil
 }
@@ -48,7 +48,7 @@ func (s *service) Search(
 func (s *service) Replace(
 	ctx context.Context,
 	threadID string,
-	req model.ReplaceRequestView,
+	req searchview.ReplaceRequestView,
 ) error {
 	place, skip, err := s.scope(ctx, threadID)
 	if err != nil {
@@ -99,7 +99,7 @@ func (s *service) checkWritable(
 }
 
 func searchRequest(
-	req model.SearchRequestView,
+	req searchview.RequestView,
 ) (
 	out workbench.Request,
 ) {
@@ -114,7 +114,7 @@ func searchRequest(
 }
 
 func replaceRequest(
-	req model.ReplaceRequestView,
+	req searchview.ReplaceRequestView,
 ) (
 	out workbench.ReplaceRequest,
 ) {
@@ -131,11 +131,11 @@ func replaceRequest(
 func resultView(
 	resp workbench.Response,
 ) (
-	view model.SearchResultView,
+	view searchview.ResultView,
 ) {
-	view = model.SearchResultView{Results: []model.SearchHitView{}, Truncated: resp.Truncated}
+	view = searchview.ResultView{Results: []searchview.HitView{}, Truncated: resp.Truncated}
 	for _, hit := range resp.Results {
-		view.Results = append(view.Results, model.SearchHitView{
+		view.Results = append(view.Results, searchview.HitView{
 			FilePath:   hit.FilePath,
 			LineNumber: hit.LineNumber,
 			LineText:   hit.LineText,

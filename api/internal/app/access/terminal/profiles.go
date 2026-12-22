@@ -3,21 +3,21 @@ package terminal
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 )
 
 type Profiles interface {
 	List(
 		ctx context.Context,
 	) (
-		[]model.TerminalProfileView,
+		[]terminalview.ProfileView,
 		error,
 	)
 	Profile(
 		ctx context.Context,
 		id string,
 	) (
-		model.TerminalProfileView,
+		terminalview.ProfileView,
 		error,
 	)
 }

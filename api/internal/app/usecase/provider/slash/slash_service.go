@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/providerview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -16,19 +16,19 @@ func (s *slashService) SlashCatalog(
 	ctx context.Context,
 	threadID string,
 ) (
-	view model.ProviderSlashCatalogView,
+	view providerview.SlashCatalogView,
 	err error,
 ) {
 	if threadID == "" {
-		return model.ProviderSlashCatalogView{}, problem.New(problem.InvalidArgument, "thread id is required")
+		return providerview.SlashCatalogView{}, problem.New(problem.InvalidArgument, "thread id is required")
 	}
 	catalog, err := s.slash.SlashCatalog(ctx, threadID)
 	if err != nil {
-		return model.ProviderSlashCatalogView{}, fmt.Errorf("provider: slash catalog: %w", err)
+		return providerview.SlashCatalogView{}, fmt.Errorf("provider: slash catalog: %w", err)
 	}
-	items := make([]model.ProviderSlashItemView, 0, len(catalog.Items))
+	items := make([]providerview.SlashItemView, 0, len(catalog.Items))
 	for _, item := range catalog.Items {
-		items = append(items, model.ProviderSlashItemView{
+		items = append(items, providerview.SlashItemView{
 			ID:          item.ID,
 			Kind:        item.Kind,
 			Label:       item.Label,
@@ -38,7 +38,7 @@ func (s *slashService) SlashCatalog(
 			Terminal:    item.Terminal,
 		})
 	}
-	return model.ProviderSlashCatalogView{
+	return providerview.SlashCatalogView{
 		ProviderID:   catalog.ProviderID,
 		Completeness: catalog.Completeness,
 		Items:        items,

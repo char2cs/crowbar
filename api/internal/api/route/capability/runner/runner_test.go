@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/runner"
 	hookaccess "github.com/char2cs/crowbar/api/internal/app/access/hook"
 	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/hookview"
 )
 
 const (
@@ -59,7 +59,7 @@ func (f *fakeMCP) Stream(
 }
 
 type fakeHooks struct {
-	reply model.HookReplyView
+	reply hookview.ReplyView
 	err   error
 	got   []hookaccess.Request
 }
@@ -68,7 +68,7 @@ func (f *fakeHooks) Handle(
 	_ context.Context,
 	req hookaccess.Request,
 ) (
-	model.HookReplyView,
+	hookview.ReplyView,
 	error,
 ) {
 	f.got = append(f.got, req)
@@ -92,11 +92,11 @@ func (f *fakeAnswers) Await(
 	_ context.Context,
 	askID string,
 ) (
-	model.HookAnswerView,
+	hookview.AnswerView,
 	error,
 ) {
 	f.asked = append(f.asked, askID)
-	return model.HookAnswerView{Stdout: f.stdout}, f.err
+	return hookview.AnswerView{Stdout: f.stdout}, f.err
 }
 
 func newRouter(

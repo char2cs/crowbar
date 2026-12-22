@@ -6,7 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription/follow"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/feed"
 	domainread "github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
@@ -105,7 +105,7 @@ func (s *source) emitLive(
 
 func emitLiveEntity(
 	ctx context.Context,
-	view model.ThreadView,
+	view threadview.View,
 	emit func(f wire.Frame),
 ) {
 	data, err := json.Marshal(view)
