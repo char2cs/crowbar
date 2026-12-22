@@ -2,6 +2,8 @@ package sink
 
 import (
 	"context"
+	"encoding/json"
+	"log/slog"
 	"sync/atomic"
 
 	"github.com/char2cs/crowbar/api/internal/domain/document"
@@ -21,13 +23,19 @@ func New(
 }
 
 func (d *Dispatcher) OnFileChange(
-	_ context.Context,
+	ctx context.Context,
 	evt filechange.Event,
 ) {
+	payload, err := json.Marshal(evt)
+	if err != nil {
+		slog.ErrorContext(ctx, "file sink: encode change", "path", evt.Path, "err", err)
+		return
+	}
 	d.emitter.Signal(event.Signal{
 		Name:     event.FsChanged,
 		Target:   targetOf(evt),
 		Revision: d.revision.Add(1),
+		Payload:  payload,
 	})
 }
 
