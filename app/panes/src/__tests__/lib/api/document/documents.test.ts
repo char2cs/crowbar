@@ -1,3 +1,4 @@
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import {
   projectDTO,
   resetEntities,
@@ -134,6 +135,20 @@ describe('a file of a Space root, which no thread owns', () => {
 
     expect(fetchMock).toHaveBeenCalledWith('/v1/documents/content?path=%2Fh%2Fs1%2Fsrc%2Fa.ts')
     expect(read).toEqual({ ref, text: 'x' })
+  })
+
+  it('goes to the host of its Space, never to a same path on this machine', async () => {
+    resetHostWorld()
+    pairRemoteHost('host-1')
+    seedProjects([projectDTO({ id: 's1', root: '/h/s1', hostId: 'host-1' })])
+    fetchMock.mockResolvedValue({ authority: 'host', path: '/h/s1/src/a.ts', content: 'x' })
+
+    await readDocument(ref)
+    await writeDocument(ref, 'x')
+
+    const remote = 'crowbar://host-1/v1/documents/content'
+    expect(fetchMock.mock.calls.map(([url]) => String(url).split('?')[0])).toEqual([remote, remote])
+    resetHostWorld()
   })
 
   it('is written by its path on disk alone', async () => {

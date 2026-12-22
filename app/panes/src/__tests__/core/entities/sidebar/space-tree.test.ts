@@ -129,6 +129,7 @@ describe('the tree of a Space', () => {
     [{ dismissed: true }, 0],
     [{ kind: 'git.push' }, 0],
     [{ state: 'failed', error: { code: 'internal', message: 'no' } }, 1],
+    [{ state: 'failed', local: true }, 0],
   ] as const)('draws %j %i times', (over, drawn) => {
     expect(pendingThreads([create(over)], 's1')).toHaveLength(drawn)
   })

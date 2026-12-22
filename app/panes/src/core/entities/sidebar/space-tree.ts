@@ -28,7 +28,8 @@ export interface PendingThread {
 
 function isDrawn(op: Operation): boolean {
   if (op.kind !== 'thread.create' || op.dismissed) return false
-  return DRAWN.has(op.state) || (op.local === true && op.state === 'succeeded')
+  if (op.local === true) return op.state !== 'failed'
+  return DRAWN.has(op.state)
 }
 
 export function pendingThreads(ops: readonly Operation[], spaceId: string): PendingThread[] {
