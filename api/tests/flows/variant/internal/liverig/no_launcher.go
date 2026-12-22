@@ -11,7 +11,7 @@ import (
 
 func NoLauncher(
 	context.Context,
-	string,
+	map[string]string,
 	sandbox.Home,
 ) (
 	desk.Shell,

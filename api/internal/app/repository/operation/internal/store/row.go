@@ -38,6 +38,8 @@ type row struct {
 	ResumeConsent bool
 	RetryState    string
 	Attempt       int
+	Percent       *uint8
+	ProgressText  string
 	CreatedAt     time.Time `gorm:"autoCreateTime:false"`
 	UpdatedAt     time.Time `gorm:"index;autoUpdateTime:false"`
 }
@@ -85,6 +87,8 @@ func fromOperation(
 		ResumeConsent: bool(op.ResumeConsent),
 		RetryState:    string(op.RetryState),
 		Attempt:       op.Attempt,
+		Percent:       op.Progress.Percent,
+		ProgressText:  op.Progress.Text,
 		CreatedAt:     op.CreatedAt,
 		UpdatedAt:     op.UpdatedAt,
 	}, nil
@@ -109,6 +113,7 @@ func (r row) toOperation() (
 		ResumeConsent: consent.DeleteConsent(r.ResumeConsent),
 		RetryState:    retryStateOf(r.RetryState),
 		Attempt:       r.Attempt,
+		Progress:      domainoperation.Progress{Percent: r.Percent, Text: r.ProgressText},
 		CreatedAt:     r.CreatedAt,
 		UpdatedAt:     r.UpdatedAt,
 	}

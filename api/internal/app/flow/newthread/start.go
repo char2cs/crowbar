@@ -117,10 +117,14 @@ func (s *Start) launch(
 	ctx context.Context,
 	thread string,
 ) error {
-	if _, err := s.threads.Start(ctx, thread); err != nil {
+	held, err := s.threads.Start(ctx, thread)
+	if err != nil && held.State == failedThread {
+		return fmt.Errorf("newthread: start %s: %w", thread, errors.Join(err, s.failer.Run(ctx, thread, err)))
+	}
+	if err != nil {
 		return fmt.Errorf("newthread: start %s: %w", thread, err)
 	}
-	_, err := s.settler.Finish(ctx, thread)
+	_, err = s.settler.Finish(ctx, thread)
 	if err != nil && !errors.Is(err, problem.ErrConflict) {
 		return fmt.Errorf("newthread: start %s: finish: %w", thread, err)
 	}

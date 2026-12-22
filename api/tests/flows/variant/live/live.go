@@ -21,6 +21,7 @@ import (
 	domainboot "github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/crash"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/boot"
@@ -38,6 +39,8 @@ import (
 const (
 	workdirPattern = "flow-*"
 	engineLogName  = "engine.log"
+	daemonLogDir   = "logs"
+	daemonLogName  = "daemon.log"
 	kill9Wait      = 60 * time.Second
 	repetitionFmt  = "%s-%s-%s-%s"
 )
@@ -108,7 +111,12 @@ func (l Live) assemble(
 		placement.Provider, placement.ClaudeConfig = isolated.Script, isolated.ClaudeConfig
 	}
 	spec := l.specFor(home, placement, job.Scenario)
-	host := domainboot.NewHost(spec, l.config.Start)
+	appBoot := boot.NewAppBoot(l.config.Launch)
+	start := l.config.Start
+	if appOwnsEngine(job) {
+		start = appBoot.Start
+	}
+	host := domainboot.NewHost(spec, start)
 	if err = host.Boot(ctx); err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -121,25 +129,42 @@ func (l Live) assemble(
 	if err != nil {
 		return stage.Session{}, err
 	}
-	return l.attachShell(ctx, job, session, boot.ShellHome{Host: host, Home: home}, stack)
+	return l.attachShell(ctx, job, session, home, appBoot, stack)
 }
 
 func (l Live) attachShell(
 	ctx context.Context,
 	job verdict.Job,
 	session stage.Session,
-	at boot.ShellHome,
+	home sandbox.Home,
+	appBoot *boot.AppBoot,
 	stack *Cleanups,
 ) (
 	attached stage.Session,
 	err error,
 ) {
-	session.Shell, err = l.launchShell(ctx, job, at.Host, at.Home, stack)
+	session.Shell, err = l.shellFor(ctx, job, home, appBoot, stack)
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
-	session.Keep = l.keeper(ctx, job, at.Home, session.Shell)
+	session.Keep = l.keeper(ctx, job, home, session.Shell)
 	return session, nil
+}
+
+func (l Live) shellFor(
+	ctx context.Context,
+	job verdict.Job,
+	home sandbox.Home,
+	appBoot *boot.AppBoot,
+	stack *Cleanups,
+) (
+	shell desk.Shell,
+	err error,
+) {
+	if appOwnsEngine(job) {
+		return appBoot.Shell(), nil
+	}
+	return l.launchShell(ctx, job, home, stack)
 }
 
 func (l Live) connect(
@@ -171,8 +196,9 @@ func (l Live) connect(
 	if drop != nil {
 		drop.streams = link
 	}
-	restart := &channel.ReopenAfter{Fault: crash.NewRestart(host), Streams: link}
-	corrupt := &channel.ReopenAfter{Fault: crash.NewCorruptLedger(host, home.Crowbar), Streams: link}
+	kill9 := engineFault(job, crash.NewKill9(host, watch, domainboot.KillGroup, kill9Wait))
+	restart := engineFault(job, &channel.ReopenAfter{Fault: crash.NewRestart(host), Streams: link})
+	corrupt := engineFault(job, &channel.ReopenAfter{Fault: crash.NewCorruptLedger(host, home.Crowbar), Streams: link})
 	control := refuse.ExtensionControl{
 		Resolver: l.config.Resolver,
 		Link:     link,
@@ -192,7 +218,7 @@ func (l Live) connect(
 		Device:     device,
 		Streams:    link,
 		Commands:   cli,
-		Faults:     fault.NewInjector(crash.NewKill9(host, watch, domainboot.KillGroup, kill9Wait), restart, dropHandler(drop), corrupt, arm.NewEngineError(locateEngine(host))),
+		Faults:     fault.NewInjector(kill9, restart, dropHandler(drop), corrupt, arm.NewEngineError(locateEngine(host))),
 		Engine:     arm.NewEngineClock(locateEngine(host)),
 		Health:     boot.HostHealth{Host: host},
 		Extensions: operator.Extensions{Toggler: control, Crasher: control, Reinstaller: control, Approver: control},
@@ -285,26 +311,43 @@ func (l Live) specFor(
 func (l Live) launchShell(
 	ctx context.Context,
 	job verdict.Job,
-	host *domainboot.Host,
 	home sandbox.Home,
 	stack *Cleanups,
 ) (
 	shell desk.Shell,
 	err error,
 ) {
-	if job.Case.Surface != kind.SurfaceShell && job.Case.Surface != kind.SurfacePane {
+	if !drivesApp(job) {
 		return desk.Shell{}, nil
 	}
-	address, err := boot.AddressOf(host)
-	if err != nil {
-		return desk.Shell{}, err
-	}
-	shell, stop, err := l.config.Launch(ctx, address, home)
+	shell, stop, err := l.config.Launch(ctx, nil, home)
 	if err != nil {
 		return desk.Shell{}, err
 	}
 	stack.Add(stop)
 	return shell, nil
+}
+
+func drivesApp(
+	job verdict.Job,
+) bool {
+	return job.Case.Surface == kind.SurfaceShell || job.Case.Surface == kind.SurfacePane
+}
+
+func appOwnsEngine(
+	job verdict.Job,
+) bool {
+	return drivesApp(job) && arrange.AppOwnsEngine(job.Scenario.Given)
+}
+
+func engineFault(
+	job verdict.Job,
+	handler fault.Handler,
+) fault.Handler {
+	if appOwnsEngine(job) {
+		return fault.NewRefusal(fault.ErrAppOwnedEngine)
+	}
+	return handler
 }
 
 func (l Live) keeper(
@@ -314,13 +357,28 @@ func (l Live) keeper(
 	shell desk.Shell,
 ) func() error {
 	artifacts := domainstage.Artifacts{Dir: filepath.Join(l.config.Artifacts.Dir, jobDirName(job))}
+	engineLog := home.LogPath()
+	if appOwnsEngine(job) {
+		engineLog = filepath.Join(home.Crowbar, daemonLogDir, daemonLogName)
+	}
 	return func() error {
 		return errors.Join(
-			artifacts.KeepFile(engineLogName, home.LogPath()),
+			artifacts.KeepFile(engineLogName, engineLog),
+			keepShellLog(artifacts, shell),
 			artifacts.KeepFile(channel.StreamCaptureName, filepath.Join(home.Logs, channel.StreamCaptureName)),
 			look.KeepScreenshot(ctx, artifacts, shell),
 		)
 	}
+}
+
+func keepShellLog(
+	artifacts domainstage.Artifacts,
+	shell desk.Shell,
+) error {
+	if shell.Log == "" {
+		return nil
+	}
+	return artifacts.KeepFile(filepath.Base(shell.Log), shell.Log)
 }
 
 func jobDirName(

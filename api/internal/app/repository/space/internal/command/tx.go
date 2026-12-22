@@ -3,6 +3,7 @@ package command
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
@@ -20,5 +21,10 @@ type Tx interface {
 	Delete(
 		ctx context.Context,
 		id string,
+	) error
+	Announce(
+		ctx context.Context,
+		name event.Name,
+		s space.Space,
 	) error
 }

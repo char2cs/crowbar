@@ -35,7 +35,7 @@ func TestStart_LapsesDueLeasesOnEachTick(t *testing.T) {
 	started := MustStart(t, ops, NewClock(), SpecOf(LeaseID))
 	later := tickClock{at: started.CreatedAt.Add(domainoperation.DefaultLeaseTerm), ticks: make(chan time.Time)}
 	reports := make(chan error, 1)
-	stop, err := lease.Start(ctx, ops, later, func(err error) { reports <- err })
+	stop, err := lease.Start(ctx, lease.New(ops, later), later, func(err error) { reports <- err })
 	require.NoError(t, err)
 
 	later.ticks <- later.at

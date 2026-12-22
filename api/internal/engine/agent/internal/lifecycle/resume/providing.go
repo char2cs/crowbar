@@ -5,8 +5,6 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 )
 
 var ErrChatProviderUnknown = fmt.Errorf("%w", problem.New(
@@ -15,11 +13,11 @@ var ErrChatProviderUnknown = fmt.Errorf("%w", problem.New(
 ))
 
 type providing struct {
-	records supplier.Records
+	records Records
 }
 
 func NewProvider(
-	records supplier.Records,
+	records Records,
 ) Provider {
 	return &providing{records: records}
 }

@@ -63,6 +63,9 @@ func (s *courier) Held(
 	if replayed, done, err := s.deps.Replay(ctx, threadID, requestID, text); done {
 		return replayed, err
 	}
+	if err := modelrecord.RequireNotFailed(record); err != nil {
+		return submission.Submission{}, fmt.Errorf("prompt: send: %w", err)
+	}
 	if admit != nil {
 		if admitted, handled, err := admit(record, requestID); handled || err != nil {
 			return admitted, err

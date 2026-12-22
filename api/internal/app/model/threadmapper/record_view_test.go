@@ -32,6 +32,11 @@ func TestRecordViewMapsTheRecord(t *testing.T) {
 			},
 		},
 		{
+			"a failed thread carries its reason",
+			agent.Thread{ID: "t1", SpaceID: "s1", State: "failed", Reason: "no binary"},
+			model.ThreadView{ID: "t1", Space: "s1", State: "failed", Reason: "no binary"},
+		},
+		{
 			"pinned permission level",
 			agent.Thread{ID: "t1", SpaceID: "s1", PermissionLevel: "ask", PermissionLevelExplicit: true},
 			model.ThreadView{ID: "t1", Space: "s1", PermissionLevel: "ask"},

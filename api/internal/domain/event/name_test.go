@@ -24,6 +24,7 @@ func TestName_SignalsAreExactlyTheCoalescedOnes(t *testing.T) {
 		{event.ThreadCreated, "thread.created", false},
 		{event.ThreadChanged, "thread.changed", false},
 		{event.ThreadMoved, "thread.moved", false},
+		{event.ThreadPlaced, "thread.placed", false},
 		{event.ThreadOpened, "thread.opened", false},
 		{event.ThreadDeleted, "thread.deleted", false},
 		{event.ThreadMoveDue, "thread.move-due", false},
@@ -60,6 +61,23 @@ func TestName_AnExtensionsOwnNameIsNotTheEngines(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			assert.False(t, tc.in.IsEngine())
+		})
+	}
+}
+
+func TestName_OnlyTheEnginesOwnPlacementFactIsInternal(t *testing.T) {
+	cases := []struct {
+		name event.Name
+		want bool
+	}{
+		{event.ThreadPlaced, true},
+		{event.ThreadMoved, false},
+		{event.SpaceChanged, false},
+		{"git.pushed", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name.String(), func(t *testing.T) {
+			assert.Equal(t, tc.want, tc.name.IsInternal())
 		})
 	}
 }

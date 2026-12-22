@@ -65,7 +65,7 @@ func (f *fakeEngine) SetChoices(
 func (f *fakeEngine) DefaultPermissionLevel(
 	_ context.Context,
 ) (
-	level string,
+	permissionLevel string,
 	err error,
 ) {
 	return f.level, f.err
@@ -73,9 +73,9 @@ func (f *fakeEngine) DefaultPermissionLevel(
 
 func (f *fakeEngine) SetDefaultPermissionLevel(
 	_ context.Context,
-	level string,
+	permissionLevel string,
 ) error {
-	f.level = level
+	f.level = permissionLevel
 	return f.err
 }
 

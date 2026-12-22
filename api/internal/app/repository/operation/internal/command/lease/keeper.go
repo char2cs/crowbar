@@ -2,6 +2,7 @@ package lease
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lapse"
@@ -13,13 +14,46 @@ import (
 type Keeper struct {
 	rows  store.Operations
 	clock fact.Clock
+
+	mu    sync.Mutex
+	holds map[string]int
 }
 
 func New(
 	rows store.Operations,
 	clock fact.Clock,
 ) *Keeper {
-	return &Keeper{rows: rows, clock: clock}
+	return &Keeper{rows: rows, clock: clock, holds: map[string]int{}}
+}
+
+func (l *Keeper) Hold(
+	id string,
+) (
+	release func(),
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.holds[id]++
+	return sync.OnceFunc(func() { l.drop(id) })
+}
+
+func (l *Keeper) drop(
+	id string,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.holds[id]--
+	if l.holds[id] == 0 {
+		delete(l.holds, id)
+	}
+}
+
+func (l *Keeper) held(
+	id string,
+) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.holds[id] > 0
 }
 
 func (l *Keeper) Renew(
@@ -43,18 +77,18 @@ func (l *Keeper) Lapse(
 	return lapse.Lapse(ctx, l.rows, l.clock, id, reason)
 }
 
-func (l *Keeper) LapseAllHeld(
+func (l *Keeper) LapseAllOpen(
 	ctx context.Context,
 	reason string,
 ) error {
-	return lapse.AllHeld(ctx, l.rows, l.clock, reason)
+	return lapse.AllOpen(ctx, l.rows, l.clock, reason)
 }
 
 func (l *Keeper) Expire(
 	ctx context.Context,
 	now time.Time,
 ) error {
-	return Expire(ctx, l.rows, now)
+	return expire(ctx, l.rows, now, l.held)
 }
 
 func (l *Keeper) CountExpired(

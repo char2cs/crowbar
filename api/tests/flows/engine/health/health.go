@@ -22,6 +22,7 @@ const (
 var (
 	ErrNotUnixAddress = errors.New("engine: address is not a unix socket")
 	ErrNoPoll         = errors.New("engine: health poll interval must be positive")
+	ErrNoDaemonPID    = errors.New("engine: health reports no daemon pid")
 )
 
 type Health struct {
@@ -82,6 +83,24 @@ func (h Health) attempt(
 	}
 	outcome, settled = report.Verdict()
 	return settled, outcome, nil
+}
+
+func (h Health) DaemonPID(
+	ctx context.Context,
+) (
+	pid int,
+	err error,
+) {
+	client := h.client()
+	defer client.CloseIdleConnections()
+	report, err := h.probe(ctx, client)
+	if err != nil {
+		return 0, fmt.Errorf("daemon pid: %w", err)
+	}
+	if report.Data.PID <= 0 {
+		return 0, fmt.Errorf("daemon pid: %w", ErrNoDaemonPID)
+	}
+	return report.Data.PID, nil
 }
 
 func (h Health) client() *http.Client {
