@@ -10,7 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/tests/extkit"
+	"github.com/char2cs/crowbar/api/tests/extkit/build"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
 )
 
 const (
@@ -89,7 +90,7 @@ func copyPackage(
 	path string,
 	err error,
 ) {
-	manifest, found := entries[manifestName]
+	written, found := entries[manifestName]
 	if !found {
 		return "", errNoManifest
 	}
@@ -98,21 +99,21 @@ func copyPackage(
 	if err = os.MkdirAll(stage, stageMode); err != nil {
 		return "", err
 	}
-	if err = os.WriteFile(source, manifest, entryMode); err != nil {
+	if err = os.WriteFile(source, written, entryMode); err != nil {
 		return "", err
 	}
-	declared, err := extkit.ReadManifest(source)
+	declared, err := manifest.ReadManifest(source)
 	if err != nil {
 		return "", err
 	}
-	renamed := renamedManifest(string(manifest), declared.ID, fmt.Sprintf("%s-%d", declared.ID, number))
+	renamed := renamedManifest(string(written), declared.ID, fmt.Sprintf("%s-%d", declared.ID, number))
 	if err = os.WriteFile(source, []byte(renamed), entryMode); err != nil {
 		return "", err
 	}
 	if err = stageEntries(stage, entries, declared.Wasm, number); err != nil {
 		return "", err
 	}
-	return extkit.Pack(source, stage, filepath.Join(dir, "out"))
+	return build.Pack(source, stage, filepath.Join(dir, "out"))
 }
 
 func renamedManifest(
