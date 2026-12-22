@@ -3,10 +3,11 @@ package process
 import (
 	"fmt"
 
+	"go.bytecodealliance.org/cm"
+
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
-	"go.bytecodealliance.org/cm"
 )
 
 type port struct {

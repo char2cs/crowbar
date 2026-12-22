@@ -5,10 +5,11 @@ import (
 	"strings"
 	"time"
 
+	"go.bytecodealliance.org/cm"
+
 	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
-	"go.bytecodealliance.org/cm"
 )
 
 const (
