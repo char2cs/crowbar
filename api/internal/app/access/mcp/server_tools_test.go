@@ -15,8 +15,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/extcall"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
+	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
 	extshape "github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -147,20 +149,20 @@ func TestCall_ProviderToolsSwitch(t *testing.T) {
 		name   string
 		server string
 		tool   string
-		relay  bool
+		via    func(mcp.Access, context.Context, mcpview.Request) (mcpview.Response, error)
 		off    bool
 		err    error
 		text   string
 		served int
 	}{
-		{name: "core off", server: toolset.CoreServer, tool: "set_chat_title", off: true, text: toolsOffText},
-		{name: "extension off", server: "crw_git", tool: "branch_out", off: true, text: toolsOffText},
-		{name: "core off over the relay", server: toolset.CoreServer, tool: "set_chat_title", relay: true, off: true, text: toolsOffText},
-		{name: "extension off over the relay", server: "crw_git", tool: "branch_out", relay: true, off: true, text: toolsOffText},
-		{name: "core lookup fails", server: toolset.CoreServer, tool: "set_chat_title", err: errLookup, text: "preferences unreadable"},
-		{name: "extension lookup fails", server: "crw_git", tool: "branch_out", err: errLookup, text: "preferences unreadable"},
-		{name: "core on", server: toolset.CoreServer, tool: "set_chat_title", text: "core ok", served: 1},
-		{name: "extension on", server: "crw_git", tool: "branch_out", text: "[from extension git]\nhello", served: 1},
+		{name: "core off", server: toolset.CoreServer, via: mcp.Access.Runner, tool: "set_chat_title", off: true, text: toolsOffText},
+		{name: "extension off", server: "crw_git", via: mcp.Access.Runner, tool: "branch_out", off: true, text: toolsOffText},
+		{name: "core off over the relay", server: toolset.CoreServer, tool: "set_chat_title", via: mcp.Access.Relay, off: true, text: toolsOffText},
+		{name: "extension off over the relay", server: "crw_git", tool: "branch_out", via: mcp.Access.Relay, off: true, text: toolsOffText},
+		{name: "core lookup fails", server: toolset.CoreServer, via: mcp.Access.Runner, tool: "set_chat_title", err: errLookup, text: "mcp: tools switch of claude: preferences unreadable"},
+		{name: "extension lookup fails", server: "crw_git", via: mcp.Access.Runner, tool: "branch_out", err: errLookup, text: "mcp: tools switch of claude: preferences unreadable"},
+		{name: "core on", server: toolset.CoreServer, via: mcp.Access.Runner, tool: "set_chat_title", text: "core ok", served: 1},
+		{name: "extension on", server: "crw_git", via: mcp.Access.Runner, tool: "branch_out", text: "[from extension git]\nhello", served: 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -169,21 +171,13 @@ func TestCall_ProviderToolsSwitch(t *testing.T) {
 			r.runners.toolsErr = tc.err
 			req := gitRequest(callBody(7, tc.tool))
 			req.Server = tc.server
-			call := r.access.Runner
-			if tc.relay {
-				call = r.access.Relay
-			}
 
-			resp, err := call(context.Background(), req)
+			resp, err := tc.via(r.access, context.Background(), req)
 
 			require.NoError(t, err)
 			out := decode(t, resp)
 			require.Equal(t, tc.served == 0, out.Result.IsError)
-			if tc.err != nil {
-				require.Contains(t, out.Result.Content[0].Text, tc.text)
-			} else {
-				require.Equal(t, tc.text, out.Result.Content[0].Text)
-			}
+			require.Equal(t, tc.text, out.Result.Content[0].Text)
 			require.Equal(t, tc.served, len(r.core.called)+len(r.extensions.calls))
 			require.Equal(t, []string{"claude"}, r.runners.asked)
 		})

@@ -120,9 +120,11 @@ type rig struct {
 
 func started(
 	t *testing.T,
-) rig {
+) (
+	r rig,
+) {
 	t.Helper()
-	r := rig{
+	r = rig{
 		folders: &fakeFolders{sources: map[string][]ignore.Source{}},
 		watcher: &fakeWatcher{failures: map[string]error{}},
 		bus:     &fakeBus{},
