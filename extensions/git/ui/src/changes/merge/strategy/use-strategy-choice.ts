@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { setMergeStrategy } from '@/changes/api/changes-api'
+import { setMergeStrategy } from '@/changes/changes-api'
 import type { MergeStrategy } from './merge-strategy'
 import type { StrategyChoice } from './strategy-choice'
 import type { StrategyInput } from './strategy-input'

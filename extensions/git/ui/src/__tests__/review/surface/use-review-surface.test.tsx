@@ -2,14 +2,14 @@ import { fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ScrollMemory } from '@/review/scroll/scroll-memory'
 import { useReviewAnnotations } from '@/review/annotation/use-review-annotations'
-import { useReviewPatchWindow } from '@/review/window/patch/use-review-patch-window'
+import { useReviewPatchWindow } from '@/review/window/use-review-patch-window'
 import { useReviewSurface } from '@/review/surface/use-review-surface'
 import { useReviewSurfaceModel } from '@/review/surface/use-review-surface-model'
 
 vi.mock('@/review/annotation/use-review-annotations', () => ({
   useReviewAnnotations: vi.fn(),
 }))
-vi.mock('@/review/window/patch/use-review-patch-window', () => ({
+vi.mock('@/review/window/use-review-patch-window', () => ({
   useReviewPatchWindow: vi.fn(),
 }))
 vi.mock('@/review/surface/use-review-surface-model', () => ({

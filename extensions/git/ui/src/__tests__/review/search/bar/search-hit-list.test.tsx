@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { SearchHitList } from '@/review/search/bar/search-hit-list'
-import type { SearchHit } from '@/review/search/model/search-hit'
+import type { SearchHit } from '@/review/search/search-hit'
 
 const HITS: SearchHit[] = [
   { path: 'a.ts', side: 'new', lineNumber: 3, preview: 'const a = 1' },

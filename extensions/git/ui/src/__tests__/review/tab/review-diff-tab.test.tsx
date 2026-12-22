@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReviewCodeViewHandle } from '@/review/code/review-code-view-handle'
 import { ReviewDiffTab } from '@/review/tab/review-diff-tab'
-import type { SearchHit } from '@/review/search/model/search-hit'
+import type { SearchHit } from '@/review/search/search-hit'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 

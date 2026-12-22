@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react'
-import { Button } from '@/review/control/basic/button'
+import { Button } from '@/review/control/button'
 import { onSubmitChord } from './on-submit-chord'
 
 const COMPOSER_ROWS = 3

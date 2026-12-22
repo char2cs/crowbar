@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { resolveAuthorDisplay } from '@/review/thread/message/resolve-author-display'
 import type { IdentityDto } from '@/review/identity/identity-dto'
-import type { ReviewMessage } from '@/review/thread/model/review-message'
+import type { ReviewMessage } from '@/review/thread/review-message'
 
 const ME: IdentityDto = { login: 'ada', displayName: 'Ada Lovelace', avatarUrl: 'data:me' }
 

@@ -3,6 +3,7 @@ package transcript
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
@@ -32,13 +33,14 @@ func (r *ingester) Commit(
 	ev canonical.Event,
 	src ingest.Source,
 	refs ingest.Refs,
+	asked port.AnswerPrompt,
 ) (
 	ingest.Effects,
 	error,
 ) {
 	var done commit.IngestCommitted
 	err := r.attempt(runnerID, ev, src, func(with ingest.Source) (err error) {
-		done, err = r.write(ctx, chatID, ev, with, refs)
+		done, err = r.write(ctx, chatID, ev, with, refs, asked)
 		return err
 	})
 	if err != nil {
@@ -54,10 +56,12 @@ func (r *ingester) write(
 	ev canonical.Event,
 	src ingest.Source,
 	refs ingest.Refs,
+	asked port.AnswerPrompt,
 ) (
 	done commit.IngestCommitted,
 	err error,
 ) {
+	keep, withdraw := unheld, unheld
 	done.Rows, done.After, err = r.deps.Ledger.Do(ctx, chatID, func(
 		st modelledger.State,
 	) (
@@ -66,9 +70,31 @@ func (r *ingester) write(
 	) {
 		rows, done.Fx, err = mapper.Map(st, ev, src, refs)
 		done.Fx.Bound = turn.BoundScope(rows)
+		if err == nil && done.Fx.HoldAsk != "" {
+			keep, withdraw = r.hold(asked, done.Fx.HoldAsk)
+		}
 		return rows, err
 	})
-	return done, err
+	if err != nil {
+		withdraw()
+		return done, err
+	}
+	keep()
+	return done, nil
+}
+
+func unheld() {}
+
+func (r *ingester) hold(
+	asked port.AnswerPrompt,
+	choiceID string,
+) (
+	keep func(),
+	withdraw func(),
+) {
+	asked.ChoiceID = choiceID
+	asked.Raw = slices.Clone(asked.Raw)
+	return r.deps.Answers.Hold(asked)
 }
 
 func (r *ingester) attempt(

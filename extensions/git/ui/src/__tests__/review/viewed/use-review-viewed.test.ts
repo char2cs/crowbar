@@ -2,7 +2,7 @@ import { events, request } from '@crowbar/pane-sdk'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useReviewViewed } from '@/review/viewed/use-review-viewed'
-import { fileSignature } from '@/review/viewed/review-viewed'
+import { fileSignature } from '@/review/viewed/viewed-signature'
 import type { GitDiff } from '@/review/file/git-diff'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))

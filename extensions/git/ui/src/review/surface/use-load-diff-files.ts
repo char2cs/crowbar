@@ -1,6 +1,6 @@
 import type { FileDiffLoadedFiles, FileDiffMetadata } from '@pierre/diffs'
 import { useCallback } from 'react'
-import { getReviewFileSides } from '@/review/api/review-window-api'
+import { getReviewFileSides } from '@/review/gitcall/review-window-api'
 
 interface FileSides {
   old: string | null | undefined

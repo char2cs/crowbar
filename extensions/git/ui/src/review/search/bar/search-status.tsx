@@ -1,4 +1,4 @@
-import type { SearchState } from '@/review/search/model/search-state'
+import type { SearchState } from '@/review/search/search-state'
 
 interface SearchStatusProps {
   query: string
