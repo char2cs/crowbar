@@ -2,5 +2,6 @@
 pub(crate) enum PageCaller {
     Unstated,
     ShellPage,
+    Sandboxed,
     Stranger,
 }
