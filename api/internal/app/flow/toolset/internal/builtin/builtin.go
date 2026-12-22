@@ -1,10 +1,10 @@
-package toolset
+package builtin
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
-func coreTools() []mcp.Tool {
+func Tools() []mcp.Tool {
 	tools := []mcp.Tool{setChatTitle(), listFolders(), getChatLog()}
 	return append(tools, browserTools()...)
 }

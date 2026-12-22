@@ -1,11 +1,11 @@
-package toolset
+package endpoint
 
 const (
 	hermesProvider      = "hermes"
 	hermesMaxExtensions = 15
 )
 
-func limitFor(
+func Limit(
 	providerID string,
 	ids []string,
 ) []string {

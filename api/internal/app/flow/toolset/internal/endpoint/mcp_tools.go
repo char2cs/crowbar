@@ -1,11 +1,11 @@
-package toolset
+package endpoint
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
-func mcpTools(
+func MCPTools(
 	tools []tool.Tool,
 ) (
 	converted []mcp.Tool,

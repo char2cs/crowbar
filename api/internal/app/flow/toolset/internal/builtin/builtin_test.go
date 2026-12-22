@@ -1,19 +1,44 @@
-package toolset_test
+package builtin_test
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
+	"github.com/char2cs/crowbar/api/internal/app/flow/toolset/internal/builtin"
+	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
-func TestCoreTools(t *testing.T) {
-	tools, err := toolset.New(fakeRegistry{}).Tools(t.Context(), "claude", toolset.CoreServer)
+func toolNames(
+	tools []mcp.Tool,
+) (
+	names []string,
+) {
+	for _, held := range tools {
+		names = append(names, held.Name)
+	}
+	return names
+}
 
-	require.NoError(t, err)
+func coreTool(
+	t *testing.T,
+	name string,
+) (
+	found mcp.Tool,
+) {
+	t.Helper()
+	tools := builtin.Tools()
+	index := slices.IndexFunc(tools, func(candidate mcp.Tool) bool { return candidate.Name == name })
+	require.GreaterOrEqual(t, index, 0, name)
+	return tools[index]
+}
+
+func TestCoreTools(t *testing.T) {
+	tools := builtin.Tools()
+
 	assert.Equal(t, []string{
 		"set_chat_title", "list_folders", "get_chat_log",
 		"browser_tabs", "browser_screenshot", "browser_resolve",

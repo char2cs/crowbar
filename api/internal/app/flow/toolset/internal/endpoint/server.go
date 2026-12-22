@@ -1,4 +1,4 @@
-package toolset
+package endpoint
 
 import "strings"
 
@@ -7,13 +7,13 @@ const (
 	extensionPrefix = CoreServer + "_"
 )
 
-func extensionServer(
+func ExtensionServer(
 	id string,
 ) string {
 	return extensionPrefix + id
 }
 
-func extensionOf(
+func ExtensionOf(
 	server string,
 ) (
 	id string,

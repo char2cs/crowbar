@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/domain/tool"
@@ -19,8 +18,8 @@ import (
 )
 
 var (
-	_ env.Servers               = (*toolset.Lister)(nil)
-	_ accessmcp.DispatchServers = (*toolset.Lister)(nil)
+	_ env.Servers               = toolset.Lister(nil)
+	_ accessmcp.DispatchServers = toolset.Lister(nil)
 )
 
 type fakeRegistry struct {
@@ -66,8 +65,8 @@ func toolNames(
 ) (
 	names []string,
 ) {
-	for _, tool := range tools {
-		names = append(names, tool.Name)
+	for _, held := range tools {
+		names = append(names, held.Name)
 	}
 	return names
 }
@@ -203,18 +202,4 @@ func TestLister_Tools(t *testing.T) {
 			assert.Equal(t, tc.want, toolNames(got))
 		})
 	}
-}
-
-func coreTool(
-	t *testing.T,
-	name string,
-) (
-	tool mcp.Tool,
-) {
-	t.Helper()
-	tools, err := toolset.New(fakeRegistry{}).Tools(t.Context(), "claude", toolset.CoreServer)
-	require.NoError(t, err)
-	index := slices.IndexFunc(tools, func(candidate mcp.Tool) bool { return candidate.Name == name })
-	require.GreaterOrEqual(t, index, 0, name)
-	return tools[index]
 }
