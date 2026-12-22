@@ -1,7 +1,7 @@
 use crate::crowbar::extension::threads;
 use crate::crowbar::extension::types::{ActionResult, Context, Error, FollowUp, NewThreadOpen};
-use crate::keys::{MODE_TASK, PARAM_NAME, PARAM_TITLE};
-use crate::wire::{done, param, quoted, require};
+use crate::codec::keys::{MODE_TASK, PARAM_NAME, PARAM_TITLE};
+use crate::codec::wire::{done, param, quoted, require};
 use crate::{attach, board, constrain, decorate, host, revision, secrets, stamp, survey, tasks};
 
 const DEFAULT_TASK: &str = "Task";

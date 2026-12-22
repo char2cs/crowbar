@@ -1,63 +1,49 @@
 package extkit
 
 import (
-	"errors"
-	"fmt"
-	"strings"
+	"context"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/kill"
+	"github.com/char2cs/crowbar/api/tests/extkit/offon"
+	"github.com/char2cs/crowbar/api/tests/extkit/redeliver"
+	"github.com/char2cs/crowbar/api/tests/extkit/rerun"
+	"github.com/char2cs/crowbar/api/tests/extkit/session"
+	"github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
-const (
-	envBinary     = "CROWBAR_EXTKIT_BIN"
-	flagExtension = "extension"
-	flagCrowbar   = "crowbar"
-	flagPrefix    = "-"
-	flagSeparator = "="
-)
-
-var (
-	ErrNoBinary  = errors.New("extkit: no crowbar binary: pass -crowbar or set " + envBinary)
-	ErrNoHomeEnv = errors.New("extkit: no home environment variable name supplied")
-	ErrNoPackage = errors.New("extkit: no extension package: pass -extension=<file.crowbar-ext>")
-)
-
-func LoadConfig(
-	args []string,
-	lookup func(string) string,
-	homeEnv string,
-) (
-	config HarnessConfig,
-	err error,
-) {
-	config.HomeEnv = homeEnv
-	config.Package = flagValue(args, flagExtension)
-	config.Binary = flagValue(args, flagCrowbar)
-	if config.Binary == "" {
-		config.Binary = strings.TrimSpace(lookup(envBinary))
-	}
-	if config.HomeEnv == "" {
-		return HarnessConfig{}, fmt.Errorf("load config: %w", ErrNoHomeEnv)
-	}
-	if config.Binary == "" {
-		return HarnessConfig{}, fmt.Errorf("load config: %w", ErrNoBinary)
-	}
-	if config.Package == "" {
-		return HarnessConfig{}, fmt.Errorf("load config: %w", ErrNoPackage)
-	}
-	return config, nil
+type Step struct {
+	Name string
+	Run  func(context.Context) error
 }
 
-func flagValue(
-	args []string,
-	name string,
-) string {
-	for index, arg := range args {
-		bare := strings.TrimPrefix(strings.TrimPrefix(arg, flagPrefix), flagPrefix)
-		if bare == name && index+1 < len(args) {
-			return args[index+1]
-		}
-		if value, found := strings.CutPrefix(bare, name+flagSeparator); found && bare != arg {
-			return value
-		}
+func Steps(
+	sess *session.Session,
+	subj subject.Subject,
+) (
+	steps []Step,
+) {
+	steps = append(steps, Step{Name: "OffOn", Run: func(ctx context.Context) error { return offon.OffOn(ctx, sess, subj) }})
+	for _, id := range subj.Actions {
+		steps = append(steps, Step{Name: "Rerun/" + id, Run: func(ctx context.Context) error { return rerun.Rerun(ctx, sess, actionsOf(subj, id)) }})
 	}
-	return ""
+	for _, event := range subj.Events {
+		steps = append(steps, Step{Name: "Redeliver/" + event, Run: func(ctx context.Context) error { return redeliver.Redeliver(ctx, sess, eventsOf(subj, event)) }})
+	}
+	return append(steps, Step{Name: "KillWrite", Run: func(ctx context.Context) error { return kill.Write(ctx, sess, subj) }})
+}
+
+func actionsOf(
+	subj subject.Subject,
+	id string,
+) subject.Subject {
+	subj.Actions = []string{id}
+	return subj
+}
+
+func eventsOf(
+	subj subject.Subject,
+	event string,
+) subject.Subject {
+	subj.Events = []string{event}
+	return subj
 }

@@ -1,0 +1,66 @@
+package crash
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/engine"
+	"github.com/char2cs/crowbar/api/tests/extkit/session"
+)
+
+const (
+	exitPath = "/testhooks/exit"
+	factKey  = "fact"
+)
+
+var ErrNotKilled = errors.New("extkit: engine was not killed at the fact")
+
+func At(
+	ctx context.Context,
+	s *session.Session,
+	fact string,
+	trigger func(context.Context) error,
+) error {
+	request := map[string]string{factKey: fact}
+	if err := s.Client().Call(ctx, http.MethodPost, exitPath, request, nil); err != nil {
+		return fmt.Errorf("crash at %s: arm: %w", fact, err)
+	}
+	triggerErr := trigger(ctx)
+	if err := awaitKill(ctx, s, fact, triggerErr); err != nil {
+		return err
+	}
+	s.Client().Close()
+	if err := s.Boot(ctx); err != nil {
+		return fmt.Errorf("crash at %s: restart: %w", fact, err)
+	}
+	return nil
+}
+
+func disarm(
+	ctx context.Context,
+	s *session.Session,
+) error {
+	if err := s.Client().Call(ctx, http.MethodDelete, exitPath, nil, nil); err != nil {
+		return fmt.Errorf("disarm: %w", err)
+	}
+	return nil
+}
+
+func awaitKill(
+	ctx context.Context,
+	s *session.Session,
+	fact string,
+	triggerErr error,
+) error {
+	select {
+	case <-s.Engine().Exited():
+	case <-ctx.Done():
+		return errors.Join(fmt.Errorf("crash at %s: %w", fact, ErrNotKilled), triggerErr, ctx.Err())
+	}
+	if code := s.Engine().ExitCode(); code != engine.KillExitCode {
+		return errors.Join(fmt.Errorf("crash at %s: exit code %d: %w", fact, code, ErrNotKilled), triggerErr)
+	}
+	return nil
+}

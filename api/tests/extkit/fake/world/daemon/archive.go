@@ -1,0 +1,22 @@
+package daemon
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"os"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/subject"
+)
+
+func readPackage(
+	path string,
+) (
+	version string,
+	digest string,
+	readable bool,
+) {
+	subj, err := subject.LoadSubject(path)
+	raw, readErr := os.ReadFile(path)
+	sum := sha256.Sum256(raw)
+	return subj.Version, hex.EncodeToString(sum[:]), err == nil && readErr == nil
+}
