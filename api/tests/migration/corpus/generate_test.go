@@ -11,7 +11,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 
-	_ "github.com/glebarez/go-sqlite"
 	"github.com/stretchr/testify/require"
 )
 
