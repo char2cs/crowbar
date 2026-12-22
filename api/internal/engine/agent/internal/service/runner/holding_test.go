@@ -29,8 +29,8 @@ import (
 const mcpServer = "crw"
 
 var (
-	_ mcp.DispatchRunners = runner.Runner(nil)
-	_ hook.Runners        = runner.Runner(nil)
+	_              = mcp.New(nil, runner.Runner(nil), nil, nil, nil, nil, nil, nil, nil, nil)
+	_ hook.Runners = runner.Runner(nil)
 )
 
 type tokens struct{}

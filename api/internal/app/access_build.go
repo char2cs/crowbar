@@ -68,10 +68,7 @@ func (a *Access) addRunner(
 ) {
 	agents := in.Engines.Agents
 	repos := in.Repositories
-	core := mcpaccess.NewCoreTools(
-		mcpaccess.NewBrowserTools(in.Engines.Workbench.Browser),
-		mcpaccess.NewCore(agents.ThreadEditor, agents.ChatReader, agents.ChatReader, repos.Folder, mcpaccess.NewCoreMetrics()),
-	)
+	core := mcpaccess.NewCoreTools(in.Engines.Workbench.Browser, agents.ThreadEditor, agents.ChatReader, agents.ChatReader, repos.Folder)
 	dispatch := mcpaccess.New(in.Engines.MCP, agents.Runners, repos.Folder, repos.Space.Reader, in.Toolset, core,
 		registry.NewCallDirectory(in.Registry), in.Engines.Extensions.Tool, in.Identifiers, in.Engines.Bus)
 	a.RunnerMCP, a.Relay = dispatch, dispatch

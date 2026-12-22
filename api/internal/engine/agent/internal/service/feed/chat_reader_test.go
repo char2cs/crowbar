@@ -9,10 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/feed"
 )
 
-var (
-	_ mcp.CoreThreads  = feed.ChatReader(nil)
-	_ mcp.CoreChatLogs = feed.ChatReader(nil)
-)
+var _ = mcp.NewCoreTools(nil, nil, feed.ChatReader(nil), feed.ChatReader(nil), nil)
 
 func TestNewChatReader_AThreadThatIsGoneIsRefused(t *testing.T) {
 	_, err := feed.NewChatReader(listed{}, nil).ReadChatLog(t.Context(), "nope")

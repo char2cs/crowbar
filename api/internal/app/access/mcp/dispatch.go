@@ -5,31 +5,30 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-
-	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/caller"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/extcall"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/frame"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/port"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/stream"
 	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
 const methodInitialize = "initialize"
 
-type Dispatch struct {
-	engine      DispatchEngine
-	runners     DispatchRunners
-	folders     FolderReader
-	spaces      DispatchSpaces
-	servers     DispatchServers
-	core        DispatchCore
-	directory   ExtcallDirectory
-	extensions  ExtcallExtensions
-	identifiers DispatchIdentifiers
-	bus         StreamBus
-	streams     *streamRegistry
+type dispatch struct {
+	engine      port.Engine
+	runners     port.Runners
+	servers     port.Servers
+	core        port.Core
+	extensions  extcall.Tools
+	locator     frame.Locator
+	identifiers port.Identifiers
+	bus         stream.Bus
+	streams     stream.Registry
 }
 
-func (d *Dispatch) Runner(
+func (d *dispatch) Runner(
 	ctx context.Context,
 	req mcpview.Request,
 ) (
@@ -43,7 +42,7 @@ func (d *Dispatch) Runner(
 	return d.dispatch(ctx, req, verified)
 }
 
-func (d *Dispatch) Relay(
+func (d *dispatch) Relay(
 	ctx context.Context,
 	req mcpview.Request,
 ) (
@@ -57,17 +56,17 @@ func (d *Dispatch) Relay(
 	return d.dispatch(ctx, req, verified)
 }
 
-func (d *Dispatch) dispatch(
+func (d *dispatch) dispatch(
 	ctx context.Context,
 	req mcpview.Request,
-	verified DispatchVerified,
+	verified caller.Verified,
 ) (
 	resp mcpview.Response,
 	err error,
 ) {
-	var head dispatchFrame
+	var head frame.Frame
 	if json.Unmarshal(req.Body, &head) != nil {
-		head = dispatchFrame{}
+		head = frame.Frame{}
 	}
 	tools, err := d.listing(ctx, verified.ProviderID, req.Server)
 	if err != nil {
@@ -78,13 +77,13 @@ func (d *Dispatch) dispatch(
 	if head.Method == methodInitialize {
 		session = d.identifiers.New()
 		resp.SessionID = session
-		if instructions, err = d.instructions(ctx, req.Server); err != nil {
+		if instructions, err = d.extensions.Instructions(ctx, req.Server); err != nil {
 			return mcpview.Response{}, err
 		}
 	}
-	set := &dispatchServerTools{
+	set := &serverTools{
 		access: d,
-		call:   dispatchCall{caller: verified, owner: req.Owner, server: req.Server, session: session, rpcID: string(head.ID)},
+		call:   frame.Call{Caller: verified, Owner: req.Owner, Server: req.Server, Session: session, RPCID: string(head.ID)},
 		tools:  tools,
 	}
 	resp.Body, resp.Send = d.engine.Serve(ctx, enginemcp.Request{
@@ -95,7 +94,7 @@ func (d *Dispatch) dispatch(
 	return resp, nil
 }
 
-func (d *Dispatch) listing(
+func (d *dispatch) listing(
 	ctx context.Context,
 	providerID string,
 	server string,
@@ -110,85 +109,28 @@ func (d *Dispatch) listing(
 	return tools, nil
 }
 
-func (d *Dispatch) locate(
-	ctx context.Context,
-	verified DispatchVerified,
-) (
-	found dispatchLocation,
-	err error,
-) {
-	snapshot, err := d.folders.Tree(ctx, verified.SpaceID)
-	if err != nil {
-		return found, fmt.Errorf("mcp: folders of space %s: %w", verified.SpaceID, err)
+func New(
+	engine port.Engine,
+	runners port.Runners,
+	folders caller.Folders,
+	spaces port.Spaces,
+	servers port.Servers,
+	core port.Core,
+	directory extcall.Directory,
+	extensions extcall.Extensions,
+	identifiers port.Identifiers,
+	bus stream.Bus,
+) Access {
+	locator := frame.NewLocator(folders, spaces)
+	return &dispatch{
+		engine:      engine,
+		runners:     runners,
+		servers:     servers,
+		core:        core,
+		extensions:  extcall.New(directory, extensions, identifiers, locator),
+		locator:     locator,
+		identifiers: identifiers,
+		bus:         bus,
+		streams:     stream.NewRegistry(),
 	}
-	placement, placed := snapshot.Tree.Placement(thread.ID(verified.ThreadID))
-	if !placed {
-		return found, fmt.Errorf("mcp: thread %s: %w", verified.ThreadID, problem.ErrNotFound)
-	}
-	held, exists := snapshot.Tree.Folder(placement.Folder)
-	if !exists && placement.Folder != "" {
-		return found, fmt.Errorf("mcp: folder %s: %w", placement.Folder, problem.ErrNotFound)
-	}
-	root, err := d.spaces.Get(ctx, verified.SpaceID)
-	if err != nil {
-		return found, fmt.Errorf("mcp: space %s: %w", verified.SpaceID, err)
-	}
-	return dispatchLocation{
-		caller: DispatchCaller{
-			ThreadID:   verified.ThreadID,
-			SpaceID:    verified.SpaceID,
-			ProviderID: verified.ProviderID,
-			Folder:     held,
-		},
-		tree:      snapshot.Tree,
-		spaceRoot: root.Root,
-	}, nil
-}
-
-func (d *Dispatch) callCore(
-	ctx context.Context,
-	call dispatchCall,
-	name string,
-	args json.RawMessage,
-) (
-	text string,
-	images []enginemcp.Image,
-	err error,
-) {
-	found, err := d.locate(ctx, call.caller)
-	if err != nil {
-		return "", nil, err
-	}
-	return d.core.Call(ctx, found.caller, name, args)
-}
-
-func (t *dispatchServerTools) Tools() []enginemcp.Tool {
-	return t.tools
-}
-
-func (t *dispatchServerTools) Call(
-	ctx context.Context,
-	name string,
-	args json.RawMessage,
-) (
-	string,
-	error,
-) {
-	text, _, err := t.CallWithImages(ctx, name, args)
-	return text, err
-}
-
-func (t *dispatchServerTools) CallWithImages(
-	ctx context.Context,
-	name string,
-	args json.RawMessage,
-) (
-	text string,
-	images []enginemcp.Image,
-	err error,
-) {
-	if t.call.server == toolset.CoreServer {
-		return t.access.callCore(ctx, t.call, name, args)
-	}
-	return t.access.callExtension(ctx, t.call, name, args)
 }

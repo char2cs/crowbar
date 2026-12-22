@@ -48,10 +48,10 @@ type Access struct {
 	LSPLifecycle       server.Lifecycle
 	DocumentReader     documentaccess.Access
 	DocumentWriter     documentaccess.Access
-	RunnerMCP          *mcpaccess.Dispatch
+	RunnerMCP          mcpaccess.Access
 	RunnerHooks        hookaccess.Access
 	RunnerAnswers      hookaccess.Access
-	Relay              *mcpaccess.Dispatch
+	Relay              mcpaccess.Access
 	ExtensionFiles     *extuiaccess.Access
 	ExtensionActions   *extuiaccess.Access
 	ExtensionStatuses  interface {

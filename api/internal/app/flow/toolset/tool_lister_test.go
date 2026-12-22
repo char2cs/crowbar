@@ -18,8 +18,8 @@ import (
 )
 
 var (
-	_ env.Servers               = toolset.Lister(nil)
-	_ accessmcp.DispatchServers = toolset.Lister(nil)
+	_ env.Servers = toolset.Lister(nil)
+	_             = accessmcp.New(nil, nil, nil, nil, toolset.Lister(nil), nil, nil, nil, nil, nil)
 )
 
 type fakeRegistry struct {
