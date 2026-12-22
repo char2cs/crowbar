@@ -65,8 +65,42 @@ when:
         text: rename the branch
         clientRequestId: 7a130000-0000-4000-8000-a00000000003
       expect: {status: 200}
+  - only-in: [engine-kill9-branch]
+    get:
+      action: home.thread.get
+      args: {projectId: "${appSpace}", id: 7a130000-0000-4000-8000-000000000003}
+      expect: {working: false}
+  - only-in: [engine-kill9-branch]
+    get:
+      action: thread.row.list
+      args: {projectId: "${appSpace}", chatId: 7a130000-0000-4000-8000-000000000003, before: 1000}
+      contains: {/rows: [{kind: runner_exited, body: {reason: daemon_restart}}]}
+  - only-in: [engine-kill9-branch]
+    get:
+      action: git.action
+      args:
+        actionId: git.status
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000003
+      expect: {status: 200, /value/@json/files/0/path: notes.txt, /value/@json/files/1: null}
+  - only-in: [engine-kill9-branch]
+    post:
+      action: thread.prompt
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-000000000003
+        text: rename the branch
+        clientRequestId: 7a130000-0000-4000-8000-b00000000003
+      expect: {status: 200}
   - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000003, /data/state: running}}
   - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000003, /data/state: ready}}
+  - get-until:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      deadline: 30s
+      contains: {/folders: [{forThread: 7a130000-0000-4000-8000-000000000003, style: {label: flows/renamed}}]}
 then:
   - get:
       action: home.folder.list

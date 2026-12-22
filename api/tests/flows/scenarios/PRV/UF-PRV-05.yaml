@@ -42,18 +42,75 @@ when:
         choiceId: "${choice}"
         optionIds: [allow]
       expect: {status: 200}
-  - capture: {mcpChoice: "/rows/[body.mcpServer=echo]/body/askId"}
+  - only-in: [engine-kill9-answer]
+    get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000005}
+      expect: {working: false}
+  - only-in: [engine-kill9-answer]
+    get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000005, before: 50}
+      contains:
+        /rows:
+          - {kind: ask_resolved, body: {askId: "${choice}"}}
+          - {kind: turn_ended, body: {reason: daemon_restart, status: interrupted}}
+          - {kind: runner_exited, body: {reason: daemon_restart}}
+  - only-in: [engine-kill9-answer]
+    post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000000005
+        text: edit the readme
+        clientRequestId: 7a120000-0000-4000-8000-b00000000005
+      expect: {status: 200}
+  - only-in: [engine-kill9-answer]
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000005, before: 50}
+      deadline: 30s
+      ordered: {/rows: [{kind: user_message, body: {requestId: 7a120000-0000-4000-8000-b00000000005}}, {kind: ask, body: {toolName: Bash, answerable: true}}]}
+    capture: {again: /rows/-1/body/askId}
+  - only-in: [engine-kill9-answer]
+    post:
+      action: home.thread.choice-answer
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000000005
+        choiceId: "${again}"
+        optionIds: [allow]
+      expect: {status: 200}
+  - only-in: [steady]
+    capture: {mcpChoice: "/rows/[body.mcpServer=echo]/body/askId"}
     get-until:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000005, before: 50}
       deadline: 30s
       contains: {/rows: [{kind: ask, body: {kind: tool_permission, mcpServer: echo, answerable: true}}]}
-  - post:
+  - only-in: [steady]
+    post:
       action: home.thread.choice-answer
       args:
         projectId: "${space.main.id}"
         id: 7a120000-0000-4000-8000-000000000005
         choiceId: "${mcpChoice}"
+        optionIds: [allow]
+      expect: {status: 200}
+  - only-in: [engine-kill9-answer]
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000005, before: 50}
+      deadline: 30s
+      ordered: {/rows: [{kind: user_message, body: {requestId: 7a120000-0000-4000-8000-b00000000005}}, {kind: ask, body: {mcpServer: echo, answerable: true}}]}
+    capture: {mcpAgain: /rows/-1/body/askId}
+  - only-in: [engine-kill9-answer]
+    post:
+      action: home.thread.choice-answer
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000000005
+        choiceId: "${mcpAgain}"
         optionIds: [allow]
       expect: {status: 200}
 then:
