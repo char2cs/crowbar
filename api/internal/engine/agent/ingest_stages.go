@@ -26,7 +26,7 @@ func newIngestStages(
 		Dirs:        dirs,
 		Ledger:      ports.Ledger,
 		DeadLetters: ports.LedgerDeadLetters,
-		Payloads:    root.transcript.payloads,
+		Payloads:    root.transcript.Payloads,
 		Naming:      ports.BlobNaming,
 		Telemetry:   root.feeds.telemetry,
 		Answers:     root.promptBasics.desk,

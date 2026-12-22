@@ -22,7 +22,7 @@ func newChatReader(
 ) *ChatReader {
 	return &ChatReader{
 		records: stage.records,
-		log:     chatlog.NewRead(lookup.NewPresence(stage.records.Get), stage.transcript.turns),
+		log:     chatlog.NewRead(lookup.NewPresence(stage.records.Get), stage.transcript.Turns),
 	}
 }
 

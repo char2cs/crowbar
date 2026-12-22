@@ -39,7 +39,7 @@ func newSpawnLifecycle(
 		Touch:         relay.NewSnapshotTouch(&root.changes),
 		Records:       root.records,
 		Following:     root.following,
-		Providers:     root.provider.choices,
+		Providers:     root.provider.Choices,
 		Descriptors:   root.lookup,
 		Contexts:      threadContexts{handoff: root.feeds.handoff},
 		Injections:    relay.NewInjectionRecords(root.promptBasics.injections),

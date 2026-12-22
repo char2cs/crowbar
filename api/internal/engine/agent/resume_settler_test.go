@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
 	"github.com/stretchr/testify/assert"
@@ -27,4 +28,15 @@ func TestResumeSettler_SettleAppliesTheDecisionToTheThreadsLedgerEvenWhenCancell
 	require.NoError(t, err)
 	_, pending := state.PendingMove()
 	assert.True(t, pending)
+}
+
+type decided []modelledger.Row
+
+func (d decided) decide(
+	modelledger.State,
+) (
+	[]modelledger.Row,
+	error,
+) {
+	return d, nil
 }

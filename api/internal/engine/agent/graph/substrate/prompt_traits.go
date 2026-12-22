@@ -1,4 +1,4 @@
-package agent
+package substrate
 
 import (
 	"slices"

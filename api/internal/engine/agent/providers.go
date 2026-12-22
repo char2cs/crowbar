@@ -23,13 +23,13 @@ func newProviders(
 	stage *stages,
 ) *Providers {
 	return &Providers{
-		offers:   stage.provider.offers,
-		choices:  stage.provider.choices,
-		defaults: stage.provider.defaults,
-		gate:     stage.provider.gate,
-		live:     stage.discovery.live,
-		manifest: stage.discovery.manifest,
-		slash:    slashCatalogs{records: stage.records, lookup: stage.lookup, prober: stage.discovery.slash},
+		offers:   stage.provider.Offers,
+		choices:  stage.provider.Choices,
+		defaults: stage.provider.Defaults,
+		gate:     stage.provider.Gate,
+		live:     stage.discovery.Live,
+		manifest: stage.discovery.Manifest,
+		slash:    slashCatalogs{records: stage.records, lookup: stage.lookup, prober: stage.discovery.Slash},
 	}
 }
 

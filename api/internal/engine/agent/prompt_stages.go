@@ -76,7 +76,7 @@ func newPromptDeps(
 		Offers:       lookup.NewSelectionCatalog(),
 		Handoffs:     root.feeds.briefing,
 		Selections:   root.thread,
-		Providers:    root.provider.choices,
+		Providers:    root.provider.Choices,
 		Phases:       live.phases,
 		Replacements: live.table,
 		Interrupts:   promptInterrupts{interrupter: root.stop.interrupter},

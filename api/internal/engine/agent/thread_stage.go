@@ -18,11 +18,11 @@ func newThread(
 		Footers:   ports.FooterDeclarer,
 		Roots:     ports.PlacementFolders,
 		Permissions: permissionSettings{
-			defaults:    root.provider.defaults,
+			defaults:    root.provider.Defaults,
 			descriptors: root.descriptors,
 			levels:      root.levels,
 		},
-		Providers:  root.provider.choices,
+		Providers:  root.provider.Choices,
 		Prompts:    relay.NewPrompts(&root.send),
 		Subtree:    ports.PlacementTree,
 		Stopper:    threadStopper{root: root},

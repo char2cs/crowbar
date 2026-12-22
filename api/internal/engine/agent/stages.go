@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/substrate"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+
 	snapshotstore "github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/late"
@@ -30,13 +33,13 @@ type stages struct {
 	following    followingRecords
 	descriptors  descriptor.Registry
 	lookup       supplier.Descriptors
-	agents       hookAgents
+	agents       port.HookAgents
 	levels       permission.Levels
 	live         liveStages
 	spawn        spawnStages
-	discovery    discoveryStages
-	provider     providerStages
-	transcript   transcriptStages
+	discovery    substrate.DiscoveryStages
+	provider     substrate.ProviderStages
+	transcript   substrate.TranscriptStages
 	terminal     terminalStages
 	promptBasics promptBasics
 	thread       *thread.Thread
@@ -78,16 +81,18 @@ func newStages(
 	root = &stages{records: records}
 	root.descriptors = descriptor.New(ports.Home)
 	root.lookup = lookup.NewDescriptors(root.descriptors)
-	root.agents = hookAgents{descriptors: root.lookup}
+	root.agents = substrate.NewHookAgents(root.lookup)
 	root.levels = permission.NewLevels(domainpermission.Levels())
 	root.live = newLiveStages(relay.NewSnapshotTouch(&root.changes))
 	tools := provider.NewToolSwitch(ports.ProviderPreferences)
 	root.spawn = newSpawnStages(ports, root.lookup, tools)
-	root.discovery = newDiscoveryStages(ports, root.spawn.probes, root.descriptors.ModelManifest())
-	root.provider = newProviderStages(ports, root.descriptors, root.discovery.inventory, tools)
-	root.transcript = newTranscriptStages(ports, root.live.locks)
+	root.discovery = substrate.NewDiscoveryStages(ports.ManifestFetch, ports.HTTP, ports.Home, root.spawn.probes, root.descriptors.ModelManifest())
+	root.provider = substrate.NewProviderStages(
+		ports.PermissionDefaults, ports.ProviderPreferences, ports.BinPath, root.descriptors, root.discovery.Inventory, tools,
+	)
+	root.transcript = substrate.NewTranscriptStages(ports.Ledger, ports.LedgerReader, ports.Blobs, root.live.locks)
 	root.terminal = newTerminalStages(ports)
-	root.following = followingRecords{records: records, defaults: root.provider.defaults}
+	root.following = followingRecords{records: records, defaults: root.provider.Defaults}
 	root.promptBasics = newPromptBasics(ports)
 	root.thread = newThread(ports, root)
 	root.capabilities = newCapabilityStages(root)

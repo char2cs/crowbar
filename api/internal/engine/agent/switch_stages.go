@@ -25,7 +25,7 @@ func newSwitchStages(
 	pending := orphan.NewPending(orphans, ports.LedgerReader)
 	gate := swap.NewGate(swap.NewSettled(live.table), root.stop.stale.Settle, ports.Ledger, pending.WaitOut)
 	launch := swaplaunch.NewLaunch(swaplaunch.Deps{
-		Providers:   root.provider.choices,
+		Providers:   root.provider.Choices,
 		Descriptors: root.lookup,
 		Store:       ports.Ledger,
 		Clear:       gate.Clear,

@@ -38,7 +38,7 @@ func newFeedStages(
 	)
 	briefing, windowing := conversation.NewAssembler(
 		presence,
-		root.transcript.turns,
+		root.transcript.Turns,
 		ports.Ledger,
 		ports.HandoffTexts.Wrapper(),
 		ports.HandoffTexts.ResumeWrapper(),

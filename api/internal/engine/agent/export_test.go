@@ -145,11 +145,11 @@ func StagesOf(
 ) Stages {
 	s := a.stages
 	return Stages{
-		Descriptors: s.descriptors, Levels: s.levels, Defaults: s.provider.defaults, Gate: s.provider.gate,
-		Offers: s.provider.offers, Choices: s.provider.choices, Inventory: s.discovery.inventory,
-		Discovery: s.discovery.live, Slash: s.discovery.slash, Attachments: s.spawn.attachments,
+		Descriptors: s.descriptors, Levels: s.levels, Defaults: s.provider.Defaults, Gate: s.provider.Gate,
+		Offers: s.provider.Offers, Choices: s.provider.Choices, Inventory: s.discovery.Inventory,
+		Discovery: s.discovery.Live, Slash: s.discovery.Slash, Attachments: s.spawn.attachments,
 		Injector: s.spawn.injector, Probes: s.spawn.probes, Launcher: s.spawn.launcher,
-		Writer: s.transcript.writer, Payloads: s.transcript.payloads, Turns: s.transcript.turns,
+		Writer: s.transcript.Writer, Payloads: s.transcript.Payloads, Turns: s.transcript.Turns,
 		BracketedPaste: s.terminal.bracketedPaste, Screens: s.terminal.screens,
 		Live: Live{
 			Table: s.live.table, Conns: s.live.conns, Surfaces: s.live.surfaces, Attached: s.live.attached, Locks: s.live.locks, Holds: s.live.holds,
@@ -197,10 +197,6 @@ func NewNoticeFailer(a *Agent) noticeFailer {
 
 func NewOffLockEnder(a *Agent) offLockEnder {
 	return offLockEnder{ender: a.stages.runner.ending, background: a.stages.live.background}
-}
-
-func NewHookAgents(a *Agent) hookAgents {
-	return a.stages.agents
 }
 
 func NewAttachmentRefs(
@@ -308,10 +304,6 @@ func NewThreadTitles(a *Agent) threadTitles {
 
 func NewTurnRetirer(a *Agent) turnRetirer {
 	return turnRetirer{ingest: a.stages.ingest.exiting}
-}
-
-func NewPromptTraits(d *descriptor.Descriptor) promptTraits {
-	return promptTraits{descriptor: d, origin: injection.NewOrigin(d)}
 }
 
 func FollowingRecordsOf(a *Agent) followingRecords {

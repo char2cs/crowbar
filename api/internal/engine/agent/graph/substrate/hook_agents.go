@@ -1,4 +1,4 @@
-package agent
+package substrate
 
 import (
 	"context"
@@ -16,6 +16,12 @@ import (
 
 type hookAgents struct {
 	descriptors supplier.Descriptors
+}
+
+func NewHookAgents(
+	descriptors supplier.Descriptors,
+) port.HookAgents {
+	return hookAgents{descriptors: descriptors}
 }
 
 func (h hookAgents) HookAgent(
