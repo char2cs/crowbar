@@ -4,8 +4,8 @@ use protocol::{CommandId, KeyBinding, KeyChord};
 
 use crate::contextual_command::ContextualCommand;
 use crate::extension::{Bound, ExtensionCommand};
-use crate::project_slot::project_bindings;
 use crate::shell_command::ShellCommand;
+use crate::shell_command::project_bindings;
 use chord::Keystroke;
 
 const RENAMED: [(&str, &str); 1] = [("navigation.sidebarGit", "git.showChanges")];
