@@ -236,4 +236,17 @@ mod tests {
         let _serialised = crate::test_support::fd_tests().await;
         assert_all_forwarded(CASES).await;
     }
+
+    #[test]
+    fn only_a_non_localhost_authority_routes_to_a_remote_host() {
+        const CASES: &[(&str, Option<&str>)] = &[
+            ("crowbar://localhost/v0/projects", None),
+            ("crowbar://localhost:80/v0/projects", None),
+            ("crowbar://host-1/v0/projects", Some("host-1")),
+        ];
+        for (uri, expected) in CASES {
+            let uri: http::Uri = uri.parse().unwrap();
+            assert_eq!(remote_host_id(&uri), *expected, "{uri}");
+        }
+    }
 }

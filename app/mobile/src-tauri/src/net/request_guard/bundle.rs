@@ -5,6 +5,8 @@ use crate::host::registry::validate_host_id;
 pub(super) const EXTENSION_POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src crowbar:; frame-src 'none'; form-action 'none'; base-uri 'none'";
 
 const OWN_SOURCE: &str = "'self'";
+const NO_SOURCE: &str = "'none'";
+const NOTHING_POLICY: &str = "default-src 'none'";
 const TRAVERSAL_MARKERS: [&str; 5] = ["..", "%2e", "%2f", "%5c", "\\"];
 const EXTENSION_PREFIX: &str = "/v1/ext/";
 const BUNDLE_PREFIX: &str = "ui/";
@@ -31,14 +33,12 @@ impl<'a> Bundle<'a> {
     }
 
     pub(super) fn policy(&self) -> http::HeaderValue {
-        let fixed = http::HeaderValue::from_static(EXTENSION_POLICY);
-        let Some(folder) = self.folder() else {
-            return fixed;
-        };
-        let scoped = EXTENSION_POLICY.replace(OWN_SOURCE, &folder);
+        let folder = self.folder();
+        let source = folder.as_deref().unwrap_or(NO_SOURCE);
+        let scoped = EXTENSION_POLICY.replace(OWN_SOURCE, source);
         http::HeaderValue::try_from(scoped).unwrap_or_else(|error| {
             log::warn!("request guard: the policy could not name its folder: {error}");
-            fixed
+            http::HeaderValue::from_static(NOTHING_POLICY)
         })
     }
 
@@ -72,6 +72,8 @@ fn is_extension_id(id: &str) -> bool {
 mod tests {
     use super::*;
 
+    const NO_FOLDER: &str = "default-src 'none'; script-src 'none'; style-src 'none' 'unsafe-inline'; img-src 'none' data: blob:; font-src 'none'; connect-src crowbar:; frame-src 'none'; form-action 'none'; base-uri 'none'";
+
     fn policy_of(uri: &str) -> Option<http::HeaderValue> {
         let uri: http::Uri = uri.parse().unwrap();
         Bundle::of(&uri).map(|bundle| bundle.policy())
@@ -101,11 +103,9 @@ mod tests {
         const CASES: &[(&str, Option<&str>)] = &[
             ("crowbar://host-1/v1/spaces", None),
             ("crowbar://host-1/v1/ext/git/status", None),
-            ("crowbar://host-1/v1/ext/a;b/ui/x", Some(EXTENSION_POLICY)),
-            (
-                "crowbar://localhost/v1/ext/git/ui/x",
-                Some(EXTENSION_POLICY),
-            ),
+            ("crowbar://host-1/v1/ext/a;b/ui/x", Some(NO_FOLDER)),
+            ("crowbar://host-1/v1/ext/%67it/ui/x", Some(NO_FOLDER)),
+            ("crowbar://localhost/v1/ext/git/ui/x", Some(NO_FOLDER)),
         ];
         for (uri, expected) in CASES {
             let policy = policy_of(uri);
