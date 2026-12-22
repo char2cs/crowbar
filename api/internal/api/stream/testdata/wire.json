@@ -665,6 +665,27 @@
           "wsId": "t1"
         }
       }
+    },
+    {
+      "name": "doc synced",
+      "wire": {
+        "t": "synced",
+        "scope": "doc:/h/notes.md"
+      }
+    },
+    {
+      "name": "doc file_change",
+      "wire": {
+        "t": "signal",
+        "scope": "doc:/h/notes.md",
+        "kind": "file_change",
+        "data": {
+          "type": "modified",
+          "authority": "host",
+          "path": "/h/notes.md",
+          "wsId": ""
+        }
+      }
     }
   ],
   "rest": {

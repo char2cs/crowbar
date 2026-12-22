@@ -28,6 +28,7 @@ func TestFilter_MatchingDeliversAFactOnlyToTheClientsOfItsScopes(t *testing.T) {
 		subscription.Scope{Kind: subscription.Chat, Key: "t1"},
 		subscription.Scope{Kind: subscription.Spaces},
 		subscription.Scope{Kind: subscription.Files, Key: "t1"},
+		subscription.Scope{Kind: subscription.Doc, Key: "/h/notes.md"},
 	)
 	second := clientHolding(
 		subscription.Scope{Kind: subscription.Space, Key: "s2"},
@@ -51,6 +52,7 @@ func TestFilter_MatchingDeliversAFactOnlyToTheClientsOfItsScopes(t *testing.T) {
 		{"space deletion reaches the space and the roster", event.Fact{Name: event.SpaceDeleted, Space: "s2", Target: "s2"}, []string{"spaces"}, []string{"space:s2"}},
 		{"extension change has no space", event.Fact{Name: event.ExtensionChanged, Target: "git"}, []string{"spaces"}, nil},
 		{"file signal reaches the files of its target", event.Fact{Name: event.FsChanged, Target: "t1"}, []string{"files:t1"}, nil},
+		{"host file signal reaches its document", event.Fact{Name: event.FsChanged, Target: "/h/notes.md"}, []string{"doc:/h/notes.md"}, nil},
 		{"file signal of another target", event.Fact{Name: event.FsChanged, Target: "t9"}, nil, nil},
 		{"fact of no scope", event.Fact{Name: event.SettingChanged}, nil, nil},
 	}

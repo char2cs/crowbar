@@ -37,7 +37,10 @@ func routes(
 		scopes = append(scopes, subscription.Scope{Kind: subscription.Chat, Key: fact.Target})
 	}
 	if fact.Name == event.FsChanged {
-		scopes = append(scopes, subscription.Scope{Kind: subscription.Files, Key: fact.Target})
+		scopes = append(scopes,
+			subscription.Scope{Kind: subscription.Files, Key: fact.Target},
+			subscription.Scope{Kind: subscription.Doc, Key: fact.Target},
+		)
 	}
 	if listedByRoster(fact.Name) {
 		scopes = append(scopes, subscription.Scope{Kind: subscription.Spaces})

@@ -5,19 +5,20 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
 )
 
-type source struct {
+type Source struct {
 	admitter Admitter
 }
 
 func New(
 	admitter Admitter,
-) subscription.Gate {
-	return &source{admitter: admitter}
+) *Source {
+	return &Source{admitter: admitter}
 }
 
-func (s *source) Admit(
+func (s *Source) Admit(
 	ctx context.Context,
 	scope subscription.Scope,
 ) (
@@ -27,4 +28,14 @@ func (s *source) Admit(
 		return fmt.Errorf("stream: doc %s: %w", scope.Key, err)
 	}
 	return nil
+}
+
+func (s *Source) Read(
+	context.Context,
+	string,
+) (
+	snap topic.Snapshot,
+	err error,
+) {
+	return topic.Snapshot{}, nil
 }

@@ -202,6 +202,21 @@ func (v *recordingViewer) entries() []string {
 	return slices.Clone(v.log)
 }
 
+type recordingDocs struct{ recordingViewer }
+
+func (d *recordingDocs) WatchFile(
+	path string,
+) error {
+	d.record("watch " + path)
+	return nil
+}
+
+func (d *recordingDocs) UnwatchFile(
+	path string,
+) {
+	d.record("unwatch " + path)
+}
+
 type fakeAdmitter struct{}
 
 func (fakeAdmitter) Admit(
@@ -241,6 +256,7 @@ func serveHub(
 		ThreadFiles:      &recordingViewer{},
 		SpaceFiles:       &recordingViewer{},
 		DocumentAdmitter: fakeAdmitter{},
+		DocumentWatcher:  &recordingDocs{},
 		Diagnostics:      fakeDiagnostics{},
 	})
 	require.NoError(t, err)
@@ -270,7 +286,7 @@ func TestNewHub_RoutesEachScopeThroughTheWiredSources(t *testing.T) {
 		{"files gate refuses a key with no root", "files:gone", []string{wire.FrameClosed}, []string{"files:gone"}, problem.NotFound},
 		{"files of a known key is synced empty", "files:kept", []string{wire.FrameSynced}, []string{"files:kept"}, ""},
 		{"doc gate refuses another document", "doc:/h/other.md", []string{wire.FrameClosed}, []string{"doc:/h/other.md"}, problem.Forbidden},
-		{"a gated scope without a source is refused", "doc:/h/notes.md", []string{wire.FrameClosed}, []string{"doc:/h/notes.md"}, problem.InvalidArgument},
+		{"doc of the host document is synced empty", "doc:/h/notes.md", []string{wire.FrameSynced}, []string{"doc:/h/notes.md"}, ""},
 		{"an unknown scope is refused", "projects", []string{wire.FrameClosed}, []string{"projects"}, problem.InvalidArgument},
 	}
 	for _, tt := range tests {
@@ -641,4 +657,24 @@ func TestNewHub_AFileChangeReachesFilesOnly(t *testing.T) {
 
 	require.NoError(t, rig.bus.Append(t.Context(), event.Fact{ID: "e1", Name: event.FolderDeleted, Target: "f1", Space: "s1"}))
 	assert.Equal(t, "f1", tree.frame().ID)
+}
+
+func TestNewHub_FollowsAnOpenDocumentOnDisk(t *testing.T) {
+	rig := newWireRig(t)
+	c := rig.connect()
+	c.next()
+	c.subscribe("doc:/h/notes.md")
+
+	rig.bus.Signal(event.Signal{Name: event.FsChanged, Target: "/h/notes.md", Revision: 4, Payload: []byte(`{"type":"modified","authority":"host","path":"/h/notes.md","wsId":""}`)})
+
+	assert.Equal(t, wire.Frame{
+		T:     wire.FrameSignal,
+		Scope: "doc:/h/notes.md",
+		Kind:  wire.SignalFileChange,
+		Data:  json.RawMessage(`{"type":"modified","authority":"host","path":"/h/notes.md","wsId":""}`),
+	}, c.frame())
+
+	c.send(wire.OpUnsub, "doc:/h/notes.md")
+	c.settle()
+	assert.Equal(t, []string{"watch /h/notes.md", "unwatch /h/notes.md"}, rig.docs.entries())
 }

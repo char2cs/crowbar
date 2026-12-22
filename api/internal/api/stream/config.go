@@ -25,6 +25,7 @@ type Config struct {
 	ThreadFiles      file.Viewer
 	SpaceFiles       file.Viewer
 	DocumentAdmitter doc.Admitter
+	DocumentWatcher  doc.Watcher
 	Diagnostics      lsp.Diagnostics
 	Threads          usecase.Usecase
 }

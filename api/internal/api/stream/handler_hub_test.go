@@ -207,6 +207,7 @@ type wireRig struct {
 	frames  []wireExample
 	threads *recordingViewer
 	spaces  *recordingViewer
+	docs    *recordingDocs
 	done    <-chan struct{}
 }
 
@@ -216,6 +217,7 @@ func newWireRig(
 	t.Helper()
 	held := newWireBus(t)
 	threads, spaces := &recordingViewer{}, &recordingViewer{}
+	docs := &recordingDocs{}
 	hub, err := stream.NewHub(t.Context(), stream.Config{
 		Bus:              held,
 		Runs:             fakeRuns{},
@@ -229,13 +231,14 @@ func newWireRig(
 		ThreadFiles:      threads,
 		SpaceFiles:       spaces,
 		DocumentAdmitter: fakeAdmitter{},
+		DocumentWatcher:  docs,
 		Diagnostics:      wireDiagnostics{},
 		Threads:          wireThreads(),
 	})
 	require.NoError(t, err)
 	deadline, cancel := context.WithTimeout(t.Context(), wireDeadline)
 	t.Cleanup(cancel)
-	return &wireRig{t: t, bus: held, hub: hub, threads: threads, spaces: spaces, done: deadline.Done()}
+	return &wireRig{t: t, bus: held, hub: hub, threads: threads, spaces: spaces, docs: docs, done: deadline.Done()}
 }
 
 type wireClient struct {
@@ -322,6 +325,12 @@ func (r *wireRig) diskFrames() {
 		`{"type":"renamed","authority":"workspace","path":"a.go","newPath":"b.go","wsId":"t1"}`,
 	)})
 	c.record("files file_change")
+	c.send(wire.OpSub, "doc:/h/notes.md")
+	c.record("doc synced")
+	r.bus.Signal(event.Signal{Name: event.FsChanged, Target: "/h/notes.md", Revision: 7, Payload: []byte(
+		`{"type":"modified","authority":"host","path":"/h/notes.md","wsId":""}`,
+	)})
+	c.record("doc file_change")
 }
 
 func (r *wireRig) chatFrames() {
