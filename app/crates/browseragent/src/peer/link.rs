@@ -2,6 +2,7 @@ mod connection_event;
 mod ending;
 mod frame;
 mod line;
+mod line_event;
 mod port;
 
 pub(crate) use ending::Ending;
