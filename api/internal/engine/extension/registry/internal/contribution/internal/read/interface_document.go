@@ -13,7 +13,7 @@ const (
 	interfaceFailure = "interface %s: %w"
 )
 
-func (r *loader) provides(
+func (r *manifestLoader) provides(
 	id extension.ID,
 	refs []string,
 ) (

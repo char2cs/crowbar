@@ -1,4 +1,4 @@
-package standing
+package inventory
 
 import (
 	"context"
@@ -6,41 +6,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
-type entryLister interface {
-	List(
-		ctx context.Context,
-	) (
-		[]*record.Entry,
-		error,
-	)
-}
-
-type RecordList interface {
-	List(
-		ctx context.Context,
-	) (
-		records []record.Entry,
-		err error,
-	)
-}
-
-type recordList struct {
-	lister entryLister
+type entryRecordList struct {
+	registrations registrations
 }
 
 func NewRecordList(
-	lister entryLister,
+	held registrations,
 ) RecordList {
-	return &recordList{lister: lister}
+	return &entryRecordList{registrations: held}
 }
 
-func (l *recordList) List(
+func (l *entryRecordList) List(
 	ctx context.Context,
 ) (
 	records []record.Entry,
 	err error,
 ) {
-	held, err := l.lister.List(ctx)
+	held, err := l.registrations.List(ctx)
 	if err != nil {
 		return nil, err
 	}

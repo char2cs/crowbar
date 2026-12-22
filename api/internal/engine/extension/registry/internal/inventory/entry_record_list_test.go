@@ -1,4 +1,4 @@
-package standing_test
+package inventory_test
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/inventory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
 )
 
 type fakeLister struct {
@@ -38,7 +38,7 @@ func TestRecordListDereferencesTheStoredRecords(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := standing.NewRecordList(tt.lister).List(context.Background())
+			got, err := inventory.NewRecordList(fakeRegistrations{fakeLister: tt.lister}).List(context.Background())
 
 			requireError(t, err, tt.err)
 			assert.Equal(t, tt.want, got)

@@ -30,6 +30,5 @@ func (d registryDeclared) Owns(
 func New(
 	source Source,
 ) Declared {
-	held := registryDeclared{source: source}
-	return held
+	return registryDeclared{source: source}
 }

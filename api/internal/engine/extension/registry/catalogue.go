@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 )
 
 type Catalogue struct {
@@ -52,6 +53,25 @@ func (r *holdings) Fail(
 	r.writer.Lock()
 	defer r.writer.Unlock()
 	return r.records.Fail(ctx, id, reason)
+}
+
+func (r *holdings) Lookup(
+	id extension.ID,
+) (
+	directory.Declaration,
+	bool,
+) {
+	return r.declarations.Looking.Lookup(id)
+}
+
+func (r *holdings) ListGrants(
+	ctx context.Context,
+	id extension.ID,
+) (
+	[]Grant,
+	error,
+) {
+	return r.grants.List(ctx, id)
 }
 
 func (r *holdings) Grants() Grants {

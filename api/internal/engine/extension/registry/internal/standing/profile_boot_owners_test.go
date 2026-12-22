@@ -46,7 +46,7 @@ type fakeGrants struct {
 	err  error
 }
 
-func (f fakeGrants) List(
+func (f fakeGrants) ListGrants(
 	_ context.Context,
 	id domainextension.ID,
 ) (
@@ -66,6 +66,12 @@ func (f fakeDeclarations) Lookup(
 ) {
 	held, ok := f[id]
 	return held, ok
+}
+
+type fakeRegistrations struct {
+	fakeRecords
+	fakeGrants
+	fakeDeclarations
 }
 
 func declared(
@@ -103,7 +109,7 @@ func TestBootOwnersStanding(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			reader := profile.NewReader(tt.records, fakeGrants{}, fakeDeclarations{"alpha": declared("Alpha", "")})
+			reader := profile.NewReader(fakeRegistrations{tt.records, fakeGrants{}, fakeDeclarations{"alpha": declared("Alpha", "")}})
 
 			got, err := standing.NewBootOwners(reader).Standing(context.Background(), "alpha")
 

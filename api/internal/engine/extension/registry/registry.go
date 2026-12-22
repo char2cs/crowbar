@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/inventory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
 )
 
@@ -327,12 +328,12 @@ func NewCallDirectory(
 
 func NewRecordList(
 	registry Registry,
-) standing.RecordList {
-	return standing.NewRecordList(registry.held)
+) inventory.RecordList {
+	return inventory.NewRecordList(registry.held)
 }
 
 func NewToolServers(
 	registry Registry,
-) standing.ToolServers {
-	return standing.NewToolServers(registry.Reading, registry.held.declarations.Looking, registry.held.grants, registry.held.tools)
+) inventory.ToolServers {
+	return inventory.NewToolServers(registry.held)
 }

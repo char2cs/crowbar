@@ -26,7 +26,7 @@ func TestCallDirectoryStanding(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			reader := profile.NewReader(tt.records, fakeGrants{}, fakeDeclarations{"alpha": declared("Alpha", "does things")})
+			reader := profile.NewReader(fakeRegistrations{tt.records, fakeGrants{}, fakeDeclarations{"alpha": declared("Alpha", "does things")}})
 
 			got, err := standing.NewCallDirectory(reader).Standing(context.Background(), "alpha")
 

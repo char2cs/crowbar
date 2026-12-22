@@ -45,7 +45,7 @@ type fakeGrants struct {
 	err  error
 }
 
-func (f fakeGrants) List(
+func (f fakeGrants) ListGrants(
 	_ context.Context,
 	id domainextension.ID,
 ) (
@@ -87,6 +87,12 @@ func declaredUnavailable(
 
 func approved(state grant.State) []grant.Grant {
 	return []grant.Grant{{Capability: grant.MCP, State: grant.Approved}, {Capability: grant.Secret, State: state}}
+}
+
+type fakeRegistrations struct {
+	fakeRecords
+	fakeGrants
+	fakeDeclarations
 }
 
 type testReaderOfCase struct {
@@ -149,7 +155,7 @@ func TestReaderOf(t *testing.T) {
 func (tt testReaderOfCase) run(
 	t *testing.T,
 ) {
-	reader := profile.NewReader(tt.records, tt.grants, tt.decls)
+	reader := profile.NewReader(fakeRegistrations{tt.records, tt.grants, tt.decls})
 
 	got, err := reader.Of(context.Background(), "alpha")
 

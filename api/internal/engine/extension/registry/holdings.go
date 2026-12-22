@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/profile"
-
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -20,6 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/enabled"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/profile"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
@@ -49,15 +48,16 @@ func newHoldings(
 	approvals := grant.New(grants, grants)
 	catalog := contribution.NewCatalog()
 	declarations := directory.New()
-	return &holdings{
+	held := &holdings{
 		declarations:  declarations,
 		contributions: enabled.New(catalog),
 		records:       repository,
 		grants:        approvals,
 		catalog:       catalog,
 		tools:         tool.NewCatalogue(),
-		standing:      profile.NewReader(repository, approvals, declarations.Looking),
 	}
+	held.standing = profile.NewReader(held)
+	return held
 }
 
 func (r *holdings) Install(

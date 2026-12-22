@@ -5,54 +5,20 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
 const standingFailure = "registry: standing of %s: %w"
 
-type recordFinder interface {
-	Find(
-		ctx context.Context,
-		id extension.ID,
-	) (
-		*record.Entry,
-		error,
-	)
-}
-
-type grantLister interface {
-	List(
-		ctx context.Context,
-		id extension.ID,
-	) (
-		[]grant.Grant,
-		error,
-	)
-}
-
-type declarationLookup interface {
-	Lookup(
-		id extension.ID,
-	) (
-		directory.Declaration,
-		bool,
-	)
-}
-
 type heldReader struct {
-	records      recordFinder
-	grants       grantLister
-	declarations declarationLookup
+	registrations registrations
 }
 
 func NewReader(
-	records recordFinder,
-	grants grantLister,
-	declarations declarationLookup,
+	held registrations,
 ) Reader {
-	return &heldReader{records: records, grants: grants, declarations: declarations}
+	return &heldReader{registrations: held}
 }
 
 func (r *heldReader) Of(
@@ -62,19 +28,19 @@ func (r *heldReader) Of(
 	held Held,
 	err error,
 ) {
-	stored, err := r.records.Find(ctx, id)
+	stored, err := r.registrations.Find(ctx, id)
 	if err != nil {
 		return held, fmt.Errorf(standingFailure, id, err)
 	}
 	held.Name = id.String()
-	if declared, ok := r.declarations.Lookup(id); ok {
+	if declared, ok := r.registrations.Lookup(id); ok {
 		held.Name = declared.Offer.Entry.Name
 		held.Description = declared.Offer.Entry.Description
 	}
 	if stored == nil {
 		return held, nil
 	}
-	grants, err := r.grants.List(ctx, id)
+	grants, err := r.registrations.ListGrants(ctx, id)
 	if err != nil {
 		return held, fmt.Errorf(standingFailure, id, err)
 	}

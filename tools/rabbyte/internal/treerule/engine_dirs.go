@@ -5,7 +5,7 @@ import (
 )
 
 func engineDirs() []string {
-	return slices.Concat(engineAgentDirs(), engineAgentDescriptorDirs(), engineAgentModelDirs(), engineAgentSnapshotDirs(), engineAgentTranscriptDirs(), engineExtensionDirs(), engineExtensionContractDirs(), engineWorkbenchDirs())
+	return slices.Concat(engineAgentDirs(), engineAgentDescriptorDirs(), engineAgentModelDirs(), engineAgentSnapshotDirs(), engineAgentTranscriptDirs(), engineExtensionDirs(), engineExtensionContractDirs(), engineExtensionRegistryDirs(), engineWorkbenchDirs())
 }
 
 func engineAgentDirs() []string {
@@ -465,6 +465,15 @@ func engineExtensionContractDirs() []string {
 		"internal/engine/extension/port/store",
 		"internal/engine/extension/port/thread",
 		"internal/engine/extension/record",
+		"internal/engine/extension/shape",
+		"internal/engine/extension/submit",
+		"internal/engine/extension/view",
+		"internal/engine/extension/wire",
+	}
+}
+
+func engineExtensionRegistryDirs() []string {
+	return []string{
 		"internal/engine/extension/registry/internal/contribution/internal/action",
 		"internal/engine/extension/registry/internal/contribution/internal/agent",
 		"internal/engine/extension/registry/internal/contribution/internal/attachment",
@@ -484,6 +493,7 @@ func engineExtensionContractDirs() []string {
 		"internal/engine/extension/registry/internal/enabled",
 		"internal/engine/extension/registry/internal/exit",
 		"internal/engine/extension/registry/internal/grant/internal/ask",
+		"internal/engine/extension/registry/internal/inventory",
 		"internal/engine/extension/registry/internal/grant/internal/entry",
 		"internal/engine/extension/registry/internal/manifest/internal/action",
 		"internal/engine/extension/registry/internal/manifest/internal/check",
@@ -504,9 +514,5 @@ func engineExtensionContractDirs() []string {
 		"internal/engine/extension/registry/internal/record/internal/release",
 		"internal/engine/extension/registry/internal/standing",
 		"internal/engine/extension/registry/internal/tool/internal/schema",
-		"internal/engine/extension/shape",
-		"internal/engine/extension/submit",
-		"internal/engine/extension/view",
-		"internal/engine/extension/wire",
 	}
 }
