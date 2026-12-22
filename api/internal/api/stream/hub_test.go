@@ -293,20 +293,49 @@ func (c *wireClient) follow(
 	}
 }
 
+type extensionEventCase struct {
+	name  string
+	sent  []event.Fact
+	here  []wire.Frame
+	there []wire.Frame
+}
+
+func requireFrames(
+	t *testing.T,
+	client *wireClient,
+	wants []wire.Frame,
+) {
+	t.Helper()
+	for _, want := range wants {
+		assert.Equal(t, want, client.frame())
+	}
+}
+
+func runExtensionEventCase(
+	t *testing.T,
+	tt extensionEventCase,
+) {
+	t.Helper()
+	rig := newWireRig(t)
+	here, there := rig.connect(), rig.connect()
+	here.next()
+	there.next()
+	here.follow("spaces")
+	here.follow("space:s1")
+	there.follow("space:s2")
+
+	for _, fact := range tt.sent {
+		require.NoError(t, rig.bus.Append(t.Context(), fact))
+	}
+
+	requireFrames(t, here, tt.here)
+	requireFrames(t, there, tt.there)
+}
+
 func TestNewHub_AnExtensionEventReachesItsSpaceOnly(t *testing.T) {
-	tests := []struct {
-		name  string
-		sent  []event.Fact
-		here  []wire.Frame
-		there []wire.Frame
-	}{
+	tests := []extensionEventCase{
 		{
-			name: "two events of one extension both arrive in order",
-			sent: []event.Fact{emitted("a", "s1"), emitted("b", "s1"), emitted("end", "s2")},
-			here: []wire.Frame{extensionEvent("space:s1", "a"), extensionEvent("space:s1", "b")},
-		},
-		{
-			name:  "another space receives neither",
+			name:  "two events arrive in order and another space receives neither",
 			sent:  []event.Fact{emitted("a", "s1"), emitted("b", "s1"), emitted("end", "s2")},
 			here:  []wire.Frame{extensionEvent("space:s1", "a"), extensionEvent("space:s1", "b")},
 			there: []wire.Frame{extensionEvent("space:s2", "end")},
@@ -320,24 +349,7 @@ func TestNewHub_AnExtensionEventReachesItsSpaceOnly(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rig := newWireRig(t)
-			here, there := rig.connect(), rig.connect()
-			here.next()
-			there.next()
-			here.follow("spaces")
-			here.follow("space:s1")
-			there.follow("space:s2")
-
-			for _, fact := range tt.sent {
-				require.NoError(t, rig.bus.Append(t.Context(), fact))
-			}
-
-			for _, want := range tt.here {
-				assert.Equal(t, want, here.frame())
-			}
-			for _, want := range tt.there {
-				assert.Equal(t, want, there.frame())
-			}
+			runExtensionEventCase(t, tt)
 		})
 	}
 }
