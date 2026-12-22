@@ -22,7 +22,8 @@ type panelArchive struct {
 func TestBuildPanelDeclaresSurfacesAndBundle(t *testing.T) {
 	recorded := &fake.RecordedRun{Output: fake.WriteRustOutput}
 	path, err := build.New(recorded.Run).Build(
-		context.Background(), filepath.Join("testdata", extkit.PanelID), t.TempDir())
+		context.Background(), filepath.Join("testdata", extkit.PanelID), t.TempDir(),
+	)
 	require.NoError(t, err)
 	entries := fake.ReadArchive(t, path)
 	var spec panelArchive
