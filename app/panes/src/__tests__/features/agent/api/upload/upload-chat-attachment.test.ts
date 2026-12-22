@@ -29,31 +29,41 @@ function savedAttachment(name: string, size: number) {
   return jsonResponse({ data })
 }
 
-function parseMultipart(
-  body: unknown,
-  headers: unknown,
-): Map<string, { value: string; filename?: string }> {
-  const contentType = (headers as Record<string, string>)['Content-Type']
-  const boundary = contentType.split('boundary=')[1]
-  const text = new TextDecoder().decode(body as Uint8Array)
-  const fields = new Map<string, { value: string; filename?: string }>()
-  for (const part of text.split(`--${boundary}`)) {
-    const trimmed = part.replace(/^\r\n/, '').replace(/\r\n$/, '')
-    if (!trimmed || trimmed === '--') continue
-    const [headerBlock, ...rest] = trimmed.split('\r\n\r\n')
-    const value = rest.join('\r\n\r\n')
-    const nameMatch = /name="([^"]*)"/.exec(headerBlock)
-    const filenameMatch = /filename="([^"]*)"/.exec(headerBlock)
-    if (!nameMatch) continue
-    fields.set(nameMatch[1], { value, filename: filenameMatch?.[1] })
-  }
-  return fields
+const received = (bytes: number) => jsonResponse({ data: { received: bytes } }, 200)
+
+function chunkReply(url: string, init: RequestInit, saved: () => Response) {
+  if (url.endsWith('/uploads')) return received(0)
+  if (init.method !== 'PUT') return saved()
+  return received(Number(url.split('offset=')[1]) + (init.body as Uint8Array).length)
 }
 
+function stubDaemon(saved: () => Response = () => savedAttachment('photo.png', 5)) {
+  const fetchMock = vi.fn(async (url: string, init: RequestInit) => chunkReply(url, init, saved))
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+const contentTypeOf = (init: RequestInit) =>
+  (init.headers as Record<string, string> | undefined)?.['Content-Type']
+
+const sentText = (calls: [string, RequestInit][]) =>
+  calls
+    .filter(([, init]) => init.method === 'PUT')
+    .map(([, init]) => new TextDecoder().decode(init.body as Uint8Array))
+    .join('')
+
+const everythingSent = (calls: [string, RequestInit][]) =>
+  calls
+    .map(([url, init]) =>
+      typeof init.body === 'string'
+        ? url + init.body
+        : url + new TextDecoder().decode(init.body as Uint8Array),
+    )
+    .join('\n')
+
 describe('uploadChatAttachment', () => {
-  it('uploads a File as multipart and maps the response envelope', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(savedAttachment('photo.png', 5))
-    vi.stubGlobal('fetch', fetchMock)
+  it('uploads a File as begin, one chunk and complete, and maps the response envelope', async () => {
+    const fetchMock = stubDaemon()
 
     const file = new File(['hello'], 'photo.png', { type: 'image/png' })
     const result = await uploadChatAttachment({
@@ -69,72 +79,39 @@ describe('uploadChatAttachment', () => {
       size: 5,
       contentType: 'image/png',
     })
-    const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe('/v1/spaces/p1/threads/c1/attachments')
-    expect(init.method).toBe('POST')
-    expect(init.body).toBeInstanceOf(Uint8Array)
-    const fields = parseMultipart(init.body, init.headers)
-    expect(fields.get('id')?.value).toBe('x')
-    expect(fields.get('file')).toEqual({ value: 'hello', filename: 'photo.png' })
+    const base = '/v1/spaces/p1/threads/c1/attachments/uploads'
+    const calls = fetchMock.mock.calls
+    expect(calls.map(([url, init]) => `${init.method} ${url}`)).toEqual([
+      `POST ${base}`,
+      `PUT ${base}/x?offset=0`,
+      `POST ${base}/x/complete`,
+    ])
+    expect(calls.map(([, init]) => contentTypeOf(init))).toEqual([
+      'application/json',
+      'application/octet-stream',
+      'application/json',
+    ])
+    expect(JSON.parse(calls[0][1].body as string)).toEqual({
+      id: 'x',
+      fileName: 'photo.png',
+      size: 5,
+    })
+    expect(JSON.parse(calls[2][1].body as string)).toEqual({ fileName: 'photo.png', size: 5 })
+    expect(sentText(calls)).toBe('hello')
     vi.unstubAllGlobals()
   })
 
-  it('escapes a quote/backslash in the filename the same way Go multipart.Writer does', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        jsonResponse({ data: { ref: 'r', fileName: 'f', size: 1, contentType: 'text/plain' } }),
-      )
-    vi.stubGlobal('fetch', fetchMock)
+  it('uploads an empty File without sending any chunk', async () => {
+    const fetchMock = stubDaemon()
 
-    const file = new File(['x'], 'weird "name"\\file.txt', { type: 'text/plain' })
-    await uploadChatAttachment({ wsId: 'ws1', chatId: 'c1', input: { file }, id: 'x' })
+    await uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { file: new File([], 'empty.txt') },
+      id: 'x',
+    })
 
-    const [, init] = fetchMock.mock.calls[0]
-    const contentType = (init.headers as Record<string, string>)['Content-Type']
-    const boundary = contentType.split('boundary=')[1]
-    const text = new TextDecoder().decode(init.body as Uint8Array)
-    expect(text).toContain(`filename="weird \\"name\\"\\\\file.txt"`)
-    expect(text.startsWith(`--${boundary}\r\n`)).toBe(true)
-    expect(text.endsWith(`--${boundary}--\r\n`)).toBe(true)
-    vi.unstubAllGlobals()
-  })
-
-  it('strips CR/LF from the filename instead of letting it inject an extra header line', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        jsonResponse({ data: { ref: 'r', fileName: 'f', size: 1, contentType: 'text/plain' } }),
-      )
-    vi.stubGlobal('fetch', fetchMock)
-
-    const file = new File(['x'], 'evil\r\nX-Injected: yes.txt', { type: 'text/plain' })
-    await uploadChatAttachment({ wsId: 'ws1', chatId: 'c1', input: { file }, id: 'x' })
-
-    const [, init] = fetchMock.mock.calls[0]
-    const contentType = (init.headers as Record<string, string>)['Content-Type']
-    const boundary = contentType.split('boundary=')[1]
-    const text = new TextDecoder().decode(init.body as Uint8Array)
-    const filePart = text.split(`--${boundary}\r\n`)[2]
-    const headerBlock = filePart.split('\r\n\r\n')[0]
-    expect(headerBlock.split('\r\n')).toHaveLength(2)
-    vi.unstubAllGlobals()
-  })
-
-  it('falls back to application/octet-stream when the File carries no type', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        jsonResponse({ data: { ref: 'r', fileName: 'f', size: 1, contentType: 'text/plain' } }),
-      )
-    vi.stubGlobal('fetch', fetchMock)
-
-    const file = new File(['x'], 'untyped.bin')
-    await uploadChatAttachment({ wsId: 'ws1', chatId: 'c1', input: { file }, id: 'x' })
-
-    const [, init] = fetchMock.mock.calls[0]
-    const text = new TextDecoder().decode(init.body as Uint8Array)
-    expect(text).toContain('Content-Type: application/octet-stream')
+    expect(fetchMock.mock.calls.map(([, init]) => init.method)).toEqual(['POST', 'POST'])
     vi.unstubAllGlobals()
   })
 
@@ -264,12 +241,7 @@ describe('uploadChatAttachment on a remote host', () => {
   })
 
   it('posts to that host, not the local daemon', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        jsonResponse({ data: { ref: 'r', fileName: 'f', size: 1, contentType: 'image/png' } }),
-      )
-    vi.stubGlobal('fetch', fetchMock)
+    const fetchMock = stubDaemon()
 
     await uploadChatAttachment({
       wsId: 'ws1',
@@ -278,7 +250,11 @@ describe('uploadChatAttachment on a remote host', () => {
       id: 'x',
     })
 
-    expect(fetchMock.mock.calls[0][0]).toBe(`${remoteBase}/c1/attachments`)
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      `${remoteBase}/c1/attachments/uploads`,
+      `${remoteBase}/c1/attachments/uploads/x?offset=0`,
+      `${remoteBase}/c1/attachments/uploads/x/complete`,
+    ])
   })
 
   it.each([
@@ -360,9 +336,9 @@ function stubShell(read: Response) {
     reads.push(init ?? {})
     return Promise.resolve(read)
   }
-  const store = (url: string, init?: RequestInit) => {
-    uploads.push([url, init ?? {}])
-    return Promise.resolve(jsonResponse(UPLOADED))
+  const store = (url: string, init: RequestInit = {}) => {
+    uploads.push([url, init])
+    return Promise.resolve(chunkReply(url, init, () => jsonResponse(UPLOADED)))
   }
   const route = (url: string, init?: RequestInit) =>
     url === SHELL_READ ? readShell(init) : store(url, init)
@@ -401,12 +377,11 @@ describe('uploadChatAttachment from a path dropped on a shell pane', () => {
       path: '/Users/me/pics/pic.png',
       limit: 25 * 1024 * 1024,
     })
-    expect(uploads).toHaveLength(1)
-    const [url, init] = uploads[0]
-    expect(url).toBe('crowbar://host-1/v1/spaces/p1/threads/c1/attachments')
-    const fields = parseMultipart(init.body, init.headers)
-    expect(fields.get('file')).toEqual({ value: 'pixels', filename: 'pic.png' })
-    expect(new TextDecoder().decode(init.body as Uint8Array)).not.toContain('/Users/me')
+    const base = 'crowbar://host-1/v1/spaces/p1/threads/c1/attachments/uploads'
+    expect(uploads.map(([url]) => url)).toEqual([base, `${base}/x?offset=0`, `${base}/x/complete`])
+    expect(JSON.parse(uploads[0][1].body as string)).toMatchObject({ fileName: 'pic.png' })
+    expect(sentText(uploads)).toBe('pixels')
+    expect(everythingSent(uploads)).not.toContain('/Users/me')
   })
 
   it('refuses an oversized file the shell would not read, sending nothing', async () => {
@@ -469,7 +444,7 @@ function stubFetch(fileResponse: Response, head?: () => Promise<Response>) {
   const route = (url: string, init?: RequestInit) => {
     if (url.startsWith('asset://')) return answerAsset(init)
     uploads.push([url, init ?? {}])
-    return Promise.resolve(jsonResponse(UPLOADED))
+    return Promise.resolve(chunkReply(url, init ?? {}, () => jsonResponse(UPLOADED)))
   }
   vi.stubGlobal('fetch', vi.fn(route))
   return uploads
@@ -522,9 +497,8 @@ describe('uploadChatAttachment from a path picked on the phone', () => {
     })
 
     expect(assetMethods).toEqual(['HEAD', 'GET'])
-    expect(parseMultipart(uploads[0][1].body, uploads[0][1].headers).get('file')?.value).toBe(
-      'pixels',
-    )
+    expect(sentText(uploads)).toBe('pixels')
+    expect(everythingSent(uploads)).not.toContain('/Users/me')
   })
 
   it('refuses a file whose size only shows once read, before sending it', async () => {
