@@ -7,6 +7,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/tracking"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -251,6 +253,17 @@ func (w *bootWorld) boot(
 	extensionsErr error,
 	relayErr error,
 ) bootstrap.Boot {
+	return w.bootWith(func(context.Context) error {
+		w.record("paths")
+		return nil
+	}, extensionsErr, relayErr)
+}
+
+func (w *bootWorld) bootWith(
+	paths func(context.Context) error,
+	extensionsErr error,
+	relayErr error,
+) bootstrap.Boot {
 	extensions := func(context.Context) error {
 		w.record("extensions")
 		return extensionsErr
@@ -264,6 +277,7 @@ func (w *bootWorld) boot(
 		relocation.New(w.recovery, fakeSpaces{}, nil, nil, nil),
 		placement.New(fakeSpaces{ids: []string{spaceID}}, w.placements, fakePlaceThreads{world: w.placements}, w.placements, w.placements, w.placements, nil),
 		operation.New(w.operations, nil, nil, nil, nil, nil, nil, nil, nil, nil, w.operations),
+		paths,
 		extensions,
 		relay,
 	)
@@ -324,8 +338,8 @@ func assertBootRun(
 	assert.Equal(t, []string{"sweep", "lapse"}, world.leases.steps)
 	assert.Equal(t, 1, world.recovery.runs)
 	assert.Equal(t, []string{"recover"}, world.operations.steps)
-	assert.Equal(t, []string{"extensions", "relay"}, world.late)
-	assert.Equal(t, []bootEarlier{{leases: 2, recoveries: 1}, {leases: 2, recoveries: 1, operations: 1}}, world.earlier)
+	assert.Equal(t, []string{"paths", "extensions", "relay"}, world.late)
+	assert.Equal(t, []bootEarlier{{leases: 2, recoveries: 1}, {leases: 2, recoveries: 1}, {leases: 2, recoveries: 1, operations: 1}}, world.earlier)
 	if wantErr == "" {
 		require.NoError(t, err)
 		return
@@ -343,5 +357,70 @@ func TestBootRunIsRepeatable(t *testing.T) {
 
 	assert.Empty(t, world.placements.rows)
 	assert.Zero(t, world.placements.writes)
-	assert.Equal(t, []string{"extensions", "relay", "extensions", "relay"}, world.late)
+	assert.Equal(t, []string{"paths", "extensions", "relay", "paths", "extensions", "relay"}, world.late)
+}
+
+type goneWorld struct {
+	detached []string
+}
+
+func (w *goneWorld) List(
+	context.Context,
+) (
+	[]space.Space,
+	error,
+) {
+	return []space.Space{{ID: spaceID}}, nil
+}
+
+func (w *goneWorld) Tree(
+	context.Context,
+	string,
+) (
+	folder.Snapshot,
+	error,
+) {
+	held, err := domainfolder.New("wt", spaceID, domainfolder.ExtensionOwner("git"), "wt-key")
+	held.Path = "/work/wt"
+	return folder.Snapshot{Tree: tree.Load(spaceID, []domainfolder.Folder{held}, nil)}, err
+}
+
+func (w *goneWorld) Detach(
+	_ context.Context,
+	_ string,
+	id string,
+) (
+	tree.Tree,
+	error,
+) {
+	w.detached = append(w.detached, id)
+	return tree.Tree{}, nil
+}
+
+func (w *goneWorld) Exists(
+	string,
+) (
+	bool,
+	error,
+) {
+	return false, nil
+}
+
+func TestBootRunDetachesAFolderRemovedFromDisk(t *testing.T) {
+	gone := &goneWorld{}
+	follower := tracking.New(nil, nil, gone, nil, nil, nil, nil)
+
+	require.NoError(t, newBootWorld().bootWith(follower.DetachGone, nil, nil).Run(t.Context()))
+
+	assert.Equal(t, []string{"wt"}, gone.detached)
+}
+
+func TestBootRunReportsAPathFailureAndStillDrainsTheOutbox(t *testing.T) {
+	world := newBootWorld()
+	paths := func(context.Context) error { return errBoot }
+
+	err := world.bootWith(paths, nil, nil).Run(t.Context())
+
+	require.ErrorContains(t, err, "reconcile: boot: paths: boom")
+	assert.Equal(t, []string{"extensions", "relay"}, world.late)
 }

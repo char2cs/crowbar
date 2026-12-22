@@ -32,9 +32,10 @@ func New(
 		deps.Starter,
 		deps.Intents,
 	)
+	follower := newFollower(deps)
 	return Flows{
-		Follow:   newFollower(deps),
-		Boot:     newBoot(deps, removals),
+		Follow:   follower,
+		Boot:     newBoot(deps, removals, follower.DetachGone),
 		Resume:   retrial.New(deps.LapseFolders, deps.Operations, deps.Attempts, deps.Settler, deps.Retrier),
 		Removals: removals,
 	}
@@ -87,6 +88,7 @@ func newFollower(
 func newBoot(
 	deps Deps,
 	removals stored.Removals,
+	paths func(ctx context.Context) error,
 ) bootstrap.Boot {
 	operations := operation.New(
 		deps.Unfinished,
@@ -106,6 +108,7 @@ func newBoot(
 		relocation.New(deps.Recovery, deps.Spaces, deps.LapseFolders, deps.Relocator, deps.Threads),
 		placement.New(deps.Spaces, deps.LapseFolders, deps.ThreadList, deps.Operations, deps.Locator, deps.Rows, deps.Working),
 		operations,
+		paths,
 		deps.Extensions,
 		deps.Outbox,
 	)

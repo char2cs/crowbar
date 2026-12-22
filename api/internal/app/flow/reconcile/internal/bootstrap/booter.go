@@ -16,6 +16,7 @@ type booter struct {
 	moves      relocation.BootMoves
 	placements placement.BootPlacements
 	operations operation.BootOperations
+	paths      func(ctx context.Context) error
 	extensions func(ctx context.Context) error
 	outbox     func(ctx context.Context) error
 }
@@ -25,6 +26,7 @@ func New(
 	moves relocation.BootMoves,
 	placements placement.BootPlacements,
 	operations operation.BootOperations,
+	paths func(ctx context.Context) error,
 	extensions func(ctx context.Context) error,
 	outbox func(ctx context.Context) error,
 ) Boot {
@@ -33,6 +35,7 @@ func New(
 		moves:      moves,
 		placements: placements,
 		operations: operations,
+		paths:      paths,
 		extensions: extensions,
 		outbox:     outbox,
 	}
@@ -46,6 +49,7 @@ func (b *booter) Run(
 		named("moves", b.moves.Run(ctx)),
 		named("placements", b.placements.Run(ctx)),
 		named("operations", b.operations.Run(ctx)),
+		named("paths", b.paths(ctx)),
 		named("extensions", b.extensions(ctx)),
 		named("resume", b.operations.Resume(ctx)),
 		named("relay", b.outbox(ctx)),

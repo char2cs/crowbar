@@ -105,3 +105,57 @@ func TestDetachWhenPathIsGoneReportsFailures(t *testing.T) {
 		})
 	}
 }
+
+func TestDetachGone(t *testing.T) {
+	user, err := domainfolder.New("mine", spaceID, domainfolder.UserOwner(), "")
+	require.NoError(t, err)
+	user.Path = "/work/mine"
+	layout := treeOf(
+		ownedFolder(t, "gone", "/work/gone", domainfolder.Ready()),
+		ownedFolder(t, "here", "/work/here", domainfolder.Ready()),
+		ownedFolder(t, "busy", "/work/busy", domainfolder.Busy("op1")),
+		ownedFolder(t, "failed", "/work/failed", domainfolder.Failed("timed out")),
+		user,
+	)
+	r := newRig(t, layout)
+	r.paths.present["/work/here"] = true
+
+	require.NoError(t, r.flow.DetachGone(t.Context()))
+
+	assert.Equal(t, []string{"gone"}, r.folders.detached)
+}
+
+func TestDetachGoneLeavesAFolderItCannotStat(t *testing.T) {
+	r := newRig(t, treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())))
+	r.paths.err = errors.New("boom")
+
+	require.NoError(t, r.flow.DetachGone(t.Context()))
+
+	assert.Empty(t, r.folders.detached)
+}
+
+func TestDetachGoneReportsFailures(t *testing.T) {
+	boom := errors.New("boom")
+	tests := []struct {
+		name  string
+		setup func(r *rig)
+	}{
+		{name: "tree read", setup: func(r *rig) { r.folders.treeErr = boom }},
+		{name: "detach", setup: func(r *rig) { r.folders.detachErr = boom }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t, treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())))
+			tc.setup(&r)
+
+			require.ErrorIs(t, r.flow.DetachGone(t.Context()), boom)
+		})
+	}
+}
+
+func TestDetachGoneReportsSpaceListFailure(t *testing.T) {
+	boom := errors.New("boom")
+	flow := tracking.New(&fakeBus{}, nil, detachmentFake{fakeSpaces: fakeSpaces{err: boom}}, nil, nil, nil, nil)
+
+	require.ErrorIs(t, flow.DetachGone(t.Context()), boom)
+}
