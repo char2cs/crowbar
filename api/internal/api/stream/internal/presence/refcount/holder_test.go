@@ -5,6 +5,7 @@ import (
 	"errors"
 	"sync"
 	"testing"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -147,4 +148,132 @@ func holdAndRelease(
 		rc.Release(ctx, threadScope("a"))
 	}
 	return nil
+}
+
+type gatedResource struct {
+	err     error
+	entered chan context.Context
+	gate    chan struct{}
+	stopped chan string
+}
+
+func newGatedResource() *gatedResource {
+	return &gatedResource{
+		entered: make(chan context.Context, 8),
+		gate:    make(chan struct{}),
+		stopped: make(chan string, 8),
+	}
+}
+
+func (g *gatedResource) Start(
+	ctx context.Context,
+	_ string,
+) error {
+	g.entered <- ctx
+	<-g.gate
+	return g.err
+}
+
+func (g *gatedResource) Stop(
+	_ context.Context,
+	key string,
+) {
+	g.stopped <- key
+}
+
+func gated() (
+	rc *refcount.Holder,
+	res *gatedResource,
+) {
+	res = newGatedResource()
+	return refcount.New(map[subscription.Kind][]refcount.Resource{subscription.Chat: {res}}), res
+}
+
+func holding(
+	ctx context.Context,
+	rc *refcount.Holder,
+) (
+	result chan error,
+) {
+	result = make(chan error, 1)
+	go func() { result <- rc.Hold(ctx, threadScope("a")) }()
+	return result
+}
+
+func TestRefcount_AHolderThatLeavesDuringTheStartDoesNotEndItForTheOthers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		rc, res := gated()
+		ctx, leave := context.WithCancel(t.Context())
+		first := holding(ctx, rc)
+		startCtx := <-res.entered
+		second := holding(t.Context(), rc)
+		synctest.Wait()
+
+		leave()
+		require.ErrorIs(t, <-first, context.Canceled)
+		require.NoError(t, startCtx.Err())
+		close(res.gate)
+
+		require.NoError(t, <-second)
+		require.Empty(t, res.stopped)
+		rc.Release(t.Context(), threadScope("a"))
+		require.Equal(t, "a", <-res.stopped)
+		require.Empty(t, res.entered)
+	})
+}
+
+func TestRefcount_AResourceNobodyWaitsForIsStoppedOnceStarted(t *testing.T) {
+	rc, res := gated()
+	ctx, leave := context.WithCancel(t.Context())
+	first := holding(ctx, rc)
+	<-res.entered
+
+	leave()
+	require.ErrorIs(t, <-first, context.Canceled)
+	require.Empty(t, res.stopped)
+	close(res.gate)
+
+	require.Equal(t, "a", <-res.stopped)
+}
+
+func TestRefcount_AHolderThatComesBackDuringTheStartJoinsIt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		rc, res := gated()
+		ctx, leave := context.WithCancel(t.Context())
+		first := holding(ctx, rc)
+		<-res.entered
+		leave()
+		require.ErrorIs(t, <-first, context.Canceled)
+
+		again := holding(t.Context(), rc)
+		synctest.Wait()
+		close(res.gate)
+
+		require.NoError(t, <-again)
+		require.Empty(t, res.stopped)
+		rc.Release(t.Context(), threadScope("a"))
+		require.Equal(t, "a", <-res.stopped)
+		require.Empty(t, res.entered)
+	})
+}
+
+func TestRefcount_AFailedStartReachesEveryHolderAndIsTriedAgain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		rc, res := gated()
+		res.err = errors.New("refused")
+		first := holding(t.Context(), rc)
+		<-res.entered
+		second := holding(t.Context(), rc)
+		synctest.Wait()
+		close(res.gate)
+		require.ErrorIs(t, <-first, res.err)
+		require.ErrorIs(t, <-second, res.err)
+		require.Empty(t, res.entered)
+
+		third := holding(t.Context(), rc)
+
+		require.ErrorIs(t, <-third, res.err)
+		<-res.entered
+		require.Empty(t, res.stopped)
+	})
 }

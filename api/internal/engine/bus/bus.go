@@ -340,7 +340,11 @@ func (b *Bus) fanOutSignal(
 		slog.ErrorContext(ctx, "bus: signal", "kind", sig.Kind, "err", err)
 		return
 	}
-	b.live.Publish(fanout.Event{Name: sig.Kind, Payload: raw})
+	b.live.Publish(fanout.Event{
+		Name:        sig.Kind,
+		Payload:     raw,
+		Replaceable: sig.Kind == string(event.FsChanged) && len(sig.Payload) == 0,
+	})
 }
 
 func signalPayload(

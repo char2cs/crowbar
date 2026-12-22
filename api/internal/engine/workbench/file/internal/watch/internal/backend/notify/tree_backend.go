@@ -32,11 +32,11 @@ func NewTree(
 ) {
 	fsw, err := fsnotify.NewWatcher()
 	if err != nil {
-		return nil, fmt.Errorf("new fsnotify watcher: %w", err)
+		return nil, watchLimit(fmt.Errorf("new fsnotify watcher: %w", err))
 	}
 	b := &treeBackend{fsw: fsw, spec: spec}
 	if err = b.arm(ctx); err != nil {
-		return nil, errors.Join(err, fsw.Close())
+		return nil, errors.Join(watchLimit(err), fsw.Close())
 	}
 	be = b
 	return be, nil

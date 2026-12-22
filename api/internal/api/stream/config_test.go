@@ -165,8 +165,9 @@ func (f fakeDirs) Cwd(
 }
 
 type recordingViewer struct {
-	mu  sync.Mutex
-	log []string
+	mu      sync.Mutex
+	log     []string
+	refusal error
 }
 
 func (v *recordingViewer) Watch(
@@ -175,7 +176,17 @@ func (v *recordingViewer) Watch(
 	_ string,
 ) error {
 	v.record("watch " + id)
-	return nil
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.refusal
+}
+
+func (v *recordingViewer) refuse(
+	err error,
+) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.refusal = err
 }
 
 func (v *recordingViewer) Unwatch(

@@ -56,13 +56,21 @@ func (r *Registry) Watch(
 	ignoreGlobs []string,
 	ignorePatterns []string,
 ) error {
-	return r.watch(Spec{
+	outcome := make(chan error, 1)
+	err := r.watch(Spec{
 		Key:            key,
 		Root:           path,
 		IgnoreGlobs:    ignoreGlobs,
 		IgnorePatterns: ignorePatterns,
 		Report:         model.ReportChanges,
-	})
+	}, outcome)
+	if err != nil {
+		return err
+	}
+	if err := <-outcome; err != nil {
+		return owner.StartFailure("watch: workspace tree", err)
+	}
+	return nil
 }
 
 func (r *Registry) WatchFolder(
@@ -77,11 +85,12 @@ func (r *Registry) WatchFolder(
 		IgnoreGlobs:    ignoreGlobs,
 		IgnorePatterns: ignorePatterns,
 		Report:         model.ReportStale,
-	})
+	}, nil)
 }
 
 func (r *Registry) watch(
 	spec Spec,
+	waiter chan<- error,
 ) error {
 	proc, err := r.build(spec)
 	if err != nil {
@@ -91,7 +100,7 @@ func (r *Registry) watch(
 		ctx context.Context,
 		handles map[string]*handle,
 	) {
-		r.apply(ctx, handles, spec, proc)
+		r.apply(ctx, handles, spec, proc, waiter)
 	})
 }
 
@@ -114,6 +123,7 @@ func (r *Registry) shutdown(
 	handles map[string]*handle,
 ) {
 	for _, h := range handles {
+		h.answer(owner.ErrClosed)
 		h.stopTimer()
 		h.halt()
 	}
@@ -133,16 +143,22 @@ func (r *Registry) apply(
 	handles map[string]*handle,
 	spec Spec,
 	proc Proc,
+	waiter chan<- error,
 ) {
 	previous, replacing := handles[spec.Key]
 	if replacing {
 		previous.stopTimer()
 	}
 	if replacing && previous.spec.same(spec) {
+		previous.await(waiter)
 		return
 	}
 	procCtx, cancel := context.WithCancel(ctx)
-	h := &handle{spec: spec, cancel: cancel, proc: proc}
+	h := &handle{spec: spec, cancel: cancel, proc: proc, started: make(chan struct{})}
+	if replacing {
+		h.waiters, previous.waiters = previous.waiters, nil
+	}
+	h.await(waiter)
 	handles[spec.Key] = h
 	r.launch(procCtx, h, previous)
 }
@@ -165,26 +181,51 @@ func (r *Registry) start(
 	ctx context.Context,
 	h *handle,
 ) {
-	err := h.proc.Start(ctx)
-	if err == nil || errors.Is(err, context.Canceled) {
-		return
+	err := startSafely(ctx, h.proc)
+	if err != nil && !errors.Is(err, context.Canceled) {
+		slog.WarnContext(ctx, "watch: start failed", "key", h.spec.Key, "err", err)
 	}
-	slog.WarnContext(ctx, "watch: start failed", "key", h.spec.Key, "err", err)
 	r.post(func(
-		_ context.Context,
+		closing context.Context,
 		handles map[string]*handle,
 	) {
-		r.retire(handles, h)
+		if closing.Err() != nil {
+			return
+		}
+		r.finish(handles, h, err)
 	})
+}
+
+func startSafely(
+	ctx context.Context,
+	proc Proc,
+) (
+	err error,
+) {
+	defer safego.RecoverFn("workbench.file.watch.start", func(recovered any) {
+		err = fmt.Errorf("watch: start panicked: %v", recovered)
+	})
+	return proc.Start(ctx)
+}
+
+func (r *Registry) finish(
+	handles map[string]*handle,
+	h *handle,
+	err error,
+) {
+	if handles[h.spec.Key] != h {
+		return
+	}
+	h.answer(err)
+	if err != nil {
+		r.retire(handles, h)
+	}
 }
 
 func (r *Registry) retire(
 	handles map[string]*handle,
 	h *handle,
 ) {
-	if handles[h.spec.Key] != h {
-		return
-	}
 	delete(handles, h.spec.Key)
 	h.stopTimer()
 	r.live.Go(h.halt)
@@ -216,6 +257,7 @@ func (r *Registry) expire(
 		if !ok || !h.lingeringAt(gen) {
 			return
 		}
+		h.answer(context.Canceled)
 		delete(handles, key)
 		r.live.Go(h.halt)
 	})

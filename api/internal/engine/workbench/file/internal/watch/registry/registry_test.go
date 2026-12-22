@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/owner"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/registry"
@@ -42,6 +43,7 @@ type fakeProc struct {
 	name     string
 	journal  *journal
 	startErr error
+	gate     chan struct{}
 	started  chan struct{}
 	stopped  chan struct{}
 	stopOnce sync.Once
@@ -62,11 +64,19 @@ func newFakeProc(
 }
 
 func (p *fakeProc) Start(
-	_ context.Context,
+	ctx context.Context,
 ) error {
 	p.journal.add("start:" + p.name)
 	close(p.started)
-	return p.startErr
+	if p.gate == nil {
+		return p.startErr
+	}
+	select {
+	case <-p.gate:
+		return p.startErr
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 func (p *fakeProc) Stop() {
@@ -102,6 +112,7 @@ type registryRig struct {
 	specs    chan registry.Spec
 	timers   chan *fakeTimer
 	failures map[string]error
+	gates    map[string]chan struct{}
 	built    atomic.Int32
 }
 
@@ -117,6 +128,7 @@ func newRegistryRig(
 		specs:    make(chan registry.Spec, 16),
 		timers:   make(chan *fakeTimer, 16),
 		failures: map[string]error{},
+		gates:    map[string]chan struct{}{},
 	}
 	build := func(
 		spec registry.Spec,
@@ -126,6 +138,7 @@ func newRegistryRig(
 	) {
 		rig.specs <- spec
 		p := newFakeProc(fmt.Sprintf("%s#%d", spec.Key, rig.built.Add(1)), rig.journal, rig.failures[spec.Key])
+		p.gate = rig.gates[spec.Key]
 		rig.procs <- p
 		return p, nil
 	}
@@ -328,7 +341,7 @@ func TestRegistry_UnwatchUnknownKeyIsNoop(t *testing.T) {
 func TestRegistry_StartFailureRetiresKey(t *testing.T) {
 	rig := newRegistryRig(t)
 	rig.failures["k"] = errStartFailed
-	require.NoError(t, rig.registry.Watch("/p", "k", nil, nil))
+	require.ErrorIs(t, rig.registry.Watch("/p", "k", nil, nil), errStartFailed)
 	failed := rig.nextProc()
 
 	<-failed.stopped
@@ -383,5 +396,103 @@ func TestRegistry_ParentContextCancelStopsEverything(t *testing.T) {
 	cancel()
 	r.Close()
 
+	<-proc.stopped
+}
+
+func watching(
+	r *registry.Registry,
+	patterns []string,
+) (
+	result chan error,
+) {
+	result = make(chan error, 1)
+	go func() { result <- r.Watch("/p", "k", nil, patterns) }()
+	return result
+}
+
+func requireOutcome(
+	t *testing.T,
+	got error,
+	want error,
+	code problem.Code,
+) {
+	t.Helper()
+	require.ErrorIs(t, got, want)
+	if want == nil {
+		return
+	}
+	require.Equal(t, code, problem.CodeOf(got))
+}
+
+func TestRegistry_WatchReportsTheOutcomeOfTheStart(t *testing.T) {
+	tests := []struct {
+		name  string
+		start error
+		code  problem.Code
+	}{
+		{name: "started"},
+		{name: "refused", start: errStartFailed, code: problem.Internal},
+		{name: "no watches left", start: fmt.Errorf("walk: %w", owner.ErrWatchLimit), code: problem.WatchLimit},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newRegistryRig(t)
+			rig.failures["k"] = tt.start
+			rig.gates["k"] = make(chan struct{})
+			first := watching(rig.registry, nil)
+			<-rig.nextProc().started
+			second := watching(rig.registry, nil)
+			rig.nextProc()
+			require.Empty(t, first)
+
+			close(rig.gates["k"])
+
+			requireOutcome(t, <-first, tt.start, tt.code)
+			requireOutcome(t, <-second, tt.start, tt.code)
+		})
+	}
+}
+
+func TestRegistry_AWaitingWatchGetsTheOutcomeOfTheSpecThatReplacedIt(t *testing.T) {
+	rig := newRegistryRig(t)
+	rig.gates["k"] = make(chan struct{})
+	first := watching(rig.registry, []string{"a"})
+	old := rig.nextProc()
+	<-old.started
+	rig.gates["k"] = make(chan struct{})
+	second := watching(rig.registry, []string{"b"})
+	<-rig.nextProc().started
+	require.Empty(t, first)
+
+	close(rig.gates["k"])
+
+	require.NoError(t, <-first)
+	require.NoError(t, <-second)
+	<-old.stopped
+}
+
+func TestRegistry_CloseEndsAWaitingWatch(t *testing.T) {
+	rig := newRegistryRig(t)
+	rig.gates["k"] = make(chan struct{})
+	waiting := watching(rig.registry, nil)
+	proc := rig.nextProc()
+	<-proc.started
+
+	rig.registry.Close()
+
+	require.ErrorIs(t, <-waiting, owner.ErrClosed)
+	<-proc.stopped
+}
+
+func TestRegistry_AFolderWatchDoesNotWaitForItsStart(t *testing.T) {
+	rig := newRegistryRig(t)
+	rig.failures["k"] = errStartFailed
+	rig.gates["k"] = make(chan struct{})
+
+	require.NoError(t, rig.registry.WatchFolder("/p", "k", nil, nil))
+
+	proc := rig.nextProc()
+	<-proc.started
+	close(rig.gates["k"])
 	<-proc.stopped
 }

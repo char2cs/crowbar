@@ -2,10 +2,14 @@ package refcount
 
 import (
 	"context"
+	"fmt"
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
+	"github.com/char2cs/crowbar/api/internal/core/safego"
 )
+
+const startTask = "stream.start"
 
 type Holder struct {
 	byKind map[subscription.Kind][]Resource
@@ -65,19 +69,85 @@ func (r *Holder) holdOne(
 	err error,
 ) {
 	s, starter, previous := r.join(k)
-	if !starter {
-		<-s.started
-		return s.err
+	if starter {
+		go r.start(context.WithoutCancel(ctx), k, s, previous)
 	}
+	select {
+	case <-s.started:
+		return s.err
+	case <-ctx.Done():
+		return r.abandon(ctx, k, s)
+	}
+}
+
+func (r *Holder) start(
+	ctx context.Context,
+	k refcountHeld,
+	s *refcountSlot,
+	previous chan struct{},
+) {
 	if previous != nil {
 		<-previous
 	}
-	s.err = k.res.Start(ctx, k.key)
-	if s.err != nil {
-		r.drop(k, s)
+	done := r.conclude(k, s, startSafely(ctx, k))
+	if done == nil {
+		return
 	}
-	close(s.started)
-	return s.err
+	k.res.Stop(ctx, k.key)
+	r.settle(k, done)
+}
+
+func startSafely(
+	ctx context.Context,
+	k refcountHeld,
+) (
+	err error,
+) {
+	defer safego.RecoverFn(startTask, func(recovered any) {
+		err = fmt.Errorf("stream: start %s panicked: %v", k.key, recovered)
+	})
+	return k.res.Start(ctx, k.key)
+}
+
+func (r *Holder) conclude(
+	k refcountHeld,
+	s *refcountSlot,
+	err error,
+) (
+	abandoned chan struct{},
+) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	defer close(s.started)
+	s.err = err
+	if err == nil && s.holders > 0 {
+		return nil
+	}
+	delete(r.slots, k)
+	if err != nil {
+		return nil
+	}
+	abandoned = make(chan struct{})
+	r.stopping[k] = abandoned
+	return abandoned
+}
+
+func (r *Holder) abandon(
+	ctx context.Context,
+	k refcountHeld,
+	s *refcountSlot,
+) (
+	err error,
+) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	select {
+	case <-s.started:
+		return s.err
+	default:
+	}
+	s.holders--
+	return fmt.Errorf("stream: hold %s: %w", k.key, ctx.Err())
 }
 
 func (r *Holder) join(
@@ -96,17 +166,6 @@ func (r *Holder) join(
 	s = &refcountSlot{holders: 1, started: make(chan struct{})}
 	r.slots[k] = s
 	return s, true, r.stopping[k]
-}
-
-func (r *Holder) drop(
-	k refcountHeld,
-	s *refcountSlot,
-) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.slots[k] == s {
-		delete(r.slots, k)
-	}
 }
 
 func (r *Holder) releaseOne(
