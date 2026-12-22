@@ -11,6 +11,7 @@ use daemonapi::{Connection, Dial, Frame};
 use serde_json::json;
 use tokio::sync::{Notify, mpsc};
 
+use crate::extensions::Announcement;
 use crate::footer::Footers;
 use crate::journal_sink::emit;
 use crate::model::live::OutcomeSink;
@@ -18,6 +19,7 @@ use crate::model::live::fleet::host_stream::host_stream_event::HostStreamEvent;
 use crate::model::live::fleet::host_stream::link::backoff::Backoff;
 use crate::model::live::fleet::host_stream::link::ended::Ended;
 use crate::model::live::fleet::host_stream::link::step::{Step, next_step};
+use crate::model::live::fleet::host_stream::scope::extension_reads;
 use crate::model::live::fleet::host_stream::scope::scope_hold::ScopeHold;
 use crate::model::live::fleet::host_stream::scope::terminal_offer::read_terminal_support;
 use crate::model::live::fleet::stream::stream_control::StreamControl;
@@ -105,6 +107,9 @@ impl HostStream {
         if matches!(frame, Frame::Ready { .. }) {
             backoff.reset();
         }
+        if let Some(change) = Announcement::change(text) {
+            extension_reads::hear(&self.hub, (&self.host, change));
+        }
         self.react(frame, wire);
     }
 
@@ -122,6 +127,7 @@ impl HostStream {
             Frame::Ready { .. } => self.on_ready(frame, (outgoing, files)),
             Frame::Closed { scope, reason, .. } if scope == SPACES_SCOPE && reason == RESYNC => {
                 self.subscribe(outgoing);
+                extension_reads::read(&self.hub, &self.host);
             },
             Frame::Closed {
                 scope,
@@ -156,6 +162,7 @@ impl HostStream {
         ));
         held.sync(outgoing);
         self.learn_providers();
+        extension_reads::read(&self.hub, &self.host);
     }
 
     fn learn_providers(&self) {
@@ -475,5 +482,133 @@ mod tests {
             rig.hub.read(|state| state.hosts[0].link),
             LinkState::UpdateRequired
         );
+    }
+
+    const CONTRIBUTIONS_PATH: &str = "/v1/extensions/contributions";
+    const GIT: &str = r#"{"extensions":[{"id":"git","name":"Git"}]}"#;
+    const GIT_AND_DW: &str =
+        r#"{"extensions":[{"id":"git","name":"Git"},{"id":"dw","name":"Flows"}]}"#;
+    const NEWER_GIT: &str =
+        r#"{"extensions":[{"id":"git","name":"Git 2"},{"id":"dw","name":"Flows"}]}"#;
+    const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
+    const BUSY: &str = r#"{"success":false,"error":"busy","code":"daemon_migrating"}"#;
+    const CHANGE: &str =
+        r#"{"t":"signal","scope":"spaces","kind":"extension.changed","data":{"id":"git"}}"#;
+    const RESYNCED: &str = r#"{"t":"closed","scope":"spaces","reason":"resync"}"#;
+    const YIELDS: usize = 1000;
+
+    #[derive(Clone, Copy, Debug)]
+    enum Moment {
+        Redialled,
+        Resynced,
+        Changed,
+    }
+
+    fn serve(
+        daemon: &FakeDaemon,
+        contributions: &str,
+    ) {
+        daemon.ok("GET", CONTRIBUTIONS_PATH, contributions);
+        daemon.ok("GET", "/v1/extensions", RECORDS);
+        daemon.ok("GET", "/v1/permissions", "[]");
+        daemon.ok("GET", "/v1/settings", "[]");
+    }
+
+    fn names(rig: &Rig) -> Vec<String> {
+        let entries = rig.hub.read(|state| state.hosts[0].extensions.entries());
+        entries.into_iter().map(|entry| entry.name).collect()
+    }
+
+    async fn named(
+        rig: &Rig,
+        expected: &[&str],
+    ) {
+        let mut left = YIELDS;
+        while names(rig) != expected && left > 0 {
+            left -= 1;
+            tokio::task::yield_now().await;
+        }
+        assert_eq!(names(rig), expected);
+    }
+
+    async fn redialled(
+        rig: &Rig,
+        first: Peer,
+        second: &Peer,
+    ) {
+        drop(first);
+        rig.until(|state| state.hosts[0].link == LinkState::Down)
+            .await;
+        second.frames.send(READY.into()).await.unwrap();
+        rig.until(|state| state.hosts[0].link == LinkState::Live)
+            .await;
+    }
+
+    async fn happens(
+        moment: Moment,
+        (rig, first): (&Rig, Peer),
+        second: &Peer,
+    ) -> Option<Peer> {
+        match moment {
+            Moment::Redialled => {
+                redialled(rig, first, second).await;
+                None
+            },
+            Moment::Resynced => {
+                first.frames.send(RESYNCED.into()).await.unwrap();
+                Some(first)
+            },
+            Moment::Changed => {
+                first.frames.send(CHANGE.into()).await.unwrap();
+                Some(first)
+            },
+        }
+    }
+
+    type Reread = (Moment, &'static str, &'static [&'static str]);
+
+    const REREADS: [Reread; 3] = [
+        (Moment::Redialled, GIT_AND_DW, &["Git", "Flows"]),
+        (Moment::Resynced, GIT_AND_DW, &["Git", "Flows"]),
+        (Moment::Changed, NEWER_GIT, &["Git 2"]),
+    ];
+
+    async fn reads_again_at((moment, served, expected): Reread) {
+        let daemon = FakeDaemon::shared();
+        serve(&daemon, GIT);
+        let (first, one) = pair();
+        let (second, two) = pair();
+        let rig = start_on(vec![first, second], Arc::clone(&daemon));
+        one.frames.send(READY.into()).await.unwrap();
+        named(&rig, &["Git"]).await;
+        serve(&daemon, served);
+        let _open = happens(moment, (&rig, one), &two).await;
+        named(&rig, expected).await;
+    }
+
+    async fn reads_again_at_each(rereads: [Reread; 3]) {
+        for reread in rereads {
+            reads_again_at(reread).await;
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn extensions_are_read_on_every_connect_and_one_on_its_change() {
+        reads_again_at_each(REREADS).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_read_that_failed_is_made_again_by_the_next_connect() {
+        let daemon = FakeDaemon::shared();
+        daemon.answer(("GET", "/v1/extensions"), 503, BUSY);
+        let (first, one) = pair();
+        let (second, two) = pair();
+        let rig = start_on(vec![first, second], Arc::clone(&daemon));
+        one.frames.send(READY.into()).await.unwrap();
+        asked(&daemon, "/v1/extensions").await;
+        assert_eq!(names(&rig).len(), 0);
+        serve(&daemon, GIT);
+        redialled(&rig, one, &two).await;
+        named(&rig, &["Git"]).await;
     }
 }

@@ -26,13 +26,17 @@ impl SpaceSlots {
         self.sync = SpaceSync::default();
     }
 
+    pub(crate) fn unread(&mut self) {
+        self.sync = SpaceSync::Unread;
+    }
+
     pub(crate) fn load(
         &mut self,
         snapshot: SnapshotView,
     ) -> Reception {
         let held = match std::mem::replace(&mut self.sync, SpaceSync::Live) {
             SpaceSync::Reading(held) => held,
-            SpaceSync::Live => Vec::new(),
+            SpaceSync::Live | SpaceSync::Unread => Vec::new(),
         };
         self.revision = snapshot.revision;
         self.entries.clear();
@@ -56,6 +60,10 @@ impl SpaceSlots {
                 Reception::Held
             },
             SpaceSync::Live => self.hear_live(change),
+            SpaceSync::Unread => {
+                self.sync = SpaceSync::Reading(vec![change]);
+                Reception::ReadAgain
+            },
         }
     }
 
@@ -183,6 +191,7 @@ mod tests {
         SetUnknownItem(u64),
         SetUnknownTarget(u64),
         ReadAgain,
+        Fail,
     }
 
     fn key(
@@ -235,6 +244,10 @@ mod tests {
                 slots.read_again();
                 return None;
             },
+            Step::Fail => {
+                slots.unread();
+                return None;
+            },
             Set(revision, owner, text) => set(revision, (owner, FILE), &badge(text)),
             Remove(revision, owner) => remove(revision, owner),
             SetUnknownItem(revision) => set(revision, ("git", FILE), SPARKLE),
@@ -263,6 +276,18 @@ mod tests {
     use Step::{Load, LoadFilled, Remove, Set, SetUnknownItem, SetUnknownTarget};
 
     const CASES: &[Case] = &[
+        Case {
+            name: "a failed read drops what it held and the next change asks once",
+            steps: &[
+                Set(2, "git", "lost"),
+                Step::Fail,
+                Set(3, "git", "A"),
+                Set(4, "git", "B"),
+                Load(3),
+            ],
+            receptions: &[Held, ReadAgain, Held, Applied],
+            texts: &["git:\"B\""],
+        },
         Case {
             name: "a snapshot fills the store and skips unknown cases",
             steps: &[LoadFilled(3)],

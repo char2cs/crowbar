@@ -1,0 +1,272 @@
+use std::borrow::Cow;
+
+use crate::model::live::held::{Entities, HostSlot};
+use crate::model::live::intents::held_intent::HeldIntent;
+use crate::model::live::intents::intent::Intent;
+use crate::model::live::intents::placing::Placing;
+
+#[derive(Debug, Default)]
+pub(crate) struct IntentBook {
+    held: Vec<HeldIntent>,
+    issued: u64,
+}
+
+impl IntentBook {
+    pub(crate) fn hold(
+        &mut self,
+        intended: (&str, Intent),
+        store: &Entities,
+    ) -> u64 {
+        self.issued += 1;
+        self.held
+            .push(HeldIntent::sent(self.issued, intended, store));
+        self.issued
+    }
+
+    pub(crate) fn refuse(
+        &mut self,
+        ticket: u64,
+    ) {
+        self.held.retain(|held| held.ticket != ticket);
+    }
+
+    pub(crate) fn answer(
+        &mut self,
+        ticket: u64,
+    ) {
+        self.held
+            .iter_mut()
+            .filter(|held| held.ticket == ticket)
+            .for_each(HeldIntent::answer);
+    }
+
+    pub(crate) fn settle(
+        &mut self,
+        (host, store): (&str, &Entities),
+    ) {
+        while let Some(at) = self
+            .held
+            .iter()
+            .position(|held| held.is_over((host, store)))
+        {
+            let done = self.held.remove(at);
+            self.follow_on(&done, store);
+        }
+    }
+
+    fn follow_on(
+        &mut self,
+        done: &HeldIntent,
+        store: &Entities,
+    ) {
+        self.held.retain(|held| !done.supersedes(held));
+        self.held
+            .iter_mut()
+            .for_each(|held| done.leave_its_frame_to(held, store));
+    }
+
+    pub(crate) fn forget_host(
+        &mut self,
+        host: &str,
+    ) {
+        self.held.retain(|held| held.host != host);
+    }
+
+    pub(crate) fn view<'a>(
+        &self,
+        slot: &'a HostSlot,
+    ) -> Cow<'a, Entities> {
+        self.over((&slot.spec.id, &slot.store))
+    }
+
+    fn over<'a>(
+        &self,
+        (host, store): (&str, &'a Entities),
+    ) -> Cow<'a, Entities> {
+        let mut view = Cow::Borrowed(store);
+        for intent in self.on(host) {
+            intent.show_on(view.to_mut());
+        }
+        view
+    }
+
+    pub(crate) fn placings(
+        &self,
+        host: &str,
+    ) -> Vec<&Placing> {
+        self.on(host).filter_map(Intent::placing).collect()
+    }
+
+    fn on(
+        &self,
+        host: &str,
+    ) -> impl Iterator<Item = &Intent> {
+        let host = host.to_owned();
+        self.held
+            .iter()
+            .filter(move |held| held.host == host)
+            .map(|held| &held.intent)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::store_of;
+
+    fn named(name: &str) -> Intent {
+        Intent::ThreadNamed {
+            thread: "t".into(),
+            name: name.into(),
+        }
+    }
+
+    fn title(
+        book: &IntentBook,
+        store: &Entities,
+    ) -> String {
+        let view = book.over(("local", store));
+        view.threads.get("t").unwrap().title.clone()
+    }
+
+    type Step = fn(&mut IntentBook, (u64, u64));
+
+    const CASES: [(&str, Step, &str); 6] = [
+        ("the last intent wins", |_, _| {}, "Two"),
+        (
+            "a refused one is gone",
+            |book, (_, last)| book.refuse(last),
+            "One",
+        ),
+        (
+            "an answered one stays until its record is heard",
+            |book, (_, last)| book.answer(last),
+            "Two",
+        ),
+        (
+            "another host's records settle nothing",
+            |book, (_, last)| {
+                book.answer(last);
+                book.settle(("elsewhere", &store_of(&[])));
+            },
+            "Two",
+        ),
+        (
+            "a settled one takes the earlier edits of its record with it",
+            |book, (_, last)| {
+                book.answer(last);
+                book.settle(("local", &store_of(&[])));
+            },
+            "Old",
+        ),
+        (
+            "a removed host is forgotten",
+            |book, _| book.forget_host("local"),
+            "Old",
+        ),
+    ];
+
+    #[test]
+    fn the_view_shows_what_is_still_held_and_the_store_is_untouched() {
+        let store = store_of(&[("thread", "t", r#"{"thread":"t","title":"Old"}"#)]);
+        for (name, step, shown) in CASES {
+            let mut book = IntentBook::default();
+            let first = book.hold(("local", named("One")), &store);
+            let last = book.hold(("local", named("Two")), &store);
+            step(&mut book, (first, last));
+            assert_eq!(title(&book, &store), shown, "{name}");
+            assert_eq!(store.threads.get("t").unwrap().title, "Old", "{name}");
+        }
+    }
+
+    #[derive(Clone, Copy)]
+    enum Event {
+        Answer(usize),
+        Frame(&'static str, usize),
+    }
+
+    use Event::{Answer, Frame as Heard};
+
+    const TWO_EDITS: [&[(Event, &str)]; 3] = [
+        &[
+            (Answer(0), "Two"),
+            (Heard("One", 2), "Two"),
+            (Answer(1), "Two"),
+            (Heard("Two", 3), "Two"),
+            (Heard("Later", 4), "Later"),
+        ],
+        &[
+            (Answer(0), "Two"),
+            (Answer(1), "Two"),
+            (Heard("One", 2), "Two"),
+            (Heard("Two", 3), "Two"),
+            (Heard("Later", 4), "Later"),
+        ],
+        &[
+            (Heard("Two", 3), "Two"),
+            (Answer(1), "Two"),
+            (Heard("Later", 4), "Later"),
+        ],
+    ];
+
+    fn titled(
+        title: &str,
+        version: usize,
+    ) -> daemonapi::Frame {
+        daemonapi::Frame::decode(&format!(
+            r#"{{"t":"entity","scope":"space:p","kind":"thread","id":"t","v":{version},"data":{{"thread":"t","title":"{title}"}}}}"#
+        ))
+        .unwrap()
+    }
+
+    fn happen(
+        event: Event,
+        (book, store): (&mut IntentBook, &mut Entities),
+        tickets: [u64; 2],
+    ) {
+        match event {
+            Answer(edit) => book.answer(tickets[edit]),
+            Heard(title, version) => {
+                store.apply(titled(title, version));
+            },
+        }
+        book.settle(("local", store));
+    }
+
+    fn play(steps: &[(Event, &str)]) {
+        let mut store = store_of(&[("thread", "t", r#"{"thread":"t","title":"Old"}"#)]);
+        let mut book = IntentBook::default();
+        let tickets = ["One", "Two"].map(|name| book.hold(("local", named(name)), &store));
+        for (at, (event, shown)) in steps.iter().enumerate() {
+            happen(*event, (&mut book, &mut store), tickets);
+            assert_eq!(&title(&book, &store), shown, "step {at}");
+        }
+    }
+
+    #[test]
+    fn a_later_edit_of_a_record_never_shows_the_earlier_one_again() {
+        for steps in TWO_EDITS {
+            play(steps);
+        }
+    }
+
+    #[test]
+    fn only_a_placed_row_has_a_placing() {
+        let store = store_of(&[]);
+        let mut book = IntentBook::default();
+        let placing = Placing {
+            row: "t".into(),
+            under: "f".into(),
+            parent: "f".into(),
+            index: 0,
+        };
+        let placed = Intent::ThreadPlaced {
+            thread: "t".into(),
+            placing: placing.clone(),
+        };
+        book.hold(("local", named("One")), &store);
+        book.hold(("local", placed), &store);
+        assert_eq!(book.placings("local"), [&placing]);
+        assert_eq!(book.placings("elsewhere").len(), 0);
+    }
+}

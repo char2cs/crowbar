@@ -41,6 +41,13 @@ impl Route {
     ) -> Self {
         Self::at(format!("{}/{folder}", Self::folders(space)))
     }
+
+    pub fn folder_retry(
+        space: &str,
+        folder: &str,
+    ) -> Self {
+        Self::at(format!("{}/retry", Self::folder(space, folder)))
+    }
 }
 
 #[cfg(test)]
@@ -61,6 +68,10 @@ mod tests {
             (Route::folders("p"), "/v1/spaces/p/folders"),
             (Route::decorations("p"), "/v1/spaces/p/decorations"),
             (Route::folder("p", "f"), "/v1/spaces/p/folders/f"),
+            (
+                Route::folder_retry("p", "f"),
+                "/v1/spaces/p/folders/f/retry",
+            ),
         ];
         for (route, path) in cases {
             assert_eq!(String::from(route), path);

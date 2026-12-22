@@ -86,17 +86,36 @@ async fn load(
     client: &daemonapi::Client,
     (host, space): (&str, &str),
 ) -> Option<Reception> {
-    let answer = client.send(Call::get(Route::decorations(space))).await;
-    let data = answer
-        .inspect_err(|error| tracing::warn!(%error, space, "decorations were not read"))
-        .ok()?;
-    let snapshot: SnapshotView = serde_json::from_value(data)
-        .inspect_err(|error| tracing::warn!(%error, space, "decorations did not decode"))
-        .ok()?;
+    let Some(snapshot) = fetch(client, space).await else {
+        hub.edit(|state| unread_on(state, (host, space)));
+        return None;
+    };
     hub.edit(|state| {
         let slot = state.host_mut(host)?;
         Some(slot.slots.load(space, snapshot))
     })
+}
+
+fn unread_on(
+    state: &mut State,
+    (host, space): (&str, &str),
+) {
+    if let Some(slot) = state.host_mut(host) {
+        slot.slots.unread(space);
+    }
+}
+
+async fn fetch(
+    client: &daemonapi::Client,
+    space: &str,
+) -> Option<SnapshotView> {
+    let answer = client.send(Call::get(Route::decorations(space))).await;
+    let data = answer
+        .inspect_err(|error| tracing::warn!(%error, space, "decorations were not read"))
+        .ok()?;
+    serde_json::from_value(data)
+        .inspect_err(|error| tracing::warn!(%error, space, "decorations did not decode"))
+        .ok()
 }
 
 #[cfg(test)]
@@ -170,5 +189,18 @@ mod tests {
         drawn(&rig, &["A"]).await;
         peer.frames.send(SPACE_GONE.into()).await.unwrap();
         drawn(&rig, &[]).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_failed_read_is_read_again_on_the_next_change_heard() {
+        let daemon = FakeDaemon::shared();
+        daemon.answer(("GET", PATH), 500, r#"{"success":false,"error":"busy"}"#);
+        let (connection, mut peer) = pair();
+        let rig = start_on(vec![connection], Arc::clone(&daemon));
+        subscribed(&mut peer).await;
+        asked(&daemon, PATH).await;
+        daemon.ok("GET", PATH, &entries(3, "A"));
+        peer.frames.send(removed(2)).await.unwrap();
+        drawn(&rig, &["A"]).await;
     }
 }

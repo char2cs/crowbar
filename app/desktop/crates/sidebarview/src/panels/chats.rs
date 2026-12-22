@@ -149,13 +149,19 @@ impl Sidebar {
     }
 
     pub(crate) fn waits_for_spaces(
-        &self,
+        &mut self,
         host: Option<&HostId>,
     ) -> bool {
         let Some(wanted) = host else {
             return true;
         };
-        if self.data.sync_on(wanted) == ScopeSync::Ready {
+        let active = self.data.active_project();
+        let listed = self.read_spaces();
+        let shown = listed
+            .iter()
+            .find(|(project, _)| Some(&project.id) == active.as_ref());
+        let sync = shown.map_or_else(|| self.data.sync_on(wanted), |(_, tree)| tree.sync);
+        if sync == ScopeSync::Ready {
             return false;
         }
         let hosts = self.data.hosts();
@@ -437,6 +443,39 @@ mod tests {
             (true, false),
             "(waiting for a host, its host down)"
         );
+    }
+
+    fn skeleton_after_a_change(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> bool {
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
+        cx.debug_bounds(row_kinds::skeleton_rows::SELECTOR)
+            .is_some()
+    }
+
+    #[gpui::test]
+    fn the_rows_stay_while_another_space_is_still_landing(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        recorder.keep_landing("local");
+        assert!(!skeleton_after_a_change(&sidebar, cx));
+    }
+
+    #[gpui::test]
+    fn the_shown_space_draws_once_its_own_tree_landed_and_no_fold_is_pruned(
+        cx: &mut TestAppContext
+    ) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let shown = sidebar.read_with(cx, |this, _| this.data.active_project());
+        recorder.keep_landing("local");
+        recorder.await_tree(shown.expect("a shown space"));
+        sidebar.update(cx, |this, _| this.tree.toggle_fold(&RowId::from("gone")));
+        assert!(skeleton_after_a_change(&sidebar, cx));
+        recorder.land_trees();
+        assert!(!skeleton_after_a_change(&sidebar, cx));
+        let folds = sidebar.read_with(cx, |this, _| this.tree.folded().count());
+        assert_eq!(folds, 1, "the other spaces are still landing");
     }
 
     #[gpui::test]

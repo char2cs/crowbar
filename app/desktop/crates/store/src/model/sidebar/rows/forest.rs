@@ -1,11 +1,13 @@
 mod created_key;
 mod item;
 mod item_kind;
+mod placed;
 mod sibling_key;
 mod tree;
 
 pub(crate) use item::Item;
 pub(crate) use item_kind::ItemKind;
+pub(crate) use placed::placed;
 pub(crate) use sibling_key::SiblingKey;
 pub(crate) use tree::Tree;
 

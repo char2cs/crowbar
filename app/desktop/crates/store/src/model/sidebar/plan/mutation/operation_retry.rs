@@ -1,6 +1,7 @@
 use daemonapi::{Call, Route};
 use sidebar::OperationId;
 
+use crate::model::live::Intent;
 use crate::model::live::OperationRecord;
 use crate::model::live::PlanError;
 use crate::model::live::State;
@@ -22,7 +23,10 @@ pub(crate) fn retry_operation(
         })
         .ok_or(PlanError::SpaceNotLoaded)?;
     let call = retry_of(record).idempotent(&daemonapi::Uuid::random().to_string());
-    Ok(Plan::of(&slot.spec.id, vec![call]))
+    let intent = Intent::OperationRetried {
+        operation: record.id.clone(),
+    };
+    Ok(Plan::of(&slot.spec.id, vec![call]).intending(intent))
 }
 
 fn retry_of(record: &OperationRecord) -> Call {

@@ -20,6 +20,7 @@ use crate::model::live::held::PanelState;
 use crate::model::live::held::PendingRow;
 use crate::model::live::held::SettingsSlot;
 use crate::model::live::held::SpaceChoices;
+use crate::model::live::intents::IntentBook;
 
 #[derive(Debug)]
 pub(crate) struct State {
@@ -36,6 +37,7 @@ pub(crate) struct State {
     pub(crate) marking: BTreeSet<sidebar::IconTarget>,
     pub(crate) left: LeftBehind,
     pub(crate) adding: BTreeSet<String>,
+    pub(crate) intents: IntentBook,
 }
 
 impl State {
@@ -54,6 +56,7 @@ impl State {
             marking: BTreeSet::new(),
             left: LeftBehind::default(),
             adding: BTreeSet::new(),
+            intents: IntentBook::default(),
         }
     }
 
@@ -74,6 +77,7 @@ impl State {
             self.left.spaces.extend(spaces);
         }
         self.hosts.retain(|slot| slot.spec.id != id);
+        self.intents.forget_host(id);
         self.unrevoked.remove(id);
         self.spaces.forget(id);
     }
@@ -107,8 +111,13 @@ impl State {
         host: &str,
         frame: Frame,
     ) -> Vec<EntityError> {
-        self.host_mut(host)
-            .map_or_else(Vec::new, |slot| slot.store.apply(frame))
+        let errors = self
+            .host_mut(host)
+            .map_or_else(Vec::new, |slot| slot.store.apply(frame));
+        if let Some(slot) = self.hosts.iter().find(|slot| slot.spec.id == host) {
+            self.intents.settle((host, &slot.store));
+        }
+        errors
     }
 
     pub(crate) fn set_terminal_threads(

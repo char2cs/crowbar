@@ -6,6 +6,8 @@ pub enum ModalParamsRefused {
     TooLong,
     #[error("the modal names the parameter {0:?}, which is not folder, thread or space")]
     Unknown(String),
+    #[error("the item opens the modal {0:?}, which its extension does not declare")]
+    Undeclared(String),
 }
 
 impl From<ModalParamsRefused> for sidebar::Error {
@@ -26,6 +28,7 @@ mod tests {
             (ModalParamsRefused::TooMany, "more than 8"),
             (ModalParamsRefused::TooLong, "256 bytes"),
             (ModalParamsRefused::Unknown("branch".into()), "branch"),
+            (ModalParamsRefused::Undeclared("gone".into()), "gone"),
         ];
         for (refused, part) in cases {
             let error = sidebar::Error::from(refused);

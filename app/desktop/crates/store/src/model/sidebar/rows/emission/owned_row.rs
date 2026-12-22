@@ -76,6 +76,7 @@ impl Emitter<'_> {
         let level = Level::under(folder, parent);
         row.owner = owned.then(|| owner.to_owned());
         self.decorated(row, &targets);
+        self.decor.offer_retry(&mut row.actions, (folder, &targets));
         row.owner_off = self.off_owner_of(&folder.id);
         row.owned_root = owned && level == Level::Top;
         row.path = Some(folder.path.clone()).filter(|path| !path.is_empty());

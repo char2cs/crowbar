@@ -35,6 +35,15 @@ impl SlotStore {
         self.held().remove(space);
     }
 
+    pub fn unread(
+        &self,
+        space: &str,
+    ) {
+        if let Some(slots) = self.held().get_mut(space) {
+            slots.unread();
+        }
+    }
+
     pub fn load(
         &self,
         space: &str,

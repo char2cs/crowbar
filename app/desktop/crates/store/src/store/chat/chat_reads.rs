@@ -97,7 +97,7 @@ impl Store {
             state
                 .hosts
                 .iter()
-                .find_map(|slot| chat_member::of(&slot.store, chat))
+                .find_map(|slot| chat_member::of(&state.intents.view(slot), chat))
         })
     }
 }

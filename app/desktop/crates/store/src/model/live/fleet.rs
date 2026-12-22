@@ -125,7 +125,6 @@ impl Fleet {
             &SlotWiring {
                 transport: &self.transport,
                 extensions,
-                handle: &self.handle,
             },
             spec,
         )

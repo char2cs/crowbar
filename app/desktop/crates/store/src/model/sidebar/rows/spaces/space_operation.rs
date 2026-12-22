@@ -1,11 +1,8 @@
-use sidebar::{OperationId, OperationPhase, SpaceOperation};
+use sidebar::{OperationId, SpaceOperation};
 
 use crate::model::live::Entities;
 use crate::model::live::OperationRecord;
-use crate::model::sidebar::rows::spaces::pending::{THREAD_CREATE, reason_of};
-
-const RUNNING: &str = "running";
-const FAILED: &str = "failed";
+use crate::model::sidebar::rows::spaces::pending::{THREAD_CREATE, phase_of};
 
 pub(crate) fn of(
     store: &Entities,
@@ -23,13 +20,7 @@ fn is_space_level(op: &OperationRecord) -> bool {
 }
 
 fn operation(op: &OperationRecord) -> Option<SpaceOperation> {
-    let phase = match op.state.as_str() {
-        RUNNING => OperationPhase::Running,
-        FAILED => OperationPhase::Failed {
-            reason: reason_of(op),
-        },
-        _ => return None,
-    };
+    let phase = phase_of(op)?;
     let id = OperationId::from(op.id.as_str());
     Some(SpaceOperation::new(id, op.label.clone(), phase))
 }
@@ -40,6 +31,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use sidebar::OperationPhase;
 
     fn operation_frame(
         at: usize,
@@ -81,6 +73,27 @@ mod tests {
         let failed = of(&store_with(&[failed]), "p").unwrap();
         let reason = "not a repository".to_owned();
         assert_eq!(failed.operation.phase, OperationPhase::Failed { reason });
+    }
+
+    #[test]
+    fn every_state_is_shown_running_failed_or_not_at_all() {
+        let failed = || OperationPhase::Failed {
+            reason: "no disk".to_owned(),
+        };
+        let cases = [
+            ("accepted", Some(OperationPhase::Running)),
+            ("running", Some(OperationPhase::Running)),
+            ("succeeded", None),
+            ("failed", Some(failed())),
+            ("lapsed", Some(failed())),
+            ("cancelled", None),
+        ];
+        for (state, expected) in cases {
+            let mut held = op("git.import", state);
+            held["error"] = json!({"code": "x", "message": "no disk"});
+            let shown = of(&store_with(&[held]), "p").map(|op| op.operation.phase);
+            assert_eq!(shown, expected, "{state}");
+        }
     }
 
     #[test]

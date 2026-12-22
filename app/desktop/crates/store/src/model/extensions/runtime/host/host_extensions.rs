@@ -18,6 +18,7 @@ pub struct HostExtensions {
     client: Client,
     registry: Mutex<Registry>,
     changed: Changed,
+    reading: tokio::sync::Mutex<()>,
 }
 
 impl HostExtensions {
@@ -29,6 +30,7 @@ impl HostExtensions {
             client,
             registry: Mutex::default(),
             changed,
+            reading: tokio::sync::Mutex::default(),
         }
     }
 
@@ -37,6 +39,7 @@ impl HostExtensions {
     }
 
     pub async fn connect(&self) -> Result<()> {
+        let _turn = self.reading.lock().await;
         self.held().read_again();
         let snapshot = Snapshot::read(&self.client).await?;
         let wanted = self.held().load(snapshot);
@@ -51,6 +54,7 @@ impl HostExtensions {
         &self,
         change: Change,
     ) -> Result<()> {
+        let _turn = self.reading.lock().await;
         let reception = self.held().hear(change);
         match reception {
             Reception::Refetch(id) => self.refetch(&id).await,
@@ -123,6 +127,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::test_support::SlowDaemon;
 
     const CONTRIBUTIONS: &str =
         r#"{"extensions":[{"id":"git","name":"Git","ideTabs":[{"id":"review"}]}]}"#;
@@ -222,6 +227,30 @@ mod tests {
         assert!(!row(&extensions, "git").needs_attention());
         assert_eq!(extensions.blamed(), ["dw"]);
         assert!(extensions.safe_mode_active());
+    }
+
+    #[tokio::test]
+    async fn a_read_waits_for_the_one_on_its_way_so_an_older_one_never_lands_last() {
+        let daemon = rig().1;
+        let slow = SlowDaemon::holding(Arc::clone(&daemon), "/v1/settings");
+        let transport: Arc<dyn DaemonTransport> = Arc::<SlowDaemon>::clone(&slow);
+        let client = Client::new(transport, HostId::new("local").unwrap());
+        let extensions = Arc::new(HostExtensions::new(client, Changed::new(|_| ())));
+        let first = tokio::spawn(connect(Arc::clone(&extensions)));
+        slow.until_asked().await;
+        let second = tokio::spawn(connect(Arc::clone(&extensions)));
+        tokio::task::yield_now().await;
+        assert_eq!(reads_of(&daemon, "/v1/extensions/contributions"), 1);
+        slow.release();
+        first.await.unwrap();
+        slow.until_asked().await;
+        slow.release();
+        second.await.unwrap();
+        assert_eq!(reads_of(&daemon, "/v1/extensions/contributions"), 2);
+    }
+
+    async fn connect(extensions: Arc<HostExtensions>) {
+        extensions.connect().await.unwrap();
     }
 
     #[tokio::test]

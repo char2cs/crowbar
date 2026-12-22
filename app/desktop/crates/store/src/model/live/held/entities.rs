@@ -10,10 +10,11 @@ pub(crate) use entity_kind::EntityKind;
 pub(crate) use records::folder::folder_record::FolderRecord;
 pub(crate) use records::folder::folder_state_kind::FolderStateKind;
 pub(crate) use records::operation::operation_record::OperationRecord;
+pub(crate) use records::operation::operation_state::OperationState;
 pub(crate) use records::space_record::SpaceRecord;
 pub(crate) use records::thread::thread_record::ThreadRecord;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use daemonapi::Frame;
 
@@ -41,6 +42,7 @@ pub(crate) struct Entities {
     synced: bool,
     departed: Vec<String>,
     departed_spaces: Vec<String>,
+    heard: HashMap<(EntityKind, String), u64>,
 }
 
 impl Entities {
@@ -50,6 +52,14 @@ impl Entities {
 
     pub(crate) fn unread(&self) -> &[String] {
         &self.unread
+    }
+
+    pub(crate) fn heard(
+        &self,
+        (kind, id): (EntityKind, &str),
+    ) -> u64 {
+        let record = (kind, id.to_owned());
+        self.heard.get(&record).copied().unwrap_or_default()
     }
 
     pub(crate) fn begin_snapshot(&mut self) {
@@ -118,6 +128,10 @@ impl Entities {
     ) -> Result<(), EntityError> {
         self.hold_in_tree(&change);
         self.mark_fresh(change.kind, &change.id);
+        *self
+            .heard
+            .entry((change.kind, change.id.clone()))
+            .or_default() += 1;
         if change.gone {
             self.forget(change.kind, &change.id);
             return Ok(());
