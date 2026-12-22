@@ -19,7 +19,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/backup"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/lock"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
@@ -68,7 +67,7 @@ func TestBegin_RefusesAHomeAnotherSessionHolds(t *testing.T) {
 	b := newBench(t)
 	first := b.begin()
 
-	_, err := Begin(context.Background(), b.home, b.cat, setting.Options{})
+	_, err := Begin(context.Background(), b.home, b.cat, apply.Options{})
 	require.ErrorIs(t, err, lock.ErrHomeLocked)
 
 	require.NoError(t, first.Close())
@@ -198,7 +197,7 @@ func TestBegin_AHomeThatCannotBeCreatedIsAnError(t *testing.T) {
 	cat, err := catalog.New()
 	require.NoError(t, err)
 
-	s, err := Begin(context.Background(), h, cat, setting.Options{})
+	s, err := Begin(context.Background(), h, cat, apply.Options{})
 
 	require.ErrorContains(t, err, "create home")
 	require.NotErrorIs(t, err, lock.ErrHomeLocked)
@@ -509,7 +508,7 @@ func rewriting(
 func boot(
 	tb testing.TB,
 	b *bench,
-	impls apply.Impls,
+	impls apply.Routines,
 ) {
 	tb.Helper()
 	s := b.begin()

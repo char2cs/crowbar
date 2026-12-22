@@ -16,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
@@ -43,8 +42,8 @@ func RunSplit(
 		migratestep.Step{Number: step.SplitViewDB, Name: "split-view-db", Phase: migratestep.PreOpen, From: step.LegacyLayout, To: step.LegacyLayout, Plan: split.Plan},
 	)
 	require.NoError(t, err)
-	sess, err := migrate.Begin(context.Background(), h, cat, setting.Options{Version: "v-test"})
+	sess, err := migrate.Begin(context.Background(), h, cat, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
-	require.NoError(t, sess.RunPreOpen(context.Background(), apply.Impls{step.LedgerLayout: {Apply: catalog.RecordLayout}, step.SplitViewDB: split.Impl()}))
+	require.NoError(t, sess.RunPreOpen(context.Background(), apply.Routines{step.LedgerLayout: {Apply: catalog.RecordLayout}, step.SplitViewDB: split.Impl()}))
 	require.NoError(t, sess.Close())
 }

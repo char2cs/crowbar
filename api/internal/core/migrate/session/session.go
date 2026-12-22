@@ -10,26 +10,25 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/catalog"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/backup"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/check"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/durable"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/history"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/lock"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/view"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/outcome"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/preflight"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
 type Session struct {
 	home     home.Home
 	cat      *catalog.Catalog
-	opts     setting.Options
+	opts     apply.Options
 	lock     *lock.Held
 	layout   int
-	begun    view.View
+	begun    outcome.View
 	led      *ledger.Ledger
 	run      *runState
 	again    catalog.Rerun
@@ -41,7 +40,7 @@ func Begin(
 	ctx context.Context,
 	h home.Home,
 	cat *catalog.Catalog,
-	opts setting.Options,
+	opts apply.Options,
 ) (
 	session *Session,
 	err error,
@@ -94,15 +93,15 @@ func (s *Session) Close() error {
 	return errors.Join(ledgerErr, lockErr)
 }
 
-func (s *Session) view() view.View {
+func (s *Session) view() outcome.View {
 	if s.led != nil {
-		return view.Of(s.led.Records())
+		return outcome.Of(s.led.Records())
 	}
 	return s.begun
 }
 
 func (s *Session) env() step.Env {
-	return step.Env{Home: s.home, Log: s.opts.Log, History: history.New(s.home, s.view())}
+	return step.Env{Home: s.home, Log: s.opts.Log, History: step.NewHistory(s.home, s.view())}
 }
 
 func (s *Session) openForAppend() (
@@ -131,7 +130,7 @@ func (s *Session) pending() []step.Step {
 func (s *Session) load(
 	ctx context.Context,
 ) {
-	read := check.Home(s.home, s.cat)
+	read := preflight.Home(s.home, s.cat)
 	s.layout = read.Layout
 	if read.Refusal != nil {
 		s.refuse(read.Refusal.Reason, read.Refusal.Message)

@@ -18,7 +18,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
@@ -152,7 +151,7 @@ func TestRun_RecordsTheWholeRun(t *testing.T) {
 func TestRun_ResumesFromCheckpoints(t *testing.T) {
 	ctx := context.Background()
 	b := newBench(t, newStep(1, "work", step.PreOpen, 0, 0))
-	failing := apply.Impls{1: implOf(func(cp *savepoint.Checkpoints) (
+	failing := apply.Routines{1: implOf(func(cp *savepoint.Checkpoints) (
 		tally.Counts,
 		error,
 	) {
@@ -166,7 +165,7 @@ func TestRun_ResumesFromCheckpoints(t *testing.T) {
 
 	var worked []string
 	var sawA, sawB bool
-	resumed := apply.Impls{1: implOf(func(cp *savepoint.Checkpoints) (
+	resumed := apply.Routines{1: implOf(func(cp *savepoint.Checkpoints) (
 		tally.Counts,
 		error,
 	) {
@@ -353,12 +352,12 @@ func TestProgress_ReportsThePhaseAndStep(t *testing.T) {
 	case err := <-done:
 		require.FailNow(t, "RunPreOpen returned before step 1 ran", "%v", err)
 	}
-	assert.Equal(t, step.Progress{Phase: step.PreOpen, Step: ident.ID{Number: 1, Name: "a"}, Index: 1, Total: 2}, s.Progress())
+	assert.Equal(t, step.Progress{Phase: step.PreOpen, Step: step.ID{Number: 1, Name: "a"}, Index: 1, Total: 2}, s.Progress())
 	close(release)
 	require.NoError(t, <-done)
 
 	require.NoError(t, s.RunPostOpen(ctx, impls))
-	assert.Equal(t, step.Progress{Phase: step.PostOpen, Step: ident.ID{Number: 2, Name: "b"}, Index: 2, Total: 2}, inPostOpen)
+	assert.Equal(t, step.Progress{Phase: step.PostOpen, Step: step.ID{Number: 2, Name: "b"}, Index: 2, Total: 2}, inPostOpen)
 }
 
 func TestRun_CancelledContextIsInterruptedNotHalted(t *testing.T) {
@@ -366,7 +365,7 @@ func TestRun_CancelledContextIsInterruptedNotHalted(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	marked := make(chan struct{})
-	interruptible := apply.Impls{1: {Apply: func(
+	interruptible := apply.Routines{1: {Apply: func(
 		ctx context.Context,
 		_ step.Env,
 		cp *savepoint.Checkpoints,
@@ -406,7 +405,7 @@ func TestRun_CancelledContextIsInterruptedNotHalted(t *testing.T) {
 	require.NoError(t, s.Close())
 
 	var sawA bool
-	resumed := apply.Impls{1: implOf(func(cp *savepoint.Checkpoints) (
+	resumed := apply.Routines{1: implOf(func(cp *savepoint.Checkpoints) (
 		tally.Counts,
 		error,
 	) {
@@ -479,10 +478,10 @@ func stoppingAt(
 	cancel context.CancelFunc,
 ) (
 	stopStep step.Step,
-	impls apply.Impls,
+	impls apply.Routines,
 ) {
 	stopStep = newStep(1, "a", step.PreOpen, 0, 0)
-	impls = apply.Impls{1: {Apply: func(
+	impls = apply.Routines{1: {Apply: func(
 		context.Context,
 		step.Env,
 		*savepoint.Checkpoints,
@@ -504,7 +503,7 @@ func stoppingAt(
 			return change.Plan{}, stop(ctx, cancel)
 		}
 	case "apply":
-		impls[1] = apply.Impl{Apply: func(
+		impls[1] = apply.Routine{Apply: func(
 			ctx context.Context,
 			_ step.Env,
 			_ *savepoint.Checkpoints,
@@ -515,7 +514,7 @@ func stoppingAt(
 			return nil, stop(ctx, cancel)
 		}}
 	case "verify":
-		impls[1] = apply.Impl{Apply: impls[1].Apply, Verify: func(
+		impls[1] = apply.Routine{Apply: impls[1].Apply, Verify: func(
 			ctx context.Context,
 			_ step.Env,
 		) error {
@@ -629,7 +628,7 @@ func TestRun_ARecurringStepRunsAgainWhileItsPlanFindsWork(t *testing.T) {
 	}
 	b := newBench(t, current)
 	var runs int
-	impls := apply.Impls{1: implOf(func(cp *savepoint.Checkpoints) (
+	impls := apply.Routines{1: implOf(func(cp *savepoint.Checkpoints) (
 		tally.Counts,
 		error,
 	) {
@@ -660,7 +659,7 @@ func recurringBench(
 ) (
 	*bench,
 	*bytes.Buffer,
-	apply.Impls,
+	apply.Routines,
 ) {
 	t.Helper()
 	current := newStep(1, "sweep", step.PreOpen, 0, 0)
@@ -685,7 +684,7 @@ func recurringBench(
 	require.NoError(t, s.RunPreOpen(context.Background(), healthy(1)))
 	require.NoError(t, s.Close())
 	first = false
-	return b, &logs, apply.Impls{1: implOf(func(*savepoint.Checkpoints) (
+	return b, &logs, apply.Routines{1: implOf(func(*savepoint.Checkpoints) (
 		tally.Counts,
 		error,
 	) {
@@ -725,7 +724,7 @@ func TestRun_ARecurringStepThatFailsAgainIsSkippedNotAHalt(t *testing.T) {
 
 func TestRun_ARecurringStepWhoseCheckFailsAgainIsSkippedNotAHalt(t *testing.T) {
 	b, logs, impls := recurringBench(t, func() error { return nil }, func() error { return nil })
-	impls[1] = apply.Impl{Apply: impls[1].Apply, Verify: func(
+	impls[1] = apply.Routine{Apply: impls[1].Apply, Verify: func(
 		context.Context,
 		step.Env,
 	) error {
@@ -765,7 +764,7 @@ func TestBegin_ARunKilledWhileARecurringStepRanAgainIsInterrupted(t *testing.T) 
 func runTwice(
 	t *testing.T,
 	b *bench,
-	impls apply.Impls,
+	impls apply.Routines,
 ) {
 	t.Helper()
 	for range 2 {
@@ -794,7 +793,7 @@ func requireKilledRunInterrupted(
 	current.Recurs = true
 	b := newBench(t, current)
 	testutil.WriteFile(t, b.home, "state/view.db", "rows")
-	mark := apply.Impls{1: implOf(func(cp *savepoint.Checkpoints) (
+	mark := apply.Routines{1: implOf(func(cp *savepoint.Checkpoints) (
 		tally.Counts,
 		error,
 	) {

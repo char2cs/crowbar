@@ -11,8 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
+	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )

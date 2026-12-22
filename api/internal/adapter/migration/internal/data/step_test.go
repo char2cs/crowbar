@@ -21,7 +21,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratesavepoint "github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -34,25 +33,25 @@ const createLedger = "CREATE TABLE chat_ledger (chat_id TEXT NOT NULL, seq INTEG
 func runThreadData(
 	t *testing.T,
 	h home.Home,
-	impl migrateapply.Impl,
+	impl migrateapply.Routine,
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, migrateapply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = migrateapply.Impl{Apply: spacefix.SkipStep}
+		impls[number] = migrateapply.Routine{Apply: spacefix.SkipStep}
 	}
 	impls[step.ThreadData] = impl
 	return fixture.RunAll(context.Background(), sess, impls)
 }
 
 func crashingAfter(
-	impl migrateapply.Impl,
-) migrateapply.Impl {
-	return migrateapply.Impl{Apply: func(
+	impl migrateapply.Routine,
+) migrateapply.Routine {
+	return migrateapply.Routine{Apply: func(
 		ctx context.Context,
 		env migratestep.Env,
 		cp *migratesavepoint.Checkpoints,
@@ -103,7 +102,7 @@ func lastCounts(
 	t.Helper()
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, setting.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrateapply.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	return report.Last.Counts

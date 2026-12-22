@@ -34,9 +34,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
-	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	busport "github.com/char2cs/crowbar/api/internal/engine/bus/port"
@@ -792,10 +792,10 @@ func TestReport_IsStartingUntilTheSessionIsPublished(t *testing.T) {
 }
 
 type progress struct {
-	Phase string   `json:"phase"`
-	Step  ident.ID `json:"step"`
-	Index int      `json:"index"`
-	Total int      `json:"total"`
+	Phase string  `json:"phase"`
+	Step  step.ID `json:"step"`
+	Index int     `json:"index"`
+	Total int     `json:"total"`
 }
 
 func TestReport_NamesTheStepThatIsRunning(t *testing.T) {
@@ -818,9 +818,9 @@ func TestReport_NamesTheStepThatIsRunning(t *testing.T) {
 		assert.Equal(t, http.StatusOK, health.status)
 		assert.Equal(t, "migrating", health.Data.Status, health.raw)
 	}
-	assert.Equal(t, progress{Phase: "pre-open", Step: ident.ID{Number: 9, Name: "ledger-layout"}, Index: 1, Total: 12},
+	assert.Equal(t, progress{Phase: "pre-open", Step: step.ID{Number: 9, Name: "ledger-layout"}, Index: 1, Total: 12},
 		detail[progress](t, healths[0]))
-	assert.Equal(t, progress{Phase: "pre-open", Step: ident.ID{Number: 6, Name: "chat-ledger"}, Index: 2, Total: 12},
+	assert.Equal(t, progress{Phase: "pre-open", Step: step.ID{Number: 6, Name: "chat-ledger"}, Index: 2, Total: 12},
 		detail[progress](t, healths[1]))
 	assert.Equal(t, http.StatusServiceUnavailable, refusals[0].status)
 	assert.Equal(t, "daemon_migrating", refusals[0].Code)

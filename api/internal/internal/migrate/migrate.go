@@ -35,7 +35,7 @@ func Open(
 func importImpls(
 	e stack.Env,
 	in stack.Layers,
-) migrateapply.Impls {
+) migrateapply.Routines {
 	return Observe(e.Config.CommitHook, migration.Impls(importArgs(e, in)))
 }
 

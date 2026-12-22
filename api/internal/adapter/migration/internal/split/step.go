@@ -17,9 +17,9 @@ const (
 )
 
 func Impl() (
-	impl apply.Impl,
+	impl apply.Routine,
 ) {
-	return apply.Impl{Apply: applySplit}
+	return apply.Routine{Apply: applySplit}
 }
 
 func Plan(

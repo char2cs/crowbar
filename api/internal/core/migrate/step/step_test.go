@@ -4,14 +4,12 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 )
 
 func TestStep_IDCarriesNumberAndName(t *testing.T) {
 	s := Step{Number: 7, Name: "chat-types"}
 
-	assert.Equal(t, ident.ID{Number: 7, Name: "chat-types"}, s.ID())
+	assert.Equal(t, ID{Number: 7, Name: "chat-types"}, s.ID())
 }
 
 func TestStep_Bumps(t *testing.T) {

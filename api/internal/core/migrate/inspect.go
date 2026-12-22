@@ -4,10 +4,10 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/catalog"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/report"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/session"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 )
 
 func Inspect(
@@ -15,7 +15,7 @@ func Inspect(
 	h home.Home,
 	cat *catalog.Catalog,
 	implemented func(number int) bool,
-	opts setting.Options,
+	opts apply.Options,
 ) (
 	report.Report,
 	error,

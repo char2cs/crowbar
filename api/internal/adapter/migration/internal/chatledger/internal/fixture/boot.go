@@ -13,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
@@ -36,9 +35,9 @@ func BootLogging(
 	t.Helper()
 	cat, err := migrate.NewCatalog(step.Step{Number: StepNumber, Name: "chat-ledger", Phase: step.PreOpen, Plan: plan.Plan, Recurs: true})
 	require.NoError(t, err)
-	sess, err := migrate.Begin(context.Background(), h, cat, setting.Options{Version: "v-test", Log: log})
+	sess, err := migrate.Begin(context.Background(), h, cat, apply.Options{Version: "v-test", Log: log})
 	require.NoError(t, err)
-	err = sess.RunPreOpen(context.Background(), apply.Impls{StepNumber: runpkg.Impl()})
+	err = sess.RunPreOpen(context.Background(), apply.Routines{StepNumber: runpkg.Impl()})
 	require.NoError(t, sess.Close())
 	return err
 }

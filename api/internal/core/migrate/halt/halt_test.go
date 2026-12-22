@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
@@ -24,7 +23,7 @@ func TestHalt_JSONShape(t *testing.T) {
 
 	t.Run("every field set", func(t *testing.T) {
 		h := Halt{
-			Reason: StepFailed, Message: "m", Step: &ident.ID{Number: 2, Name: "b"}, Phase: "pre-open",
+			Reason: StepFailed, Message: "m", Step: &step.ID{Number: 2, Name: "b"}, Phase: "pre-open",
 			Layout: 1, Known: 3, Run: "r", Ledger: "l", Backup: "b",
 		}
 
@@ -47,7 +46,7 @@ func TestHalt_JSONShape(t *testing.T) {
 func TestHalt_AtNamesTheStepAndItsPhase(t *testing.T) {
 	h := (&Halt{Reason: StepFailed}).At(step.Step{Number: 4, Name: "d", Phase: step.PostOpen})
 
-	assert.Equal(t, &ident.ID{Number: 4, Name: "d"}, h.Step)
+	assert.Equal(t, &step.ID{Number: 4, Name: "d"}, h.Step)
 	assert.Equal(t, "post-open", h.Phase)
 	assert.Equal(t, h.Message, h.Error())
 }

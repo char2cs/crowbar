@@ -25,13 +25,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratesession "github.com/char2cs/crowbar/api/internal/core/migrate/session"
-	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 )
 
 func Begin(
 	ctx context.Context,
 	h home.Home,
-	opts migratesetting.Options,
+	opts migrateapply.Options,
 ) (
 	*migratesession.Session,
 	error,
@@ -49,9 +48,9 @@ func Begin(
 }
 
 func PreOpenImpls() (
-	impls migrateapply.Impls,
+	impls migrateapply.Routines,
 ) {
-	return migrateapply.Impls{
+	return migrateapply.Routines{
 		step.LedgerLayout: {Apply: catalog.RecordLayout},
 		step.ChatLedger:   chatledger.Impl(),
 		step.RetireLegacy: retire.Impl(),
@@ -63,7 +62,7 @@ func PreOpenImpls() (
 func Impls(
 	args ImplArgs,
 ) (
-	impls migrateapply.Impls,
+	impls migrateapply.Routines,
 ) {
 	snapshots, chats := source.NewSpace(), source.NewFolderChats()
 	impls = PreOpenImpls()

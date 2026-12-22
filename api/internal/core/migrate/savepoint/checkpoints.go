@@ -4,16 +4,16 @@ import (
 	"maps"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/view"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/outcome"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type Checkpoints struct {
 	ledger  Appender
 	run     string
-	step    ident.ID
+	step    step.ID
 	now     func() time.Time
 	done    tally.Marks
 	notes   map[string]tally.Note
@@ -23,10 +23,10 @@ type Checkpoints struct {
 func New(
 	l Appender,
 	run string,
-	step ident.ID,
+	step step.ID,
 	now func() time.Time,
 ) *Checkpoints {
-	v := view.Of(l.Records())
+	v := outcome.Of(l.Records())
 	return &Checkpoints{
 		ledger:  l,
 		run:     run,

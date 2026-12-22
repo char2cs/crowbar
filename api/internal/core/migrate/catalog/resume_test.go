@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/view"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/outcome"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
@@ -46,14 +46,14 @@ func startRecord(
 func TestCatalog_PendingSkipsAppliedStepsUnlessTheyRunAgain(t *testing.T) {
 	c, err := New(chain()...)
 	require.NoError(t, err)
-	applied := view.Of([]ledger.Record{doneRecord(3, "c")})
+	applied := outcome.Of([]ledger.Record{doneRecord(3, "c")})
 	cases := []struct {
 		name  string
-		v     view.View
+		v     outcome.View
 		again Rerun
 		want  []int
 	}{
-		{name: "nothing applied", v: view.Of(nil), want: []int{3, 4}},
+		{name: "nothing applied", v: outcome.Of(nil), want: []int{3, 4}},
 		{name: "an applied step is left out", v: applied, want: []int{4}},
 		{name: "an applied step that runs again stays", v: applied, again: Rerun{3: true}, want: []int{3, 4}},
 	}
@@ -88,7 +88,7 @@ func TestCatalog_RecurringNamesTheAppliedStepsWithWorkToDo(t *testing.T) {
 			)
 			require.NoError(t, err)
 
-			got := c.Recurring(context.Background(), step.Env{Log: slog.Default()}, 1, view.Of(tc.records))
+			got := c.Recurring(context.Background(), step.Env{Log: slog.Default()}, 1, outcome.Of(tc.records))
 
 			assert.Equal(t, tc.want, got)
 		})
@@ -113,7 +113,7 @@ func TestCatalog_EndOfDanglingSettlesAnInterruptedRun(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			end, found := c.EndOfDangling(1, view.Of(tc.records))
+			end, found := c.EndOfDangling(1, outcome.Of(tc.records))
 
 			assert.Equal(t, tc.wantFound, found)
 			assert.Equal(t, tc.wantOutcome, end.Outcome)
@@ -124,7 +124,7 @@ func TestCatalog_EndOfDanglingSettlesAnInterruptedRun(t *testing.T) {
 func TestCatalog_SettledEndsTheDanglingRun(t *testing.T) {
 	c, err := New(chain()...)
 	require.NoError(t, err)
-	v := view.Of([]ledger.Record{startRecord(3), doneRecord(3, "c")})
+	v := outcome.Of([]ledger.Record{startRecord(3), doneRecord(3, "c")})
 
 	_, dangling := v.DanglingRun()
 	_, settledDangling := c.Settled(1, v).DanglingRun()

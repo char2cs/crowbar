@@ -1,7 +1,7 @@
 package report
 
 import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/run"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/outcome"
 )
 
 type Report struct {
@@ -10,7 +10,7 @@ type Report struct {
 	LockHeld      bool
 	Steps         []StepPlan
 	Backup        BackupPlan
-	Last          *run.Summary
+	Last          *outcome.Summary
 	Backups       []BackupFile
 	RestoreNote   string
 }

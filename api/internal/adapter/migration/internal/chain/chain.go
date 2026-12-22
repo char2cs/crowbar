@@ -10,11 +10,11 @@ import (
 )
 
 func Of(
-	impls ...apply.Impl,
+	impls ...apply.Routine,
 ) (
-	chained apply.Impl,
+	chained apply.Routine,
 ) {
-	return apply.Impl{Apply: func(
+	return apply.Routine{Apply: func(
 		ctx context.Context,
 		env step.Env,
 		cp *savepoint.Checkpoints,
@@ -30,7 +30,7 @@ func applyChain(
 	ctx context.Context,
 	env step.Env,
 	cp *savepoint.Checkpoints,
-	impls []apply.Impl,
+	impls []apply.Routine,
 ) (
 	total tally.Counts,
 	err error,

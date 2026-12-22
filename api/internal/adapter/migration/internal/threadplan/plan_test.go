@@ -22,7 +22,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -149,19 +148,19 @@ func TestThreadsImpl_SkipsAndCountsAChatTheSnapshotDropped(t *testing.T) {
 	corpus := threadfix.NewThreadsCorpus(t, h)
 	written := threadfix.NewRecordedThreads()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = apply.Impl{Apply: spacefix.SkipStep}
+		impls[number] = apply.Routine{Apply: spacefix.SkipStep}
 	}
 	impls[step.Threads] = thread.Impl(droppingSource{home: corpus.Home, drop: "c3"}, corpus.Chats, written)
 	require.NoError(t, fixture.RunAll(context.Background(), sess, impls))
 
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, setting.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, apply.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.NotContains(t, written.Threads, domainthread.ID("c3"))

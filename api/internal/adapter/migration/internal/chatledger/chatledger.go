@@ -16,7 +16,7 @@ import (
 const PromptsDir = legacydb.PromptsDir
 
 func Impl() (
-	impl apply.Impl,
+	impl apply.Routine,
 ) {
 	return run.Impl()
 }

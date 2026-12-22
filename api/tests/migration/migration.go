@@ -12,7 +12,7 @@ import (
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/legacyworld"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	migratesetting "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"

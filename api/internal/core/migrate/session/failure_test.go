@@ -18,7 +18,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
@@ -46,7 +45,7 @@ func TestHalt_FailureHaltsWithTheStepAndKeepsLayout(t *testing.T) {
 	require.EqualError(t, err, h.Message)
 	assert.Equal(t, halt.StepFailed, h.Reason)
 	require.NotNil(t, h.Step)
-	assert.Equal(t, ident.ID{Number: 2, Name: "b"}, *h.Step)
+	assert.Equal(t, step.ID{Number: 2, Name: "b"}, *h.Step)
 	assert.Equal(t, "pre-open", h.Phase)
 	assert.Contains(t, h.Message, "boom")
 	assert.Equal(t, 0, h.Layout)
@@ -81,7 +80,7 @@ func TestHalt_AnExplainedCauseIsPlainInTheMessageAndRawInTheLog(t *testing.T) {
 	}
 	var logs bytes.Buffer
 	b.log = slog.New(slog.NewTextHandler(&logs, nil))
-	impls := apply.Impls{1: implOf(func(*savepoint.Checkpoints) (
+	impls := apply.Routines{1: implOf(func(*savepoint.Checkpoints) (
 		tally.Counts,
 		error,
 	) {
@@ -115,7 +114,7 @@ func TestHalt_VerifyFailureHalts(t *testing.T) {
 	}
 	s := b.begin()
 
-	err := s.RunPreOpen(context.Background(), apply.Impls{1: bump})
+	err := s.RunPreOpen(context.Background(), apply.Routines{1: bump})
 
 	h := halted(t, err)
 	assert.Equal(t, halt.VerifyFailed, h.Reason)
@@ -137,7 +136,7 @@ func TestHalt_FailedLayoutWriteHalts(t *testing.T) {
 	}
 	s := b.begin()
 
-	err := s.RunPreOpen(context.Background(), apply.Impls{1: bump})
+	err := s.RunPreOpen(context.Background(), apply.Routines{1: bump})
 
 	h := halted(t, err)
 	assert.Equal(t, halt.StepFailed, h.Reason)
@@ -163,7 +162,7 @@ func TestHalt_MissingImplHalts(t *testing.T) {
 	require.NoError(t, s.Close())
 
 	nilApply := b.begin()
-	err = nilApply.RunPreOpen(ctx, apply.Impls{1: {}, 2: {}})
+	err = nilApply.RunPreOpen(ctx, apply.Routines{1: {}, 2: {}})
 	assert.Equal(t, halt.NoImpl, halted(t, err).Reason, "an apply.Impl without Apply is no implementation")
 }
 
@@ -189,7 +188,7 @@ func TestHalt_DoesNotPointAtABackupThatIsGone(t *testing.T) {
 	b := newBench(t, planned(newStep(1, "a", step.PreOpen, 0, 0), change.Plan{RewritesState: true}))
 	testutil.WriteFile(t, b.home, "state/view.db", "rows")
 	first := b.begin()
-	h := halted(t, first.RunPreOpen(ctx, apply.Impls{1: implOf(func(*savepoint.Checkpoints) (
+	h := halted(t, first.RunPreOpen(ctx, apply.Routines{1: implOf(func(*savepoint.Checkpoints) (
 		tally.Counts,
 		error,
 	) {
@@ -199,7 +198,7 @@ func TestHalt_DoesNotPointAtABackupThatIsGone(t *testing.T) {
 	require.NoError(t, first.Close())
 	require.NoError(t, os.RemoveAll(h.Backup))
 
-	again := halted(t, b.begin().RunPreOpen(ctx, apply.Impls{}))
+	again := halted(t, b.begin().RunPreOpen(ctx, apply.Routines{}))
 
 	assert.Equal(t, halt.NoImpl, again.Reason)
 	assert.Empty(t, again.Backup, "a path nobody can restore from is not offered")
@@ -235,7 +234,7 @@ func TestHalt_FailureStaysHaltedWhenTheLedgerCannotRecordIt(t *testing.T) {
 		return nil, errors.New("boom")
 	})
 
-	err := s.RunPreOpen(context.Background(), apply.Impls{1: closeLedger})
+	err := s.RunPreOpen(context.Background(), apply.Routines{1: closeLedger})
 
 	h := halted(t, err)
 	assert.Same(t, h, s.Halt())
@@ -254,7 +253,7 @@ func TestHalt_AnUnrecordedBumpStillHaltsAndKeepsTheBump(t *testing.T) {
 		return nil, s.led.Close()
 	})
 
-	err := s.RunPreOpen(context.Background(), apply.Impls{1: closeLedger})
+	err := s.RunPreOpen(context.Background(), apply.Routines{1: closeLedger})
 
 	h := halted(t, err)
 	assert.Equal(t, halt.StepFailed, h.Reason)
@@ -300,7 +299,7 @@ func TestHalt_IsSafeToReadWhileTheRunFails(t *testing.T) {
 	b := newBench(t, newStep(1, "late", step.PostOpen, 0, 0))
 	s := b.begin()
 	entered, release := make(chan struct{}), make(chan struct{})
-	impls := apply.Impls{1: implOf(func(*savepoint.Checkpoints) (
+	impls := apply.Routines{1: implOf(func(*savepoint.Checkpoints) (
 		tally.Counts,
 		error,
 	) {

@@ -21,7 +21,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -77,12 +76,12 @@ func runTerminals(
 	destination terminal.Destination,
 ) error {
 	t.Helper()
-	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, migrateapply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = migrateapply.Impl{Apply: spacefix.SkipStep}
+		impls[number] = migrateapply.Routine{Apply: spacefix.SkipStep}
 	}
 	impls[step.SplitViewDB] = terminal.Impl(destination)
 	return fixture.RunAll(context.Background(), sess, impls)

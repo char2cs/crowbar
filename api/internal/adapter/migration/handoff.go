@@ -20,9 +20,9 @@ func handoffStep(
 	chats *source.FolderChats,
 	args ImplArgs,
 ) (
-	impl apply.Impl,
+	impl apply.Routine,
 ) {
-	return apply.Impl{Apply: func(
+	return apply.Routine{Apply: func(
 		ctx context.Context,
 		env migratestep.Env,
 		cp *savepoint.Checkpoints,

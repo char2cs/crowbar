@@ -48,8 +48,8 @@ func TestObserveWithoutAHookLeavesTheStepAlone(t *testing.T) {
 
 func stepImpls(
 	apply error,
-) migrateapply.Impls {
-	return migrateapply.Impls{7: {Apply: func(
+) migrateapply.Routines {
+	return migrateapply.Routines{7: {Apply: func(
 		context.Context,
 		migratestep.Env,
 		*migratesavepoint.Checkpoints,

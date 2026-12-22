@@ -24,9 +24,9 @@ func Impl(
 	source Source,
 	destination Destination,
 ) (
-	impl migrateapply.Impl,
+	impl migrateapply.Routine,
 ) {
-	return migrateapply.Impl{Apply: spaceStep{source: source, destination: destination}.apply}
+	return migrateapply.Routine{Apply: spaceStep{source: source, destination: destination}.apply}
 }
 
 func (s spaceStep) apply(

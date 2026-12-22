@@ -14,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/session"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 )
 
 func BootLegacy(
@@ -22,7 +21,7 @@ func BootLegacy(
 	h home.Home,
 ) *session.Session {
 	t.Helper()
-	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 	require.NoError(t, sess.RunPreOpen(context.Background(), migration.PreOpenImpls()))
@@ -34,8 +33,8 @@ func FinishLegacy(
 	sess *session.Session,
 ) {
 	t.Helper()
-	noop := apply.Impl{Apply: catalog.RecordLayout}
-	impls := apply.Impls{}
+	noop := apply.Routine{Apply: catalog.RecordLayout}
+	impls := apply.Routines{}
 	for _, number := range catalog.ImportSteps() {
 		impls[number] = noop
 	}
@@ -71,7 +70,7 @@ func viewDBHasTable(
 func RunAll(
 	ctx context.Context,
 	sess *session.Session,
-	impls apply.Impls,
+	impls apply.Routines,
 ) error {
 	if err := sess.RunPreOpen(ctx, impls); err != nil {
 		return err

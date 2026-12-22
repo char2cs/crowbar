@@ -1,20 +1,19 @@
 package halt
 
 import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
 type Halt struct {
-	Reason  Reason    `json:"reason"`
-	Message string    `json:"message"`
-	Step    *ident.ID `json:"step,omitempty"`
-	Phase   string    `json:"phase,omitempty"`
-	Layout  int       `json:"layout"`
-	Known   int       `json:"known"`
-	Run     string    `json:"run,omitempty"`
-	Ledger  string    `json:"ledger,omitempty"`
-	Backup  string    `json:"backup,omitempty"`
+	Reason  Reason   `json:"reason"`
+	Message string   `json:"message"`
+	Step    *step.ID `json:"step,omitempty"`
+	Phase   string   `json:"phase,omitempty"`
+	Layout  int      `json:"layout"`
+	Known   int      `json:"known"`
+	Run     string   `json:"run,omitempty"`
+	Ledger  string   `json:"ledger,omitempty"`
+	Backup  string   `json:"backup,omitempty"`
 }
 
 func (h *Halt) Error() string {

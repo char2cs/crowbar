@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -24,7 +24,7 @@ func TestInspect_ReportsAHomeThatWasNeverOpened(t *testing.T) {
 	cat, err := migrate.NewCatalog()
 	require.NoError(t, err)
 
-	report, err := migrate.Inspect(context.Background(), h, cat, allImplemented, setting.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, allImplemented, apply.Options{})
 
 	require.NoError(t, err)
 	assert.Equal(t, h.Root(), report.Home)
@@ -36,7 +36,7 @@ func TestInspect_RefusesALayoutNewerThanTheCatalogKnows(t *testing.T) {
 	cat, err := migrate.NewCatalog()
 	require.NoError(t, err)
 
-	_, err = migrate.Inspect(context.Background(), h, cat, allImplemented, setting.Options{})
+	_, err = migrate.Inspect(context.Background(), h, cat, allImplemented, apply.Options{})
 
 	var halted *halt.Halt
 	require.ErrorAs(t, err, &halted)

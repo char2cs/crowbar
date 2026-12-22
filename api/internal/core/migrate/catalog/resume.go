@@ -6,8 +6,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/run"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/view"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/outcome"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
@@ -27,7 +26,7 @@ func Numbers(
 
 func (c *Catalog) Pending(
 	layout int,
-	v view.View,
+	v outcome.View,
 	again Rerun,
 ) []step.Step {
 	return c.Order(layout, func(s step.Step) bool {
@@ -39,7 +38,7 @@ func (c *Catalog) Recurring(
 	ctx context.Context,
 	env step.Env,
 	layout int,
-	v view.View,
+	v outcome.View,
 ) (
 	again Rerun,
 ) {
@@ -65,14 +64,14 @@ func (c *Catalog) Recurring(
 
 func (c *Catalog) EndOfDangling(
 	layout int,
-	v view.View,
+	v outcome.View,
 ) (
-	run.End,
+	outcome.End,
 	bool,
 ) {
 	start, ok := v.DanglingRun()
 	if !ok {
-		return run.End{}, false
+		return outcome.End{}, false
 	}
 	left := Numbers(c.Pending(layout, v, nil))
 	undone := slices.ContainsFunc(start.Pending, func(n int) bool {
@@ -80,15 +79,15 @@ func (c *Catalog) EndOfDangling(
 		return !known || slices.Contains(left, n) || s.Recurs && !v.DoneIn(start.Run, n)
 	})
 	if undone {
-		return run.End{Run: start.Run, Outcome: ledger.OutcomeInterrupted, Detail: danglingDetail}, true
+		return outcome.End{Run: start.Run, Outcome: ledger.OutcomeInterrupted, Detail: danglingDetail}, true
 	}
-	return run.End{Run: start.Run, Outcome: ledger.OutcomeCompleted}, true
+	return outcome.End{Run: start.Run, Outcome: ledger.OutcomeCompleted}, true
 }
 
 func (c *Catalog) Settled(
 	layout int,
-	v view.View,
-) view.View {
+	v outcome.View,
+) outcome.View {
 	if end, ok := c.EndOfDangling(layout, v); ok {
 		return v.Ended(end.Record(time.Time{}, layout, nil))
 	}

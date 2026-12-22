@@ -12,14 +12,14 @@ import (
 
 func Observe(
 	hook func(string),
-	impls migrateapply.Impls,
+	impls migrateapply.Routines,
 ) (
-	observed migrateapply.Impls,
+	observed migrateapply.Routines,
 ) {
 	if hook == nil {
 		return impls
 	}
-	observed = make(migrateapply.Impls, len(impls))
+	observed = make(migrateapply.Routines, len(impls))
 	for number, impl := range impls {
 		observed[number] = observedImpl(hook, number, impl)
 	}
@@ -29,8 +29,8 @@ func Observe(
 func observedImpl(
 	hook func(string),
 	number int,
-	impl migrateapply.Impl,
-) migrateapply.Impl {
+	impl migrateapply.Routine,
+) migrateapply.Routine {
 	apply := impl.Apply
 	impl.Apply = func(
 		ctx context.Context,

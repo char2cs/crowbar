@@ -18,8 +18,8 @@ func countingImpl(
 	counts migratetally.Counts,
 	err error,
 	ran *int,
-) migrateapply.Impl {
-	return migrateapply.Impl{Apply: func(
+) migrateapply.Routine {
+	return migrateapply.Routine{Apply: func(
 		context.Context,
 		migratestep.Env,
 		*migratesavepoint.Checkpoints,

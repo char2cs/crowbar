@@ -33,7 +33,7 @@ type Sessions struct {
 func (w World) Impls(
 	s Sessions,
 ) (
-	impls apply.Impls,
+	impls apply.Routines,
 ) {
 	impls = migration.Impls(migration.ImplArgs{})
 	impls[step.Spaces] = space.Impl(w, opener[migration.SpaceSession]{s.Space})

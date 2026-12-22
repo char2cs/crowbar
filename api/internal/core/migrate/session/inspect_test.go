@@ -16,12 +16,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/catalog"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/run"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/outcome"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/report"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
@@ -51,7 +49,7 @@ func withoutImpl(
 func bootAfterPreview(
 	t *testing.T,
 	b *bench,
-	impls apply.Impls,
+	impls apply.Routines,
 	missing int,
 ) error {
 	t.Helper()
@@ -82,7 +80,7 @@ func (b *bench) inspect() (
 	error,
 ) {
 	b.tb.Helper()
-	return Inspect(context.Background(), b.home, b.cat, b.implemented, setting.Options{FreeBytes: b.free, Explain: b.explain})
+	return Inspect(context.Background(), b.home, b.cat, b.implemented, apply.Options{FreeBytes: b.free, Explain: b.explain})
 }
 
 func TestInspect_IsReadOnly(t *testing.T) {
@@ -257,7 +255,7 @@ func TestInspect_AStepThisBuildCannotRunIsTheHaltTheBootGives(t *testing.T) {
 			got := halted(t, err)
 			assert.Equal(t, before, testutil.TreeSnapshot(t, b.home))
 			assert.Equal(t, halt.NoImpl, got.Reason)
-			assert.Equal(t, &ident.ID{Number: tc.missing, Name: map[int]string{1: "a", 2: "b"}[tc.missing]}, got.Step)
+			assert.Equal(t, &step.ID{Number: tc.missing, Name: map[int]string{1: "a", 2: "b"}[tc.missing]}, got.Step)
 			assert.Equal(t, tc.phase, got.Phase)
 			boot := bootAfterPreview(t, b, impls, tc.missing)
 			assert.Equal(t, sessionless(halted(t, boot)), sessionless(got), "the preview halts as the boot does")
@@ -320,7 +318,7 @@ func TestInspect_ACancelledContextIsNotAHalt(t *testing.T) {
 	}
 	b := newBench(t, waiting)
 
-	_, err := Inspect(ctx, b.home, b.cat, b.implemented, setting.Options{})
+	_, err := Inspect(ctx, b.home, b.cat, b.implemented, apply.Options{})
 
 	require.ErrorIs(t, err, context.Canceled)
 	var h *halt.Halt
@@ -328,7 +326,7 @@ func TestInspect_ACancelledContextIsNotAHalt(t *testing.T) {
 }
 
 func (b *bench) bootBackups(
-	impls apply.Impls,
+	impls apply.Routines,
 ) int {
 	b.tb.Helper()
 	before := len(ofKind(b.records(), ledger.KindBackup))
@@ -416,7 +414,7 @@ func TestInspect_KeepsTheBackupAnEarlierAttemptTook(t *testing.T) {
 		b := newBench(t, planStep(1, "a", step.PreOpen, 0, 0, rewrites))
 		testutil.WriteFile(t, b.home, "state/a.db", "rows")
 		s := b.begin()
-		boom := apply.Impls{1: implOf(func(*savepoint.Checkpoints) (
+		boom := apply.Routines{1: implOf(func(*savepoint.Checkpoints) (
 			tally.Counts,
 			error,
 		) {
@@ -522,7 +520,7 @@ func TestInspect_ReportsTheLastRun(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, got.Last)
-	assert.Equal(t, run.Summary{
+	assert.Equal(t, outcome.Summary{
 		ID: "r1", Version: "v1", Outcome: ledger.OutcomeCompleted, Start: minute(0), End: minute(2), Counts: tally.Counts{"n": 3},
 	}, *got.Last)
 	assert.Empty(t, got.Steps, "the step is done")

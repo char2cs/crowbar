@@ -6,14 +6,14 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/tree"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/hometree"
 )
 
 func Measure(
 	h home.Home,
 	extra []string,
 ) (
-	tree.Stats,
+	hometree.Stats,
 	error,
 ) {
 	stats, err := measureState(h.State())
@@ -22,12 +22,12 @@ func Measure(
 	}
 	matches, err := extraMatches(h, extra)
 	if err != nil {
-		return tree.Stats{}, err
+		return hometree.Stats{}, err
 	}
 	for _, path := range matches {
 		more, err := measureState(path)
 		if err != nil {
-			return tree.Stats{}, err
+			return hometree.Stats{}, err
 		}
 		stats.Files += more.Files
 		stats.Bytes += more.Bytes
@@ -38,12 +38,12 @@ func Measure(
 func measureState(
 	dir string,
 ) (
-	tree.Stats,
+	hometree.Stats,
 	error,
 ) {
-	stats, err := tree.Scan(dir)
+	stats, err := hometree.Scan(dir)
 	if err != nil {
-		return tree.Stats{}, fmt.Errorf("migrate: backup: measure %s: %w", dir, err)
+		return hometree.Stats{}, fmt.Errorf("migrate: backup: measure %s: %w", dir, err)
 	}
 	return stats, stats.Unsupported
 }

@@ -20,7 +20,7 @@ import (
 func NoPostOpen() migrate.PostOpenRunner {
 	return postOpenFunc(func(
 		context.Context,
-		apply.Impls,
+		apply.Routines,
 	) error {
 		return nil
 	})
@@ -28,7 +28,7 @@ func NoPostOpen() migrate.PostOpenRunner {
 
 func (f postOpenFunc) RunPostOpen(
 	ctx context.Context,
-	impls apply.Impls,
+	impls apply.Routines,
 ) error {
 	return f(ctx, impls)
 }

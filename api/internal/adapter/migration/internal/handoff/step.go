@@ -16,9 +16,9 @@ import (
 func Impl(
 	src Sources,
 ) (
-	impl apply.Impl,
+	impl apply.Routine,
 ) {
-	return apply.Impl{Apply: func(
+	return apply.Routine{Apply: func(
 		ctx context.Context,
 		env step.Env,
 		_ *savepoint.Checkpoints,

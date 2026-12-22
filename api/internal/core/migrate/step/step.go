@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 )
 
 type Step struct {
@@ -17,8 +16,8 @@ type Step struct {
 	Recurs bool
 }
 
-func (s Step) ID() ident.ID {
-	return ident.ID{Number: s.Number, Name: s.Name}
+func (s Step) ID() ID {
+	return ID{Number: s.Number, Name: s.Name}
 }
 
 func (s Step) Bumps() bool {

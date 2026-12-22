@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/movefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -39,7 +39,7 @@ func TestMoveImpl_CountsRowsThatCarryTheDroppedFields(t *testing.T) {
 
 			cat, err := migration.Catalog()
 			require.NoError(t, err)
-			report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, setting.Options{})
+			report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, apply.Options{})
 			require.NoError(t, err)
 			require.NotNil(t, report.Last)
 			assert.Equal(t, tc.want, report.Last.Counts)

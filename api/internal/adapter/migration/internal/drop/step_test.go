@@ -12,8 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/dropfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -24,7 +24,7 @@ func TestDropImpl_CountsWhatItCarriedAndDropped(t *testing.T) {
 
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, setting.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, apply.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.Equal(t, int64(2), report.Last.Counts["carried_operations"])

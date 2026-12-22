@@ -17,8 +17,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/gateway"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/metadata"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
@@ -79,7 +79,7 @@ func New(
 		return nil, errors.Join(fmt.Errorf("internal: device listener: %w", err), c.release())
 	}
 
-	c.session, err = migration.Begin(ctx, h, setting.Options{Version: version, Log: cfg.MigrateLog})
+	c.session, err = migration.Begin(ctx, h, apply.Options{Version: version, Log: cfg.MigrateLog})
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("internal: migrate: %w", err), c.release())
 	}

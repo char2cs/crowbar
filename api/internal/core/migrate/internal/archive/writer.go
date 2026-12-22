@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/durable"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/tree"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/hometree"
 )
 
 type Writer struct {
@@ -84,7 +84,7 @@ func (a *Writer) AddTree(
 	prefix string,
 	skip func(root, path string, entry fs.DirEntry) bool,
 ) error {
-	root, found, err := tree.ResolveRoot(dir)
+	root, found, err := hometree.ResolveRoot(dir)
 	if err != nil || !found {
 		return err
 	}
@@ -114,7 +114,7 @@ func (a *Writer) AddTree(
 			a.bytes += info.Size()
 			return a.AddFile(name, path, info)
 		default:
-			return tree.Unsupported(path, entry.Type())
+			return hometree.Unsupported(path, entry.Type())
 		}
 	})
 }

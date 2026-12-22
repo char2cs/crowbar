@@ -7,14 +7,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/backup"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/view"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/outcome"
 )
 
 func Locate(
 	h home.Home,
 	known int,
 	layout int,
-	v view.View,
+	v outcome.View,
 	reason Reason,
 	message string,
 ) (

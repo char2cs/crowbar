@@ -26,10 +26,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/disk"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/layout"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/durable"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
@@ -68,7 +67,7 @@ func newBench(
 
 func (b *bench) begin() *Session {
 	b.tb.Helper()
-	s, err := Begin(context.Background(), b.home, b.cat, setting.Options{
+	s, err := Begin(context.Background(), b.home, b.cat, apply.Options{
 		Version: "v-test", Clock: b.clock, Log: b.log, FreeBytes: b.free, Explain: b.explain,
 	})
 	require.NoError(b.tb, err)
@@ -104,7 +103,7 @@ func (b *bench) kinds() []string {
 
 func (b *bench) layout() int {
 	b.tb.Helper()
-	layout, err := layout.Read(b.home)
+	layout, err := durable.ReadLayout(b.home)
 	require.NoError(b.tb, err)
 	return layout
 }
@@ -133,8 +132,8 @@ func ofKind(
 
 func implOf(
 	fn func(cp *savepoint.Checkpoints) (tally.Counts, error),
-) apply.Impl {
-	return apply.Impl{Apply: func(
+) apply.Routine {
+	return apply.Routine{Apply: func(
 		_ context.Context,
 		_ step.Env,
 		cp *savepoint.Checkpoints,
@@ -148,8 +147,8 @@ func implOf(
 
 func healthy(
 	numbers ...int,
-) (impls apply.Impls) {
-	impls = apply.Impls{}
+) (impls apply.Routines) {
+	impls = apply.Routines{}
 	for _, n := range numbers {
 		impls[n] = implOf(func(*savepoint.Checkpoints) (
 			tally.Counts,
@@ -164,8 +163,8 @@ func healthy(
 func tracing(
 	order *[]int,
 	numbers ...int,
-) (impls apply.Impls) {
-	impls = apply.Impls{}
+) (impls apply.Routines) {
+	impls = apply.Routines{}
 	for _, n := range numbers {
 		impls[n] = implOf(func(*savepoint.Checkpoints) (
 			tally.Counts,

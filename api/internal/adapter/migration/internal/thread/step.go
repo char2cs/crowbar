@@ -26,9 +26,9 @@ func Impl(
 	chats ownership.Chats,
 	destination Destination,
 ) (
-	impl migrateapply.Impl,
+	impl migrateapply.Routine,
 ) {
-	return migrateapply.Impl{Apply: threadStep{source: source, chats: chats, destination: destination}.apply}
+	return migrateapply.Routine{Apply: threadStep{source: source, chats: chats, destination: destination}.apply}
 }
 
 func (s threadStep) apply(

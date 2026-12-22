@@ -13,7 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/run"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/outcome"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
@@ -144,7 +144,7 @@ func TestRender_LastRun(t *testing.T) {
 	r := pendingReport()
 
 	t.Run("a finished run", func(t *testing.T) {
-		r.Last = &run.Summary{
+		r.Last = &outcome.Summary{
 			ID: "r1", Version: "v1", Outcome: ledger.OutcomeCompleted, LayoutFrom: 0, LayoutTo: 1,
 			Start: minute(0), End: minute(1), Counts: tally.Counts{"b": 2, "a": 1},
 		}
@@ -153,13 +153,13 @@ func TestRender_LastRun(t *testing.T) {
 	})
 
 	t.Run("a run that never ended", func(t *testing.T) {
-		r.Last = &run.Summary{ID: "r2", LayoutFrom: 1, Start: minute(0), Counts: tally.Counts{}}
+		r.Last = &outcome.Summary{ID: "r2", LayoutFrom: 1, Start: minute(0), Counts: tally.Counts{}}
 
 		assert.Contains(t, render(t, r), "last run  r2   not finished   layout 1")
 	})
 
 	t.Run("a failed run says why", func(t *testing.T) {
-		r.Last = &run.Summary{
+		r.Last = &outcome.Summary{
 			ID: "r3", Outcome: ledger.OutcomeFailed, Error: "disk full", Start: minute(0), End: minute(1), Counts: tally.Counts{},
 		}
 

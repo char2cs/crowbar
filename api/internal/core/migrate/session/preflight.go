@@ -7,8 +7,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/backup"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/check"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/preflight"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
@@ -19,7 +19,7 @@ func (s *Session) preflight(
 	if err := ctx.Err(); err != nil {
 		return s.interrupt(err)
 	}
-	_, due, err := check.Pending(ctx, s.env(), pending, s.view(), s.opts)
+	_, due, err := preflight.Pending(ctx, s.env(), pending, s.view(), s.opts)
 	var f *halt.Fault
 	switch {
 	case errors.As(err, &f):
@@ -31,7 +31,7 @@ func (s *Session) preflight(
 }
 
 func (s *Session) backUpState(
-	due check.Due,
+	due preflight.Due,
 ) error {
 	if due.Gone != "" {
 		s.opts.Log.Warn("migrate: the backup this migration started from is gone; taking a new one", "backup", due.Gone)

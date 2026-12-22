@@ -11,7 +11,6 @@ import (
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -20,7 +19,7 @@ import (
 
 func TestNoPostOpen_RunsNoStep(t *testing.T) {
 	ran := false
-	impls := migrateapply.Impls{1: {Apply: func(
+	impls := migrateapply.Routines{1: {Apply: func(
 		context.Context,
 		step.Env,
 		*savepoint.Checkpoints,
@@ -54,10 +53,10 @@ func TestApplied_ReadsWhatTheEngineRecorded(t *testing.T) {
 		},
 	})
 	require.NoError(t, err)
-	sess, err := migrate.Begin(context.Background(), h, cat, setting.Options{Version: "v-test"})
+	sess, err := migrate.Begin(context.Background(), h, cat, migrateapply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
-	require.NoError(t, sess.RunPreOpen(context.Background(), migrateapply.Impls{1: {
+	require.NoError(t, sess.RunPreOpen(context.Background(), migrateapply.Routines{1: {
 		Apply: func(
 			context.Context,
 			step.Env,

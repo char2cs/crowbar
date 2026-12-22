@@ -13,8 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/disk"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/durable"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/hometree"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/tree"
 )
 
 const (
@@ -109,7 +109,7 @@ func fillBackup(
 	layout int,
 	extra []string,
 ) error {
-	if err := a.AddTree(h.State(), filepath.Base(h.State()), tree.IsHomeLock); err != nil {
+	if err := a.AddTree(h.State(), filepath.Base(h.State()), hometree.IsHomeLock); err != nil {
 		return err
 	}
 	if err := a.AddBytes(filepath.Base(h.LayoutFile()), []byte(strconv.Itoa(layout)+"\n")); err != nil {
@@ -128,7 +128,7 @@ func fillBackup(
 		return err
 	}
 	for _, path := range matches {
-		if err := a.AddTree(path, homeRel(h, path), tree.NoSkip); err != nil {
+		if err := a.AddTree(path, homeRel(h, path), hometree.NoSkip); err != nil {
 			return err
 		}
 	}

@@ -29,9 +29,9 @@ func Impl(
 	chats ownership.Chats,
 	destination Destination,
 ) (
-	impl migrateapply.Impl,
+	impl migrateapply.Routine,
 ) {
-	return migrateapply.Impl{Apply: folderStep{source: source, chats: chats, destination: destination}.apply}
+	return migrateapply.Routine{Apply: folderStep{source: source, chats: chats, destination: destination}.apply}
 }
 
 func (s folderStep) apply(

@@ -11,9 +11,9 @@ import (
 	steppkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	migratereport "github.com/char2cs/crowbar/api/internal/core/migrate/report"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -25,7 +25,7 @@ func inspect(
 	t.Helper()
 	cat, err := Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, setting.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, apply.Options{})
 	require.NoError(t, err)
 	return report
 }
@@ -122,7 +122,7 @@ func TestCatalog_ALegacyStoreThatCannotBeExaminedFailsThePlan(t *testing.T) {
 	cat, err := Catalog()
 	require.NoError(t, err)
 
-	_, err = migrate.Inspect(context.Background(), h, cat, Implemented, setting.Options{})
+	_, err = migrate.Inspect(context.Background(), h, cat, Implemented, apply.Options{})
 
 	require.Error(t, err)
 }

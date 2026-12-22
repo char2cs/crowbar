@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -31,10 +31,10 @@ func ledgerPath(
 
 func TestCheckpoints_MarkIsDurableAndDoneSurvivesReopen(t *testing.T) {
 	path := ledgerPath(t)
-	step := ident.ID{Number: 2, Name: "b"}
+	id := step.ID{Number: 2, Name: "b"}
 	l, err := ledger.Open(path)
 	require.NoError(t, err)
-	cp := New(l, "r1", step, fixedClock)
+	cp := New(l, "r1", id, fixedClock)
 	assert.False(t, cp.Done("a"))
 
 	require.NoError(t, cp.Mark("a", tally.Counts{"files": 2}))
@@ -50,7 +50,7 @@ func TestCheckpoints_MarkIsDurableAndDoneSurvivesReopen(t *testing.T) {
 
 	reopened, err := ledger.Open(path)
 	require.NoError(t, err)
-	next := New(reopened, "r2", step, fixedClock)
+	next := New(reopened, "r2", id, fixedClock)
 
 	assert.True(t, next.Done("a"))
 	assert.False(t, next.Done("b"))
@@ -58,7 +58,7 @@ func TestCheckpoints_MarkIsDurableAndDoneSurvivesReopen(t *testing.T) {
 
 	require.NoError(t, next.Mark("b", tally.Counts{"files": 1, "bytes": 4}))
 	assert.Equal(t, tally.Counts{"files": 3, "bytes": 4}, next.Total(), "total spans every attempt")
-	assert.False(t, New(reopened, "r2", ident.ID{Number: 3, Name: "c"}, fixedClock).Done("a"),
+	assert.False(t, New(reopened, "r2", step.ID{Number: 3, Name: "c"}, fixedClock).Done("a"),
 		"another step's checkpoints are not this step's")
 	require.NoError(t, reopened.Close())
 }
@@ -66,19 +66,19 @@ func TestCheckpoints_MarkIsDurableAndDoneSurvivesReopen(t *testing.T) {
 func TestCheckpoints_ARenamedOrRenumberedStepStartsFresh(t *testing.T) {
 	l, err := ledger.Open(ledgerPath(t))
 	require.NoError(t, err)
-	first := New(l, "r1", ident.ID{Number: 2, Name: "b"}, fixedClock)
+	first := New(l, "r1", step.ID{Number: 2, Name: "b"}, fixedClock)
 	require.NoError(t, first.Mark("a", tally.Counts{"files": 2}))
 
-	assert.False(t, New(l, "r2", ident.ID{Number: 2, Name: "renamed"}, fixedClock).Done("a"))
-	assert.False(t, New(l, "r2", ident.ID{Number: 3, Name: "b"}, fixedClock).Done("a"))
-	assert.True(t, New(l, "r2", ident.ID{Number: 2, Name: "b"}, fixedClock).Done("a"))
+	assert.False(t, New(l, "r2", step.ID{Number: 2, Name: "renamed"}, fixedClock).Done("a"))
+	assert.False(t, New(l, "r2", step.ID{Number: 3, Name: "b"}, fixedClock).Done("a"))
+	assert.True(t, New(l, "r2", step.ID{Number: 2, Name: "b"}, fixedClock).Done("a"))
 	require.NoError(t, l.Close())
 }
 
 func TestCheckpoints_MarkCopiesItsCounts(t *testing.T) {
 	l, err := ledger.Open(ledgerPath(t))
 	require.NoError(t, err)
-	cp := New(l, "r1", ident.ID{Number: 1, Name: "a"}, fixedClock)
+	cp := New(l, "r1", step.ID{Number: 1, Name: "a"}, fixedClock)
 	counts := tally.Counts{"files": 1}
 
 	require.NoError(t, cp.Mark("k", counts))
@@ -92,7 +92,7 @@ func TestCheckpoints_MarkCopiesItsCounts(t *testing.T) {
 func TestCheckpoints_FailedMarkLeavesTheKeyUndone(t *testing.T) {
 	l, err := ledger.Open(ledgerPath(t))
 	require.NoError(t, err)
-	cp := New(l, "r1", ident.ID{Number: 1, Name: "a"}, fixedClock)
+	cp := New(l, "r1", step.ID{Number: 1, Name: "a"}, fixedClock)
 	require.NoError(t, l.Close())
 
 	require.Error(t, cp.Mark("k", tally.Counts{"files": 1}))
@@ -104,12 +104,12 @@ func TestCheckpoints_FailedMarkLeavesTheKeyUndone(t *testing.T) {
 func TestCheckpoints_KeysMarkedBeforeTheStepLastCompletedAreSettled(t *testing.T) {
 	l, err := ledger.Open(ledgerPath(t))
 	require.NoError(t, err)
-	step := ident.ID{Number: 2, Name: "b"}
-	require.NoError(t, New(l, "r1", step, fixedClock).Mark("old", nil))
+	id := step.ID{Number: 2, Name: "b"}
+	require.NoError(t, New(l, "r1", id, fixedClock).Mark("old", nil))
 	require.NoError(t, l.Append(ledger.Record{Kind: ledger.KindStepDone, Run: "r1", Step: 2, Name: "b", Outcome: ledger.OutcomeApplied}))
-	require.NoError(t, New(l, "r2", step, fixedClock).Mark("new", nil))
+	require.NoError(t, New(l, "r2", id, fixedClock).Mark("new", nil))
 
-	cp := New(l, "r3", step, fixedClock)
+	cp := New(l, "r3", id, fixedClock)
 
 	assert.True(t, cp.Settled("old"))
 	assert.False(t, cp.Settled("new"))
@@ -121,7 +121,7 @@ func TestCheckpoints_ANoteIsReadBackWithoutMarkingItsKey(t *testing.T) {
 	path := ledgerPath(t)
 	l, err := ledger.Open(path)
 	require.NoError(t, err)
-	cp := New(l, "r1", ident.ID{Number: 2, Name: "b"}, fixedClock)
+	cp := New(l, "r1", step.ID{Number: 2, Name: "b"}, fixedClock)
 
 	require.NoError(t, cp.Note("k", tally.Note{Detail: "first", Counts: tally.Counts{"n": 1}}))
 	require.NoError(t, cp.Note("k", tally.Note{Detail: "second", Counts: tally.Counts{"n": 2}}))
@@ -129,7 +129,7 @@ func TestCheckpoints_ANoteIsReadBackWithoutMarkingItsKey(t *testing.T) {
 
 	reopened, err := ledger.Open(path)
 	require.NoError(t, err)
-	next := New(reopened, "r2", ident.ID{Number: 2, Name: "b"}, fixedClock)
+	next := New(reopened, "r2", step.ID{Number: 2, Name: "b"}, fixedClock)
 	got, ok := next.Noted("k")
 	assert.True(t, ok)
 	assert.Equal(t, tally.Note{Detail: "second", Counts: tally.Counts{"n": 2}}, got)

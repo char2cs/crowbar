@@ -8,7 +8,7 @@ import (
 )
 
 type PostOpenRunner interface {
-	RunPostOpen(ctx context.Context, impls apply.Impls) error
+	RunPostOpen(ctx context.Context, impls apply.Routines) error
 }
 
 var _ PostOpenRunner = (*session.Session)(nil)

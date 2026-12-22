@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	migratechange "github.com/char2cs/crowbar/api/internal/core/migrate/change"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 
 	"github.com/stretchr/testify/assert"
@@ -16,6 +15,6 @@ func TestPreOpenStep(t *testing.T) {
 	assert.Equal(t, migratestep.PreOpen, step.Phase)
 	assert.Equal(t, 3, step.From)
 	assert.Equal(t, LegacyLayout, step.To)
-	assert.Equal(t, ident.ID{Number: ChatLedger, Name: ChatLedgerName}, step.ID())
+	assert.Equal(t, migratestep.ID{Number: ChatLedger, Name: ChatLedgerName}, step.ID())
 	assert.False(t, step.Recurs)
 }

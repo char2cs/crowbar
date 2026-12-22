@@ -10,9 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/catalog"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/layout"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/durable"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/run"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/outcome"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
@@ -24,14 +24,14 @@ var errNoImpl = errors.New("no implementation in this build")
 
 func (s *Session) RunPreOpen(
 	ctx context.Context,
-	impls apply.Impls,
+	impls apply.Routines,
 ) error {
 	return s.runPhase(ctx, step.PreOpen, impls)
 }
 
 func (s *Session) RunPostOpen(
 	ctx context.Context,
-	impls apply.Impls,
+	impls apply.Routines,
 ) error {
 	return s.runPhase(ctx, step.PostOpen, impls)
 }
@@ -39,7 +39,7 @@ func (s *Session) RunPostOpen(
 func (s *Session) runPhase(
 	ctx context.Context,
 	phase step.Phase,
-	impls apply.Impls,
+	impls apply.Routines,
 ) error {
 	if h := s.halted.Load(); h != nil {
 		return h
@@ -83,7 +83,7 @@ func (s *Session) ensureRun(
 
 func (s *Session) admit(
 	phase step.Phase,
-	impls apply.Impls,
+	impls apply.Routines,
 ) error {
 	if err := s.checkKnown(impls); err != nil {
 		return err
@@ -94,7 +94,7 @@ func (s *Session) admit(
 		return fmt.Errorf("migrate: post-open steps cannot run while pre-open step %d %q is pending",
 			pending[0].Number, pending[0].Name)
 	}
-	if missing, ok := unimplemented(leading(pending, phase), impls.Implements); ok {
+	if missing, ok := unimplemented(leading(pending, phase), impls.Has); ok {
 		return s.failUnstarted(halt.NoImpl, missing, errNoImpl)
 	}
 	return nil
@@ -115,7 +115,7 @@ func unimplemented(
 }
 
 func (s *Session) checkKnown(
-	impls apply.Impls,
+	impls apply.Routines,
 ) error {
 	for _, n := range slices.Sorted(maps.Keys(impls)) {
 		if !s.cat.Has(n) {
@@ -139,7 +139,7 @@ func leading(
 func (s *Session) runStep(
 	ctx context.Context,
 	current step.Step,
-	implementation apply.Impl,
+	implementation apply.Routine,
 ) error {
 	progress := step.Progress{Phase: current.Phase, Step: current.ID(), Index: s.run.done + 1, Total: s.run.total}
 	s.progress.Store(&progress)
@@ -194,7 +194,7 @@ func (s *Session) complete(
 	counts tally.Counts,
 ) error {
 	if current.Bumps() {
-		if err := layout.Write(s.home, current.To); err != nil {
+		if err := durable.WriteLayout(s.home, current.To); err != nil {
 			return s.fail(halt.StepFailed, current, err)
 		}
 		s.layout = current.To
@@ -239,7 +239,7 @@ func (s *Session) beginRun(
 		return s.fail(halt.StepFailed, pending[0], fmt.Errorf("open ledger: %w", err))
 	}
 	at := s.now()
-	started := &runState{id: at.Format(run.IDLayout), total: len(pending), counts: tally.Counts{}}
+	started := &runState{id: at.Format(outcome.IDLayout), total: len(pending), counts: tally.Counts{}}
 	layoutFrom := s.layout
 	err = l.Append(ledger.Record{
 		Kind:    ledger.KindRunStart,
@@ -278,10 +278,10 @@ func (s *Session) interrupt(
 }
 
 func (s *Session) endRun(
-	outcome string,
+	result string,
 	detail string,
 ) error {
-	if err := s.writeRunEnd(s.run.id, s.run.counts, outcome, detail); err != nil {
+	if err := s.writeRunEnd(s.run.id, s.run.counts, result, detail); err != nil {
 		return err
 	}
 	s.run = nil
@@ -291,10 +291,10 @@ func (s *Session) endRun(
 func (s *Session) writeRunEnd(
 	id string,
 	counts tally.Counts,
-	outcome string,
+	result string,
 	detail string,
 ) error {
-	end := run.End{Run: id, Outcome: outcome, Detail: detail}
+	end := outcome.End{Run: id, Outcome: result, Detail: detail}
 	if err := s.led.Append(end.Record(s.now(), s.layout, counts)); err != nil {
 		return fmt.Errorf("migrate: end run %s: %w", id, err)
 	}

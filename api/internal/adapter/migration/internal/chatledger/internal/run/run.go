@@ -31,8 +31,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-func Impl() migrateapply.Impl {
-	return migrateapply.Impl{Apply: apply}
+func Impl() migrateapply.Routine {
+	return migrateapply.Routine{Apply: apply}
 }
 
 var ErrNotAsConverted = errors.New("chatledger: the ledger is not what the conversion wrote")

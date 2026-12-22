@@ -20,7 +20,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/catalog"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/backup"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/disk"
@@ -111,7 +110,7 @@ func TestRun_PlanErrorHalts(t *testing.T) {
 	assert.Same(t, h, s.Halt())
 	assert.Equal(t, halt.PlanFailed, h.Reason)
 	require.NotNil(t, h.Step)
-	assert.Equal(t, ident.ID{Number: 2, Name: "b"}, *h.Step, "every pending step is planned, whichever its phase")
+	assert.Equal(t, step.ID{Number: 2, Name: "b"}, *h.Step, "every pending step is planned, whichever its phase")
 	assert.Equal(t, "post-open", h.Phase)
 	assert.Contains(t, h.Message, "cannot count rows")
 	assert.Empty(t, order, "no step runs when any plan fails")
@@ -129,7 +128,7 @@ func TestRun_BacksUpStateBeforeTheFirstStepWhenAPlanRewritesIt(t *testing.T) {
 	)
 	testutil.WriteFile(t, b.home, "state/view.db", "the rows before")
 	var backedUp string
-	impls := apply.Impls{
+	impls := apply.Routines{
 		1: implOf(func(*savepoint.Checkpoints) (
 			tally.Counts,
 			error,
@@ -236,7 +235,7 @@ func TestRun_OneBackupPerMigrationAttempt(t *testing.T) {
 	b := newBench(t, rewrites)
 	testutil.WriteFile(t, b.home, "state/view.db", "the rows before")
 	attempts := 0
-	flaky := apply.Impls{1: implOf(func(*savepoint.Checkpoints) (
+	flaky := apply.Routines{1: implOf(func(*savepoint.Checkpoints) (
 		tally.Counts,
 		error,
 	) {
@@ -273,7 +272,7 @@ func TestRun_OneBackupPerMigrationAttempt(t *testing.T) {
 	later, err := catalog.New(rewrites, planned(newStep(2, "b", step.PreOpen, 0, 0), change.Plan{RewritesState: true}))
 	require.NoError(t, err)
 	b.cat = later
-	require.NoError(t, b.begin().RunPreOpen(ctx, apply.Impls{2: flaky[1]}))
+	require.NoError(t, b.begin().RunPreOpen(ctx, apply.Routines{2: flaky[1]}))
 	backups := ofKind(b.records(), ledger.KindBackup)
 	require.Len(t, backups, 2)
 	assert.NotEqual(t, backups[0].Path, backups[1].Path)
@@ -286,7 +285,7 @@ func TestRun_ABackupSomeoneRemovedIsTakenAgain(t *testing.T) {
 	var logs bytes.Buffer
 	b.log = slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelWarn}))
 	testutil.WriteFile(t, b.home, "state/view.db", "rows")
-	failing := apply.Impls{1: implOf(func(*savepoint.Checkpoints) (
+	failing := apply.Routines{1: implOf(func(*savepoint.Checkpoints) (
 		tally.Counts,
 		error,
 	) {
@@ -402,7 +401,7 @@ func TestInspect_APreflightFailureIsTheHaltTheBootGives(t *testing.T) {
 			assert.Equal(t, before, testutil.TreeSnapshot(t, b.home))
 			assert.Equal(t, tc.reason, got.Reason)
 			assert.Contains(t, got.Message, tc.message)
-			assert.Equal(t, &ident.ID{Number: 2, Name: "b"}, got.Step)
+			assert.Equal(t, &step.ID{Number: 2, Name: "b"}, got.Step)
 			assert.Equal(t, "post-open", got.Phase)
 			assert.Equal(t, tc.hasBackup, got.Backup != "", "a retry's halt names the backup it keeps")
 			boot := b.begin().RunPreOpen(context.Background(), healthy(1, 2))

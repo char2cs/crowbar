@@ -20,7 +20,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/threadplan"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -41,12 +40,12 @@ func RunThreads(
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = apply.Impl{Apply: spacefix.SkipStep}
+		impls[number] = apply.Routine{Apply: spacefix.SkipStep}
 	}
 	impls[step.Threads] = thread.Impl(spacefix.SnapshotSource{Home: legacy}, chats, destination)
 	return fixture.RunAll(context.Background(), sess, impls)

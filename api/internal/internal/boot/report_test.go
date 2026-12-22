@@ -8,8 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/bootgate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratesession "github.com/char2cs/crowbar/api/internal/core/migrate/session"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -23,7 +23,7 @@ func current(
 }
 
 func TestReport_IsStartingUntilAStepStarts(t *testing.T) {
-	sess, err := migration.Begin(t.Context(), testutil.FixtureHome(t), setting.Options{})
+	sess, err := migration.Begin(t.Context(), testutil.FixtureHome(t), apply.Options{})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 

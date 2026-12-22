@@ -30,9 +30,9 @@ func Impl(
 	ledger Ledger,
 	threads Threads,
 ) (
-	impl migrateapply.Impl,
+	impl migrateapply.Routine,
 ) {
-	return migrateapply.Impl{Apply: moveStep{source: source, chats: chats, ledger: ledger, threads: threads}.apply}
+	return migrateapply.Routine{Apply: moveStep{source: source, chats: chats, ledger: ledger, threads: threads}.apply}
 }
 
 func (s moveStep) apply(

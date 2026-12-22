@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
@@ -195,7 +195,7 @@ func TestClose_ReleasesEveryDatabase(t *testing.T) {
 func TestNew_OpensAHomeItsMigrationSessionHolds(t *testing.T) {
 	h, err := home.At(t.TempDir())
 	require.NoError(t, err)
-	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 

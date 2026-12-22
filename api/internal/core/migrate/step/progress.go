@@ -1,12 +1,8 @@
 package step
 
-import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
-)
-
 type Progress struct {
 	Phase Phase
-	Step  ident.ID
+	Step  ID
 	Index int
 	Total int
 }

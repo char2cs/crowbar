@@ -8,5 +8,5 @@ import (
 
 type postOpenFunc func(
 	ctx context.Context,
-	impls migrateapply.Impls,
+	impls migrateapply.Routines,
 ) error

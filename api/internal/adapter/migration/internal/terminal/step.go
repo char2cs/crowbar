@@ -20,9 +20,9 @@ type terminalStep struct {
 func Impl(
 	destination Destination,
 ) (
-	impl migrateapply.Impl,
+	impl migrateapply.Routine,
 ) {
-	return migrateapply.Impl{Apply: terminalStep{destination: destination}.apply}
+	return migrateapply.Routine{Apply: terminalStep{destination: destination}.apply}
 }
 
 func (s terminalStep) apply(

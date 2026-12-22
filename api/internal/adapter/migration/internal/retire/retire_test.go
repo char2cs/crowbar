@@ -20,7 +20,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
@@ -80,11 +79,11 @@ func bootLedgerSteps(
 	steps := slices.DeleteFunc(catalog.Steps(), func(s migratestep.Step) bool { return !slices.Contains(keep, s.Number) })
 	cat, err := migrate.NewCatalog(steps...)
 	require.NoError(t, err)
-	impls := migrateapply.Impls{}
+	impls := migrateapply.Routines{}
 	for _, n := range keep {
 		impls[n] = migration.PreOpenImpls()[n]
 	}
-	sess, err := migrate.Begin(context.Background(), h, cat, setting.Options{Version: "v-test"})
+	sess, err := migrate.Begin(context.Background(), h, cat, migrateapply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	require.NoError(t, sess.RunPreOpen(context.Background(), impls))
 	require.NoError(t, sess.RunPostOpen(context.Background(), impls))
@@ -153,7 +152,7 @@ func TestLedgerLayout_ABuildThatKnowsOnlyLayoutZeroHaltsOnAMigratedHome(t *testi
 	require.NoError(t, err)
 	before := testutil.TreeSnapshot(t, h)
 
-	sess, err := migrate.Begin(context.Background(), h, older, setting.Options{Version: "older"})
+	sess, err := migrate.Begin(context.Background(), h, older, migrateapply.Options{Version: "older"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 

@@ -28,10 +28,10 @@ func Impl(
 	destination Destination,
 	clock Clock,
 ) (
-	impl migrateapply.Impl,
+	impl migrateapply.Routine,
 ) {
 	step := pendingStep{source: source, chats: chats, destination: destination, clock: clock}
-	return migrateapply.Impl{Apply: step.apply}
+	return migrateapply.Routine{Apply: step.apply}
 }
 
 func (s pendingStep) apply(

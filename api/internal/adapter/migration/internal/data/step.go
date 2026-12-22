@@ -12,9 +12,9 @@ import (
 )
 
 func Impl() (
-	impl apply.Impl,
+	impl apply.Routine,
 ) {
-	return apply.Impl{Apply: applyThreadData}
+	return apply.Routine{Apply: applyThreadData}
 }
 
 func applyThreadData(

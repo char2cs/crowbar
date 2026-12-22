@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/ledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/view"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/outcome"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -14,7 +14,7 @@ func TestLocate(t *testing.T) {
 	t.Run("a bare home names no ledger and no backup", func(t *testing.T) {
 		h := testutil.FixtureHome(t)
 
-		got := Locate(h, 3, 1, view.Of(nil), LayoutNewer, "m")
+		got := Locate(h, 3, 1, outcome.Of(nil), LayoutNewer, "m")
 
 		assert.Equal(t, &Halt{Reason: LayoutNewer, Message: "m", Layout: 1, Known: 3}, got)
 	})
@@ -23,7 +23,7 @@ func TestLocate(t *testing.T) {
 		h := testutil.FixtureHome(t)
 		testutil.WriteFile(t, h, "migrate/ledger.jsonl", "")
 
-		got := Locate(h, 1, 1, view.Of(nil), IOFailed, "m")
+		got := Locate(h, 1, 1, outcome.Of(nil), IOFailed, "m")
 
 		assert.Equal(t, ledger.Path(h), got.Ledger)
 	})
@@ -32,7 +32,7 @@ func TestLocate(t *testing.T) {
 		h := testutil.FixtureHome(t)
 		testutil.WriteFile(t, h, "migrate/backups/b.tar.gz", "x")
 		path := h.MigrateDir() + "/backups/b.tar.gz"
-		v := view.Of([]ledger.Record{{Kind: ledger.KindBackup, Run: "r", Path: path}})
+		v := outcome.Of([]ledger.Record{{Kind: ledger.KindBackup, Run: "r", Path: path}})
 
 		got := Locate(h, 1, 1, v, StepFailed, "m")
 
@@ -42,7 +42,7 @@ func TestLocate(t *testing.T) {
 
 	t.Run("a backup that is gone is not named", func(t *testing.T) {
 		h := testutil.FixtureHome(t)
-		v := view.Of([]ledger.Record{{Kind: ledger.KindBackup, Run: "r", Path: h.Root() + "/gone.tar.gz"}})
+		v := outcome.Of([]ledger.Record{{Kind: ledger.KindBackup, Run: "r", Path: h.Root() + "/gone.tar.gz"}})
 
 		got := Locate(h, 1, 1, v, StepFailed, "m")
 

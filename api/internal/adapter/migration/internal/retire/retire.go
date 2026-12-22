@@ -17,7 +17,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/ident"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
@@ -44,9 +43,9 @@ func retiredLogs() (
 }
 
 func Impl() (
-	impl apply.Impl,
+	impl apply.Routine,
 ) {
-	return apply.Impl{Apply: applyRetire}
+	return apply.Routine{Apply: applyRetire}
 }
 
 func Plan(
@@ -140,7 +139,7 @@ func retirable(
 	files []retireFile,
 	err error,
 ) {
-	ledgerStep := ident.ID{Number: step.ChatLedger, Name: step.ChatLedgerName}
+	ledgerStep := migratestep.ID{Number: step.ChatLedger, Name: step.ChatLedgerName}
 	settled := chatledger.Settled(env.History.Marks(ledgerStep), env.History.Notes(ledgerStep))
 	if !env.History.CompletedAt(step.LegacyLayout) || !settled {
 		return nil, nil

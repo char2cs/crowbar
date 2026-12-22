@@ -5,16 +5,15 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/catalog"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/halt"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/backup"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/check"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/history"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/hometree"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/lock"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/tree"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/preflight"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/report"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
@@ -23,13 +22,13 @@ func Inspect(
 	h home.Home,
 	cat *catalog.Catalog,
 	implemented func(number int) bool,
-	opts setting.Options,
+	opts apply.Options,
 ) (
 	out report.Report,
 	err error,
 ) {
 	opts = opts.WithDefaults()
-	read := check.Home(h, cat)
+	read := preflight.Home(h, cat)
 	if read.Refusal != nil {
 		return report.Report{}, halt.Locate(h, cat.Known(), read.Layout, read.View, read.Refusal.Reason, read.Refusal.Message)
 	}
@@ -38,12 +37,12 @@ func Inspect(
 		message := halt.Message(f.Reason, f.Step, opts.Plain(f.Cause))
 		return halt.Locate(h, cat.Known(), read.Layout, settled, f.Reason, message).At(f.Step)
 	}
-	env := step.Env{Home: h, Log: opts.Log, History: history.New(h, settled)}
+	env := step.Env{Home: h, Log: opts.Log, History: step.NewHistory(h, settled)}
 	pending := cat.Pending(read.Layout, settled, cat.Recurring(ctx, env, read.Layout, settled))
 	if missing, ok := unimplemented(leading(pending, step.PreOpen), implemented); ok {
 		return report.Report{}, haltOf(&halt.Fault{Reason: halt.NoImpl, Step: missing, Cause: errNoImpl})
 	}
-	plans, due, err := check.Pending(ctx, env, pending, settled, opts)
+	plans, due, err := preflight.Pending(ctx, env, pending, settled, opts)
 	var f *halt.Fault
 	if errors.As(err, &f) {
 		return report.Report{}, haltOf(f)
@@ -60,10 +59,10 @@ func Inspect(
 func describe(
 	h home.Home,
 	cat *catalog.Catalog,
-	read check.Read,
+	read preflight.Read,
 	pending []step.Step,
 	plans []change.Plan,
-	due check.Due,
+	due preflight.Due,
 ) (
 	out report.Report,
 	err error,
@@ -85,7 +84,7 @@ func describe(
 		return report.Report{}, err
 	}
 	for _, path := range backups {
-		out.Backups = append(out.Backups, report.BackupFile{Path: path, Bytes: tree.Size(path)})
+		out.Backups = append(out.Backups, report.BackupFile{Path: path, Bytes: hometree.Size(path)})
 	}
 	out.RestoreNote = backup.NotePath(h)
 	return out, nil

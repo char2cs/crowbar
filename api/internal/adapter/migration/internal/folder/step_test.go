@@ -15,8 +15,8 @@ import (
 	folderpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folder"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/node"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/setting"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -43,7 +43,7 @@ func TestFoldersImpl_CountsWhatItWrote(t *testing.T) {
 
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, setting.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, apply.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.Equal(t, migratetally.Counts{
@@ -110,7 +110,7 @@ func TestFoldersImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	corpus := folderfix.NewFoldersCorpus(t, h)
 	written := folderfix.NewRecordedFolders()
-	sess, err := migration.Begin(context.Background(), h, setting.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
